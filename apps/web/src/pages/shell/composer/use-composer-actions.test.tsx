@@ -8,6 +8,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { composerHoldsUnsavedWork } from "../../../lib/composer/composer-draft";
+import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import type { PageSession } from "../../../lib/pages/pages";
 import { createPageSession } from "../../../lib/pages/pages";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
@@ -23,6 +24,9 @@ vi.mock("@lingui/react/macro", () => {
 vi.mock("../../../lib/composer/prepare-image", () => ({
   canPrepareImage: () => false,
   prepareImage: async (file: File) => file,
+}));
+vi.mock("../../../lib/pages/artifact-open", () => ({
+  uploadArtifactFile: vi.fn(),
 }));
 
 type Rpc = {
@@ -111,6 +115,7 @@ beforeEach(() => {
   terminalRunReceipts.current = new Set();
   computerRef.current = null;
   pageSession = createPageSession();
+  vi.mocked(uploadArtifactFile).mockReset();
   rpc = {
     routines: { testRun: vi.fn() },
     artifacts: { create: vi.fn() },
@@ -159,8 +164,8 @@ it("removes only the picked attachment when name, size and date match another", 
 it("keeps an attachment added while a send is in flight", async () => {
   const fileA = new File(["a"], "a.txt", { type: "text/plain" });
   const fileB = new File(["b"], "b.txt", { type: "text/plain" });
-  rpc.artifacts.create.mockImplementation(async ({ name }: { name: string }) => ({
-    id: `artifact-${name}`,
+  vi.mocked(uploadArtifactFile).mockImplementation(async (_target, _file, meta) => ({
+    id: `artifact-${meta.name}`,
   }));
   let finishSend!: () => void;
   rpc.threads.send.mockReturnValue(
@@ -420,7 +425,7 @@ it("names the open page only on text the chat itself sends", async () => {
 
 it("reuses an attachment's upload nonce across send retries", async () => {
   const file = new File(["a"], "a.txt", { type: "text/plain" });
-  rpc.artifacts.create.mockResolvedValue({ id: "artifact-1" });
+  vi.mocked(uploadArtifactFile).mockResolvedValue({ id: "artifact-1" });
   rpc.threads.send.mockRejectedValueOnce(new Error("offline"));
   act(() => void latest.onAttachmentPick([file]));
 
@@ -429,9 +434,9 @@ it("reuses an attachment's upload nonce across send retries", async () => {
   // send nonce and must still reach the artifact the first upload created.
   expect(await latest.sendMessage("hello again", [], "nonce-2")).toBe(true);
 
-  expect(rpc.artifacts.create).toHaveBeenCalledTimes(2);
-  const firstCall = rpc.artifacts.create.mock.calls[0]![0] as { clientNonce?: string };
-  const retryCall = rpc.artifacts.create.mock.calls[1]![0] as { clientNonce?: string };
+  expect(uploadArtifactFile).toHaveBeenCalledTimes(2);
+  const firstCall = vi.mocked(uploadArtifactFile).mock.calls[0]![2];
+  const retryCall = vi.mocked(uploadArtifactFile).mock.calls[1]![2];
   expect(firstCall.clientNonce).toBe(retryCall.clientNonce);
   expect(firstCall.clientNonce).toContain("bot-1");
   expect(rpc.threads.send).toHaveBeenLastCalledWith(
