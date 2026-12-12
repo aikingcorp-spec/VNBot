@@ -336,32 +336,47 @@ it("shows the 0.5.1 error text and skips firstBot when saving the locale fails",
   expect(rpc.onboarding.firstBot).not.toHaveBeenCalled();
 });
 
-it("retries model catalog loading without reading the account again", async () => {
-  const models = vi.mocked(rpc.models.list);
-  models.mockRejectedValueOnce(new Error("Offline"));
-  const root = mountRoot();
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={["/onboarding/model"]}>
-        <Routes>
-          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
-        </Routes>
-      </MemoryRouter>,
-    ),
-  );
-  await act(async () =>
-    account.resolve({ needsModel: true, needsSignupSurvey: false, billingEnabled: false }),
-  );
-  const meReads = vi.mocked(rpc.me).mock.calls.length;
-  expect(document.querySelector('[role="alert"]')?.textContent).toBe("Could not load models");
-  const retry = [...document.querySelectorAll("button")].find(
-    (button) => button.textContent === "Try again",
-  )!;
-  await act(async () => retry.click());
-  expect(vi.mocked(rpc.me).mock.calls).toHaveLength(meReads);
-  expect(document.querySelector('[role="alert"]')).toBeNull();
-  await act(async () => document.querySelector<HTMLElement>('[aria-label="Provider"]')!.click());
-  expect(
-    [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent),
-  ).toContain("OpenAI-compatible");
-});
+it.each([
+  ["offline", "Could not load models", false],
+  ["empty", "No model catalog is available.", false],
+  ["empty", "No model catalog is available.", true],
+] as const)(
+  "recovers from %s catalog (%s) without reloading the account (billing %s)",
+  async (result, message, billingEnabled) => {
+    const models = vi.mocked(rpc.models.list);
+    if (result === "offline") models.mockRejectedValueOnce(new Error("Offline"));
+    else models.mockResolvedValueOnce([]);
+    const root = mountRoot();
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/onboarding/model"]}>
+          <Routes>
+            <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+    await act(async () =>
+      account.resolve({ needsModel: true, needsSignupSurvey: false, billingEnabled }),
+    );
+    const meReads = vi.mocked(rpc.me).mock.calls.length;
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(message);
+    const provider = document.querySelector<HTMLButtonElement>('[aria-label="Provider"]')!;
+    expect(provider.disabled).toBe(!billingEnabled);
+    if (billingEnabled) {
+      await act(async () => provider.click());
+      expect(document.querySelector('[role="option"]')?.textContent).toBe("VNBot credits");
+      await act(async () => provider.click());
+    }
+    const retry = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent === "Try again",
+    )!;
+    await act(async () => retry.click());
+    expect(vi.mocked(rpc.me).mock.calls).toHaveLength(meReads);
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="Provider"]')!.click());
+    expect(
+      [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent),
+    ).toContain("OpenAI-compatible");
+  },
+);

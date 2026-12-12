@@ -21,7 +21,9 @@ function stopComputer(computer: unknown) {
   record.screenAvailable = false;
 }
 
-test("unavailable computers say so plainly and link setup help", async ({ page }, testInfo) => {
+test("unavailable computers open settings and recover after a retry", async ({
+  page,
+}, testInfo) => {
   await signup(page, `computers-off-${Date.now()}@rakazo.test`, "password12", "Computers Off");
   await completeOnboarding(page);
   let sandboxProvider = "none";
@@ -115,7 +117,8 @@ test("unavailable computers say so plainly and link setup help", async ({ page }
     await expect(checking).toBeVisible();
     await expect(checking).toBeDisabled();
     await expect(checking).toBeFocused();
-    await expect(settingsHint.getByRole("link", { name: "Setup help" })).toBeVisible();
+    await expect(settingsHint.getByRole("status")).toHaveText("Checking computer setup…");
+    await expect(settingsHint.getByRole("link")).toHaveCount(0);
     await captureScreenshot(page, testInfo, "computers-unavailable-retrying-after-failure");
   } finally {
     holdMe = false;

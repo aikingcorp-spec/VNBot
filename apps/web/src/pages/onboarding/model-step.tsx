@@ -20,7 +20,17 @@ import type { OnboardingModel } from "./use-onboarding-model";
 
 const CUSTOM_MODEL_OPTION = "__rakazo_custom_model__";
 
-export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId: string }) {
+export function ModelStep({
+  model,
+  fieldId,
+  catalogStatus,
+  retryCatalog,
+}: {
+  model: OnboardingModel;
+  fieldId: string;
+  catalogStatus: "loading" | "failed" | "empty" | "ready";
+  retryCatalog: () => void;
+}) {
   const { t } = useLingui();
   const {
     acceptsKey,
@@ -71,6 +81,7 @@ export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId:
           <Trans>Provider</Trans>
         </span>
         <Select
+          disabled={providerItems.length === 0}
           value={providerValue}
           onValueChange={(value) => {
             if (typeof value !== "string" || !value) return;
@@ -101,6 +112,22 @@ export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId:
             </SelectGroup>
           </SelectContent>
         </Select>
+        {catalogStatus === "loading" ? (
+          <p role="status" className="mt-2 text-body-sm text-muted-foreground">
+            {t`Loading model catalog…`}
+          </p>
+        ) : catalogStatus !== "ready" ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
+            <p role="alert">
+              {catalogStatus === "failed"
+                ? t`Could not load models`
+                : t`No model catalog is available.`}
+            </p>
+            <Button variant="outline" size="sm" onClick={retryCatalog}>
+              {t`Try again`}
+            </Button>
+          </div>
+        ) : null}
       </div>
       {provider ? (
         <>

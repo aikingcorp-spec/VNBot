@@ -3749,6 +3749,10 @@ msgstr "Bạn hãy kết nối mô hình trong Cài đặt trước khi chạy b
 msgid "Connect a model in Settings before running bots."
 msgstr "Bạn hãy kết nối mô hình trong Cài đặt trước khi chạy bot."
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Connect a model to start a run."
+msgstr "Kết nối mô hình để gửi tin nhắn."
+
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Connect a voice provider first."
 msgstr "Hãy kết nối nhà cung cấp giọng nói trước."
@@ -4682,7 +4686,7 @@ msgstr "Không thể tải cài đặt mô hình"
 
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load models"
-msgstr "Không tải được danh sách model"
+msgstr "Không tải được danh sách mô hình."
 
 #: apps/mobile/app/pages.tsx
 msgid "Could not load pages."
@@ -9614,7 +9618,7 @@ msgstr "Chưa có tin nhắn nào"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "No model catalog is available."
-msgstr "Không có danh mục mô hình."
+msgstr "Danh sách mô hình đang trống."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."

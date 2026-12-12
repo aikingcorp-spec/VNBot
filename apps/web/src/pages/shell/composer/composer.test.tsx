@@ -126,7 +126,7 @@ it("colors the send button like the bot's user bubbles", () => {
   expect(send()?.className).not.toContain("bg-chat-user");
 });
 
-it("shows a readable run error with raw details, while preserving send errors", () => {
+it("shows a readable run error with raw details, while preserving send errors", async () => {
   const runError = '429: {"message":"Too many requests","metadata":{"provider":"OpenRouter"}}';
   renderComposer(async () => true, { runError, runErrorId: "failed-run" });
   const error = container?.querySelector('[data-testid="composer-error"]');
@@ -136,7 +136,14 @@ it("shows a readable run error with raw details, while preserving send errors", 
   const details = error?.querySelector("details");
   expect(details?.open).toBe(false);
   expect(details?.querySelector("summary")?.textContent).toBe("Details");
-  act(() => details?.querySelector("summary")?.click());
+  expect(error?.textContent).not.toContain(runError);
+  await act(async () => {
+    const opened = new Promise<void>((resolve) =>
+      details!.addEventListener("toggle", () => resolve(), { once: true }),
+    );
+    details?.querySelector("summary")?.click();
+    await opened;
+  });
   expect(details?.open).toBe(true);
   expect(details?.querySelector("pre")?.textContent).toBe(runError);
 

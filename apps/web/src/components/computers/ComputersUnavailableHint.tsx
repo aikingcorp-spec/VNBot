@@ -88,7 +88,10 @@ export function ComputersUnavailableHint({
       role={phase === "failure" ? "alert" : undefined}
     >
       {phase === "loading" ? (
-        <Spinner className="text-muted-foreground" aria-label={t`Checking computer setup…`} />
+        <p role="status" className="flex items-center gap-2 text-body-sm text-muted-foreground">
+          <Spinner aria-hidden="true" />
+          {t`Checking computer setup…`}
+        </p>
       ) : null}
 
       {phase === "recovered" ? (

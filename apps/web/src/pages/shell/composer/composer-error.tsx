@@ -1,12 +1,16 @@
 import { i18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { computerHoursOut } from "@rakazo/contracts";
-import { isModelRequiredSendError, normalizeRunError } from "@rakazo/core";
+import {
+  isModelRequiredSendError,
+  MODEL_REQUIRED_SEND_ERROR,
+  normalizeRunError,
+} from "@rakazo/core";
 import { translateRunError } from "@rakazo/i18n/run-error";
 import { Button } from "@rakazo/ui-web";
 import { FileIcon, X } from "lucide-react";
 import type { RefObject } from "react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
 
 export function ComposerError({
@@ -166,7 +170,10 @@ export function ComposerError({
             onClick={onOpenConnections}
             className="text-left underline underline-offset-2 hover:text-foreground"
           >
-            {sendError}
+            {sendError?.replace(
+              MODEL_REQUIRED_SEND_ERROR,
+              () => t`Connect a model to start a run.`,
+            )}
           </button>
         ) : (
           (sendError ?? hoursOutSummary ?? normalizedRunError?.summary ?? null)
@@ -204,13 +211,8 @@ export function ComposerError({
             </button>
           </>
         ) : null}
-        {!sendError && runError ? (
-          <details key={runError} className="mt-1">
-            <summary className="w-fit cursor-pointer">{t`Details`}</summary>
-            <pre className="mt-2 whitespace-pre-wrap break-words text-label">
-              {normalizedRunError ? normalizedRunError.details : null}
-            </pre>
-          </details>
+        {!sendError && normalizedRunError ? (
+          <RunErrorDetails key={runErrorId ?? runError} details={normalizedRunError.details} />
         ) : null}
       </div>
       <button
@@ -227,4 +229,19 @@ export function ComposerError({
       </button>
     </div>
   ) : null;
+}
+
+function RunErrorDetails({ details }: { details: string }) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="mt-1" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="w-fit cursor-pointer">{t`Details`}</summary>
+      {open ? (
+        <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere text-label">
+          {details}
+        </pre>
+      ) : null}
+    </details>
+  );
 }
