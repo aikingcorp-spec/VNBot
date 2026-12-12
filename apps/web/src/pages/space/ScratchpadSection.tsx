@@ -24,8 +24,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
   // The bot edits its open work as it runs, so every open refreshes behind the cached list.
   const items = useQuery({ ...list, refetchOnMount: "always" }).data ?? NO_ITEMS;
   const [showAll, setShowAll] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [{ adding, draft }, setEditor] = useState({ adding: false, draft: "" });
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const pendingDelete = items.find((item) => item.id === deleteId);
 
@@ -41,8 +40,9 @@ export function ScratchpadSection({ botId }: { botId: string }) {
     save: async (input: Change, rpc) => {
       if ("title" in input) {
         const created = await rpc.scratchpad.create({ botId, title: input.title });
-        setDraft("");
-        setAdding(false);
+        setEditor((current) =>
+          current.draft.trim() === input.title ? { adding: false, draft: "" } : current,
+        );
         await setItems((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       } else if ("status" in input) {
         const updated = await rpc.scratchpad.update({
@@ -93,7 +93,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
           size="icon-xs"
           aria-label={t`Add open work`}
           title={t`Add open work`}
-          onClick={() => setAdding((value) => !value)}
+          onClick={() => setEditor((current) => ({ ...current, adding: !current.adding }))}
         >
           <Plus className="size-4" />
         </Button>
@@ -173,7 +173,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
             <Input
               autoFocus
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => setEditor({ adding: true, draft: event.target.value })}
               placeholder={t`Add item`}
               aria-label={t`New open-work item`}
               maxLength={200}

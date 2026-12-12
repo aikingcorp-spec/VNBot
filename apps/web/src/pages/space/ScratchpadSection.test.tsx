@@ -357,3 +357,46 @@ it.each(["remove", "complete"])("keeps the draft after the last item is %s", asy
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps the next note typed while the previous save is in flight", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const existing = workItem("a", "Existing task");
+  const saved = workItem("b", "First note");
+  const saving = deferred<ScratchpadItem>();
+  rpcMock.scratchpad.list.mockResolvedValueOnce([existing]).mockResolvedValue([saved, existing]);
+  rpcMock.scratchpad.create.mockReturnValueOnce(saving.promise);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await mount(root, "bot-fixture");
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="Add open work"]')!.click(),
+    );
+    const editor = () => host.querySelector<HTMLInputElement>('[aria-label="New open-work item"]');
+    const type = (text: string) =>
+      act(async () => {
+        const input = editor()!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          input,
+          text,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await type(saved.title);
+    await act(async () => editor()!.form!.requestSubmit());
+    expect(rpcMock.scratchpad.create).toHaveBeenCalledTimes(1);
+    await type("Second note");
+    await act(async () => {
+      saving.resolve(saved);
+      await flush();
+    });
+    expect(host.textContent).toContain(saved.title);
+    expect(editor()?.value).toBe("Second note");
+    expect(rpcMock.scratchpad.create).toHaveBeenCalledTimes(1);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

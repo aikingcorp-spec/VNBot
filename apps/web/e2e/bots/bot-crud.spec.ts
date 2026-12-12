@@ -197,13 +197,22 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await openBotSettings(page);
   await expect(openWork.getByText("First fixture task", { exact: true })).toBeVisible();
   await openWork.getByRole("button", { name: "Add open work" }).click();
-  await openWork.getByRole("textbox", { name: "New open-work item" }).fill("Second fixture task");
+  const workDraft = openWork.getByRole("textbox", { name: "New open-work item" });
+  await workDraft.fill("Second fixture task");
+  await page.route(
+    "**/rpc/scratchpad/create",
+    async (route) => {
+      await workDraft.fill("Retained draft");
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await openWork.getByRole("button", { name: "Add", exact: true }).click();
   const workRows = openWork.locator(".group");
   await expect(workRows).toHaveCount(2);
-  await openWork.getByRole("button", { name: "Add open work" }).click();
-  const workDraft = openWork.getByRole("textbox", { name: "New open-work item" });
-  await workDraft.fill("Retained draft");
+  await expect(openWork.getByText("Second fixture task", { exact: true })).toBeVisible();
+  await expect(workDraft).toHaveValue("Retained draft");
+  await captureScreenshot(page, testInfo, "open-work-next-draft");
   const deletion = page.getByRole("alertdialog");
   await workRows.first().hover();
   await workRows.first().getByRole("button", { name: "Remove" }).click();
