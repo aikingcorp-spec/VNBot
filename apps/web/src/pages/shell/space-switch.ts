@@ -1,14 +1,8 @@
-import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { NavigateFunction, NavigateOptions, To } from "react-router-dom";
 
-/**
- * Switching spaces in place: the shell is keyed by this counter, so a switch
- * throws away every piece of the previous space's state, as a reload would,
- * without reloading the page.
- */
-let epoch = 0;
-const listeners = new Set<() => void>();
+import { advanceSpaceEpoch } from "../../lib/spaces/space-epoch";
+
 /** Resolves the transition currently waiting for the new shell, if any. */
 let shellReady: (() => void) | null = null;
 let activeTransitions = 0;
@@ -16,17 +10,6 @@ let activeTransitions = 0;
 /** The longest the old screen is held while the new space's shell renders. */
 const READY_TIMEOUT_MS = 1_500;
 const SWITCHING_CLASS = "rk-space-switching";
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function useSpaceEpoch(): number {
-  return useSyncExternalStore(subscribe, () => epoch);
-}
 
 /**
  * Remounts the shell for another space. `commit` selects the space and moves
@@ -39,8 +22,7 @@ export function useSpaceEpoch(): number {
 export function remountShellForSpace(commit: () => boolean): void {
   const remount = () => {
     if (!commit()) return false;
-    epoch += 1;
-    for (const listener of listeners) listener();
+    advanceSpaceEpoch();
     return true;
   };
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
