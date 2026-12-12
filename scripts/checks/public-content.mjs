@@ -34,12 +34,18 @@ const workstation =
   /(?:\/home\/|\/Users\/|[a-z]:[\\/]+Users[\\/]+)(?!(?:user|example(?:-user)?|you|me|fake|someone|person|runner|rakazo)[\\/])[\p{L}\p{N}_.@-]+(?: [\p{L}\p{N}_.@-]+)*[\\/]/iu;
 const privateLabel =
   /^[ #*]*(?:confidential|mật)[ *]*$|\b(?:strictly\s+confidential|confidential\s+and proprietary|internal\s+(?:use only|roadmap|business plan)|company\s+confidential)\b|chỉ (?:dùng|lưu hành) nội bộ|nội bộ[\s–—,-]+không công khai|kế\s+hoạch nội bộ/imu;
-const businessFigure =
-  /(?:monthly recurring revenue|\b(?:mrr|arr|revenue|unit cost|profit margin|gross margin)|doanh thu|giá vốn|biên lợi nhuận)(?: nội bộ)?[ \t]*[:=][ \t]*[$€₫]?[ \t]*\d/iu;
+// Accept Markdown labels and quoted JSON keys. Lowercase "arr" is a common variable.
+const amount = /["'*`_]*[ \t]*[:=][*_`]*[ \t]*["']?[$€₫]?[ \t]*\d/.source;
+const businessFigure = new RegExp(
+  /(?:monthly recurring revenue|\b(?:mrr|revenue|unit cost|profit margin|gross margin)|doanh thu|giá vốn|biên lợi nhuận)(?: nội bộ)?/
+    .source + amount,
+  "iu",
+);
+const annualRevenue = new RegExp(/\bARR/.source + amount, "u");
 
 export function checkText(text) {
   if (workstation.test(text) || /t3-(?:thread|context|citation):\/\//i.test(text))
     return "Replace workstation paths and private conversation links with public examples.";
-  if (privateLabel.test(text) || businessFigure.test(text))
+  if (privateLabel.test(text) || businessFigure.test(text) || annualRevenue.test(text))
     return "Remove internal business material from the public change.";
 }

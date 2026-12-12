@@ -48,6 +48,9 @@ test("public content checks give a reason without echoing the matched content", 
     ["Internal", "roadmap"].join(" "),
     ["Doanh thu nội bộ", "123 đ"].join(": "),
     ["Unit cost", "$12"].join(": "),
+    ["**Doanh thu", "** 12"].join(":"),
+    ['{"revenue"', "12}"].join(":"),
+    ["ARR", "12"].join(" = "),
     ["Monthly recurring revenue", "$123"].join(" = "),
     ["t3-thread", "//synthetic"].join(":"),
   ]) {
@@ -57,6 +60,7 @@ test("public content checks give a reason without echoing the matched content", 
   }
   for (const text of [
     "Price: $12 per month",
+    "const arr = 0;",
     "Xem báo cáo doanh thu",
     "A confidential OAuth client",
     "/home/user/work /Users/example/demo C:\\Users\\you\\docs",
@@ -75,11 +79,15 @@ function git(...args) {
   return stdout;
 }
 
-test("tracked files, documentation and pull request additions are safe for public review", () => {
-  for (const file of git("ls-files", "-z").split("\0")) {
-    const reason = checkPath(file);
+function checkPaths(paths) {
+  for (const file of paths.split("\0")) {
+    const reason = checkPath(file) || checkText(file);
     if (reason) assert.fail(reason);
   }
+}
+
+test("tracked files, documentation and pull request additions are safe for public review", () => {
+  checkPaths(git("ls-files", "-z"));
   const docs = git("grep", "--cached", "-Ih", "-e", ".", "--", "*.md", "*.mdx", "*.txt", "*.rst");
   const reason = checkText(docs);
   if (reason) assert.fail(reason);
@@ -93,21 +101,48 @@ test("tracked files, documentation and pull request additions are safe for publi
     const problem = checkText([pr.title, pr.body, pr.head.ref].join("\n"));
     if (problem) assert.fail(problem);
   }
-  if (env.CI) {
-    const diff = git(
-      "diff",
-      "--no-ext-diff",
-      "--no-textconv",
-      "--no-color",
-      "--output-indicator-new=>",
-      "-U0",
-      "HEAD^1",
-      "HEAD",
-    );
-    for (const line of diff.split("\n")) {
-      if (!line.startsWith(">")) continue;
-      const added = checkText(line.slice(1));
-      if (added) assert.fail(added);
+  checkAddedLines("--cached");
+  if (env.CI) checkAddedLines("HEAD^1", "HEAD");
+  else if (env.PUBLIC_CHANGE_BASE) {
+    const base = git(
+      "rev-parse",
+      "--verify",
+      "--end-of-options",
+      `${env.PUBLIC_CHANGE_BASE}^{commit}`,
+    ).trim();
+    for (const commit of git("rev-list", `${base}..HEAD`).split("\n").filter(Boolean)) {
+      const message = checkText(git("log", "-1", "--format=%B", commit));
+      if (message) assert.fail(message);
+      const parent = `${commit}^1`;
+      const paths = git(
+        "diff",
+        "--no-renames",
+        "--diff-filter=ACMT",
+        "--name-only",
+        "-z",
+        parent,
+        commit,
+      );
+      checkPaths(paths);
+      checkAddedLines(parent, commit);
     }
   }
 });
+
+function checkAddedLines(...refs) {
+  const diff = git(
+    "diff",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    "--no-renames",
+    "--output-indicator-new=>",
+    "-U0",
+    ...refs,
+  );
+  for (const line of diff.split("\n")) {
+    if (!line.startsWith(">")) continue;
+    const added = checkText(line.slice(1));
+    if (added) assert.fail(added);
+  }
+}
