@@ -42,8 +42,8 @@ import { DemoCheckout } from "./DemoCheckout";
 import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, CreditAmountSelect } from "./PlanControls";
-import { planText } from "./plan-text";
 import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
+import { planText } from "./plan-text";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
 type PlanFeature = string | { text: string; info: { label: string; text: string } };
