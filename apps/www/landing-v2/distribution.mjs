@@ -130,7 +130,9 @@ const server = process.env.LANDING_SERVER_COMPOSE_URL
 export const serverRelease = server && {
   version: new URL(server.compose).pathname.split("/")[2],
   composeUrl: server.compose,
-  firewallUrl: new URL("computer-network.sh", server.compose).href,
+  firewallUrl: server.firewall,
+  composeSha256: server.composeSha256,
+  firewallSha256: server.firewallSha256,
   deployUrl: server.deploy,
 };
 

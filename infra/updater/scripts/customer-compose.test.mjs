@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -53,9 +54,17 @@ test("recreating the installer preserves keys and detects a mismatched backup", 
 
 test("Hostinger receives the same public file and referral code only after anonymous manifest checks", async () => {
   const url = "https://dl.vnbot.run/server/v0.6.0/docker-compose.yml";
-  const request = async (input) => {
+  const scriptUrl = new URL("computer-network.sh", url).href;
+  const script = readFileSync(
+    new URL("../../compose/restrict-computer-egress.sh", import.meta.url),
+  );
+  const request = async (input, options) => {
     const { href, hostname, pathname } = new URL(input);
     if (href === url) return new Response(release);
+    if (href === scriptUrl) {
+      assert.equal(options.redirect, "error");
+      return new Response(script);
+    }
     assert.equal(hostname, "ghcr.io");
     if (pathname === "/token") return Response.json({ token: "fixture" });
     assert.ok(pathname.endsWith(`/manifests/${digest}`));
@@ -68,7 +77,21 @@ test("Hostinger receives the same public file and referral code only after anony
       { headers: { "docker-content-digest": digest } },
     );
   };
-  const { compose, deploy } = await resolveCustomerRelease(url, request);
+  for (const response of [new Response(null, { status: 404 }), new Response("wrong file")]) {
+    await assert.rejects(
+      resolveCustomerRelease(url, (input, options) =>
+        String(input) === scriptUrl ? response : request(input, options),
+      ),
+      /computer-network.sh/,
+    );
+  }
+  const { compose, deploy, firewall, firewallSha256, composeSha256 } = await resolveCustomerRelease(
+    url,
+    request,
+  );
+  assert.equal(firewall, scriptUrl);
+  assert.equal(firewallSha256, createHash("sha256").update(script).digest("hex"));
+  assert.equal(composeSha256, createHash("sha256").update(release).digest("hex"));
   assert.equal(compose, url);
   assert.equal(new URL(deploy).searchParams.get("compose_url"), url);
   assert.equal(new URL(deploy).searchParams.get("REFERRALCODE"), "SLJAIKINGASO");

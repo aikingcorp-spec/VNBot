@@ -167,6 +167,11 @@ jobs:
       - name: App Store review submission tests
         if: steps.areas.outputs.all_packages != 'false'
         run: node --test .github/scripts/app-store-review.test.mjs
+      - name: Verify self-host release files
+        run: node --test infra/updater/scripts/customer-compose.test.mjs
+      - name: Verify download pages
+        if: steps.areas.outputs.www != 'false'
+        run: node --test apps/www/landing-v2/build.test.mjs
       - name: Script tests
         run: node --test scripts/lazy-vendors.test.mjs scripts/checks/*.test.mjs scripts/release/*.test.mjs scripts/exploratory-qa/*.test.mjs
 

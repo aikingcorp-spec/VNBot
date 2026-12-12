@@ -301,8 +301,8 @@ export const viPages = {
           text: "Trỏ tên miền về VPS và mở cổng 80, 443. Thay các giá trị mẫu bằng thông tin của bạn trong tệp .env. Thiếu SMTP thì dừng ở bước này. Bản Compose này tắt đăng nhập bằng mật khẩu.",
         },
         {
-          title: "3. Chạy script tường lửa và khởi động Docker",
-          text: "Chạy computer-network.sh bằng quyền root (trên Linux Docker Engine dùng iptables) để khóa truy cập mạng nội bộ cho container trình duyệt của bot, sau đó bật hệ thống.",
+          title: "3. Kiểm tra tệp và khởi động VNBot",
+          text: "Lệnh kiểm tra mã SHA-256 của từng tệp trước khi dùng. Nếu mã khớp, máy sẽ yêu cầu quyền quản trị để cấu hình tường lửa cho trình duyệt của bot rồi khởi động VNBot. Nếu kiểm tra thất bại, hãy dừng lại.",
         },
         {
           title: "4. Kiểm tra trạng thái và health check",
@@ -779,8 +779,8 @@ export const enPages = {
           text: "Point the hostname to your VPS and allow ports 80 and 443. Replace the sample values in .env. Stop here if you lack SMTP. This Compose release disables password sign-in.",
         },
         {
-          title: "3. Run the firewall script and start Docker",
-          text: "Run computer-network.sh as root (requires Linux Docker Engine with iptables) to isolate the bot computer container network, then start services.",
+          title: "3. Verify the files and start VNBot",
+          text: "The command checks each file against its SHA-256 digest before use. It asks for administrator privileges to set up the bot browser firewall, then starts VNBot. Stop if verification fails.",
         },
         {
           title: "4. Verify containers and health",

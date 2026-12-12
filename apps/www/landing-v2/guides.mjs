@@ -57,7 +57,7 @@ const texts = {
         ],
         [
           "Mở VNBot",
-          "Dùng địa chỉ HTTPS bạn đã cấu hình cho VNBot. Kiểm tra đăng nhập bằng email chủ máy. Trước khi giao việc cần Máy bot có trình duyệt, quản trị viên cần chạy script computer-network.sh đi kèm bản phát hành trong Terminal của VPS để thiết lập tường lửa cho Docker. Đọc bài Tên miền nếu đây là lần đầu bạn truy cập máy từ bên ngoài.",
+          "Dùng địa chỉ HTTPS bạn đã cấu hình cho VNBot. Kiểm tra đăng nhập bằng email chủ máy. Trước khi dùng trình duyệt của bot, quản trị viên cần cấu hình mạng trong Terminal của VPS. Dùng lệnh của bản phát hành đã xác minh để tải và kiểm tra tệp trước khi chạy. Nếu mã SHA-256 không khớp, hãy dừng lại. Đọc bài Tên miền nếu đây là lần đầu bạn truy cập máy từ bên ngoài.",
           "vnbot-sign-in",
         ],
       ],
@@ -220,7 +220,7 @@ const texts = {
         ],
         [
           "Open VNBot",
-          "Open the HTTPS address you configured for VNBot. Check that you can sign in with the owner email. Before using a bot computer or browser, the VPS administrator must run the computer-network.sh script supplied with the release in the VPS terminal to configure Docker firewall rules. See the domain guide if this is your first visit from another network.",
+          "Open the HTTPS address you configured for VNBot. Check that you can sign in with the owner email. Before using a bot computer or browser, the VPS administrator must configure networking in the VPS terminal. Use the verified release command to download and check the script before it runs. Stop if the SHA-256 check fails. See the domain guide if this is your first visit from another network.",
           "vnbot-sign-in",
         ],
       ],
@@ -413,6 +413,10 @@ export function codeBlock(t, cmd) {
   return `<div class="guide-command"><pre><code>${esc(cmd)}</code></pre><button type="button" data-copy>${langCopy(t, "Sao chép", "Copy")}</button><span aria-live="polite"></span></div>`;
 }
 
+function checkNetworkScript() {
+  return `echo '${serverRelease.firewallSha256}  computer-network.sh' | sha256sum -c - &&\nsudo bash computer-network.sh`;
+}
+
 export function linuxDockerCommands() {
   if (!serverRelease) return [];
   return [
@@ -424,7 +428,7 @@ SMTP_URL=smtps://user:pass@smtp.example.com:465
 EMAIL_FROM=VNBot <bot@example.com>
 EOF
 )`,
-    "docker compose config --quiet &&\nsudo bash computer-network.sh &&\ndocker compose up -d --wait --wait-timeout 480",
+    `echo '${serverRelease.composeSha256}  docker-compose.yml' | sha256sum -c - &&\ndocker compose config --quiet &&\n${checkNetworkScript()} &&\ndocker compose up -d --wait --wait-timeout 480`,
     `docker compose ps\ndocker compose exec -T api node -e "fetch('http://127.0.0.1:3100/health').then(r=>{console.log(r.status);if(!r.ok)process.exit(1)})"`,
   ];
 }
@@ -447,6 +451,9 @@ export function guidePages(t, shell, showOffer = true, isPreview = false) {
 
   const crumbs = (title) =>
     `<nav class="crumbs" aria-label="Breadcrumb"><a href="${t.path}">VNBot</a> / <a href="${base}">${label}</a>${title ? ` / <span>${esc(title)}</span>` : ""}</nav>`;
+  const networkSetup = serverRelease
+    ? codeBlock(t, `(dir=$(mktemp -d) && cd "$dir" &&\ncurl -fsSO ${serverRelease.firewallUrl} &&\n${checkNetworkScript()})`)
+    : "";
   const cards = ids.map((id) => `<li>${link(id)}<p>${esc(tx[id][1])}</p></li>`).join("");
 
   const hub = shell(t, {
@@ -491,7 +498,7 @@ export function guidePages(t, shell, showOffer = true, isPreview = false) {
       const steps = effectiveSections
         .map(
           ([head, body, img, cmd], j) =>
-            `<section id="step-${j + 1}"><h2>${esc(head)}</h2><p>${esc(body)}</p>${cmd ? codeBlock(t, cmd) : ""}${id === "install" && img === "vnbot-sign-in" && serverRelease ? `<a href="${esc(serverRelease.firewallUrl)}">${langCopy(t, "Tải script cấu hình mạng cho Máy bot", "Download the bot computer network setup script")}</a>` : ""}${img ? figure(t, img) : ""}</section>`,
+            `<section id="step-${j + 1}"><h2>${esc(head)}</h2><p>${esc(body)}</p>${cmd ? codeBlock(t, cmd) : ""}${id === "install" && img === "vnbot-sign-in" ? networkSetup : ""}${img ? figure(t, img) : ""}</section>`,
         )
         .join("");
       const toc = `<nav class="guide-toc" aria-label="${langCopy(t, "Trong bài", "On this page")}"><strong>${langCopy(t, "Trong bài", "On this page")}</strong>${effectiveSections.map(([head], j) => `<a href="#step-${j + 1}">${esc(head)}</a>`).join("")}</nav>`;
