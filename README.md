@@ -11,7 +11,7 @@
 ![Version](https://img.shields.io/badge/version-0.6.1-brightgreen.svg)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
 
-[Tải về](https://vnbot.run) · [Hướng dẫn](https://vnbot.run/help) · [Kho bot](https://vnbot.run/kho-bot) · [Báo lỗi](https://github.com/aikingcorp-spec/VNBot/issues) · [English](#english)
+[Tải về](https://vnbot.run/#tai-ve) · [Hướng dẫn](https://vnbot.run/help) · [Kho bot](https://vnbot.run/kho-bot) · [Báo lỗi](https://github.com/aikingcorp-spec/VNBot/issues) · [English](#english)
 
 </div>
 
@@ -35,23 +35,45 @@ Mã nguồn mở theo giấy phép GNU AGPL-3.0. Bạn có thể dùng bản cà
 
 ## Bắt đầu
 
-### Cách 1: Cài app (khuyên dùng)
+- **Máy cá nhân**. [Tải VNBot Desktop](https://vnbot.run/#tai-ve). Khi chạy cục bộ, bạn quản lý dữ liệu, khóa và cập nhật trên máy.
+- **Đã có máy chủ**. Nếu máy không cho cài ứng dụng, mở địa chỉ HTTPS do quản trị viên cấp trong trình duyệt. Quản trị viên lo SMTP, khóa, dữ liệu và cập nhật máy chủ.
+- **Máy chủ Linux riêng**. [Kiểm tra bản Docker Compose](https://vnbot.run/tu-van-hanh/#linux-docker) trước khi thuê VPS. Bạn tự quản lý máy chủ. Không cần Git, gói Cloud hay cổng điều khiển từ xa của AIKING.
+- **Sửa hoặc thử mã nguồn**. [Tự build bằng Docker](#tự-build-từ-mã-nguồn) hoặc [chạy môi trường phát triển](#phát-triển).
 
-Tải bộ cài cho Windows, macOS hoặc Linux tại **[vnbot.run](https://vnbot.run)**, mở app, đăng nhập bằng email. Xem [hướng dẫn](https://vnbot.run/help) nếu cần.
+### Cài VNBot Desktop
 
-### Cách 2: Tự chạy bằng Docker
+Trên [trang tải](https://vnbot.run/#tai-ve), chọn `.exe` cho Windows (`.msi` khi bộ phận IT yêu cầu), `.dmg` cho macOS hoặc `.AppImage` cho Linux. Ubuntu và Debian cũng có gói `.deb`.
 
-Cần [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows bật WSL 2) và Git. Lần đầu build mất một lúc và cần khoảng 15–20 GB trống.
+Kiểm tra số phiên bản trong tên tệp. Chạy lệnh SHA-256 bên dưới các bộ cài và đối chiếu với dòng cùng tên trong `SHA256SUMS.txt`. Nếu thiếu dòng đó hoặc mã khác nhau, đừng mở tệp.
 
-**1. Tải mã nguồn**
+### Tự vận hành bằng Docker Compose
+
+1. Mở [hướng dẫn Linux](https://vnbot.run/tu-van-hanh/#linux-docker) hoặc [Hostinger Docker Manager](https://vnbot.run/hostinger/install/). Nếu chưa có bản Compose đã xác minh, hãy chờ bản phát hành. Desktop và máy chủ có thể khác phiên bản.
+2. Dùng `docker-compose.yml` và `computer-network.sh` cùng phiên bản. Compose tải image VNBot theo mã SHA-256. Chuẩn bị tên miền và bốn biến trong [hướng dẫn máy chủ](docs/self-host.md#vnbot-server-release).
+3. Chủ máy cấu hình `SMTP_URL` và `EMAIL_FROM` để nhận mã tại `VNBOT_OWNER_EMAIL`. Thiếu SMTP thì dừng ở bước cấu hình. Bản Compose này tắt đăng nhập bằng mật khẩu.
+4. Sau khi khởi động, chạy `docker compose ps`. Đối chiếu image của dịch vụ `api` với mã trong tệp Compose đã tải. Mở tên miền HTTPS và kiểm tra đăng nhập trước khi giao việc.
+
+#### Sao lưu và nâng cấp
+
+- Ghi lại tên dự án, phiên bản trong URL Compose và kết quả `docker compose images`. Tạm dừng lịch và các thao tác ghi. Sao lưu cấu hình, `.env` và toàn bộ volume, gồm dữ liệu PostgreSQL, tệp, `key-seed` và các khóa. Bảo vệ bản sao như thông tin đăng nhập.
+- Khôi phục cùng phiên bản và bộ khóa trên máy tách biệt. Chặn tác vụ ra ngoài và dùng SMTP thử nghiệm. Đăng nhập, mở lại một cuộc trò chuyện và tệp đã biết. Thử nâng cấp trên bản sao và kiểm tra lại phiên bản, dữ liệu trước khi cập nhật máy chính.
+- Nếu cần quay lại, khôi phục cả dữ liệu và cấu hình cùng thời điểm. Không hạ phiên bản PostgreSQL trên ổ dữ liệu đang dùng. Xem [hướng dẫn nâng cấp PostgreSQL](docs/self-host-upgrading.md#upgrading-to-postgres-18).
+
+### Tự build từ mã nguồn
+
+Dành cho người phát triển có Git và Docker Compose. Dùng thư mục mới và tách dữ liệu thử khỏi máy chủ đang dùng. Thay `TAG` bằng tên trong [danh sách tag](https://github.com/aikingcorp-spec/VNBot/tags).
 
 ```bash
-git clone https://github.com/aikingcorp-spec/VNBot.git vnbot
+git clone --branch TAG --single-branch https://github.com/aikingcorp-spec/VNBot.git vnbot
 cd vnbot
+git describe --tags --exact-match
+git rev-parse HEAD
 cp .env.example .env
 ```
 
-**2. Tạo các khóa bí mật.** Trên macOS/Linux:
+Đối chiếu tag và mã commit trước khi build. Số phiên bản trong `apps/desktop/package.json` chỉ áp dụng cho Desktop.
+
+Chỉ tạo khóa cho lần cài mới. Trên macOS hoặc Linux, chạy lệnh sau.
 
 ```bash
 for name in POSTGRES_PASSWORD POSTGRES_APP_PASSWORD BETTER_AUTH_SECRET ENCRYPTION_KEY SANDBOX_SUPERVISOR_TOKEN SCREEN_PROXY_SECRET; do
@@ -59,7 +81,7 @@ for name in POSTGRES_PASSWORD POSTGRES_APP_PASSWORD BETTER_AUTH_SECRET ENCRYPTIO
 done && rm -f .env.bak
 ```
 
-Trên Windows (PowerShell):
+Trên Windows, dùng PowerShell.
 
 ```powershell
 function New-Secret { "$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" }
@@ -72,24 +94,13 @@ Set-Content .env $lines
 
 Giữ file `.env` này cẩn thận. Đổi `ENCRYPTION_KEY` sau khi đã dùng sẽ làm mất các key đã lưu.
 
-**3. Mail để nhận mã đăng nhập.** Mở `.env`, điền hai dòng. Ví dụ Gmail dùng [mật khẩu ứng dụng](https://myaccount.google.com/apppasswords); chữ `@` trong tên đăng nhập viết thành `%40`:
-
-```
-SMTP_URL=smtps://ten-ban%40gmail.com:mat-khau-ung-dung@smtp.gmail.com:465
-EMAIL_FROM=VNBot <ten-ban@gmail.com>
-```
-
-**4. Chạy**
+Nếu cần nhận mã qua email, cấu hình `SMTP_URL` và `EMAIL_FROM` trong `.env`. Với cấu hình mã nguồn mặc định, bạn có thể dùng mật khẩu khi chưa có SMTP. Nếu máy chủ đã đổi chính sách đăng nhập, xem [cấu hình tài khoản](docs/self-host-accounts.md).
 
 ```bash
 docker compose --env-file .env -f infra/compose/docker-compose.yml up -d --build
 ```
 
-**5. Mở** [http://127.0.0.1:5173](http://127.0.0.1:5173), nhập email và mã nhận được trong mail. Sau đó vào Cài đặt để kết nối model AI.
-
-Dừng: `docker compose --env-file .env -f infra/compose/docker-compose.yml down`. Thêm `-v` sẽ xóa luôn dữ liệu.
-
-Muốn mở từ máy khác hoặc điện thoại thì cần thêm tunnel; trên chính máy này dùng `127.0.0.1` là đủ, kể cả micro cho cuộc gọi. Cấu hình nâng cao nằm trong [`docs/`](docs).
+Mở [http://127.0.0.1:5173](http://127.0.0.1:5173). Để dừng, chạy `docker compose --env-file .env -f infra/compose/docker-compose.yml down`. Không thêm `-v` vì tùy chọn này xóa volume dữ liệu.
 
 ## Phát triển
 
@@ -142,7 +153,8 @@ Phần mã lấy từ Rakazo vẫn giữ giấy phép Apache 2.0 gốc ([LICENSE
 
 **VNBot** gives small businesses and solo workers AI teammates that do real work: answer customers, read email, build reports, message on Telegram, and use a computer on your behalf. Vietnamese-first UI, with English available.
 
-- **Install the app** for Windows, macOS or Linux from [vnbot.run](https://vnbot.run), or **self-host** with Docker using the steps above.
+- **Install the app** for Windows, macOS or Linux from [VNBot Desktop](https://vnbot.run/en/#tai-ve). Choose the Windows EXE unless IT requests the MSI. If installation is blocked, open the HTTPS address your administrator gave you.
+- **Self-host** with the [Linux Compose release](https://vnbot.run/en/tu-van-hanh/#linux-docker) when available. The operator manages SMTP, keys, backups and updates. No source checkout or Cloud plan is required.
 - **Bring your own model**: ChatGPT, Claude, Gemini, local models and other compatible providers.
 - **Develop**: Node.js 24 and pnpm 12, then `pnpm install && pnpm dev`. Conventions are in [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 

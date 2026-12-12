@@ -13,6 +13,7 @@ const manifestVersion = JSON.parse(readFileSync(join(here, "../../desktop/packag
 function runBuild(envOverrides = {}) {
   const env = { ...process.env };
   delete env.LANDING_CLOUD_COMMERCIAL_ENABLED;
+  delete env.LANDING_SERVER_COMPOSE_URL;
   delete env.COMMERCE_DEMO;
   for (const [key, value] of Object.entries(envOverrides)) {
     if (value === undefined) delete env[key];
@@ -153,6 +154,24 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
   const selfHostEn = await fetchWorkerText(worker, "/en/tu-van-hanh/");
   assert.match(selfHostEn.text, /account without a Cloud plan/);
   assert.doesNotMatch(selfHostEn.text, /vX\.Y\.Z/);
+
+  for (const home of [homeVi, homeEn]) {
+    const firstCard = home.text.match(/<article class="dl-card[^"]*">[\s\S]*?<\/article>/)?.[0];
+    assert.match(firstCard, /is-rec/);
+    assert.ok(firstCard.includes(`VNBot-Setup-${manifestVersion}.exe`));
+    assert.match(home.text, /Windows \(\.msi (cho|for) IT\)/);
+    assert.match(home.text, /Get-FileHash .*VNBot-Setup-[\d.]+\.exe -Algorithm SHA256/);
+    assert.match(home.text, /đừng mở tệp|do not run the file/);
+    assert.match(home.text, /HTTPS .*quản trị viên|HTTPS .*administrator/);
+  }
+
+  for (const prefix of ["/", "/en/"]) {
+    for (const route of ["tu-van-hanh/", "hostinger/", "hostinger/install/"]) {
+      const { text } = await fetchWorkerText(worker, prefix + route);
+      assert.match(text, /chưa có bản Docker Compose đã xác minh|No verified Docker Compose release/);
+      assert.doesNotMatch(text, /dl\.vnbot\.run\/server\/|compose_url=|docker compose up|sudo bash computer-network/);
+    }
+  }
 
   const supportVi = await fetchWorkerText(worker, "/support/");
   assert.match(supportVi.text, /hello@vnbot\.run/);

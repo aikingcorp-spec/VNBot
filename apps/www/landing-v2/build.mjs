@@ -198,7 +198,7 @@ function downloads(t) {
       return `<a href="${esc(linkHref)}"${id === "hostinger" ? ' rel="sponsored noopener"' : ""}>${content}${lucide("arrow-up-right", 15)}</a>`;
     }
     if (id === "docker") {
-      return `<a href="${t.path}tu-van-hanh/#linux-docker">${content}<small>${vi ? "Lệnh & hướng dẫn" : "CLI & guide"}</small>${lucide("arrow-right", 15)}</a>`;
+      return `<a href="${t.path}tu-van-hanh/#linux-docker">${content}<small>${vi ? "Trạng thái" : "Release status"}</small>${lucide("arrow-right", 15)}</a>`;
     }
     if (id === "hostinger") {
       return `<a href="${t.path}hostinger/install/">${content}<small>Docker Manager</small>${lucide("arrow-right", 15)}</a>`;
@@ -210,7 +210,7 @@ function downloads(t) {
     : "";
   return `<details name="navigation" data-flyout class="download-menu"><summary>${vi ? "Tải VNBot" : "Download VNBot"}${lucide("chevron-down", 15)}</summary><div class="flyout download-options">${previewNoticeHtml}${links.join("")}
     <a class="download-guide" href="${t.path}#tai-ve">${lucide("shield-check", 19)}<span>${vi ? "Tất cả bộ cài & mã SHA-256" : "All installers & SHA-256"}</span>${lucide("arrow-right", 15)}</a>
-    <a class="download-guide" href="${t.path}tu-van-hanh/#linux-docker">${lucide("terminal", 19)}<span>${vi ? "Lệnh Docker Compose (VPS Linux)" : "Docker Compose (Linux VPS)"}</span>${lucide("arrow-right", 15)}</a>
+    <a class="download-guide" href="${t.path}tu-van-hanh/#linux-docker">${lucide("terminal", 19)}<span>${vi ? "Docker Compose (VPS Linux)" : "Docker Compose (Linux VPS)"}</span>${lucide("arrow-right", 15)}</a>
     <a class="download-guide" href="${t.path}hostinger/install/">${lucide("book-open", 19)}<span>${vi ? "Hướng dẫn Hostinger Docker Manager" : "Hostinger Docker Manager guide"}</span>${lucide("arrow-right", 15)}</a></div></details>`;
 }
 function navLinks(t, slug) {
@@ -632,12 +632,11 @@ ${closingBand(t, t.pages.ctaBand.title, t.pages.ctaBand.sub)}`;
 function selfHostPage(t) {
   const s = t.pages.selfHost;
   const d = s.docker;
-  const cmds = linuxDockerCommands();
-  const cmdList = [cmds.download, cmds.env, cmds.up, cmds.health];
+  const cmdList = linuxDockerCommands();
   const vi = t.lang === "vi";
-  const releaseActions = serverRelease.isLive
+  const releaseActions = serverRelease
     ? `<div class="guide-actions"><a class="btn btn-primary" href="${esc(serverRelease.composeUrl)}">docker-compose.yml ${lucide("download", 16)}</a><a class="btn btn-ghost" href="${esc(serverRelease.firewallUrl)}">computer-network.sh ${lucide("download", 16)}</a>${serverRelease.deployUrl ? `<a class="btn btn-ghost" rel="sponsored noopener" href="${esc(serverRelease.deployUrl)}">Deploy on Hostinger ${lucide("arrow-up-right", 16)}</a>` : ""}</div>`
-    : "";
+    : `<div class="guide-actions"><a class="btn btn-primary" href="${t.path}#tai-ve">${vi ? "Tải VNBot Desktop" : "Download VNBot Desktop"}</a></div>`;
   const body = `${pageHero(s)}
 <section class="tight"><div class="w">
   <div class="sec-head rv"><h2>${esc(s.ways.title)}</h2></div>
@@ -645,10 +644,10 @@ function selfHostPage(t) {
 </div></section>
 <section id="linux-docker" class="alt"><div class="w docker-guide">
   <div class="sec-head rv"><span class="kicker">${esc(d.eyebrow)}</span><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div>
-  <p class="release-notice docker-notice">${esc(cmds.isLive ? d.liveNote : d.fallbackNote)}</p>
+  <p class="release-notice docker-notice">${esc(serverRelease ? d.liveNote : d.fallbackNote)}</p>
   ${releaseActions}
-  <ol class="docker-steps">${d.steps.map((st, idx) => `<li class="docker-step rv"><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p>${codeBlock(t, cmdList[idx])}</li>`).join("")}</ol>
-  <div class="guide-actions docker-foot-actions"><a class="btn btn-ghost" href="${href(t, guidesRoot)}">${vi ? "Đọc hướng dẫn VPS Hostinger (Docker Manager)" : "Read Hostinger VPS guides (Docker Manager)"} ${lucide("arrow-right", 18)}</a></div>
+  <ol class="docker-steps">${d.steps.map((st, idx) => `<li class="docker-step rv"><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p>${cmdList[idx] ? codeBlock(t, cmdList[idx]) : ""}</li>`).join("")}</ol>
+  <div class="guide-actions docker-foot-actions"><a class="btn btn-ghost" href="${href(t, guidesRoot)}">${vi ? "Đọc hướng dẫn VPS Hostinger (Docker Manager)" : "Read Hostinger VPS guides (Docker Manager)"} ${lucide("arrow-right", 18)}</a><a href="https://github.com/aikingcorp-spec/VNBot#tự-build-từ-mã-nguồn">${vi ? "README cho người phát triển" : "Build from source (Vietnamese README)"} ${lucide("arrow-up-right", 18)}</a></div>
   ${campaign(t, true, PREVIEW)}
 </div></section>
 <section><div class="w"><p class="center"><a href="${t.links.aiking}" rel="noopener">${esc(s.help)} ${lucide("arrow-up-right",18)}</a></p></div></section>

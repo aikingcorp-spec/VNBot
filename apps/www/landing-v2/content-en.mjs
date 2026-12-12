@@ -397,7 +397,7 @@ export const en = {
       name: "Your own server",
       price: "Self-hosted",
       text: "Deploy with Docker Compose on any Linux VPS or Hostinger Docker Manager (works even with an account without a Cloud plan).",
-      points: ["Data stays on the server you choose", "A fixed server cost", "Linux Docker commands & step-by-step guide"],
+      points: ["Data stays on the server you choose", "A fixed server cost", "Check the Docker release before renting a VPS"],
       cta: "See how to self-host",
       slug: "tu-van-hanh/",
     },
@@ -408,7 +408,6 @@ export const en = {
     items: [
       { tag: desktopRelease.version, text: "All 22 Vietnamese bot templates are free on VNBot Desktop." },
       { tag: desktopRelease.version, text: "Installers for Windows (.msi, .exe), macOS Universal (.dmg), and Linux (.AppImage, .deb)." },
-      { tag: desktopRelease.version, text: "Self-host with Docker Compose on Linux VPS even for an account without a Cloud plan." },
     ],
     more: "See everything",
     pending: "19",

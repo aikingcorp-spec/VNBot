@@ -1,7 +1,7 @@
 // Copy for the landing's deeper pages and the shared header and footer, one object per language.
 // Decisions: spec 080 (plan repo), WORDING.md and DELIVERY.md. Items marked `pending` wait on a ticket
 // and only appear in the --preview build with a "Mẫu" tag; Cloud commercial plans toggle via LANDING_CLOUD_COMMERCIAL_ENABLED.
-import { CLOUD_COMMERCIAL_ENABLED, desktopRelease } from "./distribution.mjs";
+import { CLOUD_COMMERCIAL_ENABLED, desktopRelease, serverRelease } from "./distribution.mjs";
 
 export const viPages = {
   nav: [
@@ -281,32 +281,32 @@ export const viPages = {
             ? "AIKING lo máy bot đám mây. Bot làm cả khi bạn tắt máy."
             : "Sắp ra mắt: AIKING lo máy bot đám mây để bot làm cả khi bạn tắt máy.",
         },
-        { name: "Máy chủ của bạn", text: "Tự vận hành bằng Docker Compose trên VPS Linux hoặc Hostinger Docker Manager, dùng được cả với tài khoản chưa có gói Cloud. Bạn trả phí VPS, quản lý tên miền, cập nhật và sao lưu." },
+        { name: "Máy chủ của bạn", text: "Tự vận hành bằng Docker Compose trên VPS Linux hoặc Hostinger Docker Manager, dùng được cả với tài khoản chưa có gói Cloud. Bạn quản lý tên miền, SMTP, khóa, dữ liệu, sao lưu và cập nhật. Dùng tên miền riêng không cần cổng điều khiển từ xa của AIKING." },
         { name: "Business", text: "AIKING triển khai trên hạ tầng của doanh nghiệp." },
       ],
     },
     docker: {
       eyebrow: "Docker trên VPS Linux",
       title: "Cài VNBot bằng Docker Compose (không cần mã nguồn)",
-      sub: "Bạn không cần tải hay build mã nguồn. Chỉ cần tải đúng 2 tệp phát hành là docker-compose.yml và script tường lửa computer-network.sh.",
-      liveNote: "Lệnh bên dưới đã gắn sẵn đường dẫn bản phát hành VNBot Server đang hoạt động.",
-      fallbackNote: "Lệnh bên dưới sử dụng URL phát hành theo phiên bản hiện hành của VNBot Server. Hãy kiểm tra và điền đủ 4 biến trong tệp .env trước khi khởi chạy.",
+      sub: "Compose tải image VNBot theo mã SHA-256. Dùng hướng dẫn trong README nếu bạn muốn tự build từ mã nguồn. Trước khi cập nhật, sao lưu cấu hình, dữ liệu và toàn bộ volume khóa. Thử phục hồi trên máy riêng. Không hạ phiên bản PostgreSQL trên ổ đang dùng.",
+      liveNote: serverRelease && `VNBot Server ${serverRelease.version}. Dùng hai tệp cùng bản phát hành.`,
+      fallbackNote: "Hiện chưa có bản Docker Compose đã xác minh trên trang này. Hãy chờ trước khi thuê VPS hoặc triển khai. Bạn có thể dùng VNBot Desktop hoặc mở địa chỉ HTTPS do quản trị viên cấp.",
       steps: [
         {
           title: "1. Tạo thư mục và tải tệp phát hành",
-          text: "Tạo thư mục làm việc trên VPS Linux (Ubuntu / Debian đã cài Docker Engine & Docker Compose v2) và tải tệp cấu hình cùng script mạng:",
+          text: "Dùng máy Linux có Docker Engine 26 trở lên, Compose v2 và iptables. Tạo thư mục mới cho lần cài đầu. Nếu tải tệp thất bại, dừng tại đây.",
         },
         {
           title: "2. Tạo tệp .env với 4 biến bắt buộc",
-          text: "Trỏ bản ghi A của tên miền (ví dụ bot.example.com) về IPv4 của VPS, mở cổng 80 và 443, rồi điền đủ 4 giá trị bên dưới:",
+          text: "Trỏ tên miền về VPS và mở cổng 80, 443. Thay các giá trị mẫu bằng thông tin của bạn trong tệp .env. Thiếu SMTP thì dừng ở bước này. Bản Compose này tắt đăng nhập bằng mật khẩu.",
         },
         {
           title: "3. Chạy script tường lửa và khởi động Docker",
-          text: "Chạy computer-network.sh bằng quyền root (trên Linux Docker Engine dùng iptables) để khóa truy cập mạng nội bộ cho container trình duyệt của bot, sau đó bật hệ thống:",
+          text: "Chạy computer-network.sh bằng quyền root (trên Linux Docker Engine dùng iptables) để khóa truy cập mạng nội bộ cho container trình duyệt của bot, sau đó bật hệ thống.",
         },
         {
           title: "4. Kiểm tra trạng thái và health check",
-          text: "Đợi các dịch vụ khởi động xong, kiểm tra container và cổng /health trước khi mở địa chỉ HTTPS để đăng nhập bằng email chủ máy:",
+          text: "Đối chiếu image của dịch vụ api với bản Compose đã tải. Khi /health trả về 200, mở tên miền HTTPS và thử đăng nhập bằng email chủ máy.",
         },
       ],
     },
@@ -324,8 +324,7 @@ export const viPages = {
         title: "VNBot Desktop & 22 mẫu bot miễn phí",
         items: [
           "Toàn bộ 22 mẫu bot tiếng Việt trong Kho bot đều miễn phí trên VNBot Desktop.",
-          "Bổ sung bộ cài Windows (.msi không cần quyền Admin, .exe), macOS Universal (.dmg) và Linux (.AppImage, .deb).",
-          "Tự vận hành Docker Compose trên VPS Linux với tài khoản chưa có gói Cloud.",
+          "Bổ sung bộ cài Windows (.exe cho cá nhân, .msi cho IT), macOS Universal (.dmg) và Linux (.AppImage, .deb).",
           "VNBot Cloud đang hoàn thiện hạ tầng và sẽ sớm ra mắt.",
         ],
       },
@@ -760,32 +759,32 @@ export const enPages = {
             ? "AIKING runs the cloud bot computer. Bots work while yours is off."
             : "Coming soon: AIKING runs the cloud bot computer so bots keep working while yours is off.",
         },
-        { name: "Your own server", text: "Self-host with Docker Compose on a Linux VPS or Hostinger Docker Manager, even with an account without a Cloud plan. You pay for hosting and manage the domain, updates and backups." },
+        { name: "Your own server", text: "Self-host with Docker Compose on a Linux VPS or Hostinger Docker Manager, even with an account without a Cloud plan. You manage the domain, SMTP, keys, data, backups and updates. Your own domain works independently of AIKING’s remote access portal." },
         { name: "Business", text: "AIKING deploys on your company's infrastructure." },
       ],
     },
     docker: {
       eyebrow: "Docker on Linux VPS",
       title: "Install VNBot with Docker Compose (no source code)",
-      sub: "You do not need to clone or build source code. Download only the two release files: docker-compose.yml and computer-network.sh.",
-      liveNote: "The commands below are prefilled with the active VNBot Server release URL.",
-      fallbackNote: "The commands below use the versioned VNBot Server release URLs. Review and fill in the 4 required variables in .env before starting.",
+      sub: "Compose pulls VNBot images by SHA-256 digest. For a development build from source, see the README. Before upgrading, back up your configuration, data and key volumes. Test recovery on a separate machine. Never downgrade PostgreSQL on an existing data volume.",
+      liveNote: serverRelease && `VNBot Server ${serverRelease.version}. Use both files from this release.`,
+      fallbackNote: "No verified Docker Compose release is available on this page yet. Wait before renting a VPS or deploying. You can use VNBot Desktop or open the HTTPS address provided by your administrator.",
       steps: [
         {
           title: "1. Create a folder and download release files",
-          text: "On a Linux VPS (Ubuntu / Debian with Docker Engine & Docker Compose v2), create a directory and download docker-compose.yml and computer-network.sh:",
+          text: "Use a Linux server with Docker Engine 26 or later, Compose v2 and iptables. Start in a new directory for a fresh install. Stop if either download fails.",
         },
         {
           title: "2. Create .env with the 4 required variables",
-          text: "Point an A record for your hostname (such as bot.example.com) to the VPS IPv4 address, allow ports 80 and 443, and write .env:",
+          text: "Point the hostname to your VPS and allow ports 80 and 443. Replace the sample values in .env. Stop here if you lack SMTP. This Compose release disables password sign-in.",
         },
         {
           title: "3. Run the firewall script and start Docker",
-          text: "Run computer-network.sh as root (requires Linux Docker Engine with iptables) to isolate the bot computer container network, then start services:",
+          text: "Run computer-network.sh as root (requires Linux Docker Engine with iptables) to isolate the bot computer container network, then start services.",
         },
         {
           title: "4. Verify containers and health",
-          text: "Confirm the services are running and the internal /health check returns HTTP 200 before signing in at your HTTPS domain:",
+          text: "Compare the api image with the downloaded Compose file. Once /health returns 200, open your HTTPS domain and test sign-in with the owner email.",
         },
       ],
     },
@@ -803,8 +802,7 @@ export const enPages = {
         title: "VNBot Desktop & 22 free bot templates",
         items: [
           "All 22 Vietnamese role bots in Kho bot are now free on VNBot Desktop.",
-          "Installers available for Windows (.msi without admin, .exe), macOS Universal (.dmg), and Linux (.AppImage, .deb).",
-          "Self-host with Docker Compose on a Linux VPS even with an account without a Cloud plan.",
+          "Installers available for Windows (.exe for individuals, .msi for IT), macOS Universal (.dmg), and Linux (.AppImage, .deb).",
           "VNBot Cloud commercial plans are marked Coming soon.",
         ],
       },
