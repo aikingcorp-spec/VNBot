@@ -196,25 +196,46 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await page.getByRole("button", { name: "Close panel" }).click();
   await openBotSettings(page);
   await expect(openWork.getByText("First fixture task", { exact: true })).toBeVisible();
-  await openWork.getByRole("button", { name: "Add open work" }).click();
-  await openWork.getByRole("textbox", { name: "New open-work item" }).fill("Second fixture task");
+  const toggleEditor = openWork.getByRole("button", { name: "Add open work" });
+  await toggleEditor.click();
+  const workDraft = openWork.getByRole("textbox", { name: "New open-work item" });
+  await workDraft.fill("Second fixture task");
+  await page.route(
+    "**/rpc/scratchpad/create",
+    async (route) => {
+      await workDraft.fill("Retained draft");
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await openWork.getByRole("button", { name: "Add", exact: true }).click();
   const workRows = openWork.locator(".group");
   await expect(workRows).toHaveCount(2);
-  await openWork.getByRole("button", { name: "Add open work" }).click();
-  const workDraft = openWork.getByRole("textbox", { name: "New open-work item" });
-  await workDraft.fill("Retained draft");
+  await expect(openWork.getByText("Second fixture task", { exact: true })).toBeVisible();
+  await expect(workDraft).toHaveValue("Retained draft");
+  await captureScreenshot(page, testInfo, "open-work-next-draft");
+  const deletion = page.getByRole("alertdialog");
+  await workRows.first().hover();
+  await workRows.first().getByRole("button", { name: "Remove" }).click();
+  await deletion.getByRole("button", { name: "Cancel" }).click();
+  await expect(workRows).toHaveCount(2);
+  await toggleEditor.click();
+  await expect(workDraft).toBeHidden();
   for (let index = 0; index < 2; index += 1) {
     await workRows.first().hover();
     await workRows.first().getByRole("button", { name: "Remove" }).click();
+    await deletion.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(workRows).toHaveCount(1 - index);
   }
   await expect(workRows).toHaveCount(0);
+  await toggleEditor.click();
   await expect(workDraft).toHaveValue("Retained draft");
   await captureScreenshot(page, testInfo, "open-work-empty-list-draft");
   await openWork.getByRole("button", { name: "Add", exact: true }).click();
   await expect(openWork.getByText("Retained draft", { exact: true })).toBeVisible();
   await workRows.first().hover();
   await workRows.first().getByRole("button", { name: "Remove" }).click();
+  await deletion.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(openWork).toHaveCount(0);
   // A bot that already has a tool turned off shows its tools, to turn it back on.
   await rpc(page, "bots/update", {

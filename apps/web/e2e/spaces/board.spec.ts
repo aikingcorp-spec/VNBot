@@ -43,12 +43,12 @@ test("board creates, edits, and moves a ticket across its views", async ({ page 
   const dialog = page.getByRole("dialog", { name: "New ticket" });
   await dialog.getByLabel("Title").fill(title);
   await dialog.getByLabel("Description").fill(description);
-  const owner = dialog.getByLabel("Owner");
+  const owner = dialog.getByLabel("Assign to bot");
   await owner.click();
   const planner = page.getByRole("option", { name: "Planner", exact: true });
   await expect(planner).toHaveCount(1);
   await planner.click();
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await dialog.getByRole("button", { name: "Create and assign", exact: true }).click();
 
   await expect(dialog).toBeHidden();
   const card = page.locator("[data-testid^='board-card-']").filter({ hasText: title });
@@ -68,7 +68,7 @@ test("board creates, edits, and moves a ticket across its views", async ({ page 
   await detail.getByLabel("Priority").click();
   await page.getByRole("option", { name: "High", exact: true }).click();
   await expect(detail.getByLabel("Priority")).toHaveText("High");
-  await detail.getByLabel("Owner").click();
+  await detail.getByLabel("Assign to bot").click();
   await page.getByRole("option", { name: "Reviewer", exact: true }).click();
   await expect(detail.getByRole("link", { name: "Chat with Reviewer" })).toBeVisible();
   await detail.getByLabel("Status").click();
@@ -105,4 +105,26 @@ test("board creates, edits, and moves a ticket across its views", async ({ page 
   await expect(row).toContainText("High");
   await row.getByRole("button", { name: new RegExp(title) }).click();
   await expect(detail.getByLabel("Description")).toHaveValue(description);
+
+  const comment = detail.getByRole("textbox", { name: "Comment", exact: true });
+  const draft = "Đừng quên báo giá ";
+  let posts = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/rpc/tickets/comment") posts++;
+  });
+  await page.route(
+    "**/rpc/tickets/update",
+    async (route) => {
+      await comment.fill(draft);
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await detail.getByLabel("Description").fill("Check the launch date");
+  await save.click();
+  await expect(save).toBeHidden();
+  await expect(comment).toHaveValue(draft);
+  await expect(detail.getByRole("button", { name: "Comment", exact: true })).toBeEnabled();
+  expect(posts).toBe(0);
+  await captureScreenshot(page, testInfo, "board-comment-after-edit");
 });

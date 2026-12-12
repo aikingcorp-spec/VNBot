@@ -19,6 +19,7 @@ import {
   MoveTicketInput,
   RenameBoardInput,
   TicketCommentSchema,
+  TicketSaveOutput,
   TicketSchema,
   UpdateTicketInput,
 } from "./board.js";
@@ -50,8 +51,8 @@ export const artifactsRpc = {
   tickets: {
     list: oc.input(ListTicketsInput).output(ListTicketsOutput),
     get: oc.input(GetTicketInput).output(TicketSchema),
-    create: oc.input(CreateTicketInput).output(TicketSchema),
-    update: oc.input(UpdateTicketInput).output(TicketSchema),
+    create: oc.input(CreateTicketInput).output(TicketSaveOutput),
+    update: oc.input(UpdateTicketInput).output(TicketSaveOutput),
     move: oc.input(MoveTicketInput).output(TicketSchema),
     comment: oc.input(CommentTicketInput).output(TicketCommentSchema),
     comments: oc.input(z.object({ ticketId: Id })).output(z.array(TicketCommentSchema)),

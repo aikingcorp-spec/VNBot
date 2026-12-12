@@ -26,6 +26,12 @@ vi.mock("@lingui/react/macro", () => ({
 import { rpc } from "../../lib/query/rpc";
 import { ScratchpadSection } from "./ScratchpadSection";
 
+function deletionButton(label: "Cancel" | "Delete") {
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].find(
+    (button) => button.textContent === label,
+  )!;
+}
+
 let queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 afterEach(() => {
@@ -115,12 +121,44 @@ it("keeps parked work behind Show more, without status chrome, and removes a wra
     const remove = container.querySelector<HTMLButtonElement>('[aria-label="Remove"]')!;
     expect(remove).not.toBeNull();
     await act(async () => remove.click());
-    expect(rpc.scratchpad.remove).toHaveBeenCalledWith({ itemId: item.id });
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(title);
+    await act(async () => deletionButton("Cancel").click());
+    expect(rpc.scratchpad.remove).not.toHaveBeenCalled();
+    expect(container.textContent).toContain(title);
+    await act(async () => remove.click());
+    await act(async () => deletionButton("Delete").click());
+    expect(rpc.scratchpad.remove).toHaveBeenCalledExactlyOnceWith({ itemId: item.id });
     await act(flush);
     expect(container.textContent).not.toContain(title);
   } finally {
     await act(async () => root.unmount());
     container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps the item and lets the user cancel after deletion fails", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const item = workItem("a", "Review notes");
+  rpcMock.scratchpad.list.mockResolvedValue([item]);
+  rpcMock.scratchpad.remove.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await mount(root, "bot-fixture");
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Remove"]')!.click());
+    await act(async () => deletionButton("Delete").click());
+    expect(document.querySelector('[role="alertdialog"] [role="alert"]')?.textContent).toBe(
+      "Could not remove",
+    );
+    await act(async () => deletionButton("Cancel").click());
+    expect(host.textContent).toContain(item.title);
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(rpcMock.scratchpad.remove).toHaveBeenCalledExactlyOnceWith({ itemId: item.id });
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
     vi.unstubAllGlobals();
   }
 });
@@ -206,7 +244,8 @@ it("reopens on the cached list and refreshes it in the background", async () => 
     expect(host.textContent).toContain("Cached task");
     expect(rpcMock.scratchpad.list).toHaveBeenCalledTimes(2);
     await act(async () => resolveRead.resolve([workItem("b", "Fresh task")]));
-    await vi.waitFor(() => expect(host.textContent).toContain("Fresh task"));
+    await act(flush);
+    expect(host.textContent).toContain("Fresh task");
     expect(host.textContent).not.toContain("Cached task");
   } finally {
     await act(async () => root.unmount());
@@ -236,6 +275,7 @@ it("keeps an added item when an older background read lands after it", async () 
       host.querySelector<HTMLButtonElement>('[aria-label="Add open work"]')!.click(),
     );
     const input = host.querySelector<HTMLInputElement>('[aria-label="New open-work item"]')!;
+    expect(host.textContent).toContain("Adding a note does not start a run.");
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
         input,
@@ -245,6 +285,7 @@ it("keeps an added item when an older background read lands after it", async () 
     });
     await act(async () => input.form!.requestSubmit());
     await act(flush);
+    expect(host.textContent).not.toContain("Adding a note does not start a run.");
     expect(host.textContent).toContain("Added task");
     await act(async () => {
       resolveOlderRead.resolve([existing]);
@@ -257,7 +298,12 @@ it("keeps an added item when an older background read lands after it", async () 
   }
 });
 
-it.each(["remove", "complete"])("keeps the draft after the last item is %s", async (action) => {
+it.each([
+  ["remove", false],
+  ["complete", false],
+  ["remove", true],
+  ["complete", true],
+] as const)("keeps the draft after %s with editor collapsed=%s", async (action, collapsed) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const existing = workItem("a", "Existing task");
   const added = workItem("b", "New draft");
@@ -273,9 +319,11 @@ it.each(["remove", "complete"])("keeps the draft after the last item is %s", asy
   const root = createRoot(host);
   try {
     await mount(root, "bot-fixture");
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('[aria-label="Add open work"]')!.click(),
-    );
+    const toggle = () =>
+      act(async () =>
+        host.querySelector<HTMLButtonElement>('[aria-label="Add open work"]')!.click(),
+      );
+    await toggle();
     const input = host.querySelector<HTMLInputElement>('[aria-label="New open-work item"]')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
@@ -284,6 +332,7 @@ it.each(["remove", "complete"])("keeps the draft after the last item is %s", asy
       );
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
+    if (collapsed) await toggle();
     await act(async () =>
       host
         .querySelector<HTMLButtonElement>(
@@ -291,17 +340,76 @@ it.each(["remove", "complete"])("keeps the draft after the last item is %s", asy
         )!
         .click(),
     );
+    if (action === "remove") await act(async () => deletionButton("Delete").click());
+    else {
+      expect(rpcMock.scratchpad.remove).not.toHaveBeenCalled();
+      expect(rpcMock.scratchpad.update).toHaveBeenCalledWith({
+        itemId: existing.id,
+        status: "done",
+      });
+    }
     await act(flush);
-    expect(host.querySelector<HTMLInputElement>('[aria-label="New open-work item"]')?.value).toBe(
-      added.title,
-    );
-    await act(async () => input.form!.requestSubmit());
+    if (collapsed) {
+      expect(host.querySelector('[aria-label="Add open work"]')).not.toBeNull();
+      await toggle();
+    }
+    const draft = host.querySelector<HTMLInputElement>('[aria-label="New open-work item"]');
+    expect(draft?.value).toBe(added.title);
+    await act(async () => draft!.form!.requestSubmit());
     await act(flush);
     expect(rpcMock.scratchpad.create).toHaveBeenCalledWith({
       botId: "bot-fixture",
       title: added.title,
     });
     expect(host.textContent).toContain(added.title);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(["Second note", "First note ", null])("handles edits during save: %j", async (next) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const existing = workItem("a", "Existing task");
+  const saved = workItem("b", "First note");
+  const saving = deferred<ScratchpadItem>();
+  rpcMock.scratchpad.list.mockResolvedValueOnce([existing]).mockResolvedValue([saved, existing]);
+  rpcMock.scratchpad.create.mockReturnValueOnce(saving.promise);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await mount(root, "bot-fixture");
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="Add open work"]')!.click(),
+    );
+    const editor = () => host.querySelector<HTMLInputElement>('[aria-label="New open-work item"]');
+    const type = (text: string) =>
+      act(async () => {
+        const input = editor()!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          input,
+          text,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await type(next === null ? " First note " : saved.title);
+    await act(async () => editor()!.form!.requestSubmit());
+    expect(rpcMock.scratchpad.create).toHaveBeenCalledTimes(1);
+    expect(rpcMock.scratchpad.create).toHaveBeenCalledWith({
+      botId: "bot-fixture",
+      title: saved.title,
+    });
+    if (next !== null) await type(next);
+    await act(async () => {
+      saving.resolve(saved);
+      await flush();
+    });
+    expect(host.textContent).toContain(saved.title);
+    if (next === null) expect(editor()).toBeNull();
+    else expect(editor()?.value).toBe(next);
+    expect(rpcMock.scratchpad.create).toHaveBeenCalledTimes(1);
   } finally {
     await act(async () => root.unmount());
     host.remove();

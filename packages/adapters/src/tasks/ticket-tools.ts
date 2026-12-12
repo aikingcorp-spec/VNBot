@@ -194,14 +194,14 @@ export async function createTicket(
       },
     });
   });
-  await deps.onTicketChange?.({
+  const assignment = await deps.onTicketChange?.({
     spaceId: input.spaceId,
     boardId: board.id,
     ticketId: row.id,
     assigneeBotId: row.assigneeBotId,
     wakeAssignee: row.assigneeBotId !== input.botId,
   });
-  return { ticket: toTicketDto(row, board.ticketPrefix) };
+  return { ticket: { ...toTicketDto(row, board.ticketPrefix), ...(assignment && { assignment }) } };
 }
 
 export async function updateTicket(
@@ -253,14 +253,16 @@ export async function updateTicket(
     };
   });
   if (!result) return { error: "Ticket not found." };
-  await deps.onTicketChange?.({
+  const assignment = await deps.onTicketChange?.({
     spaceId: input.spaceId,
     boardId: board.id,
     ticketId: result.row.id,
     assigneeBotId: result.row.assigneeBotId,
     wakeAssignee: result.reassigned && result.row.assigneeBotId !== input.botId,
   });
-  return { ticket: toTicketDto(result.row, board.ticketPrefix) };
+  return {
+    ticket: { ...toTicketDto(result.row, board.ticketPrefix), ...(assignment && { assignment }) },
+  };
 }
 
 export async function commentTicket(

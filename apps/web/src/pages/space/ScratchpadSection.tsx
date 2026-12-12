@@ -6,6 +6,7 @@ import { Button, Checkbox, Input, SectionHeading } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Undo2, X } from "lucide-react";
 import { useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 
 const NO_ITEMS: ScratchpadItem[] = [];
@@ -16,27 +17,32 @@ type Change =
   | { remove: true; item: ScratchpadItem };
 
 export function ScratchpadSection({ botId }: { botId: string }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const list = queries.scratchpad.list.queryOptions({ input: { botId } });
   // The bot edits its open work as it runs, so every open refreshes behind the cached list.
   const items = useQuery({ ...list, refetchOnMount: "always" }).data ?? NO_ITEMS;
   const [showAll, setShowAll] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [{ adding, draft }, setEditor] = useState({ adding: false, draft: "" });
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const pendingDelete = items.find((item) => item.id === deleteId);
 
   function setItems(update: (current: ScratchpadItem[]) => ScratchpadItem[]) {
     return writeSaved(queryClient, list.queryKey, (current) => update(current ?? []));
   }
 
-  const change = useSave({
+  const change = useSave<Change, void>({
     stale: [list.queryKey],
+    onSaved: (_, input) => {
+      if ("remove" in input) setDeleteId(null);
+    },
     save: async (input: Change, rpc) => {
       if ("title" in input) {
-        const created = await rpc.scratchpad.create({ botId, title: input.title });
-        setDraft("");
-        setAdding(false);
+        const created = await rpc.scratchpad.create({ botId, title: input.title.trim() });
+        setEditor((current) =>
+          current.draft === input.title ? { adding: false, draft: "" } : current,
+        );
         await setItems((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       } else if ("status" in input) {
         const updated = await rpc.scratchpad.update({
@@ -71,12 +77,10 @@ export function ScratchpadSection({ botId }: { botId: string }) {
   }
 
   function addItem() {
-    const title = draft.trim();
-    if (!title) return;
-    run({ title });
+    if (draft.trim()) run({ title: draft });
   }
 
-  if (!items.length && !error && !adding) return null;
+  if (!items.length && !error && !adding && !draft.trim()) return null;
 
   return (
     <div className="mt-6" data-testid="bot-scratchpad">
@@ -87,12 +91,12 @@ export function ScratchpadSection({ botId }: { botId: string }) {
           size="icon-xs"
           aria-label={t`Add open work`}
           title={t`Add open work`}
-          onClick={() => setAdding((value) => !value)}
+          onClick={() => setEditor((current) => ({ ...current, adding: !current.adding }))}
         >
           <Plus className="size-4" />
         </Button>
       </SectionHeading>
-      <div className="rounded-xl bg-muted/50 p-4">
+      <div hidden={!items.length && !adding} className="rounded-xl bg-muted/50 p-4">
         {shown.map((item) => (
           <div
             key={item.id}
@@ -136,7 +140,10 @@ export function ScratchpadSection({ botId }: { botId: string }) {
               size="icon-xs"
               aria-label={t`Remove`}
               disabled={busy}
-              onClick={() => run({ remove: true, item })}
+              onClick={() => {
+                change.reset();
+                setDeleteId(item.id);
+              }}
               className="-mt-0.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:opacity-100"
             >
               <X />
@@ -155,7 +162,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
         ) : null}
         {adding ? (
           <form
-            className={`flex items-center gap-2 ${items.length ? "mt-2" : ""}`}
+            className={`flex flex-wrap items-center gap-2 ${items.length ? "mt-2" : ""}`}
             onSubmit={(event) => {
               event.preventDefault();
               addItem();
@@ -164,19 +171,41 @@ export function ScratchpadSection({ botId }: { botId: string }) {
             <Input
               autoFocus
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => setEditor({ adding: true, draft: event.target.value })}
               placeholder={t`Add item`}
               aria-label={t`New open-work item`}
               maxLength={200}
               className="min-w-0 flex-1"
             />
-            <Button variant="secondary" disabled={busy || !draft.trim()} onClick={addItem}>
+            <Button type="submit" variant="secondary" disabled={busy || !draft.trim()}>
               <Trans>Add</Trans>
             </Button>
+            <p className="w-full text-body-sm text-muted-foreground">
+              {i18n?.locale === "vi"
+                ? "Thêm ghi chú không khởi chạy bot."
+                : t`Adding a note does not start a run.`}
+            </p>
           </form>
         ) : null}
       </div>
-      {error ? <div className="mt-2 text-body-sm text-destructive">{error}</div> : null}
+      {pendingDelete ? (
+        <ConfirmDialog
+          title={<Trans>Delete "{pendingDelete.title}"?</Trans>}
+          description={<Trans>This can't be undone.</Trans>}
+          confirmLabel={busy ? <Trans>Deleting…</Trans> : <Trans>Delete</Trans>}
+          onConfirm={() => run({ remove: true, item: pendingDelete })}
+          onCancel={() => {
+            setDeleteId(null);
+            change.reset();
+          }}
+          busy={busy}
+          error={error}
+        />
+      ) : error ? (
+        <div role="alert" className="mt-2 text-body-sm text-destructive">
+          {error}
+        </div>
+      ) : null}
     </div>
   );
 }
