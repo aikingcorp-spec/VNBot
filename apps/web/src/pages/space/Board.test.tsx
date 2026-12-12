@@ -1015,3 +1015,57 @@ it("holds the comment box while a comment posts, and says when it fails", async 
     vi.unstubAllGlobals();
   }
 });
+
+it.each(["before", "during", "none"])(
+  "respects the comment draft when saving a ticket (typed %s the save)",
+  async (when) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const original = ticket("Ship", "ticket-1");
+    const saved = { ...original, title: "Ship today" };
+    const update = deferred<typeof saved>();
+    api.tickets.list.mockReset().mockResolvedValue({ tickets: [original] });
+    api.bots.list.mockResolvedValue([]);
+    api.tickets.comments.mockReset().mockResolvedValue([]);
+    api.tickets.comment.mockReset();
+    api.tickets.update.mockReset().mockReturnValue(update.promise);
+    const page = await renderBoard();
+    try {
+      const { container } = page;
+      await act(async () =>
+        container.querySelector<HTMLButtonElement>('[data-testid="board-card-ticket-1"]')!.click(),
+      );
+      await settle();
+      const title = container.querySelector<HTMLInputElement>('input[id$="-title"]')!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          title,
+          saved.title,
+        );
+        title.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const draft = "Đừng quên báo giá ";
+      if (when === "before") await typeComment(page, draft);
+      await act(async () => title.form!.requestSubmit());
+      if (when === "during") await typeComment(page, draft);
+      api.tickets.list.mockResolvedValue({ tickets: [saved] });
+      await act(async () => update.resolve(saved));
+      await settle();
+      expect(api.tickets.update).toHaveBeenCalledExactlyOnceWith({
+        id: original.id,
+        title: saved.title,
+      });
+      expect(api.tickets.comment).not.toHaveBeenCalled();
+      const box = container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Comment"]');
+      if (when === "none") {
+        expect(box).toBeNull();
+      } else {
+        expect(box?.value).toBe(draft);
+        expect(box!.form!.querySelector<HTMLButtonElement>("button")!.disabled).toBe(false);
+        expect(title.disabled).toBe(false);
+      }
+    } finally {
+      await page.cleanup();
+      vi.unstubAllGlobals();
+    }
+  },
+);

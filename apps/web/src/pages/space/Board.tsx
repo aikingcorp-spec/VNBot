@@ -36,7 +36,7 @@ import {
 } from "@rakazo/ui-web";
 import { isCancelledError, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, MessageCircle } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { IconTooltip } from "../../components/IconTooltip";
 import { WindowChrome } from "../../components/WindowChrome";
@@ -340,6 +340,7 @@ function TicketDialog({
   const commentsQuery = useQuery(commentsOptions);
   const comments = commentsQuery.data ?? [];
   const [body, setBody] = useState("");
+  const commentBox = useRef<HTMLTextAreaElement>(null);
   const saving = useSave({
     save: async (_input, rpc) => {
       if (ticket)
@@ -356,9 +357,14 @@ function TicketDialog({
       });
     },
     stale: [queries.tickets.list.key()],
-    closesScreen: true,
+    closesScreen: !ticket,
     onSaved: (saved) => {
       if (!ticket) assignmentNotice(saved.assignment);
+      else if (commentBox.current?.value) {
+        setTitle(null);
+        setDescription(null);
+        return;
+      }
       onClose();
     },
   });
@@ -570,6 +576,7 @@ function TicketDialog({
               }}
             >
               <Textarea
+                ref={commentBox}
                 aria-label={t`Comment`}
                 placeholder={vi ? "Bình luận không khởi chạy bot" : t`Comments do not start a run`}
                 value={body}

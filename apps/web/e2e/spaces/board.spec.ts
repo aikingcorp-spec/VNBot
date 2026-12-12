@@ -105,4 +105,26 @@ test("board creates, edits, and moves a ticket across its views", async ({ page 
   await expect(row).toContainText("High");
   await row.getByRole("button", { name: new RegExp(title) }).click();
   await expect(detail.getByLabel("Description")).toHaveValue(description);
+
+  const comment = detail.getByRole("textbox", { name: "Comment", exact: true });
+  const draft = "Đừng quên báo giá ";
+  let posts = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/rpc/tickets/comment") posts++;
+  });
+  await page.route(
+    "**/rpc/tickets/update",
+    async (route) => {
+      await comment.fill(draft);
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await detail.getByLabel("Description").fill("Check the launch date");
+  await save.click();
+  await expect(save).toBeHidden();
+  await expect(comment).toHaveValue(draft);
+  await expect(detail.getByRole("button", { name: "Comment", exact: true })).toBeEnabled();
+  expect(posts).toBe(0);
+  await captureScreenshot(page, testInfo, "board-comment-after-edit");
 });
