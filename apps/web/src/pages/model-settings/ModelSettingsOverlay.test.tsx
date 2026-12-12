@@ -231,7 +231,7 @@ async function click(element: Element | null | undefined) {
 }
 
 function section(role: "main" | "approval" | "computer") {
-  const found = document.querySelector(`[data-testid="model-role-${role}"]`);
+  const found = document.querySelector<HTMLElement>(`[data-testid="model-role-${role}"]`);
   if (!found) throw new Error(`Missing ${role} model list`);
   return found;
 }
@@ -383,6 +383,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
   vi.clearAllMocks();
+});
+
+it("identifies a borrowed default in this Space while leaving the member's picker available", async () => {
+  i18n.loadAndActivate({ locale: "vi", messages: {} });
+  vi.mocked(rpc.me).mockResolvedValue({
+    ...account("deepseek", "deepseek-chat"),
+    defaultModelSource: "space-owner",
+    defaultCredentialId: null,
+  });
+  const view = await renderSettings();
+  try {
+    expect(section("main").textContent).toContain("kết nối của chủ Space");
+    await pick("Change Main model", "DeepSeek");
+    expect(keyField(view.container)).toBeDefined();
+    expect(models.setRole).not.toHaveBeenCalled();
+  } finally {
+    await view.unmount();
+  }
 });
 
 it("reopens on cached models without a spinner and refreshes them behind it", async () => {
@@ -1640,7 +1658,10 @@ it.each([
     );
     const view = await renderSettings();
     try {
-      if (authKind) await manage();
+      if (reconnectRequired) {
+        await click(buttons(section("main"), "Sign in again")[0]);
+        expect(titles(view.container)).toContain("ChatGPT");
+      } else if (authKind) await manage();
       else await pick("Change Main model", "ChatGPT");
       const signIn = [...view.container.querySelectorAll("button")].filter((entry) =>
         ["Sign in with ChatGPT", "Sign in again"].includes(entry.textContent ?? ""),

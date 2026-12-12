@@ -100,6 +100,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     needsModel: setup.needsModel,
     defaultProvider: canonicalPiProviderId(setup.model?.provider ?? deps.env.defaultProvider),
     defaultModel: setup.model?.modelId ?? deps.env.defaultModel,
+    defaultModelSource: defaultModelSource(setup, actor),
     defaultCredentialId:
       setup.main?.credential?.userId === actor.userId ? setup.main.credential.id : null,
     // Set only while the active default is the deployment's own, running on host credentials.
@@ -236,6 +237,19 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
     ...deploymentAccess,
     needsModel: deps.env.agentRuntime !== "scripted" && !main && !deploymentAccess.hasDeployment,
   };
+}
+
+function defaultModelSource(
+  setup: Awaited<ReturnType<typeof modelSetup>>,
+  actor: Actor,
+): Me["defaultModelSource"] {
+  if (!setup.main) {
+    if (!setup.hasDeployment || !setup.model) return undefined;
+    return setup.settings?.modelCreditsEnabled && setup.creditsAvailable ? "credits" : "deployment";
+  }
+  const owner = setup.main.credential?.userId;
+  if (owner) return owner === actor.userId ? "personal" : "space-owner";
+  return !setup.main.credentialId && !setup.main.credential ? "credits" : undefined;
 }
 
 /** Whether every bot runs its own model on one of the member's connections, as a run selects it. */

@@ -378,6 +378,7 @@ export function ModelSettingsOverlay({
             scope={scope}
             credentials={credentials}
             title={t`Main model`}
+            defaultModelSource={me.defaultModelSource}
             hideHeading={firstConnection}
             defaultLabel={firstConnection ? t`Connect a model` : t`Choose a model`}
             providers={providers}
