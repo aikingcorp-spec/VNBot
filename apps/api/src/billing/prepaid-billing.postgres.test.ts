@@ -1075,6 +1075,8 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       expect(first.payment.qrUrl).toContain("amount=410000");
 
       vi.setSystemTime(new Date("2026-06-04T00:00:00Z"));
+      const stored = () => prisma.billingOrder.findUniqueOrThrow({ where: { id: upgrade.id } });
+      const before = await stored();
       const reopened = await service.getOrder(actor, upgrade.id);
       expect(reopened).toMatchObject({
         status: "underpaid",
@@ -1083,6 +1085,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         receivedAmount: 100_000,
       });
       expect(reopened.payment.qrUrl).toContain("amount=430000");
+      const invoices = await service.listInvoices(actor);
+      expect(invoices.find((invoice) => invoice.id === upgrade.id)).toMatchObject({
+        status: "underpaid",
+        amount: reopened.amount,
+        receivedAmount: reopened.receivedAmount,
+      });
+      expect(await stored()).toEqual(before);
       expect((await account(organizationId)).byokTier).toBe("standard");
       expect(
         await sendWebhook(upgrade.code, reopened.amount - reopened.receivedAmount),
@@ -1199,6 +1208,9 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     const reopened = await service.getOrder(tenant.actor, yearly.id);
     expect(reopened.credit).toBeUndefined();
     expect(reopened.amount).toBe(yearly.amount + (yearly.credit ?? 0));
+    const invoices = await service.listInvoices(tenant.actor);
+    expect(invoices.find((invoice) => invoice.id === yearly.id)?.amount).toBe(reopened.amount);
+    expect(invoices.find((invoice) => invoice.id === monthly.id)?.amount).toBe(monthly.amount);
     expect(reopened.payment.qrUrl).toContain(`amount=${reopened.amount}`);
     expect(await sendWebhook(yearly.code, yearly.amount)).toMatchObject({
       outcome: "underpaid",

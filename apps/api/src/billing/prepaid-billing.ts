@@ -37,6 +37,7 @@ import type {
 import {
   billingAccountForOrganization,
   createPrepaidOrder,
+  createPrepaidOrderPricer,
   discardPhoneVerificationChallenge,
   effectiveOrderStatus,
   findPrepaidOrderForOrganization,
@@ -46,7 +47,6 @@ import {
   organizationSeatCount,
   PHONE_CODE_RESEND_COOLDOWN_MS,
   PHONE_CODE_TTL_MS,
-  prepaidOrderAmounts,
   prepaidPlanChange,
   publishOrganizationChange,
   quotePrepaidPlan,
@@ -109,7 +109,7 @@ function orderInterval(value: string): ByokInterval {
   return value === "year" ? "year" : "month";
 }
 
-function toInvoiceDto(order: DbBillingOrder): BillingInvoice {
+function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
   const tier = orderTier(order.tier);
   const interval = orderInterval(order.interval);
   return {
@@ -121,7 +121,7 @@ function toInvoiceDto(order: DbBillingOrder): BillingInvoice {
     amount: order.amountMinor,
     receivedAmount: order.receivedMinor,
     currency: order.currency,
-    status: effectiveOrderStatus(order),
+    status: effectiveOrderStatus(order, now),
     createdAt: order.createdAt.toISOString(),
     paidAt: order.paidAt?.toISOString() ?? null,
     periodStartsAt: order.periodStartsAt?.toISOString() ?? null,
@@ -180,8 +180,9 @@ export function createPrepaidBilling(deps: {
       const account = await billingAccountForOrganization(prisma, order.organizationId);
       const change = prepaidPlanChange(runningPrepaidPlan(account, now), { tier, interval });
       if (order.creditMinor > 0 && status !== "expired") {
+        const priceOrder = createPrepaidOrderPricer(prisma, order.organizationId, now);
         ({ amountMinor, creditMinor } = await runAsSystem("read outstanding upgrade balance", () =>
-          prepaidOrderAmounts(prisma, order, change, now),
+          priceOrder(order, change),
         ));
       }
       if (change !== "start" && change !== "upgrade")
@@ -393,7 +394,26 @@ export function createPrepaidBilling(deps: {
     async listInvoices(actor) {
       const { organizationId } = await invoiceOrganization(actor);
       const orders = await listPrepaidOrdersForOrganization(prisma, organizationId);
-      return orders.map(toInvoiceDto);
+      const now = new Date();
+      const priceOrder = createPrepaidOrderPricer(prisma, organizationId, now);
+      let account: Promise<BillingAccount | null> | undefined;
+      return Promise.all(
+        orders.map(async (order) => {
+          const invoice = toInvoiceDto(order, now);
+          if (
+            order.creditMinor > 0 &&
+            (invoice.status === "pending" || invoice.status === "underpaid")
+          ) {
+            account ??= billingAccountForOrganization(prisma, organizationId);
+            const change = prepaidPlanChange(runningPrepaidPlan(await account, now), invoice);
+            const { amountMinor } = await runAsSystem("read outstanding invoice balance", () =>
+              priceOrder(order, change),
+            );
+            invoice.amount = amountMinor;
+          }
+          return invoice;
+        }),
+      );
     },
 
     async settlePrepaidTransfer(transfer) {
