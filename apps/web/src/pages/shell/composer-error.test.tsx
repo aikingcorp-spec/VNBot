@@ -127,6 +127,20 @@ it("opens redacted details for a rejected key and still offers the connection", 
   expect(details.querySelector("pre")?.textContent).toContain("[redacted]");
 });
 
+it("keeps credentials out of expanded gateway diagnostics", async () => {
+  const message = JSON.stringify({
+    error: { message: "Request failed", api_key: "example-private-value" },
+  });
+  renderError(JSON.stringify({ error: { message } }));
+  const details = container!.querySelector("details")!;
+  expect(details.querySelector("pre")).toBeNull();
+  expect(container?.textContent).not.toContain("example-private-value");
+  await toggleDetails(details);
+  expect(details.querySelector("pre")?.textContent).toContain("Request failed");
+  expect(details.querySelector("pre")?.textContent).toContain("[redacted]");
+  expect(container?.textContent).not.toContain("example-private-value");
+});
+
 it("does not offer a model change for a computer outage or a broken transcript", () => {
   renderError(COMPUTER_PROVIDER_UNAVAILABLE_ERROR);
   const computer = container?.querySelector('[data-testid="composer-error"]');
