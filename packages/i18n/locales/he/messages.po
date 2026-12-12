@@ -3380,6 +3380,10 @@ msgid "Cloud agent"
 msgstr "סוכן ענן"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
+msgid "Cloud bot computer"
+msgstr "מחשב בענן לבוטים"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud bot computer that runs even when your computer is off"
 msgstr ""
 
@@ -3622,8 +3626,8 @@ msgid "Computers are available. Reload or open a bot to continue."
 msgstr "המחשבים זמינים. אפשר לטעון מחדש או לפתוח בוט כדי להמשיך."
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
-msgid "Computers are off on this server."
-msgstr "המחשבים כבויים בשרת הזה."
+msgid "This server has no default computer."
+msgstr "לא מוגדר מחשב ברירת מחדל בשרת הזה."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -13868,6 +13872,11 @@ msgstr ""
 msgid "The page and selected comment are sent to draft a revision."
 msgstr "הדף והתגובה שנבחרה נשלחים כדי לנסח גרסה חדשה."
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer."
+msgstr "התוכנית אינה כוללת מודל בינה מלאכותית. כשהמחשב כבוי, הבוטים לא יכולים להשתמש בקבצים, ביישומים או בחיבורים לחשבונות שזמינים רק במחשב הזה."
+
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The provider couldn't serve the model selected for this bot."
 msgstr "הספק לא הצליח לספק את המודל שנבחר לבוט הזה."
@@ -15345,6 +15354,11 @@ msgstr ""
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
 msgstr ""
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "VNBot Cloud runs bots using the AI you connect."
+msgstr "VNBot Cloud מפעיל בוטים באמצעות הבינה המלאכותית שחיברת."
+
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "VNBot community"
 msgstr ""
@@ -15923,6 +15937,14 @@ msgstr "התוכנית שלך תעלה {tierTargetLabel} כשתקופת הניס
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Your plan does not include this size."
 msgstr "התוכנית שלך לא כוללת את הגודל הזה."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts and your trial ends as soon as VNBot confirms full payment."
+msgstr "מייד עם אישור התשלום המלא על ידי VNBot, התוכנית תתחיל ותקופת הניסיון תסתיים."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts as soon as VNBot confirms full payment."
+msgstr "התוכנית תתחיל מייד עם אישור התשלום המלא על ידי VNBot."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings and the text you play are sent for transcription and speech."

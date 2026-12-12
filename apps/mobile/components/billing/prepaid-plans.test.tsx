@@ -2,6 +2,7 @@
 
 import { i18n } from "@lingui/core";
 import type { BillingStatus } from "@rakazo/contracts";
+import { messages as vietnamese } from "@rakazo/i18n/locales/vi/messages.po";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -139,7 +140,7 @@ it("opens the in-app plan picker when billing is enabled", async () => {
 
 it("explains the AI connection and local files before opening QR checkout", async () => {
   state.billingEnabled = true;
-  i18n.activate("vi");
+  i18n.loadAndActivate({ locale: "vi", messages: vietnamese });
   const container = host();
   const root = createRoot(container);
   const starter = {

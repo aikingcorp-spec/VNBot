@@ -3380,6 +3380,10 @@ msgid "Cloud agent"
 msgstr "클라우드 에이전트"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
+msgid "Cloud bot computer"
+msgstr "봇용 클라우드 컴퓨터"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud bot computer that runs even when your computer is off"
 msgstr ""
 
@@ -3622,8 +3626,8 @@ msgid "Computers are available. Reload or open a bot to continue."
 msgstr "컴퓨터를 사용할 수 있습니다. 계속하려면 새로고침하거나 봇을 여세요."
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
-msgid "Computers are off on this server."
-msgstr "이 서버에서는 컴퓨터가 꺼져 있습니다."
+msgid "This server has no default computer."
+msgstr "이 서버에 기본 컴퓨터가 설정되어 있지 않습니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -13868,6 +13872,11 @@ msgstr ""
 msgid "The page and selected comment are sent to draft a revision."
 msgstr "수정본 초안을 만들기 위해 페이지와 선택한 댓글이 전송됩니다."
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer."
+msgstr "요금제에 AI 모델은 포함되지 않습니다. 컴퓨터가 꺼져 있으면 봇은 해당 컴퓨터에서만 사용할 수 있는 파일, 앱, 로그인 세션을 이용할 수 없습니다."
+
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The provider couldn't serve the model selected for this bot."
 msgstr "제공업체가 이 봇에 선택된 모델을 제공하지 못했습니다."
@@ -15345,6 +15354,11 @@ msgstr ""
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
 msgstr ""
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "VNBot Cloud runs bots using the AI you connect."
+msgstr "VNBot Cloud는 사용자가 연결한 AI로 봇을 실행합니다."
+
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "VNBot community"
 msgstr ""
@@ -15923,6 +15937,14 @@ msgstr "체험이 끝나면 요금제가 {tierTargetLabel}(으)로 바뀝니다.
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Your plan does not include this size."
 msgstr "현재 요금제에는 이 크기가 포함되어 있지 않습니다."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts and your trial ends as soon as VNBot confirms full payment."
+msgstr "VNBot이 전액 입금을 확인하는 즉시 요금제가 시작되고 체험 기간이 종료됩니다."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts as soon as VNBot confirms full payment."
+msgstr "VNBot이 전액 입금을 확인하는 즉시 요금제가 시작됩니다."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings and the text you play are sent for transcription and speech."

@@ -17,8 +17,7 @@ import { SettingsGroup, SettingsRow } from "../settings/settings-group";
 import { ContinuePrepaid } from "./continue-prepaid";
 
 export function PrepaidPlans({ status }: { status: BillingStatus }) {
-  const { t, i18n } = useLingui();
-  const vi = i18n.locale === "vi";
+  const { t } = useLingui();
   const billing = useScreenQuery(accountRpcQuery("me"));
   const billingDisabled = billing.data?.billingEnabled === false;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -97,16 +96,8 @@ export function PrepaidPlans({ status }: { status: BillingStatus }) {
       />
       <SettingsGroup>
         <SettingsRow
-          title={
-            vi
-              ? "VNBot Cloud chạy bot bằng AI bạn kết nối."
-              : t`VNBot Cloud runs bots using the AI you connect.`
-          }
-          detail={
-            vi
-              ? "Gói Cloud không kèm mô hình AI. Khi bạn tắt máy, bot không dùng được tệp, ứng dụng hoặc phiên đăng nhập chỉ có trên máy đó."
-              : t`The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer.`
-          }
+          title={t`VNBot Cloud runs bots using the AI you connect.`}
+          detail={t`The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer.`}
         />
       </SettingsGroup>
       {benefits.isError ? (

@@ -277,15 +277,11 @@ export function PrepaidPaymentPage() {
                 data-testid="prepaid-payment-ends-trial"
                 className="text-body-sm text-muted-foreground"
               >
-                {locale === "vi"
-                  ? "Gói mới bắt đầu và kỳ dùng thử kết thúc ngay khi VNBot nhận đủ tiền."
-                  : t`Your plan starts and your trial ends as soon as VNBot confirms full payment.`}
+                {t`Your plan starts and your trial ends as soon as VNBot confirms full payment.`}
               </p>
             ) : (
               <p className="text-body-sm">
-                {locale === "vi"
-                  ? "Gói bắt đầu ngay khi VNBot nhận đủ tiền."
-                  : t`Your plan starts as soon as VNBot confirms full payment.`}
+                {t`Your plan starts as soon as VNBot confirms full payment.`}
               </p>
             )}
             {order.status !== "expired" && (

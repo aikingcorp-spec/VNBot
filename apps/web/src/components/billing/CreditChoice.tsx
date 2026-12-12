@@ -569,7 +569,7 @@ function TierChoice({
                           t`A separate Space for each department`,
                         ]
                       : [
-                          i18n.locale === "vi" ? "Máy bot đám mây" : t`Cloud bot computer`,
+                          t`Cloud bot computer`,
                           t`Premium bot collections with official updates`,
                           t`Share bots with coworkers and students by link`,
                         ]),
