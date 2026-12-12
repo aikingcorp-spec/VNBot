@@ -72,3 +72,9 @@ export function billingDateLabel(status: BillingStatus, locale: string): string 
     ? i18n._({ id: "NHSZCc", message: "Ends {day}", values: { day } })
     : i18n._({ id: "0oKxPe", message: "Renews {day}", values: { day } });
 }
+
+export function demoPlanStartLabel(startsAt: string | null | undefined): string {
+  if (startsAt === undefined) return "Đơn mẫu chưa có thông tin về thời điểm áp dụng.";
+  if (startsAt === null) return "Gói mẫu bắt đầu ngay khi xác nhận thanh toán mô phỏng.";
+  return `Gói mẫu bắt đầu ngày ${new Date(startsAt).toLocaleDateString("vi-VN")}.`;
+}

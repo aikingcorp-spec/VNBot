@@ -15,11 +15,9 @@ const mocks = vi.hoisted(() => ({
   emitFrame: null as ((frame: { type: string }) => void) | null,
 }));
 
-vi.mock("@lingui/react/macro", () => {
-  const t = (strings: TemplateStringsArray, ...values: unknown[]) =>
-    strings.flatMap((part, index) => [part, values[index] ?? ""]).join("");
+vi.mock("@lingui/react/macro", async (importOriginal) => {
   return {
-    useLingui: () => ({ t, i18n: { locale: "en" } }),
+    ...(await importOriginal<typeof import("@lingui/react/macro")>()),
     Trans: ({ children }: { children?: ReactNode }) => children,
   };
 });
@@ -52,6 +50,7 @@ vi.mock("../../lib/query/follow-stream", () => ({
   },
 }));
 
+import { activateUiLocale } from "../../lib/locale/i18n";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 import { PrepaidPaymentPage } from "./PrepaidPaymentPage";
 
@@ -87,7 +86,8 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
-afterEach(() => {
+afterEach(async () => {
+  if (i18n.locale === "vi") await activateUiLocale("en");
   document.body.innerHTML = "";
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
 });
@@ -145,6 +145,51 @@ it("renders the QR, bank transfer details, and switches to paid on realtime orga
   await unmount();
 });
 
+it.each([
+  [true, "Gói mới bắt đầu và kỳ dùng thử kết thúc ngay khi VNBot nhận đủ tiền."],
+  [false, "Gói bắt đầu ngay khi VNBot nhận đủ tiền."],
+] as const)(
+  "shows the Vietnamese payment terms before the QR, endsTrial=%s",
+  async (endsTrial, message) => {
+    expect(await activateUiLocale("vi")).toBe("vi");
+    mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, endsTrial });
+    const { container, unmount } = await renderPage();
+    const qr = await vi.waitUntil(() =>
+      container.querySelector("img[alt='Mã QR chuyển khoản ngân hàng']"),
+    );
+    const beforeQr = document.createRange();
+    beforeQr.selectNodeContents(container);
+    beforeQr.setEndBefore(qr);
+    expect(beforeQr.toString()).toContain(message);
+    expect(beforeQr.toString()).toContain("Gói Cloud không kèm mô hình AI.");
+    await unmount();
+  },
+);
+
+it.each([
+  { terms: { startsAt: "2030-04-02T12:00:00Z" }, message: "Starts Apr 2, 2030" },
+  { terms: { endsTrial: true }, message: "your trial ends as soon as VNBot confirms full payment" },
+  { terms: { credit: 30000 }, message: "Your plan starts as soon as VNBot confirms full payment" },
+])(
+  "puts Cloud limits and the quoted start before the QR for $terms",
+  async ({ terms, message }) => {
+    mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, ...terms });
+    const { container, unmount } = await renderPage();
+    const qr = await vi.waitUntil(() =>
+      container.querySelector("img[alt='Bank transfer QR code']"),
+    );
+    const beforeQr = document.createRange();
+    beforeQr.selectNodeContents(container);
+    beforeQr.setEndBefore(qr);
+    expect(beforeQr.toString()).toContain(message);
+    expect(beforeQr.toString()).toContain("does not include an AI model");
+    expect(beforeQr.toString()).toContain("When your computer is off");
+    if ("startsAt" in terms) expect(beforeQr.toString()).not.toContain("as soon as");
+    if ("credit" in terms) expect(beforeQr.toString()).toContain("30,000");
+    await unmount();
+  },
+);
+
 it("shows the B07 refund notice for a second transfer", async () => {
   mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, status: "paid", overpaidAmount: 299000 });
   const { container, unmount } = await renderPage();
@@ -183,6 +228,7 @@ it("offers creating a replacement order when expired", async () => {
 
   const { container, unmount } = await renderPage();
   await vi.waitFor(() => expect(container.textContent).toContain("Create new payment order"));
+  expect(container.textContent).not.toContain("Your plan starts");
   const button = [...container.querySelectorAll("button")].find((node) =>
     node.textContent?.includes("Create new payment order"),
   )!;

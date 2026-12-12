@@ -3380,6 +3380,10 @@ msgid "Cloud agent"
 msgstr "Cloud agent"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
+msgid "Cloud bot computer"
+msgstr "Cloud bot computer"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud bot computer that runs even when your computer is off"
 msgstr "Cloud bot computer that runs even when your computer is off"
 
@@ -3622,8 +3626,8 @@ msgid "Computers are available. Reload or open a bot to continue."
 msgstr "Computers are available. Reload or open a bot to continue."
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
-msgid "Computers are off on this server."
-msgstr "Computers are off on this server."
+msgid "This server has no default computer."
+msgstr "This server has no default computer."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -13868,6 +13872,11 @@ msgstr "The owner of this computer has not added a Composio key yet."
 msgid "The page and selected comment are sent to draft a revision."
 msgstr "The page and selected comment are sent to draft a revision."
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer."
+msgstr "The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer."
+
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The provider couldn't serve the model selected for this bot."
 msgstr "The provider couldn't serve the model selected for this bot."
@@ -15345,6 +15354,11 @@ msgstr "VNBot Cloud is coming soon."
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
 msgstr "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "VNBot Cloud runs bots using the AI you connect."
+msgstr "VNBot Cloud runs bots using the AI you connect."
+
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "VNBot community"
 msgstr "VNBot community"
@@ -15923,6 +15937,14 @@ msgstr "Your plan becomes {tierTargetLabel} when your trial ends."
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Your plan does not include this size."
 msgstr "Your plan does not include this size."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts and your trial ends as soon as VNBot confirms full payment."
+msgstr "Your plan starts and your trial ends as soon as VNBot confirms full payment."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts as soon as VNBot confirms full payment."
+msgstr "Your plan starts as soon as VNBot confirms full payment."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings and the text you play are sent for transcription and speech."

@@ -3380,6 +3380,10 @@ msgid "Cloud agent"
 msgstr "Облачный агент"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
+msgid "Cloud bot computer"
+msgstr "Облачный компьютер для ботов"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud bot computer that runs even when your computer is off"
 msgstr ""
 
@@ -3622,8 +3626,8 @@ msgid "Computers are available. Reload or open a bot to continue."
 msgstr "Компьютеры доступны. Перезагрузите страницу или откройте бота, чтобы продолжить."
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
-msgid "Computers are off on this server."
-msgstr "Компьютеры на этом сервере выключены."
+msgid "This server has no default computer."
+msgstr "На этом сервере не задан компьютер по умолчанию."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -13868,6 +13872,11 @@ msgstr ""
 msgid "The page and selected comment are sent to draft a revision."
 msgstr "Страница и выбранный комментарий отправляются для подготовки новой версии."
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer."
+msgstr "В тариф не входит модель ИИ. Когда компьютер выключен, боты не могут использовать файлы, приложения и активные сеансы, доступные только на этом компьютере."
+
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The provider couldn't serve the model selected for this bot."
 msgstr "Провайдер не смог предоставить модель, выбранную для этого бота."
@@ -15345,6 +15354,11 @@ msgstr ""
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
 msgstr ""
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "VNBot Cloud runs bots using the AI you connect."
+msgstr "VNBot Cloud запускает ботов с подключённым вами ИИ."
+
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "VNBot community"
 msgstr ""
@@ -15923,6 +15937,14 @@ msgstr "После пробного периода тариф будет сто�
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Your plan does not include this size."
 msgstr "Ваш тариф не включает этот размер."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts and your trial ends as soon as VNBot confirms full payment."
+msgstr "Как только VNBot подтвердит полную оплату, тариф начнёт действовать, а пробный период завершится."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts as soon as VNBot confirms full payment."
+msgstr "Тариф начнёт действовать, как только VNBot подтвердит полную оплату."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings and the text you play are sent for transcription and speech."

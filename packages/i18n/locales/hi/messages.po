@@ -3380,6 +3380,10 @@ msgid "Cloud agent"
 msgstr "क्लाउड एजेंट"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
+msgid "Cloud bot computer"
+msgstr "बॉट के लिए क्लाउड कंप्यूटर"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud bot computer that runs even when your computer is off"
 msgstr ""
 
@@ -3622,8 +3626,8 @@ msgid "Computers are available. Reload or open a bot to continue."
 msgstr "कंप्यूटर उपलब्ध हैं। जारी रखने के लिए रीलोड करें या कोई बॉट खोलें।"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
-msgid "Computers are off on this server."
-msgstr "इस सर्वर पर कंप्यूटर बंद हैं।"
+msgid "This server has no default computer."
+msgstr "इस सर्वर पर कोई डिफ़ॉल्ट कंप्यूटर सेट नहीं है।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -13868,6 +13872,11 @@ msgstr ""
 msgid "The page and selected comment are sent to draft a revision."
 msgstr "संशोधन का ड्राफ़्ट बनाने के लिए पेज और चुनी गई टिप्पणी भेजी जाती हैं।"
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer."
+msgstr "प्लान में एआई मॉडल शामिल नहीं है। कंप्यूटर बंद होने पर बॉट उन फ़ाइलों, ऐप और लॉग इन सत्रों का इस्तेमाल नहीं कर सकते जो सिर्फ़ उसी कंप्यूटर पर उपलब्ध हैं।"
+
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The provider couldn't serve the model selected for this bot."
 msgstr "प्रोवाइडर इस बॉट के लिए चुना गया मॉडल नहीं दे सका।"
@@ -15345,6 +15354,11 @@ msgstr ""
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
 msgstr ""
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "VNBot Cloud runs bots using the AI you connect."
+msgstr "VNBot Cloud आपके कनेक्ट किए गए एआई से बॉट चलाता है।"
+
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "VNBot community"
 msgstr ""
@@ -15923,6 +15937,14 @@ msgstr "ट्रायल खत्म होने पर आपका प्�
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Your plan does not include this size."
 msgstr "आपके प्लान में यह साइज़ शामिल नहीं है।"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts and your trial ends as soon as VNBot confirms full payment."
+msgstr "VNBot के पूरा भुगतान मिलने की पुष्टि करते ही आपका प्लान शुरू हो जाएगा और ट्रायल खत्म हो जाएगा।"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts as soon as VNBot confirms full payment."
+msgstr "VNBot के पूरा भुगतान मिलने की पुष्टि करते ही आपका प्लान शुरू हो जाएगा।"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings and the text you play are sent for transcription and speech."

@@ -3380,6 +3380,10 @@ msgid "Cloud agent"
 msgstr "Agent đám mây"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
+msgid "Cloud bot computer"
+msgstr "Máy chạy bot trên Cloud"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud bot computer that runs even when your computer is off"
 msgstr "Máy bot đám mây, chạy cả khi bạn tắt máy"
 
@@ -13892,6 +13896,11 @@ msgstr "Chủ máy chưa thêm key Composio."
 msgid "The page and selected comment are sent to draft a revision."
 msgstr "Trang và bình luận đã chọn được gửi đi để soạn bản chỉnh sửa."
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer."
+msgstr "Gói Cloud không kèm mô hình AI. Khi bạn tắt máy, bot không dùng được tệp, ứng dụng hoặc phiên đăng nhập chỉ có trên máy đó."
+
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The provider couldn't serve the model selected for this bot."
 msgstr "Nhà cung cấp không phục vụ được mô hình đã chọn cho bot này."
@@ -15369,6 +15378,11 @@ msgstr "VNBot Cloud sắp ra mắt."
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
 msgstr "VNBot Cloud hiện sắp ra mắt. Bạn có thể tải miễn phí VNBot Desktop cho Windows, macOS và Linux để dùng ngay."
 
+#: apps/mobile/components/billing/prepaid-plans.tsx
+#: apps/web/src/components/billing/PrepaidCloudTerms.tsx
+msgid "VNBot Cloud runs bots using the AI you connect."
+msgstr "VNBot Cloud chạy bot bằng AI bạn kết nối."
+
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "VNBot community"
 msgstr "Cộng đồng VNBot"
@@ -15947,6 +15961,14 @@ msgstr "Gói của bạn sẽ chuyển thành {tierTargetLabel} sau khi hết d�
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Your plan does not include this size."
 msgstr "Gói của bạn không bao gồm cấu hình này."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts and your trial ends as soon as VNBot confirms full payment."
+msgstr "Gói mới bắt đầu và kỳ dùng thử kết thúc ngay khi VNBot nhận đủ tiền."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Your plan starts as soon as VNBot confirms full payment."
+msgstr "Gói bắt đầu ngay khi VNBot nhận đủ tiền."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings and the text you play are sent for transcription and speech."
