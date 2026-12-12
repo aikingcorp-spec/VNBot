@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
-import { act } from "react";
+import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
@@ -354,9 +354,11 @@ async function enterRemoteTicket(
   try {
     await act(async () => {
       root.render(
-        <MemoryRouter>
-          <App />
-        </MemoryRouter>,
+        <StrictMode>
+          <MemoryRouter>
+            <App />
+          </MemoryRouter>
+        </StrictMode>,
       );
       await Promise.resolve();
     });
@@ -385,6 +387,20 @@ it.each(["missing", "http", "network"] as const)(
     expect(result.fetchMock).toHaveBeenCalledTimes(failure === "missing" ? 0 : 1);
   },
 );
+
+it("checks the joined computer once and navigates once with its invite", async () => {
+  capability.remoteEnter
+    .mockReset()
+    .mockResolvedValueOnce({ href: "https://computer.example.test/remote-enter#ticket" });
+  const { assign } = await enterRemoteTicket(
+    "#device=device_1&invite=token_1",
+    undefined,
+    "/remote-join",
+  );
+  expect(capability.remoteEnter).toHaveBeenCalledTimes(1);
+  expect(assign).toHaveBeenCalledTimes(1);
+  expect(assign).toHaveBeenCalledWith("/m/device_1/app#invite=token_1");
+});
 
 it("keeps a failed host lookup out of a sign-in redirect loop", async () => {
   capability.remoteEnter.mockRejectedValueOnce(new TypeError("Failed to fetch"));
@@ -416,6 +432,7 @@ it("keeps an incomplete host handoff from becoming a blank page", async () => {
 
 it("opens the invite after a remote ticket instead of the home app", async () => {
   const { assign, fetchMock } = await enterRemoteTicket("#ticket=ticket-1&invite=token_1");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(fetchMock).toHaveBeenCalledWith(
     "/api/auth/remote-enter",
     expect.objectContaining({

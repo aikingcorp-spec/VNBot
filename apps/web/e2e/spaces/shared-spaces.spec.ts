@@ -411,20 +411,19 @@ test("an invite stays with its own account through sign-in, then opens that spac
   expect([401, 403, 404]).toContain(denied.status());
   await inviteePage.evaluate((id) => localStorage.setItem("rakazo:space-id", id), privateSpace.id);
   await inviteePage.goto("/app");
-  await expect(
-    inviteePage
-      .getByRole("button", { name: "Settings for Home" })
-      .or(inviteePage.getByRole("alert")),
-  ).toBeVisible();
+  await expect(inviteeSidebar.getByRole("button", { name: "Settings for Home" })).toBeVisible();
+  await expect
+    .poll(() => inviteePage.evaluate(() => localStorage.getItem("rakazo:space-id")))
+    .not.toBe(privateSpace.id);
   await expect(inviteePage.getByText("Ada Secret", { exact: true })).toHaveCount(0);
   await expect(inviteePage.getByPlaceholder("Message Ada Secret")).toHaveCount(0);
-  await inviteePage.evaluate((id) => localStorage.setItem("rakazo:space-id", id), home.id);
-  await inviteePage.goto("/app");
-  await expect(inviteeSidebar.getByRole("button", { name: "Settings for Home" })).toBeVisible();
+
+  // A recovered sidebar must open an allowed chat without repairing storage or reloading the app.
+  await inviteeSidebar.locator(`[data-roster-bot-id="${planner.id}"]`).click();
+  await expect(inviteePage.getByPlaceholder("Message Planner")).toBeVisible();
 
   const familyRow = (page: Page) =>
     page.locator("aside").first().locator(`[data-roster-bot-id="${bot.id}"]`);
-  await openBotInSpace(inviteePage, home.id, planner.id, "Planner");
   await openBotInSpace(ownerPage, home.id, bot.id, "Family");
   await send(ownerPage, "Can you plan dinner for Saturday?");
   await inviteePage.reload();
