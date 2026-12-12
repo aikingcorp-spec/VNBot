@@ -7582,6 +7582,10 @@ msgstr "आइकन सेट"
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
 msgstr ""
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount."
+msgstr "अगर आपने भुगतान कर दिया है, तो पुष्टि का इंतज़ार करें और दोबारा पैसे न भेजें। अगर भुगतान नहीं किया है, तो मौजूदा राशि देखने के लिए नया भुगतान आदेश बनाएँ।"
+
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "अगर आपने वह सुना, तो आवाज़ तैयार है।"
@@ -10489,6 +10493,14 @@ msgstr ""
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Payment failed"
 msgstr "भुगतान विफल रहा"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "भुगतान का विवरण बदल गया है। इस ऑर्डर के लिए पैसे ट्रांसफ़र न करें। सहायता टीम से संपर्क करें।"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment order expired"
+msgstr "भुगतान आदेश की समय सीमा समाप्त हो गई है"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order not found"
@@ -15393,6 +15405,10 @@ msgstr "आवाज़ अनुरोध का समय समाप्त �
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
 msgstr ""
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Waiting for a connection to confirm the amount due."
+msgstr "देय राशि की पुष्टि के लिए नेटवर्क कनेक्शन का इंतज़ार है।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts

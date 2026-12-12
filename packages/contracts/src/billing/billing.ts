@@ -319,6 +319,8 @@ export const BillingOrderSchema = z.object({
   currency: z.string(),
   status: BillingOrderStatusSchema,
   expiresAt: z.string(),
+  /** Server-relative wait until this quote needs one more read. Zero means already elapsed. */
+  refreshAfterMs: z.number().int().nonnegative().optional(),
   paidAt: z.string().nullable(),
   periodStartsAt: z.string().nullable(),
   periodEndsAt: z.string().nullable(),

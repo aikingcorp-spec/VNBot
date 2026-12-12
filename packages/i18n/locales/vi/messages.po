@@ -7606,6 +7606,10 @@ msgstr "Bộ biểu tượng"
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
 msgstr "Nếu trình duyệt báo không mở được trang localhost sau khi đăng nhập, hãy sao chép toàn bộ đường dẫn localhost trên thanh địa chỉ rồi dán vào ô dưới đây."
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount."
+msgstr "Nếu đã chuyển tiền, hãy chờ xác nhận và đừng chuyển lần nữa. Nếu chưa chuyển, hãy tạo đơn mới để xem số tiền hiện tại."
+
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "Nếu bạn nghe được, giọng nói đã sẵn sàng."
@@ -10513,6 +10517,14 @@ msgstr "Cần thanh toán"
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Payment failed"
 msgstr "Thanh toán không thành công"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "Thông tin thanh toán đã thay đổi. Đừng chuyển tiền cho đơn này. Vui lòng liên hệ hỗ trợ để kiểm tra."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment order expired"
+msgstr "Đơn thanh toán đã hết hạn"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order not found"
@@ -15417,6 +15429,10 @@ msgstr "Yêu cầu giọng nói đã quá hạn."
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
 msgstr "Giọng nói, tạo ảnh, video bằng key của VNBot: Sắp có"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Waiting for a connection to confirm the amount due."
+msgstr "Đang chờ kết nối mạng để kiểm tra số tiền cần chuyển."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts

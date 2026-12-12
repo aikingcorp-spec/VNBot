@@ -7582,6 +7582,10 @@ msgstr "Icon-Set"
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
 msgstr ""
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount."
+msgstr "Wenn Sie bereits bezahlt haben, warten Sie auf die Bestätigung und überweisen Sie nicht erneut. Andernfalls erstellen Sie einen neuen Zahlungsauftrag, um den aktuellen Betrag zu sehen."
+
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "Wenn du das gehört hast, ist die Stimme einsatzbereit."
@@ -10489,6 +10493,14 @@ msgstr ""
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Payment failed"
 msgstr "Zahlung fehlgeschlagen"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "Die Zahlungsdaten haben sich geändert. Überweisen Sie für diese Bestellung kein Geld. Wenden Sie sich an den Support."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment order expired"
+msgstr "Zahlungsauftrag abgelaufen"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order not found"
@@ -15393,6 +15405,10 @@ msgstr "Zeitüberschreitung bei der Stimmanfrage."
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
 msgstr ""
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Waiting for a connection to confirm the amount due."
+msgstr "Warten auf eine Verbindung, um den fälligen Betrag zu prüfen."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts

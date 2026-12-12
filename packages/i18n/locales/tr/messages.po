@@ -7582,6 +7582,10 @@ msgstr "Simge seti"
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
 msgstr ""
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount."
+msgstr "Ödeme yaptıysanız onayı bekleyin ve tekrar para göndermeyin. Henüz ödeme yapmadıysanız güncel tutarı görmek için yeni bir ödeme talimatı oluşturun."
+
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "Bunu duyduysan ses hazır."
@@ -10489,6 +10493,14 @@ msgstr ""
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Payment failed"
 msgstr "Ödeme başarısız"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "Ödeme bilgileri değişti. Bu sipariş için para göndermeyin. Destek ekibiyle iletişime geçin."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment order expired"
+msgstr "Ödeme talimatının süresi doldu"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order not found"
@@ -15393,6 +15405,10 @@ msgstr "Ses isteği zaman aşımına uğradı."
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
 msgstr ""
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Waiting for a connection to confirm the amount due."
+msgstr "Ödenecek tutarı doğrulamak için bağlantı bekleniyor."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts

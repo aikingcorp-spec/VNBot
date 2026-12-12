@@ -1,6 +1,6 @@
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { BillingStatus } from "@rakazo/contracts";
+import type { BillingOrder, BillingStatus } from "@rakazo/contracts";
 import {
   BYOK_TIERS,
   SANDBOX_SIZE_HOURLY_COST_MICROS,
@@ -716,6 +716,51 @@ test("yearly billing shows the monthly computer reset separately from renewal", 
   await expect(settings.getByText("Resets Feb 15, 2030", { exact: true })).toBeVisible();
   await expect(settings.getByText("Renews Jan 15, 2031", { exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "billing-annual-computer-reset");
+});
+
+test("an expired upgrade offers a new quote without old transfer instructions", async ({
+  page,
+}, testInfo) => {
+  await signup(page, `expired-upgrade-${Date.now()}@example.test`, "password12", "Demo Customer");
+  await completeOnboarding(page);
+  const order: BillingOrder = {
+    id: "expired-upgrade",
+    code: "VNBEXPIRED",
+    tier: "pro",
+    tierName: "Team",
+    interval: "month",
+    amount: 510_000,
+    credit: 289_000,
+    currency: "vnd",
+    receivedAmount: 0,
+    status: "expired",
+    createdAt: "2026-06-02T00:00:00Z",
+    expiresAt: "2026-06-03T00:00:00Z",
+    paidAt: null,
+    periodStartsAt: null,
+    periodEndsAt: null,
+    payment: {
+      bankCode: "TEST",
+      bankName: "Example Bank",
+      accountNumber: "0123456789",
+      accountHolder: "Demo",
+      transferContent: "VNBEXPIRED",
+      qrUrl: "https://example.test/expired-qr",
+    },
+  };
+  await page.route("**/rpc/billing/getOrder", (route) => route.fulfill({ json: { json: order } }));
+  await page.goto(`/billing/pay/${order.id}`);
+  const payment = page.getByTestId("prepaid-payment-page");
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(payment.getByRole("button", { name: "Create new payment order" })).toBeVisible();
+    await expect(payment.getByRole("img", { name: "Bank transfer QR code" })).toHaveCount(0);
+    await expect(payment.getByRole("button", { name: /^Copy/ })).toHaveCount(0);
+    await expect(payment).not.toContainText(order.payment.accountNumber);
+    await expect(payment).not.toContainText("510,000");
+    expect(await payment.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await captureScreenshot(page, testInfo, `prepaid-expired-${width}`);
+  }
 });
 
 test("D06 prepaid plan cards at desktop and phone widths", async ({ page }, testInfo) => {
