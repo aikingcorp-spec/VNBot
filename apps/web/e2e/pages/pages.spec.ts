@@ -733,7 +733,11 @@ test("a page's failures, a deleted page's card, and the Library's Share, search 
   const alphaOpen = cards.filter({ hasText: "Alpha" }).getByRole("button", { name: "Open Alpha" });
   await expect(alphaOpen).toBeFocused();
   expect(await alphaOpen.evaluate((button) => button.matches(":focus-visible"))).toBe(false);
-  const asked = page.getByTestId("message-user-bubble").filter({ hasText: "make it bigger" });
+  // The optimistic bubble is replaced when the saved reply arrives.
+  const asked = page
+    .locator('[data-message-id]:not([data-message-id^="pending:"])')
+    .getByTestId("message-user-bubble")
+    .filter({ hasText: "make it bigger" });
   await asked.scrollIntoViewIfNeeded();
   await expect(asked).toBeVisible();
   await expect(page.getByTestId("reply-parent-preview")).toHaveCount(0);
