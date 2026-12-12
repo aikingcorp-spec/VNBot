@@ -1,6 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { Bot, Ticket, TicketPriority, TicketStatus } from "@rakazo/contracts";
+import type {
+  Bot,
+  Ticket,
+  TicketAssignment,
+  TicketPriority,
+  TicketStatus,
+} from "@rakazo/contracts";
 import {
   isTicketCompletedStatus,
   TICKET_COMMENT_MAX_LENGTH,
@@ -215,9 +221,33 @@ export function BoardPage() {
 
 function useAssignmentNotice() {
   const { t, i18n } = useLingui();
-  return i18n.locale === "vi"
-    ? "Đã giao việc. Mở trò chuyện với bot để xem hoạt động."
-    : t`Assignment saved. Check the bot's chat for activity.`;
+  const vi = i18n.locale === "vi";
+  return (assignment?: TicketAssignment) => {
+    switch (assignment) {
+      case "queued":
+        return toast.success(
+          vi ? "Đã xếp việc vào hàng đợi của bot." : t`Assignment saved. The bot's run was queued.`,
+        );
+      case "board_disabled":
+        return toast.info(
+          vi
+            ? "Đã lưu phiếu. Bot này chưa nhận việc tự động từ bảng. Bạn có thể giao việc trong trò chuyện."
+            : t`Ticket saved. Automatic assignment from the board is off for this bot. Send the task in chat.`,
+        );
+      case "not_queued":
+        return toast.info(
+          vi
+            ? "Đã lưu phiếu nhưng chưa xếp hàng. Hãy kiểm tra bot được giao và trạng thái phiếu."
+            : t`Ticket saved. No run was queued. Check the assignment and ticket status.`,
+        );
+      default:
+        return toast.success(
+          vi
+            ? "Đã giao việc. Mở trò chuyện với bot để xem hoạt động."
+            : t`Assignment saved. Check the bot's chat for activity.`,
+        );
+    }
+  };
 }
 
 function useTicketChange() {
@@ -231,18 +261,18 @@ function useTicketChange() {
       const before = client
         .getQueryData(list.queryKey)
         ?.tickets.find((ticket) => ticket.id === input.id);
-      const saved = await rpc.tickets.update(input);
+      const { assignment, ...saved } = await rpc.tickets.update(input);
       // Publish the response only if the cached ticket still matches the one we edited.
       // A live read may have delivered a newer revision with the same timestamp.
-      if (!before) return saved;
+      if (!before) return { saved, assignment };
       client.setQueryData(list.queryKey, (current) => {
         if (!current?.tickets.includes(before)) return undefined;
         return { tickets: current.tickets.map((ticket) => (ticket === before ? saved : ticket)) };
       });
-      return saved;
+      return { saved, assignment };
     },
     stale: [list.queryKey],
-    onSaved: (ticket, input) => {
+    onSaved: ({ saved: ticket, assignment }, input) => {
       if (input.assigneeBotId) {
         if (isTicketCompletedStatus(ticket.status)) {
           toast.info(
@@ -250,7 +280,7 @@ function useTicketChange() {
               ? "Đã đổi bot. Phiếu đã kết thúc nên không tạo lượt chạy mới."
               : t`Assignment saved. Finished tickets do not start a new run.`,
           );
-        } else toast.success(assignmentNotice);
+        } else assignmentNotice(assignment);
       } else if (input.status && isTicketCompletedStatus(input.status) && ticket.assigneeBotId) {
         toast.info(
           i18n.locale === "vi"
@@ -313,23 +343,22 @@ function TicketDialog({
   const saving = useSave({
     save: async (_input, rpc) => {
       if (ticket)
-        await rpc.tickets.update({
+        return rpc.tickets.update({
           id: ticket.id,
           ...(titleChanged ? { title } : {}),
           ...(descriptionChanged ? { description } : {}),
         });
-      else
-        await rpc.tickets.create({
-          title,
-          description,
-          assigneeBotId: newOwner,
-          priority: newPriority,
-        });
+      return rpc.tickets.create({
+        title,
+        description,
+        assigneeBotId: newOwner,
+        priority: newPriority,
+      });
     },
     stale: [queries.tickets.list.key()],
     closesScreen: true,
-    onSaved: () => {
-      if (!ticket) toast.success(assignmentNotice);
+    onSaved: (saved) => {
+      if (!ticket) assignmentNotice(saved.assignment);
       onClose();
     },
   });

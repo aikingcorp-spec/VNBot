@@ -102,6 +102,13 @@ export const TicketSchema = z.object({
 });
 export type Ticket = z.infer<typeof TicketSchema>;
 
+// Only a mutation can report its own dispatch. A later read cannot infer it from ticket status.
+const TicketAssignmentSchema = z.enum(["queued", "board_disabled", "not_queued"]);
+export type TicketAssignment = z.infer<typeof TicketAssignmentSchema>;
+export const TicketSaveOutput = TicketSchema.extend({
+  assignment: TicketAssignmentSchema.optional(),
+});
+
 export const ListTicketsInput = z.object({
   boardId: Id.optional(),
   status: TicketStatusSchema.optional(),

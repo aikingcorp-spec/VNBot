@@ -1,5 +1,5 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
-import type { LabFeature } from "@rakazo/contracts";
+import type { LabFeature, TicketAssignment } from "@rakazo/contracts";
 import type { BoardEvents, PrismaClient } from "@rakazo/db";
 import { wakeTicketAssignee } from "./ticket-wake.js";
 
@@ -10,7 +10,7 @@ export type TicketChange = {
   assigneeBotId: string | null;
   wakeAssignee: boolean;
 };
-export type TicketChangeNotifier = (change: TicketChange) => Promise<void>;
+export type TicketChangeNotifier = (change: TicketChange) => Promise<TicketAssignment | undefined>;
 
 export function createTicketChangeNotifier(deps: {
   boardEvents: BoardEvents;
@@ -26,11 +26,12 @@ export function createTicketChangeNotifier(deps: {
       })
       .catch(() => undefined);
     if (change.wakeAssignee && change.assigneeBotId) {
-      await wakeTicketAssignee(deps, {
+      return wakeTicketAssignee(deps, {
         spaceId: change.spaceId,
         ticketId: change.ticketId,
         botId: change.assigneeBotId,
       });
     }
+    return undefined;
   };
 }

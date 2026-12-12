@@ -1,5 +1,5 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
-import type { LabFeature } from "@rakazo/contracts";
+import type { LabFeature, TicketAssignment } from "@rakazo/contracts";
 import {
   hasLab,
   isTicketCompletedStatus,
@@ -14,7 +14,7 @@ import { ticketWakePrompt } from "../runs/wakeups/wakes.prompt.js";
 export async function wakeTicketAssignee(
   deps: { prisma: PrismaClient; jobs: JobPublisher; deploymentLabs?: readonly LabFeature[] },
   input: { spaceId: string; ticketId: string; botId: string },
-): Promise<void> {
+): Promise<TicketAssignment> {
   const run = await deps.prisma.$transaction(async (tx) => {
     const ticket = await tx.ticket.findFirst({
       where: { id: input.ticketId, spaceId: input.spaceId, assigneeBotId: input.botId },
@@ -29,7 +29,8 @@ export async function wakeTicketAssignee(
     });
     if (!bot?.thread) return null;
     const owner = await tx.user.findUnique({ where: { id: bot.userId }, select: { labs: true } });
-    if (!hasLab(resolveLabs(owner?.labs, deps.deploymentLabs), "board")) return null;
+    if (!hasLab(resolveLabs(owner?.labs, deps.deploymentLabs), "board"))
+      return "board_disabled" as const;
     const task = await tx.task.create({
       data: {
         spaceId: input.spaceId,
@@ -52,6 +53,8 @@ export async function wakeTicketAssignee(
       },
     });
   });
-  if (!run) return;
+  if (!run) return "not_queued";
+  if (run === "board_disabled") return run;
   await wakeRun(deps.jobs, run.id);
+  return "queued";
 }

@@ -753,6 +753,38 @@ it("creates one ticket when submitted twice, holds the form meanwhile, then list
   }
 });
 
+it.each([
+  ["queued", "Assignment saved. The bot's run was queued."],
+  [
+    "board_disabled",
+    "Ticket saved. Automatic assignment from the board is off for this bot. Send the task in chat.",
+  ],
+  ["not_queued", "Ticket saved. No run was queued. Check the assignment and ticket status."],
+])(
+  "reports %s only when the server confirms the assignment outcome",
+  async (assignment, message) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    api.bots.list.mockResolvedValue([bot("bot-1", "Helper")]);
+    api.tickets.list.mockReset().mockResolvedValue({ tickets: [] });
+    api.tickets.create
+      .mockReset()
+      .mockResolvedValue({ ...ticket("Review", "ticket-1"), assignment });
+    const page = await renderBoard();
+    try {
+      const form = await openNewTicket(page, "Review");
+      await act(async () => form.submit());
+      await settle();
+      expect(assignment === "queued" ? toast.success : toast.info).toHaveBeenCalledExactlyOnceWith(
+        message,
+      );
+      expect(api.tickets.create).toHaveBeenCalledTimes(1);
+    } finally {
+      await page.cleanup();
+      vi.unstubAllGlobals();
+    }
+  },
+);
+
 it("shows why a ticket was not saved and offers the form again", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api.bots.list.mockResolvedValue([bot("bot-1", "Helper")]);
