@@ -614,15 +614,21 @@ async function openTicketAndComment(page: { container: HTMLElement }, text: stri
     ).click(),
   );
   await settle();
+  const box = await typeComment(page, text);
+  const form = box.closest("form")!;
+  await act(async () =>
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+  );
+  return box;
+}
+
+async function typeComment(page: { container: HTMLElement }, text: string) {
   const box = page.container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Comment"]')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, text);
     box.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  const form = box.closest("form")!;
-  await act(async () =>
-    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
-  );
+  return box;
 }
 
 function commentsText(page: { container: HTMLElement }) {
@@ -645,8 +651,9 @@ it("shows every comment when one is posted before the first read lands", async (
   api.tickets.comment.mockReset().mockResolvedValue(posted);
   const page = await renderBoard();
   try {
-    await openTicketAndComment(page, "New note");
+    const box = await openTicketAndComment(page, "New note");
     await settle();
+    expect(box.value).toBe("");
     await vi.waitFor(() => {
       expect(commentsText(page)).toContain("Ready");
       expect(commentsText(page)).toContain("New note");
@@ -656,7 +663,7 @@ it("shows every comment when one is posted before the first read lands", async (
   }
 });
 
-it("does not repeat a posted comment a refresh already brought", async () => {
+it("keeps the next draft without repeating a comment already received live", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api.bots.list.mockResolvedValue([bot("bot-1", "Helper")]);
   api.tickets.list.mockResolvedValue({
@@ -674,6 +681,7 @@ it("does not repeat a posted comment a refresh already brought", async () => {
   const page = await renderBoard(live.stream);
   try {
     await openTicketAndComment(page, "New note");
+    const draft = await typeComment(page, "Next comment");
     // A live refresh lands with the new comment before the post answers.
     api.tickets.comments.mockResolvedValue([earlier, posted]);
     await act(async () => live.event("ticket-1"));
@@ -684,6 +692,8 @@ it("does not repeat a posted comment a refresh already brought", async () => {
     await act(async () => answerPost.resolve(posted));
     await settle();
     expect(commentsText(page).split("New note")).toHaveLength(2);
+    expect(draft.value).toBe("Next comment");
+    expect(api.tickets.comment).toHaveBeenCalledTimes(1);
   } finally {
     await page.cleanup();
   }

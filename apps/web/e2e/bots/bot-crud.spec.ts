@@ -196,7 +196,8 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await page.getByRole("button", { name: "Close panel" }).click();
   await openBotSettings(page);
   await expect(openWork.getByText("First fixture task", { exact: true })).toBeVisible();
-  await openWork.getByRole("button", { name: "Add open work" }).click();
+  const toggleEditor = openWork.getByRole("button", { name: "Add open work" });
+  await toggleEditor.click();
   const workDraft = openWork.getByRole("textbox", { name: "New open-work item" });
   await workDraft.fill("Second fixture task");
   await page.route(
@@ -218,6 +219,8 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await workRows.first().getByRole("button", { name: "Remove" }).click();
   await deletion.getByRole("button", { name: "Cancel" }).click();
   await expect(workRows).toHaveCount(2);
+  await toggleEditor.click();
+  await expect(workDraft).toBeHidden();
   for (let index = 0; index < 2; index += 1) {
     await workRows.first().hover();
     await workRows.first().getByRole("button", { name: "Remove" }).click();
@@ -225,6 +228,7 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
     await expect(workRows).toHaveCount(1 - index);
   }
   await expect(workRows).toHaveCount(0);
+  await toggleEditor.click();
   await expect(workDraft).toHaveValue("Retained draft");
   await captureScreenshot(page, testInfo, "open-work-empty-list-draft");
   await openWork.getByRole("button", { name: "Add", exact: true }).click();

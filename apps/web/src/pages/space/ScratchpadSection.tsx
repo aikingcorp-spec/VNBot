@@ -82,7 +82,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
     run({ title });
   }
 
-  if (!items.length && !error && !adding) return null;
+  if (!items.length && !error && !adding && !draft.trim()) return null;
 
   return (
     <div className="mt-6" data-testid="bot-scratchpad">
@@ -98,7 +98,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
           <Plus className="size-4" />
         </Button>
       </SectionHeading>
-      <div className="rounded-xl bg-muted/50 p-4">
+      <div hidden={!items.length && !adding} className="rounded-xl bg-muted/50 p-4">
         {shown.map((item) => (
           <div
             key={item.id}
