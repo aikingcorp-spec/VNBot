@@ -543,9 +543,7 @@ function TicketDialog({
             >
               <Textarea
                 aria-label={t`Comment`}
-                placeholder={
-                  vi ? "Bình luận không khởi chạy bot" : t`Comments do not start a run`
-                }
+                placeholder={vi ? "Bình luận không khởi chạy bot" : t`Comments do not start a run`}
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
                 maxLength={TICKET_COMMENT_MAX_LENGTH}
