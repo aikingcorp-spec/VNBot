@@ -178,6 +178,21 @@ function sameAccount(expected: string, received: string | null | undefined): boo
   return plain(expected) === plain(received ?? "");
 }
 
+/** Rebuilding a QR may change the amount, but must preserve how the transfer is matched. */
+export function matchesPrepaidOrder(
+  order: Pick<BillingOrder, "accountNumber" | "bankCode" | "transferContent" | "orderCode">,
+  instruction: BillingPrepaidPaymentInstruction,
+  prefix?: string,
+): boolean {
+  if (order.accountNumber && !sameAccount(order.accountNumber, instruction.accountNumber))
+    return false;
+  if (order.bankCode && order.bankCode.toUpperCase() !== instruction.bankCode.toUpperCase())
+    return false;
+  if (prefix && order.orderCode.slice(0, -ORDER_CODE_SUFFIX_LENGTH) !== prefix.toUpperCase())
+    return false;
+  return (order.transferContent ?? order.orderCode) === instruction.transferContent;
+}
+
 async function lastPrepaidSpend(tx: Pick<PrismaClient, "billingOrder">, organizationId: string) {
   const row = await tx.billingOrder.findFirst({
     where: { organizationId, supersededAt: { not: null } },

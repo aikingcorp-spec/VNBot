@@ -53,7 +53,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     (phoneNumber, code) => sentCodes.push({ phoneNumber, code }),
   );
 
-  const sepay = new SepayBillingProvider({
+  const sepayConfig = {
     apiKey: `sepay-test-key-${stamp}`,
     bankCode: "MB",
     bankName: "MB Bank",
@@ -68,7 +68,8 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         pro: { monthlyAmount: 799_000, annualAmount: 7_990_000 },
       },
     },
-  });
+  };
+  const sepay = new SepayBillingProvider(sepayConfig);
 
   let db: ReturnType<typeof createDb>;
   let prisma: PrismaClient;
@@ -560,6 +561,39 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(await service.getOrder(actor, order.id)).toMatchObject({
       status: "pending",
       receivedAmount: 0,
+    });
+  });
+
+  it("withholds payable instructions after a recipient change without losing the partial payment", async () => {
+    const { actor } = await createTenant("changed-recipient");
+    const paid = await payInFull(actor, "standard", "month");
+    const order = await service.createOrder(actor, { tier: "pro", interval: "month" });
+    const changed = [
+      { accountNumber: "9876543210" },
+      { bankCode: "VCB" },
+      { orderCodePrefix: "VNB" }, // A shorter prefix still starts the old code, but cannot parse it.
+    ].map((config) =>
+      createBillingService({
+        prisma,
+        provider: new SepayBillingProvider({ ...sepayConfig, ...config }),
+        webOrigin: "https://app.example.test",
+      }),
+    );
+    for (const billing of changed) {
+      await expect(billing.getOrder(actor, order.id)).rejects.toMatchObject({ kind: "CONFLICT" });
+    }
+    expect(await sendWebhook(order.code, 100_000)).toMatchObject({ outcome: "underpaid" });
+    for (const billing of changed) {
+      await expect(billing.getOrder(actor, order.id)).rejects.toMatchObject({ kind: "CONFLICT" });
+      expect(await billing.getOrder(actor, paid.id)).toMatchObject({ status: "paid" });
+    }
+    const reopened = await service.getOrder(actor, order.id);
+    expect(reopened.receivedAmount).toBe(100_000);
+    expect(reopened.payment.accountNumber).toBe(order.payment.accountNumber);
+    expect(reopened.payment.transferContent).toBe(order.payment.transferContent);
+    expect(await sendWebhook(order.code, reopened.amount - reopened.receivedAmount)).toMatchObject({
+      outcome: "applied",
+      granted: true,
     });
   });
 

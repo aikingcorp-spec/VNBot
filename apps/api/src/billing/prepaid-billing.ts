@@ -43,6 +43,7 @@ import {
   findPrepaidOrderForOrganization,
   issuePhoneVerificationChallenge,
   listPrepaidOrdersForOrganization,
+  matchesPrepaidOrder,
   organizationRole,
   organizationSeatCount,
   PHONE_CODE_RESEND_COOLDOWN_MS,
@@ -198,10 +199,8 @@ export function createPrepaidBilling(deps: {
     let accountNumber = order.accountNumber ?? "";
     let accountHolder = order.accountHolder ?? "";
     let transferContent = order.transferContent ?? order.orderCode;
-    if (
-      provider.createPrepaidPayment &&
-      (status === "underpaid" || amountMinor !== order.amountMinor || !qrUrl)
-    ) {
+    const payable = status === "pending" || status === "underpaid";
+    if (provider.createPrepaidPayment && (payable || !qrUrl)) {
       const remainingMinor =
         status === "underpaid" ? Math.max(1, amountMinor - order.receivedMinor) : amountMinor;
       const instruction = await provider.createPrepaidPayment({
@@ -212,6 +211,12 @@ export function createPrepaidBilling(deps: {
         amountMinor: remainingMinor,
         currency: order.currency,
       });
+      if (payable && !matchesPrepaidOrder(order, instruction, provider.prepaidOrderCodePrefix)) {
+        throw new ClientError(
+          "CONFLICT",
+          "Thông tin thanh toán đã thay đổi. Đừng chuyển tiền cho đơn này. Vui lòng liên hệ hỗ trợ để kiểm tra.",
+        );
+      }
       qrUrl = instruction.qrImageUrl;
       bankCode = instruction.bankCode;
       bankName = instruction.bankName;
