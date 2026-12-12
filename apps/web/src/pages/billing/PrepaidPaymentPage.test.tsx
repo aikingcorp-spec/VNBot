@@ -2,7 +2,8 @@
 
 import { i18n } from "@lingui/core";
 import type { BillingOrder } from "@rakazo/contracts";
-import { QueryClient } from "@tanstack/react-query";
+import { deferred } from "@rakazo/core/test-async";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -92,13 +93,13 @@ afterEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
 });
 
-async function renderPage(initialEntry = "/billing/pay/ord_1") {
+async function renderPage(
+  initialEntry = "/billing/pay/ord_1",
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const container = document.createElement("div");
   document.body.append(container);
-  const root = createRoot(
-    container,
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  );
+  const root = createRoot(container, client);
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={[initialEntry]}>
@@ -174,7 +175,53 @@ it("shows the underpaid banner and remaining shortfall amount", async () => {
   await unmount();
 });
 
-it("offers creating a replacement order when expired", async () => {
+it("waits for the current balance before showing a cached QR on reopening", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  const fresh = deferred<BillingOrder>();
+  mocks.getOrder.mockResolvedValueOnce(pendingOrder).mockReturnValueOnce(fresh.promise);
+  const first = await renderPage(undefined, client);
+  await vi.waitFor(() => expect(first.container.textContent).toContain(pendingOrder.code));
+  await first.unmount();
+  const { container, unmount } = await renderPage(undefined, client);
+  try {
+    expect(mocks.getOrder).toHaveBeenCalledTimes(2);
+    expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+    expect(container.textContent).not.toContain(pendingOrder.payment.accountNumber);
+    const qrUrl = "https://example.test/qr?amount=199000";
+    await act(async () =>
+      fresh.resolve({
+        ...pendingOrder,
+        status: "underpaid",
+        receivedAmount: 100_000,
+        payment: { ...pendingOrder.payment, qrUrl },
+      }),
+    );
+    await vi.waitFor(() => expect(container.textContent).toContain("Còn thiếu 199.000 đ"));
+    expect(container.querySelector("img[alt='Bank transfer QR code']")?.getAttribute("src")).toBe(
+      qrUrl,
+    );
+  } finally {
+    await unmount();
+  }
+});
+
+it("waits offline and fetches the order on reconnect without creating another order", async () => {
+  mocks.getOrder.mockResolvedValue(pendingOrder);
+  onlineManager.setOnline(false);
+  const { container, unmount } = await renderPage();
+  try {
+    expect(container.textContent).toContain("Waiting for a connection");
+    expect(mocks.getOrder).not.toHaveBeenCalled();
+    await act(async () => onlineManager.setOnline(true));
+    await vi.waitFor(() => expect(container.textContent).toContain(pendingOrder.code));
+    expect(mocks.createOrder).not.toHaveBeenCalled();
+  } finally {
+    onlineManager.setOnline(true);
+    await unmount();
+  }
+});
+
+it("offers creating a replacement order without exposing expired payment instructions", async () => {
   const replacement: BillingOrder = { ...pendingOrder, id: "ord_2", code: "VNBNEW99999" };
   mocks.getOrder
     .mockResolvedValueOnce({ ...pendingOrder, status: "expired" })
@@ -183,6 +230,11 @@ it("offers creating a replacement order when expired", async () => {
 
   const { container, unmount } = await renderPage();
   await vi.waitFor(() => expect(container.textContent).toContain("Create new payment order"));
+  expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+  expect(container.textContent).not.toContain(pendingOrder.payment.accountNumber);
+  expect(container.textContent).not.toContain("299,000");
+  expect(container.querySelector("button[aria-label^='Copy']")).toBeNull();
+  expect(mocks.createOrder).not.toHaveBeenCalled();
   const button = [...container.querySelectorAll("button")].find((node) =>
     node.textContent?.includes("Create new payment order"),
   )!;

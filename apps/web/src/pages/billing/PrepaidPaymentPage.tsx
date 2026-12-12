@@ -87,8 +87,10 @@ export function PrepaidPaymentPage() {
   const orderQuery = useQuery({
     ...queries.billing.getOrder.queryOptions({ input: { orderId } }),
     enabled: Boolean(orderId),
+    refetchOnMount: "always",
   });
-  const order = orderQuery.data;
+  // Never expose a cached QR while the first read of this visit is still pending.
+  const order = orderQuery.isFetchedAfterMount ? orderQuery.data : undefined;
   useEffect(() => {
     if (next && order?.status === "paid") navigate(next, { replace: true });
   }, [next, order?.status, navigate]);
@@ -166,7 +168,13 @@ export function PrepaidPaymentPage() {
         </Button>
       </div>
 
-      {orderQuery.isLoading ? (
+      {orderQuery.isPaused ? (
+        <p role="status" className="text-body text-muted-foreground">
+          {locale.startsWith("vi")
+            ? "Đang chờ kết nối mạng để kiểm tra số tiền cần chuyển."
+            : t`Waiting for a connection to confirm the amount due.`}
+        </p>
+      ) : orderId && !orderQuery.isFetchedAfterMount ? (
         <Card>
           <CardHeader className="space-y-2">
             <Skeleton className="h-5 w-32" />
@@ -225,6 +233,42 @@ export function PrepaidPaymentPage() {
             </Button>
           </CardContent>
         </Card>
+      ) : order.status === "expired" ? (
+        <Card>
+          <CardHeader className="space-y-2">
+            <div className="flex items-center gap-2 text-body-sm">
+              <Badge variant="outline">{tierName}</Badge>
+              {intervalLabel}
+            </div>
+            <h1 className="text-heading2 font-medium">
+              {locale.startsWith("vi") ? "Đơn thanh toán đã hết hạn" : t`Payment order expired`}
+            </h1>
+          </CardHeader>
+          <CardContent className="space-y-4 text-body-sm">
+            <p>
+              {locale.startsWith("vi")
+                ? "Nếu đã chuyển tiền, hãy chờ xác nhận và đừng chuyển lần nữa. Nếu chưa chuyển, hãy tạo đơn mới để xem số tiền hiện tại."
+                : t`If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount.`}
+            </p>
+            {recreateOrder.error ? (
+              <p role="alert" className="text-destructive">
+                {errorText(recreateOrder.error, t`Could not create a new payment order`)}
+              </p>
+            ) : null}
+            <Button
+              type="button"
+              className="w-full"
+              disabled={recreateOrder.pending}
+              onClick={() => recreateOrder.run(order)}
+            >
+              {recreateOrder.pending ? (
+                <Trans>Creating order…</Trans>
+              ) : (
+                <Trans>Create new payment order</Trans>
+              )}
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <Card>
           <CardHeader className="space-y-2 pb-4">
@@ -236,10 +280,6 @@ export function PrepaidPaymentPage() {
               {order.status === "underpaid" ? (
                 <Badge variant="destructive">
                   <Trans>Underpaid</Trans>
-                </Badge>
-              ) : order.status === "expired" ? (
-                <Badge variant="secondary">
-                  <Trans>Expired</Trans>
                 </Badge>
               ) : null}
             </div>
@@ -311,46 +351,18 @@ export function PrepaidPaymentPage() {
               </div>
             ) : null}
 
-            {order.status === "expired" ? (
-              <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 text-body-sm">
-                <p className="text-foreground">
-                  <Trans>
-                    This payment order has expired. If you already transferred, your plan will still
-                    activate automatically once the transfer arrives.
-                  </Trans>
-                </p>
-                {recreateOrder.error ? (
-                  <p role="alert" className="text-destructive">
-                    {errorText(recreateOrder.error, t`Could not create a new payment order`)}
-                  </p>
-                ) : null}
-                <Button
-                  type="button"
-                  className="w-full"
-                  disabled={recreateOrder.pending}
-                  onClick={() => recreateOrder.run(order)}
-                >
-                  {recreateOrder.pending ? (
-                    <Trans>Creating order…</Trans>
-                  ) : (
-                    <Trans>Create new payment order</Trans>
-                  )}
-                </Button>
+            <div className="flex flex-col items-center gap-2.5">
+              <div className="rounded-xl border border-border bg-white p-3 shadow-xs">
+                <img
+                  src={order.payment.qrUrl}
+                  alt={t`Bank transfer QR code`}
+                  className="size-56 object-contain"
+                />
               </div>
-            ) : (
-              <div className="flex flex-col items-center gap-2.5">
-                <div className="rounded-xl border border-border bg-white p-3 shadow-xs">
-                  <img
-                    src={order.payment.qrUrl}
-                    alt={t`Bank transfer QR code`}
-                    className="size-56 object-contain"
-                  />
-                </div>
-                <p className="text-body-sm text-muted-foreground">
-                  <Trans>Scan with any Vietnamese banking app</Trans>
-                </p>
-              </div>
-            )}
+              <p className="text-body-sm text-muted-foreground">
+                <Trans>Scan with any Vietnamese banking app</Trans>
+              </p>
+            </div>
 
             <div className="divide-y divide-border rounded-lg border border-border px-3.5">
               <TransferRow label={t`Bank`} value={order.payment.bankName} />
@@ -378,23 +390,21 @@ export function PrepaidPaymentPage() {
               />
             </div>
 
-            {order.status !== "expired" && <CompanyInvoiceForm key={order.id} order={order} />}
-            {order.status !== "expired" ? (
-              <div className="flex items-center justify-between gap-2 text-body-sm text-muted-foreground">
-                <span className="flex items-center gap-2">
-                  <Loader2 aria-hidden className="size-3.5 animate-spin" />
-                  <Trans>Waiting for transfer confirmation…</Trans>
-                </span>
-                <span className="tabular-nums">
-                  {new Date(order.expiresAt).toLocaleString(locale, {
-                    day: "2-digit",
-                    month: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
-              </div>
-            ) : null}
+            <CompanyInvoiceForm key={order.id} order={order} />
+            <div className="flex items-center justify-between gap-2 text-body-sm text-muted-foreground">
+              <span className="flex items-center gap-2">
+                <Loader2 aria-hidden className="size-3.5 animate-spin" />
+                <Trans>Waiting for transfer confirmation…</Trans>
+              </span>
+              <span className="tabular-nums">
+                {new Date(order.expiresAt).toLocaleString(locale, {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            </div>
           </CardContent>
         </Card>
       )}
