@@ -33,7 +33,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
     return writeSaved(queryClient, list.queryKey, (current) => update(current ?? []));
   }
 
-  const change = useSave({
+  const change = useSave<Change, void>({
     stale: [list.queryKey],
     onSaved: (_, input) => {
       if ("remove" in input) setDeleteId(null);
