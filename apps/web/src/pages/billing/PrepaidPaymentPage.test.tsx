@@ -221,6 +221,45 @@ it("waits offline and fetches the order on reconnect without creating another or
   }
 });
 
+it.each(["underpaid", "paid"] as const)(
+  "preserves the company invoice draft when returning offline and reconnecting with status %s",
+  async (status) => {
+    mocks.getOrder.mockResolvedValueOnce(pendingOrder).mockResolvedValue({
+      ...pendingOrder,
+      status,
+      receivedAmount: status === "paid" ? pendingOrder.amount : 100_000,
+    });
+    const { container, unmount } = await renderPage();
+    try {
+      await vi.waitFor(() => expect(container.textContent).toContain(pendingOrder.code));
+      container.querySelector("summary")!.click();
+      container.querySelector<HTMLInputElement>("#invoice-company")!.value = "Công ty mẫu";
+      await act(async () => {
+        onlineManager.setOnline(false);
+        window.dispatchEvent(new Event("focus"));
+      });
+      await vi.waitFor(() => expect(container.textContent).toContain("Waiting for a connection"));
+      expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+      expect(container.textContent).not.toContain(pendingOrder.payment.accountNumber);
+      await act(async () => onlineManager.setOnline(true));
+      await vi.waitFor(() =>
+        expect(container.textContent).toContain(
+          status === "paid" ? "Payment confirmed" : "Underpaid",
+        ),
+      );
+      expect(container.querySelector<HTMLInputElement>("#invoice-company")?.value).toBe(
+        "Công ty mẫu",
+      );
+      expect(container.querySelector("details")?.open).toBe(true);
+      expect(mocks.requestCompanyInvoice).not.toHaveBeenCalled();
+      expect(mocks.createOrder).not.toHaveBeenCalled();
+    } finally {
+      onlineManager.setOnline(true);
+      await unmount();
+    }
+  },
+);
+
 it("offers creating a replacement order without exposing expired payment instructions", async () => {
   const replacement: BillingOrder = { ...pendingOrder, id: "ord_2", code: "VNBNEW99999" };
   mocks.getOrder
