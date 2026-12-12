@@ -10519,6 +10519,10 @@ msgid "Payment failed"
 msgstr "Thanh toán không thành công"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "Thông tin thanh toán đã thay đổi. Đừng chuyển tiền cho đơn này. Vui lòng liên hệ hỗ trợ để kiểm tra."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order expired"
 msgstr "Đơn thanh toán đã hết hạn"
 

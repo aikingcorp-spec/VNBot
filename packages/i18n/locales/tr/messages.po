@@ -10495,6 +10495,10 @@ msgid "Payment failed"
 msgstr "Ödeme başarısız"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "Ödeme bilgileri değişti. Bu sipariş için para göndermeyin. Destek ekibiyle iletişime geçin."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order expired"
 msgstr "Ödeme talimatının süresi doldu"
 

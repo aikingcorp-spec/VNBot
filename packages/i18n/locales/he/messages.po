@@ -10495,6 +10495,10 @@ msgid "Payment failed"
 msgstr "התשלום נכשל"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "פרטי התשלום השתנו. אין להעביר כסף עבור הזמנה זו. יש לפנות לתמיכה."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order expired"
 msgstr "תוקף הוראת התשלום פג"
 

@@ -10495,6 +10495,10 @@ msgid "Payment failed"
 msgstr "भुगतान विफल रहा"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "भुगतान का विवरण बदल गया है। इस ऑर्डर के लिए पैसे ट्रांसफ़र न करें। सहायता टीम से संपर्क करें।"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order expired"
 msgstr "भुगतान आदेश की समय सीमा समाप्त हो गई है"
 

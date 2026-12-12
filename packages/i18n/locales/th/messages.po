@@ -10489,6 +10489,10 @@ msgid "Payment failed"
 msgstr "ชำระเงินไม่สำเร็จ"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "ข้อมูลการชำระเงินเปลี่ยนแปลงแล้ว โปรดอย่าโอนเงินสำหรับคำสั่งซื้อนี้ กรุณาติดต่อฝ่ายสนับสนุน"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order expired"
 msgstr "คำสั่งชำระเงินหมดอายุแล้ว"
 

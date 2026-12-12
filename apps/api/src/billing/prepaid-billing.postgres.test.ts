@@ -186,7 +186,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     const [first, second] = await Promise.all([pay(), pay()]);
     expect(second.id).toBe(first.id);
     expect(second.payment.qrUrl).toBe(first.payment.qrUrl);
-    expect(await service.getOrder(actor, first.id)).toEqual(first);
+    // Only the time left on the original quote can change between reads.
+    const beforeRead = Date.now();
+    const reopened = await service.getOrder(actor, first.id);
+    const expiry = Date.parse(first.expiresAt);
+    expect(reopened.refreshAfterMs).toBeGreaterThanOrEqual(expiry - Date.now());
+    expect(reopened.refreshAfterMs).toBeLessThanOrEqual(expiry - beforeRead);
+    expect(reopened).toEqual({ ...first, refreshAfterMs: reopened.refreshAfterMs });
   });
 
   it("accepts a previous-release trial insert for a second phone on the same account", async () => {
@@ -815,6 +821,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(order.amount).toBe(299_000);
     expect(order.currency).toBe("vnd");
     expect(order.status).toBe("pending");
+    expect(order.refreshAfterMs).toBeGreaterThan(0);
     expect(order.payment.qrUrl).toContain("https://qr.sepay.vn/img?");
 
     const baseEventId = (Date.now() % 1_000_000) * 100;
@@ -1106,6 +1113,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         remainingMinor: 410_000,
       });
       const first = await service.getOrder(actor, upgrade.id);
+      expect(first.refreshAfterMs).toBe(24 * 60 * 60 * 1000);
       expect(first.payment.qrUrl).toContain("amount=410000");
 
       vi.setSystemTime(new Date("2026-06-04T00:00:00Z"));
@@ -1118,6 +1126,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         amount: 530_000,
         receivedAmount: 100_000,
       });
+      expect(reopened.refreshAfterMs).toBe(0);
       expect(reopened.payment.qrUrl).toContain("amount=430000");
       const invoices = await service.listInvoices(actor);
       expect(invoices.find((invoice) => invoice.id === upgrade.id)).toMatchObject({

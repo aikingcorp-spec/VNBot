@@ -10495,6 +10495,10 @@ msgid "Payment failed"
 msgstr "お支払いに失敗しました"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "支払い情報が変更されました。この注文には振り込まず、サポートにお問い合わせください。"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order expired"
 msgstr "支払い依頼の有効期限が切れました"
 

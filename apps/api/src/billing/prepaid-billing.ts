@@ -238,6 +238,9 @@ export function createPrepaidBilling(deps: {
       ...(startsAt ? { startsAt } : {}),
       ...(endsTrial ? { endsTrial: true } : {}),
       expiresAt: order.expiresAt.toISOString(),
+      ...(payable
+        ? { refreshAfterMs: Math.max(0, order.expiresAt.getTime() - now.getTime()) }
+        : {}),
       paidAt: order.paidAt?.toISOString() ?? null,
       periodStartsAt: order.periodStartsAt?.toISOString() ?? null,
       periodEndsAt: order.periodEndsAt?.toISOString() ?? null,

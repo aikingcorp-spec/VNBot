@@ -10495,6 +10495,10 @@ msgid "Payment failed"
 msgstr "Zahlung fehlgeschlagen"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment details have changed. Do not transfer money for this order. Contact support."
+msgstr "Die Zahlungsdaten haben sich geändert. Überweisen Sie für diese Bestellung kein Geld. Wenden Sie sich an den Support."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order expired"
 msgstr "Zahlungsauftrag abgelaufen"
 

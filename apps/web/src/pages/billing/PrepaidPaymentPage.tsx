@@ -12,7 +12,7 @@ import { botShareDestination } from "../../lib/auth/sign-in-next";
 import { followStream } from "../../lib/query/follow-stream";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
-import { errorText } from "../../lib/query/user-error";
+import { errorCode, errorText } from "../../lib/query/user-error";
 import { useEventListener } from "../../lib/use-event-listener";
 
 import { CompanyInvoiceForm } from "./CompanyInvoiceForm";
@@ -89,12 +89,23 @@ export function PrepaidPaymentPage() {
     enabled: Boolean(orderId),
     refetchOnMount: "always",
   });
-  // Never expose a cached QR while the first read of this visit is still pending.
-  const order = orderQuery.isFetchedAfterMount ? orderQuery.data : undefined;
+  const order = orderQuery.isFetchedAfterMount && !orderQuery.isError ? orderQuery.data : undefined;
+  const payable = order?.status === "pending" || order?.status === "underpaid";
   useEffect(() => {
     if (next && order?.status === "paid") navigate(next, { replace: true });
   }, [next, order?.status, navigate]);
   const refetchOrder = orderQuery.refetch;
+
+  // The server decides whether an elapsed quote expired or still has a partial balance.
+  // Older servers only send the absolute expiry. Avoid overflowing the browser timer.
+  const delay = payable
+    ? (order.refreshAfterMs ?? Date.parse(order.expiresAt) - orderQuery.dataUpdatedAt)
+    : 0;
+  useTimeout(
+    () => void refetchOrder(),
+    delay > 0 && delay < 2_147_483_647 ? delay + 1 : null,
+    orderQuery.dataUpdatedAt,
+  );
 
   // Realtime confirmation: refetch immediately whenever the organization's billing changes.
   useEffect(() => {
@@ -112,7 +123,7 @@ export function PrepaidPaymentPage() {
   // Also refresh when returning from a mobile banking app or another tab.
   const refreshIfPending = () => {
     if (document.visibilityState === "hidden") return;
-    void refetchOrder();
+    void refetchOrder({ cancelRefetch: false });
   };
   useEventListener(window, "focus", refreshIfPending);
   useEventListener(document, "visibilitychange", refreshIfPending);
@@ -172,7 +183,7 @@ export function PrepaidPaymentPage() {
         <p role="status" className="text-body text-muted-foreground">
           {t`Waiting for a connection to confirm the amount due.`}
         </p>
-      ) : orderId && !orderQuery.isFetchedAfterMount ? (
+      ) : orderId && (!orderQuery.isFetchedAfterMount || (payable && orderQuery.isFetching)) ? (
         <Card>
           <CardHeader className="space-y-2">
             <Skeleton className="h-5 w-32" />
@@ -181,13 +192,16 @@ export function PrepaidPaymentPage() {
           <CardContent className="space-y-4">
             <Skeleton className="mx-auto size-56 rounded-xl" />
             <Skeleton className="h-24 w-full" />
+            {payable && <CompanyInvoiceForm key={order.id} order={order} />}
           </CardContent>
         </Card>
       ) : orderQuery.isError || !order ? (
         <Card>
           <CardContent className="space-y-4 py-8 text-center">
             <p role="alert" className="text-body text-destructive">
-              {errorText(orderQuery.error, t`Payment order not found`)}
+              {errorCode(orderQuery.error) === "CONFLICT"
+                ? t`Payment details have changed. Do not transfer money for this order. Contact support.`
+                : errorText(orderQuery.error, t`Payment order not found`)}
             </p>
             <Button type="button" variant="secondary" onClick={() => navigate("/app")}>
               <Trans>Back to VNBot</Trans>
@@ -252,7 +266,7 @@ export function PrepaidPaymentPage() {
             <Button
               type="button"
               className="w-full"
-              disabled={recreateOrder.pending}
+              disabled={recreateOrder.pending || orderQuery.isFetching}
               onClick={() => recreateOrder.run(order)}
             >
               {recreateOrder.pending ? (
