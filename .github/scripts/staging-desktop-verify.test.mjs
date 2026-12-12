@@ -19,10 +19,13 @@ import {
   repoRoot,
   runInstallerSmoke,
   SMOKE_TIMEOUT_MS,
+  smokeLaunches,
   smokeProcessEnv,
+  stagingBuilderConfig,
   verifyInstallers,
   windowsInstallCommand,
   windowsInstalledExe,
+  windowsUninstallCommand,
   withReadOnlyWindowsResources,
 } from "./staging-desktop-verify.mjs";
 
@@ -56,7 +59,7 @@ test("Windows smoke denies an explicit child write grant and restores it afterwa
 
     let launches = 0;
     const child = path.join(store, "created-by-smoke");
-    const result = await withReadOnlyWindowsResources(native, async () => {
+    const launch = async () => {
       launches += 1;
       await assert.rejects(mkdir(child), (error) => ["EACCES", "EPERM"].includes(error.code));
       await assert.rejects(writeFile(asset, "changed"), (error) =>
@@ -69,13 +72,80 @@ test("Windows smoke denies an explicit child write grant and restores it afterwa
         stdout:
           "RAKAZO_DESKTOP_SMOKE ready postgres=up api=up worker=up web=http://127.0.0.1:5500\nRAKAZO_DESKTOP_SMOKE ok http://127.0.0.1:5500\n",
       };
-    });
+    };
+    const result = await withReadOnlyWindowsResources(native, () =>
+      smokeLaunches({ kind: "nsis", channel: "staging" }, launch),
+    );
     assert.equal(result.code, 0, result.stderr);
     assert.equal(launches, 2);
     await mkdir(child);
     await writeFile(asset, "restored");
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("preview packages and launch paths are isolated from stable VNBot", async () => {
+  const original = structuredClone(pkg.build);
+  const preview = stagingBuilderConfig(pkg.build);
+  assert.equal(preview.appId, "run.vnbot.desktop.preview");
+  assert.equal(preview.productName, "VNBot Preview");
+  assert.equal(preview.extraMetadata.productName, preview.productName);
+  assert.equal(preview.extraMetadata.name, "vnbot-preview");
+  assert.equal(preview.linux.executableName, "vnbot-preview");
+  assert.equal(preview.linux.desktop.entry.Name, preview.productName);
+  assert.equal(preview.linux.desktop.entry.StartupWMClass, preview.productName);
+  assert.equal(preview.publish, null);
+  assert.equal(preview.msi.upgradeCode, "1965D4B2-0EF1-54BB-A476-CEE8E8657A12");
+  assert.deepEqual(preview.extraResources, original.extraResources);
+  assert.deepEqual(pkg.build, original);
+  assert.deepEqual(
+    JSON.parse(
+      await readFile(path.join(repoRoot, "apps/desktop/electron-builder.staging.json"), "utf8"),
+    ),
+    preview,
+  );
+  const exe = windowsInstalledExe("C:\\Local");
+  assert.equal(exe, "C:\\Local\\Programs\\vnbot-preview\\VNBot Preview.exe");
+  assert.match(
+    windowsUninstallCommand(path.win32.dirname(exe)).args.at(-1),
+    /Uninstall VNBot Preview.exe/,
+  );
+  assert.equal(
+    macAppBinary("/Volumes/Image"),
+    "/Volumes/Image/VNBot Preview.app/Contents/MacOS/VNBot Preview",
+  );
+  assert.throws(() => planStagingDesktop(pkg.build, "windows-2025", "typo"), /channel/);
+});
+
+test("Windows installers and all previews relaunch once after a successful start", async () => {
+  const ready = {
+    stdout:
+      "RAKAZO_DESKTOP_SMOKE ready postgres=up api=up worker=up web=http://127.0.0.1:43123\nRAKAZO_DESKTOP_SMOKE ok http://127.0.0.1:43123\n",
+    stderr: "",
+    code: 0,
+  };
+  const failed = { stdout: "fail", stderr: "startup failed", code: 17 };
+  for (const kind of ["nsis", "msi", "appimage", "dmg"]) {
+    for (const channel of ["staging", "production"]) {
+      const plan = { kind, channel };
+      const count = channel === "production" && ["appimage", "dmg"].includes(kind) ? 1 : 2;
+      const run = async (outcomes) => {
+        let launches = 0;
+        const result = await smokeLaunches(plan, async () => outcomes[launches++]);
+        assert.equal(launches, outcomes.length);
+        return result;
+      };
+      assert.equal((await run(Array(count).fill(ready))).code, 0);
+      assert.equal(await run([failed]), failed);
+      if (count === 2) {
+        const result = await run([ready, failed]);
+        assert.equal(result.code, 17);
+        assert.equal(result.stdout, failed.stdout);
+        assert.match(result.stderr, /relaunched/);
+        assert.match(result.stderr, /startup failed/);
+      }
+    }
   }
 });
 
@@ -92,7 +162,7 @@ test("plans unsigned installers from the desktop package targets", () => {
   ]);
 
   const windows = planStagingDesktop(pkg.build, "windows-2025");
-  assert.deepEqual(windows.extensions, [".exe"]);
+  assert.deepEqual(windows.extensions, [".exe", ".msi"]);
   assert.equal(windows.args[windows.args.indexOf("--win") + 1], "nsis");
   assert.ok(windows.args.includes("--win"));
   assert.ok(windows.args.includes("--x64"));
@@ -299,11 +369,14 @@ test("launches the packaged installer and strips runtime identity, web, and mail
     assert.equal(env.SMTP_URL, undefined);
     assert.equal(env.SIGNUP_ALLOWLIST, undefined);
     assert.equal(
-      windowsInstalledExe("C:\\Users\\runner\\AppData\\Local"),
+      windowsInstalledExe("C:\\Users\\runner\\AppData\\Local", "production"),
       path.win32.join("C:\\Users\\runner\\AppData\\Local", "Programs", "VNBot", "VNBot.exe"),
     );
     assert.match(windowsInstallCommand(plan.installer).args.at(-1) ?? "", /ArgumentList '\/S'/);
-    assert.equal(macAppBinary("/Volumes/VNBot"), "/Volumes/VNBot/VNBot.app/Contents/MacOS/VNBot");
+    assert.equal(
+      macAppBinary("/Volumes/VNBot", "production"),
+      "/Volumes/VNBot/VNBot.app/Contents/MacOS/VNBot",
+    );
     assert.equal(
       macMountPoint("<key>mount-point</key><string>/Volumes/VNBot</string>"),
       "/Volumes/VNBot",
