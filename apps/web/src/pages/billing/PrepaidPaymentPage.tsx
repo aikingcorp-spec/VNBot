@@ -160,6 +160,10 @@ export function PrepaidPaymentPage() {
     },
   });
 
+  const invoiceForm =
+    order && (payable || order.status === "paid") ? (
+      <CompanyInvoiceForm key={order.id} order={order} />
+    ) : null;
   const tierName = order?.tierName ?? "";
   const intervalLabel =
     order?.interval === "year" ? t`Yearly` : order?.interval === "month" ? t`Monthly` : "";
@@ -189,19 +193,26 @@ export function PrepaidPaymentPage() {
       </div>
 
       {orderQuery.isPaused ? (
-        <p role="status" className="text-body text-muted-foreground">
-          {t`Waiting for a connection to confirm the amount due.`}
-        </p>
+        <Card>
+          <CardHeader>
+            <p role="status" className="text-body text-muted-foreground">
+              {t`Waiting for a connection to confirm the amount due.`}
+            </p>
+          </CardHeader>
+          <CardContent key="order" hidden>
+            {invoiceForm}
+          </CardContent>
+        </Card>
       ) : orderId && (!orderQuery.isFetchedAfterMount || (payable && orderQuery.isFetching)) ? (
         <Card>
           <CardHeader className="space-y-2">
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-9 w-44" />
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent key="order" className="space-y-4">
             <Skeleton className="mx-auto size-56 rounded-xl" />
             <Skeleton className="h-24 w-full" />
-            {payable && <CompanyInvoiceForm key={order.id} order={order} />}
+            {invoiceForm}
           </CardContent>
         </Card>
       ) : orderQuery.isError || !order ? (
@@ -219,7 +230,7 @@ export function PrepaidPaymentPage() {
         </Card>
       ) : order.status === "paid" ? (
         <Card data-testid="prepaid-payment-paid">
-          <CardContent className="space-y-5 py-8 text-center">
+          <CardContent key="order" className="space-y-5 py-8 text-center">
             <CheckCircle2 aria-hidden className="mx-auto size-12 text-success" />
             <div className="space-y-1.5">
               <h1 className="text-heading2 font-medium">
@@ -248,7 +259,7 @@ export function PrepaidPaymentPage() {
                 </p>
               ) : null}
             </div>
-            <CompanyInvoiceForm key={order.id} order={order} />
+            {invoiceForm}
             <Button type="button" className="w-full" onClick={() => navigate("/app")}>
               <Trans>Continue to VNBot</Trans>
             </Button>
@@ -342,7 +353,7 @@ export function PrepaidPaymentPage() {
             ) : null}
           </CardHeader>
 
-          <CardContent className="space-y-5">
+          <CardContent key="order" className="space-y-5">
             {order.status === "underpaid" ? (
               <div
                 role="alert"
@@ -407,7 +418,7 @@ export function PrepaidPaymentPage() {
               />
             </div>
 
-            <CompanyInvoiceForm key={order.id} order={order} />
+            {invoiceForm}
             <div className="flex items-center justify-between gap-2 text-body-sm text-muted-foreground">
               <span className="flex items-center gap-2">
                 <Loader2 aria-hidden className="size-3.5 animate-spin" />
