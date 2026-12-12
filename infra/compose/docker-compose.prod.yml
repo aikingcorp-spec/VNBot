@@ -240,6 +240,10 @@ x-app-environment: &app-environment # Runtime
   GCLOUD_PROJECT:
   GOOGLE_CLOUD_LOCATION:
   # Computers and cloud agents
+  COMPUTER_SETTINGS_ENABLED:
+  VNBOT_ACCOUNT_COMPUTERS_WITHOUT_DEFAULT:
+  # Pass presence only. Workers never receive the credentials used by the API.
+  VNBOT_HOSTED_ACCOUNT_SERVICES: ${STRIPE_SECRET_KEY:+1}${SEPAY_API_KEY:+1}${BILLING_WEBHOOK_SIGNING_SECRET:+1}${RAKAZO_IDENTITY_EXCHANGE:+1}${RAKAZO_REMOTE_ACCESS:+1}
   SANDBOX_PROVIDER: ${SANDBOX_PROVIDER:-e2b}
   SANDBOX_SUPERVISOR_URL:
   SANDBOX_SUPERVISOR_TOKEN:
@@ -390,6 +394,8 @@ services:
       - no-new-privileges:true
     pids_limit: 200
     mem_limit: ${POSTGRES_MEMORY_LIMIT:-2560m}
+    # No swap: at the cap the kernel would swap shared_buffers out and stall queries holding locks.
+    memswap_limit: ${POSTGRES_MEMORY_LIMIT:-2560m}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-rakazo}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -473,7 +479,7 @@ services:
   # container gets the owner login: the API and worker connect as rakazo_app, which row-level
   # security binds, so code running in either cannot find a login that bypasses it.
   migrate:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-local}
+    image: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}:${RAKAZO_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
@@ -505,7 +511,7 @@ services:
     # The default tag is `local`, which no registry serves, so a fresh install builds from the
     # checkout via `up -d --build` instead of failing on a `pull` of an image that does not exist
     # yet. Once a release is published, pin RAKAZO_IMAGE_TAG to it and the pull path takes over.
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-local}
+    image: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}:${RAKAZO_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
@@ -525,6 +531,8 @@ services:
     # Chat runs execute in the API that receives them, so it gets the worker's headroom.
     pids_limit: 512
     mem_limit: ${RAKAZO_API_MEMORY_LIMIT:-2g}
+    # No swap: a garbage collection over a swapped heap freezes every request for minutes.
+    memswap_limit: ${RAKAZO_API_MEMORY_LIMIT:-2g}
     deploy:
       replicas: ${RAKAZO_API_REPLICAS:-1}
     environment:
@@ -546,7 +554,6 @@ services:
       AUTH_BREACHED_PASSWORD_CHECK_ENABLED: ${AUTH_BREACHED_PASSWORD_CHECK_ENABLED:-false}
       PASSKEY_APPLE_APP_IDS:
       PASSKEY_ANDROID_CERT_SHA256:
-      COMPUTER_SETTINGS_ENABLED:
       # The hop in front of the API whose X-Forwarded-For is believed; see docs/self-host-production.md#client-addresses.
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-caddy}
       CLIENT_IP_HEADER:
@@ -616,6 +623,9 @@ services:
       RAKAZO_ADMIN_EMAILS:
       DEPLOYMENT_VOICE:
       VOICE_SUMMARY_MIN_CHARS:
+      VNBOT_BOT_API_ENABLED:
+      MAX_API_KEYS_PER_ACCOUNT:
+      API_KEY_REQUESTS_PER_MINUTE:
     expose:
       - "3100"
     volumes:
@@ -644,7 +654,7 @@ services:
       start_interval: 1s
 
   worker:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-local}
+    image: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}:${RAKAZO_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
@@ -675,6 +685,7 @@ services:
       - ALL
     pids_limit: 512
     mem_limit: ${RAKAZO_WORKER_MEMORY_LIMIT:-2g}
+    memswap_limit: ${RAKAZO_WORKER_MEMORY_LIMIT:-2g}
     deploy:
       replicas: ${RAKAZO_WORKER_REPLICAS:-1}
     environment:
@@ -710,7 +721,7 @@ services:
         condition: service_healthy
 
   web:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-local}
+    image: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}:${RAKAZO_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
@@ -800,7 +811,7 @@ services:
     profiles: [updater]
     # Pinned separately from the application image: the updater does not recreate itself, so moving
     # its own version is an operator action, not something an update can do underneath itself.
-    image: ${RAKAZO_UPDATER_IMAGE:-ghcr.io/elie222/rakazo/updater}:${RAKAZO_UPDATER_IMAGE_TAG:-local}
+    image: ${RAKAZO_UPDATER_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/updater}:${RAKAZO_UPDATER_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/updater/Dockerfile
@@ -824,8 +835,8 @@ services:
       RAKAZO_AUTO_UPDATE_INTERVAL_HOURS: ${RAKAZO_AUTO_UPDATE_INTERVAL_HOURS:-0}
       RAKAZO_UPDATER_HOST: "0.0.0.0"
       RAKAZO_UPDATER_PORT: "7092"
-      RAKAZO_IMAGE: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}
-      RAKAZO_COMPUTER_IMAGE: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/elie222/rakazo/computer}
+      RAKAZO_IMAGE: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}
+      RAKAZO_COMPUTER_IMAGE: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/computer}
       # `-p` is available to Compose interpolation but is not injected into containers unless it is
       # declared here. The sidecar must target the project the operator actually started.
       COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-rakazo-prod}

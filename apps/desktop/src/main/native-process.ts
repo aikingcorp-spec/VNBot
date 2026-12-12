@@ -1,8 +1,97 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
-import { closeSync, openSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  closeSync,
+  mkdirSync,
+  openSync,
+  renameSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import path from "node:path";
 import type { NativeRuntimeService } from "./native-runtime.js";
+
+const PROCESS_LOG_MAX_BYTES = 2 * 1024 * 1024;
+const PROCESS_LOG_MAX_LINE_CHARS = 64 * 1024;
+const SENSITIVE_LOG_PATTERNS: ReadonlyArray<[RegExp, string]> = [
+  [
+    /((?:authorization|cookie)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"(?!\s*;)|'(?:\\.|[^'\\])*'(?!\s*;)|(?:Basic|Bearer)\s+[^\s,;]+|[^\n]+)/gi,
+    "$1[REDACTED]",
+  ],
+  [/\b(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi, "$1[REDACTED]"],
+  [
+    /((?:token|secret|password|otp)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$))/gi,
+    '$1"[REDACTED]"',
+  ],
+  // Error codes (`code: 'ECONNREFUSED'`, `P3009`) stay readable: they are what the log is for.
+  [/((?:token|secret|password|otp)["']?\s*[:=]\s*)[^\s"',;}{]+/gi, "$1[REDACTED]"],
+  [/(\b[a-z][a-z0-9+.-]*:\/\/[^:/@\s]+:)[^@\s]+@/gi, "$1[REDACTED]@"],
+  [/\bsk-[A-Za-z0-9_-]{12,}\b/g, "[REDACTED_KEY]"],
+];
+
+/** Strips tokens, cookies, and OTP secrets before persisting native child logs. */
+export function redactProcessLogChunk(chunk: string): string {
+  let redacted = chunk;
+  for (const [pattern, replacement] of SENSITIVE_LOG_PATTERNS) {
+    redacted = redacted.replace(pattern, replacement);
+  }
+  return redacted;
+}
+
+function attachRedactedLogWriter(child: ChildProcess, requestedFile: string): void {
+  try {
+    mkdirSync(path.dirname(requestedFile), { recursive: true });
+    const activeFile = serverLog(requestedFile);
+    let size = statSync(activeFile, { throwIfNoEntry: false })?.size ?? 0;
+    const writeChunk = (text: string) => {
+      try {
+        if (size >= PROCESS_LOG_MAX_BYTES) {
+          const rotated = `${activeFile}.1`;
+          rmSync(rotated, { force: true });
+          renameSync(activeFile, rotated);
+          size = 0;
+        }
+        appendFileSync(activeFile, text, "utf8");
+        size += Buffer.byteLength(text);
+      } catch {
+        // Logging failures must never crash or block desktop startup.
+      }
+    };
+    for (const stream of [child.stdout, child.stderr]) {
+      if (!stream) continue;
+      // null discards the entire oversized line, including any secret split across writes.
+      let pending: string | null = "";
+      stream.setEncoding("utf8");
+      stream.on("data", (chunk: string) => {
+        let text = "";
+        let start = 0;
+        while (start < chunk.length) {
+          const newline = chunk.indexOf("\n", start);
+          const end = newline === -1 ? chunk.length : newline;
+          if (pending !== null) {
+            pending =
+              pending.length + end - start > PROCESS_LOG_MAX_LINE_CHARS
+                ? null
+                : pending + chunk.slice(start, end);
+          }
+          if (newline === -1) break;
+          text += pending === null ? "[REDACTED]\n" : `${redactProcessLogChunk(pending)}\n`;
+          pending = "";
+          start = newline + 1;
+        }
+        if (text) writeChunk(text);
+      });
+      stream.once("end", () => {
+        if (pending) writeChunk(`${redactProcessLogChunk(pending)}\n`);
+      });
+    }
+  } catch {
+    // A full pipe can block the child before it signals readiness.
+    child.stdout?.resume();
+    child.stderr?.resume();
+  }
+}
 
 /** Executables and environment come from the desktop composition root, never chat input. */
 export function createNativeProcess(input: {
@@ -13,6 +102,8 @@ export function createNativeProcess(input: {
   ready(signal: AbortSignal): Promise<void>;
   onMessage?: (value: unknown) => void;
   onUnexpectedExit?: () => void;
+  /** Optional rotating redacted log destination for stdout/stderr (MB-05). */
+  logFile?: string;
   startupTimeoutMs?: number;
   stopTimeoutMs?: number;
 }): NativeRuntimeService {
@@ -29,17 +120,26 @@ export function createNativeProcess(input: {
     async start(signal) {
       if (owned) throw new Error("Native process already exists.");
       signal.throwIfAborted();
-      const output = smokeOutput(input);
+      const output = input.logFile ? ("pipe-log" as const) : smokeOutput(input);
+      const baseStdio =
+        output === "pipe-log"
+          ? (["ignore", "pipe", "pipe"] as const)
+          : output === "ignore"
+            ? (["ignore", "ignore", "ignore"] as const)
+            : output;
       const child = spawn(input.executable, input.args, {
         cwd: input.cwd,
         env: input.env,
         shell: false,
         windowsHide: true,
         stdio: input.onMessage
-          ? [...(output === "ignore" ? (["ignore", "ignore", "ignore"] as const) : output), "ipc"]
-          : output,
+          ? [...baseStdio, "ipc"]
+          : output === "ignore"
+            ? "ignore"
+            : [...baseStdio],
       });
-      if (output !== "ignore") closeSync(output[1]);
+      if (output !== "ignore" && output !== "pipe-log") closeSync(output[1]);
+      if (input.logFile) attachRedactedLogWriter(child, input.logFile);
       if (input.onMessage) child.on("message", input.onMessage);
       let resolveExit: () => void = () => {};
       const exited = new Promise<void>((resolve) => {

@@ -123,6 +123,7 @@ export async function startTurnModel(
         thinkingLevel: pinnedComputerModels.main.thinkingLevel,
         credential: null,
         connectionId: pinnedComputerModels.main.connectionId,
+        fixedPersonalConnection: pinnedComputerModels.main.fixedPersonalConnection,
       }
     : selectConfiguredModel({
         override: modelChoice,
@@ -177,7 +178,7 @@ export async function startTurnModel(
     deps,
     run,
     { settings, deployment: runDeployment },
-    scripted,
+    scripted || Boolean(selected.fixedPersonalConnection),
     registerRunSecrets,
   );
   const started = await startRunModel(
@@ -188,6 +189,7 @@ export async function startTurnModel(
       id: selectedModelId,
       credential: selected.credential,
       connectionId: selected.connectionId,
+      fixedPersonalConnection: selected.fixedPersonalConnection,
       adminSettings: settings,
       thinkingLevel: selected.thinkingLevel,
     },
@@ -280,8 +282,14 @@ export async function prepareRunComputer(
     },
     () => runAbortController?.abort(),
   );
+  const { homeKey } = storedComputer;
+  const preview = await deps.sandbox.previewComputer?.(homeKey, context);
   const computerKind =
-    (await deps.sandbox.provisionKind?.(storedComputer.homeKey)) ?? storedComputer.kind;
+    preview?.kind ?? (await deps.sandbox.provisionKind?.(homeKey, context)) ?? storedComputer.kind;
+  const canOffer = preview
+    ? preview.canOffer
+    : await deps.sandbox.canOfferComputer?.(homeKey, context);
+  const computerAvailable = canOffer ?? !sandboxKindCapabilities(computerKind).unavailable;
   const workspaceCheckpoint = createRunWorkspaceCheckpoint(
     async () => {
       if (!runComputer.ready) return;
@@ -290,7 +298,7 @@ export async function prepareRunComputer(
     { id: storedComputer.id, kind: computerKind },
     context.signal,
   );
-  const pendingTurnFiles: MessageBlock[][] = [turnBlocks ?? []];
+  const pendingTurnFiles: MessageBlock[][] = computerAvailable ? [turnBlocks ?? []] : [];
   let copyingTurnFiles = Promise.resolve();
   // Serialize copies before each tool, including attachments received while a boot is in flight.
   const getRunComputer = async (reason: "tool" | "takeover" | "script", tool?: string) => {
@@ -347,7 +355,7 @@ export async function prepareRunComputer(
   let currentTurnFiles: Awaited<ReturnType<typeof listCurrentTurnFiles>> = [];
   let recentThreadFiles: Awaited<ReturnType<typeof listRecentThreadFiles>> = [];
   try {
-    if (artifacts) {
+    if (artifacts && computerAvailable) {
       currentTurnFiles = await listCurrentTurnFiles(deps, turnBlocks, context);
       recentThreadFiles = await listRecentThreadFiles(
         deps,
@@ -367,8 +375,9 @@ export async function prepareRunComputer(
     .filter(Boolean)
     .join("\n\n");
   const graphical =
+    computerAvailable &&
     !sandboxKindCapabilities(computerKind).runsOnUserMachine &&
-    deps.sandbox.describe().capabilities.graphical;
+    (preview?.graphical ?? deps.sandbox.describe().capabilities.graphical);
   // Gate on the pair written to the run row above; re-deriving it would drop the
   // deployment fallback and gate a vision-capable default as text-only.
   const modelSeesImages = modelAcceptsImageInput(
@@ -381,6 +390,7 @@ export async function prepareRunComputer(
     computerMode,
     earlierFiles,
     runComputer,
+    computerAvailable,
     computerKind,
     workspaceCheckpoint,
     pendingTurnFiles,
@@ -388,6 +398,7 @@ export async function prepareRunComputer(
     currentTurnFiles,
     attachedFilesPrompt,
     graphical,
+    preview,
     modelSeesImages,
   };
 }
@@ -420,7 +431,7 @@ export async function resolveRunCapabilities(
   const { people } = parts.thread;
   const { credential, resolved, runModelId, runModelProvider, scripted, thinkingLevel } =
     parts.model;
-  const { graphical, modelSeesImages } = parts.computer;
+  const { computerAvailable, graphical, modelSeesImages } = parts.computer;
   const groupContext = conversationThread.groupId
     ? await loadGroupContext(
         deps.prisma,
@@ -477,6 +488,7 @@ export async function resolveRunCapabilities(
     provider: runModelProvider,
     id: runModelId,
     ...(credential ? { connectionId: credential.id } : {}),
+    fixedPersonalConnection: resolved.fixedPersonalConnection,
     ...resolvedModelRunFields(resolved, thinkingLevel),
   };
   // Saved identities win on resume, including when the setting was cleared meanwhile.
@@ -534,11 +546,9 @@ export async function resolveRunCapabilities(
     Boolean(computerModel || checkpointModelResolver);
   const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
   const pageBrowserAllowed =
-    (graphical ||
-      deps.sandbox.describe().capabilities.localModeBrowser ||
-      (sandboxKindCapabilities(parts.computer.computerKind).runsOnUserMachine &&
-        Boolean(deps.sandbox.pageBrowser))) &&
-    browser.describe().capabilities.page &&
+    computerAvailable &&
+    (graphical || (parts.computer.preview?.pageBrowser ?? Boolean(deps.sandbox.pageBrowser))) &&
+    browser.describe(parts.computer.preview).capabilities.page &&
     !heldForTakeover;
   const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
@@ -616,6 +626,7 @@ export async function resolveRunCapabilities(
     callClientNonceForRun,
     voiceCall,
     acceptsImages,
+    computerAvailable,
     graphicalToolsAllowed,
     pageBrowserAllowed,
     disabledBuiltinTools,
@@ -667,6 +678,7 @@ export async function selectRunTools(
   const {
     cloudAgent,
     cloudAgentCleanupEnabled,
+    computerAvailable,
     disabledBuiltinTools,
     emailInbox,
     emailName,
@@ -737,6 +749,7 @@ export async function selectRunTools(
       historyMyChats: myChatsAllowed,
       ownPromptOnly: ownerComputerRoutine,
       meetingTranscriptsAvailable: parts.meetingTranscriptsAvailable,
+      computerAvailable,
       graphicalToolsAllowed,
       pageBrowserAllowed,
       groupId: conversationThread.groupId,
@@ -835,6 +848,7 @@ export async function selectRunTools(
       groupId: conversationThread.groupId,
       trigger: run.trigger,
       disabledBuiltinTools: bot.disabledBuiltinTools,
+      computerAvailable,
     },
     tools,
   );
@@ -883,6 +897,8 @@ export async function loadComputerInstructions(
   const { computerKind, computerMode, graphical, runComputer, storedComputer } = parts.computer;
   const { disabledBuiltinTools, graphicalToolsAllowed } = parts.capabilities;
   const { tools } = parts.tools;
+  if (!parts.computer.computerAvailable)
+    return { hostEnvironment: undefined, computerInstruction: "", workspaceInstruction: "" };
   const baseComputerInstruction = persistentComputerInstruction({
     heldForTakeover,
     graphicalToolsAllowed,

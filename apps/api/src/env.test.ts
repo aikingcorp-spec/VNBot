@@ -12,6 +12,27 @@ const base = {
 };
 
 describe("loadEnv", () => {
+  it("requires explicit self-host opt-in for account computers without a default", () => {
+    const none = { ...base, SANDBOX_PROVIDER: "none" };
+    expect(loadEnv(none).allowAccountWithoutDefault).toBe(false);
+    const settings = { ...none, COMPUTER_SETTINGS_ENABLED: "true" };
+    expect(loadEnv(settings).allowAccountWithoutDefault).toBe(false);
+    const enabled = { ...settings, VNBOT_ACCOUNT_COMPUTERS_WITHOUT_DEFAULT: "true" };
+    expect(loadEnv(enabled).allowAccountWithoutDefault).toBe(true);
+    expect(
+      loadEnv({ ...enabled, VNBOT_HOSTED_ACCOUNT_SERVICES: "1" }).allowAccountWithoutDefault,
+    ).toBe(false);
+    expect(loadEnv({ ...enabled, SANDBOX_PROVIDER: "docker" }).allowAccountWithoutDefault).toBe(
+      false,
+    );
+    expect(loadEnv({ ...enabled, BILLING_EMULATOR: "true" }).allowAccountWithoutDefault).toBe(
+      false,
+    );
+    expect(
+      loadEnv({ ...enabled, RAKAZO_DESKTOP_STACK_TOKEN: "desktop" }).allowAccountWithoutDefault,
+    ).toBe(false);
+  });
+
   it("defaults the attachment count to four and accepts configured bounds", () => {
     expect(loadEnv(base).maxAttachmentsPerMessage).toBe(4);
     expect(loadEnv({ ...base, MAX_ATTACHMENTS_PER_MESSAGE: " " }).maxAttachmentsPerMessage).toBe(4);
@@ -19,6 +40,23 @@ describe("loadEnv", () => {
       expect(
         loadEnv({ ...base, MAX_ATTACHMENTS_PER_MESSAGE: ` ${count} ` }).maxAttachmentsPerMessage,
       ).toBe(count);
+    }
+  });
+  it("only enables the bot API on an opted-in local test or development deployment", () => {
+    const enabled = { ...base, VNBOT_BOT_API_ENABLED: "true" };
+    expect(loadEnv(base).botApi).toBeUndefined();
+    expect(loadEnv({ ...enabled, API_HOST: "0.0.0.0" }).botApi).toBeUndefined();
+    expect(loadEnv({ ...enabled, CLOUD_AGENT_SPACE_ID: "hosted" }).botApi).toBeUndefined();
+    expect(loadEnv(enabled).botApi).toEqual({
+      maxApiKeysPerAccount: 50,
+      apiKeyRequestsPerMinute: 60,
+    });
+    expect(
+      loadEnv({ ...enabled, MAX_API_KEYS_PER_ACCOUNT: "2", API_KEY_REQUESTS_PER_MINUTE: "8" })
+        .botApi,
+    ).toEqual({ maxApiKeysPerAccount: 2, apiKeyRequestsPerMinute: 8 });
+    for (const key of ["MAX_API_KEYS_PER_ACCOUNT", "API_KEY_REQUESTS_PER_MINUTE"]) {
+      expect(() => loadEnv({ ...enabled, [key]: "0" })).toThrow(key);
     }
   });
   it.each(["0", "1e2", "101"])("rejects invalid attachment count %s", (value) => {
@@ -206,12 +244,14 @@ describe("loadEnv", () => {
     const env = loadEnv({
       DATABASE_URL: base.DATABASE_URL,
       NODE_ENV: "production",
+      VNBOT_BOT_API_ENABLED: "true",
       BETTER_AUTH_SECRET: "prod-auth-secret-with-enough-length",
       ENCRYPTION_KEY: "prod-encryption-key-with-enough-length",
       SCREEN_PROXY_SECRET: "prod-screen-proxy-secret-with-enough-length",
       SANDBOX_PROVIDER: "e2b",
       API_HOST: "0.0.0.0",
     });
+    expect(env.botApi).toBeUndefined();
     expect(env.authSecret).toBe("prod-auth-secret-with-enough-length");
     expect(env.encryptionKey).toBe("prod-encryption-key-with-enough-length");
     expect(env.sandboxSupervisorToken).toBeUndefined();

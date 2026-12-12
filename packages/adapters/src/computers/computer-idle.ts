@@ -11,6 +11,7 @@ import {
   RetryJobLaterError,
   runJobKey,
   SandboxDiskTooLargeError,
+  SandboxProviderAccountError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
@@ -20,20 +21,13 @@ import {
 import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
 import { withAbort } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import {
-  appendEventInTransaction,
-  createGroupRepos,
-  createThreadMessageInTransaction,
-  isUniqueViolation,
-  recordComputerRunEnd,
-  recordComputerRunSeen,
-  THREAD_LOCK_TRANSACTION_OPTIONS,
-} from "@rakazo/db";
+import { createGroupRepos, recordComputerRunEnd, recordComputerRunSeen } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { activeCodingAgent } from "../cloud-agents/coding-agent-activity.js";
 import { HomeSaveConflictError } from "../storage/home-object-store.js";
 import { diskUpdate, measureComputerDisk } from "./computer-disk.js";
 import { EXECUTION_LEASE_MS, screenLeaseIdForRun, toComputerRef } from "./computer-lifecycle.js";
+import { postComputerNote, reportStuckComputer } from "./computer-notes.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
 import { computerAllowance, scheduleAllowanceDeadlines } from "./sandbox/sandbox-allowance.js";
 import { isSandboxDamagedError, isSandboxGoneError } from "./sandbox/sandbox-errors.js";
@@ -91,7 +85,7 @@ export const BACKGROUND_WORK_LAUNCH = [
 // --sweep removes only unheld markers after a successful scan, before returning holders.
 const LINUX_BACKGROUND_HOLDERS = [
   "linux_background_holders() {",
-  '  python3 - "$prefix" "$@" <<\'PY\'',
+  '  python3 -I - "$prefix" "$@" <<\'PY\'',
   "import errno",
   "import os",
   "import sys",
@@ -596,7 +590,7 @@ export async function sleepComputerIfIdle(
   const disk = measureComputerDisk(deps.sandbox, ref, ctx).then((measured) =>
     measured ? diskUpdate(measured) : {},
   );
-  let damaged = false;
+  let checkpoint: "saved" | "unsaved" | "damaged" = "unsaved";
   try {
     const revision = await checkpointComputerWorkspace(
       deps.home,
@@ -629,6 +623,7 @@ export async function sleepComputerIfIdle(
       retryStop();
       return;
     }
+    if (revision !== undefined) checkpoint = "saved";
   } catch (error) {
     if (isSandboxGoneError(error)) {
       // Nothing is left to checkpoint or stop. Retrying would fail the same way every idle
@@ -656,7 +651,7 @@ export async function sleepComputerIfIdle(
       // Nothing on it can run, or it cannot start to run anything, so no checkpoint can be taken,
       // now or later. Stop it anyway with its disk kept, rather than resume and fail on it every
       // idle window; Recover rebuilds it.
-      damaged = true;
+      checkpoint = "damaged";
       getLogger().warn("computer.checkpoint_skipped", {
         "computer.id": computerId,
         provider: computer.kind,
@@ -664,24 +659,31 @@ export async function sleepComputerIfIdle(
         error,
       });
     } else if (
-      (error instanceof WorkspaceTooLargeError || error instanceof WorkspaceSaveFailedError) &&
+      (error instanceof WorkspaceTooLargeError ||
+        error instanceof WorkspaceSaveFailedError ||
+        isUnreachableComputer(error)) &&
       (await providerKeepsHome(deps.sandbox, ref).catch(() => false))
     ) {
       // The provider's disk is the source of truth and survives the stop; this save is only a
       // backup, and the next start prefers the newer disk over the older backup. Retrying a save
-      // the disk itself failed would fail the same way every idle window. A disk that fails reads
-      // can fail the provider's own save on stop too, so it stops like a damaged computer.
-      damaged = error instanceof WorkspaceSaveFailedError && error.reason === "disk_error";
+      // the disk itself failed, or waiting for a machine that does not answer, keeps it up and
+      // counting hours to no end. A disk that fails reads can fail the provider's own save on
+      // stop too, so it stops like a damaged computer.
+      if (error instanceof WorkspaceSaveFailedError && error.reason === "disk_error")
+        checkpoint = "damaged";
       getLogger().warn("computer.checkpoint_skipped", {
         "computer.id": computerId,
         provider: computer.kind,
         reason: sleepDeferReason(error),
       });
     } else {
-      await deps.prisma.computer.updateMany({
+      const kept = await deps.prisma.computer.updateMany({
         where: ownClaim(),
         data: { ...(await disk), state: "running" },
       });
+      // Report before retryStop, which throws for a paid stop and would skip it.
+      if (kept.count === 1 && limitReached && cannotStop(error))
+        await reportStuckComputer(deps, computer, error);
       retryStop(undefined, rateLimitEnds(error));
       if (deferSleep(error, computer)) {
         if (error instanceof WorkspaceTooLargeError)
@@ -728,15 +730,24 @@ export async function sleepComputerIfIdle(
     return;
   }
 
+  const stop = (discardUnsaved: boolean) =>
+    deps.sandbox.stop(ref, ctx, discardUnsaved ? { discardUnsaved } : undefined);
   try {
-    // Nothing on a damaged computer can be read, so a provider that cannot save it either stops
-    // it anyway, keeping its last good copy, rather than leave it running.
-    await deps.sandbox.stop(ref, ctx, damaged ? { discardUnsaved: true } : undefined);
+    // A refused stop may leave the provider's disk as the only copy of unsaved changes.
+    try {
+      await stop(checkpoint === "damaged");
+    } catch (error) {
+      if (checkpoint !== "saved" || !limitReached || !cannotStop(error)) throw error;
+      await stop(true);
+    }
   } catch (error) {
-    await deps.prisma.computer.updateMany({
+    const kept = await deps.prisma.computer.updateMany({
       where: ownClaim(),
       data: { ...(await disk), state: "running" },
     });
+    // Report before retryStop, which throws for a paid stop and would skip it.
+    if (kept.count === 1 && limitReached && cannotStop(error))
+      await reportStuckComputer(deps, computer, error);
     retryStop(undefined, rateLimitEnds(error));
     if (deferSleep(error, computer)) {
       if (error instanceof WorkspaceTooLargeError) await announceUnsavedHome(deps, computer, error);
@@ -905,52 +916,24 @@ export async function announceUnsavedHome(
   );
 }
 
-/** Posts a system note once per `clientNonce` to the thread of every bot on the computer. */
-async function postComputerNote(
-  deps: { prisma: PrismaClient; events: ThreadEvents },
-  computer: { id: string; spaceId: string },
-  clientNonce: string,
-  text: string,
-): Promise<void> {
-  const blocks = [{ kind: "meta" as const, text }];
-  const bots = await deps.prisma.bot.findMany({
-    where: { computerId: computer.id },
-    select: { id: true, thread: { select: { id: true } } },
-  });
-  for (const bot of bots) {
-    if (!bot.thread) continue;
-    const threadId = bot.thread.id;
-    try {
-      const seq = await deps.prisma.$transaction(async (tx) => {
-        const existing = await tx.message.findUnique({
-          where: { threadId_clientNonce: { threadId, clientNonce } },
-          select: { id: true },
-        });
-        if (existing) return undefined;
-        const message = await createThreadMessageInTransaction(tx, {
-          threadId,
-          botId: bot.id,
-          role: "system",
-          blocks,
-          clientNonce,
-        });
-        const event = await appendEventInTransaction(tx, {
-          spaceId: computer.spaceId,
-          threadId,
-          botId: bot.id,
-          type: "thread.message.created",
-          payload: { messageId: message.id, role: "system", blocks },
-        });
-        return event.seq;
-      }, THREAD_LOCK_TRANSACTION_OPTIONS);
-      if (seq !== undefined) await deps.events.notify(threadId, seq);
-    } catch (cause) {
-      // A competing worker already wrote the same nonce. Other failures are retried next tick.
-      if (!isUniqueViolation(cause)) {
-        getLogger().error("computer.notice_failed", cause);
-      }
-    }
-  }
+/**
+ * The machine itself does not answer or cannot start, as opposed to a provider rate limit or a
+ * provider account only the operator can fix.
+ */
+function isUnreachableComputer(error: unknown): boolean {
+  return (
+    (error instanceof SandboxUnresponsiveError &&
+      !(error instanceof SandboxProviderAccountError)) ||
+    error instanceof SandboxUnavailableError
+  );
+}
+
+/**
+ * A failure that waiting is not expected to fix, unlike a rate limit or a save still running,
+ * and that the owner can act on, unlike a provider account only the operator can fix.
+ */
+function cannotStop(error: unknown): boolean {
+  return isUnreachableComputer(error) || !sleepDeferReason(error);
 }
 
 /** Whether the provider running `computer` keeps its disk when it stops. */

@@ -24,7 +24,10 @@ import {
 } from "@rakazo/contracts";
 import { chatPreferencesSelect, isSpaceOrganizationOwner, machineOwnerUserId } from "@rakazo/db";
 import { isAdmin, isHostedCentralPortal, isLocalMcpAdmin } from "../auth/admins.js";
-import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
+import {
+  effectiveSandboxProvider,
+  teamComputerConfigured,
+} from "../computers/computer-provider-config.js";
 import { isGuestOnlyUser } from "../local-presence.js";
 import type { RouterDeps } from "../router.js";
 
@@ -97,6 +100,8 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     needsModel: setup.needsModel,
     defaultProvider: canonicalPiProviderId(setup.model?.provider ?? deps.env.defaultProvider),
     defaultModel: setup.model?.modelId ?? deps.env.defaultModel,
+    defaultCredentialId:
+      setup.main?.credential?.userId === actor.userId ? setup.main.credential.id : null,
     // Set only while the active default is the deployment's own, running on host credentials.
     ...hostCredentials(
       !setup.main &&
@@ -129,6 +134,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
       ? { sandboxFallbackReason: deps.env.sandboxFallbackReason }
       : {}),
     computerSettingsEnabled: Boolean(deps.env.computerSettingsEnabled),
+    ...(sandboxProvider === "none" && (await teamComputerConfigured(deps, actor))
+      ? { teamComputerConfigured: true }
+      : {}),
     mcpStdioEnabled:
       localMcpAdmin &&
       mcpStdioAvailable({
@@ -234,7 +242,7 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
 export async function botsRunOwnModels(deps: RouterDeps, actor: Actor, botIds: string[]) {
   const bots = await deps.prisma.bot.findMany({
     where: { id: { in: botIds }, spaceId: actor.spaceId },
-    select: { modelProvider: true, modelId: true, thinkingLevel: true },
+    select: { modelProvider: true, modelId: true, modelCredentialId: true, thinkingLevel: true },
   });
   const credentials = await Promise.all(
     bots.map(async (bot) => {
@@ -245,6 +253,7 @@ export async function botsRunOwnModels(deps: RouterDeps, actor: Actor, botIds: s
             actor,
             bot.modelProvider,
             bot.modelId,
+            { credentialId: bot.modelCredentialId },
           )
         : null;
       return selectConfiguredModel({ override: bot, overrideCredential, main: null, defaults: {} })

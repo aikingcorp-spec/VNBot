@@ -50,6 +50,8 @@ export const MeSchema = z.object({
   needsModel: z.boolean(),
   defaultProvider: z.string().nullable(),
   defaultModel: z.string().nullable(),
+  /** The member's own connection the default model runs on. Absent from older servers. */
+  defaultCredentialId: z.string().nullable().optional(),
   /** Provider the active default runs on with the server's own credentials, without a key. */
   hostCredentialProvider: z.string().nullable(),
   /** Kind of those credentials, e.g. "AWS IAM"; set with hostCredentialProvider. */
@@ -64,6 +66,8 @@ export const MeSchema = z.object({
   sandboxFallbackReason: SandboxFallbackReasonSchema.optional(),
   /** Whether Settings may choose where computers run. Absent from older servers. */
   computerSettingsEnabled: z.boolean().optional(),
+  /** Only the current owner in this Space, with no deployment computer. */
+  teamComputerConfigured: z.boolean().optional(),
   /** Whether this account can add stdio MCP servers here. Absent from older servers. */
   mcpStdioEnabled: z.boolean().default(false),
   avatarStyle: AvatarStyleSchema,

@@ -1,4 +1,4 @@
-import { posix } from "node:path";
+import { posix, win32 } from "node:path";
 import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
 import {
   BOT_MESSAGE_MAX_LENGTH,
@@ -103,13 +103,18 @@ async function savedCopies(
   paths: string[],
   owner: { botId: string; groupId?: string },
 ): Promise<{ error: string } | AttachmentBlock[]> {
+  if (ctx.computer.available === false) {
+    return { error: "This bot cannot use a computer in this run. Nothing was sent." };
+  }
   const read: Array<{ path: string; bytes: Uint8Array }> = [];
   for (const path of paths) {
     const file = await readWorkspaceFile(ctx, call, path);
     if ("error" in file) {
       // A saved copy travels alone, so a folder or raw source file has to be zipped.
       const hint = ZIP_HELPS.has(file.error) ? "; zip it and send the zip" : "";
-      return { error: `${path}: ${file.error}${hint}. Nothing was sent.` };
+      const shown = redactSecrets(win32.basename(path), ctx.secrets);
+      const reason = file.error.replace(/\.$/, "");
+      return { error: `${shown}: ${reason}${hint}. Nothing was sent.` };
     }
     read.push({ path, bytes: file.bytes });
   }
@@ -154,6 +159,9 @@ async function sharedFiles(
   call: ToolCall,
   paths: string[],
 ): Promise<{ error: string } | SentFiles> {
+  if (ctx.computer.available === false) {
+    return { error: "This bot cannot use a computer in this run. Nothing was sent." };
+  }
   let computer: Awaited<ReturnType<typeof ctx.computer.get>>;
   try {
     computer = await ctx.computer.get("tool", call.name);

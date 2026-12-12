@@ -12,7 +12,7 @@ import {
   NATIVE_POSTGRES_MAJOR,
   nativePostgresLayout,
 } from "./native-postgres-layout.js";
-import { createNativeProcess } from "./native-process.js";
+import { createNativeProcess, redactProcessLogChunk } from "./native-process.js";
 import { NativeRuntime } from "./native-runtime.js";
 
 function fixture(overrides: { workerFails?: boolean; stopFails?: boolean } = {}) {
@@ -265,6 +265,163 @@ describe("native cluster compatibility", () => {
       await expect(inspectNativeProfile(root)).resolves.toEqual({ kind: "current" });
     } finally {
       await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("redacts each child stream across writes, drops oversized lines and flushes at EOF (MB-05)", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "vnbot-log-"));
+    const logFile = path.join(dir, "child.log");
+    const child = createNativeProcess({
+      executable: process.execPath,
+      args: [
+        "-e",
+        String.raw`
+        console.log(JSON.stringify({
+          password: "test fixture value",
+          token: 'test "quoted" fixture',
+          secret: "test secret phrase",
+          code: "EACCES"
+        }));
+        process.stdout.write("Authorization: Basic TEST_BASIC\nCookie: a=123; session=TEST_COOKIE\npass");
+        const error = Buffer.from("Lỗi ECONNREFUSED");
+        process.stderr.write(error.subarray(0, 2));
+        setTimeout(() => {
+          process.stderr.write(error.subarray(2));
+          process.stdout.write("word=TEST_PASSWORD\nTEST_START" + "x".repeat(200000) + "TEST_END\nP3009");
+        }, 50);
+      `,
+      ],
+      cwd: dir,
+      env: process.env,
+      logFile,
+      async ready() {},
+    });
+    try {
+      await child.start(new AbortController().signal);
+      await vi.waitFor(
+        async () => {
+          const log = await readFile(logFile, "utf8");
+          expect(log).toContain('"code":"EACCES"');
+          expect(log).not.toMatch(/fixture|quoted|phrase/);
+          expect(log).toContain("Lỗi ECONNREFUSED");
+          expect(log).toContain("P3009");
+          expect(log).toContain("password=[REDACTED]");
+          expect(log).not.toMatch(/TEST_|a=123|x{100}/);
+        },
+        { timeout: 3000 },
+      );
+    } finally {
+      await child.stop();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.each(["fallback", "unavailable"])(
+    "drains both pipes with log destination %s (MB-05)",
+    async (mode) => {
+      const dir = await mkdtemp(path.join(tmpdir(), "vnbot-drain-"));
+      const blocked = path.join(dir, "child.log");
+      if (mode === "fallback") await mkdir(blocked);
+      else await writeFile(blocked, "");
+      const child = createNativeProcess({
+        executable: process.execPath,
+        args: [
+          "-e",
+          String.raw`
+        const bulk = "x".repeat(2 * 1024 * 1024) + "\n";
+        process.stdout.write(bulk, () => process.stderr.write(bulk + "ready\n", () => {
+          require("node:fs").writeFileSync("ready", "yes");
+        }));
+        setInterval(() => {}, 1000);
+      `,
+        ],
+        cwd: dir,
+        env: process.env,
+        logFile: mode === "fallback" ? blocked : path.join(blocked, "nested.log"),
+        async ready(signal) {
+          await pollUntil(
+            async () => {
+              const ready = await readFile(path.join(dir, "ready"), "utf8").catch(() => "");
+              if (ready !== "yes") return undefined;
+              if (mode === "fallback") {
+                const fallback = path.join(dir, `child-${process.pid}.log`);
+                const log = await readFile(fallback, "utf8").catch(() => "");
+                if (!log.includes("ready")) return undefined;
+              }
+              return true;
+            },
+            {
+              intervalMs: 20,
+              timeoutMs: 3000,
+              waitingFor: "child output to drain",
+              signal,
+            },
+          );
+        },
+      });
+      try {
+        await child.start(new AbortController().signal);
+      } finally {
+        await child.stop();
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it("redacts sensitive tokens and cookies before writing native process logs (MB-05)", () => {
+    const raw =
+      'Authorization: Bearer secret-jwt-token-12345 cookie="session=abc123" otp=987654 key=sk-abcdef1234567890 ok';
+    const cleaned = redactProcessLogChunk(raw);
+    expect(cleaned).not.toContain("secret-jwt-token-12345");
+    expect(cleaned).not.toContain("session=abc123");
+    expect(cleaned).not.toContain("987654");
+    expect(cleaned).not.toContain("sk-abcdef1234567890");
+    expect(cleaned).toContain("[REDACTED]");
+    expect(cleaned).toContain("ok");
+  });
+
+  it("keeps error codes but hides passwords in connection URLs in native process logs (MB-05)", () => {
+    const cleaned = redactProcessLogChunk(
+      "connect ECONNREFUSED code: 'ECONNREFUSED' Error: P3009 postgres://rakazo:hunter2-secret@127.0.0.1:5432/rakazo",
+    );
+    expect(cleaned).toContain("code: 'ECONNREFUSED'");
+    expect(cleaned).toContain("P3009");
+    expect(cleaned).not.toContain("hunter2-secret");
+    expect(cleaned).toContain("postgres://rakazo:[REDACTED]@127.0.0.1:5432/rakazo");
+  });
+
+  it("restarts an unexpectedly exited supervisor with bounded backoff without restarting API/DB (MB-08)", async () => {
+    vi.useFakeTimers();
+    const supervisor = {
+      start: vi.fn<() => Promise<void>>().mockResolvedValueOnce(undefined),
+      stop: vi.fn(async () => {}),
+    };
+    const service = { start: vi.fn(async () => {}), stop: vi.fn(async () => {}) };
+    const onSupervisorState = vi.fn();
+    const runtime = new NativeRuntime({
+      supervisor,
+      postgres: service,
+      migrate: async () => {},
+      api: service,
+      worker: service,
+      origin: "http://127.0.0.1:45678",
+      onSupervisorState,
+    });
+    try {
+      await runtime.start();
+      expect(runtime.supervisorStatus()).toBe("ready");
+      runtime.supervisorExited();
+      expect(runtime.supervisorStatus()).toBe("restarting");
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(supervisor.stop).toHaveBeenCalledTimes(1);
+      expect(supervisor.start).toHaveBeenCalledTimes(2);
+      expect(runtime.supervisorStatus()).toBe("ready");
+      expect(onSupervisorState.mock.calls).toEqual([["restarting"], ["ready"]]);
+      expect(service.start).toHaveBeenCalledTimes(3);
+      expect(service.stop).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      await runtime.stop();
     }
   });
 });

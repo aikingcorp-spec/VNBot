@@ -199,6 +199,16 @@ describe("sending files to another bot", () => {
     expect(mocks.messageBot).not.toHaveBeenCalled();
   });
 
+  it("keeps a failed handoff private and does not suggest zipping during an outage", async () => {
+    const { ctx } = context("computer-servo");
+    mocks.readWorkspaceFile.mockResolvedValueOnce({ error: "Computer unavailable." });
+    await expect(
+      messagingTools.message_bot!(ctx, callWith("message_bot", { files: ["/tmp/video.mp4"] })),
+    ).resolves.toEqual({ error: "video.mp4: Computer unavailable. Nothing was sent." });
+    expect(mocks.saveWorkspaceFile).not.toHaveBeenCalled();
+    expect(mocks.messageBot).not.toHaveBeenCalled();
+  });
+
   it("saves nothing when any file cannot be read", async () => {
     const { ctx } = context("computer-servo");
     mocks.readWorkspaceFile
@@ -297,6 +307,40 @@ describe("sending files to another bot", () => {
       messagingTools.message_bot!(ctx, callWith("message_bot", { files: ["site"] })),
     ).resolves.toEqual({ error: "could not reach your computer. Nothing was sent." });
     expect(mocks.messageBot).not.toHaveBeenCalled();
+  });
+
+  it("refuses file sharing without touching the computer when no computer is configured", async () => {
+    const shared = context("computer-team");
+    shared.ctx.computer.available = false;
+    await expect(
+      messagingTools.message_bot!(shared.ctx, callWith("message_bot", { files: ["site"] })),
+    ).resolves.toEqual({
+      error: "This bot cannot use a computer in this run. Nothing was sent.",
+    });
+    expect(shared.ctx.computer.get).not.toHaveBeenCalled();
+
+    const separate = context("computer-servo");
+    separate.ctx.computer.available = false;
+    for (const tool of ["message_bot", "handoff_to_bot"] as const) {
+      await expect(
+        messagingTools[tool]!(separate.ctx, callWith(tool, { files: ["site.zip"] })),
+      ).resolves.toEqual({
+        error: "This bot cannot use a computer in this run. Nothing was sent.",
+      });
+    }
+    await expect(
+      messagingTools.post_to_group!(
+        separate.ctx,
+        callWith("post_to_group", { group_name: "Launch", files: ["site.zip"] }),
+      ),
+    ).resolves.toEqual({
+      error: "This bot cannot use a computer in this run. Nothing was sent.",
+    });
+    expect(separate.ctx.computer.get).not.toHaveBeenCalled();
+    expect(mocks.readWorkspaceFile).not.toHaveBeenCalled();
+    expect(mocks.messageBot).not.toHaveBeenCalled();
+    expect(mocks.handoffToGroupBot).not.toHaveBeenCalled();
+    expect(mocks.postToGroup).not.toHaveBeenCalled();
   });
 
   it("refuses a blank message even when shared paths would fill it", async () => {

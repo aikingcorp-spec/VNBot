@@ -324,6 +324,8 @@ export interface SandboxKindCapabilities {
   smallComputer?: { vcpus: number; memoryGb: number; hourlyCostMicros: number };
   /** On the desktop app's own server, the person may give bots the host machine instead. */
   offersHostComputer?: boolean;
+  /** No sandbox host backs this kind. */
+  unavailable?: boolean;
 }
 
 export interface SandboxCapabilities {
@@ -651,6 +653,8 @@ export interface AgentRunModel {
   id: string;
   /** Opaque id of the stored connection serving it, so a model can fall back to another account. */
   connectionId?: string;
+  /** The bot explicitly chose this personal connection, disabling account backups. */
+  fixedPersonalConnection?: boolean;
   apiKey?: string;
   /** Cloudflare account id stored with a gateway BYOK credential. */
   accountId?: string;
