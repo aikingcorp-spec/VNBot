@@ -20,13 +20,10 @@ HTTPS. Set these values in a private `.env` file next to the Compose file.
 ### Linux Docker Engine
 
 Download `docker-compose.yml` and `computer-network.sh` from the same release
-into an empty deployment directory. With the `.env` above, run:
-
-```bash
-docker compose config --quiet
-sudo bash computer-network.sh
-docker compose up -d --wait --wait-timeout 480
-```
+into an empty deployment directory. With the `.env` above, use the
+[verified Linux release commands](https://vnbot.run/en/tu-van-hanh/#linux-docker)
+for that version. They check both SHA-256 digests before using the files.
+Stop if the release is unavailable or either check fails.
 
 If you have `install-images.sh`, run it in that directory to use the same
 release files. You can also give it the official, versioned Compose download
@@ -40,8 +37,8 @@ future updates.
    Paste the versioned VNBot `docker-compose.yml` download URL and name the
    project `vnbot`. [Hostinger Docker Manager instructions](https://www.hostinger.com/support/12040815-how-to-deploy-your-first-container-with-hostinger-docker-manager/)
 2. Set the four variables above in the project's environment and deploy.
-3. In the VPS Terminal, download `computer-network.sh` from that same release
-   and run `sudo bash computer-network.sh` before using a bot computer.
+3. In the VPS Terminal, use the [network setup command](https://vnbot.run/en/hostinger/install/)
+   for that same release before using a bot computer. Stop if the checksum fails.
 
 Open `https://` followed by your configured hostname and sign in with the
 owner email. See [bot computer networking](./self-host-docker-computers.md#vnbot-release-networking)
