@@ -7583,6 +7583,10 @@ msgstr "圖示集"
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
 msgstr ""
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount."
+msgstr "如果您已付款，請等候確認，切勿重複轉帳。如果尚未付款，請建立新訂單以查看目前應付金額。"
+
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "如果聽到了，說明語音已就緒。"
@@ -10490,6 +10494,10 @@ msgstr ""
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Payment failed"
 msgstr "付款失敗"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment order expired"
+msgstr "付款訂單已過期"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order not found"
@@ -15394,6 +15402,10 @@ msgstr "語音請求逾時。"
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
 msgstr ""
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Waiting for a connection to confirm the amount due."
+msgstr "正在等候網路連線，以確認應付金額。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts

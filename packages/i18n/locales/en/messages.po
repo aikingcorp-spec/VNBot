@@ -7582,6 +7582,10 @@ msgstr "Icon set"
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
 msgstr "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount."
+msgstr "If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount."
+
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
 msgstr "If you heard that, voice is ready."
@@ -10489,6 +10493,10 @@ msgstr "Payment due"
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Payment failed"
 msgstr "Payment failed"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Payment order expired"
+msgstr "Payment order expired"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Payment order not found"
@@ -15393,6 +15401,10 @@ msgstr "Voice request timed out."
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
 msgstr "Voice, images and video with VNBot’s key are coming soon"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Waiting for a connection to confirm the amount due."
+msgstr "Waiting for a connection to confirm the amount due."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts

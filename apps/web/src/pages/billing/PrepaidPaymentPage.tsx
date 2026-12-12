@@ -170,9 +170,7 @@ export function PrepaidPaymentPage() {
 
       {orderQuery.isPaused ? (
         <p role="status" className="text-body text-muted-foreground">
-          {locale.startsWith("vi")
-            ? "Đang chờ kết nối mạng để kiểm tra số tiền cần chuyển."
-            : t`Waiting for a connection to confirm the amount due.`}
+          {t`Waiting for a connection to confirm the amount due.`}
         </p>
       ) : orderId && !orderQuery.isFetchedAfterMount ? (
         <Card>
@@ -240,15 +238,11 @@ export function PrepaidPaymentPage() {
               <Badge variant="outline">{tierName}</Badge>
               {intervalLabel}
             </div>
-            <h1 className="text-heading2 font-medium">
-              {locale.startsWith("vi") ? "Đơn thanh toán đã hết hạn" : t`Payment order expired`}
-            </h1>
+            <h1 className="text-heading2 font-medium">{t`Payment order expired`}</h1>
           </CardHeader>
           <CardContent className="space-y-4 text-body-sm">
             <p>
-              {locale.startsWith("vi")
-                ? "Nếu đã chuyển tiền, hãy chờ xác nhận và đừng chuyển lần nữa. Nếu chưa chuyển, hãy tạo đơn mới để xem số tiền hiện tại."
-                : t`If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount.`}
+              {t`If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount.`}
             </p>
             {recreateOrder.error ? (
               <p role="alert" className="text-destructive">
