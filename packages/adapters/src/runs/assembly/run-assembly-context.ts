@@ -321,13 +321,14 @@ export async function buildTurnPrompt(
     [task.prompt, attachedFilesPrompt, missingImagesInstruction].filter(Boolean).join("\n\n"),
     runAgentSkills,
   );
-  const invokedSkill = runSavedSkills.find(
+  const matchingSkills = runSavedSkills.filter(
     (skill) =>
       // Taught skills are the space's. Only a person's own message may pull in one someone
       // else taught; any other run, a routine included, follows only those its own person taught.
       ((ownerStartedRun && run.trigger !== "routine") || skill.userId === run.userId) &&
-      promptInvokesSkill(taskPrompt, skill.name || skill.goal),
+      promptInvokesSkill(task.prompt, skill.name || skill.goal),
   );
+  const invokedSkill = matchingSkills.length === 1 ? matchingSkills[0] : undefined;
   const basePrompt = invokedSkill
     ? `${formatSkillRunPrompt(
         invokedSkill.name || invokedSkill.goal.slice(0, 80),

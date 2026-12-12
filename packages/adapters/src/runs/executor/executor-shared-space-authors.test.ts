@@ -372,6 +372,26 @@ describe("skills in a shared space", () => {
   const taughtSkills = [taught("user-a", "Ana steps", "Forward the inbox.")];
   const taskPrompt = "Run Ana steps";
 
+  it("uses the named Vietnamese playbook only when the choice is unambiguous", async () => {
+    const space = { members: 2, authors: true };
+    const choices = [
+      taught("user-a", "Xuất đơn", "Export daily."),
+      taught("user-b", "Xuất đơn tuần", "Export weekly."),
+    ];
+    const prompt = "Chạy Xuất đơn tuần";
+    const direct = await runInSpace(space, { taskPrompt: prompt, taughtSkills: choices });
+    expect(direct.request.prompt).toContain("Export weekly.");
+    expect(direct.request.prompt).not.toContain("Export daily.");
+    const ambiguous = await runInSpace(space, {
+      taskPrompt: prompt,
+      taughtSkills: [...choices, taught("user-a", "Xuất đơn tuần", "Other instructions.")],
+    });
+    expect(ambiguous.request.prompt).toContain(prompt);
+    expect(ambiguous.request.prompt).not.toContain("Run taught skill:");
+    expect(ambiguous.request.prompt).not.toContain("Export weekly.");
+    expect(ambiguous.request.prompt).not.toContain("Other instructions.");
+  });
+
   it("does not follow another member's taught skill in a run nobody started", async () => {
     const { request } = await runInSpace(
       { members: 2, authors: true },
