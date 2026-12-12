@@ -1091,6 +1091,34 @@ it.each([
   expect(result.details).toMatch(/redacted/i);
 });
 
+it("keeps gateway diagnostics useful without exposing credentials inside JSON messages", () => {
+  const inner = {
+    error: { code: 429, message: "Too many requests", api_key: "example-private-value" },
+  };
+  const wrap = (body: unknown) => JSON.stringify({ error: { message: JSON.stringify(body) } });
+  const raw = `429: ${wrap(inner)}`;
+  const error = normalizeRunError(raw);
+  expect(error).toMatchObject({ status: 429, providerMessage: inner.error.message, kind: "rate" });
+  expect(JSON.stringify(error)).not.toContain("example-private-value");
+  expect(error.details).toBe(`429: ${wrap({ error: { ...inner.error, api_key: "[redacted]" } })}`);
+  expect(displayedRunErrorDetails(error.details)).toBe(error.details);
+});
+
+it("redacts fields through repeated encoding and preserves unrelated quoted text", () => {
+  const wrap = (token: string) =>
+    JSON.stringify({
+      message: 'Use "Retry" to reconnect',
+      response: JSON.stringify([{ body: JSON.stringify({ access_token: token }) }]),
+    });
+  expect(displayedRunErrorDetails(wrap('example"private value'))).toBe(wrap("[redacted]"));
+});
+
+it("preserves the gateway envelope when masking a bearer value in a message", () => {
+  const wrap = (token: string) =>
+    JSON.stringify({ error: JSON.stringify({ message: `Bearer ${token}`, code: 401 }) });
+  expect(displayedRunErrorDetails(wrap("example-only"))).toBe(wrap("[redacted]"));
+});
+
 it("keeps a sandbox provisioning failure separate from model credentials", () => {
   const failure =
     'sandbox provision failed: 500 {"error":"SANDBOX_COMPUTER_EGRESS=restricted is not enforced on this Docker host"}';

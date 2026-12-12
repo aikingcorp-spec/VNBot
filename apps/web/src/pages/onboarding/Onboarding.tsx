@@ -1,5 +1,4 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AccountMenu } from "../../components/account/AccountMenu";
@@ -30,11 +29,10 @@ export function OnboardingPage() {
   const [billingEnabled, setBillingEnabled] = useState(false);
   // The step after the survey; null until me loads.
   const [afterSurvey, setAfterSurvey] = useState<"model" | "bot" | null>(null);
-  const [catalog, setCatalog] = useState<ModelCatalogEntry[]>([]);
+  const [catalog, setCatalog] = useState<ModelCatalogEntry[] | "loading" | "failed">("loading");
   const [catalogAttempt, setCatalogAttempt] = useState(0);
-  const [catalogFailed, setCatalogFailed] = useState(false);
   const model = useOnboardingModel({
-    catalog,
+    catalog: Array.isArray(catalog) ? catalog : [],
     billingEnabled,
     onConnected: () => goTo("bot"),
   });
@@ -71,13 +69,10 @@ export function OnboardingPage() {
     const { signal } = request;
     void rpc.models.list(undefined, { signal }).then(
       (models) => {
-        if (!signal.aborted) {
-          setCatalog(models);
-          setCatalogFailed(false);
-        }
+        if (!signal.aborted) setCatalog(models);
       },
       () => {
-        if (!signal.aborted) setCatalogFailed(true);
+        if (!signal.aborted) setCatalog("failed");
       },
     );
     return () => request.abort();
@@ -134,24 +129,15 @@ export function OnboardingPage() {
       <div className="mx-auto w-full max-w-[560px]">
         {step === "survey" ? <SignupSurvey onDone={() => setSurveyDone(true)} /> : null}
         {step === "model" ? (
-          <>
-            {catalogFailed ? (
-              <div className="mb-4 flex items-center gap-3 text-body text-muted-foreground">
-                <p role="alert">{t`Could not load models`}</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setCatalogFailed(false);
-                    setCatalogAttempt((attempt) => attempt + 1);
-                  }}
-                >
-                  {t`Try again`}
-                </Button>
-              </div>
-            ) : null}
-            <ModelStep model={model} fieldId={fieldId} />
-          </>
+          <ModelStep
+            model={model}
+            fieldId={fieldId}
+            catalogStatus={Array.isArray(catalog) ? (catalog.length ? "ready" : "empty") : catalog}
+            retryCatalog={() => {
+              setCatalog("loading");
+              setCatalogAttempt((attempt) => attempt + 1);
+            }}
+          />
         ) : null}
         {step === "bot" ? (
           <FirstBotRetry error={error} onRetry={() => void createFirstBot()} />
