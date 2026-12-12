@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 
+const language = vi.hoisted(() => ({ locale: "en" }));
 const api = vi.hoisted(() => ({
   boards: { subscribe: vi.fn() },
   bots: { list: vi.fn() },
@@ -33,7 +34,10 @@ vi.mock("../../components/WindowChrome", () => ({ WindowChrome: () => null }));
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => text + part + String(values[index] ?? ""), "");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+  return {
+    useLingui: () => ({ t, i18n: language }),
+    Trans: ({ children }: { children: ReactNode }) => children,
+  };
 });
 vi.mock("@rakazo/chat-ui/web", () => ({
   ChatMarkdown: ({ children }: { children?: ReactNode }) => (
@@ -63,7 +67,7 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     DialogTitle: Container,
     Input: (props: ComponentProps<"input">) => <input {...props} />,
     Textarea: (props: ComponentProps<"textarea">) => <textarea {...props} />,
-    toast: { error: vi.fn() },
+    toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
   };
 });
 
@@ -110,6 +114,9 @@ function ticket(
 
 let client: QueryClient;
 beforeEach(() => {
+  language.locale = "en";
+  vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.info).mockClear();
   // Retry and reconnect waits are jittered; pin them to their unjittered values.
   vi.spyOn(Math, "random").mockReturnValue(0);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -219,6 +226,9 @@ it("renders status columns and opens a ticket with comments", async () => {
     expect(page.container.querySelector('[data-testid="ticket-description"]')?.textContent).toBe(
       "Details",
     );
+    expect(page.container.textContent).toContain(
+      "Changing the bot or status does not stop a run. To stop it, open the bot's chat.",
+    );
     expect(page.container.querySelector('[data-testid="ticket-comments"]')?.textContent).toContain(
       "Ready",
     );
@@ -242,7 +252,7 @@ it("renders status columns and opens a ticket with comments", async () => {
   }
 });
 
-it("returns a dragged ticket to its column when the status change fails", async () => {
+it("rolls back a failed drag and distinguishes a saved status from stopping a run", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api.bots.list.mockResolvedValue([bot("bot-1", "Helper")]);
   api.tickets.list.mockResolvedValue({
@@ -279,13 +289,68 @@ it("returns a dragged ticket to its column when the status change fails", async 
     expect(card().parentElement?.getAttribute("aria-labelledby")).toBe("board-column-todo");
     expect(status.textContent).toBe("To do");
     expect(status.disabled).toBe(false);
+    expect(toast.info).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledExactlyOnceWith("Could not reach the server");
     expect(page.container.querySelector('[role="alert"]')).toBeNull();
+
+    const saved = ticket("Ship", "ticket-1", "done", "RAK-1", "bot-1");
+    api.tickets.update.mockResolvedValue(saved);
+    api.tickets.list.mockResolvedValue({ tickets: [saved] });
+    await act(async () =>
+      page.container.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click(),
+    );
+    await act(async () => card().dispatchEvent(dragEvent("dragstart")));
+    await act(async () => done.dispatchEvent(dragEvent("drop")));
+    await settle();
+    expect(card().parentElement).toBe(done);
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith(
+      "Ticket status updated. To stop a run, open the bot's chat.",
+    );
   } finally {
     await page.cleanup();
     vi.unstubAllGlobals();
   }
 });
+
+it("offers work in Vietnamese and separates assignment from running", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  language.locale = "vi";
+  api.bots.list.mockResolvedValue([bot("bot-1", "Helper")]);
+  api.tickets.list.mockResolvedValue({ tickets: [] });
+  const page = await renderBoard();
+  try {
+    expect(page.container.textContent).toContain("Chưa có phiếu việc");
+    const button = [...page.container.querySelectorAll("button")].find(
+      (node) => node.textContent === "Tạo phiếu việc",
+    )!;
+    await act(async () => button.click());
+    expect(page.container.textContent).toContain("Giao cho bot");
+    expect(page.container.textContent).toContain("Tạo và giao việc");
+  } finally {
+    await page.cleanup();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(["/app/board", "/app/board?view=table"])(
+  "distinguishes unassigned tickets from unavailable bots in %s",
+  async (entry) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    api.bots.list.mockResolvedValue([]);
+    api.tickets.list.mockResolvedValue({
+      tickets: [ticket("Ship", "a"), ticket("Review", "b", "todo", "REF-2", "retired")],
+    });
+    const page = await renderBoard(undefined, undefined, entry);
+    try {
+      expect(page.container.textContent).toContain("Unassigned");
+      expect(page.container.textContent).toContain("Bot unavailable");
+      expect(page.container.textContent).not.toContain("retired");
+    } finally {
+      await page.cleanup();
+      vi.unstubAllGlobals();
+    }
+  },
+);
 
 it("creates a ticket without a status picker", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -640,7 +705,7 @@ async function openNewTicket(page: { container: HTMLElement }, title: string) {
     submit: () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
     create: () =>
       Array.from(page.container.querySelectorAll("button")).find(
-        (button) => button.textContent === "Create",
+        (button) => button.textContent === "Create and assign",
       ),
   };
 }
@@ -660,6 +725,7 @@ it("creates one ticket when submitted twice, holds the form meanwhile, then list
     });
     expect(api.tickets.create).toHaveBeenCalledTimes(1);
     expect(form.create()?.disabled).toBe(true);
+    expect(toast.success).not.toHaveBeenCalled();
 
     const reads = api.tickets.list.mock.calls.length;
     api.tickets.list.mockResolvedValue({ tickets: [ticket("Launch", "ticket-1")] });
@@ -667,6 +733,9 @@ it("creates one ticket when submitted twice, holds the form meanwhile, then list
     await settle();
     expect(api.tickets.list).toHaveBeenCalledTimes(reads + 1);
     expect(form.create()).toBeUndefined();
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith(
+      "Assignment saved. Check the bot's chat for activity.",
+    );
     expect(page.container.querySelector('[data-testid="board-card-ticket-1"]')).not.toBeNull();
   } finally {
     await page.cleanup();
@@ -688,6 +757,7 @@ it("shows why a ticket was not saved and offers the form again", async () => {
       "Could not reach the server",
     );
     expect(form.create()?.disabled).toBe(false);
+    expect(toast.success).not.toHaveBeenCalled();
   } finally {
     await page.cleanup();
     vi.unstubAllGlobals();
@@ -708,6 +778,49 @@ it("closes a saved ticket even when the board cannot be read again", async () =>
     // Left open with an error, a second Create would add the ticket twice.
     expect(form.create()).toBeUndefined();
     expect(api.tickets.create).toHaveBeenCalledTimes(1);
+  } finally {
+    await page.cleanup();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  ["todo", "Assignment saved. Check the bot's chat for activity."],
+  ["done", "Assignment saved. Finished tickets do not start a new run."],
+])("reports one reassignment for a %s ticket only after saving", async (status, message) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  api.bots.list.mockResolvedValue([bot("bot-1", "Helper"), bot("bot-2", "Reviewer")]);
+  const original = ticket("Ship", "ticket-1", status, "REF-1", "bot-1");
+  const reassigned = { ...original, assigneeBotId: "bot-2" };
+  const response = deferred<typeof reassigned>();
+  api.tickets.list.mockReset().mockResolvedValue({ tickets: [original] });
+  api.tickets.comments.mockReset().mockResolvedValue([]);
+  api.tickets.update.mockReset().mockReturnValue(response.promise);
+  const page = await renderBoard();
+  try {
+    const card = page.container.querySelector<HTMLButtonElement>(
+      '[data-testid="board-card-ticket-1"]',
+    )!;
+    await act(async () => card.click());
+    const owner = page.container.querySelector<HTMLButtonElement>('[id$="-owner"]')!;
+    await act(async () => owner.click());
+    const reviewer = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (option) => option.textContent === "Reviewer",
+    )!;
+    await act(async () => reviewer.click());
+    expect(owner.disabled).toBe(true);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.info).not.toHaveBeenCalled();
+    api.tickets.list.mockResolvedValue({ tickets: [reassigned] });
+    await act(async () => response.resolve(reassigned));
+    await settle();
+    expect(api.tickets.update).toHaveBeenCalledExactlyOnceWith({
+      id: "ticket-1",
+      assigneeBotId: "bot-2",
+    });
+    expect(status === "done" ? toast.info : toast.success).toHaveBeenCalledExactlyOnceWith(message);
+    expect(owner.disabled).toBe(false);
+    expect(card.textContent).toContain("Reviewer");
   } finally {
     await page.cleanup();
     vi.unstubAllGlobals();

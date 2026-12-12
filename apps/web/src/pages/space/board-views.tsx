@@ -1,4 +1,4 @@
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, Ticket, TicketPriority, TicketStatus } from "@rakazo/contracts";
 import { TICKET_STATUSES } from "@rakazo/contracts";
 import { Badge, Button } from "@rakazo/ui-web";
@@ -48,6 +48,15 @@ type TicketViewProps = {
   bots: Bot[];
   onOpen: (id: string) => void;
 };
+
+export function TicketAssignee({ ticket, bots }: { ticket: Ticket; bots: Bot[] }) {
+  const { t, i18n } = useLingui();
+  if (!ticket.assigneeBotId) return i18n.locale === "vi" ? "Chưa giao" : t`Unassigned`;
+  return (
+    bots.find((bot) => bot.id === ticket.assigneeBotId)?.name ??
+    (i18n.locale === "vi" ? "Bot không khả dụng" : t`Bot unavailable`)
+  );
+}
 
 export function BoardColumns({
   tickets,
@@ -129,11 +138,9 @@ export function BoardColumns({
                     ) : null}
                   </span>
                   <span className="w-full wrap-break-word font-medium">{ticket.title}</span>
-                  {ticket.assigneeBotId ? (
-                    <span className="text-label text-muted-foreground">
-                      {bots.find((bot) => bot.id === ticket.assigneeBotId)?.name}
-                    </span>
-                  ) : null}
+                  <span className="text-label text-muted-foreground">
+                    <TicketAssignee ticket={ticket} bots={bots} />
+                  </span>
                 </button>
               ))}
           </section>
@@ -165,7 +172,7 @@ export function TicketTable({ tickets, bots, onOpen }: TicketViewProps) {
               <Trans>Status</Trans>
             </TableHead>
             <TableHead scope="col" className="px-4 text-label text-muted-foreground">
-              <Trans>Owner</Trans>
+              <Trans>Bot</Trans>
             </TableHead>
             <TableHead scope="col" className="px-4 text-label text-muted-foreground">
               <Trans>Priority</Trans>
@@ -194,7 +201,7 @@ export function TicketTable({ tickets, bots, onOpen }: TicketViewProps) {
                 </TicketBadge>
               </TableCell>
               <TableCell className="truncate px-4 py-1.5 text-muted-foreground">
-                {bots.find((bot) => bot.id === ticket.assigneeBotId)?.name ?? "—"}
+                <TicketAssignee ticket={ticket} bots={bots} />
               </TableCell>
               <TableCell className="px-4 py-1.5">
                 <TicketBadge tone={priorityTones[ticket.priority]}>

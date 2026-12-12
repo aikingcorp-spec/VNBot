@@ -204,9 +204,16 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await openWork.getByRole("button", { name: "Add open work" }).click();
   const workDraft = openWork.getByRole("textbox", { name: "New open-work item" });
   await workDraft.fill("Retained draft");
+  const deletion = page.getByRole("alertdialog");
+  await workRows.first().hover();
+  await workRows.first().getByRole("button", { name: "Remove" }).click();
+  await deletion.getByRole("button", { name: "Cancel" }).click();
+  await expect(workRows).toHaveCount(2);
   for (let index = 0; index < 2; index += 1) {
     await workRows.first().hover();
     await workRows.first().getByRole("button", { name: "Remove" }).click();
+    await deletion.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(workRows).toHaveCount(1 - index);
   }
   await expect(workRows).toHaveCount(0);
   await expect(workDraft).toHaveValue("Retained draft");
@@ -215,6 +222,7 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await expect(openWork.getByText("Retained draft", { exact: true })).toBeVisible();
   await workRows.first().hover();
   await workRows.first().getByRole("button", { name: "Remove" }).click();
+  await deletion.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(openWork).toHaveCount(0);
   // A bot that already has a tool turned off shows its tools, to turn it back on.
   await rpc(page, "bots/update", {
