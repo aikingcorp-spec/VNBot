@@ -13,6 +13,10 @@ export function backgroundRunToolUnavailableReason(name: string): string {
   return `${name} is not available in a background run. Report through ticket_comment instead.`;
 }
 
+export function routineRunToolUnavailableReason(name: string): string {
+  return `${name} is not available in routine runs.`;
+}
+
 export function disabledBuiltinToolUnavailableReason(name: string): string {
   return `${name} is turned off for this bot.`;
 }

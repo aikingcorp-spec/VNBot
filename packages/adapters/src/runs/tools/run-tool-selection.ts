@@ -18,6 +18,7 @@ import { searchHistoryThisChat } from "../../tools/builtin-memory.tool-definitio
 import {
   filterBuiltinToolsForRun,
   filterBuiltinToolsForThread,
+  ROUTINE_RUN_HIDDEN_TOOLS,
   SCHEDULE_TOOL_NAMES,
 } from "../../tools/schedule-tools.js";
 import { SKILL_TOOL_NAMES } from "../../tools/skill-tools.js";
@@ -28,6 +29,7 @@ import {
   descriptionWithoutComputer,
   disabledBuiltinToolUnavailableReason,
   groupMessageBotUnavailableReason,
+  routineRunToolUnavailableReason,
 } from "./run-tool-selection.prompt.js";
 import { USER_COMPUTER_SCREEN_TOOLS, USER_COMPUTER_TOOLS } from "./run-tools-user-computer.js";
 
@@ -288,7 +290,7 @@ export function selectBuiltinToolsForRun(options: {
 }
 
 /**
- * Why each built-in this run was not offered is unavailable, for the model's use_tool error.
+ * Why each built-in this run was not offered is unavailable, for find_tool and use_tool.
  * The first matching reason wins; a built-in dropped for another reason gets none.
  */
 export function unavailableBuiltinToolReasons(
@@ -315,6 +317,8 @@ export function unavailableBuiltinToolReasons(
       reasons[name] = groupMessageBotUnavailableReason(offeredNames.has("handoff_to_bot"));
     } else if (isBackgroundRunTrigger(options.trigger) && BACKGROUND_DROPPED_TOOL_NAMES.has(name)) {
       reasons[name] = backgroundRunToolUnavailableReason(name);
+    } else if (options.trigger === "routine" && ROUTINE_RUN_HIDDEN_TOOLS.has(name)) {
+      reasons[name] = routineRunToolUnavailableReason(name);
     }
   }
   return reasons;
