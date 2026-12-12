@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus, DemoQuoteInput } from "@rakazo/contracts";
 import { prepaidContinuationAvailable } from "@rakazo/contracts";
+import { demoPlanStartLabel } from "@rakazo/i18n/billing";
 import { isBillingUnavailable } from "@rakazo/i18n/user-error";
 import { useLocalSearchParams } from "expo-router";
 import type { ComponentRef } from "react";
@@ -149,6 +150,7 @@ export function PrepaidPlans({ status }: { status: BillingStatus }) {
               value={money(result.renewalVnd) + (interval === "year" ? " / năm" : " / tháng")}
             />
           )}
+          {result && <SettingsRow title={demoPlanStartLabel(result.startsAt)} />}
           {result && (
             <SettingsRow
               title="QR mẫu, không chuyển tiền"

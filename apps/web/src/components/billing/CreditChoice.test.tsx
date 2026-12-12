@@ -349,6 +349,7 @@ it("opens the selected Team yearly demo quote without creating a payable order",
     originalVnd: 5990000,
     discountVnd: 1198000,
     totalVnd: 4792000,
+    startsAt: new Date(2030, 4, 1, 12).toISOString(),
     renewalVnd: 5990000,
     gifts: ["Bộ bot cho phòng ban"],
     qr: { size: 21, path: "M0 0h1v1h-1z" },
@@ -395,6 +396,11 @@ it("opens the selected Team yearly demo quote without creating a payable order",
     coupon: "VNBOT20",
   });
   expect(container.textContent).toContain("4.792.000 đ");
+  const qr = container.querySelector('[aria-label="QR mẫu, không chuyển khoản"]')!;
+  const beforeQr = document.createRange();
+  beforeQr.selectNodeContents(container);
+  beforeQr.setEndBefore(qr);
+  expect(beforeQr.toString()).toContain("Gói mẫu bắt đầu ngày 1/5/2030");
   billing.createDemoOrder.mockResolvedValue({ code: "DEMO-test", totalVnd: 4792000 });
   await settle(() =>
     Array.from(container.querySelectorAll("button"))

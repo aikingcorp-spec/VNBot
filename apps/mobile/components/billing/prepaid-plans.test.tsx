@@ -12,6 +12,7 @@ import { PrepaidPlans } from "./prepaid-plans";
 
 const state = vi.hoisted(() => ({
   billingEnabled: false,
+  demo: false,
   quoteError: null as Error | null,
   checkoutError: null as Error | null,
   openPlans: vi.fn(),
@@ -44,13 +45,38 @@ vi.mock("../../lib/query/query", () => ({
 vi.mock("../../lib/query/screen-query", () => ({
   useScreenQuery: ({ queryKey: [proc] }: { queryKey: string[] }) => {
     if (proc === "me") return { data: { billingEnabled: state.billingEnabled } };
-    if (proc === "billing/benefits") return { data: { plan: "free", items: [], teamPreview: [] } };
+    if (proc === "billing/benefits")
+      return {
+        data: {
+          plan: "free",
+          items: [],
+          teamPreview: [],
+          demoCoupon: state.demo ? "VNBOT20" : undefined,
+        },
+      };
+    if (proc === "billing/demoQuote" && state.demo)
+      return {
+        data: {
+          originalVnd: 199000,
+          discountVnd: 0,
+          totalVnd: 199000,
+          renewalVnd: 199000,
+          startsAt: null,
+          gifts: [],
+          coupon: "VNBOT20",
+          qr: { size: 21, path: "M0 0h1v1h-1z" },
+        },
+      };
     return { error: state.quoteError, isError: Boolean(state.quoteError) };
   },
 }));
 vi.mock("../native/native-segmented-control", () => ({ NativeSegmentedControl: () => null }));
 vi.mock("../native/native-action-button", () => ({
-  NativeActionButton: ({ label }: { label: string }) => <button type="button">{label}</button>,
+  NativeActionButton: ({ label, onPress }: { label: string; onPress: () => void }) => (
+    <button type="button" onClick={onPress}>
+      {label}
+    </button>
+  ),
 }));
 vi.mock("../settings/settings-group", () => ({
   SettingsGroup: ({ label, children }: { label?: string; children: ReactNode }) => (
@@ -103,6 +129,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   i18n.activate("en");
   state.billingEnabled = false;
+  state.demo = false;
   state.checkoutError = null;
   state.quoteError = null;
   vi.clearAllMocks();
@@ -175,3 +202,19 @@ it.each(["capability", "checkout", "quote"])(
     await act(async () => root.unmount());
   },
 );
+
+it("shows immediate activation before the demo QR without starting a payment", async () => {
+  state.billingEnabled = true;
+  state.demo = true;
+  const container = host();
+  const root = createRoot(container);
+  await act(async () => root.render(<PrepaidPlans status={status} />));
+  await act(async () =>
+    [...container.querySelectorAll("button")].find((b) => b.textContent === "Xem đơn mẫu")!.click(),
+  );
+  expect(container.textContent).toMatch(
+    /Gói mẫu bắt đầu ngay khi xác nhận thanh toán mô phỏng.*QR mẫu/,
+  );
+  expect(state.checkout).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+});
