@@ -101,6 +101,7 @@ export function customerCompose(appImage, computerImage) {
     API_HOST: "0.0.0.0",
     BETTER_AUTH_URL: origin,
     AUTH_PASSWORD_ENABLED: "false",
+    AUTH_EMAIL_CODE_ONLY: "true",
     SIGNUPS_ENABLED: "true",
     SIGNUP_ALLOWLIST: required("VNBOT_OWNER_EMAIL"),
   };

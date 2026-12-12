@@ -49,6 +49,7 @@ import {
 import { parseCrispWebsiteId } from "@rakazo/contracts/content-security-policy";
 import {
   attachmentCountFromEnv,
+  isMessagingEmail,
   parseEnvFlag,
   phoneCallSettings,
   positiveIntFromEnv,
@@ -67,6 +68,7 @@ import {
   resolveSupervisorToken,
 } from "@rakazo/core/node/secrets-guard";
 import { getLogger, monitoringPseudonymSecret } from "@rakazo/logging";
+import * as z from "zod";
 import type { RemoteAccessEnv } from "./remote-access-env.js";
 import { localRemoteOrigin, parseRemoteAccessEnv } from "./remote-access-env.js";
 import type { DeploymentVoice } from "./voice/deployment-config.js";
@@ -77,6 +79,7 @@ export { resolveCloudAgentProvider, resolveSandboxProvider } from "@rakazo/adapt
 export interface AppEnv extends MessagingEnvironmentValues {
   deploymentVoice?: DeploymentVoice;
   passwordAuth?: boolean;
+  emailCodeOnly?: boolean;
   /** Opt-in Have I Been Pwned check for new passwords. Default off: it calls an outside service. */
   breachedPasswordCheck?: boolean;
   oidc?: OidcConfig;
@@ -278,6 +281,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   }
   for (const key of [
     "AUTH_PASSWORD_ENABLED",
+    "AUTH_EMAIL_CODE_ONLY",
     "AUTH_BREACHED_PASSWORD_CHECK_ENABLED",
     "OIDC_ALLOW_SIGNUP_BYPASS",
   ]) {
@@ -295,8 +299,36 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   // Fail at boot rather than on the first review, which would quietly ask every time.
   autoReviewMinConfidence(source);
   liveModelCatalogEnabled(source);
+  const social = socialAuthFromFields({
+    googleClientId: optional(source.GOOGLE_CLIENT_ID),
+    googleClientSecret: optional(source.GOOGLE_CLIENT_SECRET),
+    appleClientId: optional(source.APPLE_CLIENT_ID),
+    appleTeamId: optional(source.APPLE_TEAM_ID),
+    appleKeyId: optional(source.APPLE_KEY_ID),
+    applePrivateKey: applePrivateKey(source),
+  });
   const passwordAuth = source.AUTH_PASSWORD_ENABLED !== "false";
-  if (!passwordAuth && !issuer)
+  const emailCodeOnly = source.AUTH_EMAIL_CODE_ONLY === "true";
+  if (
+    emailCodeOnly &&
+    (passwordAuth ||
+      issuer ||
+      !optional(source.SMTP_URL) ||
+      !optional(source.EMAIL_FROM) ||
+      (optional(source.EMAIL_PROVIDER) ?? "smtp") !== "smtp" ||
+      optional(source.RAKAZO_IDENTITY_EXCHANGE) ||
+      social?.providers.length)
+  ) {
+    throw new Error(
+      "AUTH_EMAIL_CODE_ONLY requires password login off, SMTP delivery and no other sign-in provider",
+    );
+  }
+  if (emailCodeOnly) {
+    const mailbox = z.email().safeParse(optional(source.SIGNUP_ALLOWLIST));
+    if (!mailbox.success || isMessagingEmail(mailbox.data))
+      throw new Error("AUTH_EMAIL_CODE_ONLY requires a single owner address in SIGNUP_ALLOWLIST");
+  }
+  if (!passwordAuth && !issuer && !emailCodeOnly)
     throw new Error("AUTH_PASSWORD_ENABLED=false requires OIDC configuration");
   const oidc =
     issuer && clientId && clientSecret
@@ -313,14 +345,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
           authorizationParams: oidcAuthorizationParams(source.OIDC_AUTHORIZATION_PARAMS),
         }
       : undefined;
-  const social = socialAuthFromFields({
-    googleClientId: optional(source.GOOGLE_CLIENT_ID),
-    googleClientSecret: optional(source.GOOGLE_CLIENT_SECRET),
-    appleClientId: optional(source.APPLE_CLIENT_ID),
-    appleTeamId: optional(source.APPLE_TEAM_ID),
-    appleKeyId: optional(source.APPLE_KEY_ID),
-    applePrivateKey: applePrivateKey(source),
-  });
   const scimBearerToken = optional(source.SCIM_BEARER_TOKEN);
   if (scimBearerToken && (scimBearerToken.length < 32 || /\s/.test(scimBearerToken)))
     throw new Error("SCIM_BEARER_TOKEN must be at least 32 characters with no spaces");
@@ -347,6 +371,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   let sandboxOptions: SandboxProviderOptions | undefined;
   return {
     passwordAuth,
+    emailCodeOnly,
     breachedPasswordCheck: source.AUTH_BREACHED_PASSWORD_CHECK_ENABLED === "true",
     oidc,
     social,

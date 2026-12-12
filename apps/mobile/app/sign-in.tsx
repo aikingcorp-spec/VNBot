@@ -153,19 +153,20 @@ export default function SignIn() {
   if (hasSession) return <Redirect href={hasIncomingShare() ? "/share" : "/"} />;
 
   const providers = reset ? signInProviders(reset) : [];
-  const codeFlow = Boolean(reset?.passwordAuth && reset.emailCode && mode !== "forgot");
+  const emailEntry = reset?.passwordAuth || (reset?.emailCode && mode !== "forgot");
+  const codeFlow = Boolean(reset?.emailCode && mode !== "forgot");
   // A blank password asks for an emailed code, so code-only accounts need no toggle.
-  const usingCode = codeFlow && (codeSent || !password);
+  const usingCode = codeFlow && (!reset?.passwordAuth || codeSent || !password);
   const codeStep = codeFlow && codeSent;
   const chooser = Boolean(
-    reset?.passwordAuth && providers.length > 0 && !emailStep && mode !== "forgot" && !codeStep,
+    emailEntry && providers.length > 0 && !emailStep && mode !== "forgot" && !codeStep,
   );
   const presented = Boolean(
-    reset?.passwordAuth && providers.length > 0 && mode !== "forgot" && !codeStep && !resetSent,
+    emailEntry && providers.length > 0 && mode !== "forgot" && !codeStep && !resetSent,
   );
 
   async function submit(enteredCode = code) {
-    if (pending || !reset?.passwordAuth) return;
+    if (pending || !emailEntry) return;
     const issue = credentialIssue({
       email,
       password: mode === "forgot" || usingCode ? undefined : password,
@@ -406,7 +407,7 @@ export default function SignIn() {
                         style={{ marginTop: 16 }}
                       />
                     ) : null}
-                    {!reset?.passwordAuth && mode !== "forgot" ? (
+                    {!emailEntry && mode !== "forgot" ? (
                       <SocialSignInButtons
                         providers={providers}
                         disabled={pending}
@@ -416,7 +417,7 @@ export default function SignIn() {
                         }}
                       />
                     ) : null}
-                    {error && !reset?.passwordAuth ? (
+                    {error && !emailEntry ? (
                       <Text
                         accessibilityRole="alert"
                         style={{ color: tokens.destructive, marginTop: 12 }}
@@ -424,7 +425,7 @@ export default function SignIn() {
                         {error}
                       </Text>
                     ) : null}
-                    {reset?.passwordAuth && codeStep ? (
+                    {emailEntry && codeStep ? (
                       <>
                         <TextInput
                           accessibilityLabel={t`Code`}
@@ -498,7 +499,7 @@ export default function SignIn() {
                           </Text>
                         ) : null}
                       </>
-                    ) : reset?.passwordAuth ? (
+                    ) : emailEntry ? (
                       <>
                         {mode === "up" ? (
                           <TextInput
@@ -548,7 +549,7 @@ export default function SignIn() {
                             </Text>
                           </Pressable>
                         ) : null}
-                        {mode !== "forgot" ? (
+                        {mode !== "forgot" && reset?.passwordAuth ? (
                           <View
                             style={{
                               marginTop: 12,

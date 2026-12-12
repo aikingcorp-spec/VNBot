@@ -427,6 +427,33 @@ describe("OIDC environment", () => {
       loadEnv({ ...base, ...oidc, OIDC_AUTHORIZATION_PARAMS: "prompt=select_account&prompt=none" }),
     ).toThrow("OIDC_AUTHORIZATION_PARAMS sets prompt twice");
   });
+  it("requires an explicit mailbox-only deployment with delivery and without SSO", () => {
+    const smtp = {
+      ...base,
+      AUTH_PASSWORD_ENABLED: "false",
+      SIGNUP_ALLOWLIST: "owner@example.test",
+      SMTP_URL: "smtp://mail.example.test",
+      EMAIL_FROM: "test@example.test",
+    };
+    const codes = { ...smtp, AUTH_EMAIL_CODE_ONLY: "true" };
+    for (const value of [
+      undefined,
+      "  ",
+      ",",
+      "@example.test",
+      "a@example.test,b@example.test",
+      "user@messaging.invalid",
+    ]) {
+      expect(() => loadEnv({ ...codes, SIGNUP_ALLOWLIST: value })).toThrow(/SIGNUP_ALLOWLIST/);
+    }
+    expect(loadEnv(codes)).toMatchObject({ passwordAuth: false, emailCodeOnly: true });
+    expect(() => loadEnv(smtp)).toThrow(/requires OIDC/);
+    expect(() => loadEnv({ ...codes, SMTP_URL: "" })).toThrow(/AUTH_EMAIL_CODE_ONLY/);
+    expect(() => loadEnv({ ...codes, AUTH_PASSWORD_ENABLED: "true" })).toThrow(
+      /AUTH_EMAIL_CODE_ONLY/,
+    );
+    expect(() => loadEnv({ ...codes, ...oidc })).toThrow(/AUTH_EMAIL_CODE_ONLY/);
+  });
   it("guards password-only lockout without contacting discovery", () => {
     expect(() => loadEnv({ ...base, AUTH_PASSWORD_ENABLED: "false" })).toThrow(/requires OIDC/);
     expect(loadEnv({ ...base, ...oidc, AUTH_PASSWORD_ENABLED: "false" }).passwordAuth).toBe(false);

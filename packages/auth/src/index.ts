@@ -160,6 +160,7 @@ export interface AuthEnv {
   analytics?: ProductAnalytics;
   partnerProgram?: PartnerProgram;
   passwordAuth?: boolean;
+  emailCodeOnly?: boolean;
   /** Opt-in: rejects new passwords found in Have I Been Pwned. Calls an outside service. */
   breachedPasswordCheck?: boolean;
   oidc?: OidcConfig;
@@ -282,7 +283,16 @@ export function authRateLimitOptions(
 }
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
-  if (env.passwordAuth === false && !env.oidc)
+  if (
+    env.emailCodeOnly &&
+    (env.passwordAuth !== false ||
+      !env.email ||
+      env.oidc ||
+      env.identityExchange ||
+      env.social?.providers.length)
+  )
+    throw new Error("Email-code-only sign-in requires mail delivery and no other sign-in provider");
+  if (env.passwordAuth === false && !env.oidc && !env.emailCodeOnly)
     throw new Error("Password auth requires OIDC when disabled");
   // A failed lookup still sends the email, in the asking browser's language.
   const emailLocaleOf: EmailLocaleOf = async (account, headers) => {
@@ -329,7 +339,8 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   };
   // SSO-only deployments keep every email credential closed, codes included.
   const emailCodeSignIn =
-    (Boolean(env.email) || env.identityExchange?.kind === "local") && env.passwordAuth !== false;
+    env.emailCodeOnly === true ||
+    ((Boolean(env.email) || env.identityExchange?.kind === "local") && env.passwordAuth !== false);
   // SSO-only deployments keep the identity provider as the only way in.
   const relyingParty =
     env.passwordAuth === false
@@ -727,6 +738,10 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         }
         if (
           env.passwordAuth === false &&
+          !(
+            env.emailCodeOnly &&
+            (ctx.path === SEND_SIGN_IN_CODE_PATH || ctx.path === CODE_SIGN_IN_PATH)
+          ) &&
           [...CREDENTIAL_PATHS, "/reset-password", "/change-password", "/set-password"].includes(
             ctx.path,
           )

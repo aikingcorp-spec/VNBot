@@ -57,6 +57,8 @@ function fixture({
   | "admitsSignup"
   | "identityExchange"
   | "requireVerifiedEmail"
+  | "passwordAuth"
+  | "emailCodeOnly"
   | "afterDeleteSession"
   | "afterReplaceSession"
   | "beforeDeleteUser"
@@ -1511,6 +1513,27 @@ describe("mandatory verified email without signup restrictions", () => {
     expect(await f.sessionFor(token)).toMatchObject({ user: { id, emailVerified: true } });
     expect((await f.signin()).status).toBe(200);
     expect(f.messages).toHaveLength(0);
+  });
+
+  it("accepts only a verified mailbox code on a passwordless self-host", async () => {
+    const f = fixture({
+      requireVerifiedEmail: true,
+      passwordAuth: false,
+      emailCodeOnly: true,
+      allowlist: "approved@example.test",
+    });
+    expect((await f.sendCode("other@example.test")).status).toBe(200);
+    expect(f.messages).toHaveLength(0);
+    expect((await f.signin()).status).toBeGreaterThanOrEqual(400);
+    expect(
+      (await f.request("/request-password-reset", { email: "approved@example.test" })).status,
+    ).toBeGreaterThanOrEqual(400);
+    expect((await f.sendCode()).status).toBe(200);
+    const code = f.lastCode();
+    expect((await f.codeSignIn(code)).status).toBe(200);
+    expect((await f.codeSignIn(code)).status).toBeGreaterThanOrEqual(400);
+    expect(f.data.session).toHaveLength(1);
+    expect(f.data.user![0]).toMatchObject({ emailVerified: true });
   });
 
   it("accepts a mailbox sign-in code without adding a second pairing step", async () => {

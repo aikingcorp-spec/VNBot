@@ -339,6 +339,24 @@ it("drops the code step when the server changes", async () => {
   expect(button("Continue")).toBeDefined();
 });
 
+it("accepts the code-only self-host configuration without offering a password", async () => {
+  vi.mocked(passwordResetCapabilities).mockResolvedValue({
+    ...capabilities,
+    emailCode: true,
+    passwordAuth: false,
+    sso: null,
+    passwordReset: false,
+    resetUrl: null,
+  });
+  vi.mocked(sendSignInCode).mockResolvedValue();
+  await render();
+  expect(input("Password")).toBeNull();
+  await type(input("Email")!, "ada@example.test");
+  await press("Continue");
+  expect(sendSignInCode).toHaveBeenCalledWith("ada@example.test");
+  expect(input("Code")).not.toBeNull();
+});
+
 it("ignores a code sent by the previous server", async () => {
   vi.mocked(passwordResetCapabilities).mockResolvedValue({ ...capabilities, emailCode: true });
   vi.mocked(sendSignInCode).mockImplementation(async () => {
