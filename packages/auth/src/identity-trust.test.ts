@@ -1536,6 +1536,28 @@ describe("mandatory verified email without signup restrictions", () => {
     expect(f.data.user![0]).toMatchObject({ emailVerified: true });
   });
 
+  it("keeps existing Space members when the self-host signup mailbox changes", async () => {
+    const f = fixture({
+      requireVerifiedEmail: true,
+      passwordAuth: false,
+      emailCodeOnly: true,
+      allowlist: "approved@example.test",
+    });
+    await f.sendCode();
+    expect((await f.codeSignIn(f.lastCode())).status).toBe(200);
+    const member = f.data.user![0]!.id;
+    expect(f.members).toContain(member);
+
+    f.policy.signupAllowlist = "new@example.test";
+    await f.sendCode("other@example.test");
+    expect(f.messages).toHaveLength(1);
+    await f.sendCode();
+    expect(f.messages).toHaveLength(2);
+    expect((await f.codeSignIn(f.lastCode())).status).toBe(200);
+    expect(f.data.user).toHaveLength(1);
+    expect(f.data.session!.at(-1)?.userId).toBe(member);
+  });
+
   it("accepts a mailbox sign-in code without adding a second pairing step", async () => {
     const f = fixture({ requireVerifiedEmail: true });
     expect((await f.sendCode()).status).toBe(200);
