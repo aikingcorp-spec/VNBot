@@ -146,7 +146,9 @@ test("an invitation opened before sign-in reaches the computer after sign-in", a
     if (url.pathname === "/api/auth/get-session") return route.fulfill({ json: session });
     if (url.pathname === "/rpc/remoteHosts/enter") {
       entered += 1;
-      return route.fulfill({ json: { json: { href: `${computer}/remote-enter#fixture-ticket` } } });
+      return route.fulfill({
+        json: { json: { href: `${computer}/remote-enter#fixture-ticket-${entered}` } },
+      });
     }
     const response = await fetchPortalResource(route, baseURL, cookie);
     const headers = { ...response.headers() };
@@ -168,11 +170,12 @@ test("an invitation opened before sign-in reaches the computer after sign-in", a
   // Signed in, the sign-in page moves on to /remote-join inside the app, without a new page load.
   await page.goto(`${portal}/sign-in?next=%2Fremote-join`);
   await expect(page).toHaveURL(`${portal}/m/join-computer/app`);
-  expect(entered).toBeGreaterThan(0);
   const src = await page.locator('iframe[title="VNBot"]').getAttribute("src");
-  expect(new URLSearchParams(new URL(src ?? "").hash.slice(1)).get("invite")).toBe(
-    "fixture-invite",
-  );
+  // The join page checks access once, then the machine requests its own fresh ticket.
+  expect(entered).toBe(2);
+  const params = new URLSearchParams(new URL(src ?? "").hash.slice(1));
+  expect(params.get("ticket")).toBe("fixture-ticket-2");
+  expect(params.get("invite")).toBe("fixture-invite");
   await context.unrouteAll({ behavior: "ignoreErrors" });
 });
 

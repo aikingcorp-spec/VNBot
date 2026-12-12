@@ -11,6 +11,7 @@ import {
   frameNavigation,
   machinePath,
   pendingFrameInvite,
+  startRemoteEntry,
 } from "../lib/remote-frame";
 import { PageAccountMenu } from "./PageAccountMenu";
 
@@ -37,6 +38,11 @@ export function RemoteMachinePage() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const tries = useRef(0);
+  const retryTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    tries.current = 0;
+    return () => window.clearTimeout(retryTimer.current);
+  }, [deviceId, userId]);
   // Each try asks for a fresh entry ticket: a page that never answered never used its own.
   const retryOrFail = useRef(() => {});
   retryOrFail.current = () => {
@@ -46,37 +52,35 @@ export function RemoteMachinePage() {
       setFailed(true);
       return;
     }
-    window.setTimeout(() => setAttempt((value) => value + 1), RETRY_DELAY_MS);
+    retryTimer.current = window.setTimeout(() => setAttempt((value) => value + 1), RETRY_DELAY_MS);
   };
   useEffect(() => {
-    let active = true;
     setEntry(null);
     setFailed(false);
     if (!userId) return;
-    const invite = pendingFrameInvite(
-      deviceId,
-      new URLSearchParams(window.location.hash.slice(1)).get("invite") ?? undefined,
-    );
-    const page = window.location.pathname.slice(`/m/${deviceId}`.length) + window.location.search;
-    // Clear the invitation from the visible URL; it is carried only in the host's fragment.
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    void rpc.remoteHosts
-      .enter({ deviceId })
-      .then((result) => {
-        if (!active) return;
+    return startRemoteEntry(
+      async () => {
+        const invite = pendingFrameInvite(
+          deviceId,
+          new URLSearchParams(window.location.hash.slice(1)).get("invite") ?? undefined,
+        );
+        const page =
+          window.location.pathname.slice(`/m/${deviceId}`.length) + window.location.search;
+        // Clear the invitation from the visible URL; it is carried only in the host's fragment.
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        const result = await rpc.remoteHosts.enter({ deviceId });
+        return { result, invite, page };
+      },
+      ({ result, invite, page }) => {
         if (!result.href) throw new Error("Computer unavailable");
         setEntry({
           ...frameEntry(result.href, invite, page || "/app", window.location.origin),
           userId,
           deviceId,
         });
-      })
-      .catch(() => {
-        if (active) retryOrFail.current();
-      });
-    return () => {
-      active = false;
-    };
+      },
+      () => retryOrFail.current(),
+    );
   }, [deviceId, userId, attempt]);
   const current = entry?.userId === userId && entry.deviceId === deviceId ? entry : null;
   useEffect(() => {

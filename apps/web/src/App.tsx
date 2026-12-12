@@ -67,7 +67,7 @@ import { QueryUserProvider, setQueryUser, useQueryUserId } from "./lib/query/que
 import { rpc } from "./lib/query/rpc";
 import { errorCode } from "./lib/query/user-error";
 import { readRememberedCloud, rememberCloud } from "./lib/remembered-computer";
-import { machinePath, remoteFramePage } from "./lib/remote-frame";
+import { machinePath, remoteFramePage, startRemoteEntry } from "./lib/remote-frame";
 import { useRemotePortal } from "./lib/remote-portal-capability";
 import { subscribeWebAppRefusal, webAppRefused } from "./lib/web-app-access";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
@@ -176,24 +176,20 @@ function RemoteEnterPage() {
       setFailed(true);
       return;
     }
-    let active = true;
-    void fetch("/api/auth/remote-enter", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ticket, ...(invite ? { invite } : {}) }),
-    })
-      .then((response) => {
-        if (!active) return;
+    return startRemoteEntry(
+      () =>
+        fetch("/api/auth/remote-enter", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ticket, ...(invite ? { invite } : {}) }),
+        }),
+      (response) => {
         if (response.ok) window.location.assign(destination);
         else setFailed(true);
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
+      },
+      () => setFailed(true),
+    );
   }, []);
   if (!failed) return <PageLoading />;
   return <RemoteAccessFailure signInDestination={signInDestination} />;
@@ -241,9 +237,9 @@ function RemoteJoinPage() {
       setFailed(true);
       return;
     }
-    void rpc.remoteHosts
-      .enter({ deviceId })
-      .then((result) => {
+    return startRemoteEntry(
+      () => rpc.remoteHosts.enter({ deviceId }),
+      (result) => {
         if (!result.href) {
           setFailed(true);
           return;
@@ -252,12 +248,13 @@ function RemoteJoinPage() {
         window.location.assign(
           `${machinePath(deviceId)}${invite ? `#${new URLSearchParams({ invite })}` : ""}`,
         );
-      })
-      .catch((error: unknown) => {
+      },
+      (error) => {
         if (errorCode(error) === "UNAUTHORIZED")
           window.location.assign(`/sign-in?next=${encodeURIComponent("/remote-join")}`);
         else setFailed(true);
-      });
+      },
+    );
   }, []);
   return failed ? (
     <RemoteAccessFailure signInDestination="/sign-in?next=%2Fremote-join" />
