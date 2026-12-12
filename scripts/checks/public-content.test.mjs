@@ -72,6 +72,21 @@ test("public content checks give a reason without echoing the matched content", 
     assert.equal(checkText(text), undefined);
 });
 
+test("quoted and formatted amounts keep the same privacy check", () => {
+  for (const label of ['"revenue":', "ARR =", "Doanh thu nội bộ:"]) {
+    for (const quote of ["", "'", '"']) {
+      for (const currency of ["", "$", "€", "₫"]) {
+        for (const gap of ["", " ", "\t"]) {
+          const amount = `${quote}${gap}${currency}${gap}12${quote}`;
+          assert.ok(checkText(`${label} ${amount}`));
+          assert.ok(checkText(`${label} **${amount}**`));
+          assert.equal(checkText(`Price: ${amount}`), undefined);
+        }
+      }
+    }
+  }
+});
+
 function git(...args) {
   const { status, stdout } = spawnSync("git", args, {
     cwd: new URL("../../", import.meta.url),
