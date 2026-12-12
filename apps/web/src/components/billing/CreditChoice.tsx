@@ -43,6 +43,7 @@ import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, CreditAmountSelect } from "./PlanControls";
 import { planText } from "./plan-text";
+import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
 type PlanFeature = string | { text: string; info: { label: string; text: string } };
@@ -427,11 +428,8 @@ function TierChoice({
           </h1>
           {status.prepaid && (
             <p className="flex flex-wrap gap-x-4 text-body text-muted-foreground">
-              <span>
-                <Trans>
-                  Start free on your computer. Upgrade to VNBot Cloud to keep bots working when your
-                  computer is off.
-                </Trans>
+              <span className="max-w-3xl text-pretty">
+                <PrepaidCloudTerms />
               </span>
               <span>{planText(t`Pay by QR bank transfer`)}</span>
               <span>{t`No automatic charges`}</span>
@@ -571,7 +569,7 @@ function TierChoice({
                           t`A separate Space for each department`,
                         ]
                       : [
-                          t`Cloud bot computer that runs even when your computer is off`,
+                          i18n.locale === "vi" ? "Máy bot đám mây" : t`Cloud bot computer`,
                           t`Premium bot collections with official updates`,
                           t`Share bots with coworkers and students by link`,
                         ]),

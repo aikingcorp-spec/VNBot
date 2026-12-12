@@ -145,6 +145,30 @@ it("renders the QR, bank transfer details, and switches to paid on realtime orga
   await unmount();
 });
 
+it.each([
+  { terms: { startsAt: "2030-04-02T12:00:00Z" }, message: "Starts Apr 2, 2030" },
+  { terms: { endsTrial: true }, message: "your trial ends as soon as VNBot confirms full payment" },
+  { terms: { credit: 30000 }, message: "Your plan starts as soon as VNBot confirms full payment" },
+])(
+  "puts Cloud limits and the quoted start before the QR for $terms",
+  async ({ terms, message }) => {
+    mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, ...terms });
+    const { container, unmount } = await renderPage();
+    const qr = await vi.waitUntil(() =>
+      container.querySelector("img[alt='Bank transfer QR code']"),
+    );
+    const beforeQr = document.createRange();
+    beforeQr.selectNodeContents(container);
+    beforeQr.setEndBefore(qr);
+    expect(beforeQr.toString()).toContain(message);
+    expect(beforeQr.toString()).toContain("does not include an AI model");
+    expect(beforeQr.toString()).toContain("When your computer is off");
+    if ("startsAt" in terms) expect(beforeQr.toString()).not.toContain("as soon as");
+    if ("credit" in terms) expect(beforeQr.toString()).toContain("30,000");
+    await unmount();
+  },
+);
+
 it("shows the B07 refund notice for a second transfer", async () => {
   mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, status: "paid", overpaidAmount: 299000 });
   const { container, unmount } = await renderPage();
@@ -183,6 +207,7 @@ it("offers creating a replacement order when expired", async () => {
 
   const { container, unmount } = await renderPage();
   await vi.waitFor(() => expect(container.textContent).toContain("Create new payment order"));
+  expect(container.textContent).not.toContain("Your plan starts");
   const button = [...container.querySelectorAll("button")].find((node) =>
     node.textContent?.includes("Create new payment order"),
   )!;

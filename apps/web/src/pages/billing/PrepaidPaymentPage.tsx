@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { PrepaidCloudTerms } from "../../components/billing/PrepaidCloudTerms";
 import { VnbotWordmark } from "../../components/VnbotWordmark";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
 import { followStream } from "../../lib/query/follow-stream";
@@ -250,11 +251,7 @@ export function PrepaidPaymentPage() {
               <p className="text-body-sm text-muted-foreground">
                 <Trans>Còn thiếu {remainingAmount.toLocaleString("vi-VN")} đ</Trans>
               </p>
-            ) : (
-              <p className="text-body-sm text-muted-foreground">
-                <Trans>Bank transfer activates automatically after confirmation.</Trans>
-              </p>
-            )}
+            ) : null}
             {order.credit ? (
               <p
                 data-testid="prepaid-payment-credit"
@@ -266,7 +263,7 @@ export function PrepaidPaymentPage() {
                 </Trans>
               </p>
             ) : null}
-            {order.startsAt ? (
+            {order.status === "expired" ? null : order.startsAt ? (
               <p
                 data-testid="prepaid-payment-starts"
                 className="text-body-sm text-muted-foreground"
@@ -280,9 +277,22 @@ export function PrepaidPaymentPage() {
                 data-testid="prepaid-payment-ends-trial"
                 className="text-body-sm text-muted-foreground"
               >
-                <Trans>Starts now. The rest of your free trial ends.</Trans>
+                {locale === "vi"
+                  ? "Gói mới bắt đầu và kỳ dùng thử kết thúc ngay khi VNBot nhận đủ tiền."
+                  : t`Your plan starts and your trial ends as soon as VNBot confirms full payment.`}
               </p>
-            ) : null}
+            ) : (
+              <p className="text-body-sm">
+                {locale === "vi"
+                  ? "Gói bắt đầu ngay khi VNBot nhận đủ tiền."
+                  : t`Your plan starts as soon as VNBot confirms full payment.`}
+              </p>
+            )}
+            {order.status !== "expired" && (
+              <p className="text-pretty text-body-sm text-muted-foreground">
+                <PrepaidCloudTerms />
+              </p>
+            )}
           </CardHeader>
 
           <CardContent className="space-y-5">

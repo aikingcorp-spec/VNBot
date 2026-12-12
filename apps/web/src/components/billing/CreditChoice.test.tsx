@@ -19,13 +19,16 @@ const billing = vi.hoisted(() => ({
 }));
 const accountMenuDisabled: Array<boolean> = vi.hoisted(() => []);
 
-vi.mock("../../lib/query/rpc", () => ({
-  rpc: { billing },
-  rpcForSpace: () => ({ billing }),
-  createSpaceRpc: () => ({ billing }),
-  selectedSpaceId: () => null,
-  clearSpaceSelection: () => undefined,
-}));
+vi.mock("../../lib/query/rpc", () => {
+  const rpc = { billing, bots: { list: async () => [] } };
+  return {
+    rpc,
+    rpcForSpace: () => rpc,
+    createSpaceRpc: () => rpc,
+    selectedSpaceId: () => null,
+    clearSpaceSelection: () => undefined,
+  };
+});
 vi.mock("../account/AccountMenu", () => ({
   AccountMenu: ({ disabled }: { disabled?: boolean }) => {
     accountMenuDisabled.push(Boolean(disabled));
@@ -265,6 +268,10 @@ it.each([true, false])(
       "Voice, images and video with VNBot’s key are coming soon",
     );
     expect(container.querySelectorAll("h2")).toHaveLength(4);
+    expect(container.textContent).toContain("Bots run on your computer");
+    expect(container.textContent).toContain("using the AI you connect");
+    expect(container.textContent).toContain("does not include an AI model");
+    expect(container.textContent).toContain("bots cannot use files, apps or signed-in sessions");
     expect(container.textContent).not.toContain("Quà khi tham gia");
     expect(container.textContent).toContain("599,000đ");
     expect(container.textContent).toContain("6,600 VND");
@@ -296,6 +303,36 @@ it.each([true, false])(
     container.remove();
   },
 );
+
+it("explains the next renewal and what stays behind before exporting at the Cloud limit", async () => {
+  const { container, root } = await renderChoice({
+    prepaid: true,
+    state: "active",
+    computerUsagePercent: 100,
+    creditPurchasesEnabled: false,
+    byokTiers: [
+      {
+        tier: "standard",
+        computerSize: "standard",
+        name: "Starter",
+        monthlyPriceCents: 199000,
+        annualPriceCents: 1990000,
+      },
+    ],
+  });
+  expect(container.textContent).toContain("chỉ áp dụng từ kỳ sau");
+  expect(container.textContent).toContain("Tệp làm việc và trí nhớ vẫn ở máy cũ");
+  const exportButton = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === "Đưa bot về máy của bạn",
+  )!;
+  await settle(() => exportButton.click());
+  expect(container.textContent).toContain(
+    "File làm việc, trí nhớ, cuộc trò chuyện và kết nối ứng dụng ở lại trên máy cũ.",
+  );
+  expect(billing.createOrder).not.toHaveBeenCalled();
+  act(() => root.unmount());
+  container.remove();
+});
 
 it("opens the selected Team yearly demo quote without creating a payable order", async () => {
   vi.stubGlobal("location", { assign, search: "?plans&plan=team&interval=year" });

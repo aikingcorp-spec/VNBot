@@ -48,7 +48,9 @@ vi.mock("../../lib/query/screen-query", () => ({
   },
 }));
 vi.mock("../native/native-segmented-control", () => ({ NativeSegmentedControl: () => null }));
-vi.mock("../native/native-action-button", () => ({ NativeActionButton: () => null }));
+vi.mock("../native/native-action-button", () => ({
+  NativeActionButton: ({ label }: { label: string }) => <button type="button">{label}</button>,
+}));
 vi.mock("../settings/settings-group", () => ({
   SettingsGroup: ({ label, children }: { label?: string; children: ReactNode }) => (
     <section>
@@ -56,13 +58,24 @@ vi.mock("../settings/settings-group", () => ({
       {children}
     </section>
   ),
-  SettingsRow: ({ title, onPress }: { title: string; onPress?: () => void }) =>
+  SettingsRow: ({
+    title,
+    detail,
+    onPress,
+  }: {
+    title: string;
+    detail?: string;
+    onPress?: () => void;
+  }) =>
     onPress ? (
       <button type="button" onClick={onPress}>
         {title}
       </button>
     ) : (
-      <p>{title}</p>
+      <p>
+        {title}
+        {detail}
+      </p>
     ),
 }));
 vi.mock("./continue-prepaid", () => ({ ContinuePrepaid: () => null }));
@@ -121,6 +134,27 @@ it("opens the in-app plan picker when billing is enabled", async () => {
     pathname: "/paywall",
     params: { dismissible: "1", plan: "team" },
   });
+  await act(async () => root.unmount());
+});
+
+it("explains the AI connection and local files before opening QR checkout", async () => {
+  state.billingEnabled = true;
+  i18n.activate("vi");
+  const container = host();
+  const root = createRoot(container);
+  const starter = {
+    tier: "standard",
+    name: "Starter",
+    monthlyPriceCents: 199000,
+    annualPriceCents: 1990000,
+    computerSize: "standard",
+    computerHours: 100,
+  } as const;
+  await act(async () => root.render(<PrepaidPlans status={{ ...status, byokTiers: [starter] }} />));
+  expect(container.textContent).toMatch(
+    /AI bạn kết nối.*không kèm mô hình AI.*Khi bạn tắt máy.*tệp, ứng dụng.*Thanh toán bằng QR/,
+  );
+  expect(state.checkout).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
 
