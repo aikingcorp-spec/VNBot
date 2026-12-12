@@ -110,6 +110,12 @@ it("lists the bots behind a count and moves them all onto the main model", async
     modelProvider: null,
     modelId: null,
     thinkingLevel: null,
+    expectedSettings: {
+      modelProvider: "anthropic",
+      modelId: "claude-sonnet-5-5",
+      modelCredentialId: null,
+      thinkingLevel: null,
+    },
   });
   expect(bots.update).toHaveBeenCalledWith(expect.objectContaining({ botId: "b3" }));
   expect(host.textContent).toBe("");

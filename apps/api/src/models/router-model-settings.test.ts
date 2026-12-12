@@ -1333,6 +1333,27 @@ describe("bot model auth on save", () => {
     expect(botUpdate).not.toHaveBeenCalled();
   });
 
+  it("checks the displayed connection even when a colleague pins the same model", async () => {
+    const { botUpdate, handler } = saveDeps({ modelId: luna, preferences: () => null });
+    const clear = {
+      botId: "bot-1",
+      modelProvider: null,
+      modelId: null,
+      expectedSettings: { modelProvider: "openai-codex", modelId: luna, modelCredentialId: null },
+    };
+    botUpdate.mockRejectedValueOnce(Object.assign(new Error("No record"), { code: "P2025" }));
+    expect((await call(handler, "bots/update", clear)).status).toBe(409);
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "bot-1", ...clear.expectedSettings } }),
+    );
+    botUpdate.mockClear();
+    const foreign = { ...clear.expectedSettings, modelCredentialId: "unavailable" };
+    expect(
+      (await call(handler, "bots/update", { ...clear, expectedSettings: foreign })).status,
+    ).toBe(409);
+    expect(botUpdate).not.toHaveBeenCalled();
+  });
+
   it("undoes a chat-made settings change only while it still holds", async () => {
     const { botUpdate, handler } = saveDeps({ modelId: luna, preferences: () => null });
     const undo = { botId: "bot-1", autoSpeak: false, expectedSettings: { autoSpeak: true } };

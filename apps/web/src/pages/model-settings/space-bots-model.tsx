@@ -47,6 +47,12 @@ export function SpaceBotsModelButton({ mainModelKey }: { mainModelKey: string })
         targets.map((bot) =>
           client.bots.update({
             botId: bot.id,
+            expectedSettings: {
+              modelProvider: bot.modelProvider,
+              modelId: bot.modelId,
+              modelCredentialId: bot.modelCredentialId ?? null,
+              thinkingLevel: bot.thinkingLevel ?? null,
+            },
             modelProvider: null,
             modelId: null,
             thinkingLevel: null,

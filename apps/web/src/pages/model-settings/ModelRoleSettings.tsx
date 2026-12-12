@@ -338,7 +338,8 @@ export function ModelRoleSettings({
     (i18n.locale === "vi"
       ? {
           personal: "Mặc định trong Space này, bạn dùng kết nối của mình.",
-          "space-owner": "Đã chọn kết nối của chủ Space. Bạn cũng có thể chọn kết nối riêng.",
+          "space-owner":
+            "Space này mặc định dùng kết nối của chủ Space. Bạn có thể chọn kết nối riêng.",
           credits: "Mặc định trong Space này, bạn dùng tín dụng VNBot.",
           deployment: "Mặc định trong Space này, bạn dùng AI của máy chủ.",
         }
