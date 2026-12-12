@@ -59,6 +59,7 @@ function submitForm(): void {
 }
 
 interface Harness {
+  diagnostics: ReturnType<typeof vi.fn<(copy: boolean) => Promise<unknown>>>;
   /** The oldest pending `test` call's deferred, for settling one check by handle. */
   nextCheck: () => Deferred<DesktopReachability>;
   /** Resolves the oldest pending `test` call, in call order. */
@@ -106,7 +107,9 @@ function mount(
   const links: string[] = [];
   let starts = 0;
 
-  const bridge: RakazoSetup = {
+  const diagnostics = vi.fn<(copy: boolean) => Promise<unknown>>();
+  const bridge: RakazoSetup & { diagnostics: typeof diagnostics } = {
+    diagnostics,
     platform,
     locale,
     state: () => {
@@ -173,6 +176,7 @@ function mount(
     ...(emailGate ? { emailGate: true } : {}),
   });
   return {
+    diagnostics,
     nextCheck: () => {
       const call = checkCalls.shift();
       if (call === undefined) throw new Error("no connection check is pending");
@@ -218,6 +222,65 @@ describe("setup", () => {
     vi.useRealTimers();
     document.body.innerHTML = "";
     delete (window as { rakazoSetup?: RakazoSetup }).rakazoSetup;
+  });
+
+  it("shows the recovery step and exact support text before allowing copy", async () => {
+    const ui = mount(null, { ...ENGLISH, lang: "vi" });
+    await flush();
+    ui.resolveStackState({ ...stackState("failed"), message: "Không tạo được cơ sở dữ liệu." });
+    await flush();
+    const report = {
+      api: "down",
+      database: "unknown",
+      worker: "unknown",
+      remote: "up",
+      startupRecovery: "free-space",
+      supportText: "VNBot Desktop\nStartup stage: initdb\nSystem code: ENOSPC",
+    };
+    const pending = deferred<typeof report>();
+    ui.diagnostics.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(report);
+    const panel = element<HTMLDetailsElement>("diagnosis");
+    const copy = element<HTMLButtonElement>("diagnosis-copy");
+    expect(panel.hidden).toBe(false);
+    panel.open = true;
+    panel.dispatchEvent(new Event("toggle"));
+    expect(copy.disabled).toBe(true);
+    pending.resolve(report);
+    await flush();
+    expect(element("diagnosis-preview").textContent).toBe(report.supportText);
+    expect(panel.textContent).toContain("Giải phóng dung lượng");
+    expect(panel.textContent).toContain("kết nối AI");
+    expect(ui.diagnostics.mock.calls).toEqual([[false]]);
+    copy.click();
+    await flush();
+    expect(ui.diagnostics.mock.calls).toEqual([[false], [true]]);
+    expect(element("diagnosis-result").textContent).toContain("Đã sao chép");
+    selectMode("existing");
+    expect(panel.open).toBe(false);
+    expect(element("diagnosis-preview").textContent).toBe("");
+    expect(copy.disabled).toBe(true);
+  });
+
+  it("keeps copy disabled if a previous check finishes after the new one fails", async () => {
+    const ui = mount(null);
+    await flush();
+    ui.resolveStackState(stackState("failed"));
+    await flush();
+    const previous = deferred<unknown>();
+    ui.diagnostics.mockReturnValueOnce(previous.promise).mockResolvedValue(null);
+    const panel = element<HTMLDetailsElement>("diagnosis");
+    panel.open = true;
+    panel.dispatchEvent(new Event("toggle"));
+    panel.open = false;
+    panel.dispatchEvent(new Event("toggle"));
+    panel.open = true;
+    panel.dispatchEvent(new Event("toggle"));
+    await flush();
+    previous.resolve({ supportText: "Old report" });
+    await flush();
+    expect(panel.textContent).toContain("Could not check VNBot.");
+    expect(element("diagnosis-preview").textContent).toBe("");
+    expect(element<HTMLButtonElement>("diagnosis-copy").disabled).toBe(true);
   });
 
   it("A16 opens the confirmed Cloud destination even while the local stack is ready", async () => {

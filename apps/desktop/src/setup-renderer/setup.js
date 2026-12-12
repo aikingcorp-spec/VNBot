@@ -56,6 +56,8 @@
   const diagnosis = document.getElementById("diagnosis");
   const diagnosisChecks = document.getElementById("diagnosis-checks");
   const diagnosisSafety = document.getElementById("diagnosis-safety");
+  const diagnosisPreview = document.getElementById("diagnosis-preview");
+  const diagnosisPreviewLabel = document.getElementById("diagnosis-preview-label");
   const diagnosisCopy = document.getElementById("diagnosis-copy");
   const diagnosisResult = document.getElementById("diagnosis-result");
   const checkButton = document.getElementById("check");
@@ -133,6 +135,16 @@
     syncDiagnosis();
   }
 
+  let diagnosisGeneration = 0;
+  function resetDiagnosis() {
+    diagnosisGeneration++;
+    diagnosisResult.textContent = "";
+    diagnosisChecks.textContent = "";
+    diagnosisPreview.textContent = "";
+    diagnosisPreview.hidden = diagnosisPreviewLabel.hidden = true;
+    diagnosisCopy.disabled = true;
+  }
+
   function syncDiagnosis() {
     diagnosis.hidden =
       !bridge?.diagnostics ||
@@ -140,8 +152,7 @@
         !(selectedMode() === "new" && lastStack?.phase === "failed"));
     if (diagnosis.hidden) {
       diagnosis.open = false;
-      diagnosisResult.textContent = "";
-      diagnosisChecks.textContent = "";
+      resetDiagnosis();
     }
   }
 
@@ -153,21 +164,51 @@
   };
   document.getElementById("diagnosis-label").textContent =
     lang === "vi" ? "Tự kiểm tra" : "Self-diagnosis";
+  diagnosisPreviewLabel.textContent =
+    lang === "vi"
+      ? "Nội dung sẽ sao chép. VNBot không tự gửi báo cáo."
+      : "Text to copy. VNBot does not send this report.";
+  const recoverySteps =
+    lang === "vi"
+      ? {
+          "free-space": "Giải phóng dung lượng trên ổ đĩa rồi thử lại.",
+          "check-permissions": "Kiểm tra quyền truy cập tệp của VNBot rồi thử lại.",
+          "read-only": "Ổ đĩa chỉ cho phép đọc. Kiểm tra quyền ghi rồi thử lại.",
+        }
+      : {
+          "free-space": "Free up disk space, then retry.",
+          "check-permissions": "Check VNBot’s file access permissions, then retry.",
+          "read-only": "This drive is read-only. Check write access, then retry.",
+        };
   diagnosis.addEventListener("toggle", async () => {
+    resetDiagnosis();
     if (!diagnosis.open || diagnosis.hidden) return;
+    const generation = diagnosisGeneration;
+    diagnosisChecks.textContent = lang === "vi" ? "Đang kiểm tra…" : "Checking…";
     try {
       const report = await bridge.diagnostics(false);
-      if (!report || !diagnosis.open) return;
+      if (generation !== diagnosisGeneration || !diagnosis.open) return;
+      if (!report?.supportText) throw new Error("No support preview");
       const labels =
         lang === "vi"
           ? ["Dịch vụ trên máy", "Cơ sở dữ liệu", "Tác vụ nền", "Mạng"]
           : ["Local service", "Database", "Background worker", "Network"];
       const checks = [report.api, report.database, report.worker, report.remote];
-      diagnosisChecks.textContent = labels
-        .map((label, index) => `${label}: ${checkLabel(checks[index])}`)
-        .join(" · ");
+      diagnosisChecks.textContent = [
+        recoverySteps[report.startupRecovery],
+        labels.map((label, index) => `${label}: ${checkLabel(checks[index])}`).join(" · "),
+        lang === "vi"
+          ? "Mục Mạng không kiểm tra đăng nhập hay kết nối AI."
+          : "The network check does not test sign-in or AI access.",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      diagnosisPreview.textContent = report.supportText;
+      diagnosisPreview.hidden = diagnosisPreviewLabel.hidden = false;
+      diagnosisCopy.disabled = false;
+      diagnosis.scrollIntoView?.({ block: "nearest" });
     } catch {
-      if (diagnosis.open)
+      if (generation === diagnosisGeneration && diagnosis.open)
         diagnosisChecks.textContent =
           lang === "vi" ? "Chưa kiểm tra được VNBot." : "Could not check VNBot.";
     }
@@ -179,18 +220,20 @@
     lang === "vi" ? "Dữ liệu bot hiện có vẫn được giữ." : "Your existing bot data is kept.";
   diagnosisCopy.textContent = lang === "vi" ? "Sao chép thông tin hỗ trợ" : "Copy support info";
   diagnosisCopy.addEventListener("click", async () => {
+    const generation = diagnosisGeneration;
     diagnosisCopy.disabled = true;
     try {
       const report = await bridge.diagnostics(true);
+      if (generation !== diagnosisGeneration) return;
       diagnosisResult.textContent = report
         ? lang === "vi"
           ? "Đã sao chép thông tin hỗ trợ."
           : "Support info copied."
         : diagnosisCopyFailed;
     } catch {
-      diagnosisResult.textContent = diagnosisCopyFailed;
+      if (generation === diagnosisGeneration) diagnosisResult.textContent = diagnosisCopyFailed;
     } finally {
-      diagnosisCopy.disabled = false;
+      if (generation === diagnosisGeneration) diagnosisCopy.disabled = false;
     }
   });
 

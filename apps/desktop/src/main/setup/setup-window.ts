@@ -7,8 +7,9 @@ import {
   REMOTE_DEVICE_CONFLICT,
   REMOTE_DEVICE_REVOKED,
 } from "@rakazo/contracts";
-import type { Session } from "electron";
+import type { Session, WebFrameMain } from "electron";
 import { app, BrowserWindow, clipboard, net, screen, shell } from "electron";
+import type { DesktopDiagnostics } from "../desktop-diagnostics.js";
 import { desktopDiagnostics, setupDiagnosticError } from "../desktop-diagnostics.js";
 import { desktop } from "../desktop-state.js";
 import type { FirstRunCode, FirstRunResult } from "../first-run-email.js";
@@ -179,14 +180,26 @@ export function registerSetupIpc({
     dir: desktopDirection(),
     messages: desktopMessages(),
   }));
+  const previews = new WeakMap<WebFrameMain, { report?: DesktopDiagnostics }>();
   handleIpc("desktop.setup.diagnostics", async (event, copy) => {
+    const frame = event.senderFrame;
+    if (!frame) return null;
+    if (copy === true) {
+      const report = previews.get(frame)?.report;
+      if (!report) return null;
+      clipboard.writeText(report.supportText);
+      return report;
+    }
+    if (copy !== false) return null;
+    const preview: { report?: DesktopDiagnostics } = {};
+    previews.set(frame, preview);
     const stack = desktop.localStack;
     const report = desktopDiagnostics(
       stack instanceof NativeStackController ? await stack.diagnostics() : null,
       stack.state().phase === "failed",
     );
-    if (!sentFrom("setup", event)) return null;
-    if (copy === true) clipboard.writeText(report.supportText);
+    if (!sentFrom("setup", event) || previews.get(frame) !== preview) return null;
+    preview.report = report;
     return report;
   });
   handleIpc("desktop.setup.state", () => ({

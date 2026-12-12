@@ -1,8 +1,10 @@
 import { deferred } from "@rakazo/core/test-async";
 import type { BrowserWindow } from "electron";
+import { clipboard, net } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { desktop } from "../desktop-state.js";
 import type { IpcCaller } from "../ipc/ipc.js";
+import { NativeStackController } from "../this-computer/native-stack.js";
 import { registerSetupIpc, showSetupWindow } from "./setup-window.js";
 
 type Listener = (event: IpcCaller, ...args: unknown[]) => unknown;
@@ -12,7 +14,9 @@ vi.mock("electron", () => ({
     handle: (channel: string, listener: Listener) => mocks.invoke.set(channel, listener),
     on: vi.fn(),
   },
-  app: { quit: vi.fn() },
+  app: { quit: vi.fn(), getVersion: () => "0.7.0" },
+  net: { isOnline: vi.fn(() => true) },
+  clipboard: { writeText: vi.fn() },
   BrowserWindow: vi.fn(),
   screen: { getPrimaryDisplay: () => ({ workAreaSize: { width: 1200, height: 800 } }) },
   shell: { openExternal: vi.fn() },
@@ -65,6 +69,47 @@ beforeEach(() => {
 afterEach(() => {
   desktop.setupWindow = null;
   desktop.setupError = null;
+});
+
+it("copies only the preview from this setup frame without checking again", async () => {
+  const previousStack = desktop.localStack;
+  const stack = new NativeStackController({
+    profile: "/private/example",
+    bundle: "/private/bundle",
+    env: {},
+    onState() {},
+  });
+  desktop.localStack = stack;
+  const diagnostics = mocks.invoke.get("desktop.setup.diagnostics");
+  const checks = vi.spyOn(stack, "diagnostics").mockResolvedValue({
+    stage: "initdb",
+    systemCode: "ENOSPC",
+    api: "down",
+    database: "unknown",
+    worker: "unknown",
+  });
+  try {
+    await expect(diagnostics?.(page.event, true)).resolves.toBeNull();
+    const preview = await diagnostics?.(page.event, false);
+    expect(preview).toMatchObject({
+      startupRecovery: "free-space",
+      supportText: expect.stringContaining("System code: ENOSPC"),
+    });
+    expect(clipboard.writeText).not.toHaveBeenCalled();
+    vi.mocked(net.isOnline).mockReturnValue(false);
+    await expect(diagnostics?.(page.event, true)).resolves.toEqual(preview);
+    expect(checks).toHaveBeenCalledOnce();
+    expect(clipboard.writeText).toHaveBeenCalledWith(
+      expect.stringContaining("Network / remote: up"),
+    );
+    const next = fakeWindow();
+    desktop.setupWindow = next as unknown as BrowserWindow;
+    await expect(diagnostics?.(next.event, true)).resolves.toBeNull();
+    expect(clipboard.writeText).toHaveBeenCalledOnce();
+  } finally {
+    desktop.localStack = previousStack;
+    vi.mocked(net.isOnline).mockReturnValue(true);
+  }
 });
 
 it("checks the selected stack before saving a local connection", async () => {
