@@ -13,9 +13,13 @@ HTTPS. Set these values in a private `.env` file next to the Compose file.
 | Setting             | Value                                                              |
 | ------------------- | ------------------------------------------------------------------ |
 | `VNBOT_DOMAIN`      | Your hostname, for example `bot.example.com`                       |
-| `VNBOT_OWNER_EMAIL` | The email that may sign in and set up VNBot                        |
+| `VNBOT_OWNER_EMAIL` | The address allowed to register by email code                      |
 | `SMTP_URL`          | Your mail server connection URL, including credentials if required |
 | `EMAIL_FROM`        | The sender address accepted by your mail server                    |
+
+Changing `VNBOT_OWNER_EMAIL` controls new registrations. If you reuse or restore
+the database, existing Space members can still sign in with their own email
+codes. Changing this setting does not revoke their access or transfer ownership.
 
 ### Linux Docker Engine
 

@@ -91,18 +91,19 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const [code, setCode] = useState("");
   const [resendIn, setResendIn] = useState(0);
   const [resent, setResent] = useState(false);
-  const useCode = Boolean(reset?.passwordAuth && reset.emailCode) && mode !== "forgot";
+  const emailEntry = reset?.passwordAuth || (reset?.emailCode && mode !== "forgot");
+  const useCode = Boolean(reset?.emailCode) && mode !== "forgot";
   const primaryCodeEntry = useCode;
   const codeMode = useCode;
   const codeStep = useCode && codeSent;
   const resendLabel = `${Math.floor(resendIn / 60)}:${String(resendIn % 60).padStart(2, "0")}`;
   const providers = reset ? signInProviders(reset) : [];
   const chooser = Boolean(
-    reset?.passwordAuth && providers.length > 0 && !emailStep && mode !== "forgot" && !codeStep,
+    emailEntry && providers.length > 0 && !emailStep && mode !== "forgot" && !codeStep,
   );
   // The chooser and the email step share a card. A server with no providers keeps today's form.
   const presented = Boolean(
-    reset?.passwordAuth && providers.length > 0 && mode !== "forgot" && !sent && !codeStep,
+    emailEntry && providers.length > 0 && mode !== "forgot" && !sent && !codeStep,
   );
   const passwordFieldId = mode === "in" ? "current-password" : "new-password";
   const title =
@@ -148,7 +149,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!reset?.passwordAuth) return;
+    if (!emailEntry) return;
     if (codeStep) {
       // An unfinished code would spend one of the code's three attempts.
       if (code.length === CODE_LENGTH) await verifyCode(code);
@@ -427,14 +428,14 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               </Button>
             </div>
           ) : null}
-          {!reset?.passwordAuth && mode !== "forgot" ? (
+          {!emailEntry && mode !== "forgot" ? (
             <SocialSignInButtons
               providers={providers}
               disabled={pending}
               onPress={(providerId) => void signInWithProvider(providerId)}
             />
           ) : null}
-          {error && !reset?.passwordAuth ? (
+          {error && !emailEntry ? (
             <p
               role="alert"
               className="mx-auto mt-4 w-full max-w-sm text-center text-body-sm text-destructive"
@@ -483,7 +484,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               ) : null}
             </>
           ) : null}
-          {reset?.passwordAuth && !chooser ? (
+          {emailEntry && !chooser ? (
             <>
               {mode === "up" && !codeStep && !primaryCodeEntry ? (
                 <div className="mb-4 w-full">

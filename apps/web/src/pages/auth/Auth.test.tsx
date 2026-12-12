@@ -323,35 +323,38 @@ const codeCapabilities: AuthCapabilities = {
   emailCode: true,
 };
 
-it("signs in with an emailed code when the password is blank", async () => {
-  vi.mocked(fetchAuthCapabilities).mockResolvedValue(codeCapabilities);
-  vi.mocked(authClient.emailOtp.sendVerificationOtp).mockResolvedValue({
-    data: { success: true },
-    error: null,
-  } as never);
-  vi.mocked(authClient.signIn.emailOtp).mockResolvedValue({ data: {}, error: null } as never);
-  await render();
-  await enter(host.querySelector('input[name="email"]'), " person@example.com ");
-  expect(host.querySelector('button[type="submit"]')!.textContent).toBe("Send code");
-  await submit();
-  expect(authClient.emailOtp.sendVerificationOtp).toHaveBeenCalledWith({
-    email: "person@example.com",
-    type: "sign-in",
-    fetchOptions: { headers: { "x-rakazo-locale": "vi" } },
-  });
-  expect(host.querySelector("h1")!.textContent).toBe("Check your email");
-  const code = host.querySelector('input[aria-label="Code"]')!;
-  expect(code.getAttribute("autocomplete")).toBe("one-time-code");
-  await enter(code, "123456");
-  expect(authClient.signIn.emailOtp).toHaveBeenCalledWith({
-    email: "person@example.com",
-    otp: "123456",
-    name: undefined,
-  });
-  // The session refetch moves a signed-in user on; until then the form stays busy.
-  expect(clearSpaceSelection).toHaveBeenCalled();
-  expect(button("Working…").disabled).toBe(true);
-});
+it.each([true, false])(
+  "signs in with an emailed code with passwordAuth=%s",
+  async (passwordAuth) => {
+    vi.mocked(fetchAuthCapabilities).mockResolvedValue({ ...codeCapabilities, passwordAuth });
+    vi.mocked(authClient.emailOtp.sendVerificationOtp).mockResolvedValue({
+      data: { success: true },
+      error: null,
+    } as never);
+    vi.mocked(authClient.signIn.emailOtp).mockResolvedValue({ data: {}, error: null } as never);
+    await render();
+    await enter(host.querySelector('input[name="email"]'), " person@example.com ");
+    expect(host.querySelector('button[type="submit"]')!.textContent).toBe("Send code");
+    await submit();
+    expect(authClient.emailOtp.sendVerificationOtp).toHaveBeenCalledWith({
+      email: "person@example.com",
+      type: "sign-in",
+      fetchOptions: { headers: { "x-rakazo-locale": "vi" } },
+    });
+    expect(host.querySelector("h1")!.textContent).toBe("Check your email");
+    const code = host.querySelector('input[aria-label="Code"]')!;
+    expect(code.getAttribute("autocomplete")).toBe("one-time-code");
+    await enter(code, "123456");
+    expect(authClient.signIn.emailOtp).toHaveBeenCalledWith({
+      email: "person@example.com",
+      otp: "123456",
+      name: undefined,
+    });
+    // The session refetch moves a signed-in user on; until then the form stays busy.
+    expect(clearSpaceSelection).toHaveBeenCalled();
+    expect(button("Working…").disabled).toBe(true);
+  },
+);
 
 it("keeps an invite as the destination when switching to sign-in", async () => {
   vi.mocked(fetchAuthCapabilities).mockResolvedValue({ ...codeCapabilities, emailCode: false });
