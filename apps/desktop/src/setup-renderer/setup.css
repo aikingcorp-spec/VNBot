@@ -331,6 +331,19 @@ html[data-platform="darwin"] .titlebar {
   color: var(--destructive);
 }
 
+#diagnosis .status {
+  margin-top: 8px;
+}
+
+#diagnosis-checks {
+  white-space: pre-line;
+}
+
+#diagnosis-preview {
+  margin: 4px 0 12px;
+  max-height: none;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;
