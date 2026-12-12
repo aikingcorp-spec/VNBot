@@ -495,6 +495,16 @@ export function botsRoutes(ctx: RouterContext) {
           });
           if (!section) throw new IsolationError();
         }
+        const expectedPin = input.expectedSettings?.modelCredentialId;
+        if (
+          expectedPin &&
+          !(await deps.prisma.userModelCredential.findFirst({
+            where: { id: expectedPin, userId: context.actor.userId },
+            select: { id: true },
+          }))
+        ) {
+          throw new ClientError("CONFLICT", "Settings changed; review the current settings first.");
+        }
         const modelPatch = await validatedBotModelPatch(
           botModelValidation(context.actor),
           context.actor,

@@ -50,6 +50,8 @@ export const MeSchema = z.object({
   needsModel: z.boolean(),
   defaultProvider: z.string().nullable(),
   defaultModel: z.string().nullable(),
+  /** The sender's default in this Space. Individual bots can override it. */
+  defaultModelSource: z.enum(["personal", "space-owner", "credits", "deployment"]).optional(),
   /** The member's own connection the default model runs on. Absent from older servers. */
   defaultCredentialId: z.string().nullable().optional(),
   /** Provider the active default runs on with the server's own credentials, without a key. */

@@ -1,5 +1,7 @@
+import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type {
+  Me,
   ModelBackupChoice,
   ModelCredential,
   ModelRole,
@@ -63,6 +65,7 @@ type Props = {
   modelRole?: ModelRole;
   title: string;
   hideHeading?: boolean;
+  defaultModelSource?: Me["defaultModelSource"];
   /** What runs when the first slot is empty. */
   defaultLabel: string;
   providers: ConnectableProvider[];
@@ -125,6 +128,7 @@ export function ModelRoleSettings({
   modelRole: role = "main",
   title,
   hideHeading,
+  defaultModelSource,
   defaultLabel,
   providers,
   providerLabel,
@@ -329,6 +333,22 @@ export function ModelRoleSettings({
   );
 
   const optionsLabel = (name: string) => t`${name} options`;
+  const sourceLabel =
+    defaultModelSource &&
+    (i18n.locale === "vi"
+      ? {
+          personal: "Mặc định trong Space này, bạn dùng kết nối của mình.",
+          "space-owner":
+            "Space này mặc định dùng kết nối của chủ Space. Bạn có thể chọn kết nối riêng.",
+          credits: "Mặc định trong Space này, bạn dùng tín dụng VNBot.",
+          deployment: "Mặc định trong Space này, bạn dùng AI của máy chủ.",
+        }
+      : {
+          personal: t`Your default in this Space uses your own connection.`,
+          "space-owner": t`The Space owner's connection is selected. You can also choose your own.`,
+          credits: t`Your default in this Space uses VNBot credits.`,
+          deployment: t`Your default in this Space uses the server's model.`,
+        })[defaultModelSource];
 
   return (
     <section className="mb-8" data-testid={`model-role-${role}`}>
@@ -338,6 +358,9 @@ export function ModelRoleSettings({
           {headerAction}
         </div>
       )}
+      {sourceLabel && settings && !state.stale ? (
+        <p className="mb-2 text-body-sm text-muted-foreground">{sourceLabel}</p>
+      ) : null}
       <ol className="divide-y divide-border rounded-xl border border-border">
         {primary ? null : (
           <li className={`${rowClass} ${ordered ? "ps-8" : ""}`} data-testid="model-role-default">
@@ -443,7 +466,17 @@ export function ModelRoleSettings({
                 reopen={reopenFor(isPrimary ? "primary" : index)}
                 onReopened={() => setReopen(null)}
               />
-              {isPrimary && thinkingLevels.length && choice.thinkingLevel ? (
+              {connection?.reconnectRequired ? (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={busy}
+                  className="shrink-0 text-warning"
+                  onClick={() => onManage(connection.provider, connection.id)}
+                >
+                  <Trans>Sign in again</Trans>
+                </Button>
+              ) : isPrimary && thinkingLevels.length && choice.thinkingLevel ? (
                 <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-body-sm text-muted-foreground">
                   <Trans>Thinking: {thinkingLevelLabel(choice.thinkingLevel)}</Trans>
                 </span>

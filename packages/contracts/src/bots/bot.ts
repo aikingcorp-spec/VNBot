@@ -185,7 +185,9 @@ export const UpdateBotInput = z
     replyMode: ReplyModeSchema.optional(),
     disabledBuiltinTools: DisabledBuiltinToolsSchema.optional(),
     /** Write only while these settings still hold, as an undo does. */
-    expectedSettings: BotSettingsValuesSchema.optional(),
+    expectedSettings: BotSettingsValuesSchema.extend({
+      modelCredentialId: Id.nullable().optional(),
+    }).optional(),
   })
   .superRefine((value, ctx) => {
     const providerProvided = value.modelProvider !== undefined;

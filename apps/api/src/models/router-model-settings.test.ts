@@ -86,7 +86,7 @@ describe("model setup gate", () => {
       email: "user@rakazo.test",
       isDeploymentOwner: true,
     } satisfies Actor;
-    return { actor, handler: appHandler(deps) };
+    return { actor, handler: appHandler(deps), prisma };
   }
 
   async function call(handler: RouterHandler, actor: Actor, path: string, body: unknown) {
@@ -146,6 +146,49 @@ describe("model setup gate", () => {
     });
   });
 
+  it("labels the Space owner's default without sharing its connection, then follows the sender", async () => {
+    const { actor, handler, prisma } = modelGateDeps({ agentRuntime: "pi" });
+    const owner = { ...actor, userId: "space-owner-id" };
+    const connection = {
+      id: "owner-connection",
+      userId: owner.userId,
+      provider: "openrouter",
+      userPreferences: [],
+    };
+    Object.assign(prisma, {
+      spaceMember: { findFirst: vi.fn(async () => ({ userId: owner.userId })) },
+      userModelCredential: { findFirst: vi.fn(async () => connection) },
+    });
+    await prisma.userModelRoleChoice.createMany({
+      data: [
+        {
+          userId: owner.userId,
+          role: "main",
+          position: 0,
+          provider: connection.provider,
+          modelId: "chat",
+          credentialId: connection.id,
+        },
+      ],
+    });
+    const member = await call(handler, actor, "me", null);
+    const data = await member.json();
+    expect(data).toMatchObject({
+      json: { defaultModelSource: "space-owner", defaultCredentialId: null, needsModel: false },
+    });
+    expect(JSON.stringify(data)).not.toContain(connection.id);
+    expect(JSON.stringify(data)).not.toContain(owner.userId);
+    const personal = await call(handler, owner, "me", null);
+    expect(await personal.json()).toMatchObject({
+      json: { defaultModelSource: "personal", defaultCredentialId: connection.id },
+    });
+    vi.mocked(prisma.userModelCredential.findFirst).mockResolvedValue(null);
+    const removed = await call(handler, actor, "me", null);
+    const { json } = await removed.json();
+    expect(json.needsModel).toBe(true);
+    expect(json.defaultModelSource).toBeUndefined();
+  });
+
   it("does not require a model credential for the scripted test runtime", async () => {
     const { actor, handler } = modelGateDeps({ agentRuntime: "scripted" });
 
@@ -167,7 +210,20 @@ describe("model setup gate", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      json: expect.objectContaining({ needsModel: false }),
+      json: expect.objectContaining({ needsModel: false, defaultModelSource: "deployment" }),
+    });
+  });
+
+  it("identifies the default paid with credits without a personal connection", async () => {
+    const { actor, handler } = modelGateDeps({
+      agentRuntime: "pi",
+      deploymentModelConfigured: true,
+      adminDeploymentModel: "credits",
+      funding: { creditPurchasesEnabled: true, funding: "credits", balanceUsd: 3 },
+    });
+    const response = await call(handler, actor, "me", null);
+    expect(await response.json()).toMatchObject({
+      json: { defaultModelSource: "credits", defaultCredentialId: null },
     });
   });
 
@@ -1274,6 +1330,27 @@ describe("bot model auth on save", () => {
     await expect(response.json()).resolves.toEqual({
       json: expect.objectContaining({ message: "Connect that model provider first" }),
     });
+    expect(botUpdate).not.toHaveBeenCalled();
+  });
+
+  it("checks the displayed connection even when a colleague pins the same model", async () => {
+    const { botUpdate, handler } = saveDeps({ modelId: luna, preferences: () => null });
+    const clear = {
+      botId: "bot-1",
+      modelProvider: null,
+      modelId: null,
+      expectedSettings: { modelProvider: "openai-codex", modelId: luna, modelCredentialId: null },
+    };
+    botUpdate.mockRejectedValueOnce(Object.assign(new Error("No record"), { code: "P2025" }));
+    expect((await call(handler, "bots/update", clear)).status).toBe(409);
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "bot-1", ...clear.expectedSettings } }),
+    );
+    botUpdate.mockClear();
+    const foreign = { ...clear.expectedSettings, modelCredentialId: "unavailable" };
+    expect(
+      (await call(handler, "bots/update", { ...clear, expectedSettings: foreign })).status,
+    ).toBe(409);
     expect(botUpdate).not.toHaveBeenCalled();
   });
 
