@@ -39,9 +39,9 @@ export function ScratchpadSection({ botId }: { botId: string }) {
     },
     save: async (input: Change, rpc) => {
       if ("title" in input) {
-        const created = await rpc.scratchpad.create({ botId, title: input.title });
+        const created = await rpc.scratchpad.create({ botId, title: input.title.trim() });
         setEditor((current) =>
-          current.draft.trim() === input.title ? { adding: false, draft: "" } : current,
+          current.draft === input.title ? { adding: false, draft: "" } : current,
         );
         await setItems((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       } else if ("status" in input) {
@@ -77,9 +77,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
   }
 
   function addItem() {
-    const title = draft.trim();
-    if (!title) return;
-    run({ title });
+    if (draft.trim()) run({ title: draft });
   }
 
   if (!items.length && !error && !adding && !draft.trim()) return null;

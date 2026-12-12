@@ -369,7 +369,7 @@ it.each([
   }
 });
 
-it("keeps the next note typed while the previous save is in flight", async () => {
+it.each(["Second note", "First note ", null])("handles edits during save: %j", async (next) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const existing = workItem("a", "Existing task");
   const saved = workItem("b", "First note");
@@ -394,16 +394,21 @@ it("keeps the next note typed while the previous save is in flight", async () =>
         );
         input.dispatchEvent(new Event("input", { bubbles: true }));
       });
-    await type(saved.title);
+    await type(next === null ? " First note " : saved.title);
     await act(async () => editor()!.form!.requestSubmit());
     expect(rpcMock.scratchpad.create).toHaveBeenCalledTimes(1);
-    await type("Second note");
+    expect(rpcMock.scratchpad.create).toHaveBeenCalledWith({
+      botId: "bot-fixture",
+      title: saved.title,
+    });
+    if (next !== null) await type(next);
     await act(async () => {
       saving.resolve(saved);
       await flush();
     });
     expect(host.textContent).toContain(saved.title);
-    expect(editor()?.value).toBe("Second note");
+    if (next === null) expect(editor()).toBeNull();
+    else expect(editor()?.value).toBe(next);
     expect(rpcMock.scratchpad.create).toHaveBeenCalledTimes(1);
   } finally {
     await act(async () => root.unmount());
