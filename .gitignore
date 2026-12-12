@@ -63,3 +63,20 @@ apps/www/src/marketing/
 # Crash core dumps and local visual QC captures
 /core
 apps/www/landing-v2/.qc-*.png
+
+# Keep local operations material outside public changes.
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+*.private.json
+*.p12
+*.pfx
+*.key
+*.jks
+*.keystore
+/private/
+/confidential/
+/internal-plans/
+/agent-transcripts/
