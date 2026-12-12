@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { env } from "node:process";
 import { test } from "node:test";
 import { checkPath, checkText } from "./public-content.mjs";
 
@@ -82,12 +83,17 @@ test("tracked files, documentation and pull request additions are safe for publi
   const docs = git("grep", "--cached", "-Ih", "-e", ".", "--", "*.md", "*.mdx", "*.txt", "*.rst");
   const reason = checkText(docs);
   if (reason) assert.fail(reason);
-  if (process.env.GITHUB_EVENT_NAME === "pull_request" && process.env.GITHUB_EVENT_PATH) {
-    const { pull_request: pr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  if (env.GITHUB_EVENT_NAME === "pull_request" && env.GITHUB_EVENT_PATH) {
+    let pr;
+    try {
+      pr = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")).pull_request;
+    } catch {
+      assert.fail("Could not inspect pull request metadata.");
+    }
     const problem = checkText([pr.title, pr.body, pr.head.ref].join("\n"));
     if (problem) assert.fail(problem);
   }
-  if (process.env.CI) {
+  if (env.CI) {
     const diff = git(
       "diff",
       "--no-ext-diff",
