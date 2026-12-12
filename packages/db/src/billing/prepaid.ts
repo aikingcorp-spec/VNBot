@@ -178,13 +178,43 @@ function sameAccount(expected: string, received: string | null | undefined): boo
   return plain(expected) === plain(received ?? "");
 }
 
-async function lastPrepaidSpend(tx: Prisma.TransactionClient, organizationId: string) {
+async function lastPrepaidSpend(tx: Pick<PrismaClient, "billingOrder">, organizationId: string) {
   const row = await tx.billingOrder.findFirst({
     where: { organizationId, supersededAt: { not: null } },
     orderBy: { supersededAt: "desc" },
     select: { supersededAt: true },
   });
   return row?.supersededAt?.getTime() ?? 0;
+}
+
+export async function prepaidOrderAmounts(
+  tx: Pick<PrismaClient, "billingOrder">,
+  order: Pick<BillingOrder, "organizationId" | "createdAt" | "creditMinor" | "amountMinor">,
+  change: ReturnType<typeof prepaidPlanChange>,
+  now: Date,
+) {
+  // Keep the quoted gross price when a partial payment changes the credit and balance.
+  const planPrice = order.amountMinor + order.creditMinor;
+  const lastSpend =
+    change === "upgrade" || order.creditMinor > 0
+      ? await lastPrepaidSpend(tx, order.organizationId)
+      : 0;
+  // The QR amount holds while the QR is valid. A credit another upgrade already spent, or
+  // one whose running plan is gone, no longer applies; after the QR expires the credit is
+  // what is left of the running plan at payment time.
+  let creditMinor = order.creditMinor;
+  if (creditMinor > 0) {
+    if (lastSpend >= order.createdAt.getTime() || (change !== "upgrade" && change !== "start")) {
+      creditMinor = 0;
+    } else if (now.getTime() - order.createdAt.getTime() > PREPAID_ORDER_TTL_MS) {
+      creditMinor = Math.min(
+        creditMinor,
+        await prepaidRemainingValue(tx, order.organizationId, now),
+      );
+    }
+  }
+  const amountMinor = planPrice - creditMinor;
+  return { planPrice, amountMinor, creditMinor, lastSpend };
 }
 
 /** Read a quote after any transfer currently settling on this account. */
@@ -513,30 +543,12 @@ export async function recordPrepaidTransfer(
         const interval = planInterval(order.interval);
         const running = runningPrepaidPlan(account, now);
         const change = prepaidPlanChange(running, { tier, interval });
-        // Keep the quoted gross price when a partial payment changes the credit and balance.
-        const planPrice = order.amountMinor + order.creditMinor;
-        const lastSpend =
-          change === "upgrade" || order.creditMinor > 0
-            ? await lastPrepaidSpend(tx, order.organizationId)
-            : 0;
-        // The QR amount holds while the QR is valid. A credit another upgrade already spent, or
-        // one whose running plan is gone, no longer applies; after the QR expires the credit is
-        // what is left of the running plan at payment time.
-        let creditMinor = order.creditMinor;
-        if (creditMinor > 0) {
-          if (
-            lastSpend >= order.createdAt.getTime() ||
-            (change !== "upgrade" && change !== "start")
-          ) {
-            creditMinor = 0;
-          } else if (now.getTime() - order.createdAt.getTime() > PREPAID_ORDER_TTL_MS) {
-            creditMinor = Math.min(
-              creditMinor,
-              await prepaidRemainingValue(tx, order.organizationId, now),
-            );
-          }
-        }
-        const amountMinor = planPrice - creditMinor;
+        const { planPrice, amountMinor, creditMinor, lastSpend } = await prepaidOrderAmounts(
+          tx,
+          order,
+          change,
+          now,
+        );
 
         const newReceivedMinor = order.receivedMinor + transfer.amountMinor;
         if (newReceivedMinor < amountMinor) {

@@ -1058,6 +1058,41 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     return prisma.billingAccount.findUniqueOrThrow({ where: { organizationId } });
   }
 
+  it("refreshes the shortfall QR when an upgrade credit shrinks after 24 hours", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-06-01T00:00:00Z"));
+      const { actor, organizationId } = await createTenant("refresh-shortfall");
+      await payInFull(actor, "standard", "month");
+      vi.setSystemTime(new Date("2026-06-02T00:00:00Z"));
+      const upgrade = await service.createOrder(actor, { tier: "pro", interval: "month" });
+      expect(upgrade.credit).toBe(289_000);
+      expect(await sendWebhook(upgrade.code, 100_000)).toMatchObject({
+        outcome: "underpaid",
+        remainingMinor: 410_000,
+      });
+      const first = await service.getOrder(actor, upgrade.id);
+      expect(first.payment.qrUrl).toContain("amount=410000");
+
+      vi.setSystemTime(new Date("2026-06-04T00:00:00Z"));
+      const reopened = await service.getOrder(actor, upgrade.id);
+      expect(reopened).toMatchObject({
+        status: "underpaid",
+        credit: 269_000,
+        amount: 530_000,
+        receivedAmount: 100_000,
+      });
+      expect(reopened.payment.qrUrl).toContain("amount=430000");
+      expect((await account(organizationId)).byokTier).toBe("standard");
+      expect(
+        await sendWebhook(upgrade.code, reopened.amount - reopened.receivedAmount),
+      ).toMatchObject({ outcome: "applied", amountMinor: 530_000, granted: true });
+      expect((await account(organizationId)).byokTier).toBe("pro");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("starts an upgrade now, deducts every paid period still ahead, and drops them", async () => {
     const tenant = await createTenant("up1");
     const first = await payInFull(tenant.actor, "standard", "month");
@@ -1161,6 +1196,10 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(yearly.credit).toBe(monthly.credit);
     vi.setSystemTime(new Date(endsAt + 3_600_000));
     expect(await sendWebhook(monthly.code, monthly.amount)).toMatchObject({ outcome: "applied" });
+    const reopened = await service.getOrder(tenant.actor, yearly.id);
+    expect(reopened.credit).toBeUndefined();
+    expect(reopened.amount).toBe(yearly.amount + (yearly.credit ?? 0));
+    expect(reopened.payment.qrUrl).toContain(`amount=${reopened.amount}`);
     expect(await sendWebhook(yearly.code, yearly.amount)).toMatchObject({
       outcome: "underpaid",
       amountMinor: yearly.amount + (yearly.credit ?? 0),
