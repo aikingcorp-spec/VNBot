@@ -51,6 +51,10 @@ test("public content checks give a reason without echoing the matched content", 
     ["**Doanh thu", "** 12"].join(":"),
     ['{"revenue"', "12}"].join(":"),
     ["ARR", "12"].join(" = "),
+    ["ARR nội bộ", "12"].join(": "),
+    ["arr nội bộ", "12"].join(": "),
+    ["Revenue", "**$12**"].join(": "),
+    ["**Doanh thu:**", "**12 đ**"].join(" "),
     ["Monthly recurring revenue", "$123"].join(" = "),
     ["t3-thread", "//synthetic"].join(":"),
   ]) {
@@ -103,7 +107,7 @@ test("tracked files, documentation and pull request additions are safe for publi
   }
   checkAddedLines("--cached");
   if (env.CI) checkAddedLines("HEAD^1", "HEAD");
-  else if (env.PUBLIC_CHANGE_BASE) {
+  if (env.PUBLIC_CHANGE_BASE) {
     const base = git(
       "rev-parse",
       "--verify",

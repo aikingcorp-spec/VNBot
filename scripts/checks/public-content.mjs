@@ -35,9 +35,9 @@ const workstation =
 const privateLabel =
   /^[ #*]*(?:confidential|mật)[ *]*$|\b(?:strictly\s+confidential|confidential\s+and proprietary|internal\s+(?:use only|roadmap|business plan)|company\s+confidential)\b|chỉ (?:dùng|lưu hành) nội bộ|nội bộ[\s–—,-]+không công khai|kế\s+hoạch nội bộ/imu;
 // Accept Markdown labels and quoted JSON keys. Lowercase "arr" is a common variable.
-const amount = /["'*`_]*[ \t]*[:=][*_`]*[ \t]*["']?[$€₫]?[ \t]*\d/.source;
+const amount = /["'*`_]*[ \t]*[:=][*_` \t]*["']?(?:[$€₫][ \t]*)?\d/.source;
 const businessFigure = new RegExp(
-  /(?:monthly recurring revenue|\b(?:mrr|revenue|unit cost|profit margin|gross margin)|doanh thu|giá vốn|biên lợi nhuận)(?: nội bộ)?/
+  /(?:\barr nội bộ|(?:monthly recurring revenue|\b(?:mrr|revenue|unit cost|profit margin|gross margin)|doanh thu|giá vốn|biên lợi nhuận)(?: nội bộ)?)/
     .source + amount,
   "iu",
 );
