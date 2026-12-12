@@ -1,11 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { BillingOrder } from "@rakazo/contracts";
+import { fetchFresh } from "@rakazo/core/query";
 import { formatBillingAmount, formatBillingDate } from "@rakazo/i18n/billing";
 import { Badge, Button, Card, CardContent, CardHeader, Skeleton } from "@rakazo/ui-web";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { VnbotWordmark } from "../../components/VnbotWordmark";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
@@ -84,8 +85,13 @@ export function PrepaidPaymentPage() {
     copiedField ?? undefined,
   );
 
+  const queryClient = useQueryClient();
+  const orderOptions = useMemo(
+    () => queries.billing.getOrder.queryOptions({ input: { orderId } }),
+    [queries, orderId],
+  );
   const orderQuery = useQuery({
-    ...queries.billing.getOrder.queryOptions({ input: { orderId } }),
+    ...orderOptions,
     enabled: Boolean(orderId),
     refetchOnMount: "always",
   });
@@ -94,7 +100,10 @@ export function PrepaidPaymentPage() {
   useEffect(() => {
     if (next && order?.status === "paid") navigate(next, { replace: true });
   }, [next, order?.status, navigate]);
-  const refetchOrder = orderQuery.refetch;
+  // A read started before the transfer may still be in flight, even on the first visit.
+  const refetchOrder = useCallback(() => {
+    if (orderId) void fetchFresh(queryClient, orderOptions).catch(() => undefined);
+  }, [orderId, queryClient, orderOptions]);
 
   // The server decides whether an elapsed quote expired or still has a partial balance.
   // Older servers only send the absolute expiry. Avoid overflowing the browser timer.
@@ -102,7 +111,7 @@ export function PrepaidPaymentPage() {
     ? (order.refreshAfterMs ?? Date.parse(order.expiresAt) - orderQuery.dataUpdatedAt)
     : 0;
   useTimeout(
-    () => void refetchOrder(),
+    refetchOrder,
     delay > 0 && delay < 2_147_483_647 ? delay + 1 : null,
     orderQuery.dataUpdatedAt,
   );
@@ -114,7 +123,7 @@ export function PrepaidPaymentPage() {
       (signal) => client.notifications.subscribe(undefined, { signal }),
       (frame) => {
         if (frame.type === "organizations") {
-          void refetchOrder();
+          refetchOrder();
         }
       },
     );
@@ -123,7 +132,7 @@ export function PrepaidPaymentPage() {
   // Also refresh when returning from a mobile banking app or another tab.
   const refreshIfPending = () => {
     if (document.visibilityState === "hidden") return;
-    void refetchOrder({ cancelRefetch: false });
+    refetchOrder();
   };
   useEventListener(window, "focus", refreshIfPending);
   useEventListener(document, "visibilitychange", refreshIfPending);
@@ -141,7 +150,7 @@ export function PrepaidPaymentPage() {
         tier: current.tier,
         interval: current.interval,
       }),
-    stale: [queries.billing.getOrder.queryKey({ input: { orderId } })],
+    stale: [orderOptions.queryKey],
     closesScreen: true,
     onSaved: (next) => {
       navigate(

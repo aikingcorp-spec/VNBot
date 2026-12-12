@@ -407,3 +407,42 @@ it("withholds transfer instructions on refocus and localizes changed payment det
     vi.useRealTimers();
   }
 });
+
+it.each(["initial", "background"])(
+  "rechecks after returning from the bank even with a delayed %s read",
+  async (phase) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const late = deferred<BillingOrder>();
+    const paid = { ...pendingOrder, status: "paid", receivedAmount: pendingOrder.amount };
+    if (phase === "background") mocks.getOrder.mockResolvedValueOnce(pendingOrder);
+    mocks.getOrder.mockReturnValueOnce(late.promise).mockResolvedValue(paid);
+    const { container, unmount } = await renderPage();
+    try {
+      await act(async () => vi.advanceTimersByTimeAsync(25));
+      if (phase === "background") {
+        expect(container.textContent).toContain(pendingOrder.code);
+        await act(async () => {
+          mocks.emitFrame?.({ type: "organizations" });
+          await vi.advanceTimersByTimeAsync(10);
+        });
+      }
+      expect(mocks.getOrder).toHaveBeenCalledTimes(phase === "initial" ? 1 : 2);
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+        await vi.advanceTimersByTimeAsync(25);
+      });
+      expect(container.textContent).toContain("Payment confirmed");
+      await act(async () => {
+        late.resolve(pendingOrder);
+        await vi.advanceTimersByTimeAsync(25);
+      });
+      expect(container.textContent).toContain("Payment confirmed");
+      expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+      expect(container.textContent).not.toContain(pendingOrder.code);
+      expect(mocks.createOrder).not.toHaveBeenCalled();
+    } finally {
+      await unmount();
+      vi.useRealTimers();
+    }
+  },
+);
