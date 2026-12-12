@@ -69,6 +69,25 @@ describe("page reader filters", () => {
     expect(updatePageState(reader, null, { ...change, pageId: "another" })).toBeUndefined();
   });
 
+  it("keeps edits to a filter in the view separate from its saved value", () => {
+    const stored = { ...reader, values: [["regions", ["north"]]] };
+    const view = readPageState(reader, stored);
+    const regions = view?.regions;
+    if (!Array.isArray(regions)) throw new Error("Expected a region list");
+    regions.push("south");
+    expect(readPageState(reader, stored)).toEqual({ regions: ["north"] });
+  });
+
+  it("preserves both carried and changed filters while the next save is pending", () => {
+    const original = { region: "north" };
+    const stored = { ...reader, values: [["location", original]] };
+    const tags = ["new"];
+    const next = updatePageState(reader, stored, { pageId: "report", values: { tags } });
+    original.region = "south";
+    tags.push("archived");
+    expect(readPageState(reader, next!)).toEqual({ location: { region: "north" }, tags: ["new"] });
+  });
+
   it("replaces unreadable old values only on the next valid edit", () => {
     const stale = { ...reader, values: { old: true } };
     expect(readPageState(reader, stale)).toEqual({});

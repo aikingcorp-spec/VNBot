@@ -73,7 +73,7 @@ export function readPageState(
   saved: StoredPageState | null,
 ): PageState | undefined {
   const entries = readerEntries(reader, saved);
-  return entries && Object.fromEntries(entries);
+  return entries && structuredClone(Object.fromEntries(entries));
 }
 
 export function updatePageState(
@@ -87,7 +87,12 @@ export function updatePageState(
   const entries = readerEntries(reader, saved);
   if (!entries || Object.keys(change.data.values).length === 0) return;
   const { userId, spaceId, pageId } = reader;
-  return { userId, spaceId, pageId, values: fitPageState(entries, change.data.values) };
+  return {
+    userId,
+    spaceId,
+    pageId,
+    values: structuredClone(fitPageState(entries, change.data.values)),
+  };
 }
 
 function fitPageState(saved: PageStateEntries, values: PageState): PageStateEntries {
