@@ -589,7 +589,7 @@ export default function SignIn() {
                           </Pressable>
                         </View>
                       </>
-                    ) : reset?.passwordAuth ? (
+                    ) : emailEntry ? (
                       <>
                         {mode === "up" ? (
                           <TextInput

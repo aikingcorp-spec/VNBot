@@ -60,7 +60,7 @@ describe("mobile i18n", () => {
     ["de", "Konto", "Scout löschen?"],
     ["pl", "Konto", "Usunąć Scout?"],
     ["th", "บัญชี", "ลบ Scout ไหม?"],
-    ["vi", "Tài khoản", "Xoá Scout?"],
+    ["vi", "Tài khoản", "Xóa Scout?"],
   ] as const)(
     "translates from the shared %s catalog and keeps interpolations",
     async (locale, account, del) => {
@@ -171,7 +171,8 @@ describe("mobile i18n", () => {
   it("formats dates with the phone's region and clock", async () => {
     const localization = await import("expo-localization");
     const gb = [{ languageTag: "en-GB", regionCode: "GB" }] as never;
-    vi.mocked(localization.getLocales).mockReturnValueOnce(gb).mockReturnValueOnce(gb);
+    vi.mocked(localization.getLocales).mockReturnValueOnce(gb);
+    vi.stubEnv("EXPO_PUBLIC_DEFAULT_UI_LOCALE", "en");
     vi.mocked(localization.getCalendars).mockReturnValueOnce([{ uses24hourClock: true }] as never);
     const { bootstrapI18n, dateLocaleForUi } = await import("./i18n");
 

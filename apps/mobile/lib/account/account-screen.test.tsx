@@ -562,7 +562,7 @@ it("puts the bot style back and releases it when the save fails", async () => {
   const { screen } = await renderAccount(General);
   const { saving } = holdPreferenceSave();
   await act(async () => botStyleButton(screen, "Original").click());
-  await act(async () => botStyleButton(screen, "Rakazo").click());
+  await act(async () => botStyleButton(screen, "VNBot").click());
   expect(
     vi.mocked(rpc).mock.calls.filter(([method]) => method === "preferences/update"),
   ).toHaveLength(1);
@@ -918,6 +918,7 @@ it.each([false, true])(
         "Bot templates",
         "Artifacts",
         "Pages shared with you",
+        "Tasks",
         "General",
         "Models",
         "Approvals",
@@ -1051,13 +1052,21 @@ it("shows the spending limit only once its read says so, and leaves it out when 
   vi.mocked(rpc).mockImplementation(fallback);
 });
 
-it("shows the Board shortcut only to accounts that turned it on in Labs", async () => {
+it("opens the shared Board without opting the account into automatic assignments", async () => {
   const titles = (view: Awaited<ReturnType<typeof renderAccount>>) =>
     Array.from(view.screen.querySelectorAll("[data-row]"), (row) => row.textContent);
   account.me = { ...account.me, labs: [] };
   const off = await renderAccount();
   expect(titles(off)).toContain("Labs");
-  expect(titles(off)).not.toContain("Tasks");
+  expect(titles(off)).toContain("Tasks");
+  expect(titles(off)).not.toContain("CRM");
+  await off.press("Tasks");
+  expect(account.push).toHaveBeenCalledWith({
+    pathname: "/board",
+    params: { fromSettings: "/account" },
+  });
+  expect(account.me.labs).toEqual([]);
+  expect(vi.mocked(rpc).mock.calls.some(([method]) => method === "preferences/update")).toBe(false);
   act(() => root?.unmount());
 
   account.me = { ...account.me, labs: ["mail", "calendar", "board", "collections"] };

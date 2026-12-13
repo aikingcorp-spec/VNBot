@@ -24,7 +24,7 @@ import type { ComponentProps } from "react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BOT_TEMPLATES_SYMBOL } from "../../components/bots/bot-template-icon";
+import { BOT_TEMPLATES_SYMBOL } from "../../components/bots/bot-template-symbol";
 import { useAccountSwitching } from "../../components/inbox/account-switching";
 import { OrganizationRowMenu } from "../../components/inbox/organization-menu";
 import { ServerRowMenu } from "../../components/inbox/server-menu";
