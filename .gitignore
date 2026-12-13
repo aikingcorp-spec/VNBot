@@ -80,3 +80,24 @@ apps/www/landing-v2/.qc-*.png
 /confidential/
 /internal-plans/
 /agent-transcripts/
+
+# Keep generated reports and document exports in private storage.
+reports/
+*.md
+*.mdx
+*.txt
+*.rst
+*.pdf
+*.doc
+*.docx
+*.xlsx
+*.pptx
+*.odt
+*.ods
+*.odp
+*.csv
+*.zip
+!LICENSE*
+!NOTICE*
+!COPYING*
+!*OFL.txt

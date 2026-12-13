@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { env } from "node:process";
 import { test } from "node:test";
-import { checkPath, checkText } from "./public-content.mjs";
+import { checkChangePath, checkPath, checkText } from "./public-content.mjs";
 
 test("private files stay out of the public tree, even in nested folders", () => {
   for (const file of [
@@ -120,8 +120,12 @@ test("tracked files, documentation and pull request additions are safe for publi
     const problem = checkText([pr.title, pr.body, pr.head.ref].join("\n"));
     if (problem) assert.fail(problem);
   }
+  checkChanges("--cached");
   checkAddedLines("--cached");
-  if (env.CI) checkAddedLines("HEAD^1", "HEAD");
+  if (env.CI && !env.PUBLIC_CHANGE_BASE) {
+    checkChanges("HEAD^1", "HEAD");
+    checkAddedLines("HEAD^1", "HEAD");
+  }
   if (env.PUBLIC_CHANGE_BASE) {
     const base = git(
       "rev-parse",
@@ -133,16 +137,7 @@ test("tracked files, documentation and pull request additions are safe for publi
       const message = checkText(git("log", "-1", "--format=%B", commit));
       if (message) assert.fail(message);
       const parent = `${commit}^1`;
-      const paths = git(
-        "diff",
-        "--no-renames",
-        "--diff-filter=ACMT",
-        "--name-only",
-        "-z",
-        parent,
-        commit,
-      );
-      checkPaths(paths);
+      checkChanges(parent, commit);
       checkAddedLines(parent, commit);
     }
   }
@@ -165,3 +160,47 @@ function checkAddedLines(...refs) {
     if (added) assert.fail(added);
   }
 }
+
+function checkChanges(...refs) {
+  const entries = git(
+    "diff",
+    "--no-renames",
+    "--diff-filter=AMT",
+    "--name-status",
+    "-z",
+    ...refs,
+  ).split("\0");
+  for (let i = 0; i < entries.length - 1; i += 2) {
+    const reason = checkChangePath(entries[i + 1], entries[i]);
+    if (reason) assert.fail(reason);
+  }
+}
+
+test("documents stay private even with generic names, hidden extensions or a renamed path", () => {
+  for (const file of [
+    "readme",
+    "a/b.MDX",
+    "draft.docx",
+    "notes.xlsm",
+    "x.PDF",
+    "budget.csv",
+    "dashboard.html",
+    "a.txt",
+    "release.pptx",
+    "a.rar",
+    "a.zip",
+    "docs/x.json",
+    "a/Reports/chart.png",
+    "plan.md ",
+    "apps/web/other.html",
+    "apps/web/x.md",
+  ]) {
+    assert.ok(checkChangePath(file, "A"));
+  }
+  assert.ok(checkChangePath("README.md", "M"));
+  assert.ok(checkChangePath("apps/web/index.html", "T"));
+  assert.ok(checkChangePath("reports/NOTICE.txt", "A"));
+  for (const file of ["LICENSE", "NOTICE.md", "assets/Font-OFL.txt", "apps/web/report.ts"])
+    assert.equal(checkChangePath(file, "A"), undefined);
+  assert.equal(checkChangePath("apps/web/index.html", "M"), undefined);
+});

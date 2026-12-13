@@ -49,3 +49,34 @@ export function checkText(text) {
   if (privateLabel.test(text) || businessFigure.test(text) || annualRevenue.test(text))
     return "Remove internal business material from the public change.";
 }
+
+// Apply to the index and each outgoing commit, never retroactively to the whole tree.
+export function checkChangePath(file, status) {
+  const problem = checkPath(file) || checkText(file);
+  if (problem) return problem;
+  const path = file
+    .replaceAll("\\", "/")
+    .normalize("NFKC")
+    .replace(/[ .]+$/, "");
+  if (
+    /^docs?\//i.test(path) ||
+    /(?:^|\/)(?:reports?|documentation|specs?|plans?|notes?)\//i.test(path)
+  )
+    return "Keep documentation and reports outside public changes.";
+  if (/^(?:.*\/)?(?:LICENSE|LICENCE|NOTICE|COPYING|(?:[\w-]+-)?OFL)(?:\.(?:md|txt))?$/i.test(path))
+    return;
+  if (
+    status === "M" &&
+    (file === "AGENTS.md" ||
+      file === "infra/compose/vnbot-docker-guide.txt" ||
+      /^(?:apps|infra|packages)\/.+\.html$/.test(file))
+  )
+    return;
+  if (
+    /\.(?:md|mdx|markdown|mdown|rst|adoc|asciidoc|tex|txt|text|log|rtf|pdf|html?|mhtml|xhtml|epub|doc[xm]?|dot[xm]?|ppt[xm]?|pps[xm]?|xls[xmb]?|csv|tsv|od[tpfs]|pages|numbers|keynote|ipynb|one|drawio|excalidraw|zip|rar|7z|tar|gz|tgz|bz2|xz|zst)$/i.test(
+      path,
+    ) ||
+    /(?:^|\/)(?:README|CHANGELOG|CONTRIBUTING|AUTHORS|TODO|NOTES)$/i.test(path)
+  )
+    return "Keep documents, exports and archives outside public changes.";
+}
