@@ -80,16 +80,18 @@ export function sidebarGroupsForSpaces<TBot extends SidebarChat, TGroup extends 
       ];
       grouped.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     }
-    // Pinned chats show as tiles under no heading of their own, so without saved sections the
-    // list after them is simply the Space's.
-    const headed = grouped.map((group) =>
-      group.key === "pinned" || (group.key === "unassigned" && space.botSections.length === 0)
-        ? { ...group, title: null }
-        : group,
-    );
+    // In a single Space, retain the labelled rows and their Space settings. With
+    // several Spaces the unnamed pinned tiles precede the list of Space headers.
+    const headed = !showSpaceNames
+      ? grouped
+      : grouped.map((group) =>
+          group.key === "pinned" || (group.key === "unassigned" && space.botSections.length === 0)
+            ? { ...group, title: null }
+            : group,
+        );
     // A Space whose chats are all pinned keeps its name above the tiles.
     const listIndex = headed.findIndex((group) => group.key !== "pinned");
-    const firstHeader = Math.max(listIndex, 0);
+    const firstHeader = showSpaceNames ? Math.max(listIndex, 0) : 0;
     const sections = headed.map((group, index) => {
       const untitledTiles = group.key === "pinned" && index !== firstHeader;
       // The first header needs a title so it can host the Space settings button.
@@ -100,7 +102,7 @@ export function sidebarGroupsForSpaces<TBot extends SidebarChat, TGroup extends 
           : group.title;
       return {
         ...group,
-        tiles: group.key === "pinned",
+        tiles: showSpaceNames && group.key === "pinned",
         sectionId: group.key.startsWith("section:") ? group.key.slice("section:".length) : null,
         key: showSpaceNames ? `space:${space.id}:${group.key}` : group.key,
         title,

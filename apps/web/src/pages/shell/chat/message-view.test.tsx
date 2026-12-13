@@ -447,7 +447,7 @@ it("keeps an approval and Stop while a live command stays out of the bubble", ()
     speaking: true,
   });
   const stopSpeaking = [
-    ...container.querySelectorAll<HTMLButtonElement>('button[aria-label="Stop speaking"]'),
+    ...container.querySelectorAll<HTMLButtonElement>('button[aria-label="Stop reading aloud"]'),
   ];
   expect(stopSpeaking.length).toBeGreaterThan(0);
   for (const button of stopSpeaking) expect(button.disabled).toBe(false);

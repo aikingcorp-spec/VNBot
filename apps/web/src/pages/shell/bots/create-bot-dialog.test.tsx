@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { BotAvatarSet, Space } from "@rakazo/contracts";
-import { BOT_COLORS } from "@rakazo/contracts";
+import { BOT_COLORS, DEFAULT_NEW_BOT_AVATAR_SET } from "@rakazo/contracts";
 import type { ExistingBotLook } from "@rakazo/core";
 import { ORGANIC_AVATAR_LOOKS } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
@@ -109,7 +109,7 @@ describe("CreateBotDialog", () => {
 
   it("starts with VNBot mascots and sends the selected mascot set", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
-    await render(onCreate);
+    await render(onCreate, DEFAULT_NEW_BOT_AVATAR_SET);
     expect(document.querySelector('[data-testid="vnbot-shape-non"]')).not.toBeNull();
     await click(button("Sen"));
     await typeName("Scout");
@@ -233,10 +233,10 @@ it("retains the preview identity and colour through rerenders and a retry", asyn
   const onCreate = vi
     .fn(async (_input: CreateBotDialogInput) => undefined)
     .mockRejectedValueOnce(new Error("Try again"));
-  await render(onCreate);
+  await render(onCreate, DEFAULT_NEW_BOT_AVATAR_SET);
   const colour = document.querySelector("[data-vnbot-avatar]")!.outerHTML;
   await typeName("First name");
-  await render(onCreate);
+  await render(onCreate, DEFAULT_NEW_BOT_AVATAR_SET);
   expect(document.querySelector("[data-vnbot-avatar]")!.outerHTML).toBe(colour);
   await click(button("Create"));
   const first = onCreate.mock.lastCall![0];

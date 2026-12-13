@@ -84,7 +84,7 @@ export function avatarGaze(
 }
 
 interface Gazer {
-  element: SVGSVGElement;
+  element: Element;
   viewBoxWidth: number;
   /** The `data-avatar-gaze` parts, read once when the avatar registers. */
   parts: SVGElement[];
@@ -93,7 +93,7 @@ interface Gazer {
   fresh: boolean;
 }
 
-const gazers = new Map<SVGSVGElement, Gazer>();
+const gazers = new Map<Element, Gazer>();
 let mounted = 0;
 let pointer: { x: number; y: number } | undefined;
 let framePending = false;
@@ -243,7 +243,7 @@ function track() {
   };
 }
 
-function watch(element: SVGSVGElement, viewBoxWidth: number) {
+function watch(element: Element, viewBoxWidth: number) {
   const parts = [...element.querySelectorAll<SVGElement>("[data-avatar-gaze]")];
   const gazer: Gazer = {
     element,
@@ -271,7 +271,7 @@ function watch(element: SVGSVGElement, viewBoxWidth: number) {
  * names the parts that carry `data-avatar-gaze`; the avatar looks them up again when it changes.
  */
 export function useAvatarGaze(
-  ref: RefObject<SVGSVGElement | null>,
+  ref: RefObject<Element | null>,
   enabled: boolean,
   viewBoxWidth: number,
   drawing: unknown = 0,

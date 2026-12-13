@@ -430,7 +430,7 @@ export function SkillsDialog({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem data-testid="open-bot-templates" onClick={onOpenTemplates}>
                     <LayoutTemplate />
-                    <Trans>Bot templates</Trans>
+                    <Trans>Bot catalog</Trans>
                   </DropdownMenuItem>
                 </>
               ) : null}

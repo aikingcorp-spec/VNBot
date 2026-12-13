@@ -258,7 +258,7 @@ export function SidebarFooter({
                 onClick={onTemplates}
               >
                 <LayoutTemplate className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Bot templates</Trans>
+                <Trans>Bot catalog</Trans>
               </Button>
             ) : null}
             <Button

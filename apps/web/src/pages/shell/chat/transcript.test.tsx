@@ -537,10 +537,8 @@ it("keeps Stop on a saved helper while the live command stays hidden", () => {
       ]),
     ]),
   );
-  const stop = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent === "Stop",
-  );
-  expect(stop).toBeTruthy();
+  const stop = container.querySelector<HTMLButtonElement>('button[aria-label="Stop"]');
+  expect(stop?.disabled).toBe(false);
   expect(statusText()).not.toContain(COMMAND);
 });
 

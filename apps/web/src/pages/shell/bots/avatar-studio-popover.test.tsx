@@ -126,7 +126,7 @@ describe("selectable bot icon sets", () => {
     await click("Classic");
     expect(changed).not.toHaveBeenCalled();
     expect(document.querySelector(`img[src="${photo}"]`)).not.toBeNull();
-    await click("Default");
+    await click("Reset");
     expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "organic");
     expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
     expect(document.querySelector(".rakazo-organic-avatar")).not.toBeNull();
@@ -209,7 +209,7 @@ describe("selectable bot icon sets", () => {
     await click("Classic");
     expect(changed).not.toHaveBeenCalled();
     expect(document.querySelector(`img[src="${photo}"]`)).not.toBeNull();
-    await click("Default");
+    await click("Reset");
     expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "organic");
     expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
   });

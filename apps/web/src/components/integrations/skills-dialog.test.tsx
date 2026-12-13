@@ -64,8 +64,8 @@ vi.mock("@rakazo/ui-web", () => {
     DialogTitle: Passthrough,
     DropdownMenu: Passthrough,
     DropdownMenuContent: Passthrough,
-    DropdownMenuItem: ({ onClick, children }: { onClick?: () => void; children?: ReactNode }) => (
-      <button type="button" onClick={onClick}>
+    DropdownMenuItem: ({ children, ...props }: React.ComponentProps<"button">) => (
+      <button type="button" {...props}>
         {children}
       </button>
     ),

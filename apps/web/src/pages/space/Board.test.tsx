@@ -307,7 +307,7 @@ it("rolls back a failed drag and distinguishes a saved status from stopping a ru
     await act(async () => card().dispatchEvent(dragEvent("dragstart")));
     await act(async () => done.dispatchEvent(dragEvent("drop")));
     await settle();
-    expect(card().parentElement).toBe(done);
+    expect(card().closest("section")).toBe(done);
     expect(toast.info).toHaveBeenCalledExactlyOnceWith(
       "Ticket status updated. To stop a run, open the bot's chat.",
     );

@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { computerHoursOut } from "@rakazo/contracts";
 import { isModelRequiredSendError, normalizeRunError, runErrorOffersRetry } from "@rakazo/core";
 import { translateRunError } from "@rakazo/i18n/run-error";
-import { Button } from "@rakazo/ui-web";
+import { Button, Disclosure } from "@rakazo/ui-web";
 import { FileIcon, RotateCw, X } from "lucide-react";
 import type { RefObject } from "react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -246,13 +246,12 @@ function RunErrorDetails({ details }: { details: string }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   return (
-    <details className="mt-1" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="w-fit cursor-pointer">{t`Details`}</summary>
+    <Disclosure className="mt-1" summary={t`Details`} open={open} onOpenChange={setOpen}>
       {open ? (
         <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere text-label">
           {details}
         </pre>
       ) : null}
-    </details>
+    </Disclosure>
   );
 }

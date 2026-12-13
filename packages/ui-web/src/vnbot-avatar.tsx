@@ -31,7 +31,12 @@ export function VnbotAvatar({
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const fill = /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/.test(body) ? body : undefined;
   const resolvedTone = tone ?? vnbotBodyTone(fill ?? "");
-  const html = sized(prefixSvgIds(VNBOT_AVATAR_SVG[shape], uid));
+  // Move the hat and body together, independently of the eyes. The approved artwork
+  // and the ID references inside it are shared with mobile and notifications.
+  const drawing = VNBOT_AVATAR_SVG[shape]
+    .replace("</defs>", '</defs><g data-avatar-gaze="head">')
+    .replace('<g id="eyes">', '</g><g id="eyes" data-avatar-gaze="eyes">');
+  const html = sized(prefixSvgIds(drawing, uid));
   return (
     <div
       className={className}

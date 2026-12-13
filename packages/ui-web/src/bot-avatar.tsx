@@ -274,10 +274,17 @@ function VnbotActivityFrame({
   className?: string;
 }) {
   const working = activity !== "idle" && activity !== "error";
-  // The same visibility listener the moving avatars already share. Artwork does not pose.
-  const { ref, visible } = useAvatarMotionVisibility(size >= 24);
+  const { ref, visible, reducedMotion } = useAvatarMotionVisibility<HTMLDivElement>(size >= 24);
+  useAvatarGaze(
+    ref,
+    size >= 24 && activity === "idle" && visible && !reducedMotion,
+    256,
+    portrait.shape,
+  );
   return (
     <div
+      ref={ref}
+      data-logo-layer=""
       className={cn("rakazo-bot-avatar relative shrink-0 select-none", className)}
       data-activity={activity}
       data-working={working}
@@ -290,21 +297,14 @@ function VnbotActivityFrame({
         tone={vnbotBodyTone(portrait.body)}
         size={size}
       />
-      <svg
-        ref={ref}
-        className={
-          working
-            ? "rakazo-bot-avatar-ring rakazo-bot-avatar-ring-working absolute pointer-events-none"
-            : "absolute pointer-events-none"
-        }
-        style={
-          working ? { inset: -4, width: size + 8, height: size + 8 } : { width: size, height: size }
-        }
-        viewBox="0 0 48 48"
-        fill="none"
-        aria-hidden="true"
-      >
-        {working ? (
+      {working ? (
+        <svg
+          className="rakazo-bot-avatar-ring rakazo-bot-avatar-ring-working absolute pointer-events-none"
+          style={{ inset: -4, width: size + 8, height: size + 8 }}
+          viewBox="0 0 48 48"
+          fill="none"
+          aria-hidden="true"
+        >
           <circle
             cx="24"
             cy="24"
@@ -314,8 +314,8 @@ function VnbotActivityFrame({
             strokeLinecap="round"
             strokeDasharray="45 80"
           />
-        ) : null}
-      </svg>
+        </svg>
+      ) : null}
     </div>
   );
 }

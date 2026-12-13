@@ -299,7 +299,7 @@ export function BotTemplatesDialog({
       >
         <DialogHeader className="flex-row items-start justify-between px-8 pt-7">
           <DialogTitle className="text-heading2 text-foreground">
-            <Trans>Bot templates</Trans>
+            <Trans>Bot catalog</Trans>
           </DialogTitle>
           <DialogClose
             render={<Button variant="ghost" size="icon-sm" aria-label={t`Đóng Kho bot`} />}

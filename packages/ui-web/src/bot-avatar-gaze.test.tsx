@@ -379,3 +379,23 @@ it("faces every avatar front at once when reduced motion turns on, and stays the
   movePointer(120, 18);
   expect(avatars.some(turned)).toBe(false);
 });
+
+it("tracks the eyes on each VNBot drawing when the mascot changes in place", () => {
+  const shapes = ["non", "chung", "aodai", "ran", "sen"];
+  for (const [index, shape] of shapes.entries()) {
+    const [svg] = render(
+      <BotAvatar
+        color={`#14B8A6::shape_${index}`}
+        identity="one-bot"
+        avatarSet="vnbot"
+        activity="idle"
+      />,
+    );
+    expect(svg!.closest("[data-vnbot-shape]")?.getAttribute("data-vnbot-shape")).toBe(shape);
+    movePointer(120, 18);
+    expect(part(svg!, "eyes")).toMatch(/^translate/);
+    expect(part(svg!, "head")).toMatch(/^translate/);
+    movePointer(2000, 18);
+    expect(turned(svg!)).toBe(false);
+  }
+});

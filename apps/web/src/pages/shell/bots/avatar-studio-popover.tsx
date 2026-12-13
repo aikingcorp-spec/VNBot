@@ -237,7 +237,7 @@ export function AvatarStudioPopover({
 
   function restoreDefaultAvatar() {
     const next = defaultBotAvatarValue(value);
-    if (next !== value) onChange(next);
+    if (next !== value || avatarSet !== "organic") onChange(next, "organic");
   }
 
   function processImageFile(file: File) {

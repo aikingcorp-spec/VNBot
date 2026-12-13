@@ -4,6 +4,7 @@ import type { RakazoDesktop } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SidebarHeader } from "./sidebar-header";
 
@@ -33,22 +34,24 @@ const noop = () => undefined;
 function renderHeader(mini = false) {
   act(() =>
     root.render(
-      <SidebarHeader
-        mini={mini}
-        createMenuOpen={false}
-        setCreateMenuOpen={noop}
-        activityMode={false}
-        toggleActivityMode={noop}
-        setBotsSidebarCollapsedPref={noop}
-        bots={[]}
-        setMobileSidebarOpen={noop}
-        setPanel={noop}
-        navigate={noop}
-        openNewSection={noop}
-        setNewSpaceOpen={noop}
-        openAgentImport={noop}
-        setCreateBotOpen={noop}
-      />,
+      <MemoryRouter>
+        <SidebarHeader
+          mini={mini}
+          createMenuOpen={false}
+          setCreateMenuOpen={noop}
+          activityMode={false}
+          toggleActivityMode={noop}
+          setBotsSidebarCollapsedPref={noop}
+          bots={[]}
+          setMobileSidebarOpen={noop}
+          setPanel={noop}
+          navigate={noop}
+          openNewSection={noop}
+          setNewSpaceOpen={noop}
+          openAgentImport={noop}
+          setCreateBotOpen={noop}
+        />
+      </MemoryRouter>,
     ),
   );
   return host.firstElementChild!;
@@ -61,7 +64,8 @@ it.each([
   window.rakazoDesktop = desktop;
   const header = renderHeader();
   const leadingActions = header.firstElementChild!;
-  expect(leadingActions.children).toHaveLength(1);
+  expect(leadingActions.children).toHaveLength(2);
+  expect(leadingActions.lastElementChild?.getAttribute("href")).toBe("/app");
   expect(leadingActions.firstElementChild?.getAttribute("aria-label")).toBe("Minimize bots");
 
   const miniHeader = renderHeader(true);
