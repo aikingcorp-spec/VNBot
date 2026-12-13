@@ -241,7 +241,13 @@ export class TeamChatBridge {
 
   private async knowsReplyThread(message: TeamChatInboundMessage): Promise<boolean> {
     const replyThreadId = message.replyThreadId;
-    if (!replyThreadId || replyThreadId === message.eventId) return true;
+    // Installed surfaces scope event handles but leave the provider's thread ID intact.
+    if (
+      !replyThreadId ||
+      replyThreadId === message.eventId ||
+      message.eventId === `${message.workspaceId}:${replyThreadId}`
+    )
+      return true;
     const known = await this.deps.prisma.externalMessage.findFirst({
       where: {
         OR: [{ providerEventId: replyThreadId }, { replyThreadId }],
