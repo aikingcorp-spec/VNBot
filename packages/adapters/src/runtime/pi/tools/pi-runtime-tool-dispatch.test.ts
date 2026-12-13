@@ -1189,6 +1189,51 @@ describe("Pi connector tool dispatch", () => {
     );
   });
 
+  it("finds an official MCP locally without forwarding private text or starting a connection", async () => {
+    const fetch = vi.fn().mockRejectedValue(new Error("unexpected network request"));
+    vi.stubGlobal("fetch", fetch);
+    const executeTool = vi.fn();
+    fakeAgentState.invoke = { name: "find_tool", args: { query: "LINEAR private-token-123" } };
+    try {
+      for await (const _event of new PiAgentRuntime().run(
+        {
+          botId: "b",
+          threadId: "t",
+          runId: "find-mcp",
+          prompt: "Find the app for my private project",
+          instructions: "",
+          history: [],
+          tools: builtinAgentTools.filter((tool) =>
+            ["add_mcp_server", "render_plot"].includes(tool.name),
+          ),
+          model: { provider: "test", id: "dispatch-test-model" },
+          executeTool,
+        },
+        { signal: new AbortController().signal },
+      )) {
+      }
+      expect(fakeAgentState.toolResult).toMatchObject({
+        details: {
+          tools: [],
+          mcpSuggestions: [
+            {
+              name: "Linear",
+              endpoint: "https://mcp.linear.app/mcp",
+              transport: "streamable_http",
+              auth: "oauth",
+            },
+          ],
+          requiresUserConfirmation: true,
+        },
+      });
+      expect(JSON.stringify(fakeAgentState.toolResult)).not.toContain("private-token-123");
+      expect(fetch).not.toHaveBeenCalled();
+      expect(executeTool).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("passes update_bot's read offset through the use_tool wrapper", async () => {
     const updateBotTool = builtinAgentTools.find((tool) => tool.name === "update_bot");
     const archiveBotTool = builtinAgentTools.find((tool) => tool.name === "archive_bot");
