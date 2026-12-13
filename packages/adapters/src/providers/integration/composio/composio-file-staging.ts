@@ -1,6 +1,6 @@
 import type { ConnectorWorkspaceFiles } from "@rakazo/adapter-kit";
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
-import { cancelResponseBody } from "@rakazo/core";
+import { cancelResponseBody, deadlineSignal } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createSafeRemoteFetch } from "../../../mcp/remote-mcp.js";
 
@@ -492,8 +492,7 @@ export async function stageComposioDownloadResults(input: {
   const savedPaths = new Map<Record<string, unknown>, string>();
   try {
     for (const { record } of targets.slice(0, 5)) {
-      const timeout = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS);
-      const signal = AbortSignal.any([input.signal, timeout]);
+      const signal = deadlineSignal(DOWNLOAD_TIMEOUT_MS, input.signal);
       try {
         const response = await safeFetch(record.s3url, { method: "GET", signal });
         if (!response.ok) {

@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AccountSecurity, SignInProvider } from "@rakazo/contracts";
 import { identityConfirmationProviders } from "@rakazo/contracts";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button, Field, FieldLabel, Input } from "@rakazo/ui-web";
 import { Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -56,11 +57,12 @@ function useReportSecurity(onSecurity?: (security: AccountSecurity) => void) {
   useEffect(() => {
     if (!onSecurity) return;
     let active = true;
-    void fetchAccountSecurity()
-      .then((value) => {
+    void bestEffort(
+      "refresh account security status",
+      fetchAccountSecurity().then((value) => {
         if (active) onSecurity(value);
-      })
-      .catch(() => undefined);
+      }),
+    );
     return () => {
       active = false;
     };

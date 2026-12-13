@@ -2,7 +2,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type {
   ExternalConversation,
-  MessagingAgentConnection,
   MessagingChannelMembership,
   MessagingInstallationSummary,
   MessagingInstallationsStatus,
@@ -18,6 +17,7 @@ import {
   messagingRequests,
 } from "@rakazo/core";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import {
   Button,
   buttonVariants,
@@ -33,12 +33,11 @@ import {
   DropdownMenuTrigger,
   Input,
   SectionHeading,
-  toast,
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, EllipsisIcon, PlusIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
-import { cloneElement, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { cloneElement, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Notice } from "../../components/Notice";
 import { QrCode } from "../../components/QrCode";
 import { SettingsCard, SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
@@ -52,108 +51,18 @@ import { useQueryUserId, useSpaceQueries } from "../../lib/query/query";
 import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { useEventListener } from "../../lib/use-event-listener";
 import { ExternalConversationSettings } from "./ExternalConversationSettings";
+import {
+  AppLabel,
+  ConnectionRequestText,
+  ConnectionStatus,
+  InviteText,
+  Meta,
+  RequestRow,
+  Row,
+} from "./MessagingRows";
 
 const LINK_POLL_MS = 3_000;
 const NO_INSTALLATIONS: MessagingInstallationsStatus = { available: false, installations: [] };
-
-function Row({ children, actions }: { children: ReactNode; actions: ReactNode }) {
-  return (
-    <li className="flex items-center justify-between gap-3 text-body text-foreground/75">
-      <span className="min-w-0 truncate">{children}</span>
-      <span className="flex shrink-0 gap-2">{actions}</span>
-    </li>
-  );
-}
-
-/** A request is a sentence: it wraps instead of losing its end, and describes its buttons. */
-function RequestRow({
-  children,
-  onRespond,
-}: {
-  children: ReactNode;
-  onRespond: (accept: boolean) => void;
-}) {
-  const id = useId();
-  return (
-    <li className="flex items-center justify-between gap-3 text-body text-foreground/75">
-      <span id={id} className="min-w-0 break-words">
-        {children}
-      </span>
-      <span className="flex shrink-0 gap-2">
-        <Button size="sm" aria-describedby={id} onClick={() => onRespond(true)}>
-          <Trans>Allow</Trans>
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-describedby={id}
-          onClick={() => onRespond(false)}
-        >
-          <Trans>Decline</Trans>
-        </Button>
-      </span>
-    </li>
-  );
-}
-
-function Meta({ children }: { children: ReactNode }) {
-  return <span className="ml-2 text-label text-muted-foreground/70">{children}</span>;
-}
-
-function ConnectionStatus({ state }: { state: "unconfigured" | "starting" | "ready" | "error" }) {
-  if (state === "ready") return <Trans>Connected</Trans>;
-  if (state === "starting") return <Trans>Starting</Trans>;
-  if (state === "error") return <Trans>Could not connect</Trans>;
-  return <Trans>Not connected</Trans>;
-}
-
-function InviteText({ channel, agent }: { channel: MessagingChannelMembership; agent: string }) {
-  const group = channel.name ?? "";
-  const app = providerLabel(channel.provider);
-  return (
-    <>
-      {group ? (
-        <Trans>
-          {agent} was invited to {group}
-        </Trans>
-      ) : (
-        <Trans>{agent} was invited to a group</Trans>
-      )}
-      <Meta>
-        <Trans>{app} group</Trans>
-      </Meta>
-    </>
-  );
-}
-
-function ConnectionRequestText({
-  connection,
-  agent,
-}: {
-  connection: MessagingAgentConnection;
-  agent: string | undefined;
-}) {
-  const owner = connection.peerOwnerLabel;
-  const peer = connection.peerBotName;
-  return agent ? (
-    <Trans>
-      {owner}'s {peer} wants to connect to {agent}
-    </Trans>
-  ) : (
-    <Trans>
-      {owner}'s {peer} wants to connect to your bot
-    </Trans>
-  );
-}
-
-function AppLabel({ provider, detail }: { provider: string; detail?: string }) {
-  return (
-    <>
-      <p>{providerLabel(provider)}</p>
-      {detail ? <p className="mt-0.5 text-body-sm text-muted-foreground">{detail}</p> : null}
-    </>
-  );
-}
 
 export function MessagingSettingsPanel({
   isMachineOwner = true,
@@ -176,6 +85,7 @@ export function MessagingSettingsPanel({
     linkGuard.isPending,
     linkGuard.isPending,
   );
+  const [updateFailed, setUpdateFailed] = useState(false);
   const [linkRequest, setLinkRequest] = useState<{
     code: string;
     expiresAt: string;
@@ -279,17 +189,18 @@ export function MessagingSettingsPanel({
 
   async function act(action: () => Promise<unknown>) {
     linkGuard.invalidate();
+    setUpdateFailed(false);
     setLinkRequest(null);
     try {
       await action();
       await refresh();
     } catch {
-      toast.error(t`Couldn't update messaging settings`);
+      setUpdateFailed(true);
     }
   }
 
   // A failed read shows through the queries' error.
-  useEventListener(window, "focus", () => void refresh().catch(() => undefined));
+  useEventListener(window, "focus", () => void bestEffort("refresh messaging on focus", refresh()));
 
   useEffect(
     () => () => {
@@ -363,13 +274,14 @@ export function MessagingSettingsPanel({
   async function startLink(row: string, provider: string, botId: string) {
     const request = linkGuard.begin();
     if (!request) return;
+    setUpdateFailed(false);
     setLinkRequest(null);
     try {
       const issued = await rpc.messaging.link.start({ botId });
       if (!request.isCurrent()) return;
       setLinkRequest({ ...issued, botId, provider, row });
     } catch {
-      if (request.isCurrent()) toast.error(t`Couldn't update messaging settings`);
+      if (request.isCurrent()) setUpdateFailed(true);
     } finally {
       request.finish();
     }
@@ -691,6 +603,7 @@ export function MessagingSettingsPanel({
 
   return (
     <div data-testid="messaging-settings" className="space-y-8">
+      {updateFailed && <Notice tone="error">{t`Couldn't update messaging settings`}</Notice>}
       {loadFailed ? <Notice tone="error">{t`Couldn't load messaging settings`}</Notice> : null}
 
       {hasRequests ? (

@@ -1,4 +1,5 @@
 import { abortableDelay } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
 import { smokeLog } from "./native-smoke.js";
 
 /** Desktop composition supplies the existing database and service adapters. */
@@ -223,7 +224,7 @@ export class NativeRuntime {
     this.state = "stopping";
     const pending = this.pending;
     const stopping = (async () => {
-      await pending?.catch(() => undefined);
+      await bestEffort("finish pending native startup before stopping", pending);
       await recovery?.pending;
       await supervisorRecovery?.pending;
       try {
@@ -289,7 +290,7 @@ export class NativeRuntime {
       recovery?.controller.abort();
       await recovery?.pending;
       this.supervisorState = "unhealthy";
-      await this.cleanup().catch(() => undefined);
+      await bestEffort("clean up a failed native start", this.cleanup());
       // Child output and connection strings must not escape through UI errors.
       throw new Error("Native runtime could not start.", { cause: error });
     }

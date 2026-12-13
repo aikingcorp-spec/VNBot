@@ -1,5 +1,10 @@
 {
+  "apps/desktop/src/main/native-runtime.test.ts": 2,
+  "apps/desktop/src/main/vnbot-windows-native-scenarios.test.ts": 2,
+  "apps/web/src/brand/product-display.test.ts": 2,
+  "apps/web/src/lib/vnbot-links.test.ts": 7,
   "packages/adapters/src/runs/executor/executor-approval-replay.test.ts": 1,
+  "packages/adapters/src/tools/builtin-skills.test.ts": 2,
   "packages/contracts/src/clients/content-security-policy.test.ts": 2,
   "packages/core/src/computers/artifact-sandbox.test.ts": 1,
   "packages/core/src/runs/run-state.test.ts": 1

@@ -50,7 +50,29 @@ function shimProblems(file, text, released) {
 }
 
 test("compatibility shims are removed once nothing running needs them", () => {
-  const released = releasedVersions(readFileSync(path.join(root, "CHANGELOG.md"), "utf8"));
+  // The source distribution retains the original changelog through 0.16.0.
+  // Count subsequent upstream releases too, including both patch and minor releases.
+  const inherited = [
+    "0.28.1",
+    "0.28.0",
+    "0.27.0",
+    "0.26.0",
+    "0.25.0",
+    "0.24.0",
+    "0.23.0",
+    "0.22.0",
+    "0.21.0",
+    "0.20.0",
+    "0.19.0",
+    "0.18.0",
+    "0.17.0",
+  ];
+  const released = [
+    ...new Set([
+      ...inherited,
+      ...releasedVersions(readFileSync(path.join(root, "CHANGELOG.md"), "utf8")),
+    ]),
+  ].sort((a, b) => compareVersions(b, a));
   assert.ok(released.length > 0, "CHANGELOG.md lists no releases");
   const files = gitGrep("compat-shim(after")
     .split("\0")

@@ -15,6 +15,45 @@ import { promptSourceVersion } from "../packages/core/src/node/prompt-source-ver
 import { buildChartRuntime, buildPageRuntime } from "../packages/page-kit/src/runtime-build.ts";
 
 const builtins = new Set(builtinModules);
+const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+
+/**
+ * With VNBOT_INLINE_DEPS=1, the desktop build also bundles dependencies, so the app installs a few
+ * hundred files instead of every package. These stay external: they find their own files on disk
+ * (native addons, platform binaries, worker scripts, proto files) or generate code at install.
+ */
+export const NATIVE_EXTERNALS = [
+  "koffi",
+  "prisma",
+  "@prisma/",
+  ".prisma",
+  // The database adapter above checks for its own `pg` pool, so there must be one copy.
+  "pg",
+  "sharp",
+  "@img/",
+  "jsdom",
+  "esbuild",
+  "@esbuild/",
+  "@grpc/grpc-js",
+  // The Linux supervisor's Docker client loads BuildKit proto files beside itself.
+  "dockerode",
+];
+
+function packageName(specifier) {
+  const parts = specifier.split("/");
+  return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+}
+
+const EXTERNAL_MARK = "vnbot-external:";
+
+/** Whether `specifier` stays a separate package when dependencies are bundled. */
+export function staysExternal(specifier) {
+  const name = packageName(specifier);
+  return NATIVE_EXTERNALS.some((entry) =>
+    entry.endsWith("/") ? name.startsWith(entry) : name === entry,
+  );
+}
+
 const [pageRuntime, chartRuntime] = await Promise.all([buildPageRuntime(), buildChartRuntime()]);
 
 /** esbuild options for bundling `entry` into `outfile`, shared with the lazy-vendor check. */
@@ -43,8 +82,10 @@ function serverBundleOptions(outDir, inline) {
       __RAKAZO_PROMPT_SOURCE_VERSION__: JSON.stringify(
         promptSourceVersion(fileURLToPath(new URL("../", import.meta.url))),
       ),
-      __RAKAZO_PAGE_RUNTIME__: JSON.stringify(pageRuntime),
-      __RAKAZO_CHART_RUNTIME__: JSON.stringify(chartRuntime),
+      ...(!inline && {
+        __RAKAZO_PAGE_RUNTIME__: JSON.stringify(pageRuntime),
+        __RAKAZO_CHART_RUNTIME__: JSON.stringify(chartRuntime),
+      }),
     },
     // No "module" condition: resolve externals the way Node will.
     conditions: ["node"],
@@ -105,8 +146,10 @@ function inlineScriptAssetsPlugin() {
         if (args.path === "page-runtime-loader") {
           return {
             loader: "js",
-            contents:
-              'export async function buildPageRuntime() { const mod = await import("vnbot-inline-script-data:page-runtime"); return Buffer.from(mod.default, "base64").toString("utf8"); }\n',
+            contents: `
+              export async function buildPageRuntime() { return (await import("vnbot-inline-script-data:page-runtime")).default; }
+              export async function buildChartRuntime() { return (await import("vnbot-inline-script-data:chart-runtime")).default; }
+            `,
           };
         }
         if (args.path === "mermaid-loader") {
@@ -119,29 +162,10 @@ function inlineScriptAssetsPlugin() {
         return undefined;
       });
       builder.onLoad({ filter: /.*/, namespace: "vnbot-inline-script-data" }, async (args) => {
-        if (args.path === "page-runtime") {
-          const pageKitRequire = createRequire(
-            path.join(repoRoot, "packages", "page-kit", "package.json"),
-          );
-          const built = await build({
-            entryPoints: [pageKitRequire.resolve("@rakazo/page-kit/runtime")],
-            bundle: true,
-            write: false,
-            format: "iife",
-            platform: "browser",
-            target: ["es2020", "safari15"],
-            minify: true,
-            jsx: "automatic",
-            legalComments: "eof",
-            define: { "process.env.NODE_ENV": '"production"' },
-            logLevel: "silent",
-          });
-          const [output] = built.outputFiles;
-          if (!output) throw new Error("The page runtime build produced no output.");
-          const base64 = Buffer.from(output.text, "utf8").toString("base64");
+        if (args.path === "page-runtime" || args.path === "chart-runtime") {
           return {
-            loader: "js",
-            contents: `export default ${JSON.stringify(base64)};\n`,
+            loader: "text",
+            contents: args.path === "page-runtime" ? pageRuntime : chartRuntime,
           };
         }
         if (args.path === "mermaid") {

@@ -26,6 +26,7 @@ const OPTIONAL_VENDORS =
 const LAZY_NON_VENDORS = [
   "sharp",
   "jsdom",
+  "jose",
   "@better-auth/scim",
   "postal-mime",
   "mailauth",

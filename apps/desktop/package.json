@@ -22,12 +22,12 @@
   "dependencies": {
     "@sentry/electron": "8.3.0",
     "electron-updater": "6.8.12",
-    "koffi": "3.3.7",
-    "@rakazo/auth": "workspace:*"
+    "koffi": "3.3.7"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
     "@rakazo/adapters": "workspace:*",
+    "@rakazo/auth": "workspace:*",
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
     "@rakazo/logging": "workspace:*",

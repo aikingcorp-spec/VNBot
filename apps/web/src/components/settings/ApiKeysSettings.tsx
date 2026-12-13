@@ -50,7 +50,7 @@ function ApiKeysList() {
     enabled: naming !== null || Boolean(keys.data?.length),
   }).data?.current;
   const bots = scope?.bots ?? [];
-  const allBots = scope ? `${t`All bots`} · ${scope.name}` : t`All bots`;
+  const allBots = scope ? t`All bots in ${scope.name}` : t`All bots`;
   const stale = [queries.apiKeys.list.queryKey()];
   const create = useSave({
     save: (name: string, rpc) =>

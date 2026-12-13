@@ -33,6 +33,7 @@ vi.mock("./lib/preferences/remote-images-preference", () => ({
 }));
 vi.mock("./lib/platform/performance", () => ({ markOnce: () => {}, markAfterPaint: () => {} }));
 vi.mock("./lib/query/rpc", () => ({
+  selectedSpaceId: () => null,
   rpc: { analytics: { screen: vi.fn(async () => ({ ok: true })) } },
 }));
 vi.mock("./lib/remote-portal-capability", () => ({ useRemotePortal: () => state.portal }));

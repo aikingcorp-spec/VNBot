@@ -19,6 +19,7 @@ import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { clientErrorStatus } from "./client-error-status.js";
+import { ProductUpdateFailed } from "./product-update.js";
 import { voiceAccountErrorStatus } from "./voice/http-errors.js";
 
 /** How long a client waits before asking again while the database fails over. */
@@ -77,6 +78,11 @@ export function handleRpcError(
   if (error instanceof IsolationError) {
     getLogger().warn(`rpc ${path.join("/")} not found`, { "error.stack": error.stack });
     throw new ORPCError("NOT_FOUND", { message: error.message, cause: error });
+  }
+  if (error instanceof ProductUpdateFailed) {
+    const answer = new ORPCError(error.code, { message: error.message });
+    logUnexpectedRpcError(answer, path);
+    throw answer;
   }
   if (failedOnDatabaseOutage(error)) {
     throw new ORPCError("SERVICE_UNAVAILABLE", { cause: error });

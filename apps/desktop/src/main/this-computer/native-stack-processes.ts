@@ -11,11 +11,11 @@ const STABLE_RUN_MS = 60_000;
 const LOG_TAIL_LINES = 12;
 
 /** Doubles from one second up to thirty, so a crash loop never spins. */
-export function restartDelay(attempt: number): number {
+function restartDelay(attempt: number): number {
   return Math.min(1_000 * 2 ** attempt, 30_000);
 }
 
-export type SpawnProcess = (
+type SpawnProcess = (
   command: string,
   args: string[],
   options: { cwd: string; env: Record<string, string> },
@@ -24,7 +24,7 @@ export type SpawnProcess = (
 export const spawnProcess: SpawnProcess = (command, args, options) =>
   spawn(command, args, { ...options, stdio: ["ignore", "pipe", "pipe"], shell: false });
 
-export interface ServiceSpec {
+interface ServiceSpec {
   name: string;
   command: string;
   args: string[];

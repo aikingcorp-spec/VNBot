@@ -167,15 +167,12 @@ export function createHostComputerRunner(options: {
         };
         break;
       }
-      case "sendInput":
-        await provider.sendInput(
-          computer,
-          input.input as unknown as ComputerInput,
-          input.lease,
-          context,
-        );
+      case "sendInput": {
+        const { input: event } = input;
+        await provider.sendInput(computer, event as unknown as ComputerInput, input.lease, context);
         yield null;
         break;
+      }
       case "environment":
         yield await provider.environment();
         break;

@@ -4,6 +4,7 @@ import type { BillingOrder } from "@rakazo/contracts";
 import { followStream } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import { formatBillingAmount, formatBillingDate } from "@rakazo/i18n/billing";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { Badge, Button, Card, CardContent, CardHeader, Skeleton } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2 } from "lucide-react";
@@ -103,7 +104,8 @@ export function PrepaidPaymentPage() {
   }, [next, order?.status, navigate]);
   // A read started before the transfer may still be in flight, even on the first visit.
   const refetchOrder = useCallback(() => {
-    if (orderId) void fetchFresh(queryClient, orderOptions).catch(() => undefined);
+    if (orderId)
+      void bestEffort("refresh prepaid order status", fetchFresh(queryClient, orderOptions));
   }, [orderId, queryClient, orderOptions]);
 
   // The server decides whether an elapsed quote expired or still has a partial balance.

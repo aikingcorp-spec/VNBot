@@ -1,7 +1,7 @@
 import { File } from "expo-file-system";
 import { errorText } from "../api/user-error";
 
-export function partialArtifactFile(file: File): File {
+function partialArtifactFile(file: File): File {
   return new File(file.parentDirectory, `${file.name}.${Math.random().toString(36).slice(2)}.part`);
 }
 

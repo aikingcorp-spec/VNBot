@@ -84,7 +84,7 @@ export function ComputerSizeRow({
     const message = size
       ? t`Máy bot chưa được sao lưu (${size} / giới hạn ${limit}).`
       : t`Máy bot chưa được sao lưu vì vượt giới hạn ${limit}.`;
-    return `${name ?? t`Team Computer`} · ${message} ${t`Xóa bớt file trong máy bot để sao lưu lại.`}`;
+    return `${name ?? t`Team Computer`}\n${message} ${t`Xóa bớt file trong máy bot để sao lưu lại.`}`;
   });
   const detail = [...(warnings ?? []), ...(changed ? [t`Applies on next start.`] : [])].join("\n");
 

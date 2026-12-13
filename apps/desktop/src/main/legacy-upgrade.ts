@@ -1,5 +1,6 @@
 import { cp, lstat, mkdir, readdir, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
+import { bestEffort } from "@rakazo/logging";
 import { LEGACY_PROFILE_MARKERS, NATIVE_POSTGRES_MAJOR } from "./native-postgres-layout.js";
 import { readPrivateFile, writePrivateFile } from "./setup/setup-store.js";
 
@@ -145,7 +146,7 @@ export async function legacyFileSources(candidates: readonly string[]): Promise<
     if ((await pathKind(candidate)) !== "directory") continue;
     const real = await realpath(candidate);
     if (found.includes(real)) continue;
-    const names = await readdir(real).catch(() => null);
+    const names = await bestEffort("inspect legacy profile folders", readdir(real));
     if (!names?.length || names.some((name) => !LEGACY_FILE_FOLDERS.has(name))) continue;
     found.push(real);
   }

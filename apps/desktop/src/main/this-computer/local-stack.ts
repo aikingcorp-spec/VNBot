@@ -174,7 +174,7 @@ function missingStackSecrets(
     .join("");
 }
 
-export class StartFailure extends Error {
+class StartFailure extends Error {
   constructor(
     readonly userMessage: string,
     readonly output: string[] = [],
@@ -393,7 +393,7 @@ function interrupted(signal: AbortSignal, result: RunDockerResult): boolean {
   return signal.aborted || result.code === 130;
 }
 
-export interface StackAliasDeps {
+interface StackAliasDeps {
   verifyAlias?: (url: string, origin: string) => Promise<boolean>;
   onReuseConfirmed?: () => void;
 }

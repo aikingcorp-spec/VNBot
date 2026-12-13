@@ -20285,3 +20285,6 @@ msgstr "Đội bot luôn sẵn sàng,<0/>nhận việc thật từ bạn."
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"
 msgstr "Cộng đồng Zalo"
+
+msgid "All bots in {0}"
+msgstr "Tất cả bot trong {0}"

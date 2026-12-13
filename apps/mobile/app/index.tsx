@@ -1,4 +1,3 @@
-import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { SpaceBot, SpaceGroup } from "@rakazo/contracts";
 import { enabledWorkspaceApps } from "@rakazo/contracts";
@@ -52,7 +51,6 @@ import { PinnedPagesSection, usePinnedPages } from "../components/inbox/pinned-p
 import { useUnreadJumpPills } from "../components/inbox/unread-jump-overlay";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { currentApiBase } from "../lib/api/api";
-import { selectSpace } from "../lib/api/api-server";
 import type { MobileBot, MobileGroup } from "../lib/api/mobile-types";
 import { useRosterSignals, useSpaceChanges } from "../lib/api/roster-signals";
 import {
@@ -114,6 +112,7 @@ import { registerPushToken } from "../lib/notifications/push";
 import { askForReviewIfDue } from "../lib/platform/store-review";
 import { loadActivityMode, saveActivityMode } from "../lib/preferences/activity-mode";
 import { usePublishSearchInbox } from "../lib/search/use-publish-search-inbox";
+import { openMobileSpace } from "../lib/spaces/open-mobile-space";
 import { organizationSwitchEpoch, subscribeOrganizationSwitch } from "../lib/spaces/organizations";
 import { confirmUnsentSendLoss } from "../lib/thread/send/unsent-send-warning";
 
@@ -121,14 +120,6 @@ import { confirmUnsentSendLoss } from "../lib/thread/send/unsent-send-warning";
 const AVATAR_VIEWABILITY = { itemVisiblePercentThreshold: 1 };
 // A list narrower than this, beside an open chat, uses tighter rows.
 const COMPACT_LIST_WIDTH = 360;
-
-async function openMobileSpace(spaceId: string | undefined, open: () => void) {
-  if (spaceId && !(await selectSpace(spaceId))) {
-    Alert.alert(t`Could not switch spaces`, t`Try again.`);
-    return;
-  }
-  open();
-}
 
 export default function HomeRoute() {
   const { split } = useSplitView();

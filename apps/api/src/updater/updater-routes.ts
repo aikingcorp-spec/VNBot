@@ -6,7 +6,6 @@ import {
   checkInstalledProduct,
   installedProductStatus,
   publishRun,
-  UpdateNotConfigured,
 } from "../product-update.js";
 import type { RouterContext } from "../routes/context.js";
 import { createUpdaterClient } from "./updater-client.js";
@@ -51,14 +50,7 @@ export function updaterRoutes({ deps, authed }: RouterContext) {
       apply: authed.updater.apply.handler(async ({ context }) => {
         if ((await machineOwnerUserId(deps.prisma)) !== context.actor.userId)
           throw new ORPCError("FORBIDDEN");
-        try {
-          return await applyInstalledProduct(deps.productUpdate ?? null);
-        } catch (error) {
-          if (error instanceof UpdateNotConfigured) throw new ORPCError("FORBIDDEN");
-          throw new ORPCError("INTERNAL_SERVER_ERROR", {
-            message: "The update could not be completed.",
-          });
-        }
+        return applyInstalledProduct(deps.productUpdate ?? null);
       }),
     },
   };

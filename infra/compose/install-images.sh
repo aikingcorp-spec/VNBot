@@ -306,6 +306,22 @@ if [[ "$customer_release" == true ]]; then
   exit 0
 fi
 
+updater_default_supported() {
+  local os security
+  [[ "$(uname -s)" == Linux ]] || return 1
+  [[ "$offline" != true && "$pull_never" != true ]] || return 1
+  [[ -z "${DOCKER_HOST:-}" ]] || return 1
+  [[ "$PWD" != *:* && "$PWD" != *[[:space:]]* ]] || return 1
+  if [[ "$prepare_only" != true ]]; then
+    [[ -S /var/run/docker.sock ]] || return 1
+    os=$(docker info --format '{{.OperatingSystem}}' 2>/dev/null) || return 1
+    [[ "$os" != *"Docker Desktop"* ]] || return 1
+    security=$(docker info --format '{{json .SecurityOptions}}' 2>/dev/null) || security=""
+    [[ "$security" != *rootless* ]] || return 1
+  fi
+  return 0
+}
+
 create_env() {
   local generated_encryption_key=false
   local enable_updater=false

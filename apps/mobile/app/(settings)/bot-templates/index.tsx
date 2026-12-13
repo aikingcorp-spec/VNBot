@@ -2,22 +2,22 @@ import { useLingui } from "@lingui/react/macro";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
-import { BotTemplateIcon } from "../../components/bots/bot-template-icon";
-import { NativeSegmentedControl } from "../../components/native/native-segmented-control";
+import { BotTemplateIcon } from "../../../components/bots/bot-template-icon";
+import { NativeSegmentedControl } from "../../../components/native/native-segmented-control";
 import {
   SettingsFooter,
   SettingsGroup,
   SettingsRow,
-} from "../../components/settings/settings-group";
-import { SettingsScreen } from "../../components/settings/settings-screen";
-import { LoadFailure } from "../../components/ui/load-failure";
-import { LoadingIndicator } from "../../components/ui/loading-indicator";
-import { useSpaceChanges } from "../../lib/api/roster-signals";
-import { errorText } from "../../lib/api/user-error";
-import { botTemplateCopy } from "../../lib/bots/bot-template-copy";
-import { useThemedStyles } from "../../lib/native/native";
-import { rpcQuery } from "../../lib/query/query";
-import { useScreenQuery } from "../../lib/query/screen-query";
+} from "../../../components/settings/settings-group";
+import { SettingsScreen } from "../../../components/settings/settings-screen";
+import { LoadFailure } from "../../../components/ui/load-failure";
+import { LoadingIndicator } from "../../../components/ui/loading-indicator";
+import { useSpaceChanges } from "../../../lib/api/roster-signals";
+import { errorText } from "../../../lib/api/user-error";
+import { botTemplateCopy } from "../../../lib/bots/bot-template-copy";
+import { useThemedStyles } from "../../../lib/native/native";
+import { rpcQuery } from "../../../lib/query/query";
+import { useScreenQuery } from "../../../lib/query/screen-query";
 
 /** Ready-made bots; each one's page shows an example of what it sends. */
 export default function BotTemplatesScreen() {

@@ -549,11 +549,14 @@ export function useComputerControls({
               setComputerErrorFromScreen(false);
               void refreshComputerScreen(computerBot.id);
             } else
-              void bootComputer({
-                botId: computerBot.id,
-                takeControl: false,
-                force: true,
-              }).catch(() => undefined);
+              void bestEffort(
+                "retry computer startup",
+                bootComputer({
+                  botId: computerBot.id,
+                  takeControl: false,
+                  force: true,
+                }),
+              );
           }}
         >
           {computer?.state === "running" ? (

@@ -16,6 +16,7 @@ export function useChatRead({
   active,
   groupId,
   activeGroup,
+  snoozeNow = Date.now(),
   setBots,
   setGroups,
 }: {
@@ -23,6 +24,7 @@ export function useChatRead({
   active: Bot | undefined;
   groupId: string | undefined;
   activeGroup: Group | undefined;
+  snoozeNow?: number;
   setBots: Dispatch<SetStateAction<Bot[]>>;
   setGroups: Dispatch<SetStateAction<Group[]>>;
 }) {
@@ -242,6 +244,17 @@ export function useChatRead({
       : undefined;
   const unreadAfterSeq = readBoundary?.visit === readVisit.current.visit ? readBoundary.seq : null;
 
+  // A chat that wakes while it is open is already seen: read it, which ends the snooze.
+  const openChatWoke = active
+    ? chatWoke(active, snoozeNow)
+    : activeGroup
+      ? chatWoke(activeGroup, snoozeNow)
+      : false;
+  useEffect(() => {
+    if (!openChatWoke) return;
+    if (groupId) markGroupReadOnReply(groupId);
+    else if (active) markBotReadIfVisible(active.id);
+  }, [openChatWoke]);
   return {
     clearReadBoundary,
     markBotRead,

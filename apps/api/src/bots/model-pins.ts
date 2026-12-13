@@ -5,64 +5,16 @@ import {
   assertPersonalCliAvailable,
   connectablePersonalCli,
   findConnectedModelCredential,
-  validateBotModelChange,
   validateConnectedModelChoice,
 } from "@rakazo/adapters";
-import type { Actor, Bot, ModelDisconnectPreview, UpdateBotInput } from "@rakazo/contracts";
+import type { Actor, ModelDisconnectPreview } from "@rakazo/contracts";
 import {
   MAX_MODEL_DISCONNECT_NAMES,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
 } from "@rakazo/contracts";
-import {
-  botModelCredentialAfter,
-  modelCredentialProviderFilter,
-  modelRoleTarget,
-  runAsSystem,
-} from "@rakazo/db";
+import { modelCredentialProviderFilter, modelRoleTarget, runAsSystem } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
-
-export async function validatedBotModelPatch(
-  deps: Parameters<typeof validateBotModelChange>[0],
-  actor: Actor,
-  existing: Pick<Bot, "modelProvider" | "modelId" | "modelCredentialId">,
-  input: UpdateBotInput,
-) {
-  const provider = input.modelProvider !== undefined ? input.modelProvider : existing.modelProvider;
-  const model = input.modelId !== undefined ? input.modelId : existing.modelId;
-  const modelCredentialId = botModelCredentialAfter(
-    { ...existing, modelCredentialId: existing.modelCredentialId ?? null },
-    { modelProvider: provider, modelId: model, modelCredentialId: input.modelCredentialId },
-  );
-  const modelChange = await validateBotModelChange(deps, {
-    userId: actor.userId,
-    spaceId: actor.spaceId,
-    provider,
-    model,
-    thinkingLevel: input.thinkingLevel,
-    credentialId: modelCredentialId,
-    current: {
-      provider: existing.modelProvider,
-      model: existing.modelId,
-      credentialId: input.modelCredentialId ? null : existing.modelCredentialId,
-    },
-  });
-  if (!modelChange.ok) throw new ORPCError("BAD_REQUEST", { message: modelChange.error });
-  const thinkingLevel = input.thinkingLevel;
-
-  return {
-    ...(input.modelProvider !== undefined || input.modelCredentialId !== undefined
-      ? {
-          modelProvider: provider,
-          modelId: model,
-          ...(input.modelCredentialId !== undefined
-            ? { modelCredentialId: input.modelCredentialId }
-            : {}),
-        }
-      : {}),
-    ...(input.thinkingLevel !== undefined ? { thinkingLevel } : {}),
-  };
-}
 
 /**
  * The actor's active compatible bot, routine and role pins on `modelId`. Role rows come from the

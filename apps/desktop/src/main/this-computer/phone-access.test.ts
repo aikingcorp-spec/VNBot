@@ -7,9 +7,11 @@ import {
   DEFAULT_PHONE_ACCESS,
   detectLanIpv4,
   mergeCommaList,
+  nativePhoneAccessMatches,
   parsePhoneAccessConfig,
   phoneAccessStackEnv,
   readPhoneAccessConfig,
+  resolveNativePhoneAccessEnv,
   writePhoneAccessConfig,
 } from "./phone-access.js";
 
@@ -32,6 +34,29 @@ describe("desktop phone access config", () => {
       });
     } finally {
       await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("invalidates native pairing after opt-out and drops the extra LAN origin", async () => {
+    const stackDir = await mkdtemp(path.join(tmpdir(), "vnbot-native-pairing-"));
+    const deps = { stackDir, detectLanIp: () => "192.168.1.20" };
+    const env = new Map([["RAKAZO_EXTRA_AUTH_ORIGINS", "https://portal.example.test"]]);
+    const resolve = () => resolveNativePhoneAccessEnv(deps, "http://127.0.0.1:45173", env);
+    try {
+      await writePhoneAccessConfig(stackDir, { mode: "lan" });
+      const lan = await resolve();
+      expect(lan.apiEnv.RAKAZO_EXTRA_AUTH_ORIGINS).toBe(
+        "https://portal.example.test,http://192.168.1.20:45173",
+      );
+      expect(await nativePhoneAccessMatches(deps, lan.identity)).toBe(true);
+      await writePhoneAccessConfig(stackDir, { mode: "off" });
+      expect(await nativePhoneAccessMatches(deps, lan.identity)).toBe(false);
+      const local = await resolve();
+      expect(local.webEnv.WEB_HOST).toBe("127.0.0.1");
+      expect(local.apiEnv.RAKAZO_DESKTOP_PHONE_PAIRING).toBe("false");
+      expect(local.apiEnv.RAKAZO_EXTRA_AUTH_ORIGINS).toBe("https://portal.example.test");
+    } finally {
+      await rm(stackDir, { recursive: true, force: true });
     }
   });
 

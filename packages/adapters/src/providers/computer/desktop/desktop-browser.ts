@@ -48,7 +48,6 @@ import type { MinimalWebSocket } from "./desktop-ws.js";
 import { acceptWebSocketUpgrade, connectLocalWebSocket } from "./desktop-ws.js";
 
 export { detectNativeBrowserExecutable } from "./desktop-browser-cdp.js";
-export { DesktopBrowserManager } from "./desktop-browser-manager.js";
 
 export class DesktopBrowserSession {
   private server: http.Server | null = null;

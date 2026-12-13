@@ -20,7 +20,7 @@ import {
   isAutoReviewCheckerConfigured,
   resolveAutoReviewChecker,
 } from "../approvals/auto-review.js";
-import { connectablePersonalCli } from "../cli-models/personal-cli-connections.js";
+import { connectableAgentClis } from "../cli-models/agent-clis.js";
 import {
   approvedModelCreditOffering,
   cheapestModelCreditOffering,
@@ -257,7 +257,8 @@ export async function resolveMemberMainModel(
   if (organization) return organization;
   const readMain = async (effectiveScope: typeof scope, borrowed: boolean) => {
     const { primary } = await appliedModelRole(deps.prisma, effectiveScope, "main", requested);
-    if (!primary || (borrowed && connectablePersonalCli(primary.provider))) return null;
+    if (!primary || (borrowed && connectableAgentClis().some((cli) => cli.id === primary.provider)))
+      return null;
     const credential = primary.creditOfferingId
       ? null
       : await findConnectedModelCredential(

@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { Bot, BotAvatarSet, LabFeature } from "@rakazo/contracts";
 import { canManageOrganizationMembers } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import {
   Button,
   Dialog,
@@ -166,12 +167,12 @@ export function SettingsOverlay({
   useEffect(() => {
     if (!canCreateSpace && !managesOrganization) return;
     let active = true;
-    void rpc.remoteHosts
-      ?.list?.()
-      .then((portal) => {
+    void bestEffort(
+      "read the remote edition",
+      rpc.remoteHosts?.list?.().then((portal) => {
         if (active && portal?.edition !== undefined) setRemoteEdition(portal.edition);
-      })
-      .catch(() => undefined);
+      }),
+    );
     return () => {
       active = false;
     };

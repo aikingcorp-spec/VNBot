@@ -492,7 +492,7 @@ export function modelConnectionRefusal(
   });
 }
 
-export function modelConnectionErrorMessage(
+function modelConnectionErrorMessage(
   error: unknown,
   fallback: string,
   ...attempted: ConnectionCredentials[]

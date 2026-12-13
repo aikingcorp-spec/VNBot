@@ -1,4 +1,5 @@
 import type { ServerUpdateCheck, ServerUpdateRun, ServerUpdateStatus } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 
 /**
  * What this process can say about updating itself.
@@ -29,9 +30,11 @@ export interface ProductUpdateProbe {
   apply(): Promise<ServerUpdateRun>;
 }
 
-export class UpdateNotConfigured extends Error {
+export class ProductUpdateFailed extends Error {
+  readonly code = "INTERNAL_SERVER_ERROR";
+
   constructor() {
-    super("Update is not configured.");
+    super("The update could not be completed.");
   }
 }
 
@@ -88,15 +91,16 @@ export async function checkInstalledProduct(
 export async function applyInstalledProduct(
   probe: ProductUpdateProbe | null,
 ): Promise<ServerUpdateRun> {
-  if (!probe) throw new UpdateNotConfigured();
+  if (!probe) throw new ClientError("FORBIDDEN", "Update is not configured.");
+  let run: ServerUpdateRun;
   try {
-    const run = await probe.apply();
-    if (!run.ok) throw new Error("The update could not be completed.");
-    return publishRun(run);
-  } catch (error) {
-    if (error instanceof UpdateNotConfigured) throw error;
-    throw new Error("The update could not be completed.");
+    run = await probe.apply();
+  } catch {
+    // Provider diagnostics may include private addresses and credentials.
+    throw new ProductUpdateFailed();
   }
+  if (!run.ok) throw new ProductUpdateFailed();
+  return publishRun(run);
 }
 
 function unavailable(reason: string): ServerUpdateCheck {

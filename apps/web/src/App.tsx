@@ -1,5 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
+import { Trans } from "@lingui/react/macro";
 import type { LinkFavicons } from "@rakazo/chat-ui/web";
 import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/web";
 import {
@@ -32,7 +31,6 @@ import {
   useParams,
   useSearchParams,
 } from "react-router-dom";
-import { LoadingState } from "./components/ai/primitives";
 import { SubscriptionGate, useCloudOffer } from "./components/billing/SubscriptionGate";
 import { AiDataConsentPrompt } from "./components/call/AiDataConsentPrompt";
 import { CallLayout } from "./components/call/CallLayout";
@@ -52,7 +50,6 @@ import {
   holdAnonymousGate,
   holdUnreachableGate,
   sessionGate,
-  sessionRetryDelayMs,
   showSessionUnavailable,
 } from "./lib/auth/session-gate";
 import {
@@ -85,9 +82,13 @@ import { useRemotePortal } from "./lib/remote-portal-capability";
 import { useWorkspaceApps } from "./lib/use-lab";
 import { subscribeWebAppRefusal, webAppRefused } from "./lib/web-app-access";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
-import { ShellPage } from "./pages/Shell";
 import { AppRailLayout } from "./pages/shell/app-rail";
+import { AppFailed, SessionUnavailable } from "./SessionFallbacks";
 
+const ShellPage = lazyComponent(() => import("./pages/Shell").then((module) => module.ShellPage));
+const WelcomePage = lazyComponent(() =>
+  import("./pages/Welcome").then((module) => module.WelcomePage),
+);
 const RemoteMachinePage = lazyComponent(() =>
   import("./components/RemoteMachine").then((module) => module.RemoteMachinePage),
 );
@@ -954,90 +955,9 @@ function DefaultAuthRedirect({
   }, [returning]);
 
   if (!returning && registrationClosed === undefined) return <PageLoading />;
+  if (!next && !returning && !registrationClosed) return <WelcomePage />;
   const path = returning || registrationClosed ? "/sign-in" : "/sign-up";
   const query =
     next && (keepNextWhenOpen || registrationClosed) ? `?next=${encodeURIComponent(next)}` : "";
   return <Navigate to={path + query} replace />;
-}
-
-/**
- * A session lookup that never reached the server is not a sign-out, so the app
- * waits and retries here instead of routing to sign-in and stranding a signed-in
- * user. Better Auth only polls once a session exists, so the retry lives here.
- */
-function SessionUnavailable({ refetch }: { refetch: () => Promise<void> }) {
-  const { t } = useLingui();
-  const [logoutError, setLogoutError] = useState<string | null>(null);
-  const { signingOut, logOut } = useSignOut("/sign-in", setLogoutError);
-  // Each retry is a new object, so a lookup that answers after Retry now cannot advance it.
-  const [retry, setRetry] = useState({ attempt: 0, delay: sessionRetryDelayMs(0) });
-  useTimeout(
-    () => {
-      const started = retry;
-      void refetch().finally(() =>
-        setRetry((current) =>
-          current === started
-            ? { attempt: started.attempt + 1, delay: sessionRetryDelayMs(started.attempt + 1) }
-            : current,
-        ),
-      );
-    },
-    retry.delay,
-    retry,
-  );
-
-  return (
-    <div className="grid h-full place-items-center bg-background px-6 text-center">
-      <div className="flex flex-col items-center">
-        <LoadingState label={t`Reconnecting`} />
-        <p className="mt-3 text-body text-muted-foreground/80">
-          <Trans>Can&apos;t reach the server.</Trans>
-        </p>
-        <div className="mt-4">
-          <Button variant="secondary" onClick={() => setRetry({ attempt: 0, delay: 0 })}>
-            <Trans>Retry now</Trans>
-          </Button>
-          <Button variant="ghost" disabled={signingOut} onClick={() => void logOut()}>
-            <Trans>Log out</Trans>
-          </Button>
-        </div>
-        {logoutError ? (
-          <p role="alert" className="mt-3 text-body-sm text-destructive">
-            {logoutError}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/** Last resort for a render failure no inner boundary caught: offer a reload instead of a blank page. */
-function AppFailed() {
-  const [logoutError, setLogoutError] = useState<string | null>(null);
-  const { signingOut, logOut } = useSignOut("/sign-in", setLogoutError);
-  return (
-    <div
-      className="grid h-full place-items-center bg-background px-6 text-center"
-      data-rakazo-app-state="failed"
-    >
-      <div className="flex flex-col items-center">
-        <p className="text-body text-muted-foreground/80">
-          <Trans>Something went wrong. Try again.</Trans>
-        </p>
-        <div className="mt-4">
-          <Button variant="secondary" onClick={() => window.location.reload()}>
-            <Trans>Refresh</Trans>
-          </Button>
-          <Button variant="ghost" disabled={signingOut} onClick={() => void logOut()}>
-            <Trans>Log out</Trans>
-          </Button>
-        </div>
-        {logoutError ? (
-          <p role="alert" className="mt-3 text-body-sm text-destructive">
-            {logoutError}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
 }

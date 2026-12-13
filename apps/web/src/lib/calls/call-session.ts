@@ -1,6 +1,9 @@
+import { emit, replaceCallState, ring, set, state } from "./call-state";
+
+export { type CallState, getSnapshot, subscribe, useCallSession } from "./call-state";
+
 import { t } from "@lingui/core/macro";
 import type { BotAvatarSet, ProductEvent, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
-import type { CallExchange } from "@rakazo/core";
 import {
   CALL_ECHO_GUARD_MS,
   callClientNonce,
@@ -30,7 +33,6 @@ import {
   spokenMemory,
   withBotSpeech,
 } from "@rakazo/core";
-import { useSyncExternalStore } from "react";
 import {
   newLogoAvatarActivitySource,
   openLogoAvatarActivityFeed,
@@ -54,27 +56,6 @@ import { speaker } from "./tts.js";
 /** `ringing` until the call picks up; the rest describe the conversation. */
 export { forgetSignedInUser, SIGNED_IN_USER_KEY } from "./call-identity";
 
-type CallPhase = "ringing" | "listening" | "thinking" | "speaking";
-
-export interface CallState {
-  botId: string;
-  botName: string;
-  botColor: string;
-  botAvatarSet?: BotAvatarSet;
-  /** When the call picked up; null while it is still ringing. */
-  connectedAt: number | null;
-  phase: CallPhase;
-  muted: boolean;
-  microphoneError?: string;
-  /** The call window is tucked away; the call keeps running. */
-  minimized: boolean;
-  transcriptOpen: boolean;
-  caption: string;
-  heard: string;
-  exchanges: CallExchange[];
-}
-
-let state: CallState | null = null;
 /** The page is being left for a new session: an answer arriving before it unloads starts nothing. */
 let leaving = false;
 /** Shared by every message this call sends, so the thread can group one call's exchange. */
@@ -140,7 +121,6 @@ const interim = createInterimBargeIn(() => {
   sealStream();
   set({ phase: "listening", caption: "" });
 });
-const watchers = new Set<() => void>();
 
 callAutoLanguage.subscribe(() => {
   if (transcribe === false) return;
@@ -151,31 +131,6 @@ callAutoLanguage.subscribe(() => {
     if (micOpen) set({ caption: "" });
   }
 });
-
-export function subscribe(watcher: () => void): () => void {
-  watchers.add(watcher);
-  return () => {
-    watchers.delete(watcher);
-  };
-}
-
-export function getSnapshot(): CallState | null {
-  return state;
-}
-
-export function useCallSession(): CallState | null {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-}
-
-function emit() {
-  for (const watcher of [...watchers]) watcher();
-}
-
-function set(patch: Partial<CallState>) {
-  if (!state) return;
-  state = { ...state, ...patch };
-  emit();
-}
 
 export function startCall(call: {
   botId: string;
@@ -221,20 +176,7 @@ export function startCall(call: {
   approvalRunId = null;
   awaitedRunId = null;
   finishedRunIds.clear();
-  state = {
-    botId: call.botId,
-    botName: call.botName,
-    botColor: call.botColor ?? "",
-    botAvatarSet: call.botAvatarSet,
-    connectedAt: null,
-    phase: "ringing",
-    muted: false,
-    minimized: false,
-    transcriptOpen: false,
-    caption: "",
-    heard: "",
-    exchanges: [],
-  };
+  ring(call);
   if (call.realtime && !call.answered) {
     const activeCallId = callId;
     const isCurrent = () => Boolean(state && callId === activeCallId);
@@ -488,7 +430,7 @@ function dropCall(): void {
   replySpeech.clear();
   streamRunId = null;
   if (state) {
-    state = null;
+    replaceCallState(null);
     emit();
   }
 }
@@ -543,6 +485,10 @@ export function toggleMute(): void {
   if (!state) return;
   const muted = !state.muted;
   set({ muted, microphoneError: undefined });
+  if (native) {
+    native.mute(muted || Boolean(pendingCallSecretAsk(thread)));
+    return;
+  }
   if (muted) {
     pendingTranscript = undefined;
     dictation.stop("cancel");
@@ -974,7 +920,7 @@ function reactToThread() {
       else void speaker.speak(said, options);
       return;
     }
-    if (!runActive(thread)) {
+    if (!isRunWorking(thread?.run?.status)) {
       spokenMessageIds.add(lastBot.id);
       awaitingReply = false;
       finishTurnWithoutReply();
@@ -1046,10 +992,6 @@ function replyFinished(message: ThreadMessage) {
   if (!run) return true;
   if (message.runId && message.runId !== run.id) return true;
   return !isRunWorking(run.status);
-}
-
-function runActive(snapshot: ThreadSnapshot | null) {
-  return isRunWorking(snapshot?.run?.status);
 }
 
 function thenSay(first: string, next: string): string {

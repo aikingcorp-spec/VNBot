@@ -495,6 +495,24 @@ export async function checkpointComputerWorkspace(
       await home.markHostCacheRevision(homeKey, revision);
     }
     return revision;
+  } catch (error) {
+    if (record && before && error instanceof WorkspaceTooLargeError) {
+      await record.prisma.computer.updateMany({
+        where: { id: record.computer.id, updatedAt: before.updatedAt },
+        data: {
+          backupSkippedReason: error.limit,
+          backupSkippedLimit: BigInt(error.limit === "files" ? limits.maxFiles : limits.maxBytes),
+          backupSkippedSize:
+            error.measuredSize !== undefined &&
+            Number.isSafeInteger(error.measuredSize) &&
+            error.measuredSize > 0
+              ? BigInt(error.measuredSize)
+              : null,
+          updatedAt: before.updatedAt,
+        },
+      });
+    }
+    throw error;
   } finally {
     await staging.remove();
   }
