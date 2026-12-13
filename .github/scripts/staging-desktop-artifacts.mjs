@@ -86,7 +86,12 @@ export async function verifyInstallers({
       );
     }
     chosen.push(matches[0]);
+    // Signed releases carry additional files that unsigned candidates omit.
+    if (feed && extension === ".AppImage" && names.includes(`${matches[0]}.sig`))
+      chosen.push(`${matches[0]}.sig`);
   }
+  const serverBundle = `rakazo-server-darwin-arm64-${version}.tar.xz`;
+  if (feed?.extension === ".zip" && names.includes(serverBundle)) chosen.push(serverBundle);
   const hashes = new Map();
   const lines = [];
   for (const name of [...chosen].sort()) {

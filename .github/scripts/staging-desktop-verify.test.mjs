@@ -683,6 +683,12 @@ for (const [name, extension, secondary] of [
     });
     await writeFile(path.join(outDir, name), data);
     assert.match(await verifyInstallers(inputs), /VNBot/);
+    const companion =
+      extension === ".AppImage" ? "VNBot.AppImage.sig" : "rakazo-server-darwin-arm64-1.2.3.tar.xz";
+    await writeFile(path.join(outDir, companion), "release bytes");
+    const expectedHash = createHash("sha256").update("release bytes").digest("hex");
+    const checksums = await verifyInstallers(inputs);
+    assert.ok(checksums.split("\n").includes(`${expectedHash}  ${companion}`));
     if (extension === ".AppImage") {
       const [deb] = [...files].reverse();
       const legacy = { version: inputs.version, path: deb.url, sha512: deb.sha512 };

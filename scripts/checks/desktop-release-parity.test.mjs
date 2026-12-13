@@ -153,6 +153,12 @@ sha512: ${sha512}
   assert.notEqual(changed.status, 0);
   assert.match(changed.stdout, /VNBot.exe: FAILED/);
   writeFileSync(exe, "installer");
+  const extra = join(out, "unverified.exe");
+  writeFileSync(extra, "not part of the build");
+  const unexpected = verify();
+  assert.notEqual(unexpected.status, 0);
+  assert.match(unexpected.stderr, /release assets/i);
+  rmSync(extra);
   const verified = verify();
   assert.equal(verified.status, 0, verified.stderr);
   const sums = readFileSync(join(out, "SHA256SUMS"), "utf8");

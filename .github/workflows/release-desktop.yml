@@ -623,6 +623,13 @@ jobs:
             cd release-artifacts
             # Compare every platform with the build before creating the public checksums.
             sha256sum --strict --check "${checksums[@]}"
+            # Each build record starts with 64 hex digits and two spaces.
+            expected="$( { cut -c67- "${checksums[@]}"; printf '%s\n' "${checksums[@]}"; } | sort )"
+            actual="$(find . -maxdepth 1 -type f -printf '%f\n' | sort)"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "Downloaded release assets differ from the verified build inventory." >&2
+              exit 1
+            fi
             rm -- "${checksums[@]}"
             find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 |
               sort -z |
