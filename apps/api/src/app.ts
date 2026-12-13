@@ -168,6 +168,7 @@ import {
 } from "./computers/local-settings.js";
 import { mountScreenTarget } from "./computers/screen-proxy.js";
 import { createConnectorTokenHold } from "./connector-tokens.js";
+import { mountArtifactHttpRoutes } from "./content/artifact-routes.js";
 import { storeInboundAttachment } from "./content/artifacts.js";
 import { mountSharedPages } from "./content/shared-pages.js";
 import { desktopDownloads } from "./desktop-downloads.js";
@@ -1290,6 +1291,31 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       return c.redirect(target.toString());
     });
   }
+  const desktopRequired = async (userId: string) => {
+    // On an identity portal, a hosted workspace is a separate service. Its own
+    // billing routes and plan checks govern it when the deployment offers Cloud.
+    const portalOnly = Boolean(issuerIdentity && env.emailAllowlist === "team" && !billing);
+    const privateDesktopOnly =
+      !issuerIdentity &&
+      env.emailAllowlist &&
+      !localDeviceId &&
+      (await accountEdition(userId)) !== "team";
+    return portalOnly || privateDesktopOnly;
+  };
+  mountArtifactHttpRoutes(
+    app,
+    { prisma, artifacts, events, env: routerEnv(env) },
+    async (request) => {
+      const actor = await sessionActor(request);
+      if (actor && (await desktopRequired(actor.userId)))
+        return Response.json(
+          { error: WEB_APP_NOT_INCLUDED },
+          { status: 403, headers: { "cache-control": "no-store" } },
+        );
+      return actor;
+    },
+    env,
+  );
   mountRpcRoute(app, router, requestSession, env, {
     beforeHandle: async (c, actor) => {
       const portalRpcAllowedForFree =
@@ -1300,15 +1326,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         c.req.path.startsWith("/rpc/account/") ||
         c.req.path.startsWith("/rpc/trustedLinkSites/");
       if (portalRpcAllowedForFree) return undefined;
-      // On an identity portal, a hosted workspace is a separate service. Its own
-      // billing routes and plan checks govern it when the deployment offers Cloud.
-      const portalOnly = Boolean(issuerIdentity && env.emailAllowlist === "team" && !billing);
-      const privateDesktopOnly =
-        !issuerIdentity &&
-        env.emailAllowlist &&
-        !localDeviceId &&
-        (await accountEdition(actor.userId)) !== "team";
-      if (portalOnly || privateDesktopOnly) {
+      if (await desktopRequired(actor.userId)) {
         // The oRPC error shape, so the web app reads it like any other RPC failure.
         return c.json(
           {

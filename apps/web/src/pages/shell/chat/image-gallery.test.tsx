@@ -3,11 +3,11 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { rpc } from "../../../lib/query/rpc";
+import { fetchArtifactBlob } from "../../../lib/pages/artifact-open";
 import type { GalleryImage } from "./image-gallery";
 import { ImageGalleryProvider, useOpenImage } from "./image-gallery";
 
-vi.mock("../../../lib/query/rpc", () => ({ rpc: { artifacts: { get: vi.fn() } } }));
+vi.mock("../../../lib/pages/artifact-open", () => ({ fetchArtifactBlob: vi.fn() }));
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
@@ -39,10 +39,7 @@ beforeEach(() => {
     revokeObjectURL: () => undefined,
   });
   Element.prototype.scrollIntoView = vi.fn();
-  vi.mocked(rpc.artifacts.get).mockResolvedValue({
-    contentBase64: btoa("image"),
-    mimeType: "image/png",
-  } as never);
+  vi.mocked(fetchArtifactBlob).mockResolvedValue(new Blob(["image"], { type: "image/png" }));
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -51,7 +48,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
-  vi.mocked(rpc.artifacts.get).mockReset();
+  vi.mocked(fetchArtifactBlob).mockReset();
 });
 
 function previewName() {
@@ -187,8 +184,8 @@ it("fetches only thumbnails near the selected picture", async () => {
   const fetched = [
     ...new Set(
       vi
-        .mocked(rpc.artifacts.get)
-        .mock.calls.map(([input]) => (input as { artifactId: string }).artifactId)
+        .mocked(fetchArtifactBlob)
+        .mock.calls.map(([, artifactId]) => artifactId)
         .filter((id) => id.startsWith("lazy-")),
     ),
   ].sort();
