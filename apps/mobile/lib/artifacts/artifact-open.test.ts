@@ -48,6 +48,14 @@ vi.mock("expo-file-system", () => {
     text() {
       return Promise.resolve(this.textSync());
     }
+    get size() {
+      return atob(this.textSync()).length;
+    }
+    moveSync(destination: File) {
+      destination.writeSync(this.textSync());
+      this.delete();
+      this.uri = destination.uri;
+    }
     copySync() {}
   }
   class Directory extends Node {}
@@ -96,7 +104,7 @@ beforeEach(() => {
   state.rpc
     .mockReset()
     .mockImplementation(async (proc: string) =>
-      proc === "me" ? { userId: state.userId } : { contentBase64: "aGk=" },
+      proc === "me" ? { userId: state.userId } : { size: 2, contentBase64: "aGk=" },
     );
   // An older server without the byte route, so these reads go through the RPC.
   state.downloadBytes.mockReset().mockResolvedValue(false);
@@ -143,7 +151,7 @@ describe("artifact preview caches", () => {
 
   it("shares an in-flight download between a audio preview and Share", async () => {
     const api = await load();
-    const download = deferred<{ contentBase64: string }>();
+    const download = deferred<{ size: number; contentBase64: string }>();
     state.rpc.mockImplementation((proc: string) =>
       proc === "me" ? Promise.resolve({ userId: state.userId }) : download.promise,
     );
@@ -151,7 +159,7 @@ describe("artifact preview caches", () => {
     const preview = api.audioArtifactUri(target, "art-1", "audio/mpeg");
     await vi.waitFor(() => expect(artifactFetches()).toBe(1));
     const share = api.openMobileArtifact(target, "art-1", "clip.mp3", "audio/mpeg");
-    download.resolve({ contentBase64: "aGk=" });
+    download.resolve({ size: 2, contentBase64: "aGk=" });
     await Promise.all([preview, share]);
     expect(artifactFetches()).toBe(1);
   });

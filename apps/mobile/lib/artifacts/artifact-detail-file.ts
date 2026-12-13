@@ -5,6 +5,7 @@ import { assertSpaceScope } from "../query/query";
 import { downloadArtifactBytes } from "./artifact-bytes";
 import type { artifactContentRead } from "./artifact-detail-read";
 import { artifactDetailFile } from "./artifact-open";
+import { saveArtifactBase64 } from "./artifact-write";
 
 /** Saves an artifact for the Files detail screen. `listed` is its entry in the version list. */
 export async function readArtifactDetail(
@@ -28,7 +29,6 @@ export async function readArtifactDetail(
   if (request.signal.aborted) throw request.signal.reason;
   assertSpaceScope(read.queryKey);
   const file = artifactDetailFile(artifact.id, artifact.mimeType, scope);
-  file.create({ overwrite: true });
-  file.writeSync(contentBase64, { encoding: "base64" });
+  saveArtifactBase64(file, contentBase64, artifact.size);
   return { artifact, file };
 }

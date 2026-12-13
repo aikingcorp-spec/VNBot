@@ -502,6 +502,28 @@ it("says why an artifact was not deleted and offers the confirmation again", asy
   }
 });
 
+it("rejects a short RPC preview from a server with a legacy version list", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const file = { ...artifact("notes.md", "artifact-1"), size: 3 };
+  api.listSpace.mockResolvedValue({ items: [file], nextCursor: null });
+  api.listVersions.mockResolvedValue([
+    { id: file.id, version: 1, name: file.name, createdAt: file.createdAt },
+  ]);
+  api.getById.mockResolvedValue({ ...file, contentBase64: btoa("hi") });
+  const page = await renderArtifacts("/app/artifacts/artifact-1");
+  try {
+    await act(async () =>
+      vi.waitFor(() =>
+        expect(page.container.textContent).toContain("Could not load this artifact."),
+      ),
+    );
+    expect(page.container.querySelector("[data-file-preview-body]")).toBeNull();
+  } finally {
+    await page.cleanup();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("reads a listed version as bytes without requesting base64 JSON", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const file = { ...artifact("notes.md", "artifact-1"), size: 5 };

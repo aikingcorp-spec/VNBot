@@ -1,10 +1,12 @@
 import { readJsonObjectWithin, requestDeadline, withAbort } from "@rakazo/core";
-import { File, FileMode } from "expo-file-system";
+import type { File } from "expo-file-system";
+import { FileMode } from "expo-file-system";
 import type { ApiRequestContext } from "../api/api";
 import { httpError, requestError } from "../api/api";
 import { fetchServer } from "../api/server-headers";
 import { errorText } from "../api/user-error";
 import type { MobileArtifactTarget } from "./artifact-open";
+import { partialArtifactFile } from "./artifact-write";
 import { ARTIFACT_DOWNLOAD_TIMEOUT_MS } from "./artifacts";
 
 /**
@@ -44,10 +46,7 @@ export async function downloadArtifactBytes(
     }
   };
   const query = target ? `?${new URLSearchParams(target)}` : "";
-  const partial = new File(
-    file.parentDirectory,
-    `${file.name}.${Math.random().toString(36).slice(2)}.part`,
-  );
+  const partial = partialArtifactFile(file);
   try {
     const response = await wait(
       fetchServer(

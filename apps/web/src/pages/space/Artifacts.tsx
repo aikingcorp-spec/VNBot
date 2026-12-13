@@ -946,7 +946,10 @@ function PreviewPane({
               { artifactId: selectedVersionId },
               { signal },
             );
-            return { artifact, bytes: decodeArtifactBase64(contentBase64) };
+            const bytes = decodeArtifactBase64(contentBase64);
+            if (bytes.byteLength !== artifact.size)
+              throw new Error(t`Could not load this artifact.`);
+            return { artifact, bytes };
           }
           const bytes = await fetchVersionBytes(listed.id, spaceId, signal);
           if (bytes.byteLength !== listed.size) throw new Error(t`Could not load this artifact.`);
