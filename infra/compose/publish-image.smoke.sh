@@ -17,12 +17,16 @@ case "$3" in
       cat "$MANIFEST"
     else
       [[ "${FAIL_PUSH:-0}" != 1 ]] || exit 1
+      [[ "$4" == --metadata-file && -n "$5" ]] || exit 1
+      if [[ "${NO_METADATA:-0}" != 1 ]]; then
+        printf '{"containerimage.descriptor":{"digest":"sha256:%064d"}}\n' 9 > "$5"
+      fi
       printf '%s\n' "$@" >> "$PUSHED"
     fi
     ;;
   inspect)
     [[ "${FAIL_INSPECT:-0}" != 1 ]] || exit 1
-    printf 'sha256:%064d\n' 9
+    printf 'sha256:%064d\n' "${MOVED_TAG:-9}"
     ;;
   *) exit 1 ;;
 esac
@@ -75,7 +79,7 @@ for tag in v1.2.3 v1.2 latest; do
   grep -Fxq "$IMAGE:$tag" "$PUSHED" || fail "release tag $tag was lost"
 done
 
-for failure in FAIL_DRY_RUN FAIL_PUSH FAIL_INSPECT; do
+for failure in FAIL_DRY_RUN FAIL_PUSH FAIL_INSPECT NO_METADATA MOVED_TAG; do
   export "$failure=1"
   publish && fail "$failure was ignored"
   [[ ! -s "$GITHUB_OUTPUT" ]] || fail "$failure returned a successful attestation digest"
