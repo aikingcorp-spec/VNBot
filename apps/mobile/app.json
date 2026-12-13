@@ -2,7 +2,7 @@
   "expo": {
     "name": "VNBot",
     "slug": "vnbot",
-    "scheme": "rakazo",
+    "scheme": "vnbot",
     "version": "1.0.20",
     "orientation": "default",
     "userInterfaceStyle": "automatic",

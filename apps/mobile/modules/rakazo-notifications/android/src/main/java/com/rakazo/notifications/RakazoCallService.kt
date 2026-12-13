@@ -101,7 +101,7 @@ class RakazoCallService : Service() {
 
   private fun openApp(): PendingIntent {
     val intent = packageManager.getLaunchIntentForPackage(packageName)
-      ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("rakazo://"))
+      ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("vnbot://"))
     intent.flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
     return PendingIntent.getActivity(
       this,
@@ -123,7 +123,7 @@ class RakazoCallService : Service() {
     private const val CHANNEL_ID = "rakazo_call"
     private const val NOTIFICATION_ID = 1102
     private const val EXTRA_TITLE = "com.rakazo.notifications.CALL_TITLE"
-    private const val WAKE_LOCK_TAG = "rakazo:call"
+    private const val WAKE_LOCK_TAG = "vnbot:call"
 
     /** Answers the start request that is still waiting for [onStartCommand]. */
     private var pendingStart: ((Boolean) -> Unit)? = null

@@ -1,12 +1,24 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  MOBILE_MCP_OAUTH_CALLBACK_URL,
+  MOBILE_MEETING_CALENDAR_CALLBACK_URL,
+} from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
 import { normalizeApiBase } from "../api/endpoint.js";
 
 const mobileRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 describe("Android mobile platform contract", () => {
+  it("registers the app scheme used for returning from OAuth", () => {
+    const { expo } = JSON.parse(readFileSync(resolve(mobileRoot, "app.json"), "utf8"));
+    expect(expo.scheme).toBe("vnbot");
+    for (const callback of [MOBILE_MCP_OAUTH_CALLBACK_URL, MOBILE_MEETING_CALENDAR_CALLBACK_URL]) {
+      expect(new URL(callback).protocol).toBe(`${expo.scheme}:`);
+    }
+  });
+
   it("keeps Server Save in an Android card header and preserves the iOS sheet", () => {
     const layout = readFileSync(resolve(mobileRoot, "app/_layout.tsx"), "utf8");
     const server = readFileSync(resolve(mobileRoot, "app/server.tsx"), "utf8");
@@ -103,7 +115,7 @@ describe("Android mobile platform contract", () => {
       "fun clearSession(context: Context) {\n      synchronized(sessionLock)",
     );
     expect(service).not.toContain("private fun postCompletion(");
-    expect(service).toContain('"rakazo://group-thread?groupId=');
+    expect(service).toContain('"vnbot://group-thread?groupId=');
     expect(service).toMatch(/&spaceId=\$\{Uri\.encode\(run\.spaceId\)\}/);
     expect(service).toContain('putString("rakazo.spaceId", run.spaceId)');
     expect(service).toMatch(/&threadId=\$\{Uri\.encode\(run\.threadId\)\}/);

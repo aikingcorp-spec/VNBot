@@ -337,7 +337,7 @@ it.each<[string, string]>([
   await vi.waitFor(() => expect(desktop.sso.open).toHaveBeenCalledOnce());
   const nonce = new URL(built).searchParams.get("nonce");
   expect(built).toBe(
-    `rakazo://sso?nonce=${nonce}&returnTo=${encodeURIComponent(`https://rakazo.example.test${callback}`)}&challenge=challenge_1`,
+    `vnbot://sso?nonce=${nonce}&returnTo=${encodeURIComponent(`https://rakazo.example.test${callback}`)}&challenge=challenge_1`,
   );
   expect(desktop.sso.open).toHaveBeenCalledExactlyOnceWith(result.data.url, nonce);
   expect(desktop.listening()).toBe(true);

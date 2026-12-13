@@ -150,7 +150,7 @@ async function exclusive<T>(run: () => Promise<T>, idle: T): Promise<T> {
   }
 }
 
-const MOBILE_SIGN_IN_CALLBACK = "rakazo://sign-in";
+const MOBILE_SIGN_IN_CALLBACK = "vnbot://sign-in";
 
 async function savePasskeySession(
   flow: ReturnType<typeof captureFlow>,
@@ -195,7 +195,7 @@ async function signInWithBrowserPasskey(
   if (result.type !== "success") return false;
   const callback = new URL(result.url);
   if (
-    callback.protocol !== "rakazo:" ||
+    callback.protocol !== "vnbot:" ||
     callback.host !== "sign-in" ||
     (callback.pathname && callback.pathname !== "/")
   ) {

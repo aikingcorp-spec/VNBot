@@ -5,7 +5,7 @@ name: Skills
     file: ../subflows/sign-in.yaml
     env:
       RAKAZO_ACTIVE_EMAIL: ${RAKAZO_SCREENSHOT_EMAIL}
-- openLink: "rakazo:///skills"
+- openLink: "vnbot:///skills"
 - extendedWaitUntil:
     visible: ".*Review Kit.*"
     timeout: 20000
@@ -27,7 +27,7 @@ name: Skills
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 03-new-skill
-- openLink: "rakazo:///skills"
+- openLink: "vnbot:///skills"
 - tapOn: ".*Review Kit.*"
 - extendedWaitUntil:
     visible: ".*Install.*|.*Add.*"
@@ -35,7 +35,7 @@ name: Skills
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 04-plugin
-- openLink: "rakazo:///bot-templates"
+- openLink: "vnbot:///bot-templates"
 - extendedWaitUntil:
     visible: "Morning briefing"
     timeout: 15000

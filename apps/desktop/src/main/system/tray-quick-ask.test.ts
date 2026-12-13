@@ -45,6 +45,7 @@ vi.mock("electron", () => ({
 vi.mock("../ipc/ipc.js", () => ({ handleIpc: native.handleIpc }));
 
 beforeEach(() => {
+  startDesktopLocale("en", "en-US");
   vi.clearAllMocks();
 });
 

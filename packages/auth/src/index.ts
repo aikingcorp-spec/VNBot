@@ -405,7 +405,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         origins: [env.webOrigin, env.baseURL],
         extraOrigins: env.extraOrigins,
       }),
-      APP_SCHEME_ORIGIN,
+      APP_CALLBACK_ORIGIN,
       EXACT_SCHEME_ORIGIN,
       ...socialTrustedOrigins(env.social, request),
     ],
@@ -1415,7 +1415,10 @@ export function buildTrustedOrigins({
   return [...new Set([...listed, ...extraOrigins, ...variants])];
 }
 
+// The native HTTP Origin is a wire identifier shared with installed clients.
+// OS callbacks must use the scheme registered by the VNBot app.
 const APP_SCHEME_ORIGIN = "rakazo://";
+const APP_CALLBACK_ORIGIN = "vnbot://";
 const EXACT_SCHEME_ORIGIN = `${new URL(EXACT_SIGN_IN_CALLBACK_URL).protocol}//`;
 
 function requestOriginVariants(origin: string): string[] {

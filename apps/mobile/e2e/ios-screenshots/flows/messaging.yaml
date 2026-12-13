@@ -5,7 +5,7 @@ name: Messaging
     file: ../subflows/sign-in.yaml
     env:
       RAKAZO_ACTIVE_EMAIL: ${RAKAZO_SCREENSHOT_EMAIL}
-- openLink: "rakazo:///messaging"
+- openLink: "vnbot:///messaging"
 - extendedWaitUntil:
     visible: ".*#launch.*"
     timeout: 15000
