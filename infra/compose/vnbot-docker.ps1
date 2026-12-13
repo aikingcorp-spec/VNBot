@@ -1,6 +1,7 @@
 param(
     [ValidateSet('Start', 'Stop', 'Status', 'Configure', 'RepairSandbox')]
-    [string]$Action = 'Start'
+    [string]$Action = 'Start',
+    [switch]$LocalPreview
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,6 +77,7 @@ function Import-PrivateMail {
 }
 
 $savedEnvironment = @{}
+$builderSet = $false
 try {
     if (-not (Test-Path (Join-Path $source 'infra/compose/docker-compose.yml'))) {
         throw 'Hay giai nen toan bo file ZIP roi chay CHAY-VNBOT.cmd trong thu muc VNBot-Docker.'
@@ -93,7 +95,7 @@ try {
     $names = @([regex]::Matches($composeText, '(?m)^\s+([A-Z][A-Z0-9_]+):|\$\{([A-Za-z_][A-Za-z0-9_]*)') | ForEach-Object {
         if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value }
     })
-    $names += 'DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH', 'DOCKER_DEFAULT_PLATFORM'
+    $names += 'DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH', 'DOCKER_DEFAULT_PLATFORM', 'BUILDX_BUILDER', 'BUILDKIT_HOST'
     foreach ($entry in @(Get-ChildItem Env:)) {
         if ($entry.Name -like 'COMPOSE_*' -or $names -contains $entry.Name) {
             $savedEnvironment[$entry.Name] = $entry.Value
@@ -103,7 +105,7 @@ try {
     $context = (& docker context show | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or -not $context) { throw 'Khong doc duoc Docker context.' }
     $endpoint = (& docker context inspect $context --format '{{.Endpoints.docker.Host}}' | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $endpoint -notmatch '^(unix://|npipe://)') {
+    if ($LASTEXITCODE -ne 0 -or $endpoint -notmatch '^(unix:///[^/].*|npipe:////\./pipe/[a-zA-Z0-9_.-]+)$') {
         throw 'Hay chon Docker Desktop tren may nay. Goi thu khong chay tren Docker tu xa.'
     }
     $engine = (& docker --context $context info --format '{{.OSType}}' | Out-String).Trim()
@@ -112,9 +114,15 @@ try {
     if ($LASTEXITCODE -ne 0 -or [version]($versionText.Split('-')[0]) -lt [version]'2.24.4') {
         throw 'Can Docker Compose 2.24.4 tro len. Hay cap nhat Docker Desktop.'
     }
+    if ($LocalPreview -and $Action -notin @('Start','Stop','Status')) {
+        throw 'Ban Alpha chi ho tro chay, dung va kiem tra tren may nay.'
+    }
     $created = $false
     if (Test-Path $envFile) {
         if ((Get-Item -Force $envFile).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'File .env phai la file thuong.' }
+        if (-not $LocalPreview -and (Select-String -LiteralPath $envFile -Pattern "^VNBOT_PREVIEW_IMAGE=" -Quiet)) {
+            throw "Hay mo ban Alpha bang CHAY-VNBOT.cmd, KIEM-TRA.cmd hoac DUNG-VNBOT.cmd."
+        }
     } elseif ($Action -in @('Stop', 'Status', 'RepairSandbox')) {
         throw 'Chua cai. Hay chay CHAY-VNBOT.cmd truoc.'
     } else {
@@ -133,12 +141,17 @@ try {
             WEB_ORIGIN = $url
             BETTER_AUTH_URL = $url
         }
+        if ($LocalPreview) {
+            $settings.VNBOT_PREVIEW_IMAGE = 'vnbot/computer:vnbot-alpha-' + (New-Secret).Substring(0,16)
+        }
         $content = ($settings.GetEnumerator() | ForEach-Object { "{0}='{1}'" -f $_.Key, $_.Value }) -join "`n"
         $privateMail = Join-Path $root 'mail.private.json'
-        if (Test-Path -LiteralPath $privateMail) {
-            $content = Import-PrivateMail $content $privateMail
-        } else {
-            $content = Set-Mail $content
+        if (-not $LocalPreview) {
+            if (Test-Path -LiteralPath $privateMail) {
+                $content = Import-PrivateMail $content $privateMail
+            } else {
+                $content = Set-Mail $content
+            }
         }
         [IO.File]::WriteAllText($envFile, $content + "`n", (New-Object Text.UTF8Encoding($false)))
         $created = $true
@@ -150,6 +163,11 @@ try {
         }
         Write-Host 'Da luu mail. Chay lai CHAY-VNBOT.cmd de ap dung.'
         exit 0
+    }
+    if ($LocalPreview) {
+        $image = [regex]::Match([IO.File]::ReadAllText($envFile), "(?m)^VNBOT_PREVIEW_IMAGE='vnbot/computer:(vnbot-alpha-[a-f0-9]{16})'\r?$")
+        if (-not $image.Success) { throw 'File .env khong thuoc ban Alpha. Hay giai nen vao thu muc moi.' }
+        $project = $image.Groups[1].Value
     }
     $compose = @('--context', $context, 'compose', '--project-name', $project, '--env-file', $envFile)
     foreach ($file in $composePaths) { $compose += @('-f', $file) }
@@ -189,9 +207,13 @@ try {
         'Status' { Invoke-Docker ($compose + @('ps')) }
         'Start' {
             Write-Host 'Dang dung va mo VNBot. Lan dau can Internet va co the mat nhieu phut.'
+            # Pin the build to the verified local context, even when another builder is selected.
+            $env:BUILDX_BUILDER = $context
+            $builderSet = $true
             Invoke-Docker ($compose + @('up', '--build', '--detach', '--wait', '--wait-timeout', '600'))
             $page = Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 30
             if ($page.StatusCode -ne 200) { throw 'Giao dien chua san sang. Chay KIEM-TRA.cmd de xem trang thai.' }
+            if ($LocalPreview -and $created) { $url = "$url/sign-up" }
             Write-Host "VNBot san sang: $url"
             Start-Process $url
         }
@@ -200,5 +222,6 @@ try {
     Write-Host ('Loi: ' + $_.Exception.Message) -ForegroundColor Red
     exit 1
 } finally {
+    if ($builderSet) { Remove-Item Env:BUILDX_BUILDER -ErrorAction SilentlyContinue }
     foreach ($name in $savedEnvironment.Keys) { Set-Item ('Env:' + $name) $savedEnvironment[$name] }
 }

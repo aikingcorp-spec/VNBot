@@ -53,6 +53,8 @@ jobs:
         with:
           persist-credentials: false
       - run: bash infra/compose/run-smokes.sh
+      - name: Exercise the local preview launcher without starting containers
+        run: node infra/compose/vnbot-docker.test.mjs "$(command -v pwsh)"
 
   validate:
     name: Validate ${{ matrix.name }} image

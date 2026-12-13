@@ -2,7 +2,7 @@
 # only) or BROWSER=brave (installed below).
 ARG BROWSER=chromium
 FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS capture-builder
-COPY apt-security.sh /tmp/apt-security.sh
+COPY --chmod=755 apt-security.sh /tmp/apt-security.sh
 RUN /tmp/apt-security.sh && rm -f /tmp/apt-security.sh
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends \
     build-essential \
@@ -24,7 +24,7 @@ RUN cc -O3 -fPIC -shared -Wall -Wextra -Werror -o librakazo-xcapture.so xcapture
 # removed below.
 FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS chrome-keyring
 ARG BROWSER
-COPY apt-security.sh /tmp/apt-security.sh
+COPY --chmod=755 apt-security.sh /tmp/apt-security.sh
 RUN set -eux; \
   fingerprint=EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796; \
   : > /google-chrome.gpg; \
@@ -43,7 +43,7 @@ RUN set -eux; \
   gpg --batch --show-keys --with-colons /google-chrome.gpg | grep -qx "fpr:::::::::$fingerprint:"
 
 FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
-COPY apt-security.sh /tmp/apt-security.sh
+COPY --chmod=755 apt-security.sh /tmp/apt-security.sh
 RUN /tmp/apt-security.sh
 # Dev tools let bots clone repos and fetch artifacts; containers run uid 1000
 # with no privilege escalation, so nothing can be installed at runtime.
