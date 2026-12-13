@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   remove: vi.fn(),
   listVersions: vi.fn(),
   getById: vi.fn(),
+  versionBytes: vi.fn(),
   copy: vi.fn(),
 }));
 vi.mock("../../lib/copy-text", () => ({ useCopyText: () => [false, api.copy] }));
@@ -29,6 +30,7 @@ vi.mock("../../lib/bootstrap", () => ({
 }));
 vi.mock("../../lib/pages/artifact-open", () => ({
   decodeArtifactBase64: (source: string) => new TextEncoder().encode(atob(source)),
+  fetchVersionBytes: api.versionBytes,
   downloadArtifactBytes: vi.fn(),
 }));
 vi.mock("../../lib/locale/relative-time", () => ({ formatRelativeTime: () => "just now" }));
@@ -500,14 +502,74 @@ it("says why an artifact was not deleted and offers the confirmation again", asy
   }
 });
 
-it.each(["text/markdown", "text/plain"])(
-  "copies raw %s in the preview pane and scopes select-all",
-  async (mimeType) => {
+it("rejects a short RPC preview from a server with a legacy version list", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const file = { ...artifact("notes.md", "artifact-1"), size: 3 };
+  api.listSpace.mockResolvedValue({ items: [file], nextCursor: null });
+  api.listVersions.mockResolvedValue([
+    { id: file.id, version: 1, name: file.name, createdAt: file.createdAt },
+  ]);
+  api.getById.mockResolvedValue({ ...file, contentBase64: btoa("hi") });
+  const page = await renderArtifacts("/app/artifacts/artifact-1");
+  try {
+    await act(async () =>
+      vi.waitFor(() =>
+        expect(page.container.textContent).toContain("Could not load this artifact."),
+      ),
+    );
+    expect(page.container.querySelector("[data-file-preview-body]")).toBeNull();
+  } finally {
+    await page.cleanup();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("reads a listed version as bytes without requesting base64 JSON", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const file = { ...artifact("notes.md", "artifact-1"), size: 5 };
+  api.listSpace.mockResolvedValue({ items: [file], nextCursor: null });
+  api.listVersions.mockResolvedValue([file]);
+  api.getById.mockClear();
+  api.versionBytes.mockResolvedValue(new TextEncoder().encode("hello"));
+  const page = await renderArtifacts("/app/artifacts/artifact-1");
+  try {
+    await act(async () =>
+      vi.waitFor(() =>
+        expect(page.container.querySelector("[data-file-preview-body]")?.textContent).toContain(
+          "hello",
+        ),
+      ),
+    );
+    expect(api.versionBytes).toHaveBeenCalledWith(file.id, null, expect.anything());
+    expect(api.getById).not.toHaveBeenCalled();
+  } finally {
+    await page.cleanup();
+    vi.unstubAllGlobals();
+  }
+});
+it.each([
+  ["text/markdown", true],
+  ["text/plain", true],
+  ["text/markdown", false],
+  ["text/plain", false],
+] as const)(
+  "copies raw %s in the preview pane and scopes select-all (streaming %s)",
+  async (mimeType, streaming) => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const source = "# Raw source\n\n**Keep** the markup";
-    const file = { ...artifact("notes.md", "artifact-1"), mimeType, contentBase64: btoa(source) };
+    const file = {
+      ...artifact("notes.md", "artifact-1"),
+      mimeType,
+      size: new TextEncoder().encode(source).byteLength,
+      contentBase64: btoa(source),
+    };
     api.listSpace.mockResolvedValue({ items: [file], nextCursor: null });
-    api.listVersions.mockResolvedValue([file]);
+    api.versionBytes.mockResolvedValue(new TextEncoder().encode(source));
+    api.listVersions.mockResolvedValue(
+      streaming
+        ? [file]
+        : [{ id: file.id, version: 1, name: file.name, createdAt: file.createdAt }],
+    );
     api.getById.mockResolvedValue(file);
     api.copy.mockReset();
     const page = await renderArtifacts("/app/artifacts/artifact-1");

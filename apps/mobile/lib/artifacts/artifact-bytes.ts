@@ -1,10 +1,12 @@
 import { readJsonObjectWithin, requestDeadline, withAbort } from "@rakazo/core";
-import { File, FileMode } from "expo-file-system";
+import type { File } from "expo-file-system";
+import { FileMode } from "expo-file-system";
 import type { ApiRequestContext } from "../api/api";
 import { httpError, requestError } from "../api/api";
 import { fetchServer } from "../api/server-headers";
 import { errorText } from "../api/user-error";
 import type { MobileArtifactTarget } from "./artifact-open";
+import { partialArtifactFile } from "./artifact-write";
 import { ARTIFACT_DOWNLOAD_TIMEOUT_MS } from "./artifacts";
 
 /**
@@ -20,10 +22,16 @@ export async function downloadArtifactBytes(
   artifactId: string,
   file: File,
   {
+    expectedSize,
     assertCurrent,
     target,
     signal,
-  }: { assertCurrent: () => void; target?: MobileArtifactTarget; signal?: AbortSignal },
+  }: {
+    expectedSize?: number;
+    assertCurrent: () => void;
+    target?: MobileArtifactTarget;
+    signal?: AbortSignal;
+  },
 ): Promise<boolean> {
   const request = new AbortController();
   // Each wait has its own budget, so a large file may take as long as its bytes keep arriving.
@@ -38,10 +46,7 @@ export async function downloadArtifactBytes(
     }
   };
   const query = target ? `?${new URLSearchParams(target)}` : "";
-  const partial = new File(
-    file.parentDirectory,
-    `${file.name}.${Math.random().toString(36).slice(2)}.part`,
-  );
+  const partial = partialArtifactFile(file);
   try {
     const response = await wait(
       fetchServer(
@@ -76,6 +81,8 @@ export async function downloadArtifactBytes(
         await handle.writeBytes(value);
         received += value.byteLength;
       }
+      // A proxy can omit Content-Length or send the compressed length.
+      if (expectedSize !== undefined && received !== expectedSize) throw new Error(errorText(""));
       const declared = response.headers.get("content-length");
       // A compressed reply declares its compressed size, and an older server declares none.
       if (

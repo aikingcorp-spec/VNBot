@@ -165,6 +165,19 @@ it("keeps the saved file when a download ends short of its declared size", async
   expect([...files]).toEqual([["cache/report.pdf", saved]]);
 });
 
+it.each([false, true])(
+  "rejects incomplete decoded data when only metadata gives the length (compressed %s)",
+  async (compressed) => {
+    const headers: Record<string, string> = compressed ? { "content-encoding": "gzip" } : {};
+    const saved = new Uint8Array([9]);
+    files.set("cache/report.pdf", saved);
+    serve([new Uint8Array(2)], { headers });
+    await expect(
+      downloadArtifactBytes(context, "art-1", file, { assertCurrent, expectedSize: 3 }),
+    ).rejects.toThrow();
+    expect([...files]).toEqual([["cache/report.pdf", saved]]);
+  },
+);
 it("accepts a compressed reply, whose declared size is not the file's", async () => {
   serve([new Uint8Array(5)], { headers: { "content-length": "3", "content-encoding": "gzip" } });
   expect(await downloadArtifactBytes(context, "art-1", file, { assertCurrent })).toBe(true);

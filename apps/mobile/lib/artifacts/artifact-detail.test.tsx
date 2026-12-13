@@ -33,6 +33,7 @@ const state = vi.hoisted(() => ({
   mimeType: "text/plain",
   fileUri: "file:///test",
   fileExists: true,
+  saved: "old",
   options: {} as { headerRight?: () => ReactNode; title?: string },
 }));
 vi.mock("expo", () => ({ requireOptionalNativeModule: () => null }));
@@ -120,10 +121,33 @@ vi.mock("../../components/media/artifact-media-pager", () => ({
     return children;
   },
 }));
+vi.mock("expo-file-system", () => ({
+  File: class {
+    exists = false;
+    value = "";
+    get size() {
+      return this.value.length;
+    }
+    create() {
+      this.exists = true;
+    }
+    writeSync(value: string) {
+      this.value = atob(value);
+    }
+    moveSync() {
+      state.saved = this.value;
+    }
+    delete() {
+      this.exists = false;
+    }
+  },
+}));
 vi.mock("./artifact-open", () => ({
   artifactDetailFile: () => ({
     create: () => {},
-    writeSync: () => {},
+    writeSync: (value: string) => {
+      state.saved = atob(value);
+    },
     text: async () => "text",
     uri: state.fileUri,
     exists: state.fileExists,
@@ -173,12 +197,14 @@ beforeEach(() => {
     id,
     name: id,
     mimeType: state.mimeType,
+    size: 0,
     contentBase64: "",
   }));
   state.spaceId = "test-space";
   state.mimeType = "text/plain";
   state.fileUri = "file:///test";
   state.fileExists = true;
+  state.saved = "old";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -319,11 +345,17 @@ it("starts the next artifact's save and deduplicates a return to the first", asy
   expect(state.alert).not.toHaveBeenCalled();
 });
 it("does not load the artifact the route left", async () => {
-  const slow = deferred<{ id: string; name: string; mimeType: string; contentBase64: string }>();
+  const slow = deferred<{
+    id: string;
+    name: string;
+    mimeType: string;
+    size: number;
+    contentBase64: string;
+  }>();
   state.getArtifact.mockImplementation((id: string) =>
     id === "a"
       ? slow.promise
-      : Promise.resolve({ id, name: id, mimeType: state.mimeType, contentBase64: "" }),
+      : Promise.resolve({ id, name: id, mimeType: state.mimeType, size: 0, contentBase64: "" }),
   );
   await render(false);
   await vi.waitFor(async () => {
@@ -334,7 +366,7 @@ it("does not load the artifact the route left", async () => {
   await render();
   expect(state.getArtifact.mock.calls.map(([id]) => id)).toEqual(["a", "b"]);
   await act(async () =>
-    slow.resolve({ id: "a", name: "a", mimeType: state.mimeType, contentBase64: "" }),
+    slow.resolve({ id: "a", name: "a", mimeType: state.mimeType, size: 0, contentBase64: "" }),
   );
   expect(state.options.title).toBe("b");
 });
@@ -411,3 +443,19 @@ it("does not stream a file for a Space that is no longer selected", async () => 
   await expect(readArtifactDetail(read, request, listed)).rejects.toThrow("Something went wrong");
   expect(state.downloadBytes).toHaveBeenCalledOnce();
 });
+
+it.each([false, true])(
+  "keeps the saved file on a short RPC reply and recovers on retry (stream attempted %s)",
+  async (stream) => {
+    const read = artifactContentRead("a");
+    const request = { signal: new AbortController().signal } as Parameters<typeof read.queryFn>[0];
+    const file = { id: "a", mimeType: "text/plain", size: 3 } as Artifact;
+    const listed = stream ? file : undefined;
+    state.getArtifact.mockResolvedValueOnce({ ...file, contentBase64: btoa("hi") });
+    await expect(readArtifactDetail(read, request, listed)).rejects.toThrow();
+    expect(state.saved).toBe("old");
+    state.getArtifact.mockResolvedValueOnce({ ...file, contentBase64: btoa("new") });
+    await readArtifactDetail(read, request, listed);
+    expect(state.saved).toBe("new");
+  },
+);

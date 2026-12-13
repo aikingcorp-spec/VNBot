@@ -10,6 +10,7 @@ import { createKeyedPromiseCache } from "../messages/inline-image";
 import { downloadArtifactBytes } from "./artifact-bytes";
 import { artifactCacheSession } from "./artifact-cache-session";
 import { artifactCacheFileName, artifactShareFileName } from "./artifact-file";
+import { saveArtifactBase64 } from "./artifact-write";
 import { ARTIFACT_DOWNLOAD_TIMEOUT_MS } from "./artifacts";
 
 export type MobileArtifactTarget = { botId: string } | { groupId: string };
@@ -148,8 +149,7 @@ async function cacheMobileArtifact(
         { timeoutMs: ARTIFACT_DOWNLOAD_TIMEOUT_MS, requestContext: scope.context },
       );
       assertCurrent(scope);
-      file.create({ overwrite: true });
-      file.writeSync(artifact.contentBase64, { encoding: "base64" });
+      saveArtifactBase64(file, artifact.contentBase64, artifact.size);
     }
     assertCurrent(scope);
     metadata.create({ overwrite: true });
