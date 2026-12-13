@@ -180,7 +180,7 @@ export function CreditChoice({
   const unavailable =
     billingEnabled === false || checkoutUnavailable || (status.prepaid && !tierChoice);
   const [phoneTrialOpen, setPhoneTrialOpen] = useState(false);
-  const { logOut, signingOut } = useSignOut("/sign-in", setError);
+  const { logOut, signingOut } = useSignOut("/sign-in", (message) => toast.error(message));
 
   // A choice that answers after the plans were closed must not leave the app.
   const closed = useRef(false);

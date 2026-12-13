@@ -107,7 +107,7 @@ export function mountWebhookHttpRoutes(app: Hono, deps: WebhookDeps) {
       orderBy: { updatedAt: "desc" },
     });
     if (candidates.length === 0) {
-      return c.json({ ok: true, ignored: true });
+      return c.json({ ok: true, ignored: true, reason: "no_active_webhook_routine" });
     }
 
     const contentType = c.req.header("content-type");

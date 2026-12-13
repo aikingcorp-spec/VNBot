@@ -31,7 +31,20 @@ vi.mock("../../lib/query/rpc", () => {
       requestCompanyInvoice: mocks.requestCompanyInvoice,
     },
     notifications: {
-      subscribe: vi.fn(),
+      subscribe: async (_input: unknown, { signal }: { signal: AbortSignal }) =>
+        new ReadableStream({
+          start(controller) {
+            mocks.emitFrame = (frame) => controller.enqueue(frame);
+            signal.addEventListener(
+              "abort",
+              () => {
+                mocks.emitFrame = null;
+                controller.close();
+              },
+              { once: true },
+            );
+          },
+        }),
     },
   };
   return {
@@ -41,15 +54,6 @@ vi.mock("../../lib/query/rpc", () => {
     rpcForSpace: () => rpc,
   };
 });
-
-vi.mock("../../lib/query/follow-stream", () => ({
-  followStream: (_open: unknown, onFrame: (frame: { type: string }) => void) => {
-    mocks.emitFrame = onFrame;
-    return () => {
-      mocks.emitFrame = null;
-    };
-  },
-}));
 
 import { activateUiLocale } from "../../lib/locale/i18n";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
