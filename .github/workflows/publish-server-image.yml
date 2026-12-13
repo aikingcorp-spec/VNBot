@@ -1,7 +1,7 @@
 name: publish-server-image
 
 # Release tags publish the source-addressed image used by in-app updates plus the human-readable
-# semver tags. Main commits publish `sha-<commit>` and `edge` through ci.yml, which calls this
+# semver tags. Main commits publish `build-<commit>` and `edge` through ci.yml, which calls this
 # workflow so a production deploy starts only once its image exists. Pull requests build with a
 # read-only token and an isolated cache, so untrusted code can validate the images without
 # receiving package-publish authority.
@@ -35,6 +35,7 @@ permissions:
 env:
   # docker/metadata-action otherwise truncates commit tags to seven collision-prone characters.
   DOCKER_METADATA_SHORT_SHA_LENGTH: 40
+  CANDIDATE_TAG: ${{ github.repository == 'aikingcorp-spec/VNBot' && (github.event_name == 'workflow_dispatch' || (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-'))) && format('candidate-{0}', github.run_id) || '' }}
 
 concurrency:
   group: publish-server-image-${{ github.event.pull_request.number || github.run_id }}
@@ -300,13 +301,6 @@ jobs:
           build-args: ${{ matrix.name == 'app' && format('GIT_SHA={0}', github.sha) || '' }}
           provenance: mode=max
           sbom: true
-      - id: depot
-        env:
-          IMAGE: ${{ matrix.name }}
-          OUTCOME: ${{ steps.build.outcome }}
-        run: |
-          [[ "$OUTCOME" == success ]] || echo "::warning::Depot could not build ${IMAGE}; building on GitHub's runners instead."
-          echo "${IMAGE}=$([[ "$OUTCOME" == success ]] && echo built || echo failed)" >> "$GITHUB_OUTPUT"
       - name: Check the app image ships no credentials
         if: matrix.name == 'app' && steps.build.outcome == 'success'
         env:
@@ -329,13 +323,26 @@ jobs:
           mkdir -p /tmp/digests
           touch "/tmp/digests/${DIGEST#sha256:}"
           echo "Built ${IMAGE} on Depot (build ${BUILD_ID}): ${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
-      - if: steps.build.outcome == 'success'
+      - id: published
+        if: steps.build.outcome == 'success'
         uses: ./.github/actions/publish-image
         with:
           image: ghcr.io/${{ steps.repo.outputs.name }}/${{ matrix.name }}
           digests-directory: /tmp/digests
+      - id: depot
+        env:
+          IMAGE: ${{ matrix.name }}
+          DIGEST: ${{ steps.published.outputs.digest }}
+          OUTCOME: ${{ steps.build.outcome }}
+        run: |
+          [[ "$OUTCOME" == success ]] || echo "::warning::Depot could not build ${IMAGE}; building on GitHub's runners instead."
+          echo "${IMAGE}=$([[ "$OUTCOME" == success ]] && echo "$DIGEST" || echo failed)" >> "$GITHUB_OUTPUT"
 
   publish:
+    outputs:
+      app: ${{ steps.report.outputs.app }}
+      computer: ${{ steps.report.outputs.computer }}
+      updater: ${{ steps.report.outputs.updater }}
     name: Publish ${{ matrix.name }} image
     # Native GitHub builds still need to combine their two architecture artifacts.
     if: >-
@@ -375,17 +382,28 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: repo
         run: echo "name=$(printf '%s' '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/publish-image
+      - id: published
+        uses: ./.github/actions/publish-image
         with:
           image: ghcr.io/${{ steps.repo.outputs.name }}/${{ matrix.name }}
           digests-directory: /tmp/digests
+      - id: report
+        env:
+          IMAGE: ${{ matrix.name }}
+          DIGEST: ${{ steps.published.outputs.digest }}
+        run: echo "${IMAGE}=${DIGEST}" >> "$GITHUB_OUTPUT"
 
   customer-compose:
     name: Verify VNBot self-host release
+    outputs:
+      app: ${{ steps.package.outputs.app }}
+      computer: ${{ steps.package.outputs.computer }}
+      updater: ${{ steps.package.outputs.updater }}
     needs: [build-depot, publish]
     if: >-
       !cancelled() && github.repository == 'aikingcorp-spec/VNBot' &&
-      startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') &&
+      (github.event_name == 'workflow_dispatch' ||
+       (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-'))) &&
       !contains(needs.*.result, 'failure') &&
       (needs.publish.result == 'success' || needs.build-depot.result == 'success')
     runs-on: ubuntu-latest
@@ -400,12 +418,13 @@ jobs:
         with:
           filter: "@rakazo/updater..."
       - name: Package anonymously pullable release images
+        id: package
         env:
+          CANDIDATE_DIGESTS: ${{ needs.publish.result == 'success' && toJSON(needs.publish.outputs) || toJSON(needs.build-depot.outputs) }}
           REPOSITORY: ${{ github.repository }}
-          VERSION: ${{ github.ref_name }}
         run: |
           mkdir -p "$RUNNER_TEMP/vnbot-server"
-          node infra/updater/scripts/package-customer-release.mjs "${REPOSITORY,,}" "$VERSION" "$RUNNER_TEMP/vnbot-server/docker-compose.yml"
+          node infra/updater/scripts/package-customer-release.mjs "${REPOSITORY,,}" "$CANDIDATE_TAG" "$RUNNER_TEMP/vnbot-server/docker-compose.yml"
           cp infra/compose/restrict-computer-egress.sh "$RUNNER_TEMP/vnbot-server/computer-network.sh"
       - name: Start the customer distribution without a source checkout
         working-directory: ${{ runner.temp }}/vnbot-server
@@ -423,6 +442,38 @@ jobs:
           docker compose exec -T api node -e "fetch('http://127.0.0.1:3100/health').then(r=>{if(!r.ok)process.exit(1)})"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: vnbot-server-${{ github.ref_name }}
+          name: vnbot-server-${{ github.event_name == 'workflow_dispatch' && env.CANDIDATE_TAG || github.ref_name }}
           path: ${{ runner.temp }}/vnbot-server/
           if-no-files-found: error
+
+  promote-server:
+    name: Promote verified VNBot images
+    needs: customer-compose
+    if: >-
+      !cancelled() && needs.customer-compose.result == 'success' &&
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: promote-vnbot-server
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag the verified multi-platform manifests
+        env:
+          APP: ${{ needs.customer-compose.outputs.app }}
+          COMPUTER: ${{ needs.customer-compose.outputs.computer }}
+          UPDATER: ${{ needs.customer-compose.outputs.updater }}
+        run: bash .github/actions/publish-image/promote.sh

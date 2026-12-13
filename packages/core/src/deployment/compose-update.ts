@@ -115,10 +115,8 @@ export function isLocalImageTag(tag: string): boolean {
 }
 
 /**
- * The source-addressed per-commit tag the publish workflow pushes. This has to agree character for
- * character with `docker/metadata-action`'s `type=sha`. The workflow deliberately raises
- * `DOCKER_METADATA_SHORT_SHA_LENGTH` to 40 so source-addressed image tags cannot collide at the
- * action's unsafe seven-character default.
+ * The full commit tag written by promote.sh after the customer Compose smoke.
+ * Main builds have their own build- tags and cannot replace a verified release.
  */
 export function commitImageTag(commit: string): string {
   if (!COMMIT.test(commit)) throw new Error("A commit tag needs a resolved commit.");

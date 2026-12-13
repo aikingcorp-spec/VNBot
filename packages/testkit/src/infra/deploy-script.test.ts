@@ -468,6 +468,15 @@ describe("production deploy script", () => {
       );
     });
 
+    it("keeps the official main deployment separate from verified updater images", () => {
+      const deploy = fixture();
+      const next = commit(deploy.upstream, "next");
+      const image = "ghcr.io/aikingcorp-spec/vnbot/app";
+      expect(deploy.run({ RAKAZO_DEPLOY_IMAGE: image }).status).toBe(0);
+      expect(commandsOf(deploy)).toContain(`docker pull --quiet ${image}:build-${next}`);
+      expect(commandsOf(deploy)).not.toContain(`docker pull --quiet ${image}:sha-${next}`);
+    });
+
     it("builds on the host, loudly, when the image cannot be pulled", () => {
       const deploy = fixture();
       const next = commit(deploy.upstream, "next");
