@@ -154,7 +154,8 @@ To deploy from CI, install `infra/compose/deploy-launcher.sh` as `/usr/local/sbi
 and give CI a key restricted to it in the deploy user's `authorized_keys`
 (`restrict,command="/usr/local/sbin/rakazo-deploy-main" ssh-ed25519 …`). CI deploys a main commit
 only after its checks pass and `ci.yml` has published its images, so the host pulls
-`<RAKAZO_DEPLOY_IMAGE>:sha-<commit>` instead of building next to live traffic.
+`build-<commit>` from the official VNBot repository. Forks and custom registries use
+`sha-<commit>`. Official `sha-<commit>` tags are reserved for verified self-host releases.
 `RAKAZO_DEPLOY_IMAGE` defaults to `ghcr.io/<owner>/<repo>/app` for the GitHub repository the
 checkout tracks, so a fork pulls what its own CI published. If the pull fails or takes longer than
 `RAKAZO_DEPLOY_PULL_TIMEOUT` (default `5m`), the deploy logs a warning and builds the checkout on

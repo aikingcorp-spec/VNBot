@@ -33,6 +33,11 @@ tag_args=()
 first_tag=""
 while IFS= read -r tag; do
   [[ -n "$tag" ]] || continue
+  # The self-host updater consumes sha- tags as soon as it sees a Git release.
+  if [[ "$IMAGE" == ghcr.io/aikingcorp-spec/vnbot/* && "$tag" == "$IMAGE:sha-"* ]]; then
+    echo "Only verified release promotion can publish an updater commit tag." >&2
+    exit 1
+  fi
   if [[ "$tag" == "$IMAGE:edge" && "$current_main" != "${GITHUB_SHA:?}" ]]; then
     continue
   fi

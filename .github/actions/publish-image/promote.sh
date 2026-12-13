@@ -18,11 +18,50 @@ for role in "${roles[@]}"; do
   image="ghcr.io/aikingcorp-spec/vnbot/$role"
   [[ "$(docker buildx imagetools inspect "$image@${!key}" --format '{{.Manifest.Digest}}')" == "${!key}" ]]
 done
+
+# GHCR updates one reference at a time. Snapshot each set before moving it.
+digest_of() {
+  docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'
+}
+write_tag() {
+  local ref="$1" digest="$2"
+  docker buildx imagetools create -t "$ref" "${ref%:*}@$digest" || return 1
+  [[ "$(digest_of "$ref")" == "$digest" ]]
+}
+restore_tag() {
+  local ref="$1" expected="$2" previous="$3" current
+  current="$(digest_of "$ref")" || return 1
+  [[ "$current" != "$previous" ]] || return 0
+  # Never overwrite another publisher or delete a new tag without a previous target.
+  [[ "$current" == "$expected" && -n "$previous" ]] || return 1
+  write_tag "$ref" "$previous"
+}
 for tag in "${tags[@]}"; do
+  previous=()
   for role in "${roles[@]}"; do
-    key="${role^^}"
-    image="ghcr.io/aikingcorp-spec/vnbot/$role"
-    docker buildx imagetools create -t "$image:$tag" "$image@${!key}"
-    [[ "$(docker buildx imagetools inspect "$image:$tag" --format '{{.Manifest.Digest}}')" == "${!key}" ]]
+    ref="ghcr.io/aikingcorp-spec/vnbot/$role:$tag"
+    if prior="$(digest_of "$ref" 2>&1)"; then
+      [[ "$prior" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+      previous+=("$prior")
+    elif [[ "$prior" == *"manifest unknown"* || "$prior" == *"not found"* ]]; then
+      previous+=("")
+    else
+      echo "Could not read $ref before promotion." >&2
+      exit 1
+    fi
+  done
+  for i in "${!roles[@]}"; do
+    key="${roles[i]^^}"
+    ref="ghcr.io/aikingcorp-spec/vnbot/${roles[i]}:$tag"
+    if ! write_tag "$ref" "${!key}"; then
+      echo "Failed to promote $ref. Restoring previous tags." >&2
+      for ((j=i; j>=0; j--)); do
+        key="${roles[j]^^}"
+        ref="ghcr.io/aikingcorp-spec/vnbot/${roles[j]}:$tag"
+        restore_tag "$ref" "${!key}" "${previous[j]}" ||
+          echo "::error::Could not confirm recovery of $ref. Check the registry before retrying." >&2
+      done
+      exit 1
+    fi
   done
 done

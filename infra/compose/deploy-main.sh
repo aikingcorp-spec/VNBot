@@ -5,7 +5,7 @@
 # and always runs this file from origin/main. The deploy user needs passwordless sudo for Docker.
 #
 # CI publishes the app image for a main commit before it deploys that commit, so this pulls
-# <RAKAZO_DEPLOY_IMAGE>:sha-<commit> instead of building on the host that serves traffic. It builds
+# the main build for the exact commit instead of building on the host that serves traffic. It builds
 # the checkout instead when the pull fails or times out, or when no image repository is configured.
 set -Eeuo pipefail
 
@@ -87,10 +87,13 @@ compose_app_image() {
 use_revision_image() {
   local revision="$1" limit="$2" published
   if [[ -n "${RAKAZO_DEPLOY_IMAGE}" ]]; then
-    published="${RAKAZO_DEPLOY_IMAGE}:sha-${revision}"
+    # Official sha- tags are reserved for verified self-host releases. Forks retain their tags.
+    local prefix=sha
+    if [[ "${RAKAZO_DEPLOY_IMAGE}" == ghcr.io/aikingcorp-spec/vnbot/app ]]; then prefix=build; fi
+    published="${RAKAZO_DEPLOY_IMAGE}:${prefix}-${revision}"
     if timeout --kill-after=30s "${PULL_TIMEOUT}" sudo docker pull --quiet "${published}" >/dev/null; then
       sudo docker tag "${published}" "${app_image}"
-      # Drop the sha- tag; the image stays as the app image, so these tags never pile up.
+      # Drop the pulled tag; the image stays as the app image, so these tags never pile up.
       sudo docker rmi "${published}" >/dev/null || true
       echo "Using the published image ${published}."
       return 0

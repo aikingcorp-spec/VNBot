@@ -108,7 +108,7 @@ jobs:
       e2e: ${{ needs.changes.outputs.e2e }}
       www: ${{ needs.changes.outputs.www }}
 
-  # Publishes sha-<commit> and edge alongside the checks, so the production deploy pulls the
+  # Publishes a per-build tag and edge alongside the checks, so the production deploy pulls the
   # image this run built instead of building on the production host.
   publish-server-image:
     name: Publish server images

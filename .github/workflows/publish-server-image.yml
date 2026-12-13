@@ -1,7 +1,7 @@
 name: publish-server-image
 
 # Release tags publish the source-addressed image used by in-app updates plus the human-readable
-# semver tags. Main commits publish `sha-<commit>` and `edge` through ci.yml, which calls this
+# semver tags. Main commits publish `build-<commit>` and `edge` through ci.yml, which calls this
 # workflow so a production deploy starts only once its image exists. Pull requests build with a
 # read-only token and an isolated cache, so untrusted code can validate the images without
 # receiving package-publish authority.
