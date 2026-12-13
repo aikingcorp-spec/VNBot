@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveServerHeaders } from "../api/server-headers";
 import { loadPageRuntime } from "./page-runtime";
 
+vi.mock("expo-secure-store", () => ({
+  setItemAsync: vi.fn(),
+  deleteItemAsync: vi.fn(),
+}));
+
 describe("loadPageRuntime", () => {
   afterEach(async () => {
     await saveServerHeaders("https://proxy.example.test", {});
@@ -46,7 +51,7 @@ describe("loadPageRuntime", () => {
 
   it("attaches configured server headers and blocks redirects through fetchServer", async () => {
     const base = "https://proxy.example.test";
-    await saveServerHeaders(base, { "cf-access-client-id": "id-1" });
+    expect(await saveServerHeaders(base, { "cf-access-client-id": "id-1" })).toBe(true);
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response("kit-proxy", { headers: { etag: '"p1"' } }));
