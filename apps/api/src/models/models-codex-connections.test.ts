@@ -13,7 +13,7 @@ const sol = "gpt-6.2-sol";
 function accounts(
   first: string,
   actor = owner,
-  preference?: { accountId: string; modelId: string },
+  ...preferences: { accountId: string; modelId: string; updatedAt?: number }[]
 ) {
   const plans = new Map<string, string[]>([
     ["a", [astra, sol]],
@@ -40,10 +40,13 @@ function accounts(
     label: id,
     createdAt: new Date(100 - i),
     updatedAt: new Date(100 - i),
-    userPreferences:
-      preference?.accountId === id
-        ? [{ modelId: preference.modelId, thinkingLevel: null, updatedAt: new Date(100) }]
-        : [],
+    userPreferences: preferences
+      .filter((preference) => preference.accountId === id)
+      .map(({ modelId, updatedAt }) => ({
+        modelId,
+        thinkingLevel: null,
+        updatedAt: new Date(updatedAt ?? 100),
+      })),
   }));
   Object.assign(prisma.userModelCredential, {
     findMany: async ({ where }: { where: { userId: string } }) =>
@@ -51,7 +54,7 @@ function accounts(
     findFirst: async ({ where }: { where: { id: string; userId: string } }) =>
       rows.find((r) => r.id === where.id && r.userId === where.userId) ?? null,
   });
-  if (preference) {
+  if (preferences.length) {
     Object.assign(prisma.userModelPreference, {
       findMany: async () =>
         rows.flatMap((credential) =>
@@ -168,15 +171,48 @@ it("does not lend personal connection IDs or an alternate plan to a Space member
   expect(await save("a")).toBe(400);
 });
 
-it("routes the legacy default picker to the eligible account and rejects a stale choice", async () => {
-  const { deps, call, plans, roles } = accounts("b");
+function legacyDefault({ deps, call }: ReturnType<typeof accounts>) {
   const { prisma } = deps;
   Object.assign(prisma, {
     $transaction: async (work: (tx: typeof prisma) => Promise<unknown>) => work(prisma),
     $queryRaw: async () => [{ locked: 1 }],
   });
-  const choose = async () =>
-    (await call("models/setDefault", { provider, modelId: astra })).response.status;
+  return async (modelId = astra) =>
+    (await call("models/setDefault", { provider, modelId })).response.status;
+}
+
+it("does not silently switch to an older ChatGPT account for the same saved model", async () => {
+  const state = accounts(
+    "a",
+    owner,
+    { accountId: "a", modelId: astra, updatedAt: 50 },
+    { accountId: "b", modelId: astra },
+  );
+  const choose = legacyDefault(state);
+  expect(await choose()).toBe(400);
+  expect(state.roles()).toEqual([]);
+  expect(await state.save("a")).toBe(200);
+  expect(state.roles()).toContainEqual(
+    expect.objectContaining({ credentialId: "a", modelId: astra }),
+  );
+});
+
+it("validates the exact model it saves even with whitespace in the request", async () => {
+  const state = accounts("a", owner, { accountId: "b", modelId: astra });
+  const choose = legacyDefault(state);
+  expect(await choose(` ${astra} `)).toBe(400);
+  expect(state.roles()).toEqual([]);
+  state.plans.set("b", [astra, sol]);
+  expect(await choose(` ${astra} `)).toBe(200);
+  expect(state.roles()).toContainEqual(
+    expect.objectContaining({ credentialId: "b", modelId: astra }),
+  );
+});
+
+it("routes the legacy default picker to the eligible account and rejects a stale choice", async () => {
+  const state = accounts("b");
+  const { plans, roles } = state;
+  const choose = legacyDefault(state);
   expect(await choose()).toBe(200);
   expect(roles()).toContainEqual(expect.objectContaining({ credentialId: "a", modelId: astra }));
   plans.set("a", [sol]);

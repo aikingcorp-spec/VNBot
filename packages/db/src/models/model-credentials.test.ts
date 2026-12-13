@@ -162,6 +162,30 @@ describe("chooseModelCredential", () => {
     });
   });
 
+  it("resolves tied saved models to the same account for saves and runs in either order", () => {
+    const at = "2026-02-01T00:00:00.000Z";
+    const a = credential("a", at);
+    const b = credential("b", at);
+    for (const credentials of [
+      [a, b],
+      [b, a],
+    ]) {
+      const input = {
+        provider: "openai-codex",
+        modelId: "gpt-6.3-astra",
+        preferences: credentials.map((credential) => ({
+          credential,
+          updatedAt: new Date(at),
+          modelId: credential === b ? " gpt-6.3-astra " : "gpt-6.3-astra",
+          thinkingLevel: null,
+        })),
+        credentials,
+      };
+      expect(chooseModelCredential(input)).toMatchObject({ preference: { credential: b } });
+      expect(defaultModelCredentialCandidates(input)).toEqual([b]);
+    }
+  });
+
   it("prefers the latest preference over a newer unused credential", () => {
     const older = credential("older", "2026-01-01T00:00:00.000Z");
     const newer = credential("newer", "2026-02-01T00:00:00.000Z");
