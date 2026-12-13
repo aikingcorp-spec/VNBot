@@ -111,7 +111,7 @@ jobs:
           trivy image --scanners vuln --format json --output image-vulnerabilities.json "$IMAGE_ID"
           trivy version --format json > scanner-version.json
           trivy convert --format cyclonedx --output image-sbom.json image-vulnerabilities.json
-          node .github/actions/setup-trivy/check-reports.mjs linux/amd64
+          node .github/actions/setup-trivy/check-reports.mjs linux/amd64 "$IMAGE_ID"
       - name: Retain image security reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

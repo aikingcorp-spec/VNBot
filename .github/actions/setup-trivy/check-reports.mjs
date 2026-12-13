@@ -5,15 +5,23 @@ const read = (name) => JSON.parse(readFileSync(name, "utf8"));
 const scan = read("image-vulnerabilities.json");
 const scanner = read("scanner-version.json");
 const inventory = read("image-sbom.json");
-const [platform] = process.argv.slice(2);
+const [platform, expectedImage] = process.argv.slice(2);
 
 assert.ok(platform, "Expected an image platform");
+assert.ok(expectedImage, "Expected the image selected by this job");
+if (expectedImage.startsWith("sha256:")) {
+  assert.equal(scan.Metadata.ImageID, expectedImage, "Scanned a different build");
+} else {
+  assert.equal(scan.ArtifactName, expectedImage, "Scanned a different published image");
+}
 const { os, architecture } = scan.Metadata.ImageConfig;
 assert.equal(`${os}/${architecture}`, platform, "Scanned the wrong image platform");
 assert.ok(scanner.Version && scanner.VulnerabilityDB, "Missing vulnerability database details");
 assert.equal(scan.Trivy.Version, scanner.Version, "Inconsistent scanner versions");
 assert.ok(
-  scan.Results?.some((result) => result.Class === "os-pkgs"),
+  scan.Results?.some(
+    (result) => result.Class === "os-pkgs" && result.Target?.trim() && result.Type?.trim(),
+  ),
   "Missing OS package scan",
 );
 assert.equal(inventory.bomFormat, "CycloneDX");
