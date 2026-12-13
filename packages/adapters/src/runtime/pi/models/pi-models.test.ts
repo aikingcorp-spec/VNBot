@@ -3,6 +3,7 @@ import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { deferred } from "@rakazo/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMPATIBLE_ENDPOINT_PRESETS } from "../../../models/endpoints/openai-compatible-url.js";
+import { modelProviders } from "../../../models/model-provider-registry.js";
 import type { SpaceCatalogAuth } from "../../../models/model-selection.js";
 import { defaultCatalogModelId, spaceCanRunCatalogModel } from "../../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../../models/model-vision.js";
@@ -243,16 +244,22 @@ describe("Pi model catalog", () => {
         .map(({ provider, id }) => ({ provider, id })),
     ).toEqual(
       expect.arrayContaining([
-        { provider: "openai-codex", id: "gpt-6.1-sol" },
+        { provider: "openai-codex", id: "gpt-6.2-sol" },
         { provider: "openai", id: "gpt-6-luna" },
         { provider: "openrouter", id: "anthropic/claude-haiku-5.5" },
         { provider: "anthropic", id: "claude-haiku-5-5" },
       ]),
     );
-    for (const provider of ["openai-codex", "openai", "openrouter", "anthropic"]) {
+    const catalog = listPiCatalog();
+    for (const [provider, definition] of Object.entries(modelProviders)) {
+      if (!("recommendedModel" in definition)) continue;
+      const recommended = catalog.filter(
+        (entry) => entry.provider === provider && entry.recommended,
+      );
       expect(
-        listPiCatalog().filter((entry) => entry.provider === provider && entry.recommended),
-      ).toHaveLength(1);
+        recommended.map((entry) => entry.id),
+        provider,
+      ).toEqual([definition.recommendedModel]);
     }
   });
 
