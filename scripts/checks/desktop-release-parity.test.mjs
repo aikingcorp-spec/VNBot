@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
@@ -78,4 +81,75 @@ test("a manual desktop candidate must match both the checkout and desktop versio
     });
     assert.equal(result.status, expected, result.stderr?.toString());
   }
+});
+
+test("stable builds reject stale update hashes and publication rejects changed downloads", (t) => {
+  const { jobs } = parse(read(".github/workflows/release-desktop.yml"));
+  const { version } = JSON.parse(read("apps/desktop/package.json"));
+  const build = jobs.build.steps.find(
+    (step) => step.name === "Verify the packaged native manifest and VNBot update feed",
+  );
+  const publish = jobs.publish.steps.find(
+    (step) => step.name === "Verify the complete stable update feed",
+  );
+  const cwd = mkdtempSync(join(tmpdir(), "desktop release "));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  symlinkSync(new URL(".github", root), join(cwd, ".github"), "junction");
+  const desktop = join(cwd, "apps/desktop");
+  const out = join(desktop, "out");
+  const resources = join(out, "win-unpacked/resources");
+  for (const directory of [join(desktop, "build/native"), join(resources, "native")]) {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, "manifest.json"), "{}");
+  }
+  writeFileSync(
+    join(resources, "app-update.yml"),
+    "provider: generic\nurl: https://dl.vnbot.run/desktop/\n",
+  );
+  const exe = join(out, "VNBot.exe");
+  writeFileSync(exe, "installer");
+  writeFileSync(join(out, "VNBot.msi"), "MSI");
+  const sha512 = createHash("sha512").update("installer").digest("base64");
+  writeFileSync(
+    join(out, "latest.yml"),
+    `version: ${version}
+files:
+  - url: VNBot.exe
+    sha512: ${sha512}
+path: VNBot.exe
+sha512: ${sha512}
+`,
+  );
+  const run = (script) =>
+    spawnSync("bash", ["-ec", script], {
+      cwd,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        RUNNER_OS: "Windows",
+        RELEASE_VERSION: version,
+        RELEASE_TAG: `v${version}`,
+        RELEASE_SHA: "a".repeat(40),
+        RELEASE_PLATFORMS: JSON.stringify([{ artifact: "windows" }]),
+      },
+    });
+  writeFileSync(exe, "stale");
+  const stale = run(build.run);
+  assert.notEqual(stale.status, 0);
+  assert.match(stale.stderr, /update feed/);
+  writeFileSync(exe, "installer");
+  const valid = run(build.run);
+  assert.equal(valid.status, 0, valid.stderr);
+  symlinkSync(out, join(cwd, "release-artifacts"), "junction");
+  // The simulated tag remains at the build commit. Only the downloaded bytes change.
+  const verify = () =>
+    run(
+      'git() { case "$1" in fetch) return 0 ;; rev-parse) echo "$RELEASE_SHA" ;; *) return 1 ;; esac; }\n' +
+        publish.run,
+    );
+  writeFileSync(exe, "changed after build");
+  assert.notEqual(verify().status, 0);
+  writeFileSync(exe, "installer");
+  const verified = verify();
+  assert.equal(verified.status, 0, verified.stderr);
 });
