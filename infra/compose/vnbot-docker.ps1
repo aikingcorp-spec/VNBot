@@ -119,6 +119,9 @@ try {
     $created = $false
     if (Test-Path $envFile) {
         if ((Get-Item -Force $envFile).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'File .env phai la file thuong.' }
+        if (-not $LocalPreview -and (Select-String -LiteralPath $envFile -Pattern "^VNBOT_PREVIEW_IMAGE=" -Quiet)) {
+            throw "Hay mo ban Alpha bang CHAY-VNBOT.cmd, KIEM-TRA.cmd hoac DUNG-VNBOT.cmd."
+        }
     } elseif ($Action -in @('Stop', 'Status', 'RepairSandbox')) {
         throw 'Chua cai. Hay chay CHAY-VNBOT.cmd truoc.'
     } else {
@@ -206,6 +209,7 @@ try {
             Invoke-Docker ($compose + @('up', '--build', '--detach', '--wait', '--wait-timeout', '600'))
             $page = Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 30
             if ($page.StatusCode -ne 200) { throw 'Giao dien chua san sang. Chay KIEM-TRA.cmd de xem trang thai.' }
+            if ($LocalPreview -and $created) { $url = "$url/sign-up" }
             Write-Host "VNBot san sang: $url"
             Start-Process $url
         }

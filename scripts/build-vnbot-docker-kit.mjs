@@ -65,6 +65,9 @@ execFileSync(
     "LICENSE",
     "NOTICE",
     "LICENSE-APACHE",
+    ...(local
+      ? ["pem", "key", "p12", "pfx", "env"].map((ext) => `:(exclude,glob)**/*.${ext}`)
+      : []),
   ],
   { cwd: root, stdio: "pipe" },
 );

@@ -285,6 +285,9 @@ test("local preview keeps its own project and needs neither SMTP nor a shared ke
       return args[args.indexOf("--project-name") + 1];
     };
     const project = execute("Start");
+    const opened = () => readFileSync(path.join(directory, "browser.txt"), "utf8").trim();
+    assert.equal(opened(), "http://127.0.0.1:54173/sign-up");
+    assert.equal(run("Start", "no-prompts").status, 1);
     assert.match(project, /^vnbot-alpha-[0-9a-f]{16}$/);
     const file = path.join(directory, ".env");
     const setup = readFileSync(file, "utf8");
@@ -292,6 +295,7 @@ test("local preview keeps its own project and needs neither SMTP nor a shared ke
     assert.ok(setup.includes(`VNBOT_PREVIEW_IMAGE='vnbot/computer:${project}'`));
     assert.equal(execute("Stop"), project);
     assert.equal(execute("Start"), project);
+    assert.equal(opened(), "http://127.0.0.1:54173");
     assert.equal(readFileSync(file, "utf8"), setup);
     writeFileSync(file, "ENCRYPTION_KEY='unrelated'\n");
     assert.equal(run("Start", "alpha").status, 1);
