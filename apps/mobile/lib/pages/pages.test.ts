@@ -2,6 +2,7 @@ import type { PageDetail } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/api", () => ({ rpc: vi.fn() }));
+vi.mock("expo-secure-store", () => ({}));
 const sessionCaches: Array<() => void> = [];
 vi.mock("../api/session", () => ({
   registerSessionDiskCache: (clear: () => void) => sessionCaches.push(clear),
