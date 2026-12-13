@@ -631,6 +631,17 @@ export function ModelRoleSettings({
                 reopen={reopenFor(isPrimary ? "primary" : index)}
                 onReopened={() => setReopen(null)}
               />
+              {connection?.reconnectRequired ? (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={busy}
+                  className="shrink-0 text-warning"
+                  onClick={() => onManage(connection.provider, connection.id)}
+                >
+                  <Trans>Sign in again</Trans>
+                </Button>
+              ) : null}
               {thinkingLevels.length ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger
