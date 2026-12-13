@@ -265,6 +265,27 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     const bot = await current.bot.create({
       data: { spaceId: seeded.team, userId: ids.a, name: "Helper", color: "blue" },
     });
+    await current.agentSkill.create({
+      data: {
+        spaceId: seeded.team,
+        userId: ids.a,
+        name: "brief",
+        description: "Brief",
+        content: "Team only",
+        botLinks: { create: { botId: bot.id, onlyForBot: true } },
+      },
+    });
+    await old.botShareLink.create({
+      data: {
+        spaceId: seeded.team,
+        ownerUserId: ids.a,
+        title: "Private invitation",
+        tokenHash: randomUUID(),
+        maxRecipients: 1,
+        items: { create: { sourceBotId: bot.id, snapshot: { name: "Helper" } } },
+        claims: { create: { recipientUserId: ids.b, recipientSpaceId: seeded.elsewhere } },
+      },
+    });
     const thread = await current.thread.create({
       data: { spaceId: seeded.team, userId: ids.a, botId: bot.id },
     });
@@ -383,6 +404,17 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
         },
       })
     ).id;
+    const integration = await sourceSecrets.put(`${SECRET}-provider`, context, {
+      recordId: `integration-provider:user:${ids.a}:example:revision1`,
+    });
+    await old.userIntegrationProviderConfig.create({
+      data: {
+        userId: ids.a,
+        provider: "example",
+        revision: "revision1",
+        ciphertext: integration.ref,
+      },
+    });
     const wallet = await sourceSecrets.put(`${SECRET}-wallet`, context, {
       recordId: `payment-wallet:${ids.a}`,
     });
@@ -684,6 +716,12 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
       where: { id: seeded.modelConnection },
     });
     expect(await store.load(model.ciphertext, model.secretId)).toBe(`${SECRET}-model`);
+    const provider = await prisma.userIntegrationProviderConfig.findFirstOrThrow({
+      where: { userId: ids.a },
+    });
+    expect(
+      await store.load(provider.ciphertext, `integration-provider:user:${ids.a}:example:revision1`),
+    ).toBe(`${SECRET}-provider`);
     const wallet = await prisma.paymentWallet.findFirstOrThrow({ where: { userId: ids.a } });
     expect(await store.load(wallet.ciphertext, `payment-wallet:${ids.a}`)).toBe(`${SECRET}-wallet`);
     const install = await prisma.messagingInstallation.findUniqueOrThrow({
@@ -709,6 +747,18 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     expect(Buffer.from(bytes).toString()).toBe("report body");
     for (const key of seeded.homeKeys)
       expect(destinationStorage.objects.get(key)).toEqual(sourceStorage.objects.get(key));
+  });
+
+  it("retains a private skill on its bot without transferring share links or recipients", async () => {
+    const prisma = asSystem(destination.prisma);
+    const link = await prisma.botSkill.findFirstOrThrow({
+      where: { bot: { spaceId: seeded.team } },
+      include: { skill: true },
+    });
+    expect(link.onlyForBot).toBe(true);
+    expect(link.skill.content).toBe("Team only");
+    expect(await prisma.botShareLink.count({ where: { spaceId: seeded.team } })).toBe(0);
+    expect(await prisma.botShareClaim.count({ where: { recipientUserId: ids.b } })).toBe(0);
   });
 
   it("keeps passwords but no sign-in that only the source can use", async () => {

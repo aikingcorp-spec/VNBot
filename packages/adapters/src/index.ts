@@ -220,6 +220,7 @@ export * from "./payments/payment-wallets.js";
 export * from "./payments/purchase-poll.js";
 export * from "./payments/purchase-service.js";
 export * from "./personal-calendar/native-calendar.js";
+export { personalIntegrationRecordId } from "./personal-integration-persistence.js";
 export {
   importLegacyPersonalIntegration,
   PersonalIntegrationSettings,

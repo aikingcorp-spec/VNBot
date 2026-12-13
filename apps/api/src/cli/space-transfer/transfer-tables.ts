@@ -1,3 +1,5 @@
+import { personalIntegrationRecordId } from "@rakazo/adapters";
+
 /**
  * Which rows of every table move with a set of Spaces. Selectors are SQL conditions over the
  * table's own columns with these parameters: `$1` the Space ids, `$2` the members' user ids,
@@ -68,6 +70,8 @@ const rowId = (row: Record<string, unknown>) => String(row.id);
 /** Counted for the report, and deleted from the source with the Spaces. */
 const leftWith = (where: string) => ({ count: where, leaves: where });
 
+const SHARE_LINKS = `"shareLinkId" IN (SELECT id FROM bot_share_links WHERE ${IN_SPACES})`;
+const SHARE = "share links and claims belong to the issuing server; share again on the destination";
 const BILLING = "billing and usage belong to the install that charged them";
 const AUDIT = "audit history stays with the install that recorded it";
 const INSTALL = "install-level setting";
@@ -90,6 +94,21 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   user_model_role_choices: byUser,
   user_model_preferences: byUser,
   user_voice_preferences: byUser,
+  user_realtime_voice_preferences: byUser,
+  user_integration_provider_configs: {
+    user: OWN,
+    secrets: [
+      {
+        column: "ciphertext",
+        recordId: (row) =>
+          personalIntegrationRecordId(
+            String(row.userId),
+            String(row.provider),
+            String(row.revision),
+          ),
+      },
+    ],
+  },
   user_action_approval_rules: byUser,
   user_action_auto_review_preferences: byUser,
   spending_limits: byUser,
@@ -146,6 +165,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
   bot_email_sends: { space: `"botId" IN (${SPACE_BOTS})` },
   bot_mcp_servers: bySpace,
+  bot_skills: { space: `"botId" IN (${SPACE_BOTS})` },
   bot_secrets: { space: IN_SPACES, secrets: [{ column: "ciphertext", recordId: rowId }] },
   agent_connections: {
     space: `"requesterBotId" IN (${SPACE_BOTS}) AND "targetBotId" IN (${SPACE_BOTS})`,
@@ -273,6 +293,16 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
 
   // Left behind
+  auth_email_allowlist: { skip: INSTALL },
+  remote_device_keys: { skip: DEVICE, count: `"accountId" = ANY($2)` },
+  remote_hosts: { skip: DEVICE, count: `"accountId" = ANY($2)` },
+  remote_host_members: { skip: DEVICE, count: `"accountId" = ANY($2)` },
+  phone_code_limits: { skip: TRANSIENT },
+  phone_delivery_credentials: { skip: INSTALL },
+  phone_verification_challenges: { skip: TRANSIENT, count: OWN },
+  bot_share_links: { skip: SHARE, ...leftWith(IN_SPACES) },
+  bot_share_items: { skip: SHARE, ...leftWith(SHARE_LINKS) },
+  bot_share_claims: { skip: SHARE, ...leftWith(SHARE_LINKS) },
   session: { skip: SIGN_IN, count: OWN },
   passkey: { skip: "a passkey is bound to the source's domain", count: OWN },
   verification: { skip: SIGN_IN },
@@ -331,6 +361,16 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
     skip: "feedback was sent to the source's operator",
     ...leftWith(IN_SPACES),
   },
+  billing_orders: { skip: BILLING },
+  billing_payments: { skip: BILLING },
+  billing_refund_records: { skip: BILLING },
+  billing_transfer_cursors: { skip: BILLING },
+  company_invoice_requests: { skip: BILLING },
+  demo_launch_orders: { skip: BILLING },
+  phone_trial_grants: { skip: BILLING },
+  catalog_content_gifts: { skip: BILLING },
+  organization_storage: { skip: BILLING },
+  storage_warnings: { skip: BILLING },
   billing_accounts: { skip: BILLING },
   referral_codes: { skip: BILLING },
   referrals: { skip: BILLING },
