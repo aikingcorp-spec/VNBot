@@ -144,6 +144,9 @@ export function useThreadSend({
   async function send() {
     if (readOnly || importingShare.current) return;
     const initialBotTarget = botId;
+    const shown = history.snapRef.current;
+    const expectedThreadId =
+      initialBotTarget && shown?.botId === initialBotTarget ? shown.threadId : undefined;
     const initialGroupTarget = groupId;
     if ((!initialBotTarget && !initialGroupTarget) || preparingSend.current) return;
     const originThreadKey = initialGroupTarget ?? initialBotTarget;
@@ -204,6 +207,7 @@ export function useThreadSend({
         replyPreview: pageCard
           ? previewMessageText(pageCard)
           : (replyQuote ?? (replyTarget ? previewMessageText(replyTarget) : null)),
+        expectedThreadId: botTarget ? expectedThreadId : undefined,
         initialBotTarget,
         botTarget,
         groupTarget,

@@ -395,6 +395,8 @@ export function useComposerActions({
       );
       const groupTarget = plan.rerouteGroupId ?? initialGroupTarget;
       const botTarget = reroutedToGroup ? undefined : initialBotTarget;
+      const expectedThreadId =
+        botTarget && activeSnapshot?.botId === botTarget ? activeSnapshot.threadId : undefined;
       if (
         plan.shouldSend &&
         (groupTarget || botsRef.current.find((bot) => bot.id === botTarget)?.notifyOnFinish)
@@ -457,6 +459,7 @@ export function useComposerActions({
           if (plan.shouldRunRoutines) {
             await rpc.threads.sendWithRoutines({
               ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
+              ...(expectedThreadId ? { expectedThreadId } : {}),
               clientNonce,
               routineIds: plan.routineIds,
             });
@@ -508,7 +511,12 @@ export function useComposerActions({
           const artifact = await uploadArtifactFile(
             groupTarget ? { groupId: groupTarget } : { botId: botTarget! },
             file,
-            { name: pending.file.name, mimeType, clientNonce: uploadNonce },
+            {
+              name: pending.file.name,
+              mimeType,
+              clientNonce: uploadNonce,
+              ...(expectedThreadId ? { expectedThreadId } : {}),
+            },
             spaceId,
           );
           uploaded.set(pending.file, artifact.id);
@@ -516,6 +524,7 @@ export function useComposerActions({
         }
         const payload = {
           ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
+          ...(expectedThreadId ? { expectedThreadId } : {}),
           clientNonce,
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
@@ -592,7 +601,7 @@ export function useComposerActions({
       }
     },
     [
-      activeSnapshot?.messages,
+      activeSnapshot,
       pageSession,
       clearSentReply,
       flushPendingBrowserNotifications,

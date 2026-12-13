@@ -43,6 +43,7 @@ const threadSendFields = threadTarget.safeExtend({
   /** Sent from the open page: a reply to its card that quotes nothing. */
   fromPage: z.literal(true).optional(),
   clientNonce: z.string().min(1).max(200).optional(),
+  expectedThreadId: Id.optional(),
 });
 
 export const threadSendInput = threadSendFields.superRefine((input, ctx) => {

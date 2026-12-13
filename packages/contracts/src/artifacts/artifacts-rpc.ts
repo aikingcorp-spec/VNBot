@@ -89,6 +89,7 @@ export const artifactsRpc = {
             contentBase64: z.string().min(1),
             /** Unique per upload; a retry with the same nonce returns the artifact it created. */
             clientNonce: z.string().min(1).max(200).optional(),
+            expectedThreadId: Id.optional(),
           }),
         ),
       )
