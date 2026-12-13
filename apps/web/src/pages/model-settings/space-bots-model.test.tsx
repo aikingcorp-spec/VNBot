@@ -205,3 +205,15 @@ it("names the bots that did not switch", async () => {
   expect(toast.error).toHaveBeenCalledWith("Could not switch Inbox. Try again.");
   unmount();
 });
+
+it("does not offer a bulk change when every connection belongs to someone else", async () => {
+  bots.list.mockResolvedValue([{ ...list[0], modelConnectionUnavailable: true }]);
+  const { rerender, unmount } = await render();
+  await rerender("s:a:two");
+  expect(toast).not.toHaveBeenCalled();
+  const action = button("Use main model")!;
+  expect(action.disabled).toBe(true);
+  await act(async () => action.click());
+  expect(bots.update).not.toHaveBeenCalled();
+  unmount();
+});

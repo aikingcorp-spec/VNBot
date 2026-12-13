@@ -112,14 +112,16 @@ export function ComputerProviderSettings({ scope }: { scope: "deployment" | "acc
     setDraft({ ...draft, ...patch });
   };
   const noDefault = settings.defaultProvider === "none";
-  const account = scope === "account";
   const descriptor = settings.providers.find((provider) => provider.id === draft.provider);
   if (settings.providers.length === 0) return null;
   // A provider the account signs in to takes no keys here; signing in saves it.
   const signsIn = scope === "account" && descriptor?.capabilities.signIn;
   const signedIn = draft.provider === settings.provider ? settings.signedIn : null;
   const options = [
-    { value: "default", label: scope === "account" ? t`Built-in` : t`Default` },
+    {
+      value: "default",
+      label: scope !== "account" ? t`Default` : noDefault ? t`No connection` : t`Built-in`,
+    },
     ...settings.providers.map((provider) => ({ value: provider.id, label: provider.displayName })),
   ];
   const choose = (provider: string) =>
@@ -214,7 +216,6 @@ export function ComputerProviderSettings({ scope }: { scope: "deployment" | "acc
   };
 
   if (scope === "account") {
-    const labelId = `${selectId}-label`;
     const connected = signsIn && signedIn === "active";
     const detail = fields?.length || footer;
     // The parent's group holds this row beside the computer's other settings.
@@ -222,9 +223,9 @@ export function ComputerProviderSettings({ scope }: { scope: "deployment" | "acc
       <form data-testid="computer-provider-settings" onSubmit={submit}>
         <SettingsRow
           label={
-            <span id={labelId}>
+            <FieldLabel htmlFor={selectId}>
               <Trans>Provider</Trans>
-            </span>
+            </FieldLabel>
           }
           description={
             connected && descriptor ? (
@@ -233,7 +234,7 @@ export function ComputerProviderSettings({ scope }: { scope: "deployment" | "acc
           }
           control={
             <OptionSelect
-              aria-labelledby={labelId}
+              id={selectId}
               className="w-56 max-w-full"
               disabled={pending}
               value={draft.provider}
@@ -242,6 +243,43 @@ export function ComputerProviderSettings({ scope }: { scope: "deployment" | "acc
             />
           }
         >
+          <p className="text-body-sm text-muted-foreground">
+            <Trans>
+              Your provider may charge you for Team Computers in Spaces you own. Dedicated computers
+              cannot use this connection.
+            </Trans>
+          </p>
+          {settings.ownerOnly && !noDefault ? (
+            <p className="text-body-sm text-muted-foreground">
+              <Trans>
+                Only you can use this connection. To share it with Space members, disconnect it
+                first and then add it again.
+              </Trans>
+            </p>
+          ) : null}
+          {!signsIn && (noDefault || settings.ownerOnly) && draft.provider !== "default" ? (
+            <p className="text-body-sm text-muted-foreground" role="status">
+              {settings.needsVerification && draft.provider === settings.provider ? (
+                <>
+                  <Trans>
+                    This saved connection is unavailable until you verify it again.
+                  </Trans>{" "}
+                </>
+              ) : null}
+              <Trans>
+                Save while the computer is running to verify the connection. VNBot will not start it
+                for this check.
+              </Trans>
+            </p>
+          ) : null}
+          {noDefault && draft.provider === "default" ? (
+            <p className="text-body-sm text-muted-foreground" role="status">
+              <Trans>
+                Without a connection, your Team Computers are unavailable. VNBot only removes the
+                connection. Your provider may keep the machine running and charge you.
+              </Trans>
+            </p>
+          ) : null}
           {detail ? (
             <div className="mt-3 grid gap-3">
               {/* Edits made while a save is in flight would be replaced by what it saved. */}
@@ -249,6 +287,18 @@ export function ComputerProviderSettings({ scope }: { scope: "deployment" | "acc
                 {fields}
               </fieldset>
               {footer}
+              {draft.provider !== settings.provider || draft.values !== settings.values ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="justify-self-end"
+                  disabled={pending}
+                  onClick={() => setDraft(draftFrom(settings))}
+                >
+                  <Trans>Cancel</Trans>
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </SettingsRow>

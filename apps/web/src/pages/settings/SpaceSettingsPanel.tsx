@@ -110,13 +110,15 @@ export function SpaceSettingsPanel({
       ) : null}
       <SpaceMembersSettings space={space} onLeft={onLeft} />
       <SpacePolicySettings spaceId={space.id} />
-      <SpaceSettingOverrides
-        hideUntilCustomized={lone}
-        onUpgrade={onUpgrade}
-        ownsSpace={space.canRename}
-        onClose={onClose}
-        onBusyChange={setOverridesBusy}
-      />
+      {space.canRename ? (
+        <SpaceSettingOverrides
+          hideUntilCustomized={lone}
+          onUpgrade={onUpgrade}
+          ownsSpace
+          onClose={onClose}
+          onBusyChange={setOverridesBusy}
+        />
+      ) : null}
       {hasBotsToExport ? (
         <SettingsGroup>
           <SettingsRow
