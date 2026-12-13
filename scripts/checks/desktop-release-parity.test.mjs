@@ -6,11 +6,21 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { stagingBuilderConfig } from "../../.github/scripts/staging-desktop-identity.mjs";
 
 const root = new URL("../../", import.meta.url);
 const require = createRequire(new URL("apps/desktop/package.json", root));
 const { parse } = require("yaml");
 const read = (path) => readFileSync(new URL(path, root), "utf8");
+
+test("the checked-in preview configuration isolates stable desktop links and updates", () => {
+  const { build } = JSON.parse(read("apps/desktop/package.json"));
+  const preview = JSON.parse(read("apps/desktop/electron-builder.staging.json"));
+  assert.ok(build.protocols.some(({ schemes }) => schemes.includes("vnbot")));
+  assert.equal(preview.protocols, undefined);
+  assert.equal(preview.publish, null);
+  assert.deepEqual(preview, stagingBuilderConfig(build));
+});
 
 test("staging and stable release assemble native resources before packaging every desktop target", () => {
   for (const [channel, job] of [

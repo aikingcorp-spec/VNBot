@@ -17,9 +17,11 @@ export function desktopIdentity(channel = "staging") {
 
 export function stagingBuilderConfig(build) {
   const { appId, productName, name } = preview;
+  // Only stable owns vnbot:// callbacks and the Snap Store configuration.
+  const { protocols: _protocols, snapcraft: _snapcraft, ...shared } = build;
   const { desktop } = build.linux;
   return {
-    ...build,
+    ...shared,
     appId,
     productName,
     extraMetadata: { ...build.extraMetadata, name, productName },
