@@ -6,7 +6,8 @@ import { readResponseWithin } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import type { StoredModelSecret } from "../../../models/model-secret.js";
 import { parseModelSecret } from "../../../models/model-secret.js";
-import { listAvailablePiCatalog } from "./pi-catalog-availability.js";
+import type { ModelCredentialAuthKind } from "./pi-catalog-availability.js";
+import { catalogModelAvailableForAuth, listAvailablePiCatalog } from "./pi-catalog-availability.js";
 import { LiveCatalogCache, liveModelCatalogEnabled } from "./pi-live-cache.js";
 import type { CatalogSpaceAuth } from "./pi-live-catalog.js";
 import { liveCatalogEntry, overlayLiveCatalog } from "./pi-live-catalog.js";
@@ -273,7 +274,14 @@ export class CodexCatalogCache implements CodexLiveCatalog {
   }
 }
 
-export type CodexCatalogSpaceAuth = CatalogSpaceAuth;
+export type CodexCatalogConnection = {
+  id: string;
+  secretId: string;
+  kind: ModelCredentialAuthKind;
+};
+export type CodexCatalogSpaceAuth = CatalogSpaceAuth & {
+  codexConnections?: CodexCatalogConnection[];
+};
 
 /** Null without an account id. */
 function codexAccountHandle(
@@ -292,11 +300,33 @@ function codexAccountHandle(
   };
 }
 
-/**
- * The account's own row for this slug, when the catalog can be read.
- * Missing, unreadable, and failed catalogs return undefined so callers keep
- * the static answer instead of inventing one.
- */
+async function accountModels(
+  catalog: CodexLiveCatalog | undefined,
+  userId: string,
+  secret: StoredModelSecret,
+  opts?: CodexLiveReadOptions,
+) {
+  if (!catalog || secret.kind !== "oauth" || secret.reconnectRequired) return undefined;
+  const account = codexAccountHandle(secret.credential, opts?.onExpiredToken);
+  if (!account) return undefined;
+  return catalog.read(userId, account, opts).catch(() => undefined);
+}
+
+/** An explicit listing can restore a model like Spark. Only a recognizable list can exclude one. */
+export async function codexLiveAvailability(
+  catalog: CodexLiveCatalog,
+  userId: string,
+  secret: StoredModelSecret,
+  modelId: string,
+  opts?: CodexLiveReadOptions,
+): Promise<boolean | undefined> {
+  const models = await accountModels(catalog, userId, secret, opts);
+  if (!models?.length) return undefined;
+  if (models.some((model) => model.slug === modelId)) return true;
+  const known = knownCodexSlugs();
+  return models.some((model) => known.has(model.slug)) ? false : undefined;
+}
+
 export async function codexLiveModel(
   catalog: CodexLiveCatalog | undefined,
   userId: string,
@@ -304,10 +334,7 @@ export async function codexLiveModel(
   modelId: string,
   opts?: CodexLiveReadOptions,
 ): Promise<CodexCatalogModel | undefined> {
-  if (!catalog || secret.kind !== "oauth" || secret.reconnectRequired) return undefined;
-  const account = codexAccountHandle(secret.credential, opts?.onExpiredToken);
-  if (!account) return undefined;
-  const models = await catalog.read(userId, account, opts).catch(() => undefined);
+  const models = await accountModels(catalog, userId, secret, opts);
   return models?.find((model) => model.slug === modelId);
 }
 
@@ -344,12 +371,10 @@ export async function resolveCodexOAuthDefaultModel(
   opts?: CodexLiveReadOptions,
 ): Promise<string | undefined> {
   const requested = requestedModelId?.trim() || undefined;
-  if (!catalog || secret.kind !== "oauth" || secret.reconnectRequired) return requested;
-  const account = codexAccountHandle(secret.credential, opts?.onExpiredToken);
-  if (!account) return requested;
-  const models = await catalog.read(userId, account, opts).catch(() => undefined);
-  if (!models?.length || !models.some((model) => knownCodexSlugs().has(model.slug)))
-    return requested;
+  const models = await accountModels(catalog, userId, secret, opts);
+  if (!models?.length) return requested;
+  const known = knownCodexSlugs();
+  if (!models.some((model) => known.has(model.slug))) return requested;
 
   const secretId = "new-oauth-connection";
   const auth: CodexCatalogSpaceAuth = {
@@ -413,6 +438,8 @@ export async function codexLiveCatalogsForSpace(
 
 function oauthCodexSecretIds(auth: CodexCatalogSpaceAuth): string[] {
   const ids = new Set<string>();
+  for (const connection of auth.codexConnections ?? [])
+    if (connection.kind === "oauth") ids.add(connection.secretId);
   if (auth.byProvider[CHATGPT_OAUTH_PROVIDER] === "oauth") {
     const id = auth.secretIdByProvider?.[CHATGPT_OAUTH_PROVIDER];
     if (id) ids.add(id);
@@ -443,7 +470,8 @@ export function applyCodexLiveCatalog(
     if (!models.some((model) => knownSlugs.has(model.slug))) continue;
     trusted.set(secretId, new Map(models.map((model) => [model.slug, model])));
   }
-  if (trusted.size === 0) return [...base];
+  const connections = auth.codexConnections;
+  if (trusted.size === 0 && !connections?.length) return [...base];
   const resolve = (entry: PiCatalogEntry) => {
     if (entry.provider !== CHATGPT_OAUTH_PROVIDER) return undefined;
     const modelKind = auth.byModel[entry.provider]?.[entry.id];
@@ -455,7 +483,34 @@ export function applyCodexLiveCatalog(
     const live = kind === "oauth" && secretId ? trusted.get(secretId) : undefined;
     return live;
   };
+  // A picker can explicitly route to another account. Keep the governing account's
+  // metadata when possible, but determine availability separately for each connection.
+  const offered = (
+    entry: PiCatalogEntry,
+  ): (PiCatalogEntry & { credentialIds?: string[] }) | undefined => {
+    if (entry.provider !== CHATGPT_OAUTH_PROVIDER) return undefined;
+    let model = resolve(entry)?.get(entry.id);
+    if (!connections?.length) return model ? withLiveFields(entry, model) : undefined;
+    const credentialIds: string[] = [];
+    for (const connection of connections) {
+      const live = connection.kind === "oauth" ? trusted.get(connection.secretId) : undefined;
+      if (live) {
+        const accountModel = live.get(entry.id);
+        if (!accountModel) continue;
+        model ??= accountModel;
+      } else if (
+        !knownSlugs.has(entry.id) ||
+        !catalogModelAvailableForAuth(entry.provider, entry.id, connection.kind, entry.auth)
+      )
+        continue;
+      credentialIds.push(connection.id);
+    }
+    return credentialIds.length
+      ? { ...(model ? withLiveFields(entry, model) : entry), credentialIds }
+      : undefined;
+  };
   const retained = base.filter((entry) => {
+    if (connections?.length && entry.provider === CHATGPT_OAUTH_PROVIDER) return false;
     const live = resolve(entry);
     return !live || live.has(entry.id);
   });
@@ -466,18 +521,10 @@ export function applyCodexLiveCatalog(
   for (const id of candidateIds) {
     if (knownSlugs.has(id)) continue;
     const entry = liveCatalogEntry(CHATGPT_OAUTH_PROVIDER, id);
-    const model = entry && resolve(entry)?.get(id);
-    if (entry && model) additions.push(withLiveFields(entry, model));
+    const addition = entry && offered(entry);
+    if (addition) additions.push(addition);
   }
-  return overlayLiveCatalog(
-    retained,
-    listPiCatalog(),
-    (entry) => {
-      const model = resolve(entry)?.get(entry.id);
-      return model ? withLiveFields(entry, model) : undefined;
-    },
-    additions,
-  );
+  return overlayLiveCatalog(retained, listPiCatalog(), offered, additions);
 }
 
 function withLiveFields(entry: PiCatalogEntry, model: CodexCatalogModel): PiCatalogEntry {

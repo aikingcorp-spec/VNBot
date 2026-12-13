@@ -177,12 +177,14 @@ export function createRouterContext(deps: RouterDeps) {
     actor: Actor,
     role: ModelRole = "main",
     reads: CatalogReads = new Map(),
+    personal = false,
   ) => {
     const auth = await modelCredentialAuthKindsForSpace(
       deps.prisma,
       deps.secrets,
       actor,
       deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
+      personal,
     );
     const hasConnectedCredential =
       Object.keys(auth.byProvider).length > 0 || Object.keys(auth.byModel).length > 0;
@@ -224,7 +226,10 @@ export function createRouterContext(deps: RouterDeps) {
         deps.providerCatalog ?? providerCatalogCache,
       ),
     ]);
-    const codexMerged = live.size > 0 ? applyCodexLiveCatalog(available, auth, live) : available;
+    const codexMerged =
+      live.size > 0 || auth.codexConnections?.length
+        ? applyCodexLiveCatalog(available, auth, live)
+        : available;
     let selected = providerLive.size
       ? await savedCatalogSelections(deps.prisma, actor.userId)
       : undefined;
@@ -320,7 +325,7 @@ export function createRouterContext(deps: RouterDeps) {
     role: ModelRole = "main",
     reads: CatalogReads = new Map(),
   ) => {
-    const own = await catalogForActor(actor, role, reads);
+    const own = await catalogForActor(actor, role, reads, true);
     if (own.hasConnectedCredential) return own.entries;
     const ownerId = await spaceOwnerUserId(deps.prisma, actor.spaceId);
     if (!ownerId || ownerId === actor.userId) return own.entries;
@@ -517,6 +522,7 @@ export function createRouterContext(deps: RouterDeps) {
         // Explicit credit routes keep their personal alternatives independently scoped.
         // Legacy managed models and decision protocols still share provider-level access.
         if (
+          entry.credentialIds ||
           (owners.length < 2 && !entry.creditOfferingId) ||
           entry.placeholder ||
           entry.protocol === "decisions" ||
@@ -600,12 +606,7 @@ export function createRouterContext(deps: RouterDeps) {
         throw new ORPCError("BAD_REQUEST", { message: "Connect that model provider first" });
       // Another account of the provider listing the model does not make it run on this one;
       // the catalog names the connections that can, as the picker shows.
-      if (
-        credential &&
-        choice.credentialId &&
-        entry?.credentialIds &&
-        !entry.credentialIds.includes(choice.credentialId)
-      )
+      if (credential && entry?.credentialIds && !entry.credentialIds.includes(credential.id))
         throw new ORPCError("BAD_REQUEST", {
           message: "That model is not available for this connection",
         });
