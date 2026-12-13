@@ -1138,12 +1138,15 @@ describe("Pi connector tool dispatch", () => {
     const spawnBotTool = builtinAgentTools.find((tool) => tool.name === "spawn_bot");
     if (!spawnBotTool) throw new Error("missing spawn_bot");
     fakeAgentState.invoke = {
-      name: "spawn_bot",
+      name: "use_tool",
       args: {
-        name: "Scout",
-        description: "Finds venues.",
-        instructions: "Ask before booking anything.",
-        computer_mode: "team",
+        name: "spawn_bot",
+        arguments: {
+          name: "Scout",
+          description: "Finds venues.",
+          instructions: "Ask before booking anything.",
+          computer_mode: "team",
+        },
       },
     };
     const executeTool = vi.fn(async () => ({ ok: true }));
@@ -1189,8 +1192,8 @@ describe("Pi connector tool dispatch", () => {
     const spawnBotTool = builtinAgentTools.find((tool) => tool.name === "spawn_bot");
     if (!spawnBotTool) throw new Error("missing spawn_bot");
     fakeAgentState.invoke = {
-      name: "spawn_bot",
-      args: { name: "Scout" },
+      name: "use_tool",
+      args: { name: "spawn_bot", arguments: { name: "Scout" } },
     };
     const executeTool = vi.fn(async () => ({ ok: true }));
     const runtime = new PiAgentRuntime();
@@ -1623,7 +1626,8 @@ describe("Pi connector tool dispatch", () => {
     // the row, so the bot reports "no schedules" for a reminder it just made.
     expect(modes.get("schedule_create")).toBe("sequential");
     expect(modes.get("schedule_list")).toBe("sequential");
-    expect(modes.get("schedule_cancel")).toBe("sequential");
+    // Deferred schedule_cancel runs through the same sequential wrapper.
+    expect(modes.has("schedule_cancel")).toBe(false);
     // archive_bot is deferred, so the use_tool wrapper is exposed and sequential.
     expect(modes.get("use_tool")).toBe("sequential");
     expect(modes.get("remember")).toBe("sequential");

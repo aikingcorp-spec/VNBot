@@ -1,5 +1,5 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   selectBuiltinToolsForRun,
@@ -41,13 +41,11 @@ describe("built-in tool bridge", () => {
   it("lists a pinned tool set within a byte budget on an owner chat run", () => {
     const { listed, deferred } = partitionTools(ownerChat);
     expect(listed.map((tool) => tool.name).sort()).toEqual([
-      "add_mcp_server",
       "ask_user",
       "attach_file",
       "connect_app",
       "find_tool",
       "list_files",
-      "list_secrets",
       "message_bot",
       "message_user",
       "read_file",
@@ -56,15 +54,11 @@ describe("built-in tool bridge", () => {
       "request_secret",
       "request_takeover",
       "run_subagent",
-      "schedule_cancel",
       "schedule_create",
       "schedule_list",
-      "schedule_update",
       "search_history",
       "shell",
-      "skill_create",
       "skill_read",
-      "spawn_bot",
       "update_bot",
       "update_preferences",
       "use_tool",
@@ -95,6 +89,17 @@ describe("built-in tool bridge", () => {
     // teammate; find_tool's name index lists show_products; a watch can wait for a product page's
     // restock.
     expect(definitionBytes(listed)).toBeLessThanOrEqual(39_540);
+    for (const name of [
+      "list_secrets",
+      "spawn_bot",
+      "add_mcp_server",
+      "skill_create",
+      "schedule_update",
+      "schedule_cancel",
+    ]) {
+      expect(deferred.some((tool) => tool.name === name)).toBe(true);
+      expect(listed.find((tool) => tool.name === FIND_TOOL)?.description).toContain(name);
+    }
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([
         "render_plot",
@@ -163,6 +168,24 @@ describe("built-in tool bridge", () => {
     });
   });
 
+  it("uses bundled MCP matches before a directory lookup, only when the run can add servers", async () => {
+    const search = vi.fn(async () => ({ hits: [] }));
+    const add = ownerChat.filter((tool) => tool.name === "add_mcp_server");
+    const request = { query: "Linear private-project" };
+    const local = await findTools({ ...partitionTools(add), search }, request);
+    expect(search).not.toHaveBeenCalled();
+    expect(local.result).toMatchObject({
+      mcpSuggestions: [{ name: "Linear", endpoint: "https://mcp.linear.app/mcp" }],
+      requiresUserConfirmation: true,
+    });
+    expect(JSON.stringify(local)).not.toContain("private-project");
+    expect(await find([], request)).not.toHaveProperty("mcpSuggestions");
+    expect(await find(add, { names: ["linear"] })).not.toHaveProperty("mcpSuggestions");
+    const other = await findTools({ ...partitionTools(add), search }, { query: "nonlinear" });
+    expect(other.result).not.toHaveProperty("mcpSuggestions");
+    expect(search).toHaveBeenCalledOnce();
+  });
+
   it("never finds a tool the bot turned off", async () => {
     const { listed, deferred } = partitionTools(
       selectBuiltinToolsForRun({
@@ -226,11 +249,7 @@ describe("built-in tool bridge", () => {
 describe("bridge tool definitions", () => {
   it("renders find_tool with the deferred names by area, and use_tool", () => {
     const tool = (name: string) => ({ name, description: name, inputSchema: { type: "object" } });
-    const { listed } = partitionTools([
-      tool("shell"),
-      tool("generate_secret"),
-      tool("render_plot"),
-    ]);
+    const { listed } = partitionTools([tool("shell"), tool("list_secrets"), tool("render_plot")]);
     expect(listed.slice(1)).toEqual([
       {
         name: "find_tool",

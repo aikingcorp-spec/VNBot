@@ -296,7 +296,8 @@ function fixture(
         ...prisma,
         $transaction: async (work: (tx: typeof prisma) => Promise<unknown>) => work(prisma),
       },
-      mediaGeneration: media,
+      // A BYOK-only deployment has no hosted fallback.
+      mediaGeneration: mediaConnection === undefined ? media : undefined,
       artifacts: { put: artifactPut, get: vi.fn() },
       runtime: fakeRuntime(runtimeRun),
       connector: {

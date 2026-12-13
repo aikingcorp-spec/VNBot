@@ -53,14 +53,10 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "message_user",
   "request_takeover",
   "request_secret",
-  "list_secrets",
   "connect_app",
-  "add_mcp_server",
   "run_subagent",
-  "spawn_bot",
   "message_bot",
   "skill_read",
-  "skill_create",
   "update_bot",
   "update_preferences",
   "remember",
@@ -71,8 +67,6 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "reflect_memory",
   "schedule_create",
   "schedule_list",
-  "schedule_update",
-  "schedule_cancel",
   "search_history",
   "read_history",
   "routine_items",
@@ -152,6 +146,32 @@ function bridgeTools(deferred: readonly ConnectorTool[], paidServices: boolean) 
   );
 }
 
+// Only fixed endpoints from the bundled catalog. A find_tool query may contain private text.
+function mcpSuggestions(query: string, offered: readonly ConnectorTool[]) {
+  if (!offered.some((tool) => !tool.route && tool.name === "add_mcp_server")) return [];
+  const words = searchWords(query);
+  return MCP_SOURCE_PRESETS.flatMap(({ id, name, url, signIn }) => {
+    if (!url || !words.includes(id)) return [];
+    // Large connectors list their sources in the search tool description instead of separate tools.
+    const installed = offered.some(
+      ({ route, name: toolName, description }) =>
+        route &&
+        searchWords(
+          `${toolName} ${route.connectorId} ${route.catalogGroup ?? ""} ${route.toolName} ${description}`,
+        ).includes(id),
+    );
+    if (installed) return [];
+    return [
+      {
+        name,
+        endpoint: url,
+        transport: "streamable_http",
+        auth: signIn ? "oauth" : "bearer",
+      },
+    ];
+  }).slice(0, FIND_TOOL_LIMIT);
+}
+
 /** Prototype-safe lookup for why a built-in tool was not offered to the run. */
 export function unavailableToolReason(
   reasons: Readonly<Record<string, string>> | undefined,
@@ -223,18 +243,28 @@ export async function findTools(
   const local = source
     ? []
     : [...findBuiltinTools(tools.deferred, args), ...findListedTools(tools.listed ?? [], args)];
+  const suggestions =
+    !source &&
+    query &&
+    !names.length &&
+    local.every((hit) => hit.name === "add_mcp_server") &&
+    !unavailableToolReason(unavailableToolReasons, query)
+      ? mcpSuggestions(query, [...tools.deferred, ...(tools.listed ?? [])])
+      : [];
   const localIds = new Set(local.map((hit) => hit.id));
   const missing = names.filter((name) => !localIds.has(name));
   const external = names.length
     ? missing.length
       ? await tools.search?.({ ids: missing, source })
       : undefined
-    : query
+    : query && !suggestions.length
       ? await tools.search?.({ query, limit: FIND_TOOL_LIMIT, alongside: local, source })
       : undefined;
-  const hits = names.length
-    ? [...local, ...(external?.hits ?? [])]
-    : (external?.hits ?? rankToolSearchHits(local, query, FIND_TOOL_LIMIT));
+  const hits = suggestions.length
+    ? []
+    : names.length
+      ? [...local, ...(external?.hits ?? [])]
+      : (external?.hits ?? rankToolSearchHits(local, query, FIND_TOOL_LIMIT));
   const unavailableSources = external?.unavailableSources;
   const foundNames = new Set(
     hits.flatMap(({ id, name, matchedName }) =>
@@ -268,10 +298,16 @@ export async function findTools(
     hits,
     result: {
       tools: hits.map(shownToolSearchHit),
+      ...(suggestions.length
+        ? { mcpSuggestions: suggestions, requiresUserConfirmation: true }
+        : {}),
       ...(unavailable ? { unavailable } : {}),
       ...(unknown.length ? { unknown } : {}),
       ...(unavailableSources?.length ? { unavailableSources } : {}),
-      ...(hits.length || unavailableSources?.length || (unavailable && !unknown.length)
+      ...(hits.length ||
+      suggestions.length ||
+      unavailableSources?.length ||
+      (unavailable && !unknown.length)
         ? {}
         : { hint: "Pass names from this tool's list or other words." }),
     },

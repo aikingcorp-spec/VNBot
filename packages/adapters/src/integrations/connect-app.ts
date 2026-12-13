@@ -148,33 +148,34 @@ export async function connectApp(
   if (typeof app !== "string" || !app.trim() || app.length > 100) {
     return { error: "Provide an app name or slug of at most 100 characters." };
   }
-  const managedCatalog = (
-    await Promise.all(
-      providers.map(async (provider) => {
-        try {
-          const query = await provider.catalog(context, app.trim());
-          // A provider's text search may not recognize a featured alias such as gcal.
-          const entries = matchAppCatalog(query, app) ? query : await provider.catalog(context);
-          return entries
-            .filter((entry) => entry.connectorId === provider.describe().id)
-            .map((entry) => {
-              const shared = context.connectedConnections?.some(
-                (connection) =>
-                  connection.organizationId &&
-                  connection.connectorId === entry.connectorId &&
-                  connection.externalId.toLowerCase() === entry.slug.toLowerCase(),
-              );
-              return shared ? { ...entry, connected: true } : entry;
-            });
-        } catch {
-          return [];
-        }
-      }),
-    )
-  ).flat();
+  context.signal.throwIfAborted();
+  const lookups = await Promise.allSettled(
+    providers.map(async (provider) => {
+      const query = await provider.catalog(context, app.trim());
+      context.signal.throwIfAborted();
+      // A provider's text search may not recognize a featured alias such as gcal.
+      const entries = matchAppCatalog(query, app) ? query : await provider.catalog(context);
+      return entries
+        .filter((entry) => entry.connectorId === provider.describe().id)
+        .map((entry) => {
+          const shared = context.connectedConnections?.some(
+            (connection) =>
+              connection.organizationId &&
+              connection.connectorId === entry.connectorId &&
+              connection.externalId.toLowerCase() === entry.slug.toLowerCase(),
+          );
+          return shared ? { ...entry, connected: true } : entry;
+        });
+    }),
+  );
+  context.signal.throwIfAborted();
+  const managedCatalog = lookups.flatMap((lookup) =>
+    lookup.status === "fulfilled" ? lookup.value : [],
+  );
   const presetCatalog = presets.length
     ? await mcpPresetCatalogItems(deps.prisma, context, presets)
     : [];
+  context.signal.throwIfAborted();
   const catalog = appendPresetsOutsideCatalog(managedCatalog, presetCatalog);
   // An app connected through any provider counts, even if another provider lists it first.
   const entry =
@@ -182,7 +183,16 @@ export async function connectApp(
       catalog.filter((item) => item.connected),
       app,
     ) ?? matchAppCatalog(catalog, app);
-  if (!entry) return { error: "No such app is available in the connector catalog." };
+  if (!entry) {
+    if (lookups.some((lookup) => lookup.status === "rejected")) {
+      return {
+        status: "lookup_failed",
+        error:
+          "The app catalog lookup was incomplete. No card was shown. App support is unknown. Retry later or use another available, authorized route.",
+      };
+    }
+    return { status: "unavailable", error: "No such app is available in the connector catalog." };
+  }
   try {
     await assertToolAllowed(deps.prisma, context, [spaceToolKey("app", entry.slug)]);
   } catch (error) {

@@ -289,6 +289,10 @@ export function selectBuiltinToolsForRun(options: {
     options.trigger !== BACKGROUND_HELPER_TRIGGER &&
     !isBackgroundRunTrigger(options.trigger);
   const builtins = builtinAgentTools.map((tool) => {
+    if (options.computerAvailable === false) {
+      const description = descriptionWithoutComputer(tool.name);
+      if (description) return { ...tool, description };
+    }
     if (tool.name === "search_history" && !options.historyMyChats) return searchHistoryThisChat;
     if (tool.name === "attach_file" && screenshotAllowed) return attachFileWithScreenshot;
     if (tool.name === CONNECT_CREDENTIAL_PROXY && options.credentialProxy) {

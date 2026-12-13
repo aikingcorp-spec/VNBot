@@ -87,6 +87,7 @@ function harness({
         { userId: "user-1", member: { user: { name: "Riley", email: "r@example.test" } } },
       ]),
     },
+    capabilityInstall: { findFirst: vi.fn(async () => null) },
     bot: {
       findFirst: vi.fn(async () => bot),
       findMany: vi.fn(async () => [{ id: bot.id, userId: bot.userId }]),
