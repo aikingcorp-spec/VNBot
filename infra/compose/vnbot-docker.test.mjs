@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -28,6 +37,7 @@ function global:docker {
     if ($env:COMPOSE_PROJECT_NAME -or $env:DOCKER_HOST -or $env:SMTP_URL) { throw 'Ambient settings leaked' }
     $global:LASTEXITCODE = 0
     $command = $args -join ' '
+    if ($command -like '*up --build*' -and $env:KIT_TEST_SCENARIO -eq 'alpha-fail') { $global:LASTEXITCODE = 19; return }
     if ($env:KIT_TEST_SCENARIO -eq 'local-pipe' -and ($env:BUILDKIT_HOST -or $env:BUILDX_BUILDER -eq 'other-builder')) { throw 'External builder selected' }
     if ($command -like '*up --build*' -and $env:BUILDX_BUILDER -ne 'desktop-linux') { throw 'Builder must match the local context' }
     if ($command -eq 'context show') { return 'desktop-linux' }
@@ -61,7 +71,7 @@ $env:COMPOSE_PROJECT_NAME = 'other-project'
 $env:DOCKER_HOST = 'tcp://unrelated.example.test:2375'
 $env:SMTP_URL = 'ambient-must-not-be-used'
 $flags = @{}
-if ($env:KIT_TEST_SCENARIO -in @('alpha','local-pipe','external-pipe')) { $flags['LocalPreview'] = $true }
+if ($env:KIT_TEST_SCENARIO -in @('alpha-fail','alpha','local-pipe','external-pipe')) { $flags['LocalPreview'] = $true }
 . (Join-Path $PSScriptRoot 'VNBot.ps1') -Action $env:KIT_TEST_ACTION @flags
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($env:BUILDX_BUILDER -ne 'other-builder' -or $env:BUILDKIT_HOST -ne 'tcp://builder.example.test:1234') { throw 'Builder settings not restored' }
@@ -314,5 +324,25 @@ test("local preview keeps its own project and needs neither SMTP nor a shared ke
     writeFileSync(file, "ENCRYPTION_KEY='unrelated'\n");
     assert.equal(run("Start", "alpha").status, 1);
     assert.equal(readFileSync(file, "utf8"), "ENCRYPTION_KEY='unrelated'\n");
+  });
+});
+test("retry after a failed build opens signup once, keeping private credentials", () => {
+  withKit((directory, run) => {
+    const file = path.join(directory, ".env");
+    assert.equal(run("Start", "alpha-fail").status, 1);
+    const original = readFileSync(file, "utf8");
+    const opened = () => readFileSync(path.join(directory, "browser.txt"), "utf8").trim();
+    assert.throws(opened, { code: "ENOENT" });
+    if (process.platform !== "win32") {
+      assert.equal(statSync(file).mode & 0o777, 0o600);
+      chmodSync(file, 0o644);
+    }
+    const retry = run("Start", "alpha");
+    assert.equal(retry.status, 0, retry.stdout + retry.stderr);
+    assert.equal(opened(), "http://127.0.0.1:54173/sign-up");
+    assert.equal(readFileSync(file, "utf8"), original);
+    if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+    assert.equal(run("Start", "alpha").status, 0);
+    assert.equal(opened(), "http://127.0.0.1:54173");
   });
 });
