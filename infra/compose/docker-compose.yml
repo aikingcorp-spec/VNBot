@@ -585,6 +585,7 @@ services:
       AUTH_EMAIL_ALLOWLIST:
       SCREEN_PROXY_SECRET: ${SCREEN_PROXY_SECRET:?Set SCREEN_PROXY_SECRET in .env}
       RAKAZO_DESKTOP_STACK_TOKEN:
+      RAKAZO_DESKTOP_PHONE_PAIRING:
       # Optional central identity / remote access. Never passed to the worker.
       RAKAZO_IDENTITY_EXCHANGE:
       RAKAZO_REMOTE_ACCESS:
@@ -633,6 +634,8 @@ services:
       VNBOT_BOT_API_ENABLED:
       MAX_API_KEYS_PER_ACCOUNT:
       API_KEY_REQUESTS_PER_MINUTE:
+      RAKAZO_UPDATER_URL:
+      RAKAZO_UPDATER_TOKEN: ${RAKAZO_UPDATER_URL:+${RAKAZO_UPDATER_TOKEN:-}}
     healthcheck:
       test:
         - CMD

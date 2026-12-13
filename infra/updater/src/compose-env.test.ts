@@ -70,7 +70,6 @@ const NOT_PASSED: Record<string, string> = {
   AWS_KMS_PROFILE: "for maintainer laptops; servers use AWS_KMS_ACCESS_KEY_ID and its secret",
   GIT_SHA: "baked into the image at build time; a pass-through entry would unset it",
   SHELL: "host shell for the desktop computer, which only the Electron app runs",
-  RAKAZO_SINGLE_ACCOUNT: "native desktop trial switch; Compose has no desktop stack token",
   RAKAZO_LEGACY_ACCOUNTS:
     "native desktop sets it after a 0.3.9 upgrade; servers never claim accounts",
   PATH: "searched for a remote access connector the computer already has; only the desktop runs one",

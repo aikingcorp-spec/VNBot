@@ -650,18 +650,28 @@ describe("sidecar boundary validation", () => {
     });
     expect(
       validateUpdateRequest({
-        repoUrl: "https://github.com/elie222/rakazo",
+        repoUrl: "https://github.com/aikingcorp-spec/vnbot",
         branch: "main",
         channel: "main",
       }),
     ).toEqual({
       request: {
-        repoUrl: "https://github.com/elie222/rakazo",
+        repoUrl: "https://github.com/aikingcorp-spec/vnbot",
         branch: "main",
         official: true,
         channel: "main",
       },
     });
+  });
+
+  it("does not select published VNBot images for upstream main", () => {
+    expect(
+      validateUpdateRequest({
+        repoUrl: "https://github.com/elie222/rakazo",
+        branch: "main",
+        channel: "main",
+      }),
+    ).toMatchObject({ request: { official: false, channel: "main" } });
   });
 
   it("marks a fork as unofficial so the sidecar picks the build path", () => {

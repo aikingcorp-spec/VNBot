@@ -763,7 +763,7 @@ describe("updater orchestration", () => {
     const app = createUpdaterApp(fixture.config, { run });
 
     const plan = await request(app, "/plan", {
-      repoUrl: "https://github.com/elie222/rakazo",
+      repoUrl: "https://github.com/aikingcorp-spec/vnbot",
       branch: "main",
       channel: "main",
     });
@@ -776,7 +776,7 @@ describe("updater orchestration", () => {
     });
 
     const applied = await request(app, "/apply?async=1", {
-      repoUrl: "https://github.com/elie222/rakazo",
+      repoUrl: "https://github.com/aikingcorp-spec/vnbot",
       branch: "main",
       channel: "main",
     });
