@@ -822,6 +822,14 @@ describe("TeamChatBridge thread history", () => {
     expect(chat.fetchThreadHistory).not.toHaveBeenCalled();
   });
 
+  it("skips history only for a root message in the same installed workspace", async () => {
+    const chat = setup({ history: [earlier("100.1")] });
+    await chat.bridge.receive({ ...mention, eventId: "T-1:200.1", replyThreadId: "200.1" });
+    expect(chat.fetchThreadHistory).not.toHaveBeenCalled();
+    await chat.bridge.receive({ ...mention, eventId: "T-1:100.9" });
+    expect(chat.fetchThreadHistory).toHaveBeenCalledOnce();
+  });
+
   it("knows a thread only from its own conversation", async () => {
     const chat = setup({ history: [earlier("100.1")] });
 
