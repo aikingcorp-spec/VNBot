@@ -14,8 +14,8 @@ it("proxies /novnc/* HTTP, probe, and WebSocket traffic via SCREEN_TARGET_ENDPOI
   const secret = "s".repeat(64);
   const root = await mkdtemp(path.join(tmpdir(), "native-web-novnc-"));
   const webPort = await allocateLoopbackPort();
-  const apiPort = await allocateLoopbackPort();
-  const vncPort = await allocateLoopbackPort();
+  const apiPort = await allocateLoopbackPort([webPort]);
+  const vncPort = await allocateLoopbackPort([webPort, apiPort]);
 
   const vncSockets = new Set<net.Socket>();
   const vncServer = createServer((req, res) => {
