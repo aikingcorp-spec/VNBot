@@ -1824,10 +1824,6 @@ msgstr "อนุญาตครั้งเดียว"
 msgid "Allow phones to connect"
 msgstr "อนุญาตให้โทรศัพท์เชื่อมต่อ"
 
-#: apps/web/src/lib/calls/dictation.ts
-msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
-msgstr "อนุญาตให้ VNBot ใช้การจดจำเสียงพูดและไมโครโฟนในการตั้งค่าระบบ"
-
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -3380,11 +3376,6 @@ msgstr "เลือกไฟล์"
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose folder"
 msgstr "เลือกโฟลเดอร์"
-
-#: apps/web/src/components/billing/CreditChoice.tsx
-#: apps/web/src/components/billing/SubscriptionGate.tsx
-msgid "Choose how to use Rakazo"
-msgstr "เลือกวิธีใช้งาน VNBot"
 
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
@@ -7142,10 +7133,6 @@ msgstr "สิ้นสุด {day}"
 msgid "Ends in {reset}"
 msgstr "สิ้นสุดในอีก {reset}"
 
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "ชอบ VNBot ไหม"
-
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
 msgstr "ป้อนรหัสผ่าน"
@@ -8113,11 +8100,6 @@ msgstr "วิธีรู้ว่าได้ผล"
 msgid "How to upgrade"
 msgstr "วิธีอัปเกรด"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Rakazo?"
-msgstr "คุณจะใช้ VNBot อย่างไร"
-
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
 msgstr "http://127.0.0.1:8000/v1"
@@ -8282,10 +8264,6 @@ msgstr "ในแชทนี้"
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "In use"
 msgstr "ใช้งานอยู่"
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
-msgstr "เข้าสู่ระบบในเบราว์เซอร์ แล้ววางรหัสนี้เมื่อระบบขอ จากนั้นกลับมาที่ VNBot"
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -10472,10 +10450,6 @@ msgstr "ไม่ได้อยู่ใน {organization} จะเห็น�
 msgid "Not in {organizationName}. They'll only see this Space."
 msgstr "ไม่ได้อยู่ใน {organizationName} จะเห็นเฉพาะสเปซนี้เท่านั้น"
 
-#: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not in Rakazo's catalog"
-msgstr "ไม่อยู่ในแคตตาล็อกของ VNBot"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Not in the plugin catalog"
@@ -10500,10 +10474,6 @@ msgstr "ไม่ใช่ตอนนี้"
 #: packages/i18n/src/vault.ts
 msgid "Not on an HTTPS site"
 msgstr "ไม่ใช่ไซต์ HTTPS"
-
-#: apps/web/src/pages/plugins/source-form.tsx
-msgid "Not reviewed by Rakazo. Only add it if you trust this address."
-msgstr "VNBot ยังไม่ได้ตรวจสอบ เพิ่มเฉพาะเมื่อคุณเชื่อถือที่อยู่นี้"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -10530,16 +10500,6 @@ msgstr "ส่งไม่สำเร็จ แตะเพื่อดูต�
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "ส่งไม่สำเร็จ แตะเพื่อลองอีกครั้ง"
-
-#: apps/mobile/app/(settings)/agent-import.tsx
-#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-#: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not supported in Rakazo"
-msgstr "VNBot ไม่รองรับ"
-
-#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-msgid "Not used by Rakazo"
-msgstr "VNBot ไม่ใช้ส่วนนี้"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not working"
@@ -10885,14 +10845,6 @@ msgstr "เปิดการนำทาง"
 #: apps/mobile/components/media/image-attachment-deck.tsx
 msgid "Open photo {0} of {1}"
 msgstr "เปิดรูปภาพที่ {0} จาก {1}"
-
-#: apps/web/src/components/pages/PublicPageShell.tsx
-#: apps/web/src/pages/auth/Invite.tsx
-#: apps/web/src/pages/auth/JoinOrganization.tsx
-#: apps/web/src/pages/auth/Redeem.tsx
-#: apps/web/src/pages/SharedPage.tsx
-msgid "Open Rakazo"
-msgstr "เปิด VNBot"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open settings"
@@ -11833,19 +11785,6 @@ msgstr "อ้างถึงส่วนที่เลือก"
 msgid "Quotes"
 msgstr "การอ้างถึง"
 
-#: apps/mobile/app/(settings)/ai-data-sharing.tsx
-#: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/bots/agent-import.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Rakazo"
-msgstr "VNBot"
-
-#: apps/mobile/app/(settings)/billing.tsx
-msgid "Rakazo credits"
-msgstr "เครดิต VNBot"
-
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "VNBot is free to self-host. If you'd like to support it, subscribers can email hello@vnbot.run for help."
 msgstr "VNBot โฮสต์เองได้ฟรี หากคุณต้องการสนับสนุน ผู้สมัครสมาชิกสามารถส่งอีเมลไปที่ hello@vnbot.run เพื่อขอความช่วยเหลือได้"
@@ -11853,10 +11792,6 @@ msgstr "VNBot โฮสต์เองได้ฟรี หากคุณต�
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for VNBot."
 msgstr "rakazo-shared และ ID ที่ขึ้นต้นด้วย bot- สงวนไว้สำหรับ VNBot"
-
-#: apps/mobile/app/(settings)/account.tsx
-msgid "Rate Rakazo"
-msgstr "ให้คะแนน VNBot"
 
 #. placeholder {0}: number.format(rating)
 #: apps/mobile/components/thread/products-block.tsx
@@ -11933,10 +11868,6 @@ msgstr "ความลึกของการเรียกคืน"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall from banks"
 msgstr "เรียกคืนจากแบงก์"
-
-#: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "Recall from this peer; save to Rakazo’s own peers."
-msgstr "เรียกคืนจากเพียร์นี้ บันทึกไปยังเพียร์ของ VNBot เอง"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall only"
@@ -12758,11 +12689,6 @@ msgstr "กลับไปที่การโทรกับ {0}"
 #: apps/mobile/app/thread.tsx
 msgid "Return to inbox"
 msgstr "กลับไปที่กล่องจดหมาย"
-
-#: apps/web/src/pages/integrations/ConnectionCallback.tsx
-#: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-msgid "Return to Rakazo"
-msgstr "กลับไปที่ VNBot"
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -13958,11 +13884,6 @@ msgstr "เข้าสู่ระบบ {0}"
 msgid "Sign in to {0} again"
 msgstr "เข้าสู่ระบบ {0} อีกครั้ง"
 
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/auth/Auth.tsx
-msgid "Sign in to Rakazo"
-msgstr "เข้าสู่ระบบ VNBot"
-
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
 msgstr "เข้าสู่ระบบแอปเดสก์ท็อปบนคอมพิวเตอร์เพื่อให้บอทของคุณใช้งานได้"
@@ -13998,10 +13919,6 @@ msgstr "ออกจากระบบทุกบัญชี"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign up"
 msgstr "สมัครใช้งาน"
-
-#: apps/mobile/app/sign-in.tsx
-msgid "Sign up for Rakazo"
-msgstr "สมัครใช้งาน VNBot"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in button label"
@@ -14396,10 +14313,6 @@ msgstr "เริ่มบันทึก"
 msgid "Start the connection from your MCP client."
 msgstr "เริ่มการเชื่อมต่อจากไคลเอนต์ MCP ของคุณ"
 
-#: apps/mobile/app/paywall.tsx
-msgid "Start using Rakazo"
-msgstr "เริ่มใช้ VNBot"
-
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Start your plan now?"
@@ -14599,11 +14512,6 @@ msgstr "แว่นกันแดด"
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "Support for $25 / month"
 msgstr "การสนับสนุน $25 / เดือน"
-
-#: apps/mobile/app/(settings)/account.tsx
-#: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Support Rakazo"
-msgstr "สนับสนุน VNBot"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -14805,10 +14713,6 @@ msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "นี่ไม่ใช่ไฟล์ส่งออกของ Grok Bot ให้วางคำตอบทั้งหมดของบอท"
 
 #: apps/mobile/lib/api/endpoint.ts
-msgid "That URL did not look like a Rakazo server"
-msgstr "URL นี้ดูเหมือนไม่ใช่เซิร์ฟเวอร์ VNBot"
-
-#: apps/mobile/lib/api/endpoint.ts
 msgid "That URL is missing a host"
 msgstr "URL นี้ไม่มีโฮสต์"
 
@@ -14983,11 +14887,6 @@ msgstr "ลิงก์ที่แชร์จะใช้ไม่ได้"
 #: packages/i18n/src/run-error.ts
 msgid "The sign-in token expired or was revoked. Connect that model provider again."
 msgstr "โทเค็นการเข้าสู่ระบบหมดอายุหรือถูกเพิกถอน เชื่อมต่อผู้ให้บริการโมเดลนั้นอีกครั้ง"
-
-#: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
-msgid "The transcript will be removed from Rakazo."
-msgstr "ระบบจะนำบทถอดเสียงออกจาก VNBot"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -15177,11 +15076,6 @@ msgstr "ฉบับร่างนี้ไม่พร้อมใช้งา
 #: packages/i18n/src/user-error.ts
 msgid "This email already has an account. Sign in the way you did before, then link this sign-in method in settings."
 msgstr "อีเมลนี้มีบัญชีอยู่แล้ว เข้าสู่ระบบด้วยวิธีเดิมที่เคยใช้ แล้วเชื่อมโยงวิธีเข้าสู่ระบบนี้ในการตั้งค่า"
-
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
-msgstr "ไฟล์ส่งออกนี้ใหม่เกินกว่า VNBot จะอ่านได้ ให้อัปเดต VNBot แล้วลองอีกครั้ง"
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/lib/bots/agent-import-errors.ts
@@ -15414,11 +15308,6 @@ msgstr "สเปซนี้มีห้องนิรภัยของตั
 #: packages/i18n/src/vault.ts
 msgid "This Space keeps its own vault. Its bots save and use items there, not here: open the Space's settings, then Vault."
 msgstr "สเปซนี้มีห้องนิรภัยเฉพาะของตัวเอง บอทจะบันทึกและใช้รายการที่นั่น ไม่ใช่ที่นี่: ให้เปิดการตั้งค่าของสเปซ แล้วเลือกห้องนิรภัย"
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/web/src/pages/model-settings/connection-controls.tsx
-msgid "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider."
-msgstr "การเข้าสู่ระบบด้วยการสมัครใช้งานนี้ยังไม่พร้อมใช้งานใน VNBot ให้ใช้ข้อมูลรับรองสำหรับ deployment หรือเลือกผู้ให้บริการอื่น"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "This template is no longer available."
@@ -15973,10 +15862,6 @@ msgstr "อัปเดตคำสั่งไหม?"
 msgid "Update progress"
 msgstr "ความคืบหน้าการอัปเดต"
 
-#: apps/web/src/lib/integrations/meeting-calendar-connect.ts
-msgid "Update Rakazo to connect your calendar from the desktop app."
-msgstr "อัปเดต VNBot เพื่อเชื่อมต่อปฏิทินจากแอปเดสก์ท็อป"
-
 #: apps/mobile/lib/api/client-update.ts
 #: apps/web/src/lib/platform/client-update.ts
 msgid "Update required"
@@ -16169,11 +16054,6 @@ msgstr "ใช้การสมัครใช้งานหรือ API key 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Use Protected input for passwords."
 msgstr "ใช้การป้อนข้อมูลแบบป้องกันสำหรับรหัสผ่าน"
-
-#: apps/mobile/app/(settings)/billing.tsx
-#: apps/web/src/components/billing/ModelCredits.tsx
-msgid "Use Rakazo credits"
-msgstr "ใช้เครดิต VNBot"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Use space default"
@@ -16509,12 +16389,6 @@ msgstr "รายสัปดาห์"
 msgid "Welcome back"
 msgstr "ยินดีต้อนรับกลับ"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to Rakazo"
-msgstr "ยินดีต้อนรับสู่ VNBot"
-
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
 msgstr "จะทำอย่างไรกับความจำของมัน"
@@ -16522,11 +16396,6 @@ msgstr "จะทำอย่างไรกับความจำของม
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What can this space use?"
 msgstr "สเปซนี้ใช้อะไรได้บ้าง"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Rakazo to help with?"
-msgstr "ต้องการให้ VNBot ช่วยอะไรมากที่สุด"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"

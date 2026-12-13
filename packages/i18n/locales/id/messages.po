@@ -17170,3 +17170,11 @@ msgstr "Tanpa retensi data"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Kode ZIP atau kode pos"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Create your VNBot"
+msgstr "Buat VNBot Anda"
+
+#: apps/web/src/components/models/ProviderSettingsForm.tsx
+msgid "This ID and IDs starting with bot- are reserved for VNBot."
+msgstr "ID ini dan ID yang diawali bot- dicadangkan untuk VNBot."

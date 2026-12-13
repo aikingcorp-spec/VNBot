@@ -167,7 +167,7 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
             <Trans>Rules</Trans>
           </SectionHeading>
           <AddRulePicker
-            choices={approvalRuleChoices(rules)}
+            choices={approvalRuleChoices(rules, builtinToolLabel)}
             disabled={loading || Boolean(loadFailed) || saving}
             // An app or tool that already has a rule is not offered, so a pick always adds one.
             onPick={({ matchKind, matchValue }) =>
@@ -196,7 +196,7 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
                     return (
                       <SettingsRow
                         key={rule.id}
-                        label={approvalRuleTitle(rule)}
+                        label={approvalRuleTitle(rule, builtinToolLabel)}
                         control={
                           <RuleControls
                             rule={rule}
@@ -308,7 +308,7 @@ function RuleControls({
   onRemove: () => void;
 }) {
   const { t } = useLingui();
-  const label = approvalRuleTitle(rule);
+  const label = approvalRuleTitle(rule, builtinToolLabel);
   const effects = approvalRuleEffectChoices(rule);
   const options: Record<ActionApprovalRule["effect"], string> = {
     always_allow: t`Allow`,

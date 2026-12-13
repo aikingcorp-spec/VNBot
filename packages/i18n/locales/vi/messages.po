@@ -1830,10 +1830,6 @@ msgstr "Cho phép một lần"
 msgid "Allow phones to connect"
 msgstr "Cho phép điện thoại kết nối"
 
-#: apps/web/src/lib/calls/dictation.ts
-msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
-msgstr "Cho phép VNBot dùng Nhận dạng giọng nói và micro trong Cài đặt hệ thống."
-
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -2709,7 +2705,7 @@ msgstr "Trợ lý làm việc trên máy tính riêng khi bạn vắng mặt."
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Bots use the accounts of whoever messages them"
-msgstr "Trợ lý dùng tài khoản của người nhắn tin cho chúng"
+msgstr "Bot dùng tài khoản ứng dụng của người đang nhắn"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Bots with their own computer"
@@ -3386,11 +3382,6 @@ msgstr "Chọn tệp"
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose folder"
 msgstr "Chọn thư mục"
-
-#: apps/web/src/components/billing/CreditChoice.tsx
-#: apps/web/src/components/billing/SubscriptionGate.tsx
-msgid "Choose how to use Rakazo"
-msgstr "Chọn cách dùng VNBot"
 
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
@@ -7148,10 +7139,6 @@ msgstr "Kết thúc {day}"
 msgid "Ends in {reset}"
 msgstr "Kết thúc sau {reset}"
 
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "Bạn thấy VNBot thế nào?"
-
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
 msgstr "Hãy nhập mật khẩu"
@@ -7327,7 +7314,7 @@ msgstr "Mọi trang"
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Everyone here sees its chats, bots and memory"
-msgstr "Mọi người ở đây đều thấy hội thoại, trợ lý và bộ nhớ của nó"
+msgstr "Thành viên cùng thấy các cuộc trò chuyện, bot và trí nhớ ở đây"
 
 #: apps/mobile/components/integrations/connection-owner-picker.tsx
 #: apps/web/src/components/integrations/connection-owner-picker.tsx
@@ -8119,11 +8106,6 @@ msgstr "Cách biết đã thành công"
 msgid "How to upgrade"
 msgstr "Cách nâng cấp"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Rakazo?"
-msgstr "Bạn sẽ dùng VNBot để làm gì?"
-
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
 msgstr "http://127.0.0.1:8000/v1"
@@ -8288,10 +8270,6 @@ msgstr "Trong cuộc trò chuyện này"
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "In use"
 msgstr "Đang sử dụng"
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
-msgstr "Trong trình duyệt, hãy đăng nhập và dán mã này khi được hỏi. Sau đó quay lại VNBot."
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -10478,10 +10456,6 @@ msgstr "Không thuộc {organization}. Họ sẽ chỉ thấy Không gian này."
 msgid "Not in {organizationName}. They'll only see this Space."
 msgstr "Không thuộc {organizationName}. Họ sẽ chỉ thấy Không gian này."
 
-#: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not in Rakazo's catalog"
-msgstr "Không có trong danh mục của VNBot"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Not in the plugin catalog"
@@ -10506,10 +10480,6 @@ msgstr "Để sau"
 #: packages/i18n/src/vault.ts
 msgid "Not on an HTTPS site"
 msgstr "Không phải trang HTTPS"
-
-#: apps/web/src/pages/plugins/source-form.tsx
-msgid "Not reviewed by Rakazo. Only add it if you trust this address."
-msgstr "Chưa được VNBot kiểm duyệt. Chỉ thêm nếu bạn tin địa chỉ này."
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -10536,16 +10506,6 @@ msgstr "Chưa gửi. Chạm để xem tùy chọn"
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "Chưa gửi. Chạm để thử lại"
-
-#: apps/mobile/app/(settings)/agent-import.tsx
-#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-#: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not supported in Rakazo"
-msgstr "VNBot chưa hỗ trợ"
-
-#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-msgid "Not used by Rakazo"
-msgstr "VNBot không dùng"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not working"
@@ -10891,14 +10851,6 @@ msgstr "Mở thanh điều hướng"
 #: apps/mobile/components/media/image-attachment-deck.tsx
 msgid "Open photo {0} of {1}"
 msgstr "Mở ảnh {0}/{1}"
-
-#: apps/web/src/components/pages/PublicPageShell.tsx
-#: apps/web/src/pages/auth/Invite.tsx
-#: apps/web/src/pages/auth/JoinOrganization.tsx
-#: apps/web/src/pages/auth/Redeem.tsx
-#: apps/web/src/pages/SharedPage.tsx
-msgid "Open Rakazo"
-msgstr "Mở VNBot"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open settings"
@@ -11839,19 +11791,6 @@ msgstr "Trích dẫn đoạn chọn"
 msgid "Quotes"
 msgstr "Trích dẫn"
 
-#: apps/mobile/app/(settings)/ai-data-sharing.tsx
-#: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/bots/agent-import.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Rakazo"
-msgstr "VNBot"
-
-#: apps/mobile/app/(settings)/billing.tsx
-msgid "Rakazo credits"
-msgstr "Tín dụng VNBot"
-
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "VNBot is free to self-host. If you'd like to support it, subscribers can email hello@vnbot.run for help."
 msgstr "VNBot miễn phí khi tự lưu trữ. Nếu bạn muốn ủng hộ, người đăng ký có thể email hello@vnbot.run để được hỗ trợ."
@@ -11859,10 +11798,6 @@ msgstr "VNBot miễn phí khi tự lưu trữ. Nếu bạn muốn ủng hộ, ng
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for VNBot."
 msgstr "ID này và các ID bắt đầu bằng bot- được dành riêng cho VNBot."
-
-#: apps/mobile/app/(settings)/account.tsx
-msgid "Rate Rakazo"
-msgstr "Đánh giá VNBot"
 
 #. placeholder {0}: number.format(rating)
 #: apps/mobile/components/thread/products-block.tsx
@@ -11939,10 +11874,6 @@ msgstr "Độ sâu gợi nhớ"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall from banks"
 msgstr "Gợi nhớ từ kho trí nhớ"
-
-#: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "Recall from this peer; save to Rakazo’s own peers."
-msgstr "Truy xuất từ peer này; lưu vào các peer của VNBot."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall only"
@@ -12764,11 +12695,6 @@ msgstr "Quay lại cuộc gọi với {0}"
 #: apps/mobile/app/thread.tsx
 msgid "Return to inbox"
 msgstr "Quay lại hộp thư"
-
-#: apps/web/src/pages/integrations/ConnectionCallback.tsx
-#: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-msgid "Return to Rakazo"
-msgstr "Quay lại VNBot"
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -13964,11 +13890,6 @@ msgstr "Đăng nhập {0}"
 msgid "Sign in to {0} again"
 msgstr "Đăng nhập lại {0}"
 
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/auth/Auth.tsx
-msgid "Sign in to Rakazo"
-msgstr "Đăng nhập VNBot"
-
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
 msgstr "Đăng nhập ứng dụng máy tính trên một máy tính để trợ lý của bạn dùng được máy đó."
@@ -14004,10 +13925,6 @@ msgstr "Đăng xuất khỏi mọi tài khoản"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign up"
 msgstr "Đăng ký"
-
-#: apps/mobile/app/sign-in.tsx
-msgid "Sign up for Rakazo"
-msgstr "Đăng ký VNBot"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in button label"
@@ -14402,10 +14319,6 @@ msgstr "Bắt đầu ghi"
 msgid "Start the connection from your MCP client."
 msgstr "Bắt đầu kết nối từ client MCP của bạn."
 
-#: apps/mobile/app/paywall.tsx
-msgid "Start using Rakazo"
-msgstr "Bắt đầu dùng VNBot"
-
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Start your plan now?"
@@ -14605,11 +14518,6 @@ msgstr "Kính râm"
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "Support for $25 / month"
 msgstr "Hỗ trợ với $25 / tháng"
-
-#: apps/mobile/app/(settings)/account.tsx
-#: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Support Rakazo"
-msgstr "Ủng hộ VNBot"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -14811,10 +14719,6 @@ msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "Đây không phải dữ liệu xuất Grok Bot. Hãy dán toàn bộ phản hồi của Bot."
 
 #: apps/mobile/lib/api/endpoint.ts
-msgid "That URL did not look like a Rakazo server"
-msgstr "URL đó có vẻ không phải máy chủ VNBot"
-
-#: apps/mobile/lib/api/endpoint.ts
 msgid "That URL is missing a host"
 msgstr "URL đó bị thiếu tên máy chủ"
 
@@ -14989,11 +14893,6 @@ msgstr "Liên kết chia sẻ sẽ ngừng hoạt động"
 #: packages/i18n/src/run-error.ts
 msgid "The sign-in token expired or was revoked. Connect that model provider again."
 msgstr "Token đăng nhập đã hết hạn hoặc bị thu hồi. Hãy kết nối lại nhà cung cấp mô hình đó."
-
-#: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
-msgid "The transcript will be removed from Rakazo."
-msgstr "Bản ghi lời sẽ bị gỡ khỏi VNBot."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -15186,11 +15085,6 @@ msgstr "Email này đã có tài khoản. Hãy đăng nhập theo cách bạn t�
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
-msgstr "Bản xuất này mới hơn mức VNBot đọc được. Hãy cập nhật VNBot rồi thử lại."
-
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "This export is too large to import."
 msgstr "Bản xuất này quá lớn để nhập."
 
@@ -15219,7 +15113,7 @@ msgstr "Lời mời này không còn hiệu lực."
 
 #: apps/web/src/pages/auth/Invite.tsx
 msgid "This invite link is no longer valid."
-msgstr "Link mời này không còn hiệu lực."
+msgstr "Liên kết mời này không còn hiệu lực."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -15420,11 +15314,6 @@ msgstr "Không gian này dùng kho bảo mật riêng nên bot không dùng đư
 #: packages/i18n/src/vault.ts
 msgid "This Space keeps its own vault. Its bots save and use items there, not here: open the Space's settings, then Vault."
 msgstr "Không gian này dùng kho bảo mật riêng. Các bot lưu và dùng mục ở đó, không phải ở đây: hãy mở Cài đặt của Không gian rồi chọn Kho bảo mật."
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/web/src/pages/model-settings/connection-controls.tsx
-msgid "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider."
-msgstr "VNBot chưa hỗ trợ đăng nhập bằng gói đăng ký này. Hãy dùng thông tin đăng nhập của bản triển khai hoặc chọn nhà cung cấp khác."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "This template is no longer available."
@@ -15979,10 +15868,6 @@ msgstr "Cập nhật chỉ dẫn?"
 msgid "Update progress"
 msgstr "Tiến độ cập nhật"
 
-#: apps/web/src/lib/integrations/meeting-calendar-connect.ts
-msgid "Update Rakazo to connect your calendar from the desktop app."
-msgstr "Hãy cập nhật VNBot để kết nối lịch từ ứng dụng máy tính."
-
 #: apps/mobile/lib/api/client-update.ts
 #: apps/web/src/lib/platform/client-update.ts
 msgid "Update required"
@@ -16175,11 +16060,6 @@ msgstr "Dùng gói đăng ký hoặc khóa API của tôi"
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Use Protected input for passwords."
 msgstr "Dùng Nhập liệu được bảo vệ cho mật khẩu."
-
-#: apps/mobile/app/(settings)/billing.tsx
-#: apps/web/src/components/billing/ModelCredits.tsx
-msgid "Use Rakazo credits"
-msgstr "Dùng tín dụng VNBot"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Use space default"
@@ -16515,12 +16395,6 @@ msgstr "Hằng tuần"
 msgid "Welcome back"
 msgstr "Chào mừng trở lại"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to Rakazo"
-msgstr "Chào mừng đến với VNBot"
-
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
 msgstr "Còn trí nhớ của bot thì sao?"
@@ -16528,11 +16402,6 @@ msgstr "Còn trí nhớ của bot thì sao?"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What can this space use?"
 msgstr "Không gian này có thể dùng gì?"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Rakazo to help with?"
-msgstr "Bạn muốn VNBot giúp việc gì nhất?"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"
@@ -20288,3 +20157,99 @@ msgstr "Cộng đồng Zalo"
 
 msgid "All bots in {0}"
 msgstr "Tất cả bot trong {0}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Showing products"
+msgstr "Đang hiển thị sản phẩm"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Attaching a screenshot"
+msgstr "Đang đính kèm ảnh màn hình"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your pages"
+msgstr "Đang kiểm tra các trang của bạn"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching memory archive"
+msgstr "Đang tìm trong kho ghi nhớ"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading memory archive"
+msgstr "Đang đọc kho ghi nhớ"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Suggesting a team learning"
+msgstr "Đang đề xuất kinh nghiệm cho nhóm"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Show products"
+msgstr "Hiển thị sản phẩm"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Read memory archive"
+msgstr "Đọc kho ghi nhớ"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Suggest team learning"
+msgstr "Đề xuất kinh nghiệm cho nhóm"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Connect credential proxy"
+msgstr "Kết nối qua trình chuyển tiếp thông tin xác thực"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Broadcast team chat reply"
+msgstr "Gửi phản hồi đến cả nhóm"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Get team chat message link"
+msgstr "Lấy liên kết tin nhắn nhóm"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Delete team chat message"
+msgstr "Xóa tin nhắn nhóm"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Phone app usage"
+msgstr "Mức sử dụng ứng dụng trên điện thoại"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Read usage"
+msgstr "Xem mức sử dụng"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Collections"
+msgstr "Bộ sưu tập"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Save collection"
+msgstr "Lưu bộ sưu tập"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Workspace calendar"
+msgstr "Lịch Không gian"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Schedule events"
+msgstr "Lên lịch sự kiện"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Routine items"
+msgstr "Các mục trong lịch tự động"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Place call"
+msgstr "Gọi điện"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Read phone call"
+msgstr "Đọc nội dung cuộc gọi"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Suggest approval rule"
+msgstr "Đề xuất quy tắc xác nhận"
+
+#: apps/web/src/pages/settings/settings-nav.ts
+msgid "Computers & phones"
+msgstr "Máy tính và điện thoại"

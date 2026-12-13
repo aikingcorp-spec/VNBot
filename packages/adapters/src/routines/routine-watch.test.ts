@@ -2220,6 +2220,7 @@ describe("watch tool guard", () => {
         connection: { findMany: vi.fn(async () => []) },
         spacePolicy: { findUnique: async () => null },
         spaceSettingOverride: { findUnique: vi.fn(async () => null) },
+        spaceMember: { findUnique: async () => ({ role: "member" }) },
         actionApprovalRule: { findMany: vi.fn(async () => []) },
         userActionApprovalRule: { findMany: vi.fn(async () => []) },
         capabilityInstall: {

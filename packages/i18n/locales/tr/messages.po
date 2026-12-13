@@ -1830,10 +1830,6 @@ msgstr "Bir kez izin ver"
 msgid "Allow phones to connect"
 msgstr "Telefonların bağlanmasına izin ver"
 
-#: apps/web/src/lib/calls/dictation.ts
-msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
-msgstr "VNBot'nun Konuşma Tanıma ve mikrofonu kullanmasına Sistem Ayarları'ndan izin ver."
-
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -3386,11 +3382,6 @@ msgstr "Dosya seç"
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose folder"
 msgstr "Klasör seç"
-
-#: apps/web/src/components/billing/CreditChoice.tsx
-#: apps/web/src/components/billing/SubscriptionGate.tsx
-msgid "Choose how to use Rakazo"
-msgstr "VNBot'yu nasıl kullanacağını seç"
 
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
@@ -7148,10 +7139,6 @@ msgstr "{day} tarihinde sona eriyor"
 msgid "Ends in {reset}"
 msgstr "{reset} sonra sona eriyor"
 
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "VNBot'yu beğendin mi?"
-
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
 msgstr "Bir parola girin"
@@ -8119,11 +8106,6 @@ msgstr "İşe yaradığı nasıl anlaşılır"
 msgid "How to upgrade"
 msgstr "Nasıl güncellenir"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Rakazo?"
-msgstr "VNBot'yu nasıl kullanacaksın?"
-
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
 msgstr "http://127.0.0.1:8000/v1"
@@ -8288,10 +8270,6 @@ msgstr "Bu sohbette"
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "In use"
 msgstr "Kullanımda"
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
-msgstr "Tarayıcında oturum aç ve istendiğinde bu kodu yapıştır. Ardından VNBot'ya dön."
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -10478,10 +10456,6 @@ msgstr "{organization} kuruluşunda değil. Yalnızca bu alanı görecek."
 msgid "Not in {organizationName}. They'll only see this Space."
 msgstr "{organizationName} kuruluşunda değil. Yalnızca bu alanı görecek."
 
-#: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not in Rakazo's catalog"
-msgstr "VNBot kataloğunda yok"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Not in the plugin catalog"
@@ -10506,10 +10480,6 @@ msgstr "Şimdi değil"
 #: packages/i18n/src/vault.ts
 msgid "Not on an HTTPS site"
 msgstr "HTTPS sitesinde değil"
-
-#: apps/web/src/pages/plugins/source-form.tsx
-msgid "Not reviewed by Rakazo. Only add it if you trust this address."
-msgstr "VNBot tarafından incelenmedi. Yalnızca bu adrese güveniyorsan ekle."
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -10536,16 +10506,6 @@ msgstr "Gönderilmedi. Seçenekler için dokun"
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "Gönderilmedi. Tekrar denemek için dokun"
-
-#: apps/mobile/app/(settings)/agent-import.tsx
-#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-#: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not supported in Rakazo"
-msgstr "VNBot'da desteklenmiyor"
-
-#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-msgid "Not used by Rakazo"
-msgstr "VNBot tarafından kullanılmıyor"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not working"
@@ -10891,14 +10851,6 @@ msgstr "Gezinmeyi aç"
 #: apps/mobile/components/media/image-attachment-deck.tsx
 msgid "Open photo {0} of {1}"
 msgstr "Fotoğrafı aç ({0}/{1})"
-
-#: apps/web/src/components/pages/PublicPageShell.tsx
-#: apps/web/src/pages/auth/Invite.tsx
-#: apps/web/src/pages/auth/JoinOrganization.tsx
-#: apps/web/src/pages/auth/Redeem.tsx
-#: apps/web/src/pages/SharedPage.tsx
-msgid "Open Rakazo"
-msgstr "VNBot'yu aç"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open settings"
@@ -11839,19 +11791,6 @@ msgstr "Seçimi alıntıla"
 msgid "Quotes"
 msgstr "Alıntılar"
 
-#: apps/mobile/app/(settings)/ai-data-sharing.tsx
-#: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/bots/agent-import.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Rakazo"
-msgstr "VNBot"
-
-#: apps/mobile/app/(settings)/billing.tsx
-msgid "Rakazo credits"
-msgstr "VNBot kredileri"
-
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "VNBot is free to self-host. If you'd like to support it, subscribers can email hello@vnbot.run for help."
 msgstr "VNBot'yu kendi sunucunda barındırmak ücretsizdir. Desteklemek istersen, aboneler yardım için hello@vnbot.run adresine e-posta gönderebilir."
@@ -11859,10 +11798,6 @@ msgstr "VNBot'yu kendi sunucunda barındırmak ücretsizdir. Desteklemek isterse
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for VNBot."
 msgstr "rakazo-shared ve bot- ile başlayan kimlikler VNBot için ayrılmıştır."
-
-#: apps/mobile/app/(settings)/account.tsx
-msgid "Rate Rakazo"
-msgstr "VNBot'yu puanla"
 
 #. placeholder {0}: number.format(rating)
 #: apps/mobile/components/thread/products-block.tsx
@@ -11939,10 +11874,6 @@ msgstr "Hatırlama derinliği"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall from banks"
 msgstr "Hatırlanacak bankalar"
-
-#: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "Recall from this peer; save to Rakazo’s own peers."
-msgstr "Bu eşten hatırla; VNBot’nun kendi eşlerine kaydet."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall only"
@@ -12764,11 +12695,6 @@ msgstr "{0} aramasına dön"
 #: apps/mobile/app/thread.tsx
 msgid "Return to inbox"
 msgstr "Gelen kutusuna dön"
-
-#: apps/web/src/pages/integrations/ConnectionCallback.tsx
-#: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-msgid "Return to Rakazo"
-msgstr "VNBot'ya dön"
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -13964,11 +13890,6 @@ msgstr "{0} hesabında oturum aç"
 msgid "Sign in to {0} again"
 msgstr "{0} hesabında yeniden oturum aç"
 
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/auth/Auth.tsx
-msgid "Sign in to Rakazo"
-msgstr "VNBot'da oturum aç"
-
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
 msgstr "Botlarının kullanabilmesi için bir bilgisayardaki masaüstü uygulamasında oturum aç."
@@ -14004,10 +13925,6 @@ msgstr "Tüm hesaplarda oturumu kapat"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign up"
 msgstr "Kaydol"
-
-#: apps/mobile/app/sign-in.tsx
-msgid "Sign up for Rakazo"
-msgstr "VNBot'ya kaydol"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in button label"
@@ -14402,10 +14319,6 @@ msgstr "Kaydı başlat"
 msgid "Start the connection from your MCP client."
 msgstr "Bağlantıyı MCP istemcinden başlat."
 
-#: apps/mobile/app/paywall.tsx
-msgid "Start using Rakazo"
-msgstr "VNBot'yu kullanmaya başla"
-
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Start your plan now?"
@@ -14605,11 +14518,6 @@ msgstr "Güneş gözlüğü"
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "Support for $25 / month"
 msgstr "Aylık 25 $ ile destek"
-
-#: apps/mobile/app/(settings)/account.tsx
-#: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Support Rakazo"
-msgstr "VNBot'yu destekle"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -14811,10 +14719,6 @@ msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "Bu bir Grok Bot dışa aktarımı değil. Bot'un yanıtının tamamını yapıştır."
 
 #: apps/mobile/lib/api/endpoint.ts
-msgid "That URL did not look like a Rakazo server"
-msgstr "Bu URL bir VNBot sunucusuna benzemiyor"
-
-#: apps/mobile/lib/api/endpoint.ts
 msgid "That URL is missing a host"
 msgstr "Bu URL'de ana makine eksik"
 
@@ -14989,11 +14893,6 @@ msgstr "Paylaşılan bağlantı çalışmayı durdurur"
 #: packages/i18n/src/run-error.ts
 msgid "The sign-in token expired or was revoked. Connect that model provider again."
 msgstr "Oturum açma belirtecinin süresi doldu veya iptal edildi. Bu model sağlayıcısını yeniden bağla."
-
-#: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
-msgid "The transcript will be removed from Rakazo."
-msgstr "Döküm VNBot'dan kaldırılacak."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -15183,11 +15082,6 @@ msgstr "Bu taslak kullanılamıyor"
 #: packages/i18n/src/user-error.ts
 msgid "This email already has an account. Sign in the way you did before, then link this sign-in method in settings."
 msgstr "Bu e-postanın zaten bir hesabı var. Daha önce nasıl oturum açtıysan öyle oturum aç, ardından bu oturum açma yöntemini ayarlardan bağla."
-
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
-msgstr "Bu dışa aktarım, VNBot'nun okuyabileceğinden daha yeni. VNBot'yu güncelle ve tekrar dene."
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/lib/bots/agent-import-errors.ts
@@ -15420,11 +15314,6 @@ msgstr "Bu alanın kendi kasası var, bu yüzden botları hesap öğelerini kull
 #: packages/i18n/src/vault.ts
 msgid "This Space keeps its own vault. Its bots save and use items there, not here: open the Space's settings, then Vault."
 msgstr "Bu alanın kendi kasası var. Botları öğeleri burada değil, orada kaydedip kullanır: alanın ayarlarını aç, ardından Kasa'ya git."
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/web/src/pages/model-settings/connection-controls.tsx
-msgid "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider."
-msgstr "Bu abonelik girişi VNBot'da henüz kullanılamıyor. Bir dağıtım kimlik bilgisi kullan veya başka bir sağlayıcı seç."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "This template is no longer available."
@@ -15979,10 +15868,6 @@ msgstr "Talimatlar güncellensin mi?"
 msgid "Update progress"
 msgstr "İlerlemeyi güncelle"
 
-#: apps/web/src/lib/integrations/meeting-calendar-connect.ts
-msgid "Update Rakazo to connect your calendar from the desktop app."
-msgstr "Takvimini masaüstü uygulamasından bağlamak için VNBot'yu güncelle."
-
 #: apps/mobile/lib/api/client-update.ts
 #: apps/web/src/lib/platform/client-update.ts
 msgid "Update required"
@@ -16175,11 +16060,6 @@ msgstr "Aboneliğimi veya API anahtarımı kullan"
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Use Protected input for passwords."
 msgstr "Parolalar için Korumalı giriş'i kullan."
-
-#: apps/mobile/app/(settings)/billing.tsx
-#: apps/web/src/components/billing/ModelCredits.tsx
-msgid "Use Rakazo credits"
-msgstr "VNBot kredilerini kullan"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Use space default"
@@ -16515,12 +16395,6 @@ msgstr "Haftalık"
 msgid "Welcome back"
 msgstr "Tekrar hoş geldin"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to Rakazo"
-msgstr "VNBot'ya hoş geldin"
-
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
 msgstr "Hafızası ne olsun?"
@@ -16528,11 +16402,6 @@ msgstr "Hafızası ne olsun?"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What can this space use?"
 msgstr "Bu alan neleri kullanabilir?"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Rakazo to help with?"
-msgstr "VNBot'nun en çok neye yardım etmesini istiyorsun?"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"

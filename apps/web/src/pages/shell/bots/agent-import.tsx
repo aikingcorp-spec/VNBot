@@ -36,7 +36,7 @@ import { useAgentImportSource } from "./use-agent-import-source";
  * What the import comes from: a named assistant, a bot's Export from another Rakazo server or
  * account, or any other assistant that can answer a prompt.
  */
-type Origin = AgentImportAssistant["id"] | "rakazo" | "another" | "bot-file";
+type Origin = AgentImportAssistant["id"] | "vnbot" | "another" | "bot-file";
 
 /** One of the bot colours per card, so each origin is told apart at a glance. */
 const ORIGIN_COLORS = ["orange", "violet", "cyan", "green", "blue"].map(
@@ -311,12 +311,12 @@ export function AgentImportForm({
         selection: agentImportSelection(plan, { unchecked, destinations, modelUsable }),
       });
       // Keep the list visible while it has any outstanding imports, groups, or refusals.
-      const batchRows = origin === "rakazo" ? rakazoBots : origin === "grok_bot" ? grokRows : [];
+      const batchRows = origin === "vnbot" ? rakazoBots : origin === "grok_bot" ? grokRows : [];
       const leftBots = batchRows.some(({ id }) => id !== reviewed && !exportBatch.created.has(id));
       const leftGroups =
         origin === "grok_bot" && grokGroups.length > exportBatch.createdGroups.size;
       const keepOpen =
-        origin === "rakazo"
+        origin === "vnbot"
           ? leftBots
           : origin === "grok_bot" && grokGroups.length > 0 && (leftBots || leftGroups);
       if (keepOpen && reviewed && batchRows.some((row) => row.id === reviewed)) {
@@ -368,9 +368,9 @@ export function AgentImportForm({
             />
           ))}
           <OriginCard
-            name={t`VNBot`}
+            name="VNBot"
             color={ORIGIN_COLORS[AGENT_IMPORT_ASSISTANTS.length]!}
-            onClick={() => setOrigin("rakazo")}
+            onClick={() => setOrigin("vnbot")}
           />
           <OriginCard
             name={t`Another assistant`}
@@ -420,15 +420,15 @@ export function AgentImportForm({
         </section>
       );
     }
-    if (origin === "rakazo")
+    if (origin === "vnbot")
       return (
-        <section data-testid="agent-import-rakazo">
+        <section data-testid="agent-import-vnbot">
           <input
             ref={setRakazoInput}
             type="file"
             multiple
             accept=".json,.zip,application/json,application/zip"
-            data-testid="agent-import-rakazo-file"
+            data-testid="agent-import-vnbot-file"
             className="hidden"
             onChange={(event) => {
               void pickRakazoFiles(event.target.files);
@@ -544,8 +544,8 @@ export function AgentImportForm({
             <Trans>Nhập file bot</Trans>
           ) : origin === "another" ? (
             <Trans>Another assistant</Trans>
-          ) : origin === "rakazo" ? (
-            <Trans>VNBot</Trans>
+          ) : origin === "vnbot" ? (
+            "VNBot"
           ) : (
             (assistantName ?? <Trans>Import an agent</Trans>)
           )}

@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { t } from "@lingui/core/macro";
 import type { RunErrorTranslator } from "@rakazo/core";
 
 /** Static descriptors keep shared run-error messages in Lingui extraction. */
@@ -41,11 +42,8 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
         values,
       });
     case "Something went wrong. Try again.":
-      return i18n._({
-        id: "Something went wrong. Try again.",
-        message: "Something went wrong. Try again.",
-        values,
-      });
+      // Older catalogs use the literal ID. The shared UI string uses Lingui’s generated ID.
+      return i18n.messages[message] ? i18n._(message, values) : t`Something went wrong. Try again.`;
     case "Chat context is inconsistent. Try again or start a new chat.":
       return i18n._({
         id: "Chat context is inconsistent. Try again or start a new chat.",
@@ -108,6 +106,7 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
         message: "The sign-in token expired or was revoked. Connect that model provider again.",
         values,
       });
+    case "Not enough model credits. Add credits in Billing or connect your own API key.":
     case "Connect your own API key in Models or choose Rakazo credits in Billing.":
     case "Connect your own API key in Models or choose VNBot credits in Billing.":
       return i18n._({

@@ -136,7 +136,7 @@ test("imports an OpenClaw folder and another assistant's document as new bots", 
   const panel = await openImport(page);
   // One step at a time: only where the agent comes from, with no Back on the first step.
   await expect(panel.getByRole("button")).toHaveCount(6);
-  for (const name of ["OpenClaw", "Hermes", "Grok Bot", "Rakazo", "Another assistant"]) {
+  for (const name of ["OpenClaw", "Hermes", "Grok Bot", "VNBot", "Another assistant"]) {
     await expect(origin(panel, name)).toBeVisible();
   }
   await captureScreenshot(page, testInfo, "agent-import-choose");
@@ -656,7 +656,7 @@ test("restores explicit groups and opt-in workspace files from a Grok Bot export
   expect(ops?.members.map((member) => member.name)).toEqual(["Ada", "Ben"]);
 });
 
-test("imports bots from their Rakazo exports", async ({ page, browser }, testInfo) => {
+test("imports bots from their VNBot exports", async ({ page, browser }, testInfo) => {
   const stamp = Date.now();
   // Bots set up and exported in another account, as a bot's Export saves them.
   const elsewhere = await browser.newContext();
@@ -781,14 +781,14 @@ test("imports bots from their Rakazo exports", async ({ page, browser }, testInf
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
   const panel = await openImport(page);
-  await origin(panel, "Rakazo").click();
-  const rakazo = panel.getByTestId("agent-import-rakazo");
-  const chooser = rakazo.getByTestId("agent-import-rakazo-file");
+  await origin(panel, "VNBot").click();
+  const rakazo = panel.getByTestId("agent-import-vnbot");
+  const chooser = rakazo.getByTestId("agent-import-vnbot-file");
   await chooser.setInputFiles(write("notes.json", { title: "Garden notes", items: [] }));
   await expect(panel.getByTestId("agent-import-error")).toHaveText(
-    "That isn't a bot export from Rakazo.",
+    "That isn't a bot export from VNBot.",
   );
-  await captureScreenshot(page, testInfo, "agent-import-rakazo-not-export");
+  await captureScreenshot(page, testInfo, "agent-import-vnbot-not-export");
   await chooser.setInputFiles(write("juniper-export.json", juniper));
   const preview = panel.getByTestId("agent-import-preview");
   await expect(preview.getByRole("textbox", { name: "Name" })).toHaveValue("Juniper");
@@ -800,7 +800,7 @@ test("imports bots from their Rakazo exports", async ({ page, browser }, testInf
   // In view once its row has finished opening, so the screenshot shows it.
   await expect(watering).toBeInViewport();
   await expect(watering).toBeChecked();
-  await captureScreenshot(page, testInfo, "agent-import-rakazo-preview");
+  await captureScreenshot(page, testInfo, "agent-import-vnbot-preview");
   await clickAndWaitForRpc(
     page,
     panel.getByRole("button", { name: "Create", exact: true }),
@@ -834,16 +834,16 @@ test("imports bots from their Rakazo exports", async ({ page, browser }, testInf
     bot: { ...otter.bot, name: "Heron", instructions: "x".repeat(BOT_INSTRUCTIONS_MAX_LENGTH + 1) },
   };
   const again = await openImport(page);
-  await origin(again, "Rakazo").click();
-  const batch = again.getByTestId("agent-import-rakazo");
-  const files = batch.getByTestId("agent-import-rakazo-file");
+  await origin(again, "VNBot").click();
+  const batch = again.getByTestId("agent-import-vnbot");
+  const files = batch.getByTestId("agent-import-vnbot-file");
   await files.setInputFiles(
     Array.from({ length: 101 }, (_, index) => write(`otter-${index}.json`, otter)),
   );
   await expect(again.getByTestId("agent-import-error")).toHaveText(
     "Choose at most 100 exports at a time.",
   );
-  await captureScreenshot(page, testInfo, "agent-import-rakazo-too-many-files");
+  await captureScreenshot(page, testInfo, "agent-import-vnbot-too-many-files");
   // A bot with a long journal: five of them are more than one import carries.
   const journal = { path: "journal.md", content: "- Turned pile B.\n".repeat(52_000) };
   await files.setInputFiles(
@@ -855,17 +855,17 @@ test("imports bots from their Rakazo exports", async ({ page, browser }, testInf
     "Too many for one import. Untick some, then import the rest after.",
   );
   await expect(batch.getByRole("button", { name: "Import 5 bots" })).toBeDisabled();
-  await captureScreenshot(page, testInfo, "agent-import-rakazo-too-much");
+  await captureScreenshot(page, testInfo, "agent-import-vnbot-too-much");
   await files.setInputFiles([write("otter-export.json", otter), write("heron-export.json", heron)]);
   await expect(batch.getByRole("checkbox", { name: "Otter" })).toBeChecked();
-  await captureScreenshot(page, testInfo, "agent-import-rakazo-choose-bots");
+  await captureScreenshot(page, testInfo, "agent-import-vnbot-choose-bots");
   await clickAndWaitForRpc(
     page,
     batch.getByRole("button", { name: "Import 2 bots" }),
     "bots/importMany",
   );
   await expect(batch).toContainText("Its instructions are longer than a bot can have.");
-  await captureScreenshot(page, testInfo, "agent-import-rakazo-refused");
+  await captureScreenshot(page, testInfo, "agent-import-vnbot-refused");
   await batch.getByRole("button", { name: "Done" }).click();
   await expect(page.getByPlaceholder("Message Otter")).toBeVisible();
   const names = (await rpc<Bot[]>(page, "bots/list", {})).map((bot) => bot.name);
@@ -874,13 +874,13 @@ test("imports bots from their Rakazo exports", async ({ page, browser }, testInf
 
   // The .zip of both garden bots lists each of them, ticked.
   const fromZip = await openImport(page);
-  await origin(fromZip, "Rakazo").click();
-  const zipBatch = fromZip.getByTestId("agent-import-rakazo");
-  await zipBatch.getByTestId("agent-import-rakazo-file").setInputFiles(zipped);
+  await origin(fromZip, "VNBot").click();
+  const zipBatch = fromZip.getByTestId("agent-import-vnbot");
+  await zipBatch.getByTestId("agent-import-vnbot-file").setInputFiles(zipped);
   for (const name of ["Juniper", "Otter"]) {
     await expect(zipBatch.getByRole("checkbox", { name })).toBeChecked();
   }
-  await captureScreenshot(page, testInfo, "agent-import-rakazo-zip");
+  await captureScreenshot(page, testInfo, "agent-import-vnbot-zip");
   await clickAndWaitForRpc(
     page,
     zipBatch.getByRole("button", { name: "Import 2 bots" }),

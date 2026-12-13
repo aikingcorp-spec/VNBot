@@ -16,7 +16,10 @@ export function allowEverySiteLabel(): string {
 }
 
 /** A saved rule's name in the approval settings. */
-export function approvalRuleTitle(rule: ActionApprovalRule): string {
+export function approvalRuleTitle(
+  rule: ActionApprovalRule,
+  labelTool?: (name: string) => string,
+): string {
   if (rule.matchKind === "site" && rule.matchValue === ANY_SITE_RULE_VALUE) return t`Every site`;
-  return approvalRuleLabel(rule);
+  return approvalRuleLabel(rule, labelTool);
 }

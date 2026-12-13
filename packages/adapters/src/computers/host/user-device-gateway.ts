@@ -50,7 +50,7 @@ export {
   validUserDeviceForwardSecret,
 } from "../../devices/transport/desktop-forwarding.js";
 
-const REVOKED_MESSAGE = "This computer was disconnected from Rakazo.";
+const REVOKED_MESSAGE = "This computer was disconnected from VNBot.";
 export const USER_DEVICE_LIMIT = 10;
 const PING_INTERVAL_MS = 25_000;
 /** Command routing treats a connection past this cutoff as offline. */

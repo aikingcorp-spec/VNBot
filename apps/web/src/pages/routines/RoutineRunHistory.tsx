@@ -127,7 +127,7 @@ function RunRow({ run }: { run: RoutineRun }) {
         <div className="-mt-1 pb-2 text-destructive">
           <p>{failure.summary}</p>
           <Disclosure key={run.error} className="mt-1" summary={t`Details`}>
-            <pre className="mt-2 whitespace-pre-wrap break-words text-label">{run.error}</pre>
+            <pre className="mt-2 whitespace-pre-wrap break-words text-label">{failure.details}</pre>
           </Disclosure>
         </div>
       ) : null}

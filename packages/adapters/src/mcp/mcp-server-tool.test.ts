@@ -204,8 +204,11 @@ describe("addMcpServerFromTool", () => {
       secretStore: { put: putSecret },
       events: { notify },
       prisma: {
+        spacePolicy: { findUnique: async () => null },
         $transaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
           fn({
+            spacePolicy: { findUnique: async () => null },
+            $queryRaw: async () => [],
             secret: { create: secretCreate },
             mcpServer: { create: serverCreate },
           }),

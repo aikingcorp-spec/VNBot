@@ -676,7 +676,7 @@ describe("choosing a Rakazo bot's export", () => {
   };
   const choose = (...files: File[]) =>
     act(async () => {
-      const input = field<HTMLInputElement>('[data-testid="agent-import-rakazo-file"]');
+      const input = field<HTMLInputElement>('[data-testid="agent-import-vnbot-file"]');
       Object.defineProperty(input, "files", { configurable: true, value: files });
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });

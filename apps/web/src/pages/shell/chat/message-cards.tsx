@@ -341,7 +341,13 @@ export function AppConnectCard({
           <SuccessPop label={t`Connected`} />
         ) : needsForm ? null : canAuthorize ? (
           <Button disabled={busy} onClick={() => void authorize()}>
-            {busy ? t`Waiting…` : block.organizationConnectionId ? t`Reconnect` : t`Connect`}
+            {busy
+              ? t`Waiting…`
+              : error
+                ? t`Thử lại`
+                : block.organizationConnectionId
+                  ? t`Reconnect`
+                  : t`Connect`}
           </Button>
         ) : (
           <span className="text-body-sm text-muted-foreground">

@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { computerHoursOut } from "@rakazo/contracts";
 import { isModelRequiredSendError, normalizeRunError, runErrorOffersRetry } from "@rakazo/core";
 import { translateRunError } from "@rakazo/i18n/run-error";
-import { Button, Disclosure } from "@rakazo/ui-web";
+import { Button } from "@rakazo/ui-web";
 import { FileIcon, RotateCw, X } from "lucide-react";
 import type { RefObject } from "react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -208,12 +208,8 @@ export function ComposerError({
             </Button>
           </>
         ) : null}
-        {!sendError && runError ? (
-          <Disclosure key={runError} className="mt-1" summary={t`Details`}>
-            <pre className="mt-2 whitespace-pre-wrap break-words text-label">
-              {normalizedRunError?.details}
-            </pre>
-          </Disclosure>
+        {!sendError && normalizedRunError ? (
+          <RunErrorDetails key={runErrorId ?? runError} details={normalizedRunError.details} />
         ) : null}
       </div>
       {!sendError && normalizedRunError && runErrorOffersRetry(normalizedRunError) && onRetryRun ? (

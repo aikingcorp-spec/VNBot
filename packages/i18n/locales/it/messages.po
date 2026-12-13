@@ -17170,3 +17170,11 @@ msgstr "Nessuna conservazione dei dati"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "CAP o codice postale"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Create your VNBot"
+msgstr "Crea il tuo VNBot"
+
+#: apps/web/src/components/models/ProviderSettingsForm.tsx
+msgid "This ID and IDs starting with bot- are reserved for VNBot."
+msgstr "Questo ID e gli ID che iniziano con bot- sono riservati a VNBot."
