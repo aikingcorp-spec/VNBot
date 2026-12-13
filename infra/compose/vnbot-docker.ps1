@@ -11,6 +11,30 @@ $envFile = Join-Path $root '.env'
 $url = 'http://127.0.0.1:54173'
 $project = 'vnbot-ai-test'
 
+# Write next to the destination and publish without replacing another setup's credentials.
+function New-PrivateSettings([string] $content) {
+    $temp = Join-Path $root (".env." + [IO.Path]::GetRandomFileName())
+    if ($IsLinux -or $IsMacOS) {
+        # UnixCreateMode applies even before the first byte is written.
+        $options = [IO.FileStreamOptions]::new()
+        $options.Mode = [IO.FileMode]::CreateNew
+        $options.Access = [IO.FileAccess]::Write
+        $options.UnixCreateMode = [IO.UnixFileMode]"UserRead, UserWrite"
+        $stream = [IO.File]::Open($temp, $options)
+    } else {
+        $stream = [IO.File]::Open($temp, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+    }
+    try {
+        try {
+            $bytes = [Text.Encoding]::UTF8.GetBytes($content)
+            $stream.Write($bytes, 0, $bytes.Length)
+        } finally { $stream.Dispose() }
+        [IO.File]::Move($temp, $envFile)
+    } finally {
+        if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+    }
+}
+
 function New-Secret {
     $bytes = New-Object byte[] 32
     $generator = [Security.Cryptography.RandomNumberGenerator]::Create()
@@ -117,9 +141,11 @@ try {
     if ($LocalPreview -and $Action -notin @('Start','Stop','Status')) {
         throw 'Ban Alpha chi ho tro chay, dung va kiem tra tren may nay.'
     }
+    if (($IsLinux -or $IsMacOS) -and $PSVersionTable.PSVersion -lt [version]"7.3") { throw "Can PowerShell 7.3 tro len de bao ve cau hinh rieng." }
     $created = $false
     if (Test-Path $envFile) {
         if ((Get-Item -Force $envFile).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'File .env phai la file thuong.' }
+        if ($IsLinux -or $IsMacOS) { [IO.File]::SetUnixFileMode($envFile, [IO.UnixFileMode]"UserRead, UserWrite") }
         if (-not $LocalPreview -and (Select-String -LiteralPath $envFile -Pattern "^VNBOT_PREVIEW_IMAGE=" -Quiet)) {
             throw "Hay mo ban Alpha bang CHAY-VNBOT.cmd, KIEM-TRA.cmd hoac DUNG-VNBOT.cmd."
         }
@@ -153,7 +179,7 @@ try {
                 $content = Set-Mail $content
             }
         }
-        [IO.File]::WriteAllText($envFile, $content + "`n", (New-Object Text.UTF8Encoding($false)))
+        New-PrivateSettings ($content + "`n")
         $created = $true
     }
     if ($Action -eq 'Configure') {
@@ -168,6 +194,8 @@ try {
         $image = [regex]::Match([IO.File]::ReadAllText($envFile), "(?m)^VNBOT_PREVIEW_IMAGE='vnbot/computer:(vnbot-alpha-[a-f0-9]{16})'\r?$")
         if (-not $image.Success) { throw 'File .env khong thuoc ban Alpha. Hay giai nen vao thu muc moi.' }
         $project = $image.Groups[1].Value
+        $pending = Join-Path $root ".$project.pending"
+        if ($created) { [IO.File]::Open($pending, [IO.FileMode]::CreateNew).Dispose() }
     }
     $compose = @('--context', $context, 'compose', '--project-name', $project, '--env-file', $envFile)
     foreach ($file in $composePaths) { $compose += @('-f', $file) }
@@ -213,9 +241,11 @@ try {
             Invoke-Docker ($compose + @('up', '--build', '--detach', '--wait', '--wait-timeout', '600'))
             $page = Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 30
             if ($page.StatusCode -ne 200) { throw 'Giao dien chua san sang. Chay KIEM-TRA.cmd de xem trang thai.' }
-            if ($LocalPreview -and $created) { $url = "$url/sign-up" }
+            $openSignup = $LocalPreview -and (Test-Path -LiteralPath $pending -PathType Leaf)
+            if ($openSignup) { $url = "$url/sign-up" }
             Write-Host "VNBot san sang: $url"
             Start-Process $url
+            if ($openSignup) { [IO.File]::Delete($pending) }
         }
     }
 } catch {

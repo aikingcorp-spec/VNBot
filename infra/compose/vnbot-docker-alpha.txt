@@ -21,7 +21,7 @@ KIEM-TRA.cmd xem trạng thái. DUNG-VNBOT.cmd dừng và giữ dữ liệu. Ch�
 cùng thư mục. Không xóa, chia sẻ hay ghi đè .env. Dữ liệu nằm trong volume
 Docker riêng của bản thử. Nếu cổng 54173 đang bận, dừng bản thử cũ trước.
 
-Trên macOS hoặc Linux đã có Docker và PowerShell 7, từ thư mục đã giải nén chạy
+Trên macOS hoặc Linux đã có Docker và PowerShell 7.3 trở lên, từ thư mục đã giải nén chạy
 pwsh -NoProfile -File ./VNBot.ps1 -LocalPreview -Action Start
 Thay Start bằng Status hoặc Stop để kiểm tra hoặc dừng.
 
