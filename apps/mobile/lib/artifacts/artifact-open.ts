@@ -7,17 +7,17 @@ import { captureApiRequestContext, currentApiBase, rpc, selectedSpaceId } from "
 import { currentSessionGeneration, loadSessionToken } from "../api/session";
 import type { ImageSize } from "../messages/inline-image";
 import { createKeyedPromiseCache } from "../messages/inline-image";
+import { downloadArtifactBytes } from "./artifact-bytes";
 import { artifactCacheSession } from "./artifact-cache-session";
 import { artifactCacheFileName, artifactShareFileName } from "./artifact-file";
 import { ARTIFACT_DOWNLOAD_TIMEOUT_MS } from "./artifacts";
 
 export type MobileArtifactTarget = { botId: string } | { groupId: string };
 
-/** Writes an artifact's bytes to its cache file; no network call. */
-export function writeArtifactCacheFile(
+/** Where the Files detail screen keeps an artifact's bytes; its folder exists, the file may not. */
+export function artifactDetailFile(
   artifactId: string,
   mimeType: string,
-  contentBase64: string,
   scope: readonly string[],
 ): File {
   const directory = new Directory(
@@ -26,13 +26,11 @@ export function writeArtifactCacheFile(
     ...scope.map(encodeURIComponent),
   );
   directory.create({ intermediates: true, idempotent: true });
-  const file = new File(directory, artifactCacheFileName(artifactId, mimeType));
-  file.create({ overwrite: true });
-  file.writeSync(contentBase64, { encoding: "base64" });
-  return file;
+  return new File(directory, artifactCacheFileName(artifactId, mimeType));
 }
 
 type ArtifactScope = {
+  downloads: Map<string, Promise<File>>;
   context: ApiRequestContext;
   generation: number;
   selectionId: string | null;
@@ -73,6 +71,7 @@ function artifactScope(): Promise<ArtifactScope> {
     if (generation !== currentSessionGeneration()) throw new Error("Artifact session changed");
     if (!me.userId) throw new Error("Missing artifact owner");
     const result = {
+      downloads: new Map<string, Promise<File>>(),
       context,
       generation,
       selectionId,
@@ -108,6 +107,12 @@ async function cacheMobileArtifact(
   const scope = cachedScope ?? (await artifactScope());
   assertCurrent(scope);
   const key = requestKey(target, artifactId, mimeType);
+  const pending = scope.downloads.get(key);
+  if (pending) {
+    const file = await pending;
+    assertCurrent(scope);
+    return file;
+  }
   const root = new Directory(
     Paths.cache,
     "artifact-previews",
@@ -129,19 +134,36 @@ async function cacheMobileArtifact(
       // A corrupt sidecar is a cache miss.
     }
   }
-  const artifact = await rpc(
-    "artifacts/get",
-    { ...target, artifactId },
-    { timeoutMs: ARTIFACT_DOWNLOAD_TIMEOUT_MS, requestContext: scope.context },
-  );
-  assertCurrent(scope);
-  // Invalidate first so an interrupted overwrite cannot leave valid metadata for wrong bytes.
-  if (metadata.exists) metadata.delete();
-  file.create({ overwrite: true });
-  file.writeSync(artifact.contentBase64, { encoding: "base64" });
-  metadata.create({ overwrite: true });
-  metadata.writeSync(JSON.stringify({ key }));
-  return file;
+  const download = (async () => {
+    // Invalidate first so an interrupted overwrite cannot leave valid metadata for wrong bytes.
+    if (metadata.exists) metadata.delete();
+    const streamed = await downloadArtifactBytes(scope.context, artifactId, file, {
+      target,
+      assertCurrent: () => assertCurrent(scope),
+    });
+    if (!streamed) {
+      const artifact = await rpc(
+        "artifacts/get",
+        { ...target, artifactId },
+        { timeoutMs: ARTIFACT_DOWNLOAD_TIMEOUT_MS, requestContext: scope.context },
+      );
+      assertCurrent(scope);
+      file.create({ overwrite: true });
+      file.writeSync(artifact.contentBase64, { encoding: "base64" });
+    }
+    assertCurrent(scope);
+    metadata.create({ overwrite: true });
+    metadata.writeSync(JSON.stringify({ key }));
+    return file;
+  })();
+  scope.downloads.set(key, download);
+  try {
+    const downloaded = await download;
+    assertCurrent(scope);
+    return downloaded;
+  } finally {
+    scope.downloads.delete(key);
+  }
 }
 
 /** An artifact's text, read through the same authenticated, session-scoped cache. */
@@ -189,7 +211,7 @@ const imageArtifactRequests = new Map<
 >();
 
 /**
- * Local file URI of an image artifact, downloaded through the authenticated RPC and cached on
+ * Local file URI of an image artifact, downloaded with the session's authentication and cached on
  * disk. Concurrent callers (every bubble showing the same image) share one download.
  */
 export async function imageArtifactUri(

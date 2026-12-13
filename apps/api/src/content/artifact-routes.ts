@@ -47,7 +47,7 @@ function failure(c: Context, error: unknown, action: string) {
 /**
  * Attachment bytes as raw HTTP bodies, so a large file streams to and from storage instead of
  * sitting in memory as base64 JSON. Each route authorizes the same way as `artifacts.create`
- * and `artifacts.get`.
+ * and `artifacts.get`, or `artifacts.getById` for a download that names no bot or group.
  */
 export function mountArtifactHttpRoutes(
   app: Hono,
@@ -68,14 +68,14 @@ export function mountArtifactHttpRoutes(
     return botId;
   }
 
-  /** The bot or group a request names; null when it names neither, both, or a NUL byte. */
+  /** The bot or group a request names, if any; null when it names both, or a NUL byte. */
   function readTarget(c: Context) {
     // Postgres refuses NUL in text, which would surface as a server error.
     const values = [...Object.values(c.req.query()), c.req.param("artifactId") ?? ""];
     if (!values.every(hasNoNulByte)) return null;
     const botId = c.req.query("botId") || undefined;
     const groupId = c.req.query("groupId") || undefined;
-    return Boolean(botId) === Boolean(groupId) ? null : { botId, groupId };
+    return botId && groupId ? null : { botId, groupId };
   }
 
   app.post(ARTIFACT_PATH, async (c) => {
@@ -94,7 +94,7 @@ export function mountArtifactHttpRoutes(
       if (
         request.headers.get("content-type") !== "application/octet-stream" ||
         !request.body ||
-        !target ||
+        !(target?.botId || target?.groupId) ||
         !name ||
         !hasNoNulByte(name) ||
         name.length > ARTIFACT_NAME_MAX_LENGTH ||
@@ -141,7 +141,8 @@ export function mountArtifactHttpRoutes(
         openArtifactStream(deps, actor, {
           ...target,
           artifactId: c.req.param("artifactId"),
-          contextBotId: await contextBot(actor, target),
+          contextBotId:
+            target.botId || target.groupId ? await contextBot(actor, target) : undefined,
           signal: request.signal,
         }),
       );
@@ -167,6 +168,8 @@ export function mountArtifactHttpRoutes(
       return new Response(body, {
         headers: {
           "content-type": artifact.mimeType,
+          // Lets a client tell a complete file from a connection that closed early.
+          "content-length": String(artifact.size),
           "content-disposition": "attachment",
           "x-content-type-options": "nosniff",
           "content-security-policy": "default-src 'none'; sandbox",

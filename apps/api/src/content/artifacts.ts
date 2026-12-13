@@ -422,7 +422,7 @@ export async function getSpaceArtifact(
   return readArtifact(deps.artifacts, actor, row, input.contextBotId);
 }
 
-/** Opens a file for a person's client, scoped to a bot or a group as `artifacts.get` is. */
+/** Opens a file for a person's client, scoped to the bot or group named, else to the space. */
 export async function openArtifactStream(
   deps: { prisma: PrismaClient; artifacts: ArtifactStore },
   actor: Actor,
@@ -430,13 +430,17 @@ export async function openArtifactStream(
     artifactId: string;
     botId?: string;
     groupId?: string;
-    contextBotId: string;
+    contextBotId?: string;
     signal: AbortSignal;
   },
 ) {
   const row = await findClientArtifact(deps.prisma, actor, input);
   const context = {
-    ...createAdapterContext(actor, input.contextBotId, `artifact-get:${row.id}`),
+    ...createAdapterContext(
+      actor,
+      input.contextBotId ?? row.botId ?? row.groupId ?? row.id,
+      `artifact-get:${row.id}`,
+    ),
     signal: input.signal,
   };
   return {
@@ -681,12 +685,7 @@ export async function listArtifactVersions(
     },
     orderBy: { version: "desc" },
   });
-  return rows.map((row) => ({
-    id: row.id,
-    version: row.version,
-    name: row.name,
-    createdAt: row.createdAt.toISOString(),
-  }));
+  return rows.map(createdArtifact);
 }
 
 type ArtifactMember = { id: string; storageKey: string; botId: string | null };
