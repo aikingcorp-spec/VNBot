@@ -10,7 +10,11 @@ const provider = "openai-codex";
 const astra = "gpt-6.3-astra";
 const sol = "gpt-6.2-sol";
 
-function accounts(first: string, actor = owner) {
+function accounts(
+  first: string,
+  actor = owner,
+  preference?: { accountId: string; modelId: string },
+) {
   const plans = new Map<string, string[]>([
     ["a", [astra, sol]],
     ["b", [sol]],
@@ -36,7 +40,10 @@ function accounts(first: string, actor = owner) {
     label: id,
     createdAt: new Date(100 - i),
     updatedAt: new Date(100 - i),
-    userPreferences: [],
+    userPreferences:
+      preference?.accountId === id
+        ? [{ modelId: preference.modelId, thinkingLevel: null, updatedAt: new Date(100) }]
+        : [],
   }));
   Object.assign(prisma.userModelCredential, {
     findMany: async ({ where }: { where: { userId: string } }) =>
@@ -44,6 +51,14 @@ function accounts(first: string, actor = owner) {
     findFirst: async ({ where }: { where: { id: string; userId: string } }) =>
       rows.find((r) => r.id === where.id && r.userId === where.userId) ?? null,
   });
+  if (preference) {
+    Object.assign(prisma.userModelPreference, {
+      findMany: async () =>
+        rows.flatMap((credential) =>
+          credential.userPreferences.map((row) => ({ ...row, credential })),
+        ),
+    });
+  }
   const expires = Date.now() + 60000;
   const secret = (id: string) => ({
     id,
@@ -166,4 +181,33 @@ it("routes the legacy default picker to the eligible account and rejects a stale
   expect(roles()).toContainEqual(expect.objectContaining({ credentialId: "a", modelId: astra }));
   plans.set("a", [sol]);
   expect(await choose()).toBe(400);
+});
+
+it("respects a saved model preference without locking out an eligible alternative", async () => {
+  const { call, plans, save, deps } = accounts("a", owner, { accountId: "b", modelId: astra });
+  const routine = () =>
+    validateConnectedModelChoice(deps.prisma, deps.secrets, owner, provider, astra, {
+      codexCatalog: deps.codexCatalog,
+    });
+  const list = async (procedure: "models/list" | "models/forRole") => {
+    const { response } = await call(
+      procedure,
+      procedure === "models/list" ? null : { role: "main" },
+    );
+    expect(response.status).toBe(200);
+    const catalog = (await response.json()).json as Array<{
+      id: string;
+      provider: string;
+      credentialIds?: string[];
+    }>;
+    return catalog.find((entry) => entry.provider === provider && entry.id === astra);
+  };
+  expect(await list("models/list")).toBeUndefined();
+  expect((await list("models/forRole"))?.credentialIds).toEqual(["a"]);
+  expect(await save("b")).toBe(400);
+  expect(await save("a")).toBe(200);
+  expect(await routine()).toBeTruthy();
+  plans.set("b", [astra, sol]);
+  expect(await routine()).toBeUndefined();
+  expect((await list("models/list"))?.credentialIds?.toSorted()).toEqual(["a", "b"]);
 });

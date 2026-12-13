@@ -167,24 +167,30 @@ export function createRouterContext(deps: RouterDeps) {
     insertMcpServer,
     announceRoutine,
   });
+  type CatalogSelection = "preferred" | "explicit";
   // The scripted fixture only exists to drive the scripted runtime; a real runtime
   // cannot execute it, so it stays out of the user-facing catalog otherwise.
-  const chatCatalog = async (actor: Actor, role: ModelRole = "main", reads?: CatalogReads) => {
-    const catalog = await catalogForSpace(actor, role, reads);
+  const chatCatalog = async (
+    actor: Actor,
+    role: ModelRole = "main",
+    reads?: CatalogReads,
+    selection: CatalogSelection = "preferred",
+  ) => {
+    const catalog = await catalogForSpace(actor, role, reads, selection);
     return deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog;
   };
   const catalogForActor = async (
     actor: Actor,
     role: ModelRole = "main",
     reads: CatalogReads = new Map(),
-    personal = false,
+    selection: CatalogSelection | "borrowed",
   ) => {
     const auth = await modelCredentialAuthKindsForSpace(
       deps.prisma,
       deps.secrets,
       actor,
       deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
-      personal,
+      selection !== "borrowed",
     );
     const hasConnectedCredential =
       Object.keys(auth.byProvider).length > 0 || Object.keys(auth.byModel).length > 0;
@@ -228,7 +234,12 @@ export function createRouterContext(deps: RouterDeps) {
     ]);
     const codexMerged =
       live.size > 0 || auth.codexConnections?.length
-        ? applyCodexLiveCatalog(available, auth, live)
+        ? applyCodexLiveCatalog(
+            available,
+            auth,
+            live,
+            selection === "explicit" ? "explicit" : "preferred",
+          )
         : available;
     let selected = providerLive.size
       ? await savedCatalogSelections(deps.prisma, actor.userId)
@@ -324,15 +335,16 @@ export function createRouterContext(deps: RouterDeps) {
     actor: Actor,
     role: ModelRole = "main",
     reads: CatalogReads = new Map(),
+    selection: CatalogSelection,
   ) => {
-    const own = await catalogForActor(actor, role, reads, true);
+    const own = await catalogForActor(actor, role, reads, selection);
     if (own.hasConnectedCredential) return own.entries;
     const ownerId = await spaceOwnerUserId(deps.prisma, actor.spaceId);
     if (!ownerId || ownerId === actor.userId) return own.entries;
     const borrowed = await runWithSystemBypass(
       deps.prisma,
       "list Space Owner model catalog for Space member",
-      () => catalogForActor({ ...actor, userId: ownerId }, role, reads),
+      () => catalogForActor({ ...actor, userId: ownerId }, role, reads, "borrowed"),
     );
     return borrowed.hasConnectedCredential ? borrowed.entries : own.entries;
   };
@@ -490,7 +502,8 @@ export function createRouterContext(deps: RouterDeps) {
     role: ModelRole,
     reads?: CatalogReads,
   ): Promise<ModelCatalogEntry[]> => {
-    const catalog = await chatCatalog(actor, role, reads);
+    // Role settings let the member explicitly replace an unavailable connection.
+    const catalog = await chatCatalog(actor, role, reads, "explicit");
     return withServingConnections(
       actor,
       catalog.filter((entry) => modelSupportsRole(entry, role)),

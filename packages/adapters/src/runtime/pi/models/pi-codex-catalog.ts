@@ -463,6 +463,7 @@ export function applyCodexLiveCatalog(
   base: readonly PiCatalogEntry[],
   auth: CodexCatalogSpaceAuth,
   liveBySecretId: ReadonlyMap<string, readonly CodexCatalogModel[]>,
+  selection: "preferred" | "explicit" = "preferred",
 ): PiCatalogEntry[] {
   const knownSlugs = knownCodexSlugs();
   const trusted = new Map<string, Map<string, CodexCatalogModel>>();
@@ -491,6 +492,10 @@ export function applyCodexLiveCatalog(
     if (entry.provider !== CHATGPT_OAUTH_PROVIDER) return undefined;
     let model = resolve(entry)?.get(entry.id);
     if (!connections?.length) return model ? withLiveFields(entry, model) : undefined;
+    // A model-specific preference must be usable on its own account. A provider
+    // default alone does not prevent picking another eligible connection.
+    const preferred = auth.secretIdByModel?.[entry.provider]?.[entry.id];
+    let preferenceServed = selection === "explicit" || preferred === undefined;
     const credentialIds: string[] = [];
     for (const connection of connections) {
       const live = connection.kind === "oauth" ? trusted.get(connection.secretId) : undefined;
@@ -503,9 +508,10 @@ export function applyCodexLiveCatalog(
         !catalogModelAvailableForAuth(entry.provider, entry.id, connection.kind, entry.auth)
       )
         continue;
+      if (connection.secretId === preferred) preferenceServed = true;
       credentialIds.push(connection.id);
     }
-    return credentialIds.length
+    return preferenceServed && credentialIds.length
       ? { ...(model ? withLiveFields(entry, model) : entry), credentialIds }
       : undefined;
   };

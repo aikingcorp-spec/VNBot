@@ -353,7 +353,9 @@ export async function modelCredentialAuthKindsForSpace(
   if (selections.length === 0) return empty;
 
   const personal = includePersonalConnections
-    ? credentials.filter((row) => canonicalPiProviderId(row.provider) === CHATGPT_OAUTH_PROVIDER)
+    ? credentials.filter(
+        (row) => row.id && canonicalPiProviderId(row.provider) === CHATGPT_OAUTH_PROVIDER,
+      )
     : [];
   const ids = new Set(selections.map((selection) => selection.secretId));
   if (personal.length > 1) for (const row of personal) ids.add(row.secretId);
