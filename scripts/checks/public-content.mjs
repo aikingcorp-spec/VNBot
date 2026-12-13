@@ -59,8 +59,8 @@ export function checkChangePath(file, status) {
     .normalize("NFKC")
     .replace(/[ .]+$/, "");
   if (
-    /^docs?\//i.test(path) ||
-    /(?:^|\/)(?:reports?|documentation|specs?|plans?|notes?)\//i.test(path)
+    /(?:^|\/)(?:reports?|docs?|documentation|specs?|plans?|notes?|exports?)\//i.test(path) &&
+    !/\.(?:[cm]?[jt]sx?|astro|css|scss|rs|go|py|sh|sql)$/i.test(path)
   )
     return "Keep documentation and reports outside public changes.";
   if (/^(?:.*\/)?(?:LICENSE|LICENCE|NOTICE|COPYING|(?:[\w-]+-)?OFL)(?:\.(?:md|txt))?$/i.test(path))

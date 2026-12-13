@@ -127,13 +127,7 @@ test("tracked files, documentation and pull request additions are safe for publi
     checkAddedLines("HEAD^1", "HEAD");
   }
   if (env.PUBLIC_CHANGE_BASE) {
-    const base = git(
-      "rev-parse",
-      "--verify",
-      "--end-of-options",
-      `${env.PUBLIC_CHANGE_BASE}^{commit}`,
-    ).trim();
-    for (const commit of git("rev-list", `${base}..HEAD`).split("\n").filter(Boolean)) {
+    for (const commit of outgoingCommits(env.PUBLIC_CHANGE_BASE)) {
       const message = checkText(git("log", "-1", "--format=%B", commit));
       if (message) assert.fail(message);
       const parent = `${commit}^1`;
@@ -190,6 +184,8 @@ test("documents stay private even with generic names, hidden extensions or a ren
     "a.rar",
     "a.zip",
     "docs/x.json",
+    "packages/demo/docs/weekly.json",
+    "exports/chart.png",
     "a/Reports/chart.png",
     "plan.md ",
     "apps/web/other.html",
@@ -200,7 +196,24 @@ test("documents stay private even with generic names, hidden extensions or a ren
   assert.ok(checkChangePath("README.md", "M"));
   assert.ok(checkChangePath("apps/web/index.html", "T"));
   assert.ok(checkChangePath("reports/NOTICE.txt", "A"));
-  for (const file of ["LICENSE", "NOTICE.md", "assets/Font-OFL.txt", "apps/web/report.ts"])
+  for (const file of [
+    "LICENSE",
+    "NOTICE.md",
+    "assets/Font-OFL.txt",
+    "apps/web/report.ts",
+    "src/plans/index.ts",
+  ])
     assert.equal(checkChangePath(file, "A"), undefined);
   assert.equal(checkChangePath("apps/web/index.html", "M"), undefined);
 });
+
+// New staging branches have no previous SHA. Inspect commits beyond the
+// already published main and integration branches, including intermediate trees.
+function outgoingCommits(before) {
+  const range = /^0{40}$/.test(before)
+    ? ["HEAD", "--not", "refs/remotes/origin/main", "--remotes=origin/integration/*"]
+    : [git("rev-parse", "--verify", "--end-of-options", before + "^{commit}").trim() + "..HEAD"];
+  return git("rev-list", ...range)
+    .split("\n")
+    .filter(Boolean);
+}
