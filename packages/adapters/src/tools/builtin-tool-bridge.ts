@@ -1,5 +1,6 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
+import { MCP_SOURCE_PRESETS } from "@rakazo/core";
 import { READ_MEETING_TRANSCRIPT } from "../meetings/meeting-chat.tool-definition.js";
 import { BUILTIN_AGENT_TOOL_NAMES } from "../runs/tools/run-tool-selection.js";
 import { bridgeToolDefinitions } from "./builtin.tool-definition.js";
@@ -9,6 +10,7 @@ import {
   formatNameIndexText,
   groupedNames,
   rankCatalogEntries,
+  searchWords,
 } from "./lazy-tool-catalog.js";
 
 const FIND_TOOL_LIMIT = 3;
@@ -125,6 +127,32 @@ function bridgeTools(deferred: readonly ConnectorTool[]): ConnectorTool[] {
   return bridgeToolDefinitions(formatNameIndexText(groupedNames(searchEntries(deferred))));
 }
 
+// Only fixed endpoints from the bundled catalog. A find_tool query may contain private text.
+function mcpSuggestions(query: string, offered: readonly ConnectorTool[]) {
+  if (!offered.some((tool) => !tool.route && tool.name === "add_mcp_server")) return [];
+  const words = searchWords(query);
+  return MCP_SOURCE_PRESETS.flatMap(({ id, name, url, signIn }) => {
+    if (!url || !words.includes(id)) return [];
+    // Large connectors list their sources in the search tool description instead of separate tools.
+    const installed = offered.some(
+      ({ route, name: toolName, description }) =>
+        route &&
+        searchWords(
+          `${toolName} ${route.connectorId} ${route.catalogGroup ?? ""} ${route.toolName} ${description}`,
+        ).includes(id),
+    );
+    if (installed) return [];
+    return [
+      {
+        name,
+        endpoint: url,
+        transport: "streamable_http",
+        auth: signIn ? "oauth" : "bearer",
+      },
+    ];
+  }).slice(0, FIND_TOOL_LIMIT);
+}
+
 /** Prototype-safe lookup for why a built-in tool was not offered to the run. */
 export function unavailableToolReason(
   reasons: Readonly<Record<string, string>> | undefined,
@@ -140,18 +168,19 @@ export function findTools(
   deferred: readonly ConnectorTool[],
   args: Record<string, unknown>,
   unavailableToolReasons?: Readonly<Record<string, string>>,
+  offered: readonly ConnectorTool[] = [],
 ) {
   const names = Array.isArray(args.names) ? args.names.map(String) : [];
   const query = String(args.query ?? "")
     .trim()
     .toLowerCase();
-  const found = names.length
-    ? deferred.filter((tool) => names.includes(tool.name))
-    : query
-      ? rankCatalogEntries(searchEntries(deferred), query, FIND_TOOL_LIMIT).hits.map(
-          (entry) => deferred.find((tool) => tool.name === entry.id)!,
-        )
-      : [];
+  const ranked =
+    !names.length && query
+      ? rankCatalogEntries(searchEntries(deferred), query, FIND_TOOL_LIMIT)
+      : undefined;
+  const found = ranked
+    ? ranked.hits.map((entry) => deferred.find((tool) => tool.name === entry.id)!)
+    : deferred.filter((tool) => names.includes(tool.name));
   const foundNames = new Set(found.map((tool) => tool.name));
   const unavailableEntries: Array<[string, string]> = [];
   const unavailableNames = new Set<string>();
@@ -176,11 +205,14 @@ export function findTools(
   const unavailable = unavailableEntries.length
     ? Object.fromEntries(unavailableEntries)
     : undefined;
+  const suggestions =
+    ranked && !ranked.complete && !unavailable ? mcpSuggestions(query, offered) : [];
   return {
+    ...(suggestions.length ? { mcpSuggestions: suggestions, requiresUserConfirmation: true } : {}),
     tools: found.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
     ...(unavailable ? { unavailable } : {}),
     ...(unknown.length ? { unknown } : {}),
-    ...(found.length || (unavailable && !unknown.length)
+    ...(found.length || suggestions.length || (unavailable && !unknown.length)
       ? {}
       : { hint: "Pass names from this tool's list or other words." }),
   };

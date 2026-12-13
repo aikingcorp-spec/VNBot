@@ -485,7 +485,7 @@ function listNames(entries: CatalogEntry[]): string[] {
   );
 }
 
-function searchWords(text: string): string[] {
+export function searchWords(text: string): string[] {
   return text
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)

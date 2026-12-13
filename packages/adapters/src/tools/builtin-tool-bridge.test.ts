@@ -109,6 +109,61 @@ describe("built-in tool bridge", () => {
     });
   });
 
+  it("suggests only fixed MCP presets by whole app name when a query has no complete match", () => {
+    const { deferred } = partitionTools(ownerChat);
+    expect(
+      findTools(deferred, { query: "Tìm MCP cho GitHub" }, undefined, ownerChat),
+    ).toMatchObject({
+      mcpSuggestions: [
+        {
+          name: "GitHub",
+          endpoint: "https://api.githubcopilot.com/mcp/readonly",
+          transport: "streamable_http",
+          auth: "bearer",
+        },
+      ],
+      requiresUserConfirmation: true,
+    });
+    for (const args of [
+      { query: "nonlinear" },
+      { query: "Executor" },
+      { query: "https://unknown.example/mcp" },
+      { names: ["unknown"], query: "Linear" },
+    ]) {
+      expect(findTools(deferred, args, undefined, ownerChat)).not.toHaveProperty("mcpSuggestions");
+    }
+    const local = { name: "linear_report", description: "Linear report", inputSchema: {} };
+    expect(findTools([local], { query: "linear" }, undefined, ownerChat)).toEqual({
+      tools: [local],
+    });
+  });
+
+  it("skips MCP suggestions when adding is unavailable or the app is already offered", () => {
+    const { deferred } = partitionTools(ownerChat);
+    const query = { query: "Notion" };
+    expect(findTools(deferred, query, undefined, ownerChat)).toMatchObject({
+      mcpSuggestions: [{ name: "Notion", endpoint: "https://mcp.notion.com/mcp" }],
+    });
+    const disabled = ownerChat.filter((tool) => tool.name !== "add_mcp_server");
+    expect(findTools(deferred, query, undefined, disabled)).not.toHaveProperty("mcpSuggestions");
+    for (const tool of [
+      {
+        name: "read_pages",
+        description: "Read a page",
+        route: { connectorId: "mcp", toolName: "read_pages", catalogGroup: "team-notion" },
+      },
+      {
+        name: "installed_search_tools",
+        description: "Search connected tools.\nNotion:\n  read_pages",
+        route: { connectorId: "installed", toolName: "__catalog_search" },
+      },
+    ]) {
+      expect(
+        findTools(deferred, query, undefined, [...ownerChat, { ...tool, inputSchema: {} }]),
+      ).not.toHaveProperty("mcpSuggestions");
+    }
+  });
+
   it("never finds a tool the bot turned off", () => {
     const { listed, deferred } = partitionTools(
       selectBuiltinToolsForRun({

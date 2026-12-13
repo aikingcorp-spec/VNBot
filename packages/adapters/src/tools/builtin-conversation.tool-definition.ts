@@ -256,7 +256,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "add_mcp_server",
     description:
-      "Connect an MCP tool server (remote HTTP/SSE, or local stdio when enabled on this deployment) when the user asks you to add one and provides its details. An approval card appears in chat; its tools reach you once the user approves it. Never invent endpoints or commands.",
+      "Add an MCP server (HTTP/SSE or enabled local stdio) only on user request. Use user-provided details or query find_tool by app name and ask the user to confirm the suggested endpoint first. Tools require approval in chat. Never invent endpoints or commands.",
     inputSchema: {
       type: "object",
       properties: {

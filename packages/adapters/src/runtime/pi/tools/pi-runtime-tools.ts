@@ -647,7 +647,12 @@ function toAgentTool(
                   host.computerModeAllowed && !host.computerModeAllowed()
                     ? deferred.filter((candidate) => !COMPUTER_MODE_TOOLS.has(candidate.name))
                     : deferred;
-                const found = findTools(findable, args, host.request.unavailableToolReasons);
+                const found = findTools(
+                  findable,
+                  args,
+                  host.request.unavailableToolReasons,
+                  host.request.tools,
+                );
                 return {
                   content: [{ type: "text", text: JSON.stringify(found) }],
                   details: found,
