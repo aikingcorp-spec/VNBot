@@ -427,3 +427,18 @@ it("ships a package that a bundled CommonJS module reaches through esbuild's req
     "../../node_modules/.pnpm/@grpc+grpc-js@1.14.7/node_modules/@grpc/grpc-js/index.js",
   ]);
 });
+
+it("keeps the database package links when the workspace uses a shared pnpm store", async () => {
+  const fixture = await fixtureRepo();
+  try {
+    const store = path.join(fixture.repo, "node_modules/.pnpm");
+    const shared = path.join(fixture.root, "shared-store");
+    await rename(store, shared);
+    await symlink(shared, store, process.platform === "win32" ? "junction" : "dir");
+    await assembleNativeBundle(request(fixture));
+    const linked = await realpath(path.join(fixture.output, "packages/db/node_modules/dep"));
+    expect(linked.startsWith(`${fixture.output}${path.sep}`)).toBe(true);
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { BillingStatus } from "@rakazo/contracts";
-import { paymentOverdue } from "@rakazo/contracts";
+import type { BillingStatus, ByokInterval, ByokTier } from "@rakazo/contracts";
+import { billingPortalOffered, paymentOverdue } from "@rakazo/contracts";
 import { formatBillingPrice } from "@rakazo/i18n/billing";
 import { Button } from "@rakazo/ui-web";
 import { Check } from "lucide-react";
@@ -17,25 +17,30 @@ export function PaywallPage({
   dismissible = false,
   onTrialStarted,
   billingEnabled,
+  initialTier,
+  initialInterval,
 }: {
   status: BillingStatus;
   /** The space `status` was read for, so a choice bills the organization whose prices show. */
   client: RpcClient;
   /** Opened from the app rather than required, so it closes instead of logging out. */
   dismissible?: boolean;
-  /** Called once a cardless phone-verified free trial activates. */
   onTrialStarted?: () => void;
-  /** Reflects server billing availability so CreditChoice shows a coming-soon state when off. */
   billingEnabled?: boolean;
+  initialTier?: ByokTier;
+  initialInterval?: ByokInterval;
 }) {
   // A new plan would bill beside the overdue one, so only the billing portal is offered.
   return status.funding !== undefined && !(paymentOverdue(status) && !dismissible) ? (
     <CreditChoice
+      key={`${initialTier ?? ""}:${initialInterval ?? ""}`}
       status={status}
       client={client}
       dismissible={dismissible}
       onTrialStarted={onTrialStarted}
       billingEnabled={billingEnabled}
+      initialTier={initialTier}
+      initialInterval={initialInterval}
     />
   ) : (
     <LegacyPaywallPage status={status} client={client} />
@@ -50,13 +55,7 @@ function LegacyPaywallPage({ status, client }: { status: BillingStatus; client: 
   // An overdue subscription resumes from the portal; a new checkout would bill twice.
   const resumable = paymentOverdue(status);
   const showCheckout = status.canManage && !resumable;
-  const showPortal =
-    status.canManage &&
-    status.hasCustomer &&
-    (resumable ||
-      status.state === "past_due" ||
-      status.state === "incomplete" ||
-      status.state === "canceled");
+  const showPortal = billingPortalOffered(status);
 
   async function open(target: "checkout" | "portal") {
     if (pending || signingOut) return;

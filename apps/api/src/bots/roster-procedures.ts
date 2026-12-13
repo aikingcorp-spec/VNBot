@@ -24,8 +24,10 @@ const namedSpace: RosterScope = (actor, input) => ({
  */
 export const ROSTER_PROCEDURES: Record<string, RosterScope> = {
   "bots.create": actorSpace,
+  "botAvatars.createDesigner": actorSpace,
   "bots.importCreate": actorSpace,
-  "bots.updateFromTemplate": actorSpace,
+  "bots.importMany": actorSpace,
+  "bots.importGroups": actorSpace,
   "bots.createFromTemplate": actorSpace,
   "botShares.importFile": actorSpace,
   "botShares.import": actorSpace,
@@ -38,6 +40,7 @@ export const ROSTER_PROCEDURES: Record<string, RosterScope> = {
   "bots.restore": actorSpace,
   "bots.remove": actorSpace,
   "bots.rotateWebhookSecret": actorSpace,
+  "bots.ensureWebhookSecret": actorSpace,
   "onboarding.firstBot": actorSpace,
   "groups.create": actorSpace,
   "groups.duplicate": actorSpace,

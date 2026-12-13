@@ -2,6 +2,7 @@
 
 import { i18n } from "@lingui/core";
 import type { BillingStatus } from "@rakazo/contracts";
+import { messages as vietnamese } from "@rakazo/i18n/locales/vi/messages.po";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -11,6 +12,7 @@ import { PrepaidPlans } from "./prepaid-plans";
 
 const state = vi.hoisted(() => ({
   billingEnabled: false,
+  demo: false,
   quoteError: null as Error | null,
   checkoutError: null as Error | null,
   openPlans: vi.fn(),
@@ -43,12 +45,39 @@ vi.mock("../../lib/query/query", () => ({
 vi.mock("../../lib/query/screen-query", () => ({
   useScreenQuery: ({ queryKey: [proc] }: { queryKey: string[] }) => {
     if (proc === "me") return { data: { billingEnabled: state.billingEnabled } };
-    if (proc === "billing/benefits") return { data: { plan: "free", items: [], teamPreview: [] } };
+    if (proc === "billing/benefits")
+      return {
+        data: {
+          plan: "free",
+          items: [],
+          teamPreview: [],
+          demoCoupon: state.demo ? "VNBOT20" : undefined,
+        },
+      };
+    if (proc === "billing/demoQuote" && state.demo)
+      return {
+        data: {
+          originalVnd: 199000,
+          discountVnd: 0,
+          totalVnd: 199000,
+          renewalVnd: 199000,
+          startsAt: null,
+          gifts: [],
+          coupon: "VNBOT20",
+          qr: { size: 21, path: "M0 0h1v1h-1z" },
+        },
+      };
     return { error: state.quoteError, isError: Boolean(state.quoteError) };
   },
 }));
 vi.mock("../native/native-segmented-control", () => ({ NativeSegmentedControl: () => null }));
-vi.mock("../native/native-action-button", () => ({ NativeActionButton: () => null }));
+vi.mock("../native/native-action-button", () => ({
+  NativeActionButton: ({ label, onPress }: { label: string; onPress: () => void }) => (
+    <button type="button" onClick={onPress}>
+      {label}
+    </button>
+  ),
+}));
 vi.mock("../settings/settings-group", () => ({
   SettingsGroup: ({ label, children }: { label?: string; children: ReactNode }) => (
     <section>
@@ -56,13 +85,24 @@ vi.mock("../settings/settings-group", () => ({
       {children}
     </section>
   ),
-  SettingsRow: ({ title, onPress }: { title: string; onPress?: () => void }) =>
+  SettingsRow: ({
+    title,
+    detail,
+    onPress,
+  }: {
+    title: string;
+    detail?: string;
+    onPress?: () => void;
+  }) =>
     onPress ? (
       <button type="button" onClick={onPress}>
         {title}
       </button>
     ) : (
-      <p>{title}</p>
+      <p>
+        {title}
+        {detail}
+      </p>
     ),
 }));
 vi.mock("./continue-prepaid", () => ({ ContinuePrepaid: () => null }));
@@ -89,6 +129,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   i18n.activate("en");
   state.billingEnabled = false;
+  state.demo = false;
   state.checkoutError = null;
   state.quoteError = null;
   vi.clearAllMocks();
@@ -124,6 +165,27 @@ it("opens the in-app plan picker when billing is enabled", async () => {
   await act(async () => root.unmount());
 });
 
+it("explains the AI connection and local files before opening QR checkout", async () => {
+  state.billingEnabled = true;
+  i18n.loadAndActivate({ locale: "vi", messages: vietnamese });
+  const container = host();
+  const root = createRoot(container);
+  const starter = {
+    tier: "standard",
+    name: "Starter",
+    monthlyPriceCents: 199000,
+    annualPriceCents: 1990000,
+    computerSize: "standard",
+    computerHours: 100,
+  } as const;
+  await act(async () => root.render(<PrepaidPlans status={{ ...status, byokTiers: [starter] }} />));
+  expect(container.textContent).toMatch(
+    /AI bạn kết nối.*không kèm mô hình AI.*Khi bạn tắt máy.*tệp, ứng dụng.*Thanh toán bằng QR/,
+  );
+  expect(state.checkout).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+});
+
 it.each(["capability", "checkout", "quote"])(
   "shows Coming soon for disabled prepaid billing from %s",
   async (source) => {
@@ -140,3 +202,19 @@ it.each(["capability", "checkout", "quote"])(
     await act(async () => root.unmount());
   },
 );
+
+it("shows immediate activation before the demo QR without starting a payment", async () => {
+  state.billingEnabled = true;
+  state.demo = true;
+  const container = host();
+  const root = createRoot(container);
+  await act(async () => root.render(<PrepaidPlans status={status} />));
+  await act(async () =>
+    [...container.querySelectorAll("button")].find((b) => b.textContent === "Xem đơn mẫu")!.click(),
+  );
+  expect(container.textContent).toMatch(
+    /Gói mẫu bắt đầu ngay khi xác nhận thanh toán mô phỏng.*QR mẫu/,
+  );
+  expect(state.checkout).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+});

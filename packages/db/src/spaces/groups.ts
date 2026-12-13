@@ -9,6 +9,7 @@ import {
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
+import { pageImageStorageKeys } from "../pages/page-images.js";
 import { cancelRunsInTransaction, conversationRunsWhere } from "../runs/cancel-runs.js";
 import { transientRunEventsWhere } from "../threads/events.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
@@ -677,8 +678,11 @@ export function createGroupRepos(prisma: PrismaClient) {
             })
           : [];
         const pageShareSecrets = await deletePageShareSecrets(tx, { groupId });
-        const keys = group.artifacts.map((artifact) => artifact.storageKey);
-        if (keys.length) await backup?.(tx, contextBotId, keys);
+        const artifactStorageKeys = [
+          ...group.artifacts.map((artifact) => artifact.storageKey),
+          ...(await pageImageStorageKeys(tx, { groupId })),
+        ];
+        if (artifactStorageKeys.length) await backup?.(tx, contextBotId, artifactStorageKeys);
         await tx.chatGroup.delete({ where: { id: groupId } });
         return {
           contextBotId,
@@ -691,7 +695,7 @@ export function createGroupRepos(prisma: PrismaClient) {
                 ],
               }
             : undefined,
-          artifactStorageKeys: keys,
+          artifactStorageKeys,
           cancelledRunIds: runIds,
           computers: targets,
           pageShareSecrets,

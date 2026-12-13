@@ -33,6 +33,11 @@ tag_args=()
 first_tag=""
 while IFS= read -r tag; do
   [[ -n "$tag" ]] || continue
+  # The self-host updater consumes sha- tags as soon as it sees a Git release.
+  if [[ "$IMAGE" == ghcr.io/aikingcorp-spec/vnbot/* && "$tag" == "$IMAGE:sha-"* ]]; then
+    echo "Only verified release promotion can publish an updater commit tag." >&2
+    exit 1
+  fi
   if [[ "$tag" == "$IMAGE:edge" && "$current_main" != "${GITHUB_SHA:?}" ]]; then
     continue
   fi
@@ -40,7 +45,10 @@ while IFS= read -r tag; do
   [[ -n "$first_tag" ]] || first_tag="$tag"
 done <<< "${TAGS:?}"
 [[ -n "$first_tag" ]] || { echo "No image tags to publish." >&2; exit 1; }
-docker buildx imagetools create "${tag_args[@]}" "${sources[@]}"
-published_digest="$(docker buildx imagetools inspect "$first_tag" --format '{{.Manifest.Digest}}')"
+metadata="$(mktemp)"
+trap 'rm -f "$metadata"' EXIT
+docker buildx imagetools create --metadata-file "$metadata" "${tag_args[@]}" "${sources[@]}"
+published_digest="$(jq -er '."containerimage.descriptor".digest' "$metadata")"
+[[ "$(docker buildx imagetools inspect "$first_tag" --format '{{.Manifest.Digest}}')" == "$published_digest" ]] || { echo "Published tag changed." >&2; exit 1; }
 [[ "$published_digest" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "Published image has no digest." >&2; exit 1; }
 echo "digest=$published_digest" >> "${GITHUB_OUTPUT:?}"

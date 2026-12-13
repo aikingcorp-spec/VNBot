@@ -2,16 +2,25 @@ import { expect, test } from "@playwright/test";
 import type { BotTemplateListing, Routine } from "@rakazo/contracts";
 import { OfficialPackageSchema } from "@rakazo/contracts";
 import { createDb } from "@rakazo/db";
-import { captureScreenshot, rpc, signup, usePasswordSignIn } from "../helpers/helpers";
+import {
+  captureScreenshot,
+  completeOnboarding,
+  rpc,
+  signup,
+  usePasswordSignIn,
+} from "../helpers/helpers";
 
 test("a bot template previews what it adds, then creates a bot with a paused routine", async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const email = `templates-${Date.now()}@rakazo.test`;
+  const email = `templates-${Date.now()}@example.test`;
   await signup(page, email, "password12", "Template Test");
-  await page.getByRole("button", { name: "Thêm nhân viên từ Kho bot", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Kho bot", exact: true });
+  await completeOnboarding(page);
+
+  await page.getByTestId("user-menu-trigger").click();
+  await page.getByRole("button", { name: "Bot templates", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Bot templates", exact: true });
   const cards = dialog.getByTestId("bot-template-card");
   await expect(cards).toHaveCount(22);
   const briefing = dialog.getByRole("button", { name: "Bản tin buổi sáng", exact: true });
@@ -66,6 +75,7 @@ test("a selected catalog skill shows its missing app and plugin before the model
   page,
 }, testInfo) => {
   await signup(page, "catalog-needs-" + Date.now() + "@example.test", "password12", "Catalog Test");
+  await completeOnboarding(page);
   const templates = await rpc<BotTemplateListing[]>(page, "bots/templates", {});
   const template = templates.find((t) => t.id === "inbox-triage")!;
   const { bot } = await rpc<{ bot: { id: string } }>(page, "bots/createFromTemplate", {

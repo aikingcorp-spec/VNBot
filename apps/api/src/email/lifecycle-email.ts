@@ -1,11 +1,11 @@
 import type { JobPublisher, TransactionalEmail } from "@rakazo/adapter-kit";
 import { lifecycleEmailJob } from "@rakazo/adapter-kit";
-import { agentImportEmail, emailLocale, modelConnectionEmail, planExpiryEmail } from "@rakazo/auth";
+import { agentImportEmail, emailLocale, modelCreditEmail, planExpiryEmail } from "@rakazo/auth";
 import type { LifecycleEmailKind } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { unsubscribeUrl } from "./marketing-email.js";
 
-/** How long after a plan starts the model-connection mail is due. */
+/** How long after a plan starts the model-credit mail is due. */
 export const MODEL_CONNECTION_EMAIL_DELAY_MS = 24 * 60 * 60 * 1000;
 
 /** How long after a plan starts the agent-import mail is due: a day after the one above. */
@@ -41,13 +41,13 @@ const TEMPLATES: Record<
     options?: ScheduleLifecycleEmailOptions,
   ) => Promise<TransactionalEmail>
 > = {
-  "model-connection": (user, links, locale) => modelConnectionEmail(user, links, locale),
-  "agent-import": (user, links, locale) => agentImportEmail(user, links, locale),
+  "model-credit": modelCreditEmail,
   "plan-expiry": (user, links, locale, options) =>
     planExpiryEmail(user, links, locale, {
       expiresAt: options?.expiresAt,
       tierName: options?.tierName,
     }),
+  "agent-import": agentImportEmail,
 };
 
 /**

@@ -135,7 +135,14 @@ describePostgres("agent home storage records (PostgreSQL)", () => {
     let from: string | null = null;
     for (const revision of revisions) {
       expect(
-        await records.advance(homeKey, storageId, from, revision, 100 * Number(revision.slice(-1))),
+        await records.advance(
+          homeKey,
+          storageId,
+          from,
+          revision,
+          undefined,
+          100 * Number(revision.slice(-1)),
+        ),
       ).toBe(true);
       from = revision;
     }

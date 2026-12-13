@@ -54,8 +54,12 @@ import {
   shellQuote,
   workspaceCwd,
   workspacePath,
+  workspaceRelativePath,
 } from "../../../computers/screens/computer-support.js";
-import { observationSnapshot } from "../../../computers/screens/linux-desktop.js";
+import {
+  linkPythonCommand,
+  observationSnapshot,
+} from "../../../computers/screens/linux-desktop.js";
 import { shouldSkipPortableWorkspaceFile } from "../../../storage/workspace-save-policy.js";
 
 const CREATEOS_WORKSPACE = "/home/desktop/rakazo-home";
@@ -491,6 +495,7 @@ export class CreateOSSandboxProvider implements SandboxProvider {
           `ln -sfn ${shellQuote(profile)} /home/desktop/.config/chromium`,
           `ln -sfn ${shellQuote(CREATEOS_FIREFOX_PROFILE)} /home/desktop/.mozilla`,
           `chown -R desktop:desktop ${shellQuote(CREATEOS_WORKSPACE)} /home/desktop/.config /home/desktop/.mozilla /tmp/runtime-desktop`,
+          `{ ${linkPythonCommand()}; }`,
         ].join(" && "),
       ],
       context,
@@ -602,7 +607,7 @@ export class CreateOSSandboxProvider implements SandboxProvider {
     directory: string,
     context: AdapterContext,
   ): Promise<ComputerFileEntry[]> {
-    const relative = normalizeWorkspacePath(directory);
+    const relative = workspaceRelativePath(CREATEOS_WORKSPACE, directory);
     const target = workspacePath(CREATEOS_WORKSPACE, relative);
     const script = `
 import json, os, stat, sys
@@ -1385,7 +1390,9 @@ raise SystemExit(1)
     context: AdapterContext,
     timeoutMs: number,
   ): Promise<CreateOSExecResponse> {
-    const cwd = workspaceCwd(CREATEOS_WORKSPACE, request.cwd, ["/home/desktop"]);
+    const cwd = request.outsideWorkspace
+      ? "/tmp"
+      : workspaceCwd(CREATEOS_WORKSPACE, request.cwd, ["/home/desktop"]);
     // Exec's env field only takes names declared when the sandbox was created, and command text
     // shows in `ps`, so the env travels on stdin. Loading it leaves `argv` with an empty stdin.
     const environment = shellExportScript(request.env ?? {});

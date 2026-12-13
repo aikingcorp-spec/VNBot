@@ -3,11 +3,13 @@ import type {
   Bot,
   BotAvatarSet,
   ComputerMode,
+  ConversationMode,
   ModelCatalogEntry,
+  ReplyMode,
   ThinkingLevel,
 } from "@rakazo/contracts";
 import { BOT_NAME_MAX_LENGTH, isBuiltinToolName, resolveBotAvatarSet } from "@rakazo/contracts";
-import { botModelKey, botModelState } from "@rakazo/core";
+import { botModelKey, botModelState, composerDraftKey } from "@rakazo/core";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
   Button,
@@ -24,17 +26,22 @@ import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
-import { ErrorBoundary, SectionLoadFailed } from "../../../components/ErrorBoundary";
+import { ErrorBoundary, lazyOverlay, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { PagesList } from "../../../components/pages/PagesList";
 import { botProfilePatch } from "../../../lib/bots/bot-profile-patch";
+import { offerComposerText } from "../../../lib/composer/composer-draft";
 import { downloadArtifactBytes } from "../../../lib/pages/artifact-open";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import { rpcForSpace } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
+import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { useLab } from "../../../lib/use-lab";
 import { ROUTINE_PREVIEW_COUNT, RoutineList } from "../../routines/RoutineList";
+import { PanelHeader } from "../panel-header";
 import { AvatarStudioPopover } from "./avatar-studio-popover";
 import {
+  ConversationModeRow,
   DescriptionGroup,
   ModelRow,
   PanelSection,
@@ -43,7 +50,9 @@ import {
   ToolsGroup,
   VoiceRow,
 } from "./bot-settings-sections";
+import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
+import { MemorySuggestionsSection } from "./memory-suggestions-section";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../../space/ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -51,6 +60,11 @@ const ScratchpadSection = lazyComponent(() =>
 
 const KnowledgeSection = lazyComponent(() =>
   import("../../space/KnowledgeSection").then((module) => module.KnowledgeSection),
+);
+const ShareBotTemplateDialog = lazyOverlay(() =>
+  import("../../../components/bot-templates/share-bot-template-dialog").then(
+    (module) => module.ShareBotTemplateDialog,
+  ),
 );
 
 /** The fields saved together as soon as one changes, in the order their saved snapshot keeps them. */
@@ -103,6 +117,8 @@ export function BotSettings({
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
+    replyMode?: ReplyMode;
+    conversationMode?: ConversationMode;
     voiceId?: string | null;
     modelProvider?: string | null;
     modelId?: string | null;
@@ -156,6 +172,11 @@ export function BotSettings({
   useEffect(() => setDailyCheckIns(bot.dailyCheckIns ?? true), [bot.dailyCheckIns]);
   const [fleetManagement, setFleetManagement] = useState(bot.fleetManagement);
   useEffect(() => setFleetManagement(bot.fleetManagement), [bot.fleetManagement]);
+  const briefUpdatesLab = useLab("brief_updates");
+  const [replyMode, setReplyMode] = useState(bot.replyMode);
+  useEffect(() => setReplyMode(bot.replyMode), [bot.replyMode]);
+  const [conversationMode, setConversationMode] = useState(bot.conversationMode);
+  useEffect(() => setConversationMode(bot.conversationMode), [bot.conversationMode]);
   // A setting this panel no longer offers still shows while the bot has it changed from the
   // default, so it can be put back. Decided once, so the row stays to undo a change.
   const changedNow = {
@@ -164,6 +185,7 @@ export function BotSettings({
     crossSpaceCommunication: bot.crossSpaceCommunication === false,
     fleetManagement: !bot.fleetManagement,
     tools: (bot.disabledBuiltinTools ?? []).length > 0,
+    replyMode: bot.replyMode === "messages",
   };
   // Once shown, a row stays, so newer bot data can reveal one but never hide one mid-edit.
   const [changedBefore, setChangedBefore] = useState(changedNow);
@@ -174,12 +196,14 @@ export function BotSettings({
       changedBefore.crossSpaceCommunication || changedNow.crossSpaceCommunication,
     fleetManagement: changedBefore.fleetManagement || changedNow.fleetManagement,
     tools: changedBefore.tools || changedNow.tools,
+    replyMode: changedBefore.replyMode || changedNow.replyMode,
   };
   if (
     Object.entries(changed).some(([key, on]) => on !== changedBefore[key as keyof typeof changed])
   )
     setChangedBefore(changed);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
   useEffect(() => {
     if (!settingsOpen || !modelFocusPending.current) return;
     modelFocusPending.current = false;
@@ -243,6 +267,7 @@ export function BotSettings({
         fleetManagement?: boolean;
         crossSpaceCommunication?: boolean;
         dailyCheckIns?: boolean;
+        replyMode?: ReplyMode;
         disabledBuiltinTools?: string[];
         baseDisabledBuiltinTools?: string[];
       },
@@ -284,18 +309,25 @@ export function BotSettings({
   const {
     selectedModel,
     shownKey,
-    pickedModelKey,
     choices: modelChoices,
     thinkingLevels: thinkingOptions,
     defaultThinkingLevel,
+    pickedModelKey,
+    savedThinkingLevel,
   } = botModelState({
     credentials,
     catalog: catalog.map(localizeModelEntry),
     me,
     modelKey,
-    connectionUnavailable: bot.modelConnectionUnavailable && modelKey === botModelKey(bot),
-    spaceDefaultLabel: t`Space default`,
   });
+  const lockedModel = useMemberLimits().model;
+  const lockedModelLabel = lockedModel
+    ? (catalog
+        .map(localizeModelEntry)
+        .find(
+          (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,
+        )?.label ?? lockedModel.modelId)
+    : undefined;
 
   async function executeSave(
     patchOverrides?: {
@@ -307,6 +339,8 @@ export function BotSettings({
       fleetManagement?: boolean;
       crossSpaceCommunication?: boolean;
       dailyCheckIns?: boolean;
+      replyMode?: ReplyMode;
+      conversationMode?: ConversationMode;
       disabledBuiltinTools?: string[];
       baseDisabledBuiltinTools?: string[];
     },
@@ -325,6 +359,14 @@ export function BotSettings({
       }
       if (patchOverrides?.fleetManagement !== undefined) {
         await onSave({ fleetManagement: patchOverrides.fleetManagement });
+        return;
+      }
+      if (patchOverrides?.replyMode !== undefined) {
+        await onSave({ replyMode: patchOverrides.replyMode });
+        return;
+      }
+      if (patchOverrides?.conversationMode !== undefined) {
+        await onSave({ conversationMode: patchOverrides.conversationMode });
         return;
       }
       const selected = selectedModel;
@@ -358,14 +400,17 @@ export function BotSettings({
         computerMode,
         autoSpeak,
         voiceId: voiceId || null,
-        ...(modelChanged
+        // A Space lock wins. Saving a profile must not reassign credentials or reset reasoning.
+        ...(!lockedModel && modelChanged
           ? {
               modelProvider: selected?.provider ?? null,
               modelId: selected?.modelId ?? null,
               modelCredentialId: selected?.credentialId ?? null,
             }
           : {}),
-        ...(modelMetaReady && (modelChanged || (thinkingChanged && thinkingOptions.length > 0))
+        ...(!lockedModel &&
+        modelMetaReady &&
+        (modelChanged || (thinkingChanged && thinkingOptions.length > 0))
           ? {
               thinkingLevel: thinkingOptions.length
                 ? ((thinkingLevel || null) as ThinkingLevel | null)
@@ -435,6 +480,10 @@ export function BotSettings({
         setDailyCheckIns(!patchOverrides.dailyCheckIns);
       if (patchOverrides?.fleetManagement !== undefined)
         setFleetManagement(!patchOverrides.fleetManagement);
+      if (patchOverrides?.replyMode !== undefined)
+        setReplyMode(patchOverrides.replyMode === "messages" ? "chat" : "messages");
+      if (patchOverrides?.conversationMode !== undefined)
+        setConversationMode(patchOverrides.conversationMode === "private" ? "shared" : "private");
       // A refused model, computer or voice change goes back to what the server still holds.
       if (!patchOverrides) {
         const saved = JSON.parse(savedAdvanced) as ReturnType<typeof advancedValues>;
@@ -475,6 +524,8 @@ export function BotSettings({
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
+    replyMode?: ReplyMode;
+    conversationMode?: ConversationMode;
     disabledBuiltinTools?: string[];
   }) {
     // Serialize full-object auto-saves so an older in-flight request cannot
@@ -504,15 +555,17 @@ export function BotSettings({
   }, [advancedSnapshot]);
 
   const email = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } })).data;
+  const canGenerateAvatar = useQuery(queries.botAvatars.generation.queryOptions()).data?.available;
+  const askForPictures = () => {
+    offerComposerText(
+      composerDraftKey({ botId: bot.id }),
+      t`Make four options for your profile picture, all at once, and show them to me. Base them on what you do. When I pick one, set it as your picture.`,
+    );
+    onClose?.();
+  };
   const routineCount = routines?.routines.length ?? 0;
   const headerButtons = (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="text-muted-foreground"
-      aria-label={t`Close panel`}
-      onClick={onClose}
-    >
+    <Button variant="floating" size="icon-lg" aria-label={t`Close panel`} onClick={onClose}>
       <X className="size-4.5" strokeWidth={1.75} />
     </Button>
   );
@@ -520,11 +573,10 @@ export function BotSettings({
   return (
     <div data-testid="bot-settings">
       {view !== "settings" ? (
-        <div className="mb-4 flex items-center justify-between">
+        <PanelHeader>
           <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground"
+            variant="floating"
+            size="icon-lg"
             aria-label={t`Back`}
             onClick={() => onViewChange?.("settings")}
           >
@@ -534,23 +586,16 @@ export function BotSettings({
             {view === "routines" ? <Trans>Routines</Trans> : <Trans>Pages</Trans>}
           </div>
           {headerButtons}
-        </div>
+        </PanelHeader>
       ) : null}
       {view === "routines" && routines ? <RoutineList {...routines} /> : null}
       {view === "pages" ? <PagesList botId={bot.id} /> : null}
       {/* Stays mounted so drafts and the open sections survive a visit to a whole list. */}
       <div hidden={view !== "settings"}>
-        <div className="mb-4 flex items-center justify-end gap-1">
+        <PanelHeader align="end">
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground"
-                  aria-label={t`More actions`}
-                />
-              }
+              render={<Button variant="floating" size="icon-lg" aria-label={t`More actions`} />}
             >
               <MoreHorizontal className="size-4.5" strokeWidth={1.75} />
             </DropdownMenuTrigger>
@@ -590,13 +635,18 @@ export function BotSettings({
               >
                 <Trans>Export</Trans>
               </DropdownMenuItem>
+              {me?.templateSharingEnabled && bot.ownerId === me.userId ? (
+                <DropdownMenuItem onClick={() => setSharing(true)}>
+                  <Trans>Share as template</Trans>
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem variant="destructive" onClick={onClear}>
                 <Trans>Clear conversation</Trans>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {headerButtons}
-        </div>
+        </PanelHeader>
         <div
           data-testid="bot-profile-header"
           className="flex flex-col items-center pb-5 text-center"
@@ -607,6 +657,7 @@ export function BotSettings({
               identity={bot.id}
               status={bot.status}
               size={76}
+              onGenerate={canGenerateAvatar ? askForPictures : undefined}
               avatarSet={avatarSet}
               onChange={(newColor, nextAvatarSet) => {
                 setColor(newColor);
@@ -681,9 +732,10 @@ export function BotSettings({
         </div>
         <ErrorBoundary fallback={<SectionLoadFailed />}>
           <Suspense fallback={null}>
-            <ScratchpadSection botId={bot.id} />
+            <ScratchpadSection botId={bot.id} conversationMode={bot.conversationMode} />
           </Suspense>
         </ErrorBoundary>
+        <MemorySuggestionsSection key={bot.id} botId={bot.id} />
         <div className="mt-6" data-testid="bot-settings-advanced">
           <SectionHeading variant="label" className="flex min-h-6 items-center">
             <button
@@ -706,6 +758,7 @@ export function BotSettings({
               <ModelRow
                 ids={ids}
                 containerRef={modelRef}
+                locked={lockedModelLabel}
                 choices={modelChoices}
                 value={shownKey}
                 onModelChange={(key) => {
@@ -715,9 +768,10 @@ export function BotSettings({
                   setThinkingLevel("");
                 }}
                 thinkingOptions={thinkingOptions}
-                thinkingLevel={thinkingLevel}
-                defaultThinkingLevel={defaultThinkingLevel}
-                onThinkingLevelChange={setThinkingLevel}
+                thinkingLevel={(thinkingLevel || defaultThinkingLevel) as ThinkingLevel}
+                onThinkingLevelChange={(level) =>
+                  setThinkingLevel(savedThinkingLevel(level as ThinkingLevel) ?? "")
+                }
               />
               <SwitchRow
                 id={`${ids}-notify-finish`}
@@ -737,6 +791,7 @@ export function BotSettings({
               />
               {/* Read only once the settings are open: listing versions reads object storage. */}
               {settingsOpen ? <ComputerHomeVersions botId={bot.id} /> : null}
+              {settingsOpen ? <BrowserRoutingSetting key={bot.id} botId={bot.id} /> : null}
               {changed.readAloud ? (
                 <SwitchRow
                   id={`${ids}-auto-speak`}
@@ -789,11 +844,42 @@ export function BotSettings({
                   }}
                 />
               ) : null}
+              {changed.replyMode || briefUpdatesLab ? (
+                <SwitchRow
+                  id={`${ids}-brief-updates`}
+                  label={<Trans>Reply in short texts</Trans>}
+                  checked={replyMode === "messages"}
+                  disabled={saving}
+                  onChange={(checked) => {
+                    const next = checked ? "messages" : "chat";
+                    setReplyMode(next);
+                    void enqueueSave({ replyMode: next });
+                  }}
+                />
+              ) : null}
+              {/* Only someone who can switch it sees a shared bot's choice; a private bot always says so. */}
+              {bot.canChangeConversationMode || conversationMode === "private" ? (
+                <ConversationModeRow
+                  ids={ids}
+                  mode={conversationMode}
+                  disabled={saving || !bot.canChangeConversationMode}
+                  onModeChange={(next) => {
+                    setConversationMode(next);
+                    void enqueueSave({ conversationMode: next });
+                  }}
+                />
+              ) : null}
             </SettingsCard>
             <InstructionSettings key={bot.id} bot={bot} />
             <ErrorBoundary fallback={<SectionLoadFailed />}>
               <Suspense fallback={null}>
-                <KnowledgeSection botId={bot.id} />
+                <KnowledgeSection
+                  botId={bot.id}
+                  privateChats={bot.conversationMode === "private"}
+                  canEditBotMemory={
+                    Boolean(bot.canChangeConversationMode) || bot.conversationMode !== "private"
+                  }
+                />
               </Suspense>
             </ErrorBoundary>
             <DescriptionGroup
@@ -824,6 +910,11 @@ export function BotSettings({
         </div>
         {error ? <p className="mt-2 text-body-sm text-destructive">{error}</p> : null}
       </div>
+      {sharing ? (
+        <Suspense fallback={null}>
+          <ShareBotTemplateDialog botId={bot.id} onClose={() => setSharing(false)} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

@@ -10,8 +10,8 @@ import type { NavigateFunction } from "react-router-dom";
 import { BrowserRouter, Route, Routes, useMatch } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
+import { useSpaceEpoch } from "../../../lib/spaces/space-epoch";
 import type { ThreadState } from "../chat/use-thread-state";
-import { useSpaceEpoch } from "../space-switch";
 import type { RosterSignals } from "../use-browser-notifications";
 import { useShellNavigation } from "../use-shell-navigation";
 import { useOpenSpaceChat } from "../use-space-switch";
@@ -24,9 +24,6 @@ const state = vi.hoisted(() => ({
   take: vi.fn(),
   prime: vi.fn(),
   applyAccount: vi.fn(),
-}));
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({ t: (parts: TemplateStringsArray) => parts.join("") }),
 }));
 vi.mock("../../../lib/bootstrap", () => ({
   takeInitialBootstrap: state.take,
@@ -448,6 +445,13 @@ describe("a roster re-read while the shell opens a chat in another space", () =>
   });
 });
 
+it("keeps the linked pricing plan when the shell opens an existing chat", async () => {
+  await openApp("/app?plans=pro&interval=month");
+  expect(window.location.pathname + window.location.search).toBe(
+    "/app/home?plans=pro&interval=month",
+  );
+});
+
 describe("a first load that sends an empty space to onboarding", () => {
   let answerFirstLoad: () => void;
   beforeEach(() => {
@@ -469,6 +473,23 @@ describe("a first load that sends an empty space to onboarding", () => {
     });
     expect(window.location.pathname).toBe("/onboarding");
     expect(pageShown).toBe("onboarding");
+  });
+
+  it.each([
+    ["?plans&plan=team&interval=year", "?plans&plan=team&interval=year"],
+    ["?templates=demo-anh-bia", "?next=%2Fapp%3Ftemplates%3Ddemo-anh-bia"],
+  ])("preserves a VNBot deep link %s into onboarding", async (link, destination) => {
+    await openApp(`/app${link}`);
+    await act(async () => answerFirstLoad());
+    expect(window.location.pathname + window.location.search).toBe(`/onboarding${destination}`);
+  });
+
+  it("carries the linked pricing plan into onboarding", async () => {
+    await openApp("/app?plans=pro&interval=month");
+    await act(async () => answerFirstLoad());
+    expect(window.location.pathname + window.location.search).toBe(
+      "/onboarding?plans=pro&interval=month",
+    );
   });
 
   it("stays on onboarding when the roster is re-read while onboarding's code loads", async () => {

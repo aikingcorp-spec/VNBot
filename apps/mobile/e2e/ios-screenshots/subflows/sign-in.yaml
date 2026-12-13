@@ -3,17 +3,18 @@ appId: com.rakazo.app
 - runFlow: launch-app.yaml
 - runFlow:
     when:
-      visible: "Sign up for Rakazo"
+      visible: "Sign up for VNBot"
     commands:
       - tapOn: "Sign in"
 - extendedWaitUntil:
-    visible: "Sign in to Rakazo"
+    visible: "Sign in to VNBot"
     timeout: 15000
 - tapOn: "Email"
 - inputText: ${RAKAZO_ACTIVE_EMAIL}
 - tapOn: "Password"
 - inputText: ${RAKAZO_SCREENSHOT_PASSWORD}
-- hideKeyboard
+# hideKeyboard fails on newer simulators; tapping the title dismisses the keyboard everywhere.
+- tapOn: "Sign in to VNBot"
 - tapOn: "Sign in"
 - tapOn:
     text: "Not Now"

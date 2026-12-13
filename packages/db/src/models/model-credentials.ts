@@ -117,6 +117,25 @@ function compareCredentialOrder(left: OrderedCredential, right: OrderedCredentia
   return compareDescendingId(left.id, right.id);
 }
 
+function modelPreferences<C extends OrderedCredential>(input: {
+  provider: string;
+  modelId?: string | null;
+  preferences: Array<OrderedPreference<C>>;
+}) {
+  const requestedModelId = usableModelId(input.modelId);
+  const preferences = input.preferences
+    .filter(
+      (preference) =>
+        canonicalPiProviderId(preference.credential.provider) ===
+        canonicalPiProviderId(input.provider),
+    )
+    .sort(compareOrderedPreference);
+  const owner = requestedModelId
+    ? preferences.find((preference) => usableModelId(preference.modelId) === requestedModelId)
+    : undefined;
+  return { requestedModelId, preferences, owner };
+}
+
 /**
  * Credential a save or run would use for this provider and model.
  * A preference whose model id matches wins, then the provider preference
@@ -131,18 +150,8 @@ export function chooseModelCredential<C extends OrderedCredential>(input: {
   | { source: "preference"; preference: OrderedPreference<C> }
   | { source: "credential"; credential: C }
   | null {
-  const requestedModelId = usableModelId(input.modelId);
-  const preferences = input.preferences
-    .filter(
-      (preference) =>
-        canonicalPiProviderId(preference.credential.provider) ===
-        canonicalPiProviderId(input.provider),
-    )
-    .sort(compareOrderedPreference);
-  if (requestedModelId) {
-    const matching = preferences.find((preference) => preference.modelId === requestedModelId);
-    if (matching) return { source: "preference", preference: matching };
-  }
+  const { preferences, owner } = modelPreferences(input);
+  if (owner) return { source: "preference", preference: owner };
   const providerPreference = preferences[0];
   if (providerPreference) return { source: "preference", preference: providerPreference };
   const credential = input.credentials
@@ -174,30 +183,14 @@ export function defaultModelCredentialCandidates<C extends OrderedCredential>(in
   preferences: Array<OrderedPreference<C>>;
   credentials: C[];
 }): C[] {
-  const requestedModelId = usableModelId(input.modelId);
-  const preferences = input.preferences
-    .filter(
-      (preference) =>
-        canonicalPiProviderId(preference.credential.provider) ===
-        canonicalPiProviderId(input.provider),
-    )
-    .sort(compareOrderedPreference);
+  const { requestedModelId, preferences, owner } = modelPreferences(input);
+  if (owner) return [owner.credential];
   const credentials = input.credentials
     .filter(
       (credential) =>
         canonicalPiProviderId(credential.provider) === canonicalPiProviderId(input.provider),
     )
     .sort(compareCredentialOrder);
-
-  if (requestedModelId) {
-    const seen = new Set<string>();
-    const owners: C[] = [];
-    for (const preference of preferences) {
-      if (usableModelId(preference.modelId) !== requestedModelId) continue;
-      appendCredential(owners, seen, preference.credential);
-    }
-    if (owners.length > 0) return owners;
-  }
 
   const latestPreference = preferences[0]?.credential;
   const preferenceByCredentialId = new Map(

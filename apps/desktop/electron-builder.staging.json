@@ -7,6 +7,18 @@
   "files": ["dist/**/*", "package.json"],
   "extraResources": [
     {
+      "from": "../../LICENSE",
+      "to": "licenses/LICENSE"
+    },
+    {
+      "from": "../../LICENSE-APACHE",
+      "to": "licenses/LICENSE-APACHE"
+    },
+    {
+      "from": "../../NOTICE",
+      "to": "licenses/NOTICE"
+    },
+    {
       "from": "../web/dist",
       "to": "web"
     },
@@ -26,7 +38,7 @@
   ],
   "extraMetadata": {
     "name": "vnbot-preview",
-    "main": "dist/main.js",
+    "main": "dist/launch.js",
     "productName": "VNBot Preview"
   },
   "mac": {

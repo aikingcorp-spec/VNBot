@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
+import type { Artifact } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
@@ -8,6 +9,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ArtifactDetail from "../../app/artifact";
 import { clearQueries } from "../query/query";
+import { readArtifactDetail } from "./artifact-detail-file";
+import { artifactContentRead } from "./artifact-detail-read";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
@@ -25,17 +28,15 @@ const state = vi.hoisted(() => ({
   download: vi.fn(),
   getArtifact: vi.fn(),
   listVersions: vi.fn(),
+  downloadBytes: vi.fn(),
+  spaceId: "test-space",
   mimeType: "text/plain",
   fileUri: "file:///test",
   fileExists: true,
+  saved: "old",
   options: {} as { headerRight?: () => ReactNode; title?: string },
 }));
 vi.mock("expo", () => ({ requireOptionalNativeModule: () => null }));
-vi.mock("expo-secure-store", () => ({
-  getItem: () => null,
-  getItemAsync: async () => null,
-  setItemAsync: async () => {},
-}));
 vi.mock("../inbox/activity", () => ({ formatActivityRelativeTime: () => "now" }));
 vi.mock("../notifications/live-notifications", () => ({}));
 vi.mock("expo-router", () => ({
@@ -54,7 +55,7 @@ vi.mock("../api/roster-signals", () => ({
 }));
 vi.mock("../api/api", () => ({
   currentApiBase: () => "https://fixture.example",
-  selectedSpaceId: () => "test-space",
+  selectedSpaceId: () => state.spaceId,
   captureApiRequestContext: async () => ({
     apiBase: "https://fixture.example",
     sessionGeneration: 0,
@@ -91,7 +92,10 @@ vi.mock("react-native", () => {
     Image: component,
     FlatList: component,
     ActivityIndicator: () => null,
-    Platform: { OS: "android" },
+    Platform: {
+      OS: "android",
+      select: <T,>(values: { android?: T; default?: T }) => values.android ?? values.default,
+    },
     StyleSheet: { create: (value: unknown) => value },
     Alert: { alert: state.alert },
   };
@@ -115,20 +119,45 @@ vi.mock("../../components/media/artifact-media-pager", () => ({
     return children;
   },
 }));
+vi.mock("expo-file-system", () => ({
+  File: class {
+    exists = false;
+    value = "";
+    get size() {
+      return this.value.length;
+    }
+    create() {
+      this.exists = true;
+    }
+    writeSync(value: string) {
+      this.value = atob(value);
+    }
+    moveSync() {
+      state.saved = this.value;
+    }
+    delete() {
+      this.exists = false;
+    }
+  },
+}));
 vi.mock("./artifact-open", () => ({
-  writeArtifactCacheFile: () => ({
+  artifactDetailFile: () => ({
+    create: () => {},
+    writeSync: () => {},
     text: async () => "text",
     uri: state.fileUri,
     exists: state.fileExists,
   }),
   shareLocalFile: vi.fn(),
 }));
+vi.mock("./artifact-bytes", () => ({ downloadArtifactBytes: state.downloadBytes }));
 vi.mock("./artifact-download", () => ({ downloadArtifactToDevice: state.download }));
 vi.mock("../layout/floating-header", () => ({ useFloatingHeaderInset: () => 0 }));
 vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
 vi.mock("../native/native-controls", () => ({ iosAtLeast: () => false }));
 vi.mock("../native/native", () => ({
   native: {},
+  useMobileTokens: () => ({}),
   useResolvedAppearance: () => "light",
   useThemedStyles: () => ({}),
 }));
@@ -159,16 +188,20 @@ beforeEach(() => {
   state.remove.mockReset();
   state.download.mockReset();
   state.getArtifact.mockReset();
+  state.downloadBytes.mockReset().mockResolvedValue(false);
   state.listVersions.mockReset().mockImplementation(async (id: string) => [{ id }]);
   state.getArtifact.mockImplementation(async (id: string) => ({
     id,
     name: id,
     mimeType: state.mimeType,
+    size: 0,
     contentBase64: "",
   }));
+  state.spaceId = "test-space";
   state.mimeType = "text/plain";
   state.fileUri = "file:///test";
   state.fileExists = true;
+  state.saved = "old";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -309,11 +342,17 @@ it("starts the next artifact's save and deduplicates a return to the first", asy
   expect(state.alert).not.toHaveBeenCalled();
 });
 it("does not load the artifact the route left", async () => {
-  const slow = deferred<{ id: string; name: string; mimeType: string; contentBase64: string }>();
+  const slow = deferred<{
+    id: string;
+    name: string;
+    mimeType: string;
+    size: number;
+    contentBase64: string;
+  }>();
   state.getArtifact.mockImplementation((id: string) =>
     id === "a"
       ? slow.promise
-      : Promise.resolve({ id, name: id, mimeType: state.mimeType, contentBase64: "" }),
+      : Promise.resolve({ id, name: id, mimeType: state.mimeType, size: 0, contentBase64: "" }),
   );
   await render(false);
   await vi.waitFor(async () => {
@@ -324,9 +363,38 @@ it("does not load the artifact the route left", async () => {
   await render();
   expect(state.getArtifact.mock.calls.map(([id]) => id)).toEqual(["a", "b"]);
   await act(async () =>
-    slow.resolve({ id: "a", name: "a", mimeType: state.mimeType, contentBase64: "" }),
+    slow.resolve({ id: "a", name: "a", mimeType: state.mimeType, size: 0, contentBase64: "" }),
   );
   expect(state.options.title).toBe("b");
+});
+
+it("loads the artifact again from Retry after its content fails", async () => {
+  state.getArtifact.mockRejectedValueOnce(new Error("Offline"));
+  await act(async () => root.render(createElement(ArtifactDetail)));
+  const retry = await vi.waitFor(async () => {
+    await act(async () => flush());
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Retry"]');
+    expect(button).not.toBeNull();
+    return button!;
+  });
+  await act(async () => retry.click());
+  await vi.waitFor(async () => {
+    await act(async () => flush());
+    expect(state.options.title).toBe("a");
+  });
+  expect(container.querySelector('button[aria-label="Retry"]')).toBeNull();
+});
+
+it("offers no retry for an artifact that is gone", async () => {
+  state.listVersions.mockRejectedValue(
+    Object.assign(new Error("Artifact not found"), { status: 404, code: "NOT_FOUND" }),
+  );
+  await act(async () => root.render(createElement(ArtifactDetail)));
+  await vi.waitFor(async () => {
+    await act(async () => flush());
+    expect(container.textContent).toContain("Artifact not found");
+  });
+  expect(container.querySelector('button[aria-label="Retry"]')).toBeNull();
 });
 
 it("keeps the preview after a failed focus refresh without re-downloading it", async () => {
@@ -369,4 +437,35 @@ it("hides a removed artifact and disables actions from a previously opened menu"
   await act(async () => actions.find((action) => action.text === "Download")!.onPress());
   expect(state.getArtifact).toHaveBeenCalledOnce();
   expect(state.download).not.toHaveBeenCalled();
+});
+
+it("streams a listed file instead of reading it through the RPC", async () => {
+  state.listVersions.mockResolvedValue([{ id: "a", name: "a", mimeType: "application/pdf" }]);
+  state.downloadBytes.mockResolvedValue(true);
+  await render();
+  expect(state.downloadBytes).toHaveBeenCalledOnce();
+  expect(state.getArtifact).not.toHaveBeenCalled();
+});
+
+it("reads a listed file through the RPC when the server cannot stream it", async () => {
+  state.listVersions.mockResolvedValue([{ id: "a", name: "a", mimeType: "application/pdf" }]);
+  await render();
+  expect(state.downloadBytes).toHaveBeenCalledOnce();
+  expect(state.getArtifact).toHaveBeenCalledOnce();
+});
+
+it("does not stream a file for a Space that is no longer selected", async () => {
+  const read = artifactContentRead("a");
+  const request = { signal: new AbortController().signal } as Parameters<typeof read.queryFn>[0];
+  const listed = { id: "a", mimeType: "application/pdf" } as Artifact;
+  state.downloadBytes.mockImplementation(async (_context, _id, _file, { assertCurrent }) => {
+    assertCurrent();
+    state.spaceId = "other-space";
+    assertCurrent();
+    return true;
+  });
+  await expect(readArtifactDetail(read, request, listed)).rejects.toThrow("Something went wrong");
+  expect(state.downloadBytes).toHaveBeenCalledOnce();
+  await expect(readArtifactDetail(read, request, listed)).rejects.toThrow("Something went wrong");
+  expect(state.downloadBytes).toHaveBeenCalledOnce();
 });

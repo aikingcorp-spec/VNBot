@@ -7,15 +7,16 @@ import {
   hasHostedModelCredits,
   hostCredentialSource,
   mcpStdioAvailable,
+  memberHoldsUnspentCreditGrant,
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
 } from "@rakazo/adapters";
 import type { Actor, Me } from "@rakazo/contracts";
 import {
+  AccountChatPreferencesSchema,
   attachmentMaxBytes,
   attachmentMaxCount,
-  ChatPreferencesSchema,
   canonicalPiProviderId,
   LAB_FEATURES,
   modelCreditsUsd,
@@ -51,8 +52,11 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
           locale: true,
           botAvatarSet: true,
           ...chatPreferencesSelect,
+          notificationSounds: true,
           labs: true,
           signupSurvey: { select: { userId: true } },
+          signupSurface: true,
+          billingTrialUsedAt: true,
         },
       }),
       modelSetup(deps, actor),
@@ -102,6 +106,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     defaultModel: setup.model?.modelId ?? deps.env.defaultModel,
     defaultCredentialId:
       setup.main?.credential?.userId === actor.userId ? setup.main.credential.id : null,
+    defaultModelSource: defaultModelSource(setup, actor),
     // Set only while the active default is the deployment's own, running on host credentials.
     ...hostCredentials(
       !setup.main &&
@@ -130,13 +135,15 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     setup.settings?.computerHost === "this-mac"
       ? { memberComputerDisabled: true, sandboxProvider: "none" }
       : {}),
+    ...(sandboxProvider === "none" && (await teamComputerConfigured(deps, actor))
+      ? { teamComputerConfigured: true }
+      : {}),
     ...(sandboxProvider === "none" && deps.env.sandboxFallbackReason
       ? { sandboxFallbackReason: deps.env.sandboxFallbackReason }
       : {}),
     computerSettingsEnabled: Boolean(deps.env.computerSettingsEnabled),
-    ...(sandboxProvider === "none" && (await teamComputerConfigured(deps, actor))
-      ? { teamComputerConfigured: true }
-      : {}),
+    // A shared bot waits for an admin, so a server without admins takes none.
+    templateSharingEnabled: (deps.env.adminEmails ?? []).length > 0,
     mcpStdioEnabled:
       localMcpAdmin &&
       mcpStdioAvailable({
@@ -145,12 +152,21 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
       }),
     avatarStyle: "organic",
     botAvatarSet: resolveBotAvatarSet(user.botAvatarSet),
-    chatPreferences: ChatPreferencesSchema.parse(user),
+    chatPreferences: AccountChatPreferencesSchema.parse(user),
     timezone: user.timezone ?? null,
     locale: user.locale ?? null,
     billingEnabled: Boolean(deps.billing),
     // Only billing deployments ask; self-hosted installs never see the survey.
     needsSignupSurvey: Boolean(deps.billing) && !user.signupSurvey,
+    signupSurveyBeforePayment:
+      Boolean(deps.billing) &&
+      !user.signupSurvey &&
+      !user.billingTrialUsedAt &&
+      (user.signupSurface === "web" || user.signupSurface === "desktop") &&
+      deps.experiments?.variant("signup-survey-order", actor.userId) === "survey-first",
+    onboardingWalkthrough:
+      Boolean(deps.billing) &&
+      deps.experiments?.variant("onboarding-walkthrough", actor.userId) === "walkthrough",
     paymentWalletProvider: deps.paymentWallet
       ? { id: deps.paymentWallet.describe().id, name: deps.paymentWallet.displayName }
       : null,
@@ -200,13 +216,22 @@ export async function deploymentModelAccess(
   actor: Actor,
   settings: SavedDeploymentModel | null,
 ) {
-  const funding = deps.billing ? await deps.billing.status(actor) : null;
-  const creditsAvailable = modelCreditsUsd(funding) !== null;
+  let creditsAvailable = false;
+  let creditPurchasesEnabled = false;
+  if (deps.billing?.modelFundingAccess) {
+    const access = await deps.billing.modelFundingAccess(actor);
+    creditsAvailable = access.creditsAvailable;
+    creditPurchasesEnabled = access.creditPurchasesEnabled;
+  } else if (deps.billing) {
+    const funding = await deps.billing.status(actor);
+    creditsAvailable = modelCreditsUsd(funding) !== null;
+    creditPurchasesEnabled = Boolean(funding?.creditPurchasesEnabled);
+  }
   return {
     creditsAvailable,
     hasDeployment:
       (Boolean(deps.env.deploymentModelConfigured) || Boolean(adminDeploymentModel(settings))) &&
-      (!funding?.creditPurchasesEnabled || creditsAvailable),
+      (!creditPurchasesEnabled || creditsAvailable),
   };
 }
 
@@ -219,6 +244,7 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
   const main =
     member &&
     (member.credential ||
+      member.organizationConnectionId ||
       (deps.billing?.modelCreditsEnabled &&
         (await hasHostedModelCredits(deps.prisma, actor, member.provider))))
       ? member
@@ -231,11 +257,27 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
       deploymentModelRole("main", {
         settings,
         deployment: { provider: deps.env.defaultProvider, model: deps.env.defaultModel },
+        unspentCreditGrant:
+          deps.billing?.modelCreditsEnabled === true &&
+          (await memberHoldsUnspentCreditGrant(deps.prisma, actor)),
       }).primary,
     settings,
     ...deploymentAccess,
     needsModel: deps.env.agentRuntime !== "scripted" && !main && !deploymentAccess.hasDeployment,
   };
+}
+
+function defaultModelSource(
+  setup: Awaited<ReturnType<typeof modelSetup>>,
+  actor: Actor,
+): Me["defaultModelSource"] {
+  if (!setup.main) {
+    if (!setup.hasDeployment || !setup.model) return undefined;
+    return setup.settings?.modelCreditsEnabled && setup.creditsAvailable ? "credits" : "deployment";
+  }
+  const owner = setup.main.credential?.userId;
+  if (owner) return owner === actor.userId ? "personal" : "space-owner";
+  return !setup.main.credentialId && !setup.main.credential ? "credits" : undefined;
 }
 
 /** Whether every bot runs its own model on one of the member's connections, as a run selects it. */
@@ -244,8 +286,15 @@ export async function botsRunOwnModels(deps: RouterDeps, actor: Actor, botIds: s
     where: { id: { in: botIds }, spaceId: actor.spaceId },
     select: { modelProvider: true, modelId: true, modelCredentialId: true, thinkingLevel: true },
   });
+  const choices = new Map(
+    bots.map((bot) => [
+      JSON.stringify([bot.modelProvider, bot.modelId, bot.modelCredentialId]),
+      bot,
+    ]),
+  );
+  const reads = new Map<string, Promise<unknown>>();
   const credentials = await Promise.all(
-    bots.map(async (bot) => {
+    [...choices.values()].map(async (bot) => {
       const overrideCredential = bot.modelProvider
         ? await findConnectedModelCredential(
             deps.prisma,
@@ -253,7 +302,7 @@ export async function botsRunOwnModels(deps: RouterDeps, actor: Actor, botIds: s
             actor,
             bot.modelProvider,
             bot.modelId,
-            { credentialId: bot.modelCredentialId },
+            { credentialId: bot.modelCredentialId, reads },
           )
         : null;
       return selectConfiguredModel({ override: bot, overrideCredential, main: null, defaults: {} })
@@ -264,6 +313,8 @@ export async function botsRunOwnModels(deps: RouterDeps, actor: Actor, botIds: s
 }
 
 export const THREAD_MESSAGE_PAGE_SIZE = 100;
+/** Smaller first page so opening a chat ships only the latest turns; scrolling loads 100-row pages. */
+export const THREAD_INITIAL_PAGE_SIZE = 40;
 
 /** Silence longer than this on a thread stream is indistinguishable from a dead socket. */
 export const HEARTBEAT_MS = 20_000;
@@ -357,28 +408,45 @@ export async function* mergeStreams<T extends unknown[]>(
   ...sources: { [K in keyof T]: AsyncGenerator<T[K]> }
 ): AsyncGenerator<T[number]> {
   const streams: AsyncGenerator<T[number]>[] = sources;
-  const reads = new Map<number, Promise<{ index: number; result: IteratorResult<T[number]> }>>();
-  const read = (index: number, stream: AsyncGenerator<T[number]>) => {
-    const pending = stream.next().then((result) => ({ index, result }));
-    // Raced on the next loop; this only keeps a rejection while the consumer is paused handled.
-    pending.catch(() => {});
-    // Re-adding moves this stream behind the others, so a busy one cannot starve the rest.
-    reads.delete(index);
-    reads.set(index, pending);
-  };
-  for (const [index, stream] of streams.entries()) read(index, stream);
+  type Read =
+    | { stream: AsyncGenerator<T[number]>; result: IteratorResult<T[number]> }
+    | { error: unknown };
+  // Racing the same idle read repeatedly retains every winning frame until that read settles.
+  const ready: Read[] = [];
+  let wake: (() => void) | undefined;
+  let remaining = streams.length;
+  function publish(read: Read) {
+    if (!remaining) return;
+    ready.push(read);
+    wake?.();
+  }
+  function read(stream: AsyncGenerator<T[number]>) {
+    void stream.next().then(
+      (result) => publish({ stream, result }),
+      (error: unknown) => publish({ error }),
+    );
+  }
   try {
-    while (reads.size > 0) {
-      const { index, result } = await Promise.race(reads.values());
-      if (result.done) {
-        reads.delete(index);
+    for (const stream of streams) read(stream);
+    while (remaining > 0) {
+      if (!ready.length) {
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+        });
+        wake = undefined;
+      }
+      const next = ready.shift()!;
+      if ("error" in next) throw next.error;
+      if (next.result.done) {
+        remaining--;
         continue;
       }
-      read(index, streams[index]!);
-      yield result.value;
+      read(next.stream);
+      yield next.result.value;
     }
   } finally {
-    for (const pending of reads.values()) pending.catch(() => {});
+    remaining = 0;
+    ready.length = 0;
     for (const stream of streams) void stream.return(undefined).catch(() => {});
   }
 }

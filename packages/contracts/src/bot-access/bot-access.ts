@@ -1,5 +1,8 @@
 import * as z from "zod";
 import { Id } from "../ids.js";
+import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "../threads/thread.js";
+
+export const API_KEYS_PAGE_PATH = "/account/api-keys";
 
 /** The longest key name; the auth library's plugin is configured with it too. */
 export const API_KEY_NAME_LIMIT = 64;
@@ -9,6 +12,8 @@ export const ApiKeySchema = z.object({
   name: z.string(),
   spaceId: Id,
   botId: Id.nullable(),
+  /** The key's first characters, so a person can tell keys apart. */
+  start: z.string().nullable(),
   createdAt: z.string(),
   lastUsedAt: z.string().nullable(),
 });
@@ -33,6 +38,18 @@ export const TaskStatusSchema = z.enum([
 ]);
 export type TaskStatus = z.infer<typeof TaskStatusSchema>;
 
+/** The task states a caller waits for: nothing changes until someone acts. */
+export function taskSettled(status: TaskStatus): boolean {
+  return status !== "working";
+}
+
+export const PublicBotSchema = z.object({
+  id: Id,
+  name: z.string(),
+  space: z.object({ id: Id, name: z.string() }),
+});
+export type PublicBot = z.infer<typeof PublicBotSchema>;
+
 export const PublicTaskSchema = z.object({
   id: Id,
   object: z.literal("task"),
@@ -47,3 +64,34 @@ export const PublicTaskSchema = z.object({
   updated_at: z.string(),
 });
 export type PublicTask = z.infer<typeof PublicTaskSchema>;
+
+const TaskInputText = z.string().trim().min(1).max(THREAD_MESSAGE_TEXT_MAX_LENGTH);
+
+export const CreateTaskInputSchema = z.object({
+  /** A bot id, or a bot's exact name when only one bot the key can use has it. */
+  bot: z.string().trim().min(1).max(200),
+  input: TaskInputText,
+  /** An HTTPS address told once the task settles, signed with the returned secret. */
+  callback_url: z
+    .url({ protocol: /^https$/ })
+    .max(2048)
+    .optional(),
+});
+export type CreateTaskInput = z.infer<typeof CreateTaskInputSchema>;
+
+export const TaskMessageInputSchema = z.object({ input: TaskInputText });
+
+/**
+ * What a callback POSTs, with `x-vnbot-signature: t=<unix seconds>,v1=<hex HMAC-SHA256>`. `id`
+ * names the settled state and stays the same on a retry, so a receiver can drop a repeat.
+ */
+export const TaskCallbackBodySchema = z.object({
+  type: z.literal("task.settled"),
+  id: z.string(),
+  task: PublicTaskSchema,
+  /** The output was cut to its newest part; `GET /api/v1/tasks/<id>` has all of it. */
+  truncated: z.boolean(),
+});
+export type TaskCallbackBody = z.infer<typeof TaskCallbackBodySchema>;
+export const TASK_CALLBACK_SIGNATURE_HEADER = "x-vnbot-signature";
+export const TASK_CALLBACK_DELIVERY_HEADER = "x-vnbot-delivery";

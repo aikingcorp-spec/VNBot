@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
@@ -46,6 +47,12 @@ export function SpaceBotsModelButton({ mainModelKey }: { mainModelKey: string })
         targets.map((bot) =>
           client.bots.update({
             botId: bot.id,
+            expectedSettings: {
+              modelProvider: bot.modelProvider,
+              modelId: bot.modelId,
+              modelCredentialId: bot.modelCredentialId ?? null,
+              thinkingLevel: bot.thinkingLevel ?? null,
+            },
             modelProvider: null,
             modelId: null,
             thinkingLevel: null,
@@ -77,7 +84,9 @@ export function SpaceBotsModelButton({ mainModelKey }: { mainModelKey: string })
     const changed = shownKey.current !== null && shownKey.current !== mainModelKey;
     shownKey.current = mainModelKey;
     void load().then((next) => {
-      const stay = next ? botsWithOwnModel(next) : [];
+      const stay = next
+        ? botsWithOwnModel(next).filter((bot) => !bot.modelConnectionUnavailable)
+        : [];
       if (!changed || !stay.length) return;
       const names = stay.map((bot) => bot.name).join(", ");
       const count = stay.length;
@@ -95,6 +104,7 @@ export function SpaceBotsModelButton({ mainModelKey }: { mainModelKey: string })
   useEffect(() => () => void toast.dismiss("space-bots-model"), []);
 
   if (!pinned.length) return null;
+  const switchable = pinned.filter((bot) => !bot.modelConnectionUnavailable);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -107,15 +117,22 @@ export function SpaceBotsModelButton({ mainModelKey }: { mainModelKey: string })
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64">
         <p className="px-1 text-label text-muted-foreground">{t`Bots with their own model`}</p>
-        <ul className="text-body-sm">
+        <ul className="max-h-64 overflow-y-auto text-body-sm">
           {pinned.map((bot) => (
-            <li key={bot.id} className="truncate px-1 py-1">
-              {bot.name}
+            <li key={bot.id} className="px-1 py-1">
+              <div className="truncate">{bot.name}</div>
+              {bot.modelConnectionUnavailable ? (
+                <p className="text-label text-warning">
+                  {i18n.locale === "vi"
+                    ? "Kết nối cá nhân của người khác. Khi đổi hàng loạt, bot này sẽ giữ nguyên."
+                    : t`Personal connection unavailable. Bulk changes skip this bot.`}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={switchAll.pending}
           onClick={() => switchAll.run(pinned)}

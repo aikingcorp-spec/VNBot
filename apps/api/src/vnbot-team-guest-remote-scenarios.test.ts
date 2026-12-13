@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
+import { CURATED_SKILL_PACKS } from "@rakazo/core";
 import {
   createSpaceForMember,
   GUEST_ROLE,
@@ -69,6 +70,7 @@ function createInMemoryRemotePrisma(seed?: {
   const spaceMembers = [...(seed?.spaceMembers ?? [])];
 
   return {
+    space: { findUnique: async () => ({ pausedAt: null }) },
     remoteHost: {
       findUnique: vi.fn(async ({ where }: { where: { deviceId?: string; shortCode?: string } }) => {
         if (where.deviceId) return hosts.find((row) => row.deviceId === where.deviceId) ?? null;
@@ -480,8 +482,18 @@ describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defa
 
     const client = createRouterClient(router, { context: { actor: OWNER } });
     const catalog = await client.marketplace.catalog({ query: "" });
-    expect(catalog.entries).toHaveLength(1);
-    expect(catalog.entries[0]?.registry).toBe("VNBot");
+    expect(catalog.entries.map((entry) => entry.installedSource).sort()).toEqual(
+      [
+        "https://github.com/example/vnbot-plugins#ketoan",
+        ...CURATED_SKILL_PACKS.map((pack) => pack.installedSource),
+      ].sort(),
+    );
+    for (const entry of catalog.entries) expect(entry.registry).toBe("VNBot");
+    const accounting = await client.marketplace.catalog({ query: "Kế toán" });
+    expect(accounting.entries).toHaveLength(1);
+    expect(accounting.entries[0]?.source).toBe(
+      `https://github.com/example/vnbot-plugins@${"a".repeat(40)}#ketoan`,
+    );
 
     // Sanity check: listRemoteHosts handles empty memberships without crashing.
     const empty = await listRemoteHosts(

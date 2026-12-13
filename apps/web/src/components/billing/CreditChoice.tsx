@@ -1,12 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BillingStatus, ByokInterval, ByokTier } from "@rakazo/contracts";
 import {
+  billingPortalOffered,
   COMPUTER_SIZE_SPECS,
   DEFAULT_MONTHLY_CREDIT_AMOUNT,
   ModelCreditAmountSchema,
   PLAN_CURRENCY,
   PREPAID_PLAN_WORTH_MORE,
   prepaidContinuationAvailable,
+  SELF_HOST_URL,
 } from "@rakazo/contracts";
 import { subscribedTier } from "@rakazo/core";
 import { formatBillingAmount, formatMonthlyPrice } from "@rakazo/i18n/billing";
@@ -20,6 +22,7 @@ import {
   CardFooter,
   CardHeader,
   SectionHeading,
+  toast,
 } from "@rakazo/ui-web";
 import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
 import { cn } from "@rakazo/ui-web/lib/utils";
@@ -41,7 +44,8 @@ import { ContinuePrepaid } from "./ContinuePrepaid";
 import { DemoCheckout } from "./DemoCheckout";
 import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
 import type { CreditAmount } from "./PlanControls";
-import { ByokIntervalToggle, CreditAmountSelect } from "./PlanControls";
+import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
+import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
 import { planText } from "./plan-text";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
@@ -50,6 +54,7 @@ type PlanFeature = string | { text: string; info: { label: string; text: string 
 /** One plan to choose: its name, price, what it includes and the button that picks it. */
 function PlanCard({
   title,
+  titleAction,
   price,
   detail,
   features,
@@ -58,6 +63,8 @@ function PlanCard({
   highlighted = false,
 }: {
   title: ReactNode;
+  /** Beside the title, in a row as tall as a segmented toggle so cards side by side line up. */
+  titleAction?: ReactNode;
   price: ReactNode;
   detail?: ReactNode;
   features: PlanFeature[];
@@ -66,15 +73,12 @@ function PlanCard({
   highlighted?: boolean;
 }) {
   return (
-    <Card
-      className={
-        highlighted
-          ? "bg-primary/10 shadow-primary/25 shadow-xl ring-2 ring-primary dark:bg-primary/15 [&_[data-plan-price]]:text-primary"
-          : undefined
-      }
-    >
-      <CardHeader>
-        <h2 className="text-heading3 font-medium">{title}</h2>
+    <Card className={highlighted ? "ring-2 ring-primary" : undefined}>
+      <CardHeader className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+        <SectionHeading as="h2" variant="heading">
+          {title}
+        </SectionHeading>
+        {titleAction}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
         {price}
@@ -124,14 +128,18 @@ export function CreditChoice({
   status,
   client,
   dismissible = false,
-  onTrialStarted,
   billingEnabled,
+  onTrialStarted,
+  initialTier = "standard",
+  initialInterval,
 }: {
   status: BillingStatus;
   client: RpcClient;
   dismissible?: boolean;
-  onTrialStarted?: () => void;
   billingEnabled?: boolean;
+  onTrialStarted?: () => void;
+  initialTier?: ByokTier;
+  initialInterval?: ByokInterval;
 }) {
   const { t, i18n } = useLingui();
   const features = [
@@ -145,14 +153,27 @@ export function CreditChoice({
   const tierChoice =
     !status.creditPurchasesEnabled && (status.byokTiers?.length ?? 0) >= (status.prepaid ? 1 : 2);
   const [amount, setAmount] = useState<CreditAmount>(DEFAULT_MONTHLY_CREDIT_AMOUNT);
-  const [interval, setByokInterval] = useState<ByokInterval>(() =>
-    (new URLSearchParams(window.location.search).get("interval") ??
-      (status.prepaid && status.state === "active" ? status.byokInterval : "month")) === "year" &&
-    status.byokTiers?.some((tier) => tier.annualPriceCents != null)
-      ? "year"
-      : "month",
+  const [chosenInterval, setByokInterval] = useState<ByokInterval>(
+    () =>
+      initialInterval ??
+      (status.prepaid
+        ? (new URLSearchParams(window.location.search).get("interval") ??
+            (status.state === "active" ? status.byokInterval : null)) === "year"
+          ? "year"
+          : "month"
+        : "year"),
   );
-  const credit = formatBillingAmount(amount, "usd", i18n.locale);
+  const tiers = status.byokTiers ?? [];
+  const [chosenTier, setTier] = useState(initialTier);
+  const tier = tiers.some((candidate) => candidate.tier === chosenTier) ? chosenTier : "standard";
+  const offer = tiers.find((candidate) => candidate.tier === tier);
+  const monthlyCents = offer?.monthlyPriceCents ?? status.byokPriceCents;
+  const annualCents = offer ? offer.annualPriceCents : status.byokAnnualPriceCents;
+  // A tier offered monthly only bills monthly whatever was picked before.
+  const supportsAnnual = tierChoice
+    ? tiers.some((candidate) => candidate.annualPriceCents != null)
+    : Boolean(annualCents);
+  const interval = supportsAnnual ? chosenInterval : "month";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkoutUnavailable, setCheckoutUnavailable] = useState(false);
@@ -160,6 +181,7 @@ export function CreditChoice({
     billingEnabled === false || checkoutUnavailable || (status.prepaid && !tierChoice);
   const [phoneTrialOpen, setPhoneTrialOpen] = useState(false);
   const { logOut, signingOut } = useSignOut("/sign-in", setError);
+
   // A choice that answers after the plans were closed must not leave the app.
   const closed = useRef(false);
   useEffect(() => {
@@ -226,6 +248,16 @@ export function CreditChoice({
       setPending(false);
     }
   }
+  async function openPortal() {
+    setPending(true);
+    try {
+      go((await client.billing.portal()).url);
+    } catch {
+      toast.error(t`Could not open billing`);
+    } finally {
+      setPending(false);
+    }
+  }
   return (
     <div
       data-testid="billing-paywall"
@@ -266,37 +298,67 @@ export function CreditChoice({
         />
       ) : (
         <>
-          <h1 className="text-heading1 font-medium">
-            <Trans>Choose how to use VNBot</Trans>
-          </h1>
-          <div className="grid gap-4 min-[480px]:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-heading1 font-medium">
+              <Trans>Choose how to use VNBot</Trans>
+            </h1>
+            {status.freePeriodEnded ? (
+              <p className="text-body text-muted-foreground">
+                <Trans>
+                  Thanks for being an early user. Running VNBot in the cloud has real costs, so it's
+                  now paid. It's still free if you{" "}
+                  <a
+                    className="whitespace-nowrap underline underline-offset-4 hover:text-foreground"
+                    href={SELF_HOST_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    self-host
+                  </a>
+                  .
+                </Trans>
+              </p>
+            ) : null}
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
             <PlanCard
-              title={<Trans>Your subscription or API key</Trans>}
+              title={<Trans>Your own AI</Trans>}
+              titleAction={
+                monthlyCents && annualCents ? (
+                  <ByokIntervalToggle
+                    monthlyCents={monthlyCents}
+                    annualCents={annualCents}
+                    value={interval}
+                    onChange={setByokInterval}
+                  />
+                ) : null
+              }
               price={
-                status.byokPriceCents && status.byokAnnualPriceCents ? (
-                  <div className="flex h-12 items-center justify-between gap-3">
-                    <MonthlyPrice
-                      cents={
-                        interval === "year"
-                          ? Math.round(status.byokAnnualPriceCents / 12)
-                          : status.byokPriceCents
-                      }
-                    />
-                    <ByokIntervalToggle
-                      monthlyCents={status.byokPriceCents}
-                      annualCents={status.byokAnnualPriceCents}
-                      value={interval}
-                      onChange={setByokInterval}
-                    />
-                  </div>
+                tiers.length > 1 ? (
+                  <ByokTierSelect
+                    wide
+                    tiers={tiers}
+                    interval={interval}
+                    value={tier}
+                    disabled={pending}
+                    onChange={(next) => setTier(next.tier)}
+                  />
                 ) : (
-                  <p className="flex h-12 items-center text-display font-medium tracking-tight">
-                    {status.byokPriceCents ? (
-                      formatMonthlyPrice(status.byokPriceCents, i18n.locale)
+                  <div className="flex h-12 items-center">
+                    {monthlyCents && annualCents ? (
+                      <MonthlyPrice
+                        cents={interval === "year" ? Math.round(annualCents / 12) : monthlyCents}
+                      />
                     ) : (
-                      <Trans>Free</Trans>
+                      <p className="text-display font-medium tracking-tight">
+                        {monthlyCents ? (
+                          formatMonthlyPrice(monthlyCents, i18n.locale)
+                        ) : (
+                          <Trans>Free</Trans>
+                        )}
+                      </p>
                     )}
-                  </p>
+                  </div>
                 )
               }
               detail={<Trans>Works with your ChatGPT or Claude plan.</Trans>}
@@ -311,7 +373,7 @@ export function CreditChoice({
                       ? t`Subscribe with your own AI`
                       : undefined
                   }
-                  onClick={() => void choose(true)}
+                  onClick={() => void choose(true, offer?.tier)}
                 >
                   {!status.byokPriceCents ? (
                     <Trans>Connect my own</Trans>
@@ -324,7 +386,7 @@ export function CreditChoice({
               }
             />
             <PlanCard
-              title={<Trans>Credits</Trans>}
+              title={<Trans>AI included</Trans>}
               price={
                 <CreditAmountSelect
                   monthly
@@ -332,13 +394,13 @@ export function CreditChoice({
                   onChange={(next) => setAmount(ModelCreditAmountSchema.parse(next))}
                 />
               }
-              detail={<Trans>All {credit} goes to model usage.</Trans>}
-              features={[...features, t`Models at provider cost`]}
+              detail={<Trans>No API key needed. AI usage included.</Trans>}
+              features={features}
               action={
                 <Button
                   className="w-full"
                   disabled={pending || !status.canManage || !status.creditPurchasesEnabled}
-                  aria-label={t`Subscribe to credits`}
+                  aria-label={t`Subscribe to AI included`}
                   onClick={() => void choose(false)}
                 >
                   <Trans>Subscribe</Trans>
@@ -352,6 +414,16 @@ export function CreditChoice({
         <p role="alert" className="text-body text-destructive">
           {error}
         </p>
+      ) : null}
+      {!unavailable && billingPortalOffered(status) ? (
+        <Button
+          className="self-center"
+          variant="ghost"
+          disabled={pending}
+          onClick={() => void openPortal()}
+        >
+          <Trans>Manage billing</Trans>
+        </Button>
       ) : null}
       {phoneTrialOpen && !unavailable ? (
         <PhoneTrialDialog
@@ -427,11 +499,8 @@ function TierChoice({
           </h1>
           {status.prepaid && (
             <p className="flex flex-wrap gap-x-4 text-body text-muted-foreground">
-              <span>
-                <Trans>
-                  Start free on your computer. Upgrade to VNBot Cloud to keep bots working when your
-                  computer is off.
-                </Trans>
+              <span className="max-w-3xl text-pretty">
+                <PrepaidCloudTerms />
               </span>
               <span>{planText(t`Pay by QR bank transfer`)}</span>
               <span>{t`No automatic charges`}</span>
@@ -571,7 +640,7 @@ function TierChoice({
                           t`A separate Space for each department`,
                         ]
                       : [
-                          t`Cloud bot computer that runs even when your computer is off`,
+                          t`Cloud bot computer`,
                           t`Premium bot collections with official updates`,
                           t`Share bots with coworkers and students by link`,
                         ]),

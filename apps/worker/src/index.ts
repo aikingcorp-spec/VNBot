@@ -27,6 +27,7 @@ import {
   configuredBotEmailProvider,
   configuredEmailProvider,
   configuredMessaging,
+  configuredPhoneCalls,
   contentKeyProviderFromEnv,
   createAgentHomeStore,
   createArtifactStore,
@@ -57,6 +58,7 @@ import {
   openAiCompatAllowPublicHosts,
   PiAgentRuntime,
   PostgresRealtimeFanout,
+  RemoteDiskAgentHomeStore,
   RUN_DRAIN_MS,
   RunJobPublisher,
   RunStarter,
@@ -127,6 +129,7 @@ async function main() {
       publisher: pool,
     }),
     encryptionKey: resolveEncryptionKey(process.env),
+    runningExperiments: process.env.EXPERIMENTS,
   });
   const { prisma, realtime, secrets, analytics, events } = foundation;
   // Fail at boot rather than on the first catalog read, which would fail a run.
@@ -215,6 +218,7 @@ async function main() {
     prisma,
     secrets,
     unreferencedMachines: machineCleanupRecords(jobs),
+    remoteDiskHome: home instanceof RemoteDiskAgentHomeStore ? home : undefined,
   });
   const { messaging, installations: messagingInstallations } = configuredMessaging({
     prisma,
@@ -240,7 +244,6 @@ async function main() {
   // One provider instance so emulator launches and polls share the same Map.
   const cloudAgent = createCloudAgentConnection();
   const paymentWallet = await createPaymentWalletProvider();
-  // One instance: the executor submits videos and background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
   // Shared with the reconciler so a stuck wait uses the same push path as a finish notice.
   const { notifications, workActivities } = await createPushDelivery({
@@ -286,8 +289,10 @@ async function main() {
     events,
     webOrigin: env.webOrigin,
   });
+  const phoneCalls = await configuredPhoneCalls({ prisma, events, jobs, realtime, notifications });
   const { executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(env, connectors, {
-    storageWarning: (id) => deliverStorageWarning({ prisma, events, email: accountEmail }, id),
+    analytics,
+    phoneCalls,
     pageRevisionRuntime: new PiAgentRuntime(),
     mediaGeneration,
     meetingWork: meetingProvider && meetings.work.bind(meetings),
@@ -307,7 +312,6 @@ async function main() {
     jobs,
     events,
     onTicketChange: ticketChanges,
-    // Bots use a separate sending connection from account email.
     email,
     lifecycleEmail,
     messaging,
@@ -331,6 +335,7 @@ async function main() {
       },
     ),
     paymentWallet,
+    realtime,
     stoppingSignal: shutdown.signal,
     shutdownSignal: runDrain.signal,
   });
@@ -391,7 +396,6 @@ async function main() {
   let stopHealth: (() => Promise<void>) | undefined;
   let stopping = false;
   let stopped: Promise<void> | undefined;
-  // Every caller waits for the same shutdown, which can take as long as the running jobs do.
   const stop = () =>
     (stopped ??= (async () => {
       stopping = true;
@@ -401,7 +405,6 @@ async function main() {
         await stopHealth?.();
         await reconciler.stop();
         await jobHost.stop();
-        // A bot's email still on its way finishes before the process exits.
         await email?.drain?.();
         await messaging?.shutdown?.();
         await accountEmail?.drain?.();
@@ -416,7 +419,6 @@ async function main() {
         await logger.flush({ timeoutMs: 2_000 });
       }
     })());
-  // A failure hands the running turns back at once, as a process that may not be sound should.
   const stopNow = () => {
     runDrain.end();
     return stop();

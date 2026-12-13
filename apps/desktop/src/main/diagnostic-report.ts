@@ -51,6 +51,20 @@ export type LocalCheckResults = {
   worker: CheckStatus;
 };
 
+export function startupRecovery(systemCode: string | undefined) {
+  switch (systemCode) {
+    case "ENOSPC":
+      return "free-space";
+    case "EACCES":
+    case "EPERM":
+      return "check-permissions";
+    case "EROFS":
+      return "read-only";
+    default:
+      return null;
+  }
+}
+
 export function classifyHttpFailure(status: number): DiagnosticError {
   if (status === 403) return "access-denied";
   if (status === 429) return "rate-limited";

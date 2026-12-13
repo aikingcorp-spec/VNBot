@@ -7,6 +7,10 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="./tool-activity.tsx"></script>
+    <script type="module">
+      const params = new URLSearchParams(location.search);
+      if (params.has("approval")) await import("./approval-rule-suggestion.tsx");
+      else await import("./tool-activity.tsx");
+    </script>
   </body>
 </html>

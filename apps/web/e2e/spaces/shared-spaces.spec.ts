@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { SpaceMembersSchema } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
 import {
   captureScreenshot,
   completeOnboarding,
@@ -249,9 +250,36 @@ test("an invite stays with its own account through sign-in, then opens that spac
   await ownerSettings.getByRole("button", { name: "Invite" }).click();
   await ownerPage.getByRole("menuitem", { name: "Copy invite link" }).click();
   await expect(ownerPage.getByText("Invite link copied")).toBeVisible();
-  const inviteUrl = await ownerPage.evaluate(() => navigator.clipboard.readText());
-  expect(inviteUrl).toMatch(/\/invite\//);
+  const readClipboard = () => ownerPage.evaluate(() => navigator.clipboard.readText());
+  const cancelledInviteUrl = await readClipboard();
   await captureScreenshot(ownerPage, testInfo, "space-members-owner");
+
+  const finishCancel = deferred();
+  const cancelInvites = "**/rpc/spaces/invites/cancel";
+  await ownerPage.route(
+    cancelInvites,
+    async (route) => {
+      await finishCancel.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const copyInvite = ownerPage.getByRole("menuitem", { name: "Copy invite link" });
+  try {
+    await ownerSettings.getByRole("button", { name: "More", exact: true }).click();
+    await ownerPage.getByRole("menuitem", { name: "Cancel open invites" }).click();
+    await ownerSettings.getByRole("button", { name: "Invite" }).click();
+    await expect(copyInvite).toBeDisabled();
+    await captureScreenshot(ownerPage, testInfo, "space-invite-cancellation-pending");
+  } finally {
+    finishCancel.resolve();
+  }
+  await copyInvite.click();
+  await expect.poll(readClipboard).not.toBe(cancelledInviteUrl);
+  const inviteUrl = await readClipboard();
+  expect(inviteUrl).toMatch(/\/invite\//);
+
+  // A signed-out invitee signs in first and comes back to the invite.
   const invitePath = new URL(inviteUrl).pathname;
 
   const inHome = { "x-rakazo-space-id": home.id };
@@ -396,7 +424,7 @@ test("an invite stays with its own account through sign-in, then opens that spac
     invitePath,
   });
   await expect(
-    latePage.getByRole("heading", { name: "Liên kết mời này không còn hiệu lực." }),
+    latePage.getByRole("heading", { name: "This invite link is no longer valid." }),
   ).toBeVisible();
   await captureScreenshot(latePage, testInfo, "space-invite-invalid");
   await latePage.getByRole("button", { name: "Open VNBot", exact: true }).click();
@@ -411,20 +439,19 @@ test("an invite stays with its own account through sign-in, then opens that spac
   expect([401, 403, 404]).toContain(denied.status());
   await inviteePage.evaluate((id) => localStorage.setItem("rakazo:space-id", id), privateSpace.id);
   await inviteePage.goto("/app");
-  await expect(
-    inviteePage
-      .getByRole("button", { name: "Settings for Home" })
-      .or(inviteePage.getByRole("alert")),
-  ).toBeVisible();
+  await expect(inviteeSidebar.getByRole("button", { name: "Settings for Home" })).toBeVisible();
+  await expect
+    .poll(() => inviteePage.evaluate(() => localStorage.getItem("rakazo:space-id")))
+    .not.toBe(privateSpace.id);
   await expect(inviteePage.getByText("Ada Secret", { exact: true })).toHaveCount(0);
   await expect(inviteePage.getByPlaceholder("Message Ada Secret")).toHaveCount(0);
-  await inviteePage.evaluate((id) => localStorage.setItem("rakazo:space-id", id), home.id);
-  await inviteePage.goto("/app");
-  await expect(inviteeSidebar.getByRole("button", { name: "Settings for Home" })).toBeVisible();
+
+  // A recovered sidebar must open an allowed chat without repairing storage or reloading the app.
+  await inviteeSidebar.locator(`[data-roster-bot-id="${planner.id}"]`).click();
+  await expect(inviteePage.getByPlaceholder("Message Planner")).toBeVisible();
 
   const familyRow = (page: Page) =>
     page.locator("aside").first().locator(`[data-roster-bot-id="${bot.id}"]`);
-  await openBotInSpace(inviteePage, home.id, planner.id, "Planner");
   await openBotInSpace(ownerPage, home.id, bot.id, "Family");
   await send(ownerPage, "Can you plan dinner for Saturday?");
   await inviteePage.reload();

@@ -1,7 +1,7 @@
 import type { MemorySnapshot } from "@rakazo/adapter-kit";
 import { createAdapterContext } from "@rakazo/adapter-kit";
-import { truncateUtf8 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { truncateUtf8 } from "@rakazo/core";
 import type { RouterDeps } from "./router.js";
 import { loadMessagePage } from "./threads/thread-message-pages.js";
 

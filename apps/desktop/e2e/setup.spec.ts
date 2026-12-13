@@ -320,12 +320,16 @@ test("setup explains access denial and copies redacted diagnostics before retryi
     await expect(setup.getByRole("button", { name: "Retry" })).toBeEnabled();
     await setup.getByText("Self-diagnosis", { exact: true }).click();
     await expect(setup.getByText("Your existing bot data is kept.")).toBeVisible();
+    const preview = setup.locator("#diagnosis-preview");
+    await expect(preview).toBeVisible();
+    const text = await preview.textContent();
     await setup.getByRole("button", { name: "Copy support info" }).click();
     await expect(setup.getByText("Support info copied.")).toBeVisible();
     await setup.screenshot({
       path: path.join(import.meta.dirname, "screenshots", "12-setup-self-diagnosis.png"),
     });
     const report = await launched.evaluate(({ clipboard }) => clipboard.readText());
+    expect(report.replaceAll("\r\n", "\n")).toBe(text);
     expect(report).toContain("Last error: access-denied");
     expect(report).not.toContain("fake-support-token");
     expect(report).not.toContain(String(address.port));

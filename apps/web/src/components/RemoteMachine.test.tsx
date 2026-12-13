@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { act } from "react";
+import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QueryUserProvider } from "../lib/query/query";
 import { RemoteMachinePage } from "./RemoteMachine";
 
@@ -17,7 +17,11 @@ vi.mock("./PageLoading", () => ({ PageLoading: () => <p>Loading</p> }));
 vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+});
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.resetAllMocks();
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -35,14 +39,16 @@ async function mount(userId = "fake-user") {
   const render = async (user: string) =>
     act(async () =>
       root.render(
-        <QueryUserProvider value={user}>
-          <MemoryRouter initialEntries={["/m/fake-device/app"]}>
-            <Location />
-            <Routes>
-              <Route path="/m/:deviceId/*" element={<RemoteMachinePage />} />
-            </Routes>
-          </MemoryRouter>
-        </QueryUserProvider>,
+        <StrictMode>
+          <QueryUserProvider value={user}>
+            <MemoryRouter initialEntries={["/m/fake-device/app"]}>
+              <Location />
+              <Routes>
+                <Route path="/m/:deviceId/*" element={<RemoteMachinePage />} />
+              </Routes>
+            </MemoryRouter>
+          </QueryUserProvider>
+        </StrictMode>,
       ),
     );
   await render(userId);
@@ -61,6 +67,7 @@ it("keeps the host inside a cross-origin sandbox and carries the pending invitat
   const view = await mount();
   try {
     const frame = view.container.querySelector("iframe")!;
+    expect(enter).toHaveBeenCalledTimes(1);
     expect(frame).not.toBeNull();
     expect(frame.title).toBe("VNBot");
     expect(frame.getAttribute("sandbox")).not.toContain("allow-top-navigation");
@@ -110,6 +117,42 @@ it("keeps asking while the computer starts, then keeps account and retry exits",
     expect(enter).toHaveBeenCalledTimes(5);
     expect(view.container.textContent).toContain("Máy này đang tắt hoặc mất mạng.");
     expect(view.container.textContent).toContain("Thử lại");
+  } finally {
+    await view.stop();
+    vi.useRealTimers();
+  }
+});
+
+it("keeps the current invitation when session storage is blocked", async () => {
+  const save = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Storage blocked", "SecurityError");
+  });
+  enter.mockResolvedValue({ href: "https://computer.example.test/remote-enter#fake-ticket" });
+  try {
+    const view = await mount();
+    try {
+      const src = view.container.querySelector("iframe")!.src;
+      expect(new URLSearchParams(new URL(src).hash.slice(1)).get("invite")).toBe("fake-invite");
+      expect(window.location.hash).toBe("");
+    } finally {
+      await view.stop();
+    }
+  } finally {
+    save.mockRestore();
+  }
+});
+
+it("does not restart a new account's connection when the old account's retry was due", async () => {
+  vi.useFakeTimers();
+  enter
+    .mockResolvedValueOnce({ href: null })
+    .mockResolvedValueOnce({ href: "https://computer.example.test/remote-enter#new-ticket" });
+  const view = await mount("fake-user-a");
+  try {
+    await view.render("fake-user-b");
+    await act(async () => vi.advanceTimersByTimeAsync(3_000));
+    expect(enter).toHaveBeenCalledTimes(2);
+    expect(view.container.querySelector("iframe")!.src).toContain("new-ticket");
   } finally {
     await view.stop();
     vi.useRealTimers();

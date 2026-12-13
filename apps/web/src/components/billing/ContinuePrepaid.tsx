@@ -29,6 +29,12 @@ export function ContinuePrepaid({
   return (
     <section className="space-y-2">
       <h2 className="text-heading3">Cách tiếp tục</h2>
+      {status.state === "active" && (
+        <p className="text-body">
+          Bạn đã hết hạn mức máy Cloud. Gia hạn cùng gói và kỳ chỉ áp dụng từ kỳ sau. Nếu đổi gói
+          hoặc kỳ, hãy xem thời điểm áp dụng trên đơn trước khi quét QR.
+        </p>
+      )}
       {status.retentionEndsAt && status.state === "canceled" && (
         <p>Hạn giữ dữ liệu: {new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}.</p>
       )}
@@ -52,6 +58,11 @@ export function ContinuePrepaid({
           Vào cộng đồng AIKING
         </a>
       </div>
+      {!exporting && (
+        <p className="text-body-sm text-muted-foreground">
+          Bạn có thể xuất cấu hình bot. Tệp làm việc và trí nhớ vẫn ở máy cũ.
+        </p>
+      )}
       {exporting && (
         <div className="space-y-2">
           <p>{PREPAID_BOT_EXPORT_DETAIL}</p>

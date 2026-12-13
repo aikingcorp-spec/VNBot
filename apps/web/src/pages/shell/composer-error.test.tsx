@@ -79,19 +79,36 @@ function renderError(runError: string) {
   return { onDismissError, onOpenConnections, onOpenModels };
 }
 
-it("shows a saved server fault in Vietnamese and keeps dismiss", () => {
+async function toggleDetails(details: HTMLDetailsElement) {
+  await act(async () => {
+    const toggled = new Promise<void>((resolve) =>
+      details.addEventListener("toggle", () => resolve(), { once: true }),
+    );
+    details.querySelector("summary")!.click();
+    await toggled;
+  });
+}
+
+it("shows a saved server fault in Vietnamese and keeps dismiss", async () => {
   const { onDismissError } = renderError("Internal server error");
   const error = container?.querySelector('[data-testid="composer-error"]');
   expect(error?.textContent).toContain("Đã có lỗi xảy ra. Hãy thử lại.");
-  expect(error?.querySelector("details")?.open).toBe(false);
-  expect(error?.querySelector("pre")?.textContent).toBe("Internal server error");
+  const details = error!.querySelector("details")!;
+  expect(details.open).toBe(false);
+  expect(error?.textContent).not.toContain("Internal server error");
+  await toggleDetails(details);
+  expect(details.open).toBe(true);
+  expect(details.querySelector("pre")?.textContent).toBe("Internal server error");
+  await toggleDetails(details);
+  expect(details.open).toBe(false);
+  expect(details.querySelector("pre")).toBeNull();
   const dismiss = error?.querySelector<HTMLButtonElement>('[data-testid="composer-error-dismiss"]');
   expect(dismiss?.getAttribute("aria-label")).toBe("Dismiss error");
   act(() => dismiss?.click());
   expect(onDismissError).toHaveBeenCalledOnce();
 });
 
-it("opens redacted details for a rejected key and still offers the connection", () => {
+it("opens redacted details for a rejected key and still offers the connection", async () => {
   const { onOpenConnections } = renderError(
     'Headers.append: "Bearer example-key\nclient = Client(timeout=30)" is an invalid header value.',
   );
@@ -101,10 +118,27 @@ it("opens redacted details for a rejected key and still offers the connection", 
   expect(action?.textContent).toBe("Replace key");
   act(() => action?.click());
   expect(onOpenConnections).toHaveBeenCalledOnce();
-  const details = error?.querySelector("details");
-  act(() => details?.querySelector("summary")?.click());
-  expect(details?.querySelector("pre")?.textContent).not.toContain("example-key");
-  expect(details?.querySelector("pre")?.textContent).toContain("[redacted]");
+  const details = error!.querySelector("details")!;
+  expect(details.querySelector("pre")).toBeNull();
+  expect(error?.textContent).not.toContain("example-key");
+  await toggleDetails(details);
+  expect(details.open).toBe(true);
+  expect(error?.textContent).not.toContain("example-key");
+  expect(details.querySelector("pre")?.textContent).toContain("[redacted]");
+});
+
+it("keeps credentials out of expanded gateway diagnostics", async () => {
+  const message = JSON.stringify({
+    error: { message: "Request failed", api_key: "example-private-value" },
+  });
+  renderError(JSON.stringify({ error: { message } }));
+  const details = container!.querySelector("details")!;
+  expect(details.querySelector("pre")).toBeNull();
+  expect(container?.textContent).not.toContain("example-private-value");
+  await toggleDetails(details);
+  expect(details.querySelector("pre")?.textContent).toContain("Request failed");
+  expect(details.querySelector("pre")?.textContent).toContain("[redacted]");
+  expect(container?.textContent).not.toContain("example-private-value");
 });
 
 it("does not offer a model change for a computer outage or a broken transcript", () => {

@@ -33,6 +33,14 @@ readonly EGRESS_SCRIPT="restrict-computer-egress.sh"
 readonly RELEASE_COMPOSE="docker-compose.yml"
 readonly RELEASE_NETWORK="computer-network.sh"
 
+if [[ ${1:-} == --setup-link && $# == 1 ]]; then
+  setup_files=(-f "$COMPOSE_FILE")
+  if [[ -f "$OVERRIDE_FILE" ]]; then
+    setup_files+=(-f "$OVERRIDE_FILE")
+  fi
+  exec docker compose --env-file "$ENV_FILE" "${setup_files[@]}" exec -T api node dist/cli/first-account-link.js
+fi
+
 prepare_only=false
 skip_existing=false
 pull_never=false
@@ -62,7 +70,7 @@ for arg in "$@"; do
       offline=true
       ;;
     *)
-      echo "Usage: bash install-images.sh [--prepare-only] [--local] [--pull-never] [--offline]" >&2
+      echo "Usage: bash install-images.sh [--prepare-only] [--local] [--pull-never] [--offline] or bash install-images.sh --setup-link" >&2
       exit 2
       ;;
   esac
@@ -300,6 +308,10 @@ fi
 
 create_env() {
   local generated_encryption_key=false
+  local enable_updater=false
+  if updater_default_supported; then
+    enable_updater=true
+  fi
   umask 077
   temporary_file=$(mktemp "./${ENV_FILE}.tmp.XXXXXX")
 
@@ -323,6 +335,23 @@ create_env() {
         ;;
       "SANDBOX_SUPERVISOR_TOKEN="|"RAKAZO_UPDATER_TOKEN=")
         printf '%s=%s\n' "${line%%=*}" "$(openssl rand -hex 32)"
+        ;;
+      "# COMPOSE_PROFILES=updater")
+        if [[ "$enable_updater" == true ]]; then
+          printf 'COMPOSE_PROFILES=updater\n'
+        else
+          printf '%s\n' "$line"
+        fi
+        ;;
+      "# RAKAZO_DEPLOY_DIR=/srv/rakazo")
+        if [[ "$enable_updater" == true ]]; then
+          printf 'RAKAZO_DEPLOY_DIR=%s\n' "$PWD"
+          if [[ -n "$override_present" ]]; then
+            printf 'RAKAZO_COMPOSE_FILE=%s:%s\n' "$COMPOSE_FILE" "$OVERRIDE_FILE"
+          fi
+        else
+          printf '%s\n' "$line"
+        fi
         ;;
       *)
         printf '%s\n' "$line"

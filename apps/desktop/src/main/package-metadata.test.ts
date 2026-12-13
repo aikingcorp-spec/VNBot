@@ -10,17 +10,20 @@ const packageJson = JSON.parse(
   readFileSync(path.resolve(import.meta.dirname, "../../package.json"), "utf8"),
 ) as {
   version?: string;
+  main?: string;
   productName?: string;
   scripts?: Record<string, string>;
   build?: {
     productName?: string;
     appId?: string;
+    extraMetadata?: { main?: string };
     linux?: { executableName?: string; target?: BuilderTarget[] };
     deb?: { depends?: string[] };
     win?: { target?: BuilderTarget[]; verifyUpdateCodeSignature?: boolean };
     msi?: { artifactName?: string; oneClick?: boolean; perMachine?: boolean };
     extraResources?: { from: string; to: string }[];
     publish?: { provider?: string; url?: string; owner?: string; repo?: string }[];
+    protocols?: { name: string; schemes: string[] }[];
     mac?: {
       target?: BuilderTarget[];
       extendInfo?: Record<string, string>;
@@ -28,6 +31,10 @@ const packageJson = JSON.parse(
     };
   };
 };
+
+const preview = JSON.parse(
+  readFileSync(path.resolve(import.meta.dirname, "../../electron-builder.staging.json"), "utf8"),
+) as NonNullable<typeof packageJson.build>;
 
 function targetNames(targets: BuilderTarget[] | undefined) {
   return (targets ?? []).map((target) => (typeof target === "string" ? target : target.target));
@@ -68,6 +75,30 @@ describe("desktop package metadata", () => {
     const prompts = Object.values(packageJson.build?.mac?.extendInfo ?? {}).join("\n");
     expect(prompts).toContain("VNBot");
     expect(prompts).not.toContain("Rakazo");
+  });
+
+  it("starts the Page app dispatcher in development, preview, and release builds", () => {
+    expect(packageJson.main).toBe("dist/launch.js");
+    expect(packageJson.build?.extraMetadata?.main).toBe(packageJson.main);
+    expect(preview.extraMetadata?.main).toBe(packageJson.main);
+  });
+
+  it("ships both license texts and the upstream attribution in release and preview", () => {
+    for (const file of ["LICENSE", "LICENSE-APACHE", "NOTICE"]) {
+      const resource = { from: `../../${file}`, to: `licenses/${file}` };
+      expect(packageJson.build?.extraResources).toContainEqual(resource);
+      expect(preview.extraResources).toContainEqual(resource);
+      expect(
+        readFileSync(path.resolve(import.meta.dirname, "../..", resource.from), "utf8").trim(),
+      ).not.toBe("");
+    }
+  });
+
+  it("registers the vnbot:// protocol scheme for packaged installers", () => {
+    expect(packageJson.build?.protocols).toContainEqual({
+      name: "VNBot",
+      schemes: ["vnbot"],
+    });
   });
 
   it("ships the macOS server bundle's address only when a release build wrote one", () => {

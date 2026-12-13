@@ -3,6 +3,13 @@ import { StyleSheet } from "react-native";
 import { mobileTokens } from "../../lib/appearance/appearance";
 import { native } from "../../lib/native/native";
 
+export const PINNED_TILE_COLUMNS = 3;
+export const PINNED_TILES_PADDING = { horizontal: 8, vertical: 12 };
+
+export function pinnedTileWidth(rowWidth: number) {
+  return Math.floor((rowWidth - 2 * PINNED_TILES_PADDING.horizontal) / PINNED_TILE_COLUMNS);
+}
+
 export const INBOX_ROW = { padding: 16, gap: 12, avatarSize: 62 };
 export const COMPACT_INBOX_ROW = { padding: 12, gap: 10 };
 // Drops the Android create menu below the header pill; the trigger's negative margin keeps the layout.
@@ -31,12 +38,6 @@ export function createInboxStyles() {
       paddingHorizontal: 16,
       paddingTop: 8,
       paddingBottom: 10,
-    },
-    headerTitle: {
-      flex: 1,
-      minWidth: 0,
-      alignItems: "flex-start",
-      overflow: "hidden",
     },
     headerActions: {
       flexShrink: 0,
@@ -102,9 +103,11 @@ export function createInboxStyles() {
       paddingTop: 28,
     },
     newBot: {
-      alignItems: "center",
       paddingHorizontal: 20,
       paddingTop: 28,
+    },
+    newBotButton: {
+      minHeight: 48,
     },
     row: {
       flexDirection: "row",
@@ -122,19 +125,27 @@ export function createInboxStyles() {
     pinnedTiles: {
       flexDirection: "row",
       flexWrap: "wrap",
-      paddingHorizontal: 8,
-      paddingTop: 4,
-      paddingBottom: 12,
+      // A short last row sits centred under the full one.
+      justifyContent: "center",
+      paddingHorizontal: PINNED_TILES_PADDING.horizontal,
+      paddingVertical: PINNED_TILES_PADDING.vertical,
     },
     pinnedTile: {
       alignItems: "center",
-      paddingVertical: 8,
+      paddingVertical: 3,
       paddingHorizontal: 4,
       borderRadius: 16,
       gap: 4,
     },
+    pinnedNameRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      maxWidth: "100%",
+    },
     pinnedName: {
-      color: native.secondaryLabel,
+      flexShrink: 1,
+      color: native.label,
       fontSize: 13,
       fontWeight: "500",
       textAlign: "center",
@@ -178,7 +189,8 @@ export function createInboxStyles() {
       flexShrink: 0,
       maxWidth: "100%",
       color: native.label,
-      ...typeScale.cardTitle,
+      fontSize: 16,
+      lineHeight: 21,
       writingDirection: "auto",
     },
     time: {
@@ -215,10 +227,21 @@ export function createInboxStyles() {
     },
     spaceTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     spaceTitle: {
-      color: native.label,
-      fontSize: 14,
-      fontWeight: "600",
+      // A long name truncates to one line.
+      flexShrink: 1,
+      color: native.secondaryLabel,
+      ...typeScale.secondary,
       writingDirection: "auto",
+    },
+    // The fold chevron sits at the row's end, apart from the name that selects the Space.
+    spaceFold: {
+      minWidth: 44,
+      minHeight: 44,
+      paddingTop: 16,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-end",
+      gap: 6,
     },
     spaceActions: {
       width: 44,

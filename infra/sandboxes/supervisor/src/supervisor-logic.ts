@@ -25,6 +25,7 @@ import { timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { pathToFileURL } from "node:url";
+import { isAbortError, isTimeoutError } from "@rakazo/core";
 import { canReleaseScreenLease, canTakeScreenLease } from "@rakazo/core/node/screen-lease";
 import type Docker from "dockerode";
 import { z } from "zod";
@@ -149,7 +150,7 @@ function errorText(error: unknown) {
 export function isComputerControlUnavailable(error: unknown) {
   if (error instanceof ComputerControlUnavailableError) return true;
   if (!(error instanceof Error)) return false;
-  if (error.name === "TimeoutError" || error.name === "AbortError") return false;
+  if (isTimeoutError(error) || isAbortError(error)) return false;
   const text = errorText(error);
   // Only pre-connect failures prove no actions ran. Mid-flight resets/hang-ups can
   // happen after the service already applied steps. undici's connect timeout
@@ -248,6 +249,12 @@ export function toSandboxInput(input: {
   };
 }
 
+function refuseOlderScreenLease(slot: ScreenAssignment, leaseId?: string) {
+  if (leaseId && !canTakeScreenLease(slot.leaseId, leaseId)) {
+    throw new Error("This Team Computer screen is owned by a newer execution.");
+  }
+}
+
 export function nextScreenIndex(
   assigned: Map<string, ScreenAssignment>,
   screenId: string,
@@ -260,13 +267,7 @@ export function nextScreenIndex(
       throw new Error("This Team Computer screen is still being released.");
     }
     if (leaseId) {
-      if (
-        existing.leaseId &&
-        existing.leaseId !== leaseId &&
-        !canTakeScreenLease(existing.leaseId, leaseId)
-      ) {
-        throw new Error("This Team Computer screen is owned by a newer execution.");
-      }
+      refuseOlderScreenLease(existing, leaseId);
       if (existing.leaseId !== leaseId && canTakeScreenLease(existing.leaseId, leaseId)) {
         existing.leaseId = leaseId;
         delete existing.idleAt;
@@ -362,6 +363,18 @@ export async function teardownReleasedScreen(
   } else {
     completeReleasedScreen(assigned, screenId, index);
   }
+}
+
+export async function retryFailedScreenTeardown(
+  assigned: Map<string, ScreenAssignment>,
+  screenId: string,
+  leaseId: string | undefined,
+  stop: (index: number) => Promise<{ code: number; stderr: string }>,
+) {
+  const slot = assigned.get(screenId);
+  if (!slot?.releasing) return;
+  refuseOlderScreenLease(slot, leaseId);
+  await teardownReleasedScreen(assigned, screenId, slot.index, () => stop(slot.index));
 }
 
 export interface ScreenAssignment {
@@ -775,14 +788,16 @@ export function demuxDockerStream(buffer: Buffer): { stdout: string; stderr: str
  * container's workspace user.
  */
 export function computerCommandEnv(
-  layout: Pick<ReturnType<typeof screenPorts>, "display" | "debugPort">,
+  layout: Pick<ReturnType<typeof screenPorts>, "display" | "debugPort"> | undefined,
 ) {
   return [
-    `DISPLAY=${layout.display}`,
-    `RAKAZO_CDP_PORT=${layout.debugPort}`,
-    "HOME=/home/aiking",
-    "PATH=/home/aiking/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    "NPM_CONFIG_PREFIX=/home/aiking/.local",
+    // Without a screen, clear the container's DISPLAY=:1 so graphical commands fail.
+    ...(layout
+      ? [`DISPLAY=${layout.display}`, `RAKAZO_CDP_PORT=${layout.debugPort}`]
+      : ["DISPLAY="]),
+    `HOME=${DEFAULT_DESKTOP_ENV.homeDir}`,
+    `PATH=${DEFAULT_DESKTOP_ENV.homeDir}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    `NPM_CONFIG_PREFIX=${DEFAULT_DESKTOP_ENV.homeDir}/.local`,
     "PIP_USER=1",
   ];
 }

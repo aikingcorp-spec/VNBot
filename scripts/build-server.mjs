@@ -12,46 +12,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { promptSourceVersion } from "../packages/core/src/node/prompt-source-version.ts";
+import { buildChartRuntime, buildPageRuntime } from "../packages/page-kit/src/runtime-build.ts";
 
 const builtins = new Set(builtinModules);
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
-
-/**
- * With VNBOT_INLINE_DEPS=1, the desktop build also bundles dependencies, so the app installs a few
- * hundred files instead of every package. These stay external: they find their own files on disk
- * (native addons, platform binaries, worker scripts, proto files) or generate code at install.
- */
-export const NATIVE_EXTERNALS = [
-  "koffi",
-  "prisma",
-  "@prisma/",
-  ".prisma",
-  // The database adapter above checks for its own `pg` pool, so there must be one copy.
-  "pg",
-  "sharp",
-  "@img/",
-  "jsdom",
-  "esbuild",
-  "@esbuild/",
-  "@grpc/grpc-js",
-  // The Linux supervisor's Docker client loads BuildKit proto files beside itself.
-  "dockerode",
-];
-
-function packageName(specifier) {
-  const parts = specifier.split("/");
-  return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
-}
-
-const EXTERNAL_MARK = "vnbot-external:";
-
-/** Whether `specifier` stays a separate package when dependencies are bundled. */
-export function staysExternal(specifier) {
-  const name = packageName(specifier);
-  return NATIVE_EXTERNALS.some((entry) =>
-    entry.endsWith("/") ? name.startsWith(entry) : name === entry,
-  );
-}
+const [pageRuntime, chartRuntime] = await Promise.all([buildPageRuntime(), buildChartRuntime()]);
 
 /** esbuild options for bundling `entry` into `outfile`, shared with the lazy-vendor check. */
 export function serverBuildOptions(entry, outfile, { inline = false } = {}) {
@@ -73,10 +37,14 @@ function serverBundleOptions(outDir, inline) {
     format: "esm",
     target: "node24",
     sourcemap: true,
+    // Stack traces need only the mappings; embedded sources would sit in every process's heap.
+    sourcesContent: false,
     define: {
       __RAKAZO_PROMPT_SOURCE_VERSION__: JSON.stringify(
         promptSourceVersion(fileURLToPath(new URL("../", import.meta.url))),
       ),
+      __RAKAZO_PAGE_RUNTIME__: JSON.stringify(pageRuntime),
+      __RAKAZO_CHART_RUNTIME__: JSON.stringify(chartRuntime),
     },
     // No "module" condition: resolve externals the way Node will.
     conditions: ["node"],

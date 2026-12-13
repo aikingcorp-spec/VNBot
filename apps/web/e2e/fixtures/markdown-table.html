@@ -7,6 +7,10 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="./markdown-table.tsx"></script>
+    <script type="module">
+      const params = new URLSearchParams(location.search);
+      if (params.has("rtl")) await import("./rtl-markdown-table.tsx");
+      else await import("./markdown-table.tsx");
+    </script>
   </body>
 </html>

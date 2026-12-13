@@ -159,7 +159,7 @@ function publishCheck(check: ServerUpdateCheck): ServerUpdateCheck {
   return unavailable(reason);
 }
 
-function publishRun(run: ServerUpdateRun): ServerUpdateRun {
+export function publishRun(run: ServerUpdateRun): ServerUpdateRun {
   return {
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,

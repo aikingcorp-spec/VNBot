@@ -1,34 +1,20 @@
 export const VI_MESSAGES: Record<string, string> = {
-  "Could not prepare your VNBot data folder.": "Không chuẩn bị được thư mục dữ liệu VNBot.",
-  "Could not load this device’s sign-in configuration.":
-    "Không đọc được cấu hình đăng nhập của máy này.",
-  "Could not open the installed VNBot components.":
-    "Không mở được các thành phần đã cài của VNBot.",
-  "Could not initialize the local database.": "Không tạo được cơ sở dữ liệu trên máy này.",
-  "Could not reserve a local port for VNBot.": "Không lấy được cổng kết nối trên máy này.",
-  "Could not stop the previous VNBot services.":
-    "Chưa dừng được các dịch vụ VNBot của lần mở trước.",
-  "Could not start the local database.": "Không mở được cơ sở dữ liệu trên máy này.",
-  "Could not update the local database.": "Không cập nhật được cơ sở dữ liệu trên máy này.",
-  "Could not start the bot computer service.": "Không mở được dịch vụ Máy bot.",
-  "Could not start the local VNBot service.": "Không mở được dịch vụ VNBot trên máy này.",
-  "Could not start background tasks.": "Không khởi động được tác vụ nền.",
-  "Keep your existing VNBot data folder and contact support to migrate it.":
-    "Hãy giữ nguyên thư mục dữ liệu VNBot và liên hệ hỗ trợ để chuyển dữ liệu từ bản cũ.",
-  "Could not read the key for your VNBot data.":
-    "VNBot không đọc được khóa bảo vệ dữ liệu trên máy này.",
-  "This VNBot version cannot open the database on this computer.":
-    "Phiên bản VNBot này chưa mở được cơ sở dữ liệu trên máy.",
-  "Reinstall VNBot using the installer for this computer.":
-    "Hãy cài lại VNBot bằng bộ cài phù hợp với máy này.",
   "About {name}": "Giới thiệu {name}",
   "Check for Updates…": "Kiểm tra cập nhật…",
   "Computer Access…": "Quyền dùng máy này…",
   "Revoke Local Computer Access": "Thu hồi quyền dùng máy này",
   "Change VNBot Server…": "Đổi máy chủ VNBot…",
+  "Switch Server": "Chuyển máy chủ",
+  "Add Server…": "Thêm máy chủ…",
   "Hide {name}": "Ẩn {name}",
   "Hide Others": "Ẩn các cửa sổ khác",
   "Show All": "Hiện tất cả",
+  "Quick Ask": "Hỏi nhanh",
+  "Open VNBot": "Mở VNBot",
+  "Recent Bots": "Trợ lý gần đây",
+  "{name}, unread": "{name}, chưa đọc",
+  "1 unread chat": "1 cuộc trò chuyện chưa đọc",
+  "{count} unread chats": "{count} cuộc trò chuyện chưa đọc",
   "Quit {name}": "Thoát {name}",
   "Quit and Stop Bots": "Thoát và dừng bot",
   File: "Tệp",
@@ -39,6 +25,7 @@ export const VI_MESSAGES: Record<string, string> = {
   Redo: "Làm lại",
   Cut: "Cắt",
   Copy: "Chép",
+  "Copy Link Address": "Sao chép địa chỉ liên kết",
   Paste: "Dán",
   "Paste and Match Style": "Dán theo kiểu chữ",
   Delete: "Xóa",
@@ -57,7 +44,11 @@ export const VI_MESSAGES: Record<string, string> = {
   Close: "Đóng",
   "Close Window": "Đóng cửa sổ",
   "Bring All to Front": "Đưa tất cả ra trước",
-  "VNBot {version} is ready to install.": "VNBot {version} sẵn sàng để cài.",
+  "Checking for Updates…": "Đang kiểm tra cập nhật…",
+  "Downloading Update…": "Đang tải bản cập nhật…",
+  "Restart to Update…": "Khởi động lại để cập nhật…",
+  "Downloading VNBot {version}…": "Đang tải xuống VNBot {version}…",
+  "VNBot {version} is ready to install.": "VNBot {version} đã sẵn sàng để cài.",
   Restart: "Khởi động lại",
   Later: "Để sau",
   "Could not install the update.": "Không cài được bản cập nhật.",
@@ -76,12 +67,14 @@ export const VI_MESSAGES: Record<string, string> = {
   "Could not reach the update server.": "Không tới được máy cập nhật.",
   "Allow local computer access?": "Cho bot dùng máy này?",
   "Allow bots to use this computer?": "Cho bot dùng máy này?",
+  "Let a bot browse through this computer?": "Cho phép bot duyệt web qua máy tính này?",
+  "Approved sites": "Trang web được phép",
   Cancel: "Hủy",
   Allow: "Cho phép",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Bot trên {host} có thể chạy lệnh, đọc và sửa file, mở ứng dụng bằng quyền tài khoản của bạn. Có thể thu hồi trong Cài đặt.",
-  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access from the app menu.":
-    "Bot trên máy local này có thể chạy lệnh, đọc và sửa file, mở ứng dụng bằng quyền tài khoản của bạn. Có thể thu hồi từ menu ứng dụng.",
+  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can turn it off in Settings.":
+    "Trợ lý trên máy chủ cục bộ này có thể chạy lệnh, đọc và sửa tệp, mở ứng dụng với quyền của tài khoản bạn. Bạn có thể tắt quyền này trong Cài đặt.",
   "Local computer access requires an app-managed local instance.":
     "Quyền dùng máy này cần bản local do app tự chạy.",
   "Local server is unavailable": "Máy local chưa sẵn sàng",
@@ -95,7 +88,6 @@ export const VI_MESSAGES: Record<string, string> = {
   "Set up VNBot": "Thiết lập VNBot",
   "Quit VNBot": "Thoát VNBot",
   "Welcome to VNBot": "Chào mừng đến với VNBot",
-  "Choose which server this app should use.": "Chọn máy mà ứng dụng này sẽ dùng.",
   Instance: "Máy",
   "This computer": "Máy tính này",
   "Existing instance": "Máy chủ có sẵn",
@@ -113,6 +105,7 @@ export const VI_MESSAGES: Record<string, string> = {
   "Almost ready…": "Sắp xong…",
   "VNBot is ready.": "VNBot đã sẵn sàng.",
   "{size} downloaded": "Đã tải {size}",
+  "{done} of {total}": "{done} / {total}",
   "Connecting…": "Đang kết nối…",
   "Checking…": "Đang kiểm tra…",
   "VNBot answered at {url}.": "VNBot trả lời tại {url}.",
@@ -184,6 +177,8 @@ export const VI_MESSAGES: Record<string, string> = {
     "Phần VNBot chưa chạy. Xem phần bên dưới rồi thử lại.",
   "The stack started but the web app did not answer. Retry, and check the output below.":
     "Máy đã chạy nhưng trang web chưa trả lời. Thử lại và xem phần bên dưới.",
+  "Check that the desktop stack’s .env file is readable and no larger than 4 MiB, then retry.":
+    "Kiểm tra xem có thể đọc tệp .env của máy chủ cục bộ trong ứng dụng máy tính và kích thước tệp không vượt quá 4 MiB, rồi thử lại.",
   "Could not prepare the local stack. Retry.": "Không chuẩn bị được máy local. Thử lại.",
   "Could not stop the local stack. Check that Docker is running, then try again.":
     "Không dừng được máy local. Kiểm tra Docker đang chạy rồi thử lại.",
@@ -204,21 +199,6 @@ export const VI_MESSAGES: Record<string, string> = {
   "Chat Details": "Chi tiết chat",
   Help: "Trợ giúp",
   "Keyboard Shortcuts": "Phím tắt",
-  Email: "Email",
-  Code: "Mã",
-  "Check your email for a code.": "Xem email để lấy mã.",
-  "Enter a valid email address.": "Nhập địa chỉ email hợp lệ.",
-  "Enter the 6-digit code.": "Nhập mã.",
-  "That code was not accepted.": "Mã đó không được nhận.",
-  "Could not finish signing in. Request a new code.":
-    "Không thể hoàn tất đăng nhập. Hãy yêu cầu mã mới.",
-  "Email verification is required. Request a new code.": "Cần xác minh email. Hãy yêu cầu mã mới.",
-  "Sign in with the email already linked to this device.":
-    "Hãy đăng nhập bằng email đã liên kết với thiết bị này.",
-  "This device's access was revoked. Contact VNBot support.":
-    "Thiết bị này đã bị thu hồi quyền truy cập. Hãy liên hệ hỗ trợ VNBot.",
-  "Enter the email code first.": "Nhập mã email trước.",
-  "Send a new code": "Gửi mã mới",
   "Your data stays on this computer.": "Dữ liệu của bạn được lưu trên máy này.",
   "Connect to a server you or your team already run.":
     "Kết nối với máy chủ mà bạn hoặc nhóm đang chạy.",
@@ -237,23 +217,65 @@ export const VI_MESSAGES: Record<string, string> = {
     "Docker đã cài nhưng chưa chạy. Bật dịch vụ Docker để tiếp tục.",
   "VNBot stopped unexpectedly.": "VNBot bị dừng đột ngột.",
   Reload: "Tải lại",
+  "Mac app control": "Điều khiển ứng dụng Mac",
+  "Set up Mac app control": "Thiết lập điều khiển ứng dụng Mac",
+  "Commands already work. To use apps, allow Accessibility and Screen Recording for VNBot in System Settings, then restart VNBot.":
+    "Các lệnh đã hoạt động. Để sử dụng ứng dụng, hãy cho phép Trợ năng và Ghi màn hình cho VNBot trong Cài đặt hệ thống, rồi khởi động lại VNBot.",
+  "Open System Settings": "Mở Cài đặt hệ thống",
+  "Restart VNBot": "Khởi động lại VNBot",
+  "Not Now": "Để sau",
+  "Restart VNBot to finish setup": "Khởi động lại VNBot để hoàn tất thiết lập",
+  "Keep on Top": "Luôn ở trên cùng",
+  "Open in VNBot": "Mở trong VNBot",
+  "Uninstall…": "Gỡ cài đặt…",
+  "Uninstall {name}?": "Gỡ cài đặt {name}?",
+  Uninstall: "Gỡ cài đặt",
+  "Allow {name} to ask its bot?": "Cho phép {name} hỏi trợ lý của nó?",
+  "Allow {name} to show notifications?": "Cho phép {name} hiện thông báo?",
+  "{name} was removed.": "Đã gỡ {name}.",
+  "Move to Trash": "Chuyển vào Thùng rác",
+  "Could not prepare your VNBot data folder.": "Không chuẩn bị được thư mục dữ liệu VNBot.",
+  "Could not load this device’s sign-in configuration.":
+    "Không đọc được cấu hình đăng nhập của máy này.",
+  "Could not open the installed VNBot components.":
+    "Không mở được các thành phần đã cài của VNBot.",
+  "Could not initialize the local database.": "Không tạo được cơ sở dữ liệu trên máy này.",
+  "Could not reserve a local port for VNBot.": "Không lấy được cổng kết nối trên máy này.",
+  "Could not stop the previous VNBot services.":
+    "Chưa dừng được các dịch vụ VNBot của lần mở trước.",
+  "Could not start the local database.": "Không mở được cơ sở dữ liệu trên máy này.",
+  "Could not update the local database.": "Không cập nhật được cơ sở dữ liệu trên máy này.",
+  "Could not start the bot computer service.": "Không mở được dịch vụ Máy bot.",
+  "Could not start the local VNBot service.": "Không mở được dịch vụ VNBot trên máy này.",
+  "Could not start background tasks.": "Không khởi động được tác vụ nền.",
+  "Keep your existing VNBot data folder and contact support to migrate it.":
+    "Hãy giữ nguyên thư mục dữ liệu VNBot và liên hệ hỗ trợ để chuyển dữ liệu từ bản cũ.",
+  "Could not read the key for your VNBot data.":
+    "VNBot không đọc được khóa bảo vệ dữ liệu trên máy này.",
+  "This VNBot version cannot open the database on this computer.":
+    "Phiên bản VNBot này chưa mở được cơ sở dữ liệu trên máy.",
+  "Reinstall VNBot using the installer for this computer.":
+    "Hãy cài lại VNBot bằng bộ cài phù hợp với máy này.",
+  "Choose which server this app should use.": "Chọn máy mà ứng dụng này sẽ dùng.",
+  Email: "Email",
+  Code: "Mã",
+  "Check your email for a code.": "Xem email để lấy mã.",
+  "Enter a valid email address.": "Nhập địa chỉ email hợp lệ.",
+  "Enter the 6-digit code.": "Nhập mã.",
+  "That code was not accepted.": "Mã đó không được nhận.",
+  "Could not finish signing in. Request a new code.":
+    "Không thể hoàn tất đăng nhập. Hãy yêu cầu mã mới.",
+  "Email verification is required. Request a new code.": "Cần xác minh email. Hãy yêu cầu mã mới.",
+  "Sign in with the email already linked to this device.":
+    "Hãy đăng nhập bằng email đã liên kết với thiết bị này.",
+  "This device's access was revoked. Contact VNBot support.":
+    "Thiết bị này đã bị thu hồi quyền truy cập. Hãy liên hệ hỗ trợ VNBot.",
+  "Enter the email code first.": "Nhập mã email trước.",
+  "Send a new code": "Gửi mã mới",
   "If VNBot is already on in the list, switch it off and on again.":
     "Nếu VNBot đã bật trong danh sách, hãy tắt rồi bật lại.",
   "VNBot could not download or verify its screen driver. Check your connection, allow the VNBot driver download if blocked, then try again.":
     "VNBot không tải được hoặc không xác minh được trình điều khiển màn hình. Hãy kiểm tra kết nối mạng, cho phép tải trình điều khiển của VNBot nếu bị chặn, rồi thử lại.",
-  "Mac app control": "Điều khiển ứng dụng Mac",
-  "Restart VNBot to finish setup": "Khởi động lại VNBot để hoàn tất thiết lập",
-  "Set up Mac app control": "Thiết lập điều khiển ứng dụng Mac",
-  "Commands already work. To use apps, allow Accessibility and Screen Recording for VNBot in System Settings, then restart VNBot.":
-    "Các lệnh đã hoạt động. Để sử dụng ứng dụng, hãy cho phép Trợ năng và Ghi màn hình cho VNBot trong Cài đặt hệ thống, rồi khởi động lại VNBot.",
-  "Restart VNBot": "Khởi động lại VNBot",
-  "Not Now": "Để sau",
-  "Open System Settings": "Mở Cài đặt hệ thống",
-  "Downloading VNBot {version}…": "Đang tải xuống VNBot {version}…",
-  "Checking for Updates…": "Đang kiểm tra cập nhật…",
-  "Downloading Update…": "Đang tải bản cập nhật…",
-  "Restart to Update…": "Khởi động lại để cập nhật…",
-  "Copy Link Address": "Sao chép địa chỉ liên kết",
   "Download the latest VNBot installer for Linux from vnbot.run.":
     "Tải bộ cài VNBot mới nhất cho Linux tại vnbot.run.",
   "Close VNBot, then open the new .deb installer to upgrade. Your data in ~/.config/VNBot is kept.":

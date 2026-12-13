@@ -17,6 +17,7 @@ import {
   Check,
   Clock,
   Copy,
+  Download,
   Eraser,
   Folder,
   FolderPlus,
@@ -44,6 +45,7 @@ export function BotContextMenu({
   onEdit,
   onDuplicate,
   onShare,
+  onExportChat,
   onClear,
   onArchive,
   onDelete,
@@ -63,6 +65,7 @@ export function BotContextMenu({
   onEdit: () => void;
   onDuplicate: () => void;
   onShare?: () => void;
+  onExportChat: () => void;
   onClear: () => void;
   onArchive: () => void;
   onDelete: () => void;
@@ -167,6 +170,10 @@ export function BotContextMenu({
           {t`Share bot`}
         </ContextMenuItem>
       ) : null}
+      <ContextMenuItem onClick={onExportChat}>
+        <Download />
+        {t`Export chat`}
+      </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={onClear}>
         <Eraser />

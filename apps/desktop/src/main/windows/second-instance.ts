@@ -1,4 +1,15 @@
-import type { BrowserWindow } from "electron";
+import type { App, BrowserWindow } from "electron";
+import { desktop } from "../desktop-state.js";
+import type { ParsedDeepLink, ParsedMcpOAuthLink, ParsedSsoLink } from "./deep-link.js";
+import {
+  extractDeepLinkFromArgv,
+  extractMcpOAuthLinkFromArgv,
+  extractSsoLinkFromArgv,
+  navigateWindowToDeepLink,
+  parseDeepLink,
+  parseMcpOAuthLink,
+  parseSsoLink,
+} from "./deep-link.js";
 
 /** The window a duplicate launch raises: setup while onboarding, main after. */
 export function secondInstanceWindow(
@@ -13,4 +24,104 @@ export function revealSecondInstanceWindow(win: BrowserWindow): void {
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
+}
+
+/** Listen before Electron is ready so macOS can deliver cold-start links. */
+export function registerDeepLinkHandlers(
+  app: Pick<App, "on">,
+  {
+    initialArgv,
+    isOpening,
+    reopen,
+    onSsoLink,
+    onMcpOAuthLink,
+  }: {
+    initialArgv: readonly string[];
+    isOpening: () => boolean;
+    reopen: () => void;
+    /** A sign-in the browser finished. Only an attempt already waiting for it takes it. */
+    onSsoLink: (link: ParsedSsoLink) => void;
+    /** An MCP OAuth sign-in the browser finished. Only an attempt already waiting for it takes it. */
+    onMcpOAuthLink?: (link: ParsedMcpOAuthLink) => void;
+  },
+) {
+  let pending = extractDeepLinkFromArgv(initialArgv);
+  let startupReady = false;
+
+  // The browser was in front; nothing of the link waits for a window, so the handover is immediate.
+  function returnSso(link: ParsedSsoLink) {
+    if (desktop.quitting) return;
+    revealWindow();
+    onSsoLink(link);
+  }
+
+  function returnMcpOAuth(link: ParsedMcpOAuthLink) {
+    if (desktop.quitting) return;
+    revealWindow();
+    onMcpOAuthLink?.(link);
+  }
+
+  function applyPending() {
+    if (pending === null || !startupReady || desktop.quitting || isOpening()) return;
+    const win = secondInstanceWindow(desktop.setupWindow, desktop.mainWindow);
+    if (win === null || win === desktop.setupWindow) return;
+    if (navigateWindowToDeepLink(win, pending, desktop.currentTargetUrl)) pending = null;
+  }
+
+  function revealWindow() {
+    const win = secondInstanceWindow(desktop.setupWindow, desktop.mainWindow);
+    if (win === null) return false;
+    if (win === desktop.mainWindow) clearTimeout(desktop.warmWindowTimer);
+    revealSecondInstanceWindow(win);
+    return true;
+  }
+
+  function receive(link: ParsedDeepLink | null) {
+    if (desktop.quitting) return;
+    const revealed = revealWindow();
+    if (link === null) return;
+    pending = link;
+    if (!revealed && startupReady && !isOpening()) reopen();
+    applyPending();
+  }
+
+  app.on("second-instance", (_event, argv) => {
+    const sso = extractSsoLinkFromArgv(argv);
+    if (sso !== null) returnSso(sso);
+    else {
+      const mcpOAuth = extractMcpOAuthLinkFromArgv(argv);
+      if (mcpOAuth !== null) returnMcpOAuth(mcpOAuth);
+      else receive(extractDeepLinkFromArgv(argv));
+    }
+  });
+  app.on("open-url", (event, url) => {
+    const sso = parseSsoLink(url);
+    if (sso !== null) {
+      event.preventDefault();
+      returnSso(sso);
+      return;
+    }
+    const mcpOAuth = parseMcpOAuthLink(url);
+    if (mcpOAuth !== null) {
+      event.preventDefault();
+      returnMcpOAuth(mcpOAuth);
+      return;
+    }
+    const link = parseDeepLink(url);
+    if (link === null) return;
+    event.preventDefault();
+    receive(link);
+  });
+  return {
+    applyPending,
+    registerActivate() {
+      app.on("activate", () => {
+        if (!desktop.quitting && !revealWindow() && !isOpening()) reopen();
+      });
+    },
+    finishStartup() {
+      startupReady = true;
+      applyPending();
+    },
+  };
 }

@@ -21,11 +21,6 @@ vi.mock("../../lib/query/rpc", () => ({
   createSpaceRpc: () => client,
   selectedSpaceId: () => "space-a",
 }));
-vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
-    String.raw({ raw: parts }, ...values);
-  return { useLingui: () => ({ t }) };
-});
 vi.mock("@rakazo/ui-web", () => ({
   Button: ({
     variant: _v,
@@ -110,11 +105,35 @@ it("lists the bots behind a count and moves them all onto the main model", async
     modelProvider: null,
     modelId: null,
     thinkingLevel: null,
+    expectedSettings: {
+      modelProvider: "anthropic",
+      modelId: "claude-sonnet-5-5",
+      modelCredentialId: null,
+      thinkingLevel: null,
+    },
   });
   expect(bots.update).toHaveBeenCalledWith(expect.objectContaining({ botId: "b3" }));
   expect(host.textContent).toBe("");
   expect(toast).not.toHaveBeenCalled();
   unmount();
+});
+
+it("keeps another person's connection pinned in the model list and in the toast", async () => {
+  bots.list.mockResolvedValue([{ ...list[0], modelConnectionUnavailable: true }, list[2]]);
+  bots.update.mockResolvedValue({});
+  const { host, rerender, unmount } = await render();
+  const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes("Archie"));
+  expect(row?.textContent).toContain("Personal connection unavailable");
+  expect(row?.querySelector("button")).toBeNull();
+  await rerender("s:a:two");
+  const action = toast.mock.calls[0]![1].action as { onClick: () => void };
+  await act(async () => action.onClick());
+  expect(bots.update).toHaveBeenCalledTimes(1);
+  expect(bots.update).toHaveBeenCalledWith(expect.objectContaining({ botId: "b3" }));
+  await act(async () => button("Use main model")!.click());
+  expect(bots.update).toHaveBeenCalledTimes(2);
+  expect(bots.update).not.toHaveBeenCalledWith(expect.objectContaining({ botId: "b1" }));
+  await unmount();
 });
 
 it("asks only when the main model changes and some bots would not follow", async () => {

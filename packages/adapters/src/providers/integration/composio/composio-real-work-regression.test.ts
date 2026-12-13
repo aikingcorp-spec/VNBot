@@ -267,13 +267,15 @@ describe("Composio real-work regression: create workspace file -> email attachme
             return { name: file.name, mimetype: file.type, s3key };
           }),
         },
-        toolkits: {
-          get: vi.fn(async () => [
-            { slug: "gmail", noAuth: false },
-            { slug: "googledrive", noAuth: false },
-          ]),
-        },
         getClient: () => ({
+          toolkits: {
+            list: async () => ({
+              items: [
+                { slug: "gmail", no_auth: false },
+                { slug: "googledrive", no_auth: false },
+              ],
+            }),
+          },
           tools: {
             list: vi.fn(async ({ toolkit_slug }) => ({
               items:
@@ -516,8 +518,8 @@ describe("Composio real-work regression: create workspace file -> email attachme
           delete: vi.fn(),
         } as unknown as ComposioClient["connectedAccounts"],
         ...(upload ? { files: upload } : {}),
-        toolkits: { get: vi.fn(async () => [{ slug: "googledrive", noAuth: false }]) },
         getClient: () => ({
+          toolkits: { list: async () => ({ items: [{ slug: "googledrive", no_auth: false }] }) },
           tools: {
             list: vi.fn(async () => ({ items: [], next_cursor: null })),
             retrieve: vi.fn(async () => ({

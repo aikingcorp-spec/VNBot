@@ -18,12 +18,14 @@ const NO_SPACE = { context: { spaceId: null } };
 type InviteState =
   | { kind: "loading" }
   | { kind: "ready"; preview: SpaceInvitePreview }
-  | { kind: "invalid" }
+  /** `message` says why the server refused; none when the link is simply gone. */
+  | { kind: "invalid"; message: string | null }
   | { kind: "error"; message: string };
 
-/** A used, expired, or unknown token is the server refusing the request, not a failure to retry. */
-function isInvalidInvite(error: unknown): boolean {
-  return error instanceof ORPCError && error.status >= 400 && error.status < 500;
+/** A refusal is not a failure to retry. Only "not found" means the link is gone; any other says why. */
+function refusal(error: unknown): { message: string | null } | null {
+  if (!(error instanceof ORPCError) || error.status < 400 || error.status >= 500) return null;
+  return { message: error.status === 404 ? null : errorText(error) };
 }
 
 export function InvitePage() {
@@ -63,8 +65,9 @@ function InviteContent() {
       })
       .catch((err: unknown) => {
         if (!active) return;
+        const refused = refusal(err);
         setState(
-          isInvalidInvite(err) ? { kind: "invalid" } : { kind: "error", message: errorText(err) },
+          refused ? { kind: "invalid", ...refused } : { kind: "error", message: errorText(err) },
         );
       });
     return () => {
@@ -86,7 +89,8 @@ function InviteContent() {
       const { spaceId } = await rpc.spaces.invites.accept({ token }, NO_SPACE);
       openSpace(spaceId);
     } catch (err) {
-      if (isInvalidInvite(err)) setState({ kind: "invalid" });
+      const refused = refusal(err);
+      if (refused) setState({ kind: "invalid", ...refused });
       else setJoinError(errorText(err));
       setJoining(false);
     }
@@ -104,11 +108,9 @@ function InviteContent() {
     return (
       <AuthFrame
         title={
-          state.kind === "invalid" ? (
-            <Trans>Liên kết mời này không còn hiệu lực.</Trans>
-          ) : (
-            state.message
-          )
+          state.kind === "invalid"
+            ? (state.message ?? <Trans>This invite link is no longer valid.</Trans>)
+            : state.message
         }
         onSubmit={(event) => {
           event.preventDefault();

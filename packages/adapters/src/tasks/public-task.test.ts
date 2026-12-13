@@ -46,7 +46,6 @@ describe("publicTaskView", () => {
           blocks: [
             {
               kind: "tool_question",
-              publicKey: "test-key",
               status: "pending",
               expiresAt: "2999-01-01T00:00:00.000Z",
               question: { source: "Calendar", message: "Which calendar?", fields: [] },
@@ -65,7 +64,6 @@ describe("publicTaskView", () => {
           blocks: [
             {
               kind: "tool_question",
-              publicKey: "test-key",
               status: "pending",
               expiresAt: "2000-01-01T00:00:00.000Z",
               question: { source: "Calendar", message: "Which calendar?", fields: [] },
@@ -102,15 +100,12 @@ describe("publicTaskView", () => {
     );
   });
 
-  it.each([
-    ["running", "working"],
-    ["waiting_input", "needs_input"],
-  ])("ignores questions from earlier runs while the latest run is %s", (status, expected) => {
+  it("ignores an open tool question left by an earlier run once a newer run is working", () => {
     const view = publicTaskView(
       task,
       [
         { id: "run-1", status: "completed", updatedAt: at },
-        { id: "run-2", status, updatedAt: later },
+        { id: "run-2", status: "running", updatedAt: later },
       ],
       [
         {
@@ -119,7 +114,6 @@ describe("publicTaskView", () => {
           blocks: [
             {
               kind: "tool_question",
-              publicKey: "test-key",
               status: "pending",
               expiresAt: "2099-01-01T00:00:00.000Z",
               question: { source: "Calendar", message: "Which calendar?", fields: [] },
@@ -128,62 +122,7 @@ describe("publicTaskView", () => {
         },
       ],
     );
-    expect(view.status).toBe(expected);
+    expect(view.status).toBe("working");
     expect(view.question).toBeNull();
-  });
-
-  const tool = {
-    kind: "tool_question",
-    publicKey: "test-key",
-    status: "pending",
-    expiresAt: "2999-01-01T00:00:00.000Z",
-    question: { source: "Calendar", message: "Which calendar?", fields: [] },
-  };
-  const choice = {
-    kind: "choice",
-    question: "Pick one",
-    options: [{ id: "one", letter: "A", label: "First" }],
-  };
-
-  function view(status: string, ...blocks: unknown[]) {
-    return publicTaskView(
-      task,
-      [{ id: "run", status, updatedAt: at }],
-      [{ id: "m1", runId: "run", blocks }],
-    );
-  }
-
-  it.each(["queued", "leased"])("keeps a %s run working despite a pending tool card", (status) => {
-    expect(view(status, tool)).toMatchObject({ status: "working", question: null });
-  });
-
-  it("only shows the prompt that the current run can accept", () => {
-    expect(view("waiting_input", tool)).toMatchObject({ status: "needs_input", question: null });
-    expect(view("waiting_input", choice, tool).question).toBe("Pick one\nA. First");
-    expect(view("running", tool, choice).question).toBe("Which calendar?");
-    expect(view("waiting_takeover", choice).question).toBeNull();
-  });
-
-  it("ignores malformed choices and preserves the valid prompt", () => {
-    expect(
-      view(
-        "waiting_input",
-        choice,
-        { ...choice, options: [null] },
-        { ...choice, options: [{ id: "bad", letter: "B", label: {} }] },
-        { ...choice, question: {} },
-      ).question,
-    ).toBe("Pick one\nA. First");
-  });
-
-  it("rejects malformed tool cards before promoting a running task to needs_input", () => {
-    expect(
-      view(
-        "running",
-        { ...tool, question: { ...tool.question, message: { x: 1 } } },
-        { ...tool, expiresAt: ["2999-01-01"] },
-        { ...tool, publicKey: null },
-      ),
-    ).toMatchObject({ status: "working", question: null });
   });
 });

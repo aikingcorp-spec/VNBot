@@ -2,7 +2,8 @@
 
 import { i18n } from "@lingui/core";
 import type { BillingOrder } from "@rakazo/contracts";
-import { QueryClient } from "@tanstack/react-query";
+import { deferred } from "@rakazo/core/test-async";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -15,11 +16,9 @@ const mocks = vi.hoisted(() => ({
   emitFrame: null as ((frame: { type: string }) => void) | null,
 }));
 
-vi.mock("@lingui/react/macro", () => {
-  const t = (strings: TemplateStringsArray, ...values: unknown[]) =>
-    strings.flatMap((part, index) => [part, values[index] ?? ""]).join("");
+vi.mock("@lingui/react/macro", async (importOriginal) => {
   return {
-    useLingui: () => ({ t, i18n: { locale: "en" } }),
+    ...(await importOriginal<typeof import("@lingui/react/macro")>()),
     Trans: ({ children }: { children?: ReactNode }) => children,
   };
 });
@@ -52,6 +51,7 @@ vi.mock("../../lib/query/follow-stream", () => ({
   },
 }));
 
+import { activateUiLocale } from "../../lib/locale/i18n";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 import { PrepaidPaymentPage } from "./PrepaidPaymentPage";
 
@@ -81,24 +81,25 @@ const pendingOrder: BillingOrder = {
 };
 
 beforeEach(() => {
-  i18n.activate("en");
+  i18n.loadAndActivate({ locale: "en", messages: {} });
   vi.resetAllMocks();
   mocks.emitFrame = null;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
-afterEach(() => {
+afterEach(async () => {
+  if (i18n.locale === "vi") await activateUiLocale("en");
   document.body.innerHTML = "";
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
 });
 
-async function renderPage(initialEntry = "/billing/pay/ord_1") {
+async function renderPage(
+  initialEntry = "/billing/pay/ord_1",
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const container = document.createElement("div");
   document.body.append(container);
-  const root = createRoot(
-    container,
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  );
+  const root = createRoot(container, client);
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={[initialEntry]}>
@@ -145,6 +146,51 @@ it("renders the QR, bank transfer details, and switches to paid on realtime orga
   await unmount();
 });
 
+it.each([
+  [true, "Gói mới bắt đầu và kỳ dùng thử kết thúc ngay khi VNBot nhận đủ tiền."],
+  [false, "Gói bắt đầu ngay khi VNBot nhận đủ tiền."],
+] as const)(
+  "shows the Vietnamese payment terms before the QR, endsTrial=%s",
+  async (endsTrial, message) => {
+    expect(await activateUiLocale("vi")).toBe("vi");
+    mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, endsTrial });
+    const { container, unmount } = await renderPage();
+    const qr = await vi.waitUntil(() =>
+      container.querySelector("img[alt='Mã QR chuyển khoản ngân hàng']"),
+    );
+    const beforeQr = document.createRange();
+    beforeQr.selectNodeContents(container);
+    beforeQr.setEndBefore(qr);
+    expect(beforeQr.toString()).toContain(message);
+    expect(beforeQr.toString()).toContain("Gói Cloud không kèm mô hình AI.");
+    await unmount();
+  },
+);
+
+it.each([
+  { terms: { startsAt: "2030-04-02T12:00:00Z" }, message: "Starts Apr 2, 2030" },
+  { terms: { endsTrial: true }, message: "your trial ends as soon as VNBot confirms full payment" },
+  { terms: { credit: 30000 }, message: "Your plan starts as soon as VNBot confirms full payment" },
+])(
+  "puts Cloud limits and the quoted start before the QR for $terms",
+  async ({ terms, message }) => {
+    mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, ...terms });
+    const { container, unmount } = await renderPage();
+    const qr = await vi.waitUntil(() =>
+      container.querySelector("img[alt='Bank transfer QR code']"),
+    );
+    const beforeQr = document.createRange();
+    beforeQr.selectNodeContents(container);
+    beforeQr.setEndBefore(qr);
+    expect(beforeQr.toString()).toContain(message);
+    expect(beforeQr.toString()).toContain("does not include an AI model");
+    expect(beforeQr.toString()).toContain("When your computer is off");
+    if ("startsAt" in terms) expect(beforeQr.toString()).not.toContain("as soon as");
+    if ("credit" in terms) expect(beforeQr.toString()).toContain("30,000");
+    await unmount();
+  },
+);
+
 it("shows the B07 refund notice for a second transfer", async () => {
   mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, status: "paid", overpaidAmount: 299000 });
   const { container, unmount } = await renderPage();
@@ -174,7 +220,92 @@ it("shows the underpaid banner and remaining shortfall amount", async () => {
   await unmount();
 });
 
-it("offers creating a replacement order when expired", async () => {
+it("waits for the current balance before showing a cached QR on reopening", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  const fresh = deferred<BillingOrder>();
+  mocks.getOrder.mockResolvedValueOnce(pendingOrder).mockReturnValueOnce(fresh.promise);
+  const first = await renderPage(undefined, client);
+  await vi.waitFor(() => expect(first.container.textContent).toContain(pendingOrder.code));
+  await first.unmount();
+  const { container, unmount } = await renderPage(undefined, client);
+  try {
+    expect(mocks.getOrder).toHaveBeenCalledTimes(2);
+    expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+    expect(container.textContent).not.toContain(pendingOrder.payment.accountNumber);
+    const qrUrl = "https://example.test/qr?amount=199000";
+    await act(async () =>
+      fresh.resolve({
+        ...pendingOrder,
+        status: "underpaid",
+        receivedAmount: 100_000,
+        payment: { ...pendingOrder.payment, qrUrl },
+      }),
+    );
+    await vi.waitFor(() => expect(container.textContent).toContain("Còn thiếu 199.000 đ"));
+    expect(container.querySelector("img[alt='Bank transfer QR code']")?.getAttribute("src")).toBe(
+      qrUrl,
+    );
+  } finally {
+    await unmount();
+  }
+});
+
+it("waits offline and fetches the order on reconnect without creating another order", async () => {
+  mocks.getOrder.mockResolvedValue(pendingOrder);
+  onlineManager.setOnline(false);
+  const { container, unmount } = await renderPage();
+  try {
+    expect(container.textContent).toContain("Waiting for a connection");
+    expect(mocks.getOrder).not.toHaveBeenCalled();
+    await act(async () => onlineManager.setOnline(true));
+    await vi.waitFor(() => expect(container.textContent).toContain(pendingOrder.code));
+    expect(mocks.createOrder).not.toHaveBeenCalled();
+  } finally {
+    onlineManager.setOnline(true);
+    await unmount();
+  }
+});
+
+it.each(["underpaid", "paid"] as const)(
+  "preserves the company invoice draft when returning offline and reconnecting with status %s",
+  async (status) => {
+    mocks.getOrder.mockResolvedValueOnce(pendingOrder).mockResolvedValue({
+      ...pendingOrder,
+      status,
+      receivedAmount: status === "paid" ? pendingOrder.amount : 100_000,
+    });
+    const { container, unmount } = await renderPage();
+    try {
+      await vi.waitFor(() => expect(container.textContent).toContain(pendingOrder.code));
+      container.querySelector("summary")!.click();
+      container.querySelector<HTMLInputElement>("#invoice-company")!.value = "Công ty mẫu";
+      await act(async () => {
+        onlineManager.setOnline(false);
+        window.dispatchEvent(new Event("focus"));
+      });
+      await vi.waitFor(() => expect(container.textContent).toContain("Waiting for a connection"));
+      expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+      expect(container.textContent).not.toContain(pendingOrder.payment.accountNumber);
+      await act(async () => onlineManager.setOnline(true));
+      await vi.waitFor(() =>
+        expect(container.textContent).toContain(
+          status === "paid" ? "Payment confirmed" : "Underpaid",
+        ),
+      );
+      expect(container.querySelector<HTMLInputElement>("#invoice-company")?.value).toBe(
+        "Công ty mẫu",
+      );
+      expect(container.querySelector("details")?.open).toBe(true);
+      expect(mocks.requestCompanyInvoice).not.toHaveBeenCalled();
+      expect(mocks.createOrder).not.toHaveBeenCalled();
+    } finally {
+      onlineManager.setOnline(true);
+      await unmount();
+    }
+  },
+);
+
+it("offers creating a replacement order without exposing expired payment instructions", async () => {
   const replacement: BillingOrder = { ...pendingOrder, id: "ord_2", code: "VNBNEW99999" };
   mocks.getOrder
     .mockResolvedValueOnce({ ...pendingOrder, status: "expired" })
@@ -183,6 +314,12 @@ it("offers creating a replacement order when expired", async () => {
 
   const { container, unmount } = await renderPage();
   await vi.waitFor(() => expect(container.textContent).toContain("Create new payment order"));
+  expect(container.textContent).not.toContain("Your plan starts");
+  expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+  expect(container.textContent).not.toContain(pendingOrder.payment.accountNumber);
+  expect(container.textContent).not.toContain("299,000");
+  expect(container.querySelector("button[aria-label^='Copy']")).toBeNull();
+  expect(mocks.createOrder).not.toHaveBeenCalled();
   const button = [...container.querySelectorAll("button")].find((node) =>
     node.textContent?.includes("Create new payment order"),
   )!;
@@ -249,3 +386,148 @@ it("submits VAT from the current order and shows the server acknowledgment", asy
   );
   await unmount();
 });
+
+it("rechecks an open order at expiry and hides the old QR while waiting for confirmation", async () => {
+  const now = new Date("2030-01-01T12:29:59.000Z");
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(now);
+  const refreshed = deferred<BillingOrder>();
+  mocks.getOrder.mockResolvedValueOnce(pendingOrder).mockReturnValueOnce(refreshed.promise);
+  const { container, unmount } = await renderPage();
+  try {
+    await act(async () => vi.advanceTimersByTimeAsync(25));
+    const qr = () => container.querySelector("img[alt='Bank transfer QR code']");
+    expect(qr()).not.toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(1_000));
+    expect(qr()).toBeNull();
+    expect(container.textContent).not.toContain(pendingOrder.payment.accountNumber);
+    expect(mocks.getOrder).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      refreshed.resolve({ ...pendingOrder, status: "expired" });
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(container.textContent).toContain("Payment order expired");
+    expect(mocks.createOrder).not.toHaveBeenCalled();
+    expect(mocks.getOrder).toHaveBeenCalledTimes(2);
+  } finally {
+    await unmount();
+    vi.useRealTimers();
+  }
+});
+
+it("uses server time for a partial payment and keeps the draft when the balance changes", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(new Date("2030-01-01T12:35:00.000Z"));
+  const fresh = deferred<BillingOrder>();
+  const partial = {
+    ...pendingOrder,
+    status: "underpaid" as const,
+    receivedAmount: 100_000,
+    refreshAfterMs: 1000,
+  };
+  mocks.getOrder.mockResolvedValueOnce(partial).mockReturnValueOnce(fresh.promise);
+  const { container, unmount } = await renderPage();
+  try {
+    await act(async () => vi.advanceTimersByTimeAsync(25));
+    const company = container.querySelector<HTMLInputElement>("#invoice-company")!;
+    company.value = "Công ty mẫu";
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(container.querySelector("button[aria-label^='Copy']")).toBeNull();
+    expect(container.textContent).not.toContain("199.000");
+    await act(async () => {
+      fresh.resolve({
+        ...partial,
+        amount: 309_000,
+        refreshAfterMs: 0,
+        payment: { ...partial.payment, qrUrl: "https://example.test/new-qr" },
+      });
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(container.textContent).toContain("Còn thiếu 209.000 đ");
+    expect(container.querySelector<HTMLInputElement>("#invoice-company")?.value).toBe(
+      "Công ty mẫu",
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    expect(mocks.getOrder).toHaveBeenCalledTimes(2);
+    expect(mocks.createOrder).not.toHaveBeenCalled();
+  } finally {
+    await unmount();
+    vi.useRealTimers();
+  }
+});
+
+it("withholds transfer instructions on refocus and localizes changed payment details", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const refreshed = deferred<BillingOrder>();
+  mocks.getOrder.mockResolvedValueOnce(pendingOrder).mockReturnValueOnce(refreshed.promise);
+  const { container, unmount } = await renderPage();
+  try {
+    await act(async () => vi.advanceTimersByTimeAsync(25));
+    expect(container.textContent).toContain(pendingOrder.code);
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+    expect(container.querySelector("button[aria-label^='Copy']")).toBeNull();
+    expect(container.textContent).not.toContain(pendingOrder.payment.accountNumber);
+    await act(async () => {
+      refreshed.reject(
+        Object.assign(
+          new Error(
+            "Thông tin thanh toán đã thay đổi. Đừng chuyển tiền cho đơn này. Vui lòng liên hệ hỗ trợ để kiểm tra.",
+          ),
+          { code: "CONFLICT" },
+        ),
+      );
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      "Payment details have changed. Do not transfer money for this order. Contact support.",
+    );
+    expect(container.textContent).not.toContain(pendingOrder.code);
+    expect(mocks.createOrder).not.toHaveBeenCalled();
+  } finally {
+    await unmount();
+    vi.useRealTimers();
+  }
+});
+
+it.each(["initial", "background"])(
+  "rechecks after returning from the bank even with a delayed %s read",
+  async (phase) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const late = deferred<BillingOrder>();
+    const paid = { ...pendingOrder, status: "paid", receivedAmount: pendingOrder.amount };
+    if (phase === "background") mocks.getOrder.mockResolvedValueOnce(pendingOrder);
+    mocks.getOrder.mockReturnValueOnce(late.promise).mockResolvedValue(paid);
+    const { container, unmount } = await renderPage();
+    try {
+      await act(async () => vi.advanceTimersByTimeAsync(25));
+      if (phase === "background") {
+        expect(container.textContent).toContain(pendingOrder.code);
+        await act(async () => {
+          mocks.emitFrame?.({ type: "organizations" });
+          await vi.advanceTimersByTimeAsync(10);
+        });
+      }
+      expect(mocks.getOrder).toHaveBeenCalledTimes(phase === "initial" ? 1 : 2);
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+        await vi.advanceTimersByTimeAsync(25);
+      });
+      expect(container.textContent).toContain("Payment confirmed");
+      await act(async () => {
+        late.resolve(pendingOrder);
+        await vi.advanceTimersByTimeAsync(25);
+      });
+      expect(container.textContent).toContain("Payment confirmed");
+      expect(container.querySelector("img[alt='Bank transfer QR code']")).toBeNull();
+      expect(container.textContent).not.toContain(pendingOrder.code);
+      expect(mocks.createOrder).not.toHaveBeenCalled();
+    } finally {
+      await unmount();
+      vi.useRealTimers();
+    }
+  },
+);

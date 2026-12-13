@@ -19,15 +19,7 @@ function fixture() {
   const connections = new Map(
     accounts.map(([id, userId]) => [
       id,
-      {
-        id,
-        userId,
-        provider,
-        secretId: id,
-        userPreferences: [],
-        createdAt: new Date(0),
-        updatedAt: new Date(0),
-      },
+      { id, userId, provider, secretId: id, userPreferences: [] },
     ]),
   );
   const unavailableSecrets = new Set<string>();
@@ -45,6 +37,7 @@ function fixture() {
     deploymentModelKey: "fixture-deployment-key",
     prisma: {
       deploymentSettings: { findUnique: async () => null },
+      spacePolicy: { findUnique: async () => null },
       spaceMember: { findUnique: async () => null },
       spaceSettingOverride: { findUnique: async () => null },
       userModelRoleChoice: { findMany: async () => [] },
@@ -53,7 +46,8 @@ function fixture() {
         findFirst: async ({ where }: { where: { id: string } }) => ({
           modelProvider: provider,
           modelId,
-          modelCredentialId: where.id === "bot-a" ? "connection-a" : "connection-b",
+          modelCredentialId:
+            where.id === "unpinned" ? null : where.id === "bot-a" ? "connection-a" : "connection-b",
           thinkingLevel: null,
         }),
       },
@@ -109,4 +103,32 @@ it.each([owner, member])("refuses an unavailable or foreign pin for $userId", as
     "Select an available model connection in bot settings.",
   );
   expect(read).not.toHaveBeenCalled();
+});
+
+it("keeps an invited member using an unpinned bot on their own Gemini key", async () => {
+  const { deps, read } = fixture();
+  await expect(resolveRunModel(deps, { ...member, botId: "unpinned" })).resolves.toMatchObject({
+    apiKey: "fixture-key-connection-member",
+  });
+  expect(read.mock.calls.map(([input]) => input.where)).toEqual([
+    { id: "connection-member", userId: member.userId, spaceId: null },
+  ]);
+});
+
+it("fails rather than reach another provider when the Space's locked model can't run", async () => {
+  vi.stubEnv("PI_DEFAULT_PROVIDER", provider);
+  vi.stubEnv("PI_DEFAULT_MODEL", modelId);
+  vi.stubEnv("MODEL_CREDIT_OFFERINGS", undefined);
+  const { deps } = fixture();
+  Object.assign(deps, { deploymentModelConfigured: true });
+  const prisma = (deps as unknown as { prisma: Record<string, unknown> }).prisma;
+  prisma.spacePolicy = {
+    findUnique: async () => ({
+      modelProvider: "fixture-unconnected-provider",
+      modelId: "fixture-locked-model",
+      membersCreateBots: true,
+      allowedTools: null,
+    }),
+  };
+  await expect(resolveRunModel(deps, { ...owner, botId: "bot-a" })).rejects.toThrow();
 });

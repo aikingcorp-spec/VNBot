@@ -3,6 +3,30 @@ import { loadRemoteEntry } from "./load-remote-entry";
 const DEVICE = /^[A-Za-z0-9_-]{1,256}$/;
 const LOCAL_PAGE = /^\/(?:app(?:\/|$)|invite\/|onboarding(?:\/|$))/;
 
+/** Let React discard an effect before it issues or redeems a single-use ticket.
+ * Ignore late responses after the account, device or route has changed. */
+export function startRemoteEntry<T>(
+  request: () => Promise<T>,
+  onReady: (value: T) => void,
+  onFailure: (error: unknown) => void,
+) {
+  let active = true;
+  async function enter() {
+    await Promise.resolve();
+    if (!active) return;
+    try {
+      const result = await request();
+      if (active) onReady(result);
+    } catch (error) {
+      if (active) onFailure(error);
+    }
+  }
+  void enter();
+  return () => {
+    active = false;
+  };
+}
+
 export function machinePath(deviceId: string, page = "/app"): string {
   if (!DEVICE.test(deviceId) || !remoteFramePage(page)) throw new Error("Invalid computer page");
   return `/m/${deviceId}${page}`;

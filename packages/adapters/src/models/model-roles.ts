@@ -1,4 +1,5 @@
 import type { AgentRunRequest, SecretStore } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import type {
   ModelRole,
   ModelRoleChoice,
@@ -7,13 +8,31 @@ import type {
 } from "@rakazo/contracts";
 import { backupChoiceKey, modelRoleConnectionId, usableModelId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { appliedModelRole, resolveWithSpaceOwnerFallback } from "@rakazo/db";
-import { resolveAutoReviewChecker } from "../approvals/auto-review.js";
-import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
+import {
+  appliedModelRole,
+  holdsUnspentCreditGrant,
+  organizationForMember,
+  organizationModelConnectionIn,
+  resolveWithSpaceOwnerFallback,
+  runAsSystem,
+} from "@rakazo/db";
+import {
+  isAutoReviewCheckerConfigured,
+  resolveAutoReviewChecker,
+} from "../approvals/auto-review.js";
+import { connectablePersonalCli } from "../cli-models/personal-cli-connections.js";
+import {
+  approvedModelCreditOffering,
+  cheapestModelCreditOffering,
+  modelCreditOfferings,
+} from "../model-credits/offerings.js";
 import type { SavedDeploymentModel } from "./deployment-model.js";
 import { adminDeploymentModel } from "./deployment-model.js";
-import type { ModelChoice, ModelCredential } from "./model-selection.js";
+import { modelProviderDefinition } from "./model-provider-registry.js";
+import type { ConnectedModelResolution, ModelChoice, ModelCredential } from "./model-selection.js";
 import { findConnectedModelCredential } from "./model-selection.js";
+
+export const ORGANIZATION_MODEL_CONNECTION_PREFIX = "organization:";
 
 /** The deployment's configuration that stands in for a member who chose nothing. */
 export type DeploymentModelDefaults = {
@@ -23,6 +42,8 @@ export type DeploymentModelDefaults = {
   deployment?: { provider: string; model: string } | null;
   env?: NodeJS.ProcessEnv;
   includedApproval?: boolean;
+  /** The member's own-key organization still has its one-time credit grant to spend. */
+  unspentCreditGrant?: boolean;
 };
 
 /** What runs for a purpose without a member's choice, in the same shape as one. */
@@ -40,6 +61,13 @@ export function deploymentModelRole(
   // No computer model means the main model works the screen itself.
   if (role === "computer" || defaults.settings?.prepaidPlansEnabled)
     return { primary: null, backups: [] };
+  // So the grant pays for many replies rather than a few expensive ones. Without offerings the
+  // deployment's one model is the only one there is.
+  const cheapest = defaults.unspentCreditGrant
+    ? cheapestModelCreditOffering(defaults.env)
+    : undefined;
+  if (cheapest)
+    return { primary: { provider: cheapest.provider, modelId: cheapest.modelId }, backups: [] };
   const admin = adminDeploymentModel(defaults.settings, defaults.env);
   const provider =
     admin?.provider ?? defaults.settings?.defaultModelProvider ?? defaults.deployment?.provider;
@@ -77,6 +105,7 @@ export async function effectiveModelRole(
   role: ModelRole,
   defaults: DeploymentModelDefaults,
   requested?: SettingsScope,
+  includeInheritedBackupConnections = false,
 ): Promise<EffectiveModelRole> {
   const { value: own } = requested
     ? { value: await appliedModelRole(prisma, scope, role, requested) }
@@ -89,7 +118,9 @@ export async function effectiveModelRole(
           if (!borrowed) return resolved;
           return {
             primary: resolved.primary ? { ...resolved.primary, credentialId: undefined } : null,
-            backups: resolved.backups.map((choice) => ({ ...choice, credentialId: undefined })),
+            backups: includeInheritedBackupConnections
+              ? resolved.backups
+              : resolved.backups.map((choice) => ({ ...choice, credentialId: undefined })),
           };
         },
         (candidate) => !candidate.primary && candidate.backups.length === 0,
@@ -103,37 +134,155 @@ export async function effectiveModelRole(
   };
 }
 
+/**
+ * The model a run's actions are checked with in Auto. When nobody chose one and the deployment's
+ * reviewer cannot run (no operator key and no connection of the member's for it), the small model
+ * of the member's main provider checks them on the same connection.
+ */
+export async function effectiveApprovalModel(
+  deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
+  scope: { userId: string; spaceId: string },
+  defaults: DeploymentModelDefaults,
+): Promise<EffectiveModelRole> {
+  const role = await effectiveModelRole(deps.prisma, scope, "approval", defaults);
+  const checker = role.primary;
+  if (role.primarySource === "member") return role;
+  if (
+    checker &&
+    (isAutoReviewCheckerConfigured({
+      env: defaults.env,
+      checker: { provider: checker.provider, model: checker.modelId },
+    }) ||
+      (await findConnectedModelCredential(deps.prisma, deps.secretStore, scope, checker.provider)))
+  )
+    return role;
+  // A store outage leaves the deployment's reviewer, as before there was a fallback.
+  const reviewer = await mainProviderReviewModel(deps, scope).catch((error: unknown) => {
+    if (error instanceof SecretStoreUnavailableError) return null;
+    throw error;
+  });
+  return reviewer ? { ...role, primary: reviewer, primarySource: "member" } : role;
+}
+
+/**
+ * The small model of the member's main provider, on the connection that serves their main model.
+ * None for a main model paid with credits or an organization connection, which fund only the
+ * models they offer.
+ */
+export async function mainProviderReviewModel(
+  deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
+  scope: { userId: string; spaceId: string },
+  requested?: SettingsScope,
+): Promise<ModelRoleChoice | null> {
+  const main = await resolveMemberMainModel(deps, scope, requested);
+  const modelId = main && modelProviderDefinition(main.provider)?.reviewModel;
+  if (!main?.credential || main.credential.userId !== scope.userId || !modelId) return null;
+  return { provider: main.provider, modelId, credentialId: main.credential.id };
+}
+
+/** Whether the member's own-key organization still has some of its one-time credit grant. */
+export async function memberHoldsUnspentCreditGrant(
+  prisma: PrismaClient,
+  scope: { userId: string; spaceId: string },
+): Promise<boolean> {
+  // Only a choice among offerings depends on the grant, so without them nothing is read.
+  if (!modelCreditOfferings()) return false;
+  const membership = await organizationForMember(prisma, scope);
+  if (!membership) return false;
+  return holdsUnspentCreditGrant(prisma, membership.organizationId);
+}
+
 export type MemberMainModel = ModelRoleChoice & {
   /** The connection that serves it; null when only the deployment can. */
   credential: ModelCredential;
+  organizationConnectionId?: string;
 };
 
-/** The member's main model and the connection that serves it, falling back to the Space owner's when the member has none. */
+export async function selectedOrganizationModelConnection(
+  prisma: PrismaClient,
+  scope: { userId: string; spaceId: string },
+  connectionId: string,
+  provider: string,
+  modelId: string,
+) {
+  if (!connectionId.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) return null;
+  const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
+  return runAsSystem("authorize the selected organization model", () =>
+    prisma.organizationModelConnection.findFirst({
+      where: { id, provider, modelId, ...organizationModelConnectionIn(scope, id) },
+      select: { ciphertext: true, secretId: true, supportsImages: true },
+    }),
+  );
+}
+
+/** The member's explicit organization selection, before checking connection access. */
+export async function memberOrganizationMainModel(
+  prisma: PrismaClient,
+  scope: { userId: string; spaceId: string },
+): Promise<MemberMainModel | null> {
+  const organization = await prisma.spaceMember.findUnique({
+    where: { spaceId_userId: { spaceId: scope.spaceId, userId: scope.userId } },
+    select: {
+      organizationModelConnectionId: true,
+      organizationModelProvider: true,
+      organizationModelId: true,
+    },
+  });
+  if (
+    organization?.organizationModelConnectionId &&
+    organization.organizationModelProvider &&
+    organization.organizationModelId
+  ) {
+    return {
+      provider: organization.organizationModelProvider,
+      modelId: organization.organizationModelId,
+      credential: null,
+      organizationConnectionId: organization.organizationModelConnectionId,
+    };
+  }
+  return null;
+}
+
+/** The member's main model and the connection that serves it, resolved as validation does. */
 export async function resolveMemberMainModel(
   deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
   scope: { userId: string; spaceId: string },
+  /** The account's own model rather than what this Space applies. */
+  requested?: SettingsScope,
+  displayModelIds?: ConnectedModelResolution["displayModelIds"],
 ): Promise<MemberMainModel | null> {
+  // An organization connection is chosen per Space.
+  const organization =
+    requested === "account" ? null : await memberOrganizationMainModel(deps.prisma, scope);
+  if (organization) return organization;
+  const readMain = async (effectiveScope: typeof scope, borrowed: boolean) => {
+    const { primary } = await appliedModelRole(deps.prisma, effectiveScope, "main", requested);
+    if (!primary || (borrowed && connectablePersonalCli(primary.provider))) return null;
+    const credential = primary.creditOfferingId
+      ? null
+      : await findConnectedModelCredential(
+          deps.prisma,
+          deps.secretStore,
+          effectiveScope,
+          primary.provider,
+          primary.modelId,
+          {
+            credentialId: primary.credentialId,
+            actorOnly: Boolean(requested) || borrowed,
+            displayModelIds: borrowed ? undefined : displayModelIds,
+          },
+        );
+    return { ...primary, credential };
+  };
+  if (requested) return readMain(scope, false);
   const { value } = await resolveWithSpaceOwnerFallback(
     deps.prisma,
     scope,
     "borrow space owner main model",
-    async (effectiveScope) => {
-      const { primary } = await appliedModelRole(deps.prisma, effectiveScope, "main");
-      if (!primary) return null;
-      const credential = primary.creditOfferingId
-        ? null
-        : await findConnectedModelCredential(
-            deps.prisma,
-            deps.secretStore,
-            effectiveScope,
-            primary.provider,
-            primary.modelId,
-            { credentialId: primary.credentialId },
-          );
-      return { ...primary, credential };
-    },
+    readMain,
     (candidate) =>
-      candidate === null || (!candidate.creditOfferingId && candidate.credential === null),
+      !candidate ||
+      (!candidate.creditOfferingId && !candidate.credentialId && !candidate.credential),
   );
   return value;
 }
@@ -170,7 +319,7 @@ export function selectConfiguredModel(input: {
   const useMain =
     !useOverride &&
     main !== null &&
-    (Boolean(main.credentialId || main.creditOfferingId) ||
+    (Boolean(main.credentialId || main.creditOfferingId || main.organizationConnectionId) ||
       runnable(main.provider, main.credential, main.modelId));
   const fallback = deploymentModelRole("main", input.defaults).primary;
   const selected = useOverride
@@ -184,7 +333,9 @@ export function selectConfiguredModel(input: {
           provider: main.provider,
           id: main.modelId,
           credential: main.credential,
-          connectionId: modelRoleConnectionId(main),
+          connectionId: main.organizationConnectionId
+            ? `${ORGANIZATION_MODEL_CONNECTION_PREFIX}${main.organizationConnectionId}`
+            : modelRoleConnectionId(main),
         }
       : { provider: fallback?.provider, id: fallback?.modelId ?? null, credential: null };
   // The main model's effort belongs to that model, so an override of the same model keeps it.

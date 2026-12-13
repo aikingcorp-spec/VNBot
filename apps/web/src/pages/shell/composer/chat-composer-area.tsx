@@ -1,10 +1,20 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { AgentSkillCatalogEntry, Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
-import { channelMessageSender, otherAuthor } from "@rakazo/core";
+import type {
+  AgentSkillCatalogEntry,
+  Bot,
+  Group,
+  ThreadMessage,
+  ThreadSnapshot,
+} from "@rakazo/contracts";
+import { chatThreadKey, messageAuthorName, shownBotThreadId } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
-import { appendComposerDraftText } from "../../../lib/composer/composer-draft";
+import { useEffect } from "react";
+import {
+  appendComposerDraftText,
+  forwardComposerOffers,
+} from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { useSpaceQueries } from "../../../lib/query/query";
 import type { Panel } from "../right-panel-state";
@@ -33,6 +43,7 @@ export function ChatComposerArea({
   modelPicker,
   onBotSaved,
   phoneCallsEnabled,
+  voiceCall,
   dictationTranscribe,
   artifactTarget,
   mentionTargets,
@@ -63,6 +74,7 @@ export function ChatComposerArea({
   > | null;
   onBotSaved: (bot: Bot) => void;
   phoneCallsEnabled: boolean;
+  voiceCall: ComposerProps["voiceCall"];
   dictationTranscribe: boolean | undefined;
   artifactTarget: ArtifactTarget;
   mentionTargets: ComposerProps["mentionTargets"];
@@ -74,16 +86,20 @@ export function ChatComposerArea({
   setModelFocusRequest: (request: number) => void;
 }) {
   const { t } = useLingui();
+  const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
+  // A bot that moves this person between its shared and private chats leaves each its own draft.
+  const draftKey = inGroup
+    ? chatKey
+    : chatThreadKey(chatKey, shownBotThreadId(active?.id, activeSnapshot, active?.threadId));
+  useEffect(() => forwardComposerOffers(chatKey, draftKey), [chatKey, draftKey]);
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
-  const replyTargetName = replyTarget
-    ? replyTarget.role === "user"
-      ? (otherAuthor(replyTarget.author, meId)?.name ??
-        channelMessageSender(replyTarget.blocks) ??
-        t`You`)
-      : (memberName(replyTarget.botId) ?? active?.name ?? t`Bot`)
-    : undefined;
-  const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
+  const authorOf = (message: ThreadMessage) =>
+    messageAuthorName(message, meId, (botId) => memberName(botId) ?? active?.name, {
+      you: t`You`,
+      bot: t`Bot`,
+    });
+  const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
   return (
     // Let messages continue behind the composer's rounded top corners.
     <div className="pointer-events-none relative z-30 -mt-7">
@@ -91,7 +107,7 @@ export function ChatComposerArea({
         !inGroup &&
         activeSnapshot &&
         !activeSnapshot.messages.some((message) => message.role === "user") && (
-          <FirstTemplateTask botId={active.id} focusComposer={focusComposer} />
+          <FirstTemplateTask botId={active.id} draftKey={draftKey} focusComposer={focusComposer} />
         )}
       {recordingSkill ? (
         <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
@@ -99,8 +115,8 @@ export function ChatComposerArea({
         </div>
       ) : null}
       <Composer
-        key={chatKey}
-        draftKey={chatKey}
+        key={draftKey}
+        draftKey={draftKey}
         enterToSend={enterToSend}
         sendColors={sendColors}
         modelPicker={
@@ -140,6 +156,7 @@ export function ChatComposerArea({
         runErrorId={composer.displayedRunErrorId}
         onRunErrorPresented={composer.handleRunErrorPresented}
         onDismissError={composer.dismissComposerError}
+        onRetryRun={composer.retryRun}
         sending={composer.sending}
         fileInputRef={composer.fileInputRef}
         onAttachmentPick={composer.onAttachmentPick}
@@ -147,10 +164,16 @@ export function ChatComposerArea({
         onSend={composer.sendMessage}
         onStop={composer.stopRun}
         phoneCallsEnabled={phoneCallsEnabled}
+        voiceCall={voiceCall}
         dictationTranscribe={dictationTranscribe}
         artifactTarget={artifactTarget}
         replyTarget={replyTarget}
-        replyQuote={composer.replyQuote}
+        replyQuotes={composer.replyQuotes}
+        quoteActions={{
+          authorOf,
+          remove: composer.removeQuote,
+          comment: composer.setQuoteComment,
+        }}
         replyTargetName={replyTargetName}
         onClearReply={composer.clearReply}
         mentionTargets={mentionTargets}
@@ -174,7 +197,15 @@ export function ChatComposerArea({
   );
 }
 
-function FirstTemplateTask({ botId, focusComposer }: { botId: string; focusComposer: () => void }) {
+function FirstTemplateTask({
+  botId,
+  draftKey,
+  focusComposer,
+}: {
+  botId: string;
+  draftKey: string;
+  focusComposer: () => void;
+}) {
   const queries = useSpaceQueries();
   const catalog = useQuery({ ...queries.bots.templates.queryOptions(), staleTime: 60_000 });
   const firstTask = catalog.data?.find((item) => item.botId === botId)?.firstTasks?.[0];
@@ -186,7 +217,7 @@ function FirstTemplateTask({ botId, focusComposer }: { botId: string; focusCompo
         variant="outline"
         size="sm"
         onClick={() => {
-          appendComposerDraftText("bot:" + botId, firstTask);
+          appendComposerDraftText(draftKey, firstTask);
           focusComposer();
         }}
       >

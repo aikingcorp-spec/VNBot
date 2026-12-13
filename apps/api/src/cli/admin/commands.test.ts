@@ -20,6 +20,13 @@ describe("parseAdminArgs", () => {
     expect(parseAdminArgs([...args, "--confirm", "--json"])).toMatchObject({ json: true });
   });
 
+  it("reads the billing analytics backfill with and without a dry run", () => {
+    expect(parseAdminArgs(["billing", "analytics-backfill"])).toMatchObject({ json: false });
+    expect(parseAdminArgs(["billing", "analytics-backfill", "--dry-run"])).toMatchObject({
+      json: false,
+    });
+  });
+
   it("reads account password-reset with email or userId and optional mode flags", () => {
     expect(parseAdminArgs(["account", "password-reset", "person@example.test"])).toMatchObject({
       json: false,
@@ -55,17 +62,15 @@ describe("parseAdminArgs", () => {
     [["account", "password-reset", "user_1", "--stdin", "--generate"]],
     [["billing", "cancel", "person@example.test", "a", "b", "--confirm"]],
     [["billing", "refund", "person@example.test", "--confirm"]],
-    [["billing", "simulate-prepaid"]],
-    [["billing", "simulate-prepaid", "VNBABC12345", "0"]],
-    [["billing", "simulate-prepaid", "VNBABC12345", "not-a-number"]],
+    [["billing", "analytics-backfill", "org_1"]],
     [["access", "grant", "person@example.test", "13"]],
+    [["access", "grant", "person@example.test", "6", "premium"]],
   ])("refuses %j", (argv) => {
     expect(parseAdminArgs(argv)).toBeNull();
   });
 
   it("lists every command in the usage text", () => {
     expect(ADMIN_USAGE).toContain("bot webhook-key <bot-id> [--rotate]");
-    expect(ADMIN_USAGE).toContain("billing simulate-prepaid <order-code> [<amount-minor>]");
     expect(ADMIN_USAGE).toContain("account password-reset <email|userId> [--stdin | --generate]");
   });
 });

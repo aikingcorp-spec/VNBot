@@ -10,6 +10,7 @@ import {
   Gift,
   History,
   KeyRound,
+  Layers,
   MessageCircle,
   Monitor,
   Settings,
@@ -24,6 +25,7 @@ export type SettingsNavItem = {
   id: SettingsSection;
   label: string;
   group: string;
+  keywords?: string[];
   icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   /** One line under the page title, only where the name alone does not say what the page is for. */
   description?: string;
@@ -37,6 +39,7 @@ export function useSettingsNavItems(available: {
   activity?: boolean;
   messaging: boolean;
   wallet: boolean;
+  phoneAccess?: boolean;
   computer: boolean;
   billing: boolean;
   updates: boolean;
@@ -51,6 +54,13 @@ export function useSettingsNavItems(available: {
     ...(available.activity
       ? [{ id: "activity" as const, group: t`Account`, label: t`Activity log`, icon: History }]
       : []),
+    {
+      id: "spaces",
+      group: t`Account`,
+      label: t`Spaces`,
+      icon: Layers,
+      description: t`Spaces keep work apart. Bots, chats, memory and computers never cross between them.`,
+    },
     ...(available.organization
       ? [
           {
@@ -103,12 +113,13 @@ export function useSettingsNavItems(available: {
       icon: KeyRound,
       description: t`Logins and keys your bots can use.`,
     },
-    ...(available.computer
+    ...(available.computer || available.phoneAccess
       ? [
           {
             id: "computer" as const,
             group: computerGroup,
-            label: t`Bot computer`,
+            label: available.phoneAccess ? t`Computers & phones` : t`Bot computer`,
+            keywords: available.phoneAccess ? [t`Pair phone`, t`Phone access`] : undefined,
             icon: Monitor,
             description: t`The computer your bots work on.`,
           },

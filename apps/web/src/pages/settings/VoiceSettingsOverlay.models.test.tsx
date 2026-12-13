@@ -25,21 +25,19 @@ const { speak, activeCall } = vi.hoisted(() => ({
 }));
 vi.mock("../../lib/calls/tts.js", () => ({ speaker: { speak, state: {} } }));
 vi.mock("../../lib/calls/call-session", () => ({ useCallSession: () => activeCall.current }));
-vi.mock("../../lib/query/rpc", () => {
-  const rpc = {
-    voice: { ...voice, realtime: { status: async () => ({ enabled: false }) } },
-    models: { credentials: async () => [] },
-  };
-  return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };
-});
-vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray) => parts.join("");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
-});
+vi.mock("../../lib/query/rpc", () => ({
+  rpc: { voice },
+  rpcForSpace: () => ({ voice }),
+  createSpaceRpc: () => ({ voice }),
+  selectedSpaceId: () => null,
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@rakazo/ui-web", async (importOriginal) => {
-  const { OptionSelect } = await importOriginal<typeof UiWeb>();
+  const { Disclosure, FormActions, Label, OptionSelect, Switch, useCopyText } =
+    await importOriginal<typeof UiWeb>();
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
+    toast,
     Spinner: (props: ComponentProps<"svg">) => <svg role="status" {...props} />,
     Button: ({
       variant: _variant,
@@ -55,7 +53,12 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
       <label htmlFor={htmlFor}>{children}</label>
     ),
     Input: (props: ComponentProps<"input">) => <input {...props} />,
+    Disclosure,
+    FormActions,
     OptionSelect,
+    Switch,
+    Label,
+    useCopyText,
   };
 });
 

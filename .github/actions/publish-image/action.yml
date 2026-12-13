@@ -15,6 +15,10 @@ inputs:
     description: A token that can write mirror-image's package.
     required: false
     default: ""
+outputs:
+  digest:
+    description: Digest returned by the multi-platform manifest push.
+    value: ${{ steps.manifest.outputs.digest }}
 runs:
   using: composite
   steps:
@@ -26,7 +30,7 @@ runs:
         tags: |
           type=semver,pattern=v{{version}}
           type=semver,pattern=v{{major}}.{{minor}}
-          type=sha,prefix=sha-
+          type=sha,prefix=${{ github.repository == 'aikingcorp-spec/VNBot' && 'build-' || 'sha-' }}
           type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' }}
           type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-') }}
     - name: Assemble and verify the multi-arch manifest
@@ -36,7 +40,7 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         IMAGE: ${{ inputs.image }}
         DIGESTS_DIRECTORY: ${{ inputs.digests-directory }}
-        TAGS: ${{ steps.meta.outputs.tags }}
+        TAGS: ${{ env.CANDIDATE_TAG && format('{0}:{1}', inputs.image, env.CANDIDATE_TAG) || steps.meta.outputs.tags }}
       run: bash "$ACTION_PATH/publish.sh"
     # The repository moved to an organization, but installs made before the move pull the images
     # from the personal account's packages, which do not move with it. Every tag this run published
@@ -50,7 +54,7 @@ runs:
         MIRROR_IMAGE: ${{ inputs.mirror-image }}
         MIRROR_TOKEN: ${{ inputs.mirror-token }}
         DIGEST: ${{ steps.manifest.outputs.digest }}
-        TAGS: ${{ steps.meta.outputs.tags }}
+        TAGS: ${{ env.CANDIDATE_TAG && format('{0}:{1}', inputs.image, env.CANDIDATE_TAG) || steps.meta.outputs.tags }}
       run: bash "$ACTION_PATH/mirror.sh"
     - name: Attest the published image
       uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

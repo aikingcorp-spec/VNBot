@@ -10,6 +10,7 @@ import { authClient } from "../auth/auth";
 import { i18n } from "../locale/i18n";
 import { CLIENT_BUILD } from "../platform/client-build";
 import { reportClientError } from "../platform/monitoring";
+import { advanceSpaceEpoch } from "../spaces/space-epoch";
 import { noteWebAppAccess } from "../web-app-access";
 
 const SPACE_STORAGE_KEY = "rakazo:space-id";
@@ -175,6 +176,8 @@ export function leaveUnavailableSpace(
       if (leavingSpaceReload) {
         await waitForDocumentLoad();
         window.location.reload();
+      } else if (selectedSpaceId() === null) {
+        advanceSpaceEpoch();
       }
     } catch {
       // Signed out or unreachable: leave the selection for the next request to try again.

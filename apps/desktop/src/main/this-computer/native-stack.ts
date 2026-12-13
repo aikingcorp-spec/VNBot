@@ -23,6 +23,7 @@ import {
 } from "@rakazo/auth/identity-exchange-config";
 import { createRemoteDeviceKey } from "@rakazo/auth/remote-device-key";
 import type { DesktopLocalStackState } from "@rakazo/contracts";
+import { bestEffort } from "@rakazo/logging";
 import {
   nativeBundleFiles as contractBundleFiles,
   nativeBundleManifest as contractBundleManifest,
@@ -53,6 +54,7 @@ import { runNativeCommand } from "./native-command.js";
 import { childEnvironment, nativeEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
 import { startManagedSupervisor } from "./native-supervisor.js";
+import { verifyNativeStackOrigin } from "./stack-identity-request.js";
 
 export { nativeEnvironment } from "./native-environment.js";
 export type { NativeSandboxEnv } from "./native-sandbox-provider.js";
@@ -520,6 +522,7 @@ export class NativeStackController {
     message: null,
     output: [],
     layerBytes: {},
+    layerTotals: {},
     imageTag: "native",
   };
   private token: string | null = null;
@@ -535,6 +538,7 @@ export class NativeStackController {
       env: NodeJS.ProcessEnv;
       /** Public issuer pin. Absent pin keeps an existing device file and never invents an issuer. */
       issuerPin?: string;
+      verifyAlias?: (url: string, origin: string, token: string) => Promise<boolean>;
       /** Loopback host-computer connection. Absent or non-loopback stays closed. */
       hostComputer?: { url: string; token: string };
       notify?: (message: string) => void;
@@ -614,7 +618,23 @@ export class NativeStackController {
     await this.runtime?.retryWorker();
   }
 
-  async matchesDesiredStack(url = this.url) {
+  async servesAddress(url: string) {
+    if (url === this.url) return this.matchesDesiredStack({ url });
+    // The web listener lives in this process. Never adopt an old or foreign listener
+    // from a saved URL, even if a previous launch used that address.
+    const runtime = this.runtime;
+    const live = () => runtime?.status() === "ready" || runtime?.status() === "degraded";
+    if (!this.token || !this.input.verifyAlias || !live()) return false;
+    const verified = await this.input.verifyAlias(url, this.url, this.token);
+    return verified && runtime === this.runtime && live();
+  }
+
+  async matchesDesiredStack({
+    url = this.url,
+  }: {
+    url?: string;
+    forComputerAccess?: boolean;
+  } = {}) {
     if (
       url !== this.url ||
       this.runtime?.status() !== "ready" ||
@@ -624,16 +644,14 @@ export class NativeStackController {
       return false;
     }
     try {
-      const response = await fetch(`${url}/.well-known/rakazo-desktop-stack`, {
-        headers: { "x-rakazo-desktop-stack-token": this.token },
-        redirect: "error",
-        signal: AbortSignal.timeout(2000),
-      });
-      if (!response.ok) return false;
+      const runtime = this.runtime;
+      if (!(await verifyNativeStackOrigin(url, this.token))) return false;
       if (!(await workerHeartbeatIsFresh(this.workerHealth))) return false;
-      return (
-        await fetch(`${url}/health`, { signal: AbortSignal.timeout(2000), redirect: "error" })
-      ).ok;
+      const health = await fetch(`${url}/health`, {
+        signal: AbortSignal.timeout(2000),
+        redirect: "error",
+      });
+      return health.ok && this.runtime === runtime && runtime.status() === "ready";
     } catch {
       return false;
     }
@@ -666,6 +684,18 @@ export class NativeStackController {
 
   abort() {
     this.cancellation?.abort();
+  }
+
+  private quitStop: Promise<void> | "done" | null = null;
+
+  stopBeforeQuit() {
+    if (this.quitStop === "done") return null;
+    if (this.quitStop !== null) return this.quitStop;
+    if (!this.hasProcesses() && !this.pending) return null;
+    this.quitStop = bestEffort("stop native stack before quitting", this.stop()).then(() => {
+      this.quitStop = "done";
+    });
+    return this.quitStop;
   }
 
   async stop() {
@@ -765,8 +795,8 @@ export class NativeStackController {
       await rename(scratch, prepared.dataDir);
     }
     this.stage = "ports";
-    const pgPort = await allocateLoopbackPort();
-    const apiPort = await allocateLoopbackPort();
+    const pgPort = await allocateLoopbackPort([prepared.webPort]);
+    const apiPort = await allocateLoopbackPort([prepared.webPort, pgPort]);
     this.pgPort = pgPort;
     this.apiPort = apiPort;
     this.url = `http://127.0.0.1:${prepared.webPort}`;

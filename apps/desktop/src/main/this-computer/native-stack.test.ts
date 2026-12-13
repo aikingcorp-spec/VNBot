@@ -32,6 +32,7 @@ import {
   readNativeDeviceConfig,
   selectDesktopStack,
 } from "./native-stack.js";
+import { stackAddressVerifier } from "./stack-identity-request.js";
 
 const device = {
   kind: "local",
@@ -354,6 +355,11 @@ it.skipIf(!bundledRuntime)(
       profile,
       bundle,
       env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },
+      verifyAlias: (url, origin, token) =>
+        stackAddressVerifier({ token }, () => ({
+          resolveProxy: async () => "DIRECT",
+          resolveHost: async () => ({ endpoints: [{ address: "127.0.0.1", family: "ipv4" }] }),
+        }))(url, origin),
       issuerPin: JSON.stringify({
         ...pin,
         publicKey: generateKeyPairSync("ed25519").publicKey.export({ format: "pem", type: "spki" }),
@@ -454,6 +460,14 @@ it.skipIf(!bundledRuntime)(
       await boot();
       expect(await sql(existing)).toEqual(expected);
       expect(await readFile(path.join(files, "report.txt"), "utf8")).toBe("customer file");
+      const alias = stack.webUrl().replace("127.0.0.1", "localhost");
+      expect(await stack.servesAddress(alias)).toBe(true);
+      expect(stack.managedStackRunning()).toBe(true);
+      const stopping = stack.stopBeforeQuit();
+      expect(stopping).not.toBeNull();
+      await stopping;
+      expect(stack.stopBeforeQuit()).toBeNull();
+      expect(await stack.servesAddress(alias)).toBe(false);
     } finally {
       await stack.stop();
       await rm(profile, { recursive: true, force: true });

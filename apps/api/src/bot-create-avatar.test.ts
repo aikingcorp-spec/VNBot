@@ -21,6 +21,7 @@ it.each(["vnbot", "organic", undefined] as const)(
       title: "",
       description: "",
       instructions: "",
+      conversationMode: "shared",
       color: "#659D50::shape_4",
       avatarSet,
       notifyOnFinish: true,

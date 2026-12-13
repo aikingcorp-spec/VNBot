@@ -38,7 +38,7 @@ import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { useOrganizations } from "../../lib/spaces/organizations";
 import { ContinuePrepaid } from "./ContinuePrepaid";
-import { ByokTierSelect } from "./ModelCredits";
+import { ByokTierSelect } from "./PlanControls";
 import { useBilling } from "./SubscriptionGate";
 
 type TierOffer = NonNullable<BillingStatus["byokTiers"]>[number];

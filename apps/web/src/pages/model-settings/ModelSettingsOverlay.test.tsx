@@ -3,6 +3,7 @@
 import { i18n } from "@lingui/core";
 import { deferred, flush } from "@rakazo/core/test-async";
 import type * as UiWeb from "@rakazo/ui-web";
+import { toast } from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -21,12 +22,17 @@ const models = vi.hoisted(() => ({
   media: vi.fn(),
   setMedia: vi.fn(),
   credentials: vi.fn(),
+  organizationConnections: {
+    available: vi.fn(async () => ({ connections: [], canManage: false, selectedId: null })),
+  },
   connect: vi.fn(),
   disconnect: vi.fn(),
+  disconnectPreview: vi.fn(),
   rename: vi.fn(),
   saveModelSettings: vi.fn(),
   setDefault: vi.fn(),
   probeOpenAiCompatible: vi.fn(),
+  probeCli: vi.fn(),
   beginOAuth: vi.fn(),
   cancelOAuth: vi.fn(),
   completeOAuth: vi.fn(),
@@ -40,8 +46,10 @@ vi.mock("../../lib/query/rpc", () => {
   const rpc = {
     models,
     autoReview,
+    usage: { limits: vi.fn(async () => []) },
     bots: { list: vi.fn(async () => []), update: vi.fn() },
     me: vi.fn(),
+    spaceSettings: { overrides: vi.fn(async () => []) },
   };
   return {
     selectedSpaceId: () => "space-1",
@@ -54,24 +62,12 @@ vi.mock("../../lib/models/localized-provider-hint", () => ({
   localizedProviderHint: () => "API key",
   providerRowHint: () => null,
 }));
-vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
-    parts.reduce(
-      (text, part, index) => `${text}${index > 0 ? String(values[index - 1]) : ""}${part}`,
-      "",
-    );
-  return {
-    useLingui: () => ({ t }),
-    Trans: ({ children }: { children?: ReactNode }) => children,
-    Plural: ({ one, other, value }: { one: string; other: string; value: number }) =>
-      (value === 1 ? one : other).replace("#", String(value)),
-  };
-});
 vi.mock("@rakazo/ui-web", async (importOriginal) => {
   const actual = await importOriginal<UiWebModule>();
   const Pass = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
     ...actual,
+    toast: Object.assign(actual.toast, { error: vi.fn() }),
     AlertDialog: ({ open, children }: { open?: boolean; children?: ReactNode }) =>
       open ? <div>{children}</div> : null,
     AlertDialogAction: ({
@@ -230,8 +226,18 @@ async function click(element: Element | null | undefined) {
   });
 }
 
+/** Opens the disconnect question and answers it once its preview has been read. */
+async function confirmDisconnect(container: HTMLElement) {
+  await click(buttons(container, "Disconnect")[0]);
+  const answer = () => buttons(container, "Disconnect").at(-1) as HTMLButtonElement;
+  await act(async () => {
+    await vi.waitFor(() => expect(answer().disabled).toBe(false));
+  });
+  await click(answer());
+}
+
 function section(role: "main" | "approval" | "computer") {
-  const found = document.querySelector(`[data-testid="model-role-${role}"]`);
+  const found = document.querySelector<HTMLElement>(`[data-testid="model-role-${role}"]`);
   if (!found) throw new Error(`Missing ${role} model list`);
   return found;
 }
@@ -354,6 +360,12 @@ beforeEach(() => {
   });
   models.connect.mockResolvedValue({});
   models.disconnect.mockResolvedValue(undefined);
+  models.disconnectPreview.mockResolvedValue({
+    mainModel: false,
+    otherChoice: false,
+    usedBy: [],
+    usedByTotal: 0,
+  });
   models.forRole.mockImplementation(() => models.list());
   models.setRole.mockImplementation(
     async ({ role: _role, expectedUserId: _user, ...patch }: Record<string, unknown>) => ({
@@ -383,6 +395,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
   vi.clearAllMocks();
+});
+
+it("identifies a borrowed default in this Space while leaving the member's picker available", async () => {
+  i18n.loadAndActivate({ locale: "vi", messages: {} });
+  vi.mocked(rpc.me).mockResolvedValue({
+    ...account("deepseek", "deepseek-chat"),
+    defaultModelSource: "space-owner",
+    defaultCredentialId: null,
+  });
+  const view = await renderSettings();
+  try {
+    expect(section("main").textContent).toContain("kết nối của chủ Space");
+    await pick("Change Main model", "DeepSeek");
+    expect(keyField(view.container)).toBeDefined();
+    expect(models.setRole).not.toHaveBeenCalled();
+  } finally {
+    await view.unmount();
+  }
 });
 
 it("reopens on cached models without a spinner and refreshes them behind it", async () => {
@@ -442,9 +472,7 @@ it("shows a stored BYOK key when provider settings reopen", async () => {
     expect(keyField(view.container).placeholder).toBe(STORED_PLACEHOLDER);
 
     models.credentials.mockResolvedValue([]);
-    await click(buttons(view.container, "Disconnect")[0]);
-    const confirm = buttons(view.container, "Disconnect");
-    await click(confirm[confirm.length - 1]);
+    await confirmDisconnect(view.container);
     expect(models.disconnect).toHaveBeenCalledWith({
       provider: "deepseek",
       credentialId: "cred-deepseek",
@@ -538,9 +566,8 @@ it("resets a customized model to its defaults", async () => {
         ),
       );
     await reset();
-    expect(view.container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith("offline");
     await reset();
-    expect(view.container.querySelector('[role="alert"]')).toBeNull();
     expect(models.saveModelSettings).toHaveBeenCalledWith({
       credentialId: "cred-deepseek",
       modelId: "deepseek-chat",
@@ -1479,6 +1506,10 @@ it("opens the Ollama preset with a required key and saves a compatible connectio
     expect(models.probeOpenAiCompatible).toHaveBeenCalledWith(
       expect.objectContaining({ baseUrl: "https://ollama.com/v1", apiKey: "fake-fixture-key" }),
     );
+    // Nothing is chosen for the user: Save waits for a model.
+    expect(buttons(view.container, "Save")[0]!.disabled).toBe(true);
+    await click(view.container.querySelector('[role="combobox"][aria-label="Models from server"]'));
+    await choose("fixture-model");
     await click(buttons(view.container, "Save")[0]);
     expect(models.connect).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1640,7 +1671,10 @@ it.each([
     );
     const view = await renderSettings();
     try {
-      if (authKind) await manage();
+      if (reconnectRequired) {
+        await click(buttons(section("main"), "Sign in again")[0]);
+        expect(titles(view.container)).toContain("ChatGPT");
+      } else if (authKind) await manage();
       else await pick("Change Main model", "ChatGPT");
       const signIn = [...view.container.querySelectorAll("button")].filter((entry) =>
         ["Sign in with ChatGPT", "Sign in again"].includes(entry.textContent ?? ""),
@@ -1680,8 +1714,15 @@ it("folds the key form behind Or paste an API key once a subscription is signed 
     await manage();
     expect(view.container.querySelector("#model-api-key")).toBeNull();
     await click(buttons(view.container, "Or paste an API key")[0]);
-    expect(keyField(view.container)).toBeTruthy();
+    const field = keyField(view.container);
+    const description = () =>
+      document.getElementById(field.getAttribute("aria-describedby") ?? "")?.textContent?.trim();
     expect(buttons(view.container, "Connect API key")).toHaveLength(1);
+    expect(description()).toBe("");
+    await typeInto(field, "fixture-key");
+    expect(description()).toBeTruthy();
+    await typeInto(field, "");
+    expect(description()).toBe("");
     expect(view.container.textContent).not.toContain("Replace API key");
   } finally {
     await view.unmount();
@@ -1824,9 +1865,7 @@ it("replaces one connection's key and disconnects only that connection", async (
       }),
     );
 
-    await click(buttons(view.container, "Disconnect")[0]);
-    const confirm = buttons(view.container, "Disconnect");
-    await click(confirm[confirm.length - 1]);
+    await confirmDisconnect(view.container);
     expect(models.disconnect).toHaveBeenCalledWith({
       provider: "deepseek",
       credentialId: "cred-deepseek-work",
@@ -1928,7 +1967,7 @@ it("says why a rename failed and offers Save again", async () => {
       input.form?.requestSubmit();
     });
     await vi.waitFor(() =>
-      expect(input.form?.textContent).toContain("Could not rename connection"),
+      expect(vi.mocked(toast.error)).toHaveBeenCalledWith("Could not rename connection"),
     );
     const save = input.form?.querySelector<HTMLButtonElement>('button[type="submit"]');
     expect(save?.disabled).toBe(false);
@@ -1958,9 +1997,7 @@ it("shows what a disconnect left, not a read sent before it", async () => {
   try {
     expect(providerNames()).toContain("DeepSeek (Work)");
     await openProvider("DeepSeek (Work)");
-    await click(buttons(view.container, "Disconnect")[0]);
-    const confirm = buttons(view.container, "Disconnect");
-    await click(confirm[confirm.length - 1]);
+    await confirmDisconnect(view.container);
     await act(async () => releaseStale());
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(providerNames()).not.toContain("DeepSeek (Work)");
@@ -2048,6 +2085,126 @@ it("counts a sign-in as replaced when another connection opens over it", async (
     expect(models.beginOAuth).toHaveBeenCalledOnce();
     await manage();
     expect(models.cancelOAuth).toHaveBeenCalledWith({ loginId: "login-1", reason: "replaced" });
+  } finally {
+    await view.unmount();
+  }
+});
+
+it("shows localized errorText guidance instead of raw error.message when saving a media model fails", async () => {
+  models.credentials.mockResolvedValue([deepseekCredential]);
+  models.media.mockResolvedValue({
+    image: {
+      options: [
+        {
+          provider: "deepseek",
+          connectionLabel: "DeepSeek",
+          credentialId: deepseekCredential.id,
+          modelId: "image-1",
+          label: "Image One",
+        },
+        {
+          provider: "deepseek",
+          connectionLabel: "DeepSeek",
+          credentialId: deepseekCredential.id,
+          modelId: "image-2",
+          label: "Image Two",
+        },
+      ],
+      selected: { credentialId: deepseekCredential.id, modelId: "image-1" },
+    },
+    video: { options: [], selected: null },
+  });
+  models.setMedia.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+  const view = await renderSettings();
+  try {
+    const imageSection = await vi.waitFor(() => {
+      const section = view.container.querySelector('[data-testid="model-role-image"]');
+      expect(section).not.toBeNull();
+      return section!;
+    });
+    await click(imageSection.querySelector('button[aria-label="Change Image model"]'));
+    await choose("Image Two");
+    await act(flush);
+
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith("Could not reach the server");
+  } finally {
+    await view.unmount();
+  }
+});
+
+it("probes, verifies, and connects a personal local CLI provider without asking for an API key", async () => {
+  models.list.mockResolvedValue([
+    {
+      provider: "antigravity-cli",
+      providerName: "Gemini (Antigravity CLI)",
+      id: "antigravity-cli",
+      label: "Gemini (Antigravity CLI)",
+      billing: "Uses your local Antigravity CLI sign-in and Google plan. Rakazo does not pay.",
+      auth: "cli",
+      authHint: "Gemini plan (local CLI)",
+      subscription: true,
+      placeholder: true,
+      images: true,
+      cliSetup: {
+        signInCommand: 'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login',
+      },
+    },
+  ]);
+  models.credentials.mockResolvedValue([]);
+  models.probeCli
+    .mockRejectedValueOnce(new Error("Antigravity is not signed in."))
+    .mockResolvedValueOnce({
+      models: [
+        { id: "gemini-3-pro", label: "Gemini 3 Pro" },
+        { id: "gemini-3-flash", label: "Gemini 3 Flash" },
+      ],
+      defaultModelId: "gemini-3-pro",
+    });
+  models.connect.mockResolvedValue({
+    id: "cred-agy-1",
+    provider: "antigravity-cli",
+    label: "Gemini (Antigravity CLI)",
+    hasKey: false,
+    isDefault: true,
+    authKind: "cli",
+    modelId: "gemini-3-pro",
+    enabledModelIds: ["gemini-3-pro", "gemini-3-flash"],
+  });
+
+  const view = await renderSettings();
+  try {
+    await click(buttons(view.container, "Add provider")[0]);
+    await choose("Gemini (Antigravity CLI)");
+    await act(flush);
+
+    expect(models.probeCli).toHaveBeenCalledWith(
+      { provider: "antigravity-cli" },
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(view.container.textContent).toContain("Antigravity is not signed in.");
+    expect(view.container.textContent).toContain(
+      'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login',
+    );
+    expect(view.container.querySelector("#model-api-key")).toBeNull();
+
+    await click(buttons(view.container, "Verify")[0]);
+    await act(flush);
+
+    expect(models.probeCli).toHaveBeenCalledTimes(2);
+    expect(view.container.textContent).toContain("Gemini 3 Pro");
+
+    await click(buttons(view.container, "Connect")[0]);
+    await act(flush);
+
+    expect(models.connect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "antigravity-cli",
+        cli: true,
+        modelId: "gemini-3-pro",
+        enabledModelIds: ["gemini-3-pro", "gemini-3-flash"],
+      }),
+    );
   } finally {
     await view.unmount();
   }

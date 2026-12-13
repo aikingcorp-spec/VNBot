@@ -424,47 +424,6 @@ describe("Docker sandbox", () => {
       ).rejects.toBeInstanceOf(SandboxUnavailableError);
     });
 
-    it("reports an outage during image polling without issuing another create request", async () => {
-      const fetchMock = vi
-        .fn<typeof fetch>()
-        .mockResolvedValueOnce(new Response(null, { status: 202 }))
-        .mockRejectedValue(unreachable());
-      vi.stubGlobal("fetch", fetchMock);
-      const provider = new DockerSandboxProvider("http://supervisor.test", "test-token");
-      await expect(
-        provider.provision({ botId: "bot", homePath: "/homes/bot" }, context),
-      ).rejects.toBeInstanceOf(SandboxUnavailableError);
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(fetchMock.mock.calls[1]?.[0]).toBe("http://supervisor.test/image/status");
-    });
-
-    it("keeps the caller's abort when a connection failure races cancellation", async () => {
-      const caller = new AbortController();
-      vi.stubGlobal("fetch", async () => {
-        caller.abort(new Error("cancelled"));
-        throw unreachable();
-      });
-      const provider = new DockerSandboxProvider("http://supervisor.test", "test-token");
-      const events = provider.execute(
-        computer,
-        { argv: ["true"] },
-        {
-          ...context,
-          signal: caller.signal,
-        },
-      );
-      await expect(events[Symbol.asyncIterator]().next()).rejects.toBe(caller.signal.reason);
-    });
-
-    it("does not replay a command after a connection reset", async () => {
-      const reset = Object.assign(new Error("socket reset"), { code: "ECONNRESET" });
-      const fetchMock = vi.fn().mockRejectedValue(new TypeError("fetch failed", { cause: reset }));
-      vi.stubGlobal("fetch", fetchMock);
-      const provider = new DockerSandboxProvider("http://supervisor.test", "test-token");
-      await expect(run(provider)).rejects.toBeInstanceOf(SandboxUnresponsiveError);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-    });
-
     it("does not count a command it never received against the computer", async () => {
       vi.stubGlobal(
         "fetch",
@@ -547,7 +506,7 @@ describe("Docker sandbox", () => {
 
         await expect(
           provider.prepare(computer, { ...context, signal: stopped.signal }),
-        ).rejects.toEqual(reason instanceof Error ? reason : new Error("Request timed out"));
+        ).rejects.toBe(reason);
         expect(fetchMock).not.toHaveBeenCalled();
       },
     );

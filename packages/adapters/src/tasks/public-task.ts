@@ -1,5 +1,5 @@
-import type { PublicTask, TaskStatus } from "@rakazo/contracts";
-import { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock, PublicTask, TaskStatus } from "@rakazo/contracts";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 import { storedMessageBlocks } from "@rakazo/db";
 
 const RUN_TASK_STATUS: Record<string, TaskStatus> = {
@@ -18,20 +18,30 @@ export function publicTaskStatus(runStatus: string | undefined): TaskStatus {
   return (runStatus && RUN_TASK_STATUS[runStatus]) || "working";
 }
 
-function questionOf(stored: MessageBlock, runStatus: string): string | null {
-  if (stored.kind !== "ask" && stored.kind !== "choice" && stored.kind !== "tool_question")
-    return null;
-  const parsed = MessageBlock.safeParse(stored);
-  if (!parsed.success) return null;
-  const block = parsed.data;
-  if (runStatus === "running" && block.kind === "tool_question")
-    return block.status === "pending" && Date.parse(block.expiresAt) > Date.now()
-      ? block.question.message
-      : null;
-  if (runStatus !== "waiting_input") return null;
-  if (block.kind === "ask" && block.status !== "answered" && !block.dismissed && !block.expired)
+/** A pending integration question still inside its deadline; past it, the answer is refused. */
+function openToolQuestion(
+  block: MessageBlock,
+): block is Extract<MessageBlock, { kind: "tool_question" }> {
+  return (
+    block.kind === "tool_question" &&
+    block.status === "pending" &&
+    Boolean(block.question) &&
+    Date.parse(block.expiresAt) > Date.now()
+  );
+}
+
+function questionOf(block: MessageBlock): string | null {
+  if (
+    block.kind === "ask" &&
+    typeof block.text === "string" &&
+    block.status !== "answered" &&
+    !block.dismissed &&
+    !block.expired
+  )
     return block.text;
-  if (block.kind === "choice" && !block.answerId) {
+  // An integration's question waits on the person while the run itself still reads as running.
+  if (openToolQuestion(block)) return block.question.message ?? "";
+  if (block.kind === "choice" && !block.answerId && Array.isArray(block.options)) {
     const options = block.options.map((option) => `${option.letter}. ${option.label}`);
     return [block.question, ...options].join("\n");
   }
@@ -46,21 +56,28 @@ type ReplyRow = { id: string; runId?: string | null; blocks: unknown; createdAt?
 export function publicTaskView(task: TaskRow, runs: RunRow[], replies: ReplyRow[]): PublicTask {
   const latest = runs.at(-1);
   const runStatus = publicTaskStatus(latest?.status);
-  let updatedAt = task.updatedAt;
-  for (const run of runs) if (run.updatedAt > updatedAt) updatedAt = run.updatedAt;
   const texts: string[] = [];
   let question: string | null = null;
   for (const reply of replies) {
-    if (reply.createdAt && reply.createdAt > updatedAt) updatedAt = reply.createdAt;
     for (const block of storedMessageBlocks(reply)) {
       // Older rows may hold a text block without its text.
       if (block.kind === "text" && typeof block.text === "string" && block.text.trim())
         texts.push(block.text.trim());
-      if (latest && reply.runId === latest.id)
-        question = questionOf(block, latest.status) ?? question;
+      question = questionOf(block) ?? question;
     }
   }
-  const status = latest?.status === "running" && question !== null ? "needs_input" : runStatus;
+  const latestReplies =
+    latest?.id !== undefined ? replies.filter((reply) => reply.runId === latest.id) : replies;
+  const toolQuestion = latestReplies
+    .flatMap((reply) => storedMessageBlocks(reply))
+    .some(openToolQuestion);
+  const status = runStatus === "working" && toolQuestion ? "needs_input" : runStatus;
+  // A new reply changes the task even when its run row does not.
+  const updatedAt = [
+    task.updatedAt,
+    ...runs.map((run) => run.updatedAt),
+    ...replies.flatMap((reply) => (reply.createdAt ? [reply.createdAt] : [])),
+  ].reduce((a, b) => (b > a ? b : a));
   return {
     id: task.id,
     object: "task",
@@ -72,4 +89,92 @@ export function publicTaskView(task: TaskRow, runs: RunRow[], replies: ReplyRow[
     created_at: task.createdAt.toISOString(),
     updated_at: updatedAt.toISOString(),
   };
+}
+
+type TaskOwner = { taskId: string; userId: string; spaceId: string } & (
+  | { threadId: string }
+  | { botId: string | null }
+);
+
+export async function readPublicTaskWithLatestRun(
+  prisma: PrismaClient | Prisma.TransactionClient,
+  owner: TaskOwner,
+  /** Reads only the replies written before this message seq. */
+  beforeSeq?: number,
+): Promise<{ task: PublicTask; latestRun: { id: string; createdAt: Date } | null } | null> {
+  const task = await prisma.task.findFirst({
+    where: {
+      id: owner.taskId,
+      userId: owner.userId,
+      spaceId: owner.spaceId,
+      ...("threadId" in owner
+        ? { threadId: owner.threadId }
+        : { botId: owner.botId ?? undefined, bot: { spaceId: owner.spaceId, archivedAt: null } }),
+      thread: { spaceId: owner.spaceId },
+    },
+    select: {
+      id: true,
+      botId: true,
+      threadId: true,
+      thread: { select: { botId: true, memberBotId: true, memberUserId: true } },
+      createdAt: true,
+      updatedAt: true,
+      runs: {
+        where: { spaceId: owner.spaceId, ...("botId" in owner && { userId: owner.userId }) },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          status: true,
+          botId: true,
+          threadId: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
+    },
+  });
+  if (!task) return null;
+  const { thread } = task;
+  const ownConversation = thread.memberBotId
+    ? thread.memberUserId === owner.userId && thread.memberBotId === task.botId
+    : thread.botId === task.botId;
+  if (
+    ("botId" in owner && !ownConversation) ||
+    task.runs.some(
+      (run) => run.threadId !== task.threadId || ("botId" in owner && run.botId !== task.botId),
+    )
+  )
+    return null;
+  // Replies are read after the run, so a run that ends between the reads shows as still working
+  // with its last reply, never as ended without it. Its end event reads both again.
+  const replies = await prisma.message.findMany({
+    where: {
+      runId: { in: task.runs.map((run) => run.id) },
+      role: "bot",
+      threadId: task.threadId,
+      ...("botId" in owner && { OR: [{ botId: null }, { botId: task.botId }] }),
+      ...(beforeSeq === undefined ? {} : { seq: { lt: beforeSeq } }),
+    },
+    orderBy: { seq: "asc" },
+    select: { id: true, runId: true, blocks: true, createdAt: true },
+  });
+  const latest = task.runs.at(-1);
+  return {
+    task: publicTaskView(task, task.runs, replies),
+    latestRun: latest ? { id: latest.id, createdAt: latest.createdAt } : null,
+  };
+}
+
+/**
+ * The task as its owner sees it, or null when it is not theirs. Reads tenant rows, so the caller
+ * runs it in that member's Space.
+ */
+export async function readPublicTask(
+  prisma: PrismaClient | Prisma.TransactionClient,
+  owner: TaskOwner,
+  /** Reads only the replies written before this message seq. */
+  beforeSeq?: number,
+): Promise<PublicTask | null> {
+  const result = await readPublicTaskWithLatestRun(prisma, owner, beforeSeq);
+  return result?.task ?? null;
 }

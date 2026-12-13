@@ -40,19 +40,16 @@ export type ServiceCall = {
 /** Serves the VNBot guide in offline trials using the chapters in this checkout. */
 export function evalWeb(): FakeWebProvider {
   const web = new FakeWebProvider();
-  const docs = new URL("../../../../docs/vnbot/", import.meta.url);
-  const chapters = readdirSync(docs)
-    .filter((name) => name.endsWith(".md"))
-    .sort();
-  for (const indexUrl of RAKAZO_DOCS_URLS) {
-    const entries = chapters.map((name) => {
-      const chapterUrl = new URL(`help/${name}`, indexUrl).href;
-      const markdown = readFileSync(new URL(name, docs), "utf8");
-      const title = markdown.split("\n", 1)[0]?.replace(/^# /, "") ?? name;
-      web.pages[chapterUrl] = markdown;
-      return `- [${title}](${chapterUrl})`;
-    });
-    web.pages[indexUrl] = ["# Hướng dẫn VNBot", "", ...entries].join("\n");
+  const docs = new URL("../../../../docs/", import.meta.url);
+  for (const url of RAKAZO_DOCS_URLS) {
+    if (url === "https://rakazo.com/changelog.md") {
+      web.pages[url] = readFileSync(new URL("../../../../CHANGELOG.md", import.meta.url), "utf8");
+      continue;
+    }
+    // The site serves its first page, getting-started, at /docs.md.
+    const slug =
+      new URL(url).pathname.replace(/^\/docs\/?/, "").replace(/\.md$/, "") || "getting-started";
+    web.pages[url] = readFileSync(new URL(`${slug}.md`, docs), "utf8");
   }
   return web;
 }
@@ -63,6 +60,10 @@ const DIRECTORY = [
   { slug: "GITHUB", name: "GitHub", logo: null, noAuth: false },
   { slug: CUSTOMER_SUPPORT_PROVIDERS.salesforce, name: "Salesforce", logo: null, noAuth: false },
   { slug: CUSTOMER_SUPPORT_PROVIDERS.zendesk, name: "Zendesk", logo: null, noAuth: false },
+  // Invented apps nobody connects, so cases can name an app that is only in the catalog.
+  { slug: "PAGESNAP", name: "Pagesnap", logo: null, noAuth: false },
+  { slug: "TALLYHAWK", name: "Tallyhawk", logo: null, noAuth: false },
+  { slug: "PARCELBIRD", name: "Parcelbird", logo: null, noAuth: false },
 ];
 
 /**

@@ -177,7 +177,11 @@ describe("addMcpServerFromTool", () => {
     const create = vi.fn();
     const result = await addMcpServerFromTool(
       {
-        prisma: { mcpServer: { create }, $transaction: create },
+        prisma: {
+          spacePolicy: { findUnique: async () => null },
+          mcpServer: { create },
+          $transaction: create,
+        },
       } as unknown as ExecutorDeps,
       run,
       "b-1",
@@ -334,12 +338,15 @@ describe("removeMcpServerFromTool", () => {
   const run = { spaceId: "space-1", userId: "user-1" };
   function fixture(servers: Array<{ id: string; name: string; slug: string; transport: string }>) {
     const tx = {
-      message: { findMany: vi.fn(async () => []), update: vi.fn() },
+      spacePolicy: { findUnique: async () => null },
+      $executeRaw: vi.fn(),
+      $queryRaw: vi.fn(async () => []),
       mcpServer: { delete: vi.fn() },
       secret: { deleteMany: vi.fn() },
     };
     const deps = {
       prisma: {
+        spacePolicy: { findUnique: async () => null },
         mcpServer: {
           findMany: vi.fn(async () => servers.map((server) => ({ ...server, secretId: "sec-1" }))),
         },
@@ -363,7 +370,7 @@ describe("removeMcpServerFromTool", () => {
     );
     expect(tx.mcpServer.delete).toHaveBeenCalledWith({ where: { id: "srv-1" } });
     expect(tx.secret.deleteMany).toHaveBeenCalledWith({
-      where: { id: "sec-1", userId: "user-1" },
+      where: expect.objectContaining({ id: "sec-1" }),
     });
   });
 

@@ -61,6 +61,25 @@ const fixtures = {
       LARK_DOMAIN: "lark",
     },
   },
+  linq: {
+    env: {
+      LINQ_API_KEY: "linq-api-key",
+      LINQ_SIGNING_SECRET: `whsec_${Buffer.from("test-linq-secret-1234567890").toString("base64")}`,
+      LINQ_PHONE_NUMBER: "+15550008888",
+      LINQ_API_URL: "https://linq.example.test",
+    },
+  },
+  "linq-whatsapp": {
+    env: {
+      LINQ_WHATSAPP_API_KEY: "sk_live_whatsapp_test",
+      LINQ_WHATSAPP_SIGNING_SECRET: `whsec_${Buffer.from("test-whatsapp-secret-1234").toString("base64")}`,
+      LINQ_WHATSAPP_PREVIOUS_SIGNING_SECRET: `whsec_${Buffer.from("previous-whatsapp-secret").toString("base64")}`,
+      LINQ_WHATSAPP_PHONE_NUMBER: "+33155500001",
+      LINQ_WHATSAPP_ALLOWED_MARKETS: "EEA,BR,TR",
+      LINQ_WHATSAPP_ALLOWED_RECIPIENTS: "+33612345678",
+      LINQ_WHATSAPP_API_URL: "https://whatsapp.linq.example.test/v1",
+    },
+  },
   photon: {
     env: {
       PHOTON_PROJECT_ID: "photon-project",

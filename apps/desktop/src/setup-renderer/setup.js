@@ -56,11 +56,14 @@
   const diagnosis = document.getElementById("diagnosis");
   const diagnosisChecks = document.getElementById("diagnosis-checks");
   const diagnosisSafety = document.getElementById("diagnosis-safety");
+  const diagnosisPreview = document.getElementById("diagnosis-preview");
+  const diagnosisPreviewLabel = document.getElementById("diagnosis-preview-label");
   const diagnosisCopy = document.getElementById("diagnosis-copy");
   const diagnosisResult = document.getElementById("diagnosis-result");
   const checkButton = document.getElementById("check");
   const continueButton = document.getElementById("continue");
   const quitButton = document.getElementById("quit");
+  document.querySelector('label[for="mode-new"]').hidden = bridge?.thisComputer === false;
 
   const STACK_POLL_MS = 1000;
   /** How often setup looks for Docker again while it waits for the person to install or open it. */
@@ -90,8 +93,8 @@
     "waiting-healthy": 0.92,
     ready: 1,
   };
-  /** Docker reports bytes pulled but never a total, so the bar approaches the next phase without reaching it. */
   const PULL_SPAN = 0.6;
+  /** Docker reports bytes pulled but never a total, so its pulls approach the next phase without reaching it. */
   const PULL_SCALE_BYTES = 1.2e9;
 
   let defaultLocalUrl = "";
@@ -133,6 +136,16 @@
     syncDiagnosis();
   }
 
+  let diagnosisGeneration = 0;
+  function resetDiagnosis() {
+    diagnosisGeneration++;
+    diagnosisResult.textContent = "";
+    diagnosisChecks.textContent = "";
+    diagnosisPreview.textContent = "";
+    diagnosisPreview.hidden = diagnosisPreviewLabel.hidden = true;
+    diagnosisCopy.disabled = true;
+  }
+
   function syncDiagnosis() {
     diagnosis.hidden =
       !bridge?.diagnostics ||
@@ -140,8 +153,7 @@
         !(selectedMode() === "new" && lastStack?.phase === "failed"));
     if (diagnosis.hidden) {
       diagnosis.open = false;
-      diagnosisResult.textContent = "";
-      diagnosisChecks.textContent = "";
+      resetDiagnosis();
     }
   }
 
@@ -153,21 +165,51 @@
   };
   document.getElementById("diagnosis-label").textContent =
     lang === "vi" ? "Tự kiểm tra" : "Self-diagnosis";
+  diagnosisPreviewLabel.textContent =
+    lang === "vi"
+      ? "Nội dung sẽ sao chép. VNBot không tự gửi báo cáo."
+      : "Text to copy. VNBot does not send this report.";
+  const recoverySteps =
+    lang === "vi"
+      ? {
+          "free-space": "Giải phóng dung lượng trên ổ đĩa rồi thử lại.",
+          "check-permissions": "Kiểm tra quyền truy cập tệp của VNBot rồi thử lại.",
+          "read-only": "Ổ đĩa chỉ cho phép đọc. Kiểm tra quyền ghi rồi thử lại.",
+        }
+      : {
+          "free-space": "Free up disk space, then retry.",
+          "check-permissions": "Check VNBot’s file access permissions, then retry.",
+          "read-only": "This drive is read-only. Check write access, then retry.",
+        };
   diagnosis.addEventListener("toggle", async () => {
+    resetDiagnosis();
     if (!diagnosis.open || diagnosis.hidden) return;
+    const generation = diagnosisGeneration;
+    diagnosisChecks.textContent = lang === "vi" ? "Đang kiểm tra…" : "Checking…";
     try {
       const report = await bridge.diagnostics(false);
-      if (!report || !diagnosis.open) return;
+      if (generation !== diagnosisGeneration || !diagnosis.open) return;
+      if (!report?.supportText) throw new Error("No support preview");
       const labels =
         lang === "vi"
           ? ["Dịch vụ trên máy", "Cơ sở dữ liệu", "Tác vụ nền", "Mạng"]
           : ["Local service", "Database", "Background worker", "Network"];
       const checks = [report.api, report.database, report.worker, report.remote];
-      diagnosisChecks.textContent = labels
-        .map((label, index) => `${label}: ${checkLabel(checks[index])}`)
-        .join(" · ");
+      diagnosisChecks.textContent = [
+        recoverySteps[report.startupRecovery],
+        labels.map((label, index) => `${label}: ${checkLabel(checks[index])}`).join(" · "),
+        lang === "vi"
+          ? "Mục Mạng không kiểm tra đăng nhập hay kết nối AI."
+          : "The network check does not test sign-in or AI access.",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      diagnosisPreview.textContent = report.supportText;
+      diagnosisPreview.hidden = diagnosisPreviewLabel.hidden = false;
+      diagnosisCopy.disabled = false;
+      diagnosis.scrollIntoView?.({ block: "nearest" });
     } catch {
-      if (diagnosis.open)
+      if (generation === diagnosisGeneration && diagnosis.open)
         diagnosisChecks.textContent =
           lang === "vi" ? "Chưa kiểm tra được VNBot." : "Could not check VNBot.";
     }
@@ -179,18 +221,20 @@
     lang === "vi" ? "Dữ liệu bot hiện có vẫn được giữ." : "Your existing bot data is kept.";
   diagnosisCopy.textContent = lang === "vi" ? "Sao chép thông tin hỗ trợ" : "Copy support info";
   diagnosisCopy.addEventListener("click", async () => {
+    const generation = diagnosisGeneration;
     diagnosisCopy.disabled = true;
     try {
       const report = await bridge.diagnostics(true);
+      if (generation !== diagnosisGeneration) return;
       diagnosisResult.textContent = report
         ? lang === "vi"
           ? "Đã sao chép thông tin hỗ trợ."
           : "Support info copied."
         : diagnosisCopyFailed;
     } catch {
-      diagnosisResult.textContent = diagnosisCopyFailed;
+      if (generation === diagnosisGeneration) diagnosisResult.textContent = diagnosisCopyFailed;
     } finally {
-      diagnosisCopy.disabled = false;
+      if (generation === diagnosisGeneration) diagnosisCopy.disabled = false;
     }
   });
 
@@ -223,8 +267,17 @@
     return phase === "docker-missing" || phase === "docker-not-running";
   }
 
-  function downloadedBytes(stack) {
-    return Object.values(stack.layerBytes ?? {}).reduce((total, bytes) => total + bytes, 0);
+  /** Downloads with a known size are measured against it; the rest count only while none has one. */
+  function downloadProgress(stack) {
+    const totals = stack.layerTotals ?? {};
+    let done = 0;
+    let unsized = 0;
+    for (const [name, bytes] of Object.entries(stack.layerBytes ?? {})) {
+      if (name in totals) done += bytes;
+      else unsized += bytes;
+    }
+    const total = Object.values(totals).reduce((sum, size) => sum + size, 0);
+    return { done, total, unsized };
   }
 
   const wholeSize = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
@@ -243,7 +296,9 @@
   function progressFor(stack) {
     const base = PHASE_PROGRESS[stack.phase] ?? 0;
     if (stack.phase !== "pulling") return base;
-    return base + PULL_SPAN * (1 - Math.exp(-downloadedBytes(stack) / PULL_SCALE_BYTES));
+    const { done, total, unsized } = downloadProgress(stack);
+    if (total > 0) return base + PULL_SPAN * Math.min(1, done / total);
+    return base + PULL_SPAN * (1 - Math.exp(-unsized / PULL_SCALE_BYTES));
   }
 
   function renderProgress(stack) {
@@ -254,19 +309,26 @@
       stackProgressFill.style.width = "0%";
       return;
     }
-    // A retry restarts at its phase; otherwise the bar only ever moves forward.
-    lastProgress =
-      stack.phase === "checking-docker"
-        ? progressFor(stack)
-        : Math.max(lastProgress, progressFor(stack));
+    // A retry restarts at its phase, and a download whose size arrives late grows the total, so
+    // measured bytes are shown as they are; otherwise the bar only ever moves forward.
+    const exact =
+      stack.phase === "checking-docker" ||
+      (stack.phase === "pulling" && downloadProgress(stack).total > 0);
+    lastProgress = exact ? progressFor(stack) : Math.max(lastProgress, progressFor(stack));
     const percent = (lastProgress * 100).toFixed(1);
     stackProgressFill.style.width = `${percent}%`;
     stackProgress.setAttribute("aria-valuenow", percent);
   }
 
+  function downloadDetail(stack) {
+    const { done, total, unsized } = downloadProgress(stack);
+    if (total > 0)
+      return t("{done} of {total}", { done: formatBytes(done), total: formatBytes(total) });
+    return unsized > 0 ? t("{size} downloaded", { size: formatBytes(unsized) }) : "";
+  }
+
   function renderDetails(stack) {
-    const bytes = stack.phase === "pulling" ? downloadedBytes(stack) : 0;
-    stackDetail.textContent = bytes > 0 ? t("{size} downloaded", { size: formatBytes(bytes) }) : "";
+    stackDetail.textContent = stack.phase === "pulling" ? downloadDetail(stack) : "";
 
     // A new attempt clears the output, so drop an expansion the person did not ask for.
     if (stack.phase === "checking-docker" && detailsOpenedByFailure) {

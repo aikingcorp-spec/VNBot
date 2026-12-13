@@ -38,14 +38,7 @@ export function breachedPasswordCheck() {
               password.length > MAX_PASSWORD_LENGTH
             )
               return;
-            let compromised: boolean;
-            try {
-              compromised = await isPasswordBreached(password);
-            } catch (error) {
-              ctx.context.logger.error("Breached password check unavailable", error);
-              return;
-            }
-            if (compromised) {
+            if (await checkBreachedPassword(password, ctx.context.logger)) {
               throw new APIError("BAD_REQUEST", {
                 code: "PASSWORD_COMPROMISED",
                 message: "This password appeared in a data breach. Choose another.",
@@ -58,7 +51,6 @@ export function breachedPasswordCheck() {
   } satisfies BetterAuthPlugin;
 }
 
-/** The same lookup for a password set outside Better Auth; fails open like the hook. */
 export async function checkBreachedPassword(
   password: string,
   logger: { error: (message: string, error: unknown) => void },

@@ -110,7 +110,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - id: areas
         if: github.event_name == 'pull_request'
         run: bash .github/scripts/changed-areas.sh >> "$GITHUB_OUTPUT"
@@ -167,7 +167,14 @@ jobs:
       - name: App Store review submission tests
         if: steps.areas.outputs.all_packages != 'false'
         run: node --test .github/scripts/app-store-review.test.mjs
+      - name: Verify self-host release files
+        run: node --test infra/updater/scripts/customer-compose.test.mjs
+      - name: Verify download pages
+        if: steps.areas.outputs.www != 'false'
+        run: node --test apps/www/landing-v2/build.test.mjs
       - name: Script tests
+        env:
+          PUBLIC_CHANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node --test scripts/lazy-vendors.test.mjs scripts/checks/*.test.mjs scripts/release/*.test.mjs scripts/exploratory-qa/*.test.mjs
 
   # Four runners finish the unit suite before the Web E2E shards, which set the pull request's

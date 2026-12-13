@@ -134,7 +134,11 @@ export function assertStagingDistribution(env: {
     pin.centralOrigin,
     new URL(pin.centralAuthUrl).origin,
   ];
-  if (origins.some((origin) => productionDistributionHost(origin))) {
+  if (
+    origins.some(
+      (origin) => productionDistributionHost(origin) || new URL(origin).hostname.endsWith("."),
+    )
+  ) {
     throw new Error("Staging installer must not use the production portal or update feed.");
   }
   return distribution;

@@ -3,7 +3,7 @@ import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { MEETING_CALENDAR_RETURN_PARAM } from "@rakazo/contracts";
 import { BotAvatar, Button, GroupAvatar } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { Gift, Menu, Phone, Video } from "lucide-react";
+import { Gift, Menu, Video } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
@@ -12,39 +12,31 @@ import { InviteDialog } from "../../../components/spaces/InviteDialog";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { useSpaceQueries } from "../../../lib/query/query";
+import { MessagePinsMenu } from "./message-pins";
 
 const MeetingsDialog = lazy(() => import("../meetings/meetings-dialog"));
 
-/** The floating header over the transcript: navigation, the chat's name, call and invite. */
+/** The floating header over the transcript: navigation, the chat's name, meetings and invite. */
 export function ChatHeader({
   inGroup,
   active,
   activeGroup,
   activeSnapshot,
-  phoneCallsEnabled,
   meetingsEnabled,
-  voiceReady,
-  inCall,
   panelOpen,
   onTemplateUpdate,
   onOpenNavigation,
   onTogglePanel,
-  onCall,
 }: {
   inGroup: boolean;
   active: Bot | undefined;
   activeGroup: Group | undefined;
   activeSnapshot: ThreadSnapshot | null;
-  phoneCallsEnabled: boolean;
   meetingsEnabled?: boolean;
-  /** False while the voice status loads or no voice is connected; the button then opens voice settings. */
-  voiceReady: boolean;
-  inCall: boolean;
   panelOpen: boolean;
   onTemplateUpdate?: (id: string) => void;
   onOpenNavigation: () => void;
   onTogglePanel: () => void;
-  onCall: (bot: Bot) => void;
 }) {
   const { t } = useLingui();
   const referral = useBilling().status?.referral;
@@ -55,7 +47,7 @@ export function ChatHeader({
       data-testid="chat-header"
       className="pointer-events-none absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-3 py-[13px] md:px-[22px] [&_button]:pointer-events-auto"
     >
-      <div className="flex items-center">
+      <div className="flex items-center gap-2">
         {macChrome ? <WindowChrome className="md:hidden" /> : null}
         <Button
           variant="floating"
@@ -65,54 +57,48 @@ export function ChatHeader({
           onClick={onOpenNavigation}
           className="app-no-drag md:hidden"
         >
-          <Menu strokeWidth={1.7} className="size-[19px]" />
+          <Menu strokeWidth={1.75} className="size-4" />
         </Button>
+        <MessagePinsMenu />
       </div>
-      <Button
-        variant="floating"
-        data-testid="bot-settings-trigger"
-        aria-expanded={panelOpen}
-        onClick={onTogglePanel}
-        className="app-no-drag h-auto min-w-0 gap-2 py-1 ps-1 pe-3.5"
-      >
-        {inGroup ? (
-          <GroupAvatar members={activeSnapshot?.members ?? activeGroup?.members ?? []} size={26} />
-        ) : active ? (
-          <BotAvatar
-            avatarSet={active.avatarSet}
-            color={active.color}
-            identity={active.id}
-            size={26}
-            status={active.status}
-          />
-        ) : null}
-        <span className="min-w-0">
-          <span className="block truncate text-body-lg font-medium text-foreground" dir="auto">
-            {inGroup
-              ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
-              : (active?.name ?? t`Select a bot`)}
+      {/* With no bot or group the chip has nothing to open, so it is left out. */}
+      {inGroup || active ? (
+        <Button
+          variant="floating"
+          size="lg"
+          data-testid="bot-settings-trigger"
+          aria-expanded={panelOpen}
+          onClick={onTogglePanel}
+          className="app-no-drag min-w-0 gap-2 ps-1.5 pe-3.5"
+        >
+          {inGroup ? (
+            <GroupAvatar
+              members={activeSnapshot?.members ?? activeGroup?.members ?? []}
+              size={26}
+            />
+          ) : active ? (
+            <BotAvatar
+              avatarSet={active.avatarSet}
+              color={active.color}
+              identity={active.id}
+              size={26}
+              status={active.status}
+            />
+          ) : null}
+          <span className="min-w-0">
+            <span className="block truncate text-body-lg font-medium text-foreground" dir="auto">
+              {inGroup
+                ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
+                : active?.name}
+            </span>
           </span>
-        </span>
-      </Button>
+        </Button>
+      ) : (
+        <div />
+      )}
       <div className="flex items-center justify-self-end gap-2">
-        {active?.fromTemplate && !inGroup && onTemplateUpdate ? (
-          <TemplateUpdate key={active.id} botId={active.id} onOpen={onTemplateUpdate} />
-        ) : null}
-        {phoneCallsEnabled && !inGroup && active ? (
-          <IconTooltip label={inCall ? t`Open call` : t`Call`}>
-            <Button
-              variant="floating"
-              size="icon-lg"
-              data-testid="call-button"
-              aria-label={inCall ? t`Open call` : t`Call`}
-              onClick={() => onCall(active)}
-              data-active={inCall ? "" : undefined}
-              data-voice-ready={voiceReady ? "" : undefined}
-              className="app-no-drag"
-            >
-              <Phone strokeWidth={1.6} className="size-[17px]" />
-            </Button>
-          </IconTooltip>
+        {active && !inGroup && onTemplateUpdate ? (
+          <TemplateUpdate botId={active.id} onOpen={onTemplateUpdate} />
         ) : null}
         {meetingsEnabled && !inGroup && active ? (
           <MeetingsControl key={active.id} botId={active.id} />
@@ -126,7 +112,7 @@ export function ChatHeader({
               onClick={() => setInviteOpen(true)}
               className="app-no-drag"
             >
-              <Gift strokeWidth={1.6} className="size-[17px]" />
+              <Gift strokeWidth={1.75} className="size-4" />
             </Button>
           </IconTooltip>
         ) : null}
@@ -175,7 +161,7 @@ function MeetingsControl({ botId }: { botId: string }) {
           onClick={() => setView("meetings")}
           className="app-no-drag"
         >
-          <Video strokeWidth={1.75} className="size-4.5" />
+          <Video strokeWidth={1.75} className="size-4" />
         </Button>
       </IconTooltip>
       {view !== "closed" ? (

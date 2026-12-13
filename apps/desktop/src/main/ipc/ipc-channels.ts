@@ -1,5 +1,6 @@
 import type { RakazoDesktop, RakazoSetup } from "@rakazo/contracts";
 import type { DesktopDiagnostics } from "../desktop-diagnostics.js";
+import type { PageAppShell } from "../page-apps/app/page-app-shell.js";
 
 /**
  * The window whose own page may call a channel. Its main frame only, and for an app window
@@ -7,7 +8,7 @@ import type { DesktopDiagnostics } from "../desktop-diagnostics.js";
  * takes the window a server switch is replacing: only for a channel whose handler acts on
  * the window that sent the call and on nothing else.
  */
-export type IpcWindow = "app" | "appOrReplaced" | "setup";
+export type IpcWindow = "app" | "appOrReplaced" | "setup" | "pageApp";
 
 type BridgeMethod = (...args: never[]) => unknown;
 
@@ -62,6 +63,10 @@ const setupPage = <Method extends BridgeMethod>(refused: Refused<Method>): IpcCh
   from: "setup",
   refused,
 });
+/** The shell of an installed page app's window, never the page in its frame. */
+const pageAppShell = <Method extends BridgeMethod>(
+  refused: Refused<Method>,
+): IpcChannel<Method> => ({ from: "pageApp", refused });
 /** `sendSync` cannot reject, so a refused caller reads null and the preload supplies English. */
 const setupPageSync = <Method extends BridgeMethod>(): IpcChannel<Method> & { sync: true } => ({
   from: "setup",
@@ -80,26 +85,47 @@ type Desktop = { [Key in keyof RakazoDesktop]-?: NonNullable<RakazoDesktop[Key]>
  * copies the preloads unbundled. `ipc-channels.test.ts` fails when the three disagree.
  */
 export const ipcChannels = {
+  "desktop.appIcon.get": appPageLive<Desktop["appIcon"]["get"]>(),
+  "desktop.appIcon.set": appPage<Desktop["appIcon"]["set"]>(false),
+  "desktop.appearance.set": appPage<Desktop["appearance"]["set"]>(undefined),
   "desktop.badge.set": appPage<Desktop["badge"]["set"]>(false),
+  "desktop.bots.quitAndStop": appPage<Desktop["bots"]["quitAndStop"]>(undefined),
+  "desktop.bots.quitAndStopAvailable": appPage<Desktop["bots"]["quitAndStopAvailable"]>(false),
   "desktop.clipboard.write": appPage<Desktop["clipboard"]["writeText"]>(false),
   "desktop.computer.requestAccess": appPage<Desktop["computer"]["requestAccess"]>(REJECTS),
   "desktop.computer.retryIsolation":
     appPage<NonNullable<Desktop["computer"]["retryIsolation"]>>(undefined),
   "desktop.computer.revokeAccess": appPage<Desktop["computer"]["revokeAccess"]>(undefined),
   "desktop.device.setAllowed": appPage<Desktop["device"]["setAllowed"]>(null),
+  "desktop.device.setBrowserEgress":
+    appPage<NonNullable<Desktop["device"]["setBrowserEgress"]>>(null),
   "desktop.device.state": appPage<Desktop["device"]["state"]>(null),
   "desktop.diagnostics": appPage<(retry: boolean) => Promise<DesktopDiagnostics | null>>(null),
   "desktop.locale.set": appPage<Desktop["locale"]["set"]>(undefined),
+  "desktop.mcpBrowser.cancel": appPage<NonNullable<Desktop["mcpBrowser"]["cancel"]>>(undefined),
   "desktop.mcpBrowser.clear": appPage<Desktop["mcpBrowser"]["clear"]>(REJECTS),
+  "desktop.mcpBrowser.open": appPage<NonNullable<Desktop["mcpBrowser"]["open"]>>(REJECTS),
   "desktop.monitoring.enabled": appPage<Desktop["monitoring"]["enabled"]>(false),
   "desktop.oauth.cancel": appPage<NonNullable<Desktop["oauth"]["cancel"]>>(undefined),
   "desktop.oauth.open": appPage<NonNullable<Desktop["oauth"]["open"]>>(REJECTS),
   "desktop.oauth.openExternal": appPage<NonNullable<Desktop["oauth"]["openExternal"]>>(REJECTS),
+  "desktop.pageApps.install": appPage<Desktop["pageApps"]["install"]>(false),
+  "desktop.pageApps.installed": appPage<Desktop["pageApps"]["installed"]>([]),
+  "desktop.pageApps.open": appPage<Desktop["pageApps"]["open"]>(false),
+  "desktop.pageApps.uninstall": appPage<Desktop["pageApps"]["uninstall"]>(false),
   "desktop.passkeys.rpIds": appPage<Desktop["passkeys"]["rpIds"]>([]),
+  "desktop.phoneAccess.state": appPage<Desktop["phoneAccess"]["state"]>(null),
+  "desktop.phoneAccess.update": appPage<Desktop["phoneAccess"]["update"]>(null),
   "desktop.server.change": appPage<Desktop["server"]["change"]>(undefined),
+  "desktop.server.saved": appPage<NonNullable<Desktop["server"]["saved"]>>([]),
+  "desktop.server.switch": appPage<NonNullable<Desktop["server"]["switch"]>>(undefined),
+  "desktop.sso.cancel": appPage<Desktop["sso"]["cancel"]>(undefined),
+  "desktop.sso.open": appPage<Desktop["sso"]["open"]>(REJECTS),
+  "desktop.sso.prepare": appPage<Desktop["sso"]["prepare"]>(REJECTS),
   "desktop.speech.abort": appPage<Desktop["speech"]["abort"]>(undefined),
   "desktop.speech.start": appPage<Desktop["speech"]["start"]>(false),
   "desktop.speech.stop": appPage<Desktop["speech"]["stop"]>(undefined),
+  "desktop.tray.setRecentBots": appPage<Desktop["tray"]["setRecentBots"]>(undefined),
   "desktop.update.check": appPageLive<Desktop["update"]["check"]>(),
   "desktop.update.download": appPageLive<Desktop["update"]["download"]>(),
   "desktop.update.install": appPageLive<Desktop["update"]["install"]>(),
@@ -116,6 +142,8 @@ export const ipcChannels = {
   "desktop.setup.email.stage": setupPage<RakazoSetup["email"]["stage"]>(SETUP_NOT_ACTIVE),
   "desktop.setup.diagnostics":
     setupPage<(copy: boolean) => Promise<DesktopDiagnostics | null>>(null),
+  "desktop.pageApp.message": pageAppShell<PageAppShell["message"]>(null),
+  "desktop.pageApp.ready": pageAppShell<PageAppShell["ready"]>(null),
   "desktop.setup.locale": setupPageSync<() => RakazoSetup["locale"]>(),
   "desktop.setup.openLink": setupPage<RakazoSetup["openLink"]>(undefined),
   "desktop.setup.quit": setupPage<RakazoSetup["quit"]>(undefined),

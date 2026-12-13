@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -16,6 +17,7 @@ const workspaceSetupText = readFileSync(
   "utf8",
 );
 interface WorkflowStep {
+  env?: Record<string, string>;
   id?: string;
   if?: string;
   uses?: string;
@@ -168,6 +170,13 @@ describe("server image publish workflow", () => {
     }
   });
 
+  it("deploys a queued main revision only while it is still main's head", () => {
+    const [check, ...rest] = ci.jobs["deploy-production"]?.steps ?? [];
+    expect(check?.id).toBe("head");
+    expect(check?.run).toContain('"$head" == "$GITHUB_SHA"');
+    for (const step of rest) expect(step.if).toBe("steps.head.outputs.current == 'true'");
+  });
+
   it("lets only the newest waiting main revision replace a queued one, never a running one", () => {
     const locks = [
       suites.jobs["static-checks"],
@@ -220,4 +229,113 @@ describe("server image publish workflow", () => {
       }
     }
   });
+});
+
+describe("release promotion", () => {
+  const { jobs, env } = parse(workflowText) as {
+    jobs: Record<"customer-compose" | "promote-server", WorkflowJob>;
+    env: Record<string, string>;
+  };
+
+  it("stages the candidate before starting the customer Compose smoke", () => {
+    expect(env.CANDIDATE_TAG).toContain("github.run_id");
+    const steps = publisher.runs.steps.filter((step) => step.run?.includes("ACTION_PATH"));
+    for (const step of steps) {
+      expect(step.env?.TAGS).toContain("env.CANDIDATE_TAG");
+    }
+    expect(jobs["customer-compose"].permissions).toEqual({ contents: "read" });
+  });
+
+  it("only promotes the exact digests after the customer smoke succeeds", () => {
+    const job = jobs["promote-server"];
+    expect(job.needs).toBe("customer-compose");
+    expect(job.if).toContain("needs.customer-compose.result == 'success'");
+    expect(job.if).toContain("github.event_name == 'push'");
+    expect(job.if).toContain("refs/tags/v");
+    expect(job.permissions).toEqual({ contents: "read", packages: "write" });
+    for (const role of ["app", "computer", "updater"]) {
+      expect(job.steps.at(-1)?.env?.[role.toUpperCase()]).toContain(
+        `needs.customer-compose.outputs.${role}`,
+      );
+    }
+  });
+});
+
+describe("server release tags", () => {
+  const sha = "a".repeat(40);
+  const digest = (letter: string) => `sha256:${letter.repeat(64)}`;
+  function promote(tags: string[], overrides: NodeJS.ProcessEnv = {}) {
+    const refs = tags.map((tag) => `${sha}\trefs/tags/${tag}`).join("\n");
+    return spawnSync(
+      "bash",
+      [
+        "-c",
+        `
+      git() { printf '%s\\n' "$REFS"; }
+      docker() {
+        case "$3" in
+          inspect)
+            case "$4" in
+              */app*) echo "$APP";;
+              */computer*) echo "$COMPUTER";;
+              */updater*) echo "$UPDATER";;
+              *) return 1;;
+            esac;;
+          create) echo "$5 $6";;
+          *) return 1;;
+        esac
+      }
+      source "$1"
+    `,
+        "test",
+        path.join(publisherDir, "promote.sh"),
+      ],
+      {
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          REFS: refs,
+          GITHUB_SHA: sha,
+          GITHUB_REF_NAME: "v1.2.3",
+          APP: digest("a"),
+          COMPUTER: digest("b"),
+          UPDATER: digest("c"),
+          ...overrides,
+        },
+      },
+    );
+  }
+
+  it("uses the checked digests and moves the app's latest tag last", () => {
+    const result = promote(["v1.2.2", "v1.2.3", "v2.0.0-preview"]);
+    expect(result.status, result.stderr).toBe(0);
+    const writes = result.stdout.trim().split("\n");
+    expect(writes).toHaveLength(12);
+    for (const [role, letter] of [
+      ["app", "a"],
+      ["computer", "b"],
+      ["updater", "c"],
+    ] as const) {
+      const image = `ghcr.io/aikingcorp-spec/vnbot/${role}`;
+      for (const tag of ["v1.2.3", "v1.2", `sha-${sha}`, "latest"]) {
+        expect(writes).toContain(`${image}:${tag} ${image}@${digest(letter)}`);
+      }
+    }
+    expect(writes.at(-1)).toContain("/app:latest ");
+  });
+
+  it("keeps a late run from rolling back the moving tags", () => {
+    const result = promote(["v1.2.3", "v1.2.10"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).not.toMatch(/:(latest|v1\.2) /);
+  });
+
+  it.each([{ APP: "" }, { UPDATER: "wrong" }, { GITHUB_SHA: "b".repeat(40) }])(
+    "rejects inconsistent release inputs before writing any tag",
+    (overrides) => {
+      const result = promote(["v1.2.3"], overrides);
+      expect(result.status).not.toBe(0);
+      expect(result.stdout).toBe("");
+    },
+  );
 });

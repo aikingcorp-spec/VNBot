@@ -10,6 +10,7 @@ import { PluginsOverlay } from "./PluginsOverlay";
 import { SourceFormView, useSourceForm } from "./source-form";
 
 const api = vi.hoisted(() => ({
+  integrationSetup: { get: async () => ({ canConfigure: false, providers: [] }) },
   connections: {
     catalog: vi.fn(),
     list: vi.fn(),
@@ -25,16 +26,7 @@ const api = vi.hoisted(() => ({
   agentSkills: { list: vi.fn() },
   mcp: { servers: { list: vi.fn() }, assignments: { list: vi.fn() } },
   marketplace: { catalog: vi.fn() },
-  integrationSetup: {
-    get: vi.fn(async () => ({
-      canConfigure: false,
-      needsSetup: false,
-      webUrl: "https://vnbot.test/integrations/setup",
-      providers: [],
-    })),
-    save: vi.fn(),
-    remove: vi.fn(),
-  },
+  me: vi.fn(),
 }));
 
 vi.mock("../../lib/query/rpc", () => ({
@@ -43,20 +35,15 @@ vi.mock("../../lib/query/rpc", () => ({
   createSpaceRpc: () => api,
   selectedSpaceId: () => null,
 }));
-vi.mock("../../lib/integrations/mcp-connect", () => ({ connectMcpOauth: vi.fn() }));
+vi.mock("../../lib/integrations/mcp-connect", () => ({
+  connectMcpOauth: vi.fn(),
+  mcpOAuthRedirectUri: () => "https://app.example.test/mcp/oauth/callback",
+}));
 vi.mock("../../components/integrations/space-availability", () => ({
   AvailabilityControl: () => null,
   AvailabilityLabel: () => null,
   reachesOtherSpaces: () => false,
   useOwnSpaces: () => [],
-}));
-vi.mock("@lingui/react/macro", () => ({
-  Plural: () => null,
-  Trans: ({ children }: { children: ReactNode }) => children,
-  useLingui: () => ({
-    t: (parts: TemplateStringsArray, ...values: unknown[]) =>
-      parts.reduce((text, part, i) => text + (i ? String(values[i - 1]) : "") + part, ""),
-  }),
 }));
 vi.mock("@rakazo/ui-web", async () => {
   const { createElement } = await import("react");
@@ -73,18 +60,24 @@ vi.mock("@rakazo/ui-web", async () => {
       "DropdownMenu",
       "DropdownMenuContent",
       "DropdownMenuSeparator",
-      "DropdownMenuTrigger",
       "Field",
       "FieldDescription",
       "FieldLabel",
+      "FormActions",
       "OptionSelect",
       "SectionHeading",
       "Spinner",
     ].map((name) => [name, container]),
+    ["useCopyText", () => [false, () => {}]],
     [
       "DropdownMenuItem",
       ({ children, onClick }: { children?: ReactNode; onClick?: () => void }) =>
         createElement("div", { role: "menuitem", onClick }, children),
+    ],
+    [
+      "DropdownMenuTrigger",
+      ({ children, render }: { children?: ReactNode; render?: ReactElement }) =>
+        render ? cloneElement(render, undefined, children) : createElement("div", null, children),
     ],
     [
       "DialogClose",
@@ -210,66 +203,7 @@ function publicSearches() {
     .filter((input) => input.usePublicCatalog);
 }
 
-it("checks and confirms an installed plugin update from Plugins", async () => {
-  const source = "https://github.com/example/notes";
-  const currentVersion = "a".repeat(40);
-  const currentDigest = `sha256:${"a".repeat(64)}`;
-  const digest = `sha256:${"b".repeat(64)}`;
-  const pinnedSource = `${source}@${"b".repeat(40)}`;
-  const install = {
-    id: "notes-install",
-    kind: "plugin",
-    name: "Notes",
-    source,
-    version: currentVersion,
-    digest: currentDigest,
-    config: { parts: ["skills"] },
-  };
-  api.capabilities.list.mockResolvedValue([install]);
-  api.capabilities.checkPluginUpdates.mockResolvedValue({
-    status: "available",
-    currentVersion,
-    currentDigest,
-    preview: { version: "2.0.0", pinnedSource, digest, mcpServers: [] },
-  });
-  api.capabilities.updatePlugin.mockImplementation(async () => {
-    api.capabilities.list.mockResolvedValue([{ ...install, version: "b".repeat(40), digest }]);
-  });
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={client}>
-        <PluginsOverlay onClose={() => {}} />
-      </QueryClientProvider>,
-    ),
-  );
-  const button = (label: string) =>
-    [...host.querySelectorAll("button")].find((el) => el.textContent === label);
-  const click = async (label: string) => {
-    const el = await vi.waitFor(() => {
-      const match = button(label);
-      if (!match) throw new Error(`Missing button ${label}`);
-      return match;
-    });
-    await act(async () => el.click());
-  };
-  await click("Plugins");
-  await click("Notes");
-  expect(button("Cập nhật")).toBeUndefined();
-  await click("Kiểm tra cập nhật");
-  await vi.waitFor(() => expect(host.textContent).toContain("2.0.0"));
-  expect(api.capabilities.updatePlugin).not.toHaveBeenCalled();
-  await click("Cập nhật");
-  expect(api.capabilities.updatePlugin).toHaveBeenCalledWith({
-    id: install.id,
-    source: pinnedSource,
-    digest,
-    currentVersion,
-    currentDigest,
-  });
-  await vi.waitFor(() => expect(button("Cập nhật")).toBeUndefined());
-});
-
-it("shows public catalog results inline and sends nothing there until asked", async () => {
+it("auto-searches the public catalog when local catalogs have no match, and waits for a click when they do", async () => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -287,11 +221,6 @@ it("shows public catalog results inline and sends nothing there until asked", as
   expect(publicCatalogRow()).toBeUndefined();
 
   await type(searchBox(), " canva ");
-  expect(host.textContent).toContain("No matches in your current catalogs.");
-  expect(publicCatalogRow()?.textContent).toBe("Search public MCP directory for “canva”");
-  expect(publicSearches()).toHaveLength(0);
-
-  await act(async () => publicCatalogRow()?.click());
   await vi.waitFor(() => expect(host.textContent).toContain("Canva"));
   expect(host.textContent).not.toContain("No matches in your current catalogs.");
   expect(searchBox().value).toBe(" canva ");
@@ -440,13 +369,18 @@ it("opens both Unicode fallback screenshot targets through browse and manage", a
   expect(
     [...apps.querySelectorAll(".place-items-center")].some((el) => el.textContent === "𠮷"),
   ).toBe(true);
-  const added = [...apps.querySelectorAll("button")].find(
-    (button) => button.textContent === "Added",
+  const appRow = [...apps.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes("𠮷野"),
   )!;
-  await act(async () => added.click());
+  await act(async () => appRow.click());
   expect(
     host.querySelector('[data-testid="connection-detail"] .place-items-center')?.textContent,
   ).toBe("𠮷");
+  const back = host.querySelector<HTMLButtonElement>(
+    '[data-testid="connection-detail"] button[aria-label="Back"]',
+  )!;
+  await act(async () => back.click());
+  expect(host.querySelector('[data-testid="connection-detail"]')).toBeNull();
 });
 
 it("opens a sign-in preset with its address filled in and no token to paste", async () => {
@@ -515,18 +449,16 @@ it("keeps Close outside the wrapping action group so narrow screens still reach 
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <PluginsOverlay onClose={() => {}} onOpenTemplates={() => {}} />
+        <PluginsOverlay onClose={() => {}} />
       </QueryClientProvider>,
     ),
   );
   await vi.waitFor(() => expect(searchBox().disabled).toBe(false));
   const close = host.querySelector('button[aria-label="Close integrations"]');
   expect(close).not.toBeNull();
-  const templates = Array.from(host.querySelectorAll("button")).find((button) =>
-    button.textContent?.includes("Bot catalog"),
-  )!;
-  expect(templates.parentElement!.contains(close!)).toBe(false);
-  expect(close!.compareDocumentPosition(templates) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const addCustom = host.querySelector('button[aria-label="Add custom"]')!;
+  expect(addCustom.parentElement!.contains(close!)).toBe(false);
+  expect(close!.compareDocumentPosition(addCustom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it("leaves no empty action row above a form that has no header actions", async () => {
@@ -545,4 +477,63 @@ it("leaves no empty action row above a form that has no header actions", async (
   const close = host.querySelector('button[aria-label="Close integrations"]')!;
   expect(close.parentElement!.querySelector(":scope > div:empty")).toBeNull();
   expect(host.querySelector('button[aria-label="Add custom"]')).toBeNull();
+});
+
+it("checks and confirms an installed plugin update from Plugins", async () => {
+  const source = "https://github.com/example/notes";
+  const currentVersion = "a".repeat(40);
+  const currentDigest = `sha256:${"a".repeat(64)}`;
+  const digest = `sha256:${"b".repeat(64)}`;
+  const pinnedSource = `${source}@${"b".repeat(40)}`;
+  const install = {
+    id: "notes-install",
+    kind: "plugin",
+    name: "Notes",
+    source,
+    version: currentVersion,
+    digest: currentDigest,
+    config: { parts: ["skills"] },
+  };
+  api.capabilities.list.mockResolvedValue([install]);
+  api.capabilities.checkPluginUpdates.mockResolvedValue({
+    status: "available",
+    currentVersion,
+    currentDigest,
+    preview: { version: "2.0.0", pinnedSource, digest, mcpServers: [] },
+  });
+  api.capabilities.updatePlugin.mockImplementation(async () => {
+    api.capabilities.list.mockResolvedValue([{ ...install, version: "b".repeat(40), digest }]);
+  });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <PluginsOverlay onClose={() => {}} />
+      </QueryClientProvider>,
+    ),
+  );
+  const button = (label: string) =>
+    [...host.querySelectorAll("button")].find((el) => el.textContent === label);
+  const click = async (label: string) => {
+    const el = await vi.waitFor(() => {
+      const match = button(label);
+      if (!match) throw new Error(`Missing button ${label}`);
+      return match;
+    });
+    await act(async () => el.click());
+  };
+  await click("Plugins");
+  await click("Notes");
+  expect(button("Cập nhật")).toBeUndefined();
+  await click("Kiểm tra cập nhật");
+  await vi.waitFor(() => expect(host.textContent).toContain("2.0.0"));
+  expect(api.capabilities.updatePlugin).not.toHaveBeenCalled();
+  await click("Cập nhật");
+  expect(api.capabilities.updatePlugin).toHaveBeenCalledWith({
+    id: install.id,
+    source: pinnedSource,
+    digest,
+    currentVersion,
+    currentDigest,
+  });
+  await vi.waitFor(() => expect(button("Cập nhật")).toBeUndefined());
 });

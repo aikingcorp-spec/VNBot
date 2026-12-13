@@ -61,7 +61,7 @@ struct AskBotIntent: AppIntent {
     }
     let sent = try await send(message, file: file, to: bot)
     guard let reply = try await reply(to: sent), !reply.isEmpty else {
-      return .result(value: "", dialog: "Sent. The reply will be in Rakazo.")
+      return .result(value: "", dialog: "Sent. The reply will be in VNBot.")
     }
     return .result(value: reply, dialog: "\(reply)")
   }
@@ -89,7 +89,7 @@ struct RunRoutineIntent: AppIntent {
 /// Opens a bot's chat through the app's own link, the same route a notification opens.
 struct OpenBotIntent: AppIntent {
   static let title: LocalizedStringResource = "Open Bot"
-  static let description = IntentDescription("Open a bot's chat in Rakazo.")
+  static let description = IntentDescription("Open a bot's chat in VNBot.")
   static let openAppWhenRun = true
 
   @Parameter(title: "Bot")
@@ -106,7 +106,7 @@ struct OpenBotIntent: AppIntent {
 /// modules/rakazo-voice-chat, since the chat link alone must never open the microphone.
 struct StartVoiceChatIntent: AppIntent {
   static let title: LocalizedStringResource = "Start Voice Chat"
-  static let description = IntentDescription("Open Rakazo and start a voice call with a bot.")
+  static let description = IntentDescription("Open VNBot and start a voice call with a bot.")
   static let openAppWhenRun = true
 
   @Parameter(title: "Bot", description: "Leave empty to use the chat you opened last.")
@@ -427,9 +427,9 @@ struct RakazoSession {
 
   /// The app asks before AI first sees the user's data; an action from here cannot ask.
   func requireConsent(
-    _ target: [String: String], spaceId: String?, timeout: TimeInterval = 60
+    _ target: [String: String], uses: [String] = ["model", "memory"], spaceId: String?,
+    timeout: TimeInterval = 60
   ) async throws {
-    let uses = ["model", "memory"]
     var input: [String: Any] = target
     input["uses"] = uses
     let consent: ConsentStatus = try await rpc(
@@ -511,7 +511,13 @@ struct RakazoSession {
   private func request(
     _ procedure: String, _ input: [String: Any], spaceId: String?, timeout: TimeInterval
   ) throws -> URLRequest {
-    guard let url = URL(string: "\(apiBase)/rpc/\(procedure)") else {
+    try request(path: "/rpc/\(procedure)", body: ["json": input], spaceId: spaceId, timeout: timeout)
+  }
+
+  private func request(
+    path: String, body: [String: Any], spaceId: String?, timeout: TimeInterval
+  ) throws -> URLRequest {
+    guard let url = URL(string: "\(apiBase)\(path)") else {
       throw MessageBotError.signedOut
     }
     var request = URLRequest(url: url, timeoutInterval: timeout)
@@ -521,8 +527,19 @@ struct RakazoSession {
     request.setValue("rakazo://", forHTTPHeaderField: "origin")
     request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
     if let spaceId { request.setValue(spaceId, forHTTPHeaderField: "x-rakazo-space-id") }
-    request.httpBody = try JSONSerialization.data(withJSONObject: ["json": input])
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
     return request
+  }
+
+  /// Posts JSON to one of the server's plain HTTP routes, answering its status and body.
+  func post(
+    _ path: String, _ body: [String: Any], spaceId: String?, timeout: TimeInterval
+  ) async throws -> (Int, Data) {
+    let request = try request(path: path, body: body, spaceId: spaceId, timeout: timeout)
+    let (data, response) = try await Self.transport.data(for: request)
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    if status == 401 { throw MessageBotError.signedOut }
+    return (status, data)
   }
 
   private func checkResponse(_ response: URLResponse) throws {
@@ -581,9 +598,9 @@ enum MessageBotError: Error, CustomLocalizedStringResourceConvertible {
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
-    case .signedOut: "Sign in to Rakazo first."
-    case .noBot: "Open a chat in Rakazo first."
-    case .needsYou: "It needs you in Rakazo."
+    case .signedOut: "Sign in to VNBot first."
+    case .noBot: "Open a chat in VNBot first."
+    case .needsYou: "It needs you in VNBot."
     case .consentRequired: "Review AI data sharing in Account settings before continuing."
     case .server(let message?), .rejected(_, let message?): "\(message)"
     case .server(nil), .rejected(_, nil): "Something went wrong. Try again."

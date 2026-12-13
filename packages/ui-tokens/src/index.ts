@@ -200,11 +200,11 @@ export const webDarkOverrides = {
   cardForeground: "#F5F5F5",
   popover: "#1F1F1F",
   popoverForeground: "#F5F5F5",
-  primary: "#93A460",
-  primaryHover: "#A5B577",
-  primaryDisabled: "#93A46040",
-  primaryForeground: "#10140A",
-  secondary: "#F5F5F50A",
+  primary: "#F5F5F5",
+  primaryHover: "#DBDBDB",
+  primaryDisabled: "#F5F5F521",
+  primaryForeground: "#121212",
+  secondary: "#F5F5F514",
   secondaryForeground: "#F5F5F5",
   chatUser: "#3E3E3E",
   chatUserForeground: "#F5F5F5",
@@ -283,6 +283,9 @@ export const webLightTokens: WebColorTokens = { ...lightTokens, ...webLightOverr
 export const tokens = darkTokens;
 
 export const RADIUS = "0.75rem";
+
+/** Mobile corner radii shared across inputs, grouped lists, thread cards, and pills. */
+export const mobileRadius = { input: 12, group: 16, card: 18, pill: 999 } as const;
 
 export const fontWeight = { regular: "400", medium: "500", semibold: "600" } as const;
 
@@ -424,23 +427,25 @@ export const botColors = [
   "#D9508A",
 ] as const;
 
-/** VNBot mascot body colours (palette/tokens.json). `tone: "light"` swaps accessories to their on-light variants. */
-export const vnbotBodyColors = [
-  { key: "la-ma", hex: "#93A460", tone: "dark", vi: "Lá mạ" },
-  { key: "la-dong", hex: "#6C763D", tone: "dark", vi: "Lá dong" },
-  { key: "kem-lua", hex: "#F3E1C9", tone: "light", vi: "Kem lụa" },
-  { key: "cham-ran", hex: "#4D5A80", tone: "dark", vi: "Chàm rằn" },
-  { key: "hong-sen", hex: "#F1A4A4", tone: "light", vi: "Hồng sen" },
-  { key: "do-son", hex: "#C8322B", tone: "dark", vi: "Đỏ son" },
-  { key: "vang-nghe", hex: "#F2B705", tone: "light", vi: "Vàng nghệ" },
-  { key: "xanh-ma", hex: "#7BC043", tone: "light", vi: "Xanh mạ" },
-  { key: "xanh-ngoc", hex: "#1FA7A0", tone: "dark", vi: "Xanh ngọc" },
-  { key: "cam-gach", hex: "#E8743B", tone: "dark", vi: "Cam gạch" },
-  { key: "nau-ca-phe", hex: "#A8714B", tone: "dark", vi: "Nâu cà phê" },
-  { key: "cham", hex: "#5566B0", tone: "dark", vi: "Chàm" },
-] as const;
+/**
+ * The gradient behind an installed page app's icon, top to bottom, by the color the bot chose.
+ * Keys match `PAGE_ICON_COLORS` in the contracts.
+ */
+export const pageAppIconGradients = {
+  blue: ["#60A5FA", "#2563EB"],
+  indigo: ["#818CF8", "#4F46E5"],
+  purple: ["#C084FC", "#7C3AED"],
+  pink: ["#F472B6", "#DB2777"],
+  red: ["#F87171", "#DC2626"],
+  orange: ["#FB923C", "#EA580C"],
+  yellow: ["#FCD34D", "#D97706"],
+  green: ["#34D399", "#059669"],
+  teal: ["#2DD4BF", "#0D9488"],
+  gray: ["#9CA3AF", "#4B5563"],
+} as const satisfies Record<string, readonly [string, string]>;
 
-export type VnbotBodyColorKey = (typeof vnbotBodyColors)[number]["key"];
+/** The page glyph on every app icon plate. */
+export const pageAppIconGlyph = "#FFFFFF";
 
 export function isAppearancePreference(
   value: string | null | undefined,
@@ -535,3 +540,20 @@ export function renderTokensCss(): string {
     renderBlock('[data-theme="light"]', "light", webLightTokens),
   ].join("\n\n")}\n`;
 }
+
+export const vnbotBodyColors = [
+  { key: "la-ma", hex: "#93A460", tone: "dark", vi: "Lá mạ" },
+  { key: "la-dong", hex: "#6C763D", tone: "dark", vi: "Lá dong" },
+  { key: "kem-lua", hex: "#F3E1C9", tone: "light", vi: "Kem lụa" },
+  { key: "cham-ran", hex: "#4D5A80", tone: "dark", vi: "Chàm rằn" },
+  { key: "hong-sen", hex: "#F1A4A4", tone: "light", vi: "Hồng sen" },
+  { key: "do-son", hex: "#C8322B", tone: "dark", vi: "Đỏ son" },
+  { key: "vang-nghe", hex: "#F2B705", tone: "light", vi: "Vàng nghệ" },
+  { key: "xanh-ma", hex: "#7BC043", tone: "light", vi: "Xanh mạ" },
+  { key: "xanh-ngoc", hex: "#1FA7A0", tone: "dark", vi: "Xanh ngọc" },
+  { key: "cam-gach", hex: "#E8743B", tone: "dark", vi: "Cam gạch" },
+  { key: "nau-ca-phe", hex: "#A8714B", tone: "dark", vi: "Nâu cà phê" },
+  { key: "cham", hex: "#5566B0", tone: "dark", vi: "Chàm" },
+] as const;
+
+export type VnbotBodyColorKey = (typeof vnbotBodyColors)[number]["key"];

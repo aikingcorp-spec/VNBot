@@ -26,6 +26,7 @@ describe("model setup gate", () => {
     funding?: Pick<BillingStatus, "creditPurchasesEnabled" | "funding" | "balanceUsd">;
   }) {
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       user: {
         findUniqueOrThrow: vi.fn().mockResolvedValue({
           email: "user@rakazo.test",
@@ -86,7 +87,7 @@ describe("model setup gate", () => {
       email: "user@rakazo.test",
       isDeploymentOwner: true,
     } satisfies Actor;
-    return { actor, handler: appHandler(deps) };
+    return { actor, handler: appHandler(deps), prisma };
   }
 
   async function call(handler: RouterHandler, actor: Actor, path: string, body: unknown) {
@@ -146,6 +147,49 @@ describe("model setup gate", () => {
     });
   });
 
+  it("labels the Space owner's default without sharing its connection, then follows the sender", async () => {
+    const { actor, handler, prisma } = modelGateDeps({ agentRuntime: "pi" });
+    const owner = { ...actor, userId: "space-owner-id" };
+    const connection = {
+      id: "owner-connection",
+      userId: owner.userId,
+      provider: "openrouter",
+      userPreferences: [],
+    };
+    Object.assign(prisma, {
+      spaceMember: { findFirst: vi.fn(async () => ({ userId: owner.userId })) },
+      userModelCredential: { findFirst: vi.fn(async () => connection) },
+    });
+    await prisma.userModelRoleChoice.createMany({
+      data: [
+        {
+          userId: owner.userId,
+          role: "main",
+          position: 0,
+          provider: connection.provider,
+          modelId: "chat",
+          credentialId: connection.id,
+        },
+      ],
+    });
+    const member = await call(handler, actor, "me", null);
+    const data = await member.json();
+    expect(data).toMatchObject({
+      json: { defaultModelSource: "space-owner", defaultCredentialId: null, needsModel: false },
+    });
+    expect(JSON.stringify(data)).not.toContain(connection.id);
+    expect(JSON.stringify(data)).not.toContain(owner.userId);
+    const personal = await call(handler, owner, "me", null);
+    expect(await personal.json()).toMatchObject({
+      json: { defaultModelSource: "personal", defaultCredentialId: connection.id },
+    });
+    vi.mocked(prisma.userModelCredential.findFirst).mockResolvedValue(null);
+    const removed = await call(handler, actor, "me", null);
+    const { json } = await removed.json();
+    expect(json.needsModel).toBe(true);
+    expect(json.defaultModelSource).toBeUndefined();
+  });
+
   it("does not require a model credential for the scripted test runtime", async () => {
     const { actor, handler } = modelGateDeps({ agentRuntime: "scripted" });
 
@@ -167,7 +211,20 @@ describe("model setup gate", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      json: expect.objectContaining({ needsModel: false }),
+      json: expect.objectContaining({ needsModel: false, defaultModelSource: "deployment" }),
+    });
+  });
+
+  it("identifies the default paid with credits without a personal connection", async () => {
+    const { actor, handler } = modelGateDeps({
+      agentRuntime: "pi",
+      deploymentModelConfigured: true,
+      adminDeploymentModel: "credits",
+      funding: { creditPurchasesEnabled: true, funding: "credits", balanceUsd: 3 },
+    });
+    const response = await call(handler, actor, "me", null);
+    expect(await response.json()).toMatchObject({
+      json: { defaultModelSource: "credits", defaultCredentialId: null },
     });
   });
 
@@ -362,11 +419,13 @@ describe("model settings", () => {
       const readSecret = vi.fn(async () => ({ ciphertext }));
       const create = vi.fn();
       const tx = {
+        spacePolicy: { findUnique: async () => null },
         userModelCredential: { findFirst: vi.fn(async () => connection()) },
         secret: { findFirst: readSecret, create },
       };
       const deps = {
         prisma: {
+          spacePolicy: { findUnique: async () => null },
           userModelCredential: { findFirst: vi.fn(async () => connection()) },
           secret: { findFirst: readSecret },
           $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
@@ -402,6 +461,7 @@ describe("model settings", () => {
   function settingsDeps(stored: string, defaultModel = "served", provider = "zai") {
     let plaintext = stored;
     const tx = {
+      spacePolicy: { findUnique: async () => null },
       $executeRaw: vi.fn(async () => 0),
       secret: {
         findFirst: vi.fn(async () => ({ ciphertext: "sealed" })),
@@ -410,6 +470,7 @@ describe("model settings", () => {
     };
     const deps = {
       prisma: {
+        spacePolicy: { findUnique: async () => null },
         $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
         userModelCredential: {
           findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
@@ -428,7 +489,7 @@ describe("model settings", () => {
         load: vi.fn(async () => plaintext),
         put: vi.fn(async (next: string) => {
           plaintext = next;
-          return { id: "secret-1", ciphertext: "sealed-again" };
+          return { id: "secret-1", ciphertext: "v2:sealed-again" };
         }),
       },
       env: {
@@ -498,7 +559,30 @@ describe("model settings", () => {
     });
     expect(tx.secret.update).toHaveBeenCalledWith({
       where: { id: "secret-1" },
-      data: { ciphertext: "sealed-again" },
+      data: {
+        ciphertext: "v2:sealed-again",
+        modelDisplay: {
+          version: expect.any(String),
+          kind: "api_key",
+          hasKey: true,
+          models: { "glm-5.3-flashx": { images: true, maxTokens: 8000 } },
+        },
+      },
+    });
+  });
+
+  it("allows setting a manual contextWindow on an OpenRouter preset", async () => {
+    const { call, stored } = settingsDeps("sk-synthetic-key", "served", "openrouter");
+    const response = await call({
+      credentialId: "connection-1",
+      modelId: "@preset/deepseek-v4-1-flash-fp8",
+      settings: { contextWindow: 128_000 },
+    });
+    expect(response.status).toBe(200);
+    expect(stored()).toEqual({
+      kind: "api_key",
+      key: "sk-synthetic-key",
+      models: { "@preset/deepseek-v4-1-flash-fp8": { contextWindow: 128_000 } },
     });
   });
 
@@ -688,6 +772,7 @@ describe("model set default auth", () => {
     });
     const upsert = vi.fn(async () => ({ id: "pref-spark" }));
     const tx = {
+      spacePolicy: { findUnique: async () => null },
       userModelCredential: {
         findMany: vi.fn().mockResolvedValue([oauthCredential, apiCredential]),
       },
@@ -769,6 +854,7 @@ describe("model set default auth", () => {
     });
     const [work, personal] = [connection("cred-work"), connection("cred-personal")];
     const tx = {
+      spacePolicy: { findUnique: async () => null },
       userModelCredential: { findMany: vi.fn().mockResolvedValue([work, personal]) },
       userModelPreference: {
         findMany: vi
@@ -866,6 +952,7 @@ describe("model set default auth", () => {
     const upsert = vi.fn(async () => ({ id: "pref-luna" }));
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const tx = {
+      spacePolicy: { findUnique: async () => null },
       userModelCredential: {
         findMany: vi.fn().mockResolvedValue([oauthCredential, apiCredential]),
       },
@@ -950,6 +1037,7 @@ describe("model set default auth", () => {
     };
     const upsert = vi.fn(async () => ({ id: "pref-luna" }));
     const tx = {
+      spacePolicy: { findUnique: async () => null },
       userModelCredential: {
         findMany: vi.fn().mockResolvedValue([oauthCredential, apiCredential]),
       },
@@ -1096,12 +1184,19 @@ describe("bot model auth on save", () => {
 
   function saveDeps(options: {
     modelId: string;
+    botSettings?: {
+      modelProvider: string;
+      modelCredentialId: string;
+      thinkingLevel: string | null;
+      userId?: string;
+    };
+    credentials?: Record<string, { secretId: string; reasoning: boolean }>;
     preferences: (args: { where: { modelId?: string; credential?: { provider?: string } } }) => {
       credential: ReturnType<typeof credentialRow>;
       modelId: string;
     } | null;
   }) {
-    const bot = storedBot(options.modelId);
+    const bot = { ...storedBot(options.modelId), ...options.botSettings };
     const preferenceFindFirst = vi.fn(options.preferences);
     const secretFindFirst = vi.fn(async (args: { where: { id?: string } }) => {
       if (args.where.id === "secret-api") {
@@ -1110,8 +1205,23 @@ describe("bot model auth on save", () => {
       if (args.where.id === "secret-oauth") {
         return { id: "secret-oauth", ciphertext: "cipher-oauth" };
       }
+      if (Object.values(options.credentials ?? {}).some((v) => v.secretId === args.where.id)) {
+        return { id: args.where.id, ciphertext: args.where.id };
+      }
       return null;
     });
+    const credentialFindFirst = vi.fn(
+      async ({ where }: { where: { id?: string; userId?: string; provider?: string } }) => {
+        const selected = where.id ? options.credentials?.[where.id] : undefined;
+        return selected && where.userId === actor.userId && where.provider === "openai-compatible"
+          ? {
+              ...credentialRow(where.id!, selected.secretId),
+              provider: "openai-compatible",
+              userPreferences: [{ modelId: options.modelId, thinkingLevel: null }],
+            }
+          : null;
+      },
+    );
     const botUpdate = vi.fn(async () => ({
       id: bot.id,
       name: "Ada renamed",
@@ -1119,12 +1229,16 @@ describe("bot model auth on save", () => {
       description: bot.description,
     }));
     const tx = {
-      $queryRaw: vi.fn(async () => []),
+      spacePolicy: { findUnique: async () => null },
+      $queryRaw: vi.fn(async (sql: TemplateStringsArray) =>
+        sql[0]?.includes("FROM bots") ? [{ userId: bot.userId, conversationMode: "shared" }] : [],
+      ),
       bot: { update: botUpdate },
       thread: { update: vi.fn(async () => ({ nextEventSeq: 2 })) },
       event: { create: vi.fn(async () => ({ seq: 1 })) },
     };
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       $queryRaw: vi.fn(async () => []),
       bot: {
         findFirst: vi.fn(async () => bot),
@@ -1133,14 +1247,29 @@ describe("bot model auth on save", () => {
         update: botUpdate,
       },
       userModelPreference: { findFirst: preferenceFindFirst },
-      userModelCredential: { findFirst: vi.fn(async () => null) },
+      userModelCredential: { findFirst: credentialFindFirst },
       secret: { findFirst: secretFindFirst },
       $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
     };
     const deps = {
       prisma,
       secrets: {
-        load: (ciphertext: string) => (ciphertext === "cipher-oauth" ? oauth : apiKey),
+        load: (ciphertext: string) => {
+          const compatible = Object.values(options.credentials ?? {}).find(
+            (v) => v.secretId === ciphertext,
+          );
+          return compatible
+            ? JSON.stringify({
+                kind: "openai_compatible",
+                baseUrl: "https://fixture.example/v1",
+                key: "fixture-key",
+                enabledModelIds: [options.modelId],
+                reasoning: compatible.reasoning,
+              })
+            : ciphertext === "cipher-oauth"
+              ? oauth
+              : apiKey;
+        },
       },
       events: { notify: vi.fn().mockResolvedValue(undefined) },
       env: {
@@ -1153,11 +1282,171 @@ describe("bot model auth on save", () => {
     } as unknown as RouterDeps;
     return {
       preferenceFindFirst,
+      credentialFindFirst,
       secretFindFirst,
       botUpdate,
       handler: appHandler(deps),
     };
   }
+
+  function pinnedCompatible(options: {
+    pinReasoning: boolean;
+    automaticReasoning: boolean;
+    otherOwner?: boolean;
+    unavailablePin?: boolean;
+  }) {
+    return saveDeps({
+      modelId: "shared-model",
+      botSettings: {
+        modelProvider: "openai-compatible",
+        modelCredentialId: "pinned",
+        thinkingLevel: "low",
+        ...(options.otherOwner ? { userId: "bot-owner" } : {}),
+      },
+      credentials: {
+        ...(!options.unavailablePin
+          ? { pinned: { secretId: "secret-pinned", reasoning: options.pinReasoning } }
+          : {}),
+        automatic: { secretId: "secret-automatic", reasoning: options.automaticReasoning },
+      },
+      preferences: () => ({
+        credential: {
+          ...credentialRow("automatic", "secret-automatic"),
+          provider: "openai-compatible",
+        },
+        modelId: "shared-model",
+      }),
+    });
+  }
+
+  it.each([
+    [true, false, 200],
+    [false, true, 400],
+  ])(
+    "validates a bot thinking change against named connection capability %s, not automatic capability %s",
+    async (pinReasoning, automaticReasoning, status) => {
+      const { handler, botUpdate, secretFindFirst } = pinnedCompatible({
+        pinReasoning,
+        automaticReasoning,
+      });
+      const response = await call(handler, "bots/update", {
+        botId: "bot-1",
+        thinkingLevel: "high",
+      });
+      expect(response.status).toBe(status);
+      expect(secretFindFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: "secret-pinned", userId: actor.userId }),
+        }),
+      );
+      expect(secretFindFirst).not.toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ id: "secret-automatic" }) }),
+      );
+      if (status === 200)
+        expect(botUpdate).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ thinkingLevel: "high" }) }),
+        );
+      else expect(botUpdate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("allows a collaborator's rename that resends the unchanged thinking level", async () => {
+    const { handler, botUpdate, credentialFindFirst, secretFindFirst } = pinnedCompatible({
+      pinReasoning: true,
+      automaticReasoning: false,
+      otherOwner: true,
+      unavailablePin: true,
+    });
+    const response = await call(handler, "bots/update", {
+      botId: "bot-1",
+      name: "Ada renamed",
+      modelProvider: "openai-compatible",
+      modelId: "shared-model",
+      modelCredentialId: "pinned",
+      thinkingLevel: "low",
+    });
+    expect(response.status).toBe(200);
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ name: "Ada renamed" }) }),
+    );
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.not.objectContaining({ modelProvider: "openai-compatible" }),
+      }),
+    );
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.not.objectContaining({ modelCredentialId: "pinned" }),
+      }),
+    );
+    expect(credentialFindFirst).not.toHaveBeenCalled();
+    expect(secretFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("uses the owner's own serving connection when another member set the saved pin", async () => {
+    const { handler, botUpdate, secretFindFirst } = pinnedCompatible({
+      pinReasoning: true,
+      automaticReasoning: true,
+      unavailablePin: true,
+    });
+    const response = await call(handler, "bots/update", { botId: "bot-1", thinkingLevel: "high" });
+    expect(response.status).toBe(200);
+    expect(secretFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: "secret-automatic", userId: actor.userId }),
+      }),
+    );
+
+    const reset = await call(handler, "bots/update", { botId: "bot-1", thinkingLevel: null });
+    expect(reset.status).toBe(200);
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ thinkingLevel: null }) }),
+    );
+  });
+
+  it("still validates a collaborator's intentional level against only their own connection", async () => {
+    const { handler, botUpdate, credentialFindFirst, secretFindFirst } = pinnedCompatible({
+      pinReasoning: false,
+      automaticReasoning: true,
+      otherOwner: true,
+      unavailablePin: true,
+    });
+    const response = await call(handler, "bots/update", { botId: "bot-1", thinkingLevel: "high" });
+    expect(response.status).toBe(200);
+    expect(credentialFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId: actor.userId }) }),
+    );
+    expect(secretFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: "secret-automatic", userId: actor.userId }),
+      }),
+    );
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ thinkingLevel: "high" }) }),
+    );
+  });
+
+  it.each(["high", null])("rejects a stale thinking update to %s", async (thinkingLevel) => {
+    const { handler, botUpdate } = pinnedCompatible({
+      pinReasoning: true,
+      automaticReasoning: false,
+    });
+    botUpdate.mockRejectedValueOnce({ code: "P2025" });
+    const response = await call(handler, "bots/update", { botId: "bot-1", thinkingLevel });
+    expect(response.status).toBe(409);
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: {
+            modelProvider: "openai-compatible",
+            modelId: "shared-model",
+            modelCredentialId: "pinned",
+            thinkingLevel: "low",
+          },
+        }),
+      }),
+    );
+  });
 
   it("persists the daily check-in preference through the bot update route", async () => {
     const { botUpdate, handler } = saveDeps({ modelId: spark, preferences: () => null });
@@ -1189,8 +1478,11 @@ describe("bot model auth on save", () => {
     expect(secretFindFirst).not.toHaveBeenCalled();
     expect(botUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ name: "Ada renamed", modelId: spark }),
+        data: expect.objectContaining({ name: "Ada renamed" }),
       }),
+    );
+    expect(botUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.not.objectContaining({ modelId: spark }) }),
     );
   });
 

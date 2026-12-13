@@ -8,6 +8,9 @@
 export const CLIENT_BUILD_HEADER = "x-rakazo-client-build";
 /** Response header: the web build deployed beside the API. */
 export const SERVER_BUILD_HEADER = "x-rakazo-build";
+/** Request header naming the surface a request was made for, when it is not the app itself. */
+export const CLIENT_SURFACE_HEADER = "x-rakazo-client-surface";
+export const CLIENT_SURFACES = ["watch"] as const;
 /** Error code sent with HTTP 426 when the server no longer supports the client's build. */
 export const CLIENT_UPDATE_REQUIRED = "CLIENT_UPDATE_REQUIRED";
 export const CLIENT_UPDATE_REQUIRED_STATUS = 426;
@@ -23,6 +26,11 @@ export const DESKTOP_DOWNLOAD_URL = "https://dl.vnbot.run/desktop";
 export const MOBILE_STORE_BUNDLE_ID: string | null = null;
 export const IOS_APP_STORE_URL: string | null = null;
 export const ANDROID_APP_STORE_URL: string | null = null;
+
+export const ANDROID_APK_URL: string | null = null;
+export const CHANGELOG_URL = "https://vnbot.run/co-gi-moi/";
+export const FEEDBACK_ISSUE_URL = "https://github.com/aikingcorp-spec/VNBot/issues/new";
+export const SUPPORT_EMAIL = "hello@vnbot.run";
 
 const BUILD_ID = /^\d{14}$/;
 

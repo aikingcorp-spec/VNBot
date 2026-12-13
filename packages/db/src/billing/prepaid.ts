@@ -178,13 +178,60 @@ function sameAccount(expected: string, received: string | null | undefined): boo
   return plain(expected) === plain(received ?? "");
 }
 
-async function lastPrepaidSpend(tx: Prisma.TransactionClient, organizationId: string) {
+/** Rebuilding a QR may change the amount, but must preserve how the transfer is matched. */
+export function matchesPrepaidOrder(
+  order: Pick<BillingOrder, "accountNumber" | "bankCode" | "transferContent" | "orderCode">,
+  instruction: BillingPrepaidPaymentInstruction,
+  prefix?: string,
+): boolean {
+  if (order.accountNumber && !sameAccount(order.accountNumber, instruction.accountNumber))
+    return false;
+  if (order.bankCode && order.bankCode.toUpperCase() !== instruction.bankCode.toUpperCase())
+    return false;
+  if (prefix && order.orderCode.slice(0, -ORDER_CODE_SUFFIX_LENGTH) !== prefix.toUpperCase())
+    return false;
+  return (order.transferContent ?? order.orderCode) === instruction.transferContent;
+}
+
+async function lastPrepaidSpend(tx: Pick<PrismaClient, "billingOrder">, organizationId: string) {
   const row = await tx.billingOrder.findFirst({
     where: { organizationId, supersededAt: { not: null } },
     orderBy: { supersededAt: "desc" },
     select: { supersededAt: true },
   });
   return row?.supersededAt?.getTime() ?? 0;
+}
+
+/** Share the credit lookups only within one organization's read or settlement. */
+export function createPrepaidOrderPricer(
+  tx: Pick<PrismaClient, "billingOrder">,
+  organizationId: string,
+  now: Date,
+) {
+  let spent: Promise<number> | undefined;
+  let remaining: Promise<number> | undefined;
+  return async (
+    order: Pick<BillingOrder, "createdAt" | "creditMinor" | "amountMinor">,
+    change: ReturnType<typeof prepaidPlanChange>,
+  ) => {
+    const planPrice = order.amountMinor + order.creditMinor;
+    let lastSpend = 0;
+    if (change === "upgrade" || order.creditMinor > 0) {
+      spent ??= lastPrepaidSpend(tx, organizationId);
+      lastSpend = await spent;
+    }
+    // During the QR window the quoted credit holds unless it was spent or no longer applies.
+    let creditMinor = order.creditMinor;
+    if (creditMinor > 0) {
+      if (lastSpend >= order.createdAt.getTime() || (change !== "upgrade" && change !== "start")) {
+        creditMinor = 0;
+      } else if (now.getTime() - order.createdAt.getTime() > PREPAID_ORDER_TTL_MS) {
+        remaining ??= prepaidRemainingValue(tx, organizationId, now);
+        creditMinor = Math.min(creditMinor, await remaining);
+      }
+    }
+    return { planPrice, amountMinor: planPrice - creditMinor, creditMinor, lastSpend };
+  };
 }
 
 /** Read a quote after any transfer currently settling on this account. */
@@ -513,30 +560,8 @@ export async function recordPrepaidTransfer(
         const interval = planInterval(order.interval);
         const running = runningPrepaidPlan(account, now);
         const change = prepaidPlanChange(running, { tier, interval });
-        // Keep the quoted gross price when a partial payment changes the credit and balance.
-        const planPrice = order.amountMinor + order.creditMinor;
-        const lastSpend =
-          change === "upgrade" || order.creditMinor > 0
-            ? await lastPrepaidSpend(tx, order.organizationId)
-            : 0;
-        // The QR amount holds while the QR is valid. A credit another upgrade already spent, or
-        // one whose running plan is gone, no longer applies; after the QR expires the credit is
-        // what is left of the running plan at payment time.
-        let creditMinor = order.creditMinor;
-        if (creditMinor > 0) {
-          if (
-            lastSpend >= order.createdAt.getTime() ||
-            (change !== "upgrade" && change !== "start")
-          ) {
-            creditMinor = 0;
-          } else if (now.getTime() - order.createdAt.getTime() > PREPAID_ORDER_TTL_MS) {
-            creditMinor = Math.min(
-              creditMinor,
-              await prepaidRemainingValue(tx, order.organizationId, now),
-            );
-          }
-        }
-        const amountMinor = planPrice - creditMinor;
+        const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, now);
+        const { planPrice, amountMinor, creditMinor, lastSpend } = await priceOrder(order, change);
 
         const newReceivedMinor = order.receivedMinor + transfer.amountMinor;
         if (newReceivedMinor < amountMinor) {

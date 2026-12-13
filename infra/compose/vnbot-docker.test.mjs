@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -18,7 +27,7 @@ function global:Read-Host {
         if ($env:KIT_TEST_SCENARIO -eq 'cancel-repair') { return '' }
         return 'DONG Y'
     }
-    if ($env:KIT_TEST_SCENARIO -eq 'no-prompts') { throw 'Unexpected configuration prompt' }
+    if ($env:KIT_TEST_SCENARIO -in @('no-prompts','alpha')) { throw 'Unexpected configuration prompt' }
     $answer = $global:answers.Dequeue()
     if ($AsSecureString) { return ConvertTo-SecureString $answer -AsPlainText -Force }
     return $answer
@@ -28,9 +37,14 @@ function global:docker {
     if ($env:COMPOSE_PROJECT_NAME -or $env:DOCKER_HOST -or $env:SMTP_URL) { throw 'Ambient settings leaked' }
     $global:LASTEXITCODE = 0
     $command = $args -join ' '
+    if ($command -like '*up --build*' -and $env:KIT_TEST_SCENARIO -eq 'alpha-fail') { $global:LASTEXITCODE = 19; return }
+    if ($env:KIT_TEST_SCENARIO -eq 'local-pipe' -and ($env:BUILDKIT_HOST -or $env:BUILDX_BUILDER -eq 'other-builder')) { throw 'External builder selected' }
+    if ($command -like '*up --build*' -and $env:BUILDX_BUILDER -ne 'desktop-linux') { throw 'Builder must match the local context' }
     if ($command -eq 'context show') { return 'desktop-linux' }
     if ($command -like 'context inspect*') {
         if ($env:KIT_TEST_SCENARIO -eq 'remote') { return 'tcp://remote.example.test:2375' }
+        if ($env:KIT_TEST_SCENARIO -eq 'external-pipe') { return 'npipe:////other-pc/pipe/docker_engine' }
+        if ($env:KIT_TEST_SCENARIO -eq 'local-pipe') { return 'npipe:////./pipe/dockerDesktopLinuxEngine' }
         return 'unix:///var/run/docker.sock'
     }
     if ($command -like '*info --format*') {
@@ -51,11 +65,16 @@ function global:docker {
 }
 function global:Invoke-WebRequest { return @{ StatusCode = 200 } }
 function global:Start-Process { param($Target); $Target | Set-Content (Join-Path $PSScriptRoot 'browser.txt') }
+$env:BUILDKIT_HOST = 'tcp://builder.example.test:1234'
+$env:BUILDX_BUILDER = 'other-builder'
 $env:COMPOSE_PROJECT_NAME = 'other-project'
 $env:DOCKER_HOST = 'tcp://unrelated.example.test:2375'
 $env:SMTP_URL = 'ambient-must-not-be-used'
-. (Join-Path $PSScriptRoot 'VNBot.ps1') -Action $env:KIT_TEST_ACTION
+$flags = @{}
+if ($env:KIT_TEST_SCENARIO -in @('alpha-fail','alpha','local-pipe','external-pipe')) { $flags['LocalPreview'] = $true }
+. (Join-Path $PSScriptRoot 'VNBot.ps1') -Action $env:KIT_TEST_ACTION @flags
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+if ($env:BUILDX_BUILDER -ne 'other-builder' -or $env:BUILDKIT_HOST -ne 'tcp://builder.example.test:1234') { throw 'Builder settings not restored' }
 if ($env:DOCKER_HOST -ne 'tcp://unrelated.example.test:2375') { throw 'Environment not restored' }
 `;
 
@@ -150,7 +169,14 @@ test("invalid Compose never starts services", () => {
   });
 });
 
-for (const scenario of ["remote", "windows"]) {
+test("Windows preview accepts the local Desktop pipe and isolates build settings", () => {
+  withKit((_directory, run) => {
+    const result = run("Start", "local-pipe");
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  });
+});
+
+for (const scenario of ["remote", "windows", "external-pipe"]) {
   test(`refuses ${scenario} Docker before creating settings`, () => {
     withKit((directory, run) => {
       const result = run("Start", scenario);
@@ -270,5 +296,53 @@ test("sandbox repair cannot report success when the running service kept the old
     const result = run("RepairSandbox", "runtime-closed");
     assert.equal(result.status, 1);
     assert.ok(!result.stdout.includes("Da ap dung mang OPEN"));
+  });
+});
+
+test("local preview keeps its own project and needs neither SMTP nor a shared key", () => {
+  withKit((directory, run) => {
+    const execute = (action) => {
+      const result = run(action, "alpha");
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      const calls = JSON.parse(readFileSync(path.join(directory, "calls.json"), "utf8"));
+      const args = calls.at(-1);
+      return args[args.indexOf("--project-name") + 1];
+    };
+    const project = execute("Start");
+    const opened = () => readFileSync(path.join(directory, "browser.txt"), "utf8").trim();
+    assert.equal(opened(), "http://127.0.0.1:54173/sign-up");
+    assert.equal(run("Start", "no-prompts").status, 1);
+    assert.match(project, /^vnbot-alpha-[0-9a-f]{16}$/);
+    const file = path.join(directory, ".env");
+    const setup = readFileSync(file, "utf8");
+    assert.ok(setup.includes("SMTP_URL=''"));
+    assert.ok(setup.includes(`VNBOT_PREVIEW_IMAGE='vnbot/computer:${project}'`));
+    assert.equal(execute("Stop"), project);
+    assert.equal(execute("Start"), project);
+    assert.equal(opened(), "http://127.0.0.1:54173");
+    assert.equal(readFileSync(file, "utf8"), setup);
+    writeFileSync(file, "ENCRYPTION_KEY='unrelated'\n");
+    assert.equal(run("Start", "alpha").status, 1);
+    assert.equal(readFileSync(file, "utf8"), "ENCRYPTION_KEY='unrelated'\n");
+  });
+});
+test("retry after a failed build opens signup once, keeping private credentials", () => {
+  withKit((directory, run) => {
+    const file = path.join(directory, ".env");
+    assert.equal(run("Start", "alpha-fail").status, 1);
+    const original = readFileSync(file, "utf8");
+    const opened = () => readFileSync(path.join(directory, "browser.txt"), "utf8").trim();
+    assert.throws(opened, { code: "ENOENT" });
+    if (process.platform !== "win32") {
+      assert.equal(statSync(file).mode & 0o777, 0o600);
+      chmodSync(file, 0o644);
+    }
+    const retry = run("Start", "alpha");
+    assert.equal(retry.status, 0, retry.stdout + retry.stderr);
+    assert.equal(opened(), "http://127.0.0.1:54173/sign-up");
+    assert.equal(readFileSync(file, "utf8"), original);
+    if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+    assert.equal(run("Start", "alpha").status, 0);
+    assert.equal(opened(), "http://127.0.0.1:54173");
   });
 });

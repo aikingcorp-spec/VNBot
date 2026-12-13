@@ -28,6 +28,12 @@ const STEP_LABELS = [
 ];
 
 const NOTE_TEXT = "Anna is free all Tuesday afternoon.";
+const THINKING_TEXT = "Checking Anna's calendar and comparing Tuesday afternoon slots.";
+
+const thinkingBlock: MessageBlock = {
+  kind: "thinking",
+  text: THINKING_TEXT,
+};
 
 const stepsBlock: MessageBlock = {
   kind: "steps",
@@ -57,17 +63,7 @@ const messages: ThreadMessage[] = [
     threadId: "thread-1",
     seq: 2,
     role: "bot",
-    blocks: live
-      ? [
-          stepsBlock,
-          {
-            kind: "progress",
-            text: "Running: cat /home/aiking/report.txt",
-            activity: true,
-            pendingToolNames: ["shell"],
-          },
-        ]
-      : [stepsBlock, { kind: "text", text: REPLY_TEXT }],
+    blocks: live ? [stepsBlock, thinkingBlock] : [stepsBlock, { kind: "text", text: REPLY_TEXT }],
     botId: "bot-1",
     runId: "run-1",
     createdAt,
@@ -88,13 +84,11 @@ function SettingsFixture() {
         shellRpc={rpc}
         email="owner@example.test"
         name="Owner"
-        memoryConfig={null}
-        onMemoryConfigChange={() => {}}
         timezone="UTC"
         onTimezoneChange={async () => {}}
         labs={[]}
         labsAvailable={[]}
-        onLabsChange={async () => {}}
+        onLabToggle={async () => {}}
         onClose={() => {}}
         section="general"
         onSectionChange={() => {}}

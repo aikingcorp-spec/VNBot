@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { listVaultItems } from "@rakazo/adapters";
+import { FakeSandboxProvider, listVaultItems } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -22,7 +22,9 @@ import {
   requireMembership,
   runAsTenant,
 } from "@rakazo/db";
+import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { mountBotAvatarFiles, rosterAvatarFile } from "../bots/bot-avatar-file.js";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 import { handleRpcError } from "../rpc-errors.js";
@@ -118,6 +120,8 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     return new URL(created.json.url as string).pathname.split("/").at(-1)!;
   }
 
+  const departing = () => ({ prisma, jobs: { enqueueManyIn: vi.fn(async () => undefined) } });
+
   function inSpace(actor: Actor, spaceId: string): Actor {
     return { ...actor, spaceId };
   }
@@ -129,8 +133,9 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     installAuditEventStore(prisma);
     const deps = {
       prisma,
+      sandbox: new FakeSandboxProvider(),
       billing: { syncSeats },
-      jobs: { cancel: cancelJob, enqueue: enqueueJob },
+      jobs: { cancel: cancelJob, enqueue: enqueueJob, enqueueManyIn: vi.fn(async () => undefined) },
       events: { ...createThreadEvents(prisma), notify },
       env: {
         agentRuntime: "scripted",
@@ -156,6 +161,47 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     await system.user.deleteMany({ where: { id: { in: users } } });
     await prisma.$disconnect();
     await db.pool.end();
+  });
+
+  it("serves a cached bot avatar only while the requester still belongs to its Space", async () => {
+    const owner = await person("avatar-owner");
+    const spaceId = await sharedSpace(owner, "Avatar Space");
+    const color = "data:image/png;base64,iVBORw0KGgo=";
+    const bot = await system.bot.create({
+      data: { userId: owner.id, spaceId, name: "Portrait", color },
+    });
+    const url = rosterAvatarFile(spaceId, bot.id, color);
+    const app = new Hono();
+    mountBotAvatarFiles(app, prisma, async () => owner.id);
+    const image = await app.request(url);
+    expect(image.status).toBe(200);
+    expect(image.headers.get("content-type")).toBe("image/png");
+    expect(image.headers.get("cache-control")).toBe("private, no-cache");
+    expect(Buffer.from(await image.arrayBuffer()).toString("base64")).toBe("iVBORw0KGgo=");
+
+    const cached = { headers: { "if-none-match": `"other", W/${image.headers.get("etag")}` } };
+    expect((await app.request(url, cached)).status).toBe(304);
+    await system.spaceMember.deleteMany({ where: { spaceId, userId: owner.id } });
+    expect((await app.request(url, cached)).status).toBe(404);
+  });
+
+  it("refuses to revalidate a cached bot avatar in a paused Space", async () => {
+    const owner = await person("paused-avatar-owner");
+    const spaceId = await sharedSpace(owner, "Paused Avatar Space");
+    const color = "data:image/png;base64,iVBORw0KGgo=";
+    const bot = await system.bot.create({
+      data: { userId: owner.id, spaceId, name: "Portrait", color },
+    });
+    const url = rosterAvatarFile(spaceId, bot.id, color);
+    const app = new Hono();
+    mountBotAvatarFiles(app, prisma, async () => owner.id);
+    const image = await app.request(url);
+    expect(image.status).toBe(200);
+
+    await system.space.update({ where: { id: spaceId }, data: { pausedAt: new Date() } });
+    const response = await app.request(url, { headers: { "if-none-match": "*" } });
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
   it("joins a shared space through a single-use link", async () => {
@@ -751,7 +797,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
 
     // An account that is active again (reactivated while it was leaving) stays.
     await expect(
-      leaveInvitedSpaces(prisma, invitee.id, async () => undefined, { deactivated: true }),
+      leaveInvitedSpaces(departing(), invitee.id, async () => undefined, { deactivated: true }),
     ).resolves.toEqual([]);
     expect(await system.spaceMember.count({ where: { spaceId: home, userId: invitee.id } })).toBe(
       1,
@@ -761,16 +807,18 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     await expect(personalOrganizationIds(prisma, invitee.id)).resolves.toEqual([
       invitee.organizationId,
     ]);
-    await expect(leaveInvitedSpaces(prisma, invitee.id, async () => undefined)).resolves.toEqual([
-      expect.objectContaining({ spaceId: home }),
-    ]);
+    await expect(
+      leaveInvitedSpaces(departing(), invitee.id, async () => undefined),
+    ).resolves.toEqual([expect.objectContaining({ spaceId: home })]);
     await expect(system.bot.findUniqueOrThrow({ where: { id: bot.id } })).resolves.toMatchObject({
       userId: owner.id,
     });
 
     const other = await person("other");
     await call(other.actor, "spaces/invites/accept", { token: await invite(owner, home) });
-    await expect(leaveInvitedSpaces(prisma, owner.id, async () => undefined)).resolves.toEqual([]);
+    await expect(leaveInvitedSpaces(departing(), owner.id, async () => undefined)).resolves.toEqual(
+      [],
+    );
     const ownedOrganizationIds = await personalOrganizationIds(prisma, owner.id);
     expect(ownedOrganizationIds).toEqual([owner.organizationId]);
     await system.organization.deleteMany({ where: { id: { in: ownedOrganizationIds } } });
@@ -796,7 +844,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
       data: { spaceId: home, userId: coOwner.id, name: "Planner", color: "test" },
     });
 
-    const departures = await leaveInvitedSpaces(prisma, coOwner.id, async () => undefined);
+    const departures = await leaveInvitedSpaces(departing(), coOwner.id, async () => undefined);
 
     await expect(personalOrganizationIds(prisma, coOwner.id)).resolves.not.toContain(
       owner.organizationId,
@@ -1481,7 +1529,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     const before = await call(inSpace(leaver.actor, shared), "bots/create", { name: "Planner" });
     expect(before.status).toBe(200);
 
-    await leaveInvitedSpaces(prisma, leaver.id, async () => undefined);
+    await leaveInvitedSpaces(departing(), leaver.id, async () => undefined);
     await expect(
       system.spaceMember.findUnique({
         where: { spaceId_userId: { spaceId: shared, userId: teammate.id } },
@@ -1558,7 +1606,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
          EXECUTE FUNCTION space_departure_test_fail()`,
       );
       try {
-        await expect(leaveInvitedSpaces(prisma, leaver.id, onDeparture)).rejects.toThrow(
+        await expect(leaveInvitedSpaces(departing(), leaver.id, onDeparture)).rejects.toThrow(
           "injected failure",
         );
       } finally {
@@ -1571,7 +1619,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
       }
     }
 
-    const departures = await leaveInvitedSpaces(prisma, leaver.id, onDeparture);
+    const departures = await leaveInvitedSpaces(departing(), leaver.id, onDeparture);
 
     const left = !coOwner;
     // Both also joined the organization's default Space, which they leave either way.
