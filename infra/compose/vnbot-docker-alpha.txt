@@ -1,0 +1,29 @@
+VNBot 0.7.0 Alpha • Chạy thử trên máy của bạn
+
+Dùng máy thử riêng có Docker Desktop đang chạy Linux containers và Docker Compose
+từ 2.24.4. Dành khoảng 20 GB trống và ít nhất 6 GB RAM cho Docker. Bản này
+dựng từ mã nguồn trong ZIP. Lần đầu cần Internet để tải thành phần và có thể mất
+nhiều phút. Không cần cài Git, Node.js, PostgreSQL hay cấu hình máy chủ email.
+
+1. Giải nén hết vào một thư mục mới có đường dẫn ngắn, ví dụ C:\ThuVNBot.
+   Trên Windows, mở CHAY-VNBOT.cmd. Nếu chính sách máy chặn tập lệnh, giữ
+   nguyên cài đặt bảo mật và báo lại nội dung lỗi.
+2. Sau khi Docker sẵn sàng, mở http://127.0.0.1:54173/sign-up trong cửa sổ riêng tư.
+   Tạo tài khoản thử bằng email và mật khẩu mới. Mật khẩu chỉ dùng cho bản này.
+   Không có email xác minh hay khôi phục mật khẩu trong bản thử cục bộ.
+3. Vào Cài đặt → Mô hình. Chọn nguồn AI của bạn nếu muốn chạy bot. Dịch vụ AI
+   có thể tính phí theo tài khoản bạn kết nối. Gói thử không có sẵn API key.
+4. Thử giao việc bằng dữ liệu mẫu. Ví dụ, “Đơn A giao thứ Sáu, đơn B thiếu số
+   điện thoại. Lập danh sách việc cần làm, ghi rõ đơn nào cần hỏi lại.”
+   Đóng mở lại, kiểm tra cuộc trò chuyện và các việc đã tạo.
+
+KIEM-TRA.cmd xem trạng thái. DUNG-VNBOT.cmd dừng và giữ dữ liệu. Chạy lại từ
+cùng thư mục. Không xóa, chia sẻ hay ghi đè .env. Dữ liệu nằm trong volume
+Docker riêng của bản thử. Nếu cổng 54173 đang bận, dừng bản thử cũ trước.
+
+Trên macOS hoặc Linux đã có Docker và PowerShell 7, từ thư mục đã giải nén chạy
+pwsh -NoProfile -File ./VNBot.ps1 -LocalPreview -Action Start
+Thay Start bằng Status hoặc Stop để kiểm tra hoặc dừng.
+
+Chỉ dùng máy tin cậy, không dùng dữ liệu thật. Dịch vụ quản lý máy bot cần
+Docker socket. Không mở cổng này ra mạng, không dùng chung với máy production.

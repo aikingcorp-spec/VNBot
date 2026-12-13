@@ -1,6 +1,7 @@
 param(
     [ValidateSet('Start', 'Stop', 'Status', 'Configure', 'RepairSandbox')]
-    [string]$Action = 'Start'
+    [string]$Action = 'Start',
+    [switch]$LocalPreview
 )
 
 $ErrorActionPreference = 'Stop'
@@ -112,6 +113,9 @@ try {
     if ($LASTEXITCODE -ne 0 -or [version]($versionText.Split('-')[0]) -lt [version]'2.24.4') {
         throw 'Can Docker Compose 2.24.4 tro len. Hay cap nhat Docker Desktop.'
     }
+    if ($LocalPreview -and $Action -notin @('Start','Stop','Status')) {
+        throw 'Ban Alpha chi ho tro chay, dung va kiem tra tren may nay.'
+    }
     $created = $false
     if (Test-Path $envFile) {
         if ((Get-Item -Force $envFile).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'File .env phai la file thuong.' }
@@ -133,12 +137,17 @@ try {
             WEB_ORIGIN = $url
             BETTER_AUTH_URL = $url
         }
+        if ($LocalPreview) {
+            $settings.VNBOT_PREVIEW_IMAGE = 'vnbot/computer:vnbot-alpha-' + (New-Secret).Substring(0,16)
+        }
         $content = ($settings.GetEnumerator() | ForEach-Object { "{0}='{1}'" -f $_.Key, $_.Value }) -join "`n"
         $privateMail = Join-Path $root 'mail.private.json'
-        if (Test-Path -LiteralPath $privateMail) {
-            $content = Import-PrivateMail $content $privateMail
-        } else {
-            $content = Set-Mail $content
+        if (-not $LocalPreview) {
+            if (Test-Path -LiteralPath $privateMail) {
+                $content = Import-PrivateMail $content $privateMail
+            } else {
+                $content = Set-Mail $content
+            }
         }
         [IO.File]::WriteAllText($envFile, $content + "`n", (New-Object Text.UTF8Encoding($false)))
         $created = $true
@@ -150,6 +159,11 @@ try {
         }
         Write-Host 'Da luu mail. Chay lai CHAY-VNBOT.cmd de ap dung.'
         exit 0
+    }
+    if ($LocalPreview) {
+        $image = [regex]::Match([IO.File]::ReadAllText($envFile), "(?m)^VNBOT_PREVIEW_IMAGE='vnbot/computer:(vnbot-alpha-[a-f0-9]{16})'\r?$")
+        if (-not $image.Success) { throw 'File .env khong thuoc ban Alpha. Hay giai nen vao thu muc moi.' }
+        $project = $image.Groups[1].Value
     }
     $compose = @('--context', $context, 'compose', '--project-name', $project, '--env-file', $envFile)
     foreach ($file in $composePaths) { $compose += @('-f', $file) }

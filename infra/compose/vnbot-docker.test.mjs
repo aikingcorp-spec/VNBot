@@ -18,7 +18,7 @@ function global:Read-Host {
         if ($env:KIT_TEST_SCENARIO -eq 'cancel-repair') { return '' }
         return 'DONG Y'
     }
-    if ($env:KIT_TEST_SCENARIO -eq 'no-prompts') { throw 'Unexpected configuration prompt' }
+    if ($env:KIT_TEST_SCENARIO -in @('no-prompts','alpha')) { throw 'Unexpected configuration prompt' }
     $answer = $global:answers.Dequeue()
     if ($AsSecureString) { return ConvertTo-SecureString $answer -AsPlainText -Force }
     return $answer
@@ -54,7 +54,9 @@ function global:Start-Process { param($Target); $Target | Set-Content (Join-Path
 $env:COMPOSE_PROJECT_NAME = 'other-project'
 $env:DOCKER_HOST = 'tcp://unrelated.example.test:2375'
 $env:SMTP_URL = 'ambient-must-not-be-used'
-. (Join-Path $PSScriptRoot 'VNBot.ps1') -Action $env:KIT_TEST_ACTION
+$flags = @{}
+if ($env:KIT_TEST_SCENARIO -eq 'alpha') { $flags['LocalPreview'] = $true }
+. (Join-Path $PSScriptRoot 'VNBot.ps1') -Action $env:KIT_TEST_ACTION @flags
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($env:DOCKER_HOST -ne 'tcp://unrelated.example.test:2375') { throw 'Environment not restored' }
 `;
@@ -270,5 +272,29 @@ test("sandbox repair cannot report success when the running service kept the old
     const result = run("RepairSandbox", "runtime-closed");
     assert.equal(result.status, 1);
     assert.ok(!result.stdout.includes("Da ap dung mang OPEN"));
+  });
+});
+
+test("local preview keeps its own project and needs neither SMTP nor a shared key", () => {
+  withKit((directory, run) => {
+    const execute = (action) => {
+      const result = run(action, "alpha");
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      const calls = JSON.parse(readFileSync(path.join(directory, "calls.json"), "utf8"));
+      const args = calls.at(-1);
+      return args[args.indexOf("--project-name") + 1];
+    };
+    const project = execute("Start");
+    assert.match(project, /^vnbot-alpha-[0-9a-f]{16}$/);
+    const file = path.join(directory, ".env");
+    const setup = readFileSync(file, "utf8");
+    assert.ok(setup.includes("SMTP_URL=''"));
+    assert.ok(setup.includes(`VNBOT_PREVIEW_IMAGE='vnbot/computer:${project}'`));
+    assert.equal(execute("Stop"), project);
+    assert.equal(execute("Start"), project);
+    assert.equal(readFileSync(file, "utf8"), setup);
+    writeFileSync(file, "ENCRYPTION_KEY='unrelated'\n");
+    assert.equal(run("Start", "alpha").status, 1);
+    assert.equal(readFileSync(file, "utf8"), "ENCRYPTION_KEY='unrelated'\n");
   });
 });
