@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import {
   access,
   chmod,
@@ -147,19 +148,19 @@ async function collectFeeds(directory, found) {
 }
 
 export async function verifyInstallers({ outDir, extensions, checksumPath, channel = "staging" }) {
-  const feeds = [];
-  await collectFeeds(outDir, feeds);
-  if (channel === "production") {
-    if (!feeds.some((feed) => /^latest.*\.ya?ml$/.test(path.basename(feed)))) {
-      throw new Error("Production installers need an update feed file.");
-    }
-  } else if (feeds.length > 0) {
-    throw new Error(`Update feed files are present: ${feeds.join(", ")}`);
-  }
   const names = (await readdir(outDir, { withFileTypes: true }))
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name);
   const chosen = [];
+  if (channel === "production") {
+    const feeds = names.filter((name) => /^latest.*\.yml$/.test(name));
+    if (!feeds.length) throw new Error("Production installers need an update feed file.");
+    chosen.push(...feeds, ...names.filter((name) => name.endsWith(".blockmap")));
+  } else {
+    const feeds = [];
+    await collectFeeds(outDir, feeds);
+    if (feeds.length) throw new Error(`Update feed files are present: ${feeds.join(", ")}`);
+  }
   for (const extension of extensions) {
     const matches = names.filter((name) => name.endsWith(extension));
     if (matches.length !== 1) {
@@ -171,8 +172,9 @@ export async function verifyInstallers({ outDir, extensions, checksumPath, chann
   }
   const lines = [];
   for (const name of [...chosen].sort()) {
-    const data = await readFile(path.join(outDir, name));
-    lines.push(`${createHash("sha256").update(data).digest("hex")}  ${name}`);
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(path.join(outDir, name))) hash.update(chunk);
+    lines.push(`${hash.digest("hex")}  ${name}`);
   }
   const body = `${lines.join("\n")}\n`;
   await mkdir(path.dirname(checksumPath), { recursive: true });

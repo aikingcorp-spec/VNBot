@@ -14,6 +14,12 @@ on:
     branches:
       - "staging/**"
   workflow_dispatch:
+    inputs:
+      candidate:
+        description: "Full commit SHA@desktop-version for an unpublished production-channel build. Leave blank for the branch default."
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -23,7 +29,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VNBOT_CHANNEL: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && 'production' || 'staging' }}
+  VNBOT_CHANNEL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.candidate != '') || startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && 'production' || 'staging' }}
 
 jobs:
   package:
@@ -47,6 +53,18 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+      - name: Verify the requested candidate before building
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate != ''
+        shell: bash
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)@$(node -p "require('./apps/desktop/package.json').version")"
+          if [[ "$CANDIDATE" != "$actual" ]]; then
+            echo "The checkout or desktop version has changed. Checked out $actual." >&2
+            exit 1
+          fi
       # The universal app runs migrations on Intel and Apple silicon, so Prisma must download both
       # schema engines during install; by default it fetches only the runner architecture.
       - name: Fetch Prisma engines for both Mac architectures
@@ -60,11 +78,11 @@ jobs:
       - name: Check the staging desktop plan
         run: node --test .github/scripts/staging-desktop-verify.test.mjs .github/scripts/staging-msi.test.mjs
 
-      - name: Require the public staging pin
+      - name: Require the public pin for the selected channel
         shell: bash
         env:
-          RAKAZO_IDENTITY_PIN: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || vars.RAKAZO_IDENTITY_PIN }}
-          RAKAZO_CLOUD_URL: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && vars.RAKAZO_CLOUD_URL_PRODUCTION || vars.RAKAZO_CLOUD_URL }}
+          RAKAZO_IDENTITY_PIN: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_IDENTITY_PIN || '' }}
+          RAKAZO_CLOUD_URL: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_CLOUD_URL_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_CLOUD_URL || '' }}
         run: node .github/scripts/staging-desktop-verify.mjs require-public --channel "$VNBOT_CHANNEL"
 
       - name: Generate the database client
@@ -142,8 +160,8 @@ jobs:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
           BETTER_AUTH_SECRET: ci-build-auth-secret-at-least-32-characters
           ENCRYPTION_KEY: ci-build-encryption-key-at-least-32-characters
-          RAKAZO_IDENTITY_PIN: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || vars.RAKAZO_IDENTITY_PIN }}
-          RAKAZO_CLOUD_URL: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && vars.RAKAZO_CLOUD_URL_PRODUCTION || vars.RAKAZO_CLOUD_URL }}
+          RAKAZO_IDENTITY_PIN: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_IDENTITY_PIN || '' }}
+          RAKAZO_CLOUD_URL: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_CLOUD_URL_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_CLOUD_URL || '' }}
 
       - name: Assemble the native bundle
         shell: bash

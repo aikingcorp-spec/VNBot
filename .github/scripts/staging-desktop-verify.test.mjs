@@ -536,3 +536,33 @@ test("plans a production package with the update feed and the production pin onl
     assertProductionDistribution({ RAKAZO_IDENTITY_PIN: pin("https://staging.example.test") }),
   );
 });
+
+test("production checksums cover the feed and deltas shipped alongside the installers", async () => {
+  const outDir = await mkdtemp(path.join(tmpdir(), "candidate-"));
+  try {
+    const inputs = {
+      outDir,
+      checksumPath: path.join(outDir, "SHA256SUMS"),
+      extensions: [".exe"],
+      channel: "production",
+    };
+    await writeFile(path.join(outDir, "VNBot.exe"), "installer");
+    await writeFile(path.join(outDir, "VNBot.exe.blockmap"), "delta");
+    await mkdir(path.join(outDir, "old"));
+    await writeFile(path.join(outDir, "old/latest.yml"), "stale");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    await writeFile(path.join(outDir, "latest.yml"), "candidate");
+    const before = await verifyInstallers(inputs);
+    assert.deepEqual(
+      before
+        .trim()
+        .split("\n")
+        .map((row) => row.slice(66)),
+      ["VNBot.exe", "VNBot.exe.blockmap", "latest.yml"],
+    );
+    await writeFile(path.join(outDir, "latest.yml"), "changed");
+    assert.notEqual(await verifyInstallers(inputs), before);
+  } finally {
+    await rm(outDir, { recursive: true, force: true });
+  }
+});
