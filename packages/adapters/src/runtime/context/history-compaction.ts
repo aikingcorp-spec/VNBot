@@ -1,6 +1,6 @@
 import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@rakazo/adapter-kit";
 import { historyCompactJob } from "@rakazo/adapter-kit";
-import { blocksToAgentHistoryText, botMessageContext } from "@rakazo/core";
+import { blocksToAgentHistoryText, botMessageContext, sliceWellFormed } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import { getLogger, unwrapJobPayload } from "@rakazo/logging";
@@ -15,6 +15,7 @@ import {
   historyCompactionInstructions,
   historyCompactionPrompt,
   MAX_COMPACTED_SUMMARY_CHARS,
+  TRUNCATED_TRANSCRIPT_MESSAGE_NOTE,
 } from "./history-compaction.prompt.js";
 import {
   loadBotNames,
@@ -347,7 +348,12 @@ export async function compactHistory(
     (message) => `${speaker(message)}: ${blocksToAgentHistoryText(storedMessageBlocks(message))}`,
   );
   let transcript = transcriptParts.join("\n\n");
-  if (transcript.length > MAX_TRANSCRIPT_CHARS) {
+  // Escaping a prior summary can leave less room than the raw transcript limit.
+  const transcriptBudget = Math.min(
+    MAX_TRANSCRIPT_CHARS,
+    MAX_SUMMARIZE_PROMPT_CHARS - historyCompactionPrompt(previousSummary, "").length,
+  );
+  if (transcript.length > transcriptBudget) {
     if (bootstrappingLocalSummary) {
       logHistoryCompactPermanentFailure(threadId, "legacy_transcript_too_large");
       return;
@@ -356,16 +362,28 @@ export async function compactHistory(
     let transcriptLength = 0;
     for (const part of transcriptParts) {
       const separatorLength = fittingParts.length === 0 ? 0 : 2;
-      if (transcriptLength + separatorLength + part.length > MAX_TRANSCRIPT_CHARS) break;
+      if (transcriptLength + separatorLength + part.length > transcriptBudget) break;
       fittingParts.push(part);
       transcriptLength += separatorLength + part.length;
     }
     if (fittingParts.length === 0) {
-      logHistoryCompactPermanentFailure(threadId, "message_exceeds_transcript_budget");
-      return;
+      const oversized = transcriptParts[0]!;
+      const marker = `\n\n${TRUNCATED_TRANSCRIPT_MESSAGE_NOTE}`;
+      const prefixBudget = transcriptBudget - marker.length;
+      if (prefixBudget > 0) {
+        batch = batch.slice(0, 1);
+        transcript = `${sliceWellFormed(oversized, prefixBudget)}${marker}`;
+        getLogger().warn("history.compact truncated oversized message", {
+          "thread.id": threadId,
+          "history.compact.message_seq": batch[0]!.seq,
+          "history.compact.message_chars": oversized.length,
+          "history.compact.max_transcript_chars": transcriptBudget,
+        });
+      }
+    } else {
+      batch = batch.slice(0, fittingParts.length);
+      transcript = fittingParts.join("\n\n");
     }
-    batch = batch.slice(0, fittingParts.length);
-    transcript = fittingParts.join("\n\n");
   }
   const prompt = historyCompactionPrompt(previousSummary, transcript);
   if (prompt.length > MAX_SUMMARIZE_PROMPT_CHARS) {
