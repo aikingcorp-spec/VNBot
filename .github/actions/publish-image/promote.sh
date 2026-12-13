@@ -19,7 +19,6 @@ for role in "${roles[@]}"; do
   [[ "$(docker buildx imagetools inspect "$image@${!key}" --format '{{.Manifest.Digest}}')" == "${!key}" ]]
 done
 
-# GHCR updates one reference at a time. Snapshot each set before moving it.
 digest_of() {
   docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'
 }
@@ -36,32 +35,37 @@ restore_tag() {
   [[ "$current" == "$expected" && -n "$previous" ]] || return 1
   write_tag "$ref" "$previous"
 }
+# Snapshot the whole release before the first write, including the series and commit tags.
+targets=()
+declare -A previous expected
 for tag in "${tags[@]}"; do
-  previous=()
   for role in "${roles[@]}"; do
     ref="ghcr.io/aikingcorp-spec/vnbot/$role:$tag"
     if prior="$(digest_of "$ref" 2>&1)"; then
       [[ "$prior" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
-      previous+=("$prior")
+      previous[$ref]="$prior"
     elif [[ "$prior" == *"manifest unknown"* || "$prior" == *"not found"* ]]; then
-      previous+=("")
+      previous[$ref]=""
     else
       echo "Could not read $ref before promotion." >&2
       exit 1
     fi
+    key="${role^^}"
+    expected[$ref]="${!key}"
+    targets+=("$ref")
   done
-  for i in "${!roles[@]}"; do
-    key="${roles[i]^^}"
-    ref="ghcr.io/aikingcorp-spec/vnbot/${roles[i]}:$tag"
-    if ! write_tag "$ref" "${!key}"; then
-      echo "Failed to promote $ref. Restoring previous tags." >&2
-      for ((j=i; j>=0; j--)); do
-        key="${roles[j]^^}"
-        ref="ghcr.io/aikingcorp-spec/vnbot/${roles[j]}:$tag"
-        restore_tag "$ref" "${!key}" "${previous[j]}" ||
-          echo "::error::Could not confirm recovery of $ref. Check the registry before retrying." >&2
-      done
-      exit 1
-    fi
-  done
+done
+
+for i in "${!targets[@]}"; do
+  ref="${targets[i]}"
+  if ! write_tag "$ref" "${expected[$ref]}"; then
+    echo "Failed to promote $ref. Restoring previous tags." >&2
+    # The registry may have accepted the last write before the connection failed.
+    for ((j=i; j>=0; j--)); do
+      ref="${targets[j]}"
+      restore_tag "$ref" "${expected[$ref]}" "${previous[$ref]}" ||
+        echo "::error::Could not confirm recovery of $ref. Check the registry before retrying." >&2
+    done
+    exit 1
+  fi
 done
