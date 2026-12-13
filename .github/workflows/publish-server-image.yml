@@ -18,6 +18,7 @@ on:
     paths:
       - ".dockerignore"
       - ".github/workflows/publish-server-image.yml"
+      - ".github/workflows/dependency-security.yml"
       - ".github/actions/publish-image/**"
       - ".github/actions/setup-trivy/**"
       - "infra/compose/**"
@@ -110,6 +111,7 @@ jobs:
           trivy image --scanners vuln --format json --output image-vulnerabilities.json "$IMAGE_ID"
           trivy version --format json > scanner-version.json
           trivy convert --format cyclonedx --output image-sbom.json image-vulnerabilities.json
+          node .github/actions/setup-trivy/check-reports.mjs linux/amd64
       - name: Retain image security reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -119,7 +121,7 @@ jobs:
             image-vulnerabilities.json
             scanner-version.json
             image-sbom.json
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Export the verified server for integration staging
         if: matrix.name == 'app' && startsWith(github.head_ref, 'ci/head-080-') && github.event.pull_request.head.repo.full_name == github.repository
         env:
