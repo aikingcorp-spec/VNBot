@@ -296,7 +296,7 @@ async function databasePackageIds(repoRoot) {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   const names = Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies });
   const ids = new Map();
-  const pnpmRoot = path.join(repoRoot, "node_modules", ".pnpm");
+  const pnpmRoot = await realpath(path.join(repoRoot, "node_modules", ".pnpm"));
   for (const name of names) {
     if (name.startsWith("@rakazo/")) continue;
     const link = path.join(repoRoot, "packages/db/node_modules", name);
