@@ -9,8 +9,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 export const CLOUD_COMMERCIAL_ENABLED = process.env.LANDING_CLOUD_COMMERCIAL_ENABLED === "true";
 
-const desktopManifest = JSON.parse(readFileSync(join(here, "../../desktop/package.json"), "utf8"));
-const desktopVersion = (process.env.LANDING_DESKTOP_VERSION || desktopManifest.version).replace(/^v/, "");
+// Advance only after the installers are published. The desktop build can be ahead.
+const publishedVersion = "0.6.1";
+const desktopVersion = (process.env.LANDING_DESKTOP_VERSION || publishedVersion).replace(/^v/, "");
 const desktopBaseUrl = (process.env.LANDING_DESKTOP_BASE_URL || "https://dl.vnbot.run/desktop").replace(/\/+$/, "");
 
 function loadChecksums() {

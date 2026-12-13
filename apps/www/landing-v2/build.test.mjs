@@ -8,10 +8,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const distDir = join(here, "dist");
 const workerPath = join(here, "dist-worker.mjs");
-const manifestVersion = JSON.parse(readFileSync(join(here, "../../desktop/package.json"), "utf8")).version;
+const publishedVersion = "0.6.1";
 
 function runBuild(envOverrides = {}) {
   const env = { ...process.env };
+  delete env.LANDING_DESKTOP_VERSION;
   delete env.LANDING_CLOUD_COMMERCIAL_ENABLED;
   delete env.LANDING_SERVER_COMPOSE_URL;
   delete env.COMMERCE_DEMO;
@@ -99,12 +100,13 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
     "Default release should not route primary CTA to hosted cloud sign-up",
   );
   assert.match(homeVi.text, /id="tai-ve"/);
+  assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.7\.0/);
   for (const artifact of [
-    `VNBot-${manifestVersion}.msi`,
-    `VNBot-Setup-${manifestVersion}.exe`,
-    `VNBot-${manifestVersion}-universal.dmg`,
-    `VNBot-${manifestVersion}.AppImage`,
-    `vnbot_${manifestVersion}_amd64.deb`,
+    `VNBot-${publishedVersion}.msi`,
+    `VNBot-Setup-${publishedVersion}.exe`,
+    `VNBot-${publishedVersion}-universal.dmg`,
+    `VNBot-${publishedVersion}.AppImage`,
+    `vnbot_${publishedVersion}_amd64.deb`,
     "SHA256SUMS.txt",
   ]) {
     assert.ok(homeVi.text.includes(artifact), `Missing installer artifact ${artifact} in #tai-ve`);
@@ -158,7 +160,7 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
   for (const home of [homeVi, homeEn]) {
     const firstCard = home.text.match(/<article class="dl-card[^"]*">[\s\S]*?<\/article>/)?.[0];
     assert.match(firstCard, /is-rec/);
-    assert.ok(firstCard.includes(`VNBot-Setup-${manifestVersion}.exe`));
+    assert.ok(firstCard.includes(`VNBot-Setup-${publishedVersion}.exe`));
     assert.match(home.text, /Windows \(\.msi (cho|for) IT\)/);
     assert.match(home.text, /Get-FileHash .*VNBot-Setup-[\d.]+\.exe -Algorithm SHA256/);
     assert.match(home.text, /đừng mở tệp|do not run the file/);
@@ -213,6 +215,7 @@ test("Commercial toggle LANDING_CLOUD_COMMERCIAL_ENABLED=true enables Cloud sign
   const homeVi = await fetchWorkerText(worker, "/");
   assert.match(homeVi.text, /href="https:\/\/app\.vnbot\.run\/sign-up"/);
   assert.match(homeVi.text, /id="tai-ve"/);
+  assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.7\.0/);
   assert.match(homeVi.text, /id="aiking-hostinger"/);
   assert.match(homeVi.text, /199\.000đ/);
 
