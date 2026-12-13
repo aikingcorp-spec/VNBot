@@ -623,17 +623,18 @@ it.each([
   },
 );
 
-it("closes an open artifact on Escape, restoring a maximized preview first", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const file = {
-    ...artifact("notes.md", "artifact-1"),
-    mimeType: "text/markdown",
-    contentBase64: btoa("# Notes"),
-  };
+function listedPreview(name: string, id: string, mimeType: string, source: string) {
+  const bytes = new TextEncoder().encode(source);
+  const file = { ...artifact(name, id), mimeType, size: bytes.byteLength };
   api.listSpace.mockResolvedValue({ items: [file], nextCursor: null });
   api.listVersions.mockResolvedValue([file]);
-  api.getById.mockResolvedValue(file);
-  const page = await renderArtifacts("/app/artifacts/artifact-1");
+  api.versionBytes.mockResolvedValue(bytes);
+  return renderArtifacts(`/app/artifacts/${file.id}`);
+}
+
+it("closes an open artifact on Escape, restoring a maximized preview first", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const page = await listedPreview("notes.md", "artifact-1", "text/markdown", "# Notes");
   try {
     await act(async () =>
       vi.waitFor(() =>
@@ -686,15 +687,7 @@ it("closes an open artifact on Escape, restoring a maximized preview first", asy
 
 it("keeps an open artifact when Escape belongs to search, IME composition, delete dialog or a popover", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const file = {
-    ...artifact("notes.md", "artifact-1"),
-    mimeType: "text/markdown",
-    contentBase64: btoa("# Notes"),
-  };
-  api.listSpace.mockResolvedValue({ items: [file], nextCursor: null });
-  api.listVersions.mockResolvedValue([file]);
-  api.getById.mockResolvedValue(file);
-  const page = await renderArtifacts("/app/artifacts/artifact-1");
+  const page = await listedPreview("notes.md", "artifact-1", "text/markdown", "# Notes");
   try {
     await act(async () =>
       vi.waitFor(() =>
@@ -770,15 +763,7 @@ it("keeps an open artifact when Escape belongs to search, IME composition, delet
 
 it("closes an HTML artifact when Escape arrives from its focused sandboxed iframe", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const file = {
-    ...artifact("report.html", "artifact-html"),
-    mimeType: "text/html",
-    contentBase64: btoa("<p>Report</p>"),
-  };
-  api.listSpace.mockResolvedValue({ items: [file], nextCursor: null });
-  api.listVersions.mockResolvedValue([file]);
-  api.getById.mockResolvedValue(file);
-  const page = await renderArtifacts("/app/artifacts/artifact-html");
+  const page = await listedPreview("report.html", "artifact-html", "text/html", "<p>Report</p>");
   try {
     await act(async () =>
       vi.waitFor(() =>

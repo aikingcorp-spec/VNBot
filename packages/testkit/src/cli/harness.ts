@@ -283,11 +283,22 @@ async function main() {
           },
         );
       } catch (error) {
-        const failedRuns = await handles.prisma.run.findMany({
-          where: { status: "failed" },
-          select: { id: true, error: true },
-        });
-        if (failedRuns.length) console.error("Failed agent runs:", failedRuns);
+        // A shard spans multiple synthetic tenants. Keep provider errors out of CI logs.
+        try {
+          const failedRuns = await runAsSystem("e2e failed run diagnostics", () =>
+            handles.prisma.run.findMany({
+              where: { status: "failed" },
+              select: { id: true },
+            }),
+          );
+          if (failedRuns.length)
+            console.error(
+              "Failed agent run IDs:",
+              failedRuns.map((run) => run.id),
+            );
+        } catch {
+          console.error("Could not read failed agent run IDs.");
+        }
         throw error;
       }
       // The API connects as the runtime login, where such a call returns nothing.

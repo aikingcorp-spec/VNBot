@@ -19,7 +19,6 @@ import {
   desktopBridge,
   windowChromeKind,
 } from "../../lib/platform/desktop";
-import { IconTooltip } from "../IconTooltip";
 import { DownloadPdfButton } from "./DownloadPdfButton";
 import { PageDrawing, usePageDrawing } from "./PageDrawing";
 
@@ -148,22 +147,23 @@ export function PageView({
               aria-hidden="true"
               className={`app-drag absolute inset-x-0 top-0 print:hidden ${compact ? "h-[50px]" : macChrome ? "h-[78px]" : "h-12"}`}
             />
-            <IconTooltip label={t`Close page`}>
-              <DialogClose
-                ref={closeButton}
-                aria-label={t`Close page`}
-                render={
-                  <Button
-                    variant="floating"
-                    size="icon-lg"
-                    className={closeButtonClass}
-                    style={closeButtonStyle}
-                  />
-                }
-              >
-                <X className="size-4" strokeWidth={1.75} />
-              </DialogClose>
-            </IconTooltip>
+            {/* Keyboard opening focuses Close. A focus-triggered tooltip would consume the
+                first Escape before the dialog could dismiss. Keep the hover hint native. */}
+            <DialogClose
+              ref={closeButton}
+              aria-label={t`Close page`}
+              title={t`Close page`}
+              render={
+                <Button
+                  variant="floating"
+                  size="icon-lg"
+                  className={closeButtonClass}
+                  style={closeButtonStyle}
+                />
+              }
+            >
+              <X className="size-4" strokeWidth={1.75} />
+            </DialogClose>
             <div
               className={`pointer-events-none absolute inset-x-0 z-10 flex justify-center print:hidden ${topOffsetClass} ${compact ? "pl-[50px] pr-[224px]" : macChrome ? "pl-[128px] pr-[264px]" : "pl-[56px] pr-[264px]"}`}
             >

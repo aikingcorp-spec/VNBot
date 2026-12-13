@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { WorkspaceAppDescriptor, WorkspaceAppId } from "@rakazo/contracts";
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
 import { Button, buttonVariants, cn, TooltipProvider } from "@rakazo/ui-web";
+import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { Calendar, Mail, MessagesSquare, SquareKanban, Table2 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { createContext, Suspense, use, useLayoutEffect, useMemo, useRef } from "react";
@@ -46,7 +47,8 @@ export function useRailSpaceSwitch(openSpaceChat: OpenSpaceChat) {
 export function AppRailLayout({ apps }: { apps: readonly WorkspaceAppDescriptor[] }) {
   const { organizations, activeOrganizationId } = useOrganizations();
   const showOrganizations = organizations.length > 1;
-  const shown = apps.length > 0 || showOrganizations;
+  const mobile = useIsMobile();
+  const shown = !mobile && (apps.length > 0 || showOrganizations);
   const openSpaceChat = useRef<OpenSpaceChat | undefined>(undefined);
   const context = useMemo(() => ({ shown, openSpaceChat }), [shown]);
   // The same tree either way, so the rail appearing never remounts the page beside it.

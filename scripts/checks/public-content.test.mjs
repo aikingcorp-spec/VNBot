@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { env } from "node:process";
 import { test } from "node:test";
@@ -105,7 +105,7 @@ function checkPaths(paths) {
   }
 }
 
-test("tracked files, documentation and pull request additions are safe for public review", () => {
+test("tracked files, documentation and pull request additions are safe for public review", async () => {
   checkPaths(git("ls-files", "-z"));
   const docs = git("grep", "--cached", "-Ih", "-e", ".", "--", "*.md", "*.mdx", "*.txt", "*.rst");
   const reason = checkText(docs);
@@ -121,10 +121,10 @@ test("tracked files, documentation and pull request additions are safe for publi
     if (problem) assert.fail(problem);
   }
   checkChanges("--cached");
-  checkAddedLines("--cached");
+  await checkAddedLines("--cached");
   if (env.CI && !env.PUBLIC_CHANGE_BASE) {
     checkChanges("HEAD^1", "HEAD");
-    checkAddedLines("HEAD^1", "HEAD");
+    await checkAddedLines("HEAD^1", "HEAD");
   }
   if (env.PUBLIC_CHANGE_BASE) {
     for (const commit of outgoingCommits(env.PUBLIC_CHANGE_BASE)) {
@@ -132,28 +132,66 @@ test("tracked files, documentation and pull request additions are safe for publi
       if (message) assert.fail(message);
       const parent = `${commit}^1`;
       checkChanges(parent, commit);
-      checkAddedLines(parent, commit);
+      await checkAddedLines(parent, commit);
     }
   }
 });
 
-function checkAddedLines(...refs) {
-  const diff = git(
-    "diff",
-    "--no-ext-diff",
-    "--no-textconv",
-    "--no-color",
-    "--no-renames",
-    "--output-indicator-new=>",
-    "-U0",
-    ...refs,
+// A platform upgrade can produce a patch larger than the synchronous Git buffer.
+// Read the complete patch in order without retaining it or printing any matched text.
+async function checkAddedLines(...refs) {
+  const diff = spawn(
+    "git",
+    [
+      "diff",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-color",
+      "--no-renames",
+      "--output-indicator-new=>",
+      "-U0",
+      ...refs,
+    ],
+    { cwd: new URL("../../", import.meta.url), stdio: ["ignore", "pipe", "ignore"] },
   );
-  for (const line of diff.split("\n")) {
-    if (!line.startsWith(">")) continue;
-    const added = checkText(line.slice(1));
-    if (added) assert.fail(added);
+  const completed = new Promise((resolve) => {
+    diff.once("error", () => resolve(false));
+    diff.once("close", (status) => resolve(status === 0));
+  });
+  try {
+    await inspectPatch(diff.stdout.setEncoding("utf8"));
+    assert.ok(await completed, "Could not inspect the complete public diff.");
+  } finally {
+    if (diff.exitCode === null) diff.kill();
   }
 }
+
+async function inspectPatch(chunks) {
+  function inspect(line) {
+    if (!line.startsWith(">")) return;
+    const reason = checkText(line.slice(1));
+    if (reason) assert.fail(reason);
+  }
+
+  // Git delimits records with LF. A bare CR can be part of the added text.
+  let pending = "";
+  for await (const chunk of chunks) {
+    const lines = (pending + chunk).split("\n");
+    pending = lines.pop();
+    for (const line of lines) inspect(line);
+  }
+  inspect(pending);
+}
+
+test("scan complete additions across chunks and embedded carriage returns", async () => {
+  const sample = "synthetic";
+  const path = `/home/${sample}/repo`;
+  await inspectPatch([`-${path}\n>ok\n`]);
+  await assert.rejects(inspectPatch([">prefix\r/home/", sample, "/repo"]), (error) => {
+    assert.equal(error.message, checkText(path));
+    return true;
+  });
+});
 
 function checkChanges(...refs) {
   const entries = git(
