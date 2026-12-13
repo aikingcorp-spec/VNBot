@@ -101,9 +101,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
+      - run: pnpm install --frozen-lockfile
       - name: Require the public identity configuration
         run: node .github/scripts/staging-desktop-verify.mjs require-public --channel production
-      - run: pnpm install --frozen-lockfile
       - name: Generate the database client for desktop compilation
         run: pnpm db:generate
         env:
@@ -501,13 +501,16 @@ jobs:
         run: |
           set -euo pipefail
           case "$RUNNER_OS" in
-            Linux) resources=apps/desktop/out/linux-unpacked/resources ;;
-            Windows) resources=apps/desktop/out/win-unpacked/resources ;;
-            macOS) resources=apps/desktop/out/mac-universal/VNBot.app/Contents/Resources ;;
+            Linux) resources=apps/desktop/out/linux-unpacked/resources; target=ubuntu-24.04; platform=linux ;;
+            Windows) resources=apps/desktop/out/win-unpacked/resources; target=windows-2025; platform=windows ;;
+            macOS) resources=apps/desktop/out/mac-universal/VNBot.app/Contents/Resources; target=macos-26; platform=macos ;;
           esac
           cmp apps/desktop/build/native/manifest.json "$resources/native/manifest.json"
           grep -Fqx "provider: generic" "$resources/app-update.yml"
           grep -Fqx "url: https://dl.vnbot.run/desktop/" "$resources/app-update.yml"
+          node .github/scripts/staging-desktop-verify.mjs artifacts \
+            --channel production --runner "$target" --out apps/desktop/out \
+            --checksums "apps/desktop/out/SHA256SUMS-$platform"
 
       - name: Retain installers and updater metadata
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -516,6 +519,7 @@ jobs:
           path: |
             apps/desktop/out/*.AppImage
             apps/desktop/out/*.AppImage.sig
+            apps/desktop/out/SHA256SUMS-*
             apps/desktop/out/*.blockmap
             apps/desktop/out/*.deb
             apps/desktop/out/*.dmg
@@ -565,6 +569,7 @@ jobs:
           fi
 
           feeds=()
+          checksums=()
           while IFS= read -r platform; do
             case "$platform" in
               macos)
@@ -594,6 +599,7 @@ jobs:
                 ;;
               *) echo 'Unknown release platform.' >&2; exit 1 ;;
             esac
+            checksums+=("SHA256SUMS-$platform")
           done < <(node -e 'for (const item of JSON.parse(process.env.RELEASE_PLATFORMS ?? "[]")) console.log(item.artifact)')
           test "${#feeds[@]}" -gt 0
           for feed in "${feeds[@]}"; do
@@ -615,6 +621,16 @@ jobs:
 
           (
             cd release-artifacts
+            # Compare every platform with the build before creating the public checksums.
+            sha256sum --strict --check "${checksums[@]}"
+            # Each build record starts with 64 hex digits and two spaces.
+            expected="$( { cut -c67- "${checksums[@]}"; printf '%s\n' "${checksums[@]}"; } | sort )"
+            actual="$(find . -maxdepth 1 -type f -printf '%f\n' | sort)"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "Downloaded release assets differ from the verified build inventory." >&2
+              exit 1
+            fi
+            rm -- "${checksums[@]}"
             find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 |
               sort -z |
               xargs -0 sha256sum > SHA256SUMS
