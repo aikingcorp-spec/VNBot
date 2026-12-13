@@ -96,9 +96,10 @@ jobs:
       - uses: ./.github/actions/setup-trivy
       - name: Scan published image
         env:
-          IMAGE_REF: ghcr.io/${{ github.repository }}/${{ matrix.image }}:${{ matrix.tag }}
+          IMAGE_TAG: ${{ matrix.image }}:${{ matrix.tag }}
           IMAGE_PLATFORM: linux/${{ matrix.arch }}
         run: |
+          IMAGE_REF="ghcr.io/${GITHUB_REPOSITORY,,}/$IMAGE_TAG"
           trivy image --image-src remote --platform "$IMAGE_PLATFORM" --scanners vuln --format json --output image-vulnerabilities.json "$IMAGE_REF"
           trivy version --format json > scanner-version.json
           trivy convert --format cyclonedx --output image-sbom.json image-vulnerabilities.json
