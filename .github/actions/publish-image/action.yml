@@ -15,6 +15,10 @@ inputs:
     description: A token that can write mirror-image's package.
     required: false
     default: ""
+outputs:
+  digest:
+    description: Digest returned by the multi-platform manifest push.
+    value: ${{ steps.manifest.outputs.digest }}
 runs:
   using: composite
   steps:

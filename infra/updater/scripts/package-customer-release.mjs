@@ -12,8 +12,12 @@ if (
   throw new Error("Expected the VNBot repository, a version or candidate tag, and an output path.");
 }
 const roles = candidate ? ["app", "computer", "updater"] : ["app", "computer"];
+const digests = candidate ? JSON.parse(process.env.CANDIDATE_DIGESTS || "{}") : null;
+if (candidate && roles.some((role) => !/^sha256:[a-f0-9]{64}$/.test(digests?.[role]))) {
+  throw new Error("Missing verified candidate digest.");
+}
 const images = await Promise.all(
-  roles.map((role) => publicImage(`${repository}/${role}`, reference)),
+  roles.map((role) => publicImage(`${repository}/${role}`, candidate ? digests[role] : reference)),
 );
 writeFileSync(output, customerCompose(images[0], images[1]));
 if (candidate && process.env.GITHUB_OUTPUT) {

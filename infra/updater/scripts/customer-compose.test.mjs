@@ -90,3 +90,25 @@ test("rejects other projects in the publisher organization before contacting GHC
     /Expected AIKING app release image/,
   );
 });
+
+test("a candidate needs verified digests for all images before contacting the registry", () => {
+  for (const updater of [undefined, "candidate-123", "sha256:bad"]) {
+    assert.throws(
+      () =>
+        execFileSync(
+          process.execPath,
+          [
+            join(import.meta.dirname, "package-customer-release.mjs"),
+            "aikingcorp-spec/vnbot",
+            "candidate-123",
+            "unused",
+          ],
+          {
+            stdio: "pipe",
+            env: { CANDIDATE_DIGESTS: JSON.stringify({ app: digest, computer: digest, updater }) },
+          },
+        ),
+      /Missing verified candidate digest/,
+    );
+  }
+});
