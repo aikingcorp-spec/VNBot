@@ -465,7 +465,7 @@ describe("provisioning network rollback", () => {
         expect(mocks.docker.createContainer).toHaveBeenCalledWith(
           expect.objectContaining({
             HostConfig: expect.objectContaining({
-              Binds: ["/var/lib/docker/volumes/example_appdata/_data/homes/bot:/home/rakazo"],
+              Binds: ["/var/lib/docker/volumes/example_appdata/_data/homes/bot:/home/aiking"],
             }),
           }),
         );

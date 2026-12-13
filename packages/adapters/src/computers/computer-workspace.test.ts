@@ -482,7 +482,13 @@ describe("Team run checkpoints", () => {
     await checkpointAndStopComputer(deps as never, record, ref, context);
     expect(updateMany).toHaveBeenCalledExactlyOnceWith({
       where: { id: "team" },
-      data: { homeRevision: expect.stringMatching(/^rev-/), homeRevisionAt: expect.any(Date) },
+      data: {
+        homeRevision: expect.stringMatching(/^rev-/),
+        homeRevisionAt: expect.any(Date),
+        backupSkippedReason: null,
+        backupSkippedLimit: null,
+        backupSkippedSize: null,
+      },
     });
     expect(updateMany).toHaveBeenCalledBefore(stop);
   });
