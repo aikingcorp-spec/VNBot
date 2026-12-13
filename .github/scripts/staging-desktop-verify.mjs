@@ -16,7 +16,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { acceptSmokeOutput } from "../../apps/desktop/src/main/native-smoke.ts";
 import {
   assertStagingDistribution,
@@ -905,7 +905,7 @@ async function main(argv) {
   throw new Error(`Unsupported command: ${command ?? ""}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main(process.argv.slice(2)).catch((error) => {
     process.stderr.write(
       `${error instanceof Error ? error.message : "Staging desktop verify failed."}\n`,

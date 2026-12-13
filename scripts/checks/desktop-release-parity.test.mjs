@@ -126,6 +126,7 @@ sha512: ${sha512}
       encoding: "utf8",
       env: {
         ...process.env,
+        LC_ALL: "C",
         RUNNER_OS: "Windows",
         RELEASE_VERSION: version,
         RELEASE_TAG: `v${version}`,
@@ -148,8 +149,13 @@ sha512: ${sha512}
         publish.run,
     );
   writeFileSync(exe, "changed after build");
-  assert.notEqual(verify().status, 0);
+  const changed = verify();
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stdout, /VNBot.exe: FAILED/);
   writeFileSync(exe, "installer");
   const verified = verify();
   assert.equal(verified.status, 0, verified.stderr);
+  const sums = readFileSync(join(out, "SHA256SUMS"), "utf8");
+  assert.match(sums, /VNBot.exe/);
+  assert.doesNotMatch(sums, /SHA256SUMS-/);
 });
