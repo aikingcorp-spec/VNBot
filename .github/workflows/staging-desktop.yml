@@ -65,6 +65,7 @@ jobs:
             echo "The checkout or desktop version has changed. Checked out $actual." >&2
             exit 1
           fi
+          node scripts/release/desktop-release.mjs check-tag tag "v${actual#*@}"
       # The universal app runs migrations on Intel and Apple silicon, so Prisma must download both
       # schema engines during install; by default it fetches only the runner architecture.
       - name: Fetch Prisma engines for both Mac architectures

@@ -16,12 +16,20 @@ test("staging and stable release assemble native resources before packaging ever
   ]) {
     const workflow = parse(read(`.github/workflows/${channel}-desktop.yml`));
     const steps = workflow.jobs[job].steps;
+    const setup = steps.findIndex(
+      (step) =>
+        step.uses === "./.github/actions/setup-workspace" ||
+        step.run === "pnpm install --frozen-lockfile",
+    );
+    const pin = steps.findIndex((step) => step.run?.includes("require-public"));
+    assert.ok(setup >= 0 && pin > setup, `${channel} needs workspace imports for the pin check`);
     const nativeIndex = steps.findIndex((step) =>
       /^\s*pnpm --filter @rakazo\/desktop run build:native\b/m.test(step.run ?? ""),
     );
     const packages = steps
       .map((step, index) => (/\bexec electron-builder\b/.test(step.run ?? "") ? index : -1))
       .filter((index) => index >= 0);
+    assert.ok(pin < nativeIndex);
     assert.ok(nativeIndex >= 0, `${channel} needs build:native`);
     assert.equal(steps[nativeIndex].if, undefined, `${channel} must build native on every runner`);
     assert.equal(steps[nativeIndex]["continue-on-error"], undefined);

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey } from "node:crypto";
 import { createReadStream } from "node:fs";
 import {
   access,
@@ -86,6 +86,21 @@ function targetArch(target) {
   return typeof target === "string" ? undefined : target.arch;
 }
 
+function checkIssuerKey(pin) {
+  try {
+    const key = createPublicKey(pin.publicKey);
+    const canonical = key.export({ format: "pem", type: "spki" }).trim();
+    if (
+      key.asymmetricKeyType === "ed25519" &&
+      canonical === pin.publicKey.replaceAll("\r\n", "\n").trimEnd()
+    )
+      return;
+  } catch {
+    // Never include the supplied key or OpenSSL diagnostics in a public build log.
+  }
+  throw new Error("Expected an Ed25519 public key in SPKI format.");
+}
+
 /** A production package is pinned to the production portal and keeps package.json's update feed. */
 export function assertProductionDistribution(env) {
   if (!env.RAKAZO_IDENTITY_PIN?.trim()) {
@@ -93,9 +108,15 @@ export function assertProductionDistribution(env) {
   }
   const distribution = resolvePublicDistribution(env);
   const pin = readPublicPin(distribution.identityPin);
-  if (!pin || distribution.portalOrigin !== PRODUCTION_PORTAL_ORIGIN) {
+  if (
+    !pin ||
+    distribution.portalOrigin !== PRODUCTION_PORTAL_ORIGIN ||
+    pin.issuer !== PRODUCTION_PORTAL_ORIGIN ||
+    pin.centralAuthUrl !== `${PRODUCTION_PORTAL_ORIGIN}/api/auth`
+  ) {
     throw new Error("Production installer requires the production issuer pin and portal.");
   }
+  checkIssuerKey(pin);
   return distribution;
 }
 
@@ -148,13 +169,17 @@ async function collectFeeds(directory, found) {
   }
 }
 
-const updateFeeds = new Map([
-  [".exe", "latest.yml"],
-  [".zip", "latest-mac.yml"],
-  [".AppImage", "latest-linux.yml"],
-]);
+const updateFeeds = [
+  { extension: ".exe", name: "latest.yml", resources: "win-unpacked/resources" },
+  {
+    extension: ".zip",
+    name: "latest-mac.yml",
+    resources: "mac-universal/VNBot.app/Contents/Resources",
+  },
+  { extension: ".AppImage", name: "latest-linux.yml", resources: "linux-unpacked/resources" },
+];
 
-async function verifyUpdateFeed(outDir, name, version, hashes) {
+async function verifyUpdateFeed(outDir, { name, resources, extension }, version, hashes) {
   const { parse } = createRequire(new URL("../../apps/desktop/package.json", import.meta.url))(
     "yaml",
   );
@@ -164,7 +189,7 @@ async function verifyUpdateFeed(outDir, name, version, hashes) {
     feed?.version !== version ||
     !Array.isArray(feed.files) ||
     !feed.files.some(
-      (file) => typeof file?.url === "string" && updateFeeds.get(path.extname(file.url)) === name,
+      (file) => typeof file?.url === "string" && path.extname(file.url) === extension,
     ) ||
     !feed.files.some((file) => file?.url === feed.path) ||
     !hashes.has(feed.path) ||
@@ -172,6 +197,10 @@ async function verifyUpdateFeed(outDir, name, version, hashes) {
     feed.files.some((file) => !hashes.has(file?.url) || hashes.get(file.url) !== file.sha512)
   ) {
     throw new Error("Production update feed does not match the packaged version and installers.");
+  }
+  const updater = parse(await readFile(path.join(outDir, resources, "app-update.yml"), "utf8"));
+  if (updater?.provider !== "generic" || updater.url !== "https://dl.vnbot.run/desktop/") {
+    throw new Error("Unexpected embedded VNBot update feed.");
   }
 }
 
@@ -189,8 +218,8 @@ export async function verifyInstallers({
   let feed;
   if (channel === "production") {
     const feeds = names.filter((name) => /^latest.*\.yml$/.test(name));
-    feed = extensions.map((ext) => updateFeeds.get(ext)).find(Boolean);
-    if (!feed || feeds.length !== 1 || feeds[0] !== feed)
+    feed = updateFeeds.find(({ extension }) => extensions.includes(extension));
+    if (!feed || feeds.length !== 1 || feeds[0] !== feed.name)
       throw new Error("Expected the platform update feed.");
     chosen.push(...feeds, ...names.filter((name) => name.endsWith(".blockmap")));
   } else {
@@ -955,11 +984,12 @@ async function main(argv) {
     return;
   }
   if (command === "require-public") {
-    const distribution =
-      channelOf(flags) === "production"
-        ? assertProductionDistribution(process.env)
-        : assertStagingDistribution(process.env);
+    const production = channelOf(flags) === "production";
+    const distribution = production
+      ? assertProductionDistribution(process.env)
+      : assertStagingDistribution(process.env);
     const pin = readPublicPin(distribution.identityPin);
+    if (!production) checkIssuerKey(pin);
     process.stdout.write(
       `public-pin=accepted\nportal=${distribution.portalOrigin}\nissuer=${pin?.issuer ?? ""}\n`,
     );

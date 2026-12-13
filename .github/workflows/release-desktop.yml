@@ -101,9 +101,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
+      - run: pnpm install --frozen-lockfile
       - name: Require the public identity configuration
         run: node .github/scripts/staging-desktop-verify.mjs require-public --channel production
-      - run: pnpm install --frozen-lockfile
       - name: Generate the database client for desktop compilation
         run: pnpm db:generate
         env:
