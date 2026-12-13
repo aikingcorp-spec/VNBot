@@ -167,22 +167,30 @@ export function createRouterContext(deps: RouterDeps) {
     insertMcpServer,
     announceRoutine,
   });
+  type CatalogSelection = "preferred" | "explicit";
   // The scripted fixture only exists to drive the scripted runtime; a real runtime
   // cannot execute it, so it stays out of the user-facing catalog otherwise.
-  const chatCatalog = async (actor: Actor, role: ModelRole = "main", reads?: CatalogReads) => {
-    const catalog = await catalogForSpace(actor, role, reads);
+  const chatCatalog = async (
+    actor: Actor,
+    role: ModelRole = "main",
+    reads?: CatalogReads,
+    selection: CatalogSelection = "preferred",
+  ) => {
+    const catalog = await catalogForSpace(actor, role, reads, selection);
     return deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog;
   };
   const catalogForActor = async (
     actor: Actor,
     role: ModelRole = "main",
     reads: CatalogReads = new Map(),
+    selection: CatalogSelection | "borrowed",
   ) => {
     const auth = await modelCredentialAuthKindsForSpace(
       deps.prisma,
       deps.secrets,
       actor,
       deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
+      selection !== "borrowed",
     );
     const hasConnectedCredential =
       Object.keys(auth.byProvider).length > 0 || Object.keys(auth.byModel).length > 0;
@@ -224,7 +232,15 @@ export function createRouterContext(deps: RouterDeps) {
         deps.providerCatalog ?? providerCatalogCache,
       ),
     ]);
-    const codexMerged = live.size > 0 ? applyCodexLiveCatalog(available, auth, live) : available;
+    const codexMerged =
+      live.size > 0 || auth.codexConnections?.length
+        ? applyCodexLiveCatalog(
+            available,
+            auth,
+            live,
+            selection === "explicit" ? "explicit" : "preferred",
+          )
+        : available;
     let selected = providerLive.size
       ? await savedCatalogSelections(deps.prisma, actor.userId)
       : undefined;
@@ -319,15 +335,16 @@ export function createRouterContext(deps: RouterDeps) {
     actor: Actor,
     role: ModelRole = "main",
     reads: CatalogReads = new Map(),
+    selection: CatalogSelection,
   ) => {
-    const own = await catalogForActor(actor, role, reads);
+    const own = await catalogForActor(actor, role, reads, selection);
     if (own.hasConnectedCredential) return own.entries;
     const ownerId = await spaceOwnerUserId(deps.prisma, actor.spaceId);
     if (!ownerId || ownerId === actor.userId) return own.entries;
     const borrowed = await runWithSystemBypass(
       deps.prisma,
       "list Space Owner model catalog for Space member",
-      () => catalogForActor({ ...actor, userId: ownerId }, role, reads),
+      () => catalogForActor({ ...actor, userId: ownerId }, role, reads, "borrowed"),
     );
     return borrowed.hasConnectedCredential ? borrowed.entries : own.entries;
   };
@@ -485,7 +502,8 @@ export function createRouterContext(deps: RouterDeps) {
     role: ModelRole,
     reads?: CatalogReads,
   ): Promise<ModelCatalogEntry[]> => {
-    const catalog = await chatCatalog(actor, role, reads);
+    // Role settings let the member explicitly replace an unavailable connection.
+    const catalog = await chatCatalog(actor, role, reads, "explicit");
     return withServingConnections(
       actor,
       catalog.filter((entry) => modelSupportsRole(entry, role)),
@@ -517,6 +535,7 @@ export function createRouterContext(deps: RouterDeps) {
         // Explicit credit routes keep their personal alternatives independently scoped.
         // Legacy managed models and decision protocols still share provider-level access.
         if (
+          entry.credentialIds ||
           (owners.length < 2 && !entry.creditOfferingId) ||
           entry.placeholder ||
           entry.protocol === "decisions" ||
@@ -600,12 +619,7 @@ export function createRouterContext(deps: RouterDeps) {
         throw new ORPCError("BAD_REQUEST", { message: "Connect that model provider first" });
       // Another account of the provider listing the model does not make it run on this one;
       // the catalog names the connections that can, as the picker shows.
-      if (
-        credential &&
-        choice.credentialId &&
-        entry?.credentialIds &&
-        !entry.credentialIds.includes(choice.credentialId)
-      )
+      if (credential && entry?.credentialIds && !entry.credentialIds.includes(credential.id))
         throw new ORPCError("BAD_REQUEST", {
           message: "That model is not available for this connection",
         });

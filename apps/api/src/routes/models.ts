@@ -488,7 +488,7 @@ export function modelsRoutes(ctx: RouterContext) {
             preferences,
             candidates: defaultModelCredentialCandidates({
               provider: input.provider,
-              modelId: input.modelId,
+              modelId,
               preferences,
               credentials,
             }),
@@ -508,7 +508,7 @@ export function modelsRoutes(ctx: RouterContext) {
                       context.actor.userId,
                       candidate.secretId,
                       input.provider,
-                      input.modelId,
+                      modelId,
                       codexCatalog,
                       {
                         onExpiredToken: () =>
@@ -531,12 +531,7 @@ export function modelsRoutes(ctx: RouterContext) {
           // Compatible defaults always load the secret so the transaction rechecks it.
           const thinking =
             needsThinking || compatible
-              ? await prepareAllowedThinkingLevels(
-                  deps,
-                  context.actor,
-                  input.provider,
-                  input.modelId,
-                )
+              ? await prepareAllowedThinkingLevels(deps, context.actor, input.provider, modelId)
               : { allowed: undefined, secret: undefined };
           if (compatible) {
             await assertCompatibleDefaultChange(deps, context.actor, modelId, thinking);
@@ -587,7 +582,7 @@ export function modelsRoutes(ctx: RouterContext) {
               }
               const chosenId = selectDefaultCredentialId({
                 provider: input.provider,
-                modelId: input.modelId,
+                modelId,
                 orderedIds: candidates.map((candidate) => candidate.id),
                 readyIds,
                 savedModelId: (credentialId) => savedModelId.get(credentialId),

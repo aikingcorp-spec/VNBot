@@ -1,8 +1,9 @@
 import type { AssistantMessage, Model } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
 import type { AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
+import { ModelAccountError } from "@rakazo/adapter-kit";
 import type * as Core from "@rakazo/core";
-import { MODEL_OUTPUT_CUT_ERROR, MODEL_OUTPUT_LIMIT_ERROR } from "@rakazo/core";
+import { MODEL_OUTPUT_CUT_ERROR, MODEL_OUTPUT_LIMIT_ERROR, normalizeRunError } from "@rakazo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const providerState = vi.hoisted(() => ({
@@ -207,6 +208,16 @@ beforeEach(() => {
   }
   providerState.stream.mockReset();
   providerState.delay.mockReset().mockResolvedValue(undefined);
+});
+
+it("offers model recovery instead of completing a run with a retired model", async () => {
+  const input = request(plain, { provider: "amazon-bedrock", id: "retired-model" });
+  const failure = await run(input).catch((error: unknown) => error);
+  expect(failure).toBeInstanceOf(ModelAccountError);
+  if (!(failure instanceof ModelAccountError)) return;
+  expect(normalizeRunError(failure.message)).toMatchObject({ recovery: "model", kind: "model" });
+  expect(providerState.stream).not.toHaveBeenCalled();
+  expect(input.executeTool).not.toHaveBeenCalled();
 });
 
 describe("a call that has only thought has not started", () => {

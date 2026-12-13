@@ -147,6 +147,7 @@ it("shows a readable run error with raw details, while preserving send errors", 
 
 it.each([
   ['402: {"message":"You have no credits remaining."}', "Choose a model", "models"],
+  ["Unknown model for this connection.", "Choose a model", "models"],
   ['401: {"message":"Invalid API key"}', "Replace key", "connections"],
   ["Connect a model in Settings before running bots.", "Connect a model", "connections"],
   ['429: {"message":"Too many requests"}', null, null],

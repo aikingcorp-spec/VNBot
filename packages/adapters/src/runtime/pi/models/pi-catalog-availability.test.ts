@@ -5,7 +5,6 @@ import {
   modelCredentialAuthKindFromPlaintext,
   OPENAI_CODEX_CHATGPT_SUBSCRIPTION_EXCLUDED_MODEL_IDS,
 } from "./pi-catalog-availability.js";
-import { listPiCatalog } from "./pi-models.js";
 import { CHATGPT_OAUTH_PROVIDER } from "./pi-oauth.js";
 
 describe("openai-codex catalog availability", () => {
@@ -68,12 +67,13 @@ describe("openai-codex catalog availability", () => {
     ).toBe(false);
   });
 
-  it("lists Spark only on the OpenAI API key provider", () => {
-    const catalog = listPiCatalog();
-    expect(catalog.some((entry) => entry.provider === "openai" && entry.id === spark)).toBe(true);
-    expect(
-      catalog.some((entry) => entry.provider === CHATGPT_OAUTH_PROVIDER && entry.id === spark),
-    ).toBe(false);
+  it("does not advertise Spark without a live account listing", () => {
+    for (const provider of ["openai", CHATGPT_OAUTH_PROVIDER]) {
+      const catalog = listAvailablePiCatalog({ [provider]: "api_key" });
+      expect(catalog.some((entry) => entry.provider === provider && entry.id === spark)).toBe(
+        false,
+      );
+    }
   });
 
   it("detects oauth credentials from stored JSON", () => {

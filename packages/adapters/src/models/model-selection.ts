@@ -29,10 +29,14 @@ import {
   UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE,
 } from "../runtime/pi/models/pi-catalog-availability.js";
 import type {
+  CodexCatalogConnection,
   CodexLiveCatalog,
   CodexLiveReadOptions,
 } from "../runtime/pi/models/pi-codex-catalog.js";
-import { codexLiveListsModel } from "../runtime/pi/models/pi-codex-catalog.js";
+import {
+  codexLiveAvailability,
+  codexLiveListsModel,
+} from "../runtime/pi/models/pi-codex-catalog.js";
 import type { CatalogReads } from "../runtime/pi/models/pi-live-catalog.js";
 import {
   liveCatalogEntry,
@@ -197,6 +201,7 @@ export class ModelConnectionGoneError extends Error {
 }
 
 export type SpaceCatalogAuth = {
+  codexConnections?: CodexCatalogConnection[];
   managedProvider?: string;
   managedProviders?: string[];
   byProvider: Partial<Record<string, ModelCredentialAuthKind>>;
@@ -247,6 +252,7 @@ export async function modelCredentialAuthKindsForSpace(
   secretStore: Pick<SecretStore, "load">,
   scope: Pick<Actor, "userId" | "spaceId">,
   hostedProvider?: string,
+  includePersonalConnections = false,
 ): Promise<SpaceCatalogAuth> {
   const allowlist = modelProviderAllowlist();
   const providers =
@@ -346,9 +352,16 @@ export async function modelCredentialAuthKindsForSpace(
   for (const provider of managedProviders) empty.byProvider[provider] = "api_key";
   if (selections.length === 0) return empty;
 
+  const personal = includePersonalConnections
+    ? credentials.filter(
+        (row) => row.id && canonicalPiProviderId(row.provider) === CHATGPT_OAUTH_PROVIDER,
+      )
+    : [];
+  const ids = new Set(selections.map((selection) => selection.secretId));
+  if (personal.length > 1) for (const row of personal) ids.add(row.secretId);
   const secrets = await prisma.secret.findMany({
     where: {
-      id: { in: [...new Set(selections.map((selection) => selection.secretId))] },
+      id: { in: [...ids] },
       userId: scope.userId,
       spaceId: null,
     },
@@ -377,6 +390,13 @@ export async function modelCredentialAuthKindsForSpace(
   };
 
   const auth = empty;
+  if (personal.length > 1) {
+    auth.codexConnections = [];
+    for (const { id, secretId } of personal) {
+      const kind = await readKind(secretId);
+      if (kind) auth.codexConnections.push({ id, secretId, kind });
+    }
+  }
   for (const selection of selections) {
     const kind = await readKind(selection.secretId);
     if (selection.modelSpecific) {
@@ -571,12 +591,20 @@ export async function prepareStoredModelAuth(
     // A secret that decrypts but does not parse is as unreadable as a corrupt one.
     return { ref: secret.ciphertext, auth: { status: "unreadable" } };
   }
-  // validateModelAuthAvailability already parsed the secret without throwing.
   if (
-    message &&
-    (await codexLiveListsModel(live, userId, parseModelSecret(plaintext), modelId, liveOpts))
+    live &&
+    provider === CHATGPT_OAUTH_PROVIDER &&
+    (message || isCatalogModelChoice(provider, modelId))
   ) {
-    return { ref: secret.ciphertext, auth: { status: "ready" } };
+    const available = await codexLiveAvailability(
+      live,
+      userId,
+      parseModelSecret(plaintext),
+      modelId,
+      liveOpts,
+    );
+    if (available !== undefined)
+      message = available ? undefined : UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE;
   }
   return {
     ref: secret.ciphertext,
@@ -1098,6 +1126,24 @@ export async function validateConnectedModelChoice(
     resolution,
   );
   if (!credential) return PINNED_PROVIDER_NOT_CONNECTED;
+  if (
+    provider === CHATGPT_OAUTH_PROVIDER &&
+    resolution.codexCatalog &&
+    isCatalogModelChoice(provider, modelId)
+  )
+    return withCredentialOwner(prisma, actor.userId, credential, (ownerUserId) =>
+      validateStoredModelAuth(
+        prisma,
+        secretStore,
+        ownerUserId,
+        credential.secretId,
+        provider,
+        modelId,
+        resolution.codexCatalog,
+        undefined,
+        resolution.reads,
+      ),
+    );
   return withCredentialOwner(prisma, actor.userId, credential, (ownerUserId) =>
     validateSelectedModelChoice(
       prisma,
