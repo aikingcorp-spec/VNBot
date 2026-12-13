@@ -325,10 +325,10 @@ test("an invite stays with its own account through sign-in, then opens that spac
     password,
     invitePath,
   });
-  await expect(inviteePage.getByRole("heading", { name: "Tham gia Home" })).toBeVisible();
-  await expect(inviteePage.getByText("Ada Owner đã mời bạn")).toBeVisible();
+  await expect(inviteePage.getByRole("heading", { name: "Join Home" })).toBeVisible();
+  await expect(inviteePage.getByText("Ada Owner invited you")).toBeVisible();
   await expect(
-    inviteePage.getByText("Thành viên cùng thấy các cuộc trò chuyện, bot và trí nhớ ở đây"),
+    inviteePage.getByText("Everyone here sees its chats, bots and memory"),
   ).toBeVisible();
   await captureScreenshot(inviteePage, testInfo, "space-invite");
 
@@ -336,6 +336,11 @@ test("an invite stays with its own account through sign-in, then opens that spac
   await inviteePage.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
   await inviteePage.reload();
   await expect(inviteePage.getByRole("heading", { name: "Tham gia Home" })).toBeVisible();
+  await expect(inviteePage.getByText("Ada Owner đã mời bạn")).toBeVisible();
+  await expect(
+    inviteePage.getByText("Thành viên cùng thấy các cuộc trò chuyện, bot và trí nhớ ở đây"),
+  ).toBeVisible();
+  await expect(inviteePage.getByRole("button", { name: "Tham gia", exact: true })).toBeVisible();
   await captureScreenshot(inviteePage, testInfo, "space-invite-vi-desktop");
   await inviteePage.setViewportSize({ width: 390, height: 844 });
   expect(await inviteePage.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
@@ -349,7 +354,7 @@ test("an invite stays with its own account through sign-in, then opens that spac
   if (originalViewport) await inviteePage.setViewportSize(originalViewport);
   await inviteePage.evaluate(() => localStorage.setItem("rakazo.uiLocale", "en"));
   await inviteePage.reload();
-  await expect(inviteePage.getByRole("heading", { name: "Tham gia Home" })).toBeVisible();
+  await expect(inviteePage.getByRole("heading", { name: "Join Home" })).toBeVisible();
 
   await inviteePage.getByTestId("account-menu").click();
   await inviteePage.getByRole("menuitem", { name: "Log out" }).click();
@@ -359,7 +364,7 @@ test("an invite stays with its own account through sign-in, then opens that spac
     invitePath,
     previousCode: inviteeSession.kind === "email-code" ? inviteeSession.code : null,
   });
-  await expect(inviteePage.getByRole("heading", { name: "Tham gia Home" })).toBeVisible();
+  await expect(inviteePage.getByRole("heading", { name: "Join Home" })).toBeVisible();
 
   // A blocked preview is a route abort, not a server outage.
   await inviteePage.route("**/rpc/spaces/invites/preview", (route) => route.abort("failed"));
@@ -368,7 +373,7 @@ test("an invite stays with its own account through sign-in, then opens that spac
   await expect(inviteePage.getByTestId("account-menu")).toBeVisible();
   await inviteePage.unroute("**/rpc/spaces/invites/preview");
   await inviteePage.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(inviteePage.getByRole("heading", { name: "Tham gia Home" })).toBeVisible();
+  await expect(inviteePage.getByRole("heading", { name: "Join Home" })).toBeVisible();
 
   expect(acceptCalls).toBe(0);
   await expect(inviteePage.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
@@ -377,11 +382,11 @@ test("an invite stays with its own account through sign-in, then opens that spac
   expect(acceptCalls).toBe(0);
   // The session already exists. This return is Cancel's way back, not the sign-in proof.
   await inviteePage.goto(invitePath);
-  await expect(inviteePage.getByRole("heading", { name: "Tham gia Home" })).toBeVisible();
+  await expect(inviteePage.getByRole("heading", { name: "Join Home" })).toBeVisible();
   expect(acceptCalls).toBe(0);
 
   await inviteePage.evaluate((id) => localStorage.setItem("rakazo:space-id", id), privateSpace.id);
-  await inviteePage.getByRole("button", { name: "Tham gia", exact: true }).click();
+  await inviteePage.getByRole("button", { name: "Join", exact: true }).click();
   await inviteePage.waitForURL(/\/app/);
   expect(acceptCalls).toBe(1);
   await expect
@@ -411,7 +416,7 @@ test("an invite stays with its own account through sign-in, then opens that spac
   await inviteePage.waitForURL(/\/app/);
   expect(acceptCalls).toBe(1);
   await expect(
-    inviteePage.getByRole("heading", { name: "Liên kết mời này không còn hiệu lực." }),
+    inviteePage.getByRole("heading", { name: "This invite link is no longer valid." }),
   ).toHaveCount(0);
   await expect(inviteeSidebar.getByText("Home", { exact: true })).toBeVisible();
 

@@ -3328,6 +3328,7 @@ describe("answerRunInput approvals", () => {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         update: vi.fn().mockResolvedValue({ id: "effect-1" }),
       },
+      spaceMember: { findUnique: async () => ({ role: "member" }) },
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
       userActionApprovalRule: {
         findMany: vi.fn().mockResolvedValue([]),

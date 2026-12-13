@@ -26,7 +26,8 @@ vi.mock("../lib/query/rpc", () => ({
   rpc: { remoteHosts },
 }));
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@rakazo/ui-web", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
   Button: ({
     children,
     variant: _variant,

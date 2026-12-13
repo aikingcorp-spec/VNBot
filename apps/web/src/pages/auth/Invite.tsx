@@ -127,9 +127,9 @@ function InviteContent() {
 
   const { spaceName, inviterName } = state.preview;
   return (
-    <AuthFrame title={<Trans>Tham gia {spaceName}</Trans>} onSubmit={join}>
+    <AuthFrame title={<Trans>Join {spaceName}</Trans>} onSubmit={join}>
       <p className="-mt-6 text-center text-muted-foreground">
-        <Trans>{inviterName} đã mời bạn</Trans>
+        <Trans>{inviterName} invited you</Trans>
       </p>
       <SharedSpaceRules className="mt-8" />
       {joinError ? (
@@ -138,7 +138,7 @@ function InviteContent() {
         </p>
       ) : null}
       <Button type="submit" disabled={joining} size="xl" className={cn(submitClass, "mt-6")}>
-        <Trans>Tham gia</Trans>
+        <Trans>Join</Trans>
       </Button>
       <Button
         type="button"

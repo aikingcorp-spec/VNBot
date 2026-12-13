@@ -470,6 +470,9 @@ export function ModelRoleSettings({
 
   return (
     <div className="mb-8" data-testid={`model-role-${role}`}>
+      {sourceLabel && settings && !state.stale ? (
+        <p className="mb-2 text-body-sm text-muted-foreground">{sourceLabel}</p>
+      ) : null}
       <SettingsGroup
         as="ol"
         title={hideHeading ? undefined : title}

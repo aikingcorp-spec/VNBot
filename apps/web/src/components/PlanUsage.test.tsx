@@ -34,7 +34,8 @@ vi.mock("./billing/SubscriptionGate", () => ({
   useBilling: () => ({ status: limits.status }),
 }));
 
-vi.mock("../lib/query/query", () => ({
+vi.mock("../lib/query/query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/query/query")>()),
   useSpaceQueries: () => ({
     usage: {
       limits: {
@@ -109,7 +110,7 @@ async function settle() {
   });
 }
 
-it("shows each account's usage windows", async () => {
+it("shows the remaining allowance for each account and window", async () => {
   limits.plans = [planA, planB];
   await render();
   await settle();
@@ -117,10 +118,10 @@ it("shows each account's usage windows", async () => {
   expect(cards).toHaveLength(2);
   expect(cards[0]?.textContent).toContain("Claude");
   expect(cards[0]?.textContent).toContain("me@example.com");
-  expect(cards[0]?.textContent).toContain("38%");
-  expect(cards[0]?.textContent).toContain("64%");
+  expect(cards[0]?.textContent).toContain("62% left");
+  expect(cards[0]?.textContent).toContain("36% left");
   expect(cards[1]?.textContent).toContain("ChatGPT");
-  expect(cards[1]?.textContent).toContain("93%");
+  expect(cards[1]?.textContent).toContain("7% left");
 });
 
 it("renders nothing when the member has no allowances or credits", async () => {

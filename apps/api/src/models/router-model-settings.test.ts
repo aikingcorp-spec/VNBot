@@ -157,7 +157,10 @@ describe("model setup gate", () => {
       userPreferences: [],
     };
     Object.assign(prisma, {
-      spaceMember: { findFirst: vi.fn(async () => ({ userId: owner.userId })) },
+      spaceMember: {
+        findUnique: async () => null,
+        findFirst: vi.fn(async () => ({ userId: owner.userId })),
+      },
       userModelCredential: { findFirst: vi.fn(async () => connection) },
     });
     await prisma.userModelRoleChoice.createMany({
@@ -1247,7 +1250,14 @@ describe("bot model auth on save", () => {
         update: botUpdate,
       },
       userModelPreference: { findFirst: preferenceFindFirst },
-      userModelCredential: { findFirst: credentialFindFirst },
+      userModelCredential: {
+        findFirst: credentialFindFirst,
+        findMany: async ({ where }: { where: { userId: string } }) =>
+          where.userId === actor.userId
+            ? Object.keys(options.credentials ?? {}).map((id) => ({ id }))
+            : [],
+      },
+      spaceMember: { findUnique: async () => ({ role: "member" }) },
       secret: { findFirst: secretFindFirst },
       $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
     };

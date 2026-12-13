@@ -1,8 +1,7 @@
-import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor, Bot, SpaceNavigation } from "@rakazo/contracts";
 import { expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
-import { createRouter } from "../router.js";
+import { appHandler } from "../router-test-support.js";
 
 const actor: Actor = {
   userId: "user-1",
@@ -29,6 +28,7 @@ function spaceWithPhotoAvatars(pausedAt: Date | null = null) {
     description: "",
     instructions: "Current instructions",
     instructionHistory,
+    agentImports: [],
     color,
     notifyOnFinish: true,
     pinned: false,
@@ -53,6 +53,7 @@ function spaceWithPhotoAvatars(pausedAt: Date | null = null) {
   const deps = {
     env: {},
     prisma: {
+      spacePolicy: { findUnique: async () => null },
       space: { findUnique: async () => null },
       spaceMember: {
         findUnique: async () => ({ organizationId: "org-1", member: { role: "owner" } }),
@@ -84,7 +85,7 @@ function spaceWithPhotoAvatars(pausedAt: Date | null = null) {
       $queryRaw: async () => [],
     },
   } as unknown as RouterDeps;
-  const handler = new RPCHandler(createRouter(deps));
+  const handler = appHandler(deps);
 
   async function call<T>(path: string, input: object): Promise<T> {
     const { response } = await handler.handle(

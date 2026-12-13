@@ -51,6 +51,7 @@ function harness() {
   ];
   const whereSeen: unknown[] = [];
   const prisma = {
+    space: { findUnique: async () => ({ pausedAt: null }) },
     userModelCredential: {
       findMany: vi.fn(async ({ where }: { where: { userId: string } }) => {
         whereSeen.push(where);
@@ -89,7 +90,11 @@ function harness() {
   };
   const read = vi.fn(async (key: string) =>
     key.startsWith("user-1:")
-      ? [{ period: "week" as const, usedPercent: 64, resetsAt: null }]
+      ? {
+          status: "ok",
+          fetchedAt: "2026-01-01T00:00:00.000Z",
+          windows: [{ period: "week" as const, usedPercent: 64, resetsAt: null }],
+        }
       : null,
   );
   const refresh = vi.fn();
@@ -98,7 +103,7 @@ function harness() {
     secrets: {
       load: vi.fn(async () => '{"type":"oauth","access":"hidden","refresh":"hidden","expires":1}'),
     },
-    planLimits: { read },
+    planLimits: { readSnapshot: read },
     refreshExpiredModelCredential: refresh,
     env: {
       defaultProvider: "fake",
@@ -130,6 +135,8 @@ describe("usage.limits", () => {
         credentialId: "c1",
         name: "Claude",
         label: "me@example.com",
+        status: "ok",
+        fetchedAt: "2026-01-01T00:00:00.000Z",
         windows: [{ period: "week", usedPercent: 64, resetsAt: null }],
       },
     ] satisfies PlanLimits[]);
@@ -138,6 +145,7 @@ describe("usage.limits", () => {
       "user-1:s1",
       "anthropic",
       expect.objectContaining({ access: "hidden" }),
+      undefined,
     );
     expect(refresh).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1", spaceId: "space-1" }),

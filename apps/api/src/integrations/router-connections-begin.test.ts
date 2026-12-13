@@ -818,6 +818,7 @@ describe("connections.begin", () => {
     >();
     const tx = {
       spacePolicy: { findUnique: async () => null },
+      $queryRaw: vi.fn(async () => []),
       $executeRaw: vi.fn().mockResolvedValue(undefined),
       connection: {
         findMany: vi.fn().mockResolvedValue([]),
@@ -937,6 +938,7 @@ describe("connections.begin", () => {
     const resolve = vi.fn();
     const tx = {
       spacePolicy: { findUnique: async () => null },
+      $queryRaw: vi.fn(async () => []),
       $executeRaw: vi.fn().mockResolvedValue(undefined),
       connection: {
         findMany: vi.fn().mockResolvedValue([]),
@@ -1256,6 +1258,7 @@ describe("personal integration userId propagation and deployment modes", () => {
       $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn({
           spacePolicy: { findUnique: async () => null },
+          $queryRaw: vi.fn(async () => []),
           $executeRaw: vi.fn(),
           connection: {
             findMany: vi.fn(async () => []),
@@ -1319,6 +1322,7 @@ describe("personal integration userId propagation and deployment modes", () => {
     const { IntegrationProviderSettings, EncryptedSecretStore } = await import("@rakazo/adapters");
     const secrets = new EncryptedSecretStore("test-encryption-key");
     const mockPrisma = {
+      spacePolicy: { findUnique: async () => null },
       connection: {
         findFirst: vi.fn(async () => ({
           id: "conn-1",

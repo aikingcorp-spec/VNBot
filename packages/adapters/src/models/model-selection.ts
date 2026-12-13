@@ -760,7 +760,8 @@ async function findConnectedModelCredentialForActor(
   const replacement = resolution.replacement;
   if (
     selected &&
-    selected.id === replacement?.credentialId &&
+    replacement &&
+    selected.id === replacement.credentialId &&
     replacement.defaultModel !== undefined
   ) {
     selected = { ...selected, defaultModel: replacement.defaultModel };
@@ -768,7 +769,7 @@ async function findConnectedModelCredentialForActor(
   const enabledModels = async (credential: { id: string; secretId: string }) => {
     if (resolution.displayModelIds) return resolution.displayModelIds(credential.secretId);
     const secret =
-      credential.id === replacement?.credentialId
+      replacement && credential.id === replacement.credentialId
         ? replacement.secret
         : await loadModelSecret(
             prisma,

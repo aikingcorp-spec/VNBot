@@ -930,7 +930,7 @@ describe("updater owner gate", () => {
       },
       dataDir: "/tmp/rakazo-router-test",
     } as unknown as RouterDeps;
-    return { deps, handler: new RPCHandler(createRouter(deps)) };
+    return { deps, handler: appHandler(deps) };
   }
 
   it("forbids non-owners from updater status", async () => {

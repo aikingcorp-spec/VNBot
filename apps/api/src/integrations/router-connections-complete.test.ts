@@ -1168,13 +1168,11 @@ describe("connections.complete", () => {
     const connector = settings
       .providers()
       .find((provider) => provider.describe().id === "composio");
-    const handler = new RPCHandler(
-      createRouter({
-        prisma,
-        connectors: { managed: () => connector },
-        env: { webOrigin: "http://127.0.0.1:5173" },
-      } as unknown as RouterDeps),
-    );
+    const handler = appHandler({
+      prisma,
+      connectors: { managed: () => connector },
+      env: { webOrigin: "http://127.0.0.1:5173" },
+    } as unknown as RouterDeps);
     const callRevoke = (userId: string) =>
       handle(
         handler,

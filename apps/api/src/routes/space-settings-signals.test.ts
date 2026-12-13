@@ -34,6 +34,7 @@ function setupRouter(publishSpaceChange: ReturnType<typeof vi.fn>) {
       })),
     },
     spaceMember: {
+      findUnique: vi.fn(async () => ({ role: "owner" })),
       findFirst: vi.fn(async () => ({ role: "owner" })),
     },
     userModelCredential: {

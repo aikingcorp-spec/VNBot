@@ -102,7 +102,7 @@ it("shows a failed link's redirect error on the SSO row, not under Delete accoun
     const alerts = host.querySelectorAll('[role="alert"]');
     expect(alerts).toHaveLength(1);
     expect(host.firstElementChild?.contains(alerts[0]!)).toBe(true);
-    await click("Delete account");
+    await click("Delete");
     await click("Sign in again");
     const clean = `${window.location.origin}/`;
     expect(authClient.signIn.social).toHaveBeenCalledWith(
@@ -114,7 +114,7 @@ it("shows a failed link's redirect error on the SSO row, not under Delete accoun
 });
 it("uses the shared desktop flow for account-bound deletion reauthentication", async () => {
   await render();
-  await click("Delete account");
+  await click("Delete");
   await click("Sign in again");
   expect(runSsoFlow).toHaveBeenCalledWith(expect.any(Function), [window.location.href], {
     appSession: true,
@@ -131,7 +131,7 @@ it("uses the shared desktop flow for account-bound deletion reauthentication", a
 it("shows the password deletion path for legacy account security", async () => {
   vi.mocked(fetchAccountSecurity).mockResolvedValue({ ...security, hasPassword: true, sso: null });
   await render();
-  await click("Delete account");
+  await click("Delete");
   expect(host.querySelector('input[type="password"]')).not.toBeNull();
   expect(host.textContent).not.toContain("Sign in again");
   expect(host.textContent).not.toContain("Send deletion code");
@@ -144,7 +144,7 @@ function deleteButton() {
 }
 it("disables passwordless deletion without a proof or nonempty code", async () => {
   await render();
-  await click("Delete account");
+  await click("Delete");
   expect(deleteButton().disabled).toBe(true);
 });
 it("refreshes an expired proof before submitting and offers reauthentication", async () => {
@@ -152,7 +152,7 @@ it("refreshes an expired proof before submitting and offers reauthentication", a
     .mockResolvedValueOnce({ ...security, freshOidcAuth: true })
     .mockResolvedValue(security);
   await render();
-  await click("Delete account");
+  await click("Delete");
   expect(deleteButton().disabled).toBe(false);
   await act(async () => deleteButton().click());
   expect(fetchAccountSecurity).toHaveBeenCalledTimes(2);
@@ -166,7 +166,7 @@ it("keeps account SSO actions available for retry", async () => {
   await click("Link SSO");
   await click("Link SSO");
   expect(runSsoFlow).toHaveBeenCalledTimes(2);
-  await click("Delete account");
+  await click("Delete");
   await click("Sign in again");
   await click("Sign in again");
   expect(runSsoFlow).toHaveBeenCalledTimes(4);
@@ -185,7 +185,7 @@ it("requires a nonempty code and allows it after the proof expires", async () =>
     },
   });
   await render();
-  await click("Delete account");
+  await click("Delete");
   await click("Send deletion code");
   const input = host.querySelector<HTMLInputElement>("#deletion-code")!;
   async function enter(value: string) {
@@ -217,7 +217,7 @@ it("clears saved drafts and the returning-user mark only once the account is del
       })
       .mockResolvedValueOnce({ data: { success: true }, error: null });
     await render();
-    await click("Delete account");
+    await click("Delete");
     await act(async () => deleteButton().click());
     expect(readComposerDraft("bot:bot-1")).toBe("unsent thought");
     expect(hasSignedInBefore()).toBe(true);
@@ -292,7 +292,7 @@ it.each(["google", "apple"])(
       linkedProviderIds: [id],
     });
     await render();
-    await click("Delete account");
+    await click("Delete");
     expect(deleteButton().disabled).toBe(true);
     expect(host.textContent).not.toContain("Continue with Provider");
     expect(authClient.signIn.social).not.toHaveBeenCalled();

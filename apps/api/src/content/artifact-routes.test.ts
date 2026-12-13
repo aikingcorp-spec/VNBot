@@ -49,7 +49,13 @@ function createHarness(maxUploadSizeBytes = 64) {
 
   const prisma = {
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(prisma),
-    $queryRaw: vi.fn().mockResolvedValue([]),
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, spaceId: string) =>
+      Array.isArray(sql) &&
+      sql.join("").includes("organization_storage_limit") &&
+      spaceId === actor.spaceId
+        ? [{ computerBytes: 0n, usedBytes: 0n, limitBytes: null }]
+        : [],
+    ),
     $executeRaw: vi.fn().mockResolvedValue(1),
     bot: {
       findFirst: vi.fn(async ({ where }: { where: { id?: string; spaceId?: string } }) =>

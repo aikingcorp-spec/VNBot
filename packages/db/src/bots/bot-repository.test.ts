@@ -53,6 +53,8 @@ describe("createRepos.listBots", () => {
   it("shows a personal connection only to its owner in the same Space", async () => {
     const modelCredentialId = "private-account";
     const repos = createRepos({
+      spaceMember: { findUnique: async () => ({ role: "member" }) },
+      spacePolicy: { findUnique: async () => null },
       bot: { findMany: async () => [{ ...baseBot, modelCredentialId }] },
       userModelCredential: {
         findMany: async ({ where }: { where: { userId: string } }) =>

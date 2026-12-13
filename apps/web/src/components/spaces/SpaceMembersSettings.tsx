@@ -81,7 +81,10 @@ export function SpaceMembersSettings({
   const requests = useSpaceInviteRequests(space.id);
   const linking = useSave({
     save: (ask: { spaceId: string }, client) =>
-      requests.track("creating", () => client.spaces.invites.create(ask)),
+      requests.track("creating", async () => {
+        await checkInviteHost();
+        return client.spaces.invites.create(ask);
+      }),
     stale,
     onSaved: (link) => copyLink(link.url),
   });
@@ -110,7 +113,10 @@ export function SpaceMembersSettings({
   });
   const emailing = useSave({
     save: (ask: { spaceId: string; email: string }, client) =>
-      requests.track("creating", () => client.spaces.invites.create(ask)),
+      requests.track("creating", async () => {
+        await checkInviteHost();
+        return client.spaces.invites.create(ask);
+      }),
     stale,
     onSaved: async (sent, ask) => {
       if (ask.spaceId !== shownSpace.current) return;
@@ -198,35 +204,43 @@ export function SpaceMembersSettings({
   const action = !members ? null : canManage ? (
     <div className="flex items-center gap-1">
       {/* People already in the organization come first; an email or a link is for anyone else. */}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="ghost" size="sm" disabled={linking.pending || adding.pending} />}
-        >
-          {inviteLabel}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-auto max-w-72 min-w-44">
-          {addable.map((person) => (
-            <DropdownMenuItem key={person.userId} onClick={() => addMember(person.userId)}>
-              <span className="truncate">{accountDisplay(person, person.email).label}</span>
-            </DropdownMenuItem>
-          ))}
-          {addable.length ? <DropdownMenuSeparator /> : null}
-          <DropdownMenuItem
-            disabled={cancelRunning}
-            onClick={() => {
-              emailing.reset();
-              setEmail("");
-            }}
+      {invitable || addable.length ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button variant="ghost" size="sm" disabled={linking.pending || adding.pending} />
+            }
           >
-            <Mail />
-            <Trans>Invite by email</Trans>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={cancelRunning} onClick={copyInviteLink}>
-            <Link />
-            <Trans>Copy invite link</Trans>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {inviteLabel}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-auto max-w-72 min-w-44">
+            {addable.map((person) => (
+              <DropdownMenuItem key={person.userId} onClick={() => addMember(person.userId)}>
+                <span className="truncate">{accountDisplay(person, person.email).label}</span>
+              </DropdownMenuItem>
+            ))}
+            {invitable ? (
+              <>
+                {addable.length ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem
+                  disabled={cancelRunning}
+                  onClick={() => {
+                    emailing.reset();
+                    setEmail("");
+                  }}
+                >
+                  <Mail />
+                  <Trans>Invite by email</Trans>
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={cancelRunning} onClick={copyInviteLink}>
+                  <Link />
+                  <Trans>Copy invite link</Trans>
+                </DropdownMenuItem>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
       {/* Rare, so it waits in a menu and only while some link is still unused. */}
       {members.openInvites ? (
         <DropdownMenu>
@@ -293,7 +307,7 @@ export function SpaceMembersSettings({
           ) : null}
         </p>
       ) : null}
-      {canManage && email !== null ? (
+      {canManage && invitable && email !== null ? (
         <form
           className="space-y-1.5"
           onSubmit={(event) => {

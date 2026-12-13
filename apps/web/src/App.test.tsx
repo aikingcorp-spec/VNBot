@@ -55,7 +55,7 @@ vi.mock("./lib/preferences/remote-images-preference", () => ({
 }));
 vi.mock("./lib/platform/performance", () => ({ markOnce: () => {}, markAfterPaint: () => {} }));
 vi.mock("./lib/query/rpc", () => ({
-  rpc: { analytics: { screen: capability.screen } },
+  rpc: { analytics: { screen: capability.screen }, remoteHosts: { enter: capability.remoteEnter } },
   selectedSpaceId: () => null,
 }));
 vi.mock("./components/billing/SubscriptionGate", () => ({
@@ -207,7 +207,8 @@ it.each([
 it.each([
   ["/?next=%2Fintegrations%2Fsetup", false, "/sign-in?next=%2Fintegrations%2Fsetup"],
   ["/redeem/example", false, "/sign-in?next=%2Fredeem%2Fexample"],
-  ["/", true, "/sign-up"],
+  ["/redeem/example", true, "/sign-up?next=%2Fredeem%2Fexample"],
+  ["/", true, "/sign-in"],
 ])(
   "routes a first visit to %s with registration open=%s",
   async (entry, registrationOpen, target) => {
@@ -241,6 +242,14 @@ it.each([
           registrationOpen,
         }),
       );
+      if (entry === "/") {
+        await act(async () => vi.dynamicImportSettled());
+        const start = container.querySelector<HTMLButtonElement>(
+          '[data-rakazo-surface="welcome"] main button',
+        );
+        expect(start?.textContent).toContain("Get started");
+        await act(async () => start!.click());
+      }
       expect(container.querySelector("output")?.textContent).toBe(target);
     } finally {
       await act(async () => root.unmount());

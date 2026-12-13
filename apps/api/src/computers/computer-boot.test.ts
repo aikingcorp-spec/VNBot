@@ -480,7 +480,7 @@ describe("computer stop", () => {
     const prisma = {
       spaceMember: { count: vi.fn(async () => 1) },
       bot: { findFirst: spaceScopedBot(bot) },
-      computer: { updateMany, update: vi.fn() },
+      computer: { findFirst: async () => null, updateMany, update: vi.fn() },
       computerExecutionLease: { findUnique: vi.fn(async () => null) },
       run: { findFirst: vi.fn(async () => null) },
     } as unknown as PrismaClient;

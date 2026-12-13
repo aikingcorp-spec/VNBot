@@ -94,11 +94,8 @@ test("a new space starts empty, is renamed in its settings, and is deleted with 
 
   // Back leads to Spaces, which lists every Space and explains what one is.
   await settings.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(settings).toHaveAttribute("data-settings-section", "general");
-  await expect(settings.getByTestId("settings-nav-general")).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(settings).toHaveAttribute("data-settings-section", "spaces");
+  await expect(settings.getByTestId("settings-nav-spaces")).toHaveAttribute("aria-current", "page");
   await captureScreenshot(page, testInfo, "settings-spaces");
 
   // Memory has each Space's shared memory first, then the account's optional memory provider.
@@ -146,6 +143,7 @@ test("a new space starts empty, is renamed in its settings, and is deleted with 
   await single.getByRole("button", { name: /^Manage / }).click();
   await expect(single.getByTestId("space-members-settings")).toBeVisible();
   await expect(single.getByTestId("space-setting-overrides")).toHaveCount(0);
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("deleting the last bot in a space stays in the app after first use", {

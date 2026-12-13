@@ -221,7 +221,7 @@ export function createRouterContext(deps: RouterDeps) {
       actor,
       deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
       mode,
-      selection === "explicit",
+      selection !== "borrowed",
     );
     const hasConnectedCredential =
       Object.keys(auth.byProvider).length > 0 || Object.keys(auth.byModel).length > 0;
@@ -445,7 +445,11 @@ export function createRouterContext(deps: RouterDeps) {
             actor,
             deploymentPrimary.provider,
             deploymentPrimary.modelId,
-            { codexCatalog, allowPrivateEndpoint: deps.env.mcpAllowPrivateEndpoint },
+            {
+              actorOnly: scope === "account",
+              codexCatalog,
+              allowPrivateEndpoint: deps.env.mcpAllowPrivateEndpoint,
+            },
           ));
         // Runs then check with the main provider's small model (effectiveApprovalModel).
         if (!ready)

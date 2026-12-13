@@ -6,7 +6,7 @@ import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { readJsonColumn } from "../database/json-column.js";
 import { storedText } from "../database/text-sanitization.js";
-import { isSpaceGuest } from "../guest-access.js";
+import { assertNotSpaceGuest, isSpaceGuest } from "../guest-access.js";
 import { lockSpaceSettings, settingsTarget } from "../spaces/space-settings.js";
 
 type Scope = { userId: string; spaceId: string };
@@ -98,7 +98,13 @@ async function approvalWriteTarget(
     throw new ApprovalRulesChangedError();
   }
   await lockSpaceSettings(tx, scope);
-  const effective = await confirmationsTarget(tx, scope, expected ? undefined : requested);
+  await assertNotSpaceGuest(tx, scope);
+  const effective = await settingsTarget(
+    tx,
+    scope,
+    "confirmations",
+    expected ? undefined : requested,
+  );
   if (expected && (expected.spaceId !== scope.spaceId || expected.scope !== effective)) {
     throw new ApprovalRulesChangedError();
   }
