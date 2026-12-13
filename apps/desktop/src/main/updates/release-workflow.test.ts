@@ -158,10 +158,15 @@ describe("desktop release workflow", () => {
     expect(workflow).toContain("latest.yml");
     expect(workflow).toContain("latest-mac.yml");
     expect(workflow).toContain("latest-linux.yml");
+    expect(workflow).toContain('--draft --notes-file "$RUNNER_TEMP/release-notes.md"');
     expect(workflow).toContain(
-      '--draft --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes',
+      'node scripts/release/desktop-release.mjs notes "$version" >/dev/null',
     );
-    expect(workflow).toContain("CHANGELOG.md has no [$version] section");
+    expect(workflow).toContain(
+      'node scripts/release/desktop-release.mjs notes "$RELEASE_VERSION" > "$RUNNER_TEMP/release-notes.md"',
+    );
+    expect(workflow).not.toContain("--generate-notes");
+    expect(workflow).not.toContain("CHANGELOG.md");
     expect(workflow).toContain("--draft=false --latest");
   });
 });

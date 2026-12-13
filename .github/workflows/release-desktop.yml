@@ -57,10 +57,7 @@ jobs:
           gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' |
             node scripts/release/desktop-release.mjs check-newer "$RELEASE_TAG"
 
-          if ! grep -qF "## [$version] - " CHANGELOG.md; then
-            echo "CHANGELOG.md has no [$version] section; prepare the release with the release skill first." >&2
-            exit 1
-          fi
+          node scripts/release/desktop-release.mjs notes "$version" >/dev/null
 
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -651,10 +648,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # The curated changelog section leads; GitHub appends the merged pull requests.
+          # Publish only the VNBot notes validated before packaging.
           node scripts/release/desktop-release.mjs notes "$RELEASE_VERSION" > "$RUNNER_TEMP/release-notes.md"
           gh release create "$RELEASE_TAG" release-artifacts/* \
-            --draft --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes \
+            --draft --notes-file "$RUNNER_TEMP/release-notes.md" \
             --title "VNBot $RELEASE_TAG" --verify-tag
       - name: Publish the completed release
         env:
