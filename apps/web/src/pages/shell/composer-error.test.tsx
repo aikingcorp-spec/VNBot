@@ -79,28 +79,25 @@ function renderError(runError: string) {
   return { onDismissError, onOpenConnections, onOpenModels };
 }
 
-async function toggleDetails(details: HTMLDetailsElement) {
-  await act(async () => {
-    const toggled = new Promise<void>((resolve) =>
-      details.addEventListener("toggle", () => resolve(), { once: true }),
-    );
-    details.querySelector("summary")!.click();
-    await toggled;
-  });
+function errorDetails() {
+  const details = container!.querySelector('[data-slot="disclosure"]')!;
+  const trigger = details.querySelector<HTMLButtonElement>("button")!;
+  expect(trigger.textContent).toBe("Details");
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  return { details, trigger };
 }
 
-it("shows a saved server fault in Vietnamese and keeps dismiss", async () => {
+it("shows a saved server fault in Vietnamese and keeps dismiss", () => {
   const { onDismissError } = renderError("Internal server error");
   const error = container?.querySelector('[data-testid="composer-error"]');
   expect(error?.textContent).toContain("Đã có lỗi xảy ra. Hãy thử lại.");
-  const details = error!.querySelector("details")!;
-  expect(details.open).toBe(false);
+  const { details, trigger } = errorDetails();
   expect(error?.textContent).not.toContain("Internal server error");
-  await toggleDetails(details);
-  expect(details.open).toBe(true);
+  act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(details.querySelector("pre")?.textContent).toBe("Internal server error");
-  await toggleDetails(details);
-  expect(details.open).toBe(false);
+  act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(details.querySelector("pre")).toBeNull();
   const dismiss = error?.querySelector<HTMLButtonElement>('[data-testid="composer-error-dismiss"]');
   expect(dismiss?.getAttribute("aria-label")).toBe("Dismiss error");
@@ -108,7 +105,7 @@ it("shows a saved server fault in Vietnamese and keeps dismiss", async () => {
   expect(onDismissError).toHaveBeenCalledOnce();
 });
 
-it("opens redacted details for a rejected key and still offers the connection", async () => {
+it("opens redacted details for a rejected key and still offers the connection", () => {
   const { onOpenConnections } = renderError(
     'Headers.append: "Bearer example-key\nclient = Client(timeout=30)" is an invalid header value.',
   );
@@ -118,24 +115,25 @@ it("opens redacted details for a rejected key and still offers the connection", 
   expect(action?.textContent).toBe("Replace key");
   act(() => action?.click());
   expect(onOpenConnections).toHaveBeenCalledOnce();
-  const details = error!.querySelector("details")!;
+  const { details, trigger } = errorDetails();
   expect(details.querySelector("pre")).toBeNull();
   expect(error?.textContent).not.toContain("example-key");
-  await toggleDetails(details);
-  expect(details.open).toBe(true);
+  act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(error?.textContent).not.toContain("example-key");
   expect(details.querySelector("pre")?.textContent).toContain("[redacted]");
 });
 
-it("keeps credentials out of expanded gateway diagnostics", async () => {
+it("keeps credentials out of expanded gateway diagnostics", () => {
   const message = JSON.stringify({
     error: { message: "Request failed", api_key: "example-private-value" },
   });
   renderError(JSON.stringify({ error: { message } }));
-  const details = container!.querySelector("details")!;
+  const { details, trigger } = errorDetails();
   expect(details.querySelector("pre")).toBeNull();
   expect(container?.textContent).not.toContain("example-private-value");
-  await toggleDetails(details);
+  act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(details.querySelector("pre")?.textContent).toContain("Request failed");
   expect(details.querySelector("pre")?.textContent).toContain("[redacted]");
   expect(container?.textContent).not.toContain("example-private-value");
