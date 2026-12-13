@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -545,6 +546,7 @@ test("production checksums cover the feed and deltas shipped alongside the insta
       checksumPath: path.join(outDir, "SHA256SUMS"),
       extensions: [".exe"],
       channel: "production",
+      version: "1.2.3",
     };
     await writeFile(path.join(outDir, "VNBot.exe"), "installer");
     await writeFile(path.join(outDir, "VNBot.exe.blockmap"), "delta");
@@ -552,6 +554,24 @@ test("production checksums cover the feed and deltas shipped alongside the insta
     await writeFile(path.join(outDir, "old/latest.yml"), "stale");
     await assert.rejects(verifyInstallers(inputs), /update feed/);
     await writeFile(path.join(outDir, "latest.yml"), "candidate");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    const sha512 = createHash("sha512").update("installer").digest("base64");
+    const file = { url: "VNBot.exe", sha512 };
+    const feed = { version: inputs.version, files: [file], path: file.url, sha512 };
+    const writeFeed = (patch) =>
+      writeFile(path.join(outDir, "latest.yml"), JSON.stringify({ ...feed, ...patch }));
+    for (const patch of [
+      { version: "1.2.2" },
+      { path: "../VNBot.exe" },
+      { sha512: "bad" },
+      { files: [] },
+      { files: [file, { ...file, url: "other.exe" }] },
+      { files: [{ ...file, sha512: "bad" }] },
+    ]) {
+      await writeFeed(patch);
+      await assert.rejects(verifyInstallers(inputs), /update feed/);
+    }
+    await writeFeed({});
     const before = await verifyInstallers(inputs);
     assert.deepEqual(
       before
@@ -560,9 +580,56 @@ test("production checksums cover the feed and deltas shipped alongside the insta
         .map((row) => row.slice(66)),
       ["VNBot.exe", "VNBot.exe.blockmap", "latest.yml"],
     );
-    await writeFile(path.join(outDir, "latest.yml"), "changed");
+    await writeFeed({ releaseDate: "2026-01-01T00:00:00Z" });
     assert.notEqual(await verifyInstallers(inputs), before);
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }
 });
+
+for (const [name, extension, secondary] of [
+  ["latest-mac.yml", ".zip", ".dmg"],
+  ["latest-linux.yml", ".AppImage", ".deb"],
+]) {
+  test(`production rejects stale or mismatched ${name} artifacts`, async (t) => {
+    const outDir = await mkdtemp(path.join(tmpdir(), "feed-"));
+    t.after(() => rm(outDir, { recursive: true, force: true }));
+    const inputs = {
+      outDir,
+      extensions: [extension, secondary],
+      version: "1.2.3",
+      channel: "production",
+      checksumPath: path.join(outDir, "SHA256SUMS"),
+    };
+    const files = inputs.extensions.map((ext) => ({
+      url: `VNBot${ext}`,
+      sha512: createHash("sha512").update(ext).digest("base64"),
+    }));
+    for (const [i, file] of files.entries())
+      await writeFile(path.join(outDir, file.url), inputs.extensions[i]);
+    const data = JSON.stringify({
+      version: inputs.version,
+      files,
+      path: files[0].url,
+      sha512: files[0].sha512,
+    });
+    await writeFile(path.join(outDir, name), data);
+    assert.match(await verifyInstallers(inputs), /VNBot/);
+    if (extension === ".AppImage") {
+      const [deb] = [...files].reverse();
+      const legacy = { version: inputs.version, path: deb.url, sha512: deb.sha512 };
+      await writeFile(path.join(outDir, name), JSON.stringify({ ...legacy, files: [deb] }));
+      await assert.rejects(verifyInstallers(inputs), /update feed/);
+      await writeFile(
+        path.join(outDir, name),
+        JSON.stringify({ ...legacy, files: [...files].reverse() }),
+      );
+      assert.match(await verifyInstallers(inputs), /VNBot/);
+    }
+    await writeFile(path.join(outDir, files[1].url), "changed");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    await writeFile(path.join(outDir, files[1].url), secondary);
+    await writeFile(path.join(outDir, "latest.yml"), data);
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+  });
+}

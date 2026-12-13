@@ -15,6 +15,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -147,14 +148,50 @@ async function collectFeeds(directory, found) {
   }
 }
 
-export async function verifyInstallers({ outDir, extensions, checksumPath, channel = "staging" }) {
+const updateFeeds = new Map([
+  [".exe", "latest.yml"],
+  [".zip", "latest-mac.yml"],
+  [".AppImage", "latest-linux.yml"],
+]);
+
+async function verifyUpdateFeed(outDir, name, version, hashes) {
+  const { parse } = createRequire(new URL("../../apps/desktop/package.json", import.meta.url))(
+    "yaml",
+  );
+  const feed = parse(await readFile(path.join(outDir, name), "utf8"));
+  if (
+    !version ||
+    feed?.version !== version ||
+    !Array.isArray(feed.files) ||
+    !feed.files.some(
+      (file) => typeof file?.url === "string" && updateFeeds.get(path.extname(file.url)) === name,
+    ) ||
+    !feed.files.some((file) => file?.url === feed.path) ||
+    !hashes.has(feed.path) ||
+    hashes.get(feed.path) !== feed.sha512 ||
+    feed.files.some((file) => !hashes.has(file?.url) || hashes.get(file.url) !== file.sha512)
+  ) {
+    throw new Error("Production update feed does not match the packaged version and installers.");
+  }
+}
+
+export async function verifyInstallers({
+  outDir,
+  extensions,
+  checksumPath,
+  channel = "staging",
+  version,
+}) {
   const names = (await readdir(outDir, { withFileTypes: true }))
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name);
   const chosen = [];
+  let feed;
   if (channel === "production") {
     const feeds = names.filter((name) => /^latest.*\.yml$/.test(name));
-    if (!feeds.length) throw new Error("Production installers need an update feed file.");
+    feed = extensions.map((ext) => updateFeeds.get(ext)).find(Boolean);
+    if (!feed || feeds.length !== 1 || feeds[0] !== feed)
+      throw new Error("Expected the platform update feed.");
     chosen.push(...feeds, ...names.filter((name) => name.endsWith(".blockmap")));
   } else {
     const feeds = [];
@@ -170,12 +207,20 @@ export async function verifyInstallers({ outDir, extensions, checksumPath, chann
     }
     chosen.push(matches[0]);
   }
+  const hashes = new Map();
   const lines = [];
   for (const name of [...chosen].sort()) {
     const hash = createHash("sha256");
-    for await (const chunk of createReadStream(path.join(outDir, name))) hash.update(chunk);
+    const updateHash =
+      feed && extensions.includes(path.extname(name)) ? createHash("sha512") : undefined;
+    for await (const chunk of createReadStream(path.join(outDir, name))) {
+      hash.update(chunk);
+      updateHash?.update(chunk);
+    }
+    if (updateHash) hashes.set(name, updateHash.digest("base64"));
     lines.push(`${hash.digest("hex")}  ${name}`);
   }
+  if (feed) await verifyUpdateFeed(outDir, feed, version, hashes);
   const body = `${lines.join("\n")}\n`;
   await mkdir(path.dirname(checksumPath), { recursive: true });
   await writeFile(checksumPath, body);
@@ -899,6 +944,7 @@ async function main(argv) {
     await verifyInstallers({
       outDir: required(flags, "out"),
       extensions: plan.extensions,
+      version: pkg.version,
       checksumPath: required(flags, "checksums"),
       channel,
     });
