@@ -765,8 +765,8 @@ export class NativeStackController {
       await rename(scratch, prepared.dataDir);
     }
     this.stage = "ports";
-    const pgPort = await allocateLoopbackPort();
-    const apiPort = await allocateLoopbackPort();
+    const pgPort = await allocateLoopbackPort([prepared.webPort]);
+    const apiPort = await allocateLoopbackPort([prepared.webPort, pgPort]);
     this.pgPort = pgPort;
     this.apiPort = apiPort;
     this.url = `http://127.0.0.1:${prepared.webPort}`;

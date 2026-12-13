@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { copyFile, lstat, mkdir, readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
@@ -36,24 +37,19 @@ export async function readStackWebUrl(dir: string, fallback: string): Promise<st
 }
 
 /** Binds and releases `port` on loopback (0 picks a free one); resolves to the port it bound. */
-function bindLoopback(port: number): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(port, "127.0.0.1", () => {
-      const address = server.address();
-      server.close((error) => {
-        if (error) reject(error);
-        else if (address && typeof address !== "string") resolve(address.port);
-        else reject(new Error("No loopback port allocated."));
-      });
-    });
-  });
+async function bindLoopback(port: number, excluded: readonly number[] = []): Promise<number> {
+  await using server = createServer();
+  await once(server.listen(port, "127.0.0.1"), "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("No loopback port allocated.");
+  // Keep each collision bound until the OS chooses a different port. At most
+  // one additional socket is needed per excluded port.
+  if (excluded.includes(address.port)) return await bindLoopback(0, excluded);
+  return address.port;
 }
 
-/** Docker owns the final bind; a racing listener is handled by bounded up retries. */
-export function allocateLoopbackPort(): Promise<number> {
-  return bindLoopback(0);
+export function allocateLoopbackPort(excluded: readonly number[] = []): Promise<number> {
+  return bindLoopback(0, excluded);
 }
 
 export function portFreeOnLoopback(port: number): Promise<boolean> {

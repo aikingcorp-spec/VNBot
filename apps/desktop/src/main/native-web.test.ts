@@ -51,7 +51,7 @@ it("serves the local web root and refuses to read outside it", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "native-web-"));
   const web = path.join(root, "web");
   const apiPort = await allocateLoopbackPort();
-  const webPort = await allocateLoopbackPort();
+  const webPort = await allocateLoopbackPort([apiPort]);
   const token = "a".repeat(64);
   const api = createServer((request, response) => {
     response.end(request.url === "/health" ? "api-ok" : "no");
