@@ -57,12 +57,18 @@ import { WindowChrome } from "../../components/WindowChrome";
 import { takeInitialBootstrap } from "../../lib/bootstrap";
 import { useCopyText } from "../../lib/copy-text";
 import { formatRelativeTime } from "../../lib/locale/relative-time";
-import { decodeArtifactBase64, downloadArtifactBytes } from "../../lib/pages/artifact-open";
+import {
+  decodeArtifactBase64,
+  downloadArtifactBytes,
+  fetchVersionBytes,
+} from "../../lib/pages/artifact-open";
 import { selectFilePreviewContents } from "../../lib/pages/file-preview-selection";
 import { useObjectUrl } from "../../lib/pages/use-object-url";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { createStoredPreference } from "../../lib/preferences/stored-preference";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
+import { selectedSpaceId } from "../../lib/query/rpc";
+import { useBoundSpaceId } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
 import { useRedrawAtMidnight } from "../shell/chat/use-redraw-at-midnight";
 
@@ -921,27 +927,44 @@ function PreviewPane({
   const selectedVersionId =
     pickedVersionId ??
     (versions ? (versions[0]?.id ?? artifactId) : versionsQuery.isError ? artifactId : null);
-  const artifactQuery = useQuery(
-    queries.artifacts.getById.queryOptions({
-      input: selectedVersionId ? { artifactId: selectedVersionId } : skipToken,
-    }),
-  );
-  const bytes = useMemo(
-    () => (artifactQuery.data ? decodeArtifactBase64(artifactQuery.data.contentBase64) : null),
-    [artifactQuery.data],
-  );
+  const boundSpace = useBoundSpaceId();
+  const spaceId = boundSpace === undefined ? selectedSpaceId() : boundSpace;
+  const listed = versions?.find((v) => v.id === selectedVersionId);
+  const artifactQuery = useQuery({
+    queryKey: [
+      ...queries.artifacts.listVersions.queryKey({ input: { familyId: artifactId } }),
+      "preview",
+      selectedVersionId,
+      listed?.mimeType,
+    ],
+    gcTime: 0,
+    queryFn: selectedVersionId
+      ? async ({ signal }) => {
+          // Older servers return a short version list and only expose the RPC for content.
+          if (!listed?.mimeType) {
+            const { contentBase64, ...artifact } = await queries.artifacts.getById.call(
+              { artifactId: selectedVersionId },
+              { signal },
+            );
+            return { artifact, bytes: decodeArtifactBase64(contentBase64) };
+          }
+          const bytes = await fetchVersionBytes(listed.id, spaceId, signal);
+          if (bytes.byteLength !== listed.size) throw new Error(t`Could not load this artifact.`);
+          return { artifact: listed, bytes };
+        }
+      : skipToken,
+  });
   const state:
     | { status: "loading" }
     | { status: "ready"; artifact: Artifact; bytes: Uint8Array }
-    | { status: "error"; message: string } =
-    artifactQuery.data && bytes
-      ? { status: "ready", artifact: artifactQuery.data, bytes }
-      : artifactQuery.error
-        ? {
-            status: "error",
-            message: errorText(artifactQuery.error, t`Could not load this artifact.`),
-          }
-        : { status: "loading" };
+    | { status: "error"; message: string } = artifactQuery.data
+    ? { status: "ready", ...artifactQuery.data }
+    : artifactQuery.error
+      ? {
+          status: "error",
+          message: errorText(artifactQuery.error, t`Could not load this artifact.`),
+        }
+      : { status: "loading" };
 
   return (
     <section

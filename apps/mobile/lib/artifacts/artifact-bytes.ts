@@ -20,10 +20,16 @@ export async function downloadArtifactBytes(
   artifactId: string,
   file: File,
   {
+    expectedSize,
     assertCurrent,
     target,
     signal,
-  }: { assertCurrent: () => void; target?: MobileArtifactTarget; signal?: AbortSignal },
+  }: {
+    expectedSize?: number;
+    assertCurrent: () => void;
+    target?: MobileArtifactTarget;
+    signal?: AbortSignal;
+  },
 ): Promise<boolean> {
   const request = new AbortController();
   // Each wait has its own budget, so a large file may take as long as its bytes keep arriving.
@@ -76,6 +82,8 @@ export async function downloadArtifactBytes(
         await handle.writeBytes(value);
         received += value.byteLength;
       }
+      // A proxy can omit Content-Length or send the compressed length.
+      if (expectedSize !== undefined && received !== expectedSize) throw new Error(errorText(""));
       const declared = response.headers.get("content-length");
       // A compressed reply declares its compressed size, and an older server declares none.
       if (

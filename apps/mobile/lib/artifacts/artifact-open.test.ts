@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   files: new Map<string, string>(),
   secure: new Map<string, string>(),
+  spaceId: null as string | null,
   generation: 0,
   apiBase: "https://api.example.test",
   userId: "user-a",
@@ -71,7 +72,7 @@ vi.mock("./artifact-bytes", () => ({ downloadArtifactBytes: state.downloadBytes 
 vi.mock("../api/api", () => ({
   rpc: state.rpc,
   currentApiBase: () => state.apiBase,
-  selectedSpaceId: () => null,
+  selectedSpaceId: () => state.spaceId,
   captureApiRequestContext: async () => ({
     apiBase: state.apiBase,
     headers: { authorization: `Bearer ${state.token}` },
@@ -87,6 +88,7 @@ beforeEach(() => {
   vi.resetModules();
   state.files.clear();
   state.secure.clear();
+  state.spaceId = null;
   state.generation = 0;
   state.apiBase = "https://api.example.test";
   state.userId = "user-a";
@@ -288,11 +290,12 @@ describe("artifact preview caches", () => {
     expect([...state.files.values()]).not.toContain("old-account");
   });
 
-  it("has a streamed download refuse bytes from a session that has ended", async () => {
+  it.each(["session", "space"])("refuses late bytes after switching %s", async (changed) => {
     const api = await load();
     state.downloadBytes.mockImplementation(async (_context, _id, _file, { assertCurrent }) => {
       assertCurrent();
-      state.generation += 1;
+      if (changed === "space") state.spaceId = "another";
+      else state.generation += 1;
       assertCurrent();
       return true;
     });

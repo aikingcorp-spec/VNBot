@@ -44,6 +44,15 @@ export async function fetchArtifactBlob(target: ArtifactTarget, artifactId: stri
   return (await readArtifactResponse(response)).blob();
 }
 
+/** The Space file list already authorized this version. Recheck on download in the same Space. */
+export async function fetchVersionBytes(id: string, spaceId: string | null, signal: AbortSignal) {
+  const response = await fetch(`/api/artifacts/${encodeURIComponent(id)}`, {
+    headers: withSpaceHeaders(undefined, spaceId),
+    signal,
+  });
+  return new Uint8Array(await (await readArtifactResponse(response)).arrayBuffer());
+}
+
 async function readArtifactResponse(response: Response): Promise<Response> {
   if (response.ok) return response;
   recheckSessionOnUnauthorized(response.status);

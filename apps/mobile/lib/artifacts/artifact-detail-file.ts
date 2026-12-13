@@ -20,7 +20,7 @@ export async function readArtifactDetail(
     const context = await captureApiRequestContext();
     assertCurrent();
     const file = artifactDetailFile(listed.id, listed.mimeType, scope);
-    const options = { assertCurrent, signal: request.signal };
+    const options = { assertCurrent, signal: request.signal, expectedSize: listed.size };
     if (await downloadArtifactBytes(context, listed.id, file, options))
       return { artifact: listed, file };
   }
