@@ -1554,37 +1554,61 @@ describe("compactHistory", () => {
     expect(harness.thread.historyCompactedUpToSeq).toBe(1);
   });
 
-  it("bounds an oversized message against the remaining prompt budget when an escaped summary is large", async () => {
-    // 17,000 plain chars + 3,000 `&` stays within MAX_COMPACTED_SUMMARY_CHARS (20,000) but expands
-    // to 32,000 chars when escaped, leaving under MAX_TRANSCRIPT_CHARS inside MAX_SUMMARIZE_PROMPT_CHARS.
-    const previousSummary = `${"a".repeat(17_000)}${"&".repeat(3_000)}`;
+  it.each([MAX_TRANSCRIPT_CHARS + 500, 39_000])(
+    "bounds a %i-character message against the remaining budget after escaping the summary",
+    async (size) => {
+      // 17,000 plain chars + 3,000 `&` stays within MAX_COMPACTED_SUMMARY_CHARS (20,000) but expands
+      // to 32,000 chars when escaped, leaving under MAX_TRANSCRIPT_CHARS inside MAX_SUMMARIZE_PROMPT_CHARS.
+      const previousSummary = `${"a".repeat(17_000)}${"&".repeat(3_000)}`;
+      const harness = compactionHarness({
+        deploymentModelKey: "openrouter-key",
+        historyCompactedUpToSeq: 49,
+        historyCompactionSummary: previousSummary,
+        messages: [
+          {
+            seq: 50,
+            role: "user",
+            blocks: [{ kind: "text", text: "x".repeat(size) }],
+          },
+          {
+            seq: 51,
+            role: "user",
+            blocks: [{ kind: "text", text: "after oversized" }],
+          },
+        ],
+        nextMessageSeq: 52,
+      });
+
+      await compactHistory(harness.deps, "thread-1");
+
+      expect(harness.runtime.run).toHaveBeenCalledOnce();
+      const [request] = harness.runtime.run.mock.calls[0]!;
+      expect(request.prompt.length).toBeLessThanOrEqual(MAX_SUMMARIZE_PROMPT_CHARS);
+      expect(request.prompt.endsWith(`\n\n${TRUNCATED_TRANSCRIPT_MESSAGE_NOTE}`)).toBe(true);
+      expect(request.prompt).not.toContain("after oversized");
+      expect(harness.thread.historyCompactedUpToSeq).toBe(50);
+    },
+  );
+
+  it("keeps whole messages that fit the escaped summary budget and leaves the rest for the next batch", async () => {
     const harness = compactionHarness({
       deploymentModelKey: "openrouter-key",
       historyCompactedUpToSeq: 49,
-      historyCompactionSummary: previousSummary,
+      historyCompactionSummary: "a".repeat(17_000) + "&".repeat(3_000),
       messages: [
-        {
-          seq: 50,
-          role: "user",
-          blocks: [{ kind: "text", text: "x".repeat(MAX_TRANSCRIPT_CHARS + 500) }],
-        },
-        {
-          seq: 51,
-          role: "user",
-          blocks: [{ kind: "text", text: "after oversized" }],
-        },
+        { seq: 50, role: "user", blocks: [{ kind: "text", text: "x".repeat(34_000) }] },
+        { seq: 51, role: "user", blocks: [{ kind: "text", text: "pending".repeat(700) }] },
       ],
       nextMessageSeq: 52,
     });
-
     await compactHistory(harness.deps, "thread-1");
-
     expect(harness.runtime.run).toHaveBeenCalledOnce();
     const [request] = harness.runtime.run.mock.calls[0]!;
-    expect(request.prompt.length).toBeLessThanOrEqual(MAX_SUMMARIZE_PROMPT_CHARS);
-    expect(request.prompt.endsWith(`\n\n${TRUNCATED_TRANSCRIPT_MESSAGE_NOTE}`)).toBe(true);
-    expect(request.prompt).not.toContain("after oversized");
+    expect(request.prompt.endsWith(`User: ${"x".repeat(34_000)}`)).toBe(true);
     expect(harness.thread.historyCompactedUpToSeq).toBe(50);
+    await compactHistory(harness.deps, "thread-1");
+    expect(harness.runtime.run.mock.calls[1]![0].prompt).toContain("pending".repeat(700));
+    expect(harness.thread.historyCompactedUpToSeq).toBe(51);
   });
 
   it("keeps local compaction when the optional provider save fails", async () => {
