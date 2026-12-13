@@ -77,6 +77,7 @@ function Import-PrivateMail {
 }
 
 $savedEnvironment = @{}
+$builderSet = $false
 try {
     if (-not (Test-Path (Join-Path $source 'infra/compose/docker-compose.yml'))) {
         throw 'Hay giai nen toan bo file ZIP roi chay CHAY-VNBOT.cmd trong thu muc VNBot-Docker.'
@@ -94,7 +95,7 @@ try {
     $names = @([regex]::Matches($composeText, '(?m)^\s+([A-Z][A-Z0-9_]+):|\$\{([A-Za-z_][A-Za-z0-9_]*)') | ForEach-Object {
         if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value }
     })
-    $names += 'DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH', 'DOCKER_DEFAULT_PLATFORM'
+    $names += 'DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH', 'DOCKER_DEFAULT_PLATFORM', 'BUILDX_BUILDER', 'BUILDKIT_HOST'
     foreach ($entry in @(Get-ChildItem Env:)) {
         if ($entry.Name -like 'COMPOSE_*' -or $names -contains $entry.Name) {
             $savedEnvironment[$entry.Name] = $entry.Value
@@ -104,7 +105,7 @@ try {
     $context = (& docker context show | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or -not $context) { throw 'Khong doc duoc Docker context.' }
     $endpoint = (& docker context inspect $context --format '{{.Endpoints.docker.Host}}' | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $endpoint -notmatch '^(unix://|npipe://)') {
+    if ($LASTEXITCODE -ne 0 -or $endpoint -notmatch '^(unix:///[^/].*|npipe:////\./pipe/[a-zA-Z0-9_.-]+)$') {
         throw 'Hay chon Docker Desktop tren may nay. Goi thu khong chay tren Docker tu xa.'
     }
     $engine = (& docker --context $context info --format '{{.OSType}}' | Out-String).Trim()
@@ -206,6 +207,9 @@ try {
         'Status' { Invoke-Docker ($compose + @('ps')) }
         'Start' {
             Write-Host 'Dang dung va mo VNBot. Lan dau can Internet va co the mat nhieu phut.'
+            # Pin the build to the verified local context, even when another builder is selected.
+            $env:BUILDX_BUILDER = $context
+            $builderSet = $true
             Invoke-Docker ($compose + @('up', '--build', '--detach', '--wait', '--wait-timeout', '600'))
             $page = Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 30
             if ($page.StatusCode -ne 200) { throw 'Giao dien chua san sang. Chay KIEM-TRA.cmd de xem trang thai.' }
@@ -218,5 +222,6 @@ try {
     Write-Host ('Loi: ' + $_.Exception.Message) -ForegroundColor Red
     exit 1
 } finally {
+    if ($builderSet) { Remove-Item Env:BUILDX_BUILDER -ErrorAction SilentlyContinue }
     foreach ($name in $savedEnvironment.Keys) { Set-Item ('Env:' + $name) $savedEnvironment[$name] }
 }

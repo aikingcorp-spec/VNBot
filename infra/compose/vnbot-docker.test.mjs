@@ -28,9 +28,13 @@ function global:docker {
     if ($env:COMPOSE_PROJECT_NAME -or $env:DOCKER_HOST -or $env:SMTP_URL) { throw 'Ambient settings leaked' }
     $global:LASTEXITCODE = 0
     $command = $args -join ' '
+    if ($env:KIT_TEST_SCENARIO -eq 'local-pipe' -and ($env:BUILDKIT_HOST -or $env:BUILDX_BUILDER -eq 'other-builder')) { throw 'External builder selected' }
+    if ($command -like '*up --build*' -and $env:BUILDX_BUILDER -ne 'desktop-linux') { throw 'Builder must match the local context' }
     if ($command -eq 'context show') { return 'desktop-linux' }
     if ($command -like 'context inspect*') {
         if ($env:KIT_TEST_SCENARIO -eq 'remote') { return 'tcp://remote.example.test:2375' }
+        if ($env:KIT_TEST_SCENARIO -eq 'external-pipe') { return 'npipe:////other-pc/pipe/docker_engine' }
+        if ($env:KIT_TEST_SCENARIO -eq 'local-pipe') { return 'npipe:////./pipe/dockerDesktopLinuxEngine' }
         return 'unix:///var/run/docker.sock'
     }
     if ($command -like '*info --format*') {
@@ -51,13 +55,16 @@ function global:docker {
 }
 function global:Invoke-WebRequest { return @{ StatusCode = 200 } }
 function global:Start-Process { param($Target); $Target | Set-Content (Join-Path $PSScriptRoot 'browser.txt') }
+$env:BUILDKIT_HOST = 'tcp://builder.example.test:1234'
+$env:BUILDX_BUILDER = 'other-builder'
 $env:COMPOSE_PROJECT_NAME = 'other-project'
 $env:DOCKER_HOST = 'tcp://unrelated.example.test:2375'
 $env:SMTP_URL = 'ambient-must-not-be-used'
 $flags = @{}
-if ($env:KIT_TEST_SCENARIO -eq 'alpha') { $flags['LocalPreview'] = $true }
+if ($env:KIT_TEST_SCENARIO -in @('alpha','local-pipe','external-pipe')) { $flags['LocalPreview'] = $true }
 . (Join-Path $PSScriptRoot 'VNBot.ps1') -Action $env:KIT_TEST_ACTION @flags
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+if ($env:BUILDX_BUILDER -ne 'other-builder' -or $env:BUILDKIT_HOST -ne 'tcp://builder.example.test:1234') { throw 'Builder settings not restored' }
 if ($env:DOCKER_HOST -ne 'tcp://unrelated.example.test:2375') { throw 'Environment not restored' }
 `;
 
@@ -152,7 +159,14 @@ test("invalid Compose never starts services", () => {
   });
 });
 
-for (const scenario of ["remote", "windows"]) {
+test("Windows preview accepts the local Desktop pipe and isolates build settings", () => {
+  withKit((_directory, run) => {
+    const result = run("Start", "local-pipe");
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  });
+});
+
+for (const scenario of ["remote", "windows", "external-pipe"]) {
   test(`refuses ${scenario} Docker before creating settings`, () => {
     withKit((directory, run) => {
       const result = run("Start", scenario);
