@@ -79,7 +79,7 @@ async function chat(messages: object[]) {
       readOnly: false,
       threadKey: "bot-1",
       history: {
-        snapRef: { current: { messages } },
+        snapRef: { current: { messages, botId: "bot-1", threadId: "shown-1" } },
         pinnedAroundRef: { current: null },
         jumpScrollTarget: { current: null },
       },
@@ -298,6 +298,16 @@ it("forgets the page once the user clears its reply from the composer", async ()
   await act(async () => cleared.sender().composerRef.current?.addReply("now"));
   expect(await cleared.sent()).toMatchObject({ replyToMessageId: "m1", fromPage: true });
   await act(async () => cleared.root.unmount());
+});
+
+it("sends to the thread shown when the user composed the message", async () => {
+  const view = await chat([]);
+  try {
+    view.sender().composerRef.current?.addReply("hello");
+    expect(await view.sent()).toMatchObject({ expectedThreadId: "shown-1", botId: "bot-1" });
+  } finally {
+    await act(async () => view.root.unmount());
+  }
 });
 
 it("refuses text over the message limit with an alert and keeps the draft", async () => {

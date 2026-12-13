@@ -54,7 +54,7 @@ function createHarness(maxUploadSizeBytes = 64, usedBytes = 0n) {
     bot: {
       findFirst: vi.fn(async ({ where }: { where: { id?: string; spaceId?: string } }) =>
         where.id === "bot-1" && where.spaceId === "space-1"
-          ? { id: "bot-1", spaceId: "space-1" }
+          ? { id: "bot-1", spaceId: "space-1", thread: { id: "current" } }
           : null,
       ),
     },
@@ -119,6 +119,20 @@ function createHarness(maxUploadSizeBytes = 64, usedBytes = 0n) {
 }
 
 describe("artifact streaming HTTP routes", () => {
+  it("refuses a stale attachment before writing any bytes", async () => {
+    const harness = createHarness();
+    const { app } = await harness.setup();
+    const upload = (id: string) =>
+      app.request(`${ARTIFACT_HTTP_PATH}?botId=bot-1&mimeType=text/plain&expectedThreadId=${id}`, {
+        method: "POST",
+        headers: { "content-type": "application/octet-stream", "x-rakazo-file-name": "a.txt" },
+        body: "abc",
+      });
+    expect((await upload("old")).status).toBe(409);
+    expect(harness.rows).toHaveLength(0);
+    expect(harness.publishSpaceChange).not.toHaveBeenCalled();
+    expect((await upload("current")).status).toBe(200);
+  });
   it("discards stored bytes and sends no change event when the organization is over quota", async () => {
     const harness = createHarness(64, 1025n);
     const { app, root } = await harness.setup();

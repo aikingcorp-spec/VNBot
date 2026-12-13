@@ -44,6 +44,7 @@ import {
   routineTestRunNonce,
   routineTestTarget,
 } from "../routines/routines.js";
+import { assertShownThread } from "../threads/chat-moved.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
 import {
   isBackgroundRun,
@@ -139,13 +140,15 @@ export function threadsRoutes(ctx: RouterContext) {
     input: Parameters<typeof sendThreadMessage>[3] & {
       botId?: string;
       groupId?: string;
+      expectedThreadId?: string;
       nativeCalendarDeviceKey?: string;
     },
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
     nativeSessionId?: string,
   ) => {
-    const setup = await modelSetup(deps, actor);
     const target = await resolveThreadTarget(deps.prisma, actor, input);
+    assertShownThread(target.threadId, input.expectedThreadId);
+    const setup = await modelSetup(deps, actor);
     // A bot with its own runnable model needs no main model, and stopping work needs none.
     const replied =
       target.kind === "group" ? await replyParentBotId(deps.prisma, target, input) : undefined;
@@ -330,6 +333,10 @@ export function threadsRoutes(ctx: RouterContext) {
             sent = await send(actor, input, startRoutines, context.nativeSessionId);
           } else {
             // Only the routines: they all commit or none does.
+            if (input.expectedThreadId) {
+              const target = await resolveThreadTarget(deps.prisma, actor, input);
+              assertShownThread(target.threadId, input.expectedThreadId);
+            }
             const started = await withTransactionRetry(() =>
               deps.prisma.$transaction(startRoutines),
             );

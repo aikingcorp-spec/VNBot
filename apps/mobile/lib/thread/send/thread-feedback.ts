@@ -30,6 +30,7 @@ export type SendPayload = {
   displayText: string;
   replyPreview: string | null;
   initialBotTarget?: string;
+  expectedThreadId?: string;
   botTarget?: string;
   groupTarget?: string;
   reroutedToGroup: boolean;
@@ -69,7 +70,12 @@ export async function deliverSend(
   foregroundCalendarDeviceKey?: () => string | undefined,
 ): Promise<number | undefined> {
   const { plan, groupTarget, botTarget, reroutedToGroup, attachments } = payload;
-  const target = groupTarget ? { groupId: groupTarget } : { botId: botTarget! };
+  const target = groupTarget
+    ? { groupId: groupTarget }
+    : {
+        botId: botTarget!,
+        ...(payload.expectedThreadId ? { expectedThreadId: payload.expectedThreadId } : {}),
+      };
   if (!plan.shouldSend) {
     if (plan.shouldRunRoutines)
       await request("threads/sendWithRoutines", {

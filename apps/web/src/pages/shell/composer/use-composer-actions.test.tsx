@@ -161,6 +161,27 @@ it("removes only the picked attachment when name, size and date match another", 
   expect(latest.activePendingAttachments).toEqual([second]);
 });
 
+it("pins both upload and message to the thread the user saw", async () => {
+  activeSnapshot = {
+    botId: "bot-1",
+    threadId: "shown-1",
+    messages: [],
+  } as unknown as ThreadSnapshot;
+  act(() => root.render(<Harness />));
+  vi.mocked(uploadArtifactFile).mockResolvedValue({ id: "art-1" });
+  rpc.threads.send.mockResolvedValue({ runId: "run-1", taskId: "task-1" });
+  act(() => void latest.onAttachmentPick([new File(["a"], "a.txt", { type: "text/plain" })]));
+  await act(async () => {
+    await latest.sendMessage("hello", [], "nonce");
+  });
+  expect(vi.mocked(uploadArtifactFile).mock.calls[0]?.[2]).toMatchObject({
+    expectedThreadId: "shown-1",
+  });
+  expect(rpc.threads.send).toHaveBeenCalledWith(
+    expect.objectContaining({ expectedThreadId: "shown-1", artifactIds: ["art-1"] }),
+  );
+});
+
 it("keeps an attachment added while a send is in flight", async () => {
   const fileA = new File(["a"], "a.txt", { type: "text/plain" });
   const fileB = new File(["b"], "b.txt", { type: "text/plain" });

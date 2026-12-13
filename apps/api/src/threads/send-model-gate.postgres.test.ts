@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor } from "@rakazo/contracts";
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
@@ -14,6 +15,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
+import { handleRpcError } from "../rpc-errors.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(databaseUrl);
@@ -58,7 +60,11 @@ describe.skipIf(!enabled)("send model gate with a bot's own model (PostgreSQL)",
       sandbox: {},
       env: { agentRuntime: "pi", deploymentModelConfigured: false },
     } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
+    const handler = new RPCHandler(createRouter(deps), {
+      clientInterceptors: [
+        onError((error, { path, signal }) => handleRpcError(error, path, signal)),
+      ],
+    });
     call = async (path, input) => {
       const { response } = await handler.handle(
         new Request(`http://127.0.0.1/rpc/threads/${path}`, {
@@ -114,6 +120,16 @@ describe.skipIf(!enabled)("send model gate with a bot's own model (PostgreSQL)",
     expect(response.status).toBe(200);
     return ((await response.json()) as { json: { runIds: string[] } }).json.runIds;
   };
+
+  it("rejects a stale thread before model checks and saves no message", async () => {
+    const thread = await system.thread.findFirstOrThrow({ where: { botId } });
+    const before = await userMessages(thread.id);
+    const response = await send({ botId, text: "old draft", expectedThreadId: "old-thread" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ json: { code: "CHAT_MOVED" } });
+    expect(await userMessages(thread.id)).toBe(before);
+    await expectRefused(await send({ botId, text: "current draft", expectedThreadId: thread.id }));
+  });
 
   it("starts a bot's turn on its own connected model, and refuses one without it", async () => {
     const thread = await system.thread.findFirstOrThrow({ where: { botId } });

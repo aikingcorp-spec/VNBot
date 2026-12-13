@@ -14,6 +14,7 @@ import { cancelBody } from "../http/http-body.js";
 import { crossSiteCookieGet, crossSiteCookieRequest } from "../http/rpc-route.js";
 import type { RouterDeps } from "../router.js";
 import { failedOnDatabaseOutage } from "../rpc-errors.js";
+import { assertShownThread } from "../threads/chat-moved.js";
 import { createOwnedArtifactStream, openArtifactStream } from "./artifacts.js";
 
 const hasNoNulByte = (value: string) => !value.includes("\u0000");
@@ -60,10 +61,16 @@ export function mountArtifactHttpRoutes(
   const maxBytes = attachmentMaxBytes(deps.env);
 
   /** The bot a file is read or written for: the named bot, or a group's first member. */
-  async function contextBot(actor: Actor, target: { botId?: string; groupId?: string }) {
-    const botId = target.botId
-      ? (await repos.getBot(actor, target.botId)).id
-      : (await groupRepos.getGroupTarget(actor, target.groupId!)).members[0]?.bot.id;
+  async function contextBot(
+    actor: Actor,
+    target: { botId?: string; groupId?: string },
+    expectedThreadId?: string,
+  ) {
+    const owner = target.botId
+      ? await repos.getBot(actor, target.botId)
+      : await groupRepos.getGroupTarget(actor, target.groupId!);
+    assertShownThread(owner.thread?.id, expectedThreadId);
+    const botId = "members" in owner ? owner.members[0]?.bot.id : owner.id;
     if (!botId) throw new IsolationError();
     return botId;
   }
@@ -110,7 +117,7 @@ export function mountArtifactHttpRoutes(
       const artifact = await runAsTenant(actor, async () =>
         createOwnedArtifactStream({ ...deps, maxUploadSizeBytes: maxBytes }, actor, {
           ...target,
-          botId: await contextBot(actor, target),
+          botId: await contextBot(actor, target, c.req.query("expectedThreadId")),
           name,
           mimeType,
           clientNonce,
