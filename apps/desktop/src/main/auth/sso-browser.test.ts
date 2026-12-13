@@ -4,6 +4,7 @@ import { ClientError } from "@rakazo/core";
 import type { WebContents } from "electron";
 import type { Mock } from "vitest";
 import { describe, expect, it, vi } from "vitest";
+import { desktopLocale, startDesktopLocale } from "../i18n.js";
 import type { IpcCaller } from "../ipc/ipc.js";
 import type { ParsedSsoLink } from "../windows/deep-link.js";
 import type { SessionExchange } from "./sso-browser.js";
@@ -308,26 +309,36 @@ describe("desktop SSO through the browser", () => {
     expect(exchange).toHaveBeenCalledExactlyOnceWith(ORIGIN, "code_2", expect.any(String));
   });
 
-  it("a browser that would not open ends the attempt, so no return can complete it", async () => {
-    const exchange = vi.fn<SessionExchange>(async () => SIGNED_IN);
-    const handlers = createSsoHandlers(
-      vi.fn(async () => {
-        throw new Error("no handler");
-      }),
-      exchange,
-    );
-    const page = fakePage();
-    const { nonce } = await handlers.prepare(page.event);
-    await expect(handlers.open(page.event, AUTHORIZATION, nonce)).rejects.toThrow(
-      "Could not open browser sign-in",
-    );
+  it.each([
+    ["vi", "Không mở được trang đăng nhập. Hãy đóng các cửa sổ đăng nhập khác rồi thử lại."],
+    ["en", "Could not open browser sign-in. Close other sign-in attempts and retry."],
+  ])(
+    "a browser that would not open ends the attempt in %s, so no return can complete it",
+    async (locale, message) => {
+      const previous = desktopLocale();
+      startDesktopLocale(locale, undefined);
+      try {
+        const exchange = vi.fn<SessionExchange>(async () => SIGNED_IN);
+        const handlers = createSsoHandlers(
+          vi.fn(async () => {
+            throw new Error("no handler");
+          }),
+          exchange,
+        );
+        const page = fakePage();
+        const { nonce } = await handlers.prepare(page.event);
+        await expect(handlers.open(page.event, AUTHORIZATION, nonce)).rejects.toThrow(message);
 
-    await handlers.complete(link(nonce, { code: "code_1" }));
+        await handlers.complete(link(nonce, { code: "code_1" }));
 
-    expect(exchange).not.toHaveBeenCalled();
-    expect(page.set).not.toHaveBeenCalled();
-    expect(page.send).not.toHaveBeenCalled();
-  });
+        expect(exchange).not.toHaveBeenCalled();
+        expect(page.set).not.toHaveBeenCalled();
+        expect(page.send).not.toHaveBeenCalled();
+      } finally {
+        startDesktopLocale(previous, undefined);
+      }
+    },
+  );
 
   const ignored: [string, (page: Page, handlers: Handlers, nonce: string) => ParsedSsoLink][] = [
     ["an attempt nobody started", () => link("other", { code: "code_1" })],

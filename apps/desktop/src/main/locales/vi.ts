@@ -81,7 +81,7 @@ export const VI_MESSAGES: Record<string, string> = {
   "A sign-in attempt is already active. Cancel it and retry.":
     "Đang có một lần đăng nhập. Hủy rồi thử lại.",
   "Could not open browser sign-in. Close other sign-in attempts and retry.":
-    "Không mở được đăng nhập trên trình duyệt. Đóng lần khác rồi thử lại.",
+    "Không mở được trang đăng nhập. Hãy đóng các cửa sổ đăng nhập khác rồi thử lại.",
   "Sign-in callback rejected. Return to VNBot to retry.":
     "Đăng nhập bị từ chối. Quay lại VNBot để thử lại.",
   "You can close this tab and return to VNBot.": "Có thể đóng tab này và quay lại VNBot.",
