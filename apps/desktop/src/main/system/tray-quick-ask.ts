@@ -237,14 +237,13 @@ export function registerDesktopTrayQuickAsk(
     void bestEffort(
       "create desktop tray",
       (async () => {
-        const icons = app.isPackaged
-          ? path.join(process.resourcesPath, "app-icons")
-          : path.join(app.getAppPath(), "assets", "app-icons");
+        // VNBot: the tray wears the VNBot icon bundled next to main.js (the splash uses it too).
+        // Rakazo's app-icons, including its macOS template, are not shipped.
         const image = nativeImage.createFromPath(
-          path.join(icons, isMac ? "QuickAskTemplate.png" : "default.png"),
+          path.join(import.meta.dirname, "vnbot-rounded-256.png"),
         );
         if (image.isEmpty()) throw new Error("Desktop tray icon could not be loaded");
-        tray = new Tray(isMac ? image : image.resize({ width: 18, height: 18 }));
+        tray = new Tray(image.resize({ width: 18, height: 18, quality: "best" }));
         const detachLocale = onDesktopLocaleChange(() => {
           void bestEffort("translate desktop tray menu", (async () => refreshMenu())());
         });

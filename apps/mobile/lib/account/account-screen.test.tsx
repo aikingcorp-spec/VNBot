@@ -557,6 +557,19 @@ it("saves an Original choice even when the saved style is absent", async () => {
   ).toBe("false");
 });
 
+it("saves the VNBot set when VNBot is chosen", async () => {
+  account.me = { ...account.me, botAvatarSet: "organic" };
+  const { screen } = await renderAccount(General);
+  const { saving } = holdPreferenceSave();
+  await act(async () => botStyleButton(screen, "VNBot").click());
+  expect(rpc).toHaveBeenCalledWith(
+    "preferences/update",
+    { botAvatarSet: "vnbot" },
+    expect.anything(),
+  );
+  await act(async () => saving.resolve({}));
+});
+
 it("puts the bot style back and releases it when the save fails", async () => {
   account.me = { ...account.me, botAvatarSet: "rakazo" };
   const { screen } = await renderAccount(General);
