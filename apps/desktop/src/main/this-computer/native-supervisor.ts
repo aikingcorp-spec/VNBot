@@ -27,7 +27,9 @@ import type { NativeSandboxEnv } from "./native-sandbox-provider.js";
 import { detectNativeSandboxProvider } from "./native-sandbox-provider.js";
 import type { NativeSecrets } from "./native-stack.js";
 
-const DOCKER_INFO_TIMEOUT_MS = 5_000;
+// The probe runs while Postgres, the API and bot browsers start too. A small server can take
+// well over 5 s to answer, and a timeout here leaves the whole session without computers.
+const DOCKER_INFO_TIMEOUT_MS = 20_000;
 const SUPERVISOR_STARTUP_TIMEOUT_MS = 15_000;
 const SUPERVISOR_HEALTH_POLL_MS = 100;
 const SUPERVISOR_HEALTH_REQUEST_TIMEOUT_MS = 1_500;

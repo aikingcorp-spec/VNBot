@@ -171,6 +171,23 @@ describe("VNBot 0.6.0 native Docker scenarios", () => {
     expect(daemonStopped).toEqual({ ok: false, reason: "runtime-stopped" });
   });
 
+  it("waits for a Docker that answers slowly while the app starts on a busy machine", async () => {
+    // A 2-CPU server with bot browsers running took over 5 s to answer `docker info` during boot,
+    // and the app then ran the whole session without computers.
+    const slowAnswerMs = 12_000;
+    const probe = await probeDockerAvailability({
+      platform: "linux",
+      sourceEnv: { PATH: "/usr/bin:/bin" },
+      exists: (file) => file === "/usr/bin/docker",
+      freeBytes: async () => 4_000_000_000,
+      runDocker: async (_binary, _args, options) =>
+        (options.timeoutMs ?? 0) >= slowAnswerMs
+          ? { code: 0, stdout: "/var/lib/docker", stderr: "" }
+          : { code: 1, stdout: "", stderr: "timed out" },
+    });
+    expect(probe).toMatchObject({ ok: true });
+  });
+
   it("starts a stopped local service and probes again before reporting ready", async () => {
     const runDocker = vi
       .fn()
