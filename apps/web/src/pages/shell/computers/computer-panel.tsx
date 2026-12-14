@@ -258,7 +258,7 @@ function ComputerSetupHint({
             onClick={canChoose ? () => setChoosing(true) : onOpenComputerSettings}
           >
             {!canChoose && thisComputer?.allowed ? (
-              <Trans>Computers &amp; phones</Trans>
+              t`Computers & phones`
             ) : (
               <Trans>Use my computer</Trans>
             )}
