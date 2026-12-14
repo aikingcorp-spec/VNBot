@@ -5,18 +5,23 @@ import { desktopLocale } from "./i18n.js";
 
 export const SPLASH_CONTACT_URL = "https://aikingx.com/lien-he/";
 
-/** Designed splash copy. The screen only has Vietnamese and English. */
+/**
+ * Designed splash copy. The screen only has Vietnamese and English. A real startup failure
+ * closes the splash and opens the setup window with its reason, so a long wait here only means
+ * VNBot is still starting: closing it then would interrupt the first database setup.
+ */
 const SPLASH_COPY = {
   vi: {
     slow: "Lần mở đầu tiên có thể lâu hơn một chút.",
     starting: "VNBot vẫn đang khởi động.",
-    failed: "VNBot chưa mở được. Hãy đóng và mở lại ứng dụng.",
+    waiting: "VNBot vẫn đang chuẩn bị. Lần mở đầu tiên có thể mất vài phút, đừng tắt ứng dụng.",
     contact: "Liên hệ",
   },
   en: {
     slow: "The first launch can take a little longer.",
     starting: "VNBot is still starting.",
-    failed: "VNBot couldn't start. Close and reopen the app.",
+    waiting:
+      "VNBot is still getting ready. The first launch can take a few minutes, so keep the app open.",
     contact: "Contact",
   },
 } as const;

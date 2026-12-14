@@ -11,13 +11,14 @@ const SPLASH = {
   vi: {
     slow: "Lần mở đầu tiên có thể lâu hơn một chút.",
     starting: "VNBot vẫn đang khởi động.",
-    failed: "VNBot chưa mở được. Hãy đóng và mở lại ứng dụng.",
+    waiting: "VNBot vẫn đang chuẩn bị. Lần mở đầu tiên có thể mất vài phút, đừng tắt ứng dụng.",
     contact: "Liên hệ",
   },
   en: {
     slow: "The first launch can take a little longer.",
     starting: "VNBot is still starting.",
-    failed: "VNBot couldn't start. Close and reopen the app.",
+    waiting:
+      "VNBot is still getting ready. The first launch can take a few minutes, so keep the app open.",
     contact: "Contact",
   },
 } as const;
@@ -74,7 +75,7 @@ describe("local launch splash", () => {
   });
 
   it.each(["vi", "en"] as const)(
-    "reveals slow and failed %s copy at 10s and 60s without inputs",
+    "keeps saying %s startup is under way at 10s and 60s, without inputs or a failure",
     (locale) => {
       vi.useFakeTimers();
       const copy = SPLASH[locale];
@@ -95,7 +96,10 @@ describe("local launch splash", () => {
       expect(hint.hidden).toBe(false);
       expect(contact.hidden).toBe(true);
       vi.advanceTimersByTime(50_000);
-      expect(hint.textContent).toBe(copy.failed);
+      expect(hint.textContent).toBe(copy.waiting);
+      vi.advanceTimersByTime(10 * 60_000);
+      expect(hint.textContent).toBe(copy.waiting);
+      expect(hint.textContent).not.toMatch(/chưa mở được|couldn't start/);
       expect(contact.textContent).toBe(copy.contact);
       expect(contact.hidden).toBe(false);
       expect(contact.href).toBe(SPLASH_CONTACT_URL);
