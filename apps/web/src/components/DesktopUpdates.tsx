@@ -191,21 +191,28 @@ export function DesktopUpdateSection() {
             <Trans>Changelog</Trans>
           </a>
         </div>
-        <Button
-          variant="outline"
-          disabled={busy || downloading || state.phase === "checking"}
-          onClick={() => void act(ready ? "install" : "check")}
-        >
-          {ready ? (
-            <Trans>Restart to update</Trans>
-          ) : downloading ? (
-            <Trans>Downloading…</Trans>
-          ) : busy || state.phase === "checking" ? (
-            <Trans>Checking…</Trans>
-          ) : (
-            <Trans>Check for updates</Trans>
-          )}
-        </Button>
+        {/* VNBot: a .deb install cannot update itself, so offer the installer instead. */}
+        {debianDownload ? (
+          <a className="text-body underline" href={debianDownload} target="_blank" rel="noreferrer">
+            {i18n?.locale === "vi" ? "Tải bộ cài .deb" : <Trans>Download .deb installer</Trans>}
+          </a>
+        ) : (
+          <Button
+            variant="outline"
+            disabled={busy || downloading || state.phase === "checking"}
+            onClick={() => void act(ready ? "install" : "check")}
+          >
+            {ready ? (
+              <Trans>Restart to update</Trans>
+            ) : downloading ? (
+              <Trans>Downloading…</Trans>
+            ) : busy || state.phase === "checking" ? (
+              <Trans>Checking…</Trans>
+            ) : (
+              <Trans>Check for updates</Trans>
+            )}
+          </Button>
+        )}
       </div>
       <p role="status" className="mt-2 text-body text-muted-foreground">
         {error ??
