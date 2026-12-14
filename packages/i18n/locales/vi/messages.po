@@ -20253,3 +20253,255 @@ msgstr "Đề xuất quy tắc xác nhận"
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Computers & phones"
 msgstr "Máy tính và điện thoại"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Add to draft"
+msgstr "Thêm vào bản nháp"
+
+#: apps/web/src/pages/space/ScratchpadSection.tsx
+msgid "Adding a note does not start a run."
+msgstr "Thêm ghi chú không làm bot bắt đầu chạy."
+
+#: apps/web/src/lib/calls/dictation.ts
+msgid "Allow microphone access in your device or browser settings."
+msgstr "Hãy cho phép dùng micrô trong cài đặt của thiết bị hoặc trình duyệt."
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Assign to bot"
+msgstr "Giao cho bot"
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Assignment saved. Check the bot's chat for activity."
+msgstr "Đã lưu việc giao. Xem hoạt động trong khung chat của bot."
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Assignment saved. Finished tickets do not start a new run."
+msgstr "Đã lưu việc giao. Phiếu việc đã xong sẽ không chạy lại."
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Assignment saved. The bot's run was queued."
+msgstr "Đã lưu việc giao. Bot đã xếp lượt chạy."
+
+#: apps/web/src/pages/shell/computers/computer-panel.tsx
+msgid "Bạn có thể cho phép bot dùng máy của bạn trong cài đặt."
+msgstr "Bạn có thể cho phép bot dùng máy của bạn trong cài đặt."
+
+#: apps/web/src/pages/shell/computers/computer-panel.tsx
+msgid "Bạn đã cho phép bot dùng máy của bạn."
+msgstr "Bạn đã cho phép bot dùng máy của bạn."
+
+#: apps/web/src/pages/space/board-views.tsx
+msgid "Bot unavailable"
+msgstr "Bot không khả dụng"
+
+#: apps/mobile/app/(settings)/feedback/index.tsx
+#: apps/web/src/components/account/FeedbackDialog.tsx
+msgid "Bug"
+msgstr "Lỗi"
+
+#: apps/mobile/app/pair.tsx
+msgid "Cancel pairing, finish your edits, then open the pairing link again."
+msgstr "Huỷ ghép nối, sửa xong rồi mở lại liên kết ghép nối."
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Changing the bot or status does not stop a run. To stop it, open the bot's chat."
+msgstr "Đổi bot hoặc trạng thái không dừng lượt chạy. Muốn dừng, hãy mở khung chat của bot."
+
+#: apps/web/src/pages/shell/computers/computer-panel.tsx
+msgid "Chọn chế độ Tiện lợi để bot dùng máy của bạn."
+msgstr "Chọn chế độ Tiện lợi để bot dùng máy của bạn."
+
+#: apps/web/src/components/computers/PhonePairingSettings.tsx
+msgid "Choose Same network to pair a phone on trusted Wi-Fi over plain HTTP."
+msgstr "Chọn Cùng mạng để ghép nối điện thoại qua Wi-Fi tin cậy bằng HTTP thường."
+
+#: apps/mobile/app/(settings)/bot-templates/index.tsx
+msgid "Chưa có Mẫu bot nào."
+msgstr "Chưa có Mẫu bot nào."
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Có gì mới trong bản {0}?"
+msgstr "Có gì mới trong bản {0}?"
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Comments do not start a run"
+msgstr "Bình luận không làm bot bắt đầu chạy"
+
+#: apps/web/src/components/pages/PageReviewComments.tsx
+msgid "Could not load comments. Try again."
+msgstr "Không tải được bình luận. Hãy thử lại."
+
+#: apps/web/src/lib/models/use-model-oauth-signin.ts
+msgid "Could not open browser sign-in. Close other sign-in attempts and start again."
+msgstr "Không mở được trang đăng nhập trên trình duyệt. Hãy đóng các lần đăng nhập khác rồi bắt đầu lại."
+
+#: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/pages/use-page-routine-action.tsx
+msgid "Could not open this routine"
+msgstr "Không mở được quy trình này"
+
+#: apps/web/src/lib/models/use-model-oauth-signin.ts
+msgid "Could not open your browser. Copy the sign-in link and open it in your browser."
+msgstr "Không mở được trình duyệt. Hãy sao chép liên kết đăng nhập và mở trong trình duyệt."
+
+#: apps/mobile/app/(settings)/feedback/index.tsx
+#: apps/web/src/components/account/FeedbackDialog.tsx
+msgid "Could not send feedback"
+msgstr "Không gửi được góp ý"
+
+#: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/pages/use-page-routine-action.tsx
+msgid "Couldn’t confirm the routine started"
+msgstr "Chưa xác nhận được quy trình đã chạy"
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Create and assign"
+msgstr "Tạo và giao"
+
+#: apps/mobile/app/(settings)/account.tsx
+#: apps/web/src/components/account/FeedbackDialog.tsx
+msgid "Email us"
+msgstr "Gửi email cho chúng tôi"
+
+#: apps/mobile/app/(settings)/feedback/index.tsx
+#: apps/web/src/components/account/FeedbackDialog.tsx
+msgid "Feedback"
+msgstr "Góp ý"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to add to your draft"
+msgstr "Giữ để thêm vào bản nháp"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Install as app"
+msgstr "Cài thành ứng dụng"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Install as desktop app"
+msgstr "Cài thành ứng dụng máy tính"
+
+#: apps/web/src/pages/shell/computers/computer-panel.tsx
+msgid "Khi cần dùng máy của bạn, bot sẽ hỏi ý bạn."
+msgstr "Khi cần dùng máy của bạn, bot sẽ hỏi ý bạn."
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Kỹ năng đã bỏ"
+msgstr "Kỹ năng đã bỏ"
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Kỹ năng mới"
+msgstr "Kỹ năng mới"
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Kỹ năng thay đổi"
+msgstr "Kỹ năng thay đổi"
+
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
+msgid "Let your bots start work when assigned a task. The board stays available when this is off."
+msgstr "Cho bot bắt đầu làm khi được giao việc. Khi tắt, bảng việc vẫn dùng được."
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Lời dặn hiện tại"
+msgstr "Lời dặn hiện tại"
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Lời dặn mẫu có thay đổi."
+msgstr "Lời dặn mẫu có thay đổi."
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Lời dặn mới"
+msgstr "Lời dặn mới"
+
+#: apps/mobile/app/pair.tsx
+msgid "On your computer, open Settings → Computers & phones. Turn on Phone access and choose Pair phone. Scan the QR code with your camera or paste the link below."
+msgstr "Trên máy tính, mở Cài đặt → Máy tính và điện thoại. Bật Quyền truy cập từ điện thoại và chọn Ghép nối điện thoại. Quét mã QR bằng camera hoặc dán liên kết bên dưới."
+
+#: apps/mobile/app/(settings)/account.tsx
+#: apps/web/src/components/account/FeedbackDialog.tsx
+msgid "Open a GitHub issue"
+msgstr "Tạo issue trên GitHub"
+
+#: apps/mobile/app/(settings)/account.tsx
+msgid "Open a GitHub issue or email {SUPPORT_EMAIL}."
+msgstr "Tạo issue trên GitHub hoặc gửi email tới {SUPPORT_EMAIL}."
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Open desktop app"
+msgstr "Mở ứng dụng máy tính"
+
+#: apps/mobile/app/pair.tsx
+msgid "Pairing is for VNBot running on your computer. For a separate server, enter its address on the Server screen."
+msgstr "Ghép nối dành cho VNBot chạy trên máy của bạn. Với máy chủ riêng, hãy nhập địa chỉ ở màn hình Máy chủ."
+
+#: apps/web/src/pages/model-settings/space-bots-model.tsx
+msgid "Personal connection unavailable. Bulk changes skip this bot."
+msgstr "Kết nối cá nhân không khả dụng. Thay đổi hàng loạt sẽ bỏ qua bot này."
+
+#: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/pages/use-page-routine-action.tsx
+msgid "Routine started"
+msgstr "Quy trình đã chạy"
+
+#: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/pages/use-page-routine-action.tsx
+msgid "Run this routine?"
+msgstr "Chạy quy trình này?"
+
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Start voice chat"
+msgstr "Bắt đầu trò chuyện thoại"
+
+#: apps/mobile/app/(settings)/feedback/index.tsx
+#: apps/web/src/components/account/FeedbackDialog.tsx
+msgid "Thanks for your feedback"
+msgstr "Cảm ơn bạn đã góp ý"
+
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "The Space owner's connection is selected. You can also choose your own."
+msgstr "Đang dùng kết nối của chủ Không gian. Bạn cũng có thể chọn kết nối của riêng bạn."
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Thiết lập"
+msgstr "Thiết lập"
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Ticket saved. Automatic assignment from the board is off for this bot. Send the task in chat."
+msgstr "Đã lưu phiếu việc. Bot này đang tắt tự nhận việc từ bảng việc. Hãy gửi việc trong khung chat."
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Ticket saved. No run was queued. Check the assignment and ticket status."
+msgstr "Đã lưu phiếu việc. Chưa có lượt chạy nào được xếp. Hãy kiểm tra việc giao và trạng thái phiếu việc."
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Ticket status updated. To stop a run, open the bot's chat."
+msgstr "Đã cập nhật trạng thái phiếu việc. Muốn dừng lượt chạy, hãy mở khung chat của bot."
+
+#: packages/i18n/src/model-provider.ts
+msgid "Use a dedicated API key and set a spending limit with your provider if available."
+msgstr "Hãy dùng một khoá API riêng và đặt giới hạn chi tiêu ở nhà cung cấp nếu có."
+
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Voice chat isn’t ready on this device."
+msgstr "Trò chuyện thoại chưa sẵn sàng trên thiết bị này."
+
+#: apps/mobile/app/(settings)/feedback/index.tsx
+#: apps/web/src/components/account/FeedbackDialog.tsx
+msgid "What happened or what would you like to see?"
+msgstr "Bạn gặp chuyện gì, hoặc muốn có thêm gì?"
+
+#: apps/mobile/app/(settings)/bot-template.tsx
+msgid "Xem khác biệt"
+msgstr "Xem khác biệt"
+
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "Your default in this Space uses the server's model."
+msgstr "Mặc định của bạn trong Không gian này dùng mô hình của máy chủ."
+
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "Your default in this Space uses VNBot credits."
+msgstr "Mặc định của bạn trong Không gian này dùng tín dụng VNBot."
+
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "Your default in this Space uses your own connection."
+msgstr "Mặc định của bạn trong Không gian này dùng kết nối của riêng bạn."
