@@ -3,7 +3,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useEventListener } from "../../lib/use-event-listener";
 import { shouldIgnoreDismissEscape } from "./shell-shortcuts";
-import { useBotsSidebarWidth } from "./sidebar/sidebar-layout";
+import { useLeadingPanelWidth } from "./sidebar/sidebar-layout";
 
 const STORAGE_KEY = "rakazo:right-panel-width";
 const MIN_WIDTH = 320;
@@ -49,7 +49,7 @@ export function ResizableSidePanel({
   onEscape?: () => void;
   children: ReactNode;
 }) {
-  const reservedLeadingPx = useBotsSidebarWidth();
+  const reservedLeadingPx = useLeadingPanelWidth();
   const [preferredWidth, setPreferredWidth] = useState(readPreferredWidth);
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const maxWidth = maximumWidth(reservedLeadingPx, viewportWidth);

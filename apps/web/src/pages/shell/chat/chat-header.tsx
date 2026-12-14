@@ -45,7 +45,7 @@ export function ChatHeader({
   return (
     <div
       data-testid="chat-header"
-      className="pointer-events-none absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-3 py-[13px] md:px-[22px] [&_button]:pointer-events-auto"
+      className="pointer-events-none absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-3 py-[13px] md:px-[22px] md:pt-2 md:pb-4.5 [&_button]:pointer-events-auto"
     >
       <div className="flex items-center gap-2">
         {macChrome ? <WindowChrome className="md:hidden" /> : null}

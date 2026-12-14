@@ -3,6 +3,7 @@ import { resolveBotWorkspacePath } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
 import type { Actor, ExportManifest } from "@rakazo/contracts";
 import {
+  ExportManifestSchema,
   GROK_BOT_EXPORT_MAX_LENGTH,
   Id,
   RAKAZO_EXPORT_MAX_BYTES,
@@ -139,7 +140,7 @@ const ExportGrant = ExportBotsInput.extend({ userId: Id, spaceId: Id });
 const ZIP_ENTRY_OVERHEAD_BYTES = 128;
 /** As a bot's Export file holds it. */
 function exportJson(manifest: ExportManifest): Uint8Array {
-  return encoder.encode(JSON.stringify(manifest, null, 2));
+  return encoder.encode(JSON.stringify(ExportManifestSchema.parse(manifest), null, 2));
 }
 
 /** Whether Import an agent takes this export as a bot rather than refusing it as too large. */

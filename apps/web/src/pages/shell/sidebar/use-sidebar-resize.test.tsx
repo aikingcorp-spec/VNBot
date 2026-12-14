@@ -12,10 +12,11 @@ let current: ReturnType<typeof useSidebarResize>;
 let renders = 0;
 const commitCollapsed = vi.fn();
 
-function Harness({ userId = "user" }: { userId?: string }) {
+function Harness({ userId = "user", railWidth = 0 }: { userId?: string; railWidth?: number }) {
   const [collapsed, setCollapsed] = useState(false);
   renders += 1;
   current = useSidebarResize({
+    railWidth,
     userId,
     collapsed,
     onCollapsedChange: (value) => {
@@ -124,6 +125,17 @@ it("limits the sidebar on viewport resize without discarding the preferred width
   expect(current.width).toBe(480);
   await act(async () => root.render(<Harness userId="another-user" />));
   expect(current.width).toBe(316);
+});
+
+it("keeps 320px for chat as the app rail appears and disappears", async () => {
+  await key("End");
+  vi.stubGlobal("innerWidth", 800);
+  await act(async () => root.render(<Harness railWidth={52} />));
+  expect(current.width).toBe(428);
+  await act(async () => root.render(<Harness railWidth={72} />));
+  expect(current.width).toBe(408);
+  await act(async () => root.render(<Harness />));
+  expect(current.width).toBe(480);
 });
 
 it("re-renders on viewport resize only when the sidebar's limit changes", async () => {

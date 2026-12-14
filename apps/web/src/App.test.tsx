@@ -208,6 +208,8 @@ it.each([
   ["/?next=%2Fintegrations%2Fsetup", false, "/sign-in?next=%2Fintegrations%2Fsetup"],
   ["/redeem/example", false, "/sign-in?next=%2Fredeem%2Fexample"],
   ["/redeem/example", true, "/sign-up?next=%2Fredeem%2Fexample"],
+  ["/app?plans=pro&interval=month", true, "/sign-up?next=%2Fapp%3Fplans%3Dpro%26interval%3Dmonth"],
+  ["/app?plans=pro&interval=month", false, "/sign-in?next=%2Fapp%3Fplans%3Dpro%26interval%3Dmonth"],
   ["/", true, "/sign-in"],
 ])(
   "routes a first visit to %s with registration open=%s",

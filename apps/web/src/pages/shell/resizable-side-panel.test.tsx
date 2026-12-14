@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResizableSidePanel } from "./resizable-side-panel";
 
-vi.mock("./sidebar/sidebar-layout", () => ({ useBotsSidebarWidth: () => sidebarWidth }));
+vi.mock("./sidebar/sidebar-layout", () => ({ useLeadingPanelWidth: () => sidebarWidth }));
 
 let sidebarWidth: number;
 let host: HTMLDivElement;

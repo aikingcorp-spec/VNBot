@@ -10,6 +10,7 @@ import {
   newBotPreviewIdentity,
   ORGANIC_PREVIEW_IDENTITIES,
   reseedBotLook,
+  seededVnbotBodyColor,
 } from "@rakazo/core";
 import {
   BotAvatar,
@@ -19,6 +20,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  defaultVnbotAvatarValue,
   Field,
   FieldLabel,
   Input,
@@ -77,19 +79,24 @@ export function CreateBotDialog({
     spaces,
     !spaceId || spaceId === currentSpaceId ? bots : undefined,
   );
-  const [look, setLook] = useState(() => newBotLook(targetBots));
+  const [look, setLook] = useState(() => {
+    const initial = newBotLook(targetBots);
+    return avatarSet === "vnbot"
+      ? { ...initial, color: defaultVnbotAvatarValue(seededVnbotBodyColor(initial.id)) }
+      : initial;
+  });
   const userPickedLook = useRef(false);
   const lookSpace = useRef(spaceId);
   const hadBots = useRef(targetBots.length > 0);
   useEffect(() => {
-    if (userPickedLook.current) return;
+    if (userPickedLook.current || avatarSet === "vnbot") return;
     const spaceChanged = spaceId !== lookSpace.current;
     const botsArrived = !hadBots.current && targetBots.length > 0;
     if (!spaceChanged && !botsArrived) return;
     lookSpace.current = spaceId;
     hadBots.current = targetBots.length > 0;
     setLook((current) => reseedBotLook(current, targetBots));
-  }, [spaceId, targetBots]);
+  }, [avatarSet, spaceId, targetBots]);
   const identity = newBotPreviewIdentity(avatarSet, look);
   // Creating the bot closes this dialog, so a success keeps it held.
   const save = useSave({ save: onCreate, closesScreen: true });

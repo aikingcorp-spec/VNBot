@@ -418,7 +418,7 @@ function PromptAskCard({
               ? "question-card"
               : undefined
       }
-      size={routineUpdate ? "md" : approvalActions && !block.instructionUpdate ? "lg" : "xl"}
+      size={routineUpdate ? "md" : "xl"}
       className={cn(
         "@container",
         answeredQuestion && !optionQuestion && "opacity-50 [&_button:disabled]:opacity-100",

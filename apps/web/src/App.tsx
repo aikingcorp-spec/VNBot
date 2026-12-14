@@ -53,7 +53,6 @@ import {
   showSessionUnavailable,
 } from "./lib/auth/session-gate";
 import {
-  CONVERSATION_ASKS_PREFIX,
   MCP_OAUTH_CALLBACK_PATH,
   newAccountDestination,
   PAGE_APP_SPACE_ID,
@@ -512,6 +511,8 @@ function SessionApp() {
   const webAppIsRefused = useSyncExternalStore(subscribeWebAppRefusal, webAppRefused, () => false);
   const session = authClient.useSession();
   const { pathname, search } = useLocation();
+  const appDestination =
+    signInNext(pathname + search) ?? (pathname === "/app" ? planDestination(searchParams) : null);
   const screen = analyticsScreen(pathname);
   const analyticsUserId = session.data?.user.id;
   const sessionCreatedAt = session.data?.session?.createdAt;
@@ -857,19 +858,7 @@ function SessionApp() {
                   user ? (
                     <PrepaidPaymentPage />
                   ) : (
-                    <Navigate
-                      to={
-                        pathname === "/app" && searchParams.has("plans")
-                          ? `${hasSignedInBefore() ? "/sign-in" : "/sign-up"}?next=${encodeURIComponent(pathname + search)}`
-                          : `/sign-in?next=${encodeURIComponent(
-                              // A team-chat conversation's page keeps the Space it is in.
-                              pathname.startsWith(CONVERSATION_ASKS_PREFIX)
-                                ? pathname + search
-                                : pathname,
-                            )}`
-                      }
-                      replace
-                    />
+                    <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
                   )
                 }
               />
@@ -877,9 +866,11 @@ function SessionApp() {
                 element={
                   user ? (
                     <AppAccessLayout />
+                  ) : pathname === "/app" && searchParams.has("plans") && appDestination ? (
+                    <DefaultAuthRedirect next={appDestination} keepNextWhenOpen />
                   ) : (
                     <Navigate
-                      to={`/sign-in?next=${encodeURIComponent(signInNext(pathname + search) ?? (pathname === "/app" ? planDestination(searchParams) : null) ?? pathname)}`}
+                      to={`/sign-in?next=${encodeURIComponent(appDestination ?? pathname)}`}
                       replace
                     />
                   )

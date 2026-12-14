@@ -1,5 +1,7 @@
 import type { HomeExportOptions } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
+import { ExportManifestSchema } from "@rakazo/contracts";
+import { AGENT_IMPORT_ARCHIVE_LIMITS, openExportArchive } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
@@ -30,7 +32,19 @@ function botDb(overrides: { memory?: () => Promise<{ path: string; content: stri
     bot: { findFirst: vi.fn(async () => juniper) },
     memoryDocument: { findMany: vi.fn(overrides.memory ?? (async () => [])) },
     routine: { findMany: vi.fn(async () => []) },
-    message: { findMany: vi.fn(async () => []) },
+    message: {
+      findMany: vi.fn(async () => [
+        {
+          id: "message-1",
+          threadId: juniper.thread.id,
+          seq: 0,
+          role: "system",
+          botId: juniper.id,
+          blocks: [{ kind: "routine_event", name: "Water", change: "created" }],
+          createdAt: new Date("2026-01-01T00:00:00Z"),
+        },
+      ]),
+    },
     space: { findUnique: vi.fn(async () => ({ pausedAt: null, deletingAt: null })) },
     spaceMember: { findFirst: vi.fn(async () => ({ spaceId: actor.spaceId })) },
     user: {
@@ -138,7 +152,16 @@ describe("exporting several bots", () => {
 
     const first = await download(link);
     expect(first.headers.get("content-type")).toBe("application/zip");
-    await first.arrayBuffer();
+    const archive = openExportArchive(
+      new Uint8Array(await first.arrayBuffer()),
+      AGENT_IMPORT_ARCHIVE_LIMITS,
+    );
+    const text = archive.read("juniper-export.json");
+    const manifest = ExportManifestSchema.parse(JSON.parse(text));
+    expect(manifest.history[0]?.blocks).toEqual([
+      { kind: "routine_event", change: "created", name: "Water" },
+    ]);
+    expect(text).toBe(JSON.stringify(manifest, null, 2));
     expect((await download(link)).status).toBe(410);
   });
 });

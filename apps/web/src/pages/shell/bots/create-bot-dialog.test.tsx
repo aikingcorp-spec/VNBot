@@ -110,7 +110,10 @@ describe("CreateBotDialog", () => {
   it("starts with VNBot mascots and sends the selected mascot set", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate, DEFAULT_NEW_BOT_AVATAR_SET);
-    expect(document.querySelector('[data-testid="vnbot-shape-non"]')).not.toBeNull();
+    expect(button("Nón").getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("[data-vnbot-avatar]")?.getAttribute("data-vnbot-shape")).toBe(
+      "non",
+    );
     await click(button("Sen"));
     await typeName("Scout");
     await click(button("Create"));
