@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
+import type { Bot, Me } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
@@ -147,6 +147,10 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     ...chatPreferencesQuery(queries, userId),
     placeholderData: bootstrapMe && bootstrapMe.userId === userId ? bootstrapMe : undefined,
   });
+  function updateComputerChoice(next: Me) {
+    setBootstrapMe(next);
+    queryClient.setQueryData(queries.me.queryOptions().queryKey, next);
+  }
   const chatPreferences = useChatPreferences(me?.chatPreferences);
   const enterToSend = composerEnterToSendPreference.use();
   const showToolActivity = toolActivityPreference.use();
@@ -630,10 +634,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
       {bootstrapMe !== undefined ? (
         <HostComputerPrompt
           initialMe={me ?? bootstrapMe ?? undefined}
-          onMeUpdated={(next) => {
-            setBootstrapMe(next);
-            queryClient.setQueryData(queries.me.queryOptions().queryKey, next);
-          }}
+          onMeUpdated={updateComputerChoice}
         />
       ) : null}
       {userId && bootstrapMe ? (
@@ -870,16 +871,13 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
               <ComputerModeNotice me={me} />
               <ComputerPanel
                 {...computerControls.panelProps(active)}
-                sandboxProvider={me?.sandboxProvider ?? bootstrapMe?.sandboxProvider}
+                me={me ?? bootstrapMe ?? undefined}
+                onMeUpdated={updateComputerChoice}
                 onRecovered={(sandboxProvider) => {
                   setBootstrapMe((prev) => (prev ? { ...prev, sandboxProvider } : prev));
                   computerControls.holdComputerRecovery();
                 }}
-                onOpenComputerSettings={
-                  bootstrapMe?.computerSettingsEnabled === true
-                    ? () => openSettings("computer")
-                    : undefined
-                }
+                onOpenComputerSettings={() => openSettings("computer")}
               />
             </>
           ) : null

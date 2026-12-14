@@ -67,6 +67,8 @@ async function render(
         booting={false}
         showingRecoveryHint={false}
         showComputerRecoveryHint={false}
+        onMeUpdated={vi.fn()}
+        onOpenComputerSettings={vi.fn()}
         onRecovered={() => undefined}
         onRecoveryDismissed={() => undefined}
         onOpen={onOpen}
