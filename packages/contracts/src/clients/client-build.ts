@@ -30,7 +30,7 @@ export const ANDROID_APP_STORE_URL: string | null = null;
 export const ANDROID_APK_URL: string | null = null;
 export const CHANGELOG_URL = "https://vnbot.run/co-gi-moi/";
 export const FEEDBACK_ISSUE_URL = "https://github.com/aikingcorp-spec/VNBot/issues/new";
-export const SUPPORT_EMAIL = "hello@vnbot.run";
+export const SUPPORT_EMAIL = "aiking.corp@gmail.com";
 
 const BUILD_ID = /^\d{14}$/;
 

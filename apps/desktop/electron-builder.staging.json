@@ -113,7 +113,7 @@
   "linux": {
     "executableName": "vnbot-preview",
     "icon": "assets/icon-vnbot.png",
-    "maintainer": "VNBot <hello@vnbot.run>",
+    "maintainer": "VNBot <aiking.corp@gmail.com>",
     "vendor": "VNBot",
     "target": [
       {
