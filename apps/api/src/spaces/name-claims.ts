@@ -198,7 +198,9 @@ export async function setAvailability(
         ? personalItem(await tx.agentSkill.findFirst({ where: { ...visible, source: "user" } }))
         : input.kind === "mcpServer"
           ? personalItem(await tx.mcpServer.findFirst({ where: { ...visible, installId: null } }))
-          : personalItem(await tx.capabilityInstall.findFirst({ where: visible }));
+          : personalItem(
+              await tx.capabilityInstall.findFirst({ where: { ...visible, botId: null } }),
+            );
     if (!item) throw new ORPCError("NOT_FOUND");
     if (item.accountOfId)
       throw new ClientError("BAD_REQUEST", "An MCP account is available wherever its server is.");
@@ -317,7 +319,7 @@ export async function rehomeItemsLeaving(prisma: PrismaClient, spaceId: string):
     const include = { availableIn: AVAILABILITY_SELECT };
     const where = { spaceId, OR: [{ allSpaces: true }, { availableIn: { some: {} } }] };
     const [installs, servers, skills] = await Promise.all([
-      prisma.capabilityInstall.findMany({ where, include }),
+      prisma.capabilityInstall.findMany({ where: { ...where, botId: null }, include }),
       // An account moves with its server below, so the two share one outcome.
       prisma.mcpServer.findMany({
         where: { ...where, installId: null, accountOfId: null },

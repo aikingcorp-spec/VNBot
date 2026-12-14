@@ -154,7 +154,8 @@ export function capabilitiesRoutes(ctx: RouterContext) {
       await lockPluginInstalls(tx, actor);
       if (managedId) await lockPluginInstalls(tx, actor, managedId);
       const existing = await tx.capabilityInstall.findFirst({
-        where: { id, ...personalOrOrganizationItemIn(actor) },
+        // A bot's official package belongs to the bot, not to the installs a person manages.
+        where: { id, botId: null, ...personalOrOrganizationItemIn(actor) },
       });
       if (!existing) return;
       if (existing.organizationId && existing.organizationId !== managedId) {
@@ -320,7 +321,8 @@ export function capabilitiesRoutes(ctx: RouterContext) {
       list: authed.capabilities.list.handler(async ({ context }) => {
         const managedId = await managedOrganizationId(deps.prisma, context.actor);
         const rows = await deps.prisma.capabilityInstall.findMany({
-          where: personalOrOrganizationItemIn(context.actor),
+          // A bot's official package ("bot-official") is no install kind the list can carry.
+          where: { ...personalOrOrganizationItemIn(context.actor), botId: null },
           include: { availableIn: AVAILABILITY_SELECT },
         });
         return rows.map((row) => ({

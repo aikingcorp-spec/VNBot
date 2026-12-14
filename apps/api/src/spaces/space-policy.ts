@@ -151,7 +151,8 @@ async function spaceTools(prisma: PrismaClient, actor: Scope, allowed: string[] 
           orderBy: { name: "asc" },
         }),
         prisma.capabilityInstall.findMany({
-          where: { ...inSpace, kind: { not: "skill" } },
+          // A bot's official package adds no tools of its own.
+          where: { ...inSpace, kind: { not: "skill" }, botId: null },
           select: { id: true, name: true, kind: true, config: true },
           orderBy: { name: "asc" },
         }),

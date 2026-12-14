@@ -202,6 +202,45 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
     return result;
   }
 
+  it(
+    "keeps a bot's official package out of the installs list and its removal",
+    asActor(async () => {
+      const botId = `plugin-bot-${suffix}`;
+      const packageId = await runAsSystem("official bot package fixture", async () => {
+        await prisma.bot.create({
+          data: {
+            id: botId,
+            spaceId: actor.spaceId,
+            userId: actor.userId,
+            name: "Sales",
+            color: "blue",
+          },
+        });
+        const row = await prisma.capabilityInstall.create({
+          data: {
+            botId,
+            spaceId: actor.spaceId,
+            userId: actor.userId,
+            kind: "bot-official",
+            name: "Sales",
+            source: "sales-outbound",
+            version: "1",
+            config: {},
+          },
+        });
+        return row.id;
+      });
+      // The list's kinds exclude bot packages, so one listed row would fail the whole list.
+      expect((await client().capabilities.list()).map((row) => row.id)).not.toContain(packageId);
+      await client().capabilities.remove({ id: packageId });
+      expect(
+        await runAsSystem("read the official bot package", () =>
+          prisma.capabilityInstall.findUnique({ where: { id: packageId }, select: { id: true } }),
+        ),
+      ).toEqual({ id: packageId });
+    }),
+  );
+
   it("keeps the connector when another Space claims a skill name during a parts swap", async () => {
     const rpc = client();
     const install = await runAsTenant(actor, async () =>
