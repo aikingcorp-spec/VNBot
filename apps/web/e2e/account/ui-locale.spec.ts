@@ -68,7 +68,9 @@ test("Vietnamese can be selected, survives reload, and switches back to English"
   await picker.click();
   await page.getByRole("option", { name: "Tiếng Việt", exact: true }).click();
   await expect(settings.getByRole("heading", { name: "Chung", exact: true })).toBeVisible();
-  await expect(settings.getByRole("heading", { name: "Tài khoản", exact: true })).toBeVisible();
+  await expect(
+    settings.getByTestId("account-card").getByRole("heading", { name: "Tài khoản", exact: true }),
+  ).toBeVisible();
   await expect(settings.getByText("Ngôn ngữ", { exact: true })).toBeVisible();
   await expect(picker).toHaveText("Tiếng Việt");
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");

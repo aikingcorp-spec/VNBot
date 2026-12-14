@@ -310,7 +310,7 @@ test("shows directly registered MCP servers in Integrations without catalog conn
       expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
         0,
       );
-    } else {
+    } else if (!hasServiceIcon) {
       await expect(server.getByText(name.charAt(0), { exact: true })).toBeVisible();
     }
     await expect(server.getByRole("button")).toHaveCount(0);

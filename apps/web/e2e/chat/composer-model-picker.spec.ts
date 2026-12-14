@@ -13,7 +13,7 @@ type BotRow = { id: string; name: string; modelProvider: string | null; modelId:
 
 async function enableComposerModelPicker(page: Page) {
   const settings = await openUserSettings(page);
-  await settings.getByRole("button", { name: "Advanced", exact: true }).click();
+  await expect(settings.getByRole("heading", { name: "Chat", exact: true })).toBeVisible();
   const toggle = settings.getByTestId("composer-model-picker-toggle");
   await expect(toggle).not.toBeChecked();
   await toggle.click();

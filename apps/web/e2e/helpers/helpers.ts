@@ -120,7 +120,7 @@ export async function usePasswordSignIn(page: Page) {
   });
 }
 
-async function verificationLink(page: Page, email: string) {
+export async function verificationLink(page: Page, email: string) {
   const emailApi = process.env.API_URL ?? "http://127.0.0.1:3110";
   const outbox = await page.request.get(`${emailApi}/__e2e/emails`);
   if (!outbox.ok()) throw new Error(`e2e emails ${outbox.status()}`);

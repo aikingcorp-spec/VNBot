@@ -6,6 +6,7 @@ import {
   SANDBOX_SIZE_HOURLY_COST_MICROS,
   sandboxAllowanceHours,
 } from "@rakazo/contracts";
+import { signupRequiresEmailVerification } from "@rakazo/core";
 import {
   captureScreenshot,
   completeOnboarding,
@@ -13,6 +14,7 @@ import {
   openUserSettings,
   rpc,
   signup,
+  verificationLink,
 } from "../helpers/helpers";
 
 const price = { amount: 1200, currency: "usd", interval: "month", intervalCount: 1 } as const;
@@ -107,17 +109,17 @@ test("survey-first signup keeps the trial behind the existing questions", async 
   });
 
   await signup(page, `survey-first-${Date.now()}@rakazo.test`, "password12", "Demo Customer");
-  await expect(page.getByRole("heading", { name: "Welcome to Rakazo" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Choose how to use Rakazo" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Welcome to VNBot" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose how to use VNBot" })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "signup-survey-before-payment");
 
   await page.getByRole("button", { name: "Personal", exact: true }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Choose how to use Rakazo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose how to use VNBot" })).toBeVisible();
   await expect.poll(() => surveyed).toBe(true);
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Choose how to use Rakazo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose how to use VNBot" })).toBeVisible();
 });
 
 test("choose your own key or monthly credits, then add a one-time top-up", async ({
@@ -143,7 +145,7 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
   });
   await page.route("**/rpc/billing/status", (route) => route.fulfill({ json: { json: status } }));
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Choose how to use Rakazo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose how to use VNBot" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Plan", exact: true })).toContainText(
     "$12 / month",
   );
@@ -389,7 +391,7 @@ test("only the owner can open billing from a canceled plan", async ({ page }, te
   );
   await page.reload();
 
-  const plans = page.getByRole("heading", { name: "Choose how to use Rakazo" });
+  const plans = page.getByRole("heading", { name: "Choose how to use VNBot" });
   const manage = page.getByRole("button", { name: "Manage billing", exact: true });
   await expect(plans).toBeVisible();
   await expect(manage).toBeVisible();
@@ -498,7 +500,7 @@ test("start a bigger own-key plan billed yearly", async ({ page }, testInfo) => 
     page.getByRole("button", { name: "Start 7-day free trial", exact: true }).click(),
   ]);
   // The checkout is mocked, so the paywall returns; waiting lets the reload's requests settle.
-  await expect(page.getByRole("heading", { name: "Choose how to use Rakazo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose how to use VNBot" })).toBeVisible();
   expect(selected).toEqual({ funding: "byok", interval: "year", tier: "pro" });
 });
 
@@ -507,11 +509,15 @@ test("start a trial with the tier and billing period chosen before sign-up", asy
 }, testInfo) => {
   await page.route("**/api/auth/capabilities", async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), billing: true, emailCode: false },
+    });
   });
   await page.route("**/rpc/me", (route) => enableBilling(route, "me"));
   await page.route("**/rpc/bootstrap", (route) => enableBilling(route, "bootstrap"));
   const status = billingStatus({
+    creditPurchasesEnabled: true,
     funding: null,
     byokPriceCents: 1500,
     byokAnnualPriceCents: 14400,
@@ -522,12 +528,27 @@ test("start a trial with the tier and billing period chosen before sign-up", asy
     route.fulfill({ json: { json: { url: new URL("/app?paid", page.url()).href } } }),
   );
 
+  const email = `pricing-trial-${Date.now()}@rakazo.test`;
   await page.goto("/app?plans=pro&interval=month");
   await openEmailSignIn(page);
   await page.getByPlaceholder("Your name").fill("Demo Customer");
-  await page.getByPlaceholder("Your email address").fill(`pricing-trial-${Date.now()}@rakazo.test`);
+  await page.getByPlaceholder("Your email address").fill(email);
   await page.getByPlaceholder("Password").fill("password12");
+  const signedUp = page.waitForResponse("**/api/auth/sign-up/email");
   await page.getByRole("button", { name: "Create account" }).click();
+  if (signupRequiresEmailVerification(await (await signedUp).json())) {
+    const back = page.getByRole("link", { name: "Back to sign in" });
+    await expect(back).toBeVisible();
+    const verified = await page.request.get(await verificationLink(page, email), {
+      maxRedirects: 0,
+    });
+    expect(verified.status()).toBeLessThan(400);
+    await back.click();
+    await openEmailSignIn(page);
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByLabel("Password", { exact: true }).fill("password12");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  }
 
   const plan = page.getByRole("combobox", { name: "Plan", exact: true });
   await expect(plan).toContainText("Pro");
@@ -563,7 +584,7 @@ test("an early user whose free period ended can still self-host", async ({ page 
   await page.reload();
   await expect(page.getByRole("link", { name: "self-host" })).toHaveAttribute(
     "href",
-    "https://rakazo.com/docs/self-host",
+    "https://vnbot.run/tu-van-hanh/",
   );
   await captureScreenshot(page, testInfo, "billing-free-period-ended");
 });

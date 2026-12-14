@@ -208,17 +208,18 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
     .dragTo(sidebar.locator(`[data-roster-bot-id="${chiefId}"]`));
   await rejectedReorderStarted;
 
+  // Replay Beta before Chief over the saved order. Beta is already before Alpha there.
   const queuedReorderSaved = page.waitForResponse(
     (response) => response.url().includes("/rpc/bots/reorder") && response.ok(),
   );
   await sidebar
     .locator(`[data-roster-bot-id="${beta.id}"]`)
-    .dragTo(sidebar.locator(`[data-roster-bot-id="${alpha.id}"]`));
+    .dragTo(sidebar.locator(`[data-roster-bot-id="${chiefId}"]`));
   releaseRejectedReorder();
   await queuedReorderSaved;
-  await expect.poll(order).toEqual([beta.id, alpha.id, chiefId]);
+  await expect.poll(order).toEqual([beta.id, chiefId, alpha.id]);
   await page.reload();
-  await expect.poll(order).toEqual([beta.id, alpha.id, chiefId]);
+  await expect.poll(order).toEqual([beta.id, chiefId, alpha.id]);
 });
 
 test("chat composer controls are vertically centered", async ({ page }, testInfo) => {

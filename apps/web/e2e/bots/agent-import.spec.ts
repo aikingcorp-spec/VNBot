@@ -135,8 +135,15 @@ test("imports an OpenClaw folder and another assistant's document as new bots", 
 
   const panel = await openImport(page);
   // One step at a time: only where the agent comes from, with no Back on the first step.
-  await expect(panel.getByRole("button")).toHaveCount(6);
-  for (const name of ["OpenClaw", "Hermes", "Grok Bot", "VNBot", "Another assistant"]) {
+  await expect(panel.getByRole("button")).toHaveCount(7);
+  for (const name of [
+    "Nhập file bot",
+    "OpenClaw",
+    "Hermes",
+    "Grok Bot",
+    "VNBot",
+    "Another assistant",
+  ]) {
     await expect(origin(panel, name)).toBeVisible();
   }
   await captureScreenshot(page, testInfo, "agent-import-choose");

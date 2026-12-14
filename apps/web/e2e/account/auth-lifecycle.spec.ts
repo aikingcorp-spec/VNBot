@@ -156,7 +156,6 @@ test("a browser outside the desktop app opens sign-in on its local server", asyn
     }),
   );
   await page.goto("/");
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { name: "Sign in to VNBot" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign up", exact: true })).toHaveCount(0);
@@ -232,7 +231,6 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
   expect(pageErrors).toEqual([]);
   await page.goto("/");
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { name: "Sign in to VNBot" })).toBeVisible();
   await captureScreenshot(page, testInfo, "37-logged-out-returning");

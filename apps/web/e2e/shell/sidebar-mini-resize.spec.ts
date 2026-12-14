@@ -175,7 +175,10 @@ test("narrow desktop keeps the chat width when both panels are open", async ({
   const handle = page.getByRole("separator", { name: "Resize bots sidebar" });
   await handle.focus();
   await handle.press("End");
-  await expect(sidebar).toHaveCSS("width", "480px");
+  const railWidth = await page
+    .getByTestId("app-rail")
+    .evaluateAll((rails) => rails[0]?.getBoundingClientRect().width ?? 0);
+  await expect(sidebar).toHaveCSS("width", `${800 - railWidth - 320}px`);
   await openBotPanel(page);
   const panel = page.getByTestId("side-panel");
   await expect(panel).toHaveCSS("position", "absolute");

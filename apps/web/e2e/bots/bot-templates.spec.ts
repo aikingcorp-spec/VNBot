@@ -19,8 +19,8 @@ test("a bot template previews what it adds, then creates a bot with a paused rou
   await completeOnboarding(page);
 
   await page.getByTestId("user-menu-trigger").click();
-  await page.getByRole("button", { name: "Bot templates", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Bot templates", exact: true });
+  await page.getByRole("button", { name: "Bot catalog", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Bot catalog", exact: true });
   const cards = dialog.getByTestId("bot-template-card");
   await expect(cards).toHaveCount(22);
   const briefing = dialog.getByRole("button", { name: "Bản tin buổi sáng", exact: true });

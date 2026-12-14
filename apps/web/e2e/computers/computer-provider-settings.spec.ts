@@ -219,7 +219,7 @@ test("a team owner can cancel a personal connection on a server with no default"
   const settings = await openUserSettings(page, "computer");
   const form = settings.getByTestId("computer-provider-settings");
   await expect(form).toContainText("Your provider may charge you");
-  await chooseOption(form.getByLabel("Team Computer", { exact: true }), "Test desktop");
+  await chooseOption(form.getByLabel("Provider", { exact: true }), "Test desktop");
   await form.getByLabel("Access key secret").fill("synthetic-token");
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form.getByLabel("Access key secret")).toHaveCount(0);

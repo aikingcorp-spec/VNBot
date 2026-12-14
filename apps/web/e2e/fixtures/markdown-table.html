@@ -9,7 +9,7 @@
     <div id="root"></div>
     <script type="module">
       const params = new URLSearchParams(location.search);
-      if (params.has("rtl")) await import("./rtl-markdown-table.tsx");
+      if (params.has("transcript")) await import("./rtl-markdown-table.tsx");
       else await import("./markdown-table.tsx");
     </script>
   </body>

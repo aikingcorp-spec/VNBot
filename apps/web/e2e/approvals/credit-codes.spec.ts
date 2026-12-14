@@ -24,6 +24,14 @@ test("an unverified account is sent a code to verify its email before redeeming"
   const stamp = Date.now();
   const email = `redeem-verify-${stamp}@rakazo.test`;
   await signup(page, email, "password12", `Verify ${stamp}`);
+  await page.route("**/api/auth/get-session**", async (route) => {
+    const response = await route.fetch();
+    const session = await response.json();
+    await route.fulfill({
+      response,
+      json: { ...session, user: { ...session.user, emailVerified: false } },
+    });
+  });
   await page.route("**/rpc/billing/redeemCreditCode", (route) =>
     route.fulfill({
       status: 403,

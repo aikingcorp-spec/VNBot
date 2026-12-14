@@ -59,6 +59,9 @@ for (const result of ["empty", "plugin", "unavailable"] as const) {
     await page.route("**/rpc/connections/catalog", (route) =>
       route.fulfill({ json: { json: [] } }),
     );
+    await page.route("**/rpc/capabilities/catalogSearch", (route) =>
+      route.fulfill({ json: { json: { enabled: true, results: [] } } }),
+    );
     await page.route("**/rpc/marketplace/catalog", async (route) => {
       await pending;
       await route.fulfill({
@@ -100,7 +103,7 @@ for (const result of ["empty", "plugin", "unavailable"] as const) {
     await completeOnboarding(page);
     await page.getByRole("button", { name: "Connect apps", exact: true }).click();
     const loading = page.getByLabel("Loading plugins…", { exact: true });
-    const noMatches = page.getByText("No matches in your current catalogs.", { exact: true });
+    const noMatches = page.getByText("No apps match your search.", { exact: true });
     try {
       await expect(loading).toBeVisible();
       await page.getByPlaceholder("Search apps", { exact: true }).fill("missing");
