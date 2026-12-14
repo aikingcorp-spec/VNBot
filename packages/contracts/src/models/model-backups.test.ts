@@ -535,6 +535,7 @@ it("hides saved CLI connections when the catalog stops offering them and exclude
     organizationModelProviders([
       { id: "anthropic", auth: "both" },
       { id: "antigravity-cli", auth: "cli" },
+      { id: "openai-codex", auth: "oauth" },
       { id: "custom", baseUrl: "https://example.test/v1" },
     ]),
   ).toEqual([{ id: "anthropic", auth: "both" }]);

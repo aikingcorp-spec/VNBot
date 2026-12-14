@@ -428,10 +428,16 @@ export const OrganizationModelConnectInputSchema = ModelConnectInputSchema.safeE
 
 export type OrganizationModelConnectInput = z.input<typeof OrganizationModelConnectInputSchema>;
 
+/**
+ * Providers an organization can share with an API key. A sign-in-only subscription, such as a
+ * ChatGPT plan, belongs to the person who signs in, so each member connects it for themselves.
+ */
 export function organizationModelProviders<
   T extends { id: string; baseUrl?: string; auth?: string },
 >(providers: readonly T[]): T[] {
-  return providers.filter((provider) => !provider.baseUrl && provider.auth !== "cli");
+  return providers.filter(
+    (provider) => !provider.baseUrl && provider.auth !== "cli" && provider.auth !== "oauth",
+  );
 }
 
 export const ModelOAuthSignInModeSchema = z.enum(["device-code", "auth-url"]);
