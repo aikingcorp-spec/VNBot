@@ -29,8 +29,8 @@ const models = vi.hoisted(() => ({
   finishOAuth: vi.fn(),
   cancelOAuth: vi.fn(),
   submitOAuthCode: vi.fn(),
-  // Read keys for the Models data a sign-in here makes stale.
-  credentials: vi.fn(),
+  // Read keys for the Models data a sign-in here makes stale; the account voice pane lists them.
+  credentials: vi.fn(async () => [] as unknown[]),
   list: vi.fn(),
 }));
 
@@ -1573,4 +1573,53 @@ describe("the API key stays with the server URL it was typed for", () => {
       vi.unstubAllGlobals();
     }
   });
+});
+
+// VNBot: a ChatGPT subscription can voice calls; its choice lives on the account voice pane.
+it("offers the account voice from a subscription connection on the account pane only", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  voice.catalog.mockResolvedValue([
+    { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
+  ]);
+  voice.credentials.mockResolvedValue([]);
+  voice.status.mockResolvedValue({ ready: false });
+  voice.realtime.status.mockResolvedValue({
+    enabled: true,
+    credentialId: "chatgpt",
+    voiceId: "cove",
+    voices: ["cove", "ember"],
+  } as never);
+  models.credentials.mockResolvedValue([
+    {
+      id: "chatgpt",
+      provider: "chatgpt",
+      label: "ChatGPT",
+      hasKey: false,
+      isDefault: true,
+      supportsAccountVoice: true,
+    },
+  ]);
+  for (const scope of ["account", "space"] as const) {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          withQueries(<VoiceSettingsOverlay embedded scope={scope} onClose={() => undefined} />),
+        );
+      });
+      const pane = container.querySelector('[data-testid="native-voice-settings"]');
+      if (scope === "account") {
+        expect(pane?.textContent).toContain("Account voice");
+        expect(pane?.textContent).toContain("ChatGPT");
+      } else {
+        expect(pane).toBeNull();
+      }
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  }
+  vi.unstubAllGlobals();
 });

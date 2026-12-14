@@ -17,6 +17,11 @@ const voice = vi.hoisted(() => ({
   disconnect: vi.fn(),
   setVoice: vi.fn(),
   setSpeechModel: vi.fn(),
+  // VNBot account voice (ChatGPT subscription calls) renders on the account pane.
+  realtime: {
+    status: vi.fn(async () => ({ enabled: false, voices: [] as string[] })),
+    configure: vi.fn(async () => undefined),
+  },
 }));
 
 const models = vi.hoisted(() => ({

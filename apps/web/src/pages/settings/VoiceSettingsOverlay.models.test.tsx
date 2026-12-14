@@ -17,7 +17,13 @@ const voice = vi.hoisted(() => ({
   disconnect: vi.fn(),
   setVoice: vi.fn(),
   setSpeechModel: vi.fn(),
+  // VNBot account voice (ChatGPT subscription calls) renders on the account pane.
+  realtime: {
+    status: vi.fn(async () => ({ enabled: false, voices: [] as string[] })),
+    configure: vi.fn(async () => undefined),
+  },
 }));
+const models = vi.hoisted(() => ({ credentials: vi.fn(async () => []) }));
 
 const { speak, activeCall } = vi.hoisted(() => ({
   speak: vi.fn(async () => undefined),
@@ -26,9 +32,9 @@ const { speak, activeCall } = vi.hoisted(() => ({
 vi.mock("../../lib/calls/tts.js", () => ({ speaker: { speak, state: {} } }));
 vi.mock("../../lib/calls/call-session", () => ({ useCallSession: () => activeCall.current }));
 vi.mock("../../lib/query/rpc", () => ({
-  rpc: { voice },
-  rpcForSpace: () => ({ voice }),
-  createSpaceRpc: () => ({ voice }),
+  rpc: { voice, models },
+  rpcForSpace: () => ({ voice, models }),
+  createSpaceRpc: () => ({ voice, models }),
   selectedSpaceId: () => null,
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));

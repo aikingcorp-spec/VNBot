@@ -35,6 +35,7 @@ import {
 import { isCancelledError, useQueryClient } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { NativeVoiceSettings } from "../../components/call/NativeVoiceSettings";
 import { Notice } from "../../components/Notice";
 import { OverlayDialog } from "../../components/OverlayDialog";
 import {
@@ -576,6 +577,8 @@ export function VoiceSettingsOverlay({
 
   const content = (
     <div className="space-y-4">
+      {/* VNBot: a ChatGPT subscription voices calls for the whole account. */}
+      {scope === "account" ? <NativeVoiceSettings disabled={busy} /> : null}
       {loading && !catalog.length ? (
         <div className="grid place-items-center py-10">
           <Spinner
