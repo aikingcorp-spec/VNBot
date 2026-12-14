@@ -145,8 +145,8 @@ describe("VNBot 0.6.0 Linux Docker HostComputerPrompt scenarios", () => {
     const building = viTranslationFor("Setting up the bot computer (first start only)…");
     const pulling = viTranslationFor("Downloading the bot computer…");
     const slow = viTranslationFor("This can take a few minutes.");
-    expect(building).toBe("Đang tạo máy riêng cho bot (chỉ làm một lần)…");
-    expect(pulling).toBe("Đang tải máy riêng cho bot…");
+    expect(building).toBe("Đang thiết lập máy bot (chỉ ở lần khởi động đầu tiên)…");
+    expect(pulling).toBe("Đang tải máy bot…");
     expect(slow).toBe("Việc này có thể mất vài phút.");
   });
 });

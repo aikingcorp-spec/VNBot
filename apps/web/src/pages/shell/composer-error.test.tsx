@@ -142,7 +142,7 @@ it("keeps credentials out of expanded gateway diagnostics", () => {
 it("does not offer a model change for a computer outage or a broken transcript", () => {
   renderError(COMPUTER_PROVIDER_UNAVAILABLE_ERROR);
   const computer = container?.querySelector('[data-testid="composer-error"]');
-  expect(computer?.textContent).toContain("Máy tính của bot chưa sẵn sàng. Hãy thử lại sau.");
+  expect(computer?.textContent).toContain("Máy bot chưa sẵn sàng. Hãy thử lại sau.");
   expect(computer?.querySelector('[data-testid="composer-error-action"]')).toBeNull();
 
   renderError("Unmatched tool result in context");

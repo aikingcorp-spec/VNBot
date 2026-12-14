@@ -99,17 +99,17 @@ msgstr "{0, plural, one {# không gian} other {# không gian}}"
 #. placeholder {0}: ticked.length
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
 msgid "{0, plural, one {Export # bot} other {Export # bots}}"
-msgstr "{0, plural, other {Xuất # trợ lý}}"
+msgstr "{0, plural, other {Xuất # bot}}"
 
 #. placeholder {0}: picked.length
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "{0, plural, one {Import # bot} other {Import # bots}}"
-msgstr "{0, plural, other {Nhập # trợ lý}}"
+msgstr "{0, plural, other {Nhập # bot}}"
 
 #. placeholder {0}: picked.length
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "{0, plural, one {Import # Bot} other {Import # Bots}}"
-msgstr "{0, plural, other {Nhập # Trợ lý}}"
+msgstr "{0, plural, other {Nhập # bot}}"
 
 #. placeholder {0}: pickedGroups.length
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
@@ -416,7 +416,7 @@ msgstr "{count, plural, other {Chuyển # bot sang mặc định của không gi
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 msgid "{count} agents working"
-msgstr "{count} tác vụ đang chạy"
+msgstr "{count} bot đang làm việc"
 
 #: apps/mobile/components/integrations/connected-apps.tsx
 msgid "{count} connectors"
@@ -524,11 +524,11 @@ msgstr "{hiddenSelectedCount, plural, other {# mô hình đã chọn không nằ
 
 #: packages/i18n/src/computer-usage.ts
 msgid "{hours} bot computer hours/month"
-msgstr "{hours} giờ máy tính bot/tháng"
+msgstr "{hours} giờ máy bot/tháng"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "{hours} bot computer hours/month at Standard size · Up to {size}"
-msgstr "{hours} giờ máy tính bot/tháng ở cỡ Tiêu chuẩn · Tối đa {size}"
+msgstr "{hours} giờ máy bot/tháng ở cỡ Tiêu chuẩn · Tối đa {size}"
 
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
@@ -688,7 +688,7 @@ msgstr "{name}: cài đặt tài khoản, chuyển hoặc thêm tài khoản"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "{name}’s computer"
-msgstr "Máy tính của {name}"
+msgstr "Máy bot của {name}"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
@@ -976,7 +976,7 @@ msgstr "{variable} là tên dành riêng. Hãy chọn tên khác."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "{vcpus} vCPU, {memoryGb} GB, {hours} computer hours a month"
-msgstr "{vcpus} vCPU, {memoryGb} GB, {hours} giờ máy tính mỗi tháng"
+msgstr "{vcpus} vCPU, {memoryGb} GB, {hours} giờ máy bot mỗi tháng"
 
 #. placeholder {0}: mention.name
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
@@ -1147,7 +1147,7 @@ msgstr "Mỗi thứ một chút"
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 msgid "A bot setting to reply in a few short messages, like texting, with its working kept out of the chat"
-msgstr "Thiết lập trợ lý trả lời bằng vài tin nhắn ngắn như nhắn tin, không hiện quá trình làm việc trong hội thoại"
+msgstr "Thiết lập để bot trả lời bằng vài tin nhắn ngắn như khi nhắn tin, không hiện quá trình làm việc trong cuộc trò chuyện"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "A command's output"
@@ -1169,7 +1169,7 @@ msgstr "Một câu trả lời có thể trích dẫn tối đa {MAX_REPLY_QUOTE
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "A sandbox limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
-msgstr "Sandbox giới hạn truy cập vào máy của bạn để tăng bảo mật. Dùng {hostLabel} cho phép trợ lý làm việc với tệp và công cụ cục bộ của bạn."
+msgstr "Máy bot riêng hạn chế truy cập vào máy của bạn để tăng bảo mật. Dùng {hostLabel} để bot có thể làm việc với tệp và công cụ trên máy của bạn."
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/lib/bots/agent-import-errors.ts
@@ -1179,7 +1179,7 @@ msgstr "Không thể nhập một tệp không gian làm việc đã chọn. Hã
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 msgid "A shared task list and kanban board your bots can work on"
-msgstr "Danh sách tác vụ và bảng kanban dùng chung để trợ lý của bạn xử lý"
+msgstr "Bảng việc dạng kanban dùng chung, có danh sách phiếu việc để bot của bạn xử lý"
 
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
@@ -1188,7 +1188,7 @@ msgstr "Cần có gói đăng ký để dùng VNBot."
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 msgid "A unified calendar of dated records, routines, and meetings"
-msgstr "Lịch chung cho các bản ghi có ngày, tác vụ định kỳ và cuộc họp"
+msgstr "Lịch chung cho các bản ghi có ngày, quy trình và cuộc họp"
 
 #: apps/mobile/lib/bots/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -1670,7 +1670,7 @@ msgstr "Lịch trình"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 msgid "Agent"
-msgstr "Tác nhân"
+msgstr "Bot"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Agent from another app"
@@ -1769,7 +1769,7 @@ msgstr "Tất cả trạng thái"
 #: apps/mobile/app/board.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "All tasks"
-msgstr "Tất cả tác vụ"
+msgstr "Tất cả phiếu việc"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -1789,7 +1789,7 @@ msgstr "Cho phép"
 
 #: apps/web/src/pages/auth/McpConsent.tsx
 msgid "Allow {client} to list your bots, send them messages, and read your tasks?"
-msgstr "Cho phép {client} liệt kê các trợ lý, gửi tin nhắn cho chúng và đọc tác vụ của bạn?"
+msgstr "Cho phép {client} liệt kê bot của bạn, gửi tin nhắn cho bot và đọc tác vụ của bạn?"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Allow {name} on mobile"
@@ -1851,7 +1851,7 @@ msgstr "Hiện không xem được hạn mức."
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Allowed agents"
-msgstr "Trợ lý được phép"
+msgstr "Bot được cấp quyền"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -1907,7 +1907,7 @@ msgstr "Luôn cho phép"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Always allow routine updates"
-msgstr "Luôn cho phép cập nhật lịch chạy"
+msgstr "Luôn cho phép cập nhật quy trình"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Always allow these tools"
@@ -2203,7 +2203,7 @@ msgstr "Lưu trữ (e)"
 #: apps/mobile/lib/board/board-list.tsx
 #: apps/web/src/pages/space/board-views.tsx
 msgid "Archive task"
-msgstr "Lưu trữ tác vụ"
+msgstr "Lưu trữ phiếu việc"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
@@ -2248,7 +2248,7 @@ msgstr "Hỏi"
 #: apps/mobile/components/bots/ask-bot-button.tsx
 #: apps/web/src/components/spaces/AskBotButton.tsx
 msgid "Ask a bot"
-msgstr "Hỏi trợ lý"
+msgstr "Hỏi bot"
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
@@ -2262,7 +2262,7 @@ msgstr "Hỏi trước"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Ask the bot questions"
-msgstr "Đặt câu hỏi cho trợ lý"
+msgstr "Đặt câu hỏi cho bot"
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
@@ -2281,7 +2281,7 @@ msgstr "Hỏi trước khi gửi, chi tiền hoặc thay đổi trong ứng dụ
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks only before purchases and the first use of your computer. Only Block rules apply."
-msgstr "Chỉ hỏi trước khi mua hàng và lần đầu dùng máy tính của bạn. Chỉ áp dụng quy tắc Chặn."
+msgstr "Chỉ hỏi trước khi mua hàng và lần đầu dùng máy của bạn. Chỉ áp dụng quy tắc Chặn."
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -2291,11 +2291,11 @@ msgstr "Đang ngủ"
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Assign an MCP server to this bot first"
-msgstr "Gán một máy chủ MCP cho trợ lý này trước"
+msgstr "Gán một máy chủ MCP cho bot này trước"
 
 #: packages/i18n/src/phone-call.ts
 msgid "Assistant"
-msgstr "Trợ lý"
+msgstr "Bot"
 
 #: packages/i18n/src/cron.ts
 msgid "at {time}"
@@ -2600,7 +2600,7 @@ msgstr "Thao tác bot"
 
 #: apps/web/src/pages/auth/AdminDefaultsPage.tsx
 msgid "Bot computers"
-msgstr "Máy tính của trợ lý"
+msgstr "Máy bot"
 
 #: packages/i18n/src/page-review.ts
 msgid "Bot couldn't draft a revision"
@@ -2618,7 +2618,7 @@ msgstr "Địa chỉ email của bot"
 #: apps/mobile/app/mail/index.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Bot email addresses aren't enabled on this server."
-msgstr "Địa chỉ email của trợ lý chưa được bật trên máy chủ này."
+msgstr "Địa chỉ email của bot chưa được bật trên máy chủ này."
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Bot is watching, not acting"
@@ -2627,7 +2627,7 @@ msgstr "Bot đang quan sát, chưa hành động"
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Bot memory"
-msgstr "Bộ nhớ trợ lý"
+msgstr "Bộ nhớ bot"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Bot models"
@@ -2683,7 +2683,7 @@ msgstr "Bot và tự động hóa trình duyệt"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "Bots and routines that rely on this connection may stop."
-msgstr "Các trợ lý và tác vụ định kỳ dựa vào kết nối này có thể dừng."
+msgstr "Các bot và quy trình dùng kết nối này có thể dừng."
 
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 msgid "Bots and their own chats stay."
@@ -2696,12 +2696,12 @@ msgstr "Các bot có thể dùng từng thông tin đăng nhập đã nhập cho
 
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
-msgstr "Trợ lý trong mọi không gian chưa có nhà cung cấp riêng sẽ ngừng dùng nhà cung cấp này."
+msgstr "Bot trong mọi không gian chưa có nhà cung cấp riêng sẽ ngừng dùng nhà cung cấp này."
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Bots that work in their own computer while you're away."
-msgstr "Trợ lý làm việc trên máy tính riêng khi bạn vắng mặt."
+msgstr "Bot làm việc trên máy bot riêng khi bạn vắng mặt."
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Bots use the accounts of whoever messages them"
@@ -2709,11 +2709,11 @@ msgstr "Bot dùng tài khoản ứng dụng của người đang nhắn"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Bots with their own computer"
-msgstr "Bot có máy tính riêng"
+msgstr "Bot có máy bot riêng"
 
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Bots with their own computer and browser"
-msgstr "Bot có máy tính và trình duyệt riêng"
+msgstr "Bot có máy bot và trình duyệt riêng"
 
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
 msgid "Bots with their own model"
@@ -2752,7 +2752,7 @@ msgstr "Duyệt máy chủ MCP"
 
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
 msgid "Browse through this computer"
-msgstr "Duyệt web qua máy tính này"
+msgstr "Duyệt web qua máy của bạn"
 
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
 msgid "Browser routing"
@@ -3048,7 +3048,7 @@ msgstr "Đã hủy"
 #: apps/web/src/components/billing/ModelCredits.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Cancelled trials have no computer hours."
-msgstr "Gói dùng thử đã hủy không có giờ máy tính."
+msgstr "Gói dùng thử đã hủy không có giờ máy bot."
 
 #: packages/i18n/src/app-icon.ts
 msgid "Cap"
@@ -3262,7 +3262,7 @@ msgstr "Kiểm tra email của bạn"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 msgid "Checking computer setup…"
-msgstr "Đang kiểm tra thiết lập máy tính…"
+msgstr "Đang kiểm tra thiết lập máy bot…"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Checking connection…"
@@ -3294,7 +3294,7 @@ msgstr "Chọn tệp .zip hoặc tệp xuất"
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/bots/ask-bot-button.tsx
 msgid "Choose a bot"
-msgstr "Chọn một trợ lý"
+msgstr "Chọn một bot"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Choose a bot shape, color, or upload an image"
@@ -3360,7 +3360,7 @@ msgstr "Chọn tệp khác"
 
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
 msgid "Choose at most {max} bots at a time."
-msgstr "Chọn tối đa {max} trợ lý mỗi lần."
+msgstr "Chọn tối đa {max} bot mỗi lần."
 
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "Choose at most {max} exports at a time."
@@ -3372,7 +3372,7 @@ msgstr "Chọn bản sao lưu"
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose bot exports"
-msgstr "Chọn bản xuất trợ lý"
+msgstr "Chọn bản xuất bot"
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
@@ -3521,7 +3521,7 @@ msgstr "Đóng"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Close bot templates"
-msgstr "Đóng mẫu trợ lý"
+msgstr "Đóng Kho bot"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Close chart"
@@ -3534,7 +3534,7 @@ msgstr "Đóng sắp xếp trò chuyện"
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Close computer"
-msgstr "Đóng máy tính"
+msgstr "Đóng máy bot"
 
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 msgid "Close image"
@@ -3607,7 +3607,7 @@ msgstr "Agent đám mây"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Cloud computer"
-msgstr "Máy tính đám mây"
+msgstr "Máy bot đám mây"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/thread/ask-block.tsx
@@ -3724,54 +3724,54 @@ msgstr "Soạn thư"
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Computer"
-msgstr "Máy tính"
+msgstr "Máy bot"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 #: packages/i18n/src/computer-preview.ts
 msgid "Computer failed to boot"
-msgstr "Máy tính không khởi động được"
+msgstr "Máy bot không khởi động được"
 
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "Computer files"
-msgstr "Tệp máy tính"
+msgstr "Tệp trên máy bot"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Computer hours left"
-msgstr "Giờ máy tính còn lại"
+msgstr "Giờ máy bot còn lại"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
 msgid "Computer is {percent}% full"
-msgstr "Máy tính đã dùng {percent}% dung lượng"
+msgstr "Máy bot đã dùng {percent}% dung lượng"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Computer is asleep"
-msgstr "Máy tính đang ngủ"
+msgstr "Máy bot đang ngủ"
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Computer is asleep. Open it to wake."
-msgstr "Máy tính đang ngủ. Mở để đánh thức."
+msgstr "Máy bot đang ngủ. Hãy mở máy để đánh thức."
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Computer is asleep. Take control to wake it."
-msgstr "Máy tính đang ngủ. Hãy tiếp quản điều khiển để đánh thức."
+msgstr "Máy bot đang ngủ. Hãy tiếp quản để đánh thức máy."
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 #: packages/i18n/src/computer-preview.ts
 msgid "Computer is stopped"
-msgstr "Máy tính đã dừng"
+msgstr "Máy bot đã dừng"
 
 #: apps/mobile/components/computers/computer-keyboard-bar.tsx
 msgid "Computer keyboard"
-msgstr "Bàn phím máy tính"
+msgstr "Bàn phím máy bot"
 
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/components/computers/computer-size-row.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Computer size"
-msgstr "Cỡ máy tính"
+msgstr "Cỡ máy bot"
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
@@ -3790,11 +3790,11 @@ msgstr "Máy tính"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 msgid "Computers are available. Reload or open a bot to continue."
-msgstr "Máy tính đã sẵn sàng. Bạn hãy tải lại hoặc mở một bot để tiếp tục."
+msgstr "Máy bot đã sẵn sàng. Hãy tải lại hoặc mở một bot để tiếp tục."
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 msgid "Computers are off on this server."
-msgstr "Máy tính đang tắt trên máy chủ này."
+msgstr "Máy bot đang tắt trên máy chủ này."
 
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -4042,7 +4042,7 @@ msgstr "Bộ kết nối"
 
 #: apps/mobile/app/pair.tsx
 msgid "Connects to your computer over HTTPS."
-msgstr "Kết nối với máy tính của bạn qua HTTPS."
+msgstr "Kết nối với máy của bạn qua HTTPS."
 
 #: apps/mobile/lib/vault/secret-destination.ts
 #: apps/mobile/lib/vault/vault.ts
@@ -4327,7 +4327,7 @@ msgstr "Không duyệt được tiện ích"
 
 #: apps/web/src/pages/bot-templates/SharedBotsPanel.tsx
 msgid "Could not approve this bot"
-msgstr "Không duyệt được trợ lý này"
+msgstr "Không duyệt được bot này"
 
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -4341,7 +4341,7 @@ msgstr "Không thể lưu trữ bot"
 
 #: apps/mobile/app/board.tsx
 msgid "Could not archive the task"
-msgstr "Không lưu trữ được tác vụ"
+msgstr "Không lưu trữ được phiếu việc"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -4368,7 +4368,7 @@ msgstr "Không thể thay đổi"
 #: apps/mobile/components/computers/computer-size-row.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Could not change computer size"
-msgstr "Không thể đổi cấu hình máy tính"
+msgstr "Không thể đổi cấu hình máy bot"
 
 #: apps/mobile/app/(settings)/language.tsx
 msgid "Could not change language"
@@ -4473,7 +4473,7 @@ msgstr "Không thể kết nối nhà cung cấp giọng nói này"
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 #: apps/web/src/pages/shell/computers/use-computer.tsx
 msgid "Could not connect to the computer screen"
-msgstr "Không thể kết nối tới màn hình máy tính"
+msgstr "Không thể kết nối với màn hình máy bot"
 
 #: apps/web/src/pages/auth/McpConsent.tsx
 msgid "Could not connect. Start again from your MCP client."
@@ -4538,7 +4538,7 @@ msgstr "Không thể tạo bot"
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Could not create bots"
-msgstr "Không tạo được trợ lý"
+msgstr "Không tạo được bot"
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Could not create entry"
@@ -4576,7 +4576,7 @@ msgstr "Không thể tạo không gian"
 
 #: apps/mobile/lib/board/new-ticket-sheet.tsx
 msgid "Could not create task"
-msgstr "Không tạo được tác vụ"
+msgstr "Không tạo được phiếu việc"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
@@ -4736,7 +4736,7 @@ msgstr "Không thể tải tệp đã tạo này"
 
 #: apps/mobile/components/bots/bot-profile-menu.tsx
 msgid "Could not duplicate bot"
-msgstr "Không nhân bản được trợ lý"
+msgstr "Không nhân bản được bot"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -4844,7 +4844,7 @@ msgstr "Không thể tải danh sách bot"
 
 #: apps/mobile/lib/board/new-ticket-sheet.tsx
 msgid "Could not load bots."
-msgstr "Không tải được trợ lý."
+msgstr "Không tải được bot."
 
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
@@ -4867,11 +4867,11 @@ msgstr "Không thể tải cuộc trò chuyện"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Could not load computer hours"
-msgstr "Không thể tải giờ máy tính"
+msgstr "Không thể tải số giờ máy bot"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Could not load computer settings"
-msgstr "Không tải được cài đặt máy tính"
+msgstr "Không tải được cài đặt máy bot"
 
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
@@ -5026,7 +5026,7 @@ msgstr "Không tải được mẫu bot"
 
 #: apps/mobile/app/computer.tsx
 msgid "Could not load the desktop. This device cannot reach the screen URL."
-msgstr "Không thể tải màn hình máy tính. Thiết bị này không truy cập được URL màn hình."
+msgstr "Không thể tải màn hình máy bot. Thiết bị này không truy cập được URL màn hình."
 
 #: apps/web/src/components/audit/AuditLog.tsx
 msgid "Could not load the log."
@@ -5040,7 +5040,7 @@ msgstr "Không thể tải sản phẩm này."
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 msgid "Could not load this bot"
-msgstr "Không tải được trợ lý này"
+msgstr "Không tải được bot này"
 
 #: apps/mobile/app/peer-chat.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
@@ -5090,7 +5090,7 @@ msgstr "Chưa đăng xuất được. Vui lòng thử lại."
 
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
-msgstr "Không di chuyển được tác vụ"
+msgstr "Không di chuyển được phiếu việc"
 
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/components/billing/CreditChoice.tsx
@@ -5102,7 +5102,7 @@ msgstr "Không mở được thanh toán"
 
 #: apps/mobile/lib/computers/use-computer-boot.ts
 msgid "Could not open computer"
-msgstr "Không thể mở máy tính"
+msgstr "Không thể mở máy bot"
 
 #: apps/mobile/app/peer-chat.tsx
 #: apps/mobile/components/media/attachment-file.tsx
@@ -5124,7 +5124,7 @@ msgstr "Không thể mở cài đặt bảo mật. Hãy thử lại."
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Could not open the bot"
-msgstr "Không mở được trợ lý"
+msgstr "Không mở được bot"
 
 #: apps/mobile/lib/auth/use-subscription-sign-in.ts
 msgid "Could not open the sign-in page. Try again."
@@ -5219,7 +5219,7 @@ msgstr "Không thể làm mới thông tin hạn mức."
 
 #: apps/mobile/lib/board/board.ts
 msgid "Could not refresh tasks. {detail}"
-msgstr "Không làm mới được tác vụ. {detail}"
+msgstr "Không làm mới được danh sách phiếu việc. {detail}"
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
@@ -5227,7 +5227,7 @@ msgstr "Không từ chối được tiện ích"
 
 #: apps/web/src/pages/bot-templates/SharedBotsPanel.tsx
 msgid "Could not reject this bot"
-msgstr "Không từ chối được trợ lý này"
+msgstr "Không từ chối được bot này"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/lib/account/user-devices.ts
@@ -5332,7 +5332,7 @@ msgstr "Không thể khôi phục tệp"
 
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
-msgstr "Không khôi phục được tác vụ"
+msgstr "Không khôi phục được phiếu việc"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5397,7 +5397,7 @@ msgstr "Không lưu được định tuyến trình duyệt"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Could not save computer settings"
-msgstr "Không lưu được cài đặt máy tính"
+msgstr "Không lưu được cài đặt máy bot"
 
 #: apps/mobile/app/group-settings.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -5571,7 +5571,7 @@ msgstr "Không thể chia sẻ tệp đã tạo này"
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 msgid "Could not share this bot"
-msgstr "Không chia sẻ được trợ lý này"
+msgstr "Không chia sẻ được bot này"
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -5678,7 +5678,7 @@ msgstr "Không thể chuyển tài khoản"
 
 #: apps/mobile/app/computer.tsx
 msgid "Could not switch computer"
-msgstr "Không thể chuyển máy tính"
+msgstr "Không thể chuyển máy bot"
 
 #: apps/mobile/components/inbox/server-menu.tsx
 msgid "Could not switch servers"
@@ -5749,7 +5749,7 @@ msgstr "Không thể cập nhật cuộc trò chuyện"
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "Could not update computer"
-msgstr "Không thể cập nhật máy tính"
+msgstr "Không thể cập nhật máy bot"
 
 #: apps/mobile/app/mail/index.tsx
 msgid "Could not update conversation"
@@ -5804,7 +5804,7 @@ msgstr "Không thể cập nhật ví"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
-msgstr "Không thể xác minh thiết lập máy tính ({failureMessage}). Bạn hãy sửa kết nối rồi kiểm tra lại."
+msgstr "Không thể xác minh thiết lập máy bot ({failureMessage}). Hãy sửa kết nối rồi kiểm tra lại."
 
 #: apps/mobile/components/models/cli-connection-section.tsx
 #: apps/web/src/pages/model-settings/use-model-connection-form.ts
@@ -5869,7 +5869,7 @@ msgstr "Không tải được danh sách trang."
 
 #: apps/web/src/pages/bot-templates/SharedBotsPanel.tsx
 msgid "Couldn't load shared bots"
-msgstr "Không tải được trợ lý đã chia sẻ"
+msgstr "Không tải được bot đã chia sẻ"
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
@@ -5905,7 +5905,7 @@ msgstr "Không thể bắt đầu tạo ảnh đại diện"
 
 #: apps/mobile/app/computer.tsx
 msgid "Couldn't start the computer"
-msgstr "Không thể khởi động máy tính"
+msgstr "Không thể khởi động máy bot"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -5984,11 +5984,11 @@ msgstr "Tạo client OAuth {name}"
 #: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Create a bot"
-msgstr "Tạo trợ lý"
+msgstr "Tạo bot"
 
 #: apps/mobile/lib/board/new-ticket-sheet.tsx
 msgid "Create a bot first to assign tasks."
-msgstr "Tạo một trợ lý trước để giao tác vụ."
+msgstr "Hãy tạo bot trước để giao phiếu việc."
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -6005,12 +6005,12 @@ msgstr "Tạo mã truy cập cá nhân"
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Create a routine"
-msgstr "Tạo một tác vụ định kỳ"
+msgstr "Tạo quy trình"
 
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Create a second bot"
-msgstr "Tạo trợ lý thứ hai"
+msgstr "Tạo bot thứ hai"
 
 #. placeholder {0}: bot.name
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
@@ -6020,7 +6020,7 @@ msgstr "Tạo mục và chuyển {0} vào đó."
 #: apps/mobile/app/board.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "Create a task on the Tasks board for "
-msgstr "Tạo tác vụ trên bảng Tác vụ cho "
+msgstr "Tạo phiếu việc trên Bảng việc cho "
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Create account"
@@ -6051,7 +6051,7 @@ msgstr "Tạo tổ chức"
 #: apps/web/src/pages/routines/RoutineList.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Create routine"
-msgstr "Tạo việc tự động"
+msgstr "Tạo quy trình"
 
 #: apps/mobile/app/new-section.tsx
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
@@ -6947,7 +6947,7 @@ msgstr "Ví dụ: Công việc"
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Each member gets their own chat and computer."
-msgstr "Mỗi thành viên có hội thoại và máy tính riêng."
+msgstr "Mỗi thành viên có cuộc trò chuyện và máy bot riêng."
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Each name can be used once."
@@ -7275,11 +7275,11 @@ msgstr "Mỗi {n} giờ, vào phút {minute}"
 
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot in a space reads its memory and keeps it up to date."
-msgstr "Mọi trợ lý trong một không gian đều đọc bộ nhớ của không gian đó và luôn cập nhật nó."
+msgstr "Mọi bot trong một không gian đều đọc bộ nhớ của không gian đó và luôn cập nhật nó."
 
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
-msgstr "Mọi trợ lý đều đọc bộ nhớ này và luôn cập nhật nó."
+msgstr "Mọi bot đều đọc bộ nhớ này và luôn cập nhật nó."
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/lib/routines/cron.ts
@@ -7329,7 +7329,7 @@ msgstr "Mọi thành viên trong không gian của bot này đều đọc đư�
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
-msgstr "Máy tính của mọi người chạy trên"
+msgstr "Máy bot của mọi người chạy trên"
 
 #: apps/mobile/app/new-group.tsx
 msgid "Ex: Project Falcon"
@@ -7413,7 +7413,7 @@ msgstr "Xuất dữ liệu tài khoản"
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
 #: apps/web/src/pages/settings/SpaceSettingsPanel.tsx
 msgid "Export bots"
-msgstr "Xuất trợ lý"
+msgstr "Xuất bot"
 
 #: apps/mobile/lib/thread/chat-export.ts
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
@@ -7509,7 +7509,7 @@ msgstr "Tệp"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
-msgstr "Tệp hoặc thư mục trên máy tính"
+msgstr "Tệp hoặc thư mục trên máy bot"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders, one per line"
@@ -7544,7 +7544,7 @@ msgstr "Lọc theo người tạo"
 #: apps/mobile/app/board.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "Filter tasks"
-msgstr "Lọc tác vụ"
+msgstr "Lọc phiếu việc"
 
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "Filters"
@@ -7778,7 +7778,7 @@ msgstr "GitHub APK"
 #: apps/mobile/app/mail/index.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Give a bot an email address"
-msgstr "Cấp địa chỉ email cho trợ lý"
+msgstr "Cấp địa chỉ email cho bot"
 
 #: apps/mobile/app/invite.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx
@@ -7862,11 +7862,11 @@ msgstr "Nhóm"
 #: apps/web/src/lib/bots/agent-import-errors.ts
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Groups can have at most 10 bots."
-msgstr "Mỗi nhóm có tối đa 10 trợ lý."
+msgstr "Mỗi nhóm có tối đa 10 bot."
 
 #: packages/i18n/src/bot-removal.ts
 msgid "Groups left with fewer than two active bots are deleted too, including their messages, files, and pages."
-msgstr "Các nhóm còn lại ít hơn hai trợ lý đang hoạt động cũng sẽ bị xóa, bao gồm cả tin nhắn, tệp và trang của nhóm."
+msgstr "Nhóm còn ít hơn hai bot đang hoạt động cũng sẽ bị xóa, cùng với tin nhắn, tệp và trang của nhóm."
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/pages/shell/computers/computer-release-actions.tsx
@@ -7981,7 +7981,7 @@ msgstr "Đã ẩn"
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Hidden from the bot"
-msgstr "Ẩn với trợ lý"
+msgstr "Ẩn với bot"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Hide"
@@ -8076,7 +8076,7 @@ msgstr "giờ"
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ComputerUsage.tsx
 msgid "Hours by computer"
-msgstr "Số giờ theo máy tính"
+msgstr "Số giờ theo máy bot"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
@@ -8149,7 +8149,7 @@ msgstr "Nếu có sự cố"
 
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
 msgid "If this computer is offline when a run starts, the bot browses from the cloud."
-msgstr "Nếu máy tính này ngoại tuyến khi một lượt chạy bắt đầu, trợ lý sẽ duyệt web từ đám mây."
+msgstr "Nếu máy của bạn ngoại tuyến khi lượt chạy bắt đầu, bot sẽ duyệt web từ đám mây."
 
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "If you heard that, voice is ready."
@@ -8509,7 +8509,7 @@ msgstr "Cuộc trò chuyện, tệp và quy trình của bot này sẽ bị xóa
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "Its instructions are longer than a bot can have."
-msgstr "Chỉ dẫn của nó dài hơn mức một trợ lý được phép."
+msgstr "Chỉ dẫn vượt quá độ dài cho phép của bot."
 
 #: apps/mobile/app/pages.tsx
 msgid "Its link stops working. This cannot be undone."
@@ -8757,11 +8757,11 @@ msgstr "Trái"
 
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
-msgstr "Cho phép trợ lý đọc mức sử dụng ứng dụng"
+msgstr "Cho phép bot xem thông tin sử dụng ứng dụng"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Let bots use this computer"
-msgstr "Cho phép bot dùng máy tính này"
+msgstr "Cho phép bot dùng máy của bạn"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AppearancePicker.tsx
@@ -8831,7 +8831,7 @@ msgstr "Dạng danh sách"
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 msgid "Listed in Bot templates."
-msgstr "Đã có trong Mẫu trợ lý."
+msgstr "Đã có trong Kho bot."
 
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Listening"
@@ -8843,7 +8843,7 @@ msgstr "Đang nghe…"
 
 #: apps/web/src/pages/space/Board.tsx
 msgid "Live task updates are unavailable."
-msgstr "Cập nhật tác vụ trực tiếp hiện không khả dụng."
+msgstr "Hiện không thể cập nhật phiếu việc theo thời gian thực."
 
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Live update settings"
@@ -8997,11 +8997,11 @@ msgstr "Đang tải…"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Local access lets bots run commands without asking. Avoid it on shared or public servers."
-msgstr "Truy cập cục bộ cho phép trợ lý chạy lệnh mà không hỏi. Tránh dùng trên máy chủ dùng chung hoặc công khai."
+msgstr "Quyền truy cập máy của bạn cho phép bot chạy lệnh mà không hỏi. Tránh dùng trên máy chủ dùng chung hoặc công khai."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Local computer access requires the latest desktop app."
-msgstr "Truy cập máy tính cục bộ cần ứng dụng máy tính bản mới nhất."
+msgstr "Cần ứng dụng máy tính bản mới nhất để bot truy cập máy của bạn."
 
 #: apps/mobile/app/pair.tsx
 msgid "Local network (HTTP)"
@@ -9101,7 +9101,7 @@ msgstr "Tạo bản sao"
 
 #: packages/i18n/src/avatar-set-request.prompt.ts
 msgid "Make a matching set of profile pictures for every other bot in this space. Ask me what style I'd like first. Then make one picture per bot, all at once, and show me the set. Once I'm happy, set each one as that bot's picture. Keep them here so I can swap one later."
-msgstr "Hãy tạo một bộ ảnh đại diện đồng bộ phong cách cho tất cả trợ lý khác trong không gian này. Trước tiên hãy hỏi tôi muốn phong cách nào. Sau đó tạo mỗi trợ lý một ảnh cùng lúc và cho tôi xem cả bộ. Khi tôi hài lòng, hãy đặt từng ảnh làm ảnh đại diện của trợ lý tương ứng. Giữ chúng ở đây để sau này tôi có thể đổi một ảnh nếu cần."
+msgstr "Hãy tạo một bộ ảnh đại diện đồng bộ phong cách cho tất cả bot khác trong không gian này. Trước tiên hãy hỏi tôi muốn phong cách nào. Sau đó tạo mỗi bot một ảnh cùng lúc và cho tôi xem cả bộ. Khi tôi hài lòng, hãy đặt từng ảnh làm ảnh đại diện của bot tương ứng. Giữ chúng ở đây để sau này tôi có thể đổi một ảnh nếu cần."
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -9366,7 +9366,7 @@ msgstr "Thành viên ({count})"
 #: apps/mobile/components/settings/space-policy-group.tsx
 #: apps/web/src/pages/settings/SpacePolicySettings.tsx
 msgid "Members can create bots"
-msgstr "Thành viên có thể tạo trợ lý"
+msgstr "Thành viên có thể tạo bot"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -9486,7 +9486,7 @@ msgstr "Tin nhắn, tệp, hướng dẫn của bot, bộ nhớ và nội dung �
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Messages, files, bot instructions, memories and connected-app content are sent when a helper or backup model uses it. Not now: bots in this Space won't use it."
-msgstr "Tin nhắn, tệp, chỉ dẫn của trợ lý, bộ nhớ và nội dung ứng dụng đã kết nối được gửi đi khi mô hình phụ hoặc dự phòng dùng nó. Để sau: trợ lý trong không gian này sẽ không dùng nó."
+msgstr "Tin nhắn, tệp, chỉ dẫn của bot, bộ nhớ và nội dung ứng dụng đã kết nối được gửi đi khi mô hình phụ hoặc dự phòng dùng nó. Để sau: bot trong không gian này sẽ không dùng nó."
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -9826,7 +9826,7 @@ msgstr "Cần mã ứng dụng OAuth"
 #: apps/web/src/lib/bots/agent-import-errors.ts
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Needs at least 2 imported bots."
-msgstr "Cần nhập ít nhất 2 trợ lý."
+msgstr "Cần nhập ít nhất 2 bot."
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
@@ -10034,7 +10034,7 @@ msgstr "Không gian mới"
 #: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "New task"
-msgstr "Tác vụ mới"
+msgstr "Tạo phiếu việc"
 
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
@@ -10141,7 +10141,7 @@ msgstr "Không xác thực"
 #: apps/mobile/app/mail/index.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "No bot mailboxes yet"
-msgstr "Chưa có hộp thư của trợ lý"
+msgstr "Chưa có hộp thư của bot"
 
 #: apps/web/src/components/integrations/agent-access.tsx
 msgid "No bots"
@@ -10162,7 +10162,7 @@ msgstr "Chưa có bình luận nào."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "No computer hours used yet"
-msgstr "Chưa dùng giờ máy tính nào"
+msgstr "Chưa dùng giờ máy bot nào"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
@@ -10186,7 +10186,7 @@ msgstr "Chưa có mục nào."
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "No local network IP was found. Connect this computer to Wi-Fi or Ethernet."
-msgstr "Không tìm thấy địa chỉ IP mạng cục bộ. Hãy kết nối máy tính này với Wi-Fi hoặc Ethernet."
+msgstr "Không tìm thấy địa chỉ IP mạng cục bộ. Hãy kết nối máy của bạn với Wi-Fi hoặc Ethernet."
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/message-bubble.tsx
@@ -10237,7 +10237,7 @@ msgstr "Không có bản ghi phù hợp"
 #: apps/mobile/app/board.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "No matching tasks"
-msgstr "Không có tác vụ phù hợp"
+msgstr "Không có phiếu việc phù hợp"
 
 #: apps/mobile/components/bots/bot-member-picker.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -10316,7 +10316,7 @@ msgstr "Không có kết quả"
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No routines yet"
-msgstr "Chưa có việc tự động"
+msgstr "Chưa có quy trình"
 
 #: apps/web/src/components/messages/markdown-copy.tsx
 msgid "No rows"
@@ -10342,7 +10342,7 @@ msgstr "Không có phiên"
 
 #: apps/web/src/pages/bot-templates/SharedBotsPanel.tsx
 msgid "No shared bots"
-msgstr "Chưa có trợ lý được chia sẻ"
+msgstr "Chưa có bot được chia sẻ"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -10363,11 +10363,11 @@ msgstr "Chưa có mục nào được gửi"
 
 #: apps/web/src/pages/space/Board.tsx
 msgid "No tasks yet"
-msgstr "Chưa có tác vụ"
+msgstr "Chưa có phiếu việc"
 
 #: apps/mobile/app/board.tsx
 msgid "No tasks yet."
-msgstr "Chưa có tác vụ."
+msgstr "Chưa có phiếu việc."
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
@@ -10697,7 +10697,7 @@ msgstr "Chỉ nhập mã do {host} gửi cho bạn."
 
 #: apps/mobile/app/pair.tsx
 msgid "Only for VNBot running locally on your computer. If you use a server, enter its address on the previous screen instead."
-msgstr "Chỉ dành cho VNBot chạy cục bộ trên máy tính của bạn. Nếu bạn dùng máy chủ, hãy nhập địa chỉ của máy chủ ở màn hình trước."
+msgstr "Chỉ dành cho VNBot chạy trực tiếp trên máy của bạn. Nếu bạn dùng máy chủ, hãy nhập địa chỉ của máy chủ ở màn hình trước."
 
 #: apps/mobile/components/routines/routine-email-trigger.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -10729,7 +10729,7 @@ msgstr "Chỉ bot này"
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Only this computer can reach your local server."
-msgstr "Chỉ máy tính này mới truy cập được máy chủ cục bộ của bạn."
+msgstr "Chỉ máy của bạn mới truy cập được máy chủ cục bộ."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Only when it contains"
@@ -10791,7 +10791,7 @@ msgstr "Mở ứng dụng"
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Open bot"
-msgstr "Mở trợ lý"
+msgstr "Mở bot"
 
 #: apps/web/src/pages/shell/chat/chat-header.tsx
 msgid "Open call"
@@ -10805,11 +10805,11 @@ msgstr "Mở trò chuyện với {0}"
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
 msgid "Open computer"
-msgstr "Mở máy tính"
+msgstr "Mở máy bot"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 msgid "Open computer settings"
-msgstr "Mở cài đặt máy tính"
+msgstr "Mở cài đặt máy bot"
 
 #: apps/mobile/app/routine.tsx
 msgid "Open conversation"
@@ -10859,7 +10859,7 @@ msgstr "Mở cài đặt"
 #: apps/mobile/app/board.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "Open tasks"
-msgstr "Tác vụ đang mở"
+msgstr "Phiếu việc đang mở"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Open the setup link from your server."
@@ -11002,7 +11002,7 @@ msgstr "Các quy tắc phê duyệt khác vẫn có hiệu lực."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Other computers"
-msgstr "Máy tính khác"
+msgstr "Máy bot khác"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/components/models/FoundModelPicker.tsx
@@ -11023,7 +11023,7 @@ msgstr "Đầu ra"
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Own computer"
-msgstr "Máy tính riêng"
+msgstr "Máy bot riêng"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Own shape"
@@ -11151,7 +11151,7 @@ msgstr "Ghép nối điện thoại"
 
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
 msgid "Pair this computer in Computers settings first."
-msgstr "Hãy ghép nối máy tính này trong cài đặt Máy tính trước."
+msgstr "Trước tiên, hãy ghép nối máy của bạn trong cài đặt Máy tính và điện thoại."
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/pair.tsx
@@ -11439,7 +11439,7 @@ msgstr "Tin nhắn đã ghim"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Plain HTTP does not pair this computer. Use HTTPS, or a loopback server."
-msgstr "HTTP thường không ghép nối được máy tính này. Hãy dùng HTTPS hoặc máy chủ loopback."
+msgstr "HTTP thường không ghép nối được máy của bạn. Hãy dùng HTTPS hoặc máy chủ loopback."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/PlanControls.tsx
@@ -11643,7 +11643,7 @@ msgstr "Hội thoại riêng tư vẫn giữ ở chế độ riêng tư."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Private Computer"
-msgstr "Máy tính riêng"
+msgstr "Máy bot riêng"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -11775,7 +11775,7 @@ msgstr "Đang xếp hàng"
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Quit and stop bots"
-msgstr "Thoát và dừng trợ lý"
+msgstr "Thoát và dừng bot"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/mobile/components/thread/quote-sheet.tsx
@@ -11843,7 +11843,7 @@ msgstr "Đọc câu trả lời thành tiếng"
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 msgid "Read, reply to, and approve your bots' email conversations"
-msgstr "Đọc, trả lời và phê duyệt các cuộc trò chuyện qua email của trợ lý"
+msgstr "Đọc, trả lời và phê duyệt các cuộc trò chuyện qua email của bot"
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
@@ -11968,16 +11968,16 @@ msgstr "Đang ghi: {0}"
 #. placeholder {0}: update.name
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Recovering {0}’s Computer"
-msgstr "Đang khôi phục máy tính của {0}"
+msgstr "Đang khôi phục máy bot của {0}"
 
 #: apps/mobile/components/computers/computer-update-progress.tsx
 msgid "Recovering {name}’s Computer"
-msgstr "Đang khôi phục máy tính của {name}"
+msgstr "Đang khôi phục máy bot của {name}"
 
 #: apps/mobile/components/computers/computer-update-progress.tsx
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Recovering Team Computer"
-msgstr "Đang khôi phục máy tính nhóm"
+msgstr "Đang khôi phục máy bot dùng chung"
 
 #: apps/mobile/components/computers/computer-update-progress.tsx
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
@@ -11997,7 +11997,7 @@ msgstr "Khôi phục sẽ lấy lại vùng làm việc đã lưu gần nhất. 
 #: apps/mobile/components/computers/computer-update-progress.tsx
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Recreating the computer"
-msgstr "Đang tạo lại máy tính"
+msgstr "Đang tạo lại máy bot"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -12564,7 +12564,7 @@ msgstr "Responses"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Restart computer"
-msgstr "Khởi động lại máy tính"
+msgstr "Khởi động lại máy bot"
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Restart server"
@@ -12620,7 +12620,7 @@ msgstr "Khôi phục bản lưu gần nhất?"
 #: apps/mobile/lib/board/board-list.tsx
 #: apps/web/src/pages/space/board-views.tsx
 msgid "Restore task"
-msgstr "Khôi phục tác vụ"
+msgstr "Khôi phục phiếu việc"
 
 #: apps/mobile/components/cards/change-undo.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -12774,7 +12774,7 @@ msgstr "Quy trình"
 #: apps/mobile/lib/messages/routine-event-label.ts
 #: apps/web/src/pages/shell/chat/routine-event-row.tsx
 msgid "Routine \"{name}\" ended"
-msgstr "Tác vụ định kỳ \"{name}\" đã kết thúc"
+msgstr "Quy trình \"{name}\" đã kết thúc"
 
 #: apps/mobile/app/routine.tsx
 msgid "Routine link is incomplete"
@@ -12791,7 +12791,7 @@ msgstr "Quy trình"
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Routines that run while you're away"
-msgstr "Việc tự động chạy khi bạn vắng mặt"
+msgstr "Quy trình vẫn chạy khi bạn vắng mặt"
 
 #: apps/web/src/components/messages/markdown-copy.tsx
 msgid "Row"
@@ -12899,7 +12899,7 @@ msgstr "Giống của bạn"
 #: apps/mobile/components/settings/space-policy-group.tsx
 #: apps/web/src/pages/settings/SpacePolicySettings.tsx
 msgid "Same model for every bot"
-msgstr "Cùng một mô hình cho mọi trợ lý"
+msgstr "Cùng một mô hình cho mọi bot"
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Same network"
@@ -12907,7 +12907,7 @@ msgstr "Cùng mạng"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Sandbox"
-msgstr "Sandbox"
+msgstr "Máy bot riêng"
 
 #: packages/i18n/src/cron.ts
 msgid "Saturday"
@@ -13122,7 +13122,7 @@ msgstr "Lên lịch một sự kiện trên lịch của tôi cho "
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Schedule daily briefs, inbox triage, and recurring tasks."
-msgstr "Lên lịch bản tin hằng ngày, phân loại hộp thư và tác vụ định kỳ."
+msgstr "Lên lịch gửi bản tin hằng ngày, phân loại hộp thư và chạy quy trình định kỳ."
 
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/routines/routine.ts
@@ -13137,11 +13137,11 @@ msgstr "Đã lên lịch"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Scheduled routines"
-msgstr "Việc đã lên lịch"
+msgstr "Quy trình đã lên lịch"
 
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Scheduled tasks"
-msgstr "Tác vụ định kỳ"
+msgstr "Quy trình đã lên lịch"
 
 #: apps/mobile/components/integrations/mcp-oauth-client-group.tsx
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
@@ -13532,7 +13532,7 @@ msgstr "Được thiết lập trên máy chủ của tài khoản."
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Set routines, stay in flow"
-msgstr "Đặt tác vụ định kỳ, giữ nhịp làm việc"
+msgstr "Thiết lập quy trình, giữ nhịp làm việc"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Set up VNBot"
@@ -13687,7 +13687,7 @@ msgstr "Dùng chung"
 #: apps/web/src/pages/auth/AdminPage.tsx
 #: apps/web/src/pages/bot-templates/AdminBotTemplatesPage.tsx
 msgid "Shared bots"
-msgstr "Trợ lý đã chia sẻ"
+msgstr "Bot đã chia sẻ"
 
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -13712,7 +13712,7 @@ msgstr "Chia sẻ với khách"
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 msgid "Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first."
-msgstr "Chia sẻ tên, mô tả, chỉ dẫn, tác vụ định kỳ và kỹ năng. Cuộc trò chuyện, bộ nhớ, tệp và kết nối vẫn được giữ riêng tư. Quản trị viên sẽ duyệt trước."
+msgstr "Chia sẻ tên, mô tả, chỉ dẫn, quy trình và kỹ năng. Cuộc trò chuyện, bộ nhớ, tệp và kết nối vẫn được giữ riêng tư. Quản trị viên sẽ duyệt trước."
 
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
@@ -13747,7 +13747,7 @@ msgstr "Hiện tất cả"
 #: apps/mobile/app/board.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "Show all tasks"
-msgstr "Hiện tất cả tác vụ"
+msgstr "Hiện tất cả phiếu việc"
 
 #: apps/web/src/pages/shell/sidebar/sidebar-header.tsx
 msgid "Show bots"
@@ -13892,7 +13892,7 @@ msgstr "Đăng nhập lại {0}"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
-msgstr "Đăng nhập ứng dụng máy tính trên một máy tính để trợ lý của bạn dùng được máy đó."
+msgstr "Đăng nhập ứng dụng máy tính VNBot trên máy của bạn để bot có thể dùng máy đó."
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in with demo account"
@@ -14214,7 +14214,7 @@ msgstr "Không gian"
 #: apps/mobile/app/(settings)/spaces.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Spaces keep work apart. Bots, chats, memory and computers never cross between them."
-msgstr "Không gian giúp tách biệt công việc. Bot, cuộc trò chuyện, bộ nhớ và máy tính không bao giờ lẫn sang nhau."
+msgstr "Không gian giúp tách biệt công việc. Mỗi không gian có bot, cuộc trò chuyện, bộ nhớ và máy bot riêng."
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14275,7 +14275,7 @@ msgstr "Tiêu chuẩn"
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ComputerUsage.tsx
 msgid "Standard hours by computer"
-msgstr "Giờ tiêu chuẩn theo máy tính"
+msgstr "Giờ Tiêu chuẩn theo máy bot"
 
 #: apps/web/src/pages/shell/composer/github-star-prompt.tsx
 msgid "Star on GitHub"
@@ -14410,7 +14410,7 @@ msgstr "Dừng dạy bot"
 
 #: packages/i18n/src/user-error.ts
 msgid "Stop the computer first."
-msgstr "Hãy tắt máy tính trước."
+msgstr "Hãy dừng máy bot trước."
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
@@ -14632,11 +14632,11 @@ msgstr "Đích"
 
 #: apps/web/src/pages/space/board-views.tsx
 msgid "Task"
-msgstr "Thao tác"
+msgstr "Phiếu việc"
 
 #: apps/mobile/lib/board/board-list.tsx
 msgid "Task actions"
-msgstr "Thao tác tác vụ"
+msgstr "Thao tác với phiếu việc"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/labs.tsx
@@ -14645,11 +14645,11 @@ msgstr "Thao tác tác vụ"
 #: apps/web/src/pages/space/Board.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Tasks"
-msgstr "Tác vụ"
+msgstr "Bảng việc"
 
 #: apps/web/src/pages/space/Board.tsx
 msgid "Tasks view"
-msgstr "Chế độ xem tác vụ"
+msgstr "Chế độ xem Bảng việc"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Teach a task"
@@ -14666,7 +14666,7 @@ msgstr "Nhóm"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Team Computer"
-msgstr "Máy tính nhóm"
+msgstr "Máy bot dùng chung"
 
 #: apps/mobile/components/cards/run-error-sheet.tsx
 msgid "Technical details"
@@ -14708,11 +14708,11 @@ msgstr "Nội dung này không giống một URL"
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "That isn't a bot export from VNBot."
-msgstr "Đó không phải bản xuất trợ lý từ VNBot."
+msgstr "Đó không phải bản xuất bot từ VNBot."
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 msgid "That isn't a Grok Bot export. Choose the .zip or paste the Bot's whole reply."
-msgstr "Đây không phải dữ liệu xuất từ Grok Bot. Hãy chọn tệp .zip hoặc dán toàn bộ câu trả lời của trợ lý."
+msgstr "Đây không phải dữ liệu xuất từ Grok Bot. Hãy chọn tệp .zip hoặc dán toàn bộ câu trả lời của bot."
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
@@ -14767,16 +14767,16 @@ msgstr "Người gọi cần:"
 
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
-msgstr "Máy tính sẽ dùng các tệp từ thời điểm đã chọn ở lần khởi động tiếp theo. Các tệp hiện tại vẫn có thể khôi phục."
+msgstr "Máy bot sẽ dùng các tệp từ thời điểm đã chọn ở lần khởi động tiếp theo. Bạn vẫn có thể khôi phục các tệp hiện tại."
 
 #: apps/mobile/components/computers/computer-home-versions.tsx
 msgid "The computer gets these files when it next starts. Its current files stay restorable."
-msgstr "Máy tính sẽ dùng các tệp này ở lần khởi động tiếp theo. Các tệp hiện tại vẫn có thể khôi phục."
+msgstr "Máy bot sẽ dùng các tệp này ở lần khởi động tiếp theo. Bạn vẫn có thể khôi phục các tệp hiện tại."
 
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "The computer goes back to its last saved workspace. Unsaved work is lost."
-msgstr "Máy tính sẽ trở về không gian làm việc đã lưu gần nhất. Phần chưa lưu sẽ bị mất."
+msgstr "Máy bot sẽ trở về không gian làm việc đã lưu gần nhất. Phần chưa lưu sẽ bị mất."
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
@@ -14985,11 +14985,11 @@ msgstr "Bot này không thể dùng mục này. Hãy đổi cài đặt trong Kh
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "This bot has no name. Review it to give it one."
-msgstr "Trợ lý này chưa có tên. Hãy xem lại để đặt tên."
+msgstr "Bot này chưa có tên. Hãy xem lại để đặt tên."
 
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
-msgstr "Bot chạy ngay trên máy này. Lệnh và tệp dùng thư mục cá nhân của bạn."
+msgstr "Bot chạy ngay trên máy của bạn. Lệnh và tệp dùng thư mục cá nhân của bạn."
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "This bot's reply stopped at its key's daily limit. Your own key has its own limits."
@@ -15041,11 +15041,11 @@ msgstr "Mã này đã hết hạn. Hãy bắt đầu lại."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "this computer"
-msgstr "máy tính này"
+msgstr "máy của bạn"
 
 #: apps/mobile/app/(settings)/computers.tsx
 msgid "This computer will stop running bots for your account"
-msgstr "Máy tính này sẽ ngừng chạy bot cho tài khoản của bạn"
+msgstr "Máy đã ghép nối này sẽ ngừng chạy bot cho tài khoản của bạn"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -15127,7 +15127,7 @@ msgstr "Cài đặt này chỉ giới hạn bot trong Không gian này. Các Kh�
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "this Mac"
-msgstr "máy Mac này"
+msgstr "máy Mac của bạn"
 
 #: packages/i18n/src/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
@@ -15150,7 +15150,7 @@ msgstr "Tháng này"
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "This month's computer hours are used up."
-msgstr "Đã dùng hết giờ máy tính của tháng này."
+msgstr "Đã dùng hết số giờ máy bot của tháng này."
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "This note changed"
@@ -15196,7 +15196,7 @@ msgstr "Mã ghép nối này không hợp lệ hoặc đã hết hạn."
 
 #: apps/mobile/app/pair.tsx
 msgid "This pairing code is invalid. Create a new one on your computer."
-msgstr "Mã ghép nối này không hợp lệ. Hãy tạo mã mới trên máy tính của bạn."
+msgstr "Mã ghép nối này không hợp lệ. Hãy tạo mã mới trên máy của bạn."
 
 #: packages/i18n/src/user-error.ts
 msgid "This password appeared in a data breach. Choose another."
@@ -15227,7 +15227,7 @@ msgstr "Điện thoại này"
 
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
-msgstr "Thao tác này xóa mọi tin nhắn và dừng công việc đang chạy. Bot, máy tính, trí nhớ và quy trình vẫn được giữ nguyên."
+msgstr "Thao tác này xóa mọi tin nhắn và dừng công việc đang chạy. Bot, máy bot, trí nhớ và quy trình vẫn được giữ nguyên."
 
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
@@ -15267,7 +15267,7 @@ msgstr "Link đặt lại không hợp lệ hoặc đã hết hạn"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "This routine checks a connected service for new events and runs when it finds a match."
-msgstr "Tác vụ định kỳ này kiểm tra dịch vụ đã kết nối để tìm sự kiện mới và chạy khi thấy sự kiện khớp."
+msgstr "Quy trình này kiểm tra dịch vụ đã kết nối và chạy khi tìm thấy sự kiện phù hợp."
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -15497,7 +15497,7 @@ msgstr "Tổng"
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 msgid "Track contacts, deals, projects, and custom lists your bots keep up to date"
-msgstr "Theo dõi liên hệ, giao dịch, dự án và các danh sách tuỳ chỉnh do trợ lý của bạn cập nhật"
+msgstr "Theo dõi liên hệ, giao dịch, dự án và các danh sách tuỳ chỉnh do bot của bạn cập nhật"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Transcribing…"
@@ -15824,7 +15824,7 @@ msgstr "Tối đa {limit} trang web."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Up to {vcpus} vCPU and {memoryGb} GB, {hours} Standard computer hours a month"
-msgstr "Tối đa {vcpus} vCPU và {memoryGb} GB, {hours} giờ máy tính Tiêu chuẩn mỗi tháng"
+msgstr "Tối đa {vcpus} vCPU và {memoryGb} GB, {hours} giờ máy bot cỡ Tiêu chuẩn mỗi tháng"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -15903,11 +15903,11 @@ msgstr "Cập nhật"
 #. placeholder {0}: update.name
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Updating {0}’s Computer"
-msgstr "Đang cập nhật máy tính của {0}"
+msgstr "Đang cập nhật máy bot của {0}"
 
 #: apps/mobile/components/computers/computer-update-progress.tsx
 msgid "Updating {name}’s Computer"
-msgstr "Đang cập nhật máy tính của {name}"
+msgstr "Đang cập nhật máy bot của {name}"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Updating server…"
@@ -15916,7 +15916,7 @@ msgstr "Đang cập nhật máy chủ…"
 #: apps/mobile/components/computers/computer-update-progress.tsx
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Updating Team Computer"
-msgstr "Đang cập nhật máy tính nhóm"
+msgstr "Đang cập nhật máy bot dùng chung"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Updating…"
@@ -16051,7 +16051,7 @@ msgstr "Dùng mô hình chính"
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Use my computer"
-msgstr "Dùng máy tính của tôi"
+msgstr "Dùng máy của tôi"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Use my subscription or API key"
@@ -16075,7 +16075,7 @@ msgstr "Tối đa 512 ký tự: chữ, số, _ hoặc -."
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Use your bots from scripts and other agents"
-msgstr "Dùng trợ lý của bạn từ script và các trợ lý khác"
+msgstr "Dùng bot của bạn từ script và các tác nhân khác"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
@@ -16265,7 +16265,7 @@ msgstr "Xem bản chép lời: {platform}, {time}"
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Visible to the bot"
-msgstr "Trợ lý xem được"
+msgstr "Bot xem được"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -16435,7 +16435,7 @@ msgstr "Quy trình này cần làm gì mỗi lần chạy?"
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 msgid "What this bot does"
-msgstr "Trợ lý này làm gì"
+msgstr "Bot này làm gì"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -16508,7 +16508,7 @@ msgstr "Nơi chạy"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Where should bots run?"
-msgstr "Trợ lý nên chạy ở đâu?"
+msgstr "Bot nên chạy ở đâu?"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Where your bots pay from."
@@ -16585,7 +16585,7 @@ msgstr "Đang làm…"
 
 #: apps/mobile/app/pair.tsx
 msgid "Works while this phone is on the same Wi-Fi network as your computer."
-msgstr "Hoạt động khi điện thoại này kết nối cùng mạng Wi-Fi với máy tính của bạn."
+msgstr "Hoạt động khi điện thoại này kết nối cùng mạng Wi-Fi với máy của bạn."
 
 #: apps/mobile/components/bots/bot-template-adds.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
@@ -16753,7 +16753,7 @@ msgstr "Thay đổi của bạn chưa được lưu. Hãy kiểm tra kết nối
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Your computer joined a local network. Restart the local server to allow phones."
-msgstr "Máy tính của bạn đã kết nối mạng cục bộ. Hãy khởi động lại máy chủ cục bộ để điện thoại có thể kết nối."
+msgstr "Máy của bạn đã kết nối mạng cục bộ. Hãy khởi động lại máy chủ cục bộ để điện thoại có thể kết nối."
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
@@ -16867,7 +16867,7 @@ msgstr "Gói đăng ký hoặc khóa API của bạn"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Your team of AI bots"
-msgstr "Đội trợ lý AI của bạn"
+msgstr "Đội bot AI của bạn"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -16882,7 +16882,7 @@ msgstr "Dùng thử kết thúc và thẻ sẽ bị trừ tiền hôm nay."
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Your trial's computer hours are used up."
-msgstr "Đã dùng hết giờ máy tính của gói dùng thử."
+msgstr "Đã dùng hết số giờ máy bot của gói dùng thử."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -16992,7 +16992,7 @@ msgstr "{inviterName} đã mời bạn"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "{multiple}× the {baseName} computer allowance"
-msgstr "Hạn mức máy tính gấp {multiple} lần gói {baseName}"
+msgstr "Hạn mức máy bot gấp {multiple} lần gói {baseName}"
 
 #: apps/web/src/lib/locale/local-timezone.ts
 msgid "{place} time"
@@ -17032,7 +17032,7 @@ msgstr "1 công cụ"
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 msgid "A kanban board of tickets your bots can work on"
-msgstr "Bảng kanban công việc để các bot xử lý"
+msgstr "Bảng việc dạng kanban, nơi bot của bạn có thể xử lý phiếu việc"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "A separate Space for each department"
@@ -17286,11 +17286,11 @@ msgstr "Bộ mẫu mới đang được soạn."
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Board tickets"
-msgstr "Phiếu trên bảng"
+msgstr "Phiếu việc trên bảng"
 
 #: apps/web/src/pages/space/Board.tsx
 msgid "Board view"
-msgstr "Chế độ xem bảng"
+msgstr "Chế độ xem Bảng việc"
 
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
@@ -17336,7 +17336,7 @@ msgstr "Bot và cuộc trò chuyện trên máy này không tự chuyển lên V
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
-msgstr "Bot chạy trên máy bạn"
+msgstr "Bot chạy trên máy của bạn"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Bots, groups, chats, files, memory, and integrations in this space stay separate from other spaces."
@@ -17364,7 +17364,7 @@ msgstr "Business"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "By computer"
-msgstr "Theo từng máy"
+msgstr "Theo từng máy bot"
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Các không gian khác của bạn vẫn riêng tư"
@@ -17552,7 +17552,7 @@ msgstr "Liên kết đã đóng ({0})"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud bot computer"
-msgstr "Máy chạy bot trên Cloud"
+msgstr "Máy bot đám mây"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud bot computer that runs even when your computer is off"
@@ -17560,12 +17560,12 @@ msgstr "Máy bot đám mây, chạy cả khi bạn tắt máy"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Cloud computer with {vcpus} vCPU and {memoryGb} GB RAM"
-msgstr "Máy tính đám mây {vcpus} vCPU, {memoryGb} GB RAM"
+msgstr "Máy bot đám mây {vcpus} vCPU, {memoryGb} GB RAM"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Cloud computers"
-msgstr "Máy tính đám mây"
+msgstr "Máy bot đám mây"
 
 #: apps/mobile/app/(settings)/bot-templates.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
@@ -17588,7 +17588,7 @@ msgstr "Sắp ra mắt"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Comment on ticket"
-msgstr "Bình luận phiếu"
+msgstr "Bình luận phiếu việc"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Community bot catalog"
@@ -17617,31 +17617,31 @@ msgstr "Máy"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Computer act"
-msgstr "Thao tác máy tính"
+msgstr "Thao tác trên máy bot"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Computer allowance for everyday work"
-msgstr "Hạn mức máy tính cho việc hằng ngày"
+msgstr "Hạn mức máy bot cho công việc hằng ngày"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Computer allowance left"
-msgstr "Hạn mức máy tính còn lại"
+msgstr "Hạn mức máy bot còn lại"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Computer observe"
-msgstr "Quan sát máy tính"
+msgstr "Quan sát máy bot"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 msgid "This server has no default computer."
-msgstr "Máy chủ này chưa có máy tính mặc định."
+msgstr "Máy chủ này chưa có máy bot mặc định."
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Your provider may charge you for Team Computers in Spaces you own. Dedicated computers cannot use this connection."
-msgstr "Nhà cung cấp có thể tính phí cho bạn khi dùng máy tính nhóm trong các Không gian bạn sở hữu. Máy tính riêng không dùng được kết nối này."
+msgstr "Nhà cung cấp có thể tính phí cho các máy bot dùng chung trong Không gian bạn sở hữu. Máy bot riêng không dùng được kết nối này."
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Without a connection, your Team Computers are unavailable. VNBot only removes the connection. Your provider may keep the machine running and charge you."
-msgstr "Khi chưa kết nối, bạn không thể dùng máy tính nhóm. VNBot chỉ gỡ kết nối. Máy ở nhà cung cấp có thể vẫn chạy và phát sinh phí."
+msgstr "Khi chưa kết nối, bạn không thể dùng máy bot dùng chung. VNBot chỉ gỡ kết nối. Máy ở nhà cung cấp có thể vẫn chạy và phát sinh phí."
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Only you can use this connection. To share it with Space members, disconnect it first and then add it again."
@@ -17653,7 +17653,7 @@ msgstr "Bạn cần xác minh lại kết nối đã lưu trước khi sử dụ
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Save while the computer is running to verify the connection. VNBot will not start it for this check."
-msgstr "Nhấn Lưu khi máy tính đang chạy để xác minh kết nối. VNBot sẽ không tự bật máy để kiểm tra."
+msgstr "Nhấn Lưu khi máy bot đang chạy để xác minh kết nối. VNBot sẽ không tự bật máy bot để kiểm tra."
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "No connection"
@@ -17662,7 +17662,7 @@ msgstr "Không kết nối"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Computers are unavailable right now. Try again later."
-msgstr "Máy tính của bot chưa sẵn sàng. Hãy thử lại sau."
+msgstr "Máy bot chưa sẵn sàng. Hãy thử lại sau."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Còn {days} ngày"
@@ -17763,7 +17763,7 @@ msgstr "Không tải được quyền lợi. Thử lại"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Could not load computer usage"
-msgstr "Không tải được mức dùng máy tính"
+msgstr "Không tải được mức sử dụng máy bot"
 
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load models"
@@ -17775,12 +17775,12 @@ msgstr "Không thể tải danh sách liên kết chia sẻ"
 
 #: apps/mobile/app/board.tsx
 msgid "Could not move the ticket"
-msgstr "Không thể di chuyển thẻ công việc"
+msgstr "Không thể di chuyển phiếu việc"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Could not prepare the bot's computer. Check computer settings."
-msgstr "Chưa chuẩn bị được máy tính của bot. Hãy kiểm tra cài đặt máy tính."
+msgstr "Chưa chuẩn bị được máy bot. Hãy kiểm tra cài đặt máy bot."
 
 #: apps/mobile/lib/board/board.ts
 msgid "Could not refresh the board. {detail}"
@@ -17821,7 +17821,7 @@ msgstr "Tạo sự kiện lịch"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Create child routine"
-msgstr "Tạo tác vụ định kỳ cho bot con"
+msgstr "Tạo quy trình cho bot con"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Create group “{name}”?"
@@ -17853,7 +17853,7 @@ msgstr "Tạo không gian “{name}”?"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Create ticket"
-msgstr "Tạo phiếu"
+msgstr "Tạo phiếu việc"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Create your VNBot"
@@ -18061,7 +18061,7 @@ msgstr "Tải VNBot"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Downloading the bot computer…"
-msgstr "Đang tải máy riêng cho bot…"
+msgstr "Đang tải máy bot…"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Draft and edit documents."
@@ -18232,7 +18232,7 @@ msgstr "Bắt đầu với VNBot"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Get ticket"
-msgstr "Xem phiếu"
+msgstr "Xem phiếu việc"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Get your project key"
@@ -18539,7 +18539,7 @@ msgstr "Lỗi"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Look at your computer"
-msgstr "Xem máy tính của bạn"
+msgstr "Xem máy của bạn"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Looking at {detail}"
@@ -18677,7 +18677,7 @@ msgstr "Một số nguồn plugin chưa tải được."
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "My computers"
-msgstr "Máy tính của tôi"
+msgstr "Máy bot của tôi"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Năm"
@@ -18694,11 +18694,11 @@ msgstr "Mạng"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "New computers run on"
-msgstr "Máy tính mới chạy trên"
+msgstr "Máy bot mới chạy trên"
 
 #: apps/web/src/pages/space/Board.tsx
 msgid "New ticket"
-msgstr "Yêu cầu hỗ trợ mới"
+msgstr "Tạo phiếu việc"
 
 #: apps/web/src/components/RemoteSettings.tsx
 msgid "Ngoại tuyến"
@@ -18729,7 +18729,7 @@ msgstr "Không tự trừ tiền"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "No computer hours left."
-msgstr "Đã hết hạn mức máy tính."
+msgstr "Đã hết hạn mức máy bot."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -18749,11 +18749,11 @@ msgstr "Chưa tìm thấy bản phát hành."
 
 #: apps/web/src/pages/space/Board.tsx
 msgid "No tickets yet"
-msgstr "Chưa có yêu cầu hỗ trợ"
+msgstr "Chưa có phiếu việc"
 
 #: apps/mobile/app/board.tsx
 msgid "No tickets yet."
-msgstr "Chưa có thẻ công việc nào."
+msgstr "Chưa có phiếu việc."
 
 #: apps/mobile/components/integrations/integration-detail.tsx
 msgid "No tools available."
@@ -18827,7 +18827,7 @@ msgstr "Đang mở trang: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Operating the computer"
-msgstr "Đang điều khiển máy tính"
+msgstr "Đang điều khiển máy bot"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Options"
@@ -19023,7 +19023,7 @@ msgstr "Số người nhận"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Recipients get a copy of its instructions, skills and paused routines. Secrets, connections and memory stay private."
-msgstr "Người nhận có bản sao hướng dẫn, kỹ năng và lịch tự động (đang tạm dừng). Bí mật, kết nối và trí nhớ không được chia sẻ."
+msgstr "Người nhận sẽ có bản sao chỉ dẫn, kỹ năng và các quy trình đang tạm dừng. Bí mật, kết nối và trí nhớ vẫn được giữ riêng tư."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgctxt "plan card badge"
@@ -19035,12 +19035,12 @@ msgstr "Khuyên dùng"
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Recover computer"
-msgstr "Khôi phục máy tính"
+msgstr "Khôi phục máy bot"
 
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "Recover computer?"
-msgstr "Khôi phục máy tính?"
+msgstr "Khôi phục máy bot?"
 
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
@@ -19132,12 +19132,12 @@ msgstr "Gửi lại sau {secondsLeft} giây"
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "Reset computer"
-msgstr "Đặt lại máy tính"
+msgstr "Đặt lại máy bot"
 
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "Reset computer?"
-msgstr "Đặt lại máy tính?"
+msgstr "Đặt lại máy bot?"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Resets {resets}"
@@ -19159,7 +19159,7 @@ msgstr "Đang khởi động lại"
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "Restore the last saved workspace. Unsaved work on the computer is lost."
-msgstr "Khôi phục vùng làm việc đã lưu gần nhất. Công việc chưa lưu trên máy tính sẽ bị mất."
+msgstr "Khôi phục không gian làm việc đã lưu gần nhất. Công việc chưa lưu trên máy bot sẽ bị mất."
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
@@ -19190,7 +19190,7 @@ msgstr "Quy trình ({0})"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Run on your computer?"
-msgstr "Chạy trên máy tính của bạn?"
+msgstr "Chạy trên máy của bạn?"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Run subagent"
@@ -19224,7 +19224,7 @@ msgstr "Chạy trong cuộc trò chuyện này"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Runs on your computer"
-msgstr "Tự dùng trên máy"
+msgstr "Chạy trên máy của bạn"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Sales and marketing teams"
@@ -19285,7 +19285,7 @@ msgstr "Lên lịch “{name}” cho {bot}?"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Scheduling routine: {detail}"
-msgstr "Đang đặt lịch tác vụ định kỳ: {detail}"
+msgstr "Đang đặt lịch cho quy trình: {detail}"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Search and edit pages and databases."
@@ -19375,7 +19375,7 @@ msgstr "Đang đặt mô hình cho bot"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Setting up the bot computer (first start only)…"
-msgstr "Đang tạo máy riêng cho bot (chỉ làm một lần)…"
+msgstr "Đang thiết lập máy bot (chỉ ở lần khởi động đầu tiên)…"
 
 #. placeholder {0}: bot.name
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
@@ -19406,7 +19406,7 @@ msgstr "Dòng lệnh"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Shell on your computer"
-msgstr "Dòng lệnh trên máy tính của bạn"
+msgstr "Dòng lệnh trên máy của bạn"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Show tool activity"
@@ -19475,7 +19475,7 @@ msgstr "Khởi chạy agent trên cloud"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Start free on your computer. Upgrade to VNBot Cloud to keep bots working when your computer is off."
-msgstr "Bắt đầu miễn phí trên máy bạn. Lên VNBot Cloud khi muốn bot làm cả lúc bạn tắt máy."
+msgstr "Bắt đầu miễn phí trên máy của bạn. Nâng cấp lên VNBot Cloud để bot tiếp tục làm việc khi bạn tắt máy."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Start trial"
@@ -19634,16 +19634,16 @@ msgstr "Mất kết nối với máy tính. Hãy kết thúc cuộc gọi rồi 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer did not start. Try again."
-msgstr "Máy tính chưa khởi động được. Hãy thử lại."
+msgstr "Máy bot chưa khởi động được. Hãy thử lại."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer stopped responding. Try again."
-msgstr "Máy tính không phản hồi. Hãy thử lại."
+msgstr "Máy bot không phản hồi. Hãy thử lại."
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "The computer your bots work on."
-msgstr "Máy tính nơi bot làm việc."
+msgstr "Máy bot là nơi bot của bạn làm việc."
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
@@ -19696,17 +19696,17 @@ msgstr "Việc này có thể mất vài phút."
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
-msgstr "Máy này chưa cho phép bot sử dụng. Trong ứng dụng máy tính, mở Cài đặt → Máy bot và bật “Cho phép bot dùng máy tính này”."
+msgstr "Máy của bạn chưa cho phép bot truy cập. Trong ứng dụng máy tính, mở Cài đặt → Máy bot và bật “Cho phép bot dùng máy của bạn”."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer stopped working. Recover the computer to rebuild it."
-msgstr "Máy tính này đã ngừng hoạt động. Chọn Khôi phục máy tính để dựng lại."
+msgstr "Máy bot đã ngừng hoạt động. Chọn Khôi phục máy bot để tạo lại."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
-msgstr "Hệ thống của máy tính này đã bị hỏng. Chọn Khôi phục máy tính để dựng lại."
+msgstr "Hệ thống của máy bot đã bị hỏng. Chọn Khôi phục máy bot để tạo lại."
 
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
@@ -19784,7 +19784,7 @@ msgstr "Gửi tới"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Too many computer requests. Try again later."
-msgstr "Máy tính đang nhận quá nhiều yêu cầu. Hãy thử lại sau."
+msgstr "Máy bot đang nhận quá nhiều yêu cầu. Hãy thử lại sau."
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again later."
@@ -19881,7 +19881,7 @@ msgstr "Cập nhật kỹ năng"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Update ticket"
-msgstr "Cập nhật phiếu"
+msgstr "Cập nhật phiếu việc"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
 msgid "Update VNBot to connect your calendar from the desktop app."
@@ -19897,7 +19897,7 @@ msgstr "Đang cập nhật kỹ năng: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use {app} on your computer?"
-msgstr "Dùng {app} trên máy tính của bạn?"
+msgstr "Dùng {app} trên máy của bạn?"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use a browser"
@@ -19905,7 +19905,7 @@ msgstr "Dùng trình duyệt"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use an app on your computer?"
-msgstr "Dùng một ứng dụng trên máy tính của bạn?"
+msgstr "Dùng một ứng dụng trên máy của bạn?"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Use service"
@@ -19913,7 +19913,7 @@ msgstr "Dùng dịch vụ"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use the computer"
-msgstr "Dùng máy tính"
+msgstr "Dùng máy bot"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -19922,11 +19922,11 @@ msgstr "Dùng tín dụng VNBot"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Use VNBot on your computer"
-msgstr "Dùng VNBot trên máy tính"
+msgstr "Dùng VNBot trên máy của bạn"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Use your computer"
-msgstr "Thao tác máy tính của bạn"
+msgstr "Thao tác trên máy của bạn"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Use your existing AI subscription"
@@ -20236,7 +20236,7 @@ msgstr "Lên lịch sự kiện"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Routine items"
-msgstr "Các mục trong lịch tự động"
+msgstr "Các mục trong quy trình"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Place call"

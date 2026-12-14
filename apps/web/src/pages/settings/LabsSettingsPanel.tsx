@@ -33,7 +33,7 @@ export function LabsSettingsPanel({
       title: t`Tasks`,
       description:
         i18n.locale === "vi"
-          ? "Cho phép bot nhận việc tự động từ bảng. Bạn vẫn có thể dùng bảng khi tắt mục này."
+          ? "Cho phép bot tự động nhận phiếu việc từ Bảng việc. Bạn vẫn có thể dùng Bảng việc khi tắt mục này."
           : t`Let your bots start work when assigned a task. The board stays available when this is off.`,
     },
     collections: {

@@ -291,13 +291,13 @@ function useAssignmentNotice() {
       case "board_disabled":
         return toast.info(
           vi
-            ? "Đã lưu phiếu. Bot này chưa nhận việc tự động từ bảng. Bạn có thể giao việc trong trò chuyện."
+            ? "Đã lưu phiếu việc. Bot này chưa tự động nhận phiếu việc từ Bảng việc. Bạn có thể giao việc trong trò chuyện."
             : t`Ticket saved. Automatic assignment from the board is off for this bot. Send the task in chat.`,
         );
       case "not_queued":
         return toast.info(
           vi
-            ? "Đã lưu phiếu nhưng chưa xếp hàng. Hãy kiểm tra bot được giao và trạng thái phiếu."
+            ? "Đã lưu phiếu việc nhưng chưa đưa vào hàng đợi. Hãy kiểm tra bot được giao và trạng thái phiếu việc."
             : t`Ticket saved. No run was queued. Check the assignment and ticket status.`,
         );
       default:
@@ -343,14 +343,14 @@ function useTicketChange(scope: TicketListScope) {
         if (isTicketCompletedStatus(ticket.status)) {
           toast.info(
             i18n.locale === "vi"
-              ? "Đã đổi bot. Phiếu đã kết thúc nên không tạo lượt chạy mới."
+              ? "Đã đổi bot. Phiếu việc đã kết thúc nên không tạo lượt chạy mới."
               : t`Assignment saved. Finished tickets do not start a new run.`,
           );
         } else assignmentNotice(assignment);
       } else if (input.status && isTicketCompletedStatus(input.status) && ticket.assigneeBotId) {
         toast.info(
           i18n.locale === "vi"
-            ? "Đã đổi trạng thái phiếu. Để dừng lượt chạy, mở trò chuyện với bot."
+            ? "Đã đổi trạng thái phiếu việc. Để dừng lượt chạy, mở trò chuyện với bot."
             : t`Ticket status updated. To stop a run, open the bot's chat.`,
         );
       }

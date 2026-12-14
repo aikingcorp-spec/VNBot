@@ -136,7 +136,7 @@ describe("tool step labels", () => {
     expect(vi("Allow {action}?", { action: "Tải trang web → sjc.com.vn" })).toBe(
       "Cho phép Tải trang web → sjc.com.vn?",
     );
-    expect(vi("Run on your computer?", {})).toBe("Chạy trên máy tính của bạn?");
+    expect(vi("Run on your computer?", {})).toBe("Chạy trên máy của bạn?");
     expect(vi("Create space “{name}”?", { name: "Kinh doanh" })).toBe(
       "Tạo không gian “Kinh doanh”?",
     );
