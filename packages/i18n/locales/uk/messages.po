@@ -17403,6 +17403,7 @@ msgstr ""
 msgid "Ticket status updated. To stop a run, open the bot's chat."
 msgstr ""
 
+#. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Use a dedicated API key and set a spending limit with your provider if available."
 msgstr ""

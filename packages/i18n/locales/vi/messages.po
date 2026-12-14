@@ -20477,6 +20477,7 @@ msgstr "Đã lưu phiếu việc. Chưa có lượt chạy nào được xếp. 
 msgid "Ticket status updated. To stop a run, open the bot's chat."
 msgstr "Đã cập nhật trạng thái phiếu việc. Muốn dừng lượt chạy, hãy mở khung chat của bot."
 
+#. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Use a dedicated API key and set a spending limit with your provider if available."
 msgstr "Hãy dùng một khoá API riêng và đặt giới hạn chi tiêu ở nhà cung cấp nếu có."
