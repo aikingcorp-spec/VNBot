@@ -19,6 +19,7 @@ describe.skipIf(!databaseUrl)("raw routes", () => {
 
   // The app reads these when it starts, and the tests read them again.
   const stubFeatureEnv = () => {
+    vi.stubEnv("VNBOT_BOT_API_ENABLED", "true");
     vi.stubEnv("MEETING_PROVIDER", "emulator");
     vi.stubEnv("MEETING_PUBLIC_ORIGIN", "https://meetings.example.test");
     vi.stubEnv("TELEPHONY_PROVIDER", "emulator");

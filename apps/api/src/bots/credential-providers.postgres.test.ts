@@ -64,6 +64,7 @@ describe.skipIf(!databaseUrl)("credential providers on PostgreSQL", () => {
     const address = `credential-providers-${stamp}-${++account}@example.test`;
     const password = "test-password-123";
     await auth("/sign-up/email", { email: address, password, name: "Owner" });
+    await handles.prisma.user.update({ where: { email: address }, data: { emailVerified: true } });
     return sessionCookieHeader(await auth("/sign-in/email", { email: address, password }));
   }
 

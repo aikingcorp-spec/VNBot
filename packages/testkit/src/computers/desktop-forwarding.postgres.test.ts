@@ -88,7 +88,7 @@ async function stopForwardingApi({
   }
 }
 
-async function pairDesktop(url: string) {
+async function pairDesktop({ url, handles }: ForwardingApi) {
   const email = `forward-${randomUUID()}@example.test`;
   const account = { email, password: "test-password-123" };
   const post = (path: string, body: object, cookie = "") =>
@@ -98,6 +98,7 @@ async function pairDesktop(url: string) {
       body: JSON.stringify(body),
     });
   expect((await post("/api/auth/sign-up/email", { ...account, name: "Owner" })).status).toBe(200);
+  await handles.prisma.user.update({ where: { email }, data: { emailVerified: true } });
   const signIn = await post("/api/auth/sign-in/email", account);
   expect(signIn.status).toBe(200);
   const pair = await post(
@@ -146,7 +147,7 @@ describe.skipIf(!databaseUrl)("the socket-owning API's private desktop transport
   it("delivers a worker request, cancellation and session-ended disconnect over HTTP to the paired client", async () => {
     if (!first) throw new Error("Expected the first API");
     const { handles, url, dataDir } = first;
-    const { token, userId, deviceId } = await pairDesktop(url);
+    const { token, userId, deviceId } = await pairDesktop(first);
 
     const started = deferred();
     const stopped = deferred();
@@ -205,7 +206,7 @@ describe.skipIf(!databaseUrl)("the socket-owning API's private desktop transport
   it("forwards file bytes and command events through the paired Desktop runner", async () => {
     if (!first) throw new Error("Expected the first API");
     const { handles, url, dataDir } = first;
-    const { userId, deviceId, token } = await pairDesktop(url);
+    const { userId, deviceId, token } = await pairDesktop(first);
     const authorize = vi.fn(async () => true);
     desktop = startUserDeviceClient({
       serverUrl: url,
@@ -271,7 +272,7 @@ describe.skipIf(!databaseUrl)("the socket-owning API's private desktop transport
     if (!first) throw new Error("Expected the first API");
     const next = await startForwardingApi("localhost");
     second = next;
-    const { token, userId, deviceId } = await pairDesktop(first.url);
+    const { token, userId, deviceId } = await pairDesktop(first);
     const connect = (api: ForwardingApi, tree: string, authorize: () => Promise<boolean>) =>
       startUserDeviceClient({
         serverUrl: api.url,
