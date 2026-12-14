@@ -37,14 +37,21 @@ test("computer rail resizes its preview and remembers width", async ({ page }, t
   await expect
     .poll(async () => Math.round((await panel.boundingBox())!.width))
     .toBe(preferredWidth);
+  // The chat keeps 320px beside the app rail and the 316px bots sidebar.
+  const railWidth = await page
+    .getByTestId("app-rail")
+    .evaluateAll((rails) => rails[0]?.getBoundingClientRect().width ?? 0);
+  const panelMax = (viewport: number) => Math.max(320, viewport - railWidth - 316 - 320);
   await page.setViewportSize({ width: 1000, height: 1000 });
-  await expect(separator).toHaveAttribute("aria-valuemax", "364");
-  await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(364);
+  await expect(separator).toHaveAttribute("aria-valuemax", String(panelMax(1000)));
+  await expect
+    .poll(async () => Math.round((await panel.boundingBox())!.width))
+    .toBe(panelMax(1000));
   expect(await page.evaluate(() => localStorage.getItem("rakazo:right-panel-width"))).toBe(
     String(preferredWidth),
   );
   await page.setViewportSize({ width: 1500, height: 1000 });
-  await expect(separator).toHaveAttribute("aria-valuemax", "864");
+  await expect(separator).toHaveAttribute("aria-valuemax", String(panelMax(1500)));
   await expect
     .poll(async () => Math.round((await panel.boundingBox())!.width))
     .toBe(preferredWidth);

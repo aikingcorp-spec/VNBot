@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { BillingOrder, BillingStatus } from "@rakazo/contracts";
 import {
   BYOK_TIERS,
+  DEFAULT_MONTHLY_CREDIT_AMOUNT,
   SANDBOX_SIZE_HOURLY_COST_MICROS,
   sandboxAllowanceHours,
 } from "@rakazo/contracts";
@@ -158,7 +159,8 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
   ).toBeVisible();
   const planSelect = page.getByRole("combobox", { name: "Monthly plan" });
   await expect(planSelect).toHaveCSS("height", "48px");
-  await expect(planSelect).toContainText("$20 / month");
+  // VNBot keeps its own default monthly plan.
+  await expect(planSelect).toContainText(`$${DEFAULT_MONTHLY_CREDIT_AMOUNT / 100} / month`);
   await planSelect.click();
   const options = page.locator('[data-slot="select-content"]');
   await expect
@@ -210,18 +212,18 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
       creditPurchasesEnabled: true,
       funding: "credits",
       balanceUsd: 12.4,
-      monthlyAmountCents: 2000,
+      monthlyAmountCents: DEFAULT_MONTHLY_CREDIT_AMOUNT,
       planUsage: { usedPercent: 38, resetsAt: "2030-02-15T12:00:00.000Z", extraUsd: 5 },
       state: "active",
       hasCustomer: true,
-      price: { ...price, amount: 2000 },
+      price: { ...price, amount: DEFAULT_MONTHLY_CREDIT_AMOUNT },
       computerHoursLeft: 13,
     });
     await route.fulfill({ json: { json: { url: new URL("/app", page.url()).href } } });
   });
   await page.getByRole("button", { name: "Subscribe to AI included", exact: true }).click();
   await expect(page.getByText("Chief").first()).toBeVisible();
-  expect(purchase).toEqual({ amountCents: 2000, monthly: true });
+  expect(purchase).toEqual({ amountCents: DEFAULT_MONTHLY_CREDIT_AMOUNT, monthly: true });
   const settings = await openUserSettings(page, "billing");
   await expect(
     settings.getByText("38% of this month's usage used", { exact: true }).first(),

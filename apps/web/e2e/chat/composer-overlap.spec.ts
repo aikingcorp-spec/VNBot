@@ -56,7 +56,14 @@ test("the composer fits between open sidebars", async ({ page }, testInfo) => {
   await openBotPanel(page);
   await page.setViewportSize({ width: 1000, height: 700 });
   await expect(page.getByTestId("bots-sidebar")).toHaveCSS("width", "316px");
-  await expect(page.getByTestId("side-panel")).toHaveCSS("width", "364px");
+  // The chat keeps 320px beside the app rail, so the panel gets the rest, at least 320px.
+  const railWidth = await page
+    .getByTestId("app-rail")
+    .evaluateAll((rails) => rails[0]?.getBoundingClientRect().width ?? 0);
+  await expect(page.getByTestId("side-panel")).toHaveCSS(
+    "width",
+    `${Math.max(320, 1000 - railWidth - 316 - 320)}px`,
+  );
 
   const bar = (await composer.boundingBox())!;
   const controls = [

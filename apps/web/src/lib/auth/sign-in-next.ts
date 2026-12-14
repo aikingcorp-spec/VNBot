@@ -21,7 +21,6 @@ export const PAGE_APP_SPACE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const PAGE_APP_PATH = /^\/page\/[A-Za-z0-9_-]{1,200}(?:\/print)?(?:\?space=[A-Za-z0-9_-]{1,200})?$/;
 
 /** Where a team-chat conversation's waiting requests are answered, with the Space it is in. */
-export const CONVERSATION_ASKS_PREFIX = "/app/c/";
 const CONVERSATION_ASKS_PATH = /^\/app\/c\/[A-Za-z0-9_-]{1,200}(?:\?space=[A-Za-z0-9_-]{1,200})?$/;
 
 // A Space invite link, an organization invitation's Join page, or a credit code to redeem.
