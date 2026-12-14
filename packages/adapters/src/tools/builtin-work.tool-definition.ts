@@ -285,7 +285,8 @@ export const workTools: ConnectorTool[] = [
   },
   {
     name: "board_tickets",
-    description: "List board tickets. Continue with nextCursor when returned.",
+    description:
+      "List tickets on this Space's task board (Bảng việc): work assigned to bots or people, each with a status. Contacts, deals and other records live in collections, not here. Continue with nextCursor when returned.",
     inputSchema: {
       type: "object",
       properties: {

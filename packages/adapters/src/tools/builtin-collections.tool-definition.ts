@@ -4,7 +4,7 @@ export const collectionToolDefinitions: ConnectorTool[] = [
   {
     name: "collections",
     description:
-      "List collections in this Space, or get one collection's schema, views, and records by collection_id.",
+      "List collections (Bộ sưu tập, the Space's CRM) in this Space, or get one collection's schema, views, and records by collection_id. Collections hold records such as contacts, deals and projects; work to do goes on the task board as tickets.",
     inputSchema: {
       type: "object",
       properties: {

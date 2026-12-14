@@ -1549,7 +1549,7 @@ msgstr "Thêm nhà cung cấp"
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
 msgid "Add records to the \"{0}\" CRM list: "
-msgstr "Thêm bản ghi vào danh sách CRM \"{0}\": "
+msgstr "Thêm bản ghi vào bộ sưu tập \"{0}\": "
 
 #: apps/mobile/lib/personal-calendar/device-calendar.ts
 msgid "Add reminder?"
@@ -4880,7 +4880,7 @@ msgstr "Không thể tải thông tin xác thực."
 
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load CRM."
-msgstr "Không tải được CRM."
+msgstr "Không tải được Bộ sưu tập."
 
 #: apps/mobile/lib/thread/thread-paging.ts
 msgid "Could not load earlier messages"
@@ -5993,7 +5993,7 @@ msgstr "Hãy tạo bot trước để giao phiếu việc."
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
 msgid "Create a CRM list for "
-msgstr "Tạo danh sách CRM cho "
+msgstr "Tạo bộ sưu tập cho "
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
@@ -6132,12 +6132,12 @@ msgstr "Tín dụng ($)"
 #: apps/web/src/pages/space/Collections.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "CRM"
-msgstr "CRM"
+msgstr "Bộ sưu tập"
 
 #. placeholder {0}: activeCollection.name
 #: apps/web/src/pages/space/Collections.tsx
 msgid "CRM list: {0}"
-msgstr "Danh sách CRM: {0}"
+msgstr "Bộ sưu tập: {0}"
 
 #: packages/i18n/src/cron.ts
 msgid "Cron"
@@ -10177,7 +10177,7 @@ msgstr "Không có cuộc trò chuyện"
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
 msgid "No CRM lists yet"
-msgstr "Chưa có danh sách CRM nào"
+msgstr "Chưa có bộ sưu tập nào"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -10831,7 +10831,7 @@ msgstr "Mở bằng trình duyệt"
 #: apps/mobile/app/calendar/index.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Open in CRM"
-msgstr "Mở trong CRM"
+msgstr "Mở trong Bộ sưu tập"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
@@ -15245,7 +15245,7 @@ msgstr "Thao tác này sẽ gỡ nhãn khỏi tất cả cuộc trò chuyện m�
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
 msgid "This removes the list and its records from CRM."
-msgstr "Thao tác này xoá danh sách và các bản ghi của nó khỏi CRM."
+msgstr "Thao tác này xoá bộ sưu tập và các bản ghi trong đó."
 
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
