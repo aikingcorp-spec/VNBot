@@ -99,6 +99,7 @@ import {
   isLocalhostOrLoopbackIp,
   LOCAL_SETTINGS_TOKEN_HEADER,
   SERVER_BUILD_HEADER,
+  WEB_APP_NOT_INCLUDED,
 } from "@rakazo/contracts";
 import { withPortalFrameAncestor } from "@rakazo/contracts/content-security-policy";
 import {
@@ -1072,7 +1073,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     messagingConfiguration: messagingConnections,
     messagingDelivery,
     messaging: messagingRouterStatus(messaging, env.messagingOpenSignup, env.teamChatBotId),
-    env: routerEnv(env),
+    env: { ...routerEnv(env), nativeHostBridge },
   };
   const router = createRouter(routerDeps);
   const app = new Hono();
@@ -1289,7 +1290,42 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     });
   }
   if (messagingInstallations) mountSlackInstallCallback(app, env.webOrigin);
-  mountRpcRoute(app, router, requestSession, env);
+  mountRpcRoute(app, router, requestSession, env, {
+    beforeHandle: async (c, actor) => {
+      const portalRpcAllowedForFree =
+        c.req.path === "/rpc/bootstrap" ||
+        c.req.path.startsWith("/rpc/remoteHosts/") ||
+        c.req.path.startsWith("/rpc/analytics/") ||
+        c.req.path.startsWith("/rpc/organizations/") ||
+        c.req.path.startsWith("/rpc/account/") ||
+        c.req.path.startsWith("/rpc/trustedLinkSites/");
+      if (portalRpcAllowedForFree) return undefined;
+      // On an identity portal, a hosted workspace is a separate service. Its own
+      // billing routes and plan checks govern it when the deployment offers Cloud.
+      const portalOnly = Boolean(issuerIdentity && env.emailAllowlist === "team" && !billing);
+      const privateDesktopOnly =
+        !issuerIdentity &&
+        env.emailAllowlist &&
+        !localDeviceId &&
+        (await accountEdition(actor.userId)) !== "team";
+      if (portalOnly || privateDesktopOnly) {
+        // The oRPC error shape, so the web app reads it like any other RPC failure.
+        return c.json(
+          {
+            json: {
+              defined: false,
+              code: WEB_APP_NOT_INCLUDED,
+              status: 403,
+              message: "This account uses the desktop app",
+            },
+          },
+          403,
+          { "cache-control": "no-store" },
+        );
+      }
+      return undefined;
+    },
+  });
   if (env.botApi)
     await mountBotAccess(
       app,
