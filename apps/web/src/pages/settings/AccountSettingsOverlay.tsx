@@ -73,7 +73,6 @@ import { authErrorText } from "../../lib/query/user-error";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { ComputerModeSetting } from "../shell/host-computer-prompt";
 import { AppearancePicker } from "./AppearancePicker";
-import { AppIconPicker } from "./AppIconPicker";
 
 export type SettingsGeneralProps = {
   isMachineOwner?: boolean;
@@ -355,7 +354,7 @@ export function GeneralSettingsPanels({
             }
           />
         ) : null}
-        <AppIconPicker />
+        {/* VNBot: no App icon picker; its icon set is Rakazo's mascot and the installer ships none. */}
         <SettingsRow
           label={
             <span id={sidebarDensityLabelId}>
