@@ -834,12 +834,14 @@ export class NativeStackController {
       // 0.3.9 accounts have no identity binding; the first verified sign-in of the same email claims one.
       ...(receipt ? { RAKAZO_LEGACY_ACCOUNTS: "claimable" } : {}),
     };
+    const logsDir = path.join(prepared.root, "logs");
+    // The supervisor writes its sandbox settings into this object after the API and worker
+    // are created, so both must spawn from this same object, never a copy of it.
     const serviceEnv = {
+      NODE_COMPILE_CACHE: path.join(prepared.root, "compile-cache"),
       ...env,
       ...nativeHostComputerEnv(this.input.hostComputer),
     };
-    const logsDir = path.join(prepared.root, "logs");
-    const compileCacheDir = path.join(prepared.root, "compile-cache");
     const service = (
       name: string,
       entry: string,
@@ -850,7 +852,7 @@ export class NativeStackController {
         executable: node,
         args: [path.join(jsBundle, entry)],
         cwd: prepared.root,
-        env: { NODE_COMPILE_CACHE: compileCacheDir, ...serviceEnv },
+        env: serviceEnv,
         ready,
         onUnexpectedExit,
         logFile: path.join(logsDir, `${name}.log`),
