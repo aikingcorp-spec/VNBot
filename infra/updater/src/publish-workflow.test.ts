@@ -264,7 +264,10 @@ describe("release promotion", () => {
 describe("server release tags", () => {
   const sha = "a".repeat(40);
   const digest = (letter: string) => `sha256:${letter.repeat(64)}`;
-  function promote(tags: string[], overrides: NodeJS.ProcessEnv = {}) {
+  function promote(
+    tags: string[],
+    overrides: { APP?: string; UPDATER?: string; GITHUB_SHA?: string } = {},
+  ) {
     const refs = tags.map((tag) => `${sha}\trefs/tags/${tag}`).join("\n");
     return spawnSync(
       "/bin/bash",
@@ -285,22 +288,20 @@ describe("server release tags", () => {
           *) return 1;;
         esac
       }
-      source "$1"
+      source ./promote.sh
     `,
-        "test",
-        path.join(publisherDir, "promote.sh"),
       ],
       {
+        cwd: publisherDir,
         encoding: "utf8",
         env: {
           PATH: "/usr/bin:/bin",
           REFS: refs,
-          GITHUB_SHA: sha,
+          GITHUB_SHA: overrides.GITHUB_SHA ?? sha,
           GITHUB_REF_NAME: "v1.2.3",
-          APP: digest("a"),
+          APP: overrides.APP ?? digest("a"),
           COMPUTER: digest("b"),
-          UPDATER: digest("c"),
-          ...overrides,
+          UPDATER: overrides.UPDATER ?? digest("c"),
         },
       },
     );
