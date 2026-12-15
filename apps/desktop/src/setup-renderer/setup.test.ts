@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ES_MESSAGES } from "../main/locales/es.js";
 import { HE_MESSAGES } from "../main/locales/he.js";
 import { PL_MESSAGES } from "../main/locales/pl.js";
+import { VI_MESSAGES } from "../main/locales/vi.js";
 
 type DesktopSetupResult = Awaited<ReturnType<RakazoSetup["save"]>>;
 
@@ -310,6 +311,20 @@ describe("setup", () => {
     ui.resolveAppState(null);
     await flush();
     expect(ui.saves).toEqual([{ mode: "new", serverUrl: DEFAULT_LOCAL_URL }]);
+  });
+
+  it("waits for email on the first Vietnamese launch before starting this computer", async () => {
+    const ui = mount(null, { lang: "vi", dir: "ltr", messages: VI_MESSAGES }, true, true, "darwin");
+    await flush();
+    ui.resolveStackState(stackState("idle"));
+    await flush();
+    expect(document.querySelector(".heading")?.textContent).toBe("Chào mừng đến với VNBot");
+    expect(element("panel-email").hidden).toBe(false);
+    expect(document.activeElement).toBe(element("setup-email"));
+    expect(element("continue").textContent).toBe("Tiếp tục");
+    expect(element("status").textContent).toBe("");
+    expect(ui.sentEmails).toEqual([]);
+    expect(ui.starts()).toBe(0);
   });
 
   it("asks for an email code before this computer can start", async () => {

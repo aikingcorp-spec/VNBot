@@ -35,6 +35,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
       - run: pnpm --filter @rakazo/desktop build
+        # Exercise the packaged email screen offline. No code is sent to this test issuer.
+        env:
+          RAKAZO_IDENTITY_PIN: >-
+            {"issuer":"https://stage.example.test","audience":"vnbot-native","publicKey":"pin-public-material",
+            "centralAuthUrl":"https://stage.example.test/api/auth","centralOrigin":"https://stage.example.test"}
       - name: Verify packaged app and icon
         run: |
           pnpm --filter @rakazo/web build
