@@ -227,6 +227,8 @@ export interface RouterDeps {
    */
   productUpdate?: ProductUpdateProbe | null;
   email?: TransactionalEmailProvider;
+  /** Sends mail from bots' own addresses; unset when this server has no bot email delivery. */
+  botEmail?: TransactionalEmailProvider;
   onEmailError?: (error: unknown) => void;
   speechSummary?: VoiceDeps["speechSummary"];
   env: {

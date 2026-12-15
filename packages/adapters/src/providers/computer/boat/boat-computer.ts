@@ -1,5 +1,5 @@
 import type { SandboxTypeEnum } from "@boatdev/sdk";
-import type { ComputerSize } from "@rakazo/contracts";
+import type { ComputerSize, DevSandboxSize } from "@rakazo/contracts";
 import type { ComputerProviderDefinition } from "../../../computers/computer-provider-descriptor.js";
 
 const BOAT_MACHINE_TYPES: Record<ComputerSize, SandboxTypeEnum> = {
@@ -8,6 +8,14 @@ const BOAT_MACHINE_TYPES: Record<ComputerSize, SandboxTypeEnum> = {
   large: "large",
   xlarge: "xlarge",
 };
+
+export function boatDevSandboxMachineType(size: DevSandboxSize): SandboxTypeEnum {
+  return BOAT_MACHINE_TYPES[size];
+}
+
+export function boatDevSandboxSize(type: SandboxTypeEnum | null | undefined): DevSandboxSize {
+  return type === "default" ? "standard" : type === "large" || type === "xlarge" ? type : "small";
+}
 
 /** Trial organizations run standard computers on Boat's half-price small machine (2 vCPU, 4 GB). */
 export function boatMachineType(
@@ -45,6 +53,7 @@ export const boatComputer: ComputerProviderDefinition = {
     smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 18_000 },
     browserVmMemory: true,
     remoteDiskMount: "in-guest",
+    devSandboxes: true,
   },
   env: {
     boatApiKey: { name: "BOAT_API_KEY", required: true },

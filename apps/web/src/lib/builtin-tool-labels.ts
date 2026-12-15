@@ -14,6 +14,7 @@ const LABELS: Record<BuiltinToolName, () => string> = {
   read_file: () => t`Read file`,
   write_file: () => t`Write file`,
   attach_file: () => t`Attach file`,
+  sandbox: () => t`Development sandbox`,
   shell: () => t`Shell`,
   user_computer_shell: () => t`Shell on your computer`,
   open_path: () => t`Open path`,

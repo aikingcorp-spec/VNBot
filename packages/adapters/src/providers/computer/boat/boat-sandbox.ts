@@ -16,6 +16,11 @@ import type {
   CommandRequest,
   ComputerFileEntry,
   ComputerRef,
+  DevSandboxCommandRequest,
+  DevSandboxConnection,
+  DevSandboxCreateRequest,
+  DevSandboxRef,
+  DevSandboxTemplateTarget,
   PageBrowserCommand,
   PageBrowserResult,
   PortableFile,
@@ -44,7 +49,7 @@ import {
 } from "@rakazo/adapter-kit";
 import type { ComputerSize } from "@rakazo/contracts";
 import { TRIAL_COMPUTER_OVERLOADED } from "@rakazo/contracts";
-import { retry } from "@rakazo/core";
+import { deadlineSignal, parseRetryAfter, retry } from "@rakazo/core";
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { getLogger } from "@rakazo/logging";
 import {
@@ -96,6 +101,7 @@ import {
   PREPARE_LINUX_DESKTOP,
   VERIFY_LINUX_DESKTOP,
 } from "../../../computers/screens/linux-desktop.js";
+import { TLS_CERTIFICATE_CODES } from "../../../mcp/remote-mcp.js";
 import { readWorkspaceArchive } from "../../../storage/workspace-archive.js";
 import {
   shouldSkipPortableWorkspaceFile,
@@ -108,7 +114,13 @@ import {
   createBoatClient,
   nextPoll,
 } from "./boat-client.js";
-import { boatComputer, boatComputerSize, boatMachineType } from "./boat-computer.js";
+import {
+  boatComputer,
+  boatComputerSize,
+  boatDevSandboxMachineType,
+  boatDevSandboxSize,
+  boatMachineType,
+} from "./boat-computer.js";
 import {
   BoatApiError,
   boatCwdMissing,
@@ -142,6 +154,9 @@ const BOAT_ARCHIVE_TRANSFER_TIMEOUT_MS = 30 * 60_000;
 const BOAT_INLINE_FILE_MAX_BYTES = 5 * 1024 * 1024;
 const BOAT_ARTIFACT_MAX_BYTES = 50 * 1024 * 1024;
 const BOAT_TRANSFER_TIMEOUT_MS = 5 * 60_000;
+const BOAT_DOWNLOAD_ATTEMPTS = 3;
+const BOAT_DOWNLOAD_RETRY_DELAYS_MS = [250, 750] as const;
+const BOAT_DOWNLOAD_MAX_RETRY_AFTER_MS = 10_000;
 /** Boat archives an abandoned build sandbox soon after a crashed build. */
 const BOAT_SNAPSHOT_BUILD_TTL_SECONDS = 30 * 60;
 
@@ -159,7 +174,11 @@ const BOAT_RECOVER_WAIT_CODES = new Set([
 ]);
 
 /** A sandbox a call works on, with what that call wakes it at if it finds it stopped. */
-type BoatTarget = Pick<ComputerRef, "startSize" | "trial"> & { id: string };
+type BoatTarget = Pick<ComputerRef, "startSize" | "trial"> & {
+  id: string;
+  devType?: SandboxTypeEnum;
+  devTtlSeconds?: number;
+};
 
 interface BoatCommandResult {
   stdout: string;
@@ -895,6 +914,116 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     await this.client.deleteSandbox(machine.machineId, { signal });
   }
 
+  async resolveDevSandboxConnection(): Promise<DevSandboxConnection | null> {
+    return { kind: "boat", ownConnection: false, connectionUserId: null };
+  }
+
+  async createDevSandbox(
+    request: DevSandboxCreateRequest,
+    context: AdapterContext,
+  ): Promise<Omit<DevSandboxRef, "id">> {
+    const type = boatDevSandboxMachineType(request.size);
+    const created = await this.client
+      .create(
+        {
+          createSandboxRequest: {
+            ttlSeconds: request.ttlSeconds,
+            noEnv: true,
+            env: {
+              RAKAZO_BOT_ID: request.botId,
+              RAKAZO_SANDBOX: "dev",
+            },
+            type,
+            ...(request.templateRef ? { from: request.templateRef } : {}),
+          },
+        },
+        { signal: context.signal },
+      )
+      .catch((error: unknown) => {
+        throw boatSizeError(error);
+      });
+    const machine = { provider: "boat", machineId: created.sandbox.id };
+    await recordUnreferencedMachine(this.machines, machine, 10 * 60_000);
+    return {
+      kind: "boat",
+      providerRef: created.sandbox.id,
+      size: boatDevSandboxSize(created.sandbox.type),
+      ownConnection: false,
+      connectionUserId: request.connectionUserId,
+    };
+  }
+
+  async *execDevSandbox(
+    sandbox: DevSandboxRef,
+    request: DevSandboxCommandRequest,
+    context: AdapterContext,
+  ): AsyncIterable<ProcessEvent> {
+    if (context.signal.aborted) {
+      yield* abortedCommandEvents();
+      return;
+    }
+    const target: BoatTarget = {
+      id: sandbox.providerRef,
+      devType: boatDevSandboxMachineType(sandbox.size),
+      devTtlSeconds: request.ttlSeconds,
+    };
+    const timeoutMs = boundedSandboxCommandTimeoutMs(request.timeoutMs);
+    const argv = ["bash", "-c", request.command].map(shellQuote).join(" ");
+    const result = await this.runCommand(target, argv, request.cwd, timeoutMs, context.signal);
+    if (context.signal.aborted) {
+      yield* abortedCommandEvents();
+      return;
+    }
+    if (result.timedOut) {
+      yield* timedOutCommandEvents(timeoutMs, result);
+      return;
+    }
+    if (result.stdout) yield { type: "stdout", data: result.stdout };
+    if (result.stderr) yield { type: "stderr", data: result.stderr };
+    yield { type: "exit", code: result.exitCode };
+  }
+
+  async deleteDevSandbox(sandbox: DevSandboxRef, signal: AbortSignal): Promise<void> {
+    try {
+      await this.client.deleteSandbox(sandbox.providerRef, { signal });
+    } finally {
+      this.forget(sandbox.providerRef);
+    }
+  }
+
+  async saveDevTemplate(
+    sandbox: DevSandboxRef,
+    templateRef: string,
+    context: AdapterContext,
+  ): Promise<void> {
+    const signal = deadlineSignal(5 * 60_000, context.signal);
+    await this.ensureRunnable(
+      sandbox.providerRef,
+      signal,
+      undefined,
+      boatDevSandboxMachineType(sandbox.size),
+    );
+    await this.client.saveSavedSnapshot(
+      { savedSnapshotSaveRequest: { sandboxId: sandbox.providerRef, name: templateRef } },
+      { signal },
+    );
+    const snapshot = await this.settledSnapshot(templateRef, signal);
+    if (snapshot?.status !== "ready") {
+      throw new Error(`Boat could not save template snapshot ${templateRef}`, {
+        cause: snapshot?.error ? new Error(snapshot.error) : undefined,
+      });
+    }
+  }
+
+  async deleteDevTemplate(template: DevSandboxTemplateTarget, signal: AbortSignal): Promise<void> {
+    try {
+      await this.client.deleteSavedSnapshot({ name: template.templateRef }, { signal });
+    } catch (error) {
+      if (error instanceof BoatApiError && error.response.status === 404) return;
+      throw error;
+    }
+  }
+
   /**
    * Waits until the sandbox can run commands, resuming or recovering it on the way. Throws a
    * gone error when Boat cannot bring it back, so the caller replaces it from its checkpoint.
@@ -915,6 +1044,7 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     signal?: AbortSignal,
     reconnect?: { savedAt?: Date; type?: SandboxTypeEnum; requested?: ComputerSize },
     startType?: SandboxTypeEnum,
+    ttlSeconds?: number,
   ): Promise<{ started: boolean; size?: ComputerSize }> {
     const logWait = sandboxWaitLog(id, "start");
     const gone = (sandbox: BoatMachine, reason: string) => {
@@ -951,10 +1081,10 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
       }
       if (Date.now() < deadline) logWait(sandbox);
       if (sandbox.state === "archived" && !started) {
-        await this.resumeAt(id, signal, reconnect, startType);
+        await this.resumeAt(id, signal, reconnect, startType, ttlSeconds);
         started = true;
       } else if (sandbox.state === "error" && !recovering) {
-        logRecovery("wait", await this.recover(id, signal, reconnect, startType));
+        logRecovery("wait", await this.recover(id, signal, reconnect, startType, ttlSeconds));
         recovering = started = true;
       }
       if (Date.now() >= deadline) {
@@ -1055,8 +1185,8 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
 
   /** Brings the sandbox up for a call, at the call's size if it has to start it. */
   private async wake(sandbox: BoatTarget, signal: AbortSignal | undefined): Promise<void> {
-    const type = boatMachineType(sandbox.startSize, sandbox.trial);
-    await this.ensureRunnable(sandbox.id, signal, undefined, type);
+    const type = sandbox.devType ?? boatMachineType(sandbox.startSize, sandbox.trial);
+    await this.ensureRunnable(sandbox.id, signal, undefined, type, sandbox.devTtlSeconds);
   }
 
   /** A reconnect handles a refused type itself, so it can report that it started at another. */
@@ -1065,10 +1195,11 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     signal: AbortSignal | undefined,
     reconnect: { type?: SandboxTypeEnum } | undefined,
     startType: SandboxTypeEnum | undefined,
+    ttlSeconds?: number,
   ): Promise<void> {
-    if (reconnect) return this.resume(id, signal, reconnect.type);
+    if (reconnect) return this.resume(id, signal, reconnect.type, ttlSeconds);
     try {
-      await this.resume(id, signal, startType);
+      await this.resume(id, signal, startType, ttlSeconds);
     } catch (error) {
       if (!startType || startType === "small" || !(error instanceof SandboxSizeUnavailableError))
         throw error;
@@ -1077,16 +1208,21 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
         size: boatComputerSize(startType),
         reason: error.reason,
       });
-      await this.resume(id, signal);
+      await this.resume(id, signal, undefined, ttlSeconds);
     }
   }
 
-  private async resume(id: string, signal?: AbortSignal, type?: SandboxTypeEnum): Promise<void> {
+  private async resume(
+    id: string,
+    signal?: AbortSignal,
+    type?: SandboxTypeEnum,
+    ttlSeconds = BOAT_TTL_SECONDS,
+  ): Promise<void> {
     try {
       await this.client.resume(
         {
           sandboxId: id,
-          resumeRequest: { noEnv: true, ttlSeconds: BOAT_TTL_SECONDS, ...(type ? { type } : {}) },
+          resumeRequest: { noEnv: true, ttlSeconds, ...(type ? { type } : {}) },
         },
         { signal },
       );
@@ -1105,13 +1241,14 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     signal: AbortSignal | undefined,
     reconnect: { type?: SandboxTypeEnum } | undefined,
     startType: SandboxTypeEnum | undefined,
+    ttlSeconds?: number,
   ): Promise<string | undefined> {
     try {
       await this.client.recover({ sandboxId: id }, { signal });
     } catch (error) {
       if (!(error instanceof BoatApiError) || error.response.status !== 409) throw error;
       if (error.code === "no_machine") {
-        await this.resumeAt(id, signal, reconnect, startType);
+        await this.resumeAt(id, signal, reconnect, startType, ttlSeconds);
         return error.code;
       }
       // Already answering again, or an earlier recover is still running. A machine Boat cannot
@@ -1261,8 +1398,9 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
       if (signal.aborted) throw signal.reason;
       throw new SandboxUnresponsiveError("Boat file upload failed");
     }
+    const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
     await response.body?.cancel().catch(() => undefined);
-    if (!response.ok) throw transferError("upload", response.status);
+    if (!response.ok) throw transferError("upload", response.status, retryAfterMs);
   }
 
   private async readRemoteFile(
@@ -1369,45 +1507,174 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     timeoutMs = BOAT_TRANSFER_TIMEOUT_MS,
   ): Promise<Response> {
     signal?.throwIfAborted();
-    const signed = await this.whenRunnable(sandbox, signal, () =>
-      this.client.createDownloadUrl(
-        { sandboxId: sandbox.id, fileUrlRequest: { path: filePath } },
-        signal ? { signal } : undefined,
-      ),
-    );
-    const url = signedFileUrl(signed, "download", filePath);
-    const timeout = AbortSignal.timeout(timeoutMs);
-    const downloadSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
-    let response: Response;
+    // Start the transfer timer after the initial wake and URL mint so waking an archived sandbox
+    // does not consume the download's byte-transfer window.
+    let timeout: AbortSignal | undefined;
+    let downloadSignal: AbortSignal | undefined = signal;
+    let deadline = Number.POSITIVE_INFINITY;
+    let attempts = 0;
+    let lastHost: string | undefined;
+
+    let fetched: { response: Response; url: URL };
     try {
-      response = await fetch(url, {
-        method: "GET",
-        credentials: "omit",
-        redirect: "error",
-        signal: downloadSignal,
+      fetched = await retry(
+        async () => {
+          attempts += 1;
+          signal?.throwIfAborted();
+          const mintSignal = attempts === 1 ? signal : downloadSignal;
+          const signed = await this.whenRunnable(sandbox, mintSignal, () =>
+            this.client.createDownloadUrl(
+              { sandboxId: sandbox.id, fileUrlRequest: { path: filePath } },
+              mintSignal ? { signal: mintSignal } : undefined,
+            ),
+          );
+          const url = signedFileUrl(signed, "download", filePath);
+          lastHost = url.hostname;
+          if (!timeout) {
+            timeout = AbortSignal.timeout(timeoutMs);
+            downloadSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+            deadline = Date.now() + timeoutMs;
+          }
+          const activeTimeout = timeout;
+          let response: Response;
+          try {
+            response = await fetch(url, {
+              method: "GET",
+              credentials: "omit",
+              // Never follow redirects, but surface 3xx as a non-retryable HTTP response rather
+              // than a fetch rejection that looks like a retryable transport error.
+              redirect: "manual",
+              signal: downloadSignal,
+            });
+          } catch (error) {
+            if (signal?.aborted) throw signal.reason;
+            const timedOut = activeTimeout.aborted;
+            const code = timedOut ? undefined : safeTransportCode(error);
+            throw new BoatDownloadAttemptError({
+              publicError: downloadFailure(signal, activeTimeout) as Error,
+              retryable: !timedOut && !(code && TLS_CERTIFICATE_CODES.has(code)),
+              host: url.hostname,
+              reason: timedOut ? "timeout" : "transport",
+              code,
+            });
+          }
+          if (!response.ok) {
+            const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
+            await response.body?.cancel().catch(() => undefined);
+            throw new BoatDownloadAttemptError({
+              publicError: transferError("download", response.status, retryAfterMs),
+              retryable:
+                isRetryableTransferStatus(response.status) &&
+                !activeTimeout.aborted &&
+                (retryAfterMs === undefined || retryAfterMs <= BOAT_DOWNLOAD_MAX_RETRY_AFTER_MS),
+              host: url.hostname,
+              reason: "http",
+              status: response.status,
+              retryAfterMs,
+            });
+          }
+          return { response, url };
+        },
+        {
+          attempts: BOAT_DOWNLOAD_ATTEMPTS,
+          delayMs: (attempt, error) => downloadRetryDelayMs(attempt, error),
+          delay: (ms) => waitWithSignal(ms, downloadSignal),
+          signal,
+          retryable: (error) => {
+            if (!(error instanceof BoatDownloadAttemptError) || !error.retryable) return false;
+            if (signal?.aborted || timeout?.aborted) return false;
+            return Date.now() + downloadRetryDelayMs(attempts - 1, error) < deadline;
+          },
+          onRetry: (error, attempt, delayMs) => {
+            if (!(error instanceof BoatDownloadAttemptError)) return;
+            getLogger().warn("sandbox.download_retry", {
+              provider: "boat",
+              "sandbox.id": sandbox.id,
+              attempt: attempt + 1,
+              maxAttempts: BOAT_DOWNLOAD_ATTEMPTS,
+              host: error.host,
+              reason: error.reason,
+              ...(error.status !== undefined ? { status: error.status } : {}),
+              ...(error.code ? { code: error.code } : {}),
+              delayMs,
+            });
+          },
+        },
+      );
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason;
+      if (error instanceof BoatDownloadAttemptError) {
+        getLogger().warn("sandbox.download_failed", {
+          provider: "boat",
+          "sandbox.id": sandbox.id,
+          attempts,
+          host: error.host,
+          reason: error.reason,
+          ...(error.status !== undefined ? { status: error.status } : {}),
+          ...(error.code ? { code: error.code } : {}),
+        });
+        throw error.publicError;
+      }
+      if (timeout?.aborted) {
+        getLogger().warn("sandbox.download_failed", {
+          provider: "boat",
+          "sandbox.id": sandbox.id,
+          attempts,
+          ...(lastHost ? { host: lastHost } : {}),
+          reason: "timeout",
+        });
+        throw downloadFailure(signal, timeout);
+      }
+      const status = boatApiStatus(error);
+      getLogger().warn("sandbox.download_failed", {
+        provider: "boat",
+        "sandbox.id": sandbox.id,
+        attempts,
+        phase: "sign",
+        ...(lastHost ? { host: lastHost } : {}),
+        reason: status !== undefined ? "http" : "sign",
+        ...(status !== undefined ? { status } : {}),
       });
-    } catch {
-      throw downloadFailure(signal, timeout);
+      throw error;
     }
-    if (!response.ok) {
-      await response.body?.cancel().catch(() => undefined);
-      throw transferError("download", response.status);
-    }
+
+    const { response, url } = fetched;
     if (!response.body) return response;
     // The body keeps arriving long after the headers, so a dropped connection or this download's
     // own time limit can still end it there.
+    const activeTimeout = timeout!;
     const reader = response.body.getReader();
+    let cancelled = false;
     const body = new ReadableStream<Uint8Array>({
       async pull(controller) {
+        let read: ReadableStreamReadResult<Uint8Array>;
         try {
-          const { done, value } = await reader.read();
-          if (done) controller.close();
-          else controller.enqueue(value);
-        } catch {
-          controller.error(downloadFailure(signal, timeout));
+          read = await reader.read();
+        } catch (error) {
+          if (cancelled) return;
+          if (!signal?.aborted) {
+            const timedOut = activeTimeout.aborted;
+            const code = timedOut ? undefined : safeTransportCode(error);
+            getLogger().warn("sandbox.download_failed", {
+              provider: "boat",
+              "sandbox.id": sandbox.id,
+              phase: "body",
+              host: url.hostname,
+              reason: timedOut ? "timeout" : "transport",
+              ...(code ? { code } : {}),
+            });
+          }
+          controller.error(downloadFailure(signal, activeTimeout));
+          return;
         }
+        if (cancelled) return;
+        if (read.done) controller.close();
+        else controller.enqueue(read.value);
       },
-      cancel: (reason) => reader.cancel(reason),
+      cancel(reason) {
+        cancelled = true;
+        return reader.cancel(reason);
+      },
     });
     return new Response(body, { status: response.status, headers: response.headers });
   }
@@ -1749,8 +2016,82 @@ function sandboxWaitLog(id: string, operation: "start" | "stop") {
   };
 }
 
+class BoatDownloadAttemptError extends Error {
+  readonly publicError: Error;
+  readonly retryable: boolean;
+  readonly host: string;
+  readonly reason: "http" | "transport" | "timeout";
+  readonly status?: number;
+  readonly code?: string;
+  readonly retryAfterMs?: number;
+
+  constructor(details: {
+    publicError: Error;
+    retryable: boolean;
+    host: string;
+    reason: "http" | "transport" | "timeout";
+    status?: number;
+    code?: string;
+    retryAfterMs?: number;
+  }) {
+    super(details.publicError.message);
+    this.publicError = details.publicError;
+    this.retryable = details.retryable;
+    this.host = details.host;
+    this.reason = details.reason;
+    this.status = details.status;
+    this.code = details.code;
+    this.retryAfterMs = details.retryAfterMs;
+  }
+}
+
+function isRetryableTransferStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+function downloadRetryDelayMs(attempt: number, error: unknown): number {
+  const base =
+    BOAT_DOWNLOAD_RETRY_DELAYS_MS[Math.min(attempt, BOAT_DOWNLOAD_RETRY_DELAYS_MS.length - 1)] ??
+    750;
+  if (error instanceof BoatDownloadAttemptError && error.retryAfterMs !== undefined) {
+    return Math.max(base, error.retryAfterMs);
+  }
+  return base;
+}
+
+const SAFE_TRANSPORT_CODE = /^[A-Z0-9_]{2,40}$/;
+
+function boatApiStatus(error: unknown): number | undefined {
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    if (current instanceof BoatApiError) return current.response.status;
+    current = "cause" in current ? current.cause : undefined;
+  }
+  return undefined;
+}
+
+/** Extracts a short OS/undici transport code without exposing raw error messages or signed URLs. */
+function safeTransportCode(error: unknown): string | undefined {
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    const code = "code" in current ? current.code : undefined;
+    if (typeof code === "string" && SAFE_TRANSPORT_CODE.test(code)) return code;
+    current = "cause" in current ? current.cause : undefined;
+  }
+  return undefined;
+}
+
 /** A signed transfer Boat failed on its side is an outage there, like any other Boat call. */
-function transferError(direction: "upload" | "download", status: number): Error {
+function transferError(
+  direction: "upload" | "download",
+  status: number,
+  retryAfterMs?: number,
+): Error {
+  if (status === 429) return new SandboxRateLimitError({ retryAfterMs });
   const message = `Boat file ${direction} failed (HTTP ${status})`;
   return status >= 500 ? new SandboxUnresponsiveError(message) : new Error(message);
 }

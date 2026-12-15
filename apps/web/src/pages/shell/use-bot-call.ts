@@ -33,9 +33,9 @@ export function useBotCall({
       botName: bot.name,
       botColor: bot.color,
       botAvatarSet: bot.avatarSet,
-      realtime,
       deviceVoice: voice.deviceVoice,
       transcribe: Boolean(voiceStatus?.transcribe),
+      realtime: realtime ?? Boolean(voiceStatus?.realtime && !voice.deviceVoice),
       threadId: bot.threadId,
     });
   }

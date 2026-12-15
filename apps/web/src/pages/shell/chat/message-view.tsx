@@ -855,6 +855,7 @@ export const MessageView = memo(function MessageView({
                 key={i}
                 block={block}
                 botId={message.botId}
+                canRelease={canAnswer}
                 runId={message.runId}
                 onOpen={onOpenComputer}
                 onRelease={onReleaseComputer}

@@ -7,7 +7,8 @@ import type { TransactionalEmail } from "./notifications.js";
 
 export const PREPAID_REMINDER_DAYS = [-7, -3, -1, 0, 7, 21, 29] as const;
 
-export interface BackgroundJobPayloads {
+import type { DevSandboxJobPayloads } from "./dev-sandboxes/jobs.js";
+export interface BackgroundJobPayloads extends DevSandboxJobPayloads {
   "artifact.remove": { spaceId: string; userId: string; botId?: string; key: string };
 
   "storage.warning": { id: string };
@@ -420,6 +421,21 @@ const payloadSchemas = {
     spaceId: z.string().min(1),
     userId: z.string().min(1),
     computerId: z.string().min(1),
+  }),
+  "dev-sandbox.cleanup": z.object({
+    sandboxId: z.string().min(1),
+  }),
+  "dev-sandbox.machine-delete": z.object({
+    kind: z.string().min(1),
+    providerRef: z.string().min(1),
+    ownConnection: z.boolean(),
+    connectionUserId: z.string().min(1).nullable(),
+  }),
+  "dev-sandbox.template-delete": z.object({
+    kind: z.string().min(1),
+    templateRef: z.string().min(1),
+    ownConnection: z.boolean(),
+    connectionUserId: z.string().min(1).nullable(),
   }),
   "team_chat.engage": z.object({ externalMessageId: z.string().min(1) }),
   "team_chat.ambient": z.object({ conversationId: z.string().min(1) }),

@@ -40,7 +40,7 @@ import {
 } from "../bots/logo-avatar-activity.js";
 import { NativeVoice } from "../native-voice.js";
 import { reportClientError } from "../platform/monitoring";
-import { recheckSessionOnUnauthorized, rpc } from "../query/rpc.js";
+import { recheckSessionOnUnauthorized, rpc, selectedSpaceId } from "../query/rpc.js";
 import { errorText } from "../query/user-error";
 import { syncCallIdentity as syncIdentity } from "./call-identity";
 import { callAutoLanguage } from "./call-language-preference.js";
@@ -51,6 +51,8 @@ import {
   recognitionLanguage,
   usesServerDictation,
 } from "./dictation.js";
+import type { LiveVoiceClient } from "./live-voice-client.js";
+import { delegateNativeTurn, nativePending, replyToNativeTurns } from "./native-turn";
 import { speaker } from "./tts.js";
 
 /** `ringing` until the call picks up; the rest describe the conversation. */
@@ -93,6 +95,8 @@ const replySpeech = createCallReplySpeech();
 let streamRunId: string | null = null;
 let unsubSpeech: (() => void) | null = null;
 let unsubDictation: (() => void) | null = null;
+let liveClient: LiveVoiceClient | null = null;
+let liveMode = false;
 const ending = createCallEnding(() => endCall());
 /** Pending echo guard: the microphone stays shut until it fires. */
 let guardTimer: ReturnType<typeof setTimeout> | null = null;
@@ -107,7 +111,7 @@ let awaitingReply = false;
 let native: NativeVoice | null = null;
 let nativeLease: ReturnType<typeof setInterval> | null = null;
 let nativeLeaseController: AbortController | null = null;
-const nativePending = new Map<string, { runId: string | null; seen: Set<string> }>();
+
 /** The run whose approval card the caller was sent to answer on screen. */
 let approvalRunId: string | null = null;
 let awaitedRunId: string | null = null;
@@ -123,7 +127,7 @@ const interim = createInterimBargeIn(() => {
 });
 
 callAutoLanguage.subscribe(() => {
-  if (transcribe === false) return;
+  if (transcribe === false || liveMode) return;
   chosenAutoLanguage = callAutoLanguage.get();
   // A turn the old choice could not open (no transcription for it) opens with the new one.
   if (state?.phase === "listening" && !micOpen && chosenAutoLanguage !== autoLanguage) {
@@ -138,7 +142,7 @@ export function startCall(call: {
   botColor?: string;
   botAvatarSet?: BotAvatarSet;
   transcribe?: boolean;
-  realtime?: { credentialId: string };
+  realtime?: boolean | { credentialId: string };
   deviceVoice?: SpeechSynthesisVoice;
   autoLanguage?: boolean;
   /** The bot called and the user picked up: no ringing, and the bot speaks first. */
@@ -177,8 +181,9 @@ export function startCall(call: {
   awaitedRunId = null;
   finishedRunIds.clear();
   ring(call);
-  if (call.realtime && !call.answered) {
+  if (typeof call.realtime === "object" && !call.answered) {
     const activeCallId = callId;
+    const credentialId = call.realtime.credentialId;
     const isCurrent = () => Boolean(state && callId === activeCallId);
     const voice = new NativeVoice({
       connect: async (offer, signal) =>
@@ -198,60 +203,18 @@ export function startCall(call: {
           heard: role === "user" ? text : "",
         });
       },
-      delegate: async (id, text) => {
-        if (!isCurrent()) return;
-        await feed?.load();
-        if (!isCurrent()) return;
-        const turn = callTurn(thread, text);
-        if (turn.kind === "enter_code" || turn.kind === "approve_on_screen") {
-          voice.reply(
-            id,
-            turn.kind === "enter_code"
-              ? "Protected input is pending. Ask the user to enter it on screen, never by voice."
-              : "Approval is pending. Ask the user to approve or deny it on screen.",
-          );
-          return;
-        }
-        const pending = {
-          runId:
-            turn.kind === "answer"
-              ? turn.runId
-              : turn.kind === "follow_up"
-                ? (thread?.run?.id ?? null)
-                : null,
-          seen: new Set(thread?.messages.map((message) => message.id)),
-        };
-        nativePending.set(id, pending);
-        set({ phase: "thinking", heard: text });
-        const clientNonce = callClientNonce(activeCallId);
-        const send =
-          turn.kind === "answer"
-            ? rpc.threads.answer({
-                botId: call.botId,
-                runId: turn.runId,
-                messageId: turn.messageId,
-                answer: turn.answer,
-                clientNonce,
-              })
-            : turn.kind === "follow_up"
-              ? rpc.threads.followUp({ botId: call.botId, text, clientNonce })
-              : rpc.threads.send({ botId: call.botId, text, clientNonce });
-        const release = callSends.track(activeCallId, send);
-        try {
-          const receipt = await send;
-          if (!isCurrent()) return;
-          if ("runId" in receipt) pending.runId = receipt.runId;
-          await feed?.load();
-        } catch (error) {
-          if (isCurrent()) {
-            nativePending.delete(id);
-            set({ phase: nativePending.size ? "thinking" : "listening" });
-            throw error;
-          }
-        } finally {
-          release();
-        }
-      },
+      delegate: (id, text) =>
+        delegateNativeTurn(id, text, {
+          isCurrent,
+          voice,
+          botId: call.botId,
+          activeCallId,
+          callSends,
+          load: async () => {
+            await feed?.load();
+            return thread;
+          },
+        }),
       error: (message) => {
         if (isCurrent()) set({ caption: message, phase: "listening", muted: true });
       },
@@ -265,10 +228,7 @@ export function startCall(call: {
           signal: AbortSignal.any([leaseController.signal, AbortSignal.timeout(8_000)]),
         })
         .then((status) => {
-          if (
-            (!status.enabled || status.credentialId !== call.realtime?.credentialId) &&
-            isCurrent()
-          ) {
+          if ((!status.enabled || status.credentialId !== credentialId) && isCurrent()) {
             voice.close();
             if (nativeLease) clearInterval(nativeLease);
             nativeLease = null;
@@ -297,46 +257,91 @@ export function startCall(call: {
     void voice.start();
     return;
   }
-  unsubSpeech = speaker.subscribe((speech) => {
-    if (!state || state.phase === "ringing") return;
-    if (openingPending && speech.status === "idle") openingPending = false;
-    if (speech.status === "speaking" || (autoLanguage && speech.status === "preparing")) {
-      bargedIn = false;
-      set({ phase: "speaking", caption: speech.caption ?? "" });
-      if (micOpen && (autoLanguage ? dictation.recordingOrStarting : dictation.recording)) {
+  const subscribeLegacyAudio = () => {
+    unsubSpeech = speaker.subscribe((speech) => {
+      if (!state || state.phase === "ringing" || liveMode) return;
+      if (openingPending && speech.status === "idle") openingPending = false;
+      if (speech.status === "speaking" || (autoLanguage && speech.status === "preparing")) {
+        bargedIn = false;
+        set({ phase: "speaking", caption: speech.caption ?? "" });
+        if (micOpen && (autoLanguage ? dictation.recordingOrStarting : dictation.recording)) {
+          dictation.stop("cancel");
+          micOpen = false;
+        }
+        // Only device recognition may listen while a reply is playing.
+        void openMic();
+      } else if (speech.status === "idle" && state.phase !== "listening" && !bargedIn) {
+        set({ caption: "" });
+        // Everything written so far was said, but the run is still writing: wait for the rest
+        // with the microphone as it was while speaking.
+        if (replyStillWritten()) set({ phase: "thinking" });
+        else guardThenListen();
+      }
+      if (speech.error) set({ caption: speech.error });
+    });
+    unsubDictation = dictation.subscribe((heard) => {
+      if (!state || liveMode) return;
+      if (state.phase === "speaking" && dictation.recording) {
         dictation.stop("cancel");
         micOpen = false;
+        return;
       }
-      // Only device recognition may listen while a reply is playing.
-      void openMic();
-    } else if (speech.status === "idle" && state.phase !== "listening" && !bargedIn) {
-      set({ caption: "" });
-      // Everything written so far was said, but the run is still writing: wait for the rest
-      // with the microphone as it was while speaking.
-      if (replyStillWritten()) set({ phase: "thinking" });
-      else guardThenListen();
-    }
-    if (speech.error) set({ caption: speech.error });
-  });
-  unsubDictation = dictation.subscribe((heard) => {
-    if (!state) return;
-    if (state.phase === "speaking" && dictation.recording) {
-      dictation.stop("cancel");
-      micOpen = false;
-      return;
-    }
-    if (heard.status === "listening") {
-      set({ heard: pendingCallSecretAsk(thread) ? "" : heard.transcript });
-      watchInterim(heard.transcript);
-    } else interim.clear();
-    if (heard.error) {
-      if (heard.status === "idle") micOpen = false;
-      if (heard.permissionDenied) set({ microphoneError: heard.error, muted: true });
-      else set({ caption: heard.error });
-    }
-  });
+      if (heard.status === "listening") {
+        set({ heard: pendingCallSecretAsk(thread) ? "" : heard.transcript });
+        watchInterim(heard.transcript);
+      } else interim.clear();
+      if (heard.error) {
+        if (heard.status === "idle") micOpen = false;
+        if (heard.permissionDenied) set({ microphoneError: heard.error, muted: true });
+        else set({ caption: heard.error });
+      }
+    });
+  };
   watchThread(call.botId);
   emit();
+
+  if (call.realtime && !call.answered && typeof WebSocket !== "undefined") {
+    liveMode = true;
+    const active = () => Boolean(state && callId === startedCallId);
+    const fallback = () => {
+      if (!active() || !state) return;
+      liveMode = false;
+      liveClient = null;
+      subscribeLegacyAudio();
+      set({ phase: "listening", connectedAt: state.connectedAt ?? Date.now(), caption: "" });
+      void listen();
+    };
+    void import("./live-voice-client.js")
+      .then(({ startLiveVoiceSession }) => {
+        if (!active()) return;
+        liveClient = startLiveVoiceSession({
+          botId: call.botId,
+          callId: startedCallId,
+          spaceId: selectedSpaceId(),
+          language: autoLanguage ? undefined : recognitionLanguage(),
+          isActive: active,
+          isMuted: () => Boolean(state?.muted || pendingCallSecretAsk(thread)),
+          onUpdate: ({ exchange, ...patch }) => {
+            if (!state) return;
+            set({
+              ...patch,
+              ...(exchange ? { exchanges: [...state.exchanges, exchange] } : {}),
+            });
+          },
+          onFallback: fallback,
+          onEnd: () => {
+            liveMode = false;
+            liveClient = null;
+            endCall();
+          },
+        });
+      })
+      .catch(fallback);
+    return;
+  }
+
+  subscribeLegacyAudio();
+
   const ringing = new AbortController();
   pickup = ringing;
   const ringingCallId = callId;
@@ -422,6 +427,9 @@ function dropCall(): void {
   unsubDictation?.();
   unsubSpeech = null;
   unsubDictation = null;
+  liveMode = false;
+  liveClient?.close();
+  liveClient = null;
   dictation.stop("cancel");
   speaker.stop();
   thread = null;
@@ -487,6 +495,10 @@ export function toggleMute(): void {
   set({ muted, microphoneError: undefined });
   if (native) {
     native.mute(muted || Boolean(pendingCallSecretAsk(thread)));
+    return;
+  }
+  if (liveMode) {
+    liveClient?.setMuted(muted);
     return;
   }
   if (muted) {
@@ -578,6 +590,11 @@ function watchThread(botId: string) {
       if (event.type !== "thread.call.ended" || event.payload.callId !== callId) return;
       if (ending.current.kind === "bot_ended") return;
       ending.botEnded();
+      if (liveMode) {
+        liveMode = false;
+        liveClient?.close();
+        liveClient = null;
+      }
       speakFarewell(event.payload);
     },
   });
@@ -818,41 +835,10 @@ function watchInterim(text: string) {
  */
 function reactToThread() {
   // Nothing is spoken before the call picks up, or over the bot's opening.
-  if (!state || state.phase === "ringing" || openingPending) return;
+  if (!state || liveMode || state.phase === "ringing" || openingPending) return;
   if (native) {
     native.mute(state.muted || Boolean(pendingCallSecretAsk(thread)));
-    for (const [id, pending] of nativePending) {
-      if (!pending.runId) continue;
-      const reply = thread?.messages.findLast(
-        (message) =>
-          message.role === "bot" &&
-          message.runId === pending.runId &&
-          !message.id.startsWith("progress:") &&
-          !pending.seen.has(message.id) &&
-          replyFinished(message),
-      );
-      if (reply) {
-        const text = speechFromBlocks(reply.blocks);
-        const ask = reply.blocks.find(
-          (block) => block.kind === "ask" && block.status !== "answered",
-        );
-        const secret = ask && isSecretAskBlock(ask);
-        const approval = ask && isApprovalAskBlock(ask);
-        const answer = secret
-          ? "Protected input is required. Ask the user to enter it on screen, never by voice."
-          : approval
-            ? `${text} Approve or deny it on screen.`
-            : text;
-        if (answer) native.reply(id, answer);
-        pending.seen.add(reply.id);
-        if (approval) continue;
-        nativePending.delete(id);
-      } else if (finishedRunIds.has(pending.runId)) {
-        native.reply(id, "Pi finished without a new reply. Do not claim the task succeeded.");
-        nativePending.delete(id);
-      }
-    }
-    set({ phase: nativePending.size ? "thinking" : "listening" });
+    replyToNativeTurns(native, thread, finishedRunIds, replyFinished);
     return;
   }
   // The bot already said goodbye: neither its marker nor the work it files after it is spoken.
@@ -914,6 +900,7 @@ function reactToThread() {
       const options = { botId, messageId: lastBot.id, callId, deviceVoice };
       // The rest follows the sentences still playing; with nothing left, the turn ends once
       // they have played.
+      if (liveMode) return;
       if (!said) {
         if (!speaker.isSpeaking()) guardThenListen();
       } else if (streamed) void speaker.queue(said, options);

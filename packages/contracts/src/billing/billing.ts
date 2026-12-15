@@ -1,7 +1,7 @@
 import * as z from "zod";
 import type { BotShareSnapshot } from "../bots/bot-share.js";
-import type { ComputerSize, PaidComputerSize } from "../computers/computer.js";
-import { ComputerSizeSchema, PaidComputerSizeSchema } from "../computers/computer.js";
+import type { ComputerSize, DevSandboxSize, PaidComputerSize } from "../computers/computer.js";
+import { PaidComputerSizeSchema } from "../computers/computer.js";
 
 export const MODEL_CREDIT_AMOUNTS = [2000, 3000, 5000, 10000, 20000] as const;
 /** Amounts no longer offered that existing purchases and subscriptions may still carry. */
@@ -30,6 +30,10 @@ export function computerSizeUsageRate(size: ComputerSize): number {
 
 export function computerSizesUpTo(max: PaidComputerSize): ComputerSize[] {
   return PaidComputerSizeSchema.options.slice(0, PaidComputerSizeSchema.options.indexOf(max) + 1);
+}
+
+export function devSandboxSizesUpTo(max: ComputerSize): DevSandboxSize[] {
+  return max === "small" ? ["small"] : ["small", ...computerSizesUpTo(max)];
 }
 /** What a trial may spend on computers, in cents; ending the trial early starts the full allowance. */
 export const PREPAID_TRIAL_COMPUTER_CENTS = 18;

@@ -3,7 +3,9 @@ import { isBotChatRouteId, isReservedAppSegment } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import type { BrowserWindow } from "electron";
 
-export const DEEP_LINK_SCHEME = "vnbot";
+import { sessionPartitionForServerUrl } from "../setup/setup-config.js";
+
+export const DEEP_LINK_SCHEME = "rakazo";
 
 const BOT_LINK = /^vnbot:\/\/app\/([^/?#]+)(?:[?#].*)?$/i;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: reject raw controls before URL normalization.
@@ -11,6 +13,7 @@ const CONTROL_OR_WHITESPACE = /[\u0000-\u0020\u007f\s]/u;
 
 export type ParsedDeepLink = {
   botId: string;
+  pageServer?: string;
   search: string;
   hash: string;
 };
@@ -31,7 +34,7 @@ export type ParsedMcpOAuthLink = {
 
 // Windows can add a root slash when launching the protocol handler.
 const SSO_LINK = /^vnbot:\/\/sso\/?(?:[?#].*)?$/i;
-const MCP_OAUTH_LINK = /^vnbot:\/\/mcp-oauth(?:[?#].*)?$/i;
+const MCP_OAUTH_LINK = /^vnbot:\/\/mcp-oauth\/?(?:[?#].*)?$/i;
 const SSO_NONCE = /^[a-zA-Z0-9_-]{1,64}$/;
 const SSO_CODE = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -41,8 +44,19 @@ export function parseDeepLink(raw: string): ParsedDeepLink | null {
   const botId = BOT_LINK.exec(raw)?.[1];
   if (botId === undefined || !isBotChatRouteId(botId) || isReservedAppSegment(botId.toLowerCase()))
     return null;
-  const { search, hash } = new URL(raw);
-  return { botId, search, hash };
+  const url = new URL(raw);
+  const pageServer = url.searchParams.get("rkPageServer");
+  if (pageServer === null) return { botId, search: url.search, hash: url.hash };
+  if (!pageServer || !url.searchParams.get("page")) return null;
+  url.searchParams.delete("rkPageServer");
+  return { botId, pageServer, search: url.search, hash: url.hash };
+}
+
+export function pageAppDeepLink(server: string, botId: string, pageId: string) {
+  const url = new URL(`vnbot://app/${encodeURIComponent(botId)}`);
+  url.searchParams.set("page", pageId);
+  url.searchParams.set("rkPageServer", sessionPartitionForServerUrl(server) ?? "");
+  return url.href;
 }
 
 /** Extracts the last valid `vnbot://` deep link from process/second-instance arguments. */
@@ -113,6 +127,8 @@ export function resolveDeepLinkTarget(
   const base = URL.parse(currentTargetUrl);
   if (base === null || (base.protocol !== "http:" && base.protocol !== "https:")) return null;
 
+  if (deepLink.pageServer && sessionPartitionForServerUrl(base.origin) !== deepLink.pageServer)
+    return null;
   const target = new URL(base.origin);
   target.pathname = `/app/${deepLink.botId}`;
   target.search = deepLink.search;

@@ -94,6 +94,10 @@ export async function prepareHostComputer(
   return {
     connection: { url: `http://${endpoint.urlHost}:${server.port}`, token },
     isEnabled: server.isEnabled,
+    pause() {
+      active = false;
+      server.pause();
+    },
     activate(value: boolean) {
       active = value;
       server.setEnabled(active && allowed);

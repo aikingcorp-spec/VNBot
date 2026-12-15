@@ -19,7 +19,7 @@ import {
   WorkspaceTooLargeError,
 } from "@rakazo/adapter-kit";
 import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
-import { RELEASED_CONTROL, stoppedComputer, withAbort } from "@rakazo/core";
+import { controlAfterPause, RELEASED_CONTROL, stoppedComputer, withAbort } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   createGroupRepos,
@@ -37,7 +37,11 @@ import { postComputerNote, reportStuckComputer } from "./computer-notes.js";
 import { announceComputerStatus } from "./computer-status-events.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
 import { computerAllowance, scheduleAllowanceDeadlines } from "./sandbox/sandbox-allowance.js";
-import { isSandboxDamagedError, isSandboxGoneError } from "./sandbox/sandbox-errors.js";
+import {
+  isSandboxDamagedError,
+  isSandboxGoneError,
+  isSandboxPausedError,
+} from "./sandbox/sandbox-errors.js";
 import { sandboxKindCapabilities, sandboxKindsWhere } from "./sandbox/sandbox-kind-capabilities.js";
 import {
   endTeachingWithLease,
@@ -508,9 +512,11 @@ export async function sleepComputerIfIdle(
     try {
       await expireComputerControl(deps, computer.id, computer.controlLeaseId);
     } catch (error) {
-      retryStop(undefined, rateLimitEnds(error));
-      if (deferSleep(error, computer)) return;
-      throw error;
+      if (!isSandboxPausedError(error)) {
+        retryStop(undefined, rateLimitEnds(error));
+        if (deferSleep(error, computer)) return;
+        throw error;
+      }
     }
     computer = await loadComputer(deps.prisma, computerId);
     if (!computer?.providerRef || !mayNeedSleep(computer)) return;
@@ -644,12 +650,25 @@ export async function sleepComputerIfIdle(
         : checkpointedAt,
   });
 
+  const clearGone = async () => {
+    // Nothing is left to checkpoint or stop. Retrying would fail the same way every idle
+    // window, so clear the dead ref and let the next use boot from the last saved revision.
+    const cleared = await deps.prisma.computer.updateMany({
+      where: ownClaim(),
+      data: stoppedComputer({ machine: "gone", control: "release" }),
+    });
+    if (cleared.count === 1) {
+      await recordComputerRunEnd(deps.prisma, computer, "gone");
+      await endTeachingWithLease(deps, computer.spaceId, computer.controlLeaseId);
+    }
+  };
   // Read beside the save so the warning and the next run's note show what the last run left,
   // including when the save fails because build output outgrew it.
   const disk = measureComputerDisk(deps.sandbox, ref, ctx).then((measured) =>
     measured ? diskUpdate(measured) : {},
   );
   let checkpoint: "saved" | "unsaved" | "damaged" = "unsaved";
+  let paused = false;
   try {
     const revision = await checkpointComputerWorkspace(
       deps.home,
@@ -684,20 +703,15 @@ export async function sleepComputerIfIdle(
     }
     if (revision !== undefined) checkpoint = "saved";
   } catch (error) {
-    if (isSandboxGoneError(error)) {
-      // Nothing is left to checkpoint or stop. Retrying would fail the same way every idle
-      // window, so clear the dead ref and let the next use boot from the last saved revision.
-      const cleared = await deps.prisma.computer.updateMany({
-        where: ownClaim(),
-        data: stoppedComputer({ machine: "gone", control: "release" }),
+    if (isSandboxGoneError(error)) return clearGone();
+    if (isSandboxPausedError(error)) {
+      paused = true;
+      // Finish the stop. A sleeping guest keeps its mount token until it can flush.
+      getLogger().info("computer.checkpoint_skipped", {
+        "computer.id": computerId,
+        reason: "provider_paused",
       });
-      if (cleared.count === 1) {
-        await recordComputerRunEnd(deps.prisma, computer, "gone");
-        await endTeachingWithLease(deps, computer.spaceId, computer.controlLeaseId);
-      }
-      return;
-    }
-    if (isSandboxDamagedError(error) || error instanceof SandboxDiskTooLargeError) {
+    } else if (isSandboxDamagedError(error) || error instanceof SandboxDiskTooLargeError) {
       // Nothing on it can run, or it cannot start to run anything, so no checkpoint can be taken,
       // now or later. Stop it anyway with its disk kept, rather than resume and fail on it every
       // idle window; Recover rebuilds it.
@@ -786,12 +800,20 @@ export async function sleepComputerIfIdle(
     // it anyway, keeping its last good copy, rather than leave it running. Past its limit a
     // computer whose stop was refused is stopped the same way.
     try {
-      await stop(checkpoint === "damaged");
+      if ((await stop(checkpoint === "damaged")) === "paused") paused = true;
     } catch (error) {
-      if (checkpoint !== "saved" || !limitReached || !cannotStop(error)) throw error;
+      if (
+        isSandboxGoneError(error) ||
+        paused ||
+        checkpoint !== "saved" ||
+        !limitReached ||
+        !cannotStop(error)
+      )
+        throw error;
       await stop(true);
     }
   } catch (error) {
+    if (isSandboxGoneError(error)) return clearGone();
     const kept = await deps.prisma.computer.updateMany({
       where: ownClaim(),
       data: { ...(await disk), state: "running" },
@@ -811,7 +833,7 @@ export async function sleepComputerIfIdle(
       ...(await disk),
       state: "suspended",
       runningSince: null,
-      ...RELEASED_CONTROL,
+      ...(paused ? controlAfterPause(computer.controlLeaseId) : RELEASED_CONTROL),
     },
   });
   if (suspended.count !== 1) {
@@ -821,7 +843,7 @@ export async function sleepComputerIfIdle(
     return;
   }
   const reason = allowanceUsed ? "allowance" : limitReached ? "active_limit" : "idle";
-  await recordComputerRunEnd(deps.prisma, computer, reason);
+  await recordComputerRunEnd(deps.prisma, computer, paused ? "gone" : reason);
   await endTeachingWithLease(deps, computer.spaceId, computer.controlLeaseId);
   getLogger().info("computer.suspended", {
     "computer.id": computerId,
@@ -865,8 +887,7 @@ async function suspendStoppedComputer(
   if (await changedSinceSave(deps.prisma, computer, savedAt)) return false;
   const remoteDiskHome = deps.home instanceof RemoteDiskAgentHomeStore ? deps.home : undefined;
   // A provider-stopped VM that still holds an active remote-disk mount token never ran
-  // `archil unmount`; skip the fast path so idle stop wakes it, flushes buffered writes,
-  // unmounts cleanly, and revokes the token.
+  // unmount. Let the disk adapter manage the credential through stop and resume.
   if (remoteDiskHome && (await remoteDiskHome.loadDisk(computer.homeKey))?.mountTokenId) {
     return false;
   }
@@ -877,12 +898,13 @@ async function suspendStoppedComputer(
       maintenanceId: null,
       providerRef: computer.providerRef,
       updatedAt: computer.updatedAt,
+      homeDiskMountTokenId: null,
       executionLeases: await noBlockingExecutionLease(deps.prisma, computer.id, new Date()),
     },
     data: {
       state: "suspended",
       runningSince: null,
-      ...RELEASED_CONTROL,
+      ...controlAfterPause(computer.controlLeaseId),
     },
   });
   if (suspended.count !== 1) return false;
@@ -1203,10 +1225,11 @@ async function inspectBackgroundWork(
       ? await sandbox.inspectBackgroundWork(computer, computerId, context)
       : await probeBackgroundWork(sandbox, computer, computerId, context);
   } catch (error) {
-    // A gone or damaged sandbox, or one too large to start, runs nothing; the checkpoint below
+    // A gone, paused or damaged sandbox, or one too large to start, runs nothing; the checkpoint below
     // then stops the computer.
     if (
       isSandboxGoneError(error) ||
+      isSandboxPausedError(error) ||
       isSandboxDamagedError(error) ||
       error instanceof SandboxDiskTooLargeError
     )

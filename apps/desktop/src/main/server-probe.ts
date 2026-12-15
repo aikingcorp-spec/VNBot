@@ -11,7 +11,7 @@ import {
   probeFailureMessage,
   readProbeJson,
 } from "./setup/setup-config.js";
-import { PROBE_TIMEOUT_MS } from "./windows/app-window.js";
+import { PROBE_TIMEOUT_MS, serverProbeSession } from "./windows/app-window.js";
 
 const DESKTOP_STACK_PROBE_PATH = "/.well-known/rakazo-desktop-stack";
 const DESKTOP_STACK_TOKEN_HEADER = "x-rakazo-desktop-stack-token";
@@ -25,7 +25,7 @@ export async function probeServer(
   const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS);
 
   try {
-    const response = await net.fetch(`${url}/rpc/health`, {
+    const response = await serverProbeSession().fetch(`${url}/rpc/health`, {
       method: "POST",
       headers: { ...headers, "content-type": "application/json" },
       body: JSON.stringify({ json: {} }),
@@ -88,7 +88,7 @@ export async function probeManagedStack(
   if (url === null || !maySendDesktopStackToken(url)) return null;
   const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS);
   try {
-    const response = await net.fetch(`${url}${DESKTOP_STACK_PROBE_PATH}`, {
+    const response = await serverProbeSession().fetch(`${url}${DESKTOP_STACK_PROBE_PATH}`, {
       method: "GET",
       headers: { [DESKTOP_STACK_TOKEN_HEADER]: token },
       cache: "no-store",

@@ -5,6 +5,7 @@ export const HE_MESSAGES: Record<string, string> = {
   "Revoke Local Computer Access": "ביטול הגישה למחשב המקומי",
   "Change VNBot Server…": "החלפת שרת VNBot…",
   "Switch Server": "החלפת שרת",
+  "Open Server in New Window": "פתיחת שרת בחלון חדש",
   "Add Server…": "הוספת שרת…",
   "Hide {name}": "הסתרת {name}",
   "Hide Others": "הסתרת אחרים",

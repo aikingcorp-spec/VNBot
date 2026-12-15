@@ -61,6 +61,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
   server: {
     change: (destination) => ipcRenderer.invoke("desktop.server.change", destination),
     saved: () => ipcRenderer.invoke("desktop.server.saved"),
+    openWindow: (serverUrl) => ipcRenderer.invoke("desktop.server.openWindow", serverUrl),
     switch: (serverUrl) => ipcRenderer.invoke("desktop.server.switch", serverUrl),
   },
   settings: {
@@ -161,6 +162,11 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
           open: (authorizationUrl, nonce) =>
             ipcRenderer.invoke("desktop.sso.open", authorizationUrl, nonce),
           cancel: (nonce) => ipcRenderer.invoke("desktop.sso.cancel", nonce),
+          onCallback: (listener) => {
+            const handler = (_event, nonce) => listener(nonce);
+            ipcRenderer.on("desktop.sso.callback", handler);
+            return () => ipcRenderer.off("desktop.sso.callback", handler);
+          },
           onComplete: (listener) => {
             // The IpcRendererEvent stays in the preload: the renderer only sees the result.
             const handler = (_event, result) => listener(result);

@@ -5,6 +5,7 @@ export const ES_MESSAGES: Record<string, string> = {
   "Revoke Local Computer Access": "Revocar el acceso a la computadora local",
   "Change VNBot Server…": "Cambiar servidor de VNBot…",
   "Switch Server": "Cambiar de servidor",
+  "Open Server in New Window": "Abrir servidor en una ventana nueva",
   "Add Server…": "Añadir servidor…",
   "Hide {name}": "Ocultar {name}",
   "Hide Others": "Ocultar otros",

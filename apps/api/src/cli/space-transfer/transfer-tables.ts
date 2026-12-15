@@ -155,6 +155,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
 
   // Bots, chats and work
   bots: bySpace,
+  bot_members: bySpace,
   bot_sections: bySpace,
   bot_deletions: bySpace,
   bot_email_addresses: { space: `"botId" IN (${SPACE_BOTS})` },
@@ -303,6 +304,14 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   bot_share_links: { skip: SHARE, ...leftWith(IN_SPACES) },
   bot_share_items: { skip: SHARE, ...leftWith(SHARE_LINKS) },
   bot_share_claims: { skip: SHARE, ...leftWith(SHARE_LINKS) },
+  dev_sandboxes: {
+    skip: "ephemeral dev sandboxes are bound to the source install's provider",
+    ...leftWith(IN_SPACES),
+  },
+  dev_sandbox_templates: {
+    skip: "dev sandbox template snapshots are bound to the source install's provider",
+    ...leftWith(IN_SPACES),
+  },
   session: { skip: SIGN_IN, count: OWN },
   passkey: { skip: "a passkey is bound to the source's domain", count: OWN },
   verification: { skip: SIGN_IN },

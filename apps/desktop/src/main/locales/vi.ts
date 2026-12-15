@@ -5,6 +5,7 @@ export const VI_MESSAGES: Record<string, string> = {
   "Revoke Local Computer Access": "Thu hồi quyền dùng máy của bạn",
   "Change VNBot Server…": "Đổi máy chủ VNBot…",
   "Switch Server": "Chuyển máy chủ",
+  "Open Server in New Window": "Mở máy chủ trong cửa sổ mới",
   "Add Server…": "Thêm máy chủ…",
   "Hide {name}": "Ẩn {name}",
   "Hide Others": "Ẩn các cửa sổ khác",

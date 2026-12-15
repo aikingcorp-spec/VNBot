@@ -43,6 +43,7 @@ export {
   loadUserIncomingCalls,
   settleCallRequest,
 } from "./calls/call-request.js";
+export { LiveVoiceBridge } from "./calls/live-voice-bridge.js";
 export * from "./cli-models/personal-cli-connections.js";
 export * from "./cloud-agents/cloud-agent-emulator.js";
 export * from "./cloud-agents/cloud-agent-factory.js";
@@ -66,6 +67,9 @@ export * from "./computers/computer-provider-registry.js";
 export * from "./computers/computer-update.js";
 export * from "./computers/computer-wake.js";
 export * from "./computers/computer-workspace.js";
+export * from "./computers/dev-sandboxes/dev-sandbox.tool-definition.js";
+export * from "./computers/dev-sandboxes/dev-sandbox-cleanup.js";
+export * from "./computers/dev-sandboxes/dev-sandbox-service.js";
 export * from "./computers/host/host-computer-device.js";
 export * from "./computers/host/user-device-emulator.js";
 export * from "./computers/host/user-device-gateway.js";
