@@ -45,4 +45,5 @@ it("translates every built-in tool in vi/messages.po so no English tool ids reac
   expect(byMessage.get(builtinToolLabel("board_tickets"))).toBe("Phiếu việc trên bảng");
   expect(byMessage.get(builtinToolLabel("browser_act"))).toBe("Thao tác trình duyệt");
   expect(byMessage.get(builtinToolLabel("complete_reminder"))).toBe("Hoàn tất lời nhắc");
+  expect(byMessage.get(builtinToolLabel("sandbox"))).toBe("Máy bot riêng");
 });
