@@ -266,6 +266,7 @@ describe("parseAutoReviewJudgeText", () => {
       'Sure:\n{"decision":"pass","reason":"Fits."}\nDone.',
       { decision: "ask" },
     ],
+    ["keys with whitespace", '{"decision" \t: "ask", "decision" \n: "pass"}', { decision: "ask" }],
     ["repeated keys", '{"decision":"ask","decision":"pass"}', { decision: "ask" }],
     ["a pass that needs repair", '{"decision":"pass",reason:"Fits.",}', { decision: "ask" }],
   ])("reads %s", (_name, text, expected) => {

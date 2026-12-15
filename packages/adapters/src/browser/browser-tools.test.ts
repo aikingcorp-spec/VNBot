@@ -160,8 +160,8 @@ describe("browser tools", () => {
     const browser = new FakeBrowserProvider({
       pages: {
         "https://example.test/x": {
-          title: "Demo",
-          html: `<!doctype html><html><head><title>Demo</title></head><body>
+          title: "Demo $& <preview>",
+          html: `<!doctype html><html><head><title>Original</title></head><body>
             <input aria-label="Name" />
             <button>Save</button>
           </body></html>`,
@@ -171,11 +171,11 @@ describe("browser tools", () => {
     const navigated = await browserNavigateFromTool(browser, computer, context, {
       url: "https://example.test/x",
     });
-    expect(navigated).toMatchObject({ title: "Demo" });
+    expect(navigated).toMatchObject({ title: "Demo $& <preview>" });
     expect("fallback" in navigated && navigated.fallback).toBeFalsy();
 
     const snap = await browserSnapshotFromTool(browser, computer, context, {});
-    expect(snap).toMatchObject({ title: "Demo" });
+    expect(snap).toMatchObject({ title: "Demo $& <preview>" });
     expect(String((snap as { tree?: string }).tree)).toMatch(/\[e\d+\]/);
 
     const nameRef = (snap as { elements: Array<{ ref: string; name: string }> }).elements.find(

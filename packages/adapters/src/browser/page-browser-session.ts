@@ -86,9 +86,10 @@ export class PageBrowserSession {
     return this.dom.window.document.title || "";
   }
 
-  load(url: string, html: string): BrowserNavigateResult {
+  load(url: string, html: string, title?: string): BrowserNavigateResult {
     this.dom.window.close();
     this.dom = new this.Dom(html, { url, contentType: "text/html", pretendToBeVisual: true });
+    if (title) this.dom.window.document.title = title;
     this.refs.clear();
     return { url: this.url, title: this.title };
   }
