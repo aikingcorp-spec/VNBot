@@ -66,15 +66,22 @@ export type VoiceKeyDeps = {
  * connection to the provider, refreshed and retired under the same lock a model run uses.
  */
 export async function resolveVoiceKey(
+  ...args: Parameters<typeof resolveVoiceConnection>
+): Promise<string> {
+  return (await resolveVoiceConnection(...args)).apiKey;
+}
+
+/** Resolve the selected model record under the same lock as its bearer. */
+export async function resolveVoiceConnection(
   deps: VoiceKeyDeps,
   scope: { userId: string; spaceId: string },
   provider: string,
   plaintext: string,
   signal?: AbortSignal,
-): Promise<string> {
+): Promise<{ apiKey: string; modelSecretId?: string }> {
   // Only a provider the catalog lets use the model connection may; elsewhere it is a pasted key.
   const link = parseModelConnectionVoiceSecret(plaintext);
-  if (!link || !voiceCatalogEntry(provider)?.modelConnection) return plaintext;
+  if (!link || !voiceCatalogEntry(provider)?.modelConnection) return { apiKey: plaintext };
   // A model connection the deployment's allowlist refuses is not borrowed for voice either.
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
     throw new VoiceAccountError(undefined, MODEL_PROVIDER_NOT_ALLOWED_ERROR);
@@ -113,7 +120,7 @@ export async function resolveVoiceKey(
           "This model connection keeps zero data retention, which voice can't enforce. Add a separate key.",
         );
       }
-      return apiKey;
+      return { apiKey, modelSecretId: row.id };
     } catch (error) {
       if (isRetiredModelCredentialError(error)) throw missing();
       throw error;

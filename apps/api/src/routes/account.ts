@@ -917,7 +917,9 @@ export function accountRoutes(ctx: RouterContext) {
         const language = input.language?.trim().toLowerCase() || undefined;
         return withVoiceConnection(row.cred.provider, row.linked, () =>
           voiceCatalogCache.get(
-            ["voices", row.cred.provider, row.apiKey, row.cred.speechModel ?? "", language],
+            context.actor,
+            row.catalogId,
+            ["voices", row.cred.provider, row.cred.speechModel ?? "", language],
             () =>
               provider.listVoices(
                 row.apiKey,
@@ -942,7 +944,7 @@ export function accountRoutes(ctx: RouterContext) {
         const provider = await voiceProviderFor(deps, row.cred.provider);
         if (!provider.listModels) return [];
         return withVoiceConnection(row.cred.provider, row.linked, () =>
-          voiceCatalogCache.get(["models", row.cred.provider, row.apiKey], () =>
+          voiceCatalogCache.get(context.actor, row.catalogId, ["models", row.cred.provider], () =>
             provider.listModels!(
               row.apiKey,
               voiceContext(context.actor, AbortSignal.timeout(20_000)),

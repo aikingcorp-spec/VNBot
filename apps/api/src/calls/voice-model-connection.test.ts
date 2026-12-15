@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VoiceDeps } from "./voice.js";
 import {
+  loadDefaultVoiceCredential,
   mountVoiceHttpRoutes,
   persistVoiceCredential,
   synthesizeVoice,
@@ -94,6 +95,34 @@ describe("synthesizeVoice through a model connection", () => {
     spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
     userVoicePreference: { findFirst: vi.fn().mockResolvedValue(linkedPreference) },
   };
+
+  it("identifies the active catalog by its backing record when a model is reconnected", async () => {
+    const model = { ...xaiModelCredential };
+    const deps = modelConnectionDeps(
+      {
+        "voice-secret": adapters.modelConnectionVoiceSecret(model.id),
+        "model-secret": "test-key",
+        "replacement-record": "replacement-key",
+      },
+      voicePrisma,
+      [model],
+    ) as unknown as VoiceDeps;
+
+    const first = await loadDefaultVoiceCredential(deps, actor);
+    expect(first?.catalogId).toBe("model-secret");
+    model.secretId = "replacement-record";
+    const next = await loadDefaultVoiceCredential(deps, actor);
+    expect(next?.catalogId).toBe("replacement-record");
+    expect(next?.apiKey).toBe("replacement-key");
+  });
+
+  it("uses the voice record for a direct connection", async () => {
+    const deps = modelConnectionDeps(
+      { "voice-secret": "test-key" },
+      voicePrisma,
+    ) as unknown as VoiceDeps;
+    expect((await loadDefaultVoiceCredential(deps, actor))?.catalogId).toBe("voice-secret");
+  });
 
   it("speaks with the model connection's key", async () => {
     const synthesize = vi

@@ -22,6 +22,7 @@ import {
   NoVoiceConfigured,
   OPENAI_COMPATIBLE_VOICE_PROVIDER_ID,
   openAiCompatibleVoiceServer,
+  resolveVoiceConnection,
   resolveVoiceKey,
   VoiceProviderUnavailableError,
   voiceCatalogEntry,
@@ -304,8 +305,8 @@ export async function loadVoiceCredential(
     const linked =
       isModelConnectionVoiceSecret(plaintext) &&
       Boolean(voiceCatalogEntry(cred.provider)?.modelConnection);
-    const apiKey = await withVoiceConnection(cred.provider, linked, () =>
-      resolveVoiceKey(
+    const { apiKey, modelSecretId } = await withVoiceConnection(cred.provider, linked, () =>
+      resolveVoiceConnection(
         { prisma: deps.prisma, secretStore: deps.secrets },
         { userId: effectiveActor.userId, spaceId: effectiveActor.spaceId },
         cred.provider,
@@ -315,7 +316,13 @@ export async function loadVoiceCredential(
     );
     return {
       kind: "loaded" as const,
-      value: { cred, apiKey, linked, deployment: false as const },
+      value: {
+        cred,
+        apiKey,
+        linked,
+        catalogId: modelSecretId ?? secret.id,
+        deployment: false as const,
+      },
     };
   };
   const resolved =
@@ -351,6 +358,7 @@ export async function loadVoiceCredential(
     },
     apiKey,
     linked: false,
+    catalogId: null,
     deployment: true as const,
   };
 }

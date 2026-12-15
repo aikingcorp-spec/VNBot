@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from "node:crypto";
+import type { Actor } from "@rakazo/contracts";
 
 const VOICE_CATALOG_TTL_MS = 2 * 60_000;
 const VOICE_CATALOG_MAX_ENTRIES = 64;
@@ -9,11 +9,6 @@ export function createVoiceCatalogCache(ttlMs = VOICE_CATALOG_TTL_MS) {
   const inFlight = new Map<string, Promise<unknown>>();
   let totalBytes = 0;
 
-  const cacheSecret = randomBytes(32);
-  function cacheKey(parts: readonly (string | undefined)[]) {
-    return createHmac("sha256", cacheSecret).update(JSON.stringify(parts)).digest("hex");
-  }
-
   function remove(key: string) {
     const existing = entries.get(key);
     if (!existing) return;
@@ -22,10 +17,13 @@ export function createVoiceCatalogCache(ttlMs = VOICE_CATALOG_TTL_MS) {
   }
 
   async function get<T>(
-    parts: readonly (string | undefined)[],
+    actor: Pick<Actor, "userId" | "spaceId">,
+    catalogId: string | null,
+    selection: ["voices", string, string, string | undefined] | ["models", string],
     load: () => Promise<T>,
   ): Promise<T> {
-    const key = cacheKey(parts);
+    // Reconnecting replaces the backing record. Only the router's deployment voice has no record.
+    const key = JSON.stringify([actor.userId, actor.spaceId, catalogId, ...selection]);
     const now = Date.now();
     const cached = entries.get(key);
     if (cached && cached.expiresAt > now) {
