@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { env } from "node:process";
 import { test } from "node:test";
+import { checkProductSummary } from "./product-summary.mjs";
 import { checkChangePath, checkPath, checkText } from "./public-content.mjs";
 
 test("private files stay out of the public tree, even in nested folders", () => {
@@ -105,6 +106,27 @@ function checkPaths(paths) {
   }
 }
 
+test("commit and PR summaries describe product changes", () => {
+  for (const text of [
+    "chore: pull upstream",
+    "feat: upgrade the VNBot platform to Rakazo v0.30.0",
+    "Update server switching\n\nKéo upstream về",
+    "Đồng bộ từ upstream",
+    "Upstream-sync",
+    "Pulled changes from upstream",
+    "Upstream-adapted: abcdef",
+    "cap nhat tu upstream",
+  ])
+    assert.ok(checkProductSummary(text));
+  for (const text of [
+    "Open each saved server in a separate window",
+    "Handle an upstream proxy timeout",
+    "Update upstream proxy headers",
+    "Keep license notices in source distributions",
+  ])
+    assert.equal(checkProductSummary(text), undefined);
+});
+
 test("tracked files, documentation and pull request additions are safe for public review", async () => {
   checkPaths(git("ls-files", "-z"));
   const docs = git("grep", "--cached", "-Ih", "-e", ".", "--", "*.md", "*.mdx", "*.txt", "*.rst");
@@ -119,6 +141,8 @@ test("tracked files, documentation and pull request additions are safe for publi
     }
     const problem = checkText([pr.title, pr.body, pr.head.ref].join("\n"));
     if (problem) assert.fail(problem);
+    const summary = checkProductSummary([pr.title, pr.body].join("\n"));
+    if (summary) assert.fail(summary);
   }
   checkChanges("--cached");
   await checkAddedLines("--cached");
@@ -128,7 +152,13 @@ test("tracked files, documentation and pull request additions are safe for publi
   }
   if (env.PUBLIC_CHANGE_BASE) {
     for (const commit of outgoingCommits(env.PUBLIC_CHANGE_BASE)) {
-      const message = checkText(git("log", "-1", "--format=%B", commit));
+      const text = git("log", "-1", "--format=%B", commit);
+      const message = checkText(text);
+      // An open PR can contain published commits that predate this convention.
+      if (git("ls-tree", "--name-only", commit, "--", "scripts/checks/product-summary.mjs")) {
+        const summary = checkProductSummary(text);
+        if (summary) assert.fail(summary);
+      }
       if (message) assert.fail(message);
       const parent = `${commit}^1`;
       checkChanges(parent, commit);
