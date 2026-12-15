@@ -684,8 +684,8 @@ it("keeps an upgraded 0.5.1 Linux owner's host bots and files working when SANDB
 
   const originalFetch = globalThis.fetch;
   const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-    const href = String(url);
-    if (href.startsWith("http://supervisor.test")) {
+    const target = new URL(url instanceof Request ? url.url : url);
+    if (target.origin === "http://supervisor.test") {
       return Response.json({ id: "docker-ctr-guest", resumed: false });
     }
     return originalFetch(url, init);

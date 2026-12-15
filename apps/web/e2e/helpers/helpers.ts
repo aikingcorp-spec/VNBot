@@ -358,7 +358,7 @@ export function modelConnectionDialog(page: Page, provider: string) {
 }
 
 /** A picker option that connects a provider, listed after the connected models with a "Connect" shortcut. */
-export function modelConnectOption(page: Page, provider: string) {
+function modelConnectOption(page: Page, provider: string) {
   return page
     .locator('[role="option"][data-value^="connect:"]')
     .filter({ has: page.getByText(provider, { exact: true }) });

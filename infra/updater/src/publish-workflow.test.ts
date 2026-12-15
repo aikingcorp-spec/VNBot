@@ -267,7 +267,7 @@ describe("server release tags", () => {
   function promote(tags: string[], overrides: NodeJS.ProcessEnv = {}) {
     const refs = tags.map((tag) => `${sha}\trefs/tags/${tag}`).join("\n");
     return spawnSync(
-      "bash",
+      "/bin/bash",
       [
         "-c",
         `
@@ -293,7 +293,7 @@ describe("server release tags", () => {
       {
         encoding: "utf8",
         env: {
-          PATH: process.env.PATH,
+          PATH: "/usr/bin:/bin",
           REFS: refs,
           GITHUB_SHA: sha,
           GITHUB_REF_NAME: "v1.2.3",

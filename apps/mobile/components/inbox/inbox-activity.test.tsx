@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -131,5 +132,5 @@ it.each([
       openChat: () => undefined,
     }),
   );
-  expect(markup.replace(/<[^>]+>/g, "")).toBe(text);
+  expect(new DOMParser().parseFromString(markup, "text/html").body.textContent).toBe(text);
 });

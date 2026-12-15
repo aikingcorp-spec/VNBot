@@ -12,6 +12,13 @@ import {
   shouldInjectNovncStorageShim,
 } from "./novnc-html.js";
 
+function shimScript(html: string) {
+  const start = html.indexOf("<script>");
+  const end = html.indexOf("</script>", start);
+  if (start < 0 || end < start) throw new Error("Expected an inline noVNC storage shim");
+  return html.slice(start + "<script>".length, end);
+}
+
 const html = { "content-type": "text/html; charset=utf-8" };
 
 describe("noVNC storage shim gate", () => {
@@ -80,7 +87,7 @@ describe("noVNC storage shim gate", () => {
   });
 
   function runShim() {
-    const script = injectNovncStorageShim("<head>").match(/<script>([\s\S]*)<\/script>/)?.[1] ?? "";
+    const script = shimScript(injectNovncStorageShim("<head>"));
     const listeners: ((event: unknown) => void)[] = [];
     const window = {
       addEventListener: (type: string, listener: (event: unknown) => void) => {
@@ -100,7 +107,7 @@ describe("noVNC storage shim gate", () => {
   }
 
   it("hides WebCodecs from the page so noVNC's H.264 probe cannot stall startup", () => {
-    const script = injectNovncStorageShim("<head>").match(/<script>([\s\S]*)<\/script>/)?.[1] ?? "";
+    const script = shimScript(injectNovncStorageShim("<head>"));
     const window: Record<string, unknown> = {
       addEventListener() {},
       parent: { postMessage() {} },
@@ -196,8 +203,7 @@ describe("noVNC key bridge", () => {
       addEventListener() {},
     };
     const install = (html: string) => {
-      const start = html.indexOf("<script>") + "<script>".length;
-      const script = html.slice(start, html.lastIndexOf("</script>"));
+      const script = shimScript(html);
       new Function("window", "document", "MutationObserver", script)(
         window,
         document,
@@ -439,7 +445,7 @@ describe("noVNC frame state report", () => {
       }
       observe() {}
     }
-    const script = injectNovncStorageShim("<head>").match(/<script>([\s\S]*)<\/script>/)?.[1] ?? "";
+    const script = shimScript(injectNovncStorageShim("<head>"));
     new Function("window", "document", "MutationObserver", "Object", script)(
       window,
       document,
