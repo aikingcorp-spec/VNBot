@@ -416,7 +416,8 @@ describe("retrying a failed typed reply", () => {
 
 describe("mutating tool effect idempotency keys", () => {
   it.each([
-    ["openai-codex", false, false],
+    ["openai-codex", true, false],
+    ["anthropic", false, false],
     ["openai", true, false],
     ["openrouter", true, true],
     [null, false, false],

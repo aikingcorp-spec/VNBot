@@ -1,4 +1,5 @@
 import type { ManagedConnectorProvider } from "@rakazo/adapter-kit";
+import type { AppConnectBlock } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IntegrationProviderSettings } from "./integrations/integration-provider-settings.js";
@@ -8,6 +9,16 @@ import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import { integrationTools } from "./runs/tools/run-tools-integrations.js";
 import { createRunSecretWriter } from "./secrets/run-secret.js";
 import { EncryptedSecretStore } from "./secrets/secrets.js";
+
+const cards = vi.hoisted(() => [] as AppConnectBlock[]);
+vi.mock("@rakazo/db", async (original) => ({
+  ...(await original<typeof import("@rakazo/db")>()),
+  createThreadMessageInTransaction: async (_tx: unknown, input: { blocks: AppConnectBlock[] }) => {
+    cards.push(...input.blocks);
+    return { id: "card" };
+  },
+  appendEventInTransaction: async () => ({ seq: 1 }),
+}));
 
 vi.mock("./runs/lifecycle/run-progress.js", () => ({
   flushProgress: async () => {},
@@ -52,7 +63,15 @@ function fixture(owner?: () => Promise<string | null>) {
     listConnectedExternalIds: verify,
     catalog,
   } as unknown as ManagedConnectorProvider;
+  const tx = {
+    $executeRaw: vi.fn(),
+    message: {
+      findFirst: async () => (cards.length ? { blocks: cards } : null),
+      findMany: async () => [],
+    },
+  };
   const prisma = {
+    $transaction: (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
     spacePolicy: { findUnique: async () => null },
     run: { findFirst: async () => (waiting ? { userId: "user", botId: "bot" } : null) },
     message: { findFirst: async () => ({ blocks }) },
@@ -89,7 +108,7 @@ function fixture(owner?: () => Promise<string | null>) {
       prisma,
       secretStore: store,
       connectors: { managedProviders: () => settings.providers() },
-      events: { pauseRunForInput: pause },
+      events: { pauseRunForInput: pause, notify: vi.fn() },
     },
     run: {
       id: "run",
@@ -156,6 +175,7 @@ function fixture(owner?: () => Promise<string | null>) {
 }
 
 beforeEach(() => {
+  cards.length = 0;
   effect.status = "intended";
   effect.result = undefined;
 });
@@ -179,6 +199,14 @@ describe("protected personal connector chat", () => {
     await f.answer();
     expect(JSON.stringify(f.row())).not.toContain("fake-personal-key");
     expect(await f.personal.prepare("user", "composio")).toBeDefined();
+    expect(await integrationTools.connect_app!(f.ctx, f.call)).toMatchObject({
+      status: "pending",
+    });
+    expect(cards).toMatchObject([
+      { kind: "app_connect", provider: "example", connectorId: "composio", status: "pending" },
+    ]);
+    expect(JSON.stringify(cards)).not.toContain("fake-personal-key");
+    cards[0]!.status = "connected";
     expect(await integrationTools.connect_app!(f.ctx, f.call)).toMatchObject({
       status: "connected",
     });

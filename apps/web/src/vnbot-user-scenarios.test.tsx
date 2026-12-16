@@ -25,7 +25,8 @@ vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children?: ReactNode }) => children,
 }));
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@rakazo/ui-web", async (original) => ({
+  ...(await original<typeof import("@rakazo/ui-web")>()),
   SectionHeading: ({ children }: { children?: ReactNode }) => <h2>{children}</h2>,
   Button: ({
     children,
@@ -81,7 +82,6 @@ vi.mock("./pages/model-settings/ModelSettingsOverlay", () => ({
 }));
 vi.mock("./pages/settings/VoiceSettingsOverlay", () => ({ VoiceSettingsOverlay: () => null }));
 vi.mock("./pages/settings/SpaceSettingsPanel", () => ({ SpaceSettingsPanel: () => null }));
-vi.mock("./pages/settings/LabsSettingsPanel", () => ({ LabsSettingsPanel: () => null }));
 vi.mock("./components/settings/ApprovalRulesSettings", () => ({
   ApprovalRulesSettings: () => null,
 }));
