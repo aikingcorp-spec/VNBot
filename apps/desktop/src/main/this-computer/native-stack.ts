@@ -25,9 +25,9 @@ import { createRemoteDeviceKey } from "@rakazo/auth/remote-device-key";
 import type { DesktopLocalStackState } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging";
 import {
-  nativeBundleFiles as contractBundleFiles,
-  nativeBundleManifest as contractBundleManifest,
   isNativePostgresVersion,
+  nativeBundleFiles,
+  nativeBundleManifest,
 } from "../../../scripts/native-bundle-contract.mjs";
 import type { BootStage } from "../diagnostic-report.js";
 import { BOOT_STAGES, bootSystemCode } from "../diagnostic-report.js";
@@ -59,6 +59,7 @@ import { verifyNativeStackOrigin } from "./stack-identity-request.js";
 export { nativeEnvironment } from "./native-environment.js";
 export type { NativeSandboxEnv } from "./native-sandbox-provider.js";
 export { detectNativeSandboxProvider } from "./native-sandbox-provider.js";
+export { nativeBundleFiles, nativeBundleManifest };
 
 const LEGACY_SECRET_KEYS = ["owner", "runtime", "auth", "encryption", "token", "screen"] as const;
 const SECRET_KEYS = [...LEGACY_SECRET_KEYS, "supervisor"] as const;
@@ -71,15 +72,6 @@ export type NativeSecrets = Record<(typeof SECRET_KEYS)[number], string>;
  * `node_modules` at the root of a copied folder, so the copy starts one level up.
  */
 export const NATIVE_BUNDLE_RESOURCE = { from: "build", to: ".", filter: ["native/**/*"] };
-
-export function nativeBundleFiles(platform: NodeJS.Platform = process.platform): string[] {
-  return contractBundleFiles(platform);
-}
-
-/** The manifest `validateNativeBundle` accepts. Postgres major 18 is the only current target. */
-export function nativeBundleManifest(input: { platform: NodeJS.Platform; arch: string }) {
-  return contractBundleManifest(input);
-}
 
 /** Packaged installs never fall back to Docker. Development keeps Docker until a bundle exists. */
 export function selectDesktopStack(input: {
