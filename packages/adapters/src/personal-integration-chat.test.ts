@@ -10,16 +10,6 @@ import { integrationTools } from "./runs/tools/run-tools-integrations.js";
 import { createRunSecretWriter } from "./secrets/run-secret.js";
 import { EncryptedSecretStore } from "./secrets/secrets.js";
 
-const cards = vi.hoisted(() => [] as AppConnectBlock[]);
-vi.mock("@rakazo/db", async (original) => ({
-  ...(await original<typeof import("@rakazo/db")>()),
-  createThreadMessageInTransaction: async (_tx: unknown, input: { blocks: AppConnectBlock[] }) => {
-    cards.push(...input.blocks);
-    return { id: "card" };
-  },
-  appendEventInTransaction: async () => ({ seq: 1 }),
-}));
-
 vi.mock("./runs/lifecycle/run-progress.js", () => ({
   flushProgress: async () => {},
   publishMidTurnNarration: async () => undefined,
@@ -63,11 +53,20 @@ function fixture(owner?: () => Promise<string | null>) {
     listConnectedExternalIds: verify,
     catalog,
   } as unknown as ManagedConnectorProvider;
+  const cards: AppConnectBlock[] = [];
   const tx = {
     $executeRaw: vi.fn(),
+    $queryRaw: async () => [],
+    thread: { update: async () => ({ spaceId: "space", nextMessageSeq: 2, nextEventSeq: 2 }) },
+    run: { findUnique: async () => ({ status: "running", firstResponseAt: new Date() }) },
+    event: { create: async () => ({ seq: 1 }) },
     message: {
       findFirst: async () => (cards.length ? { blocks: cards } : null),
       findMany: async () => [],
+      create: async ({ data }: { data: { blocks: AppConnectBlock[] } }) => {
+        cards.push(...data.blocks);
+        return { id: "card" };
+      },
     },
   };
   const prisma = {
@@ -160,6 +159,7 @@ function fixture(owner?: () => Promise<string | null>) {
     );
   return {
     ctx,
+    cards,
     call,
     pause,
     answer,
@@ -175,7 +175,6 @@ function fixture(owner?: () => Promise<string | null>) {
 }
 
 beforeEach(() => {
-  cards.length = 0;
   effect.status = "intended";
   effect.result = undefined;
 });
@@ -202,11 +201,11 @@ describe("protected personal connector chat", () => {
     expect(await integrationTools.connect_app!(f.ctx, f.call)).toMatchObject({
       status: "pending",
     });
-    expect(cards).toMatchObject([
+    expect(f.cards).toMatchObject([
       { kind: "app_connect", provider: "example", connectorId: "composio", status: "pending" },
     ]);
-    expect(JSON.stringify(cards)).not.toContain("fake-personal-key");
-    cards[0]!.status = "connected";
+    expect(JSON.stringify(f.cards)).not.toContain("fake-personal-key");
+    f.cards[0]!.status = "connected";
     expect(await integrationTools.connect_app!(f.ctx, f.call)).toMatchObject({
       status: "connected",
     });
