@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { createServer } from "node:net";
 import type { IpcMainInvokeEvent } from "electron";
 import { describe, expect, it, vi } from "vitest";
+import { desktopLocale, startDesktopLocale } from "../i18n.js";
 import { createMcpBrowserAuthHandlers } from "./mcp-browser-auth.js";
 
 function makeEvent(url?: string) {
@@ -169,21 +170,30 @@ describe("createMcpBrowserAuthHandlers", () => {
     }
   });
 
-  it("includes the underlying errno code when binding a non-app loopback callback fails", async () => {
-    const occupied = await occupyLoopbackPort();
-    try {
-      const callbackUrl = `http://127.0.0.1:${occupied.port}/callback`;
-      const authorizationUrl = `https://provider.example.com/authorize?redirect_uri=${encodeURIComponent(callbackUrl)}&state=desktop-busy`;
-      const openExternal = vi.fn(async () => undefined);
-      const handlers = createMcpBrowserAuthHandlers(openExternal);
-      const { event } = makeEvent("https://app.rakazo.com/app");
+  it.each([
+    ["vi", "Không mở được trang đăng nhập. Hãy đóng các cửa sổ đăng nhập khác rồi thử lại."],
+    ["en", "Could not open browser sign-in. Close other sign-in attempts and retry."],
+  ])(
+    "includes the errno code in the %s error when the loopback port is busy",
+    async (locale, message) => {
+      const occupied = await occupyLoopbackPort();
+      const previous = desktopLocale();
+      try {
+        startDesktopLocale(locale, undefined);
+        const callbackUrl = `http://127.0.0.1:${occupied.port}/callback`;
+        const authorizationUrl = `https://provider.example.com/authorize?redirect_uri=${encodeURIComponent(callbackUrl)}&state=desktop-busy`;
+        const openExternal = vi.fn(async () => undefined);
+        const handlers = createMcpBrowserAuthHandlers(openExternal);
+        const { event } = makeEvent("https://app.rakazo.com/app");
 
-      await expect(handlers.open(event, "srv_1", authorizationUrl, "desktop-busy")).rejects.toThrow(
-        "Không mở được trang đăng nhập. Hãy đóng các cửa sổ đăng nhập khác rồi thử lại. (EADDRINUSE)",
-      );
-      expect(openExternal).not.toHaveBeenCalled();
-    } finally {
-      await occupied.close();
-    }
-  });
+        await expect(
+          handlers.open(event, "srv_1", authorizationUrl, "desktop-busy"),
+        ).rejects.toThrow(`${message} (EADDRINUSE)`);
+        expect(openExternal).not.toHaveBeenCalled();
+      } finally {
+        startDesktopLocale(previous, undefined);
+        await occupied.close();
+      }
+    },
+  );
 });
