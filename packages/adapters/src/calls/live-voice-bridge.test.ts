@@ -6,11 +6,6 @@ import { expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 
-vi.mock("./live-screen.js", async (original) => ({
-  ...(await original<typeof import("./live-screen.js")>()),
-  liveScreenApprovalId: async () => "prior-approval",
-}));
-
 it.each([false, true])(
   "checks the account again before dispatching an approved action (account changed = %s)",
   async (changed) => {
@@ -20,9 +15,18 @@ it.each([false, true])(
     const deps = {
       prisma: {
         bot: { findFirst: async () => ({ id: "bot", name: "Bot", instructions: "" }) },
+        spaceMember: { findUnique: async () => ({ role: "member" }) },
+        spaceSettingOverride: { findUnique: async () => null },
+        actionApprovalRule: { findMany: async () => [] },
+        userActionApprovalRule: { findMany: async () => [] },
+        externalEffect: {
+          findMany: async () => [{ id: "prior-approval", request: { app: "Notes" } }],
+        },
         userRealtimeVoicePreference: { findUnique: async () => ({ credentialId }) },
       },
       userDevices: {
+        connected: async () => ({ deviceId: "laptop", platform: "win32", name: "Laptop" }),
+        pairedSince: async () => new Date(0),
         async *request(_: string, request: { method: string }) {
           requests.push(request.method);
           if (request.method === "screenCheck") yield true;

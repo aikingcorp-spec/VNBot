@@ -31,13 +31,15 @@ export function usePointAsk({
   navigate,
   me,
   live,
-  pointCredentialId,
 }: {
   bots: readonly Bot[];
   activeBotId: string | undefined;
   navigate: (path: string) => void;
-  live?: boolean;
-  pointCredentialId?: string;
+  live?: {
+    voiceStatus: { realtime?: boolean; ready: boolean } | null;
+    realtimeVoice: { enabled: boolean; credentialId: string | null } | null;
+    busy: boolean;
+  };
   me: Me | null | undefined;
 }) {
   const bridge = desktopBridge()?.pointAsk;
@@ -83,11 +85,14 @@ export function usePointAsk({
   );
   if (!bridge) return null;
   const active = bots.find((bot) => bot.id === activeBotId);
+  const canControl = me?.phoneCallsEnabled && active?.ownerId === me.userId && !live?.busy;
   return {
     ...ui,
-    live: live && me?.phoneCallsEnabled && active?.ownerId === me.userId,
+    live: Boolean(canControl && live?.voiceStatus?.realtime && live.voiceStatus.ready),
     pointCredentialId:
-      me?.phoneCallsEnabled && active?.ownerId === me.userId ? pointCredentialId : undefined,
+      canControl && live?.realtimeVoice?.enabled
+        ? (live.realtimeVoice.credentialId ?? undefined)
+        : undefined,
     bridge,
     state,
     bots,

@@ -53,8 +53,11 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
       activeBotId,
       navigate,
       me,
-      live: true,
-      pointCredentialId: "account",
+      live: {
+        voiceStatus: { ready: true, realtime: true },
+        realtimeVoice: { enabled: true, credentialId: "account" },
+        busy: false,
+      },
     });
     return null;
   }
