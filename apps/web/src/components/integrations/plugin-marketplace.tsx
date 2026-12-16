@@ -72,6 +72,7 @@ export type PluginSelection = {
   organization?: boolean;
   name: string;
   description?: string;
+  examples?: string[];
   category?: string | null;
   logo?: string | null;
   site?: string | null;
@@ -83,6 +84,7 @@ export function pluginSelection(entry: PluginMarketplaceEntry): PluginSelection 
     installedSource: entry.installedSource,
     name: entry.displayName,
     description: entry.description,
+    examples: entry.examples,
     category: entry.category,
     logo: entry.logo,
     site: pluginSite(entry),
@@ -281,7 +283,7 @@ export function PluginDetail({
   onBack: () => void;
   onChanged: () => Promise<unknown>;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const client = useSpaceRpc();
   const boundSpaceId = useBoundSpaceId();
   const queries = useSpaceQueries();
@@ -333,6 +335,9 @@ export function PluginDetail({
   const parsed = install ? PluginPreviewSchema.safeParse(install.config) : null;
   const detail = parsed?.success ? parsed.data : preview;
   const installed = Boolean(install);
+  const examples = (detail?.examples ?? selection.examples ?? []).filter(
+    (example) => !isForeignProductName(example),
+  );
 
   useEffect(() => {
     if (installed) return;
@@ -592,6 +597,21 @@ export function PluginDetail({
         <p className="text-body-lg leading-6 text-muted-foreground">
           {catalogDescription(detail?.description || selection.description || "")}
         </p>
+      ) : null}
+
+      {examples.length ? (
+        <section className="space-y-1.5">
+          <SectionHeading as="h3">
+            {i18n.locale === "vi" ? "Thử nhắn cho bot" : t`Try asking your bot`}
+          </SectionHeading>
+          <ul className="space-y-1 text-body">
+            {[...new Set(examples)].map((example) => (
+              <li className="break-words" key={example}>
+                “{example}”
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {!managed && canShare && !selection.installId ? (

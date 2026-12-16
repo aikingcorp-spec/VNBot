@@ -5,6 +5,7 @@ import type { PluginRuntimePolicy } from "@rakazo/contracts";
 import {
   isLocalhostOrLoopbackIp,
   McpServerConfigInput,
+  PluginExamplesSchema,
   PluginRuntimePolicySchema,
   trimEndChars,
   trimStartChars,
@@ -78,6 +79,7 @@ export type ParsedPlugin = PluginRuntimePolicy & {
   repository: string | null;
   license: string | null;
   keywords: string[];
+  examples?: string[];
   resolvedSha: string;
   digest: string;
   /** Body-based digest for existing installs recorded before blob-SHA companion digests. */
@@ -776,7 +778,20 @@ export function parsePluginDirectory(input: {
     format = "agent-skills";
     manifest = { name };
   }
+  const extensions = schema ? rawManifest?.extensions : undefined;
+  const vnbot = isRecord(extensions) ? extensions.vnbot : undefined;
   const skipped: PluginSkippedEntry[] = [];
+  let examples: string[] | undefined;
+  if (isRecord(vnbot) && vnbot.examples !== undefined) {
+    const parsed = PluginExamplesSchema.safeParse(vnbot.examples);
+    if (parsed.success) examples = parsed.data;
+    else
+      skipped.push({
+        kind: "unsupported_field",
+        name: "extensions.vnbot.examples",
+        reason: "Expected 1–3 sample requests of up to 160 characters each",
+      });
+  }
   if (schema && rawManifest) {
     for (const key of Object.keys(rawManifest)) {
       if (!["$schema", "extensions", ...Object.keys(manifestSchema.shape)].includes(key)) {
@@ -832,6 +847,7 @@ export function parsePluginDirectory(input: {
     repository: manifest.repository ?? null,
     license: manifest.license ?? null,
     keywords: manifest.keywords ?? [],
+    ...(examples ? { examples } : {}),
     resolvedSha: input.resolvedSha,
     digest: sha256(canonical),
     ...(legacyDigest ? { legacyDigest } : {}),

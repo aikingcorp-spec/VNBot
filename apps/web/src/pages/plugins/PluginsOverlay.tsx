@@ -35,7 +35,7 @@ import {
   Spinner,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Puzzle, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { IntegrationSetup } from "../../components/integrations/IntegrationSetup";
 import { PersonalComposio } from "../../components/integrations/personal-composio";
@@ -81,7 +81,7 @@ export function PluginsOverlay({
   onOpenMessaging?: () => void;
   activeBotId?: string;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [confirmingSource, setConfirmingSource] = useState<string | null>(null);
   const client = useSpaceRpc();
   const boundSpaceId = useBoundSpaceId();
@@ -466,8 +466,9 @@ export function PluginsOverlay({
           {browsing || view === "manage" ? (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               {browsing ? (
-                <Button variant="ghost" size="lg" onClick={() => setView("plugins")}>
-                  <Trans>Plugins</Trans>
+                <Button variant="secondary" size="lg" onClick={() => setView("plugins")}>
+                  <Puzzle aria-hidden="true" />
+                  {i18n.locale === "vi" ? "Plugins" : t`Plugins`}
                 </Button>
               ) : null}
               {browsing && appCount > 0 ? (

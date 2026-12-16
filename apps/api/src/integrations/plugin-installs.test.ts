@@ -206,6 +206,7 @@ describe("in-place plugin updates", () => {
 
   it("refreshes skills and updates the same MCP row without touching stored credentials", async () => {
     const { upgraded, prisma, secrets, update, server, row } = await prepare();
+    row.config = { ...row.config, examples: ["Old example"] };
     vi.clearAllMocks();
     prisma.agentSkill.findMany.mockResolvedValueOnce([
       { id: "skill-test", name: "example-skill" },
@@ -213,6 +214,7 @@ describe("in-place plugin updates", () => {
     ]);
     const result = await updatePlugin(upgraded, actor, update);
     expect(result).toMatchObject({ version: "b".repeat(40), digest: update.digest });
+    expect(result.config).not.toHaveProperty("examples");
     expect(prisma.capabilityInstall.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ userId: actor.userId, kind: "plugin", botId: null }),

@@ -235,6 +235,7 @@ export function pluginSearchText(entry: PluginMarketplaceEntry, categoryLabel = 
     entry.category ?? "",
     categoryLabel,
     ...entry.keywords,
+    ...(entry.examples ?? []),
     ...entry.domains,
   ].join(" ");
 }
@@ -551,6 +552,7 @@ export function installedPluginSelection(
     installedSource: install.source,
     name: entry?.displayName ?? install.name,
     description: entry?.description,
+    examples: entry?.examples,
     category: entry?.category ?? null,
     logo: entry?.logo ?? undefined,
     site: entry ? (pluginSite(entry) ?? undefined) : undefined,

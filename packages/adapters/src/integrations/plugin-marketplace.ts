@@ -1,5 +1,9 @@
 import type { PluginMarketplaceCatalog, PluginMarketplaceEntry } from "@rakazo/contracts";
-import { PluginRuntimePolicySchema, PluginRuntimeSchema } from "@rakazo/contracts";
+import {
+  PluginExamplesSchema,
+  PluginRuntimePolicySchema,
+  PluginRuntimeSchema,
+} from "@rakazo/contracts";
 import { comparePlugins, matchesPluginQuery, pluginCategory } from "@rakazo/core";
 import { z } from "zod";
 import type { PluginCompleteness, PluginTextReader } from "./plugin-connectors.js";
@@ -67,6 +71,8 @@ const externalEntrySchema = entrySchema.extend({
   version: z.string().trim().min(1).max(200).optional(),
   runtime: PluginRuntimeSchema.optional(),
   official: z.boolean().optional(),
+  includedWithSubscription: z.boolean().optional().catch(undefined),
+  examples: PluginExamplesSchema.optional().catch(undefined),
   displayName: z.string().trim().min(1).max(120).optional(),
   logo: httpsLink.optional(),
   homepage: httpsLink.optional(),
@@ -138,10 +144,11 @@ export function parsePluginMarketplace(
         continue;
       }
       seen.add(key);
+      const official = metadata?.experimental || metadata?.localOnly ? false : metadata?.official;
       entries.push({
         id: `${registry.name}:${installSource}`,
         name: entry.name,
-        displayName: pluginDisplayName(entry.name),
+        displayName: metadata?.displayName ?? pluginDisplayName(entry.name),
         description: normalizePluginDescription(entry.description),
         keywords: entry.keywords ?? [],
         category: entry.category?.toLowerCase() ?? null,
@@ -155,7 +162,11 @@ export function parsePluginMarketplace(
         skillCount: metadata?.skillCount ?? 0,
         ...(metadata
           ? {
-              official: metadata.experimental || metadata.localOnly ? false : metadata.official,
+              official,
+              examples: metadata.examples,
+              ...(official && metadata.includedWithSubscription
+                ? { includedWithSubscription: true }
+                : {}),
               experimental: metadata.experimental,
               localOnly: metadata.localOnly,
               runtimes: metadata.runtimes ?? (metadata.runtime ? [metadata.runtime] : undefined),

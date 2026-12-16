@@ -16,6 +16,7 @@ export function pluginPreviewDto(plugin: ParsedPlugin): PluginPreview {
     repository: plugin.repository,
     license: plugin.license,
     keywords: plugin.keywords,
+    ...(plugin.examples ? { examples: plugin.examples } : {}),
     resolvedSha: plugin.resolvedSha,
     digest: plugin.digest,
     skipped: plugin.skipped,

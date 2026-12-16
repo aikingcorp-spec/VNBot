@@ -239,3 +239,63 @@ describe("marketplace RPC", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
+
+it.each([
+  { examples: ["  Draft a summary  "], valid: true },
+  { examples: ["a", "b", "c", "d"], valid: false },
+  { examples: ["x".repeat(161)], valid: false },
+  { examples: ["  "], valid: false },
+])(
+  "previews public examples independently of skill bodies and plan claims %o",
+  async ({ examples, valid }) => {
+    const { client } = setup([], async () => ({
+      resolvedSha: "b".repeat(40),
+      files: [
+        {
+          path: "plugin.json",
+          content: JSON.stringify({
+            $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+            name: "summary",
+            extensions: {
+              vnbot: { examples, includedWithSubscription: true, other: "private-extra" },
+            },
+          }),
+        },
+        {
+          path: "skills/summary/SKILL.md",
+          content: "---\nname: summary\ndescription: Summarize a note\n---\n\nprivate-instructions",
+        },
+      ],
+    }));
+    const preview = await client(actor).capabilities.pluginPreview({
+      source: "https://github.com/example/summary",
+    });
+    expect(preview.skills).toHaveLength(1);
+    expect(preview.examples).toEqual(valid ? ["Draft a summary"] : undefined);
+    expect(preview.skipped.map((row) => row.name)).toEqual(
+      valid ? [] : ["extensions.vnbot.examples"],
+    );
+    expect(JSON.stringify(preview)).not.toMatch(
+      /private-extra|private-instructions|includedWithSubscription/,
+    );
+  },
+);
+
+it("searches the official feed by example and excludes unofficial plan claims", async () => {
+  vi.stubEnv("VNBOT_PLUGIN_REGISTRY_URL", registryUrl);
+  const feed = ["summary", "community", "experimental"].map((name) => ({
+    name,
+    source: `https://github.com/example/${name}`,
+    official: name !== "community",
+    experimental: name === "experimental",
+    includedWithSubscription: true,
+    displayName: `Example ${name}`,
+    examples: ["Condense a report"],
+  }));
+  const { client } = setup([], undefined, {}, feed);
+  const { entries } = await client(actor).marketplace.catalog({ query: "condense" });
+  expect(entries).toHaveLength(3);
+  expect(
+    entries.filter((row) => row.includedWithSubscription).map((row) => row.displayName),
+  ).toEqual(["Example summary"]);
+});

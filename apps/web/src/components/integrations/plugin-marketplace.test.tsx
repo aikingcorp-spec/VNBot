@@ -104,6 +104,7 @@ const preview = {
   name: "notes",
   version: "1.0.0",
   description: "Daily planning",
+  examples: ["Prepare a short daily plan"],
   author: null,
   homepage: null,
   repository: null,
@@ -212,6 +213,8 @@ describe("plugin detail", () => {
     await render();
     expect(api.preview).toHaveBeenCalledWith({ source });
     expect(container.textContent).toContain("https://notes.example.test/mcp");
+    expect(container.textContent).toContain("Prepare a short daily plan");
+    expect(api.install).not.toHaveBeenCalled();
     expect(container.textContent).toContain("skill-4");
     expect(container.textContent).not.toContain("skill-5");
     await click("2 more");

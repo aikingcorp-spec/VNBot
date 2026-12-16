@@ -695,13 +695,15 @@ export async function updatePlugin(
             updatePluginServers(tx, install, PluginPreviewSchema.parse(config), plugin),
           );
         if (parts.includes("skills")) await updatePluginSkills(tx, actor, install, plugin.skills);
+        // Examples belong to this version and can disappear on update.
+        const { examples: _previousExamples, ...settings } = config;
         const updated = await tx.capabilityInstall.update({
           where: { id: install.id },
           data: {
             version: plugin.resolvedSha,
             digest: plugin.digest,
             config: {
-              ...config,
+              ...settings,
               ...pluginPreviewDto(plugin),
               ...policy,
               parts,

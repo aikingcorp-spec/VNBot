@@ -9,6 +9,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PluginsOverlay } from "./PluginsOverlay";
 import { SourceFormView, useSourceForm } from "./source-form";
 
+const billing = vi.hoisted(() => ({
+  status: null as { state: string; access: boolean; funding: string } | null,
+}));
+vi.mock("../../components/billing/SubscriptionGate", () => ({ useBilling: () => billing }));
+
 const api = vi.hoisted(() => ({
   integrationSetup: { get: async () => ({ canConfigure: false, providers: [] }) },
   connections: {
@@ -131,6 +136,7 @@ let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   // The plugin catalog text both apps share is translated at run time, so it needs a locale.
+  billing.status = null;
   i18n.load("en", {});
   i18n.activate("en");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -494,7 +500,12 @@ it("checks and confirms an installed plugin update from Plugins", async () => {
     digest: currentDigest,
     config: { parts: ["skills"] },
   };
-  api.capabilities.list.mockResolvedValue([install]);
+  const shared = { ...install, id: "notes-org", organization: true, manageable: false };
+  api.capabilities.list.mockResolvedValue([
+    shared,
+    { ...install, config: { ...install.config, examples: ["Summarize today"] } },
+  ]);
+  api.marketplace.catalog.mockResolvedValue({ entries: [], unavailableRegistries: ["AIKING"] });
   api.capabilities.checkPluginUpdates.mockResolvedValue({
     status: "available",
     currentVersion,
@@ -502,7 +513,10 @@ it("checks and confirms an installed plugin update from Plugins", async () => {
     preview: { version: "2.0.0", pinnedSource, digest, mcpServers: [] },
   });
   api.capabilities.updatePlugin.mockImplementation(async () => {
-    api.capabilities.list.mockResolvedValue([{ ...install, version: "b".repeat(40), digest }]);
+    api.capabilities.list.mockResolvedValue([
+      shared,
+      { ...install, version: "b".repeat(40), digest },
+    ]);
   });
   await act(async () =>
     root.render(
@@ -522,9 +536,16 @@ it("checks and confirms an installed plugin update from Plugins", async () => {
     await act(async () => el.click());
   };
   await click("Plugins");
-  await click("Notes");
+  await click("Installed (2)");
+  await type(host.querySelector('input[aria-label="Search plugins"]')!, "summarize");
+  const rows = host.querySelectorAll('[data-testid="plugin-row"]');
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.textContent).toContain("Personal");
+  const personal = rows[0]?.querySelector("button");
+  await act(async () => personal!.click());
   expect(button("Cập nhật")).toBeUndefined();
   await click("Kiểm tra cập nhật");
+  expect(api.capabilities.checkPluginUpdates.mock.calls[0]?.[0]).toEqual({ id: install.id });
   await vi.waitFor(() => expect(host.textContent).toContain("2.0.0"));
   expect(api.capabilities.updatePlugin).not.toHaveBeenCalled();
   await click("Cập nhật");
@@ -537,3 +558,55 @@ it("checks and confirms an installed plugin update from Plugins", async () => {
   });
   await vi.waitFor(() => expect(button("Cập nhật")).toBeUndefined());
 });
+
+it.each(["active", "trialing", "past_due"])(
+  "only labels usable official subscription plugins for active subscribers (%s)",
+  async (state) => {
+    billing.status = { state, access: true, funding: "byok" };
+    const entries = ["Daily", "Local", "News"].map((name) => ({
+      name,
+      displayName: name,
+      registry: "AIKING",
+      official: true,
+      description: "",
+      id: name,
+      source: `https://github.com/example/${name}`,
+      installedSource: `https://github.com/example/${name}`,
+      keywords: [],
+      domains: [],
+      category: null,
+      logo: null,
+      homepage: null,
+      hasConnector: false,
+      skillCount: 1,
+      supportedHere: name !== "Local",
+      includedWithSubscription: name !== "News",
+      examples: name === "Daily" ? ["Condense a report"] : undefined,
+    }));
+    api.marketplace.catalog.mockResolvedValue({ entries, unavailableRegistries: [] });
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <PluginsOverlay onClose={() => {}} />
+        </QueryClientProvider>,
+      ),
+    );
+    const open = await vi.waitFor(() => {
+      const button = [...host.querySelectorAll("button")].find(
+        (el) => el.textContent === "Plugins",
+      );
+      if (!button) throw new Error("Missing Plugins");
+      return button;
+    });
+    await act(async () => open.click());
+    await vi.waitFor(() => expect(host.textContent).toContain("Daily"));
+    const included = [...host.querySelectorAll("section")].find((el) =>
+      el.textContent?.includes("Included in your plan"),
+    );
+    expect(Boolean(included)).toBe(state === "active");
+    if (included) expect(included.querySelectorAll('[data-testid="plugin-row"]')).toHaveLength(1);
+    await type(host.querySelector('input[aria-label="Search plugins"]')!, "condense");
+    expect(host.textContent).toContain("Daily");
+    expect(host.textContent).not.toContain("News");
+  },
+);

@@ -57,8 +57,12 @@ export const PLUGIN_LOCAL_STATUS = "Thử nghiệm cộng đồng (không chính
 export const PLUGIN_LOCAL_SCOPE = "Chỉ chạy trên Máy của bạn / Self-host";
 export const PLUGIN_LOCAL_NOTICE = `${PLUGIN_LOCAL_STATUS} · ${PLUGIN_LOCAL_SCOPE}`;
 
+// Public sample requests for the detail page. Never instructions for the agent.
+export const PluginExamplesSchema = z.array(z.string().trim().min(1).max(160)).min(1).max(3);
+
 export const PluginPreviewSchema = PluginRuntimePolicySchema.extend({
   runtimeNotice: z.string().optional(),
+  examples: PluginExamplesSchema.optional(),
   format: z.enum(["agent-plugins", "cursor", "grok"]),
   name: z.string(),
   version: z.string().nullable(),
@@ -99,6 +103,9 @@ export type PluginPart = z.infer<typeof PluginPartSchema>;
 
 export const PluginMarketplaceEntrySchema = PluginRuntimePolicySchema.extend({
   official: z.boolean().optional(),
+  /** Display metadata from the official registry only. Grants no access. */
+  includedWithSubscription: z.boolean().optional(),
+  examples: PluginExamplesSchema.optional(),
   version: z.string().optional(),
   runtimeNotice: z.string().optional(),
   supportedHere: z.boolean().optional(),
