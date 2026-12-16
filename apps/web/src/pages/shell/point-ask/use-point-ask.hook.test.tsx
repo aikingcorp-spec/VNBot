@@ -48,7 +48,17 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
     activeBotId = path.split("/").pop();
   });
   function Probe() {
-    seen = usePointAsk({ bots, activeBotId, navigate, me, live: true });
+    seen = usePointAsk({
+      bots,
+      activeBotId,
+      navigate,
+      me,
+      live: {
+        voiceStatus: { ready: true, realtime: true },
+        realtimeVoice: { enabled: true, credentialId: "account" },
+        busy: false,
+      },
+    });
     return null;
   }
   const host = document.body.appendChild(document.createElement("div"));
@@ -82,9 +92,11 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
     await act(async () => root.render(<Probe />));
     expect(seen!.active?.id).toBe("a");
     expect(seen!.live).toBe(false);
+    expect(seen!.pointCredentialId).toBeUndefined();
     bots = [{ ...bots[0]!, ownerId: me.userId }];
     await act(async () => root.render(<Probe />));
     expect(seen!.live).toBe(true);
+    expect(seen!.pointCredentialId).toBe("account");
   } finally {
     await act(async () => root.unmount());
     host.remove();

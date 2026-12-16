@@ -138,7 +138,8 @@ export class LiveVoiceBridge {
       return true;
     }
 
-    const botId = parsed.searchParams.get("botId")?.trim();
+    const accountControl = parsed.searchParams.has("pointBotId");
+    const botId = parsed.searchParams.get(accountControl ? "pointBotId" : "botId")?.trim();
     if (!botId) {
       rejectUpgrade(socket, 400, "Bad Request");
       return true;
@@ -207,7 +208,8 @@ export class LiveVoiceBridge {
             botId,
             callId,
             language,
-            screen: parsed.searchParams.get("screen") === "1",
+            accountControl,
+            screen: accountControl || parsed.searchParams.get("screen") === "1",
           });
         });
       })
@@ -227,7 +229,13 @@ export class LiveVoiceBridge {
   private async runSession(
     ws: WebSocket,
     actor: Actor,
-    params: { botId: string; callId: string; language?: string; screen: boolean },
+    params: {
+      botId: string;
+      callId: string;
+      language?: string;
+      screen: boolean;
+      accountControl: boolean;
+    },
   ): Promise<void> {
     const log = getLogger();
     const controller = new AbortController();
@@ -236,8 +244,10 @@ export class LiveVoiceBridge {
     let closed = false;
     let hasUserSpoken = false;
     let nextTyped = -Infinity;
+    const accountCalls = new Set<string>();
+    let lease: ReturnType<typeof setInterval> | undefined;
     let selecting = false;
-    let screenAudio: ((payload: string) => void) | undefined;
+    let screenAudio: ((payload?: string) => void) | undefined;
     let screen: ReturnType<typeof liveScreenSession> | undefined;
     let transcriptChain = Promise.resolve();
 
@@ -276,6 +286,7 @@ export class LiveVoiceBridge {
         clearTimeout(durationTimer);
         durationTimer = null;
       }
+      if (lease) clearInterval(lease);
       controller.abort();
       this.active.delete(closeForShutdown);
       releaseUserSlot();
@@ -385,7 +396,15 @@ export class LiveVoiceBridge {
 
         if (params.screen && name === "screen" && screen && hasUserSpoken) {
           const result = await screen.tool(args, currentResponse, signal);
-          if (signal?.aborted) return;
+          if (signal?.aborted || closed) return;
+          if (params.accountControl) {
+            sendClient({
+              type: "screen_result",
+              id: toolCallId,
+              text: result ?? SCREEN_REPLIES.stale,
+            });
+            return;
+          }
           providerSession?.toolResult(
             toolCallId,
             result ?? SCREEN_REPLIES.stale,
@@ -481,25 +500,28 @@ export class LiveVoiceBridge {
         }
       };
 
-      const opened = await this.deps.openRealtime(actor, {
-        voiceId: setup.voiceId,
-        instructions: setup.instructions,
-        tools: params.screen
-          ? [LIVE_SCREEN_TOOL, ...LIVE_VOICE_TOOLS.filter((tool) => tool.name === "end_call")]
-          : LIVE_VOICE_TOOLS,
-        language: params.language,
-        audioFormat: "pcm16_24k",
-        onEvent: onProviderEvent,
-        signal: controller.signal,
-      });
-      providerSession = opened.session;
+      const opened = params.accountControl
+        ? undefined
+        : await this.deps.openRealtime(actor, {
+            voiceId: setup.voiceId,
+            instructions: setup.instructions,
+            tools: params.screen
+              ? [LIVE_SCREEN_TOOL, ...LIVE_VOICE_TOOLS.filter((tool) => tool.name === "end_call")]
+              : LIVE_VOICE_TOOLS,
+            language: params.language,
+            audioFormat: "pcm16_24k",
+            onEvent: onProviderEvent,
+            signal: controller.signal,
+          });
+      providerSession = opened?.session ?? null;
 
       if (closed) {
-        await bestEffort("live-voice.close-after-abort", providerSession.close());
+        if (providerSession)
+          await bestEffort("live-voice.close-after-abort", providerSession.close());
         return;
       }
 
-      if (opened.maxDurationSeconds && opened.maxDurationSeconds > 0) {
+      if (opened?.maxDurationSeconds && opened.maxDurationSeconds > 0) {
         durationTimer = setTimeout(() => {
           void cleanup("Call duration limit reached.");
         }, opened.maxDurationSeconds * 1000);
@@ -529,7 +551,11 @@ export class LiveVoiceBridge {
             (parsed.target?.alternateApp !== undefined &&
               typeof parsed.target.alternateApp !== "string") ||
             !devices ||
-            !providerSession?.appendText ||
+            (params.accountControl
+              ? typeof parsed.credentialId !== "string" ||
+                !parsed.credentialId ||
+                parsed.credentialId.length > 128
+              : !providerSession?.appendText) ||
             typeof parsed.target?.app !== "string" ||
             typeof parsed.target.deviceId !== "string" ||
             (parsed.target.selection !== undefined &&
@@ -543,7 +569,7 @@ export class LiveVoiceBridge {
           // Pin the matching row, never its decision. Recheck revocation without scanning history per frame.
           let approvalId: string | undefined;
           const authorize = async () => {
-            const [thread, grant] = await Promise.all([
+            const [thread, grant, preference] = await Promise.all([
               this.deps.resolveBotThread(actor, setup.bot.id),
               liveScreenApprovalId(
                 this.deps.prisma,
@@ -553,8 +579,16 @@ export class LiveVoiceBridge {
                 target,
                 approvalId,
               ),
+              params.accountControl
+                ? this.deps.prisma.userRealtimeVoicePreference.findUnique({
+                    where: { userId: actor.userId },
+                    select: { credentialId: true },
+                  })
+                : null,
               this.deps.assertCanSend?.(actor, setup.bot.id),
             ]);
+            if (params.accountControl && preference?.credentialId !== parsed.credentialId)
+              return false;
             if (!grant || thread?.threadId !== setup.threadId) return false;
             approvalId = grant;
             return true;
@@ -577,19 +611,25 @@ export class LiveVoiceBridge {
               authorize,
               highlight: (label, window) => sendClient({ type: "highlight", label, window }),
               approval: (action) => sendClient({ type: "approval", action }),
-              image: session.appendImage?.bind(session),
-              context: (text) => session.appendText?.(SCREEN_REPLIES.context(text), false),
+              image: session?.appendImage?.bind(session),
+              context: (text) => {
+                const context = SCREEN_REPLIES.context(text);
+                if (params.accountControl) sendClient({ type: "screen_context", text: context });
+                else session?.appendText?.(context, false);
+              },
               refused: (error) => void cleanup(error.message),
             });
             screenAudio = await candidate.openAudio(this.deps.realtime, (payload) =>
-              session.appendAudio(payload),
+              session?.appendAudio(payload),
             );
             if (closed) return;
             screen = candidate;
+            // Account audio travels over WebRTC. Still renew the desktop and account grants.
+            if (params.accountControl) lease = setInterval(() => screenAudio?.(), 10_000);
             sendClient({
               type: "ready",
               callId: params.callId,
-              provider: opened.provider,
+              provider: opened?.provider ?? "account-control",
               screen: true,
             });
           }).catch((error) =>
@@ -608,6 +648,42 @@ export class LiveVoiceBridge {
           screen.decide(parsed.id, parsed.allow);
           return;
         }
+        if (params.accountControl && screen && parsed.type === "screen_tool") {
+          if (
+            typeof parsed.id !== "string" ||
+            !parsed.id ||
+            parsed.id.length > 256 ||
+            typeof parsed.args !== "string" ||
+            parsed.args.length > 16_000 ||
+            accountCalls.has(parsed.id) ||
+            accountCalls.size >= 100
+          )
+            return;
+          accountCalls.add(parsed.id);
+          if (!hasUserSpoken) {
+            sendClient({
+              type: "screen_result",
+              id: parsed.id,
+              text: LIVE_VOICE_TOOL_REPLIES.waitForCaller,
+            });
+            return;
+          }
+          onProviderEvent({
+            type: "tool_call",
+            name: "screen",
+            callId: parsed.id,
+            arguments: parsed.args,
+            currentResponse: true,
+          });
+          return;
+        }
+        if (params.accountControl && screen && parsed.type === "speech_started") {
+          const now = performance.now();
+          if (nextTyped > now + 250) return;
+          nextTyped = Math.max(now, nextTyped) + 250;
+          onProviderEvent({ type: "speech_started" });
+          return;
+        }
         if (
           screen &&
           parsed.type === "text" &&
@@ -622,6 +698,10 @@ export class LiveVoiceBridge {
           hasUserSpoken = true;
           providerSession?.interrupt?.();
           screen.begin(() => {
+            if (params.accountControl) {
+              sendClient({ type: "text_accepted", text: parsed.text });
+              return;
+            }
             if (!providerSession?.appendText?.(parsed.text, true)) return;
             persistTranscript("user", parsed.text);
             sendClient({ type: "text_accepted", text: parsed.text });
@@ -642,7 +722,11 @@ export class LiveVoiceBridge {
       sendClient(
         params.screen
           ? { type: "select_screen" }
-          : { type: "ready", callId: params.callId, provider: opened.provider },
+          : {
+              type: "ready",
+              callId: params.callId,
+              provider: opened?.provider ?? "account-control",
+            },
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not start live voice.";

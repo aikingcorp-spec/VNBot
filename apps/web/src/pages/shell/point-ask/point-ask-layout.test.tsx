@@ -88,11 +88,11 @@ it("keeps the focused draft when live control becomes available or goes away", a
     bots: [active],
     navigate: vi.fn(),
   } as unknown as PointAsk;
-  const show = (live: boolean) =>
+  const show = (live: boolean, pointCredentialId?: string) =>
     act(async () =>
       root.render(
         <PointAskLayout
-          pointAsk={{ ...pointAsk, live }}
+          pointAsk={{ ...pointAsk, live, pointCredentialId }}
           transcript={null}
           composer={<textarea name="chat-message" />}
         />,
@@ -103,8 +103,16 @@ it("keeps the focused draft when live control becomes available or goes away", a
     const input = host.querySelector("textarea")!;
     input.focus();
     input.value = "unsent draft";
+    await show(false, "account");
+    expect(host.querySelectorAll("button")).toHaveLength(1);
+    const accountLabel = host.querySelector("button")?.textContent;
+    expect(document.activeElement).toBe(input);
+    await show(true, "account");
+    expect(host.querySelectorAll("button")).toHaveLength(1);
+    expect(host.querySelector("button")?.textContent).toBe(accountLabel);
     await show(true);
-    expect(host.querySelector("button")).not.toBeNull();
+    expect(host.querySelectorAll("button")).toHaveLength(1);
+    expect(host.querySelector("button")?.textContent).toBe(accountLabel);
     expect(document.activeElement).toBe(input);
     await show(false);
     expect(host.querySelector("textarea")?.value).toBe("unsent draft");

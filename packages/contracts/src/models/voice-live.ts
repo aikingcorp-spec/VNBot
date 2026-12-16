@@ -12,6 +12,7 @@ export function buildLiveVoiceWsUrl(params: {
   spaceId?: string | null;
   language?: string;
   screen?: boolean;
+  accountControl?: boolean;
 }): string {
   const base = params.baseUrl.replace(/\/+$/, "");
   const wsBase = base.startsWith("https://")
@@ -20,7 +21,8 @@ export function buildLiveVoiceWsUrl(params: {
       ? `ws://${base.slice("http://".length)}`
       : base;
   const url = new URL(`${wsBase}${VOICE_LIVE_WS_PATH}`);
-  url.searchParams.set("botId", params.botId);
+  // A server without account control must reject this before opening a paid voice provider.
+  url.searchParams.set(params.accountControl ? "pointBotId" : "botId", params.botId);
   url.searchParams.set("callId", params.callId);
   if (params.spaceId) url.searchParams.set("spaceId", params.spaceId);
   if (params.language) url.searchParams.set("language", params.language);
@@ -38,8 +40,10 @@ export type LiveScreenTarget = {
 
 export type ScreenApproval = { id: string; control: string; value?: string };
 export type LiveVoiceClientMessage =
+  | { type: "speech_started" }
+  | { type: "screen_tool"; id: string; args: string }
   | { type: "decision"; id: string; allow: boolean }
-  | { type: "screen"; target: LiveScreenTarget }
+  | { type: "screen"; target: LiveScreenTarget; credentialId?: string }
   | { type: "text"; text: string }
   /** Base64 PCM16 little-endian mono at `VOICE_LIVE_SAMPLE_RATE`. */
   | { type: "audio"; payload: string }
@@ -47,6 +51,8 @@ export type LiveVoiceClientMessage =
   | { type: "end" };
 
 export type LiveVoiceServerMessage =
+  | { type: "screen_result"; id: string; text: string }
+  | { type: "screen_context"; text: string }
   | { type: "select_screen" }
   | { type: "text_accepted"; text: string }
   | { type: "approval"; action?: ScreenApproval }

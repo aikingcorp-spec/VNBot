@@ -6,6 +6,7 @@ import type {
 } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import { bestEffort } from "@rakazo/logging/best-effort";
+import { NativeVoice } from "../native-voice.js";
 import { speechRate } from "./speech-rate-preference.js";
 
 const FAREWELL_DRAIN_MS = 4_000;
@@ -19,8 +20,15 @@ export interface LiveVoiceClient {
   close(): void;
 }
 
+interface PointAccount {
+  credentialId: string;
+  vietnamese: boolean;
+  connect: (offer: string, signal: AbortSignal) => Promise<string>;
+}
+
 interface LiveVoiceSessionHost {
   screen?: LiveScreenTarget;
+  account?: PointAccount;
   onTextAccepted?: (text: string) => void;
   onApproval?: (action?: ScreenApproval) => void;
   onHighlight?: (label: string, window?: string) => void;
@@ -47,6 +55,7 @@ interface LiveVoiceSessionHost {
 export function startLiveVoiceSession(host: LiveVoiceSessionHost): LiveVoiceClient {
   return openLiveVoiceClient({
     screen: host.screen,
+    account: host.account,
     onTextAccepted: host.onTextAccepted,
     onApproval: host.onApproval,
     onHighlight: host.onHighlight,
@@ -88,6 +97,7 @@ export function startLiveVoiceSession(host: LiveVoiceSessionHost): LiveVoiceClie
 
 interface LiveVoiceClientOptions {
   screen?: LiveScreenTarget;
+  account?: PointAccount;
   onTextAccepted?: (text: string) => void;
   onApproval?: (action?: ScreenApproval) => void;
   onHighlight?: (label: string, window?: string) => void;
@@ -146,16 +156,18 @@ function float32ToPcm16AtTargetRate(
 
 function liveVoiceWsUrl(params: {
   screen?: LiveScreenTarget;
+  account?: PointAccount;
   botId: string;
   callId: string;
   spaceId?: string | null;
   language?: string;
 }): string {
-  const { screen, ...call } = params;
+  const { screen, account, ...call } = params;
   return buildLiveVoiceWsUrl({
     baseUrl: `${window.location.protocol}//${window.location.host}`,
     ...call,
     screen: Boolean(screen),
+    accountControl: Boolean(account),
   });
 }
 
@@ -166,6 +178,7 @@ function liveVoiceWsUrl(params: {
 function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
   let closed = false;
   let ready = false;
+  let point: NativeVoice | undefined;
   let userMuted = false;
   let drainingReason: { farewell?: string } | null = null;
   let drainTimer: ReturnType<typeof setTimeout> | null = null;
@@ -210,6 +223,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
   const teardown = (reason?: { error?: string; farewell?: string }) => {
     if (closed) return;
     closed = true;
+    point?.close();
     drainingReason = null;
     if (drainTimer) {
       clearTimeout(drainTimer);
@@ -351,10 +365,21 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
     }
     switch (msg.type) {
       case "select_screen":
-        if (options.screen) send({ type: "screen", target: options.screen });
+        if (options.screen)
+          send({
+            type: "screen",
+            target: options.screen,
+            credentialId: options.account?.credentialId,
+          });
+        return;
+      case "screen_context":
+        point?.append(msg.text);
+        return;
+      case "screen_result":
+        point?.append(msg.text, msg.id);
         return;
       case "text_accepted":
-        options.onTextAccepted?.(msg.text);
+        if (!point || point.append(msg.text)) options.onTextAccepted?.(msg.text);
         return;
       case "approval":
         options.onApproval?.(msg.action);
@@ -362,6 +387,36 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       case "ready":
         if (options.screen && !msg.screen)
           return teardown({ error: "Live control is unavailable on this server." });
+        if (options.account) {
+          if (point || !options.screen || msg.provider !== "account-control")
+            return teardown({ error: "Account control is unavailable on this server." });
+          const vi = options.account.vietnamese;
+          point = new NativeVoice({
+            connect: options.account.connect,
+            ready: () => {
+              if (closed) return;
+              ready = true;
+              options.onReady();
+            },
+            listenOnly: () =>
+              options.onMicError(
+                vi
+                  ? "Không dùng được mic. Bạn vẫn có thể gõ câu hỏi."
+                  : "Microphone unavailable. You can still type.",
+              ),
+            speechStarted: () => send({ type: "speech_started" }),
+            transcript: options.onTranscript,
+            delegate: async (id, args) => send({ type: "screen_tool", id, args }),
+            error: () =>
+              teardown({
+                error: vi
+                  ? "Không kết nối được giọng nói. Kiểm tra cài đặt giọng nói rồi thử lại."
+                  : "Voice connection failed. Check Voice settings and try again.",
+              }),
+          });
+          void point.start();
+          return;
+        }
         if (options.screen) {
           // Playback and typing are independent of the microphone permission prompt.
           try {
@@ -431,6 +486,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       }
     },
     setMuted(next) {
+      point?.mute(next);
       userMuted = next;
     },
     close() {

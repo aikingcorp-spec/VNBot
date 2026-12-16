@@ -5,11 +5,12 @@ import { Button, Input } from "@rakazo/ui-web";
 import { AudioLines, Mic, MicOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { LiveVoiceClient } from "../../../lib/calls/live-voice-client";
-import { selectedSpaceId } from "../../../lib/query/rpc";
+import { rpc, selectedSpaceId } from "../../../lib/query/rpc";
 import { approvalText } from "./approval-text";
 
 export function PointLive({
   app,
+  pointCredentialId: credentialId,
   targetApp,
   alternateApp,
   shareWindow,
@@ -20,6 +21,7 @@ export function PointLive({
   close,
 }: {
   app: string;
+  pointCredentialId?: string;
   targetApp: string;
   alternateApp?: string;
   shareWindow: (enabled: boolean) => Promise<string | undefined> | undefined;
@@ -29,7 +31,8 @@ export function PointLive({
   botId: string;
   close: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const vi = i18n.locale === "vi";
   const [phase, setPhase] = useState<"idle" | "connecting" | "live" | "error">("idle");
   const [error, setError] = useState("");
   const [approval, setApproval] = useState<ScreenApproval>();
@@ -60,7 +63,11 @@ export function PointLive({
     function fail(message?: string) {
       if (!active.current) return;
       stop();
-      setError(message || t`Couldn’t start live control. Check Voice settings and try again.`);
+      setError(
+        vi && message === "Allow this app in a bot chat before using live control."
+          ? "Hãy mở cuộc trò chuyện riêng với bot và cho phép bot thao tác trong ứng dụng này trước."
+          : message || t`Couldn’t start live control. Check Voice settings and try again.`,
+      );
       setPhase("error");
     }
     try {
@@ -76,6 +83,19 @@ export function PointLive({
       client.current = startLiveVoiceSession({
         botId,
         spaceId,
+        account: credentialId
+          ? {
+              credentialId,
+              vietnamese: vi,
+              connect: async (offer, signal) =>
+                (
+                  await rpc.voice.realtime.connect(
+                    { botId, offer, pointCredentialId: credentialId },
+                    { signal },
+                  )
+                ).answer,
+            }
+          : undefined,
         callId: newClientId(),
         screen: { app: targetApp, selection, deviceId, liveGrant, alternateApp },
         onTextAccepted: (text) => {
