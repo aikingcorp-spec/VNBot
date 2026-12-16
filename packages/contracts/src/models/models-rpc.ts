@@ -238,7 +238,13 @@ export const modelsRpc = {
         )
         .output(z.object({ ok: z.literal(true) })),
       connect: oc
-        .input(z.object({ botId: Id, offer: z.string().min(1).max(131072) }))
+        .input(
+          z.object({
+            botId: Id,
+            offer: z.string().min(1).max(131072),
+            pointCredentialId: Id.optional(),
+          }),
+        )
         .output(z.object({ answer: z.string().max(131072) })),
     },
     catalog: oc.output(z.array(VoiceCatalogEntrySchema)),

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { startLiveVoiceSession } from "./calls/live-voice-client";
 import { NativeVoice } from "./native-voice";
 
 const track = { enabled: true, stop: vi.fn() };
@@ -44,6 +45,7 @@ beforeEach(() => {
       createOffer = vi.fn(async () => this.localDescription);
       setLocalDescription = vi.fn();
       addTrack = vi.fn();
+      addTransceiver = vi.fn();
       constructor() {
         pc = this;
       }
@@ -150,4 +152,108 @@ it("closes media on an SDP request failure without a second call attempt", async
   expect(f.hooks.error).toHaveBeenCalledExactlyOnceWith("Authorization rejected");
   expect(track.stop).toHaveBeenCalledOnce();
   expect(f.hooks.connect).toHaveBeenCalledOnce();
+});
+
+it("uses the same session for free-form typing without a microphone and reads a view once per spoken turn", async () => {
+  const { hooks, receive } = fixture();
+  media.mockRejectedValueOnce(new Error("permission denied"));
+  const listenOnly = vi.fn(),
+    speechStarted = vi.fn();
+  const voice = new NativeVoice({ ...hooks, listenOnly, speechStarted });
+  sessions.push(voice);
+  await voice.start();
+  expect(listenOnly).toHaveBeenCalledOnce();
+  receive({ type: "session.started" });
+  expect(hooks.ready).toHaveBeenCalledOnce();
+  const question = "Em xem giúp anh chỗ nào để đổi phông chữ nhé?";
+  expect(voice.append(question)).toBe(true);
+  expect(JSON.parse(channel.send.mock.calls[0]![0])).toEqual({
+    type: "session.context.append",
+    content: [{ type: "input_text", text: question }],
+  });
+  receive({ type: "input_transcript.added", item: { text: "Hello" } });
+  receive({ type: "input_transcript.added", item: { text: "there" } });
+  receive({ type: "turn.done", turn: { role: "user", transcript: "Hello there" } });
+  expect(speechStarted).toHaveBeenCalledOnce();
+  receive({ type: "turn.done", turn: { role: "user", transcript: "Next question" } });
+  expect(speechStarted).toHaveBeenCalledTimes(2);
+  voice.close();
+  expect(voice.append(question)).toBe(false);
+});
+
+it("uses the original live text path for a natural request with account voice", async () => {
+  const send = vi.fn(),
+    onTextAccepted = vi.fn();
+  let receive!: (message: unknown) => void;
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      static OPEN = 1;
+      readyState = 1;
+      send = send;
+      onmessage?: (event: { data: string }) => void;
+      constructor(url: string) {
+        expect(new URL(url).searchParams.get("pointBotId")).toBe("bot");
+        expect(url).not.toContain("private-credential");
+        receive = (data) => this.onmessage?.({ data: JSON.stringify(data) });
+      }
+      close() {}
+    },
+  );
+  const client = startLiveVoiceSession({
+    account: { credentialId: "private-credential", vietnamese: true, connect: vi.fn() },
+    callId: "call",
+    botId: "bot",
+    screen: { app: "Notes", deviceId: "desktop", liveGrant: "grant" },
+    isActive: () => true,
+    isMuted: () => false,
+    onUpdate: vi.fn(),
+    onTextAccepted,
+    onFallback: vi.fn(),
+    onEnd: vi.fn(),
+  });
+  try {
+    receive({ type: "select_screen" });
+    expect(media).not.toHaveBeenCalled();
+    receive({ type: "ready", screen: true, provider: "account-control" });
+    await vi.advanceTimersByTimeAsync(0);
+    function event(data: unknown) {
+      channel.onmessage?.({ data: JSON.stringify(data) });
+    }
+    event({ type: "session.started" });
+    event({ type: "turn.done", turn: { role: "user", transcript: "Chỗ nào để lưu nhỉ?" } });
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "speech_started" });
+    event({
+      type: "delegation.created",
+      item: {
+        id: "delegate",
+        type: "delegation",
+        target: "client",
+        content: [{ type: "input_text", text: '{"kind":"highlight","label":"Save","revision":1}' }],
+      },
+    });
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toMatchObject({
+      type: "screen_tool",
+      id: "delegate",
+    });
+    const text = "Trong cửa sổ này, muốn lưu thành bản khác thì làm thế nào em?";
+    client.sendText(text);
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "text", text });
+    expect(onTextAccepted).not.toHaveBeenCalled();
+    receive({ type: "screen_context", text: "view" });
+    receive({ type: "text_accepted", text });
+    expect(channel.send.mock.calls.map(([packet]) => JSON.parse(packet).content[0].text)).toEqual([
+      "view",
+      text,
+    ]);
+    expect(onTextAccepted).toHaveBeenCalledWith(text);
+    receive({ type: "screen_result", id: "delegate", text: "result" });
+    expect(JSON.parse(channel.send.mock.calls.at(-1)![0])).toMatchObject({
+      delegation_item_id: "delegate",
+      content: [{ text: "result" }],
+    });
+  } finally {
+    client.close();
+  }
+  expect(track.stop).toHaveBeenCalledOnce();
 });

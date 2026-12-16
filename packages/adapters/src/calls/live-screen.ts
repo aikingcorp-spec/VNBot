@@ -505,10 +505,11 @@ export function liveScreenSession(input: {
     else signal.addEventListener("abort", stop, { once: true });
     listening = true;
     await refresh();
-    return (payload: string) => {
+    return (payload?: string) => {
       if (signal.aborted || !listening) return;
       const now = performance.now();
       if (!checking && now >= renewAt) recheck();
+      if (payload === undefined) return;
       if (now < validUntil) return send(payload);
       // The bridge also limits inbound bytes. Never accumulate an unbounded number of frames.
       if (held.length < 80) held.push(payload);

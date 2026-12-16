@@ -31,11 +31,13 @@ export function usePointAsk({
   navigate,
   me,
   live,
+  pointCredentialId,
 }: {
   bots: readonly Bot[];
   activeBotId: string | undefined;
   navigate: (path: string) => void;
   live?: boolean;
+  pointCredentialId?: string;
   me: Me | null | undefined;
 }) {
   const bridge = desktopBridge()?.pointAsk;
@@ -84,6 +86,8 @@ export function usePointAsk({
   return {
     ...ui,
     live: live && me?.phoneCallsEnabled && active?.ownerId === me.userId,
+    pointCredentialId:
+      me?.phoneCallsEnabled && active?.ownerId === me.userId ? pointCredentialId : undefined,
     bridge,
     state,
     bots,

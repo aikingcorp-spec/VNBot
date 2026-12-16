@@ -220,3 +220,33 @@ it("serializes usage-limit guidance instead of an internal server error", async 
     message: "Safe voice limit guidance",
   });
 });
+
+it("pins Point and Ask voice to a personal connection and private bot without loading chat memory", async () => {
+  const f = fixture();
+  const bot = {
+    name: "Assistant",
+    instructions: "",
+    userId: f.actor.userId,
+    conversationMode: "private",
+  };
+  const input = { botId: "bot", offer: "v=0\r\noffer", pointCredentialId: "owned-connection" };
+  const connect = () => connectRealtimeVoice(f.deps, f.actor, input, new AbortController().signal);
+  provider.create.mockClear();
+  f.prisma.bot.findFirst.mockResolvedValueOnce({
+    ...bot,
+    conversationMode: "shared",
+  } as typeof bot);
+  await expect(connect()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  f.prisma.bot.findFirst.mockResolvedValue(bot);
+  input.pointCredentialId = "changed";
+  await expect(connect()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  expect(provider.create).not.toHaveBeenCalled();
+  input.pointCredentialId = "owned-connection";
+  await connect();
+  expect(provider.create.mock.calls[0]?.[0]).toMatchObject({
+    voice: "cove",
+    instructions: expect.stringContaining('"name":"screen"'),
+    context: undefined,
+  });
+  expect(f.memory.read).not.toHaveBeenCalled();
+});

@@ -158,7 +158,7 @@ export function PointAskLayout({
           {bots.length ? (
             <div className="flex items-center">
               <div className="point-composer min-w-0 flex-1">{composer}</div>
-              {pointAsk.live &&
+              {(pointAsk.live || pointAsk.pointCredentialId) &&
               active &&
               state.botId === active.id &&
               state.liveDeviceId &&
@@ -166,7 +166,15 @@ export function PointAskLayout({
               state.phase === "composing" &&
               state.sources[0]?.source.role !== "region" ? (
                 <PointLive
-                  key={JSON.stringify([state.session, active.id, state.liveDeviceId, picked])}
+                  key={JSON.stringify([
+                    state.session,
+                    active.id,
+                    state.liveDeviceId,
+                    picked,
+                    pointAsk.pointCredentialId,
+                    pointAsk.owner,
+                  ])}
+                  pointCredentialId={pointAsk.pointCredentialId}
                   alternateApp={state.liveAlternate}
                   shareWindow={(enabled) => bridge.shareWindow?.(state.session, enabled)}
                   onHighlight={(label, window) =>
