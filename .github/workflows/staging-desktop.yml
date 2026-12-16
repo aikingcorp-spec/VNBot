@@ -248,6 +248,10 @@ jobs:
           retention-days: 7
           path: staging-smoke/
 
+      - name: Verify live control on a Windows desktop
+        if: runner.os == 'Windows' && env.VNBOT_CHANNEL == 'staging'
+        run: pnpm exec vitest run apps/desktop/src/main/this-computer/host-screen.windows.test.ts
+
   # The Intel runner smokes the universal download the Apple silicon job built.
   smoke-macos-intel:
     name: Smoke macos-universal on Intel
