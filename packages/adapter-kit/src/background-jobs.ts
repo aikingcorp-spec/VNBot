@@ -43,6 +43,10 @@ export interface BackgroundJobPayloads extends DevSandboxJobPayloads {
    * process, or settle it when the call already ended.
    */
   "phone_call.recover": { callId: string };
+  /** Retry termination independently of the media lease, which postpones recovery. */
+  "phone_call.hangup": { callId: string };
+  /** Wake the thread once the media holder finishes writing the final transcript. */
+  "phone_call.wake": { callId: string; threadId: string };
   "history.compact": { threadId: string; userId?: string };
   /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
   "memory.purge-history": {
@@ -175,7 +179,7 @@ export interface BackgroundJobPayloads extends DevSandboxJobPayloads {
       | "transcript"
       | "transcript-check"
       | "cleanup";
-    detached?: { provider: string; externalId?: string; recordingId?: string };
+    detached?: { provider: string; scheduled?: boolean; externalId?: string; recordingId?: string };
   };
   "purchase.poll": { purchaseId: string };
   /** Check a submitted video and post it when ready; the ID is the bot-visible job ID. */
@@ -312,6 +316,8 @@ const payloadSchemas = {
     releaseAnswerKey: z.uuid().optional(),
   }),
   "phone_call.recover": z.object({ callId: z.uuid() }),
+  "phone_call.hangup": z.object({ callId: z.uuid() }),
+  "phone_call.wake": z.object({ callId: z.uuid(), threadId: z.string().min(1) }),
   // The member whose turn asked for it, who pays; older jobs name only the thread.
   "history.compact": z.object({
     threadId: z.string().min(1),
@@ -440,7 +446,9 @@ const payloadSchemas = {
   "team_chat.engage": z.object({ externalMessageId: z.string().min(1) }),
   "team_chat.ambient": z.object({ conversationId: z.string().min(1) }),
   "cloud_agent.poll": z.object({ agentId: z.string().min(1) }),
-  "meeting.calendar-sync": z.object({ connectionId: z.string().min(1) }),
+  "meeting.calendar-sync": z.object({
+    connectionId: z.string().min(1),
+  }),
   "meeting.work": z.object({
     sessionId: z.string().min(1),
     action: z.enum([
@@ -454,6 +462,7 @@ const payloadSchemas = {
     ]),
     detached: z
       .object({
+        scheduled: z.boolean().optional(),
         provider: z.string().min(1),
         externalId: z.string().min(1).optional(),
         recordingId: z.string().min(1).optional(),
@@ -703,20 +712,6 @@ export function callExpireJob(
     replaceKey: releaseAnswerKey
       ? callPickupBackupKey(callId, releaseAnswerKey)
       : `call.expire:${callId}`,
-  };
-}
-
-export function phoneCallRecoverJobKey(callId: string): string {
-  return `phone_call.recover:${callId}`;
-}
-
-/** Recovers a phone call once its lease would have lapsed without renewal. */
-export function phoneCallRecoverJob(callId: string, availableAt: Date): BackgroundJob {
-  return {
-    name: "phone_call.recover",
-    payload: { callId },
-    availableAt,
-    replaceKey: phoneCallRecoverJobKey(callId),
   };
 }
 

@@ -104,7 +104,7 @@ async function deleteAccount(
       prisma,
       jobs,
       events,
-      webOrigin: env.webOrigin,
+      env,
     });
     const { pushTokens, workActivities } = await createPushDelivery({
       prisma,

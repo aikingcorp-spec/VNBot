@@ -468,6 +468,15 @@ describe("S3ObjectStorage timeouts", () => {
     ).rejects.toThrow();
   });
 
+  it("cancels a stalled download after headers and the first chunk", async () => {
+    const controller = new AbortController();
+    const reader = slowStorage.get("stalled", controller.signal);
+    expect((await reader.next()).done).toBe(false);
+    const pending = reader.next();
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+
   it("fails a read whose body stops after the headers", async () => {
     await expect(read("stalled")).rejects.toThrow();
   });
@@ -540,5 +549,26 @@ describe("objectStorageConfigFromEnv", () => {
     expect(() => objectStorageConfigFromEnv({ ...base, OBJECT_STORAGE_PATH_STYLE: "yes" })).toThrow(
       /PATH_STYLE/,
     );
+  });
+
+  it("retries S3 client initialization after an initial connect failure", async () => {
+    let reads = 0;
+    const config = {
+      bucket: "homes",
+      endpoint: "http://127.0.0.1:9",
+      accessKeyId: "id",
+      secretAccessKey: "secret",
+      prefix: "",
+      pathStyle: true,
+      get region() {
+        reads += 1;
+        if (reads === 1) throw new Error("transient config failure");
+        return "us-east-1";
+      },
+    };
+    const store = new S3ObjectStorage(config);
+    await expect(store.delete([])).rejects.toThrow("transient config failure");
+    await expect(store.delete([])).resolves.toBeUndefined();
+    expect(reads).toBe(2);
   });
 });

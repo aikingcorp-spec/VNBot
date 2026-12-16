@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { MEETING_CALENDAR_RETURN_PARAM } from "@rakazo/contracts";
+import { meetingDestination, shownBotThreadId } from "@rakazo/core";
 import { BotAvatar, Button, GroupAvatar } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Gift, Menu, Video } from "lucide-react";
@@ -14,6 +15,7 @@ import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { usePreloadRecoveryState } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
+import { canRecordMeeting } from "../meetings/recording-support";
 import { MessagePinsMenu } from "./message-pins";
 
 const MeetingsDialog = lazyOverlay(() =>
@@ -104,8 +106,14 @@ export function ChatHeader({
         {active && !inGroup && onTemplateUpdate ? (
           <TemplateUpdate botId={active.id} onOpen={onTemplateUpdate} />
         ) : null}
-        {meetingsEnabled && !inGroup && active ? (
-          <MeetingsControl key={active.id} botId={active.id} />
+        {(meetingsEnabled || canRecordMeeting()) && !inGroup && active ? (
+          <MeetingsControl
+            key={active.id}
+            bot={meetingDestination(
+              active,
+              shownBotThreadId(active.id, activeSnapshot, active.threadId),
+            )}
+          />
         ) : null}
         {referral && !inGroup && active ? (
           <IconTooltip label={t`Invite a friend`}>
@@ -140,7 +148,8 @@ function TemplateUpdate({ botId, onOpen }: { botId: string; onOpen: (id: string)
     <Button variant="floating" size="sm" onClick={() => onOpen(newer.id)}>{t`Có bản mới`}</Button>
   ) : null;
 }
-function MeetingsControl({ botId }: { botId: string }) {
+function MeetingsControl({ bot }: { bot: ReturnType<typeof meetingDestination> }) {
+  const botId = bot.id;
   const { t } = useLingui();
   const { botId: routeBotId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -172,7 +181,7 @@ function MeetingsControl({ botId }: { botId: string }) {
       {view !== "closed" ? (
         <Suspense>
           <MeetingsDialog
-            botId={botId}
+            bot={bot}
             showCalendar={view === "calendar"}
             onClose={() => setView("closed")}
           />

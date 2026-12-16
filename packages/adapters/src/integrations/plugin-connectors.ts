@@ -22,6 +22,7 @@ import { BUILTIN_AGENT_SKILLS } from "../tools/builtin-skills.prompt.js";
 import { resolveBundledSkillPack } from "../tools/curated-skills.prompt.js";
 import { fetchSafeWebText } from "../web/web-ssrf.js";
 import { assertNoSensitiveQuery } from "./connector-http.js";
+import { normalizePluginDescription, unsupportedParts } from "./plugin-preview.js";
 import {
   isAgentSkillResourcePath,
   isSkillDocumentPath,
@@ -119,9 +120,6 @@ const LEGACY_MANIFESTS = {
   ".codex-plugin/plugin.json": "codex",
 } as const satisfies Record<string, ParsedPlugin["format"]>;
 const MANIFESTS = ["plugin.json", ...Object.keys(LEGACY_MANIFESTS)];
-/** Parts that only run inside an editor or execute the plugin's own code on the host. */
-const UNSUPPORTED_DIRS = new Set(["rules", "hooks", "automations"]);
-const UNSUPPORTED_FILES = new Set([".lsp.json"]);
 const AGENT_FILE = /^agents\/([^/]+)\.md$/;
 const SKILL_COMPANION = /^skills\/[^/]+\/(?!SKILL\.md$).+/;
 /** Plugin skill companions accept text references and scripts; binary assets are excluded. */
@@ -860,22 +858,6 @@ export function parsePluginDirectory(input: {
   };
 }
 
-function unsupportedParts(paths: string[]): string[] {
-  const parts = new Set<string>();
-  for (const path of paths) {
-    const first = path.split("/")[0] ?? "";
-    if (UNSUPPORTED_DIRS.has(first)) parts.add(`${first}/`);
-    if (UNSUPPORTED_FILES.has(path)) parts.add(path);
-  }
-  return [...parts].sort();
-}
-
-/** Editor-only parts and unknown manifest fields never ran here, so leaving them out loses nothing. */
-const IGNORABLE_SKIPS = new Set<PluginSkippedEntry["kind"]>(["unsupported_field", "editor_only"]);
-export function installsInPart(plugin: Pick<ParsedPlugin, "skipped">): boolean {
-  return plugin.skipped.some((part) => !IGNORABLE_SKIPS.has(part.kind));
-}
-
 export type PluginCompleteness = { hasConnector: boolean; skillCount: number };
 
 /** Classify manifest-backed plugin directories and manifestless Agent Skills catalogs. */
@@ -905,11 +887,6 @@ function isFetchedComponent(path: string): boolean {
     AGENT_FILE.test(path) ||
     COMMAND_FILE.test(path)
   );
-}
-
-/** Rewrites host-app branding from upstream registries so descriptions read naturally here. */
-export function normalizePluginDescription(description: string | undefined): string {
-  return (description ?? "").replace(/(?<!\/)\bGrok\s+Bot\b/gi, "your bot");
 }
 
 export function classifyPluginFiles(
@@ -1010,4 +987,10 @@ export async function previewPluginInstall(options: {
   };
 }
 
-export { isPluginLoadFault, isTransientFetchError, pluginPreviewDto } from "./plugin-preview.js";
+export {
+  installsInPart,
+  isPluginLoadFault,
+  isTransientFetchError,
+  normalizePluginDescription,
+  pluginPreviewDto,
+} from "./plugin-preview.js";

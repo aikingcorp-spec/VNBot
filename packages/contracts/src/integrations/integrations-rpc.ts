@@ -52,6 +52,9 @@ import {
   SkillDirectoryEntrySchema,
 } from "./plugins.js";
 
+const OAuthCard = z.object({ botId: Id, threadId: Id, messageId: Id });
+const AppOAuthCard = OAuthCard.extend({ appProvider: z.string().min(1).max(100) });
+
 const McpOAuthBeginSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("authorization_required"),
@@ -224,18 +227,37 @@ export const integrationsRpc = {
           z.object({
             name: z.string().trim().min(1).max(120),
             endpoint: McpRemoteEndpointSchema,
+            card: AppOAuthCard.optional(),
+            account: z
+              .object({
+                id: Id,
+                /** Omitted selects this account. Null adds one with a server-assigned name. */
+                addName: McpServerAccountInput.shape.name.nullish(),
+                editClient: z.boolean().optional(),
+              })
+              .optional(),
+            offerSetup: z.boolean().optional(),
             botId: Id.optional(),
             redirectUri: z.string().url().optional(),
             client: McpOAuthClientKindSchema,
             capturesLoopback: McpCapturesLoopbackSchema,
           }),
         )
-        .output(z.object({ server: McpServerSchema, signIn: McpOAuthBeginSchema })),
+        .output(
+          z.object({
+            server: McpServerSchema,
+            signIn: McpOAuthBeginSchema,
+            setupRequired: z.boolean().optional(),
+          }),
+        ),
       /** Adds another account to a personal remote server, with the same bots as it. */
       addAccount: oc.input(McpServerAccountInput).output(McpServerSchema),
       update: oc
         .input(
-          z.union([McpServerEditInput, z.object({ id: Id, secret: z.string().min(1).max(16384) })]),
+          z.union([
+            McpServerEditInput.extend({ card: AppOAuthCard.optional() }),
+            z.object({ id: Id, secret: z.string().min(1).max(16384) }),
+          ]),
         )
         .output(McpServerSchema),
       /** `update` with which agents can use the server, saved in one transaction. */
@@ -285,16 +307,21 @@ export const integrationsRpc = {
         .input(
           z.object({
             serverId: Id,
-            card: z.object({ botId: Id, threadId: Id, messageId: Id }).optional(),
+            expectedEndpoint: z.string().url().optional(),
+            botId: Id.optional(),
+            card: OAuthCard.extend({
+              appProvider: AppOAuthCard.shape.appProvider.optional(),
+            }).optional(),
             redirectUri: z.string().url().optional(),
             client: McpOAuthClientKindSchema,
             capturesLoopback: McpCapturesLoopbackSchema,
           }),
         )
         .output(McpOAuthBeginSchema),
+      sessionSpace: oc.input(z.object({ sessionId: Id })).output(Id.nullable()),
       complete: oc
         .input(z.object({ sessionId: Id, code: z.string().min(1), state: z.string().min(1) }))
-        .output(z.object({ ok: z.literal(true) })),
+        .output(z.object({ ok: z.literal(true), cardError: z.string().optional() })),
       disconnect: oc.input(z.object({ serverId: Id })).output(z.object({ ok: z.literal(true) })),
     },
   },

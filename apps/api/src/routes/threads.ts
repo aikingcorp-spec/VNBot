@@ -51,6 +51,7 @@ import { assertShownThread } from "../threads/chat-moved.js";
 import { skipThreadImage } from "../threads/thread-images.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
 import {
+  canReadThreadBlocks,
   createThreadRunClassifier,
   loadMessagePage,
   loadWaitingAskMessages,
@@ -126,7 +127,11 @@ export function threadsRoutes(ctx: RouterContext) {
   ) => {
     const trimmedText = "text" in input ? input.text?.trim().toLowerCase() : undefined;
     const waitingIntroRun =
-      deps.analytics && "botId" in input && input.botId && trimmedText !== "stop"
+      deps.analytics &&
+      !input.meetingTranscript &&
+      "botId" in input &&
+      input.botId &&
+      trimmedText !== "stop"
         ? await bestEffort(
             "check first-bot intro run before send",
             deps.prisma.run.findFirst({
@@ -267,7 +272,7 @@ export function threadsRoutes(ctx: RouterContext) {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
         });
-        return exportChat(deps.prisma, context.actor.spaceId, target);
+        return exportChat(deps.prisma, context.actor.spaceId, target, context.signal);
       }),
       subscribe: authed.threads.subscribe.handler(async function* ({ context, input }) {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
@@ -288,6 +293,7 @@ export function threadsRoutes(ctx: RouterContext) {
           { ...context, stillAuthorized },
           (signal) => deps.events.follow(target.threadId, input.cursor, signal),
           async (event) => {
+            if (!canReadThreadBlocks(event.payload.blocks, context.actor.userId)) return false;
             switch (await classifyRun(event.runId)) {
               case "peer":
                 return shouldForwardPeerThreadEvent(event);

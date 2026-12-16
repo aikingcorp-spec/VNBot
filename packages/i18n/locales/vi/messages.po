@@ -20723,3 +20723,434 @@ msgstr "Đang thao tác trong {0}"
 #: apps/web/src/pages/shell/point-ask/point-working.tsx
 msgid "Working on your computer"
 msgstr "Đang thao tác trên máy của bạn"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Live control"
+msgstr "Điều khiển trực tiếp"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "To control an app by voice, let bots use this computer."
+msgstr "Để điều khiển ứng dụng bằng giọng nói, hãy cho phép bot dùng máy tính này."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Choose a voice provider that supports live calls."
+msgstr "Chọn nhà cung cấp giọng nói hỗ trợ cuộc gọi trực tiếp."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "First ask your bot to read the app in a private chat. Then pick one control and choose Live."
+msgstr "Trong cuộc trò chuyện riêng, hãy yêu cầu bot đọc ứng dụng. Sau đó, chọn một mục trên màn hình rồi bấm Trực tiếp."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Computer settings"
+msgstr "Cài đặt máy tính"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Voice settings"
+msgstr "Cài đặt giọng nói"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Choose Point and Ask from the VNBot tray icon."
+msgstr "Bấm biểu tượng VNBot ở khay hệ thống rồi chọn Chỉ và hỏi."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Click the VNBot icon near the clock and choose Point and Ask."
+msgstr "Bấm biểu tượng VNBot cạnh đồng hồ rồi chọn Chỉ và hỏi."
+
+#: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
+msgid "Screen selections need a private chat. Click a bot’s name in VNBot, then choose Settings → Conversations → Private per member."
+msgstr "Để chia sẻ vùng chọn trên màn hình, bạn cần trò chuyện riêng. Bấm tên bot trong VNBot rồi chọn Cài đặt → Cuộc trò chuyện → Riêng cho từng thành viên."
+
+#: apps/web/src/pages/settings/SettingsOverlay.tsx
+msgid "Search settings"
+msgstr "Tìm trong cài đặt"
+
+#: apps/web/src/pages/settings/SettingsOverlay.tsx
+msgid "No settings found"
+msgstr "Không tìm thấy cài đặt phù hợp"
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Live voice"
+msgstr "Giọng nói trực tiếp"
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Voice provider"
+msgstr "Nhà cung cấp giọng nói"
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Computer access"
+msgstr "Quyền truy cập máy tính"
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Tray"
+msgstr "Khay hệ thống"
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Menu bar"
+msgstr "Thanh menu"
+
+#: apps/web/src/pages/shell/chat/message-cards.tsx
+msgid "Retry loading accounts"
+msgstr "Tải lại danh sách tài khoản"
+
+#: apps/web/src/pages/shell/chat/message-cards.tsx
+msgid "Account name (optional)"
+msgstr "Tên tài khoản (không bắt buộc)"
+
+#: packages/i18n/src/run-error.ts
+msgid "Retrying the model request…"
+msgstr "Đang gửi lại yêu cầu đến mô hình…"
+
+#: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
+msgid "App password"
+msgstr "Mật khẩu ứng dụng"
+
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Record meeting"
+msgstr "Ghi âm cuộc họp"
+
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Meeting recordings"
+msgstr "Bản ghi âm cuộc họp"
+
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "In-person meeting"
+msgstr "Họp trực tiếp"
+
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Stop recording"
+msgstr "Dừng ghi âm"
+
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "Cloud default"
+msgstr "Mặc định trên đám mây"
+
+#: apps/mobile/app/meeting-calendar.tsx
+msgid "Use an app password made for VNBot. VNBot reads your upcoming meetings, and you choose which ones your bot joins."
+msgstr "Dùng mật khẩu ứng dụng riêng cho VNBot. Bạn chọn những cuộc họp sắp tới mà bot sẽ tham gia."
+
+#: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+msgid "More models"
+msgstr "Mô hình khác"
+
+#: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
+msgid "Connect {calendarLabel} with an app password made for VNBot. VNBot reads your upcoming meetings, and you choose which ones your bot joins."
+msgstr "Kết nối {calendarLabel} bằng mật khẩu ứng dụng riêng cho VNBot. VNBot đọc lịch họp sắp tới và bạn chọn những cuộc họp bot sẽ tham gia."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Chat privacy could not be verified. Get permission to record and transcribe. A copy of the audio is saved on this device. Sending to chat is disabled."
+msgstr "Chưa xác minh được quyền riêng tư của cuộc trò chuyện. Hãy xin phép trước khi ghi âm và chuyển lời nói thành văn bản. Bản ghi được lưu trên thiết bị này. Bạn chưa thể gửi vào cuộc trò chuyện."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Get permission to record, transcribe and send to your private chat with {name}. A copy of the audio is saved on this device."
+msgstr "Hãy xin phép trước khi ghi âm, chuyển lời nói thành văn bản và gửi vào cuộc trò chuyện riêng với {name}. Bản ghi được lưu trên thiết bị này."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Get permission to record, transcribe and send to the shared chat with {name}. A copy of the audio is saved on this device."
+msgstr "Hãy xin phép trước khi ghi âm, chuyển lời nói thành văn bản và gửi vào cuộc trò chuyện chung với {name}. Bản ghi được lưu trên thiết bị này."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Transcription paused. Could not read saved audio or save captions on this device."
+msgstr "Đã tạm dừng chép lời vì không thể đọc bản ghi hoặc lưu phụ đề trên thiết bị này."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Review AI data sharing in Account settings to resume transcription."
+msgstr "Kiểm tra mục chia sẻ dữ liệu với AI trong cài đặt tài khoản để tiếp tục chép lời."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Transcription paused"
+msgstr "Đã tạm dừng chép lời"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "The original chat could not be verified. Your recording is saved here and cannot be sent."
+msgstr "Không xác minh được cuộc trò chuyện ban đầu. Bản ghi vẫn được lưu tại đây và chưa thể gửi đi."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "{duration} saved on this device"
+msgstr "Đã lưu {duration} trên thiết bị này"
+
+#: apps/mobile/app/meeting-calendar.tsx
+#: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
+msgid "Another bot joins this calendar automatically."
+msgstr "Một bot khác đã tự động tham gia các cuộc họp trong lịch này."
+
+#: apps/mobile/app/(settings)/models.tsx
+#: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+msgid "Computer-use"
+msgstr "Điều khiển máy tính"
+
+#: apps/mobile/app/meeting-calendar.tsx
+#: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
+msgid "Connect calendar"
+msgstr "Kết nối lịch"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Could not export audio. The recording is still here."
+msgstr "Không xuất được âm thanh. Bản ghi vẫn còn ở đây."
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Could not send transcript"
+msgstr "Không gửi được bản chép lời"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Could not start recording. Check microphone access."
+msgstr "Không thể bắt đầu ghi âm. Hãy kiểm tra quyền dùng micrô."
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Delete recording"
+msgstr "Xóa bản ghi"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Delete this recording and transcript from this device?"
+msgstr "Xóa bản ghi và bản chép lời này khỏi thiết bị?"
+
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Download audio"
+msgstr "Tải âm thanh về"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Export audio"
+msgstr "Xuất âm thanh"
+
+#: apps/mobile/app/meeting-calendar.tsx
+#: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
+msgid "Join all eligible meetings"
+msgstr "Tham gia mọi cuộc họp đủ điều kiện"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Keep recording"
+msgstr "Tiếp tục ghi âm"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Loading recordings…"
+msgstr "Đang tải bản ghi…"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "No audio recorded."
+msgstr "Chưa ghi được âm thanh."
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "No recordings on this device."
+msgstr "Thiết bị này chưa có bản ghi nào."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "No sound detected. Check your microphone. {duration} saved."
+msgstr "Không có âm thanh. Hãy kiểm tra micrô. Đã lưu {duration}."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "No speech detected. Audio saved."
+msgstr "Không phát hiện lời nói. Đã lưu âm thanh."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Opening recording…"
+msgstr "Đang mở bản ghi…"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Recording · {duration} saved on this device"
+msgstr "Đang ghi âm · Đã lưu {duration} trên thiết bị này"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Recording interrupted. {duration} saved."
+msgstr "Ghi âm bị gián đoạn. Đã lưu {duration}."
+
+#: apps/mobile/lib/meetings/recording-device.ts
+msgid "Recording meeting"
+msgstr "Đang ghi âm cuộc họp"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Recordings"
+msgstr "Bản ghi âm"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Retry transcription"
+msgstr "Chép lời lại"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Saved on this device"
+msgstr "Đã lưu trên thiết bị này"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Send transcript"
+msgstr "Gửi bản chép lời"
+
+#: apps/mobile/app/meeting-calendar.tsx
+#: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
+msgid "Server address"
+msgstr "Địa chỉ máy chủ"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+msgid "Stop and save"
+msgstr "Dừng và lưu"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Stop recording?"
+msgstr "Dừng ghi âm?"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Storage error. Only {duration} confirmed saved."
+msgstr "Lỗi lưu trữ. Chỉ xác nhận được {duration} đã lưu."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "The microphone is in use. End the call or dictation first."
+msgstr "Micrô đang được dùng. Hãy kết thúc cuộc gọi hoặc dừng nhập bằng giọng nói trước."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "This recording is already open. Close it there first."
+msgstr "Bản ghi này đang mở ở nơi khác. Hãy đóng ở đó trước."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "This transcript will be sent in multiple messages."
+msgstr "Bản chép lời sẽ được gửi thành nhiều tin nhắn."
+
+#: apps/mobile/app/meeting-calendar.tsx
+#: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
+msgid "Transcripts are shared with this Space."
+msgstr "Bản chép lời được chia sẻ trong Không gian này."
+
+#: apps/mobile/components/cards/AppConnectCard.tsx
+#: apps/web/src/pages/shell/chat/message-cards.tsx
+msgid "Use existing"
+msgstr "Dùng tài khoản hiện có"
+
+#: apps/mobile/app/(settings)/models.tsx
+#: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+msgid "Video"
+msgstr "Video"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Waiting for microphone audio…"
+msgstr "Đang chờ âm thanh từ micrô…"
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Approval mode"
+msgstr "Chế độ phê duyệt"
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Avatar"
+msgstr "Ảnh đại diện"
+
+#: apps/mobile/lib/thread/thread-voice.ts
+msgid "Choose a voice for calls"
+msgstr "Chọn giọng nói cho cuộc gọi"
+
+#: apps/mobile/lib/thread/thread-voice.ts
+msgid "Cloud default offers better voice quality. This device speaks replies locally, but call audio may still be sent for transcription."
+msgstr "Giọng mặc định trên đám mây có chất lượng tốt hơn. Thiết bị này đọc câu trả lời ngay trên máy, nhưng âm thanh cuộc gọi vẫn có thể được gửi đi để chép lời."
+
+#: apps/mobile/lib/calls/live-voice-client.ts
+msgid "Could not connect to live voice."
+msgstr "Không kết nối được với chế độ thoại trực tiếp."
+
+#: apps/mobile/app/thread.tsx
+msgid "Could not open this chat"
+msgstr "Không mở được cuộc trò chuyện này"
+
+#: apps/mobile/lib/inbox/use-bot-reorder.ts
+msgid "Could not reorder bots"
+msgstr "Không sắp xếp lại được các bot"
+
+#: apps/mobile/lib/calls/live-voice-client.ts
+msgid "Could not start live voice audio."
+msgstr "Không khởi động được âm thanh cho cuộc gọi trực tiếp."
+
+#: apps/mobile/lib/calls/live-voice-client.ts
+msgid "Could not verify voice consent."
+msgstr "Không xác minh được sự đồng ý dùng giọng nói."
+
+#. placeholder {0}: hint.name
+#: apps/web/src/components/integrations/McpOAuthClientSetup.tsx
+msgid "Create a {0} OAuth client with this redirect URI, then enter its client ID."
+msgstr "Tạo ứng dụng OAuth cho {0} với URI chuyển hướng này rồi nhập mã ứng dụng."
+
+#. placeholder {0}: hint.name
+#: apps/web/src/components/integrations/McpOAuthClientSetup.tsx
+msgid "Create a {0} OAuth web client with this redirect URI, then enter its client ID and secret."
+msgstr "Tạo ứng dụng web OAuth cho {0} với URI chuyển hướng này rồi nhập mã và khóa bí mật của ứng dụng."
+
+#: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
+msgid "Create a {name} OAuth client with this redirect URI, then enter its client ID."
+msgstr "Tạo ứng dụng OAuth cho {name} với URI chuyển hướng này rồi nhập mã ứng dụng."
+
+#: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
+msgid "Create a {name} OAuth web client with this redirect URI, then enter its client ID and secret."
+msgstr "Tạo ứng dụng web OAuth cho {name} với URI chuyển hướng này rồi nhập mã và khóa bí mật của ứng dụng."
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Dark mode"
+msgstr "Chế độ tối"
+
+#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+msgid "Email submitter"
+msgstr "Gửi email cho người gửi"
+
+#: apps/mobile/lib/calls/live-voice-client.ts
+msgid "Live voice audio is unavailable on this device."
+msgstr "Thiết bị này không hỗ trợ âm thanh cho cuộc gọi trực tiếp."
+
+#: apps/mobile/lib/calls/live-voice-client.ts
+msgid "Live voice connection lost."
+msgstr "Mất kết nối thoại trực tiếp."
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Point Ask"
+msgstr "Chỉ và hỏi"
+
+#: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
+#: apps/web/src/components/integrations/McpOAuthClientSetup.tsx
+msgid "Register an OAuth client with this redirect URI, then enter its client ID."
+msgstr "Đăng ký ứng dụng OAuth với URI chuyển hướng này rồi nhập mã ứng dụng."
+
+#: apps/mobile/components/inbox/bot-organize-modal.tsx
+#: apps/mobile/components/inbox/chat-menu-items.ios.tsx
+#: apps/mobile/lib/inbox/use-inbox-header.ts
+msgid "Reorder"
+msgstr "Sắp xếp lại"
+
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Talk hands-free"
+msgstr "Trò chuyện rảnh tay"
+
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Theme"
+msgstr "Giao diện"
+
+#: apps/mobile/lib/thread/thread-voice.ts
+msgid "Voice settings changed. Try again."
+msgstr "Cài đặt giọng nói đã thay đổi. Hãy thử lại."
+
+#: apps/mobile/app/(settings)/voice.tsx
+msgid "Your account voice was saved, but this phone couldn’t save the change."
+msgstr "Đã lưu giọng nói cho tài khoản, nhưng điện thoại này không lưu được thay đổi."
+
+#: apps/mobile/app/(settings)/voice.tsx
+msgid "Your account voice was saved. This phone still uses its own voice."
+msgstr "Đã lưu giọng nói cho tài khoản. Điện thoại này vẫn dùng giọng riêng trên máy."

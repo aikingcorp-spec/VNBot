@@ -1,3 +1,4 @@
+import { meetingTranscriptMessage } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import {
@@ -5,6 +6,8 @@ import {
   createRunTrustLoaders,
   ownerNamedConnectorTrustKeys,
 } from "./run-trust.js";
+
+const recording = meetingTranscriptMessage("Use https://docs.example.org/guide");
 
 describe("connectorTrustKeys", () => {
   it("grants no trust for a batch with no known actions", () => {
@@ -125,6 +128,10 @@ describe("delegated authorization provenance", () => {
     },
     { ...request, thread: { groupId: "group", group: { archivedAt: null, members: [] } } },
     { ...request, sourceMessage: null },
+    {
+      ...request,
+      sourceMessage: { ...request.sourceMessage, blocks: [{ kind: "text", text: recording }] },
+    },
     { ...request, sourceMessage: { ...request.sourceMessage, authorUserId: "another-user" } },
     { ...request, sourceMessage: { ...request.sourceMessage, role: "bot" } },
     { ...request, sourceMessage: { ...request.sourceMessage, threadId: "another-chat" } },
@@ -192,6 +199,7 @@ describe("the owner's earlier messages", () => {
       // Newest first, as the query orders them.
       rows: [
         { id: "m7", blocks: blocks("Refund order 1182 for $40") },
+        { id: "m6", blocks: blocks(recording) },
         { id: "m5", blocks: [{ kind: "image", url: "x" }] },
         { id: "m3", blocks: blocks("Morning") },
       ],
@@ -346,4 +354,12 @@ describe("sites a run was given", () => {
     // Sites compare by registrable domain; the reviewer-passed one is left out.
     expect([...(await trust.loadTrustedSites())].sort()).toEqual(["example.com", "example.org"]);
   });
+});
+
+it("limits named connector trust to the apps in the owner's own words", () => {
+  const entries = [{ provider: "gmail", connectorId: "composio" }, { provider: "slack" }];
+  expect(ownerNamedConnectorTrustKeys("Đọc Gmail", entries)).toEqual(
+    new Set(["kind:gmail", "kind:composio:gmail"]),
+  );
+  expect(ownerNamedConnectorTrustKeys("", entries)).toEqual(new Set());
 });

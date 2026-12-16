@@ -10,7 +10,7 @@ import { authClient } from "../../lib/auth/auth";
 import { forgetSignedIn } from "../../lib/auth/returning-user";
 import { signOut } from "../../lib/auth/sign-out";
 import { holdSsoAutoStart } from "../../lib/auth/sso-auto-start";
-import { runSsoFlow } from "../../lib/auth/sso-flow";
+import { runSessionSsoFlow } from "../../lib/auth/sso-flow";
 import { clearComposerDrafts } from "../../lib/composer/composer-draft";
 import { useSave } from "../../lib/query/query";
 import { authErrorText, errorText } from "../../lib/query/user-error";
@@ -238,7 +238,7 @@ export function DeleteAccountForm({
                   onClick={() =>
                     void reauthenticate(async () => {
                       const returnTo = ssoReturnURL(false);
-                      const result = await runSsoFlow(
+                      const result = await runSessionSsoFlow(
                         (disableRedirect, callbackURL) =>
                           authClient.signIn.social({
                             disableRedirect,
@@ -248,7 +248,6 @@ export function DeleteAccountForm({
                             errorCallbackURL: callbackURL(returnTo),
                           }),
                         [returnTo],
-                        { appSession: true },
                       );
                       if (result.error)
                         throw new Error(authErrorText(result.error, t`Could not continue`));
@@ -349,7 +348,7 @@ export function LinkSsoRow({
     const returnTo = ssoReturnURL(false);
     const failed = ssoReturnURL(true, provider.id);
     try {
-      const result = await runSsoFlow(
+      const result = await runSessionSsoFlow(
         (disableRedirect, callbackURL) =>
           authClient.linkSocial({
             disableRedirect,
@@ -358,7 +357,6 @@ export function LinkSsoRow({
             errorCallbackURL: callbackURL(failed),
           }),
         [returnTo, failed],
-        { appSession: true },
       );
       if (result.error) setError(authErrorText(result.error, t`Could not continue`));
       else if (onSecurity) onSecurity(await fetchAccountSecurity());

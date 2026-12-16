@@ -2,6 +2,7 @@ import type {
   Composio,
   ConnectedAccountStatus,
   ToolRouterCreateSessionConfig,
+  ToolRouterSession,
 } from "@composio/core";
 import type {
   AdapterContext,
@@ -89,10 +90,10 @@ function rethrowSanitizedIntegrationError(error: unknown): never {
 
 type SdkSession = Awaited<ReturnType<Composio["create"]>>;
 
-export type ComposioSession = Pick<
-  SdkSession,
-  "sessionId" | "toolkits" | "tools" | "execute" | "authorize"
->;
+export type ComposioSession = Pick<SdkSession, "sessionId" | "toolkits" | "tools" | "authorize"> & {
+  // The SDK's session interface leaves out the request options its class accepts.
+  execute: ToolRouterSession<unknown, unknown, never>["execute"];
+};
 
 /** The Composio SDK surface the connector uses; offline tests inject a stateful fake. */
 export type ComposioClient = {
@@ -829,10 +830,12 @@ export class ComposioConnector implements ComposioProvider {
         item.args = await this.prepareFileInputs(item.tool, item.args, context);
       }
       for (const item of planned) {
+        context.signal.throwIfAborted();
         const result = await session.execute(
           item.tool,
           item.args,
           item.account && item.pinCount > 1 ? { account: item.account } : undefined,
+          { signal: context.signal },
         );
         // A failed or hook-blocked call can come back with an empty error.
         if (result.error || result.resultType !== "completed") {
@@ -891,6 +894,9 @@ export class ComposioConnector implements ComposioProvider {
         message: withRecoveryHint(sanitizeIntegrationError(error)),
         ...(logIds.length > 0 ? { logIds } : {}),
       };
+      // Composio may have run a cancelled call. Ending without a result leaves its effect
+      // uncertain, so a resumed run verifies it instead of sending it again.
+      context.signal.throwIfAborted();
     }
   }
 

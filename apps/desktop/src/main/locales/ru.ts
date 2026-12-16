@@ -319,6 +319,8 @@ export const RU_MESSAGES: Record<string, string> = {
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
   "Can't read this part of the screen.": "Не удаётся прочитать эту часть экрана.",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "Функция «Указать и спросить» работает в других приложениях. Сдвиньте окно VNBot в сторону.",
   "Can't tell which window is on top here.": "Не удаётся определить, какое окно здесь сверху.",
   "Password fields can't be picked.": "Поля паролей выбрать нельзя.",
   "Picking isn't available on this desktop. Press Enter to ask without picking.":

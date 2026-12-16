@@ -16,6 +16,27 @@ export const COMPACT_INBOX_ROW = { padding: 12, gap: 10 };
 export const CREATE_MENU_GAP = 6;
 
 const INBOX_LIST_PADDING_BOTTOM = 32;
+const STATUS_BAR_HEIGHT = 24;
+const HEADER_BUTTON_SIZE = 44;
+const HEADER_PADDING_BOTTOM = 10;
+// Beside a chat on iOS, native navigation bar controls centre in the 48pt bar below the status
+// bar, so 44pt glass buttons sit 2pt below it (matching the chat title capsule and bar buttons).
+export const IOS_NAV_BAR_BUTTON_OFFSET = 2;
+
+export function inboxHeaderPaddingTop(insetsTop: number, embedded: boolean, isIos: boolean) {
+  // The window's expanded status area can extend over the chat without occupying the
+  // sidebar, so beside a chat the inset counts no more than the status bar's height.
+  return embedded && isIos
+    ? Math.min(insetsTop, STATUS_BAR_HEIGHT) + IOS_NAV_BAR_BUTTON_OFFSET
+    : Math.max(insetsTop, 20) + 8;
+}
+
+/** Total height of the floating inbox header from the top edge of the screen. */
+export function inboxHeaderTotalHeight(insetsTop: number, embedded: boolean, isIos: boolean) {
+  return (
+    inboxHeaderPaddingTop(insetsTop, embedded, isIos) + HEADER_BUTTON_SIZE + HEADER_PADDING_BOTTOM
+  );
+}
 
 export function inboxListPadding(
   columnInsets: { left: number; right: number },
@@ -97,6 +118,23 @@ export function createInboxStyles() {
     },
     headerButtonAccent: {
       backgroundColor: tokens.primary,
+    },
+    headerDonePill: {
+      height: HEADER_BUTTON_SIZE,
+      borderRadius: HEADER_BUTTON_SIZE / 2,
+      justifyContent: "center",
+    },
+    headerDoneButton: {
+      height: HEADER_BUTTON_SIZE,
+      paddingHorizontal: 18,
+      borderRadius: HEADER_BUTTON_SIZE / 2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    headerDoneLabel: {
+      color: native.label,
+      ...typeScale.body,
+      fontWeight: "600",
     },
     profileInitials: {
       color: native.label,

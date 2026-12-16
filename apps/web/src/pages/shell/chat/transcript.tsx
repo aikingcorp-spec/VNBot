@@ -14,6 +14,7 @@ import {
   expandPeerReplies,
   groupVoiceChats,
   isPeerReceiptBlocks,
+  liveActivityLine,
   liveMessageComposing,
   peerExchangeLines,
   projectBotMentions,
@@ -23,6 +24,7 @@ import {
   unreadDividerMessageId,
   voiceChatHoldsMessage,
 } from "@rakazo/core";
+import { modelRetryLabel } from "@rakazo/i18n/run-error";
 import type { GroupAvatarMember } from "@rakazo/ui-web";
 import { Button, Spinner } from "@rakazo/ui-web";
 import { ArrowDown, Reply } from "lucide-react";
@@ -74,6 +76,7 @@ import { galleryImageKey, ImageGalleryProvider } from "./image-gallery";
 import { MessageReactionChips } from "./message-reaction-chips";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
+import { firstReplyRow, isHeld } from "./transcript-scroll";
 import { useReplyAnnouncement } from "./use-reply-announcement";
 import { useReplySwipe } from "./use-reply-swipe";
 
@@ -357,8 +360,10 @@ export const Transcript = memo(function Transcript({
   const shownItems = showTail ? exchangeItems.slice(-FIRST_FRAME_ROWS) : exchangeItems;
   const continuedSenderIds = continuedSenderMessageIds(shownItems, separatorIds, unreadDividerId);
   const work = currentWork(messages, showToolActivity);
-  const workingLabel =
-    work.kind === "detail"
+  const retrying = liveActivityLine(messages)?.modelRetry;
+  const workingLabel = retrying
+    ? modelRetryLabel()
+    : work.kind === "detail"
       ? toolActivityLine(work.line)
       : work.kind === "tool"
         ? usingKnownTool(work.toolId)
@@ -373,8 +378,13 @@ export const Transcript = memo(function Transcript({
                 : workingRoutine
                   ? t`Running ${workingRoutine}…`
                   : t`Working…`;
-  const activityLine =
-    work.kind === "detail" ? work.line : work.kind === "tool" ? workingLabel : undefined;
+  const activityLine = retrying
+    ? workingLabel
+    : work.kind === "detail"
+      ? work.line
+      : work.kind === "tool"
+        ? workingLabel
+        : undefined;
   const [quoteDraft, setQuoteDraft] = useState<{
     message: ThreadMessage;
     text: string;
@@ -933,11 +943,18 @@ export const Transcript = memo(function Transcript({
             );
           })}
           {running &&
-          !messages.some(
-            (message) => message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
-          ) ? (
+          (retrying ||
+            !messages.some(
+              (message) =>
+                message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
+            )) ? (
             pointPanel ? (
-              <pointPanel.Working bots={workingBots} activity={activityLine} messages={messages} />
+              <pointPanel.Working
+                bots={workingBots}
+                activity={activityLine}
+                retrying={retrying}
+                messages={messages}
+              />
             ) : (
               <ActiveBotGlyph bots={workingBots} label={workingLabel} />
             )
@@ -965,26 +982,6 @@ export const Transcript = memo(function Transcript({
     </div>
   );
 });
-
-/** The first reply row shown after the last of the messages in `before`; older history never counts. */
-function firstReplyRow(
-  element: HTMLElement,
-  messages: ThreadMessage[],
-  before: ReadonlySet<string> | null,
-): HTMLElement | null {
-  if (!before) return null;
-  const start = messages.findLastIndex((message) => before.has(message.id)) + 1;
-  for (const message of messages.slice(start)) {
-    if (message.role === "user") continue;
-    const row = element.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(message.id)}"]`);
-    if (row) return row;
-  }
-  return null;
-}
-
-function isHeld(element: HTMLElement, heldAt: number | null): boolean {
-  return heldAt !== null && Math.abs(element.scrollTop - heldAt) < 1;
-}
 
 /**
  * Floating Quote action anchored to the selection's bounding rect. Measures

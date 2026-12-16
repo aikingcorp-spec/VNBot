@@ -303,6 +303,8 @@ export const HI_MESSAGES: Record<string, string> = {
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
   "Can't read this part of the screen.": "स्क्रीन का यह हिस्सा पढ़ा नहीं जा सकता।",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "“दिखाएँ और पूछें” दूसरे ऐप में काम करता है। VNBot की विंडो को एक तरफ़ हटाएँ।",
   "Can't tell which window is on top here.": "यहाँ पता नहीं चल रहा कि कौन-सी विंडो सबसे ऊपर है।",
   "Password fields can't be picked.": "पासवर्ड फ़ील्ड नहीं चुने जा सकते।",
   "Picking isn't available on this desktop. Press Enter to ask without picking.":

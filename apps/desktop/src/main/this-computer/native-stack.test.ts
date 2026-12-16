@@ -32,6 +32,7 @@ import {
   readNativeDeviceConfig,
   selectDesktopStack,
 } from "./native-stack.js";
+import { Service, spawnProcess } from "./native-stack-processes.js";
 import { stackAddressVerifier } from "./stack-identity-request.js";
 
 const device = {
@@ -817,4 +818,14 @@ it("records in the log when a native command is cut off by its time limit", asyn
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+it("rejects a wait immediately for a previously cancelled startup", async () => {
+  const service = new Service(
+    { name: "postgres", command: "postgres", args: [], cwd: ".", env: {}, stopSignal: "SIGINT" },
+    { spawn: spawnProcess, logDir: ".", runDir: ".", onCrash: () => false },
+  );
+  await expect(service.waitForLine(() => true, 120_000, AbortSignal.abort())).rejects.toThrow(
+    "aborted",
+  );
 });

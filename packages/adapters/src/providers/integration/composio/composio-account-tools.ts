@@ -208,6 +208,8 @@ export function composioAccountTools(
       const result = await session.execute(
         route.toolName,
         await prepareArgs(route.toolName, call.args, context),
+        undefined,
+        { signal: context.signal },
       );
       if (result.error || result.resultType !== "completed") {
         yield {
@@ -228,6 +230,8 @@ export function composioAccountTools(
       yield { type: "result", data: sanitizePayload({ data, logId: result.logId }) };
     } catch (error) {
       yield { type: "error", message: withRecoveryHint(sanitizeIntegrationError(error)) };
+      // As in ComposioConnector.execute: a cancelled call may have run, so it gets no result.
+      context.signal.throwIfAborted();
     }
   }
 

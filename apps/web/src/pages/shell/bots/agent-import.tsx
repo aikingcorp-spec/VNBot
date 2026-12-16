@@ -287,6 +287,7 @@ export function AgentImportForm({
   // The Rakazo export row a review was opened from.
   const [reviewed, setReviewed] = useState<string | null>(null);
   function setCreating(next: boolean) {
+    if (next) setError(null);
     setCreatingState(next);
     onCreatingChange?.(next);
   }
@@ -295,7 +296,6 @@ export function AgentImportForm({
 
   async function create() {
     if (!plan || !ready || busy) return;
-    setError(null);
     setCreating(true);
     setBusy(true);
     try {

@@ -1,3 +1,4 @@
+import { containsMeetingTranscript } from "@rakazo/contracts";
 import {
   DEFAULT_APPROVAL,
   DEFAULT_FAILURE,
@@ -212,6 +213,7 @@ const SKILL_COMMAND =
   /^(?:(?:(?:can|could|would) you )?(?:please )?(?:run|use|do|repeat|perform|execute)|(?:vui lòng |hãy |nhờ bạn )?(?:chạy|dùng|sử dụng|thực hiện|lặp lại)(?: thử)?) /u;
 
 export function promptInvokesSkill(prompt: string, name: string): boolean {
+  if (containsMeetingTranscript(prompt)) return false;
   const skill = name.normalize().trim().toLowerCase();
   if (skill.length < 3) return false;
   const text = prompt.trim().split(/\r?\n/, 1)[0]!.normalize().toLowerCase().replace(/\s+/gu, " ");

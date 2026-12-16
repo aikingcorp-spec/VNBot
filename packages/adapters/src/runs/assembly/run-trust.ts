@@ -3,6 +3,7 @@ import type { ActionApprovalRule } from "@rakazo/core";
 import {
   BACKGROUND_HELPER_TRIGGER,
   connectorKindFromToolName,
+  containsMeetingTranscript,
   HELPER_RESULT_TRIGGER,
   inboundRoutinePrompts,
   isQuestionAskBlock,
@@ -211,7 +212,7 @@ export function createRunTrustLoaders(
           ? ownerChatMessageBlocks
           : undefined;
     if (ownerBlocks) {
-      return ownerBlocks.flatMap((block) => (block.kind === "text" ? [block.text] : [])).join("\n");
+      return ownerText(ownerBlocks);
     }
     // Saved when the routine fired, so a later edit cannot change what this run judges.
     if (run.trigger === "routine") return routineTaskInstructions(taskPrompt);
@@ -270,9 +271,7 @@ export function createRunTrustLoaders(
           message.threadId !== origin?.threadId
         )
           return "";
-        return storedMessageBlocks(message)
-          .flatMap((block) => (block.kind === "text" ? [block.text] : []))
-          .join("\n");
+        return ownerText(storedMessageBlocks(message));
       }
       const started = await startingOwnerWords();
       if (!ownerStartedRun || messagingChannelRun) return started;
@@ -328,9 +327,7 @@ export function createRunTrustLoaders(
         // A message that lost entries may have lost the owner's limits, so the reviewer gets no
         // earlier messages rather than a partial history that reads as permission.
         if (!read.intact) return [];
-        const text = read.blocks
-          .flatMap((block) => (block.kind === "text" ? [block.text] : []))
-          .join("\n");
+        const text = ownerText(read.blocks);
         if (text.trim()) kept.push(text);
         if (kept.length === REVIEW_OWNER_MESSAGES) break;
       }
@@ -433,4 +430,12 @@ export function createRunTrustLoaders(
     loadTrustedConnectors,
     receivedOutsideMessage,
   };
+}
+
+function ownerText(blocks: readonly MessageBlock[]) {
+  return blocks
+    .flatMap((block) =>
+      block.kind === "text" && !containsMeetingTranscript(block.text) ? [block.text] : [],
+    )
+    .join("\n");
 }

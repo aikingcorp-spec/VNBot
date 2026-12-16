@@ -53,6 +53,9 @@ test("compatibility shims are removed once nothing running needs them", () => {
   // The source distribution retains the original changelog through 0.16.0.
   // Count subsequent upstream releases too, including both patch and minor releases.
   const inherited = [
+    "0.31.0",
+    "0.30.0",
+    "0.29.0",
     "0.28.1",
     "0.28.0",
     "0.27.0",

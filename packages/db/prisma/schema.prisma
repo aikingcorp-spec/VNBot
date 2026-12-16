@@ -260,6 +260,9 @@ model WorkActivityStartToken {
   ciphertext String
   /// The last card started on this phone, so each stretch of work starts at most one.
   startedAt DateTime?
+  /// A card started here by push whose token has not come back, so the server can neither update
+  /// nor end it; no other is started while it may still show.
+  unfollowedStartAt DateTime?
   createdAt DateTime @default(now())
 
   @@index([userId])
@@ -1970,6 +1973,7 @@ model Task {
   thread    Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
   userId    String
   prompt    String
+  routineScript String?
   status    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2071,6 +2075,7 @@ model Run {
   @@index([threadId, status, createdAt])
   @@index([threadId, createdAt, id])
   @@index([userId, status, createdAt])
+  // Expression index runs_thread_terminal_idx (latest terminal by end time) is created in SQL.
   // Partial index runs_recent_activity_idx (recent foreground activity) is created in SQL.
   // Partial index runs_bot_outcome_pending_idx (unreturned bot-message outcomes) is created in SQL.
   // Partial index runs_helper_outcome_pending_idx (unreturned background-helper outcomes) is created in SQL.
@@ -4392,6 +4397,14 @@ model PhoneCall {
   facts           Json      @default("[]")
   language        String?
   status          String
+  /// A user requested termination and the provider has yet to confirm it.
+  userHangupPending Boolean @default(false)
+  /// The media holder still owes the bot its final transcript before waking it.
+  wakePending     Boolean   @default(false)
+  /// A replacement may be buffering speech before it acquires the media lease.
+  handoverUntil   DateTime?
+  /// The media lease serializes batches. Older guidance writers replace the transcript JSON.
+  lastBatchId     String?   @db.Uuid
   endReason       String?
   outcome         String?   @db.Text
   /// `PhoneCallLine` entries.
@@ -4430,6 +4443,8 @@ model MeetingCalendarConnection {
   disconnecting      Boolean                 @default(false)
   createdAt          DateTime                @default(now())
   eventsDigest       String?
+  /// Sealed account details for password sign-in calendars (CalDAV); null for OAuth providers.
+  accountCiphertext  String?
   rules              MeetingCalendarRule[]
   bookings           MeetingCalendarBooking[]
 
@@ -4468,6 +4483,8 @@ model MeetingCalendarBooking {
   connectionId String
   connection   MeetingCalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   eventId      String
+  seriesId     String?
+  withdrawn    Boolean                   @default(false)
   sessionId    String
   startsAt     DateTime
   linked       Boolean                   @default(false)

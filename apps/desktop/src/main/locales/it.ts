@@ -314,6 +314,8 @@ export const IT_MESSAGES: Record<string, string> = {
   "Could not start the local VNBot service.": "Impossibile avviare il servizio locale di VNBot.",
   "Could not start background tasks.": "Impossibile avviare le attività in background.",
   "Can't read this part of the screen.": "Impossibile leggere questa parte dello schermo.",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "«Indica e chiedi» funziona nelle altre app. Sposta di lato la finestra di VNBot.",
   "Can't tell which window is on top here.":
     "Impossibile capire quale finestra è in primo piano qui.",
   "Password fields can't be picked.": "I campi password non possono essere selezionati.",

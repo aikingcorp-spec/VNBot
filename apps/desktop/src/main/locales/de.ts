@@ -326,6 +326,8 @@ export const DE_MESSAGES: Record<string, string> = {
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
   "Can't read this part of the screen.": "Dieser Teil des Bildschirms kann nicht gelesen werden.",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "„Zeigen und fragen“ funktioniert in anderen Apps. Schiebe das VNBot-Fenster zur Seite.",
   "Can't tell which window is on top here.":
     "Hier ist nicht erkennbar, welches Fenster vorne liegt.",
   "Password fields can't be picked.": "Passwortfelder können nicht ausgewählt werden.",

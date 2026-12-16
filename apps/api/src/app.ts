@@ -106,6 +106,7 @@ import {
   ACTIVE_RUN_STATUSES,
   REMOTE_OFFLINE_AFTER_MS,
   remoteSeatPolicy,
+  settleWithTimeout,
   unavailableRemoteAccessProvider,
 } from "@rakazo/core";
 import { encryptionKeyWarning } from "@rakazo/core/node/secrets-guard";
@@ -134,7 +135,7 @@ import {
   installLogger,
   SERVICE_NAMES,
 } from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
+import { logRouteMiss, requestLogging } from "@rakazo/logging/hono";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -209,7 +210,6 @@ import { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { mountMeetingWebhook } from "./meetings/meeting-routes.js";
 import { messagingRouterStatus, startMessagingRuntime } from "./messaging/messaging-runtime.js";
 import { mountSlackInstallCallback } from "./messaging/messaging-webhook.js";
-import { settleWithTimeout } from "./messaging/team-chat-startup.js";
 import { recordSignInEnded } from "./models/model-connect-analytics.js";
 import { apiPhoneCalls } from "./phone-calls/app-phone-calls.js";
 import { serverUpdateProbeFromConfiguration } from "./product-update.js";
@@ -568,7 +568,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     media: meetingMediaConfig,
     meetings,
     calendar: meetingCalendar,
-  } = await createMeetingServices({ prisma, jobs, events, webOrigin: env.webOrigin });
+  } = await createMeetingServices({ prisma, jobs, events, env });
   // Every Space deletion, from account deletion, the organization sweep or an import rollback,
   // tears down the same bots, computers, meetings and secrets.
   const spaceDeletionDeps: SpaceDeletionDeps = {
@@ -714,8 +714,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       mediaGeneration,
       storageWarning: (id) => deliverStorageWarning({ prisma, email, events }, id),
       meetingWork: meetingProvider && meetings.work.bind(meetings),
-      meetingCalendarSync:
-        meetingCalendar && (({ connectionId }) => meetingCalendar.sync(connectionId)),
+      meetingCalendar,
       contextStrategy,
       prisma,
       runtime: baseRuntime,
@@ -770,6 +769,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         {
           prisma,
           secretStore: secrets,
+          phoneCalls: phoneCalls.service,
           jobs,
           events,
           notifications,
@@ -1408,6 +1408,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ),
   );
 
+  const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, sessionActor, botUserDevices);
+  app.use("*", logRouteMiss);
   let stopped: Promise<void> | undefined;
   return {
     app,
@@ -1424,7 +1426,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     warmPluginMarketplace: () => pluginMarketplace.warm(),
     awaitIdle: inMemoryJobs ? () => inMemoryJobs.awaitIdle() : undefined,
     backgroundFailures: inMemoryJobs ? () => inMemoryJobs.failureCounts() : undefined,
-    ...phoneCalls.serve(app, deviceUpgrade, sessionActor, botUserDevices),
+    ...phoneHandlers,
     stop: (options = {}) => {
       if (!options.letRunsFinish) runDrain.end();
       stopped ??= (async () => {

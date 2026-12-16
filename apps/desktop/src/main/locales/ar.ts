@@ -293,6 +293,8 @@ export const AR_MESSAGES: Record<string, string> = {
   "Could not start the local VNBot service.": "تعذّر تشغيل خدمة VNBot المحلية.",
   "Could not start background tasks.": "تعذّر بدء المهام في الخلفية.",
   "Can't read this part of the screen.": "تتعذر قراءة هذا الجزء من الشاشة.",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "تعمل ميزة «أشِر واسأل» في التطبيقات الأخرى. حرّك نافذة VNBot جانبًا.",
   "Can't tell which window is on top here.": "يتعذر معرفة النافذة التي في المقدمة هنا.",
   "Password fields can't be picked.": "لا يمكن اختيار حقول كلمات السر.",
   "Picking isn't available on this desktop. Press Enter to ask without picking.":

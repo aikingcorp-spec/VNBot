@@ -319,6 +319,8 @@ export const JA_MESSAGES: Record<string, string> = {
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
   "Can't read this part of the screen.": "画面のこの部分は読み取れません。",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "「指して質問」は他のアプリで使えます。VNBot のウインドウを横に移動してください。",
   "Can't tell which window is on top here.": "ここでどのウインドウが最前面か判断できません。",
   "Password fields can't be picked.": "パスワード欄は選択できません。",
   "Picking isn't available on this desktop. Press Enter to ask without picking.":

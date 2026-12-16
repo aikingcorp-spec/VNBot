@@ -289,6 +289,8 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
   "Can't read this part of the screen.": "无法读取屏幕的这一部分。",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "“指向提问”可用于其他应用。请将 VNBot 窗口移到一边。",
   "Can't tell which window is on top here.": "无法判断这里哪个窗口在最上层。",
   "Password fields can't be picked.": "无法选择密码栏。",
   "Picking isn't available on this desktop. Press Enter to ask without picking.":

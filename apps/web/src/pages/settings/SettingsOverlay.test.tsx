@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import type * as UiWeb from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -8,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
 vi.mock("@rakazo/ui-web", async (importOriginal) => ({
-  SectionHeading: (await importOriginal<typeof UiWeb>()).SectionHeading,
+  ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
   Button: ({ children, ...props }: React.ComponentProps<"button">) => (
     <button type="button" {...props}>
       {children}
@@ -152,7 +151,7 @@ vi.mock("../../components/settings/ApprovalRulesSettings", () => ({
   ApprovalRulesSettings: recordScope("confirmations"),
 }));
 vi.mock("../../components/vault/VaultSettings", () => ({ VaultSettings: recordScope("vault") }));
-vi.mock("./LabsSettingsPanel", () => ({ LabsSettingsPanel: () => null }));
+
 const { cloudComputerSize, pairedPhones } = vi.hoisted(() => ({
   cloudComputerSize: { current: false },
   pairedPhones: { current: [] as { deviceId: string; name: string }[] },
@@ -726,3 +725,54 @@ it.each([
     }
   },
 );
+
+it("finds a desktop shortcut from a different section and clears search on selection", async () => {
+  vi.stubGlobal("rakazoDesktop", { pointAskSettings: {} });
+  const onSectionChange = vi.fn();
+  const { container, cleanup } = await render({ section: "spaces", onSectionChange });
+  try {
+    const input = container.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const nav = container.querySelector("nav")!;
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    const search = (query: string) =>
+      act(async () => {
+        set.call(input, query);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await search("no-such-setting");
+    expect(nav.querySelector("button")).toBeNull();
+    await search("SHORTCUT");
+    expect(nav.querySelectorAll("button")).toHaveLength(1);
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(onSectionChange).toHaveBeenCalledWith("general");
+    expect(input.value).toBe("");
+    expect(nav.querySelectorAll("button").length).toBeGreaterThan(1);
+  } finally {
+    await cleanup();
+  }
+});
+
+it("moves focus to the matching setting after its page mounts", async () => {
+  const onSectionChange = vi.fn();
+  const { container, rerender, cleanup } = await render({ section: "general", onSectionChange });
+  try {
+    const input = container.querySelector<HTMLInputElement>('input[type="search"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        input,
+        "kanban",
+      );
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => container.querySelector<HTMLButtonElement>("nav button")!.click());
+    expect(onSectionChange).toHaveBeenCalledWith("labs");
+    await rerender({ section: "labs" });
+    const toggle = container.querySelector('[data-testid="lab-board-toggle"]');
+    expect(toggle).not.toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  } finally {
+    await cleanup();
+  }
+});

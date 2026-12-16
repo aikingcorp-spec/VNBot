@@ -312,6 +312,8 @@ export const UK_MESSAGES: Record<string, string> = {
   "Could not start the local VNBot service.": "Не вдалося запустити локальну службу VNBot.",
   "Could not start background tasks.": "Не вдалося запустити фонові завдання.",
   "Can't read this part of the screen.": "Не вдається прочитати цю частину екрана.",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "Функція «Вказати й запитати» працює в інших програмах. Посуньте вікно VNBot вбік.",
   "Can't tell which window is on top here.": "Не вдається визначити, яке вікно тут зверху.",
   "Password fields can't be picked.": "Поля паролів вибрати не можна.",
   "Picking isn't available on this desktop. Press Enter to ask without picking.":

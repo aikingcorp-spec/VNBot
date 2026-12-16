@@ -1,6 +1,6 @@
 import type { PluginPreview } from "@rakazo/contracts";
 import { isAbortError, isTimeoutError } from "@rakazo/core";
-import type { ParsedPlugin } from "./plugin-connectors.js";
+import type { ParsedPlugin, PluginSkippedEntry } from "./plugin-connectors.js";
 
 /** Public preview deliberately excludes skill bodies and all header values. */
 export function pluginPreviewDto(plugin: ParsedPlugin): PluginPreview {
@@ -52,4 +52,29 @@ export function isTransientFetchError(error: unknown): boolean {
 export function isPluginLoadFault(error: unknown): boolean {
   if (error instanceof TypeError) return error.cause === undefined;
   return error instanceof ReferenceError || error instanceof RangeError;
+}
+
+/** Parts that only run inside an editor or execute the plugin's own code on the host. */
+const UNSUPPORTED_DIRS = new Set(["rules", "hooks", "automations"]);
+const UNSUPPORTED_FILES = new Set([".lsp.json"]);
+
+export function unsupportedParts(paths: string[]): string[] {
+  const parts = new Set<string>();
+  for (const path of paths) {
+    const first = path.split("/")[0] ?? "";
+    if (UNSUPPORTED_DIRS.has(first)) parts.add(`${first}/`);
+    if (UNSUPPORTED_FILES.has(path)) parts.add(path);
+  }
+  return [...parts].sort();
+}
+
+/** Rewrites host-app branding from upstream registries so descriptions read naturally here. */
+export function normalizePluginDescription(description: string | undefined): string {
+  return (description ?? "").replace(/(?<!\/)\bGrok\s+Bot\b/gi, "your bot");
+}
+
+/** Editor-only parts and unknown manifest fields never ran here, so leaving them out loses nothing. */
+const IGNORABLE_SKIPS = new Set<PluginSkippedEntry["kind"]>(["unsupported_field", "editor_only"]);
+export function installsInPart(plugin: Pick<ParsedPlugin, "skipped">): boolean {
+  return plugin.skipped.some((part) => !IGNORABLE_SKIPS.has(part.kind));
 }

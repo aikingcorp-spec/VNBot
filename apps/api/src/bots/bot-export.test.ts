@@ -1,12 +1,16 @@
 import type { HomeExportOptions } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
-import { ExportManifestSchema } from "@rakazo/contracts";
+import {
+  AGENT_IMPORT_MAX_FILES,
+  ExportManifestSchema,
+  GROK_BOT_EXPORT_MAX_LENGTH,
+} from "@rakazo/contracts";
 import { AGENT_IMPORT_ARCHIVE_LIMITS, openExportArchive } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { handleHttpError } from "../rpc-errors.js";
-import { mountBotsExportRoute } from "./bot-export.js";
+import { exportBotManifest, mountBotsExportRoute } from "./bot-export.js";
 
 const actor: Actor = {
   userId: "user-1",
@@ -21,7 +25,7 @@ const juniper = {
   description: "",
   instructions: "",
   color: "#22C55E",
-  avatarSet: null,
+  avatarSet: "non",
   thread: { id: "thread-juniper" },
   computer: { homeKey: "home-1", scope: "team" },
 };
@@ -29,6 +33,13 @@ const juniper = {
 /** A database holding one bot. */
 function botDb(overrides: { memory?: () => Promise<{ path: string; content: string }[]> } = {}) {
   return {
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray) =>
+      sql.join("").includes("FROM messages m")
+        ? [{ seq: 0, bytes: 64 }]
+        : sql.join("").includes("memory_documents") && overrides.memory
+          ? [{ id: "doc", bytes: 1 }]
+          : [],
+    ),
     bot: { findFirst: vi.fn(async () => juniper) },
     memoryDocument: { findMany: vi.fn(overrides.memory ?? (async () => [])) },
     routine: { findMany: vi.fn(async () => []) },
@@ -120,6 +131,63 @@ describe("exporting several bots", () => {
     expect(response.status).toBe(500);
   });
 
+  it.each(["count", "size"])(
+    "stops before the workspace when memory exceeds the import %s",
+    async (limit) => {
+      const memory =
+        limit === "count"
+          ? Array.from({ length: AGENT_IMPORT_MAX_FILES + 1 }, (_, i) => ({
+              path: `note-${i}.md`,
+              content: "ok",
+            }))
+          : [{ path: "notes.md", content: "x".repeat(GROK_BOT_EXPORT_MAX_LENGTH) }];
+      const prisma = botDb({ memory: async () => memory });
+      const home = homeOf();
+      const read = vi.spyOn(home, "exportHome");
+      await expect(
+        exportBotManifest(
+          { prisma: prisma as unknown as PrismaClient, home },
+          actor,
+          juniper as Parameters<typeof exportBotManifest>[2],
+        ),
+      ).rejects.toThrow("Too large to export");
+      expect(read).not.toHaveBeenCalled();
+      expect(prisma.message.findMany).not.toHaveBeenCalled();
+      if (limit === "count") expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("rejects a single download when only the complete formatted manifest crosses the limit", async () => {
+    const deps = { prisma: botDb() as unknown as PrismaClient, home: homeOf() };
+    const bot = juniper as Parameters<typeof exportBotManifest>[2];
+    const manifest = await exportBotManifest(deps, actor, bot);
+    const maxBytes = Buffer.byteLength(JSON.stringify(manifest));
+    await expect(exportBotManifest(deps, actor, bot, { maxBytes })).rejects.toThrow(
+      "Too large to export",
+    );
+  });
+
+  it("does not open the workspace when the last routine read is cancelled", async () => {
+    const controller = new AbortController();
+    const prisma = botDb();
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "routine", bytes: 1 }]);
+    prisma.routine.findMany.mockImplementationOnce(async () => {
+      controller.abort();
+      return [];
+    });
+    const home = homeOf();
+    const read = vi.spyOn(home, "exportHome");
+    await expect(
+      exportBotManifest(
+        { prisma: prisma as unknown as PrismaClient, home },
+        actor,
+        juniper as Parameters<typeof exportBotManifest>[2],
+        { signal: controller.signal },
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("names a bot too large to export", async () => {
     const prisma = botDb({
       memory: async () => [{ path: "beds.md", content: "x".repeat(17 * 1024 * 1024) }],
@@ -132,6 +200,20 @@ describe("exporting several bots", () => {
       422,
       { error: "Too large to export", code: "not_exported", tooLarge: ["Juniper"] },
     ]);
+  });
+
+  it("stops before reading history when individually small files exceed the budget together", async () => {
+    const prisma = botDb();
+    const home = homeOf(["one", "two"].map((path) => ({ path, content: "x".repeat(80) })));
+    await expect(
+      exportBotManifest(
+        { prisma: prisma as unknown as PrismaClient, home },
+        actor,
+        juniper as Parameters<typeof exportBotManifest>[2],
+        { maxBytes: 160 },
+      ),
+    ).rejects.toThrow("Too large to export");
+    expect(prisma.message.findMany).not.toHaveBeenCalled();
   });
 
   it("names a bot whose workspace holds a file too large to export", async () => {

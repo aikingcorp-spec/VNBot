@@ -310,6 +310,8 @@ export const TR_MESSAGES: Record<string, string> = {
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
   "Can't read this part of the screen.": "Ekranın bu kısmı okunamıyor.",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "“Göster ve sor” diğer uygulamalarda çalışır. VNBot penceresini kenara taşıyın.",
   "Can't tell which window is on top here.":
     "Burada hangi pencerenin en üstte olduğu anlaşılamıyor.",
   "Password fields can't be picked.": "Parola alanları seçilemez.",

@@ -10,6 +10,7 @@ import {
   listVaultItems,
   listVaultItemUses,
   refreshProviderLogins,
+  releaseCalendarAutoJoin,
   removeStoredArtifacts,
   revealBotSecret,
   stopCancelledGroupRuns,
@@ -338,7 +339,9 @@ export function botsRoutes(ctx: RouterContext) {
         getBotAccess(deps.prisma, context.actor, input.botId),
       ),
       setAccess: authed.bots.setAccess.handler(({ context, input }) =>
-        setBotAccess(deps.prisma, context.actor, input),
+        setBotAccess(deps.prisma, context.actor, input, (tx, retained) =>
+          releaseCalendarAutoJoin(tx, input.botId, deps, retained),
+        ),
       ),
       restoreInstructions: authed.bots.restoreInstructions.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId);
@@ -379,6 +382,7 @@ export function botsRoutes(ctx: RouterContext) {
         await assertCanChangeBot(deps.prisma, context.actor, bot, { manageAccess: true });
         await archiveBot(
           {
+            meetingCalendar: deps.meetingCalendar,
             prisma: deps.prisma,
             sandbox: deps.sandbox,
             home: deps.home,

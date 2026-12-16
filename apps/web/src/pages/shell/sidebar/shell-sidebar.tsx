@@ -20,7 +20,7 @@ import {
 } from "@rakazo/ui-web";
 import { Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode, Ref, UIEvent } from "react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { FeedbackDialog } from "../../../components/account/FeedbackDialog";
 import { OnboardingChecklist } from "../../../components/account/OnboardingChecklist";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
@@ -37,6 +37,7 @@ import {
 } from "../../../lib/auth/account-switching";
 import { useSignOut } from "../../../lib/auth/sign-out";
 import { desktopBridge } from "../../../lib/platform/desktop";
+import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import type { BotsSidebarDensity } from "../../../lib/preferences/bots-sidebar-density-pref";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { useQueryUserId } from "../../../lib/query/query";
@@ -44,7 +45,6 @@ import type { RpcClient } from "../../../lib/query/rpc";
 import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../../lib/remote-frame";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
 import { useWorkspaceApps } from "../../../lib/use-lab";
-import { ActivityList } from "../../space/ActivityList";
 import { SpaceSearchResults } from "../../space/SpaceSearch";
 import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail } from "../app-rail";
 import type { ChatMenuState } from "../chat/chat-context-menu";
@@ -54,6 +54,10 @@ import { SidebarFooter } from "./sidebar-footer";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarPins } from "./sidebar-pins";
 import type { SidebarSearch } from "./use-sidebar-search";
+
+const ActivityList = lazyComponent(() =>
+  import("../../space/ActivityList").then((m) => m.ActivityList),
+);
 
 /** Focuses the search box once it renders, its text selected so typing replaces it. */
 export function focusSidebarSearch() {
@@ -322,29 +326,31 @@ export function ShellSidebar({
                 chatMenu={chatMenu}
               />
             ) : activityMode && !mini ? (
-              <ActivityList
-                bots={bots}
-                groups={groups}
-                toggledSections={collapsedSidebarSections}
-                onToggleSection={toggleSidebarSection}
-                onOpenBot={(bot) => {
-                  setMobileOpen(false);
-                  navigate(`/app/${bot.id}`);
-                }}
-                onOpenGroup={(group) => {
-                  setMobileOpen(false);
-                  navigate(`/app/g/${group.id}`);
-                }}
-                filters={activityFilters}
-                onFiltersChange={setActivityFilters}
-                filtersExpanded={activityFiltersExpanded}
-                filtersId={activityFiltersId}
-                onOpenRun={(run) => {
-                  setMobileOpen(false);
-                  if (run.groupId) navigate(`/app/g/${run.groupId}`);
-                  else navigate(`/app/${run.botId}`);
-                }}
-              />
+              <Suspense fallback={null}>
+                <ActivityList
+                  bots={bots}
+                  groups={groups}
+                  toggledSections={collapsedSidebarSections}
+                  onToggleSection={toggleSidebarSection}
+                  onOpenBot={(bot) => {
+                    setMobileOpen(false);
+                    navigate(`/app/${bot.id}`);
+                  }}
+                  onOpenGroup={(group) => {
+                    setMobileOpen(false);
+                    navigate(`/app/g/${group.id}`);
+                  }}
+                  filters={activityFilters}
+                  onFiltersChange={setActivityFilters}
+                  filtersExpanded={activityFiltersExpanded}
+                  filtersId={activityFiltersId}
+                  onOpenRun={(run) => {
+                    setMobileOpen(false);
+                    if (run.groupId) navigate(`/app/g/${run.groupId}`);
+                    else navigate(`/app/${run.botId}`);
+                  }}
+                />
+              </Suspense>
             ) : (
               <>
                 {pins ? (

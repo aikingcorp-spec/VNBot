@@ -4,6 +4,7 @@ import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   chatAppConnectNote,
+  containsMeetingTranscript,
   HELPER_RESULT_TRIGGER,
   isAppConnectionFollowUp,
   isCallClientNonce,
@@ -39,23 +40,10 @@ import { grantedPhones } from "../../devices/registry/paired-phones.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import type { RunMediaSources } from "../../media/media-sources.js";
 import { teamChatRunCapabilities } from "../../messaging/team-chat/team-chat-tools.js";
-import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
-import { resolveDeploymentModel } from "../../models/deployment-model.js";
-import {
-  memberHoldsUnspentCreditGrant,
-  ORGANIZATION_MODEL_CONNECTION_PREFIX,
-  selectConfiguredModel,
-} from "../../models/model-roles.js";
-import {
-  findConnectedModelCredential,
-  PINNED_PROVIDER_NOT_CONNECTED,
-  pinnedModelCredentialError,
-} from "../../models/model-selection.js";
+import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../models/model-vision.js";
 import { paymentWalletConnected } from "../../payments/payment-wallets.js";
 import { phoneCallToolAccess } from "../../phone-calls/phone-call-tool-access.js";
-import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.js";
-import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
 import {
   ROUTINE_APP_DATA_NOTE,
   ROUTINE_MCP_EVENT_NOTE_START,
@@ -79,9 +67,10 @@ import { TASK_CATALOG_GUIDANCE } from "../../tasks/task-catalog.prompt.js";
 import { agentConnectionTools } from "../../tools/builtin.tool-definition.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
-import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
+import { createRunWorkspaceCheckpoint } from "../lifecycle/run-lifecycle.js";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
+  devSandboxAvailability,
   dispatchToolName,
   offersAgentConnectionTools,
   selectBuiltinToolsForRun,
@@ -94,161 +83,18 @@ import {
   USER_COMPUTER_SHELL_TOOL,
   userComputerOwner,
 } from "../tools/run-tools-user-computer.js";
-import {
-  modelCreditBillingEnabled,
-  resolvedModelRunFields,
-  runtimeFallbackModel,
-} from "../turn/run-model.js";
-import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
+import { resolvedModelRunFields } from "../turn/run-model.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { historyReplaysOutsideContent, historyToolResults } from "../turn/tool-step-calls.js";
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
+import type { StartedTurnModel } from "./run-assembly-model.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
 import { runBrowserRouting } from "./run-browser-routing.js";
 import { lazyRunComputer } from "./run-computer.js";
 import { BOT_DIRECTORY_LIMIT } from "./run-instructions.prompt.js";
 import { runReplyMode } from "./run-replies.prompt.js";
 import { createRunTrustLoaders } from "./run-trust.js";
-
-/** Undefined when the run cannot start its model: it was failed instead of starting a turn. */
-export async function startTurnModel(
-  hold: RunHold,
-  parts: { saved: SavedTurn; records: RunRecords },
-) {
-  const { deps, run, runId, workerId, fence, attempt, secrets: runSecrets } = hold;
-  const { pinnedTurnFailure, pinnedTurnModels } = parts.saved;
-  const { bot, main, modelChoice, modelLocked, lockedTurnError, overrideCredential, settings } =
-    parts.records;
-  const runDeployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
-  const defaults = {
-    settings,
-    deployment: runDeployment,
-    unspentCreditGrant:
-      (await modelCreditBillingEnabled(deps)) &&
-      (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
-  };
-  const runtimeFallback = runtimeFallbackModel(deps.runtime);
-  const pinError =
-    !pinnedTurnModels &&
-    (run.modelPinned || modelLocked) &&
-    !(
-      (await modelCreditBillingEnabled(deps)) &&
-      (modelChoice.modelProvider === runDeployment?.provider ||
-        (modelChoice.modelProvider &&
-          modelChoice.modelId &&
-          approvedModelCreditOffering(modelChoice.modelProvider, modelChoice.modelId)))
-    )
-      ? pinnedModelCredentialError(modelChoice, overrideCredential)
-      : undefined;
-  const selected = pinnedTurnModels
-    ? {
-        provider: pinnedTurnModels.main.provider,
-        id: pinnedTurnModels.main.id,
-        thinkingLevel: pinnedTurnModels.main.thinkingLevel,
-        credential: null,
-        connectionId: pinnedTurnModels.main.connectionId,
-        fixedPersonalConnection: pinnedTurnModels.main.fixedPersonalConnection,
-      }
-    : selectConfiguredModel({
-        override: modelChoice,
-        overrideCredential,
-        main,
-        hostedProvider: (await modelCreditBillingEnabled(deps))
-          ? resolveDeploymentModel().provider
-          : undefined,
-        defaults,
-      });
-  const selectedProvider = selected.provider ?? runtimeFallback?.provider;
-  const selectedModelId = selected.id ?? runtimeFallback?.id;
-  // A missing or refused connection of the user's own fails every scheduled run alike.
-  const failRunBeforeModel = async (message: string, accountFailure = false) => {
-    const failed = await failRunBeforeTurn(
-      deps,
-      run,
-      bot.name,
-      { attemptId: attempt.id, workerId, fence },
-      message,
-    );
-    if (failed && run.trigger === "routine" && run.routineId) {
-      const ref = { routineId: run.routineId, userId: run.userId };
-      if (accountFailure) await backOffRoutineAfterAccountError(deps, ref);
-      // The model setup the user chose cannot start, which only they can change.
-      await pauseRoutineAfterRepeatedFailures(deps, {
-        ...ref,
-        spaceId: run.spaceId,
-        botId: run.botId,
-      });
-    }
-  };
-  if (pinnedTurnFailure || lockedTurnError) {
-    await failRunBeforeModel((pinnedTurnFailure ?? lockedTurnError)!, !lockedTurnError);
-    return;
-  }
-  if (pinError) {
-    await failRunBeforeModel(pinError, pinError === PINNED_PROVIDER_NOT_CONNECTED);
-    return;
-  }
-  if (
-    !pinnedTurnModels &&
-    (run.modelPinned || modelLocked) &&
-    (selected.provider !== modelChoice.modelProvider || selected.id !== modelChoice.modelId)
-  ) {
-    await failRunBeforeModel(PINNED_PROVIDER_NOT_CONNECTED, true);
-    return;
-  }
-  const scripted = deps.runtime.describe().capabilities.scripted;
-  const registerRunSecrets = (values: string[]) => runSecrets.push(...values);
-  const backups = runModelBackups(
-    deps,
-    { ...run, modelPinned: run.modelPinned || modelLocked },
-    defaults,
-    scripted,
-    registerRunSecrets,
-    modelLocked ||
-      selected.fixedPersonalConnection ||
-      selected.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
-  );
-  const started = await startRunModel(
-    deps,
-    run,
-    {
-      provider: selectedProvider,
-      id: selectedModelId,
-      credential: selected.credential,
-      connectionId: selected.connectionId,
-      fixedPersonalConnection: selected.fixedPersonalConnection,
-      adminSettings: settings,
-      thinkingLevel: selected.thinkingLevel,
-    },
-    pinnedTurnModels,
-    backups,
-    registerRunSecrets,
-  );
-  if (started.failure) {
-    await failRunBeforeModel(started.failure.message, started.failure.accountFailure);
-    return;
-  }
-  const {
-    provider: runModelProvider,
-    id: runModelId,
-    credential,
-    thinkingLevel,
-    resolved,
-  } = started.start;
-  runSecrets.push(...resolved.redact);
-  // A pin stays as it was created. Unpinned runs still record the model they
-  // used; modelPinned is what keeps that record from becoming the next choice.
-  if (!run.modelPinned) {
-    await deps.prisma.run.updateMany({
-      where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
-      data: { modelProvider: runModelProvider, modelId: runModelId },
-    });
-  }
-  return { scripted, backups, runModelProvider, runModelId, credential, thinkingLevel, resolved };
-}
-
-export type StartedTurnModel = NonNullable<Awaited<ReturnType<typeof startTurnModel>>>;
 
 export async function prepareRunComputer(
   hold: RunHold,
@@ -709,6 +555,7 @@ export async function resolveRunCapabilities(
     callClientNonceForRun,
     voiceCall,
     acceptsImages,
+    computerKind: parts.computer.computerKind,
     computerAvailable,
     graphicalToolsAllowed,
     computerScreenshotAllowed: graphical && !heldForTakeover,
@@ -821,6 +668,9 @@ export async function selectRunTools(
     select: { id: true },
     take: 1,
   });
+  const sandbox = computerAvailable
+    ? await devSandboxAvailability(deps.sandbox, run.userId, parts.capabilities.computerKind)
+    : undefined;
   const builtins = [
     ...selectBuiltinToolsForRun({
       ticketBoardEnabled,
@@ -835,16 +685,7 @@ export async function selectRunTools(
       teamChatCapabilities: await teamChatRunCapabilities(deps, run, conversationThread),
       memoryArchiveAvailable: parts.turnContext.memoryArchiveAvailable,
       computerAvailable,
-      devSandboxesAvailable:
-        computerAvailable &&
-        Boolean(
-          deps.sandbox.resolveDevSandboxConnection
-            ? await bestEffort(
-                "dev-sandbox.resolve_connection",
-                deps.sandbox.resolveDevSandboxConnection(run.userId),
-              )
-            : null,
-        ),
+      devSandboxesAvailable: sandbox?.available,
       graphicalToolsAllowed,
       computerScreenshotAllowed:
         computerScreenshotAllowed &&
@@ -940,7 +781,12 @@ export async function selectRunTools(
     (task.prompt.includes(ROUTINE_MCP_EVENT_NOTE_START) ||
       task.prompt.includes(ROUTINE_RESTOCK_NOTE_START) ||
       task.prompt.includes(ROUTINE_APP_DATA_NOTE));
+  const recordedHistory = history.flatMap((entry) =>
+    entry.role === "user" && containsMeetingTranscript(entry.content) ? [entry.content] : [],
+  );
   const initiallyTainted =
+    recordedHistory.length > 0 ||
+    containsMeetingTranscript(task.prompt) ||
     run.trigger === BACKGROUND_HELPER_TRIGGER ||
     run.trigger === HELPER_RESULT_TRIGGER ||
     !ownerStartedRun ||
@@ -951,7 +797,8 @@ export async function selectRunTools(
   // What Auto Review checks a call's targets against: a run someone else started carries their
   // words in its task, and replayed history the results earlier turns read.
   const initialOutsideText = [
-    ...(taskPromptIsOutside(run, ownerStartedRun) ? [task.prompt] : []),
+    ...recordedHistory,
+    ...(taskPromptIsOutside(run, ownerStartedRun, task.prompt) ? [task.prompt] : []),
     ...historyToolResults(history),
   ].reduce<string>(appendOutsideText, "");
   // The creation intro only asks what the bot is for (see selectBuiltinToolsForRun),
@@ -967,6 +814,8 @@ export async function selectRunTools(
       trigger: run.trigger,
       disabledBuiltinTools: bot.disabledBuiltinTools,
       computerAvailable,
+      sandboxProviderWithoutConnection:
+        ownerStartedRun && !nonOwnerChatRun ? sandbox?.missingProvider : undefined,
     },
     tools,
   );

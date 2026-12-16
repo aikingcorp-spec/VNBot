@@ -1,3 +1,5 @@
+import { supportedDevSandboxProviders } from "../../computers/sandbox/sandbox-kind-capabilities.js";
+
 /** Model-facing reasons for a built-in tool this run was not offered, by why it was dropped. */
 export function groupMessageBotUnavailableReason(handoffOffered: boolean): string {
   return handoffOffered
@@ -40,4 +42,8 @@ export function descriptionWithoutComputer(name: string): string | undefined {
     case "purchase_status":
       return "Check the status of a purchase by id. Approval does not mean checkout is complete.";
   }
+}
+
+export function devSandboxUnavailableReason(provider: string): string {
+  return `This ${provider} computer works without a dev sandbox connection. The operator can configure a supported sandbox provider (${supportedDevSandboxProviders.join(", ")}).`;
 }

@@ -73,3 +73,13 @@ export function ring(
     exchanges: [],
   });
 }
+
+export function toggleTranscript(): void {
+  if (!state) return;
+  set({ transcriptOpen: !state.transcriptOpen });
+}
+
+export function setCallMinimized(minimized: boolean): void {
+  if (!state) return;
+  set({ minimized });
+}

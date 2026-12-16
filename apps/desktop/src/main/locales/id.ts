@@ -307,6 +307,8 @@ export const ID_MESSAGES: Record<string, string> = {
   "Could not start the local VNBot service.": "Tidak dapat memulai layanan VNBot lokal.",
   "Could not start background tasks.": "Tidak dapat memulai tugas latar belakang.",
   "Can't read this part of the screen.": "Tidak dapat membaca bagian layar ini.",
+  "Point and Ask works in other apps. Move VNBot out of the way.":
+    "Tunjuk dan Tanya berfungsi di aplikasi lain. Geser jendela VNBot ke samping.",
   "Can't tell which window is on top here.":
     "Tidak dapat mengetahui jendela mana yang paling atas di sini.",
   "Password fields can't be picked.": "Kolom kata sandi tidak dapat dipilih.",

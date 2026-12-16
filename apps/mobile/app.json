@@ -25,14 +25,14 @@
         "expo-audio",
         {
           "enableBackgroundPlayback": false,
-          "microphonePermission": "VNBot uses the microphone for voice calls with your bots."
+          "microphonePermission": "VNBot uses the microphone for voice calls and to record meetings, including while the screen is locked."
         }
       ],
       [
         "expo-speech-recognition",
         {
           "speechRecognitionPermission": "VNBot turns your speech into messages during voice calls.",
-          "microphonePermission": "VNBot uses the microphone for voice calls with your bots."
+          "microphonePermission": "VNBot uses the microphone for voice calls and to record meetings, including while the screen is locked."
         }
       ],
       "expo-localization",
@@ -63,7 +63,7 @@
         {
           "photosPermission": "VNBot uses your photo library so you can attach images to a bot message.",
           "cameraPermission": "VNBot uses the camera so you can attach photos to a bot message.",
-          "microphonePermission": "VNBot uses the microphone for voice calls with your bots."
+          "microphonePermission": "VNBot uses the microphone for voice calls and to record meetings, including while the screen is locked."
         }
       ],
       "./plugins/with-share-extension",
@@ -102,6 +102,7 @@
           }
         }
       ],
+      "./plugins/with-ios-text-cache",
       "./plugins/with-worklets-headers",
       "./plugins/with-lan-cleartext",
       "./plugins/with-android-no-gwp-asan",
@@ -195,7 +196,10 @@
                 },
                 {
                   "targetName": "RakazoWidgets",
-                  "bundleIdentifier": "com.rakazo.app.widgets"
+                  "bundleIdentifier": "com.rakazo.app.widgets",
+                  "entitlements": {
+                    "com.apple.security.application-groups": ["group.com.rakazo.app"]
+                  }
                 },
                 {
                   "targetName": "expo-sharing-extension",
