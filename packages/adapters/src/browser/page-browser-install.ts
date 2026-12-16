@@ -85,7 +85,7 @@ export function installPageBrowserCommand(): string {
  * a folder only the computer user can read, and the command removes it before the helper starts.
  */
 export function privatePageInput() {
-  const directory = `/tmp/rakazo-page-input-${randomUUID()}`;
+  const directory = `/tmp/vnbot-page-input-${randomUUID()}`;
   const file = `${directory}/request`;
   return {
     file,

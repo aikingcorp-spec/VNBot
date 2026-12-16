@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const name = process.argv[2] ?? "speech";
 const source = path.join(root, "native", name);
 const out = path.join(root, "build", name);
-const helper = path.join(out, `rakazo-${name}`);
+const helper = path.join(out, `vnbot-${name}`);
 // Electron 45's own minimum.
 const MACOS_TARGET = "12";
 
@@ -22,7 +22,7 @@ await mkdir(out, { recursive: true });
 
 const slices = [];
 for (const arch of ["arm64", "x86_64"]) {
-  const slice = path.join(out, `rakazo-${name}-${arch}`);
+  const slice = path.join(out, `vnbot-${name}-${arch}`);
   const result = spawnSync(
     "xcrun",
     [

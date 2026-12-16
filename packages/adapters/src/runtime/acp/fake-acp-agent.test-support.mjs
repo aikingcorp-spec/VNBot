@@ -75,7 +75,7 @@ async function callTool(sessionId, name, args) {
   update(sessionId, {
     sessionUpdate: "tool_call",
     toolCallId: "call-1",
-    name: `rakazo_${name}`,
+    name: `vnbot_${name}`,
     title: name,
     status: "pending",
   });
@@ -106,7 +106,7 @@ async function prompt(params) {
   if (text.includes("wrong-session-permission")) {
     const decision = await ask("session/request_permission", {
       sessionId: `${sessionId}-other`,
-      toolCall: { toolCallId: "call-5", title: "rakazo_get_weather" },
+      toolCall: { toolCallId: "call-5", title: "vnbot_get_weather" },
       options: [
         { optionId: "once", kind: "allow_once", name: "Allow" },
         { optionId: "no", kind: "reject_once", name: "Reject" },
@@ -121,7 +121,7 @@ async function prompt(params) {
   if (text.includes("own-permission-prefixed")) {
     const decision = await ask("session/request_permission", {
       sessionId,
-      toolCall: { toolCallId: "call-6", title: "mcp_rakazo_get_weather" },
+      toolCall: { toolCallId: "call-6", title: "mcp_vnbot_get_weather" },
       options: [
         null,
         { optionId: 123, kind: "allow_once", name: "Invalid" },
@@ -138,7 +138,7 @@ async function prompt(params) {
   if (text.includes("own-permission")) {
     const decision = await ask("session/request_permission", {
       sessionId,
-      toolCall: { toolCallId: "call-7", title: "rakazo_get_weather" },
+      toolCall: { toolCallId: "call-7", title: "vnbot_get_weather" },
       options: [
         { optionId: "once", kind: "allow_once", name: "Allow" },
         { optionId: "no", kind: "reject_once", name: "Reject" },
@@ -275,6 +275,9 @@ async function handle(message) {
         },
       };
     case "session/new": {
+      if (params._meta?.fake?.legacyDiagnostic) {
+        throw new Error("Cannot read /home/example/.rakazo-antigravity/private.json");
+      }
       if (params._meta?.fake?.signedOut) {
         throw Object.assign(new Error("Authentication required"), { code: -32000 });
       }

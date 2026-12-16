@@ -40,6 +40,7 @@ describe("personalCliCatalogEntries", () => {
       hostEligible: () => true,
     });
 
+    expect(JSON.stringify(entries)).not.toMatch(/rakazo/i);
     expect(entries).toEqual([
       expect.objectContaining({
         provider: ANTIGRAVITY_CLI_PROVIDER_ID,
@@ -48,7 +49,7 @@ describe("personalCliCatalogEntries", () => {
         placeholder: true,
         images: true,
         cliSetup: {
-          signInCommand: 'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login',
+          signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
         },
       }),
     ]);

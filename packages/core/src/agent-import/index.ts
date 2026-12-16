@@ -35,7 +35,7 @@ import {
   OPENCLAW_RUNTIME_FILES,
   parseOpenClaw,
 } from "./openclaw.js";
-import { parseRakazoBot, readRakazoBotImportJson } from "./rakazo-bot.js";
+import { parseRakazoBot, readRakazoBotImportJson } from "./vnbot-bot.js";
 import type { AgentImportParse, SkillFiles } from "./types.js";
 import { freeName, isPrivatePath, isSkillPath, renameSkillMd } from "./types.js";
 
@@ -94,7 +94,7 @@ export {
   resolveGrokBotGroups,
 } from "./grok-bot-archive.js";
 export { bundledSkillNames } from "./hermes.js";
-export type { RakazoBotArchiveEntry } from "./rakazo-bot.js";
+export type { RakazoBotArchiveEntry } from "./vnbot-bot.js";
 export {
   RAKAZO_BOTS_EXPORT_MAX,
   rakazoBotExportPaths,
@@ -104,7 +104,7 @@ export {
   readRakazoBotExport,
   readRakazoBotImportJson,
   spendRakazoReadBudget,
-} from "./rakazo-bot.js";
+} from "./vnbot-bot.js";
 export { agentImportSelection, agentImportUncheckedByDefault } from "./selection.js";
 export type { AgentImportReader, SkillFiles } from "./types.js";
 export { agentImportLeftoverMessages, renameSkillMd } from "./types.js";

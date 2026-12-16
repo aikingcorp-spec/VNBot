@@ -81,7 +81,7 @@ const CODE = {
   "agent-import": "contracts/src/integrations/agent-import",
   "agent-import-reader": "core/src/agent-import/index",
   "agent-import-document": "core/src/agent-import/document",
-  "agent-import-rakazo-export": "core/src/agent-import/rakazo-export",
+  "agent-import-rakazo-export": "core/src/agent-import/vnbot-export",
   "agent-import-selection": "core/src/agent-import/selection",
   "import-setup": "core/src/agent-import/setup",
   "tool-activity": "core/src/runs/tool-activity",

@@ -4,7 +4,7 @@ import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
 import { OPENCODE_CLI_PROVIDER_ID } from "./provider-id.js";
 
 /** OpenCode's own agent that runs the bot, set up by the config below. */
-const AGENT = "rakazo";
+const AGENT = "vnbot";
 
 /**
  * Every tool OpenCode has is denied, which also removes it from the model's tool list, and only
@@ -52,7 +52,7 @@ export const openCodeAgent: AcpAgentDescriptor = {
   // OpenCode passes images on to models that take them.
   acceptsImages: true,
   notInstalled:
-    "OpenCode is not installed on this server. Install it for the user that runs the Rakazo worker.",
+    "OpenCode is not installed on this server. Install it for the user that runs the VNBot worker.",
   async launch({ files, instructions, toolServer, env }) {
     const config = join(files, "opencode.json");
     await writeFile(config, JSON.stringify(openCodeConfig(instructions, toolServer)), {

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ToolResultRecovery } from "./tool-result-recovery.js";
 
+import { expireToolResultNotice, toolResultRecoveryNotice } from "./tool-result-recovery.prompt.js";
+
+it("expires saved notices from previous versions and preserves surrounding text", () => {
+  const current = `${toolResultRecoveryNotice("abc")} tail`;
+  const expired = expireToolResultNotice(current);
+  expect(expired).toContain("[VNBot shortened");
+  expect(expired).toContain("unavailable.] tail");
+  expect(expireToolResultNotice(current.replace("VNBot", "Rakazo"))).toBe(expired);
+});
+
 describe("connector result retention limits", () => {
   it("counts the per-result limit in UTF-8 bytes", () => {
     const recovery = new ToolResultRecovery();

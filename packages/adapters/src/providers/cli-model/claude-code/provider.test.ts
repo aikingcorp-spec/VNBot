@@ -320,7 +320,7 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
               {
                 type: "tool_use",
                 id: "toolu_1",
-                name: "mcp__rakazo__lookup",
+                name: "mcp__vnbot__lookup",
                 input: { city: "Taipei" },
               },
             ],
@@ -427,7 +427,7 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
       vi.stubEnv("RAKAZO_CLAUDE_CODE_SETUP_TOKEN", "1");
       await run(hello);
       const { env } = cli.read();
-      expect(env.CLAUDE_CONFIG_DIR).toMatch(/rakazo-claude-code-request-[^/\\]+[/\\]config$/);
+      expect(env.CLAUDE_CONFIG_DIR).toMatch(/vnbot-claude-code-request-[^/\\]+[/\\]config$/);
     } finally {
       vi.stubEnv("RAKAZO_CLAUDE_CODE_SETUP_TOKEN", "");
       vi.stubEnv("CLAUDE_CONFIG_DIR", undefined);
@@ -509,7 +509,7 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
             {
               type: "tool_use",
               id: "toolu_0",
-              name: "mcp__rakazo__lookup",
+              name: "mcp__vnbot__lookup",
               input: { city: "Paris" },
             },
           ],
@@ -691,7 +691,7 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
     ["crash", /exit code 3/],
     ["old-version", /older than \d+\.\d+\.\d+\. Run `claude update`/],
     ["built-in-tools", /its own tools enabled: Bash, Read/],
-    ["no-tool-server", /could not load Rakazo's tools/],
+    ["no-tool-server", /could not load VNBot's tools/],
     ["incomplete-tool", /incomplete content blocks/],
   ])("fails clearly on %s", async (scenario, error) => {
     fakeClaude(scenario);
@@ -775,9 +775,7 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
   it("refuses every request until the run runtime allows it", async () => {
     const cli = fakeClaude("reply");
     configureProvider(undefined);
-    expect((await run(hello)).message.errorMessage).toMatch(
-      /only inside the Rakazo API and worker/,
-    );
+    expect((await run(hello)).message.errorMessage).toMatch(/only inside the VNBot API and worker/);
     configureProvider(async () => PERSONAL_CLI_SHARED_REFUSAL);
     expect((await run(hello)).message.errorMessage).toBe(PERSONAL_CLI_SHARED_REFUSAL);
     expect(cli.started()).toBe(false);

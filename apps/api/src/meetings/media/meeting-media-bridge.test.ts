@@ -34,7 +34,12 @@ describe("meeting media bridge", () => {
     expect(page.headers.get("referrer-policy")).toBe("no-referrer");
     // Recall delivers meeting audio to getUserMedia through a blob: worker.
     expect(page.headers.get("content-security-policy")).toContain("worker-src 'self' blob:;");
-    expect(await page.text()).toContain('alt="Rakazo"');
+    const html = await page.text();
+    expect(html).toContain('alt="VNBot"');
+    expect(html).not.toMatch(/rakazo/i);
+    const icon = await app.request(`${MEETING_MEDIA_PATH}/mark.webp`);
+    expect(icon.headers.get("content-type")).toBe("image/webp");
+    expect(icon.status).toBe(200);
     expect(await (await session()).json()).toEqual({ botName: "Atlas", voice: true });
 
     const response = await turn();

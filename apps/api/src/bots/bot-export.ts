@@ -403,7 +403,7 @@ export function mountBotsExportRoute(
       headers: {
         ...headers,
         "content-type": "application/zip",
-        "content-disposition": `attachment; filename="rakazo-bots-${new Date().toISOString().slice(0, 10)}.zip"`,
+        "content-disposition": `attachment; filename="vnbot-bots-${new Date().toISOString().slice(0, 10)}.zip"`,
       },
     });
   });

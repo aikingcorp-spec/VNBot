@@ -1,9 +1,10 @@
 import type { ChildProcess } from "node:child_process";
 import type { Stats } from "node:fs";
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync } from "node:fs";
-import { lstat, mkdir } from "node:fs/promises";
+import { lstat, mkdir, rename } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { ConnectionSetupError } from "@rakazo/contracts";
 import { getLogger } from "@rakazo/logging";
 
 /**
@@ -116,16 +117,31 @@ function isPrivateDirectory(info: Stats): boolean {
  */
 export async function privateProfile(name: string, label: string): Promise<string> {
   const profile = join(homedir(), name);
-  try {
-    await mkdir(profile, { mode: 0o700 });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-  }
-  if (!isPrivateDirectory(await lstat(profile))) {
-    throw new Error(
-      `Make ${name} in the Rakazo worker's home a private directory before using ${label}.`,
+  const invalid = () =>
+    new ConnectionSetupError(
+      `Make ${name} in the VNBot worker's home a private directory before using ${label}.`,
     );
+  // Keep an existing sign-in on upgrade. Never follow a link or merge two profiles.
+  const info = (folder: string) =>
+    lstat(folder).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw invalid();
+      return undefined;
+    });
+  if (!(await info(profile))) {
+    const previous = join(homedir(), name.replace(/^\.vnbot-/, ".rakazo-"));
+    const legacy = await info(previous);
+    if (legacy && !isPrivateDirectory(legacy)) throw invalid();
+    try {
+      if (legacy) await rename(previous, profile);
+      else await mkdir(profile, { mode: 0o700 });
+    } catch (error) {
+      // A concurrent launch may have already prepared it. Validate its result below.
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "EEXIST" && code !== "ENOENT" && code !== "ENOTEMPTY") throw invalid();
+    }
   }
+  const current = await info(profile);
+  if (!current || !isPrivateDirectory(current)) throw invalid();
   return profile;
 }
 

@@ -347,7 +347,7 @@ describe("instabox page tools", () => {
   };
   const pageFiles = (emulator: InstaboxEmulator, id: string) =>
     [...emulator.computers.get(id)!.files.keys()].filter((path) =>
-      path.startsWith("/tmp/rakazo-page-input-"),
+      path.startsWith("/tmp/vnbot-page-input-"),
     );
 
   it("offers the page tools, which the other remote desktops leave off", async () => {
@@ -376,7 +376,7 @@ describe("instabox page tools", () => {
     const installer = installPageBrowserCommand();
     expect(Buffer.byteLength(installer)).toBeGreaterThan(65_536);
     const script = emulator.requests
-      .find((name) => name.startsWith("write /tmp/rakazo-page-browser-"))
+      .find((name) => name.startsWith("write /tmp/vnbot-page-browser-"))
       ?.slice("write ".length);
     expect(script).toBeDefined();
     expect(written).toBe(installer);
@@ -400,7 +400,7 @@ describe("instabox page tools", () => {
       const { provider, computer } = await started(emulator);
       expect(
         [...emulator.computers.get(computer.id)!.files.keys()].filter((path) =>
-          path.startsWith("/tmp/rakazo-page-browser-"),
+          path.startsWith("/tmp/vnbot-page-browser-"),
         ),
       ).toEqual([]);
       emulator.fails = () => false;
@@ -441,7 +441,7 @@ describe("instabox page tools", () => {
       );
       expect(
         [...emulator.computers.get(computer.id)!.files.keys()].filter((path) =>
-          path.startsWith("/tmp/rakazo-page-browser-"),
+          path.startsWith("/tmp/vnbot-page-browser-"),
         ),
       ).toEqual([]);
     },
@@ -463,7 +463,7 @@ describe("instabox page tools", () => {
       await preparing;
       expect(
         [...emulator.computers.get(computer.id)!.files.keys()].filter((path) =>
-          path.startsWith("/tmp/rakazo-page-browser-"),
+          path.startsWith("/tmp/vnbot-page-browser-"),
         ),
       ).toEqual([]);
     } finally {
@@ -499,7 +499,7 @@ describe("instabox page tools", () => {
     const provider = create();
     const computer = await provider.provision(request, ctx);
     emulator.onWrite = (path) => {
-      if (path.startsWith("/tmp/rakazo-page-browser-")) emulator.computers.delete(computer.id);
+      if (path.startsWith("/tmp/vnbot-page-browser-")) emulator.computers.delete(computer.id);
     };
     const failure = await provider.prepare(computer, ctx).catch((error: unknown) => error);
     expect(isSandboxGoneError(failure)).toBe(true);
@@ -536,7 +536,7 @@ describe("instabox page tools", () => {
     expect(
       emulator.commands.some(
         (command) =>
-          command.startsWith("bash -c 'rm -f --") && command.includes("/tmp/rakazo-page-browser-"),
+          command.startsWith("bash -c 'rm -f --") && command.includes("/tmp/vnbot-page-browser-"),
       ),
     ).toBe(false);
   });
@@ -566,7 +566,7 @@ describe("instabox page tools", () => {
       emulator.writeError = new Error("partial transfer");
       let attempts = 0;
       emulator.fails = (command) => {
-        if (!command.startsWith("rm -f -- '/tmp/rakazo-page-input-")) return false;
+        if (!command.startsWith("rm -f -- '/tmp/vnbot-page-input-")) return false;
         attempts++;
         if (attempts !== 1) return false;
         if (failure === "rejection") throw new Error("temporary transport failure");
@@ -617,9 +617,7 @@ describe("instabox page tools", () => {
     expect(emulator.commands.every((command) => !command.includes("fake-vault-password"))).toBe(
       true,
     );
-    const write = emulator.requests.find((name) =>
-      name.startsWith("write /tmp/rakazo-page-input-"),
-    );
+    const write = emulator.requests.find((name) => name.startsWith("write /tmp/vnbot-page-input-"));
     const folder = write!.slice("write ".length, write!.lastIndexOf("/"));
     expect(emulator.commands).toContainEqual(`mkdir -m 700 -- '${folder}'`);
     expect(pageFiles(emulator, computer.id)).toEqual([]);
@@ -633,7 +631,7 @@ describe("instabox page tools", () => {
       "Could not transfer browser input",
     );
     expect(emulator.commands.some((command) => command.includes("exec 0<"))).toBe(false);
-    expect(emulator.commands.at(-1)).toMatch(/^rm -f -- '\/tmp\/rakazo-page-input-/);
+    expect(emulator.commands.at(-1)).toMatch(/^rm -f -- '\/tmp\/vnbot-page-input-/);
   });
 
   it("falls back to the desktop tools when the helper is missing", async () => {

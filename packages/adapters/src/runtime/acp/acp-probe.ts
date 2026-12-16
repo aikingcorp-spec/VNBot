@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { ThinkingLevel } from "@rakazo/contracts";
 import { ConnectionSetupError, parseThinkingLevels } from "@rakazo/contracts";
 import { abortableDelay, deadlineSignal } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { bestEffort } from "@rakazo/logging";
 import { cliEnv } from "../../cli-models/cli-process.js";
 import type { AcpAgentDescriptor } from "./acp-agent.js";
 import { AcpRequestError, startAcpAgent } from "./acp-connection.js";
@@ -28,8 +28,8 @@ export async function probeAcpAgent(
   descriptor: AcpAgentDescriptor,
   options: { signal?: AbortSignal } = {},
 ): Promise<ProbedCliModels> {
-  const cwd = await mkdtemp(join(tmpdir(), "rakazo-acp-probe-"));
-  const files = await mkdtemp(join(tmpdir(), "rakazo-acp-probe-files-"));
+  const cwd = await mkdtemp(join(tmpdir(), "vnbot-acp-probe-"));
+  const files = await mkdtemp(join(tmpdir(), "vnbot-acp-probe-files-"));
   const signal = deadlineSignal(PROBE_TIMEOUT_MS, options.signal);
   const abortError = () =>
     new ConnectionSetupError(
@@ -63,12 +63,7 @@ export async function probeAcpAgent(
         },
       },
     );
-    let stopping = false;
-    let loggedStderr = false;
-    stopAgent = () => {
-      stopping = true;
-      agent.stop();
-    };
+    stopAgent = () => agent.stop();
 
     const step = <T>(work: Promise<T>): Promise<T> =>
       raceAbort(
@@ -84,25 +79,15 @@ export async function probeAcpAgent(
                   : `${descriptor.label} is not signed in.`,
               );
             }
-            throw error instanceof ConnectionSetupError
-              ? error
-              : new ConnectionSetupError(error instanceof Error ? error.message : String(error));
+            throw error;
           }),
           agent.exited.then((reason): never => {
             if ((reason as NodeJS.ErrnoException).code === "ENOENT") {
               throw new ConnectionSetupError(descriptor.notInstalled);
             }
-            if (!stopping && !loggedStderr) {
-              const stderr = agent.stderrTail();
-              if (stderr) {
-                loggedStderr = true;
-                getLogger().warn("Personal CLI probe exited with stderr", {
-                  agent: descriptor.id,
-                  stderr,
-                });
-              }
-            }
-            throw new ConnectionSetupError(`${descriptor.label} ${reason.message}.`);
+            throw new ConnectionSetupError(
+              `${descriptor.label} stopped during verification. Try again.`,
+            );
           }),
         ]),
         signal,
@@ -157,7 +142,9 @@ export async function probeAcpAgent(
     }
   } catch (error) {
     if (error instanceof ConnectionSetupError) throw error;
-    throw new ConnectionSetupError(error instanceof Error ? error.message : String(error));
+    throw new ConnectionSetupError(
+      `Could not verify ${descriptor.label}. Check the local installation and try again.`,
+    );
   } finally {
     stopAgent?.();
     await bestEffort("clean up ACP probe directory", rm(cwd, { recursive: true, force: true }));

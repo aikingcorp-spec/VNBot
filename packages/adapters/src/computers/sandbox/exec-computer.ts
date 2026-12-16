@@ -369,14 +369,14 @@ export class ExecComputer {
         'mode="$2"',
         'directory=$(dirname -- "$target")',
         'mkdir -p -- "$directory"',
-        'temporary=$(mktemp "$directory/.rakazo-write.XXXXXX")',
+        'temporary=$(mktemp "$directory/.vnbot-write.XXXXXX")',
         "trap 'rm -f -- \"$temporary\"' EXIT",
         'cat >"$temporary"',
         'chmod "$mode" -- "$temporary"',
         'mv -f -- "$temporary" "$target"',
         "trap - EXIT",
       ].join("\n"),
-      "rakazo-write",
+      "vnbot-write",
       target,
       file.executable ? "700" : "600",
     ];
@@ -421,7 +421,7 @@ export class ExecComputer {
     let stderr = "";
     // Kata can stall large stdout while exec also has stdin attached. Stage the
     // NUL-delimited file list separately so the archive exec only reads stdout.
-    const listPath = `/tmp/rakazo-workspace-${randomUUID()}`;
+    const listPath = `/tmp/vnbot-workspace-${randomUUID()}`;
     try {
       const staged = await this.collect(
         computer,

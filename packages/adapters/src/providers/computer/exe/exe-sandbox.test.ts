@@ -348,7 +348,7 @@ describe("ExeSandboxProvider", () => {
       { path: "notes/today.txt", content: Buffer.from("hello there") },
       context,
     );
-    const write = fake.runs.find((run) => run.command.includes("rakazo-write"))!;
+    const write = fake.runs.find((run) => run.command.includes("vnbot-write"))!;
     expect(write.input?.toString()).toBe("hello there");
   });
 

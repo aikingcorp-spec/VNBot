@@ -22,6 +22,6 @@ test("exports the account shown on its own page after confirming identity", asyn
     page.waitForEvent("download"),
     confirm.getByRole("button", { name: "Continue" }).click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/^rakazo-export-\d{4}-\d{2}-\d{2}\.zip$/);
+  expect(download.suggestedFilename()).toMatch(/^vnbot-export-\d{4}-\d{2}-\d{2}\.zip$/);
   expect(await download.failure()).toBeNull();
 });

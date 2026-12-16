@@ -2211,7 +2211,7 @@ it("probes, verifies, and connects a personal local CLI provider without asking 
       placeholder: true,
       images: true,
       cliSetup: {
-        signInCommand: 'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login',
+        signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
       },
     },
   ]);
@@ -2247,8 +2247,9 @@ it("probes, verifies, and connects a personal local CLI provider without asking 
       { signal: expect.any(AbortSignal) },
     );
     expect(view.container.textContent).toContain("Antigravity is not signed in.");
+    expect(view.container.textContent).not.toMatch(/rakazo/i);
     expect(view.container.textContent).toContain(
-      'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login',
+      'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
     );
     expect(view.container.querySelector("#model-api-key")).toBeNull();
 
@@ -2288,7 +2289,7 @@ it("ModelSettingsOverlay opens directly on an initial local CLI provider", async
       placeholder: true,
       images: true,
       cliSetup: {
-        signInCommand: 'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login',
+        signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
       },
     },
   ]);
@@ -2310,7 +2311,7 @@ it("ModelSettingsOverlay opens directly on an initial local CLI provider", async
     );
     expect(view.container.textContent).toContain("Connect Gemini (Antigravity CLI)");
     expect(view.container.textContent).toContain(
-      'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login',
+      'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
     );
     expect(onClearInitialProvider).toHaveBeenCalledOnce();
   } finally {

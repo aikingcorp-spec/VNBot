@@ -164,6 +164,13 @@ jobs:
           RAKAZO_IDENTITY_PIN: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_IDENTITY_PIN || '' }}
           RAKAZO_CLOUD_URL: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_CLOUD_URL_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_CLOUD_URL || '' }}
 
+      - name: Check VNBot names before packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec tsx scripts/vnbot-audit.ts source
+          pnpm exec tsx scripts/vnbot-audit.ts brand
+
       - name: Assemble the native bundle
         shell: bash
         run: |

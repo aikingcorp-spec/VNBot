@@ -4,7 +4,7 @@ import { privateProfile } from "../../../cli-models/cli-process.js";
 import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
 import { KIMI_CODE_CLI_PROVIDER_ID } from "./provider-id.js";
 
-const PROFILE_DIRECTORY = ".rakazo-kimi-code";
+const PROFILE_DIRECTORY = ".vnbot-kimi-code";
 
 /**
  * The profile settings a turn keeps: which models it can run and how. Everything else, such as
@@ -21,7 +21,7 @@ function kimiCodeAgentFile(instructions: string, toolServer: string): string {
   return [
     "---",
     "name: agent",
-    "description: Rakazo bot",
+    "description: VNBot bot",
     "override: true",
     `tools: ["${kimiToolName(toolServer, "*")}"]`,
     "---",
@@ -76,8 +76,8 @@ export const kimiCodeAgent: AcpAgentDescriptor = {
   command: "kimi",
   acceptsImages: true,
   notInstalled:
-    "Kimi Code is not installed on this server. Install it for the user that runs the Rakazo worker.",
-  signIn: `Run \`KIMI_CODE_HOME="$HOME/${PROFILE_DIRECTORY}" kimi login\` as the user that runs the Rakazo worker.`,
+    "Kimi Code is not installed on this server. Install it for the user that runs the VNBot worker.",
+  signIn: `Run \`KIMI_CODE_HOME="$HOME/${PROFILE_DIRECTORY}" kimi login\` as the user that runs the VNBot worker.`,
   async launch({ files, instructions, toolServer, env }) {
     const profile = await privateProfile(PROFILE_DIRECTORY, "Kimi Code");
     const home = join(files, "kimi-home");

@@ -78,7 +78,7 @@ describe("DaytonaSandboxProvider", () => {
     const registry = await mkdtemp(path.join(tmpdir(), "daytona-page-test-"));
     temporaryRoots.push(registry);
     fixture.executeCommand.mockImplementation(async (command, cwd, env, timeout) => {
-      if (!command.includes("/tmp/rakazo-page-input-")) return original(command, cwd, env, timeout);
+      if (!command.includes("/tmp/vnbot-page-input-")) return original(command, cwd, env, timeout);
       const helper = [
         "const fs = require('node:fs');",
         "const request = JSON.parse(fs.readFileSync(0, 'utf8'));",

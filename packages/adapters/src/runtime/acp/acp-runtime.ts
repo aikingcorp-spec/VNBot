@@ -56,7 +56,7 @@ import { contentHash, turnText } from "./acp-turn.js";
 import { unknownToolText } from "./acp-turn.prompt.js";
 
 /** The MCP server name the CLI sees Rakazo's tools under. */
-export const ACP_TOOL_SERVER = "rakazo";
+export const ACP_TOOL_SERVER = "vnbot";
 
 /**
  * A CLI-run bot has one model, the CLI's, so there is no separate computer mode to switch into:
@@ -76,7 +76,15 @@ const MAX_REMEMBERED_REPLIES = 200;
 /** How long a turn that ends early waits for the CLI to settle its cancelled prompt. */
 const CANCEL_GRACE_MS = 3_000;
 
-const agentFolder = privateFolder("rakazo-agent-cli", false);
+const agentFolder = privateFolder("vnbot-agent-cli", false);
+
+// Older CLIs can echo a previous profile path. Rewriting that path would
+// direct the user to the wrong directory. Keep ordinary provider diagnostics.
+function cliDiagnostic(text: string): string {
+  return /rakazo/i.test(text)
+    ? "Check your local CLI setup and try again."
+    : sanitizeSensitiveText(text);
+}
 
 let toolHostModels: Models | undefined;
 
@@ -184,7 +192,7 @@ async function runAcpTurn(
 ): Promise<void> {
   const refusal = options.accessCheck
     ? await options.accessCheck()
-    : `${descriptor.label} runs only inside the Rakazo API and worker.`;
+    : `${descriptor.label} runs only inside the VNBot API and worker.`;
   if (refusal) throw new Error(refusal);
   signal.throwIfAborted();
 
@@ -207,7 +215,7 @@ async function runAcpTurn(
     createHash("sha256").update(`${descriptor.id}\0${request.botId}`).digest("hex").slice(0, 24),
   );
   await mkdir(cwd, { recursive: true, mode: 0o700 });
-  const files = await mkdtemp(join(tmpdir(), "rakazo-agent-cli-turn-"));
+  const files = await mkdtemp(join(tmpdir(), "vnbot-agent-cli-turn-"));
 
   const toolBudget = toolCallBudgetFor(request.runId, 0);
   let connection: AcpConnection | undefined;
@@ -314,7 +322,7 @@ async function runAcpTurn(
 
     const refuse = (reason: string) => {
       violation ??= new OwnToolUseError(
-        `${descriptor.label} tried to use its own tools (${reason}), which Rakazo keeps off. The turn was stopped.`,
+        `${descriptor.label} tried to use its own tools (${reason}), which VNBot keeps off. The turn was stopped.`,
       );
       cancelTurn();
       // After any answer the agent is owed has gone out.
@@ -674,7 +682,7 @@ async function runAcpTurn(
       );
     }
     if (error instanceof AcpRequestError) {
-      throw new Error(`${descriptor.label} error: ${sanitizeSensitiveText(error.message)}`);
+      throw new Error(`${descriptor.label} error: ${cliDiagnostic(error.message)}`);
     }
     throw error;
   } finally {
@@ -772,7 +780,7 @@ async function awaitStep<T>(
     return await Promise.race([
       work,
       agent.exited.then((reason) => {
-        const stderr = sanitizeSensitiveText(agent.stderrTail()).slice(-500);
+        const stderr = cliDiagnostic(agent.stderrTail()).slice(-500);
         throw signal.aborted
           ? new TurnAborted()
           : (reason as NodeJS.ErrnoException).code === "ENOENT"

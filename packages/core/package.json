@@ -81,9 +81,9 @@
       "default": "./src/agent-import/document.ts"
     },
     "./agent-import-rakazo-export": {
-      "types": "./src/agent-import/rakazo-export.ts",
-      "development": "./src/agent-import/rakazo-export.ts",
-      "default": "./src/agent-import/rakazo-export.ts"
+      "types": "./src/agent-import/vnbot-export.ts",
+      "development": "./src/agent-import/vnbot-export.ts",
+      "default": "./src/agent-import/vnbot-export.ts"
     },
     "./import-setup": {
       "types": "./src/agent-import/setup.ts",

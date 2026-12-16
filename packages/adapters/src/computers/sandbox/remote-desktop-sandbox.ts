@@ -464,7 +464,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
   /** Without the page tools, bots keep the desktop tools, which still work. */
   private async installPageBrowser(computer: ComputerRef, context: AdapterContext): Promise<void> {
     // The installer carries the helper's files, more than one command may hold, so it runs from a file.
-    const script = `/tmp/rakazo-page-browser-${randomUUID()}.sh`;
+    const script = `/tmp/vnbot-page-browser-${randomUUID()}.sh`;
     let installed = false;
     let unsafeStop = false;
     let stage = "transfer";

@@ -180,7 +180,7 @@ describe("acpAgentRuntime", () => {
       argv: string[];
       env: Record<string, string>;
     };
-    expect(start.argv.slice(1)).toEqual(["You are Pip.", "rakazo"]);
+    expect(start.argv.slice(1)).toEqual(["You are Pip.", "vnbot"]);
     expect(start.env.PATH).toBe(process.env.PATH);
     expect(start.env.OPENROUTER_API_KEY).toBeUndefined();
     expect(start.env.DATABASE_URL).toBeUndefined();
@@ -707,7 +707,7 @@ describe("acpAgentRuntime", () => {
     await collect(runtime, request({ threadId }));
     await collect(runtime, request({ threadId, prompt: "again" }));
 
-    const meta = { fake: { instructions: "You are Pip.", toolServer: "rakazo" } };
+    const meta = { fake: { instructions: "You are Pip.", toolServer: "vnbot" } };
     expect(requests("session/new")[0]?.params).toMatchObject({ _meta: meta });
     expect(requests("session/resume")[0]?.params).toMatchObject({ _meta: meta });
   });
@@ -1071,6 +1071,16 @@ describe("probeAcpAgent", () => {
     expect(requests("initialize")).toHaveLength(1);
     expect(requests("session/new")).toHaveLength(1);
     expect(requests("session/prompt")).toHaveLength(0);
+  });
+
+  it("keeps stale CLI diagnostics out of both setup and conversation errors", async () => {
+    const cli = descriptor({ sessionMeta: () => ({ fake: { legacyDiagnostic: true } }) });
+    await expect(probeAcpAgent(cli)).rejects.toThrow(
+      /^Could not verify Fake agent\. Check the local installation and try again\.$/,
+    );
+    const runtime = acpAgentRuntime(fallback, cli, { accessCheck: allowed });
+    const { error } = await collect(runtime, request());
+    expect(error?.message).toBe("Fake agent error: Check your local CLI setup and try again.");
   });
 
   it("reports a missing binary with the descriptor's install message", async () => {

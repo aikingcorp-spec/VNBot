@@ -320,7 +320,7 @@ export const modelProviders = {
     cliConnection: {
       displayName: "Gemini (Antigravity CLI)",
       hint: "Gemini plan (local CLI)",
-      billing: "Uses your local Antigravity CLI sign-in and Google plan. Rakazo does not pay.",
+      billing: "Uses your local Antigravity CLI sign-in and Google plan. VNBot does not pay.",
       signInCommand: ANTIGRAVITY_SIGN_IN_COMMAND,
     },
   },

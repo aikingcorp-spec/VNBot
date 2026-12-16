@@ -106,12 +106,12 @@
       },
       "extraResources": [
         {
-          "from": "build/speech/rakazo-speech",
-          "to": "speech/rakazo-speech"
+          "from": "build/speech/vnbot-speech",
+          "to": "speech/vnbot-speech"
         },
         {
-          "from": "build/point/rakazo-point",
-          "to": "point/rakazo-point"
+          "from": "build/point/vnbot-point",
+          "to": "point/vnbot-point"
         },
         {
           "from": "assets/es.lproj",

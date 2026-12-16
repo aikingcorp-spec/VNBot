@@ -64,7 +64,7 @@ if (command === "exec") {
     process.exit(0);
   }
   if (script.includes("mkdir -p -- '/home/aiking'")) process.exit(0);
-  if (script.includes("/dev/tcp/127.0.0.1/6080") || script.includes("rakazo-write")) process.exit(0);
+  if (script.includes("/dev/tcp/127.0.0.1/6080") || script.includes("vnbot-write")) process.exit(0);
   if (script.includes("sleep")) setInterval(() => {}, 1000);
   else { process.stdout.write("out:" + script.slice(-5)); process.stderr.write("err"); process.exit(7); }
 } else {

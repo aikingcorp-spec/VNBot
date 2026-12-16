@@ -24,11 +24,11 @@ import {
 import { GrokBotExportError } from "./bot-export-error.js";
 import { looksLikeCredential } from "./credentials.js";
 import { routineLeftovers } from "./grok-bot.js";
-import { readRakazoBotExport } from "./rakazo-export.js";
+import { readRakazoBotExport } from "./vnbot-export.js";
 import type { AgentImportParse } from "./types.js";
 import { memoryItem } from "./types.js";
 
-export { readRakazoBotExport, readRakazoBotImportJson } from "./rakazo-export.js";
+export { readRakazoBotExport, readRakazoBotImportJson } from "./vnbot-export.js";
 
 type RakazoRoutine = RakazoBotImport["routines"][number];
 

@@ -12,7 +12,7 @@ export function execComputerShell() {
   const files = new Map<string, { content: Buffer; executable: boolean }>();
   let exportedNames: string[] = [];
   function run(command: string[], input: Buffer = Buffer.alloc(0)): ExecOutput {
-    const write = command.indexOf("rakazo-write");
+    const write = command.indexOf("vnbot-write");
     if (write >= 0) {
       files.set(command[write + 1]!, { content: input, executable: command[write + 2] === "700" });
       return {};

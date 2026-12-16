@@ -61,7 +61,7 @@ export function codeModeAgentTool(
       const runner = createRequire(import.meta.url).resolve("@rakazo/adapters/code-mode-runner");
       const wasm = createRequire(runner).resolve("quickjs-wasi/quickjs.wasm");
       // Deno's own caches must not survive a run or be shared between users.
-      await using directory = await mkdtempDisposable(join(tmpdir(), "rakazo-code-"));
+      await using directory = await mkdtempDisposable(join(tmpdir(), "vnbot-code-"));
       deadline.throwIfAborted();
       const child = spawn(
         deno,

@@ -716,7 +716,7 @@ export const PREPARE_LINUX_DESKTOP = [
 export const INSTALL_LINUX_BROWSER = [
   "if ! command -v google-chrome >/dev/null && ! command -v chromium >/dev/null; then",
   '  if [ "$(id -u)" -eq 0 ]; then root=""; else root="sudo -n"; fi',
-  "  package=$(mktemp /tmp/rakazo-chrome-XXXXXX.deb)",
+  "  package=$(mktemp /tmp/vnbot-chrome-XXXXXX.deb)",
   "  trap 'rm -f \"$package\"' EXIT",
   '  curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o "$package"',
   `  $root env DEBIAN_FRONTEND=noninteractive ${APT} install -y -qq "$package"`,

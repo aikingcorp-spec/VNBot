@@ -51,7 +51,7 @@ import {
 } from "./sessions.js";
 
 /** The CLI lists each MCP tool as `mcp__<server>__<tool>`. */
-const TOOL_SERVER = "rakazo";
+const TOOL_SERVER = "vnbot";
 const TOOL_PREFIX = `mcp__${TOOL_SERVER}__`;
 
 /**
@@ -77,7 +77,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   } else if (method === "tools/list") {
     send({ id, result: { tools } });
   } else if (method === "tools/call") {
-    send({ id, result: { isError: true, content: [{ type: "text", text: "Rakazo runs its tools itself." }] } });
+    send({ id, result: { isError: true, content: [{ type: "text", text: "VNBot runs its tools itself." }] } });
   } else if (method === "ping") {
     send({ id, result: {} });
   } else {
@@ -342,7 +342,7 @@ function checkInit(event: Record<string, unknown>, expectTools: boolean): void {
     (entry) => entry && typeof entry === "object" && entry.name === TOOL_SERVER,
   ) as { status?: unknown } | undefined;
   if (expectTools && server?.status !== "connected") {
-    throw new Error("Claude Code could not load Rakazo's tools.");
+    throw new Error("Claude Code could not load VNBot's tools.");
   }
 }
 
@@ -403,7 +403,7 @@ export function streamClaudeCode(
         (index) => frames[index]?.type === "assistant",
       );
       taken = resumable;
-      files = await mkdtemp(join(tmpdir(), "rakazo-claude-code-request-"));
+      files = await mkdtemp(join(tmpdir(), "vnbot-claude-code-request-"));
       const cwd = workingFolder();
       await checkClaudeCode(cwd, options.signal);
       const systemFile = join(files, "system.md");

@@ -446,7 +446,7 @@ describe("ComposerModelPicker", () => {
         label: "Gemini (Antigravity CLI)",
         auth: "cli",
         placeholder: true,
-        cliSetup: { signInCommand: 'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login' },
+        cliSetup: { signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login' },
       },
     ] as never);
     const onConnectProvider = vi.fn();

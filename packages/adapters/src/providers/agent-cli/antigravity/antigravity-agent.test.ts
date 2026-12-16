@@ -1,4 +1,13 @@
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -21,13 +30,47 @@ afterEach(() => {
 });
 
 describe("antigravityAgent", () => {
+  it("uses the same private directory in the sign-in command and the CLI after upgrade", async () => {
+    const home = useTestHome();
+    const old = join(home, ".rakazo-antigravity");
+    mkdirSync(old, { mode: 0o700 });
+    writeFileSync(join(old, "marker"), "existing profile");
+    const profile = join(home, ".vnbot-antigravity");
+    for (const attempt of [1, 2]) {
+      const launch = await antigravityAgent.launch({
+        files: home,
+        instructions: "",
+        toolServer: "",
+        env: {},
+      });
+      expect(launch.args, String(attempt)).toContain(profile);
+      expect(readFileSync(join(profile, "marker"), "utf8")).toBe("existing profile");
+    }
+    expect(antigravityAgent.signIn).toContain("$HOME/.vnbot-antigravity");
+    expect([antigravityAgent.notInstalled, antigravityAgent.signIn].join(" ")).not.toMatch(
+      /rakazo/i,
+    );
+  });
+
+  it("does not replace an existing VNBot profile with an older profile", async () => {
+    const home = useTestHome();
+    for (const name of [".rakazo-antigravity", ".vnbot-antigravity"]) {
+      mkdirSync(join(home, name), { mode: 0o700 });
+      writeFileSync(join(home, name, "marker"), name);
+    }
+    await antigravityAgent.launch({ files: home, instructions: "", toolServer: "", env: {} });
+    for (const name of [".rakazo-antigravity", ".vnbot-antigravity"]) {
+      expect(readFileSync(join(home, name, "marker"), "utf8")).toBe(name);
+    }
+  });
+
   it("turns off every built-in tool and adds Rakazo's instructions to each session", () => {
     expect(
-      antigravityAgent.sessionMeta?.({ instructions: "You are Pip.", toolServer: "rakazo" }),
+      antigravityAgent.sessionMeta?.({ instructions: "You are Pip.", toolServer: "vnbot" }),
     ).toEqual({
       antigravity: {
         enabledTools: [],
-        eagerMcpServers: ["rakazo"],
+        eagerMcpServers: ["vnbot"],
         systemPrompt: { append: "You are Pip." },
       },
     });
@@ -40,10 +83,10 @@ describe("antigravityAgent", () => {
   it("recognizes a call to Rakazo's tools with or without the CLI's mcp_ prefix", () => {
     const reported = (title: string) =>
       antigravityAgent.reportedToolName?.({ sessionUpdate: "tool_call", title });
-    const askUser = antigravityAgent.toolCallName("rakazo", "ask_user");
+    const askUser = antigravityAgent.toolCallName("vnbot", "ask_user");
 
-    expect(reported("mcp_rakazo_ask_user")).toBe(askUser);
-    expect(reported("rakazo_ask_user")).toBe(askUser);
+    expect(reported("mcp_vnbot_ask_user")).toBe(askUser);
+    expect(reported("vnbot_ask_user")).toBe(askUser);
     // The CLI's own tools keep their names, so the runtime still refuses them.
     expect(reported("run_command")).toBe("run_command");
   });
@@ -55,10 +98,10 @@ describe("antigravityAgent", () => {
     const launch = await antigravityAgent.launch({
       files: operatorHome,
       instructions: "You are Pip.",
-      toolServer: "rakazo",
+      toolServer: "vnbot",
       env,
     });
-    const profile = join(operatorHome, ".rakazo-antigravity");
+    const profile = join(operatorHome, ".vnbot-antigravity");
     const cliBinDir = join(operatorHome, ".antigravity", "antigravity", "bin");
     expect(launch).toEqual({
       args: ["acp", "--gemini-dir", profile, "--process-per-session"],
@@ -71,7 +114,7 @@ describe("antigravityAgent", () => {
     "refuses a profile accessible to other users",
     async () => {
       const home = useTestHome();
-      const profile = join(home, ".rakazo-antigravity");
+      const profile = join(home, ".vnbot-antigravity");
       mkdirSync(profile);
       chmodSync(profile, 0o755);
 
@@ -81,16 +124,19 @@ describe("antigravityAgent", () => {
     },
   );
 
-  it("refuses a profile that redirects to another directory", async () => {
-    const home = useTestHome();
-    const target = join(home, "another-profile");
-    mkdirSync(target, { mode: 0o700 });
-    symlinkSync(target, join(home, ".rakazo-antigravity"), "junction");
+  it.each([".vnbot-antigravity", ".rakazo-antigravity"])(
+    "refuses a redirected profile at %s",
+    async (name) => {
+      const home = useTestHome();
+      const target = join(home, "another-profile");
+      mkdirSync(target, { mode: 0o700 });
+      symlinkSync(target, join(home, name), "junction");
 
-    await expect(
-      antigravityAgent.launch({ files: home, instructions: "", toolServer: "", env: {} }),
-    ).rejects.toThrow("private directory before using Antigravity");
-  });
+      await expect(
+        antigravityAgent.launch({ files: home, instructions: "", toolServer: "", env: {} }),
+      ).rejects.toThrow("private directory before using Antigravity");
+    },
+  );
 
   it("is a deployment model the operator configures with the CLI's own sign-in", () => {
     const model = resolveDeploymentModel({
