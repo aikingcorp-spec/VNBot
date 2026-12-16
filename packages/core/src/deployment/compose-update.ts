@@ -115,10 +115,8 @@ export function isLocalImageTag(tag: string): boolean {
 }
 
 /**
- * The source-addressed per-commit tag the publish workflow pushes. This has to agree character for
- * character with `docker/metadata-action`'s `type=sha`. The workflow deliberately raises
- * `DOCKER_METADATA_SHORT_SHA_LENGTH` to 40 so source-addressed image tags cannot collide at the
- * action's unsafe seven-character default.
+ * The full commit tag written by promote.sh after the customer Compose smoke.
+ * Main builds have their own build- tags and cannot replace a verified release.
  */
 export function commitImageTag(commit: string): string {
   if (!COMMIT.test(commit)) throw new Error("A commit tag needs a resolved commit.");
@@ -579,10 +577,13 @@ export function upsertEnvAssignments(
   return rendered.endsWith(newline) ? rendered : `${rendered}${newline}`;
 }
 
+type UpdateChannel = "main" | "stable";
+
 export interface UpdateRequest {
   repoUrl: string;
   branch: string;
   official: boolean;
+  channel: UpdateChannel;
 }
 
 export type UpdateRequestResult = { request: UpdateRequest } | { error: string };
@@ -594,14 +595,23 @@ export type UpdateRequestResult = { request: UpdateRequest } | { error: string }
 export function validateUpdateRequest(input: {
   repoUrl?: unknown;
   branch?: unknown;
+  channel?: unknown;
 }): UpdateRequestResult {
   if (typeof input.repoUrl !== "string") return { error: "A repository URL is required." };
   if (typeof input.branch !== "string") return { error: "A branch is required." };
+  if (input.channel !== undefined && input.channel !== "main" && input.channel !== "stable") {
+    return { error: 'Update channel must be "main" or "stable".' };
+  }
   const url = normalizeRepoUrl(input.repoUrl);
   if ("error" in url) return { error: url.error };
   const branch = normalizeUpdateBranch(input.branch);
   if ("error" in branch) return { error: branch.error };
   return {
-    request: { repoUrl: url.url, branch: branch.branch, official: isOfficialRepoUrl(url.url) },
+    request: {
+      repoUrl: url.url,
+      branch: branch.branch,
+      official: isOfficialRepoUrl(url.url),
+      channel: input.channel ?? "stable",
+    },
   };
 }

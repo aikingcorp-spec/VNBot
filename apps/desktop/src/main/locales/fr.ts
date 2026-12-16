@@ -1,4 +1,258 @@
 export const FR_MESSAGES: Record<string, string> = {
+  "About {name}": "À propos de {name}",
+  "Check for Updates…": "Rechercher des mises à jour…",
+  "Computer Access…": "Accès à l’ordinateur…",
+  "Revoke Local Computer Access": "Révoquer l’accès à l’ordinateur local",
+  "Change VNBot Server…": "Changer de serveur VNBot…",
+  "Switch Server": "Changer de serveur",
+  "Open Server in New Window": "Ouvrir le serveur dans une nouvelle fenêtre",
+  "Add Server…": "Ajouter un serveur…",
+  "Hide {name}": "Masquer {name}",
+  "Hide Others": "Masquer les autres",
+  "Show All": "Tout afficher",
+  "Quick Ask": "Question rapide",
+  "Open VNBot": "Ouvrir VNBot",
+  "Recent Bots": "Bots récents",
+  "{name}, unread": "{name}, non lu",
+  "1 unread chat": "1 discussion non lue",
+  "{count} unread chats": "{count} discussions non lues",
+  "Quit {name}": "Quitter {name}",
+  "Quit and Stop Bots": "Quitter et arrêter les bots",
+  File: "Fichier",
+  Exit: "Quitter",
+  Quit: "Quitter",
+  Edit: "Édition",
+  Undo: "Annuler",
+  Redo: "Rétablir",
+  Cut: "Couper",
+  Copy: "Copier",
+  "Copy Link Address": "Copier l’adresse du lien",
+  Paste: "Coller",
+  "Paste and Match Style": "Coller et adapter le style",
+  Delete: "Supprimer",
+  "Select All": "Tout sélectionner",
+  Speech: "Parole",
+  "Start Speaking": "Commencer la lecture",
+  "Stop Speaking": "Arrêter la lecture",
+  View: "Présentation",
+  "Actual Size": "Taille réelle",
+  "Zoom In": "Zoom avant",
+  "Zoom Out": "Zoom arrière",
+  "Toggle Full Screen": "Plein écran",
+  Window: "Fenêtre",
+  Minimize: "Placer dans le Dock",
+  Zoom: "Réduire/agrandir",
+  Close: "Fermer",
+  "Close Window": "Fermer la fenêtre",
+  "Bring All to Front": "Tout ramener au premier plan",
+  "Checking for Updates…": "Recherche de mises à jour…",
+  "Downloading Update…": "Téléchargement de la mise à jour…",
+  "Restart to Update…": "Redémarrer pour mettre à jour…",
+  "Downloading VNBot {version}…": "Téléchargement de VNBot {version}…",
+  "VNBot {version} is ready to install.": "VNBot {version} est prêt à être installé.",
+  Restart: "Redémarrer",
+  Later: "Plus tard",
+  "Could not install the update.": "Impossible d’installer la mise à jour.",
+  "Could not check for updates.": "Impossible de rechercher des mises à jour.",
+  "VNBot is up to date.": "VNBot est à jour.",
+  "Version {version}": "Version {version}",
+  "Automatic updates are turned off for this install.":
+    "Les mises à jour automatiques sont désactivées pour cette installation.",
+  "Automatic updates only run in an installed build.":
+    "Les mises à jour automatiques ne fonctionnent que dans une version installée.",
+  "No desktop releases are published for this build yet.":
+    "Aucune version de bureau n’est encore publiée pour cette build.",
+  "Move VNBot to Applications to install updates.":
+    "Déplacez VNBot dans Applications pour installer les mises à jour.",
+  "Free up disk space to install updates.":
+    "Libérez de l’espace disque pour installer les mises à jour.",
+  "This update could not be verified. Reinstall VNBot from a trusted download.":
+    "Impossible de vérifier cette mise à jour. Réinstallez VNBot depuis un téléchargement fiable.",
+  "The update could not be completed. Try again later.":
+    "Impossible de terminer la mise à jour. Réessayez plus tard.",
+  "Could not reach the update server.": "Impossible de joindre le serveur de mises à jour.",
+  "Let your voice provider read and control {app} while you talk?":
+    "Autoriser votre fournisseur de services vocaux à lire le contenu de {app} et à contrôler l’application pendant que vous parlez ?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Il recevra votre audio et le texte de la fenêtre et pourra voir des images de toute la fenêtre de l’application.",
+  "Start live control": "Démarrer le contrôle en direct",
+  "Allow local computer access?": "Autoriser l’accès à l’ordinateur local ?",
+  "Allow bots to use this computer?": "Autoriser les bots à utiliser cet ordinateur ?",
+  "Let a bot browse through this computer?":
+    "Autoriser un bot à naviguer sur le Web via cet ordinateur ?",
+  "Approved sites": "Sites autorisés",
+  Cancel: "Annuler",
+  Allow: "Autoriser",
+  "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
+    "Les bots de {host} peuvent exécuter des commandes, lire et modifier des fichiers et lancer des apps avec les autorisations de votre compte. Vous pouvez révoquer l’accès dans les Réglages.",
+  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can turn it off in Settings.":
+    "Les bots de cette instance locale peuvent exécuter des commandes, lire et modifier des fichiers et lancer des apps avec les autorisations de votre compte. Vous pouvez le désactiver dans les Réglages.",
+  "Local computer access requires an app-managed local instance.":
+    "L’accès à l’ordinateur local nécessite une instance locale gérée par l’app.",
+  "Local server is unavailable": "Le serveur local n’est pas disponible",
+  "A sign-in attempt is already active. Cancel it and retry.":
+    "Une connexion est déjà en cours. Annulez-la et réessayez.",
+  "Could not open browser sign-in. Close other sign-in attempts and retry.":
+    "Impossible d’ouvrir la connexion dans le navigateur. Fermez les autres tentatives de connexion et réessayez.",
+  "Sign-in callback rejected. Return to VNBot to retry.":
+    "La réponse de connexion a été refusée. Revenez à VNBot pour réessayer.",
+  "You can close this tab and return to VNBot.":
+    "Vous pouvez fermer cet onglet et revenir à VNBot.",
+  "Set up VNBot": "Configurer VNBot",
+  "Quit VNBot": "Quitter VNBot",
+  "Welcome to VNBot": "Bienvenue dans VNBot",
+  Instance: "Instance",
+  "This computer": "Cet ordinateur",
+  "Existing instance": "Instance existante",
+  "Technical details": "Détails techniques",
+  "Setup progress": "Progression de la configuration",
+  "Server address": "Adresse du serveur",
+  Headers: "En-têtes",
+  "Name: value": "Nom : valeur",
+  "Check connection": "Tester la connexion",
+  Continue: "Continuer",
+  Retry: "Réessayer",
+  "Getting ready…": "Préparation…",
+  "Downloading VNBot…": "Téléchargement de VNBot…",
+  "Starting VNBot…": "Démarrage de VNBot…",
+  "Almost ready…": "Presque prêt…",
+  "VNBot is ready.": "VNBot est prêt.",
+  "{size} downloaded": "{size} téléchargés",
+  "{done} of {total}": "{done} sur {total}",
+  "Connecting…": "Connexion…",
+  "Checking…": "Vérification…",
+  "VNBot answered at {url}.": "VNBot a répondu à {url}.",
+  "Enter a server address first.": "Saisissez d’abord une adresse de serveur.",
+  "Could not save that address.": "Impossible d’enregistrer cette adresse.",
+  "Could not save that address. Try again.": "Impossible d’enregistrer cette adresse. Réessayez.",
+  "Could not follow the local stack. Try again.":
+    "Impossible de suivre la stack locale. Réessayez.",
+  "Could not start the local stack. Try again.":
+    "Impossible de démarrer la stack locale. Réessayez.",
+  "Could not run the connection check. Try again.": "Impossible de tester la connexion. Réessayez.",
+  "Setup bridge unavailable.": "Le pont de configuration n’est pas disponible.",
+  "Setup could not start. Quit VNBot and try again.":
+    "Impossible de lancer la configuration. Quittez VNBot et réessayez.",
+  "Enter a server address.": "Saisissez une adresse de serveur.",
+  "Enter a valid http:// or https:// address.": "Saisissez une adresse http:// ou https:// valide.",
+  "Enter a valid server address. Public servers require HTTPS; a new local instance must use localhost.":
+    "Saisissez une adresse de serveur valide. Les serveurs publics exigent HTTPS ; une nouvelle instance locale doit utiliser localhost.",
+  "Invalid custom headers": "En-têtes personnalisés non valides",
+  "That address redirects elsewhere. Enter the final VNBot server address.":
+    "Cette adresse redirige ailleurs. Saisissez l’adresse finale du serveur VNBot.",
+  "That address did not respond like a VNBot server.":
+    "Cette adresse n’a pas répondu comme un serveur VNBot.",
+  "The server answered with HTTP {status}.": "Le serveur a répondu avec HTTP {status}.",
+  "Timed out reaching that address.": "Délai dépassé pour joindre cette adresse.",
+  "Nothing is listening at that address yet.": "Rien n’écoute encore à cette adresse.",
+  "That host could not be found.": "Cet hôte est introuvable.",
+  "The server's HTTPS certificate was rejected.": "Le certificat HTTPS du serveur a été refusé.",
+  "Could not reach that address.": "Impossible de joindre cette adresse.",
+  "A connection attempt is already running.": "Une tentative de connexion est déjà en cours.",
+  "Could not open that server. {detail}": "Impossible d’ouvrir ce serveur. {detail}",
+  "Could not reconnect to the saved server. {detail}":
+    "Impossible de se reconnecter au serveur enregistré. {detail}",
+  "The server page did not become ready.": "La page du serveur n’a pas été prête.",
+  "Page failed to load.": "Impossible de charger la page.",
+  "Renderer stopped ({reason}).": "Le moteur de rendu s’est arrêté ({reason}).",
+  "Renderer stopped after load.": "Le moteur de rendu s’est arrêté après le chargement.",
+  "Could not open that server. Renderer stopped.":
+    "Impossible d’ouvrir ce serveur. Le moteur de rendu s’est arrêté.",
+  "Could not open that server. Renderer stopped. The previous instance was restored for the next launch.":
+    "Impossible d’ouvrir ce serveur. Le moteur de rendu s’est arrêté. L’instance précédente a été restaurée pour le prochain lancement.",
+  "Could not open that server. The previous instance was left unchanged.":
+    "Impossible d’ouvrir ce serveur. L’instance précédente n’a pas été modifiée.",
+  "Could not save setup. The previous instance was restored.":
+    "Impossible d’enregistrer la configuration. L’instance précédente a été restaurée.",
+  "Connected, but could not save setup for the next launch. Try Continue again.":
+    "Connecté, mais impossible d’enregistrer la configuration pour le prochain lancement. Cliquez à nouveau sur Continuer.",
+  "The app-managed VNBot services are not ready. Retry setup.":
+    "Les services VNBot gérés par l’app ne sont pas prêts. Relancez la configuration.",
+  "Docker is installed, but Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin.":
+    "Docker est installé, mais Docker Compose est absent. Installez Docker Desktop ou le docker-compose-plugin.",
+  "Could not check Docker Compose. Check the output below, then retry.":
+    "Impossible de vérifier Docker Compose. Consultez la sortie ci-dessous, puis réessayez.",
+  "This user cannot access Docker. Add it to the docker group (sudo usermod -aG docker $USER), then sign out and back in.":
+    "Cet utilisateur n’a pas accès à Docker. Ajoutez-le au groupe docker (sudo usermod -aG docker $USER), puis déconnectez-vous et reconnectez-vous.",
+  "The start was interrupted. Retry to continue.":
+    "Le démarrage a été interrompu. Réessayez pour continuer.",
+  "Images for {tag} are not published yet. Try again in a few minutes.":
+    "Les images de {tag} ne sont pas encore publiées. Réessayez dans quelques minutes.",
+  "Could not bind a local port after retrying. Retry to choose another port.":
+    "Impossible d’utiliser un port local après plusieurs tentatives. Réessayez pour choisir un autre port.",
+  "Docker has no free network address pools. Remove unused Docker networks or expand Docker’s address pools, then retry.":
+    "Docker n’a plus de plage d’adresses réseau libre. Supprimez les réseaux Docker inutilisés ou étendez les plages d’adresses de Docker, puis réessayez.",
+  "Could not reach the image registry. Check the internet connection, then retry.":
+    "Impossible de joindre le registre d’images. Vérifiez la connexion Internet, puis réessayez.",
+  "Docker stopped answering. Start Docker, then retry.":
+    "Docker ne répond plus. Démarrez Docker, puis réessayez.",
+  "Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin, then retry.":
+    "Docker Compose est absent. Installez Docker Desktop ou le docker-compose-plugin, puis réessayez.",
+  "Downloading VNBot images failed. Check the output below, then retry.":
+    "Le téléchargement des images VNBot a échoué. Consultez la sortie ci-dessous, puis réessayez.",
+  "VNBot services did not start. Check the output below, then retry.":
+    "Les services VNBot n’ont pas démarré. Consultez la sortie ci-dessous, puis réessayez.",
+  "The stack started but the web app did not answer. Retry, and check the output below.":
+    "La stack a démarré, mais l’app web n’a pas répondu. Réessayez et consultez la sortie ci-dessous.",
+  "Check that the desktop stack’s .env file is readable and no larger than 4 MiB, then retry.":
+    "Vérifiez que le fichier .env de la stack locale de l’application de bureau est lisible et ne dépasse pas 4 Mio, puis réessayez.",
+  "Could not prepare the local stack. Retry.": "Impossible de préparer la stack locale. Réessayez.",
+  "Could not stop the local stack. Check that Docker is running, then try again.":
+    "Impossible d’arrêter la stack locale. Vérifiez que Docker est en cours d’exécution, puis réessayez.",
+  "Settings…": "Réglages…",
+  "New…": "Nouveau…",
+  Go: "Aller",
+  Back: "Précédent",
+  Forward: "Suivant",
+  "Next Bot": "Bot suivant",
+  "Previous Bot": "Bot précédent",
+  "Command Menu…": "Menu des commandes…",
+  "Toggle Sidebar": "Afficher/masquer la barre latérale",
+  "Find…": "Rechercher…",
+  "Search Bots…": "Rechercher des bots…",
+  "The window closed before the app loaded.":
+    "La fenêtre s’est fermée avant le chargement de l’app.",
+  "New Group Chat": "Nouvelle discussion de groupe",
+  "Connect Apps…": "Connecter des apps…",
+  "Chat Details": "Détails de la discussion",
+  Help: "Aide",
+  "Keyboard Shortcuts": "Raccourcis clavier",
+  "Your data stays on this computer.": "Vos données restent sur cet ordinateur.",
+  "Connect to a server you or your team already run.":
+    "Connectez-vous à un serveur que vous ou votre équipe exploitez déjà.",
+  "VNBot needs Docker Desktop to run on this computer.":
+    "VNBot a besoin de Docker Desktop pour fonctionner sur cet ordinateur.",
+  "VNBot needs Docker to run on this computer.":
+    "VNBot a besoin de Docker pour fonctionner sur cet ordinateur.",
+  "Docker Desktop is a free app that runs VNBot in the background. Install it and open it once.":
+    "Docker Desktop est une app gratuite qui exécute VNBot en arrière-plan. Installez-la et ouvrez-la une fois.",
+  "Install Docker Engine and start it.": "Installez Docker Engine et démarrez-le.",
+  "Download Docker Desktop": "Télécharger Docker Desktop",
+  "Install Docker": "Installer Docker",
+  "Docker is installed but not running. Open it to continue.":
+    "Docker est installé mais ne fonctionne pas. Ouvrez-le pour continuer.",
+  "Starting {app}…": "Démarrage de {app}…",
+  "Docker is installed but not running. Start the Docker service to continue.":
+    "Docker est installé mais ne fonctionne pas. Démarrez le service Docker pour continuer.",
+  "VNBot stopped unexpectedly.": "VNBot s’est arrêté de façon inattendue.",
+  Reload: "Recharger",
+  "Mac app control": "Contrôle des apps du Mac",
+  "Set up Mac app control": "Configurer le contrôle des apps du Mac",
+  "Commands already work. To use apps, allow Accessibility and Screen Recording for VNBot in System Settings, then restart VNBot.":
+    "Les commandes fonctionnent déjà. Pour utiliser les apps, autorisez Accessibilité et Enregistrement de l’écran pour VNBot dans Réglages Système, puis redémarrez VNBot.",
+  "Open System Settings": "Ouvrir Réglages Système",
+  "Restart VNBot": "Redémarrer VNBot",
+  "Not Now": "Pas maintenant",
+  "Restart VNBot to finish setup": "Redémarrez VNBot pour terminer la configuration",
+  "Keep on Top": "Garder au premier plan",
+  "Open in VNBot": "Ouvrir dans VNBot",
+  "Uninstall…": "Désinstaller…",
+  "Uninstall {name}?": "Désinstaller {name} ?",
+  Uninstall: "Désinstaller",
+  "Allow {name} to ask its bot?": "Autoriser {name} à poser des questions à son bot ?",
+  "Allow {name} to show notifications?": "Autoriser {name} à afficher des notifications ?",
+  "{name} was removed.": "{name} a été supprimé.",
+  "Move to Trash": "Placer dans la corbeille",
   "Could not prepare your VNBot data folder.":
     "Impossible de préparer votre dossier de données VNBot.",
   "Could not load this device’s sign-in configuration.":
@@ -22,182 +276,10 @@ export const FR_MESSAGES: Record<string, string> = {
     "Cette version de VNBot ne peut pas ouvrir la base de données sur cet ordinateur.",
   "Reinstall VNBot using the installer for this computer.":
     "Réinstallez VNBot avec le programme d’installation prévu pour cet ordinateur.",
-  "Set up VNBot": "Configurer VNBot",
-  Quit: "Quitter",
-  "Welcome to VNBot": "Bienvenue dans VNBot",
   "Choose which server this app should use.": "Choisissez le serveur que cette app doit utiliser.",
   Email: "E-mail",
   Code: "Code",
   "Send a new code": "Envoyer un nouveau code",
-  Instance: "Instance",
-  "This computer": "Cet ordinateur",
-  "Your data stays on this computer.": "Vos données restent sur cet ordinateur.",
-  "Existing instance": "Instance existante",
-  "Connect to a server you or your team already run.":
-    "Connectez-vous à un serveur que vous ou votre équipe exploitez déjà.",
-  "Server address": "Adresse du serveur",
-  Headers: "En-têtes",
-  "Check connection": "Tester la connexion",
-  Continue: "Continuer",
-  "Quit VNBot": "Quitter VNBot",
-  "Technical details": "Détails techniques",
-  "Setup progress": "Progression de la configuration",
-  "Name: value": "Nom : valeur",
-  "The window closed before the app loaded.":
-    "La fenêtre s’est fermée avant le chargement de l’app.",
-  "Renderer stopped after load.": "Le moteur de rendu s’est arrêté après le chargement.",
-  "VNBot {version} is ready to install.": "VNBot {version} est prêt à être installé.",
-  Restart: "Redémarrer",
-  Later: "Plus tard",
-  "Could not install the update.": "Impossible d’installer la mise à jour.",
-  "Could not check for updates.": "Impossible de rechercher des mises à jour.",
-  "VNBot is up to date.": "VNBot est à jour.",
-  "Version {version}": "Version {version}",
-  "Computer Access…": "Accès à l’ordinateur…",
-  "Revoke Local Computer Access": "Révoquer l’accès à l’ordinateur local",
-  "Settings…": "Réglages…",
-  "Check for Updates…": "Rechercher des mises à jour…",
-  "Change VNBot Server…": "Changer de serveur VNBot…",
-  "New…": "Nouveau…",
-  "New Group Chat": "Nouvelle discussion de groupe",
-  "Connect Apps…": "Connecter des apps…",
-  Help: "Aide",
-  "Keyboard Shortcuts": "Raccourcis clavier",
-  Speech: "Parole",
-  "Start Speaking": "Commencer la lecture",
-  "Stop Speaking": "Arrêter la lecture",
-  Edit: "Édition",
-  Undo: "Annuler",
-  Redo: "Rétablir",
-  Cut: "Couper",
-  Copy: "Copier",
-  Paste: "Coller",
-  "Paste and Match Style": "Coller et adapter le style",
-  Delete: "Supprimer",
-  "Select All": "Tout sélectionner",
-  "Find…": "Rechercher…",
-  "Search Bots…": "Rechercher des bots…",
-  Go: "Aller",
-  Back: "Précédent",
-  Forward: "Suivant",
-  "Next Bot": "Bot suivant",
-  "Previous Bot": "Bot précédent",
-  "Command Menu…": "Menu des commandes…",
-  View: "Présentation",
-  "Toggle Sidebar": "Afficher/masquer la barre latérale",
-  "Chat Details": "Détails de la discussion",
-  "Actual Size": "Taille réelle",
-  "Zoom In": "Zoom avant",
-  "Zoom Out": "Zoom arrière",
-  "Toggle Full Screen": "Plein écran",
-  "About {name}": "À propos de {name}",
-  "Hide {name}": "Masquer {name}",
-  "Hide Others": "Masquer les autres",
-  "Show All": "Tout afficher",
-  "Quit {name}": "Quitter {name}",
-  File: "Fichier",
-  Window: "Fenêtre",
-  Minimize: "Placer dans le Dock",
-  Zoom: "Réduire/agrandir",
-  "Close Window": "Fermer la fenêtre",
-  "Bring All to Front": "Tout ramener au premier plan",
-  Exit: "Quitter",
-  Close: "Fermer",
-  "The server answered with HTTP {status}.": "Le serveur a répondu avec HTTP {status}.",
-  "Page failed to load.": "Impossible de charger la page.",
-  "Renderer stopped ({reason}).": "Le moteur de rendu s’est arrêté ({reason}).",
-  "Automatic updates are turned off for this install.":
-    "Les mises à jour automatiques sont désactivées pour cette installation.",
-  "Automatic updates only run in an installed build.":
-    "Les mises à jour automatiques ne fonctionnent que dans une version installée.",
-  "No desktop releases are published for this build yet.":
-    "Aucune version de bureau n’est encore publiée pour cette build.",
-  "Move VNBot to Applications to install updates.":
-    "Déplacez VNBot dans Applications pour installer les mises à jour.",
-  "Free up disk space to install updates.":
-    "Libérez de l’espace disque pour installer les mises à jour.",
-  "This update could not be verified. Reinstall VNBot from a trusted download.":
-    "Impossible de vérifier cette mise à jour. Réinstallez VNBot depuis un téléchargement fiable.",
-  "The update could not be completed. Try again later.":
-    "Impossible de terminer la mise à jour. Réessayez plus tard.",
-  "Could not reach the update server.": "Impossible de joindre le serveur de mises à jour.",
-  "Sign-in callback rejected. Return to VNBot to retry.":
-    "La réponse de connexion a été refusée. Revenez à VNBot pour réessayer.",
-  "You can close this tab and return to VNBot.":
-    "Vous pouvez fermer cet onglet et revenir à VNBot.",
-  "This user cannot access Docker. Add it to the docker group (sudo usermod -aG docker $USER), then sign out and back in.":
-    "Cet utilisateur n’a pas accès à Docker. Ajoutez-le au groupe docker (sudo usermod -aG docker $USER), puis déconnectez-vous et reconnectez-vous.",
-  "The start was interrupted. Retry to continue.":
-    "Le démarrage a été interrompu. Réessayez pour continuer.",
-  "Images for {tag} are not published yet. Try again in a few minutes.":
-    "Les images de {tag} ne sont pas encore publiées. Réessayez dans quelques minutes.",
-  "Could not bind a local port after retrying. Retry to choose another port.":
-    "Impossible d’utiliser un port local après plusieurs tentatives. Réessayez pour choisir un autre port.",
-  "Docker has no free network address pools. Remove unused Docker networks or expand Docker’s address pools, then retry.":
-    "Docker n’a plus de plage d’adresses réseau libre. Supprimez les réseaux Docker inutilisés ou étendez les plages d’adresses de Docker, puis réessayez.",
-  "Could not reach the image registry. Check the internet connection, then retry.":
-    "Impossible de joindre le registre d’images. Vérifiez la connexion Internet, puis réessayez.",
-  "Docker stopped answering. Start Docker, then retry.":
-    "Docker ne répond plus. Démarrez Docker, puis réessayez.",
-  "Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin, then retry.":
-    "Docker Compose est absent. Installez Docker Desktop ou le docker-compose-plugin, puis réessayez.",
-  "Downloading VNBot images failed. Check the output below, then retry.":
-    "Le téléchargement des images VNBot a échoué. Consultez la sortie ci-dessous, puis réessayez.",
-  "VNBot services did not start. Check the output below, then retry.":
-    "Les services VNBot n’ont pas démarré. Consultez la sortie ci-dessous, puis réessayez.",
-  "Could not stop the local stack. Check that Docker is running, then try again.":
-    "Impossible d’arrêter la stack locale. Vérifiez que Docker est en cours d’exécution, puis réessayez.",
-  "Could not prepare the local stack. Retry.": "Impossible de préparer la stack locale. Réessayez.",
-  "VNBot needs Docker to run on this computer.":
-    "VNBot a besoin de Docker pour fonctionner sur cet ordinateur.",
-  "VNBot needs Docker Desktop to run on this computer.":
-    "VNBot a besoin de Docker Desktop pour fonctionner sur cet ordinateur.",
-  "Docker is installed, but Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin.":
-    "Docker est installé, mais Docker Compose est absent. Installez Docker Desktop ou le docker-compose-plugin.",
-  "Could not check Docker Compose. Check the output below, then retry.":
-    "Impossible de vérifier Docker Compose. Consultez la sortie ci-dessous, puis réessayez.",
-  "Starting {app}…": "Démarrage de {app}…",
-  "The stack started but the web app did not answer. Retry, and check the output below.":
-    "La stack a démarré, mais l’app web n’a pas répondu. Réessayez et consultez la sortie ci-dessous.",
-  "Docker is installed but not running. Start the Docker service to continue.":
-    "Docker est installé mais ne fonctionne pas. Démarrez le service Docker pour continuer.",
-  "Docker is installed but not running. Open it to continue.":
-    "Docker est installé mais ne fonctionne pas. Ouvrez-le pour continuer.",
-  "Local server is unavailable": "Le serveur local n’est pas disponible",
-  "Enter a valid http:// or https:// address.": "Saisissez une adresse http:// ou https:// valide.",
-  "That address redirects elsewhere. Enter the final VNBot server address.":
-    "Cette adresse redirige ailleurs. Saisissez l’adresse finale du serveur VNBot.",
-  "That address did not respond like a VNBot server.":
-    "Cette adresse n’a pas répondu comme un serveur VNBot.",
-  "The server page did not become ready.": "La page du serveur n’a pas été prête.",
-  "Could not open that server. {detail}": "Impossible d’ouvrir ce serveur. {detail}",
-  "Allow local computer access?": "Autoriser l’accès à l’ordinateur local ?",
-  "Allow bots to use this computer?": "Autoriser les bots à utiliser cet ordinateur ?",
-  Cancel: "Annuler",
-  Allow: "Autoriser",
-  "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
-    "Les bots de {host} peuvent exécuter des commandes, lire et modifier des fichiers et lancer des apps avec les autorisations de votre compte. Vous pouvez révoquer l’accès dans les Réglages.",
-  "Could not open that server. Renderer stopped. The previous instance was restored for the next launch.":
-    "Impossible d’ouvrir ce serveur. Le moteur de rendu s’est arrêté. L’instance précédente a été restaurée pour le prochain lancement.",
-  "Could not open that server. Renderer stopped.":
-    "Impossible d’ouvrir ce serveur. Le moteur de rendu s’est arrêté.",
-  "A sign-in attempt is already active. Cancel it and retry.":
-    "Une connexion est déjà en cours. Annulez-la et réessayez.",
-  "Could not open browser sign-in. Close other sign-in attempts and retry.":
-    "Impossible d’ouvrir la connexion dans le navigateur. Fermez les autres tentatives de connexion et réessayez.",
-  "Local computer access requires an app-managed local instance.":
-    "L’accès à l’ordinateur local nécessite une instance locale gérée par l’app.",
-  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access from the app menu.":
-    "Les bots de cette instance locale peuvent exécuter des commandes, lire et modifier des fichiers et lancer des apps avec les autorisations de votre compte. Vous pouvez révoquer l’accès depuis le menu de l’app.",
-  "Could not reconnect to the saved server. {detail}":
-    "Impossible de se reconnecter au serveur enregistré. {detail}",
-  "VNBot stopped unexpectedly.": "VNBot s’est arrêté de façon inattendue.",
-  Reload: "Recharger",
-  "Timed out reaching that address.": "Délai dépassé pour joindre cette adresse.",
-  "Nothing is listening at that address yet.": "Rien n’écoute encore à cette adresse.",
-  "That host could not be found.": "Cet hôte est introuvable.",
-  "The server's HTTPS certificate was rejected.": "Le certificat HTTPS du serveur a été refusé.",
-  "Could not reach that address.": "Impossible de joindre cette adresse.",
   "Enter a valid email address.": "Saisissez une adresse e-mail valide.",
   "Enter the 6-digit code.": "Saisissez le code à 6 chiffres.",
   "Could not finish signing in. Request a new code.":
@@ -210,64 +292,11 @@ export const FR_MESSAGES: Record<string, string> = {
     "L’accès de cet appareil a été révoqué. Contactez l’assistance VNBot.",
   "Enter the email code first.": "Saisissez d’abord le code reçu par e-mail.",
   "That code was not accepted.": "Ce code n’a pas été accepté.",
-  "Enter a server address.": "Saisissez une adresse de serveur.",
-  "Invalid custom headers": "En-têtes personnalisés non valides",
-  "A connection attempt is already running.": "Une tentative de connexion est déjà en cours.",
-  "Enter a valid server address. Public servers require HTTPS; a new local instance must use localhost.":
-    "Saisissez une adresse de serveur valide. Les serveurs publics exigent HTTPS ; une nouvelle instance locale doit utiliser localhost.",
-  "The app-managed VNBot services are not ready. Retry setup.":
-    "Les services VNBot gérés par l’app ne sont pas prêts. Relancez la configuration.",
-  "Could not open that server. The previous instance was left unchanged.":
-    "Impossible d’ouvrir ce serveur. L’instance précédente n’a pas été modifiée.",
-  "Could not save setup. The previous instance was restored.":
-    "Impossible d’enregistrer la configuration. L’instance précédente a été restaurée.",
-  "Connected, but could not save setup for the next launch. Try Continue again.":
-    "Connecté, mais impossible d’enregistrer la configuration pour le prochain lancement. Cliquez à nouveau sur Continuer.",
-  "Quit and Stop Bots": "Quitter et arrêter les bots",
-  "Getting ready…": "Préparation…",
-  "Downloading VNBot…": "Téléchargement de VNBot…",
-  "Starting VNBot…": "Démarrage de VNBot…",
-  "Almost ready…": "Presque prêt…",
-  "VNBot is ready.": "VNBot est prêt.",
-  "{size} downloaded": "{size} téléchargés",
-  "Download Docker Desktop": "Télécharger Docker Desktop",
-  "Install Docker": "Installer Docker",
-  Retry: "Réessayer",
-  "Docker Desktop is a free app that runs VNBot in the background. Install it and open it once.":
-    "Docker Desktop est une app gratuite qui exécute VNBot en arrière-plan. Installez-la et ouvrez-la une fois.",
-  "Install Docker Engine and start it.": "Installez Docker Engine et démarrez-le.",
-  "Connecting…": "Connexion…",
-  "Could not save that address.": "Impossible d’enregistrer cette adresse.",
-  "Could not save that address. Try again.": "Impossible d’enregistrer cette adresse. Réessayez.",
-  "Could not follow the local stack. Try again.":
-    "Impossible de suivre la stack locale. Réessayez.",
-  "Could not start the local stack. Try again.":
-    "Impossible de démarrer la stack locale. Réessayez.",
-  "Enter a server address first.": "Saisissez d’abord une adresse de serveur.",
-  "Checking…": "Vérification…",
-  "VNBot answered at {url}.": "VNBot a répondu à {url}.",
-  "Could not run the connection check. Try again.": "Impossible de tester la connexion. Réessayez.",
-  "Setup could not start. Quit VNBot and try again.":
-    "Impossible de lancer la configuration. Quittez VNBot et réessayez.",
   "Check your email for a code.": "Consultez votre e-mail pour le code.",
-  "Setup bridge unavailable.": "Le pont de configuration n’est pas disponible.",
   "If VNBot is already on in the list, switch it off and on again.":
     "Si VNBot est déjà activé dans la liste, désactivez-le puis réactivez-le.",
   "VNBot could not download or verify its screen driver. Check your connection, allow the VNBot driver download if blocked, then try again.":
     "VNBot n’a pas pu télécharger ou vérifier son pilote de contrôle de l’écran. Vérifiez votre connexion, autorisez le téléchargement du pilote VNBot s’il est bloqué, puis réessayez.",
-  "Mac app control": "Contrôle des apps du Mac",
-  "Restart VNBot to finish setup": "Redémarrez VNBot pour terminer la configuration",
-  "Set up Mac app control": "Configurer le contrôle des apps du Mac",
-  "Commands already work. To use apps, allow Accessibility and Screen Recording for VNBot in System Settings, then restart VNBot.":
-    "Les commandes fonctionnent déjà. Pour utiliser les apps, autorisez Accessibilité et Enregistrement de l’écran pour VNBot dans Réglages Système, puis redémarrez VNBot.",
-  "Restart VNBot": "Redémarrer VNBot",
-  "Not Now": "Pas maintenant",
-  "Open System Settings": "Ouvrir Réglages Système",
-  "Downloading VNBot {version}…": "Téléchargement de VNBot {version}…",
-  "Checking for Updates…": "Recherche de mises à jour…",
-  "Downloading Update…": "Téléchargement de la mise à jour…",
-  "Restart to Update…": "Redémarrer pour mettre à jour…",
-  "Copy Link Address": "Copier l’adresse du lien",
   "Download the latest VNBot installer for Linux from vnbot.run.":
     "Téléchargez le dernier programme d’installation VNBot pour Linux sur vnbot.run.",
   "Access denied. Ask your VNBot administrator to invite your email, or use an invited address.":
@@ -288,4 +317,25 @@ export const FR_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "Impossible de lire cette partie de l'écran.",
+  "Can't tell which window is on top here.":
+    "Impossible de savoir quelle fenêtre est au premier plan ici.",
+  "Password fields can't be picked.":
+    "Les champs de mot de passe ne peuvent pas être sélectionnés.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "La sélection n'est pas disponible sur ce bureau. Appuyez sur Entrée pour demander sans sélection.",
+  "Point and Ask": "Pointer et demander",
+  "Region of {app}": "Zone de {app}",
+  Screen: "Écran",
+  "Screen region": "Zone de l'écran",
+  "This looks like a password or key, so it can't be picked.":
+    "Cela ressemble à un mot de passe ou une clé, donc impossible de le sélectionner.",
+  "This window is private, so it can't be picked.":
+    "Cette fenêtre est privée, donc impossible de la sélectionner.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Pour sélectionner une zone, autorisez VNBot dans Réglages Système > Confidentialité et sécurité > Enregistrement de l'écran.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Pour sélectionner, autorisez VNBot dans Réglages Système > Confidentialité et sécurité > Accessibilité.",
+  "Turn on accessibility support to pick.":
+    "Activez la prise en charge de l'accessibilité pour sélectionner.",
 };

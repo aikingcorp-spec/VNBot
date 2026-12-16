@@ -47,6 +47,7 @@ function makeBot(id: string, spaceId: string, name: string, overrides?: Partial<
     title: "",
     description: "Sales helper",
     instructions: "Always qualify leads.",
+    conversationMode: "shared",
     color: "#2A92FE",
     avatarSet: "vnbot",
     notifyOnFinish: true,
@@ -313,6 +314,8 @@ function createFakeBotShareStore() {
   };
 
   const prisma = {
+    space: { findUnique: vi.fn(async () => ({ pausedAt: null })) },
+    spacePolicy: { findUnique: vi.fn(async () => null) },
     bot: {
       findFirst: vi.fn(
         async ({ where }: { where: { id?: string; spaceId?: string; userId?: string } }) => {

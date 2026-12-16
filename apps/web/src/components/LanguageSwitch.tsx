@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { cn } from "@rakazo/ui-web/lib/utils";
 import { ChevronDown, Globe } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
@@ -8,7 +9,7 @@ import { importChunk } from "../lib/platform/preload-recovery";
 
 const loadMenu = () => importChunk(() => import("./LanguageSwitchMenu"));
 const LanguageSwitchMenu = lazy(loadMenu);
-const preloadMenu = () => void loadMenu().catch(() => undefined);
+const preloadMenu = () => void bestEffort("preload the language menu", loadMenu());
 
 const triggerClass =
   // off-scale: 14px matches the 0.3.9 language switch.

@@ -10,6 +10,7 @@ import {
 import { MODEL_UNPRICED_FOR_CREDITS_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  appliedModelRole,
   chooseModelCredential,
   findModelCredential,
   findModelCredentialById,
@@ -19,6 +20,10 @@ import {
   resolveWithSpaceOwnerFallback,
   runWithSystemBypass,
 } from "@rakazo/db";
+import {
+  assertPersonalCliAvailable,
+  connectablePersonalCli,
+} from "../cli-models/personal-cli-connections.js";
 import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
 import { availableModelCreditOfferings } from "../model-credits/routing.js";
 import type { ModelCredentialAuthKind } from "../runtime/pi/models/pi-catalog-availability.js";
@@ -29,10 +34,14 @@ import {
   UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE,
 } from "../runtime/pi/models/pi-catalog-availability.js";
 import type {
+  CodexCatalogConnection,
   CodexLiveCatalog,
   CodexLiveReadOptions,
 } from "../runtime/pi/models/pi-codex-catalog.js";
-import { codexLiveListsModel } from "../runtime/pi/models/pi-codex-catalog.js";
+import {
+  codexLiveAvailability,
+  codexLiveListsModel,
+} from "../runtime/pi/models/pi-codex-catalog.js";
 import type { CatalogReads } from "../runtime/pi/models/pi-live-catalog.js";
 import {
   liveCatalogEntry,
@@ -55,6 +64,8 @@ import {
 } from "./endpoints/openai-compatible-url.js";
 import type { modelCredentialDto } from "./model-connect.js";
 import { compatibleModelThinkingLevels } from "./model-connect.js";
+import { readModelCredential } from "./model-credential-read.js";
+import { loadModelDetails } from "./model-display.js";
 import {
   MODEL_PROVIDER_NOT_ALLOWED_ERROR,
   modelProviderAllowed,
@@ -112,14 +123,38 @@ export async function connectionServesModel(
     secretStore: Pick<SecretStore, "load">;
     codexCatalog?: CodexLiveCatalog;
     reads?: CatalogReads;
+    mode?: "display" | "runnable";
   },
   userId: string,
   credential: { secretId: string },
   provider: string,
   modelId: string,
 ): Promise<boolean> {
-  if (isCatalogModelChoice(provider, modelId)) {
-    if (!modelAuthIsRestricted(provider, modelId)) return true;
+  const bundled = isCatalogModelChoice(provider, modelId);
+  if (bundled && !modelAuthIsRestricted(provider, modelId)) return true;
+  // Models no live catalog lists, such as decision models, are not tied to an account.
+  if (!bundled && !liveCatalogEntry(provider, modelId)) return true;
+  if (deps.mode === "display" && provider === CHATGPT_OAUTH_PROVIDER) {
+    const { secretId } = credential;
+    const details = await readOnce(
+      deps.reads,
+      `catalog-details:${userId}:${secretId}`,
+      async () => {
+        const row = await deps.prisma.secret.findFirst({
+          where: { id: secretId, userId, spaceId: null },
+          select: { id: true, ciphertext: true, modelDisplay: true },
+        });
+        return row && loadModelDetails(deps.prisma, deps.secretStore, userId, row, "catalog");
+      },
+    );
+    if (bundled && (!details || catalogModelAvailableForAuth(provider, modelId, details.kind)))
+      return true;
+    // Only a subscription can add models from its live account catalog.
+    return (
+      details?.kind === "oauth" && codexLiveListsModel(deps.codexCatalog, userId, details, modelId)
+    );
+  }
+  if (bundled) {
     return !(await validateStoredModelAuth(
       deps.prisma,
       deps.secretStore,
@@ -132,8 +167,6 @@ export async function connectionServesModel(
       deps.reads,
     ));
   }
-  // Models no live catalog lists, such as decision models, are not tied to an account.
-  if (!liveCatalogEntry(provider, modelId)) return true;
   return credentialLiveListsModel(
     deps.prisma,
     deps.secretStore,
@@ -197,6 +230,7 @@ export class ModelConnectionGoneError extends Error {
 }
 
 export type SpaceCatalogAuth = {
+  codexConnections?: CodexCatalogConnection[];
   managedProvider?: string;
   managedProviders?: string[];
   byProvider: Partial<Record<string, ModelCredentialAuthKind>>;
@@ -239,14 +273,16 @@ export function spaceCanRunCatalogModel(
 /**
  * Auth kinds for the credentials `chooseModelCredential` would select in this space.
  * Each catalog model uses the preference that owns that model id, then the provider
- * preference, then the newest account credential. An unreadable selected secret stays
- * disconnected instead of falling through to an older key.
+ * preference, then the newest account credential. Only the display catalog may use saved
+ * settings without verifying that the selected credential still loads.
  */
 export async function modelCredentialAuthKindsForSpace(
   prisma: PrismaClient,
   secretStore: Pick<SecretStore, "load">,
   scope: Pick<Actor, "userId" | "spaceId">,
   hostedProvider?: string,
+  mode: "display" | "runnable" = "runnable",
+  includePersonalConnections = false,
 ): Promise<SpaceCatalogAuth> {
   const allowlist = modelProviderAllowlist();
   const providers =
@@ -346,37 +382,50 @@ export async function modelCredentialAuthKindsForSpace(
   for (const provider of managedProviders) empty.byProvider[provider] = "api_key";
   if (selections.length === 0) return empty;
 
+  const personal = includePersonalConnections
+    ? credentials.filter(
+        (row) => row.id && canonicalPiProviderId(row.provider) === CHATGPT_OAUTH_PROVIDER,
+      )
+    : [];
+  const ids = new Set(selections.map((selection) => selection.secretId));
+  if (personal.length > 1) for (const row of personal) ids.add(row.secretId);
   const secrets = await prisma.secret.findMany({
     where: {
-      id: { in: [...new Set(selections.map((selection) => selection.secretId))] },
+      id: { in: [...ids] },
       userId: scope.userId,
       spaceId: null,
     },
-    select: { id: true, ciphertext: true },
+    select: { id: true, ciphertext: true, modelDisplay: true },
   });
-  const ciphertextById = new Map(secrets.map((secret) => [secret.id, secret.ciphertext]));
+  const byId = new Map(secrets.map((secret) => [secret.id, secret]));
   // Every catalog model of a provider shares one secret; load each once per operation.
   const kindBySecretId = new Map<string, Promise<ModelCredentialAuthKind | undefined>>();
-  const decryptKind = async (secretId: string): Promise<ModelCredentialAuthKind | undefined> => {
-    const ciphertext = ciphertextById.get(secretId);
-    if (!ciphertext) return undefined;
-    try {
-      const plaintext = await secretStore.load(ciphertext, secretId);
-      const kind = modelCredentialAuthKindFromPlaintext(plaintext);
-      const models = modelSettingsOf(plaintext);
-      if (models) empty.modelSettingsBySecretId![secretId] = models;
-      return kind;
-    } catch (error) {
-      if (error instanceof SecretStoreUnavailableError) throw error;
-      return undefined;
-    }
+  const lookupKind = async (secretId: string): Promise<ModelCredentialAuthKind | undefined> => {
+    const row = byId.get(secretId);
+    if (!row?.ciphertext) return undefined;
+    const details = await loadModelDetails(
+      prisma,
+      secretStore,
+      scope.userId,
+      row,
+      mode === "display" ? "catalog" : "selection",
+    );
+    if (details?.models) empty.modelSettingsBySecretId![secretId] = details.models;
+    return details?.kind;
   };
   const readKind = (secretId: string): Promise<ModelCredentialAuthKind | undefined> => {
-    if (!kindBySecretId.has(secretId)) kindBySecretId.set(secretId, decryptKind(secretId));
+    if (!kindBySecretId.has(secretId)) kindBySecretId.set(secretId, lookupKind(secretId));
     return kindBySecretId.get(secretId)!;
   };
 
   const auth = empty;
+  if (personal.length > 1) {
+    auth.codexConnections = [];
+    for (const { id, secretId } of personal) {
+      const kind = await readKind(secretId);
+      if (kind) auth.codexConnections.push({ id, secretId, kind });
+    }
+  }
   for (const selection of selections) {
     const kind = await readKind(selection.secretId);
     if (selection.modelSpecific) {
@@ -402,6 +451,14 @@ export function validateModelAuthAvailability(
   credentialPlaintext?: string,
 ): string | undefined {
   if (!credentialPlaintext) return undefined;
+  const parsed = parseModelSecret(credentialPlaintext);
+  if (parsed.kind === "cli") {
+    const requested = usableModelId(modelId);
+    if (!requested || !(parsed.enabledModelIds ?? []).includes(requested)) {
+      return "Choose a model offered by this local CLI connection.";
+    }
+    return undefined;
+  }
   const authKind = modelCredentialAuthKindFromPlaintext(credentialPlaintext);
   const catalogEntry = listPiCatalog().find(
     (item) => item.provider === canonicalPiProviderId(provider) && item.id === modelId,
@@ -467,9 +524,15 @@ export async function connectedModelSeesImages(
   if (catalogImages !== undefined || catalogKnowsModel(provider, modelId))
     return modelAcceptsImageInput(provider, modelId, catalogImages);
   const settings = credential
-    ? await loadModelSecret(deps.prisma, deps.secretStore, userId, credential.secretId).then(
-        (secret) => (secret ? connectionModelSettings(secret, provider, modelId, credential) : {}),
-      )
+    ? await withCredentialOwner(deps.prisma, userId, credential, async (ownerUserId) => {
+        const secret = await loadModelSecret(
+          deps.prisma,
+          deps.secretStore,
+          ownerUserId,
+          credential.secretId,
+        );
+        return secret ? connectionModelSettings(secret, provider, modelId, credential) : {};
+      })
     : {};
   return modelAcceptsImageInput(provider, modelId, catalogImages ?? settings.images);
 }
@@ -495,21 +558,18 @@ export function loadStoredModelSecret(
     );
     if (!secret) return { status: "missing" };
     try {
-      const plaintext = await secretStore.load(secret.ciphertext, secret.id);
+      const plaintext = await readModelCredential(
+        secretStore,
+        secret.ciphertext,
+        secret.id,
+        "selection",
+      );
       return { status: "loaded", ciphertext: secret.ciphertext, plaintext };
     } catch (error) {
       if (error instanceof SecretStoreUnavailableError) throw error;
       return { status: "unreadable", ciphertext: secret.ciphertext };
     }
   });
-}
-
-function modelSettingsOf(plaintext: string) {
-  try {
-    return parseModelSecret(plaintext).models;
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -528,7 +588,11 @@ export function withLiveModelSettings(
     const secretId =
       auth.secretIdByModel[entry.provider]?.[entry.id] ?? auth.secretIdByProvider[entry.provider];
     const settings = secretId ? auth.modelSettingsBySecretId?.[secretId]?.[entry.id] : undefined;
-    const described = liveCatalogEntry(entry.provider, entry.id, settings);
+    const described = liveCatalogEntry(entry.provider, entry.id, {
+      ...settings,
+      images: settings?.images ?? entry.images,
+      reasoning: settings?.reasoning ?? entry.reasoning,
+    });
     return described
       ? {
           ...entry,
@@ -571,12 +635,20 @@ export async function prepareStoredModelAuth(
     // A secret that decrypts but does not parse is as unreadable as a corrupt one.
     return { ref: secret.ciphertext, auth: { status: "unreadable" } };
   }
-  // validateModelAuthAvailability already parsed the secret without throwing.
   if (
-    message &&
-    (await codexLiveListsModel(live, userId, parseModelSecret(plaintext), modelId, liveOpts))
+    live &&
+    provider === CHATGPT_OAUTH_PROVIDER &&
+    (message || isCatalogModelChoice(provider, modelId))
   ) {
-    return { ref: secret.ciphertext, auth: { status: "ready" } };
+    const available = await codexLiveAvailability(
+      live,
+      userId,
+      parseModelSecret(plaintext),
+      modelId,
+      liveOpts,
+    );
+    if (available !== undefined)
+      message = available ? undefined : UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE;
   }
   return {
     ref: secret.ciphertext,
@@ -652,9 +724,15 @@ export type ConnectedModelResolution = {
   credentialId?: string | null;
   /** Restrict fallback to the actor's own credentials, never borrowing the Space owner's. */
   actorOnly?: boolean;
+  /** A server-selected Main backup may keep the connection pinned by the Space owner. */
+  allowInheritedMainBackup?: boolean;
+  /** A soft preference, never a saved connection pin. */
+  preferredCredentialId?: string | null;
   hostedProvider?: string;
   codexCatalog?: CodexLiveCatalog;
   reads?: CatalogReads;
+  /** Already read by the settings picker, keyed by the account's secret row. */
+  displayModelIds?: (secretId: string) => Promise<string[] | undefined>;
   /** Preview a connection save using the same runtime selection. */
   replacement?: { credentialId: string; secret: StoredModelSecret; defaultModel?: string | null };
 };
@@ -669,26 +747,45 @@ async function findConnectedModelCredentialForActor(
 ): Promise<ModelCredential> {
   if (resolution.credentialId)
     return findModelCredentialById(prisma, actor, resolution.credentialId, provider);
+  if (resolution.preferredCredentialId) {
+    const preferred = await findModelCredentialById(
+      prisma,
+      actor,
+      resolution.preferredCredentialId,
+      provider,
+    );
+    if (preferred) return preferred;
+  }
   let selected = await findModelCredential(prisma, actor, provider, modelId);
   const replacement = resolution.replacement;
   if (
     selected &&
-    selected.id === replacement?.credentialId &&
+    replacement &&
+    selected.id === replacement.credentialId &&
     replacement.defaultModel !== undefined
   ) {
     selected = { ...selected, defaultModel: replacement.defaultModel };
   }
-  const readSecret = (credential: { id: string; secretId: string }) =>
-    credential.id === replacement?.credentialId
-      ? Promise.resolve(replacement.secret)
-      : loadModelSecret(prisma, secretStore, actor.userId, credential.secretId, resolution.reads);
+  const enabledModels = async (credential: { id: string; secretId: string }) => {
+    if (resolution.displayModelIds) return resolution.displayModelIds(credential.secretId);
+    const secret =
+      replacement && credential.id === replacement.credentialId
+        ? replacement.secret
+        : await loadModelSecret(
+            prisma,
+            secretStore,
+            actor.userId,
+            credential.secretId,
+            resolution.reads,
+          );
+    return secret?.kind === "openai_compatible" ? secret.enabledModelIds : [];
+  };
   const id = usableModelId(modelId);
   if (!selected || provider !== OPENAI_COMPATIBLE_PROVIDER_ID || !id) return selected;
   if (selected.defaultModel === id) return selected;
-  const secret = await readSecret(selected);
   const preferred = {
     credential: selected,
-    enabledModelIds: secret?.kind === "openai_compatible" ? secret.enabledModelIds : [],
+    enabledModelIds: await enabledModels(selected),
     defaultModel: selected.defaultModel,
   };
   if (preferred.enabledModelIds?.includes(id)) return selected;
@@ -699,18 +796,17 @@ async function findConnectedModelCredentialForActor(
   const candidates = [];
   for (const credential of credentials) {
     if (credential.id === selected.id) continue;
-    const candidate = await readSecret(credential);
     candidates.push({
       credential: { ...credential, defaultModel: null, thinkingLevel: null },
       defaultModel: null,
-      enabledModelIds: candidate?.kind === "openai_compatible" ? candidate.enabledModelIds : [],
+      enabledModelIds: await enabledModels(credential),
     });
   }
   return selectCompatibleModelCredential(preferred, candidates, id)?.credential ?? selected;
 }
 
-function withCredentialOwner<T>(
-  prisma: PrismaClient,
+export function withCredentialOwner<T>(
+  prisma: Pick<PrismaClient, "secret">,
   actorUserId: string,
   credential: { userId?: string },
   fn: (ownerUserId: string, borrowed: boolean) => Promise<T>,
@@ -731,7 +827,45 @@ export async function findConnectedModelCredential(
   modelId?: string | null,
   resolution: ConnectedModelResolution = {},
 ): Promise<ModelCredential> {
-  if (resolution.credentialId || resolution.replacement || resolution.actorOnly) {
+  const actorOnly = resolution.actorOnly || connectablePersonalCli(provider) !== undefined;
+  if (resolution.credentialId && resolution.allowInheritedMainBackup && !actorOnly) {
+    const { value } = await resolveWithSpaceOwnerFallback(
+      prisma,
+      actor,
+      "resolve pinned Space owner backup connection",
+      async (scope, borrowed) => {
+        if (borrowed) {
+          const membership = await prisma.spaceMember.findUnique({
+            where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
+            select: { userId: true },
+          });
+          if (!membership) return null;
+          const own = await appliedModelRole(prisma, actor, "main");
+          if (own.primary || own.backups.length) return null;
+          const owner = await appliedModelRole(prisma, scope, "main");
+          if (
+            !owner.backups.some(
+              (choice) =>
+                choice.credentialId === resolution.credentialId &&
+                choice.provider === provider &&
+                choice.modelId === modelId,
+            )
+          )
+            return null;
+        }
+        return findConnectedModelCredentialForActor(
+          prisma,
+          secretStore,
+          scope,
+          provider,
+          modelId,
+          resolution,
+        );
+      },
+    );
+    return value;
+  }
+  if (resolution.credentialId || resolution.replacement || actorOnly) {
     return findConnectedModelCredentialForActor(
       prisma,
       secretStore,
@@ -841,7 +975,11 @@ export type BotModelChangeDeps = {
     provider: string,
   ) => void;
   /** The space's default model, used for the thinking-level check when the bot has none. */
-  defaultModel: () => Promise<{ provider: string | null; model: string | null }>;
+  defaultModel: () => Promise<{
+    provider: string | null;
+    model: string | null;
+    credentialId?: string | null;
+  }>;
 };
 
 export type BotModelChangeResult =
@@ -908,6 +1046,18 @@ export async function validateBotModelChange(
       }
       return { ok: false, error: PINNED_PROVIDER_NOT_CONNECTED };
     }
+    const isPersonalCli = connectablePersonalCli(provider) !== undefined;
+    if (isPersonalCli) {
+      try {
+        await assertPersonalCliAvailable(provider, {
+          prisma: deps.prisma,
+          billingEnabled: Boolean(deps.hostedProvider),
+        });
+      } catch (error) {
+        if (error instanceof ConnectionSetupError) return { ok: false, error: error.message };
+        throw error;
+      }
+    }
     const checkError = await withCredentialOwner(
       deps.prisma,
       input.userId,
@@ -925,7 +1075,7 @@ export async function validateBotModelChange(
             model,
             deps.codexCatalog,
           ));
-        if (provider === OPENAI_COMPATIBLE_PROVIDER_ID) {
+        if (provider === OPENAI_COMPATIBLE_PROVIDER_ID || isPersonalCli) {
           const error = await validateSelectedModelChoice(
             deps.prisma,
             deps.secretStore,
@@ -966,11 +1116,16 @@ export async function validateBotModelChange(
     const effectiveProvider = provider ?? defaults?.provider;
     const effectiveModelId = model ?? defaults?.model;
     if (effectiveProvider && effectiveModelId) {
+      const resolution =
+        defaults || changing
+          ? { credentialId: defaults ? defaults.credentialId : credentialId }
+          : { preferredCredentialId: credentialId, actorOnly: true };
       const { allowed } = await prepareAllowedThinkingLevels(
         deps,
         scope,
         effectiveProvider,
         effectiveModelId,
+        resolution,
       );
       if (allowed && !allowed.includes(thinkingLevel)) {
         return { ok: false, error: `Thinking level must be one of: ${allowed.join(", ")}` };
@@ -1080,7 +1235,11 @@ export async function validateConnectedModelChoice(
   modelId: string,
   resolution: ConnectedModelResolution = {},
 ) {
-  if (resolution.hostedProvider && (await hasHostedModelCredits(prisma, actor, provider))) {
+  if (
+    !resolution.credentialId &&
+    resolution.hostedProvider &&
+    (await hasHostedModelCredits(prisma, actor, provider))
+  ) {
     return (
       modelCreditOfferings()
         ? approvedModelCreditOffering(provider, modelId)
@@ -1098,6 +1257,24 @@ export async function validateConnectedModelChoice(
     resolution,
   );
   if (!credential) return PINNED_PROVIDER_NOT_CONNECTED;
+  if (
+    provider === CHATGPT_OAUTH_PROVIDER &&
+    resolution.codexCatalog &&
+    isCatalogModelChoice(provider, modelId)
+  )
+    return withCredentialOwner(prisma, actor.userId, credential, (ownerUserId) =>
+      validateStoredModelAuth(
+        prisma,
+        secretStore,
+        ownerUserId,
+        credential.secretId,
+        provider,
+        modelId,
+        resolution.codexCatalog,
+        undefined,
+        resolution.reads,
+      ),
+    );
   return withCredentialOwner(prisma, actor.userId, credential, (ownerUserId) =>
     validateSelectedModelChoice(
       prisma,
@@ -1125,7 +1302,8 @@ async function validateSelectedModelChoice(
   // Compatible catalog entries are placeholders, not evidence that this
   // connection enables that id. Only legacy connections keep that exception.
   if (provider !== OPENAI_COMPATIBLE_PROVIDER_ID) {
-    return isCatalogModelChoice(provider, modelId) ||
+    if (
+      isCatalogModelChoice(provider, modelId) ||
       (await credentialLiveListsModel(
         prisma,
         secretStore,
@@ -1136,8 +1314,27 @@ async function validateSelectedModelChoice(
         resolution.codexCatalog,
         resolution.reads,
       ))
-      ? undefined
-      : UNKNOWN_PROVIDER_MODEL;
+    ) {
+      return undefined;
+    }
+    const secret = await loadModelSecret(
+      prisma,
+      secretStore,
+      actor.userId,
+      credential.secretId,
+      resolution.reads,
+    );
+    if (secret?.kind === "cli") {
+      const enabled = [
+        ...new Set(
+          [credential.defaultModel, ...(secret.enabledModelIds ?? [])]
+            .map((id) => usableModelId(id))
+            .filter((id): id is string => id !== null),
+        ),
+      ];
+      return enabled.includes(modelId.trim()) ? undefined : UNKNOWN_PROVIDER_MODEL;
+    }
+    return UNKNOWN_PROVIDER_MODEL;
   }
   const savedChoice = await prisma.userModelPreference.findFirst({
     where: {
@@ -1235,8 +1432,13 @@ export function pinnedModelCredentialError(
 ): string | undefined {
   if (!choice.modelProvider || !usableModelId(choice.modelId)) return undefined;
   if (!credential) return PINNED_PROVIDER_NOT_CONNECTED;
-  // The enabled list lives in the secret, so the run path checks openai-compatible ids.
-  if (choice.modelProvider === OPENAI_COMPATIBLE_PROVIDER_ID) return undefined;
+  // The enabled list lives in the secret, so the run path checks openai-compatible and CLI ids.
+  if (
+    choice.modelProvider === OPENAI_COMPATIBLE_PROVIDER_ID ||
+    connectablePersonalCli(choice.modelProvider)
+  ) {
+    return undefined;
+  }
   const modelId = usableModelId(choice.modelId);
   if (
     modelId &&

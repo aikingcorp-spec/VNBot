@@ -5,7 +5,7 @@ import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor, BillingStatus, CommerceBenefits } from "@rakazo/contracts";
 import { afterEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
-import { createRouter } from "../router.js";
+import { createRouter } from "../router-test-support.js";
 import { commerceBenefits } from "./commerce.js";
 
 afterEach(() => vi.unstubAllEnvs());

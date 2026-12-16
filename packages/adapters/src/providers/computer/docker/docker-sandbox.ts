@@ -36,6 +36,7 @@ import {
   readErrorTextWithin,
   readResponseWithin,
   requestDeadline,
+  withAbort,
 } from "@rakazo/core";
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
@@ -54,7 +55,6 @@ import {
   workspaceCwd,
 } from "../../../computers/screens/computer-support.js";
 import { shouldSkipPortableWorkspaceFile } from "../../../storage/workspace-save-policy.js";
-import { withAbort } from "../../../web/web-ssrf.js";
 
 export const MAX_SANDBOX_ERROR_RESPONSE_BYTES = 8 * 1024;
 export const MAX_SANDBOX_SUCCESS_RESPONSE_BYTES = 16 * 1024 * 1024;
@@ -92,7 +92,6 @@ function neverReachedSupervisor(error: unknown): boolean {
   }
   return false;
 }
-
 const SANDBOX_SUCCESS_RESPONSE_TIMEOUT_MS = 30_000;
 
 async function safeBody(res: Response, signal?: AbortSignal): Promise<string> {
@@ -168,11 +167,14 @@ export class DockerSandboxProvider implements SandboxProvider {
     return `${this.supervisorUrl.replace(/\/$/, "")}${path}`;
   }
 
+  /**
+   * A request the supervisor never received means it is down or restarting, as it is for a
+   * moment when a release replaces it: an outage that runs wait out, not a failed computer.
+   */
   private async send(path: string, init: RequestInit): Promise<Response> {
     try {
       return await fetch(this.url(path), init);
     } catch (error) {
-      init.signal?.throwIfAborted();
       if (neverReachedSupervisor(error)) throw new SandboxUnavailableError({ cause: error });
       throw error;
     }
@@ -348,6 +350,7 @@ export class DockerSandboxProvider implements SandboxProvider {
     try {
       home = await this.checkHome(computer, { ...context, signal });
     } catch (error) {
+      // A supervisor that is down says nothing about the computer.
       if (isSandboxGoneError(error) || error instanceof SandboxUnavailableError) throw error;
       throw new SandboxDamagedError({ cause: error });
     }

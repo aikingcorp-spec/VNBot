@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import type { Server } from "node:http";
+import type { IncomingMessage, Server } from "node:http";
 import { createServer, request } from "node:http";
 import path from "node:path";
 import type { Duplex } from "node:stream";
@@ -8,8 +8,38 @@ import {
   contentSecurityPolicyFor,
   withPortalFrameAncestor,
 } from "@rakazo/contracts/content-security-policy";
+import { isLoopbackHost } from "@rakazo/contracts/network-host";
+import {
+  DESKTOP_STACK_CHALLENGE_HEADER,
+  DESKTOP_STACK_PROOF_HEADER,
+  isStackChallenge,
+  loopbackIpAddress,
+  normalizeStackIdentityHost,
+  stackIdentityProof,
+} from "@rakazo/core/node/desktop-stack-identity";
 import type { NativeRuntimeService } from "./native-runtime.js";
 import { createNovncProxy, novncRequestPath } from "./novnc-proxy.js";
+
+function nativeStackProof(req: IncomingMessage, token: string | undefined) {
+  const challenge = req.headers[DESKTOP_STACK_CHALLENGE_HEADER];
+  if (!token || !isStackChallenge(challenge)) return null;
+  const forwarded = [
+    "forwarded",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "x-forwarded-proto",
+    "via",
+  ];
+  if (forwarded.some((name) => req.headers[name] !== undefined)) return null;
+  const host = normalizeStackIdentityHost(req.headers.host);
+  if (!host) return null;
+  const target = new URL(`http://${host}`);
+  if (!isLoopbackHost(target.hostname) || Number(target.port || 80) !== req.socket.localPort)
+    return null;
+  const literal = loopbackIpAddress(target.hostname);
+  if (literal && literal !== loopbackIpAddress(req.socket.localAddress)) return null;
+  return stackIdentityProof(token, { challenge, imageTag: "native", host });
+}
 
 /** Loopback static host for the built web app, with API and screen proxy routes handled locally. */
 export function nativeWeb(input: {
@@ -52,7 +82,15 @@ export function nativeWeb(input: {
             timingSafeEqual(Buffer.from(supplied), Buffer.from(token));
           res.setHeader("cache-control", "no-store");
           res.setHeader("content-type", "application/json");
-          res.writeHead(valid ? 200 : 401).end(JSON.stringify(valid ? { imageTag: "native" } : {}));
+          const proof = nativeStackProof(req, token);
+          if (proof) {
+            res.setHeader(DESKTOP_STACK_PROOF_HEADER, proof);
+            res.writeHead(200).end(JSON.stringify({ ok: true, imageTag: "native" }));
+          } else {
+            res
+              .writeHead(valid ? 200 : 401)
+              .end(JSON.stringify(valid ? { imageTag: "native" } : {}));
+          }
           return;
         }
         if (

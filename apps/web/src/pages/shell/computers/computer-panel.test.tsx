@@ -2,15 +2,12 @@
 
 import { i18n } from "@lingui/core";
 import type { Bot, ComputerStatus } from "@rakazo/contracts";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("@lingui/react/macro", () => ({
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 vi.mock("@rakazo/ui-web", () => ({
   BotAvatar: () => null,
   Button: ({
@@ -70,6 +67,8 @@ async function render(
         booting={false}
         showingRecoveryHint={false}
         showComputerRecoveryHint={false}
+        onMeUpdated={vi.fn()}
+        onOpenComputerSettings={vi.fn()}
         onRecovered={() => undefined}
         onRecoveryDismissed={() => undefined}
         onOpen={onOpen}

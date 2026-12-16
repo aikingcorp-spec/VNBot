@@ -6,6 +6,7 @@ import { createContext, Suspense, useContext, useEffect, useRef, useState } from
 import { useSearchParams } from "react-router-dom";
 import type { CloudOffer } from "../../lib/app-place";
 import { fetchAuthCapabilities } from "../../lib/auth/auth-capabilities";
+import { readPlanSelection } from "../../lib/billing/plan-selection";
 import { loadBillingStatus } from "../../lib/billing/referral";
 import { peekInitialBootstrap } from "../../lib/bootstrap";
 import { lazyComponent } from "../../lib/platform/preload-recovery";
@@ -17,6 +18,10 @@ import { useEventListener } from "../../lib/use-event-listener";
 
 const PaywallPage = lazyComponent(() =>
   import("../../pages/auth/Paywall").then((module) => module.PaywallPage),
+);
+
+const PrePaymentSignupSurvey = lazyComponent(() =>
+  import("../account/SignupSurvey").then((module) => module.PrePaymentSignupSurvey),
 );
 
 // A status keeps the client of the space it was read for: another tab can select another
@@ -93,18 +98,21 @@ export function SubscriptionGate({
   paywallExit?: ReactNode;
 }) {
   const [state, setState] = useState<GateState>({ kind: "loading" });
+  const [surveyBeforePayment, setSurveyBeforePayment] = useState(false);
   // This tab's organization. Another tab can select another one at any time; only a switch made
   // here (SPACE_SELECTED_EVENT) moves billing with it.
   const tabSpaceId = useRef<string | null>(null);
   const [supportChat, setSupportChat] = useState<SupportChat | null>(null);
   const { t } = useLingui();
-  // `?plans` links straight to the plan choice.
+  // `?plans` links straight to the plan choice and can carry the tier and billing period.
   const [searchParams, setSearchParams] = useSearchParams();
   const plansOpen = searchParams.has("plans");
+  const selection = readPlanSelection(searchParams);
   const setPlansOpen = (open: boolean) =>
     setSearchParams((params) => {
-      if (open) params.set("plans", "");
-      else {
+      if (open) {
+        if (!params.has("plans")) params.set("plans", "");
+      } else {
         params.delete("plans");
         params.delete("plan");
         params.delete("interval");
@@ -124,12 +132,14 @@ export function SubscriptionGate({
         tabSpaceId.current = selectedSpaceId() ?? me.spaceId;
         const client = createSpaceRpc(tabSpaceId.current);
         const status = await loadBillingStatus(client);
-        if (active && capabilities.crispWebsiteId) {
-          setSupportChat({
-            crispWebsiteId: capabilities.crispWebsiteId,
-            email: me.email,
-            name: me.name,
-          });
+        if (active) {
+          setSurveyBeforePayment(me.signupSurveyBeforePayment === true);
+          if (capabilities.crispWebsiteId)
+            setSupportChat({
+              crispWebsiteId: capabilities.crispWebsiteId,
+              email: me.email,
+              name: me.name,
+            });
         }
         return gateFor(status, client);
       })
@@ -185,15 +195,29 @@ export function SubscriptionGate({
     recheck(() => setState({ kind: "open" }));
   });
 
+  const showSurvey =
+    surveyBeforePayment &&
+    state.kind === "paywall" &&
+    state.status.state === "none" &&
+    state.status.canManage;
   // On the required paywall only: the plans dialog blocks pointer input outside itself.
-  useSupportChat(state.kind === "paywall" ? supportChat : null);
+  useSupportChat(state.kind === "paywall" && !showSurvey ? supportChat : null);
 
   if (state.kind === "loading") return fallback;
   if (state.kind === "paywall") {
     return (
       <Suspense fallback={fallback}>
         {paywallExit}
-        <PaywallPage status={state.status} client={state.client} onTrialStarted={() => recheck()} />
+        {showSurvey ? (
+          <PrePaymentSignupSurvey onDone={() => setSurveyBeforePayment(false)} />
+        ) : (
+          <PaywallPage
+            status={state.status}
+            client={state.client}
+            onTrialStarted={() => recheck()}
+            {...selection}
+          />
+        )}
       </Suspense>
     );
   }
@@ -210,7 +234,16 @@ export function SubscriptionGate({
             className="inset-0 top-0 left-0 block h-dvh max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-background p-0 ring-0 sm:max-w-none"
           >
             <Suspense fallback={fallback}>
-              <PaywallPage status={state.status} client={state.client} dismissible billingEnabled />
+              <PaywallPage
+                status={state.status}
+                client={state.client}
+                dismissible
+                onTrialStarted={() => {
+                  setPlansOpen(false);
+                  recheck();
+                }}
+                {...selection}
+              />
             </Suspense>
           </DialogContent>
         </Dialog>

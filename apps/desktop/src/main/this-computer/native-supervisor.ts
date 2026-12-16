@@ -8,6 +8,7 @@ import {
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
 } from "@rakazo/core/node/secrets-guard";
+import { bestEffort } from "@rakazo/logging";
 import { SUPERVISOR_ENTRY } from "../../../scripts/native-bundle-contract.mjs";
 import { createNativeProcess } from "../native-process.js";
 import type { NativeRuntimeService } from "../native-runtime.js";
@@ -26,7 +27,9 @@ import type { NativeSandboxEnv } from "./native-sandbox-provider.js";
 import { detectNativeSandboxProvider } from "./native-sandbox-provider.js";
 import type { NativeSecrets } from "./native-stack.js";
 
-const DOCKER_INFO_TIMEOUT_MS = 5_000;
+// The probe runs while Postgres, the API and bot browsers start too. A small server can take
+// well over 5 s to answer, and a timeout here leaves the whole session without computers.
+const DOCKER_INFO_TIMEOUT_MS = 20_000;
 const SUPERVISOR_STARTUP_TIMEOUT_MS = 15_000;
 const SUPERVISOR_HEALTH_POLL_MS = 100;
 const SUPERVISOR_HEALTH_REQUEST_TIMEOUT_MS = 1_500;
@@ -362,7 +365,7 @@ export async function startManagedSupervisor(input: {
   try {
     await service.start(startSignal);
   } catch (error) {
-    await service.stop().catch(() => undefined);
+    await bestEffort("stop the native supervisor after startup failed", service.stop());
     if (input.signal?.aborted) throw error;
     smokeLog("RAKAZO_DESKTOP_SMOKE supervisor=fallback");
     return {

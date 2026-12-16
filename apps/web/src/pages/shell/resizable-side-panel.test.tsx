@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResizableSidePanel } from "./resizable-side-panel";
 
-vi.mock("./sidebar/sidebar-layout", () => ({ useBotsSidebarWidth: () => sidebarWidth }));
+vi.mock("./sidebar/sidebar-layout", () => ({ useLeadingPanelWidth: () => sidebarWidth }));
 
 let sidebarWidth: number;
 let host: HTMLDivElement;
@@ -236,5 +236,18 @@ describe("ResizableSidePanel keyboard", () => {
     byId("elsewhere").focus();
     pressEscape(byId("elsewhere"));
     expect(panelOpen()).toBe(true);
+  });
+
+  it("ignores Escape while a popover or dialog is open above the panel", () => {
+    openFromButton("settings");
+    const popover = document.createElement("div");
+    popover.setAttribute("data-slot", "popover-content");
+    document.body.append(popover);
+    try {
+      pressEscape(byId("close"));
+      expect(panelOpen()).toBe(true);
+    } finally {
+      popover.remove();
+    }
   });
 });

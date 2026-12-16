@@ -78,7 +78,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async () => {
   userData = await mkdtemp(path.join(tmpdir(), "rakazo-desktop-e2e-"));
-  // Setup otherwise follows the machine's language; these specs read its English text.
+  // Most specs exercise a saved English preference. The packaged first run uses a fresh profile.
   await writeFile(path.join(userData, "ui-locale.txt"), "en\n");
 });
 
@@ -113,14 +113,28 @@ function launch(extraEnv: Record<string, string> = {}) {
 }
 
 test("a first launch prepares this computer without a server picker", async () => {
+  const packaged = Boolean(process.env.RAKAZO_E2E_EXECUTABLE);
+  if (packaged) await rm(path.join(userData, "ui-locale.txt"));
   app = await launch({ RAKAZO_FORCE_SETUP: "1" });
-  if (process.env.RAKAZO_E2E_EXECUTABLE) {
+  if (packaged) {
     expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(true);
   }
   const setup = await shownWindow(app);
 
   // A fresh install goes straight to this computer; the server picker is only for reopening setup.
-  await expect(setup.getByRole("heading", { name: "Welcome to VNBot" })).toBeVisible();
+  await expect(
+    setup.getByRole("heading", {
+      name: packaged ? "Chào mừng đến với VNBot" : "Welcome to VNBot",
+    }),
+  ).toBeVisible();
+  if (packaged) {
+    await expect(setup.locator("html")).toHaveAttribute("lang", "vi");
+    await expect(setup.locator("#setup-email")).toBeEditable();
+    await expect(setup.locator("#setup-email")).toBeVisible();
+    await expect(setup.getByRole("button", { name: "Tiếp tục", exact: true })).toBeEnabled();
+    await expect(setup.locator("#status")).toBeEmpty();
+    await expect(setup.locator("#diagnosis")).toBeHidden();
+  }
   await expect(setup.getByText("Choose which server this app should use.")).toBeHidden();
   await expect(setup.locator("#instance-choices")).toBeHidden();
   await expect(setup.locator("#mode-cloud")).toHaveCount(0);
@@ -320,12 +334,16 @@ test("setup explains access denial and copies redacted diagnostics before retryi
     await expect(setup.getByRole("button", { name: "Retry" })).toBeEnabled();
     await setup.getByText("Self-diagnosis", { exact: true }).click();
     await expect(setup.getByText("Your existing bot data is kept.")).toBeVisible();
+    const preview = setup.locator("#diagnosis-preview");
+    await expect(preview).toBeVisible();
+    const text = await preview.textContent();
     await setup.getByRole("button", { name: "Copy support info" }).click();
     await expect(setup.getByText("Support info copied.")).toBeVisible();
     await setup.screenshot({
       path: path.join(import.meta.dirname, "screenshots", "12-setup-self-diagnosis.png"),
     });
     const report = await launched.evaluate(({ clipboard }) => clipboard.readText());
+    expect(report.replaceAll("\r\n", "\n")).toBe(text);
     expect(report).toContain("Last error: access-denied");
     expect(report).not.toContain("fake-support-token");
     expect(report).not.toContain(String(address.port));

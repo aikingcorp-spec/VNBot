@@ -163,9 +163,27 @@ describe("readWorkspaceArchive", () => {
     ]);
   });
 
-  it("rejects a directory marker with payload instead of losing bytes", async () => {
+  it.each(["0", "5", "7"])(
+    "rejects a directory marker of type %s with payload instead of losing bytes",
+    async (type) => {
+      await expect(
+        read(archive([{ name: "./skills/", type, content: Buffer.from("work") }])),
+      ).rejects.toThrow("directory marker");
+    },
+  );
+
+  it("checks the effective path from an extended header before discarding a directory", async () => {
     await expect(
-      read(archive([{ name: "./skills/", type: "0", content: Buffer.from("work") }])),
+      read(
+        archive([
+          {
+            name: "./PaxHeaders/x",
+            type: "x",
+            content: Buffer.from(paxRecord("path", "./skills/")),
+          },
+          { name: "./placeholder", type: "0", content: Buffer.from("work") },
+        ]),
+      ),
     ).rejects.toThrow("directory marker");
   });
 

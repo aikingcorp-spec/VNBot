@@ -1,4 +1,4 @@
-import type { JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
+import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
 import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@rakazo/db";
 import { expect, it, vi } from "vitest";
 import { afterSpaceDeparture } from "./spaces/space-departure.js";
@@ -8,6 +8,7 @@ const emptyDeparture: SpaceDeparture = {
   cancelledRunIds: [],
   heldControls: [],
   continuationRunIds: [],
+  memberComputers: [],
   computers: [],
 };
 
@@ -21,6 +22,7 @@ function makeDeps(input: {
       spaceMember: { count: async () => input.remainingSpaces },
       account: { findFirst: async () => (input.scope ? { scope: input.scope } : null) },
     } as unknown as PrismaClient,
+    home: {} as AgentHomeStore,
     sandbox: {} as SandboxProvider,
     jobs: {} as JobPublisher,
     events: {

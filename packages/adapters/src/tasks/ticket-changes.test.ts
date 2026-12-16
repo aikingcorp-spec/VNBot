@@ -43,7 +43,7 @@ function setup(ownerLabs: string[], status = "todo") {
 describe("ticket changes", () => {
   it("publishes but does not wake a bot whose owner has the board off", async () => {
     const s = setup([]);
-    await s.changes(change);
+    expect(await s.changes(change)).toBe("board_disabled");
     expect(s.notify).toHaveBeenCalledTimes(1);
     expect(s.createTask).not.toHaveBeenCalled();
     expect(s.createRun).not.toHaveBeenCalled();
@@ -53,7 +53,7 @@ describe("ticket changes", () => {
     "wakes an assigned %s ticket once using a hidden run",
     async (status) => {
       const s = setup(["board"], status);
-      await s.changes(change);
+      expect(await s.changes(change)).toBe("queued");
       expect(s.createRun).toHaveBeenCalledTimes(1);
       expect(s.createRun).toHaveBeenCalledWith({
         data: expect.objectContaining({ trigger: "tickets", status: "queued" }),
@@ -62,17 +62,14 @@ describe("ticket changes", () => {
       expect(s.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({ name: "run.continue", payload: { runId: "run-1" } }),
       );
-      expect(s.notify).toHaveBeenCalledWith("space-1", {
-        boardId: "board-1",
-        ticketId: "ticket-1",
-      });
+      expect(s.notify).toHaveBeenCalledWith("space-1");
     },
   );
   it.each(["done", "closed", "cancelled"])(
     "does not wake a reassigned %s ticket",
     async (status) => {
       const s = setup(["board"], status);
-      await s.changes(change);
+      expect(await s.changes(change)).toBe("not_queued");
       expect(s.notify).toHaveBeenCalledTimes(1);
       expect(s.createTask).not.toHaveBeenCalled();
       expect(s.createRun).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runPnpm } from "./pnpm.mjs";
@@ -17,17 +17,34 @@ export function checkDockerSourceDependencies(commit) {
       (file) =>
         file === "package.json" ||
         /^(apps|packages)\/[^/]+\/package.json$/.test(file) ||
-        /^infra\/(sandboxes\/supervisor|updater)\/package.json$/.test(file) ||
+        /^infra\/(sandboxes\/(supervisor|protected-browser)|updater)\/package.json$/.test(file) ||
         ["pnpm-lock.yaml", "pnpm-workspace.yaml", ".pnpmfile.cjs"].includes(file) ||
         file.startsWith("patches/"),
     );
+  const dockerfile = execFileSync("git", ["show", `${commit}:infra/compose/Dockerfile`], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  const missing = files.filter(
+    (file) => file.endsWith("/package.json") && !dockerfile.includes(` ${file} `),
+  );
+  if (missing.length)
+    throw new Error(`Docker build is missing workspace manifests: ${missing.join(", ")}`);
   mkdirSync(path.join(root, ".tmp"), { recursive: true });
   const directory = mkdtempSync(path.join(root, ".tmp/vnbot-dependencies-"));
   try {
     for (const file of files) {
       const destination = path.join(directory, file);
       mkdirSync(path.dirname(destination), { recursive: true });
-      writeFileSync(destination, execFileSync("git", ["show", `${commit}:${file}`], { cwd: root }));
+      const fd = openSync(destination, "wx");
+      try {
+        execFileSync("git", ["show", `${commit}:${file}`], {
+          cwd: root,
+          stdio: ["ignore", fd, "pipe"],
+        });
+      } finally {
+        closeSync(fd);
+      }
     }
     // Validate the exact source revision being shipped, without creating another
     // node_modules tree or changing the active workspace's dependencies.

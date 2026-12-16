@@ -7,12 +7,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   files: new Map<string, string>(),
   secure: new Map<string, string>(),
+  spaceId: null as string | null,
   generation: 0,
   apiBase: "https://api.example.test",
   userId: "user-a",
   token: "fake-token-a",
   getSize: vi.fn(),
   rpc: vi.fn(),
+  downloadBytes: vi.fn(),
 }));
 vi.mock("expo-file-system", () => {
   class Node {
@@ -46,6 +48,14 @@ vi.mock("expo-file-system", () => {
     text() {
       return Promise.resolve(this.textSync());
     }
+    get size() {
+      return atob(this.textSync()).length;
+    }
+    moveSync(destination: File) {
+      destination.writeSync(this.textSync());
+      this.delete();
+      this.uri = destination.uri;
+    }
     copySync() {}
   }
   class Directory extends Node {}
@@ -66,10 +76,11 @@ vi.mock("../api/session", () => ({
   currentSessionGeneration: () => state.generation,
   loadSessionToken: async () => state.token,
 }));
+vi.mock("./artifact-bytes", () => ({ downloadArtifactBytes: state.downloadBytes }));
 vi.mock("../api/api", () => ({
   rpc: state.rpc,
   currentApiBase: () => state.apiBase,
-  selectedSpaceId: () => null,
+  selectedSpaceId: () => state.spaceId,
   captureApiRequestContext: async () => ({
     apiBase: state.apiBase,
     headers: { authorization: `Bearer ${state.token}` },
@@ -85,6 +96,7 @@ beforeEach(() => {
   vi.resetModules();
   state.files.clear();
   state.secure.clear();
+  state.spaceId = null;
   state.generation = 0;
   state.apiBase = "https://api.example.test";
   state.userId = "user-a";
@@ -92,15 +104,17 @@ beforeEach(() => {
   state.rpc
     .mockReset()
     .mockImplementation(async (proc: string) =>
-      proc === "me" ? { userId: state.userId } : { contentBase64: "aGk=" },
+      proc === "me" ? { userId: state.userId } : { size: 2, contentBase64: "aGk=" },
     );
+  // An older server without the byte route, so these reads go through the RPC.
+  state.downloadBytes.mockReset().mockResolvedValue(false);
   state.getSize.mockReset().mockImplementation((_uri, success) => success(2000, 1000));
 });
 
 describe("artifact preview caches", () => {
   it("keeps the large-payload download timeout and captured auth context", async () => {
     const api = await load();
-    await api.audioArtifactUri(target, "art-1", "audio/mpeg");
+    await api.playableArtifactUri(target, "art-1", "audio/mpeg");
     expect(state.rpc).toHaveBeenCalledWith(
       "artifacts/get",
       { ...target, artifactId: "art-1" },
@@ -112,6 +126,42 @@ describe("artifact preview caches", () => {
         },
       },
     );
+  });
+
+  it("streams bytes to disk without the RPC and reuses them after a restart", async () => {
+    state.downloadBytes.mockImplementation(async (_context, _id, file) => {
+      file.create();
+      file.writeSync("streamed");
+      return true;
+    });
+    let api = await load();
+    expect(await api.textMobileArtifact(target, "art-1", "text/plain")).toBe("streamed");
+    vi.resetModules();
+    api = await load();
+    expect(await api.textMobileArtifact(target, "art-1", "text/plain")).toBe("streamed");
+    expect(state.downloadBytes).toHaveBeenCalledOnce();
+    expect(state.downloadBytes).toHaveBeenCalledWith(
+      { apiBase: state.apiBase, headers: { authorization: "Bearer fake-token-a" } },
+      "art-1",
+      expect.anything(),
+      { target, assertCurrent: expect.any(Function) },
+    );
+    expect(artifactFetches()).toBe(0);
+  });
+
+  it("shares an in-flight download between a video preview and Share", async () => {
+    const api = await load();
+    const download = deferred<{ contentBase64: string }>();
+    state.rpc.mockImplementation((proc: string) =>
+      proc === "me" ? Promise.resolve({ userId: state.userId }) : download.promise,
+    );
+    vi.mocked(Sharing.isAvailableAsync).mockResolvedValueOnce(true);
+    const preview = api.playableArtifactUri(target, "art-1", "video/mp4");
+    await vi.waitFor(() => expect(artifactFetches()).toBe(1));
+    const share = api.openMobileArtifact(target, "art-1", "clip.mp4", "video/mp4");
+    download.resolve({ contentBase64: "aGk=" });
+    await Promise.all([preview, share]);
+    expect(artifactFetches()).toBe(1);
   });
 
   it("shares concurrent dimensions and downloads and reuses disk after restart", async () => {
@@ -139,7 +189,9 @@ describe("artifact preview caches", () => {
     const fresh = await api.imageArtifactPreview(target, "art-1", "image/png");
     expect(fresh.uri).not.toBe(stored.uri);
     expect(fresh.size).toEqual(stored.size);
-    expect(await api.audioArtifactUri(target, "art-2", "audio/mpeg")).toEqual(expect.any(String));
+    expect(await api.playableArtifactUri(target, "art-2", "audio/mpeg")).toEqual(
+      expect.any(String),
+    );
     vi.mocked(Sharing.isAvailableAsync).mockResolvedValueOnce(true);
     await api.openMobileArtifact(target, "art-3", "attachment.pdf", "application/pdf");
     expect(Sharing.shareAsync).toHaveBeenCalledWith(expect.any(String), {
@@ -246,6 +298,19 @@ describe("artifact preview caches", () => {
     download!.resolve({ contentBase64: "old-account" });
     await expect(pending).rejects.toThrow("Artifact session changed");
     expect([...state.files.values()]).not.toContain("old-account");
+  });
+
+  it("has a streamed download refuse bytes from a session that has ended", async () => {
+    const api = await load();
+    state.downloadBytes.mockImplementation(async (_context, _id, _file, { assertCurrent }) => {
+      assertCurrent();
+      state.generation += 1;
+      assertCurrent();
+      return true;
+    });
+    await expect(api.imageArtifactUri(target, "art-1", "image/png")).rejects.toThrow(
+      "Artifact session changed",
+    );
   });
 
   it("retries failed sizing and failed downloads", async () => {

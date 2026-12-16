@@ -43,8 +43,24 @@ export function ContinuePrepaid({
           value={new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}
         />
       )}
-      <SettingsRow title="Tiếp tục với VNBot Cloud" onPress={onPlans} />
-      <SettingsRow title="Đưa bot về máy của bạn" onPress={() => setExporting(!exporting)} />
+      <SettingsRow
+        title="Tiếp tục với VNBot Cloud"
+        detail={
+          status.state === "active"
+            ? "Bạn đã hết hạn mức máy Cloud. Gia hạn cùng gói và kỳ chỉ áp dụng từ kỳ sau. Nếu đổi gói hoặc kỳ, hãy xem thời điểm áp dụng trên đơn trước khi quét QR."
+            : undefined
+        }
+        onPress={onPlans}
+      />
+      <SettingsRow
+        title="Đưa bot về máy của bạn"
+        detail={
+          exporting
+            ? undefined
+            : "Bạn có thể xuất cấu hình bot. Tệp làm việc và trí nhớ vẫn ở máy cũ."
+        }
+        onPress={() => setExporting(!exporting)}
+      />
       {exporting && (
         <>
           <SettingsRow title="File bot" detail={PREPAID_BOT_EXPORT_DETAIL} />

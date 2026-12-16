@@ -34,9 +34,17 @@ if systemctl is-failed --quiet rakazo-backup.service; then
 else
   /usr/local/sbin/rakazo-host-alert backup-failure "" || report "Could not deliver backup recovery notification"
 fi
-if ! ports="$(/usr/sbin/sshd -T | awk '$1 == "port" { print $2 }')" || [[ -z "${ports}" ]]; then
+if ! ssh_config="$(/usr/sbin/sshd -T)" || ! ports="$(awk '$1 == "port" { print $2 }' <<<"$ssh_config")" || [[ -z "$ports" ]]; then
   report "Could not inspect SSH configuration"
 else
+  if [[ -f /etc/ssh/sshd_config.d/99-rakazo-hardening.conf ]]; then
+    for setting in "permitrootlogin no" "passwordauthentication no" "kbdinteractiveauthentication no" \
+      "authenticationmethods publickey" "pubkeyauthentication yes" "allowagentforwarding no"; do
+      if ! grep -Fxq "$setting" <<<"$ssh_config"; then
+        report "SSH policy mismatch for ${setting%% *}"
+      fi
+    done
+  fi
   for port in ${ports}; do
     if ! grep -qE "^### tuple ### (limit|allow) (tcp|any) ${port} " /etc/ufw/user.rules; then
       report "IPv4 SSH allow rule is missing for port ${port}"

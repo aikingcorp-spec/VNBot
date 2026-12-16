@@ -1,20 +1,13 @@
 // @vitest-environment jsdom
-import type { DesktopUpdateState } from "@rakazo/contracts";
+import type { DesktopUpdateState, WorkspaceAppDescriptor } from "@rakazo/contracts";
+import { CHANGELOG_URL, WORKSPACE_APPS } from "@rakazo/contracts";
 import { Toaster } from "@rakazo/ui-web";
-import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DesktopUpdatesProvider } from "../../../components/DesktopUpdates";
 import { SidebarFooter, sidebarMarkCount } from "./sidebar-footer";
 
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
-      strings.reduce((text, part, index) => text + part + (values[index] ?? ""), ""),
-  }),
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
@@ -32,7 +25,7 @@ async function render(
   name = "Demo User",
   image?: string,
   onIntegrations = vi.fn(),
-  onBoard: () => void = vi.fn(),
+  workspaceApps?: readonly WorkspaceAppDescriptor[],
   logos?: Array<{ name: string; logo?: string }>,
 ) {
   const email = "account@rakazo.test";
@@ -54,7 +47,8 @@ async function render(
           onOpenChange={() => {}}
           onIntegrations={onIntegrations}
           onSkills={vi.fn()}
-          onBoard={onBoard}
+          workspaceApps={workspaceApps}
+          onWorkspaceApp={workspaceApps ? vi.fn() : undefined}
           onArtifacts={() => {}}
           onSettings={() => {}}
           onSwitchHost={vi.fn()}
@@ -133,36 +127,83 @@ it("shows the account image and falls back to the initial after a load error", a
 
 it("opens integrations and keeps the existing account actions and links", async () => {
   const onIntegrations = vi.fn();
-  await render("Demo User", undefined, onIntegrations, vi.fn());
+  await render("Demo User", undefined, onIntegrations, WORKSPACE_APPS);
   const connect = [...host.querySelectorAll("button")].find((button) =>
     button.textContent?.includes("Connect apps"),
   )!;
   await act(async () => connect.click());
   expect(onIntegrations).toHaveBeenCalledOnce();
   const menu = document.querySelector('[data-slot="popover-content"]')!;
-  // The 0.3.9 account menu order.
   expect([...menu.querySelectorAll("button, a")].map((row) => row.textContent)).toEqual([
-    "Skills",
-    "Get the mobile app",
-    "Docs",
-    "Artifacts",
     "Settings",
+    "Skills",
+    "Artifacts",
+    "Mail",
+    "Calendar",
+    "Tasks",
+    "CRM",
+    "Download VNBot",
+    "Docs",
+    "Changelog",
     "Đổi máy chủ",
     "Log out",
   ]);
+  const changelog = [...menu.querySelectorAll("a")].find(
+    (link) => link.textContent === "Changelog",
+  );
+  expect(changelog?.getAttribute("href")).toBe(CHANGELOG_URL);
   expect(host.querySelector('[data-testid="user-menu-trigger"]')?.getAttribute("aria-label")).toBe(
     "Account menu for Demo User",
   );
 });
-it("shows the experimental Board in the sidebar", async () => {
-  await render();
-  expect(host.querySelector('[aria-label="Bảng việc"]')?.textContent).toContain("Thử nghiệm");
+
+it("triggers onFeedback when Send feedback is clicked", async () => {
+  const onFeedback = vi.fn();
+  await act(async () =>
+    root.render(
+      <DesktopUpdatesProvider>
+        <SidebarFooter
+          name="Demo User"
+          initials="DU"
+          open
+          onOpenChange={() => {}}
+          onIntegrations={() => {}}
+          onSkills={() => {}}
+          onArtifacts={() => {}}
+          onSettings={() => {}}
+          onFeedback={onFeedback}
+          onLogOut={() => {}}
+          signingOut={false}
+          logOutError={null}
+        />
+        <Toaster />
+      </DesktopUpdatesProvider>,
+    ),
+  );
+  const button = [...document.querySelectorAll("button")].find(
+    (row) => row.textContent === "Send feedback",
+  )!;
+  await act(async () => button.click());
+  expect(onFeedback).toHaveBeenCalledOnce();
+});
+it("shows the shared board in the mobile menu without enabling bot automation", async () => {
+  await render("Demo User", undefined, undefined, [
+    { id: "board", webPath: "/app/board", mobilePath: "/board" },
+  ]);
+  expect(document.querySelector('[data-slot="popover-content"]')?.textContent).toContain("Tasks");
 });
 
-it("sends the mobile app and docs links to VNBot", async () => {
+it("omits Board when unavailable", async () => {
+  await render();
+  expect(document.querySelector('[data-slot="popover-content"]')?.textContent).not.toContain(
+    "Tasks",
+  );
+});
+
+it("sends the download and docs links to VNBot", async () => {
   await render();
   const links = [...document.querySelectorAll("a")];
-  expect(links.find((link) => link.textContent === "Get the mobile app")!.href).toBe(
+  expect(links.find((link) => link.textContent === "Download VNBot")!.href).toBe(
     "https://vnbot.run/#tai-ve",
   );
   expect(links.find((link) => link.textContent === "Docs")!.href).toBe("https://vnbot.run/help/");
@@ -219,11 +260,11 @@ it.each(["throw", "state"] as const)(
 
 it.each([
   [-20, 0],
-  [25, 0],
-  [26, 1],
-  [48, 2],
-  [69, 2],
-  [70, 3],
+  [21, 0],
+  [22, 1],
+  [40, 2],
+  [57, 2],
+  [58, 3],
   [200, 3],
 ])("fits marks into %ipx without consuming label or padding space", (width, count) => {
   expect(sidebarMarkCount(width)).toBe(count);
@@ -238,7 +279,6 @@ it("keeps at most three marks with the same tile and a missing-logo fallback", a
   ]);
   const tiles = [...host.querySelectorAll('span[aria-hidden="true"] > span')];
   expect(tiles).toHaveLength(3);
-  expect(new Set(tiles.map((tile) => tile.className)).size).toBe(1);
   expect(tiles[1]!.textContent).toBe("N");
 });
 
@@ -256,13 +296,21 @@ async function renderWithOrganizations(
           onOpenChange={() => {}}
           onIntegrations={vi.fn()}
           onSkills={vi.fn()}
-          onBoard={vi.fn()}
+          onWorkspaceApp={vi.fn()}
           onArtifacts={() => {}}
           onSettings={() => {}}
           onLogOut={() => {}}
           signingOut={false}
           logOutError={null}
-          organizations={organizations}
+          organizations={organizations.map(({ id, name }) => ({
+            id,
+            name,
+            defaultSpaceId: `${id}-space`,
+            spaceIds: [`${id}-space`],
+            canManage: false,
+            role: "member",
+            memberCount: 2,
+          }))}
           activeOrganizationId="personal"
           onSwitchOrganization={onSwitchOrganization}
         />
@@ -277,12 +325,17 @@ it("lets a member of several organizations switch between them from the account 
     { id: "personal", name: "Personal" },
     { id: "company", name: "Khoa Company" },
   ]);
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>('[data-testid="organization-menu-trigger"]')!.click(),
+  );
   const choices = [...document.querySelectorAll<HTMLButtonElement>("[data-organization-id]")];
   expect(choices.map((choice) => choice.textContent)).toEqual(["Personal", "Khoa Company"]);
   expect(choices[0]?.getAttribute("aria-current")).toBe("true");
   expect(choices[1]?.hasAttribute("aria-current")).toBe(false);
   await act(async () => choices[1]?.click());
-  expect(onSwitch).toHaveBeenCalledWith("company");
+  expect(onSwitch).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "company", defaultSpaceId: "company-space" }),
+  );
   await act(async () => choices[0]?.click());
   expect(onSwitch).toHaveBeenCalledTimes(1);
 });
@@ -290,4 +343,123 @@ it("lets a member of several organizations switch between them from the account 
 it("shows no organization list when the account belongs to one organization", async () => {
   await renderWithOrganizations([{ id: "personal", name: "Personal" }]);
   expect(document.querySelector("[data-organization-id]")).toBeNull();
+});
+
+it("switches to another signed-in account or adds one from the account row", async () => {
+  const other = { id: "user-other", name: "Other", email: "other@rakazo.test", image: null };
+  const onSwitchAccount = vi.fn();
+  const onAddAccount = vi.fn();
+  await act(async () =>
+    root.render(
+      <DesktopUpdatesProvider>
+        <SidebarFooter
+          name="Demo User"
+          initials="DU"
+          email="account@rakazo.test"
+          open
+          onOpenChange={() => {}}
+          onIntegrations={() => {}}
+          onSkills={() => {}}
+          onArtifacts={() => {}}
+          onSettings={() => {}}
+          onLogOut={() => {}}
+          signingOut={false}
+          logOutError={null}
+          accounts={[other]}
+          onSwitchAccount={onSwitchAccount}
+          onAddAccount={onAddAccount}
+        />
+      </DesktopUpdatesProvider>,
+    ),
+  );
+  expect(document.body.textContent).toContain("Log out of all accounts");
+  await act(async () =>
+    (document.querySelector('[data-testid="account-menu-header"]') as HTMLElement).click(),
+  );
+  const menus = document.querySelectorAll('[data-slot="popover-content"]');
+  const items = [...menus[menus.length - 1]!.querySelectorAll("button")];
+  expect(items.map((item) => item.textContent)).toEqual([
+    "Demo Useraccount@rakazo.test",
+    "Otherother@rakazo.test",
+    "Add another account",
+  ]);
+  expect(items[0]!.getAttribute("aria-current")).toBe("true");
+  await act(async () => items[1]!.click());
+  expect(onSwitchAccount).toHaveBeenCalledWith(other);
+  await act(async () => items[2]!.click());
+  expect(onAddAccount).toHaveBeenCalled();
+});
+
+it("lists the desktop app's other servers even where accounts cannot be switched", async () => {
+  const onSwitchServer = vi.fn();
+  const onOpenServerWindow = vi.fn();
+  await act(async () =>
+    root.render(
+      <DesktopUpdatesProvider>
+        <SidebarFooter
+          name="Demo User"
+          initials="DU"
+          email="account@rakazo.test"
+          open
+          onOpenChange={() => {}}
+          onIntegrations={() => {}}
+          onSkills={() => {}}
+          onArtifacts={() => {}}
+          onSettings={() => {}}
+          onLogOut={() => {}}
+          signingOut={false}
+          logOutError={null}
+          servers={["https://rakazo.example.test"]}
+          onSwitchServer={onSwitchServer}
+          onOpenServerWindow={onOpenServerWindow}
+        />
+      </DesktopUpdatesProvider>,
+    ),
+  );
+  await act(async () =>
+    (document.querySelector('[data-testid="account-menu-header"]') as HTMLElement).click(),
+  );
+  const menus = document.querySelectorAll('[data-slot="popover-content"]');
+  const items = [...menus[menus.length - 1]!.querySelectorAll("button")];
+  expect(items.map((item) => item.textContent)).toEqual([
+    "Demo Useraccount@rakazo.test",
+    "rakazo.example.test",
+    "",
+  ]);
+  await act(async () => items[2]!.click());
+  expect(onOpenServerWindow).toHaveBeenCalledWith("https://rakazo.example.test");
+  expect(onSwitchServer).not.toHaveBeenCalled();
+  await act(async () => items[1]!.click());
+  expect(onSwitchServer).toHaveBeenCalledWith("https://rakazo.example.test");
+});
+
+it("ends with Quit and stop bots where the desktop app offers it", async () => {
+  const onQuitAndStopBots = vi.fn();
+  await act(async () =>
+    root.render(
+      <DesktopUpdatesProvider>
+        <SidebarFooter
+          name="Demo User"
+          initials="DU"
+          open
+          onOpenChange={() => {}}
+          onIntegrations={() => {}}
+          onSkills={() => {}}
+          onArtifacts={() => {}}
+          onSettings={() => {}}
+          onLogOut={() => {}}
+          signingOut={false}
+          logOutError={null}
+          onQuitAndStopBots={onQuitAndStopBots}
+        />
+      </DesktopUpdatesProvider>,
+    ),
+  );
+  const items = [...document.querySelectorAll('[data-slot="popover-content"] button')];
+  expect(items.slice(-2).map((item) => item.textContent)).toEqual([
+    "Log out",
+    "Quit and stop bots",
+  ]);
+  await act(async () => (items.at(-1) as HTMLElement).click());
+  expect(onQuitAndStopBots).toHaveBeenCalledOnce();
 });

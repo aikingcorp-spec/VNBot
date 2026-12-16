@@ -47,23 +47,32 @@ export async function admitRemoteVisitor(
     });
     if (member) return account.userId;
     if (!input.inviteToken || !(await spaceInviteIsOpen(db, input.inviteToken))) return null;
-    await acceptSpaceInvite(db, { token: input.inviteToken, userId: account.userId });
+    await acceptSpaceInvite(db, {
+      token: input.inviteToken,
+      userId: account.userId,
+      requireVerifiedEmail: true,
+    });
     return account.userId;
   });
   if (existing) {
     await notifyMember(existing);
     return existing;
   }
-  if (!input.inviteToken || !input.email) return null;
+  const { inviteToken, email } = input;
+  if (!inviteToken || !email) return null;
   const open = await runAsSystem("check a remote invite", () =>
-    spaceInviteIsOpen(db, input.inviteToken as string),
+    spaceInviteIsOpen(db, inviteToken, email),
   );
   if (!open) return null;
-  const userId = await input.createUser(input.email);
+  const userId = await input.createUser(email);
   if (!userId) return null;
   try {
     await runAsSystem("accept a remote invite", () =>
-      acceptSpaceInvite(db, { token: input.inviteToken as string, userId }),
+      acceptSpaceInvite(db, {
+        token: inviteToken,
+        userId,
+        requireVerifiedEmail: true,
+      }),
     );
   } catch {
     return null;

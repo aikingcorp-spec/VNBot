@@ -23,10 +23,11 @@ import {
 } from "@rakazo/auth/identity-exchange-config";
 import { createRemoteDeviceKey } from "@rakazo/auth/remote-device-key";
 import type { DesktopLocalStackState } from "@rakazo/contracts";
+import { bestEffort } from "@rakazo/logging";
 import {
-  nativeBundleFiles as contractBundleFiles,
-  nativeBundleManifest as contractBundleManifest,
   isNativePostgresVersion,
+  nativeBundleFiles,
+  nativeBundleManifest,
 } from "../../../scripts/native-bundle-contract.mjs";
 import type { BootStage } from "../diagnostic-report.js";
 import { BOOT_STAGES, bootSystemCode } from "../diagnostic-report.js";
@@ -53,10 +54,12 @@ import { runNativeCommand } from "./native-command.js";
 import { childEnvironment, nativeEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
 import { startManagedSupervisor } from "./native-supervisor.js";
+import { verifyNativeStackOrigin } from "./stack-identity-request.js";
 
 export { nativeEnvironment } from "./native-environment.js";
 export type { NativeSandboxEnv } from "./native-sandbox-provider.js";
 export { detectNativeSandboxProvider } from "./native-sandbox-provider.js";
+export { nativeBundleFiles, nativeBundleManifest };
 
 const LEGACY_SECRET_KEYS = ["owner", "runtime", "auth", "encryption", "token", "screen"] as const;
 const SECRET_KEYS = [...LEGACY_SECRET_KEYS, "supervisor"] as const;
@@ -69,15 +72,6 @@ export type NativeSecrets = Record<(typeof SECRET_KEYS)[number], string>;
  * `node_modules` at the root of a copied folder, so the copy starts one level up.
  */
 export const NATIVE_BUNDLE_RESOURCE = { from: "build", to: ".", filter: ["native/**/*"] };
-
-export function nativeBundleFiles(platform: NodeJS.Platform = process.platform): string[] {
-  return contractBundleFiles(platform);
-}
-
-/** The manifest `validateNativeBundle` accepts. Postgres major 18 is the only current target. */
-export function nativeBundleManifest(input: { platform: NodeJS.Platform; arch: string }) {
-  return contractBundleManifest(input);
-}
 
 /** Packaged installs never fall back to Docker. Development keeps Docker until a bundle exists. */
 export function selectDesktopStack(input: {
@@ -520,6 +514,7 @@ export class NativeStackController {
     message: null,
     output: [],
     layerBytes: {},
+    layerTotals: {},
     imageTag: "native",
   };
   private token: string | null = null;
@@ -535,6 +530,7 @@ export class NativeStackController {
       env: NodeJS.ProcessEnv;
       /** Public issuer pin. Absent pin keeps an existing device file and never invents an issuer. */
       issuerPin?: string;
+      verifyAlias?: (url: string, origin: string, token: string) => Promise<boolean>;
       /** Loopback host-computer connection. Absent or non-loopback stays closed. */
       hostComputer?: { url: string; token: string };
       notify?: (message: string) => void;
@@ -614,7 +610,23 @@ export class NativeStackController {
     await this.runtime?.retryWorker();
   }
 
-  async matchesDesiredStack(url = this.url) {
+  async servesAddress(url: string) {
+    if (url === this.url) return this.matchesDesiredStack({ url });
+    // The web listener lives in this process. Never adopt an old or foreign listener
+    // from a saved URL, even if a previous launch used that address.
+    const runtime = this.runtime;
+    const live = () => runtime?.status() === "ready" || runtime?.status() === "degraded";
+    if (!this.token || !this.input.verifyAlias || !live()) return false;
+    const verified = await this.input.verifyAlias(url, this.url, this.token);
+    return verified && runtime === this.runtime && live();
+  }
+
+  async matchesDesiredStack({
+    url = this.url,
+  }: {
+    url?: string;
+    forComputerAccess?: boolean;
+  } = {}) {
     if (
       url !== this.url ||
       this.runtime?.status() !== "ready" ||
@@ -624,16 +636,14 @@ export class NativeStackController {
       return false;
     }
     try {
-      const response = await fetch(`${url}/.well-known/rakazo-desktop-stack`, {
-        headers: { "x-rakazo-desktop-stack-token": this.token },
-        redirect: "error",
-        signal: AbortSignal.timeout(2000),
-      });
-      if (!response.ok) return false;
+      const runtime = this.runtime;
+      if (!(await verifyNativeStackOrigin(url, this.token))) return false;
       if (!(await workerHeartbeatIsFresh(this.workerHealth))) return false;
-      return (
-        await fetch(`${url}/health`, { signal: AbortSignal.timeout(2000), redirect: "error" })
-      ).ok;
+      const health = await fetch(`${url}/health`, {
+        signal: AbortSignal.timeout(2000),
+        redirect: "error",
+      });
+      return health.ok && this.runtime === runtime && runtime.status() === "ready";
     } catch {
       return false;
     }
@@ -666,6 +676,18 @@ export class NativeStackController {
 
   abort() {
     this.cancellation?.abort();
+  }
+
+  private quitStop: Promise<void> | "done" | null = null;
+
+  stopBeforeQuit() {
+    if (this.quitStop === "done") return null;
+    if (this.quitStop !== null) return this.quitStop;
+    if (!this.hasProcesses() && !this.pending) return null;
+    this.quitStop = bestEffort("stop native stack before quitting", this.stop()).then(() => {
+      this.quitStop = "done";
+    });
+    return this.quitStop;
   }
 
   async stop() {
@@ -765,8 +787,8 @@ export class NativeStackController {
       await rename(scratch, prepared.dataDir);
     }
     this.stage = "ports";
-    const pgPort = await allocateLoopbackPort();
-    const apiPort = await allocateLoopbackPort();
+    const pgPort = await allocateLoopbackPort([prepared.webPort]);
+    const apiPort = await allocateLoopbackPort([prepared.webPort, pgPort]);
     this.pgPort = pgPort;
     this.apiPort = apiPort;
     this.url = `http://127.0.0.1:${prepared.webPort}`;
@@ -782,7 +804,8 @@ export class NativeStackController {
     const env = {
       ...base,
       RAKAZO_IDENTITY_EXCHANGE: JSON.stringify(identity),
-      RAKAZO_REMOTE_NAME_SUFFIX: this.input.env.RAKAZO_REMOTE_NAME_SUFFIX,
+      RAKAZO_REMOTE_NAME_SUFFIX:
+        this.input.env.RAKAZO_REMOTE_NAME_SUFFIX ?? process.env.VNBOT_PREVIEW_REMOTE_NAME_SUFFIX,
       RAKAZO_DB_PACKAGE_DIR: path.join(jsBundle, "packages", "db"),
       DATABASE_URL: database("rakazo_app", prepared.secrets.runtime),
       API_HOST: "127.0.0.1",
@@ -804,12 +827,14 @@ export class NativeStackController {
       // 0.3.9 accounts have no identity binding; the first verified sign-in of the same email claims one.
       ...(receipt ? { RAKAZO_LEGACY_ACCOUNTS: "claimable" } : {}),
     };
+    const logsDir = path.join(prepared.root, "logs");
+    // The supervisor writes its sandbox settings into this object after the API and worker
+    // are created, so both must spawn from this same object, never a copy of it.
     const serviceEnv = {
+      NODE_COMPILE_CACHE: path.join(prepared.root, "compile-cache"),
       ...env,
       ...nativeHostComputerEnv(this.input.hostComputer),
     };
-    const logsDir = path.join(prepared.root, "logs");
-    const compileCacheDir = path.join(prepared.root, "compile-cache");
     const service = (
       name: string,
       entry: string,
@@ -820,7 +845,7 @@ export class NativeStackController {
         executable: node,
         args: [path.join(jsBundle, entry)],
         cwd: prepared.root,
-        env: { NODE_COMPILE_CACHE: compileCacheDir, ...serviceEnv },
+        env: serviceEnv,
         ready,
         onUnexpectedExit,
         logFile: path.join(logsDir, `${name}.log`),

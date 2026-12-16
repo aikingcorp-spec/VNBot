@@ -156,7 +156,6 @@ test("a browser outside the desktop app opens sign-in on its local server", asyn
     }),
   );
   await page.goto("/");
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { name: "Sign in to VNBot" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign up", exact: true })).toHaveCount(0);
@@ -232,7 +231,6 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
   expect(pageErrors).toEqual([]);
   await page.goto("/");
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { name: "Sign in to VNBot" })).toBeVisible();
   await captureScreenshot(page, testInfo, "37-logged-out-returning");
@@ -351,7 +349,7 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
   await settings.getByLabel("New password").fill(changedPassword);
   await settings.getByLabel("Confirm password").fill(changedPassword);
   await settings.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(settings.getByText("Password updated")).toBeVisible();
+  await expect(page.getByText("Password updated")).toBeVisible();
   await expect(settings.getByLabel("Current password")).toHaveCount(0);
   await captureScreenshot(page, testInfo, "41-password-changed");
   await settings.getByRole("button", { name: "Close user settings" }).click();

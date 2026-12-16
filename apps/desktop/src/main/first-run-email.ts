@@ -6,6 +6,7 @@ import {
   REMOTE_DEVICE_REVOKED,
 } from "@rakazo/contracts";
 import { errorCode } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
 import type { DiagnosticError } from "./diagnostic-report.js";
 import { classifyHttpFailure, classifyNetworkFailure } from "./diagnostic-report.js";
 
@@ -103,7 +104,7 @@ async function postJson(
 
 /** The setup renderer only receives a fixed result, never an auth response or token. */
 export async function firstRunResponse(response: FirstRunResponse): Promise<FirstRunResult> {
-  const bytes = await response.arrayBuffer().catch(() => null);
+  const bytes = await bestEffort("read the sign-in response", response.arrayBuffer());
   if (response.ok) return "ok";
   const status = response.status;
   if (!bytes?.byteLength) return classifyHttpFailure(status);

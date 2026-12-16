@@ -2,9 +2,17 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, request as rawRequest } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import {
+  DESKTOP_STACK_CHALLENGE_HEADER,
+  DESKTOP_STACK_PROOF_HEADER,
+} from "@rakazo/core/node/desktop-stack-identity";
 import { expect, it } from "vitest";
 import { nativeWeb } from "./native-web.js";
 import { allocateLoopbackPort } from "./this-computer/local-stack.js";
+import {
+  stackAddressVerifier,
+  verifyNativeStackOrigin,
+} from "./this-computer/stack-identity-request.js";
 
 it("allows only the pinned portal to frame native HTML without restricting existing network providers", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "native-web-portal-"));
@@ -51,7 +59,7 @@ it("serves the local web root and refuses to read outside it", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "native-web-"));
   const web = path.join(root, "web");
   const apiPort = await allocateLoopbackPort();
-  const webPort = await allocateLoopbackPort();
+  const webPort = await allocateLoopbackPort([apiPort]);
   const token = "a".repeat(64);
   const api = createServer((request, response) => {
     response.end(request.url === "/health" ? "api-ok" : "no");
@@ -103,4 +111,35 @@ it("serves the local web root and refuses to read outside it", async () => {
     );
     await rm(root, { recursive: true, force: true });
   }
+});
+
+it("proves a native listener for a direct loopback alias without trusting another listener or relay", async () => {
+  const port = await allocateLoopbackPort();
+  const token = "a".repeat(64);
+  const web = await mkdtemp(path.join(tmpdir(), "native-web-alias-"));
+  const server = nativeWeb({ port, apiPort: 1, web, token });
+  const origin = `http://127.0.0.1:${port}`;
+  const alias = `http://localhost:${port}`;
+  const verify = (key: string) =>
+    stackAddressVerifier({ token: key }, () => ({
+      resolveProxy: async () => "DIRECT",
+      resolveHost: async () => ({ endpoints: [{ address: "127.0.0.1", family: "ipv4" }] }),
+    }));
+  try {
+    await server.start(new AbortController().signal);
+    expect(await verifyNativeStackOrigin(origin, token)).toBe(true);
+    expect(await verifyNativeStackOrigin(origin, "b".repeat(64))).toBe(false);
+    expect(await verify(token)(alias, origin)).toBe(true);
+    expect(await verify("b".repeat(64))(alias, origin)).toBe(false);
+    expect(await verify(token)(`http://127.0.0.2:${port}`, origin)).toBe(false);
+    const relay = await fetch(`${origin}/.well-known/rakazo-desktop-stack`, {
+      headers: { [DESKTOP_STACK_CHALLENGE_HEADER]: "c".repeat(64), "x-forwarded-for": "127.0.0.1" },
+    });
+    expect(relay.status).toBe(401);
+    expect(relay.headers.get(DESKTOP_STACK_PROOF_HEADER)).toBeNull();
+  } finally {
+    await server.stop();
+    await rm(web, { recursive: true, force: true });
+  }
+  expect(await verify(token)(alias, origin)).toBe(false);
 });

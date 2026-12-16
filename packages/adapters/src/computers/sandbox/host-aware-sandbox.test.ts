@@ -104,7 +104,11 @@ describe("host-aware sandbox", () => {
   });
 
   it("refuses a desktop command when the caller is not the organization owner", async () => {
-    const host = new DesktopSandboxProvider();
+    const host = Object.assign(new DesktopSandboxProvider(), {
+      pageBrowser: vi.fn(),
+      configureBrowserEgress: vi.fn(),
+    });
+    const destroy = vi.spyOn(host, "destroy");
     const execute = vi.spyOn(host, "execute");
     const sandbox = new HostAwareSandbox(
       new FakeSandboxProvider(),
@@ -122,7 +126,21 @@ describe("host-aware sandbox", () => {
       }
     };
     await expect(attempt()).rejects.toThrow("disabled");
+    await expect(sandbox.pageBrowser?.(computer, { command: "snapshot" }, ctx)).rejects.toThrow(
+      "disabled",
+    );
+    await expect(
+      sandbox.configureBrowserEgress(
+        computer,
+        { relay: "https://relay.example.test", ticket: "test", hosts: [] },
+        ctx,
+      ),
+    ).rejects.toThrow("disabled");
+    await expect(sandbox.destroy(computer, ctx)).rejects.toThrow("disabled");
     expect(execute).not.toHaveBeenCalled();
+    expect(host.pageBrowser).not.toHaveBeenCalled();
+    expect(host.configureBrowserEgress).not.toHaveBeenCalled();
+    expect(destroy).not.toHaveBeenCalled();
   });
 
   it("exposes and routes page commands through the production Docker wrapper", async () => {
@@ -388,7 +406,7 @@ describe("host-aware sandbox", () => {
           member: { findUnique: async () => ({ role: "owner" }) },
           user: { findFirst: async () => ({ id: "u" }) },
         } as unknown as PrismaClient,
-        secrets: { load, onChange: () => () => {} },
+        secrets: { load, put: vi.fn(), onChange: () => () => {} },
       });
       expect(sandbox).toBeInstanceOf(ConfiguredSandbox);
       expect(await sandbox.previewComputer?.("team", ctx)).toMatchObject({
@@ -627,6 +645,9 @@ it("starts even when the saved computer settings cannot be read", async () => {
       load: async () => {
         throw new Error("secret store unavailable");
       },
+      put: async () => {
+        throw new Error("secret store unavailable");
+      },
       onChange: () => () => {},
     },
   });
@@ -663,8 +684,8 @@ it("keeps an upgraded 0.5.1 Linux owner's host bots and files working when SANDB
 
   const originalFetch = globalThis.fetch;
   const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-    const href = String(url);
-    if (href.startsWith("http://supervisor.test")) {
+    const target = new URL(url instanceof Request ? url.url : url);
+    if (target.origin === "http://supervisor.test") {
       return Response.json({ id: "docker-ctr-guest", resumed: false });
     }
     return originalFetch(url, init);

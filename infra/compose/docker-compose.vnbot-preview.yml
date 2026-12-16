@@ -3,7 +3,7 @@
 services:
   supervisor:
     environment:
-      RAKAZO_COMPUTER_IMAGE: vnbot/computer:040-preview
+      RAKAZO_COMPUTER_IMAGE: ${VNBOT_PREVIEW_IMAGE:-vnbot/computer:040-preview}
       SANDBOX_COMPUTER_EGRESS: restricted
       SANDBOX_COMPUTER_MOUNTS: ""
     volumes: !override
@@ -20,7 +20,7 @@ services:
       retries: 20
 
   computer:
-    image: vnbot/computer:040-preview
+    image: ${VNBOT_PREVIEW_IMAGE:-vnbot/computer:040-preview}
 
   data-init:
     volumes: !override

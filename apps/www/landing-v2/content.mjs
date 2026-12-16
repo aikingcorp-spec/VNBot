@@ -398,7 +398,7 @@ export const vi = {
       name: "Máy chủ của bạn",
       price: "Tự vận hành",
       text: "Triển khai bằng Docker Compose trên VPS Linux hoặc Docker Manager của Hostinger (dùng được cả với tài khoản chưa có gói Cloud).",
-      points: ["Dữ liệu nằm ở máy chủ bạn chọn", "Chi phí máy chủ cố định", "Có lệnh Docker & hướng dẫn từng bước"],
+      points: ["Dữ liệu nằm ở máy chủ bạn chọn", "Chi phí máy chủ cố định", "Kiểm tra bản Docker trước khi thuê VPS"],
       cta: "Xem cách tự vận hành",
       slug: "tu-van-hanh/",
     },
@@ -409,7 +409,6 @@ export const vi = {
     items: [
       { tag: desktopRelease.version, text: "22 mẫu bot tiếng Việt miễn phí trên VNBot Desktop." },
       { tag: desktopRelease.version, text: "Hỗ trợ bộ cài Windows (.msi, .exe), macOS Universal (.dmg), Linux (.AppImage, .deb)." },
-      { tag: desktopRelease.version, text: "Tự vận hành Docker Compose trên VPS Linux cho tài khoản chưa có gói Cloud." },
     ],
     more: "Xem tất cả",
     pending: "19",

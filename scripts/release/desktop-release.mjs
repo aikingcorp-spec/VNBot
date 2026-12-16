@@ -74,6 +74,15 @@ function desktopVersion() {
   return JSON.parse(readFileSync(manifest, "utf8")).version;
 }
 
+// The upstream changelog has its own version history, including a different 0.7.0.
+const desktopNotes = `## [0.7.0] - Desktop
+VNBot 0.7.0
+
+- Tạo và thu hồi khóa API theo bot hoặc Space trong phần Cài đặt.
+- Xem lại thông tin chẩn đoán khi gặp lỗi trong cuộc trò chuyện.
+- Thử mở lại trình duyệt hoặc sao chép liên kết nếu đăng nhập qua trình duyệt bị gián đoạn.
+`;
+
 const commands = {
   // Prints the desktop version once the tag names it.
   "check-tag": ([refType, tag]) => {
@@ -87,8 +96,11 @@ const commands = {
     return undefined;
   },
   platforms: ([macOnly = ""]) => JSON.stringify(releasePlatforms(macOnly)),
-  notes: ([version]) =>
-    releaseNotes(readFileSync(path.join(repoRoot, "CHANGELOG.md"), "utf8"), version),
+  notes: ([version]) => {
+    const notes = version === desktopVersion() ? releaseNotes(desktopNotes, version) : "";
+    if (!notes.trim()) throw new Error("Missing VNBot release notes for this desktop version.");
+    return notes;
+  },
 };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -76,12 +76,13 @@ async function* readTar(reader: ByteReader): AsyncGenerator<PortableFile | Strea
         extended = parsePaxRecords(Buffer.from(data));
         continue;
       }
+      case "5":
       case "0":
       case "7": {
         const rawPath = extended.path ?? header.name;
-        if (rawPath.endsWith("/")) {
+        if (header.type === "5" || rawPath.endsWith("/")) {
           // Legacy tar writers mark directories with type "0" and a trailing slash.
-          if (size !== 0) throw new Error("Workspace archive directory marker contains file data");
+          if (size !== 0) throw new Error("Workspace archive directory marker contains data");
           extended = {};
           continue;
         }

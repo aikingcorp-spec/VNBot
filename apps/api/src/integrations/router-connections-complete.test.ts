@@ -15,7 +15,7 @@ import { configureProviderTransactionPool, runProviderTransaction } from "@rakaz
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
-import { createRouter, handle } from "../router-test-support.js";
+import { appHandler, createRouter, handle } from "../router-test-support.js";
 
 describe("connections.complete", () => {
   it.each([
@@ -68,6 +68,7 @@ describe("connections.complete", () => {
         },
         $executeRaw: vi.fn(),
         $queryRaw: vi.fn(async () => [{ locked: true }]),
+        spacePolicy: { findUnique: async () => null },
       };
       const prisma = {
         ...client,
@@ -101,19 +102,17 @@ describe("connections.complete", () => {
       const connector = settings
         .providers()
         .find((provider) => provider.describe().id === "composio");
-      const handler = new RPCHandler(
-        createRouter({
-          prisma,
-          connectors: { managed: () => connector },
-          env: {
-            defaultProvider: "fake",
-            defaultModel: "fake-model",
-            webOrigin: "http://127.0.0.1:5173",
-            screenProxySecret: "fake-test-secret",
-            sandboxProvider: "fake",
-          },
-        } as unknown as RouterDeps),
-      );
+      const handler = appHandler({
+        prisma,
+        connectors: { managed: () => connector },
+        env: {
+          defaultProvider: "fake",
+          defaultModel: "fake-model",
+          webOrigin: "http://127.0.0.1:5173",
+          screenProxySecret: "fake-test-secret",
+          sandboxProvider: "fake",
+        },
+      } as unknown as RouterDeps);
       const response = await handle(
         handler,
         new Request(`http://127.0.0.1/rpc/connections/${operation}`, {
@@ -183,6 +182,7 @@ describe("connections.complete", () => {
         const tx = {
           $executeRaw: vi.fn().mockResolvedValue(undefined),
           $queryRaw: vi.fn().mockResolvedValue([{ locked: true }]),
+          spacePolicy: { findUnique: async () => null },
           connection: {
             findFirst: vi
               .fn()
@@ -362,6 +362,7 @@ describe("connections.complete", () => {
     const readsBySpace = new Map<string, number>();
     const tx = {
       $queryRaw: vi.fn().mockResolvedValue([{ locked: true }]),
+      spacePolicy: { findUnique: async () => null },
       connection: {
         findFirst: vi.fn(
           async ({ where }: { where: { spaceId?: string; providerRef?: string } }) => {
@@ -477,6 +478,7 @@ describe("connections.complete", () => {
       connection,
       $executeRaw: vi.fn(async () => undefined),
       $queryRaw: vi.fn(async () => [{ locked: true }]),
+      spacePolicy: { findUnique: async () => null },
     };
     const transaction = { open: false };
     const prisma = {
@@ -706,7 +708,9 @@ describe("connections.complete", () => {
 
   it("keeps the app-only ref while a sibling authorization for the same app is unresolved", async () => {
     const { complete, connector, connection, row } = pollFixture("connected");
-    connection.findMany.mockResolvedValue([{ providerRef: "gmail", status: "pending" }] as never);
+    connection.findMany.mockResolvedValue([
+      { provider: "gmail", providerRef: "gmail", status: "pending" },
+    ] as never);
     Object.assign(connector, { resolveConnectedAccountId: vi.fn(async () => "account-2") });
 
     await expect(complete()).resolves.toMatchObject({ body: { json: { status: "connected" } } });
@@ -715,11 +719,27 @@ describe("connections.complete", () => {
 
   it("stores the account id beside an abandoned sibling attempt", async () => {
     const { complete, connector, connection, row } = pollFixture("connected");
-    connection.findMany.mockResolvedValue([{ providerRef: null, status: "error" }] as never);
+    connection.findMany.mockResolvedValue([
+      { provider: "gmail", providerRef: null, status: "error" },
+    ] as never);
     Object.assign(connector, { resolveConnectedAccountId: vi.fn(async () => "account-1") });
 
     await expect(complete()).resolves.toMatchObject({ body: { json: { status: "connected" } } });
     expect(row.providerRef).toBe("account-1");
+  });
+
+  it("keeps a second personal account pending when its account reference is ambiguous", async () => {
+    const { complete, connector, connection, row } = pollFixture("pending");
+    connection.findMany.mockResolvedValue([
+      { provider: "gmail", providerRef: "existing-account", status: "connected" },
+    ] as never);
+    Object.assign(connector, {
+      resolveConnectedAccountId: async (_user: string, _app: string, ref: string) =>
+        ref === "existing-account" ? ref : undefined,
+    });
+
+    await expect(complete()).resolves.toMatchObject({ body: { json: { status: "pending" } } });
+    expect(row.providerRef).toBe("gmail");
   });
 
   it("stores the connected account a request id resolves to", async () => {
@@ -739,6 +759,19 @@ describe("connections.complete", () => {
 
     await expect(complete()).resolves.toMatchObject({ body: { json: { status: "connected" } } });
     expect(row.providerRef).toBe("account-1");
+  });
+
+  it("retries an identity lookup failure before connecting the account", async () => {
+    const { complete, connector, row } = pollFixture("pending");
+    row.providerRef = "request-1";
+    Object.assign(connector, {
+      resolveConnectedAccountId: async () => "account-1",
+      connectedAccountIdentity: vi
+        .fn(async () => "fixture@example.test")
+        .mockRejectedValueOnce(new Error("identity unavailable")),
+    });
+    await expect(complete()).resolves.toMatchObject({ body: { json: { status: "pending" } } });
+    await expect(complete()).resolves.toMatchObject({ body: { json: { status: "connected" } } });
   });
 
   it("leaves the row for the next poll when the provider cannot be asked for the account", async () => {
@@ -848,7 +881,7 @@ describe("connections.complete", () => {
     const revokeUnreferencedAccounts = vi.fn(async () => undefined);
     Object.assign(connector, { revokeUnreferencedAccounts });
     // A sibling is still connecting and has only the app's name for a reference.
-    connection.findMany.mockResolvedValue([{ providerRef: "gmail" }] as never);
+    connection.findMany.mockResolvedValue([{ provider: "gmail", providerRef: "gmail" }] as never);
 
     await expect(complete()).resolves.toMatchObject({ body: { json: { status: "revoked" } } });
     expect(revokeUnreferencedAccounts).not.toHaveBeenCalled();
@@ -868,7 +901,9 @@ describe("connections.complete", () => {
 
     // With every sibling's account known, the poll removes the rest itself and records nothing.
     jobs.enqueueIn.mockClear();
-    connection.findMany.mockResolvedValue([{ providerRef: "account-1" }] as never);
+    connection.findMany.mockResolvedValue([
+      { provider: "gmail", providerRef: "account-1" },
+    ] as never);
     await complete();
     expect(revokeUnreferencedAccounts).toHaveBeenCalledWith(
       "gmail",
@@ -927,7 +962,7 @@ describe("connections.complete", () => {
     ]);
   });
 
-  it("records the credential once when the catalog finds the app connected", async () => {
+  async function syncCatalogTwice(policy: unknown) {
     const createdAt = new Date("2026-08-26T00:00:00.000Z");
     const row = {
       id: "conn-1",
@@ -946,7 +981,14 @@ describe("connections.complete", () => {
     };
     const prisma = {
       connection,
-      $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({ connection })),
+      $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn({
+          connection,
+          spacePolicy: { findUnique: async () => policy },
+          spaceMember: { findUnique: async () => ({ role: "member" }) },
+          $queryRaw: async () => [],
+        }),
+      ),
     } as unknown as PrismaClient;
     const provider = {
       describe: () => ({ id: "composio" }),
@@ -991,6 +1033,11 @@ describe("connections.complete", () => {
 
     await client.connections.catalog({ connectorId: "composio" });
     await client.connections.catalog({ connectorId: "composio" });
+    return { row, sink, analytics, createdAt };
+  }
+
+  it("records the credential once when the catalog finds the app connected", async () => {
+    const { sink, analytics, createdAt } = await syncCatalogTwice(null);
 
     const events = sink.events.filter((event) => event.message === "security.event");
     expect(events).toHaveLength(1);
@@ -1001,6 +1048,18 @@ describe("connections.complete", () => {
     expect(analytics.capture.mock.calls).toEqual([
       ["user-1", { name: "tool_connected", app: "gmail" }, { id: "conn-1", at: createdAt }],
     ]);
+  });
+
+  it("leaves a sign-in pending when the Space blocks its app", async () => {
+    const { row, analytics } = await syncCatalogTwice({
+      modelProvider: null,
+      modelId: null,
+      membersCreateBots: true,
+      restrictTools: true,
+      allowedTools: [],
+    });
+    expect(row.status).toBe("pending");
+    expect(analytics.capture).not.toHaveBeenCalled();
   });
 
   it("records nothing while the connection is still pending", async () => {
@@ -1109,13 +1168,11 @@ describe("connections.complete", () => {
     const connector = settings
       .providers()
       .find((provider) => provider.describe().id === "composio");
-    const handler = new RPCHandler(
-      createRouter({
-        prisma,
-        connectors: { managed: () => connector },
-        env: { webOrigin: "http://127.0.0.1:5173" },
-      } as unknown as RouterDeps),
-    );
+    const handler = appHandler({
+      prisma,
+      connectors: { managed: () => connector },
+      env: { webOrigin: "http://127.0.0.1:5173" },
+    } as unknown as RouterDeps);
     const callRevoke = (userId: string) =>
       handle(
         handler,

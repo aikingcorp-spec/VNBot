@@ -5,7 +5,7 @@ name: Vault logins
     file: ../subflows/sign-in.yaml
     env:
       RAKAZO_ACTIVE_EMAIL: ${RAKAZO_SCREENSHOT_EMAIL}
-- openLink: "rakazo:///vault"
+- openLink: "vnbot:///vault"
 - extendedWaitUntil:
     visible: ".*Help desk.*"
     timeout: 15000

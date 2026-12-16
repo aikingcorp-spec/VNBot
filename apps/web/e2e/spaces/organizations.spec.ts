@@ -28,6 +28,20 @@ function selectedSpace(page: Page) {
   return page.evaluate(() => window.localStorage.getItem("rakazo:space-id"));
 }
 
+async function openAvatarMenu(page: Page) {
+  await page.getByTestId("user-menu-trigger").click();
+  const menu = page.locator('[data-slot="popover-content"]');
+  await expect(menu.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+  return menu;
+}
+
+/** Closes the avatar menu and its submenu together; Escape would close only the submenu. */
+async function closeAvatarMenu(page: Page) {
+  await page.getByTestId("user-menu-trigger").click();
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+}
+
+/** Opens the avatar menu's organization submenu, which lists them and starts a new one. */
 async function openOrganizationMenu(page: Page) {
   const settings = await openUserSettings(page, "organization");
   await settings.getByRole("button", { name: "Organization options" }).click();
@@ -57,12 +71,12 @@ test("create, switch, rename and delete an organization", async ({ page }, testI
   await signup(page, `organizations-${stamp}@rakazo.test`, "password12", "Org Owner");
   await completeOnboarding(page);
 
-  // A sole organization shows its members and can be renamed, but cannot be deleted.
+  // The avatar menu names the active organization and opens its switcher.
   let settings = await openUserSettings(page);
   await settings.getByTestId("settings-nav-organization").click();
   const single = settings.getByTestId("organization-settings");
   await expect(single.getByLabel("Name")).toHaveValue("Personal");
-  await expect(single.getByRole("button")).toHaveText([/^Members/]);
+  await expect(single.getByRole("button", { name: /^Members/ })).toBeVisible();
   // The options menu is in the page header, next to the close button.
   await settings
     .getByTestId("settings-header")
@@ -72,6 +86,11 @@ test("create, switch, rename and delete an organization", async ({ page }, testI
   await expect(page.getByRole("menuitem", { name: "Delete organization" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await captureScreenshot(page, testInfo, "org-settings-single");
+  await single.getByRole("button", { name: "Shared logins" }).click();
+  await expect(settings.getByRole("heading", { name: "Shared logins" })).toBeVisible();
+  await expect(settings.getByText("Protected sign-in is unavailable.")).toBeVisible();
+  await captureScreenshot(page, testInfo, "organization-shared-logins");
+  await settings.getByRole("button", { name: "Back", exact: true }).click();
   await page.keyboard.press("Escape");
 
   let menu = await openOrganizationMenu(page);
@@ -174,6 +193,24 @@ test("create, switch, rename and delete an organization", async ({ page }, testI
   await page.goto(workChat);
   await expect(page.getByPlaceholder("Message Scout")).toBeVisible();
   await switchOrganization(page, "Personal", personal.defaultSpaceId);
+
+  // The rail lists both organizations and marks unread chats waiting in the other one.
+  await inWork("threads/markUnread", { botId: scout.id });
+  await page.reload();
+  const rail = page.getByTestId("app-rail");
+  await expect(rail.getByRole("button", { name: "Personal", exact: true })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  const workInRail = rail.getByRole("button", { name: "Work (unread)", exact: true });
+  await expect(workInRail).toBeVisible();
+  await captureScreenshot(page, testInfo, "org-rail-unread");
+  await workInRail.click();
+  await expect.poll(() => selectedSpace(page)).toBe(work.defaultSpaceId);
+  await expect(rail.getByRole("button", { name: "Work", exact: true })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
 
   // A link to a chat in another organization opens it there.
   await page.goto(workChat);

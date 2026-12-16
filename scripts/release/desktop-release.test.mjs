@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -97,12 +97,25 @@ test("the command line reports failures on stderr with a failing exit code", (t)
   writeFileSync(published, "v1.0.0\nv2.0.0\n");
   assert.throws(
     () =>
-      execFileSync("bash", ["-c", `node "${script}" check-newer v1.5.0 < "${published}"`], {
+      execFileSync("node", [script, "check-newer", "v1.5.0"], {
         encoding: "utf8",
+        input: readFileSync(published),
         stdio: "pipe",
       }),
     (error) =>
       error.status === 1 &&
       error.stderr === "v1.5.0 must be newer than published release v2.0.0.\n",
   );
+});
+
+test("release CLI only supplies VNBot notes for the desktop being built", () => {
+  const cli = (...args) =>
+    execFileSync(process.execPath, [script, ...args], {
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+  const version = cli("check-tag", "tag", "v0.7.0").trim();
+  assert.match(cli("notes", version), /^VNBot 0\.7\.0\n/);
+  assert.throws(() => cli("notes", "0.6.1"), /Missing VNBot release notes/);
+  assert.throws(() => cli("notes", "9.9.9"), /Missing VNBot release notes/);
 });

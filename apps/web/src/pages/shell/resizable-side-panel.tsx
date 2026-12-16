@@ -2,8 +2,8 @@ import { t } from "@lingui/core/macro";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useEventListener } from "../../lib/use-event-listener";
-import { isComposingKey } from "./shell-shortcuts";
-import { useBotsSidebarWidth } from "./sidebar/sidebar-layout";
+import { shouldIgnoreDismissEscape } from "./shell-shortcuts";
+import { useLeadingPanelWidth } from "./sidebar/sidebar-layout";
 
 const STORAGE_KEY = "rakazo:right-panel-width";
 const MIN_WIDTH = 320;
@@ -49,7 +49,7 @@ export function ResizableSidePanel({
   onEscape?: () => void;
   children: ReactNode;
 }) {
-  const reservedLeadingPx = useBotsSidebarWidth();
+  const reservedLeadingPx = useLeadingPanelWidth();
   const [preferredWidth, setPreferredWidth] = useState(readPreferredWidth);
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const maxWidth = maximumWidth(reservedLeadingPx, viewportWidth);
@@ -94,13 +94,9 @@ export function ResizableSidePanel({
     }
   }, [open]);
   useEventListener(open && onEscape ? document : null, "keydown", (event) => {
-    if (!onEscape) return;
-    if (event.key !== "Escape" || event.defaultPrevented || isComposingKey(event)) return;
+    if (!onEscape || shouldIgnoreDismissEscape(event)) return;
     const focused = document.activeElement;
     if (focused && focused !== document.body && !panelRef.current?.contains(focused)) return;
-    // A field saves when it loses focus, and closing the panel would unmount it before that.
-    if (focused?.matches("input, textarea, select, [contenteditable]:not([contenteditable=false])"))
-      return;
     event.preventDefault();
     onEscape();
   });

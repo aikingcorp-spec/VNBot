@@ -1732,7 +1732,7 @@ class Downloads:
 
     def __init__(self, client: CdpClient, folder: Any, session_id: str | None = None, home: str | None = None) -> None:
         self.client = client
-        self.home = os.path.realpath(home or os.environ.get("HOME") or "/home/rakazo")
+        self.home = os.path.realpath(home or os.environ.get("HOME") or "/home/aiking")
         try:
             self.folder: str | None = download_folder(folder, self.home)
         except (RuntimeError, OSError):
@@ -2556,7 +2556,7 @@ def resolve_upload_paths(paths: Any, home: str | None = None, roots: list[str] |
     """Resolve regular files within trusted roots before handing them to Chromium."""
     if not isinstance(paths, list) or not 1 <= len(paths) <= MAX_UPLOAD_FILES:
         raise RuntimeError(f"upload needs 1 to {MAX_UPLOAD_FILES} file paths")
-    home = os.path.realpath(home or os.environ.get("HOME") or "/home/rakazo")
+    home = os.path.realpath(home or os.environ.get("HOME") or "/home/aiking")
     location = "your folder or shared/" if roots is not None else "this computer's home folder"
     allowed = [home]
     if roots is not None:
@@ -2655,6 +2655,26 @@ def tab_deadline() -> float:
     return min(time.monotonic() + TAB_WORK_SECONDS, STARTED + TABS_DONE_BY)
 
 
+def browser_health(tab_count: int | None) -> dict[str, Any]:
+    if os.environ.get("RAKAZO_BROWSER_VM_MEMORY") != "1":
+        return {}
+    try:
+        with open("/proc/meminfo", encoding="ascii") as source:
+            memory = {
+                name: int(kib) * 1024
+                for name, kib in re.findall(r"^(MemTotal|MemAvailable):\s+(\d+) kB$", source.read(), re.M)
+            }
+        health = {
+            "memoryAvailableBytes": memory["MemAvailable"],
+            "memoryTotalBytes": memory["MemTotal"],
+        }
+    except (OSError, ValueError, KeyError):
+        return {}
+    if tab_count is not None:
+        health["tabCount"] = tab_count
+    return {"browserHealth": health}
+
+
 def run(argv: list[str]) -> int:
     stdin_args = read_stdin_line() if os.environ.get("RAKAZO_BROWSER_ARGS_STDIN") == "1" else None
     if os.environ.get("RAKAZO_BROWSER_WATCH_STDIN") == "1":
@@ -2684,6 +2704,7 @@ def run(argv: list[str]) -> int:
     connected = False
     opened = False
     page: PageBrowser | None = None
+    tab_count: int | None = None
     try:
         if command == "purchase_check":
             # No browser running, no tab open, or one of Chromium's own pages: nothing on it can be bought.
@@ -2770,6 +2791,7 @@ def run(argv: list[str]) -> int:
             browser.deadline = tabs.deadline = tab_deadline()
             try:
                 now, new, _ = tabs.end(target, ours=target if opened else None)
+                tab_count = len(now)
             except Exception:  # noqa: BLE001
                 pass  # The tabs it closed before failing are still counted below.
             try:
@@ -2797,7 +2819,7 @@ def run(argv: list[str]) -> int:
             downloads = None
         if note:
             result["note"] = " ".join(filter(None, [result.get("note"), note]))
-        print(json.dumps({**result, **({"downloads": saved} if saved else {})}))
+        print(json.dumps({**result, **({"downloads": saved} if saved else {}), **browser_health(tab_count)}))
         return 0  # Structured failures preserve partial action progress.
     except Exception as exc:  # noqa: BLE001
         if downloads:
@@ -2816,7 +2838,7 @@ def run(argv: list[str]) -> int:
         dialog = page.dialog() if page and command != "purchase_check" else None
         failure = page.dialog_result(dialog, {}) if page and dialog else {
             "ok": False, "error": str(exc), "fallback": "computer_act", "uncertain": command == "act" and connected}
-        print(json.dumps({**failure, **({"downloads": saved} if saved else {})}))
+        print(json.dumps({**failure, **({"downloads": saved} if saved else {}), **browser_health(tab_count)}))
         return 0
     finally:
         if page:

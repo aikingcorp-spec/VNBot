@@ -3,25 +3,19 @@
 import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
 import { SCREEN_RECONNECT_STABLE_MS } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SCREEN_FRAME_LOAD_TIMEOUT_MS, screenFrames } from "../../../lib/computers/computer-screen";
 
-vi.mock("@lingui/react/macro", () => ({
-  Trans: ({ children }: { children: ReactNode }) => children,
-  useLingui: () => ({
-    t: (parts: TemplateStringsArray, ...values: unknown[]) => String.raw(parts, ...values),
-  }),
-}));
 vi.mock("@rakazo/ui-web", () => ({
   Button: (props: ComponentProps<"button">) => <button type="button" {...props} />,
   Spinner: () => null,
 }));
 vi.mock("../../../components/computers/ComputerMaintenanceActions", () => ({
-  ComputerMaintenanceActions: () => <button type="button">Recover computer</button>,
+  ComputerMaintenanceActions: () => <button type="button">Restore last save</button>,
 }));
 
 import { ComposerReplyPreview } from "../chat/chat-context";
@@ -909,6 +903,7 @@ async function renderTakingControl(
     release,
     heartbeat,
     held,
+    overlay: () => controls.overlayProps,
     takeControl: () => controls.openComputer("bot-1", true),
     openView: () => controls.openComputer("bot-1", false),
     handBack: (reason?: "done" | "skipped") => controls.releaseComputer(reason),
@@ -958,13 +953,16 @@ it("matches a delayed release only to the lease handed back", async () => {
 });
 
 it("hands its lease back when the computer closes, and keeps it while open", async () => {
-  const { release, heartbeat, takeControl } = await renderTakingControl();
+  const { release, heartbeat, takeControl, overlay } = await renderTakingControl();
+  expect(overlay()).toBeNull();
   await act(async () => {
     await takeControl();
   });
   expect(heartbeat).toHaveBeenCalledWith({ botId: "bot-1" });
   expect(release).not.toHaveBeenCalled();
-  await act(async () => state.setComputerOpen(false));
+  expect(overlay()?.bot.id).toBe("bot-1");
+  await act(async () => overlay()?.onClose());
+  expect(overlay()).toBeNull();
   expect(release).toHaveBeenCalledWith(
     { botId: "bot-1", leaseId: "lease-1" },
     { context: { keepalive: true } },
@@ -1105,17 +1103,65 @@ it("offers Upgrade instead of a retry once the computer hours are spent", async 
   expect(container.textContent).not.toContain("Upgrade");
 });
 
-it("offers Recover for a computer that failed to boot", async () => {
+it("names the bot using the computer when a boot is refused as busy", async () => {
+  const bot = { id: "bot-1", name: "Atlas" } as never;
+  const rpc = {
+    computer: {
+      boot: vi.fn(async () => {
+        throw Object.assign(new Error("Computer is busy"), { code: "COMPUTER_BUSY" });
+      }),
+    },
+  } as never;
+  let controls!: ReturnType<typeof useComputerControls>;
+  function Controls() {
+    state = useComputerState({
+      rpc,
+      panel: null,
+      activeId: "bot-1",
+      activeBotId: { current: "bot-1" },
+    });
+    controls = useComputerControls({
+      rpc,
+      state,
+      panel: null,
+      active: bot,
+      bots: [bot],
+      botsRef: { current: [bot] },
+      activeBotId: { current: "bot-1" },
+      activeGroupId: { current: undefined },
+      runStatus: undefined,
+      sandboxProvider: undefined,
+      refreshThread: vi.fn(async () => {
+        state.commitComputer({ botId: "bot-1", state: "stopped", busyBotName: "Atlas" } as never);
+        return {} as never;
+      }),
+      refreshGroupThread: vi.fn(),
+      onUpgrade: vi.fn(),
+      onSendError: vi.fn(),
+    });
+    return <>{controls.computerScreenError}</>;
+  }
+  await act(async () => root.render(<Controls />));
+  await act(async () => {
+    await controls.openComputer("bot-1", true);
+  });
+  expect(container.querySelector('[role="status"]')?.textContent).toBe("Atlas is using it");
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+});
+
+async function renderRetryControls() {
+  const boot = vi.fn();
+  const rpc = { computer: { boot } } as never;
   const bot = { id: "bot-fixture", name: "Fixture" } as never;
   function Controls() {
     state = useComputerState({
-      rpc: {} as never,
+      rpc,
       panel: null,
       activeId: "bot-fixture",
       activeBotId: { current: "bot-fixture" },
     });
     const controls = useComputerControls({
-      rpc: {} as never,
+      rpc,
       state,
       panel: null,
       active: bot,
@@ -1133,9 +1179,25 @@ it("offers Recover for a computer that failed to boot", async () => {
     return <>{controls.computerScreenError}</>;
   }
   await act(async () => root.render(<Controls />));
+  return boot;
+}
+
+it("starts a running computer with no screen only on explicit Reconnect", async () => {
+  const boot = await renderRetryControls();
+  await act(async () => {
+    state.commitComputer({ botId: "bot-fixture", state: "running", kind: "browser" } as never);
+    state.setScreenUrlLoadedBotId("bot-fixture");
+  });
+  expect(boot).not.toHaveBeenCalled();
+  await act(async () => container.querySelector("button")!.click());
+  expect(boot).toHaveBeenCalledExactlyOnceWith({ botId: "bot-fixture" });
+});
+
+it("offers Recover for a computer that failed to boot", async () => {
+  await renderRetryControls();
   await act(async () => state.commitComputer({ state: "error", kind: "browser" } as never));
   const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent);
-  expect(buttons).toEqual(["Retry screen", "Recover computer"]);
+  expect(buttons).toEqual(["Restart computer", "Restore last save"]);
 });
 
 it("auto-boots a stopped local desktop computer once when opening the bot panel, without waking cloud computers", async () => {

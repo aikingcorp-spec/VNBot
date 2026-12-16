@@ -17,7 +17,7 @@ import type { MessagingEnvironmentValues } from "./messaging/messaging-platforms
 import { messagingPlatformsFromEnv } from "./messaging/messaging-platforms.js";
 import type { MessagingInboundLeadership } from "./messaging-inbound-lock.js";
 import { createMessagingInboundLeadership } from "./messaging-inbound-lock.js";
-import { credentialDigest } from "./secrets/credential-digest.js";
+import { credentialCacheDigest } from "./secrets/credential-digest.js";
 import { deleteSecretBestEffort } from "./secrets/secret-store-factory.js";
 
 const CONNECTION_ID = "telegram";
@@ -450,7 +450,7 @@ export class MessagingConnectionRuntime {
       return;
     }
     const { saved } = read;
-    const digest = credentialDigest(`${saved.credential}:${saved.webhookSecret}`);
+    const digest = credentialCacheDigest(`${saved.credential}:${saved.webhookSecret}`);
     const secrets = [saved.credential, saved.webhookSecret];
     if (!startInbound) {
       if (this.managedKey === `${digest}:send` && this.managed) return;

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "../database/client.js";
 import { homeOrganizationId } from "../spaces/spaces.js";
 import {
+  activeFreeByokTier,
   hasModelAccess,
   memberHasModelAccess,
   organizationForMember,
@@ -29,6 +30,26 @@ describe("model access", () => {
     { mode: "credits", balanceMicros: 0n, byokFreeUntil: null, status: "canceled", access: false },
   ])("$mode with balance $balanceMicros and $status: $access", ({ status, access, ...credits }) => {
     expect(hasModelAccess(credits, status, now)).toBe(access);
+  });
+});
+
+describe("named own-key grants", () => {
+  const now = new Date("2030-01-15T12:00:00.000Z");
+  const maxExpiry = new Date("2030-02-14T12:00:00.000Z");
+  const proExpiry = new Date("2030-03-14T12:00:00.000Z");
+  const freeByokTiers = [
+    { tier: "pro", expiresAt: proExpiry },
+    { tier: "max", expiresAt: maxExpiry },
+  ];
+
+  it("uses the highest tier until its own expiry", () => {
+    const account = { mode: "byok", freeByokTiers };
+    expect(activeFreeByokTier(account, null, now)?.tier).toBe("max");
+    expect(activeFreeByokTier(account, null, maxExpiry)?.tier).toBe("pro");
+  });
+
+  it("waits for own-key funding before applying the tier", () => {
+    expect(activeFreeByokTier({ mode: "credits", freeByokTiers }, null, now)).toBeNull();
   });
 });
 
@@ -115,12 +136,37 @@ describe("a guest-only visitor on a remote computer", () => {
     expect(organizationLookup).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { status: "active", prepaid: false, currentPeriodEndsAt: null, allowed: true },
+    { status: "active", prepaid: true, currentPeriodEndsAt: new Date(0), allowed: false },
+  ])(
+    "uses the host's effective entitlement for an invited visitor: %j",
+    async ({ allowed, ...billing }) => {
+      const client = {
+        spaceMember: {
+          findUnique: vi.fn().mockResolvedValue({
+            member: { role: "guest", organization: { ...hostOrganization, billing } },
+          }),
+        },
+        member: {
+          findMany: vi.fn().mockResolvedValue([{ organizationId: "host-org", role: "guest" }]),
+        },
+      } as unknown as PrismaClient;
+      await expect(
+        memberHasModelAccess(client, { spaceId: "space-1", userId: "visitor" }),
+      ).resolves.toBe(allowed);
+    },
+  );
+
   it("keeps a guest with an organization of their own on their own models", async () => {
     const organizationLookup = vi.fn().mockResolvedValue({ modelCredits: null, billing: null });
     const client = {
       spaceMember: {
         findUnique: vi.fn().mockResolvedValue({
-          member: { role: "guest", organization: hostOrganization },
+          member: {
+            role: "guest",
+            organization: { ...hostOrganization, billing: { status: "active" } },
+          },
         }),
       },
       member: {
@@ -128,7 +174,9 @@ describe("a guest-only visitor on a remote computer", () => {
       },
       organization: { findUnique: organizationLookup },
     } as unknown as PrismaClient;
-    await memberHasModelAccess(client, { spaceId: "space-1", userId: "guest" });
+    await expect(
+      memberHasModelAccess(client, { spaceId: "space-1", userId: "guest" }),
+    ).resolves.toBe(false);
     expect(organizationLookup.mock.calls[0]?.[0].where).toEqual({ id: "own-org" });
   });
 

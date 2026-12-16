@@ -1,15 +1,24 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { Bot, Ticket, TicketPriority, TicketStatus } from "@rakazo/contracts";
+import type {
+  Bot,
+  Ticket,
+  TicketAssignment,
+  TicketListScope,
+  TicketPriority,
+  TicketStatus,
+} from "@rakazo/contracts";
 import {
+  isTicketCompletedStatus,
   TICKET_COMMENT_MAX_LENGTH,
   TICKET_DESCRIPTION_MAX_LENGTH,
   TICKET_PRIORITIES,
   TICKET_STATUSES,
   TICKET_TITLE_MAX_LENGTH,
+  ticketInScope,
 } from "@rakazo/contracts";
-import { abortableDelay, isRetryableError, reconnectDelayMs, retryDelayMs } from "@rakazo/core";
-import { fetchFresh, writeSaved } from "@rakazo/core/query";
+import { followStream } from "@rakazo/core";
+import { writeSaved } from "@rakazo/core/query";
 import {
   Button,
   buttonVariants,
@@ -17,7 +26,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Field,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
   Input,
@@ -26,112 +41,84 @@ import {
   Textarea,
   toast,
 } from "@rakazo/ui-web";
-import { isCancelledError, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, MessageCircle } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, MessageCircle, Plus, SquareKanban } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { IconTooltip } from "../../components/IconTooltip";
+import { Notice } from "../../components/Notice";
+import { AskBotButton } from "../../components/spaces/AskBotButton";
 import { WindowChrome } from "../../components/WindowChrome";
 import { formatRelativeTime } from "../../lib/locale/relative-time";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
-import { rpc } from "../../lib/query/rpc";
+import { spaceChanged } from "../../lib/query/space-changes";
 import { errorText } from "../../lib/query/user-error";
-import { BoardColumns, TicketTable } from "./board-views";
+import { useLab } from "../../lib/use-lab";
+import { useAppRail } from "../shell/app-rail";
+import { BoardColumns, TicketAssignee, TicketTable } from "./board-views";
 import { useTicketPriorityLabels } from "./ticket-priority";
 import { useTicketStatusLabels } from "./ticket-status";
 
 type TicketChange = Pick<Ticket, "id"> &
-  Partial<Pick<Ticket, "priority" | "status">> & { assigneeBotId?: string };
+  Partial<Pick<Ticket, "priority" | "status">> & { assigneeBotId?: string; archived?: boolean };
 
 export function BoardPage() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const vi = i18n.locale === "vi";
+  const rail = useAppRail();
+  const canAskBot = useLab("board");
   const [params, setParams] = useSearchParams();
   const view = params.get("view") === "table" ? "table" : "kanban";
+  const filter = params.get("tickets");
+  const scope = filter === "open" || filter === "archived" ? filter : "board";
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const ticketsOptions = queries.tickets.list.queryOptions({ input: {} });
-  const ticketsQuery = useQuery(ticketsOptions);
+  const ticketsOptions = queries.tickets.list.queryOptions({
+    input: scope === "board" ? {} : { scope },
+  });
+  const ticketsQuery = useQuery({ ...ticketsOptions, refetchOnWindowFocus: "always" });
   const botsQuery = useQuery(queries.bots.list.queryOptions());
   const tickets = ticketsQuery.data?.tickets ?? [];
   const bots = botsQuery.data ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const creating = selectedId === "new";
-  const change = useTicketChange();
+  // A change can take the open ticket out of the filtered list; its dialog keeps showing it.
+  const [leftScope, setLeftScope] = useState<Ticket | null>(null);
+  const change = useTicketChange(scope, setLeftScope);
   const pending = change.pending ? change.input : undefined;
   const shownTickets = pending
     ? tickets.map((ticket) => (ticket.id === pending.id ? { ...ticket, ...pending } : ticket))
     : tickets;
-  const selected = shownTickets.find((ticket) => ticket.id === selectedId);
-  const [streamError, setError] = useState("");
+  const selected =
+    shownTickets.find((ticket) => ticket.id === selectedId) ??
+    (leftScope?.id === selectedId ? leftScope : undefined);
   const loadFailed = ticketsQuery.error ?? botsQuery.error;
-  const error = streamError || (loadFailed ? errorText(loadFailed) : "");
-
-  useEffect(() => {
-    let currentController: AbortController | undefined;
-    let active = true;
-    // Live events refresh the board and any open ticket's comments.
-    const refreshComments = (ticketId?: string) =>
-      void queryClient.invalidateQueries({
-        queryKey: ticketId
-          ? queries.tickets.comments.queryKey({ input: { ticketId } })
-          : queries.tickets.comments.key(),
-      });
-    async function refreshTickets() {
-      try {
-        await fetchFresh(queryClient, ticketsOptions);
-      } catch (error) {
-        // A save can replace this read with its own. Keep listening for the next change.
-        if (!isCancelledError(error)) throw error;
-      }
-    }
-    const stopped = new AbortController();
-    void (async () => {
-      while (active) {
-        const controller = new AbortController();
-        currentController = controller;
-        let failure: unknown;
-        let opened = false;
-        try {
-          const stream = await rpc.boards.subscribe(undefined, {
-            signal: controller.signal,
-          });
-          if (!active) return;
-          await refreshTickets();
-          if (!active) return;
-          refreshComments();
-          setError("");
-          opened = true;
-          for await (const event of stream) {
-            if (!active) return;
-            refreshComments(event.ticketId);
-            await refreshTickets();
-          }
-        } catch (cause) {
-          failure = cause;
-          if (active) setError(errorText(cause));
-        } finally {
-          controller.abort();
-        }
-        if (!active || !isRetryableError(failure)) return;
-        await abortableDelay(
-          opened ? reconnectDelayMs(failure) : retryDelayMs(failure, 1_000),
-          stopped.signal,
-        );
-      }
-    })();
-    return () => {
-      active = false;
-      currentController?.abort();
-      stopped.abort();
-    };
-  }, [queries]);
+  const [liveUnavailable, setLiveUnavailable] = useState(false);
+  const error = loadFailed
+    ? errorText(loadFailed)
+    : liveUnavailable
+      ? t`Live task updates are unavailable.`
+      : "";
+  const showEmpty = !error && ticketsQuery.isSuccess && tickets.length === 0;
+  useEffect(
+    () =>
+      followStream(
+        (signal) => queries.notifications.subscribe.call(undefined, { signal }),
+        (frame) => {
+          if (frame.type !== "board") return;
+          setLiveUnavailable(false);
+          void spaceChanged("board", queryClient);
+        },
+        () => setLiveUnavailable(true),
+      ),
+    [queryClient, queries],
+  );
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden bg-background text-foreground">
       <header className="app-drag flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:gap-3 sm:px-4">
-        {/* This route is the window's leading edge, so Electron window controls sit in the header. */}
-        {desktopBridge() ? <WindowChrome /> : null}
+        {desktopBridge() ? <WindowChrome besideRail={rail} /> : null}
         <div className="flex min-w-fit flex-1 items-center gap-1">
           <IconTooltip label={t`Back`}>
             <Link
@@ -140,60 +127,146 @@ export function BoardPage() {
               className={buttonVariants({
                 variant: "ghost",
                 size: "icon",
-                className: "app-no-drag text-muted-foreground",
+                className: `app-no-drag text-muted-foreground ${rail ? "md:hidden" : ""}`,
               })}
             >
               <ChevronLeft />
             </Link>
           </IconTooltip>
           <h1 className="font-medium">
-            <Trans>Board</Trans>
+            <Trans>Tasks</Trans>
           </h1>
         </div>
-        <OptionSelect
-          aria-label={t`Board view`}
+        <OptionSelect<TicketListScope>
+          aria-label={t`Filter tasks`}
           className="app-no-drag w-auto max-w-full"
-          value={view}
+          value={scope}
           onValueChange={(value) => {
             const next = new URLSearchParams(params);
-            if (value === "table") next.set("view", "table");
-            else next.delete("view");
+            if (value === "board") next.delete("tickets");
+            else next.set("tickets", value);
+            setSelectedId(null);
             setParams(next, { replace: true });
           }}
           options={[
-            { value: "kanban", label: t`Kanban` },
-            { value: "table", label: t`Table` },
+            { value: "board", label: t`All tasks` },
+            { value: "open", label: t`Open tasks` },
+            { value: "archived", label: t`Archived` },
           ]}
         />
-        <Button
-          className="app-no-drag max-w-full whitespace-normal"
-          onClick={() => setSelectedId("new")}
-          disabled={bots.length === 0}
-        >
-          <Trans>New ticket</Trans>
-        </Button>
+        {scope !== "archived" ? (
+          <>
+            <OptionSelect
+              aria-label={t`Tasks view`}
+              className="app-no-drag w-auto max-w-full"
+              value={view}
+              onValueChange={(value) => {
+                const next = new URLSearchParams(params);
+                if (value === "table") next.set("view", "table");
+                else next.delete("view");
+                setParams(next, { replace: true });
+              }}
+              options={[
+                { value: "kanban", label: t`Kanban` },
+                { value: "table", label: t`Table` },
+              ]}
+            />
+            {!(showEmpty && scope === "board" && botsQuery.isSuccess) ? (
+              <Button
+                className="app-no-drag max-w-full whitespace-normal"
+                onClick={() => setSelectedId("new")}
+                disabled={bots.length === 0}
+              >
+                {vi ? "Tạo phiếu việc" : t`New task`}
+              </Button>
+            ) : null}
+          </>
+        ) : null}
       </header>
       {error ? (
-        <p role="alert" className="px-4 py-2 text-body text-destructive">
+        <Notice tone="error" className="mx-4 mt-3">
           {error}
-        </p>
+        </Notice>
       ) : null}
       <main className="relative min-h-0 min-w-0 flex-1 overflow-auto p-4">
-        {view === "table" ? (
-          <TicketTable tickets={shownTickets} bots={bots} onOpen={setSelectedId} />
+        {view === "table" || scope === "archived" ? (
+          <TicketTable
+            tickets={shownTickets}
+            bots={bots}
+            onOpen={setSelectedId}
+            changing={change.pending}
+            onArchive={(id, archived) => change.run({ id, archived })}
+          />
         ) : (
           <BoardColumns
             tickets={shownTickets}
             bots={bots}
             onOpen={setSelectedId}
-            moving={change.pending}
+            openOnly={scope === "open"}
+            changing={change.pending}
+            onArchive={(id, archived) => change.run({ id, archived })}
             onMove={(id, status) => change.run({ id, status })}
           />
         )}
-        {!error && (ticketsQuery.isPending || (ticketsQuery.isSuccess && tickets.length === 0)) ? (
-          <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-body text-muted-foreground">
-            {ticketsQuery.isPending ? <Spinner /> : <Trans>No tickets yet</Trans>}
-          </p>
+        {!error && ticketsQuery.isPending ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <Spinner />
+          </div>
+        ) : showEmpty ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+            <Empty className="pointer-events-auto max-w-md flex-none bg-background/90 backdrop-blur-xs">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SquareKanban aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {scope === "board" ? (
+                    vi ? (
+                      "Chưa có phiếu việc"
+                    ) : (
+                      t`No tasks yet`
+                    )
+                  ) : (
+                    <Trans>No matching tasks</Trans>
+                  )}
+                </EmptyTitle>
+              </EmptyHeader>
+              <EmptyContent className="flex-row flex-wrap justify-center gap-2">
+                {scope === "board" ? (
+                  bots.length > 0 ? (
+                    <>
+                      <Button onClick={() => setSelectedId("new")}>
+                        <Plus data-icon="inline-start" aria-hidden="true" />
+                        {vi ? "Tạo phiếu việc" : t`New task`}
+                      </Button>
+                      {canAskBot ? (
+                        <AskBotButton
+                          bots={bots.filter((bot) => bot.conversationMode !== "private")}
+                          prompt={t`Create a task on the Tasks board for `}
+                        />
+                      ) : null}
+                    </>
+                  ) : botsQuery.isSuccess ? (
+                    <Link to="/app/new" className={buttonVariants()}>
+                      <Trans>Create a bot</Trans>
+                    </Link>
+                  ) : null
+                ) : (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      const next = new URLSearchParams(params);
+                      next.delete("tickets");
+                      setSelectedId(null);
+                      setParams(next, { replace: true });
+                    }}
+                  >
+                    <Trans>Show all tasks</Trans>
+                  </Button>
+                )}
+              </EmptyContent>
+            </Empty>
+          </div>
         ) : null}
       </main>
       {creating || selected ? (
@@ -210,25 +283,83 @@ export function BoardPage() {
   );
 }
 
-function useTicketChange() {
+function useAssignmentNotice() {
+  const { t, i18n } = useLingui();
+  const vi = i18n.locale === "vi";
+  return (assignment?: TicketAssignment) => {
+    switch (assignment) {
+      case "queued":
+        return toast.success(
+          vi ? "Đã xếp việc vào hàng đợi của bot." : t`Assignment saved. The bot's run was queued.`,
+        );
+      case "board_disabled":
+        return toast.info(
+          vi
+            ? "Đã lưu phiếu việc. Bot này chưa tự động nhận phiếu việc từ Bảng việc. Bạn có thể giao việc trong trò chuyện."
+            : t`Ticket saved. Automatic assignment from the board is off for this bot. Send the task in chat.`,
+        );
+      case "not_queued":
+        return toast.info(
+          vi
+            ? "Đã lưu phiếu việc nhưng chưa đưa vào hàng đợi. Hãy kiểm tra bot được giao và trạng thái phiếu việc."
+            : t`Ticket saved. No run was queued. Check the assignment and ticket status.`,
+        );
+      default:
+        return toast.success(
+          vi
+            ? "Đã giao việc. Mở trò chuyện với bot để xem hoạt động."
+            : t`Assignment saved. Check the bot's chat for activity.`,
+        );
+    }
+  };
+}
+
+function useTicketChange(scope: TicketListScope, onLeftScope: (ticket: Ticket) => void) {
+  const { t, i18n } = useLingui();
+  const assignmentNotice = useAssignmentNotice();
   const queries = useSpaceQueries();
   const client = useQueryClient();
-  const list = queries.tickets.list.queryOptions({ input: {} });
+  const list = queries.tickets.list.queryOptions({ input: scope === "board" ? {} : { scope } });
   return useSave({
     save: async (input: TicketChange, rpc) => {
       const before = client
         .getQueryData(list.queryKey)
         ?.tickets.find((ticket) => ticket.id === input.id);
-      const saved = await rpc.tickets.update(input);
+      const { assignment, ...saved } = await rpc.tickets.update(input);
+      if (saved && !ticketInScope(saved, scope)) onLeftScope(saved);
       // Publish the response only if the cached ticket still matches the one we edited.
       // A live read may have delivered a newer revision with the same timestamp.
-      if (!before) return;
+      if (!before) return { saved, assignment };
       client.setQueryData(list.queryKey, (current) => {
         if (!current?.tickets.includes(before)) return undefined;
-        return { tickets: current.tickets.map((ticket) => (ticket === before ? saved : ticket)) };
+        return {
+          tickets: current.tickets.flatMap((ticket) =>
+            ticket === before ? (ticketInScope(saved, scope) ? [saved] : []) : [ticket],
+          ),
+        };
       });
+      return { saved, assignment };
     },
-    stale: [list.queryKey],
+    stale: [queries.tickets.list.key()],
+    onSaved: ({ saved: ticket, assignment }, input) => {
+      if (input.archived === false && assignment && !isTicketCompletedStatus(ticket.status)) {
+        assignmentNotice(assignment);
+      } else if (input.assigneeBotId) {
+        if (isTicketCompletedStatus(ticket.status)) {
+          toast.info(
+            i18n.locale === "vi"
+              ? "Đã đổi bot. Phiếu việc đã kết thúc nên không tạo lượt chạy mới."
+              : t`Assignment saved. Finished tickets do not start a new run.`,
+          );
+        } else assignmentNotice(assignment);
+      } else if (input.status && isTicketCompletedStatus(input.status) && ticket.assigneeBotId) {
+        toast.info(
+          i18n.locale === "vi"
+            ? "Đã đổi trạng thái phiếu việc. Để dừng lượt chạy, mở trò chuyện với bot."
+            : t`Ticket status updated. To stop a run, open the bot's chat.`,
+        );
+      }
+    },
     onFailed: (error) => toast.error(errorText(error)),
   });
 }
@@ -253,7 +384,9 @@ function TicketDialog({
   bots: Bot[];
   onClose: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const vi = i18n.locale === "vi";
+  const assignmentNotice = useAssignmentNotice();
   const formId = useId();
   const statuses = useTicketStatusLabels();
   const priorities = useTicketPriorityLabels();
@@ -275,28 +408,37 @@ function TicketDialog({
   const commentsOptions = queries.tickets.comments.queryOptions({
     input: ticket ? { ticketId: ticket.id } : skipToken,
   });
-  const commentsQuery = useQuery(commentsOptions);
+  const commentsQuery = useQuery({ ...commentsOptions, refetchOnWindowFocus: "always" });
   const comments = commentsQuery.data ?? [];
   const [body, setBody] = useState("");
+  const commentBox = useRef<HTMLTextAreaElement>(null);
+  const unsavedInput = textChanged || body.trim() !== "";
   const saving = useSave({
     save: async (_input, rpc) => {
       if (ticket)
-        await rpc.tickets.update({
+        return rpc.tickets.update({
           id: ticket.id,
           ...(titleChanged ? { title } : {}),
           ...(descriptionChanged ? { description } : {}),
         });
-      else
-        await rpc.tickets.create({
-          title,
-          description,
-          assigneeBotId: newOwner,
-          priority: newPriority,
-        });
+      return rpc.tickets.create({
+        title,
+        description,
+        assigneeBotId: newOwner,
+        priority: newPriority,
+      });
     },
     stale: [queries.tickets.list.key()],
-    closesScreen: true,
-    onSaved: () => onClose(),
+    closesScreen: !ticket,
+    onSaved: (saved) => {
+      if (!ticket) assignmentNotice(saved.assignment);
+      else if (commentBox.current?.value) {
+        setTitle(null);
+        setDescription(null);
+        return;
+      }
+      onClose();
+    },
   });
   const commenting = useSave({
     save: async (text: string, rpc) => {
@@ -311,8 +453,9 @@ function TicketDialog({
         // A first read still in flight was sent before the post, so it is not waited for.
         await queryClient.cancelQueries({ queryKey: commentsOptions.queryKey, exact: true });
       }
-      // Listed now, so the box empties before the list is read again.
-      setBody("");
+      // Listed now, so the box empties before the list is read again, unless a newer
+      // draft was typed while the post was in flight.
+      setBody((current) => (current === text ? "" : current));
     },
     stale: [commentsOptions.queryKey],
   });
@@ -335,18 +478,19 @@ function TicketDialog({
   return (
     <Dialog
       open
+      disablePointerDismissal={unsavedInput}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-[min(42rem,calc(100%_-_2rem))] sm:px-8">
         <DialogHeader>
-          <DialogTitle>{ticket?.title ?? t`New ticket`}</DialogTitle>
+          <DialogTitle>{ticket?.title ?? (vi ? "Tạo phiếu việc" : t`New task`)}</DialogTitle>
         </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (busy || !title.trim() || (ticket ? !textChanged : !owner)) return;
+            if (busy || !title.trim() || (ticket ? !textChanged : !ownerBot)) return;
             commenting.reset();
             saving.run();
           }}
@@ -380,6 +524,7 @@ function TicketDialog({
                   const value = event.target.value;
                   setDescription((draft) => editText(draft, savedDescription, value));
                 }}
+                className="min-h-32"
                 maxLength={TICKET_DESCRIPTION_MAX_LENGTH}
                 disabled={saving.pending}
               />
@@ -391,77 +536,92 @@ function TicketDialog({
                 </Button>
               </div>
             ) : null}
-            <Field>
-              <FieldLabel htmlFor={`${formId}-owner`}>
-                <Trans>Owner</Trans>
-              </FieldLabel>
-              <div className="flex items-center gap-2">
-                <OptionSelect
-                  id={`${formId}-owner`}
-                  className="min-w-0 flex-1"
-                  value={owner || null}
-                  onValueChange={(value) => {
-                    if (!ticket) setOwner(value);
-                    else if (value !== ticket.assigneeBotId)
-                      changeField({ id: ticket.id, assigneeBotId: value });
-                  }}
-                  disabled={busy}
-                  required={!ticket}
-                  options={bots.map((bot) => ({ value: bot.id, label: bot.name }))}
-                />
-                {ownerBot ? (
-                  <IconTooltip label={t`Chat with ${ownerBot.name}`}>
-                    <Link
-                      to={`/app/${ownerBot.id}`}
-                      aria-label={t`Chat with ${ownerBot.name}`}
-                      className={buttonVariants({
-                        variant: "ghost",
-                        size: "icon",
-                        className: "text-muted-foreground",
-                      })}
-                    >
-                      <MessageCircle />
-                    </Link>
-                  </IconTooltip>
-                ) : null}
-              </div>
-            </Field>
-            {ticket ? (
+            <div className={`grid gap-5 ${ticket ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
               <Field>
-                <FieldLabel htmlFor={`${formId}-status`}>
-                  <Trans>Status</Trans>
+                <FieldLabel htmlFor={`${formId}-owner`}>
+                  {vi ? "Giao cho bot" : t`Assign to bot`}
                 </FieldLabel>
-                <OptionSelect<TicketStatus>
-                  id={`${formId}-status`}
-                  value={ticket.status}
-                  onValueChange={(status) => {
-                    if (status !== ticket.status) changeField({ id: ticket.id, status });
+                <div className="flex items-center gap-2">
+                  <OptionSelect
+                    id={`${formId}-owner`}
+                    className="min-w-0 flex-1"
+                    value={ownerBot?.id ?? null}
+                    onValueChange={(value) => {
+                      if (!ticket) setOwner(value);
+                      else if (value !== ticket.assigneeBotId)
+                        changeField({ id: ticket.id, assigneeBotId: value });
+                    }}
+                    disabled={busy}
+                    required={!ticket}
+                    options={bots.map((bot) => ({ value: bot.id, label: bot.name }))}
+                  />
+                  {ownerBot ? (
+                    <IconTooltip label={t`Chat with ${ownerBot.name}`}>
+                      <Link
+                        to={`/app/${ownerBot.id}`}
+                        aria-label={t`Chat with ${ownerBot.name}`}
+                        className={buttonVariants({
+                          variant: "ghost",
+                          size: "icon",
+                          className: "text-muted-foreground",
+                        })}
+                      >
+                        <MessageCircle />
+                      </Link>
+                    </IconTooltip>
+                  ) : null}
+                </div>
+                {ticket ? (
+                  <FieldDescription className="text-body-sm">
+                    {ownerBot ? (
+                      vi ? (
+                        "Đổi bot hoặc trạng thái không dừng lượt đang chạy. Để dừng, mở trò chuyện với bot."
+                      ) : (
+                        t`Changing the bot or status does not stop a run. To stop it, open the bot's chat.`
+                      )
+                    ) : (
+                      <TicketAssignee ticket={ticket} bots={bots} />
+                    )}
+                  </FieldDescription>
+                ) : null}
+              </Field>
+              {ticket ? (
+                <Field>
+                  <FieldLabel htmlFor={`${formId}-status`}>
+                    <Trans>Status</Trans>
+                  </FieldLabel>
+                  <OptionSelect<TicketStatus>
+                    id={`${formId}-status`}
+                    value={ticket.status}
+                    onValueChange={(status) => {
+                      if (status !== ticket.status) changeField({ id: ticket.id, status });
+                    }}
+                    disabled={busy}
+                    options={TICKET_STATUSES.map((value) => ({ value, label: statuses[value] }))}
+                  />
+                </Field>
+              ) : null}
+              <Field>
+                <FieldLabel htmlFor={`${formId}-priority`}>
+                  <Trans>Priority</Trans>
+                </FieldLabel>
+                <OptionSelect<TicketPriority>
+                  id={`${formId}-priority`}
+                  value={priority}
+                  onValueChange={(value) => {
+                    if (!ticket) setPriority(value);
+                    else if (value !== ticket.priority)
+                      changeField({ id: ticket.id, priority: value });
                   }}
                   disabled={busy}
-                  options={TICKET_STATUSES.map((value) => ({ value, label: statuses[value] }))}
+                  options={TICKET_PRIORITIES.map((value) => ({ value, label: priorities[value] }))}
                 />
               </Field>
-            ) : null}
-            <Field>
-              <FieldLabel htmlFor={`${formId}-priority`}>
-                <Trans>Priority</Trans>
-              </FieldLabel>
-              <OptionSelect<TicketPriority>
-                id={`${formId}-priority`}
-                value={priority}
-                onValueChange={(value) => {
-                  if (!ticket) setPriority(value);
-                  else if (value !== ticket.priority)
-                    changeField({ id: ticket.id, priority: value });
-                }}
-                disabled={busy}
-                options={TICKET_PRIORITIES.map((value) => ({ value, label: priorities[value] }))}
-              />
-            </Field>
+            </div>
             {!ticket ? (
               <div className="flex justify-end">
-                <Button type="submit" disabled={busy || !title.trim() || !owner}>
-                  <Trans>Create</Trans>
+                <Button type="submit" disabled={busy || !title.trim() || !ownerBot}>
+                  {vi ? "Tạo và giao việc" : t`Create and assign`}
                 </Button>
               </div>
             ) : null}
@@ -494,7 +654,9 @@ function TicketDialog({
               }}
             >
               <Textarea
+                ref={commentBox}
                 aria-label={t`Comment`}
+                placeholder={vi ? "Bình luận không khởi chạy bot" : t`Comments do not start a run`}
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
                 maxLength={TICKET_COMMENT_MAX_LENGTH}

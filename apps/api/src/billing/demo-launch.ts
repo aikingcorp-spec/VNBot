@@ -150,6 +150,7 @@ async function draft(db: Store, org: string, input: DemoQuoteInput) {
     offer,
     now,
     continuityEnd: currentEnd,
+    startsAt: start > now ? start.toISOString() : null,
     previous: last?.code ?? "",
     protectedUntil,
     quote: {
@@ -167,7 +168,7 @@ async function draft(db: Store, org: string, input: DemoQuoteInput) {
   };
 }
 export async function demoQuote(db: PrismaClient, org: string, input: DemoQuoteInput) {
-  const { quote } = await runAsSystem("read demo quote", () => draft(db, org, input));
+  const { quote, startsAt } = await runAsSystem("read demo quote", () => draft(db, org, input));
   const modules = toQR(
     ["VNBOT DEMO", input.plan, input.interval, quote.coupon, quote.totalVnd + " VND"].join(" | "),
   );
@@ -175,7 +176,7 @@ export async function demoQuote(db: PrismaClient, org: string, input: DemoQuoteI
   const path = Array.from(modules, (bit, i) =>
     bit ? "M" + (i % size) + " " + Math.floor(i / size) + "h1v1h-1z" : "",
   ).join("");
-  return { ...quote, qr: { size, path } };
+  return { ...quote, startsAt, qr: { size, path } };
 }
 export async function createDemoOrder(
   db: PrismaClient,

@@ -1,6 +1,7 @@
 import type { Server } from "node:http";
 import { createServer } from "node:http";
 import type { RakazoDesktopOAuthCallback } from "@rakazo/contracts";
+import type { WebContents } from "electron";
 import { t } from "../i18n.js";
 import type { IpcCaller, IpcHandler } from "../ipc/ipc.js";
 import { sentFrom } from "../ipc/ipc.js";
@@ -44,6 +45,7 @@ export async function openBrowserAuth(
     signal: AbortSignal;
     openExternal: (url: string) => Promise<unknown>;
     onCallback: (callback: RakazoDesktopOAuthCallback) => void;
+    onRefusal?: (state: string) => void;
     onClose?: () => void;
     onClosing?: (done: Promise<void>) => void;
   },
@@ -113,6 +115,7 @@ export async function openBrowserAuth(
           if (ours && mcpLoopbackRefusalFrom(target.href)) {
             consumed = true;
             response.end(t("You can close this tab and return to VNBot."), close);
+            options.onRefusal?.(state);
             return;
           }
           if (
@@ -172,7 +175,10 @@ type ActiveAttempt = {
 };
 
 /** Native browser opening and the lifetime of the loopback attempts. */
-export function createBrowserAuthHandlers(openExternal: (url: string) => Promise<unknown>) {
+export function createBrowserAuthHandlers(
+  openExternal: (url: string) => Promise<unknown>,
+  reveal?: (sender: WebContents) => void,
+) {
   const attempts = new Map<string, ActiveAttempt>();
   const openFailure = () =>
     new Error(t("Could not open browser sign-in. Close other sign-in attempts and retry."));
@@ -237,7 +243,9 @@ export function createBrowserAuthHandlers(openExternal: (url: string) => Promise
           return openExternal(target);
         },
         onCallback: (callback) => {
-          if (sentFrom("app", event)) sender.send("desktop.oauth.callback", callback);
+          if (!sentFrom("app", event) || event.sender.isDestroyed()) return;
+          reveal?.(event.sender);
+          event.sender.send("desktop.oauth.callback", callback);
         },
       });
     } catch {

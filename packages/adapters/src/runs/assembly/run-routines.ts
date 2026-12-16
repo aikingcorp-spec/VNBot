@@ -14,23 +14,32 @@ import {
   expandSkillReferencesInPrompt,
   isOneShotRoutineCrons,
   nextRoutineRunDateAcross,
-  ONCE_ROUTINE_CRON,
 } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { Prisma } from "@rakazo/db";
 import {
   accountDeactivated,
   appendEventInTransaction,
+  assertBotChatOpen,
+  canViewBot,
   createThreadMessageInTransaction,
   installedOfficialPackage,
+  isPrivateBot,
   isUniqueViolation,
   SpaceDeletionInProgressError,
   spaceTakesWork,
+  THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { getLogger } from "@rakazo/logging";
 import { routineRunModelPin } from "../../models/model-selection.js";
 import { protectedComputerLifecycleRefusal } from "../../providers/computer/desktop/desktop-command-guard.js";
 import { findPendingRoutineTick, routineTimerNonce } from "../../routines/routine-coalescing.js";
-import { routineGroupThreadId } from "../../routines/routine-thread.js";
+import {
+  deleteEndedRoutine,
+  deleteSpentRoutine,
+  endRoutinePastItsEnd,
+  runBeforeEnd,
+} from "../../routines/routine-end.js";
+import { routineHomeThreadId } from "../../routines/routine-thread.js";
 import {
   nextRoutineWatchAt,
   parseRoutineWatch,
@@ -108,35 +117,6 @@ export async function scheduleRoutineRetry(
   }
 }
 
-export async function deleteSpentOneShotRoutine(
-  deps: { prisma: PrismaClient; events?: Pick<ThreadEvents, "publishSpaceChange"> },
-  run: { spaceId: string; routineId: string; userId: string },
-): Promise<void> {
-  const deleted = await bestEffort(
-    "delete spent one-time routine",
-    deps.prisma.routine.deleteMany({
-      where: {
-        id: run.routineId,
-        userId: run.userId,
-        crons: { equals: [ONCE_ROUTINE_CRON] },
-        active: false,
-        nextRunAt: null,
-        lastRunAt: { not: null },
-        webhookEnabled: false,
-        githubEnabled: false,
-        messageProvider: null,
-        emailSenders: null,
-        runs: { none: { status: { in: [...ACTIVE_RUN_STATUSES] } } },
-      },
-    }),
-  );
-  if (!deleted?.count) return;
-  await bestEffort(
-    "publish deleted one-time routine",
-    deps.events?.publishSpaceChange?.(run.spaceId, "routines"),
-  );
-}
-
 async function notifyFailedRoutineRun(
   deps: ExecutorDeps,
   failed: Parameters<typeof notifyRun>[1] & { error: string | null },
@@ -170,41 +150,52 @@ function nextScheduledRunAt(
     : nextRoutineRunDateAcross(routine.crons, scheduledAt, new Date(Date.now()), routine.timezone);
 }
 
+async function isMemberChat(deps: ExecutorDeps, threadId: string): Promise<boolean> {
+  const thread = await deps.prisma.thread.findUnique({
+    where: { id: threadId },
+    select: { memberUserId: true },
+  });
+  return Boolean(thread?.memberUserId);
+}
+
 export async function wakeRoutine(deps: ExecutorDeps, routineId: string, scheduledFor: string) {
   const scheduledAt = new Date(scheduledFor);
   if (!Number.isFinite(scheduledAt.getTime())) return;
   const routine = await deps.prisma.routine.findUnique({
     where: { id: routineId },
-    include: { space: { select: { deletingAt: true } } },
+    include: { space: { select: { deletingAt: true, pausedAt: true } } },
   });
-  // A Space being deleted runs nothing; its routines resume if the deletion is called off.
+  // A Space being deleted or paused runs nothing and its routines keep their schedule as it was,
+  // so they carry on if the deletion is called off or the Space resumes.
   if (
     !routine?.active ||
     routine.space?.deletingAt ||
+    routine.space?.pausedAt ||
     routine.nextRunAt?.getTime() !== scheduledAt.getTime()
   )
     return;
   if (await deferFutureRoutine(deps.jobs, routineId, scheduledAt)) return;
-  if (await accountDeactivated(deps.prisma, routine.userId)) {
-    // A deactivated owner's routine skips this occurrence without running. A recurring or
-    // watching one keeps its schedule, so it runs again once the owner is back; a one-time
-    // one is spent. A watch that no longer parses keeps the default interval, so the normal
-    // path reports it once the owner is back.
-    const nextRunAt =
-      routine.watch == null
-        ? nextScheduledRunAt(routine, scheduledAt)
-        : nextRoutineWatchAt(
-            parseRoutineWatch(routine.watch) ?? { everyMinutes: ROUTINE_WATCH_DEFAULT_MINUTES },
-            new Date(Math.max(Date.now(), scheduledAt.getTime())),
-          );
+  if (routine.endsAt && scheduledAt.getTime() > routine.endsAt.getTime()) {
+    await endRoutinePastItsEnd(deps, routine, scheduledAt);
+    return;
+  }
+  const nextSkippedAt = () =>
+    routine.watch == null
+      ? nextScheduledRunAt(routine, scheduledAt)
+      : nextRoutineWatchAt(
+          parseRoutineWatch(routine.watch) ?? { everyMinutes: ROUTINE_WATCH_DEFAULT_MINUTES },
+          new Date(Math.max(Date.now(), scheduledAt.getTime())),
+        );
+  const skipOccurrence = async () => {
+    const nextRunAt = nextSkippedAt();
     const skipped = await deps.prisma.routine.updateMany({
       where: { id: routine.id, active: true, nextRunAt: scheduledAt },
       data: { nextRunAt, ...(nextRunAt ? {} : { active: false }) },
     });
     if (skipped.count && nextRunAt)
       await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
-    return;
-  }
+  };
+  if (await accountDeactivated(deps.prisma, routine.userId)) return skipOccurrence();
   const bot = await deps.prisma.bot.findUnique({
     where: { id: routine.botId },
     include: { thread: true, computer: { select: { kind: true } } },
@@ -218,39 +209,39 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
     return;
   }
   if (!bot?.thread) return;
-  const targetThreadId = await routineGroupThreadId(deps.prisma, routine, bot.id);
-  const thread = targetThreadId ? { id: targetThreadId } : bot.thread;
+  if (
+    !(await canViewBot(deps.prisma, { spaceId: routine.spaceId, userId: routine.userId }, bot.id))
+  )
+    return skipOccurrence();
+  const homeThreadId = await routineHomeThreadId(deps.prisma, routine, bot);
+  if (!homeThreadId) return skipOccurrence();
+  const thread = { id: homeThreadId };
   const pack =
     bot.templateSnapshot != null
       ? await installedOfficialPackage(deps.prisma, routine.spaceId, bot.id)
       : null;
   const scope = { botId: bot.id, spaceId: routine.spaceId, userId: routine.userId };
-  const skillRecords = await runSkillCatalog(
-    deps.prisma,
-    { ...scope, chatUserId: routine.userId },
-    pack,
-  );
-  const required = selectedRequirements(
-    routine.prompt,
-    skillRecords,
-    routine.officialRoutineName
-      ? pack?.routineRequirements[routine.officialRoutineName]
-      : undefined,
-  );
-  const missing = await missingCatalogRequirements(
-    deps,
-    { ...scope, operationId: routine.id, computerKind: bot.computer?.kind },
-    required,
-  );
+  // Ordinary watches need no skill lookup until they find a change. Installed packages
+  // can require a connection even to check the watch, before there is a run.
+  const loadSkills = () =>
+    runSkillCatalog(deps.prisma, { ...scope, chatUserId: routine.userId }, pack);
+  const catalog = pack ? await loadSkills() : undefined;
+  const missing = catalog
+    ? await missingCatalogRequirements(
+        deps,
+        { ...scope, operationId: routine.id, computerKind: bot.computer?.kind },
+        selectedRequirements(
+          routine.prompt,
+          catalog,
+          routine.officialRoutineName
+            ? pack?.routineRequirements[routine.officialRoutineName]
+            : undefined,
+        ),
+      )
+    : [];
   if (missing.length) {
-    const nextRunAt =
-      routine.watch == null
-        ? nextScheduledRunAt(routine, scheduledAt)
-        : nextRoutineWatchAt(
-            parseRoutineWatch(routine.watch) ?? { everyMinutes: ROUTINE_WATCH_DEFAULT_MINUTES },
-            new Date(Math.max(Date.now(), scheduledAt.getTime())),
-          );
-    const threadId = bot.thread.id;
+    const nextRunAt = runBeforeEnd(nextSkippedAt(), routine.endsAt);
+    const threadId = thread.id;
     const event = await deps.prisma.$transaction(async (tx) => {
       if (!(await spaceTakesWork(tx, routine.spaceId))) return;
       const claimed = await tx.routine.updateMany({
@@ -260,11 +251,15 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
           active: true,
           nextRunAt: scheduledAt,
           prompt: routine.prompt,
+          endsAt: routine.endsAt,
+          threadId: routine.threadId,
+          memberUserId: routine.memberUserId,
           bot: { archivedAt: null },
         },
         data: { nextRunAt, ...(nextRunAt ? {} : { active: false }) },
       });
       if (!claimed.count) return;
+      await assertBotChatOpen(tx, threadId);
       const clientNonce =
         "routine-needs:" +
         routine.id +
@@ -300,12 +295,13 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
         type: "thread.message.created",
         payload: { messageId: message.id, role: "bot", blocks: missing },
       });
-    });
+    }, THREAD_LOCK_TRANSACTION_OPTIONS);
     if (event !== undefined && nextRunAt)
       await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
     if (event) await deps.events.notify(threadId, event.seq);
     return;
   }
+  const mcpEvent = parseRoutineWatch(routine.watch)?.mcpEvent;
   // A change trigger checks first, without a model; only news becomes a run.
   const watchTick =
     routine.watch == null
@@ -313,7 +309,15 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       : await tickRoutineWatch(
           { ...deps, commandRefusal: protectedComputerLifecycleRefusal },
           routine,
-          { threadId: thread.id, botId: bot.id },
+          {
+            threadId: thread.id,
+            botId: bot.id,
+            // A private bot's shared computer is off for every chat, its groups' included; a
+            // member's own routine checks their own computer instead.
+            sharedComputerOff: isPrivateBot(bot)
+              ? !routine.memberUserId
+              : await isMemberChat(deps, thread.id),
+          },
           scheduledAt,
         );
   if (watchTick && !watchTick.run) return;
@@ -321,8 +325,16 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
   // legacy row accepted before cron validation was added) fires the
   // already-due run once, then nextRunAt stays null and the routine
   // pauses rather than crash-looping the wakeup job.
-  const nextRunAt = watchTick?.run ? watchTick.nextRunAt : nextScheduledRunAt(routine, scheduledAt);
-  const claimed = await deps.prisma.$transaction(async (tx) => {
+  const nextRunAt = runBeforeEnd(
+    watchTick?.run ? watchTick.nextRunAt : nextScheduledRunAt(routine, scheduledAt),
+    routine.endsAt,
+  );
+  const lastRunBeforeEnd =
+    routine.endsAt !== null && nextRunAt === null && !isOneShotRoutineCrons(routine.crons);
+  const skillRecords = catalog ?? (await loadSkills());
+  const timerTick = routine.watch == null && !isOneShotRoutineCrons(routine.crons);
+  const timerNonce = timerTick ? routineTimerNonce(routine.id, scheduledFor) : undefined;
+  const claim = async (tx: Prisma.TransactionClient) => {
     if (!(await spaceTakesWork(tx, routine.spaceId))) return null;
     // The owner is part of the claim: a routine taken over mid-check runs as no one stale.
     const updated = await tx.routine.updateMany({
@@ -331,16 +343,31 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
         userId: routine.userId,
         active: true,
         nextRunAt: scheduledAt,
+        endsAt: routine.endsAt,
         bot: { archivedAt: null },
       },
       data: {
         lastRunAt: new Date(),
         nextRunAt,
-        ...(nextRunAt ? {} : { active: false }),
+        ...(nextRunAt || lastRunBeforeEnd ? {} : { active: false }),
         ...(watchTick?.run ? { watchState: watchTick.state } : {}),
       },
     });
     if (updated.count !== 1) return null;
+    if (
+      watchTick?.run &&
+      watchTick.state.mcp &&
+      mcpEvent &&
+      !(await deps.mcpEvents?.stillAuthorized(
+        tx,
+        routine,
+        mcpEvent.serverId,
+        watchTick.state.mcp.revision,
+      ))
+    ) {
+      // Retry the same wakeup so it reads the new connection or reports lost access.
+      throw new Error("MCP event access changed during the routine check.");
+    }
     // The claim locks the row, so the prompt and the model are the versions
     // committed when it fired; a prompt edit that lands while the tick gathers
     // its context must not pair with the newer model. Skill expansion runs on
@@ -353,8 +380,6 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
     const routinePrompt =
       expandSkillReferencesInPrompt(current.prompt, skillRecords) +
       (watchTick?.run ? watchTick.note : "");
-    const timerTick = routine.watch == null && !isOneShotRoutineCrons(routine.crons);
-    const timerNonce = timerTick ? routineTimerNonce(routine.id, scheduledFor) : undefined;
     if (timerNonce) {
       const pending = await findPendingRoutineTick(tx, {
         routineId: routine.id,
@@ -372,6 +397,8 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
         where: {
           routineId: routine.id,
           userId: routine.userId,
+          // A tick waiting in a chat a mode switch hid can't be answered, so it holds no timer.
+          threadId: thread.id,
           trigger: "routine",
           status: { in: [...ACTIVE_RUN_STATUSES] },
           clientNonce: { startsWith: routineTimerNonce(routine.id, "") },
@@ -396,6 +423,8 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
         status: "queued",
       },
     });
+    // The bot may have switched chats since its home chat was read; the retried wakeup reads it again.
+    await assertBotChatOpen(tx, thread.id);
     const run = await tx.run.create({
       data: {
         spaceId: routine.spaceId,
@@ -411,10 +440,21 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       },
     });
     return { ...run, coalesced: false };
-  });
+  };
+  const claimed = await deps.prisma.$transaction(
+    claim,
+    timerNonce ? THREAD_LOCK_TRANSACTION_OPTIONS : undefined,
+  );
   if (!claimed) return;
   if (claimed === "skipped") {
     if (nextRunAt) await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
+    else if (routine.endsAt) {
+      await deleteSpentRoutine(deps, {
+        spaceId: routine.spaceId,
+        routineId: routine.id,
+        userId: routine.userId,
+      });
+    }
     return;
   }
   if ("cancelledEvents" in claimed && claimed.cancelledEvents) {
@@ -443,14 +483,14 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
   } catch {
     // Best effort: the run is already queued.
   }
-  if (isOneShotRoutineCrons(routine.crons)) {
+  if (nextRunAt) {
+    await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
+  } else {
     try {
       await deps.jobs.cancel(routineJobKey(routine.id));
     } catch {
       // Best effort: the run is already queued for continuation.
     }
-  } else if (nextRunAt) {
-    await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
   }
 }
 
@@ -475,6 +515,7 @@ export async function notifyRoutineRetryAttemptsExhausted(deps: ExecutorDeps, ru
   });
   if (supersedingRun) return;
   await notifyFailedRoutineRun(deps, failed, { retryOnFailure: true });
+  await deleteEndedRoutine(deps, failed);
 }
 
 export async function retryRoutineRun(deps: ExecutorDeps, runId: string) {
@@ -495,17 +536,20 @@ export async function retryRoutineRun(deps: ExecutorDeps, runId: string) {
       nextRunAt: true,
       userId: true,
       bot: { select: { archivedAt: true } },
-      space: { select: { deletingAt: true } },
+      space: { select: { deletingAt: true, pausedAt: true } },
     },
   });
-  // As in wakeRoutine: a Space being deleted runs nothing.
-  if (routine?.space?.deletingAt) return;
+  // As in wakeRoutine: a Space being deleted or paused runs nothing.
+  if (routine?.space?.deletingAt || routine?.space?.pausedAt) return;
   const laterRun = await deps.prisma.run.findFirst({
     where: { routineId: failed.routineId, createdAt: { gt: failed.createdAt } },
     select: { id: true },
   });
   if (laterRun) return;
-  const notifyAbandonedRetry = () => notifyFailedRoutineRun(deps, failed, { retryOnFailure: true });
+  const notifyAbandonedRetry = async () => {
+    await notifyFailedRoutineRun(deps, failed, { retryOnFailure: true });
+    await deleteEndedRoutine(deps, failed);
+  };
   if (routine && routineNextRunIsNear(routine.nextRunAt, Date.now())) {
     await notifyAbandonedRetry();
     return;

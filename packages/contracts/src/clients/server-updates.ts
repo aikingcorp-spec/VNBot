@@ -107,3 +107,26 @@ export const ServerUpdateRequestSchema = z.object({
   repoUrl: z.string().max(400).optional(),
   branch: z.string().max(200).optional(),
 });
+
+export const SidecarUpdateStatusSchema = z.object({
+  available: z.boolean(),
+  running: z.boolean(),
+  currentTag: z.string().nullable(),
+  previousTag: z.string().nullable(),
+  revision: z.string().nullable(),
+  lastRun: ServerUpdateRunSchema.nullable(),
+});
+export type SidecarUpdateStatus = z.infer<typeof SidecarUpdateStatusSchema>;
+
+export const SidecarUpdateCheckSchema = z.object({
+  upToDate: z.boolean(),
+  currentTag: z.string().nullable(),
+  targetTag: z.string().nullable(),
+  targetCommit: z.string().nullable(),
+  reason: z.string(),
+});
+export type SidecarUpdateCheck = z.infer<typeof SidecarUpdateCheckSchema>;
+
+export const ServerUpdateApplyResultSchema = z.object({
+  started: z.literal(true),
+});

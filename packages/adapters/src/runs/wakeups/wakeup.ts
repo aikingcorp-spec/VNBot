@@ -9,7 +9,7 @@ import type {
   JobWorkerHost,
   QueuedAhead,
 } from "@rakazo/adapter-kit";
-import { RetryJobLaterError } from "@rakazo/adapter-kit";
+import { jobDeferral, RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { DatabaseOutage, PrismaClient } from "@rakazo/db";
 import { databaseCapacityBackoffMs, databaseOutage } from "@rakazo/db";
 import { getLogger, runCorrelatedJob, unwrapJobPayload, wrapJobPayload } from "@rakazo/logging";
@@ -21,7 +21,7 @@ import { recordHistoryCompactAttemptsExhausted } from "../../runtime/context/his
 import { RunExecutionHost } from "../lifecycle/run-execution.js";
 import { dispatchJob } from "./in-memory-job-queue.js";
 import { INTERACTIVE_RUN_TASK, recordJobGaveUp } from "./job-give-up.js";
-import { PENDING_UNTIL_SQL, RELEASE_FOLLOWERS_SQL } from "./named-queue-order.js";
+import { LOCK_QUEUE_SQL, PENDING_UNTIL_SQL, RELEASE_FOLLOWERS_SQL } from "./named-queue-order.js";
 
 export { InMemoryJobQueue } from "./in-memory-job-queue.js";
 export {
@@ -175,19 +175,39 @@ export class GraphileJobPublisher implements JobPublisher, JobQueueOrder {
     });
   }
 
+  async lockQueueIn(tx: JobTransaction, queueName: string): Promise<void> {
+    await tx.$executeRawUnsafe(LOCK_QUEUE_SQL, `job-queue-order:${queueName}`);
+  }
+
   async releaseFollowersIn(tx: JobTransaction, queueName: string, exceptKey?: string) {
+    await this.lockQueueIn(tx, queueName);
     await tx.$executeRawUnsafe(RELEASE_FOLLOWERS_SQL, queueName, exceptKey ?? null);
   }
 
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    if (this.utils) await (await this.utils).release();
+    const pending = this.utils;
+    this.utils = undefined;
+    if (!pending) return;
+    let utils: WorkerUtils;
+    try {
+      utils = await pending;
+    } catch {
+      return;
+    }
+    await utils.release();
   }
 
   private getUtils(): Promise<WorkerUtils> {
     if (this.closed) throw new Error("Background job publisher is closed");
-    this.utils ??= makeWorkerUtils({ pgPool: this.pgPool });
+    if (!this.utils) {
+      const pending = makeWorkerUtils({ pgPool: this.pgPool }).catch((error: unknown) => {
+        if (this.utils === pending) this.utils = undefined;
+        throw error;
+      });
+      this.utils = pending;
+    }
     return this.utils;
   }
 
@@ -240,6 +260,8 @@ export async function migrateJobQueue(connectionString: string): Promise<void> {
 export function jobQueueLogger(outage: DatabaseOutage): Logger {
   return new Logger((scope) => (level, message, meta) => {
     const failure = (meta as { error?: unknown } | undefined)?.error;
+    // A held job did not run; its job.completed line says it is held.
+    if (failure instanceof RetryJobLaterError && failure.held) return;
     const fromDatabaseConnection = !(meta as { failure?: unknown } | undefined)?.failure;
     if (
       (level === "error" || level === "warning") &&
@@ -471,6 +493,7 @@ export class GraphileJobWorkerHost implements JobWorkerHost {
                 payload: unpacked.payload,
                 correlation: unpacked.correlation,
                 run: () => dispatchJob(handlers, name, unpacked.payload, execution, attempt),
+                deferral: jobDeferral,
               });
             const job = { name };
             this.running.add(job);
@@ -488,9 +511,10 @@ export class GraphileJobWorkerHost implements JobWorkerHost {
                 await helpers.withPgClient((client) =>
                   client.query(
                     `update graphile_worker._private_jobs
-                     set run_at = greatest(run_at, now() + $2::int * interval '1 millisecond')
+                     set run_at = greatest(run_at, now() + $2::int * interval '1 millisecond'),
+                         attempts = case when $3::boolean then greatest(attempts - 1, 0) else attempts end
                      where id = $1::bigint`,
-                    [helpers.job.id, Math.ceil(error.delayMs)],
+                    [helpers.job.id, Math.ceil(error.delayMs), error.held],
                   ),
                 );
               throw error;

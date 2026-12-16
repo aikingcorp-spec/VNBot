@@ -2,15 +2,10 @@
 
 import type { BotAvatarSet } from "@rakazo/contracts";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@rakazo/ui-web";
-import type { ReactNode } from "react";
 import { act, useState } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@lingui/react/macro", () => ({
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 
 import { AvatarStudioPopover } from "./avatar-studio-popover";
 
@@ -131,7 +126,7 @@ describe("selectable bot icon sets", () => {
     await click("Classic");
     expect(changed).not.toHaveBeenCalled();
     expect(document.querySelector(`img[src="${photo}"]`)).not.toBeNull();
-    await click("Default");
+    await click("Reset");
     expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "organic");
     expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
     expect(document.querySelector(".rakazo-organic-avatar")).not.toBeNull();
@@ -214,7 +209,7 @@ describe("selectable bot icon sets", () => {
     await click("Classic");
     expect(changed).not.toHaveBeenCalled();
     expect(document.querySelector(`img[src="${photo}"]`)).not.toBeNull();
-    await click("Default");
+    await click("Reset");
     expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "organic");
     expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
   });

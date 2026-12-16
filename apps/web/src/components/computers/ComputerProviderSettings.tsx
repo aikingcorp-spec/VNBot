@@ -1,17 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ComputerProviderSettings as Settings } from "@rakazo/contracts";
-import { Button, Field, FieldLabel, Input, OptionSelect } from "@rakazo/ui-web";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@rakazo/ui-web/components/ui/collapsible";
+import { Button, Field, FieldLabel, FormActions, Input, OptionSelect, toast } from "@rakazo/ui-web";
+import { Unplug } from "lucide-react";
+import type { FormEvent } from "react";
 import { useEffect, useId, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
-import { SuccessPop } from "../ai/primitives";
+import { Notice } from "../Notice";
+import { SettingsRow } from "../settings/SettingsRows";
 
 type Draft = { provider: string; values: Record<string, string> };
 
@@ -50,19 +48,12 @@ function draftFrom(settings: Settings): Draft {
   return { provider: settings.provider, values: settings.values };
 }
 
-export function ComputerProviderSettings({
-  scope,
-  onProviderChange,
-}: {
-  scope: "deployment" | "account";
-  onProviderChange?: (sandboxProvider: string) => void;
-}) {
+export function ComputerProviderSettings({ scope }: { scope: "deployment" | "account" }) {
   const { t } = useLingui();
   const fieldLabel = useFieldLabel();
   const selectId = useId();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [saved, setSaved] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const queries = useSpaceQueries();
   const save = useSave({
@@ -71,13 +62,18 @@ export function ComputerProviderSettings({
     onSaved: (next) => {
       setSettings(next);
       setDraft(draftFrom(next));
-      setSaved(true);
-      // An account's choice covers only its Team Computers, never what the deployment runs.
-      if (scope === "deployment")
-        onProviderChange?.(next.provider === "default" ? next.defaultProvider : next.provider);
+      toast.success(t`Saved`);
     },
+    failed: t`Could not save computer settings`,
   });
-  const pending = save.pending;
+  const signIn = useSave({
+    save: (provider: string, client) => client.computerProvider.account.signIn.begin({ provider }),
+    // The provider sends the browser back to the callback page, which finishes the connection.
+    onSaved: ({ url }) => window.location.assign(url),
+    failed: t`Could not start signing in`,
+    closesScreen: true,
+  });
+  const pending = save.pending || signIn.pending;
 
   useEffect(() => {
     let alive = true;
@@ -97,42 +93,163 @@ export function ComputerProviderSettings({
   }, [scope, t]);
 
   if (!draft || !settings) {
-    return loadError ? (
-      <p role="alert" className="mt-3 text-body-sm text-destructive">
+    if (!loadError) return null;
+    // An account's error is a row of its group, so the group shows it like any other row.
+    return scope === "account" ? (
+      <SettingsRow label={<Trans>Provider</Trans>}>
+        <Notice tone="error" className="mt-2">
+          {loadError}
+        </Notice>
+      </SettingsRow>
+    ) : (
+      <Notice tone="error" className="mt-3">
         {loadError}
-      </p>
-    ) : null;
+      </Notice>
+    );
   }
 
   const set = (patch: Partial<Draft>) => {
-    setSaved(false);
     setDraft({ ...draft, ...patch });
   };
   const noDefault = settings.defaultProvider === "none";
-  const account = scope === "account";
   const descriptor = settings.providers.find((provider) => provider.id === draft.provider);
   if (settings.providers.length === 0) return null;
-  return (
-    <>
-      <form
-        className="mt-4 grid gap-3"
-        data-testid="computer-provider-settings"
-        onSubmit={(event) => {
-          event.preventDefault();
-          save.run(draft);
-        }}
-      >
-        {/* Edits made while a save is in flight would be replaced by what it saved. */}
-        <fieldset className="contents" disabled={pending}>
-          {account ? (
-            <p className="text-body-sm text-muted-foreground">
-              <Trans>
-                Your provider may charge you for Team Computers in Spaces you own. Dedicated
-                computers cannot use this connection.
-              </Trans>
-            </p>
-          ) : null}
-          {account && settings.ownerOnly && !noDefault ? (
+  // A provider the account signs in to takes no keys here; signing in saves it.
+  const signsIn = scope === "account" && descriptor?.capabilities.signIn;
+  const signedIn = draft.provider === settings.provider ? settings.signedIn : null;
+  const options = [
+    {
+      value: "default",
+      label: scope !== "account" ? t`Default` : noDefault ? t`No connection` : t`Built-in`,
+    },
+    ...settings.providers.map((provider) => ({ value: provider.id, label: provider.displayName })),
+  ];
+  const choose = (provider: string) =>
+    set({ provider, values: provider === settings.provider ? settings.values : {} });
+  const fields = signsIn
+    ? null
+    : descriptor?.fields.map((field) => {
+        const saved =
+          draft.provider === settings.provider &&
+          settings.savedSecrets[field.key] &&
+          !descriptor.fields.some(
+            (candidate) =>
+              candidate.kind === "url" &&
+              draft.values[candidate.key] !== settings.values[candidate.key],
+          );
+        const change = (value: string) => set({ values: { ...draft.values, [field.key]: value } });
+        return field.kind === "select" ? (
+          <Field key={field.key}>
+            <FieldLabel htmlFor={`${selectId}-${field.key}`}>{fieldLabel(field)}</FieldLabel>
+            <OptionSelect
+              id={`${selectId}-${field.key}`}
+              value={draft.values[field.key] || (field.required ? null : "")}
+              onValueChange={change}
+              required={field.required}
+              className="w-fit"
+              options={[
+                ...(field.required ? [] : [{ value: "", label: t`Default` }]),
+                ...(field.options ?? []),
+              ]}
+            />
+          </Field>
+        ) : (
+          <TextField
+            key={field.key}
+            label={fieldLabel(field)}
+            value={draft.values[field.key] ?? ""}
+            onChange={change}
+            required={field.required && !saved}
+            secret={field.kind === "secret"}
+            type={field.kind === "url" ? "url" : "text"}
+            placeholder={saved ? t`Saved` : undefined}
+          />
+        );
+      });
+  // An account that keeps what it has has nothing to save.
+  const showSave =
+    scope === "deployment" || draft.provider !== settings.provider || Boolean(fields?.length);
+  const footer =
+    signsIn && descriptor ? (
+      signedIn === "active" ? (
+        <FormActions
+          destructive={
+            // Ending the sign-in sends the account's computers back to the deployment.
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive-secondary"
+              disabled={pending}
+              onClick={() => save.run({ provider: "default", values: {} })}
+            >
+              <Unplug data-icon="inline-start" />
+              <Trans>Disconnect</Trans>
+            </Button>
+          }
+        />
+      ) : (
+        <FormActions>
+          <Button
+            type="button"
+            size="sm"
+            disabled={pending}
+            onClick={() => signIn.run(descriptor.id)}
+          >
+            {signedIn === "expired" ? (
+              <Trans>Sign in to {descriptor.displayName} again</Trans>
+            ) : (
+              <Trans>Sign in to {descriptor.displayName}</Trans>
+            )}
+          </Button>
+        </FormActions>
+      )
+    ) : showSave ? (
+      <FormActions>
+        <Button type="submit" size="sm" disabled={pending}>
+          <Trans>Save</Trans>
+        </Button>
+      </FormActions>
+    ) : null;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    save.run(draft);
+  };
+
+  if (scope === "account") {
+    const connected = signsIn && signedIn === "active";
+    const detail = fields?.length || footer;
+    // The parent's group holds this row beside the computer's other settings.
+    return (
+      <form data-testid="computer-provider-settings" onSubmit={submit}>
+        <SettingsRow
+          label={
+            <FieldLabel htmlFor={selectId}>
+              <Trans>Provider</Trans>
+            </FieldLabel>
+          }
+          description={
+            connected && descriptor ? (
+              <Trans>Runs on your {descriptor.displayName} account.</Trans>
+            ) : undefined
+          }
+          control={
+            <OptionSelect
+              id={selectId}
+              className="w-56 max-w-full"
+              disabled={pending}
+              value={draft.provider}
+              onValueChange={choose}
+              options={options}
+            />
+          }
+        >
+          <p className="text-body-sm text-muted-foreground">
+            <Trans>
+              Your provider may charge you for Team Computers in Spaces you own. Dedicated computers
+              cannot use this connection.
+            </Trans>
+          </p>
+          {settings.ownerOnly && !noDefault ? (
             <p className="text-body-sm text-muted-foreground">
               <Trans>
                 Only you can use this connection. To share it with Space members, disconnect it
@@ -140,7 +257,7 @@ export function ComputerProviderSettings({
               </Trans>
             </p>
           ) : null}
-          {account && (noDefault || settings.ownerOnly) && draft.provider !== "default" ? (
+          {!signsIn && (noDefault || settings.ownerOnly) && draft.provider !== "default" ? (
             <p className="text-body-sm text-muted-foreground" role="status">
               {settings.needsVerification && draft.provider === settings.provider ? (
                 <>
@@ -155,7 +272,7 @@ export function ComputerProviderSettings({
               </Trans>
             </p>
           ) : null}
-          {account && noDefault && draft.provider === "default" ? (
+          {noDefault && draft.provider === "default" ? (
             <p className="text-body-sm text-muted-foreground" role="status">
               <Trans>
                 Without a connection, your Team Computers are unavailable. VNBot only removes the
@@ -163,107 +280,51 @@ export function ComputerProviderSettings({
               </Trans>
             </p>
           ) : null}
-          <Field>
-            <FieldLabel htmlFor={selectId}>
-              {account ? <Trans>Team Computer</Trans> : <Trans>New computers run on</Trans>}
-            </FieldLabel>
-            <OptionSelect
-              id={selectId}
-              value={draft.provider}
-              onValueChange={(provider) =>
-                set({
-                  provider,
-                  values: provider === settings.provider ? settings.values : {},
-                })
-              }
-              options={[
-                { value: "default", label: noDefault ? t`No connection` : t`Default` },
-                ...settings.providers.map((provider) => ({
-                  value: provider.id,
-                  label: provider.displayName,
-                })),
-              ]}
-            />
-          </Field>
-          {descriptor?.fields.map((field) => {
-            const saved =
-              draft.provider === settings.provider &&
-              settings.savedSecrets[field.key] &&
-              !descriptor.fields.some(
-                (candidate) =>
-                  candidate.kind === "url" &&
-                  draft.values[candidate.key] !== settings.values[candidate.key],
-              );
-            const change = (value: string) =>
-              set({ values: { ...draft.values, [field.key]: value } });
-            return field.kind === "select" ? (
-              <Field key={field.key}>
-                <FieldLabel htmlFor={`${selectId}-${field.key}`}>{fieldLabel(field)}</FieldLabel>
-                <OptionSelect
-                  id={`${selectId}-${field.key}`}
-                  value={draft.values[field.key] || (field.required ? null : "")}
-                  onValueChange={change}
-                  required={field.required}
-                  className="w-fit"
-                  options={[
-                    ...(field.required ? [] : [{ value: "", label: t`Default` }]),
-                    ...(field.options ?? []),
-                  ]}
-                />
-              </Field>
-            ) : (
-              <TextField
-                key={field.key}
-                label={fieldLabel(field)}
-                value={draft.values[field.key] ?? ""}
-                onChange={change}
-                required={field.required && !saved}
-                secret={field.kind === "secret"}
-                type={field.kind === "url" ? "url" : "text"}
-                placeholder={saved ? t`Saved` : undefined}
-              />
-            );
-          })}
-        </fieldset>
-        {save.error ? (
-          <p role="alert" className="text-body-sm text-destructive">
-            {errorText(save.error, t`Could not save computer settings`)}
-          </p>
-        ) : null}
-        <div className="flex items-center gap-3">
-          <Button type="submit" size="sm" disabled={pending}>
-            <Trans>Save</Trans>
-          </Button>
-          {account && (draft.provider !== settings.provider || draft.values !== settings.values) ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={pending}
-              onClick={() => {
-                setDraft(draftFrom(settings));
-                save.reset();
-                setSaved(false);
-              }}
-            >
-              <Trans>Cancel</Trans>
-            </Button>
+          {detail ? (
+            <div className="mt-3 grid gap-3">
+              {/* Edits made while a save is in flight would be replaced by what it saved. */}
+              <fieldset className="contents" disabled={pending}>
+                {fields}
+              </fieldset>
+              {footer}
+              {draft.provider !== settings.provider || draft.values !== settings.values ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="justify-self-end"
+                  disabled={pending}
+                  onClick={() => setDraft(draftFrom(settings))}
+                >
+                  <Trans>Cancel</Trans>
+                </Button>
+              ) : null}
+            </div>
           ) : null}
-          {saved ? <SuccessPop label={t`Saved`} /> : null}
-        </div>
+        </SettingsRow>
       </form>
-      {scope === "deployment" &&
-      settings.providers.some((provider) => provider.capabilities.perAccount) ? (
-        <Collapsible className="mt-4">
-          <CollapsibleTrigger className="text-body-sm text-muted-foreground">
-            <Trans>My computers</Trans>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ComputerProviderSettings scope="account" />
-          </CollapsibleContent>
-        </Collapsible>
-      ) : null}
-    </>
+    );
+  }
+
+  return (
+    <form className="mt-4 grid gap-3" data-testid="computer-provider-settings" onSubmit={submit}>
+      {/* Edits made while a save is in flight would be replaced by what it saved. */}
+      <fieldset className="contents" disabled={pending}>
+        <Field>
+          <FieldLabel htmlFor={selectId}>
+            <Trans>Everyone's computers run on</Trans>
+          </FieldLabel>
+          <OptionSelect
+            id={selectId}
+            value={draft.provider}
+            onValueChange={choose}
+            options={options}
+          />
+        </Field>
+        {fields}
+      </fieldset>
+      {footer}
+    </form>
   );
 }
 

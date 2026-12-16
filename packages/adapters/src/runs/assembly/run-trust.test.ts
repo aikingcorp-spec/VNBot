@@ -7,6 +7,12 @@ import {
 } from "./run-trust.js";
 
 describe("connectorTrustKeys", () => {
+  it("grants no trust for a batch with no known actions", () => {
+    expect(
+      connectorTrustKeys([], { connectorId: "mcp", resourceId: "server-a" }, "mcp", []),
+    ).toEqual([]);
+  });
+
   const providers = ["gmail", "slack"];
 
   it("keys a batch by the app each action reaches", () => {
@@ -39,68 +45,30 @@ describe("connectorTrustKeys", () => {
   });
 });
 
-describe("ownerNamedConnectorTrustKeys", () => {
-  const plugins = [
-    { provider: "gmail", connectorId: "apps", displayName: "Gmail" },
-    { provider: "googledrive", connectorId: "apps", displayName: "Google Drive" },
-    { provider: "slack", connectorId: "apps", displayName: "Slack" },
-  ];
-  const routes = [
-    { connectorId: "mcp", resourceId: "srv-linear", catalogGroup: "Linear (mcp; srv-linear)" },
-    { connectorId: "mcp", resourceId: "srv-jira", catalogGroup: "Jira (mcp; srv-jira)" },
-  ];
-
-  it("trusts connected apps and MCP servers explicitly named in the owner's prompt", () => {
-    const keys = ownerNamedConnectorTrustKeys(
-      "Đọc Gmail rồi kiểm tra file trên Google Drive và cập nhật Linear giúp anh",
-      plugins,
-      routes,
-    );
-    expect(keys.has("kind:gmail")).toBe(true);
-    expect(keys.has("kind:apps:gmail")).toBe(true);
-    expect(keys.has("kind:googledrive")).toBe(true);
-    expect(keys.has("kind:apps:googledrive")).toBe(true);
-    expect(keys.has("resource:mcp:srv-linear")).toBe(true);
-    // Unmentioned connectors remain untrusted to preserve prompt-injection boundaries.
-    expect(keys.has("kind:slack")).toBe(false);
-    expect(keys.has("kind:apps:slack")).toBe(false);
-    expect(keys.has("resource:mcp:srv-jira")).toBe(false);
-  });
-
-  it("never matches substrings inside unrelated words or short labels", () => {
-    const keys = ownerNamedConnectorTrustKeys(
-      "Review the hard drive backup and mailbox summary",
-      [...plugins, { provider: "go", connectorId: "apps", displayName: "Go" }],
-      routes,
-    );
-    expect(keys.size).toBe(0);
-  });
-
-  it("does not seed connector trust for non-owner messaging runs", async () => {
-    const trust = createRunTrustLoaders(
-      {
-        prisma: {
-          externalEffect: { findMany: vi.fn(async () => []) },
+it("omits a corrupted batch while restoring trust from other passed effects", async () => {
+  const trust = createRunTrustLoaders(
+    {
+      prisma: {
+        externalEffect: {
+          findMany: vi.fn(async () => [
+            { id: "bad", kind: "mcp__notes__call", request: {}, batchActions: [42] },
+            { id: "good", kind: "calendar_get_event", request: {}, batchActions: null },
+          ]),
         },
-      } as unknown as ExecutorDeps,
-      {
-        run: { userId: "user", spaceId: "space", trigger: "messaging" },
-        runId: "run",
-        botId: "bot",
-        taskPrompt: "Check Gmail and Google Drive",
-        ownerStartedRun: false,
-        messagingChannelRun: true,
-        sourceMessage: {
-          id: "msg-1",
-          role: "user",
-          blocks: [{ kind: "text", text: "Check Gmail and Google Drive" }],
-        },
-        connectedPlugins: plugins,
-        connectorRoutes: routes,
       },
-    );
-    expect([...(await trust.loadTrustedConnectors())]).toEqual([]);
-  });
+    } as unknown as ExecutorDeps,
+    {
+      run: { userId: "user", spaceId: "space", trigger: "user" },
+      runId: "run",
+      botId: "bot",
+      taskPrompt: "",
+      ownerStartedRun: true,
+      messagingChannelRun: false,
+      sourceMessage: null,
+      connectedPlugins: [],
+    },
+  );
+  expect(await trust.loadTrustedConnectors()).toEqual(new Set(["kind:calendar"]));
 });
 
 describe("delegated authorization provenance", () => {
@@ -301,6 +269,57 @@ describe("the owner's earlier messages", () => {
       ],
     });
     expect(await trust.loadEarlierOwnerMessages()).toEqual([]);
+  });
+});
+
+describe("the owner's words for a run", () => {
+  const answered = (answer: string, extra: Record<string, unknown> = {}) => ({
+    kind: "ask",
+    text: "Which product?",
+    status: "answered",
+    answer,
+    ...extra,
+  });
+  function loaders(messagingChannelRun: boolean) {
+    const findMany = vi.fn(async () => [
+      {
+        blocks: [
+          answered("shopping", { actions: [{ id: "shopping", label: "Online shopping" }] }),
+          answered("Watch the pine green Ridgeline 40L at http://127.0.0.1:8811"),
+          answered("allow", { approvalEffectId: "effect" }),
+        ],
+      },
+    ]);
+    const trust = createRunTrustLoaders(
+      { prisma: { message: { findMany } } } as unknown as ExecutorDeps,
+      {
+        run: { userId: "owner", spaceId: "space", trigger: "user", threadId: "chat" },
+        runId: "run",
+        botId: "bot",
+        taskPrompt: "",
+        ownerStartedRun: true,
+        messagingChannelRun,
+        sourceMessage: { id: "m1", role: "user", blocks: [{ kind: "text", text: "Hi" }] },
+        connectedPlugins: [],
+      },
+    );
+    return { trust, findMany };
+  }
+
+  it("adds what the owner typed into this run's question cards, not a picked option", async () => {
+    const { trust, findMany } = loaders(false);
+    expect(await trust.loadOwnerWords()).toBe(
+      "Hi\n\nWatch the pine green Ridgeline 40L at http://127.0.0.1:8811",
+    );
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { threadId: "chat", runId: "run", role: "bot" } }),
+    );
+  });
+
+  it("adds no card answers to a run someone else's channel message started", async () => {
+    const { trust, findMany } = loaders(true);
+    expect(await trust.loadOwnerWords()).toBe("");
+    expect(findMany).not.toHaveBeenCalled();
   });
 });
 

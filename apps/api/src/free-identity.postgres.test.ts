@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { EmailEmulator } from "@rakazo/adapters";
+import { EmailEmulator, InMemoryJobQueue } from "@rakazo/adapters";
 import {
   addAllowlistEmail,
   createAuth,
@@ -290,7 +290,10 @@ it.skipIf(!databaseUrl || !migrationUrl).each(["on", "team"] as const)(
       });
       expect((await guestPortal()).devices).toEqual([]);
       await runAsSystem("remove the guest from the Space", () =>
-        removeSpaceMember(local.prisma, { ...spaceOwner, memberUserId: guestSession.user.id }),
+        removeSpaceMember(
+          { prisma: local.prisma, jobs: new InMemoryJobQueue() },
+          { ...spaceOwner, memberUserId: guestSession.user.id },
+        ),
       );
       expect(
         (await post(desktop, localOrigin, "/remote-enter", { ticket: await guestTicket() })).status,

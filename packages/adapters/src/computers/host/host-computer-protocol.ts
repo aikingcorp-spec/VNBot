@@ -1,4 +1,9 @@
 import type { HOST_COMPUTER_PERMISSION_DENIED } from "@rakazo/contracts";
+import {
+  BrowserEgressConsentProof,
+  BrowserEgressHost,
+  BrowserEgressHosts,
+} from "@rakazo/contracts";
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { z } from "zod";
 import { hostScreenMethods } from "../screens/host-screen.js";
@@ -64,7 +69,20 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
     maxBytes: z.number().int().positive().max(HOST_COMPUTER_MAX_FILE_BYTES).optional(),
   }),
   z.object({ ...base, method: z.literal("writeFile"), file }),
+  z.object({
+    ...base,
+    method: z.literal("screenCheck"),
+    app: hostScreenMethods.screenObserve.app,
+    liveGrant: z.string().min(1).max(64),
+  }),
   z.object({ ...base, method: z.literal("screenObserve"), ...hostScreenMethods.screenObserve }),
+  z.object({
+    ...base,
+    method: z.literal("screenWatch"),
+    liveGrant: z.string().min(1).max(64),
+    app: hostScreenMethods.screenObserve.app,
+    snapshot: z.string().min(1).max(512),
+  }),
   z.object({ ...base, method: z.literal("screenAct"), ...hostScreenMethods.screenAct }),
   z.object({
     ...base,
@@ -114,8 +132,36 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
       fence: z.number(),
     }),
   }),
+  z.object({
+    ...base,
+    method: z.literal("browserEgress"),
+    host: BrowserEgressHost,
+    approvedHosts: BrowserEgressHosts,
+    consent: BrowserEgressConsentProof,
+    ticket: z.string().min(1).max(7500),
+  }),
+  z.object({
+    ...base,
+    method: z.literal("browserEgressStatus"),
+    approvedHosts: BrowserEgressHosts,
+    consent: BrowserEgressConsentProof,
+  }),
 ]);
 export type HostComputerRequest = z.infer<typeof hostComputerRequest>;
+
+export function isHostComputerLifecycle({ method }: HostComputerRequest) {
+  return method === "cancelRunWork" || method === "stop" || method === "destroy";
+}
+
+export function hostComputerRequestPool(request: HostComputerRequest) {
+  switch (request.method) {
+    case "browserEgress":
+    case "browserEgressStatus":
+      return request.method;
+    default:
+      return "command";
+  }
+}
 export interface HostComputerEnvironment {
   platform: string;
   home: string;
@@ -176,6 +222,7 @@ export function hostComputerFileTooLargeLimit(message: string): number | undefin
 
 /** Leave time for the command timeout event and final response to cross the bridge. */
 export function hostComputerDeadlineMs(request: HostComputerRequest) {
+  if (request.method === "screenWatch") return 10_000;
   if (request.method === "execute")
     return boundedSandboxCommandTimeoutMs(request.command.timeoutMs) + 30_000;
   return request.method.startsWith("screen") ? 2 * 60_000 : 10 * 60_000;

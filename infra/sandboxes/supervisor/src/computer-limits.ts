@@ -10,15 +10,7 @@ const lastReadingAt = new Map<string, number>();
  * A computer at its PID or memory limit fails commands without naming the limit, so a failed one
  * has it read.
  */
-export function warnNearLimits(
-  container: Docker.Container,
-  notify: () => void = () => {
-    if (process.connected)
-      process.send?.("computer.memory_near_limit", (error) => {
-        if (error) getLogger().warn("computer.memory_warning_delivery_failed");
-      });
-  },
-): void {
+export function warnNearLimits(container: Docker.Container): void {
   const now = Date.now();
   const last = lastReadingAt.get(container.id);
   if (last !== undefined && now - last < READING_INTERVAL_MS) return;
@@ -30,11 +22,11 @@ export function warnNearLimits(
   // triggered it.
   void bestEffort(
     "read a computer's resource limits",
-    runWithLogContext({ error: undefined }, () => reportNearLimits(container, notify)),
+    runWithLogContext({ error: undefined }, () => reportNearLimits(container)),
   );
 }
 
-async function reportNearLimits(container: Docker.Container, notify: () => void): Promise<void> {
+async function reportNearLimits(container: Docker.Container): Promise<void> {
   const stats = await container.stats({ stream: false, "one-shot": true });
   const log = getLogger();
   const pids = nearLimit(stats.pids_stats?.current, stats.pids_stats?.limit);
@@ -49,14 +41,12 @@ async function reportNearLimits(container: Docker.Container, notify: () => void)
   const memory = stats.memory_stats;
   const idleFileCache = memory.stats?.total_inactive_file ?? memory.stats?.inactive_file ?? 0;
   const resident = nearLimit((memory.usage ?? 0) - idleFileCache, memory.limit);
-  if (resident) {
-    notify();
+  if (resident)
     log.warn("computer.memory_near_limit", {
       "container.id": container.id,
       "memory.current": resident.current,
       "memory.limit": resident.limit,
     });
-  }
 }
 
 function nearLimit(current = 0, limit = 0): { current: number; limit: number } | undefined {

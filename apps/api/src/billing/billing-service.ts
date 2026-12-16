@@ -1,25 +1,25 @@
 import type {
   Actor,
+  BillingClient,
   BillingStatus,
   ByokInterval,
+  ByokPlanQuote,
   ByokTier,
-  CloudComputers,
-  ComputerSize,
 } from "@rakazo/contracts";
-import type { readComputerUsage } from "./computer-usage.js";
+import type { ComputerSizes, readComputerUsage } from "./computer-usage.js";
+import type { CreditCode } from "./credit-codes.js";
 import type { PrepaidBillingMethods } from "./prepaid-billing.js";
-/** Where checkout was opened; the mobile app's in-app browser closes on the return. */
-export type BillingClient = "mobile" | undefined;
 
 /** Product-side billing: access rules, checkout, and pull-based sync from the provider. */
-export interface BillingService extends PrepaidBillingMethods {
+export interface BillingService extends ComputerSizes, PrepaidBillingMethods {
   readonly modelCreditsEnabled: boolean;
   readonly referralsEnabled: boolean;
   status(actor: Actor): Promise<BillingStatus>;
+  /** Lightweight credit-access check for `me` / `bootstrap`, avoiding full billing status queries. */
+  modelFundingAccess?(
+    actor: Actor,
+  ): Promise<{ creditsAvailable: boolean; creditPurchasesEnabled: boolean }>;
   computerUsage(actor: Actor): ReturnType<typeof readComputerUsage>;
-  /** Null where sizes cannot be chosen. */
-  cloudComputers(actor: Actor): Promise<CloudComputers | null>;
-  setComputerSize(actor: Actor, computerId: string, size: ComputerSize): Promise<void>;
   selectFunding(
     actor: Actor,
     funding: "byok" | "credits",
@@ -31,7 +31,11 @@ export interface BillingService extends PrepaidBillingMethods {
     actor: Actor,
     input: { amountCents: number; monthly: boolean; client?: BillingClient },
   ): Promise<{ url: string }>;
-  setMonthlyCredits(actor: Actor, amountCents: number): Promise<{ ok: true }>;
+  setMonthlyCredits(
+    actor: Actor,
+    amountCents: number,
+    expectedAmountCents?: number,
+  ): Promise<{ ok: true }>;
   checkout(
     actor: Actor,
     client?: BillingClient,
@@ -41,9 +45,15 @@ export interface BillingService extends PrepaidBillingMethods {
   portal(actor: Actor, client?: BillingClient): Promise<{ url: string }>;
   /** Ends the organization's trial and bills the first period now. */
   endTrial(actor: Actor): Promise<void>;
-  switchToYearly(actor: Actor): Promise<void>;
+  switchToYearly(actor: Actor, quote?: ByokPlanQuote): Promise<void>;
   /** Moves the own-key plan to another tier at the same interval, billing the difference now. */
-  changeTier(actor: Actor, tier: ByokTier): Promise<void>;
+  changeTier(actor: Actor, tier: ByokTier, quote?: ByokPlanQuote): Promise<void>;
+  renewTrial(
+    actor: Actor,
+    tier: ByokTier,
+    interval: ByokInterval,
+    quote?: ByokPlanQuote,
+  ): Promise<void>;
   /** Re-fetches the customer's subscription and bills the member count if it drifted. */
   sync(customerId: string): Promise<void>;
   /**
@@ -62,4 +72,6 @@ export interface BillingService extends PrepaidBillingMethods {
     expectedCustomerId?: string,
   ): Promise<void>;
   claimReferral(actor: Actor, code: string): Promise<void>;
+  /** Owners only: adds a credit code's credits to the organization, once per account. */
+  redeemCreditCode(actor: Actor, code: CreditCode): Promise<void>;
 }

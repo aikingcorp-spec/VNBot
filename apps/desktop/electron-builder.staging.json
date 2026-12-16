@@ -7,6 +7,18 @@
   "files": ["dist/**/*", "package.json"],
   "extraResources": [
     {
+      "from": "../../LICENSE",
+      "to": "licenses/LICENSE"
+    },
+    {
+      "from": "../../LICENSE-APACHE",
+      "to": "licenses/LICENSE-APACHE"
+    },
+    {
+      "from": "../../NOTICE",
+      "to": "licenses/NOTICE"
+    },
+    {
       "from": "../web/dist",
       "to": "web"
     },
@@ -26,7 +38,7 @@
   ],
   "extraMetadata": {
     "name": "vnbot-preview",
-    "main": "dist/main.js",
+    "main": "dist/launch.js",
     "productName": "VNBot Preview"
   },
   "mac": {
@@ -43,6 +55,10 @@
       {
         "from": "build/speech/rakazo-speech",
         "to": "speech/rakazo-speech"
+      },
+      {
+        "from": "build/point/rakazo-point",
+        "to": "point/rakazo-point"
       },
       {
         "from": "assets/es.lproj",
@@ -86,6 +102,12 @@
   },
   "win": {
     "icon": "assets/icon-vnbot.png",
+    "extraResources": [
+      {
+        "from": "native/point/point-windows.ps1",
+        "to": "point/point-windows.ps1"
+      }
+    ],
     "target": [
       {
         "target": "nsis",
@@ -101,8 +123,14 @@
   "linux": {
     "executableName": "vnbot-preview",
     "icon": "assets/icon-vnbot.png",
-    "maintainer": "VNBot <hello@vnbot.run>",
+    "maintainer": "VNBot <aiking.corp@gmail.com>",
     "vendor": "VNBot",
+    "extraResources": [
+      {
+        "from": "native/point/point-linux.py",
+        "to": "point/point-linux.py"
+      }
+    ],
     "target": [
       {
         "target": "AppImage",
@@ -120,13 +148,13 @@
       }
     }
   },
+  "publish": null,
   "msi": {
     "artifactName": "${productName}-${version}.${ext}",
     "oneClick": false,
     "perMachine": false,
     "upgradeCode": "1965D4B2-0EF1-54BB-A476-CEE8E8657A12"
   },
-  "publish": null,
   "deb": {
     "depends": [
       "libgtk-3-0",

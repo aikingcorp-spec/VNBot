@@ -26,6 +26,7 @@ vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("../native/native", () => ({
   native: {},
+  useMobileTokens: () => ({}),
   useThemedStyles: (factory: () => unknown) => factory(),
 }));
 vi.mock("../api/user-error", () => ({ errorText: (_: unknown, fallback = "Failed") => fallback }));
@@ -53,10 +54,16 @@ vi.mock("expo-router", () => ({
 }));
 vi.mock("react-native", () => ({
   ActivityIndicator: () => null,
+  Appearance: { getColorScheme: () => "light", addChangeListener: () => ({ remove: () => {} }) },
+  Platform: {
+    OS: "ios",
+    select: <T,>(values: { ios?: T; default?: T }) => values.ios ?? values.default,
+  },
   ScrollView: element("div"),
   View: element("div"),
   StyleSheet: { create: <T,>(styles: T) => styles },
   Text: element("span"),
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
 }));
 vi.mock("react-native-safe-area-context", () => ({ SafeAreaView: element("div") }));
 vi.mock("../../components/ui/load-failure", () => ({ LoadFailure: () => null }));
@@ -79,6 +86,7 @@ vi.mock("../../components/settings/settings-group", () => ({
     ),
   SettingsRow: ({ title, onPress }: { title: string; onPress?: () => void }) =>
     createElement("button", { type: "button", onClick: onPress }, title),
+  useStackedSettings: () => false,
 }));
 
 let root: Root;
@@ -114,7 +122,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("offers one Space's members under its name and a new Space, leaving settings for both", async () => {
+it("offers one Space's members under its name and a new Space, leaving settings for both and remembering the return from Members", async () => {
   state.spaces = [{ id: "space-1", name: "Personal" }];
   await render();
   expect(rows()).toEqual(["Members", "New private space"]);
@@ -127,7 +135,7 @@ it("offers one Space's members under its name and a new Space, leaving settings 
   await press("Members");
   expect(state.events).toEqual([
     "close",
-    { pathname: "/space-members", params: { spaceId: "space-1" } },
+    { pathname: "/space-members", params: { spaceId: "space-1", fromSettings: "/spaces" } },
   ]);
   state.events = [];
   await press("New private space");

@@ -9,7 +9,9 @@ const settingsScreens = new Set([
   "billing",
   "benefits",
   "account",
+  "agent-import",
   "ai-data-sharing",
+  "app-icon",
   "approval-rule-add",
   "approvals",
   "archived-bots",
@@ -17,6 +19,7 @@ const settingsScreens = new Set([
   "bot-templates",
   "change-password",
   "computers",
+  "feedback",
   "general",
   "integration-setup",
   "integrations",
@@ -29,7 +32,6 @@ const settingsScreens = new Set([
   "model-settings",
   "models",
   "organization",
-  "organization-members",
   "plugin",
   "profile",
   "signup-survey",
@@ -39,6 +41,8 @@ const settingsScreens = new Set([
   "spaces",
   "spending-limit",
   "team-conversation",
+  "this-phone",
+  "tool-source",
   "vault",
   "voice",
   "wallet",
@@ -78,7 +82,7 @@ export function openFromSettingsSheet(router: { push(href: Href): void }, href: 
   router.push(href);
 }
 
-/** The screen a link (`rakazo:///models`, `rakazo://models` or `/models`) opens. */
+/** The screen a link (`vnbot:///models`, `vnbot://models` or `/models`) opens. */
 export function linkScreen(link: string): string {
   return (
     link
@@ -91,4 +95,21 @@ export function linkScreen(link: string): string {
 /** Whether a link opens a settings page. */
 export function isSettingsLink(link: string): boolean {
   return settingsScreens.has(linkScreen(link));
+}
+
+/** The Settings return marker belongs to navigation inside this app. */
+export function stripSettingsReturn(path: string): string {
+  const queryStart = path.indexOf("?");
+  const hashStart = path.indexOf("#");
+  if (queryStart < 0 || (hashStart >= 0 && hashStart < queryStart)) return path;
+
+  const query = new URLSearchParams(
+    path.slice(queryStart + 1, hashStart < 0 ? undefined : hashStart),
+  );
+  if (!query.has("fromSettings")) return path;
+  query.delete("fromSettings");
+
+  const search = query.toString();
+  const hash = hashStart < 0 ? "" : path.slice(hashStart);
+  return `${path.slice(0, queryStart)}${search ? `?${search}` : ""}${hash}`;
 }

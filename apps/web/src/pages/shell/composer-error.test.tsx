@@ -79,12 +79,26 @@ function renderError(runError: string) {
   return { onDismissError, onOpenConnections, onOpenModels };
 }
 
+function errorDetails() {
+  const details = container!.querySelector('[data-slot="disclosure"]')!;
+  const trigger = details.querySelector<HTMLButtonElement>("button")!;
+  expect(trigger.textContent).toBe("Details");
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  return { details, trigger };
+}
+
 it("shows a saved server fault in Vietnamese and keeps dismiss", () => {
   const { onDismissError } = renderError("Internal server error");
   const error = container?.querySelector('[data-testid="composer-error"]');
   expect(error?.textContent).toContain("Đã có lỗi xảy ra. Hãy thử lại.");
-  expect(error?.querySelector("details")?.open).toBe(false);
-  expect(error?.querySelector("pre")?.textContent).toBe("Internal server error");
+  const { details, trigger } = errorDetails();
+  expect(error?.textContent).not.toContain("Internal server error");
+  act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(details.querySelector("pre")?.textContent).toBe("Internal server error");
+  act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(details.querySelector("pre")).toBeNull();
   const dismiss = error?.querySelector<HTMLButtonElement>('[data-testid="composer-error-dismiss"]');
   expect(dismiss?.getAttribute("aria-label")).toBe("Dismiss error");
   act(() => dismiss?.click());
@@ -101,16 +115,34 @@ it("opens redacted details for a rejected key and still offers the connection", 
   expect(action?.textContent).toBe("Replace key");
   act(() => action?.click());
   expect(onOpenConnections).toHaveBeenCalledOnce();
-  const details = error?.querySelector("details");
-  act(() => details?.querySelector("summary")?.click());
-  expect(details?.querySelector("pre")?.textContent).not.toContain("example-key");
-  expect(details?.querySelector("pre")?.textContent).toContain("[redacted]");
+  const { details, trigger } = errorDetails();
+  expect(details.querySelector("pre")).toBeNull();
+  expect(error?.textContent).not.toContain("example-key");
+  act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(error?.textContent).not.toContain("example-key");
+  expect(details.querySelector("pre")?.textContent).toContain("[redacted]");
+});
+
+it("keeps credentials out of expanded gateway diagnostics", () => {
+  const message = JSON.stringify({
+    error: { message: "Request failed", api_key: "example-private-value" },
+  });
+  renderError(JSON.stringify({ error: { message } }));
+  const { details, trigger } = errorDetails();
+  expect(details.querySelector("pre")).toBeNull();
+  expect(container?.textContent).not.toContain("example-private-value");
+  act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(details.querySelector("pre")?.textContent).toContain("Request failed");
+  expect(details.querySelector("pre")?.textContent).toContain("[redacted]");
+  expect(container?.textContent).not.toContain("example-private-value");
 });
 
 it("does not offer a model change for a computer outage or a broken transcript", () => {
   renderError(COMPUTER_PROVIDER_UNAVAILABLE_ERROR);
   const computer = container?.querySelector('[data-testid="composer-error"]');
-  expect(computer?.textContent).toContain("Máy tính của bot chưa sẵn sàng. Hãy thử lại sau.");
+  expect(computer?.textContent).toContain("Máy bot chưa sẵn sàng. Hãy thử lại sau.");
   expect(computer?.querySelector('[data-testid="composer-error-action"]')).toBeNull();
 
   renderError("Unmatched tool result in context");

@@ -102,6 +102,10 @@ const { remoteList, updaterStatus } = vi.hoisted(() => ({
   updaterStatus: vi.fn(async () => ({ installKind: "native" })),
 }));
 
+vi.mock("./lib/auth/user-devices", () => ({
+  listUserDevices: async () => ({ devices: [], phones: [] }),
+}));
+
 vi.mock("./lib/query/rpc", () => ({
   rpc: {
     updater: { status: updaterStatus },
@@ -111,7 +115,7 @@ vi.mock("./lib/query/rpc", () => ({
     },
   },
   createSpaceRpc: () => ({
-    cloudComputers: { list: async () => ({ computers: [] }) },
+    cloudComputers: { size: { get: async () => null } },
     memory: { providerConfig: async () => null },
   }),
   selectedSpaceId: () => null,
@@ -169,11 +173,9 @@ function renderSettings(props: {
         onTimezoneChange={vi.fn(async () => undefined)}
         labs={[]}
         labsAvailable={[]}
-        onLabsChange={vi.fn(async () => undefined)}
+        onLabToggle={vi.fn(async () => undefined)}
         isMachineOwner={props.isMachineOwner ?? true}
         canCreateSpace={props.canCreateSpace ?? true}
-        memoryConfig={null}
-        onMemoryConfigChange={vi.fn()}
         onClose={vi.fn()}
         shellRpc={{} as never}
       />

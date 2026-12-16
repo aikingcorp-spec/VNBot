@@ -42,6 +42,7 @@ describe("API key rate limit configuration", () => {
   it("writes the default 60/min rate limit and honors a configured override on new keys", async () => {
     const defaultAuth = authWithApiKeys(API_KEY_RATE_LIMIT.maxRequests);
     const issued = await defaultAuth.auth.apiKeys!.createApiKey("user-1", "default-key");
+    expect(issued.key).toMatch(/^sk-vnbot-/);
     const headers = new Headers({ authorization: `Bearer ${issued.key}`, "x-api-key": issued.key });
     expect(await defaultAuth.auth.api.getSession({ headers })).toBeNull();
     expect(JSON.stringify(defaultAuth.createdRows)).not.toContain(issued.key);

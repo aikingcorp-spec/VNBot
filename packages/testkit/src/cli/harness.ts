@@ -8,6 +8,7 @@ import type { runAsSystem as RunAsSystem } from "@rakazo/db";
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
 import { pinLocalSecretStore } from "../pin-secret-store.js";
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
+import { selectBalancedE2eShard } from "./e2e-shards.js";
 import { startPostgres } from "./postgres.js";
 import { runProcess } from "./process.js";
 
@@ -89,12 +90,18 @@ async function main() {
     process.env.AGENT_RUNTIME = agentRuntime;
     process.env.RAKAZO_LIVE_MODEL_CATALOG = "off";
     if (!integration) {
+      // Exercise scoped keys only in the loopback E2E app. Normal deployments stay opt-in.
+      process.env.NODE_ENV ??= "development";
+      process.env.API_HOST = "127.0.0.1";
+      process.env.VNBOT_BOT_API_ENABLED = "true";
       process.env.PHONE_CALLS_ENABLED = "true";
       process.env.INBOUND_EMAIL_DOMAIN = "bots.rakazo.test";
       process.env.INBOUND_EMAIL_SECRET = "test-inbound-email-secret-test-32chars";
       // The offline wallet, so Settings shows Wallet and sign-in completes without a provider.
       process.env.PAYMENT_WALLET_PROVIDER = "emulator";
-      process.env.PHONE_VERIFICATION_PROVIDER = "emulator";
+      process.env.MEETING_PROVIDER = "emulator";
+      process.env.MEETING_SIGNING_KEY = crypto.randomUUID();
+      process.env.MEETING_PUBLIC_ORIGIN = "";
       process.env.RAKAZO_NAV_LINKS = JSON.stringify([
         { id: "clients", label: "Clients", path: "/ext/clients/" },
       ]);
@@ -249,6 +256,15 @@ async function main() {
 
     try {
       try {
+        const playwrightEnv = {
+          ...process.env,
+          CI: "1",
+          DATABASE_URL: migrationUrl,
+          // Pin English so e2e selectors match source messages regardless of runner locale.
+          VITE_DEFAULT_UI_LOCALE: "en",
+        };
+        const balancedSpecs =
+          shard && !e2eSpec && !e2eGrep ? await selectBalancedE2eShard(shard, playwrightEnv) : null;
         await runProcess(
           "pnpm",
           [
@@ -259,22 +275,30 @@ async function main() {
             "test",
             ...(e2eSpec ? [e2eSpec] : []),
             ...(e2eGrep ? ["--grep", e2eGrep] : []),
-            ...(shard ? ["--shard", shard] : []),
+            ...(balancedSpecs ? balancedSpecs : shard ? ["--shard", shard] : []),
           ],
           {
-            ...process.env,
-            CI: "1",
-            DATABASE_URL: migrationUrl,
-            // Pin English so e2e selectors match source messages regardless of runner locale.
-            VITE_DEFAULT_UI_LOCALE: "en",
+            ...playwrightEnv,
+            ...(balancedSpecs && shard ? { E2E_SHARD_NAME: shard.replace("/", "-of-") } : {}),
           },
         );
       } catch (error) {
-        const failedRuns = await handles.prisma.run.findMany({
-          where: { status: "failed" },
-          select: { id: true, error: true },
-        });
-        if (failedRuns.length) console.error("Failed agent runs:", failedRuns);
+        // A shard spans multiple synthetic tenants. Keep provider errors out of CI logs.
+        try {
+          const failedRuns = await runAsSystem("e2e failed run diagnostics", () =>
+            handles.prisma.run.findMany({
+              where: { status: "failed" },
+              select: { id: true },
+            }),
+          );
+          if (failedRuns.length)
+            console.error(
+              "Failed agent run IDs:",
+              failedRuns.map((run) => run.id),
+            );
+        } catch {
+          console.error("Could not read failed agent run IDs.");
+        }
         throw error;
       }
       // The API connects as the runtime login, where such a call returns nothing.

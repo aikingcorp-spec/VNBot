@@ -108,7 +108,7 @@ jobs:
       e2e: ${{ needs.changes.outputs.e2e }}
       www: ${{ needs.changes.outputs.www }}
 
-  # Publishes sha-<commit> and edge alongside the checks, so the production deploy pulls the
+  # Publishes a per-build tag and edge alongside the checks, so the production deploy pulls the
   # image this run built instead of building on the production host.
   publish-server-image:
     name: Publish server images
@@ -300,9 +300,25 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # A deploy that waited behind a newer merge leaves production to that merge's own deploy, so a
+      # burst of merges skips to its newest commit and a late older revision never rolls back.
+      - name: Check the revision is still main
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          test -n "$head"
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipped: main is now $head, which has its own deploy." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       # Production SSH is reachable only over the tailnet; the runner joins with a short-lived
       # GitHub OIDC identity scoped to this environment, so no Tailscale secret is stored.
       - name: Join the tailnet
+        if: steps.head.outputs.current == 'true'
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ vars.TAILSCALE_CLIENT_ID }}
@@ -311,6 +327,7 @@ jobs:
           ping: ${{ secrets.PRODUCTION_SSH_HOST }}
 
       - name: Configure production SSH identity
+        if: steps.head.outputs.current == 'true'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
@@ -324,6 +341,7 @@ jobs:
           ssh-keygen -y -f "$HOME/.ssh/rakazo-production" >/dev/null
 
       - name: Deploy successful main revision
+        if: steps.head.outputs.current == 'true'
         env:
           SSH_HOST: ${{ secrets.PRODUCTION_SSH_HOST }}
           SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}

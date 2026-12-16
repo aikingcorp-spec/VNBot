@@ -208,17 +208,18 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
     .dragTo(sidebar.locator(`[data-roster-bot-id="${chiefId}"]`));
   await rejectedReorderStarted;
 
+  // Replay Beta before Chief over the saved order. Beta is already before Alpha there.
   const queuedReorderSaved = page.waitForResponse(
     (response) => response.url().includes("/rpc/bots/reorder") && response.ok(),
   );
   await sidebar
     .locator(`[data-roster-bot-id="${beta.id}"]`)
-    .dragTo(sidebar.locator(`[data-roster-bot-id="${alpha.id}"]`));
+    .dragTo(sidebar.locator(`[data-roster-bot-id="${chiefId}"]`));
   releaseRejectedReorder();
   await queuedReorderSaved;
-  await expect.poll(order).toEqual([beta.id, alpha.id, chiefId]);
+  await expect.poll(order).toEqual([beta.id, chiefId, alpha.id]);
   await page.reload();
-  await expect.poll(order).toEqual([beta.id, alpha.id, chiefId]);
+  await expect.poll(order).toEqual([beta.id, chiefId, alpha.id]);
 });
 
 test("chat composer controls are vertically centered", async ({ page }, testInfo) => {
@@ -228,6 +229,9 @@ test("chat composer controls are vertically centered", async ({ page }, testInfo
 
   const bar = page.getByTestId("composer-bar");
   const composer = page.getByRole("combobox", { name: "Message Chief" });
+  await expect(bar.getByTestId("call-button")).toBeVisible();
+  await captureScreenshot(page, testInfo, "composer-voice-chat");
+  await composer.fill("Short note");
   const centers = await bar.evaluate((composerBar) =>
     ["Attach file", "Message Chief", "Hold to talk", "Send"].map((label) => {
       const element = composerBar.querySelector<HTMLElement>(`[aria-label="${label}"]`);
@@ -239,7 +243,6 @@ test("chat composer controls are vertically centered", async ({ page }, testInfo
 
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1);
 
-  await composer.fill("Short note");
   await expect(bar).toHaveAttribute("data-expanded", "false");
   await captureScreenshot(page, testInfo, "composer-one-line");
 
@@ -322,6 +325,7 @@ test("group chats share every context-menu action", async ({ page }, testInfo) =
     "Mark as Unread",
     "Edit Profile",
     "Duplicate",
+    "Export chat",
     "Clear conversation",
     "Archive",
     "Delete",

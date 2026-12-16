@@ -35,7 +35,8 @@ function fakeDeps(userLocale?: string | null) {
       findMany: vi.fn(async () => failingRuns),
     },
     bot: {
-      findUnique: vi.fn(async () => ({
+      findFirst: vi.fn(async () => ({
+        conversationMode: "shared",
         id: "bot-1",
         thread: { id: "thread-1" },
       })),

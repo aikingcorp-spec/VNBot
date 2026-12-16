@@ -12,6 +12,30 @@ describe("promptInvokesSkill", () => {
     expect(promptInvokesSkill("Please use the Export CRM skill now", "Export CRM")).toBe(true);
   });
 
+  it("recognizes explicit Vietnamese requests even with decomposed accents", () => {
+    const name = "Xuất đơn tuần";
+    for (const prompt of [
+      "Chạy Xuất đơn tuần",
+      "Hãy chạy thử kỹ năng Xuất đơn tuần!",
+      "Dùng Xuất đơn tuần".normalize("NFD"),
+    ]) {
+      expect(promptInvokesSkill(prompt, name)).toBe(true);
+    }
+  });
+
+  it("ignores mentions, negation and other uses of do", () => {
+    for (const prompt of [
+      "Lỗi do Xuất đơn tuần",
+      "Đừng run Xuất đơn tuần",
+      "Do not run Xuất đơn tuần",
+      "Đọc báo cáo\nRun Xuất đơn tuần",
+      "Run Xuất đơn tuần sau",
+      "Did you run Xuất đơn tuần?",
+    ]) {
+      expect(promptInvokesSkill(prompt, "Xuất đơn tuần")).toBe(false);
+    }
+  });
+
   it("ignores prompts that only mention the name in passing", () => {
     expect(promptInvokesSkill("export the notes to markdown", "Export")).toBe(false);
     expect(promptInvokesSkill("run the exporter script", "Export")).toBe(false);

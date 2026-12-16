@@ -2,9 +2,18 @@ import type { PluginMarketplaceCatalog, PluginMarketplaceEntry } from "@rakazo/c
 import { PluginRuntimePolicySchema, PluginRuntimeSchema } from "@rakazo/contracts";
 import { comparePlugins, matchesPluginQuery, pluginCategory } from "@rakazo/core";
 import { z } from "zod";
-import { fetchSafeWebText } from "../web/web-ssrf.js";
 import type { PluginCompleteness, PluginTextReader } from "./plugin-connectors.js";
-import { classifyPluginFiles, parsePluginSource } from "./plugin-connectors.js";
+import {
+  classifyPluginFiles,
+  normalizePluginDescription,
+  parsePluginSource,
+  readPublicPluginText,
+} from "./plugin-connectors.js";
+
+/** Upstream packs written specifically for another host app's own SDK or API. */
+const HOST_SPECIFIC_PLUGINS = new Set(["cursor-sdk", "origin-apps"]);
+/** Upstream skill-only packs curated for Rakazo's default Skills browse list. */
+const FEATURED_UPSTREAM_SKILL_PACKS = new Set(["teaching"]);
 
 const REGISTRIES = [
   {
@@ -87,8 +96,12 @@ export function parsePluginMarketplace(
       skipped++;
       continue;
     }
-    const entry = parsed.data;
     const metadata = external?.data;
+    const entry = parsed.data;
+    if (HOST_SPECIFIC_PLUGINS.has(entry.name.toLowerCase())) {
+      skipped++;
+      continue;
+    }
     try {
       const source = entry.source;
       const from =
@@ -128,8 +141,8 @@ export function parsePluginMarketplace(
       entries.push({
         id: `${registry.name}:${installSource}`,
         name: entry.name,
-        displayName: metadata?.displayName ?? displayName(entry.name),
-        description: entry.description ?? "",
+        displayName: pluginDisplayName(entry.name),
+        description: normalizePluginDescription(entry.description),
         keywords: entry.keywords ?? [],
         category: entry.category?.toLowerCase() ?? null,
         logo: metadata?.logo ?? null,
@@ -203,7 +216,7 @@ function parseManifest(text: string): z.infer<typeof manifestSchema> | undefined
   }
 }
 
-function displayName(name: string): string {
+export function pluginDisplayName(name: string): string {
   return name
     .split(/[-_\s]+/)
     .filter(Boolean)
@@ -211,12 +224,12 @@ function displayName(name: string): string {
     .join(" ");
 }
 
-const publicRead: PluginTextReader = async (url, maxBytes, signal) =>
-  (await fetchSafeWebText(url, { maxBytes, signal })).body;
-
 /** Cache is per API router instance; failures are never cached. Concurrent
  * requests share one bounded fetch, without sharing an actor's abort signal. */
-export function createPluginMarketplace(read: PluginTextReader = publicRead, registryUrl?: string) {
+export function createPluginMarketplace(
+  read: PluginTextReader = readPublicPluginText,
+  registryUrl?: string,
+) {
   const aiking: ExternalRegistry | undefined = registryUrl
     ? { name: "AIKING", url: registryUrl }
     : undefined;
@@ -337,6 +350,10 @@ export function createPluginMarketplace(read: PluginTextReader = publicRead, reg
           displayName: manifest?.displayName ?? entry.displayName,
           category: entry.category ?? manifest?.category?.toLowerCase() ?? null,
           logo: manifest?.logo ? `${raw}${dir}/${manifest.logo.replace(/^\.\//, "")}` : null,
+          ...(detail.parts.hasConnector ||
+          FEATURED_UPSTREAM_SKILL_PACKS.has(entry.name.toLowerCase())
+            ? {}
+            : { featured: false }),
         },
       ];
     });
@@ -426,12 +443,27 @@ export function createPluginMarketplace(read: PluginTextReader = publicRead, reg
         skippedEntries,
       };
     },
+    /** Starts loading every registry into memory so the first browse does not wait on GitHub. */
+    async warm(): Promise<void> {
+      const results = await Promise.allSettled(
+        registries.map((registry) => registryData(registry)),
+      );
+      const failed = results.find(
+        (result): result is PromiseRejectedResult => result.status === "rejected",
+      );
+      if (failed) throw failed.reason;
+    },
     /** A listed plugin that fails to preview, or would install only partly, leaves browse for a while. */
     markUnreadable(source: string) {
       unreadable.set(source, Date.now() + MANIFEST_TTL_MS);
+    },
+    isUnreadable(source: string) {
+      return (unreadable.get(source) ?? 0) > Date.now();
     },
     clearUnreadable(source: string) {
       unreadable.delete(source);
     },
   };
 }
+
+export type PluginMarketplace = ReturnType<typeof createPluginMarketplace>;

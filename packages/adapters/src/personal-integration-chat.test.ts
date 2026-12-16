@@ -53,6 +53,7 @@ function fixture(owner?: () => Promise<string | null>) {
     catalog,
   } as unknown as ManagedConnectorProvider;
   const prisma = {
+    spacePolicy: { findUnique: async () => null },
     run: { findFirst: async () => (waiting ? { userId: "user", botId: "bot" } : null) },
     message: { findFirst: async () => ({ blocks }) },
     userIntegrationProviderConfig: {

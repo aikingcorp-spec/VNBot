@@ -105,7 +105,10 @@ function clientFor(probe: ProductUpdateProbe | null, owner: boolean, legacyOwner
   return createRouterClient(
     createRouter({
       productUpdate: probe,
-      prisma: { user: { findFirst: vi.fn(async () => ({ id: "owner" })) } },
+      prisma: {
+        space: { findUnique: async () => ({ pausedAt: null }) },
+        user: { findFirst: vi.fn(async () => ({ id: "owner" })) },
+      },
     } as unknown as RouterDeps),
     {
       context: {

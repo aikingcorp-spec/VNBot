@@ -245,6 +245,13 @@ export function boundDirectApprovalDetails(
   };
 }
 
+export function approvalRequestRoute(request: unknown, marker: string) {
+  return (
+    boundDirectApprovalDetails(request, marker)?.route ??
+    catalogApprovalDetails(request, marker)?.route
+  );
+}
+
 export function approvalRoutesMatch(
   left: BoundApprovalRoute | undefined,
   right: BoundApprovalRoute | undefined,

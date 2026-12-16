@@ -1,5 +1,6 @@
 import type { Bot, VoiceStatus } from "@rakazo/contracts";
 import { setCallMinimized, startCall, useCallSession } from "../../lib/calls/call-session";
+import { useCallVoice } from "../../lib/calls/device-voice";
 
 /** The call in progress, and calling a bot from the chat. */
 export function useBotCall({
@@ -14,11 +15,16 @@ export function useBotCall({
   openVoiceSettings: () => void;
 }) {
   const call = useCallSession();
-  const outgoingCallsEnabled = Boolean(phoneCallsEnabled || realtimeVoice?.enabled);
-  /** Calls a bot, or opens voice settings first when no voice is connected. */
+  const voice = useCallVoice(phoneCallsEnabled ? voiceStatus : null);
+  const realtime =
+    realtimeVoice?.enabled && realtimeVoice.credentialId
+      ? { credentialId: realtimeVoice.credentialId }
+      : undefined;
+  const outgoingCallsEnabled = Boolean(phoneCallsEnabled || realtime);
+  const voiceReady = Boolean(voice.ready || realtime);
   function callBot(bot: Bot) {
     if (!outgoingCallsEnabled) return;
-    if (!voiceStatus?.ready && !realtimeVoice?.enabled) {
+    if (!voiceReady) {
       openVoiceSettings();
       return;
     }
@@ -27,20 +33,20 @@ export function useBotCall({
       botName: bot.name,
       botColor: bot.color,
       botAvatarSet: bot.avatarSet,
-      transcribe: voiceStatus ? Boolean(voiceStatus.transcribe) : undefined,
-      realtime:
-        realtimeVoice?.enabled && realtimeVoice.credentialId
-          ? { credentialId: realtimeVoice.credentialId }
-          : undefined,
+      deviceVoice: voice.deviceVoice,
+      transcribe: Boolean(voiceStatus?.transcribe),
+      realtime: realtime ?? Boolean(voiceStatus?.realtime && !voice.deviceVoice),
+      threadId: bot.threadId,
     });
   }
-  /** Returns to the call with this bot when there is one, or starts it. */
-  function openCall(bot: Bot) {
-    if (call?.botId === bot.id) {
-      setCallMinimized(false);
-      return;
-    }
-    callBot(bot);
+  function voiceCallFor(bot: Bot | undefined) {
+    if (!outgoingCallsEnabled || !bot) return undefined;
+    const active = call?.botId === bot.id;
+    return {
+      ready: voiceReady,
+      active,
+      open: () => (active ? setCallMinimized(false) : callBot(bot)),
+    };
   }
-  return { call, callBot, openCall, outgoingCallsEnabled };
+  return { call, callBot, voiceCallFor, voice, voiceReady, outgoingCallsEnabled };
 }

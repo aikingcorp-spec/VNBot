@@ -57,10 +57,7 @@ jobs:
           gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' |
             node scripts/release/desktop-release.mjs check-newer "$RELEASE_TAG"
 
-          if ! grep -qF "## [$version] - " CHANGELOG.md; then
-            echo "CHANGELOG.md has no [$version] section; prepare the release with the release skill first." >&2
-            exit 1
-          fi
+          node scripts/release/desktop-release.mjs notes "$version" >/dev/null
 
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -101,9 +98,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
+      - run: pnpm install --frozen-lockfile
       - name: Require the public identity configuration
         run: node .github/scripts/staging-desktop-verify.mjs require-public --channel production
-      - run: pnpm install --frozen-lockfile
       - name: Generate the database client for desktop compilation
         run: pnpm db:generate
         env:
@@ -344,6 +341,7 @@ jobs:
             if (actual !== sha256 || bytes.length !== size) throw new Error("server-bundle.json does not match the bundle");
           ' "$RUNNER_TEMP/server-bundle/server-bundle.json" "$bundle"
           cp "$bundle" apps/desktop/out/
+          cp "$RUNNER_TEMP/server-bundle/server-bundle.json" apps/desktop/out/server-bundle.json
 
       - name: Verify packaged native dependencies
         if: runner.os == 'macOS'
@@ -358,6 +356,7 @@ jobs:
           # Dictation's system recognizer captures audio itself, so it needs the microphone entitlement too.
           speech="$app/Contents/Resources/speech/rakazo-speech"
           lipo "$speech" -verify_arch x86_64 arm64
+          lipo "$app/Contents/Resources/point/rakazo-point" -verify_arch x86_64 arm64
           entitlements="$(mktemp)"
           codesign -d --entitlements :- "$speech" > "$entitlements" 2>/dev/null
           test "$(/usr/libexec/PlistBuddy -c "Print :com.apple.security.device.audio-input" "$entitlements")" = true
@@ -501,13 +500,16 @@ jobs:
         run: |
           set -euo pipefail
           case "$RUNNER_OS" in
-            Linux) resources=apps/desktop/out/linux-unpacked/resources ;;
-            Windows) resources=apps/desktop/out/win-unpacked/resources ;;
-            macOS) resources=apps/desktop/out/mac-universal/VNBot.app/Contents/Resources ;;
+            Linux) resources=apps/desktop/out/linux-unpacked/resources; target=ubuntu-24.04; platform=linux ;;
+            Windows) resources=apps/desktop/out/win-unpacked/resources; target=windows-2025; platform=windows ;;
+            macOS) resources=apps/desktop/out/mac-universal/VNBot.app/Contents/Resources; target=macos-26; platform=macos ;;
           esac
           cmp apps/desktop/build/native/manifest.json "$resources/native/manifest.json"
           grep -Fqx "provider: generic" "$resources/app-update.yml"
           grep -Fqx "url: https://dl.vnbot.run/desktop/" "$resources/app-update.yml"
+          node .github/scripts/staging-desktop-verify.mjs artifacts \
+            --channel production --runner "$target" --out apps/desktop/out \
+            --checksums "apps/desktop/out/SHA256SUMS-$platform"
 
       - name: Retain installers and updater metadata
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -516,6 +518,7 @@ jobs:
           path: |
             apps/desktop/out/*.AppImage
             apps/desktop/out/*.AppImage.sig
+            apps/desktop/out/SHA256SUMS-*
             apps/desktop/out/*.blockmap
             apps/desktop/out/*.deb
             apps/desktop/out/*.dmg
@@ -524,6 +527,7 @@ jobs:
             apps/desktop/out/latest*.yml
             apps/desktop/out/*.zip
             apps/desktop/out/rakazo-server-*.tar.xz
+            apps/desktop/out/server-bundle.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -565,10 +569,12 @@ jobs:
           fi
 
           feeds=()
+          checksums=()
           while IFS= read -r platform; do
             case "$platform" in
               macos)
                 test -s "release-artifacts/rakazo-server-darwin-arm64-$RELEASE_VERSION.tar.xz"
+                test -s release-artifacts/server-bundle.json
                 test -f release-artifacts/latest-mac.yml
                 compgen -G 'release-artifacts/*.dmg' >/dev/null
                 compgen -G 'release-artifacts/*.zip' >/dev/null
@@ -594,6 +600,7 @@ jobs:
                 ;;
               *) echo 'Unknown release platform.' >&2; exit 1 ;;
             esac
+            checksums+=("SHA256SUMS-$platform")
           done < <(node -e 'for (const item of JSON.parse(process.env.RELEASE_PLATFORMS ?? "[]")) console.log(item.artifact)')
           test "${#feeds[@]}" -gt 0
           for feed in "${feeds[@]}"; do
@@ -615,6 +622,16 @@ jobs:
 
           (
             cd release-artifacts
+            # Compare every platform with the build before creating the public checksums.
+            sha256sum --strict --check "${checksums[@]}"
+            # Each build record starts with 64 hex digits and two spaces.
+            expected="$( { cut -c67- "${checksums[@]}"; printf '%s\n' "${checksums[@]}"; } | sort )"
+            actual="$(find . -maxdepth 1 -type f -printf '%f\n' | sort)"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "Downloaded release assets differ from the verified build inventory." >&2
+              exit 1
+            fi
+            rm -- "${checksums[@]}"
             find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 |
               sort -z |
               xargs -0 sha256sum > SHA256SUMS
@@ -632,10 +649,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # The curated changelog section leads; GitHub appends the merged pull requests.
+          # Publish only the VNBot notes validated before packaging.
           node scripts/release/desktop-release.mjs notes "$RELEASE_VERSION" > "$RUNNER_TEMP/release-notes.md"
           gh release create "$RELEASE_TAG" release-artifacts/* \
-            --draft --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes \
+            --draft --notes-file "$RUNNER_TEMP/release-notes.md" \
             --title "VNBot $RELEASE_TAG" --verify-tag
       - name: Publish the completed release
         env:

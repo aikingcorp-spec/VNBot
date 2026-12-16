@@ -1,6 +1,6 @@
-import type { ModelCatalogEntry, ModelCredential } from "@rakazo/contracts";
+import type { ModelCatalogEntry, ModelCredential, ThinkingLevel } from "@rakazo/contracts";
 import { modelMark } from "../models/model-marks.js";
-import type { ConnectedModelChoice } from "../models/model-providers.js";
+import type { ChatModelChoice, ConnectedModelChoice } from "../models/model-providers.js";
 import {
   chatModelChoices,
   connectedModelChoices,
@@ -23,6 +23,33 @@ export function botModelKey(bot: {
     : "";
 }
 
+export type ConnectableCliProvider = {
+  provider: string;
+  label: string;
+  signInCommand?: string;
+};
+
+const CONNECT_CLI_KEY_PREFIX = "connect:";
+
+/** Picker rows for unconnected local CLI providers, shared by web and mobile model lists. */
+export function connectableCliChoices(
+  providers: readonly ConnectableCliProvider[] | undefined,
+): ChatModelChoice[] {
+  return (providers ?? []).map((item) => ({
+    key: `${CONNECT_CLI_KEY_PREFIX}${item.provider}`,
+    label: item.label,
+    provider: item.provider,
+  }));
+}
+
+/** Extracts the provider id from a choice built by `connectableCliChoices`, or undefined. */
+export function connectableCliProviderId(
+  choice: Pick<ChatModelChoice, "key" | "provider">,
+): string | undefined {
+  if (!choice.key.startsWith(CONNECT_CLI_KEY_PREFIX)) return undefined;
+  return choice.provider || choice.key.slice(CONNECT_CLI_KEY_PREFIX.length) || undefined;
+}
+
 type SpaceDefault = {
   defaultProvider: string | null;
   defaultModel: string | null;
@@ -30,60 +57,67 @@ type SpaceDefault = {
 };
 
 /**
- * A bot's model as its pickers show it: the models it can switch to (the Space default first),
- * its own model as the catalog names it today (`modelKey` is "" for the Space default), the
- * short name a compact picker shows, and the thinking levels the model in effect offers.
+ * A bot's model as its pickers show it: the models it can switch to, its own model as the catalog
+ * names it today (`modelKey` is "" while it follows the Space default), the model in effect
+ * (`shownKey`), the short name a compact picker shows, and the thinking levels it offers.
  */
 export function botModelState({
   credentials,
   catalog,
   me,
   modelKey,
-  connectionUnavailable = false,
-  spaceDefaultLabel = "",
 }: {
   credentials: readonly ModelCredential[];
   catalog: readonly ModelCatalogEntry[];
   me: SpaceDefault | null;
   modelKey: string;
-  connectionUnavailable?: boolean;
-  spaceDefaultLabel?: string;
 }) {
+  const connected = connectedModelChoices(credentials, catalog, { byConnection: true });
   const stored = modelKey ? parseModelOptionKey(modelKey) : null;
   const selectedModel = stored
     ? {
         provider: stored.provider,
-        credentialId: stored.credentialId,
         modelId: resolveSelectableModelId(catalog, stored.provider, stored.modelId),
+        credentialId: stored.credentialId ?? null,
       }
     : null;
+  // What the bot saved, which a pick is compared with, so choosing the row it shows on saves.
   const selectedModelKey = selectedModel
     ? modelOptionKey(selectedModel.provider, selectedModel.modelId, selectedModel.credentialId)
     : "";
-  const defaultEntry = me?.defaultModel
-    ? catalogEntry(catalog, me.defaultProvider, me.defaultModel)
-    : undefined;
-  const connected = connectedModelChoices(credentials, catalog, { byConnection: true });
-  const shownKey = selectedModel
+  const selectedRowKey = selectedModel
     ? connectionRowKey(
         connected,
         credentials,
         selectedModel.provider,
         selectedModel.modelId,
-        selectedModel.credentialId,
+        stored?.credentialId,
       )
     : "";
-  const choices = chatModelChoices(connected, shownKey, spaceDefaultLabel, defaultEntry?.images);
-
-  // The model in effect as its own row lists it: the bot's, or the Space default's when it follows it.
-  const shown = selectedModelKey
-    ? choices.find((choice) => choice.key === shownKey)
-    : choices.find(
-        (choice) =>
-          choice.key !== "" &&
-          choice.provider === me?.defaultProvider &&
-          choice.modelId === me?.defaultModel,
-      );
+  const defaultEntry = me?.defaultModel
+    ? catalogEntry(catalog, me.defaultProvider, me.defaultModel)
+    : undefined;
+  const defaultModelKey =
+    me?.defaultProvider && me.defaultModel
+      ? connectionRowKey(
+          connected,
+          credentials,
+          me.defaultProvider,
+          resolveSelectableModelId(catalog, me.defaultProvider, me.defaultModel),
+          me.defaultCredentialId ?? undefined,
+        )
+      : "";
+  // The model in effect: the bot's, or the Space default's while it follows it.
+  const shownKey = selectedRowKey || defaultModelKey;
+  // The Space default's model is always listed, so a pinned bot can go back to following it.
+  const choices = chatModelChoices(connected, defaultModelKey, {
+    label: shortModelName(defaultEntry?.label),
+    images: defaultEntry?.images,
+  });
+  if (!choices.some((choice) => choice.key === shownKey)) {
+    choices.unshift(...chatModelChoices([], shownKey));
+  }
+  const shown = choices.find((choice) => choice.key === shownKey);
   // Its maker's mark, and its own name without its connection or the product word the mark stands for.
   const selectedMark = modelMark(
     shown ?? {
@@ -112,43 +146,66 @@ export function botModelState({
             resolveSelectableModelId(catalog, item.provider, item.id) === modelId,
         )
       : undefined;
-  const credential = selectedModel
-    ? connectionForModelChoice(credentials, selectedModel)
-    : (credentials.find((row) => row.id && row.id === me?.defaultCredentialId) ??
-      credentialForModel(credentials, provider, modelId));
-  const thinkingLevels = modelThinkingLevels(credential, entry, modelId).filter(
+  const pinned = parseModelOptionKey(shownKey)?.credentialId;
+  const credential = pinned
+    ? credentials.find((entry) => entry.id === pinned)
+    : credentialForModel(credentials, provider, modelId);
+  const onLevels = modelThinkingLevels(credential, entry, modelId).filter(
     (level) => level !== "off",
   );
-  const defaultThinkingLevel = modelDefaultThinkingLevel(credential, modelId, thinkingLevels);
+  const defaultThinkingLevel = modelDefaultThinkingLevel(credential, modelId, onLevels);
+  // Off is listed only when it is the model's default, so the level in use can always be picked.
+  const thinkingLevels: ThinkingLevel[] =
+    onLevels.length && defaultThinkingLevel === "off" ? ["off", ...onLevels] : onLevels;
+
+  const selectedRow = connected.find((choice) => choice.key === selectedRowKey);
+  const pinnedRowKey =
+    selectedModel?.credentialId &&
+    selectedRow &&
+    connectionForModelChoice(credentials, selectedRow)?.id === selectedModel.credentialId
+      ? shownKey
+      : "";
+
+  const savedModelKey = (key: string) => (key === defaultModelKey ? "" : key);
+
+  const connectableCliProviders: ConnectableCliProvider[] = [];
+  const seenCliProviders = new Set<string>();
+  for (const item of catalog) {
+    if (item.auth !== "cli" || seenCliProviders.has(item.provider)) continue;
+    if (credentials.some((cred) => cred.provider === item.provider)) continue;
+    seenCliProviders.add(item.provider);
+    connectableCliProviders.push({
+      provider: item.provider,
+      label: item.providerName ?? item.label,
+      ...(item.cliSetup?.signInCommand ? { signInCommand: item.cliSetup.signInCommand } : {}),
+    });
+  }
 
   return {
     selectedModel,
     selectedModelKey,
+    pinnedRowKey,
     shownKey,
-    pickedModelKey: (key: string) => {
-      const row = connected.find((choice) => choice.key === key);
-      if (connectionUnavailable && row) {
-        const connection = connectionForModelChoice(credentials, row);
-        if (connection) return modelOptionKey(row.provider, row.modelId, connection.id);
-      }
-      if (key === selectedModelKey) return;
-      if (
-        key === shownKey &&
-        selectedModel?.credentialId &&
-        row &&
-        connectionForModelChoice(credentials, row)?.id === selectedModel.credentialId
-      )
-        return;
-      return key;
-    },
     defaultEntry,
     choices,
+    /** Local CLI providers the server offers that have not been connected yet. */
+    connectableCliProviders,
+    /** The model key to save for a pick: "" for the Space default's, so the bot keeps following it. */
+    savedModelKey,
+    /** Re-selecting an explicit pin is a no-op, even if its row is also the Space default. */
+    pickedModelKey: (key: string) => {
+      if (key === pinnedRowKey) return;
+      const saved = savedModelKey(key);
+      if (saved !== selectedModelKey) return saved;
+    },
     /** No connected provider offers a model, so a picker should offer to connect one. */
     nothingConnected: connected.length === 0,
     selectedName,
     selectedMark,
     thinkingLevels,
     defaultThinkingLevel,
+    /** The level to save for a pick: none for the model's default, so the bot keeps following it. */
+    savedThinkingLevel: (level: ThinkingLevel) => (level === defaultThinkingLevel ? null : level),
   };
 }
 

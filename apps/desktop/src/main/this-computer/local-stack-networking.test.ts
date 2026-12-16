@@ -1,8 +1,8 @@
 import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
+import { createServer, Server } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCAL_WEB_URL } from "../setup/setup-config.js";
 import {
   allocateLoopbackPort,
@@ -57,6 +57,26 @@ describe("managed stack address", () => {
     const port = await allocateLoopbackPort();
     expect(port).toBeGreaterThanOrEqual(1024);
     expect(port).toBeLessThanOrEqual(65535);
+  });
+
+  it("avoids reusing the saved web port when selecting another native service port", async () => {
+    const webPort = await allocateLoopbackPort();
+    // Force the OS reuse case on the first bind, leaving subsequent port selection to the OS.
+    const listen = Server.prototype.listen;
+    const first = vi.spyOn(Server.prototype, "listen").mockImplementationOnce(function (
+      this: Server,
+      ...args
+    ) {
+      return Reflect.apply(listen, this, [webPort, ...args.slice(1)]);
+    });
+    try {
+      const apiPort = await allocateLoopbackPort([webPort]);
+      expect(apiPort).not.toBe(webPort);
+      expect(await portFreeOnLoopback(webPort)).toBe(true);
+      expect(await portFreeOnLoopback(apiPort)).toBe(true);
+    } finally {
+      first.mockRestore();
+    }
   });
 
   it("reports a loopback port as free only while nothing listens on it", async () => {

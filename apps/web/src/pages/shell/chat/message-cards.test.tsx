@@ -1,46 +1,62 @@
 // @vitest-environment jsdom
 import { deferred } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => ({
-  begin: vi.fn(async () => ({
-    connectionId: "connection",
-    authorizationUrl: null as string | null,
-  })),
+  list: vi.fn(async () => [] as Array<{ id: string; status: string; manageable: boolean }>),
+  reconnect: vi.fn(async () => ({ connectionId: "shared-connection", authorizationUrl: null })),
+  begin: vi.fn(
+    async (): Promise<{ connectionId: string; authorizationUrl: string | null }> => ({
+      connectionId: "connection",
+      authorizationUrl: null,
+    }),
+  ),
   complete: vi.fn(async () => ({ status: "connected" })),
   mark: vi.fn(async () => ({ ok: true })),
-  oauthBegin: vi.fn(async () => ({
-    status: "authorization_required" as const,
-    sessionId: "session",
-    authorizationUrl: "https://identity.example.test/authorize",
+  oauthBegin: vi.fn(
+    async (): Promise<
+      | { status: "authorization_required"; sessionId: string; authorizationUrl: string }
+      | { status: "already_connected" | "authorization_not_requested" }
+    > => ({
+      status: "authorization_required",
+      sessionId: "session",
+      authorizationUrl: "https://identity.example.test/authorize",
+    }),
+  ),
+  mcpConnect: vi.fn(async () => ({
+    server: { id: "server-1" },
+    signIn: { status: "already_connected" as const },
   })),
+  mcpList: vi.fn(async () => [] as Array<Record<string, unknown>>),
+  mcpUpdate: vi.fn(async () => ({ id: "server-1" })),
   approve: vi.fn(async () => ({ ok: true })),
   choose: vi.fn(),
   dismissFocus: vi.fn(),
 }));
 vi.mock("../../../lib/query/rpc", () => {
   const rpc = {
-    connections: { begin: calls.begin, complete: calls.complete },
+    connections: {
+      begin: calls.begin,
+      complete: calls.complete,
+      list: calls.list,
+      reconnectOrganization: calls.reconnect,
+    },
     onboarding: {
       appConnected: calls.mark,
       choose: calls.choose,
       dismissFocus: calls.dismissFocus,
     },
-    mcp: { oauth: { begin: calls.oauthBegin }, assignments: { approve: calls.approve } },
+    mcp: {
+      oauth: { begin: calls.oauthBegin },
+      servers: { connect: calls.mcpConnect, list: calls.mcpList, update: calls.mcpUpdate },
+      assignments: { approve: calls.approve },
+    },
   };
   return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };
 });
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    t: (parts: TemplateStringsArray, ...values: unknown[]) =>
-      parts.reduce((text, part, index) => text + (index ? values[index - 1] : "") + part, ""),
-  }),
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 
 import { connectMcpOauth } from "../../../lib/integrations/mcp-connect";
 import { IntegrationCallbackPage } from "../../integrations/IntegrationCallback";
@@ -85,6 +101,7 @@ it("approves the bot after OAuth completes while a COOP popup keeps focus", asyn
         <McpApprovalCard
           botId="bot"
           threadId="thread"
+          messageId="message"
           block={{
             kind: "mcp_approval",
             name: "Example",
@@ -99,6 +116,9 @@ it("approves the bot after OAuth completes while a COOP popup keeps focus", asyn
     );
     await act(async () => host.querySelector("button")?.click());
     await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(calls.oauthBegin).toHaveBeenCalledWith(
+      expect.objectContaining({ card: { botId: "bot", threadId: "thread", messageId: "message" } }),
+    );
     expect(calls.approve).not.toHaveBeenCalled();
     await act(async () =>
       channels[0]?.onmessage?.({
@@ -109,6 +129,7 @@ it("approves the bot after OAuth completes while a COOP popup keeps focus", asyn
       botId: "bot",
       serverId: "server",
       threadId: "thread",
+      messageId: "message",
     });
     expect(vi.getTimerCount()).toBe(0);
   } finally {
@@ -169,6 +190,45 @@ it("authorizes a card in a normal chat and marks its thread connected", async ()
   }
 });
 
+it("reconnects the organization account named by a chat card", async () => {
+  calls.list.mockResolvedValueOnce([
+    { id: "shared-connection", status: "error", manageable: true },
+  ]);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <AppConnectCard
+          botId="bot"
+          threadId="normal-chat"
+          block={{
+            kind: "app_connect",
+            organizationConnectionId: "shared-connection",
+            connectorId: "fixture",
+            provider: "mail",
+            name: "Mail",
+            description: "",
+            logo: null,
+            status: "pending",
+          }}
+        />,
+      ),
+    );
+    await vi.waitFor(() => expect(host.querySelector("button")?.textContent).toBe("Reconnect"));
+    await act(async () => host.querySelector("button")?.click());
+    expect(calls.reconnect).toHaveBeenCalledWith({ connectionId: "shared-connection" });
+    expect(calls.begin).not.toHaveBeenCalled();
+    expect(calls.mark).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationConnectionId: "shared-connection",
+      }),
+    );
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it.each([
   ["Gmail", "G"],
   ["🦞 OpenClaw", "🦞"],
@@ -194,7 +254,179 @@ it.each([
         />,
       ),
     );
-    expect(host.querySelector("span.grid")?.textContent).toBe(initial);
+    expect(host.querySelector("[aria-hidden='true'].grid")?.textContent).toBe(initial);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("lets the user enter a URL for an editable-URL MCP preset card such as T3 Code", async () => {
+  calls.mcpConnect.mockClear();
+  calls.mark.mockClear();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <AppConnectCard
+          botId="bot"
+          threadId="normal-chat"
+          block={{
+            kind: "app_connect",
+            connectorId: "mcp_preset",
+            provider: "t3code",
+            name: "T3 Code",
+            description: "Run coding tasks in your T3 Code environment",
+            logo: null,
+            status: "pending",
+          }}
+        />,
+      ),
+    );
+    const input = host.querySelector<HTMLInputElement>('input[type="url"]');
+    const button = host.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(input).not.toBeNull();
+    expect(button?.disabled).toBe(true);
+    expect(host.textContent).toContain("Auto");
+
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(input, "https://env.t3.example/mcp");
+      input?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(button?.disabled).toBe(false);
+
+    await act(async () => button?.click());
+    expect(calls.mcpConnect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "T3 Code",
+        endpoint: "https://env.t3.example/mcp",
+        botId: "bot",
+      }),
+    );
+    expect(calls.mark).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connectorId: "mcp_preset",
+        provider: "t3code",
+      }),
+    );
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("opens inline OAuth client setup on a preset card when the server requires a client ID", async () => {
+  calls.mcpConnect.mockRejectedValueOnce(
+    Object.assign(new Error("Needs an OAuth client ID"), { code: "MCP_OAUTH_CLIENT_REQUIRED" }),
+  );
+  calls.mcpList.mockResolvedValueOnce([
+    {
+      id: "srv-gmail",
+      spaceId: "space-1",
+      slug: "gmail",
+      name: "Gmail",
+      description: null,
+      transport: "streamable_http",
+      endpoint: "https://gmailmcp.googleapis.com/mcp/v1",
+      logo: null,
+      command: null,
+      hasArgs: false,
+      envKeys: [],
+      fileKeys: [],
+      headerKeys: [],
+      installId: null,
+      hasSecret: false,
+      oauthStatus: "disconnected",
+      oauthClientId: null,
+      oauthAuthorizationServer: "https://accounts.google.com",
+      oauthRedirectUri: "https://rakazo.example.test/settings/mcp/oauth/callback",
+      accountOfId: null,
+      enabled: true,
+      verbatimResults: false,
+      revision: 1,
+      health: { status: "error", code: "MCP_OAUTH_CLIENT_REQUIRED", message: null, toolCount: 0 },
+      availability: { scope: "everywhere", botIds: [] },
+      manageable: true,
+    },
+  ]);
+  calls.oauthBegin.mockResolvedValueOnce({ status: "already_connected" as const });
+  calls.mcpUpdate.mockClear();
+  calls.mark.mockClear();
+
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const client = new QueryClient();
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <AppConnectCard
+            botId="bot"
+            threadId="normal-chat"
+            messageId="msg-1"
+            block={{
+              kind: "app_connect",
+              connectorId: "mcp_preset",
+              provider: "gmail",
+              name: "Gmail",
+              description: "Search, read, draft, and send email.",
+              logo: null,
+              status: "pending",
+            }}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+
+    const connectBtn = host.querySelector<HTMLButtonElement>("button");
+    await act(async () => connectBtn?.click());
+
+    const form = await vi.waitFor(() => {
+      const el = host.querySelector<HTMLFormElement>('[data-testid="mcp-oauth-client-setup"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(host.textContent).toContain("Create a Google OAuth web client");
+    expect(host.textContent).toContain("Create Google OAuth client");
+
+    const inputs = form?.querySelectorAll<HTMLInputElement>("input") ?? [];
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await act(async () => {
+      setter?.call(inputs[1], "client-123.apps.googleusercontent.com");
+      inputs[1]?.dispatchEvent(new Event("input", { bubbles: true }));
+      setter?.call(inputs[2], "secret-value-1234");
+      inputs[2]?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(submit?.disabled).toBe(false);
+    await act(async () => submit?.click());
+
+    expect(calls.mcpUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "srv-gmail",
+        config: expect.objectContaining({
+          oauthClient: expect.objectContaining({
+            clientId: "client-123.apps.googleusercontent.com",
+            clientSecret: "secret-value-1234",
+          }),
+        }),
+      }),
+    );
+    expect(calls.mark).toHaveBeenCalledWith(
+      expect.objectContaining({
+        botId: "bot",
+        threadId: "normal-chat",
+        messageId: "msg-1",
+        connectorId: "mcp_preset",
+        provider: "gmail",
+      }),
+    );
+    expect(host.textContent).toContain("Connected");
   } finally {
     await act(async () => root.unmount());
     host.remove();

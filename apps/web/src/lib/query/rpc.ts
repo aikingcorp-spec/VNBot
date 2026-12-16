@@ -2,14 +2,14 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
 import type { AppContract, ProductEvent } from "@rakazo/contracts";
-import { CLIENT_BUILD_HEADER, formatClientBuild } from "@rakazo/contracts";
 import { displayIdentityEvent, displayIdentityResult } from "@rakazo/core";
 import { identityLabels } from "@rakazo/i18n/identity-display";
 import { clientCorrelationHeaders, responseCorrelation } from "@rakazo/logging/monitoring";
 import { authClient } from "../auth/auth";
 import { i18n } from "../locale/i18n";
-import { CLIENT_BUILD } from "../platform/client-build";
+import { CLIENT_BUILD_HEADERS } from "../platform/client-build";
 import { reportClientError } from "../platform/monitoring";
+import { advanceSpaceEpoch } from "../spaces/space-epoch";
 import { noteWebAppAccess } from "../web-app-access";
 
 const SPACE_STORAGE_KEY = "rakazo:space-id";
@@ -91,7 +91,7 @@ const link = new RPCLink<RpcClientContext>({
       options.context.spaceId === undefined ? selectedSpaceId() : options.context.spaceId;
     const correlation = clientCorrelationHeaders();
     const headers = withSpaceHeaders(request.headers, spaceId);
-    if (CLIENT_BUILD) headers.set(CLIENT_BUILD_HEADER, formatClientBuild("web", CLIENT_BUILD));
+    for (const [key, value] of Object.entries(CLIENT_BUILD_HEADERS)) headers.set(key, value);
     for (const [key, value] of Object.entries(correlation)) headers.set(key, value);
     let response: Response;
     try {
@@ -175,6 +175,8 @@ export function leaveUnavailableSpace(
       if (leavingSpaceReload) {
         await waitForDocumentLoad();
         window.location.reload();
+      } else if (selectedSpaceId() === null) {
+        advanceSpaceEpoch();
       }
     } catch {
       // Signed out or unreachable: leave the selection for the next request to try again.

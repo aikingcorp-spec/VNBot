@@ -1,7 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useListSearch } from "@rakazo/chat-ui/hooks";
-import type { ChatModelChoice, ModelMark } from "@rakazo/core";
-import { groupModelChoices, modelChoiceSearchText, modelMark } from "@rakazo/core";
+import type { ChatModelChoice, ConnectableCliProvider, ModelMark } from "@rakazo/core";
+import {
+  collapseOlderModels,
+  connectableCliChoices,
+  connectableCliProviderId,
+  groupModelChoices,
+  modelChoiceSearchText,
+  modelMark,
+} from "@rakazo/core";
 import {
   Command,
   CommandEmpty,
@@ -38,6 +45,8 @@ export function ChatModelPicker({
   aside,
   staysOpen,
   onConnect,
+  connectProviders,
+  onConnectProvider,
   disabled,
   open: openProp,
   onOpenChange,
@@ -61,6 +70,9 @@ export function ChatModelPicker({
   staysOpen?: (key: string) => boolean;
   /** Offered at the end of the list, to connect a provider's models. */
   onConnect?: () => void;
+  /** Unconnected local CLI providers the server offers, listed to jump straight to their setup. */
+  connectProviders?: readonly ConnectableCliProvider[];
+  onConnectProvider?: (provider: string) => void;
   disabled?: boolean;
   /** Controls whether the list is open, for a caller that also opens it from the keyboard. */
   open?: boolean;
@@ -74,16 +86,42 @@ export function ChatModelPicker({
   const imagesHintId = useId();
   const [openState, setOpen] = useState(false);
   const open = openProp ?? openState;
-  const { query, setQuery, showSearch, visible } = useListSearch(choices, {
-    text: modelChoiceSearchText,
+  const connectChoices = useMemo(() => connectableCliChoices(connectProviders), [connectProviders]);
+  const rows = useMemo(
+    () => [
+      ...choices.map((choice) => ({ choice, connect: false as const })),
+      ...connectChoices.map((choice) => ({ choice, connect: true as const })),
+    ],
+    [choices, connectChoices],
+  );
+  const { query, setQuery, showSearch, visible } = useListSearch(rows, {
+    text: (row) => modelChoiceSearchText(row.choice),
   });
-  const sections = useMemo(() => groupModelChoices(visible, ""), [visible]);
-  const selected = choices.find((choice) => choice.key === value) ?? choices[0];
+  // Older versions of each model wait behind Show more, one provider at a time.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const sections = useMemo(
+    () =>
+      collapseOlderModels(
+        groupModelChoices(
+          visible.flatMap((row) => (row.connect ? [] : [row.choice])),
+          "",
+        ),
+        value,
+        expanded,
+      ),
+    [visible, value, expanded],
+  );
+  const visibleConnectProviders = useMemo(
+    () => visible.flatMap((row) => (row.connect ? [row.choice] : [])),
+    [visible],
+  );
+  const selected = choices.find((choice) => choice.key === value);
   const textOnly = selected?.images === false;
-  const model = selectedLabel ?? selected?.label ?? "";
+  const model = selectedLabel ?? selected?.label ?? t`Choose a model`;
 
   // A list closed by its owner (a keyboard shortcut) starts unfiltered next time too.
   if (!open && query) setQuery("");
+  if (!open && expanded.size) setExpanded(new Set());
 
   function openChange(next: boolean) {
     setOpen(next);
@@ -100,9 +138,8 @@ export function ChatModelPicker({
       className="flex h-8 min-w-0 max-w-64 items-center gap-1.5 rounded-full px-2.5 text-body-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
     >
       <ModelMarkIcon mark={mark} className="size-3.5 shrink-0 text-foreground" />
-      {/* A message box too narrow for the name keeps the maker's mark; the label still names it. */}
-      <span className="min-w-0 truncate text-foreground @max-xs/composer:hidden">{model}</span>
-      {detail ? <span className="shrink-0 @max-xs/composer:hidden">{detail}</span> : null}
+      <span className="min-w-0 truncate text-foreground">{model}</span>
+      {detail ? <span className="shrink-0 whitespace-nowrap">{detail}</span> : null}
       {textOnly ? <TextOnlyMark /> : null}
       <ChevronDownIcon className="size-3.5 shrink-0 @max-xs/composer:hidden" aria-hidden="true" />
     </PopoverTrigger>
@@ -128,12 +165,11 @@ export function ChatModelPicker({
           aria-describedby={textOnly ? imagesHintId : undefined}
           className="flex min-h-12 w-full items-center justify-between gap-3 text-start text-body text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {/* Its own box, so a long model name truncates instead of wrapping the label. */}
-          <span className="shrink-0">
+          <span className="shrink-0 whitespace-nowrap">
             <Trans>Model</Trans>
           </span>
           <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-            <span className="min-w-0 truncate">{selected?.label}</span>
+            <span className="min-w-0 truncate">{model}</span>
             {textOnly ? <TextOnlyMark /> : null}
             <ChevronRightIcon className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
           </span>
@@ -189,8 +225,7 @@ export function ChatModelPicker({
                     <CommandItem
                       key={choice.key}
                       aria-label={choice.label}
-                      // cmdk falls back to the row's text for an empty value.
-                      value={choice.key || "space-default"}
+                      value={choice.key}
                       data-checked={choice.key === value}
                       aria-describedby={choice.images === false ? imagesHintId : undefined}
                       onSelect={() => {
@@ -208,8 +243,46 @@ export function ChatModelPicker({
                       ) : null}
                     </CommandItem>
                   ))}
+                  {section.collapsed ? (
+                    <CommandItem
+                      value={`more:${section.key}`}
+                      className="text-muted-foreground"
+                      onSelect={() => setExpanded(new Set(expanded).add(section.key))}
+                    >
+                      {t`Show more`}
+                    </CommandItem>
+                  ) : null}
                 </CommandGroup>
               ))}
+              {visibleConnectProviders.length && onConnectProvider ? (
+                <CommandGroup>
+                  {visibleConnectProviders.map((item) => {
+                    const provider = connectableCliProviderId(item) ?? "";
+                    const itemMark = modelMark({ provider, modelLabel: item.label });
+                    return (
+                      <CommandItem
+                        key={item.key}
+                        value={item.key}
+                        aria-label={`${item.label}, ${t`Connect`}`}
+                        onSelect={() => {
+                          openChange(false);
+                          if (provider) onConnectProvider(provider);
+                        }}
+                      >
+                        {itemMark ? (
+                          <ModelMarkIcon mark={itemMark} className="size-3.5 shrink-0" />
+                        ) : (
+                          <PlusIcon aria-hidden="true" className="size-4 shrink-0" />
+                        )}
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        <span className="shrink-0 text-body-xs text-muted-foreground">
+                          <Trans>Connect</Trans>
+                        </span>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              ) : null}
               {onConnect ? (
                 <CommandGroup>
                   <CommandItem

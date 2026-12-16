@@ -2,6 +2,7 @@ import { t } from "@lingui/core/macro";
 import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
+  createCallThreadGuard,
   isRetryableError,
   latestSpokenCallReply,
   recognitionLocaleTag,
@@ -13,7 +14,7 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { captureApiRequestContext, rpc } from "../api/api";
 import { subscribeThread } from "../api/api-live";
-import type { MobileSnapshot } from "../api/mobile-types";
+import type { MobileMessage, MobileSnapshot } from "../api/mobile-types";
 import { currentSessionGeneration } from "../api/session";
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import * as dictation from "../voice/dictation";
@@ -46,6 +47,8 @@ const FEED_RETRY_MAX_MS = 5_000;
 /** The call a set of production deps serves, and how they hand a lost call back to the session. */
 export type CallDepsContext = {
   callId: string;
+  /** Whether the turn being transcribed asks the provider to detect its language. */
+  autoLanguage: () => boolean;
   /** The session the call started in: a late request fails instead of going out with a newer one. */
   generation: number;
   requestContext?: ApiRequestContext;
@@ -53,16 +56,20 @@ export type CallDepsContext = {
   onUnauthorized: (own: CallDeps) => void;
   /** The live feed cannot go on: the call hangs up from the caller's side. */
   onFeedLost: () => void;
+  /** The chat the call was placed from, when the caller knew it. */
+  threadId?: string;
 };
 
 export function productionDeps({
   callId: sessionCallId,
+  autoLanguage,
   generation,
   requestContext,
   onUnauthorized,
   onFeedLost,
+  threadId,
 }: CallDepsContext): CallDeps {
-  // One owner per call: its hang-up and barge-in stop only its own speech, never
+  // One owner per call: its hang-up stops only its own speech, never
   // unrelated read-aloud that has since replaced it.
   const speechOwner = createSpeechOwner();
   const callContext = async () => {
@@ -81,6 +88,7 @@ export function productionDeps({
       throw error;
     }
   };
+  const threadGuard = createCallThreadGuard({ threadId, onFeedLost });
   const own: CallDeps = {
     dictate: dictateTurn,
     record: async (signal) => {
@@ -88,24 +96,41 @@ export function productionDeps({
       return recordClip(signal);
     },
     transcribe: async (clip, signal) =>
-      transcribeClip(clip, signal, await callContext(), sessionCallId),
+      transcribeClip(clip, signal, await callContext(), {
+        callId: sessionCallId,
+        autoLanguage: autoLanguage(),
+      }),
     send: (botId, text, clientNonce) =>
       endOnUnauthorized(
         callContext().then(async (requestContext) => {
-          const sent = await rpc("threads/send", { botId, clientNonce, text }, { requestContext });
+          const sent = await threadGuard.run((expectedThreadId) =>
+            rpc("threads/send", { botId, clientNonce, text, expectedThreadId }, { requestContext }),
+          );
           return sent.runId;
         }),
       ),
     answer: (botId, ask, clientNonce) =>
       endOnUnauthorized(
         callContext().then(async (requestContext) => {
-          await rpc("threads/answer", { botId, ...ask, clientNonce }, { requestContext });
+          await threadGuard.run((expectedThreadId) =>
+            rpc(
+              "threads/answer",
+              { botId, ...ask, clientNonce, expectedThreadId },
+              { requestContext },
+            ),
+          );
         }),
       ),
     followUp: (botId, text, clientNonce) =>
       endOnUnauthorized(
         callContext().then(async (requestContext) => {
-          await rpc("threads/followUp", { botId, text, clientNonce }, { requestContext });
+          await threadGuard.run((expectedThreadId) =>
+            rpc(
+              "threads/followUp",
+              { botId, text, clientNonce, expectedThreadId },
+              { requestContext },
+            ),
+          );
         }),
       ),
     endCall: async (botId, id) => closeCall(botId, id, await callContext()),
@@ -124,7 +149,15 @@ export function productionDeps({
       watchReplies(
         botId,
         sessionCallId,
-        { onReply, onEnded, onThread, onFeedLost },
+        {
+          onReply,
+          onEnded,
+          onThread: (thread, reply) => {
+            threadGuard.recordThreadId(thread.threadId);
+            onThread(thread, reply);
+          },
+          onFeedLost,
+        },
         requestContext,
       ),
   };
@@ -168,7 +201,7 @@ function watchReplies(
   feed: {
     onReply: (messageId: string, text: string, runId?: string) => void;
     onEnded: (ended: CallEnded) => void;
-    onThread: (thread: MobileSnapshot) => void;
+    onThread: (thread: MobileSnapshot, nextReply?: MobileMessage) => void;
     onFeedLost: () => void;
   },
   requestContext?: ApiRequestContext,
@@ -213,20 +246,21 @@ function watchReplies(
             const previous = snapshot;
             snapshot = reduceThreadSnapshot(snapshot, event) ?? snapshot;
             if (!snapshot) return;
-            if (snapshot !== previous) onThread(snapshot);
             const message = latestSpokenCallReply(snapshot.messages, watchedCallId);
-            if (!message || message.id === lastSeen) return;
-            // Wait for the message's own run to settle so half-written blocks are never
-            // spoken; another run still working says nothing about this one.
-            // An answered question can resume a run behind the one the thread shows first, so
-            // look the message's run up among every active run.
-            const run =
-              snapshot?.activeRuns?.find((active) => active.id === message.runId) ?? snapshot?.run;
-            const fromAnotherRun = Boolean(message.runId && message.runId !== run?.id);
-            if (!fromAnotherRun && run && ACTIVE_RUN_STATUSES.some((s) => s === run.status)) return;
-            const text = speechFromBlocks(message.blocks).trim();
-            lastSeen = message.id;
-            onNewReply(message.id, text, message.runId);
+            // Wait for this reply's run, which can be behind another active run.
+            const run = snapshot.activeRuns?.find((active) => active.id === message?.runId);
+            const ownRun =
+              run ?? (!message?.runId || snapshot.run?.id === message.runId ? snapshot.run : null);
+            const reply =
+              message &&
+              message.id !== lastSeen &&
+              !ACTIVE_RUN_STATUSES.some((status) => status === ownRun?.status)
+                ? message
+                : undefined;
+            if (snapshot !== previous) onThread(snapshot, reply);
+            if (!reply) return;
+            lastSeen = reply.id;
+            onNewReply(reply.id, speechFromBlocks(reply.blocks).trim(), reply.runId);
           },
           controller.signal,
           requestContext,

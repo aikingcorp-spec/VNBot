@@ -13,7 +13,7 @@ type BotRow = { id: string; name: string; modelProvider: string | null; modelId:
 
 async function enableComposerModelPicker(page: Page) {
   const settings = await openUserSettings(page);
-  await settings.getByRole("button", { name: "Advanced", exact: true }).click();
+  await expect(settings.getByRole("heading", { name: "Chat", exact: true })).toBeVisible();
   const toggle = settings.getByTestId("composer-model-picker-toggle");
   await expect(toggle).not.toBeChecked();
   await toggle.click();
@@ -146,7 +146,7 @@ test("the chat's model can be changed from the message box once turned on", asyn
   await expect(picker).toBeVisible();
 });
 
-test("the message box lists a provider's newest models first", async ({ page }, testInfo) => {
+test("the message box lists each model's newest version first", async ({ page }, testInfo) => {
   const stamp = Date.now();
   await signup(page, `composer-model-order-${stamp}@rakazo.test`, "password12", "Model Order");
   await completeOnboarding(page);
@@ -177,6 +177,10 @@ test("the message box lists a provider's newest models first", async ({ page }, 
   const picker = page.getByTestId("composer-bar").getByRole("button", { name: /^Model/ });
   await expect(picker).toBeVisible();
   await picker.click();
+  // Older versions wait behind Show more.
+  await expect(page.getByRole("option", { name: /^demo-/ })).toHaveText([/demo-5/]);
+  await captureScreenshot(page, testInfo, "composer-model-picker-latest");
+  await page.getByRole("option", { name: "Show more" }).click();
   await expect(page.getByRole("option", { name: /^demo-/ })).toHaveText([
     /demo-5/,
     /demo-4\.5/,
@@ -217,19 +221,20 @@ test("the message box lists each connection of a provider on its own", async ({
     await route.fulfill({ json: { json: { ...bot, ...sent } } });
   });
 
-  await enableComposerModelPicker(page);
+  const settings = await openUserSettings(page);
+  const toggle = settings.getByTestId("composer-model-picker-toggle");
+  await toggle.click();
+  await expect(toggle).toBeChecked();
   await page.goto(`/app/${botId}`);
   const picker = page.getByTestId("composer-bar").getByRole("button", { name: /^Model/ });
   await picker.click();
   await expect(page.getByRole("option", { name: /^e2e-fast/ })).toHaveCount(2);
   await captureScreenshot(page, testInfo, "composer-model-picker-connections");
   await page.getByRole("option", { name: /^e2e-fast.*Personal/ }).click();
-  await expect
-    .poll(() => sent)
-    .toMatchObject({
-      botId,
-      modelProvider: "openai",
-      modelId: "e2e-fast",
-      modelCredentialId: "cred-personal",
-    });
+  expect(sent).toMatchObject({
+    botId,
+    modelProvider: "openai",
+    modelId: "e2e-fast",
+    modelCredentialId: "cred-personal",
+  });
 });

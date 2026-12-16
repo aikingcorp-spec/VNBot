@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -482,7 +483,7 @@ test("require-public accepts a staging pin without printing key material", () =>
   const pin = {
     issuer: "https://stage.example.test",
     audience: "vnbot-native",
-    publicKey: "pin-public-material",
+    publicKey: generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "pem" }),
     centralAuthUrl: "https://stage.example.test/api/auth",
     centralOrigin: "https://stage.example.test",
   };
@@ -496,14 +497,29 @@ test("require-public accepts a staging pin without printing key material", () =>
   });
   assert.equal(accepted.status, 0, accepted.stderr);
   assert.match(accepted.stdout, /^public-pin=accepted\nportal=https:\/\/stage\.example\.test\n/m);
-  assert.doesNotMatch(`${accepted.stdout}${accepted.stderr}`, /pin-public-material/);
+  assert.doesNotMatch(`${accepted.stdout}${accepted.stderr}`, /BEGIN PUBLIC KEY/);
+  for (const patch of [
+    { publicKey: "broken" },
+    { issuer: "https://app.vnbot.run.", centralAuthUrl: "https://app.vnbot.run./api/auth" },
+  ]) {
+    const blocked = spawnSync(process.execPath, [script, "require-public"], {
+      env: {
+        ...process.env,
+        RAKAZO_IDENTITY_PIN: JSON.stringify({ ...pin, ...patch }),
+        RAKAZO_CLOUD_URL: pin.centralOrigin,
+      },
+      encoding: "utf8",
+    });
+    assert.equal(blocked.status, 1);
+    assert.doesNotMatch(blocked.stderr, /BEGIN PUBLIC KEY/);
+  }
   const missing = spawnSync(process.execPath, [script, "require-public"], {
     env: { ...process.env, RAKAZO_IDENTITY_PIN: "", RAKAZO_CLOUD_URL: "" },
     encoding: "utf8",
   });
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /RAKAZO_IDENTITY_PIN/);
-  assert.doesNotMatch(missing.stderr, /pin-public-material/);
+  assert.doesNotMatch(missing.stderr, /BEGIN PUBLIC KEY/);
 });
 
 test("plans a production package with the update feed and the production pin only", async () => {
@@ -514,7 +530,6 @@ test("plans a production package with the update feed and the production pin onl
   const plan = planStagingDesktop(build, "windows-2025", "production");
   assert.ok(!plan.args.includes("--config"));
   assert.ok(planStagingDesktop(build, "windows-2025").args.includes("--config"));
-  const { generateKeyPairSync } = await import("node:crypto");
   const { publicKey } = generateKeyPairSync("ed25519", {
     publicKeyEncoding: { type: "spki", format: "pem" },
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
@@ -536,3 +551,159 @@ test("plans a production package with the update feed and the production pin onl
     assertProductionDistribution({ RAKAZO_IDENTITY_PIN: pin("https://staging.example.test") }),
   );
 });
+
+const productionOrigin = "https://app.vnbot.run";
+for (const [reason, patch] of [
+  [
+    "mixed issuer",
+    { issuer: "https://stage.example.test", centralAuthUrl: "https://stage.example.test/api/auth" },
+  ],
+  ["wrong endpoint", { centralAuthUrl: `${productionOrigin}/not-auth` }],
+  ["malformed key", { publicKey: "broken" }],
+  [
+    "wrong key type",
+    { publicKey: generateKeyPairSync("x25519").publicKey.export({ type: "spki", format: "pem" }) },
+  ],
+  [
+    "private material",
+    {
+      publicKey: generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }),
+    },
+  ],
+]) {
+  test(`rejects a production installer with ${reason}`, () => {
+    const pin = {
+      issuer: productionOrigin,
+      centralOrigin: productionOrigin,
+      centralAuthUrl: `${productionOrigin}/api/auth`,
+      audience: "vnbot-desktop",
+      publicKey: generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "pem" }),
+      ...patch,
+    };
+    assert.throws(
+      () =>
+        assertProductionDistribution({
+          RAKAZO_IDENTITY_PIN: JSON.stringify(pin),
+          RAKAZO_CLOUD_URL: productionOrigin,
+        }),
+      /issuer|public key/,
+    );
+  });
+}
+
+async function writeUpdater(outDir, resources, url = "https://dl.vnbot.run/desktop/") {
+  const directory = path.join(outDir, resources);
+  await mkdir(directory, { recursive: true });
+  await writeFile(path.join(directory, "app-update.yml"), `provider: generic\nurl: ${url}\n`);
+}
+
+test("production checksums cover the feed and deltas shipped alongside the installers", async () => {
+  const outDir = await mkdtemp(path.join(tmpdir(), "candidate-"));
+  try {
+    const inputs = {
+      outDir,
+      checksumPath: path.join(outDir, "SHA256SUMS"),
+      extensions: [".exe"],
+      channel: "production",
+      version: "1.2.3",
+    };
+    await writeFile(path.join(outDir, "VNBot.exe"), "installer");
+    await writeFile(path.join(outDir, "VNBot.exe.blockmap"), "delta");
+    await mkdir(path.join(outDir, "old"));
+    await writeFile(path.join(outDir, "old/latest.yml"), "stale");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    await writeFile(path.join(outDir, "latest.yml"), "candidate");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    const sha512 = createHash("sha512").update("installer").digest("base64");
+    const file = { url: "VNBot.exe", sha512 };
+    const feed = { version: inputs.version, files: [file], path: file.url, sha512 };
+    const writeFeed = (patch) =>
+      writeFile(path.join(outDir, "latest.yml"), JSON.stringify({ ...feed, ...patch }));
+    for (const patch of [
+      { version: "1.2.2" },
+      { path: "../VNBot.exe" },
+      { sha512: "bad" },
+      { files: [] },
+      { files: [file, { ...file, url: "other.exe" }] },
+      { files: [{ ...file, sha512: "bad" }] },
+    ]) {
+      await writeFeed(patch);
+      await assert.rejects(verifyInstallers(inputs), /update feed/);
+    }
+    await writeFeed({});
+    await writeUpdater(outDir, "win-unpacked/resources", "https://stale.example.test/");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    await writeUpdater(outDir, "win-unpacked/resources");
+    const before = await verifyInstallers(inputs);
+    assert.deepEqual(
+      before
+        .trim()
+        .split("\n")
+        .map((row) => row.slice(66)),
+      ["VNBot.exe", "VNBot.exe.blockmap", "latest.yml"],
+    );
+    await writeFeed({ releaseDate: "2026-01-01T00:00:00Z" });
+    assert.notEqual(await verifyInstallers(inputs), before);
+  } finally {
+    await rm(outDir, { recursive: true, force: true });
+  }
+});
+
+for (const [name, extension, secondary] of [
+  ["latest-mac.yml", ".zip", ".dmg"],
+  ["latest-linux.yml", ".AppImage", ".deb"],
+]) {
+  test(`production rejects stale or mismatched ${name} artifacts`, async (t) => {
+    const outDir = await mkdtemp(path.join(tmpdir(), "feed-"));
+    t.after(() => rm(outDir, { recursive: true, force: true }));
+    const inputs = {
+      outDir,
+      extensions: [extension, secondary],
+      version: "1.2.3",
+      channel: "production",
+      checksumPath: path.join(outDir, "SHA256SUMS"),
+    };
+    await writeUpdater(
+      outDir,
+      extension === ".zip"
+        ? "mac-universal/VNBot.app/Contents/Resources"
+        : "linux-unpacked/resources",
+    );
+    const files = inputs.extensions.map((ext) => ({
+      url: `VNBot${ext}`,
+      sha512: createHash("sha512").update(ext).digest("base64"),
+    }));
+    for (const [i, file] of files.entries())
+      await writeFile(path.join(outDir, file.url), inputs.extensions[i]);
+    const data = JSON.stringify({
+      version: inputs.version,
+      files,
+      path: files[0].url,
+      sha512: files[0].sha512,
+    });
+    await writeFile(path.join(outDir, name), data);
+    assert.match(await verifyInstallers(inputs), /VNBot/);
+    const companion =
+      extension === ".AppImage" ? "VNBot.AppImage.sig" : "rakazo-server-darwin-arm64-1.2.3.tar.xz";
+    await writeFile(path.join(outDir, companion), "release bytes");
+    const expectedHash = createHash("sha256").update("release bytes").digest("hex");
+    const checksums = await verifyInstallers(inputs);
+    assert.ok(checksums.split("\n").includes(`${expectedHash}  ${companion}`));
+    if (extension === ".AppImage") {
+      const [deb] = [...files].reverse();
+      const legacy = { version: inputs.version, path: deb.url, sha512: deb.sha512 };
+      await writeFile(path.join(outDir, name), JSON.stringify({ ...legacy, files: [deb] }));
+      await assert.rejects(verifyInstallers(inputs), /update feed/);
+      await writeFile(
+        path.join(outDir, name),
+        JSON.stringify({ ...legacy, files: [...files].reverse() }),
+      );
+      assert.match(await verifyInstallers(inputs), /VNBot/);
+    }
+    await writeFile(path.join(outDir, files[1].url), "changed");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    await writeFile(path.join(outDir, files[1].url), secondary);
+    await writeFile(path.join(outDir, "latest.yml"), data);
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+  });
+}

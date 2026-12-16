@@ -28,14 +28,14 @@ import {
   VnbotAvatar,
 } from "@rakazo/ui-web";
 import { Button } from "@rakazo/ui-web/components/ui/button";
-import { Check, Pencil, Upload, X } from "lucide-react";
+import { Check, Pencil, Sparkles, Upload, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 
 /**
  * The shape grid and color row for a bot's look. With `organicIdentities`, the grid also offers
- * the organic body each identity draws (for a bot that has no id yet); without them, "Default"
- * restores the bot's own organic body.
+ * the organic body each identity draws (for a bot that has no id yet); without them, the first
+ * cell restores the bot's own organic body.
  */
 export function BotLookPicker({
   value,
@@ -134,43 +134,36 @@ export function BotLookPicker({
       {viewSet === "organic" ? (
         <div>
           {organicIdentities ? null : (
-            <div className="mb-2 flex items-center justify-between">
-              <div className="text-caption font-medium tracking-wider text-muted-foreground uppercase">
-                <Trans>Shape</Trans>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                data-testid="avatar-studio-default"
-                aria-pressed={!browsing && isDefaultLook}
+            <div className="mb-2 text-caption font-medium tracking-wider text-muted-foreground uppercase">
+              <Trans>Shape</Trans>
+            </div>
+          )}
+          <div
+            className={`grid place-items-center gap-2 ${organicIdentities ? "grid-cols-4 sm:grid-cols-8 sm:gap-1" : "grid-cols-3"}`}
+          >
+            {organicIdentities ? (
+              organicIdentities.map((organicIdentity, index) => (
+                <BotShapePreview
+                  key={organicIdentity}
+                  identity={organicIdentity}
+                  label={t`Shape ${index + 1}`}
+                  color={currentColor}
+                  selected={isDefaultLook && identity === organicIdentity}
+                  onClick={() => onChange(currentColor, organicIdentity)}
+                />
+              ))
+            ) : (
+              <BotShapePreview
+                identity={identity}
+                label={t`Own shape`}
+                color={currentColor}
+                selected={isDefaultLook}
                 onClick={() => {
                   const next = defaultBotAvatarValue(value);
                   if (next !== value || browsing) pick(next);
                 }}
-                className={`px-3 py-1 text-label font-medium transition-colors ${
-                  isDefaultLook
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Trans>Default</Trans>
-              </Button>
-            </div>
-          )}
-          <div
-            className={`grid place-items-center gap-2 ${organicIdentities ? "grid-cols-4 sm:grid-cols-8 sm:gap-1" : "grid-cols-4"}`}
-          >
-            {organicIdentities?.map((organicIdentity, index) => (
-              <BotShapePreview
-                key={organicIdentity}
-                identity={organicIdentity}
-                label={t`Shape ${index + 1}`}
-                color={currentColor}
-                selected={isDefaultLook && identity === organicIdentity}
-                onClick={() => pick(currentColor, organicIdentity)}
               />
-            ))}
+            )}
             {SHIPPED_BOT_AVATAR_SHAPE_KEYS.map((key, index) => (
               <BotShapePreview
                 key={key}
@@ -223,6 +216,8 @@ export interface AvatarStudioPopoverProps {
   size?: number;
   onChange: (value: string, avatarSet?: BotAvatarSet) => void;
   disabled?: boolean;
+  /** Asks the bot for pictures of itself in its chat; offered when its bots can make images. */
+  onGenerate?: () => void;
 }
 
 export function AvatarStudioPopover({
@@ -233,6 +228,7 @@ export function AvatarStudioPopover({
   size = 72,
   onChange,
   disabled = false,
+  onGenerate,
 }: AvatarStudioPopoverProps) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"bot" | "upload">("bot");
@@ -241,7 +237,7 @@ export function AvatarStudioPopover({
 
   function restoreDefaultAvatar() {
     const next = defaultBotAvatarValue(value);
-    if (next !== value) onChange(next);
+    if (next !== value || avatarSet !== "organic") onChange(next, "organic");
   }
 
   function processImageFile(file: File) {
@@ -435,6 +431,20 @@ export function AvatarStudioPopover({
           </Tabs>
 
           <DialogFooter className="border-border sm:justify-end">
+            {onGenerate ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onGenerate();
+                }}
+              >
+                <Sparkles size={14} />
+                <Trans>Generate</Trans>
+              </Button>
+            ) : null}
             <Button variant="secondary" size="sm" type="button" onClick={() => setOpen(false)}>
               <Check size={14} />
               <Trans>Done</Trans>

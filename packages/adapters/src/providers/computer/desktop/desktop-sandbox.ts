@@ -50,7 +50,7 @@ import {
   isTaggedCacheDirectory,
   shouldSkipPortableWorkspaceFile,
 } from "../../../storage/workspace-save-policy.js";
-import { DesktopBrowserManager } from "./desktop-browser.js";
+import { DesktopBrowserManager } from "./desktop-browser-manager.js";
 import type { NativeProcessTree } from "./desktop-process-tree.js";
 import { spawnOwnedCommand } from "./desktop-process-tree.js";
 import type { Win32FileHandle } from "./desktop-sandbox-win32-path.js";

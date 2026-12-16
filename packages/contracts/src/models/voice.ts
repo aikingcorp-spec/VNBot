@@ -2,6 +2,7 @@ import * as z from "zod";
 import { Id } from "../ids.js";
 
 export const MAX_TRANSCRIPTION_VOCABULARY_LENGTH = 500;
+export const MIN_VOICE_API_KEY_LENGTH = 8;
 
 export const VoiceCatalogEntrySchema = z.object({
   id: z.string(),
@@ -11,6 +12,8 @@ export const VoiceCatalogEntrySchema = z.object({
   /** The connection accepts vocabulary hints for transcription. */
   transcriptionVocabulary: z.boolean().optional(),
   keyless: z.boolean().optional(),
+  /** The person supplies the speech server address. */
+  serverEndpoint: z.boolean().optional(),
   /** The connection takes an optional speech model id that overrides the provider default. */
   speechModel: z.boolean().optional(),
   /**
@@ -18,12 +21,21 @@ export const VoiceCatalogEntrySchema = z.object({
    * optional. Set only for an account that has one.
    */
   modelConnection: z.boolean().optional(),
+  /** The account's model connections to this provider that voice can use instead of a key. */
+  modelConnections: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
+  /**
+   * The Models sign-in button text for this provider, when voice can use a sign-in and the
+   * account has no model connection to it yet. Signing in adds one.
+   */
+  modelSignIn: z.string().optional(),
   /** The provider can list its voices for one language, so the picker may offer a filter. */
   languages: z.boolean().optional(),
   /** The provider lists its speech models, so the model field can suggest them. */
   speechModels: z.boolean().optional(),
   /** A voice id can be typed, because a model's voices may be missing from its listing. */
   freeformVoice: z.boolean().optional(),
+  /** The provider supports low-latency bidirectional live speech-to-speech sessions. */
+  realtime: z.boolean().optional(),
 });
 export type VoiceCatalogEntry = z.infer<typeof VoiceCatalogEntrySchema>;
 
@@ -43,8 +55,11 @@ export type VoiceModelInfo = z.infer<typeof VoiceModelInfoSchema>;
 export const VoiceCredentialSchema = z.object({
   id: Id,
   provider: z.string(),
+  providerName: z.string().optional(),
   /** False when the connection authenticates with the account's model connection instead. */
   hasKey: z.boolean(),
+  /** The model connection a connection without a key uses, when it names one. */
+  modelCredentialId: z.string().optional(),
   isDefault: z.boolean(),
   voiceId: z.string(),
   /** Fish speech-model override. Empty uses the deployment default. */
@@ -64,6 +79,8 @@ export const VoiceStatusSchema = z.object({
   configured: z.boolean(),
   ready: z.boolean(),
   transcribe: z.boolean(),
+  /** True when the configured provider supports native live speech-to-speech sessions. */
+  realtime: z.boolean().optional(),
   provider: z.string().nullable(),
   voiceId: z.string(),
 });

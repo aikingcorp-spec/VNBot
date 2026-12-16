@@ -13,9 +13,6 @@ const { preview, accept, selectSpace } = vi.hoisted(() => ({
   selectSpace: vi.fn(() => true),
 }));
 
-vi.mock("@lingui/react/macro", () => ({
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 vi.mock("@rakazo/ui-web", () => ({
   Button: ({ variant: _variant, ...props }: ComponentProps<"button"> & { variant?: string }) => (
     <button {...props} />
@@ -94,8 +91,8 @@ it("joins the space and opens it", async () => {
   await render();
   // Without the remembered space, so recovery from a stale one cannot lose the invite.
   expect(preview).toHaveBeenCalledWith({ token: "token-1" }, { context: { spaceId: null } });
-  expect(host.querySelector("h1")?.textContent).toBe("Tham gia Home");
-  expect(host.textContent).toContain("Ada đã mời bạn");
+  expect(host.querySelector("h1")?.textContent).toBe("Join Home");
+  expect(host.textContent).toContain("Ada invited you");
   expect(accept).not.toHaveBeenCalled();
 
   await submit();
@@ -120,10 +117,18 @@ it("opens the space straight away for someone already in it", async () => {
 it("says a used or expired link is no longer valid", async () => {
   preview.mockRejectedValue(new ORPCError("NOT_FOUND"));
   await render();
-  expect(host.querySelector("h1")?.textContent).toBe("Liên kết mời này không còn hiệu lực.");
+  expect(host.querySelector("h1")?.textContent).toBe("This invite link is no longer valid.");
   await submit();
   expect(selectSpace).not.toHaveBeenCalled();
   expect(host.textContent).toBe("App");
+});
+
+it("says why the server refuses a link that still exists", async () => {
+  const message = "Your email domain is not allowed to join this organization";
+  preview.mockRejectedValue(new ORPCError("FORBIDDEN", { message }));
+  await render();
+  expect(host.querySelector("h1")?.textContent).toBe(message);
+  expect(host.querySelector("button")?.textContent).toBe("Open VNBot");
 });
 
 it("offers a retry when the server cannot be reached", async () => {
@@ -136,7 +141,7 @@ it("offers a retry when the server cannot be reached", async () => {
   await render();
   expect(host.querySelector("button[type=submit]")?.textContent).toBe("Retry");
   await submit();
-  expect(host.querySelector("h1")?.textContent).toBe("Tham gia Home");
+  expect(host.querySelector("h1")?.textContent).toBe("Join Home");
 });
 
 it.each(["loading", "ready", "invalid", "error"])(

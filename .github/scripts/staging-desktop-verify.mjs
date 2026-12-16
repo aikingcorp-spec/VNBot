@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createPublicKey } from "node:crypto";
 import {
   access,
   chmod,
@@ -16,7 +16,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { acceptSmokeOutput } from "../../apps/desktop/src/main/native-smoke.ts";
 import {
   assertStagingDistribution,
@@ -25,6 +25,7 @@ import {
   resolvePublicDistribution,
 } from "../../apps/desktop/src/main/public-distribution.ts";
 
+import { verifyInstallers } from "./staging-desktop-artifacts.mjs";
 import {
   checkPreviewDebianPackage,
   checkPreviewMacBundle,
@@ -34,7 +35,7 @@ import {
   stagingBuilderConfig,
 } from "./staging-desktop-identity.mjs";
 
-export { stagingBuilderConfig };
+export { stagingBuilderConfig, verifyInstallers };
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(scriptDir, "../..");
@@ -84,6 +85,21 @@ function targetArch(target) {
   return typeof target === "string" ? undefined : target.arch;
 }
 
+function checkIssuerKey(pin) {
+  try {
+    const key = createPublicKey(pin.publicKey);
+    const canonical = key.export({ format: "pem", type: "spki" }).trim();
+    if (
+      key.asymmetricKeyType === "ed25519" &&
+      canonical === pin.publicKey.replaceAll("\r\n", "\n").trimEnd()
+    )
+      return;
+  } catch {
+    // Never include the supplied key or OpenSSL diagnostics in a public build log.
+  }
+  throw new Error("Expected an Ed25519 public key in SPKI format.");
+}
+
 /** A production package is pinned to the production portal and keeps package.json's update feed. */
 export function assertProductionDistribution(env) {
   if (!env.RAKAZO_IDENTITY_PIN?.trim()) {
@@ -91,9 +107,15 @@ export function assertProductionDistribution(env) {
   }
   const distribution = resolvePublicDistribution(env);
   const pin = readPublicPin(distribution.identityPin);
-  if (!pin || distribution.portalOrigin !== PRODUCTION_PORTAL_ORIGIN) {
+  if (
+    !pin ||
+    distribution.portalOrigin !== PRODUCTION_PORTAL_ORIGIN ||
+    pin.issuer !== PRODUCTION_PORTAL_ORIGIN ||
+    pin.centralAuthUrl !== `${PRODUCTION_PORTAL_ORIGIN}/api/auth`
+  ) {
     throw new Error("Production installer requires the production issuer pin and portal.");
   }
+  checkIssuerKey(pin);
   return distribution;
 }
 
@@ -128,56 +150,6 @@ export function planStagingDesktop(build, runnerLabel, channel = "staging") {
     args,
     extensions,
   };
-}
-
-function feedName(name) {
-  return name === "app-update.yml" || /^latest.*\.ya?ml$/.test(name);
-}
-
-async function collectFeeds(directory, found) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  for (const entry of entries) {
-    const full = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      await collectFeeds(full, found);
-      continue;
-    }
-    if (feedName(entry.name)) found.push(full);
-  }
-}
-
-export async function verifyInstallers({ outDir, extensions, checksumPath, channel = "staging" }) {
-  const feeds = [];
-  await collectFeeds(outDir, feeds);
-  if (channel === "production") {
-    if (!feeds.some((feed) => /^latest.*\.ya?ml$/.test(path.basename(feed)))) {
-      throw new Error("Production installers need an update feed file.");
-    }
-  } else if (feeds.length > 0) {
-    throw new Error(`Update feed files are present: ${feeds.join(", ")}`);
-  }
-  const names = (await readdir(outDir, { withFileTypes: true }))
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name);
-  const chosen = [];
-  for (const extension of extensions) {
-    const matches = names.filter((name) => name.endsWith(extension));
-    if (matches.length !== 1) {
-      throw new Error(
-        `Expected one ${extension} installer in ${outDir}, found ${matches.length}: ${matches.join(", ")}`,
-      );
-    }
-    chosen.push(matches[0]);
-  }
-  const lines = [];
-  for (const name of [...chosen].sort()) {
-    const data = await readFile(path.join(outDir, name));
-    lines.push(`${createHash("sha256").update(data).digest("hex")}  ${name}`);
-  }
-  const body = `${lines.join("\n")}\n`;
-  await mkdir(path.dirname(checksumPath), { recursive: true });
-  await writeFile(checksumPath, body);
-  return body;
 }
 
 async function exists(file) {
@@ -897,6 +869,7 @@ async function main(argv) {
     await verifyInstallers({
       outDir: required(flags, "out"),
       extensions: plan.extensions,
+      version: pkg.version,
       checksumPath: required(flags, "checksums"),
       channel,
     });
@@ -907,11 +880,12 @@ async function main(argv) {
     return;
   }
   if (command === "require-public") {
-    const distribution =
-      channelOf(flags) === "production"
-        ? assertProductionDistribution(process.env)
-        : assertStagingDistribution(process.env);
+    const production = channelOf(flags) === "production";
+    const distribution = production
+      ? assertProductionDistribution(process.env)
+      : assertStagingDistribution(process.env);
     const pin = readPublicPin(distribution.identityPin);
+    if (!production) checkIssuerKey(pin);
     process.stdout.write(
       `public-pin=accepted\nportal=${distribution.portalOrigin}\nissuer=${pin?.issuer ?? ""}\n`,
     );
@@ -931,7 +905,7 @@ async function main(argv) {
   throw new Error(`Unsupported command: ${command ?? ""}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main(process.argv.slice(2)).catch((error) => {
     process.stderr.write(
       `${error instanceof Error ? error.message : "Staging desktop verify failed."}\n`,

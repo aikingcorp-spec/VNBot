@@ -4,11 +4,13 @@ import {
   JOBS_DOWN_LIMIT_MS,
   resolveWorkerHealthFile,
   startWorkerHealth,
+  WORKER_HEALTH_FILE,
   workerHealthIsFresh,
 } from "./health.js";
 
 const files = vi.hoisted(() => ({
   writeFile: vi.fn(async (_path: string, _data: string, _options: unknown) => {}),
+  rename: vi.fn(async (_from: string, _to: string) => {}),
   unlink: vi.fn(async () => {}),
 }));
 vi.mock("node:fs/promises", () => files);
@@ -26,8 +28,11 @@ describe("worker health", () => {
     );
     await vi.advanceTimersByTimeAsync(30_000);
     expect(
-      files.writeFile.mock.calls.every((call) => call[0] === "/tmp/rakazo-worker-health.json"),
+      files.rename.mock.calls.every(
+        ([, destination]) => destination === "/tmp/rakazo-worker-health.json",
+      ),
     ).toBe(true);
+    expect(files.rename).toHaveBeenCalledTimes(files.writeFile.mock.calls.length);
     const heartbeat = JSON.parse(files.writeFile.mock.calls.at(-1)![1] as string);
     expect(heartbeat.reconciled).toBe(123);
     await stop();
@@ -37,6 +42,36 @@ describe("worker health", () => {
     expect(files.writeFile).toHaveBeenCalledTimes(calls);
   });
 
+  it("replaces the heartbeat path with a fresh file instead of writing through it", async () => {
+    vi.useFakeTimers();
+    const stop = startWorkerHealth(
+      { reconciled: () => 1, jobsDownSince: () => undefined },
+      () => undefined,
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    const [written, , options] = files.writeFile.mock.calls.at(-1)!;
+    // An entry another process planted at the heartbeat path is replaced by the rename, never
+    // followed, so the worker cannot be made to truncate a file of someone else's choosing.
+    expect(written).not.toBe(WORKER_HEALTH_FILE);
+    expect(String(written).startsWith(`${WORKER_HEALTH_FILE}.`)).toBe(true);
+    expect(options).toEqual({ flag: "wx", mode: 0o600 });
+    expect(files.rename).toHaveBeenCalledWith(written, WORKER_HEALTH_FILE);
+    await stop();
+  });
+
+  it("removes the temporary file when the write itself fails", async () => {
+    vi.useFakeTimers();
+    files.writeFile.mockRejectedValueOnce(new Error("ENOSPC"));
+    const stop = startWorkerHealth(
+      { reconciled: () => 1, jobsDownSince: () => undefined },
+      () => undefined,
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    // Without this, a full disk leaves one temporary per attempt in the directory the heartbeat
+    // shares with everything else.
+    expect(files.unlink).toHaveBeenCalled();
+    await stop();
+  });
   it("accepts only an absolute heartbeat path", () => {
     expect(resolveWorkerHealthFile({})).toBe("/tmp/rakazo-worker-health.json");
     expect(resolveWorkerHealthFile({ WORKER_HEALTH_FILE: "health.json" })).toBe(

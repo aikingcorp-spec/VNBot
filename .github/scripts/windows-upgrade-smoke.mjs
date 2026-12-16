@@ -16,6 +16,9 @@ import {
   windowsInstalledExe,
 } from "./staging-desktop-verify.mjs";
 
+const { version } = JSON.parse(
+  await readFile(new URL("../../apps/desktop/package.json", import.meta.url), "utf8"),
+);
 const run = promisify(execFile);
 const require = createRequire(new URL("../../packages/db/package.json", import.meta.url));
 const { Client } = require("pg");
@@ -199,7 +202,7 @@ try {
   const checksumLine = (await readFile(checksumFile, "utf8"))
     .split(/\r?\n/)
     .find((line) => line.trimEnd().endsWith(`  ${path.basename(newInstaller)}`));
-  assert(checksumLine, "The release artifact lists a checksum for the 0.6.1 installer");
+  assert(checksumLine, `The release artifact lists a checksum for the ${version} installer`);
   await verifyInstaller(newInstaller, checksumLine.slice(0, 64));
   const oldApp = await install(oldInstaller, "0.6.0");
   const oldOpened = await openOldVersion(oldApp, profile);
@@ -217,7 +220,7 @@ try {
     );
     console.log("Inserted a test row in the original 0.6.0 PostgreSQL profile.");
   }
-  const newApp = await install(newInstaller, "0.6.1");
+  const newApp = await install(newInstaller, version);
   await open(newApp, profile, 200_000);
   assert((await deviceId(profile)) === previousId, "The original profile device ID survived");
   if (scenario === "retained-data") {
@@ -235,7 +238,7 @@ try {
     );
   } else {
     console.log(
-      "VNBot 0.6.1 restored startup on the failed 0.6.0 profile and preserved the device ID.",
+      `VNBot ${version} restored startup on the failed 0.6.0 profile and preserved the device ID.`,
     );
   }
 } catch (error) {
