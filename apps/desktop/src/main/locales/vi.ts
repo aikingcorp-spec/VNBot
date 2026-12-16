@@ -297,4 +297,27 @@ export const VI_MESSAGES: Record<string, string> = {
     "Bot vẫn đang làm việc. Khởi động lại ngay có thể gián đoạn tác vụ.",
   "VNBot could not check whether bots are still working. Restarting may interrupt tasks.":
     "VNBot chưa kiểm tra được bot có đang làm việc không. Khởi động lại có thể gián đoạn tác vụ.",
+  "Can't read this part of the screen.": "Không thể đọc phần này của màn hình.",
+  "Can't tell which window is on top here.": "Không thể biết cửa sổ nào đang ở trên cùng tại đây.",
+  "Password fields can't be picked.": "Không thể chọn trường mật khẩu.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "Không thể chọn trên màn hình nền này. Nhấn Enter để hỏi mà không chọn.",
+  "Point and Ask": "Chỉ và hỏi",
+  "Region of {app}": "Vùng của {app}",
+  Screen: "Màn hình",
+  "Screen region": "Vùng màn hình",
+  "This looks like a password or key, so it can't be picked.":
+    "Đây có vẻ là mật khẩu hoặc khóa nên không thể chọn.",
+  "This window is private, so it can't be picked.":
+    "Cửa sổ này ở chế độ riêng tư nên không thể chọn.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Để chọn một vùng, hãy cho phép VNBot trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Ghi màn hình.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Để chọn, hãy cho phép VNBot trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Trợ năng.",
+  "Turn on accessibility support to pick.": "Bật hỗ trợ trợ năng để chọn.",
+  "Let your voice provider read and control {app} while you talk?":
+    "Cho phép nhà cung cấp dịch vụ giọng nói đọc nội dung và điều khiển {app} trong khi bạn nói?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Nhà cung cấp sẽ nhận âm thanh của bạn và văn bản trong cửa sổ, đồng thời có thể xem hình ảnh toàn bộ cửa sổ ứng dụng.",
+  "Start live control": "Bắt đầu điều khiển trực tiếp",
 };

@@ -1,4 +1,5 @@
 import type { DesktopSetup } from "@rakazo/contracts";
+import { secureHttpOrigin } from "@rakazo/contracts/network-host";
 import type { WebContents } from "electron";
 import { BrowserWindow } from "electron";
 import type { UserDeviceAccess } from "./devices/user-device.js";
@@ -7,6 +8,8 @@ import type { StackController } from "./this-computer/local-stack.js";
 import type { NativeStackController } from "./this-computer/native-stack.js";
 import type { DesktopUpdateController } from "./updates/auto-update.js";
 import type { AppTarget } from "./windows/app-frame.js";
+
+export const POINT_ASK_ARGUMENT = "--point-ask";
 
 export const desktop = {
   mainWindow: null,
@@ -24,6 +27,7 @@ export const desktop = {
   // that runs before the first real window exists must not count as "all closed".
   liveProbeWindows: 0,
   launchUpdateCheckScheduled: false,
+  launchHidden: process.argv.includes(POINT_ASK_ARGUMENT),
   hostComputer: undefined,
   userDevices: undefined,
 } as {
@@ -48,6 +52,7 @@ export const desktop = {
   /** Created once the app's language is known, so its first message is in it. */
   desktopUpdater: DesktopUpdateController;
   launchUpdateCheckScheduled: boolean;
+  launchHidden: boolean;
   localStack: StackController | NativeStackController;
   hostComputer: Awaited<ReturnType<typeof prepareHostComputer>> | undefined;
   userDevices: UserDeviceAccess | undefined;
@@ -64,6 +69,30 @@ function appTarget(win: BrowserWindow | null): AppTarget | null {
 /** The app window and the server it was opened for. */
 export function permissionTarget(): AppTarget | null {
   return appTarget(desktop.mainWindow);
+}
+
+export const pointAskWindow: { current: BrowserWindow | null } = { current: null };
+
+export function pointAskTarget(): AppTarget | null {
+  const target = appTarget(pointAskWindow.current);
+  if (
+    !target ||
+    desktop.replacedAppWindow ||
+    target.url !== desktop.currentTargetUrl ||
+    !secureHttpOrigin(target.url)
+  )
+    return null;
+  if (desktop.mainWindow && permissionTarget()?.url !== target.url) return null;
+  return isPointPage(target.webContents.mainFrame.url, new URL(target.url).origin) ? target : null;
+}
+
+export function pointMicrophoneTarget(): AppTarget | null {
+  return pointAskWindow.current?.isVisible() ? pointAskTarget() : null;
+}
+
+export function isPointPage(address: string, origin: string) {
+  const url = URL.parse(address);
+  return url?.origin === origin && (url.pathname === "/app" || url.pathname.startsWith("/app/"));
 }
 
 /** The window a server switch is replacing and the server it was opened for; null outside a switch. */

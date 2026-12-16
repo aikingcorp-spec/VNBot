@@ -10,7 +10,7 @@
   "main": "dist/launch.js",
   "scripts": {
     "dev": "pnpm build && electron .",
-    "build": "node scripts/build.mjs && node scripts/copy-static.mjs && node scripts/build-speech.mjs",
+    "build": "node scripts/build.mjs && node scripts/copy-static.mjs && node scripts/build-speech.mjs && node scripts/build-speech.mjs point",
     "build:native": "node scripts/build-native.mjs",
     "pack": "pnpm --filter @rakazo/web build && pnpm build && electron-builder --mac --win --linux",
     "pack:dir": "pnpm --filter @rakazo/web build && pnpm build && electron-builder --dir",
@@ -110,6 +110,10 @@
           "to": "speech/rakazo-speech"
         },
         {
+          "from": "build/point/rakazo-point",
+          "to": "point/rakazo-point"
+        },
+        {
           "from": "assets/es.lproj",
           "to": "es.lproj"
         },
@@ -154,6 +158,12 @@
     },
     "win": {
       "icon": "assets/icon-vnbot.png",
+      "extraResources": [
+        {
+          "from": "native/point/point-windows.ps1",
+          "to": "point/point-windows.ps1"
+        }
+      ],
       "target": [
         {
           "target": "nsis",
@@ -171,6 +181,12 @@
       "icon": "assets/icon-vnbot.png",
       "maintainer": "VNBot <aiking.corp@gmail.com>",
       "vendor": "VNBot",
+      "extraResources": [
+        {
+          "from": "native/point/point-linux.py",
+          "to": "point/point-linux.py"
+        }
+      ],
       "target": [
         {
           "target": "AppImage",

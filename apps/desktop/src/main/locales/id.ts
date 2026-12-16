@@ -306,4 +306,28 @@ export const ID_MESSAGES: Record<string, string> = {
   "Could not start the bot computer service.": "Tidak dapat memulai layanan komputer bot.",
   "Could not start the local VNBot service.": "Tidak dapat memulai layanan VNBot lokal.",
   "Could not start background tasks.": "Tidak dapat memulai tugas latar belakang.",
+  "Can't read this part of the screen.": "Tidak dapat membaca bagian layar ini.",
+  "Can't tell which window is on top here.":
+    "Tidak dapat mengetahui jendela mana yang paling atas di sini.",
+  "Password fields can't be picked.": "Kolom kata sandi tidak dapat dipilih.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "Memilih tidak tersedia di desktop ini. Tekan Enter untuk bertanya tanpa memilih.",
+  "Point and Ask": "Tunjuk dan Tanya",
+  "Region of {app}": "Area {app}",
+  Screen: "Layar",
+  "Screen region": "Area layar",
+  "This looks like a password or key, so it can't be picked.":
+    "Ini tampak seperti kata sandi atau kunci, jadi tidak dapat dipilih.",
+  "This window is private, so it can't be picked.":
+    "Jendela ini pribadi, jadi tidak dapat dipilih.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Untuk memilih area, izinkan VNBot di Pengaturan Sistem > Privasi & Keamanan > Perekaman Layar.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Untuk memilih, izinkan VNBot di Pengaturan Sistem > Privasi & Keamanan > Aksesibilitas.",
+  "Turn on accessibility support to pick.": "Aktifkan dukungan aksesibilitas untuk memilih.",
+  "Let your voice provider read and control {app} while you talk?":
+    "Izinkan penyedia layanan suara Anda membaca isi {app} dan mengontrol aplikasi saat Anda berbicara?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Penyedia akan menerima audio Anda dan teks di jendela, serta mungkin melihat gambar seluruh jendela aplikasi.",
+  "Start live control": "Mulai kontrol langsung",
 };

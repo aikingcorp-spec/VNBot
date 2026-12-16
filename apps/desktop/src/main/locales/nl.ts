@@ -70,6 +70,11 @@ export const NL_MESSAGES: Record<string, string> = {
   "The update could not be completed. Try again later.":
     "De update kon niet worden voltooid. Probeer het later opnieuw.",
   "Could not reach the update server.": "De updateserver is niet bereikbaar.",
+  "Let your voice provider read and control {app} while you talk?":
+    "Mag je spraakdienst tijdens het gesprek de inhoud van {app} lezen en de app bedienen?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "De dienst ontvangt je audio en de tekst in het venster en kan afbeeldingen van het hele appvenster zien.",
+  "Start live control": "Livebediening starten",
   "Allow local computer access?": "Toegang tot de lokale computer toestaan?",
   "Allow bots to use this computer?": "Bots toestaan deze computer te gebruiken?",
   "Let a bot browse through this computer?": "Een bot toestaan om via deze computer te surfen?",
@@ -315,4 +320,23 @@ export const NL_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "Dit deel van het scherm kan niet worden gelezen.",
+  "Can't tell which window is on top here.": "Hier is niet te zien welk venster bovenaan ligt.",
+  "Password fields can't be picked.": "Wachtwoordvelden kunnen niet worden gekozen.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "Kiezen is niet beschikbaar op dit bureaublad. Druk op Enter om te vragen zonder te kiezen.",
+  "Point and Ask": "Aanwijzen en vragen",
+  "Region of {app}": "Gebied van {app}",
+  Screen: "Scherm",
+  "Screen region": "Schermgebied",
+  "This looks like a password or key, so it can't be picked.":
+    "Dit lijkt op een wachtwoord of sleutel en kan daarom niet worden gekozen.",
+  "This window is private, so it can't be picked.":
+    "Dit venster is privé en kan daarom niet worden gekozen.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Sta VNBot toe in Systeeminstellingen > Privacy en beveiliging > Schermopname om een gebied te kiezen.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Sta VNBot toe in Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid om te kiezen.",
+  "Turn on accessibility support to pick.":
+    "Zet ondersteuning voor toegankelijkheid aan om te kiezen.",
 };

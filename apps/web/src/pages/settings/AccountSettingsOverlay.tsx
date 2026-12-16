@@ -73,6 +73,7 @@ import { authErrorText } from "../../lib/query/user-error";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { ComputerModeSetting } from "../shell/host-computer-prompt";
 import { AppearancePicker } from "./AppearancePicker";
+import { PointAskSettings } from "./PointAskSettings";
 
 export type SettingsGeneralProps = {
   isMachineOwner?: boolean;
@@ -475,6 +476,8 @@ export function GeneralSettingsPanels({
           />
         </SettingsGroup>
       ) : null}
+
+      <PointAskSettings />
 
       <TrustedLinkSitesSettings />
 

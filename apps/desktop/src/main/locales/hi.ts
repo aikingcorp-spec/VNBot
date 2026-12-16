@@ -69,6 +69,11 @@ export const HI_MESSAGES: Record<string, string> = {
   "The update could not be completed. Try again later.":
     "अपडेट पूरा नहीं हो सका। बाद में फिर से कोशिश करें।",
   "Could not reach the update server.": "अपडेट सर्वर तक नहीं पहुँच सके।",
+  "Let your voice provider read and control {app} while you talk?":
+    "क्या बोलते समय अपनी वॉइस सेवा के प्रदाता को {app} का कॉन्टेंट पढ़ने और ऐप को नियंत्रित करने की अनुमति दें?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "प्रदाता को आपका ऑडियो और विंडो का टेक्स्ट मिलेगा। वह ऐप की पूरी विंडो की तस्वीरें भी देख सकता है।",
+  "Start live control": "लाइव नियंत्रण शुरू करें",
   "Allow local computer access?": "लोकल कंप्यूटर एक्सेस की अनुमति दें?",
   "Allow bots to use this computer?": "बॉट को इस कंप्यूटर का इस्तेमाल करने दें?",
   "Let a bot browse through this computer?": "क्या बॉट को इस कंप्यूटर के ज़रिए वेब ब्राउज़ करने दें?",
@@ -297,4 +302,21 @@ export const HI_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "स्क्रीन का यह हिस्सा पढ़ा नहीं जा सकता।",
+  "Can't tell which window is on top here.": "यहाँ पता नहीं चल रहा कि कौन-सी विंडो सबसे ऊपर है।",
+  "Password fields can't be picked.": "पासवर्ड फ़ील्ड नहीं चुने जा सकते।",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "इस डेस्कटॉप पर चुनना उपलब्ध नहीं है। बिना चुने पूछने के लिए Enter दबाएँ।",
+  "Point and Ask": "दिखाएँ और पूछें",
+  "Region of {app}": "{app} का क्षेत्र",
+  Screen: "स्क्रीन",
+  "Screen region": "स्क्रीन क्षेत्र",
+  "This looks like a password or key, so it can't be picked.":
+    "यह पासवर्ड या कुंजी जैसा दिखता है, इसलिए इसे चुना नहीं जा सकता।",
+  "This window is private, so it can't be picked.": "यह विंडो निजी है, इसलिए इसे चुना नहीं जा सकता।",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "क्षेत्र चुनने के लिए, सिस्टम सेटिंग्ज़ > गोपनीयता और सुरक्षा > स्क्रीन रिकॉर्डिंग में VNBot को अनुमति दें।",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "चुनने के लिए, सिस्टम सेटिंग्ज़ > गोपनीयता और सुरक्षा > ऐक्सेसिबिलिटी में VNBot को अनुमति दें।",
+  "Turn on accessibility support to pick.": "चुनने के लिए ऐक्सेसिबिलिटी सहायता चालू करें।",
 };

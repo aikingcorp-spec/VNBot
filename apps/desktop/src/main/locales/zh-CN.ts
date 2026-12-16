@@ -65,6 +65,11 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
     "无法验证此更新。请从可信来源重新下载并安装 VNBot。",
   "The update could not be completed. Try again later.": "无法完成更新。请稍后重试。",
   "Could not reach the update server.": "无法连接更新服务器。",
+  "Let your voice provider read and control {app} while you talk?":
+    "允许语音服务提供商在你说话时读取 {app} 的内容并控制该应用吗？",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "服务提供商将收到你的音频和窗口中的文本，还可能看到整个应用窗口的图像。",
+  "Start live control": "开始实时控制",
   "Allow local computer access?": "允许访问本地电脑？",
   "Allow bots to use this computer?": "允许 Bot 使用这台电脑？",
   "Let a bot browse through this computer?": "允许机器人通过这台电脑浏览网页吗？",
@@ -283,4 +288,21 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "无法读取屏幕的这一部分。",
+  "Can't tell which window is on top here.": "无法判断这里哪个窗口在最上层。",
+  "Password fields can't be picked.": "无法选择密码栏。",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "此桌面无法选择。按 Enter 键可直接提问。",
+  "Point and Ask": "指向提问",
+  "Region of {app}": "{app} 的区域",
+  Screen: "屏幕",
+  "Screen region": "屏幕区域",
+  "This looks like a password or key, so it can't be picked.":
+    "这看起来像密码或密钥，因此无法选择。",
+  "This window is private, so it can't be picked.": "此窗口是隐私窗口，因此无法选择。",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "要选择区域，请在“系统设置 > 隐私与安全性 > 录屏与系统录音”中允许 VNBot。",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "要进行选择，请在“系统设置 > 隐私与安全性 > 辅助功能”中允许 VNBot。",
+  "Turn on accessibility support to pick.": "请打开辅助功能支持以进行选择。",
 };

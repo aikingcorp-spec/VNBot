@@ -101,7 +101,9 @@ export function withHostComputerScreen(
           ]
         : paired;
     },
-    async pairedSince(userId) {
+    async pairedSince(userId, deviceId) {
+      if (deviceId === HOST_COMPUTER_DEVICE_ID) return enabledSince(userId);
+      if (deviceId !== undefined) return devices?.pairedSince(userId, deviceId) ?? null;
       return (await devices?.pairedSince(userId)) ?? enabledSince(userId);
     },
     async *request<T>(
@@ -115,7 +117,12 @@ export function withHostComputerScreen(
         yield* devices.request<T>(userId, request, signal, deviceId);
         return;
       }
-      if (request.method !== "screenObserve" && request.method !== "screenAct")
+      if (
+        request.method !== "screenCheck" &&
+        request.method !== "screenObserve" &&
+        request.method !== "screenAct" &&
+        request.method !== "screenWatch"
+      )
         throw new Error("Only screen control reaches this computer this way");
       if (!(await enabledSince(userId))) throw new UserDeviceOfflineError();
       yield* host.stream<T>(request, signal);

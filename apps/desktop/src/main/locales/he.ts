@@ -68,6 +68,11 @@ export const HE_MESSAGES: Record<string, string> = {
   "The update could not be completed. Try again later.":
     "לא ניתן היה להשלים את העדכון. כדאי לנסות שוב מאוחר יותר.",
   "Could not reach the update server.": "לא ניתן היה להתחבר לשרת העדכונים.",
+  "Let your voice provider read and control {app} while you talk?":
+    "לאפשר לספק השירות הקולי לקרוא את התוכן של {app} ולשלוט ביישום במהלך השיחה?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "הספק יקבל את השמע שלך ואת הטקסט שבחלון, וייתכן שיוכל לראות תמונות של חלון היישום כולו.",
+  "Start live control": "התחלת שליטה בזמן אמת",
   "Allow local computer access?": "לאפשר גישה למחשב המקומי?",
   "Allow bots to use this computer?": "לאפשר לבוטים להשתמש במחשב הזה?",
   "Let a bot browse through this computer?": "לאפשר לבוט לגלוש באינטרנט דרך המחשב הזה?",
@@ -301,4 +306,21 @@ export const HE_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "לא ניתן לקרוא את החלק הזה של המסך.",
+  "Can't tell which window is on top here.": "לא ניתן לדעת איזה חלון נמצא למעלה כאן.",
+  "Password fields can't be picked.": "לא ניתן לבחור שדות סיסמה.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "בחירה אינה זמינה בשולחן העבודה הזה. יש להקיש Enter כדי לשאול בלי לבחור.",
+  "Point and Ask": "הצבעה ושאלה",
+  "Region of {app}": "אזור מתוך {app}",
+  Screen: "מסך",
+  "Screen region": "אזור במסך",
+  "This looks like a password or key, so it can't be picked.":
+    "זה נראה כמו סיסמה או מפתח, לכן לא ניתן לבחור בו.",
+  "This window is private, so it can't be picked.": "החלון הזה פרטי, לכן לא ניתן לבחור בו.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "כדי לבחור אזור, יש לאשר את VNBot בהגדרות מערכת > פרטיות ואבטחה > הקלטת מסך.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "כדי לבחור, יש לאשר את VNBot בהגדרות מערכת > פרטיות ואבטחה > נגישות.",
+  "Turn on accessibility support to pick.": "יש להפעיל תמיכה בנגישות כדי לבחור.",
 };

@@ -312,4 +312,28 @@ export const ES_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "No se puede leer esta parte de la pantalla.",
+  "Can't tell which window is on top here.": "No se puede saber qué ventana está delante aquí.",
+  "Password fields can't be picked.": "Los campos de contraseña no se pueden seleccionar.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "No se puede seleccionar en este escritorio. Pulsa Intro para preguntar sin seleccionar.",
+  "Point and Ask": "Señalar y preguntar",
+  "Region of {app}": "Región de {app}",
+  Screen: "Pantalla",
+  "Screen region": "Región de la pantalla",
+  "This looks like a password or key, so it can't be picked.":
+    "Parece una contraseña o clave, así que no se puede seleccionar.",
+  "This window is private, so it can't be picked.":
+    "Esta ventana es privada, así que no se puede seleccionar.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Para seleccionar una región, permite VNBot en Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Para seleccionar, permite VNBot en Ajustes del Sistema > Privacidad y seguridad > Accesibilidad.",
+  "Turn on accessibility support to pick.":
+    "Activa la compatibilidad con accesibilidad para seleccionar.",
+  "Let your voice provider read and control {app} while you talk?":
+    "¿Permitir que tu proveedor de voz lea el contenido de {app} y controle la aplicación mientras hablas?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Recibirá tu audio y el texto de la ventana y podrá ver imágenes de toda la ventana de la aplicación.",
+  "Start live control": "Iniciar control en vivo",
 };

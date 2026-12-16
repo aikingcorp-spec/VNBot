@@ -70,6 +70,11 @@ export const KO_MESSAGES: Record<string, string> = {
   "The update could not be completed. Try again later.":
     "업데이트를 완료할 수 없습니다. 나중에 다시 시도하세요.",
   "Could not reach the update server.": "업데이트 서버에 연결할 수 없습니다.",
+  "Let your voice provider read and control {app} while you talk?":
+    "대화하는 동안 음성 서비스 제공업체가 {app}의 내용을 읽고 앱을 제어하도록 허용할까요?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "제공업체에 음성과 창의 텍스트가 전송되며, 제공업체가 앱 창 전체의 이미지를 볼 수도 있습니다.",
+  "Start live control": "실시간 제어 시작",
   "Allow local computer access?": "로컬 컴퓨터 접근을 허용할까요?",
   "Allow bots to use this computer?": "봇이 이 컴퓨터를 사용하도록 허용할까요?",
   "Let a bot browse through this computer?": "봇이 이 컴퓨터를 통해 웹을 탐색하도록 허용할까요?",
@@ -304,4 +309,21 @@ export const KO_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "화면의 이 부분을 읽을 수 없습니다.",
+  "Can't tell which window is on top here.": "여기서 어떤 윈도우가 맨 위에 있는지 알 수 없습니다.",
+  "Password fields can't be picked.": "암호 필드는 선택할 수 없습니다.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "이 데스크톱에서는 선택할 수 없습니다. 선택 없이 질문하려면 Enter 키를 누르세요.",
+  "Point and Ask": "가리키고 질문",
+  "Region of {app}": "{app} 영역",
+  Screen: "화면",
+  "Screen region": "화면 영역",
+  "This looks like a password or key, so it can't be picked.":
+    "암호나 키로 보이므로 선택할 수 없습니다.",
+  "This window is private, so it can't be picked.": "이 윈도우는 비공개이므로 선택할 수 없습니다.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "영역을 선택하려면 시스템 설정 > 개인정보 보호 및 보안 > 화면 기록에서 VNBot를 허용하세요.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "선택하려면 시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 VNBot를 허용하세요.",
+  "Turn on accessibility support to pick.": "선택하려면 접근성 지원을 켜세요.",
 };

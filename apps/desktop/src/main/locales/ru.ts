@@ -71,6 +71,11 @@ export const RU_MESSAGES: Record<string, string> = {
   "The update could not be completed. Try again later.":
     "Не удалось завершить обновление. Повторите попытку позже.",
   "Could not reach the update server.": "Не удалось связаться с сервером обновлений.",
+  "Let your voice provider read and control {app} while you talk?":
+    "Разрешить поставщику голосовых услуг читать содержимое приложения {app} и управлять им во время разговора?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Поставщик получит аудио и текст из окна и может увидеть снимки всего окна приложения.",
+  "Start live control": "Начать управление в реальном времени",
   "Allow local computer access?": "Разрешить доступ к локальному компьютеру?",
   "Allow bots to use this computer?": "Разрешить ботам использовать этот компьютер?",
   "Let a bot browse through this computer?":
@@ -313,4 +318,22 @@ export const RU_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "Не удаётся прочитать эту часть экрана.",
+  "Can't tell which window is on top here.": "Не удаётся определить, какое окно здесь сверху.",
+  "Password fields can't be picked.": "Поля паролей выбрать нельзя.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "Выбор недоступен на этом рабочем столе. Нажмите Enter, чтобы спросить без выбора.",
+  "Point and Ask": "Указать и спросить",
+  "Region of {app}": "Область {app}",
+  Screen: "Экран",
+  "Screen region": "Область экрана",
+  "This looks like a password or key, so it can't be picked.":
+    "Похоже на пароль или ключ, поэтому это нельзя выбрать.",
+  "This window is private, so it can't be picked.": "Это окно личное, поэтому его нельзя выбрать.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Чтобы выбрать область, разрешите VNBot в Системные настройки > Конфиденциальность и безопасность > Запись экрана.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Чтобы выбирать, разрешите VNBot в Системные настройки > Конфиденциальность и безопасность > Универсальный доступ.",
+  "Turn on accessibility support to pick.":
+    "Включите поддержку специальных возможностей, чтобы выбирать.",
 };

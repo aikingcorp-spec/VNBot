@@ -311,4 +311,27 @@ export const PL_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "Nie można odczytać tej części ekranu.",
+  "Can't tell which window is on top here.": "Nie można ustalić, które okno jest tu na wierzchu.",
+  "Password fields can't be picked.": "Pól haseł nie można wybrać.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "Wybieranie nie jest dostępne na tym pulpicie. Naciśnij Enter, aby zapytać bez wybierania.",
+  "Point and Ask": "Wskaż i zapytaj",
+  "Region of {app}": "Obszar: {app}",
+  Screen: "Ekran",
+  "Screen region": "Obszar ekranu",
+  "This looks like a password or key, so it can't be picked.":
+    "To wygląda na hasło lub klucz, więc nie można tego wybrać.",
+  "This window is private, so it can't be picked.":
+    "To okno jest prywatne, więc nie można go wybrać.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Aby wybrać obszar, zezwól VNBot w Ustawienia systemowe > Prywatność i ochrona > Nagrywanie ekranu.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Aby wybierać, zezwól VNBot w Ustawienia systemowe > Prywatność i ochrona > Dostępność.",
+  "Turn on accessibility support to pick.": "Włącz obsługę dostępności, aby wybierać.",
+  "Let your voice provider read and control {app} while you talk?":
+    "Czy zezwolić dostawcy usług głosowych na odczyt treści i sterowanie aplikacją {app} podczas rozmowy?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Dostawca otrzyma dźwięk z mikrofonu i tekst z okna. Może też zobaczyć obrazy całego okna aplikacji.",
+  "Start live control": "Rozpocznij sterowanie na żywo",
 };

@@ -70,6 +70,11 @@ export const DE_MESSAGES: Record<string, string> = {
   "The update could not be completed. Try again later.":
     "Das Update konnte nicht abgeschlossen werden. Versuche es später erneut.",
   "Could not reach the update server.": "Der Update-Server ist nicht erreichbar.",
+  "Let your voice provider read and control {app} while you talk?":
+    "Darf dein Sprachdienst während des Gesprächs den Inhalt von {app} lesen und die App steuern?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Der Dienst erhält deine Audiodaten und den Fenstertext und kann Bilder des gesamten App-Fensters sehen.",
+  "Start live control": "Live-Steuerung starten",
   "Allow local computer access?": "Zugriff auf den lokalen Computer erlauben?",
   "Allow bots to use this computer?": "Bots die Nutzung dieses Computers erlauben?",
   "Let a bot browse through this computer?":
@@ -320,4 +325,24 @@ export const DE_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
+  "Can't read this part of the screen.": "Dieser Teil des Bildschirms kann nicht gelesen werden.",
+  "Can't tell which window is on top here.":
+    "Hier ist nicht erkennbar, welches Fenster vorne liegt.",
+  "Password fields can't be picked.": "Passwortfelder können nicht ausgewählt werden.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "Auswählen ist auf diesem Desktop nicht verfügbar. Drücke die Eingabetaste, um ohne Auswahl zu fragen.",
+  "Point and Ask": "Zeigen und fragen",
+  "Region of {app}": "Bereich von {app}",
+  Screen: "Bildschirm",
+  "Screen region": "Bildschirmbereich",
+  "This looks like a password or key, so it can't be picked.":
+    "Das sieht nach einem Passwort oder Schlüssel aus und kann daher nicht ausgewählt werden.",
+  "This window is private, so it can't be picked.":
+    "Dieses Fenster ist privat und kann daher nicht ausgewählt werden.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Um einen Bereich auszuwählen, erlaube VNBot unter Systemeinstellungen > Datenschutz & Sicherheit > Bildschirmaufnahme.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Um auszuwählen, erlaube VNBot unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen.",
+  "Turn on accessibility support to pick.":
+    "Aktiviere die Unterstützung für Barrierefreiheit, um auszuwählen.",
 };

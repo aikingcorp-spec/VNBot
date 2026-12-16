@@ -70,6 +70,11 @@ export const UK_MESSAGES: Record<string, string> = {
   "The update could not be completed. Try again later.":
     "Не вдалося завершити оновлення. Спробуйте пізніше.",
   "Could not reach the update server.": "Не вдалося зв'язатися із сервером оновлень.",
+  "Let your voice provider read and control {app} while you talk?":
+    "Дозволити постачальнику голосових послуг читати вміст застосунку {app} і керувати ним під час розмови?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Постачальник отримає ваше аудіо й текст із вікна та зможе бачити зображення всього вікна застосунку.",
+  "Start live control": "Почати керування в реальному часі",
   "Allow local computer access?": "Дозволити доступ до локального комп'ютера?",
   "Allow bots to use this computer?": "Дозволити ботам використовувати цей комп'ютер?",
   "Let a bot browse through this computer?":
@@ -306,4 +311,22 @@ export const UK_MESSAGES: Record<string, string> = {
   "Could not start the bot computer service.": "Не вдалося запустити службу комп’ютера ботів.",
   "Could not start the local VNBot service.": "Не вдалося запустити локальну службу VNBot.",
   "Could not start background tasks.": "Не вдалося запустити фонові завдання.",
+  "Can't read this part of the screen.": "Не вдається прочитати цю частину екрана.",
+  "Can't tell which window is on top here.": "Не вдається визначити, яке вікно тут зверху.",
+  "Password fields can't be picked.": "Поля паролів вибрати не можна.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "Вибір недоступний на цьому робочому столі. Натисніть Enter, щоб запитати без вибору.",
+  "Point and Ask": "Вказати й запитати",
+  "Region of {app}": "Область {app}",
+  Screen: "Екран",
+  "Screen region": "Область екрана",
+  "This looks like a password or key, so it can't be picked.":
+    "Схоже на пароль або ключ, тому це не можна вибрати.",
+  "This window is private, so it can't be picked.":
+    "Це вікно приватне, тому його не можна вибрати.",
+  "To pick a region, allow VNBot in System Settings > Privacy & Security > Screen Recording.":
+    "Щоб вибрати область, дозвольте VNBot в Системні параметри > Приватність і безпека > Запис екрана.",
+  "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
+    "Щоб вибирати, дозвольте VNBot в Системні параметри > Приватність і безпека > Доступність.",
+  "Turn on accessibility support to pick.": "Увімкніть підтримку доступності, щоб вибирати.",
 };

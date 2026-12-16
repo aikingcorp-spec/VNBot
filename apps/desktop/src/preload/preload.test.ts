@@ -74,6 +74,7 @@ describe("desktop preload bridge", () => {
       "passkeys",
       "phoneAccess",
       "platform",
+      "pointAskSettings",
       "server",
       "settings",
       "sso",

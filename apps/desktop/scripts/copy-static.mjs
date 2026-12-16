@@ -1,6 +1,8 @@
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { pointOverlayHtml } from "../src/point-overlay-renderer/point-overlay-page.ts";
 
 // tsc only emits the TypeScript sources; the preload bridges and the setup
 // window's static assets have to be copied into dist alongside them.
@@ -8,6 +10,9 @@ const STATIC_FILES = [
   "preload/preload.cjs",
   "preload/setup-preload.cjs",
   "preload/page-app-preload.cjs",
+  "preload/point-overlay-preload.cjs",
+  "point-overlay-renderer/point-overlay.css",
+  "point-overlay-renderer/point-overlay.js",
   "page-app-renderer/page-app-shell.css",
   "page-app-renderer/page-app-shell.js",
   "setup-renderer/setup.html",
@@ -33,5 +38,6 @@ await Promise.all([
   ...STATIC_FILES.map((file) =>
     copyFile(path.join(root, "src", file), path.join(dist, path.basename(file))),
   ),
+  writeFile(path.join(dist, "point-overlay.html"), pointOverlayHtml),
   copyFile(TOKENS_FILE, path.join(dist, "tokens.css")),
 ]);
