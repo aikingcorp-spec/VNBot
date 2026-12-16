@@ -20506,3 +20506,220 @@ msgstr "Mặc định của bạn trong Không gian này dùng tín dụng VNBot
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses your own connection."
 msgstr "Mặc định của bạn trong Không gian này dùng kết nối của riêng bạn."
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Add person"
+msgstr "Thêm người"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Bind it in your desktop"
+msgstr "Thiết lập phím tắt trên máy"
+
+#: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
+msgid "Bot to ask"
+msgstr "Bot nhận câu hỏi"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Can edit"
+msgstr "Có thể chỉnh sửa"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Can use"
+msgstr "Chỉ sử dụng"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Change"
+msgstr "Thay đổi"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Change model for {name}"
+msgstr "Đổi mô hình cho {name}"
+
+#. placeholder {0}: approvalText(approval.control)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Click {0}?"
+msgstr "Nhấn vào {0}?"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Configured models"
+msgstr "Mô hình đã thiết lập"
+
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Connecting to {app}…"
+msgstr "Đang kết nối với {app}…"
+
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Controlling {app}"
+msgstr "Đang điều khiển {app}"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Could not change the model. Try again."
+msgstr "Không đổi được mô hình. Vui lòng thử lại."
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Could not load Spaces"
+msgstr "Không tải được danh sách Không gian"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Could not update access"
+msgstr "Không cập nhật được quyền truy cập"
+
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Couldn’t start live control. Check Voice settings and try again."
+msgstr "Không thể bắt đầu điều khiển trực tiếp. Hãy kiểm tra cài đặt Giọng nói rồi thử lại."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Couldn't use that shortcut. Another app may have it."
+msgstr "Không dùng được phím tắt này. Có thể ứng dụng khác đang dùng."
+
+#: apps/web/src/pages/shell/point-ask/point-working.tsx
+msgid "Doing some reading"
+msgstr "Đang đọc tài liệu"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Everyone in Space"
+msgstr "Mọi người trong Không gian"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Follow bot"
+msgstr "Dùng mô hình của bot"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Follow main model"
+msgstr "Dùng mô hình chính"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Follows bot"
+msgstr "Theo mô hình của bot"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Follows main model"
+msgstr "Theo mô hình chính"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "If the shortcut doesn't work on Wayland, have your desktop run this command. On GNOME, add it under Settings, Keyboard, Custom shortcuts."
+msgstr "Nếu phím tắt không hoạt động trên Wayland, hãy gán phím tắt cho lệnh này. Trên GNOME, vào Cài đặt > Bàn phím > Phím tắt tùy chỉnh."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Keyboard shortcut"
+msgstr "Phím tắt"
+
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Live"
+msgstr "Trực tiếp"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "No model"
+msgstr "Chưa có mô hình"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Only the bot owner and Space owners will have access."
+msgstr "Chỉ chủ bot và chủ Không gian mới có quyền truy cập."
+
+#: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
+msgid "Open in VNBot"
+msgstr "Mở trong VNBot"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Point and Ask"
+msgstr "Chỉ và hỏi"
+
+#: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
+msgid "Point and Ask needs a bot with private chats."
+msgstr "Để dùng Chỉ và hỏi, hãy chọn bot có chế độ trò chuyện riêng."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Press keys…"
+msgstr "Nhấn tổ hợp phím…"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Press the new shortcut, or Esc to cancel"
+msgstr "Nhấn tổ hợp phím mới hoặc Esc để hủy"
+
+#: apps/web/src/pages/shell/point-ask/point-working.tsx
+msgid "Putting it together"
+msgstr "Đang tổng hợp"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Remove from group chats to limit access."
+msgstr "Hãy gỡ bot khỏi các nhóm trò chuyện để giới hạn quyền truy cập."
+
+#. placeholder {0}: approvalText(approval.control)
+#. placeholder {1}: approvalText(approval.value)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Replace the contents of {0} with “{1}”?"
+msgstr "Thay nội dung của {0} bằng “{1}”?"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Restrict to owners"
+msgstr "Chỉ cho phép chủ sở hữu"
+
+#. placeholder {0}: member.name
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Role for {0}"
+msgstr "Vai trò của {0}"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Saved model"
+msgstr "Mô hình đã lưu"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Selected people"
+msgstr "Những người được chọn"
+
+#: apps/web/src/pages/model-settings/models-in-use.tsx
+msgid "Set by this Space"
+msgstr "Do Không gian này thiết lập"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Shortcut keys"
+msgstr "Tổ hợp phím"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Show in the menu bar"
+msgstr "Hiện trên thanh menu"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Show in the tray menu"
+msgstr "Hiện trong menu khay hệ thống"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Space members"
+msgstr "Thành viên Không gian"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Switch to Own computer to limit access."
+msgstr "Chuyển sang Máy bot riêng để giới hạn quyền truy cập."
+
+#: apps/web/src/pages/shell/point-ask/point-ask-send.ts
+msgid "Things picked on screen can only be sent to one bot."
+msgstr "Bạn chỉ có thể gửi nội dung đã chọn trên màn hình cho một bot."
+
+#: apps/web/src/pages/shell/point-ask/point-ask-send.ts
+msgid "Things picked on screen can only be sent to your own chat with a bot."
+msgstr "Bạn chỉ có thể gửi nội dung đã chọn trên màn hình vào cuộc trò chuyện riêng với bot."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "This desktop didn't take the shortcut. Add it in your system settings."
+msgstr "Máy chưa nhận phím tắt này. Hãy thêm phím tắt trong cài đặt hệ thống."
+
+#: apps/web/src/pages/shell/point-ask/point-ask-send.ts
+msgid "Too many attachments. Remove one and try again."
+msgstr "Có quá nhiều tệp đính kèm. Hãy gỡ bớt rồi thử lại."
+
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Type a request"
+msgstr "Nhập yêu cầu"
+
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "Who can use"
+msgstr "Ai được dùng bot"
+
+#. placeholder {0}: phrase[1]
+#: apps/web/src/pages/shell/point-ask/point-working.tsx
+msgid "Working in {0}"
+msgstr "Đang thao tác trong {0}"
+
+#: apps/web/src/pages/shell/point-ask/point-working.tsx
+msgid "Working on your computer"
+msgstr "Đang thao tác trên máy của bạn"
