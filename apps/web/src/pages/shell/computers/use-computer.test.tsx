@@ -903,6 +903,7 @@ async function renderTakingControl(
     release,
     heartbeat,
     held,
+    overlay: () => controls.overlayProps,
     takeControl: () => controls.openComputer("bot-1", true),
     openView: () => controls.openComputer("bot-1", false),
     handBack: (reason?: "done" | "skipped") => controls.releaseComputer(reason),
@@ -952,13 +953,16 @@ it("matches a delayed release only to the lease handed back", async () => {
 });
 
 it("hands its lease back when the computer closes, and keeps it while open", async () => {
-  const { release, heartbeat, takeControl } = await renderTakingControl();
+  const { release, heartbeat, takeControl, overlay } = await renderTakingControl();
+  expect(overlay()).toBeNull();
   await act(async () => {
     await takeControl();
   });
   expect(heartbeat).toHaveBeenCalledWith({ botId: "bot-1" });
   expect(release).not.toHaveBeenCalled();
-  await act(async () => state.setComputerOpen(false));
+  expect(overlay()?.bot.id).toBe("bot-1");
+  await act(async () => overlay()?.onClose());
+  expect(overlay()).toBeNull();
   expect(release).toHaveBeenCalledWith(
     { botId: "bot-1", leaseId: "lease-1" },
     { context: { keepalive: true } },

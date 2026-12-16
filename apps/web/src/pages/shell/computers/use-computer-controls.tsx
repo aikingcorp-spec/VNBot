@@ -658,8 +658,23 @@ export function useComputerControls({
     };
   }
 
+  const closeComputer = () => setComputerOpen(false);
+  const overlayProps =
+    computerOpen && computerBot
+      ? {
+          ...screenProps,
+          bot: computerBot,
+          computerViewport: state.computerViewport,
+          hasControl,
+          onRelease: releaseComputer,
+          onTakeControl: () => void openComputer(computerBot.id, true),
+          onStart: () => void openComputer(computerBot.id),
+          onClose: closeComputer,
+        }
+      : null;
+
   return {
-    computerBot,
+    closeComputer,
     openComputer,
     onOpenComputer,
     onReleaseComputer,
@@ -673,7 +688,7 @@ export function useComputerControls({
     hasControl,
     computerScreenError,
     computerBooting,
-    screenProps,
+    overlayProps,
     panelProps,
   };
 }

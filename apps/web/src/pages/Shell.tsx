@@ -206,7 +206,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     [navigate, setMobileSidebarOpen],
   );
   const computerState = useComputerState({ rpc, panel, activeId: active?.id, activeBotId });
-  const { computerOpen, setComputerOpen, commitComputer } = computerState;
+  const { computerOpen, commitComputer } = computerState;
   useReportedUiLocale(rpc, bootstrapMe?.locale);
   const dialogs = useShellDialogs();
   const rosterSignals = useSpaceBootstrap({
@@ -473,7 +473,6 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     onUpgrade: () => openSettings("billing"),
     onSendError: (message) => composer.setSendError(message),
   });
-  const { computerBot, openComputer } = computerControls;
   const composer = useComposerActions({
     rpc,
     pageSession: pages.session,
@@ -570,7 +569,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     thread,
     activeBotId,
     refreshThreadRef,
-    closeComputer: () => setComputerOpen(false),
+    closeComputer: computerControls.closeComputer,
   });
 
   const paletteActions = usePaletteActions({
@@ -971,24 +970,17 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         modelPicker={chatPreferences.composerModelPicker}
       />
 
-      {computerOpen && computerBot ? (
+      {computerControls.overlayProps ? (
         <ComputerOverlay
-          {...computerControls.screenProps}
-          bot={computerBot}
-          computerViewport={computerState.computerViewport}
+          {...computerControls.overlayProps}
           recordingSkill={recordingSkill}
           teachBusy={teachBusy}
-          hasControl={computerControls.hasControl}
           composerRunning={composerRunning}
           sending={sending}
           sendError={sendError}
           onStopTeaching={stopTeaching}
           onStopRun={() => void stopRun()}
-          onRelease={computerControls.releaseComputer}
-          onTakeControl={() => void openComputer(computerBot.id, true)}
-          onStart={() => void openComputer(computerBot.id)}
           onRefreshTeaching={refreshActiveTeaching}
-          onClose={() => setComputerOpen(false)}
         />
       ) : null}
     </BotsSidebarLayout>
