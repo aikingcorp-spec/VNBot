@@ -3,7 +3,7 @@ import { ClientError, retry } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { Prisma, withTransactionRetry } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { credentialDigest } from "../secrets/credential-digest.js";
+import { credentialCacheDigest } from "../secrets/credential-digest.js";
 import type { SecretCleanup, SecretCleanupDeps } from "../secrets/secret-cleanup.js";
 import {
   cleanUpUnsavedSecret,
@@ -154,7 +154,7 @@ export class DeploymentMessagingSettings {
         deploymentMessagingRecordId(provider),
       );
       if (invalidated) return await this.load(provider);
-      const digest = credentialDigest(plaintext);
+      const digest = credentialCacheDigest(plaintext);
       let config: DeploymentMessagingConfig;
       try {
         config = codec.parse(JSON.parse(plaintext));

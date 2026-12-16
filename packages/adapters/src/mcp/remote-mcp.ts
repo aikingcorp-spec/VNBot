@@ -33,7 +33,7 @@ import {
 } from "../network/network-address.js";
 import { createCheckedProxyDispatcher } from "../network/proxy-dispatcher.js";
 import { dispatcherFetch, fetchPairedWithDispatcher } from "../network/undici-fetch.js";
-import { credentialDigest } from "../secrets/credential-digest.js";
+import { credentialCacheDigest } from "../secrets/credential-digest.js";
 import { mcpToolAppResourceUri, mcpToolVisibleToModel } from "./mcp-app.js";
 import type { McpCallAsker } from "./mcp-elicitation.js";
 import {
@@ -568,7 +568,7 @@ function remoteMcpSessionKey(options: RemoteMcpOptions & { sessionScope: string 
     options.endpoint,
     options.allowPrivateEndpoint === true,
     options.elicitation === true,
-    credentialDigest(JSON.stringify(options.headers ?? {})),
+    credentialCacheDigest(JSON.stringify(options.headers ?? {})),
   ]);
 }
 

@@ -25,7 +25,7 @@ import {
 } from "../providers/integration/composio/composio-connector.js";
 import { DigitalOceanConnector } from "../providers/integration/digitalocean/digitalocean-connector.js";
 import { PipedreamConnector } from "../providers/integration/pipedream/pipedream-connector.js";
-import { credentialDigest } from "../secrets/credential-digest.js";
+import { credentialCacheDigest } from "../secrets/credential-digest.js";
 
 /** Each provider this build has, with the credentials it takes. */
 export const IntegrationProviderConfigSchema = z.discriminatedUnion("provider", [
@@ -227,7 +227,7 @@ export class IntegrationProviderSettings {
       const plaintext = await this.secrets.load(row.ciphertext, `integration-provider:${id}`);
       if (invalidated) return await this.prepare(id);
       const cached = this.cache.get(id);
-      const digest = credentialDigest(plaintext);
+      const digest = credentialCacheDigest(plaintext);
       if (cached?.ciphertext === row.ciphertext && cached.digest === digest)
         return { provider: cached.adapter, ref: row.ciphertext };
       const config = IntegrationProviderConfigSchema.parse(JSON.parse(plaintext));

@@ -13,7 +13,7 @@ import type { McpOAuthBroker } from "../../../mcp/mcp-oauth.js";
 import { TOKEN_REFRESH_SKEW_MS } from "../../../mcp/mcp-oauth.js";
 import { mcpToolAllowed } from "../../../mcp/mcp-tool-permissions.js";
 import { listRemoteMcpTools } from "../../../mcp/remote-mcp.js";
-import { credentialDigest } from "../../../secrets/credential-digest.js";
+import { credentialCacheDigest } from "../../../secrets/credential-digest.js";
 import type { T3CodeCloudAgentOptions } from "./t3code-cloud-agent.js";
 import { T3CodeCloudAgentProvider } from "./t3code-cloud-agent.js";
 
@@ -216,7 +216,7 @@ export class T3CodeConnections implements UserCloudAgents {
   }
 
   private fingerprint(server: McpServer, token: string): Promise<boolean> {
-    const key = credentialDigest(
+    const key = credentialCacheDigest(
       JSON.stringify([server.id, server.revision, server.endpoint, token]),
     );
     const cached = this.fingerprints.get(key);

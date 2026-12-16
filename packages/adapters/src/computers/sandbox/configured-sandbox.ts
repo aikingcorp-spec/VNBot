@@ -24,7 +24,7 @@ import type {
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
-import { credentialDigest } from "../../secrets/credential-digest.js";
+import { credentialCacheDigest } from "../../secrets/credential-digest.js";
 import { cancelComputerRunWork, probeBackgroundWork, providerKeepsHome } from "../computer-idle.js";
 import {
   computerProviderDescriptor,
@@ -352,8 +352,8 @@ export class ConfiguredSandbox implements SandboxProvider {
     const ciphertext =
       settings.grant && settings.secretId
         ? `sign-in:${settings.secretId}`
-        : (settings.ciphertext ?? credentialDigest(JSON.stringify(settings)));
-    const digest = credentialDigest(JSON.stringify(settings.values));
+        : (settings.ciphertext ?? credentialCacheDigest(JSON.stringify(settings)));
+    const digest = credentialCacheDigest(JSON.stringify(settings.values));
     const cached = this.providers.get(`${owner}:${settings.provider}`);
     if (cached?.ciphertext === ciphertext && cached.digest === digest) return cached.provider;
     const provider = this.options.createProvider

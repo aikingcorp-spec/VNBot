@@ -8,7 +8,7 @@ import type {
   MessagingSendRequest,
   MessagingSurface,
 } from "@rakazo/adapter-kit";
-import { credentialDigest } from "../secrets/credential-digest.js";
+import { credentialCacheDigest } from "../secrets/credential-digest.js";
 import { MessagingSendError, messagingAddresses } from "./chat-sdk-surface.js";
 
 type CachedSurface = {
@@ -247,7 +247,7 @@ export class InstalledMessagingSurface implements MessagingSurface {
     fn: (surface: MessagingSurface) => Promise<T>,
   ): Promise<T> {
     const retired: CachedSurface[] = [];
-    const digest = credentialDigest(installation.credential);
+    const digest = credentialCacheDigest(installation.credential);
     let entry = this.surfaces.get(installation.id);
     if (entry && entry.digest !== digest) {
       this.surfaces.delete(installation.id);

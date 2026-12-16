@@ -40,7 +40,7 @@ import {
 } from "../integrations/connector-safety.js";
 import { mcpToolFields } from "../integrations/mcp-tool-metadata.js";
 import { appendToolCompletionAudit } from "../runs/turn/tool-completion-audit.js";
-import { credentialDigest } from "../secrets/credential-digest.js";
+import { credentialCacheDigest } from "../secrets/credential-digest.js";
 import type { CatalogEntry } from "../tools/lazy-tool-catalog.js";
 import {
   CATALOG_EXECUTE,
@@ -1172,7 +1172,7 @@ export class McpConnector implements ConnectorProvider {
             recordId: existing.recordId ?? server.secretId,
             signal: context.signal,
           });
-          if (credentialDigest(plaintext) !== existing.digest) await this.evict(sessionKey);
+          if (credentialCacheDigest(plaintext) !== existing.digest) await this.evict(sessionKey);
         } catch (error) {
           context.signal.throwIfAborted();
           if (!(error instanceof SecretStoreUnavailableError)) {
@@ -1329,7 +1329,7 @@ export class McpConnector implements ConnectorProvider {
             signal: context.signal,
           })
         : undefined;
-      let digest = plaintext === undefined ? undefined : credentialDigest(plaintext);
+      let digest = plaintext === undefined ? undefined : credentialCacheDigest(plaintext);
       material = plaintext === undefined ? {} : (JSON.parse(plaintext) as OAuthMaterial);
       const loaded = { material, ...(secret ? { secretId: secret.id } : {}) };
       // Rows saved before arguments moved into the secret still hold them in plaintext.
@@ -1339,7 +1339,7 @@ export class McpConnector implements ConnectorProvider {
       const onPersisted = (record?: { id: string; ref: string; material: OAuthMaterial }) => {
         ref = record?.ref;
         recordId = record?.id;
-        digest = record ? credentialDigest(JSON.stringify(record.material)) : undefined;
+        digest = record ? credentialCacheDigest(JSON.stringify(record.material)) : undefined;
         onRef(ref, recordId, digest);
       };
       let accessTokenExpiresAtMs: number | undefined;
