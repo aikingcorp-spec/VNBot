@@ -189,6 +189,8 @@ it("leaves out bots and routines the member cannot change", async () => {
     bot("b2", "Diary", { conversationMode: "private", canChangeConversationMode: false }),
     bot("b3", "Mine", { conversationMode: "private", canChangeConversationMode: true }),
     bot("b4", "Old", { archivedAt: "2026-01-01T00:00:00.000Z" }),
+    bot("b5", "Use only", { canEdit: false }),
+    bot("b6", "Editable", { canEdit: true, canChangeConversationMode: false }),
   ]);
   clients.a["routines/listForMentions"].mockResolvedValue([
     {
@@ -199,8 +201,15 @@ it("leaves out bots and routines the member cannot change", async () => {
   await render("space");
   await open();
   expect(clients.a["spaces/list"]).not.toHaveBeenCalled();
-  expect(rowTexts().map((text) => text?.split("Mini")[0])).toEqual(["Archie", "Digest", "Mine"]);
-  expect(clients.a["routines/listForMentions"]).toHaveBeenCalledWith({ botIds: ["b1", "b3"] });
+  expect(rowTexts().map((text) => text?.split("Mini")[0])).toEqual([
+    "Archie",
+    "Digest",
+    "Mine",
+    "Editable",
+  ]);
+  expect(clients.a["routines/listForMentions"]).toHaveBeenCalledWith({
+    botIds: ["b1", "b3", "b6"],
+  });
 });
 
 it("changes a routine's and a bot's model through their own update calls", async () => {

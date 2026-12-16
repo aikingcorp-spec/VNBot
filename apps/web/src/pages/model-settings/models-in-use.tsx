@@ -127,9 +127,9 @@ function ModelsInUseList({ userId, spaceId, scope, ...rest }: Props) {
   );
 }
 
-/** Shared bots are open to every member; a private one to its creator or a Space owner. */
 const canChangeBot = (bot: ListedBot) =>
-  !bot.archivedAt && (bot.conversationMode !== "private" || Boolean(bot.canChangeConversationMode));
+  !bot.archivedAt &&
+  (bot.canEdit ?? (bot.conversationMode !== "private" || Boolean(bot.canChangeConversationMode)));
 
 const ownModel = (item: {
   modelProvider: string | null;

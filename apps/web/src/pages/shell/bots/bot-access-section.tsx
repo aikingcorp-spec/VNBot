@@ -1,12 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { BotAccess, BotMemberRole, SetBotAccessInput } from "@rakazo/contracts";
-import { Button, Field, FieldLabel, OptionSelect } from "@rakazo/ui-web";
+import type { BotAccessDetails, BotMemberRole, SetBotAccessInput } from "@rakazo/contracts";
+import { Button, Field, FieldLabel, FormActions, OptionSelect } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { Notice } from "../../../components/Notice";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { PanelSection, SettingsCard } from "./bot-settings-sections";
+
+type SelectionDraft = Pick<BotAccessDetails, "botId" | "updatedAt" | "members">;
 
 export function BotAccessSection({
   botId,
@@ -23,6 +25,7 @@ export function BotAccessSection({
   const queryClient = useQueryClient();
   const accessOptions = queries.bots.getAccess.queryOptions({ input: { botId } });
   const { data } = useQuery(accessOptions);
+  const [draft, setDraft] = useState<SelectionDraft | null>(null);
 
   useEffect(() => {
     if (refreshKey === undefined) return;
@@ -34,6 +37,7 @@ export function BotAccessSection({
     failed: t`Could not update access`,
     stale: () => [queries.bots.list.key(), queries.bots.get.key({ input: { botId } })],
     onSaved: (updated) => {
+      setDraft(null);
       queryClient.setQueryData(accessOptions.queryKey, updated);
     },
     onFailed: () => {
@@ -43,22 +47,30 @@ export function BotAccessSection({
 
   if (!data) return null;
 
-  const selectedIds = new Set(data.members.map((member) => member.userId));
-  const addable = data.spaceMembers.filter((person) => !selectedIds.has(person.userId));
   const restrictDisabled = data.canRestrictReason !== null && data.access === "space";
+  const editing = draft?.botId === botId && draft.updatedAt === data.updatedAt && !restrictDisabled;
+  const members = editing ? draft.members : data.members;
+  const access = editing ? "selected" : data.access;
+  const selectedIds = new Set(members.map((member) => member.userId));
+  const addable = data.spaceMembers.filter((person) => !selectedIds.has(person.userId));
 
   const roleChoices = [
     { value: "editor", label: t`Can edit` },
     { value: "user", label: t`Can use` },
   ];
 
-  function updateMembers(next: Array<{ userId: string; role: BotMemberRole }>) {
+  function saveMembers(next: BotAccessDetails["members"]) {
     save.run({
       botId,
       access: "selected",
-      members: next,
+      members: next.map(({ userId, role }) => ({ userId, role })),
       expectedUpdatedAt: data?.updatedAt,
     });
+  }
+
+  function updateMembers(next: BotAccessDetails["members"]) {
+    if (editing) setDraft({ ...draft, members: next });
+    else saveMembers(next);
   }
 
   return (
@@ -71,7 +83,7 @@ export function BotAccessSection({
           <OptionSelect
             id={`${id}-access`}
             size="sm"
-            value={data.access}
+            value={access}
             disabled={save.pending}
             options={[
               { value: "space", label: t`Everyone in Space` },
@@ -82,26 +94,24 @@ export function BotAccessSection({
               },
             ]}
             onValueChange={(next) => {
-              if (!next || next === data.access) return;
-              const access = next as BotAccess;
-              save.run({
-                botId,
-                access,
-                expectedUpdatedAt: data.updatedAt,
-                ...(access === "space"
-                  ? { spaceRole: data.spaceRole }
-                  : {
-                      members: data.members.map((member) => ({
-                        userId: member.userId,
-                        role: member.role,
-                      })),
-                    }),
-              });
+              if (next === access) return;
+              if (next === "selected") {
+                setDraft({ botId, updatedAt: data.updatedAt, members: data.members });
+              } else if (editing) {
+                setDraft(null);
+              } else {
+                save.run({
+                  botId,
+                  access: "space",
+                  spaceRole: data.spaceRole,
+                  expectedUpdatedAt: data.updatedAt,
+                });
+              }
             }}
           />
         </Field>
 
-        {data.access === "space" && !privateChats ? (
+        {access === "space" && !privateChats ? (
           <Field orientation="horizontal" className="min-h-12 justify-between gap-3">
             <FieldLabel htmlFor={`${id}-space-role`} className="font-normal text-foreground">
               <Trans>Space members</Trans>
@@ -137,7 +147,7 @@ export function BotAccessSection({
           </div>
         ) : null}
 
-        {data.access === "selected" ? (
+        {access === "selected" ? (
           <div className="space-y-1 py-2">
             {data.owners.map((owner) => (
               <div
@@ -150,7 +160,7 @@ export function BotAccessSection({
                 </span>
               </div>
             ))}
-            {data.members.map((member) => (
+            {members.map((member) => (
               <div
                 key={member.userId}
                 className="flex min-h-9 items-center justify-between gap-2 text-body-sm"
@@ -171,10 +181,10 @@ export function BotAccessSection({
                       onValueChange={(next) => {
                         if (!next || next === member.role) return;
                         updateMembers(
-                          data.members.map((entry) =>
+                          members.map((entry) =>
                             entry.userId === member.userId
-                              ? { userId: entry.userId, role: next as BotMemberRole }
-                              : { userId: entry.userId, role: entry.role },
+                              ? { ...entry, role: next as BotMemberRole }
+                              : entry,
                           ),
                         );
                       }}
@@ -187,11 +197,7 @@ export function BotAccessSection({
                     disabled={save.pending}
                     aria-label={t`Remove ${member.name}`}
                     onClick={() =>
-                      updateMembers(
-                        data.members
-                          .filter((entry) => entry.userId !== member.userId)
-                          .map((entry) => ({ userId: entry.userId, role: entry.role })),
-                      )
+                      updateMembers(members.filter((entry) => entry.userId !== member.userId))
                     }
                   >
                     <X className="size-3.5" />
@@ -212,17 +218,41 @@ export function BotAccessSection({
                     label: person.name,
                   }))}
                   onValueChange={(userId) => {
-                    if (!userId) return;
-                    updateMembers([
-                      ...data.members.map((entry) => ({
-                        userId: entry.userId,
-                        role: entry.role,
-                      })),
-                      { userId, role: "user" },
-                    ]);
+                    const person = addable.find((entry) => entry.userId === userId);
+                    if (person) updateMembers([...members, { ...person, role: "user" }]);
                   }}
                 />
               </div>
+            ) : null}
+            {editing ? (
+              <>
+                {members.length === 0 ? (
+                  <Notice tone="warning">
+                    <Trans>Only the bot owner and Space owners will have access.</Trans>
+                  </Notice>
+                ) : null}
+                <FormActions>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={save.pending}
+                    onClick={() => setDraft(null)}
+                  >
+                    <Trans>Cancel</Trans>
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={save.pending}
+                    onClick={() => saveMembers(members)}
+                  >
+                    {members.length ? (
+                      <Trans>Save access</Trans>
+                    ) : (
+                      <Trans>Restrict to owners</Trans>
+                    )}
+                  </Button>
+                </FormActions>
+              </>
             ) : null}
           </div>
         ) : null}
