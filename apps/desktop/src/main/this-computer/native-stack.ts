@@ -812,7 +812,8 @@ export class NativeStackController {
     const env = {
       ...base,
       RAKAZO_IDENTITY_EXCHANGE: JSON.stringify(identity),
-      RAKAZO_REMOTE_NAME_SUFFIX: this.input.env.RAKAZO_REMOTE_NAME_SUFFIX,
+      RAKAZO_REMOTE_NAME_SUFFIX:
+        this.input.env.RAKAZO_REMOTE_NAME_SUFFIX ?? process.env.VNBOT_PREVIEW_REMOTE_NAME_SUFFIX,
       RAKAZO_DB_PACKAGE_DIR: path.join(jsBundle, "packages", "db"),
       DATABASE_URL: database("rakazo_app", prepared.secrets.runtime),
       API_HOST: "127.0.0.1",

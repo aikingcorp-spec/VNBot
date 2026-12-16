@@ -145,14 +145,21 @@ export function assertStagingDistribution(env: {
 }
 
 export function desktopBuildDefines(env: {
+  VNBOT_CHANNEL?: string;
   RAKAZO_IDENTITY_PIN?: string;
   RAKAZO_CLOUD_URL?: string;
 }): {
+  "process.env.VNBOT_PREVIEW_REMOTE_NAME_SUFFIX": string;
   "process.env.RAKAZO_IDENTITY_PIN": string;
   "process.env.RAKAZO_CLOUD_URL": string;
 } {
   const distribution = resolvePublicDistribution(env);
+  const preview =
+    env.VNBOT_CHANNEL === "staging" &&
+    /^https:\/\/stg-[a-z0-9-]+\.vnbot\.run$/.test(distribution.portalOrigin) &&
+    readPublicPin(distribution.identityPin)?.issuer === distribution.portalOrigin;
   return {
+    "process.env.VNBOT_PREVIEW_REMOTE_NAME_SUFFIX": preview ? '"vnbot.run"' : "undefined",
     "process.env.RAKAZO_IDENTITY_PIN": JSON.stringify(distribution.identityPin),
     "process.env.RAKAZO_CLOUD_URL": JSON.stringify(distribution.portalOrigin),
   };
