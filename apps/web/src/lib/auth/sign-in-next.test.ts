@@ -28,6 +28,8 @@ it("returns to integration setup, plugin admin, MCP sign-in and invite links onl
   expect(signInNext("/join/abc/../../app")).toBeNull();
   expect(signInNext(null)).toBeNull();
   expect(signInNext("/app")).toBeNull();
+  expect(signInNext("/app?choose=1")).toBe("/app?choose=1");
+  expect(signInNext("/app?choose=1&next=//example.test")).toBeNull();
   expect(signInNext("/app?settings=billing")).toBe("/app?settings=billing");
   expect(signInNext("/app?settings=billing&next=//example.test")).toBeNull();
   expect(signInNext("https://example.com/invite/abc")).toBeNull();

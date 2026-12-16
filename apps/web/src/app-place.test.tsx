@@ -142,6 +142,11 @@ it("reopens the hosted app an account chose last, and shows its computers when a
   const choosing = await open("/app?choose=1");
   expect(choosing.gated()).toBe(false);
   expect(choosing.container.textContent).toContain("Portal");
+  const pick = choosing.container.querySelector<HTMLButtonElement>("[data-testid='pick-cloud']");
+  if (!pick) throw new Error("Missing hosted app choice");
+  await act(async () => pick.click());
+  expect(choosing.container.textContent).toContain("Shell");
+  expect(choosing.gated()).toBe(true);
   await choosing.unmount();
 });
 

@@ -6,6 +6,7 @@ import {
   COMPUTER_SIGN_IN_CALLBACK_PATH,
 } from "@rakazo/contracts";
 import { isBotChatRouteId } from "@rakazo/core";
+import { CHOOSE_PLACE_PATH } from "../app-place";
 import { linkedPlanSearch } from "../billing/plan-selection";
 import { machineDestination } from "../remote-frame";
 
@@ -75,6 +76,7 @@ export function signInNext(next: string | null): string | null {
   // A connector sign-in started on another device lands here signed out; finish it after sign-in.
   if (
     /^\/billing\/pay\/[A-Za-z0-9_-]{1,200}$/.test(next) ||
+    next === CHOOSE_PLACE_PATH ||
     next === "/app?settings=billing" ||
     next === "/integrations/setup" ||
     next === ACCOUNT_EXPORT_PAGE_PATH ||

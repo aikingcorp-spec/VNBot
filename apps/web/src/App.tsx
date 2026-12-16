@@ -28,6 +28,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
@@ -430,19 +431,18 @@ function preferenceStore() {
 function AppAccessLayout() {
   const portal = useRemotePortal();
   const userId = useQueryUserId();
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const offer = useCloudOffer(portal === true);
-  const [, setChoice] = useState(0);
   if (portal === null || offer === null) return <PageLoading />;
-  const choosing = new URLSearchParams(search).get("choose") === "1";
+  const params = new URLSearchParams(search);
+  const choosing = params.get("choose") === "1";
   const origin = window.location.origin;
   const inCloud =
     portal &&
     offer !== false &&
     !choosing &&
-    ((pathname === "/app" &&
-      new URLSearchParams(search).has("plans") &&
-      planDestination(new URLSearchParams(search)) !== null) ||
+    ((pathname === "/app" && params.has("plans") && planDestination(params) !== null) ||
       readRememberedCloud(preferenceStore(), { userId, origin }));
   const place: AppPlace = {
     portal,
@@ -453,7 +453,8 @@ function AppAccessLayout() {
             ...offer,
             open: () => {
               rememberCloud(preferenceStore(), { userId, origin });
-              setChoice((value) => value + 1);
+              params.delete("choose");
+              void navigate({ pathname, search: params.toString(), hash }, { replace: true });
             },
           },
         }
