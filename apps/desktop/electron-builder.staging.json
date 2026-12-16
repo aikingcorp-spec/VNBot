@@ -57,6 +57,10 @@
         "to": "speech/rakazo-speech"
       },
       {
+        "from": "build/point/rakazo-point",
+        "to": "point/rakazo-point"
+      },
+      {
         "from": "assets/es.lproj",
         "to": "es.lproj"
       },
@@ -98,6 +102,12 @@
   },
   "win": {
     "icon": "assets/icon-vnbot.png",
+    "extraResources": [
+      {
+        "from": "native/point/point-windows.ps1",
+        "to": "point/point-windows.ps1"
+      }
+    ],
     "target": [
       {
         "target": "nsis",
@@ -115,6 +125,12 @@
     "icon": "assets/icon-vnbot.png",
     "maintainer": "VNBot <aiking.corp@gmail.com>",
     "vendor": "VNBot",
+    "extraResources": [
+      {
+        "from": "native/point/point-linux.py",
+        "to": "point/point-linux.py"
+      }
+    ],
     "target": [
       {
         "target": "AppImage",
@@ -132,13 +148,13 @@
       }
     }
   },
+  "publish": null,
   "msi": {
     "artifactName": "${productName}-${version}.${ext}",
     "oneClick": false,
     "perMachine": false,
     "upgradeCode": "1965D4B2-0EF1-54BB-A476-CEE8E8657A12"
   },
-  "publish": null,
   "deb": {
     "depends": [
       "libgtk-3-0",
