@@ -24,9 +24,9 @@ import {
 import { GrokBotExportError } from "./bot-export-error.js";
 import { looksLikeCredential } from "./credentials.js";
 import { routineLeftovers } from "./grok-bot.js";
-import { readRakazoBotExport } from "./vnbot-export.js";
 import type { AgentImportParse } from "./types.js";
 import { memoryItem } from "./types.js";
+import { readRakazoBotExport } from "./vnbot-export.js";
 
 export { readRakazoBotExport, readRakazoBotImportJson } from "./vnbot-export.js";
 

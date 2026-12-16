@@ -127,7 +127,7 @@ export function productFileName(file: string): string {
 
 export function renameProductLine(file: string, line: string): string {
   if (file === "apps/desktop/scripts/build-speech.mjs") {
-    return line.replaceAll("rakazo-${name}", "vnbot-${name}");
+    return line.replaceAll(`rakazo-\${name}`, `vnbot-\${name}`);
   }
   if (file.startsWith("apps/desktop/") || file === ".github/workflows/release-desktop.yml") {
     line = line.replace(/(["/])rakazo-(point|speech)"/g, '$1vnbot-$2"');

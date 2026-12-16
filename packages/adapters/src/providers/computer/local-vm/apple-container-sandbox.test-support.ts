@@ -1,7 +1,6 @@
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { COMPUTER_IMAGE_WORKSPACE } from "../../../computers/sandbox/exec-computer.js";
 import { AppleContainerSandboxProvider } from "./apple-container-sandbox.js";
 
 // A stand-in for the `container` CLI: it logs each call and keeps its VMs in a JSON file.
