@@ -11,6 +11,11 @@ import {
 
 const screenUrl = "https://screen.example/vnc.html";
 
+test.afterEach(async ({ page }) => {
+  // A thread refresh can still be reading its response after the preview connects.
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 async function routeScreen(page: Page) {
   await page.route("https://screen.example/**", (route) =>
     route.fulfill({
@@ -137,7 +142,6 @@ test("opening a computer refreshes a stale booting snapshot", async ({ page }, t
   await expect(page.locator('iframe[title="Bot screen"]')).toHaveAttribute("src", screenUrl);
   expect(boots).toHaveLength(0);
   await captureScreenshot(page, testInfo, "computer-open-refreshed-boot");
-  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("opening a computer the server reports as booting does not start a second boot", async ({
@@ -167,7 +171,6 @@ test("opening a computer the server reports as booting does not start a second b
   await expect(page.getByText("Booting live desktop…").first()).toBeVisible();
   expect(boots).toHaveLength(bootsBefore);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("Reconnect clears a failed takeover on a running computer", async ({ page }) => {
