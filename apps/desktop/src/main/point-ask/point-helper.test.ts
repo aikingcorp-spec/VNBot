@@ -264,16 +264,15 @@ describe("helper backend scaling", () => {
     const backend = helperBackend(helper, scaled(1));
     try {
       const remember = backend.remember?.();
-      await vi.advanceTimersByTimeAsync(800);
+      await vi.advanceTimersByTimeAsync(4500);
+      expect(started[0]!.killed).toBe(false);
+      started[0]!.stdout.write('{"id":1,"status":"ok"}\n');
       await remember;
       const hit = backend.hit({ x: 10, y: 20 }, AbortSignal.timeout(3000));
-      const result = expect(hit).resolves.toMatchObject({ status: "ok", window: { pid: 42 } });
-      await vi.advanceTimersByTimeAsync(1800);
-      started[0]!.stdout.write('{"id":1,"status":"ok"}\n');
       started[0]!.stdout.write(
         '{"id":2,"status":"ok","window":{"pid":42,"frame":{"x":0,"y":0,"width":200,"height":200}},"chain":[]}\n',
       );
-      await result;
+      await expect(hit).resolves.toMatchObject({ status: "ok", window: { pid: 42 } });
     } finally {
       backend.stop();
       timeout.mockRestore();

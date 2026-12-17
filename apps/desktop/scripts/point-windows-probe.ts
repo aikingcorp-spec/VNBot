@@ -7,6 +7,7 @@ void app.whenReady().then(async () => {
   const ownPids = new Set([process.pid]);
   const backend = createPointBackend({ platform: process.platform, ownPids });
   async function pick() {
+    console.log("point-test start");
     await backend.remember?.();
     const display = screen.getPrimaryDisplay();
     const { x, y, width, height } = display.bounds;
@@ -25,6 +26,7 @@ void app.whenReady().then(async () => {
       }
       if (stage === "hover") continue;
       const { target } = outcome;
+      console.log("point-test capture");
       const result = await capturePointRegion({
         backend,
         display,
@@ -34,8 +36,16 @@ void app.whenReady().then(async () => {
         rect: target.rect,
         own: () => [],
         hidden: (shoot) => shoot(),
-        capture: (thumbnailSize) =>
-          desktopCapturer.getSources({ types: ["screen"], thumbnailSize }),
+        capture: async (thumbnailSize) => {
+          console.log("point-test shoot");
+          const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize });
+          console.log(
+            sources.some((s) => s.display_id === String(display.id) && !s.thumbnail.isEmpty())
+              ? "point-test matched"
+              : "point-test missing",
+          );
+          return sources;
+        },
         screenAccess: () => "granted",
       });
       console.log(`point-test ${result.ok ? "captured" : result.reason}`);

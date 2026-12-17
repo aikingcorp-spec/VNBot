@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import type { HostScreenScope } from "@rakazo/adapters/host-screen";
-import { deadlineSignal, isPrivateSurface, sliceWellFormed, withAbort } from "@rakazo/core";
+import { deadlineSignal, isPrivateSurface, sliceWellFormed } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import { app, screen } from "electron";
 import type { LinuxDesktop, LinuxWindow } from "./linux.js";
@@ -194,10 +194,11 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
           },
         }),
     async remember() {
-      const wait = deadlineSignal(800);
-      // PowerShell compiles the helper on startup. A slow focus lookup must not kill the queued pick.
-      const front = helper.request({ op: "front" }, scale ? deadlineSignal(10_000) : wait);
-      await bestEffort("point.front", withAbort(front, wait));
+      // Windows compiles the helper before it can answer even the first focus request.
+      await bestEffort(
+        "point.front",
+        helper.request({ op: "front" }, deadlineSignal(scale ? 10_000 : 800)),
+      );
     },
     async restore() {
       await bestEffort("point.restore", helper.request({ op: "restore" }, deadlineSignal(500)));
