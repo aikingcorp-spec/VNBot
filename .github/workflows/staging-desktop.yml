@@ -91,6 +91,10 @@ jobs:
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
 
+      - name: Pick a Chrome window with Point and Ask
+        if: runner.os == 'Windows' && env.VNBOT_CHANNEL == 'staging'
+        run: node apps/desktop/scripts/point-windows-smoke.mjs
+
       # The desktop unit suite assumes POSIX temp paths; the packaged smoke below is the cross-OS check.
       - name: Desktop unit tests
         if: runner.os == 'Linux'
