@@ -1,6 +1,18 @@
 import type { PluginPreview } from "@rakazo/contracts";
+import { PluginExamplesSchema } from "@rakazo/contracts";
 import { isAbortError, isTimeoutError } from "@rakazo/core";
 import type { ParsedPlugin, PluginSkippedEntry } from "./plugin-connectors.js";
+
+export function parsePluginExamples(value: unknown, skipped: PluginSkippedEntry[]) {
+  if (value === undefined) return;
+  const parsed = PluginExamplesSchema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  skipped.push({
+    kind: "unsupported_field",
+    name: "extensions.vnbot.examples",
+    reason: "Expected 1–3 sample requests of up to 160 characters each",
+  });
+}
 
 /** Public preview deliberately excludes skill bodies and all header values. */
 export function pluginPreviewDto(plugin: ParsedPlugin): PluginPreview {

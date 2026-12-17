@@ -5,7 +5,6 @@ import type { PluginPreview, PluginRuntimePolicy } from "@rakazo/contracts";
 import {
   isLocalhostOrLoopbackIp,
   McpServerConfigInput,
-  PluginExamplesSchema,
   PluginRuntimePolicySchema,
   trimEndChars,
   trimStartChars,
@@ -22,7 +21,11 @@ import { BUILTIN_AGENT_SKILLS } from "../tools/builtin-skills.prompt.js";
 import { resolveBundledSkillPack } from "../tools/curated-skills.prompt.js";
 import { fetchSafeWebText } from "../web/web-ssrf.js";
 import { assertNoSensitiveQuery } from "./connector-http.js";
-import { normalizePluginDescription, unsupportedParts } from "./plugin-preview.js";
+import {
+  normalizePluginDescription,
+  parsePluginExamples,
+  unsupportedParts,
+} from "./plugin-preview.js";
 import {
   isAgentSkillResourcePath,
   isSkillDocumentPath,
@@ -781,17 +784,7 @@ export function parsePluginDirectory(input: {
   const extensions = schema ? rawManifest?.extensions : undefined;
   const vnbot = isRecord(extensions) ? extensions.vnbot : undefined;
   const skipped: PluginSkippedEntry[] = [];
-  let examples: string[] | undefined;
-  if (isRecord(vnbot) && vnbot.examples !== undefined) {
-    const parsed = PluginExamplesSchema.safeParse(vnbot.examples);
-    if (parsed.success) examples = parsed.data;
-    else
-      skipped.push({
-        kind: "unsupported_field",
-        name: "extensions.vnbot.examples",
-        reason: "Expected 1–3 sample requests of up to 160 characters each",
-      });
-  }
+  const examples = parsePluginExamples(isRecord(vnbot) ? vnbot.examples : undefined, skipped);
   if (schema && rawManifest) {
     for (const key of Object.keys(rawManifest)) {
       if (!["$schema", "extensions", ...Object.keys(manifestSchema.shape)].includes(key)) {
