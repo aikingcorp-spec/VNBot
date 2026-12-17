@@ -481,6 +481,41 @@ describe("show_products", () => {
   });
 });
 
+describe("connector output limits", () => {
+  it.each([
+    ["boat", undefined, 50, true],
+    ["desktop", undefined, 8, false],
+    ["boat", 10, 10, false],
+  ] as const)(
+    "protects %s transfers with the lower of server and machine limits (%s MiB override)",
+    async (kind, override, limit, allowed) => {
+      const mib = 1024 * 1024;
+      const video = new Uint8Array(11 * mib);
+      const readFile = vi.fn().mockResolvedValue(video);
+      const ctx = {
+        bot: { id: "bot-1" },
+        computer: { kind, mode: "team", get: async () => ({ kind }) },
+        deps: { sandbox: { readFile }, maxBotOutputBytes: override && override * mib },
+        context: { signal: new AbortController().signal },
+      } as unknown as RunContext;
+      const read = connectorFileReader(ctx, { name: "GOOGLEDRIVE_UPLOAD_FILE" } as ToolCall);
+      const result = read("exports/clip.mp4");
+      if (allowed) {
+        const file = await result;
+        expect(file.content).toBe(video);
+        expect(file.name).toBe("clip.mp4");
+      } else
+        await expect(result.then((file) => file.content.byteLength)).rejects.toMatchObject({
+          code: "SANDBOX_FILE_TOO_LARGE",
+          maxBytes: limit * mib,
+        });
+      expect(readFile).toHaveBeenCalledWith({ kind }, "bots/bot-1/exports/clip.mp4", ctx.context, {
+        maxBytes: limit * mib,
+      });
+    },
+  );
+});
+
 describe("computer file helpers without a computer", () => {
   it("connectorFileReader fails without starting a computer when none is configured", async () => {
     const get = vi.fn();

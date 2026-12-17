@@ -223,6 +223,7 @@ export function composioAccountTools(
         return;
       }
       const data = await stageComposioDownloadResults({
+        toolSlug: route.toolName,
         data: result.data,
         workspaceFiles: context.workspaceFiles,
         signal: context.signal,

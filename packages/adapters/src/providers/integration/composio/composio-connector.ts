@@ -860,6 +860,7 @@ export class ComposioConnector implements ComposioProvider {
           );
         } else if (context.workspaceFiles && !returnsToolSchemas(item.tool)) {
           const stagedData = await stageComposioDownloadResults({
+            toolSlug: item.tool,
             data: result.data,
             workspaceFiles: context.workspaceFiles,
             signal: context.signal,
