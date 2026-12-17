@@ -269,6 +269,10 @@ export interface RakazoDesktop {
      */
     onOAuthCallback: (listener: (callback: RakazoDesktopMcpOAuthCallback) => void) => () => void;
   };
+  antigravity?: (
+    action: "available" | "start" | "submit" | "cancel",
+    code?: string,
+  ) => Promise<"available" | "unavailable" | "cancelled" | "failed" | "code" | "done">;
   platform: string;
   /** Absent on older frameless releases, which still need in-app controls. */
   nativeWindowFrame?: boolean;

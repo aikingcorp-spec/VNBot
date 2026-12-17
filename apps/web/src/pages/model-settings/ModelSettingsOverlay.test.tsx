@@ -2275,46 +2275,98 @@ it("probes, verifies, and connects a personal local CLI provider without asking 
   }
 });
 
-it("ModelSettingsOverlay opens directly on an initial local CLI provider", async () => {
-  models.list.mockResolvedValue([
-    {
-      provider: "antigravity-cli",
-      providerName: "Gemini (Antigravity CLI)",
-      id: "antigravity-cli",
-      label: "Gemini (Antigravity CLI)",
-      billing: "Uses your local Antigravity CLI sign-in and Google plan. VNBot does not pay.",
-      auth: "cli",
-      authHint: "Gemini plan (local CLI)",
-      subscription: true,
-      placeholder: true,
-      images: true,
-      cliSetup: {
-        signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
+it.each([false, true])(
+  "opens a local CLI provider with Windows setup available = %s",
+  async (native) => {
+    const setup = vi
+      .fn()
+      .mockResolvedValueOnce("available")
+      .mockResolvedValueOnce("code")
+      .mockResolvedValueOnce("cancelled")
+      .mockResolvedValueOnce("code")
+      .mockResolvedValueOnce("failed")
+      .mockResolvedValueOnce("code")
+      .mockResolvedValueOnce("done");
+    const previous = window.rakazoDesktop;
+    if (native)
+      Object.defineProperty(window, "rakazoDesktop", {
+        value: { antigravity: setup },
+        configurable: true,
+      });
+    models.list.mockResolvedValue([
+      {
+        provider: "antigravity-cli",
+        providerName: "Gemini (Antigravity CLI)",
+        id: "antigravity-cli",
+        label: "Gemini (Antigravity CLI)",
+        billing: "Uses your local Antigravity CLI sign-in and Google plan. VNBot does not pay.",
+        auth: "cli",
+        authHint: "Gemini plan (local CLI)",
+        subscription: true,
+        placeholder: true,
+        images: true,
+        cliSetup: {
+          signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
+        },
       },
-    },
-  ]);
-  models.probeCli.mockRejectedValueOnce(new Error("Antigravity is not signed in."));
+    ]);
+    models.probeCli.mockRejectedValueOnce(new Error("Antigravity is not signed in."));
 
-  const onClearInitialProvider = vi.fn();
-  const view = await renderSettings(
-    true,
-    testQueryClient(),
-    "account",
-    "antigravity-cli",
-    onClearInitialProvider,
-  );
-  try {
-    await act(flush);
-    expect(models.probeCli).toHaveBeenCalledWith(
-      { provider: "antigravity-cli" },
-      { signal: expect.any(AbortSignal) },
+    const onClearInitialProvider = vi.fn();
+    const view = await renderSettings(
+      true,
+      testQueryClient(),
+      "account",
+      "antigravity-cli",
+      onClearInitialProvider,
     );
-    expect(view.container.textContent).toContain("Connect Gemini (Antigravity CLI)");
-    expect(view.container.textContent).toContain(
-      'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
-    );
-    expect(onClearInitialProvider).toHaveBeenCalledOnce();
-  } finally {
-    await view.unmount();
-  }
-});
+    try {
+      await act(flush);
+      expect(models.probeCli).toHaveBeenCalledWith(
+        { provider: "antigravity-cli" },
+        { signal: expect.any(AbortSignal) },
+      );
+      expect(view.container.textContent).toContain("Connect Gemini (Antigravity CLI)");
+      if (native) {
+        expect(view.container.textContent).not.toContain("agy acp");
+        await click(buttons(view.container, "Install and sign in to Antigravity")[0]);
+        await act(flush);
+        expect(setup).toHaveBeenCalledWith("start", undefined);
+        expect(view.container.textContent).toContain("Paste the authorization code from Google");
+        await click(buttons(view.container, "Cancel").at(-1));
+        expect(setup).toHaveBeenCalledWith("cancel", undefined);
+        models.probeCli.mockResolvedValueOnce({
+          models: [{ id: "gemini-3-pro", label: "Gemini 3 Pro" }],
+          defaultModelId: "gemini-3-pro",
+        });
+        for (const code of ["invalid", "accepted"]) {
+          await click(buttons(view.container, "Install and sign in to Antigravity")[0]);
+          const input = view.container.querySelector<HTMLInputElement>("#antigravity-code");
+          if (!input) throw new Error("Missing code input");
+          expect(input.value).toBe("");
+          await typeInto(input, code);
+          await click(buttons(view.container, "Confirm")[0]);
+          expect(setup).toHaveBeenCalledWith("submit", code);
+          if (code === "invalid")
+            expect(view.container.textContent).toContain("Installation or sign-in failed");
+        }
+        await act(flush);
+        expect(view.container.textContent).toContain("Gemini 3 Pro");
+        expect(models.probeCli).toHaveBeenCalledTimes(2);
+      } else {
+        expect(view.container.textContent).toContain(
+          'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
+        );
+      }
+      expect(onClearInitialProvider).toHaveBeenCalledOnce();
+    } finally {
+      if (native)
+        Object.defineProperty(window, "rakazoDesktop", {
+          value: previous,
+          configurable: true,
+          writable: true,
+        });
+      await view.unmount();
+    }
+  },
+);

@@ -1,3 +1,4 @@
+import { sandboxKindCapabilities } from "@rakazo/adapters";
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
@@ -63,6 +64,8 @@ export async function threadSnapshot(
   if (target.kind === "bot") {
     // A private bot's chat is the viewer's own, and so is the computer it works on.
     const privateBot = isPrivateBot(target.bot);
+    const privateChatOff =
+      privateBot && sandboxKindCapabilities(target.bot.computer?.kind).runsOnUserMachine;
     const sharedComputer = privateBot ? null : target.bot.computer;
     const sharedComputerId = sharedComputer?.id;
     const core = await deps.prisma.$transaction(
@@ -115,7 +118,7 @@ export async function threadSnapshot(
             }),
             !privateBot && spaceIsShared(tx, target.bot.spaceId),
             privateBot
-              ? viewerId
+              ? viewerId && !privateChatOff
                 ? tx.computer.findUnique({
                     where: { scopeKey: memberComputerScopeKey(target.botId, viewerId) },
                   })
@@ -167,7 +170,10 @@ export async function threadSnapshot(
       olderCursor: core.messagePage.olderCursor,
       run: core.run,
       activeRuns: core.activeRuns.map(mapRun),
-      computer: toComputerStatus(target.botId, core.computer, core.work, core.shared, viewerId),
+      computer: {
+        ...toComputerStatus(target.botId, core.computer, core.work, core.shared, viewerId),
+        ...(privateChatOff ? { privateChatOff: true } : {}),
+      },
     };
   }
 

@@ -159,7 +159,7 @@ export function ComputerOverlay({
                 <Trans>Take control</Trans>
               </Button>
             ) : null}
-            {!recordingSkill ? (
+            {!recordingSkill && !computer?.privateChatOff && !computerScreenError ? (
               <TeachComputerOverlayControl
                 key={bot.id}
                 botId={bot.id}

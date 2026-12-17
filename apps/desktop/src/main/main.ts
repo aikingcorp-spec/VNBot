@@ -13,7 +13,6 @@ import {
   BrowserWindow,
   clipboard,
   desktopCapturer,
-  dialog,
   Notification,
   nativeImage,
   net,
@@ -80,6 +79,7 @@ import {
 } from "./system/monitoring.js";
 import { createSystemSpeech } from "./system/system-speech.js";
 import { focusDesktopComposer } from "./system/tray-quick-ask.js";
+import { registerAntigravity, showComputerNotice } from "./this-computer/antigravity-ipc.js";
 import {
   confirmRemoteComputerAccess,
   createComputerAccessHandler,
@@ -571,12 +571,7 @@ app.whenReady().then(async () => {
     requestScreenCapture: () =>
       desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 0, height: 0 } }),
   };
-  function showComputerNotice(options: Electron.MessageBoxOptions) {
-    const win = desktop.mainWindow;
-    return win && !win.isDestroyed()
-      ? dialog.showMessageBox(win, options)
-      : dialog.showMessageBox(options);
-  }
+  registerAntigravity(userDataDir);
   const prepareComputerAccess = createComputerPermissionSetup({
     platform: process.platform,
     permissions: screenPermissions,

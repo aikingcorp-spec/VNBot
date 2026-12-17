@@ -1193,6 +1193,14 @@ it("starts a running computer with no screen only on explicit Reconnect", async 
   expect(boot).toHaveBeenCalledExactlyOnceWith({ botId: "bot-fixture" });
 });
 
+it("does not offer restart or recovery for a computer disabled in private chat", async () => {
+  const boot = await renderRetryControls();
+  await act(async () => state.setComputerError("This bot's computer is off in private chats."));
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain("private chat");
+  expect(container.querySelector("button")).toBeNull();
+  expect(boot).not.toHaveBeenCalled();
+});
+
 it("offers Recover for a computer that failed to boot", async () => {
   await renderRetryControls();
   await act(async () => state.commitComputer({ state: "error", kind: "browser" } as never));

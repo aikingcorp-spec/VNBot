@@ -85,6 +85,8 @@ export const ComputerStatusSchema = z.object({
   terminalAvailable: z.boolean(),
   /** True when the computer is the person's own machine, which has no remote screen to show. */
   runsOnUserMachine: z.boolean().optional(),
+  maxFileBytes: z.number().int().positive().optional(),
+  privateChatOff: z.boolean().optional(),
   backupWarning: z
     .object({ reason: z.enum(["bytes", "files"]), limit: z.number(), size: z.number().optional() })
     .optional(),

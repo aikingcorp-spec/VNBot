@@ -6,6 +6,7 @@ import type {
   ComputerRef,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
+import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
 import type { AttachmentImageMimeType, ComputerMode, MessageBlock } from "@rakazo/contracts";
 import {
   ARTIFACT_DESCRIPTION_MAX_LENGTH,
@@ -32,6 +33,7 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 import { resolveBotWorkspacePath } from "../computers/screens/computer-support.js";
 
 export type MaterializedThreadFile = {
@@ -240,6 +242,15 @@ async function materializeThreadFiles(
   if (!fileBlocks.length) return [];
   const byId = await attachedArtifacts(deps.prisma, fileBlocks, input.context);
   const materialized: MaterializedThreadFile[] = [];
+  const computer = await input.computer();
+  const fileLimit = sandboxKindCapabilities(computer.kind).maxFileBytes;
+  if (
+    !preserveExisting &&
+    fileLimit !== undefined &&
+    [...byId.values()].some((row) => row.size > fileLimit)
+  ) {
+    throw new SandboxFileTooLargeError(fileLimit);
+  }
 
   for (const block of fileBlocks) {
     const row = byId.get(block.artifactId);
@@ -251,7 +262,7 @@ async function materializeThreadFiles(
       metadata.path,
     );
     const exists = preserveExisting
-      ? await deps.sandbox.readFile(await input.computer(), workspacePath, input.context).then(
+      ? await deps.sandbox.readFile(computer, workspacePath, input.context).then(
           () => true,
           () => false,
         )
@@ -265,7 +276,7 @@ async function materializeThreadFiles(
       }
       input.markWorkspaceDirty?.();
       await deps.sandbox.writeFile(
-        await input.computer(),
+        computer,
         { path: workspacePath, content: bytes },
         input.context,
       );

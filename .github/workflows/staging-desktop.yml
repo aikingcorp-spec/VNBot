@@ -250,6 +250,20 @@ jobs:
           --profile "${{ runner.temp }}/vnbot-desktop-smoke"
           --log staging-smoke/smoke.log
 
+      - name: Exercise desktop setup controls on the runner
+        if: env.VNBOT_CHANNEL == 'staging'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export VNBOT_E2E_EMAIL_GATE=1
+          command=(pnpm --filter @rakazo/desktop exec playwright test
+            --config e2e/playwright.config.ts setup.spec.ts window-drag.spec.ts)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run --auto-servernum "${command[@]}"
+          else
+            "${command[@]}"
+          fi
+
       - name: Upload smoke diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

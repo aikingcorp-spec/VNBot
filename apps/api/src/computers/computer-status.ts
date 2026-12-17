@@ -139,6 +139,7 @@ export function toComputerStatus(
       ? { repairBlocked: true }
       : {}),
     terminalAvailable: capabilities.terminal,
+    ...(capabilities.maxFileBytes ? { maxFileBytes: capabilities.maxFileBytes } : {}),
     ...(capabilities.runsOnUserMachine ? { runsOnUserMachine: true } : {}),
     ...computerBackupWarning(computer),
     ...(diskFull ? { diskFullPercent: diskPercent } : {}),

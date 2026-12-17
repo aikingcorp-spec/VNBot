@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { cliSelfHostSetupAdvice } from "@rakazo/i18n/model-provider";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import {
   Button,
   Disclosure,
@@ -13,10 +14,11 @@ import {
   Switch,
 } from "@rakazo/ui-web";
 import { Check, Copy } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { SubscriptionSignInSteps } from "../../components/models/SubscriptionSignInSteps";
 import { Notice } from "../../components/Notice";
 import { useCopyText } from "../../lib/copy-text";
+import { desktopBridge } from "../../lib/platform/desktop";
 import { CompatibleKeyField } from "./compatible-key-field";
 import { ModelApiKeyAdvice } from "./ModelApiKeyAdvice";
 
@@ -118,7 +120,48 @@ export function ConnectionControls({
   | "updateApiKey"
   | "zeroDataRetention"
 >) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const vi = i18n.locale === "vi";
+  const setup = selected?.provider === "antigravity-cli" ? desktopBridge()?.antigravity : undefined;
+  const [stage, setStage] = useState<"hidden" | "ready" | "waiting" | "code" | "failed">("hidden");
+  const pendingSetup = useRef(false);
+  const [authCode, setAuthCode] = useState("");
+  useEffect(() => {
+    let active = true;
+    setStage("hidden");
+    setAuthCode("");
+    if (setup)
+      void bestEffort(
+        "check local Antigravity support",
+        setup("available").then((status) => {
+          if (active && status === "available") setStage("ready");
+        }),
+      );
+    return () => {
+      active = false;
+      if (pendingSetup.current && setup)
+        void bestEffort("cancel Antigravity sign-in", setup("cancel"));
+      pendingSetup.current = false;
+    };
+  }, [setup]);
+  async function signIn(action: "start" | "submit" | "cancel") {
+    if (!setup) return;
+    const revision = selectionRevisionRef.current;
+    pendingSetup.current = true;
+    setStage("waiting");
+    setAuthCode("");
+    const result = await setup(action, action === "submit" ? authCode.trim() : undefined).catch(
+      () => "failed",
+    );
+    if (revision !== selectionRevisionRef.current) return;
+    pendingSetup.current = result === "code";
+    if (result === "done") {
+      setStage("ready");
+      await probeCli();
+      return;
+    }
+    setStage(result === "code" ? "code" : result === "cancelled" ? "ready" : "failed");
+  }
   const adviceId = useId();
   const [commandCopied, copyCommand] = useCopyText();
   // Signed in with a subscription, a key is an alternative, so it stays folded until asked for.
@@ -310,8 +353,60 @@ export function ConnectionControls({
 
       {isCli ? (
         <div className="mt-5 first:mt-0 space-y-4">
-          {cliProbeError ? <Notice tone="error">{cliProbeError}</Notice> : null}
-          {cliProbeError && selected?.cliSetup?.signInCommand ? (
+          {cliProbeError && (!setup || stage === "hidden") ? (
+            <Notice tone="error">{cliProbeError}</Notice>
+          ) : null}
+          {setup &&
+          stage !== "hidden" &&
+          (cliProbeError || stage === "waiting" || stage === "code") ? (
+            <div className="space-y-2">
+              {stage === "failed" ? (
+                <Notice tone="error">
+                  {vi
+                    ? "Không cài được hoặc chưa đăng nhập xong. Hãy kiểm tra kết nối và thử lại."
+                    : "Installation or sign-in failed. Check your connection and try again."}
+                </Notice>
+              ) : null}
+              {stage === "code" ? (
+                <>
+                  <FieldLabel htmlFor="antigravity-code">
+                    {vi ? "Dán mã xác nhận từ Google" : "Paste the authorization code from Google"}
+                  </FieldLabel>
+                  <Input
+                    id="antigravity-code"
+                    type="password"
+                    autoComplete="off"
+                    value={authCode}
+                    onChange={(event) => setAuthCode(event.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    disabled={!authCode.trim()}
+                    onClick={() => void signIn("submit")}
+                  >
+                    {vi ? "Xác nhận" : "Confirm"}
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={() => void signIn("cancel")}>
+                    {vi ? "Hủy" : "Cancel"}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  disabled={busy || cliProbing || stage === "waiting"}
+                  onClick={() => void signIn("start")}
+                >
+                  {stage === "waiting"
+                    ? vi
+                      ? "Đang chờ đăng nhập…"
+                      : "Waiting for sign-in…"
+                    : vi
+                      ? "Cài và đăng nhập Antigravity"
+                      : "Install and sign in to Antigravity"}
+                </Button>
+              )}
+            </div>
+          ) : cliProbeError && selected?.cliSetup?.signInCommand ? (
             <div className="space-y-2">
               <p className="text-body-sm text-muted-foreground">{cliSelfHostSetupAdvice()}</p>
               <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
@@ -392,7 +487,7 @@ export function ConnectionControls({
                 type="button"
                 variant="secondary"
                 size="sm"
-                disabled={busy}
+                disabled={busy || stage === "waiting" || stage === "code"}
                 onClick={() => void probeCli()}
               >
                 <Trans>Verify</Trans>

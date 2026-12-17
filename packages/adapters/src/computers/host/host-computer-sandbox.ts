@@ -30,6 +30,7 @@ import type {
 import {
   HOST_COMPUTER_MAX_BYTES,
   HOST_COMPUTER_MAX_FILE_BYTES,
+  HOST_COMPUTER_TRANSFER_MAX_FILE_BYTES,
   hostComputerDeadlineMs,
   hostComputerFileTooLargeLimit,
 } from "./host-computer-protocol.js";
@@ -212,6 +213,8 @@ export class HostComputerSandbox implements SandboxProvider {
     return new Uint8Array(Buffer.from(content, "base64"));
   }
   async writeFile(computer: ComputerRef, file: PortableFile, context: AdapterContext) {
+    if (file.content.byteLength > HOST_COMPUTER_TRANSFER_MAX_FILE_BYTES)
+      throw new SandboxFileTooLargeError(HOST_COMPUTER_TRANSFER_MAX_FILE_BYTES);
     await this.one(
       {
         method: "writeFile",

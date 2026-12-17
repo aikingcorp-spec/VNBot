@@ -58,7 +58,10 @@ describe("toComputerStatus", () => {
   });
   it("says when the computer is the person's own machine", () => {
     const computer = { state: "running", scope: "team", controlHolder: "none", homeRevision: "r" };
-    expect(toComputerStatus("bot", { ...computer, kind: "desktop" }).runsOnUserMachine).toBe(true);
+    expect(toComputerStatus("bot", { ...computer, kind: "desktop" })).toMatchObject({
+      runsOnUserMachine: true,
+      maxFileBytes: 8 * 1024 * 1024,
+    });
     expect(toComputerStatus("bot", { ...computer, kind: "docker" })).not.toHaveProperty(
       "runsOnUserMachine",
     );

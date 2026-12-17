@@ -79,6 +79,57 @@ describe("composio file inputs", () => {
     });
   });
 
+  it("uploads files when the tool describes the storage object without a marker", async () => {
+    const sdk = client();
+    const schema = {
+      type: "object",
+      properties: { file: { type: "object", properties: fileInput.properties } },
+    };
+    sdk.tools.getRawComposioToolBySlug.mockResolvedValue({
+      toolkit: { slug: "drive" },
+      inputParameters: schema,
+    });
+    expect(withComputerFileInputs(schema)).toMatchObject({
+      properties: { file: { type: "string" } },
+    });
+    const prepare = composioFileInputs(async () => sdk);
+    const read = async () => ({
+      name: "x.pdf",
+      mimeType: "application/pdf",
+      content: new Uint8Array([42]),
+    });
+    await expect(prepare("DRIVE_UPLOAD", { file: "folder/x.pdf" }, context(read))).resolves.toEqual(
+      { file: { name: "x.pdf", mimetype: "application/pdf", s3key: "uploads/x.pdf" } },
+    );
+  });
+
+  it("never forwards a local path when file upload is unavailable", async () => {
+    const sdk = client();
+    const prepare = composioFileInputs(async () => ({ tools: sdk.tools }));
+    const read = vi.fn();
+    await expect(prepare("DRIVE_UPLOAD", { file: "report.pdf" }, context(read))).rejects.toThrow(
+      /upload/i,
+    );
+    expect(read).not.toHaveBeenCalled();
+    await expect(prepare("DRIVE_UPLOAD", { folder: "only" }, context(read))).resolves.toEqual({
+      folder: "only",
+    });
+  });
+
+  it("stops a batch when the upload returns no usable storage key", async () => {
+    const sdk = client();
+    sdk.files.upload.mockResolvedValue({ name: "x", mimetype: "text/plain", s3key: " " });
+    const prepare = composioFileInputs(async () => sdk);
+    const read = async () => ({ name: "x", mimeType: "text/plain", content: new Uint8Array([3]) });
+    await expect(
+      prepare(
+        COMPOSIO_MULTI_EXECUTE_TOOL,
+        { tools: [{ tool_slug: "DRIVE_UPLOAD", arguments: { file: "x" } }] },
+        context(read),
+      ),
+    ).rejects.toThrow(/upload/i);
+  });
+
   it("passes a file the provider already holds through unchanged", async () => {
     const sdk = client();
     const prepare = composioFileInputs(async () => sdk);

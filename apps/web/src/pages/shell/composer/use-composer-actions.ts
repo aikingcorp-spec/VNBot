@@ -210,6 +210,17 @@ export function useComposerActions({
     () => attachmentsForThread(pendingAttachments, attachmentKey),
     [attachmentKey, pendingAttachments],
   );
+  const fileLimit =
+    !inGroup && activeSnapshot?.computer?.botId === activeId
+      ? activeSnapshot?.computer?.maxFileBytes
+      : undefined;
+  const computerNotice =
+    fileLimit &&
+    activePendingAttachments.some(({ file }) => file.size > fileLimit && !canPrepareImage(file))
+      ? i18n.locale === "vi"
+        ? `Chat nhận được tệp, nhưng máy bot chỉ đọc được tệp tối đa ${attachmentSizeLabel(fileLimit)}. Hãy chia nhỏ tệp để bot dùng với công cụ.`
+        : `Chat accepts this file, but the bot’s computer can only read files up to ${attachmentSizeLabel(fileLimit)}. Split the file for use with tools.`
+      : null;
   // Keep the armed reply even when its parent leaves the loaded page: the
   // server resolves a paged-out target and degrades a deleted one to a plain
   // reply instead of failing the send.
@@ -885,7 +896,7 @@ export function useComposerActions({
   return {
     pointAsk: pointAsk && { ...pointAsk, sending },
     activePendingAttachments,
-    attachmentNotice,
+    attachmentNotice: attachmentNotice ?? computerNotice,
     fileInputRef,
     onAttachmentPick,
     removeAttachment,
