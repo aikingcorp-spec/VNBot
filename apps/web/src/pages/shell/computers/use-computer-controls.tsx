@@ -1,7 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { Bot, ComputerReleaseReason, Me, Run, ThreadSnapshot } from "@rakazo/contracts";
-import { COMPUTER_BUSY_ERROR, isComputerAllowanceUsed } from "@rakazo/contracts";
+import {
+  COMPUTER_BUSY_ERROR,
+  isComputerAllowanceUsed,
+  PRIVATE_CHAT_COMPUTER_OFF_ERROR,
+} from "@rakazo/contracts";
 import {
   COMPUTER_CONTROL_HEARTBEAT_MS,
   COMPUTER_HEARTBEAT_MS,
@@ -66,7 +70,7 @@ export function useComputerControls({
   onUpgrade: () => void;
   onSendError: (message: string) => void;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const {
     computer,
     commitComputer,
@@ -187,6 +191,15 @@ export function useComputerControls({
           setRefusedBootBotId(targetBotId);
           throw error;
         }
+      }
+      if (errorCode(error) === PRIVATE_CHAT_COMPUTER_OFF_ERROR) {
+        // The fresh status says so, and the screen explains it in place of a failed boot.
+        await bestEffort(
+          "read private chat computer status",
+          refreshComputerFor(targetBotId, false),
+        );
+        if (!stillThisBoot() || !stillThisBot()) return;
+        if (computerRef.current?.privateChatOff) throw error;
       }
       setComputerError(
         errorText(error, takeControl ? t`Could not take control` : t`Computer failed to boot`),
@@ -525,13 +538,12 @@ export function useComputerControls({
   const allowanceUsed = computer?.state !== "running" && isComputerAllowanceUsed(computerFailure);
   const busyBotName =
     !running && refusedBootBotId === computer?.botId ? computer?.busyBotName : null;
-  const privateChatOff =
-    computer?.privateChatOff || computerFailure === "This bot's computer is off in private chats.";
-  const computerScreenError = privateChatOff ? (
+  const computerScreenError = computer?.privateChatOff ? (
     <p role="alert" className="px-6 text-center text-body text-muted-foreground">
-      {i18n.locale === "vi"
-        ? "Máy dùng chung không khả dụng trong chat riêng. Chủ bot hoặc chủ không gian có thể đổi chế độ trò chuyện trong cài đặt bot."
-        : "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."}
+      <Trans>
+        This shared computer is unavailable in private chat. The bot or space owner can change the
+        conversation mode in bot settings.
+      </Trans>
     </p>
   ) : computerFailure ? (
     <div role="alert" className="flex flex-col items-center gap-3 px-6 text-center text-body">

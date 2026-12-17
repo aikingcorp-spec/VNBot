@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   attachWorkspaceFileToThread,
   createEarlierFileQueue,
+  listCurrentTurnFiles,
   listRecentThreadFiles,
   materializeCurrentTurnFiles,
   materializeEarlierFiles,
@@ -183,6 +184,42 @@ describe("current-turn thread files", () => {
     expect(files).toEqual([]);
     expect(computer).not.toHaveBeenCalled();
   });
+  it("lists another bot's 30 MiB render and marks it chat-only when the computer takes less", async () => {
+    const size = 30 * 1024 * 1024;
+    const deps = {
+      prisma: {
+        artifact: {
+          findMany: vi
+            .fn()
+            .mockResolvedValue([
+              { id: "render-1", storageKey: "s", name: "render.mp4", mimeType: "video/mp4", size },
+            ]),
+        },
+      } as unknown as PrismaClient,
+      maxUploadSizeBytes: 10 * 1024 * 1024,
+    };
+    const blocks: MessageBlock[] = [
+      { kind: "file", artifactId: "render-1", name: "render.mp4", mimeType: "video/mp4", size },
+    ];
+    const context = {
+      operationId: "run-1",
+      traceId: "run-1",
+      spaceId: "space-1",
+      userId: "user-1",
+      signal: new AbortController().signal,
+    };
+    const [listed] = await listCurrentTurnFiles(deps, blocks, context);
+    expect(listed).toMatchObject({ name: "render.mp4", size });
+    expect(listed?.chatOnly).toBeUndefined();
+    const [desktop] = await listCurrentTurnFiles(deps, blocks, context, 8 * 1024 * 1024);
+    expect(desktop).toMatchObject({ name: "render.mp4", chatOnly: true });
+    expect(currentTurnFilesInstruction([desktop!])).toContain(
+      "too big for your computer, so it stays in the chat only",
+    );
+    await expect(
+      listCurrentTurnFiles({ ...deps, maxBotOutputBytes: 20 * 1024 * 1024 }, blocks, context),
+    ).rejects.toThrow("20 MiB limit");
+  });
   it("materializes uploads above 10 MiB when allowed by the server", async () => {
     const bytes = new Uint8Array(11 * 1024 * 1024);
     const writeFile = vi.fn().mockResolvedValue(undefined);
@@ -231,16 +268,21 @@ describe("current-turn thread files", () => {
     expect(writeFile).toHaveBeenCalledOnce();
     writeFile.mockClear();
     vi.mocked(deps.artifacts.get).mockClear();
+    // Too big for a desktop computer: it stays in the chat, and nothing is read or written.
     await expect(
       materializeCurrentTurnFiles(deps, blocks, {
         ...input,
         computer: async () => ({ ...(await input.computer()), kind: "desktop" as const }),
       }),
-    ).rejects.toMatchObject({ code: "SANDBOX_FILE_TOO_LARGE", maxBytes: 8 * 1024 * 1024 });
+    ).resolves.toEqual([expect.objectContaining({ name: "notes.txt", chatOnly: true })]);
     expect(deps.artifacts.get).not.toHaveBeenCalled();
     expect(writeFile).not.toHaveBeenCalled();
     await expect(
-      materializeCurrentTurnFiles({ ...deps, maxUploadSizeBytes: 2 * 1024 * 1024 }, blocks, input),
+      materializeCurrentTurnFiles(
+        { ...deps, maxUploadSizeBytes: 2 * 1024 * 1024, maxBotOutputBytes: 2 * 1024 * 1024 },
+        blocks,
+        input,
+      ),
     ).rejects.toThrow("2 MiB limit");
     expect(writeFile).not.toHaveBeenCalled();
   });

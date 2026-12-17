@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { preloadsAttachmentVideo } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { PressableProps, ViewInstance } from "react-native";
@@ -16,6 +17,8 @@ type VideoAttachmentProps = {
   artifactId: string;
   mimeType: string;
   name: string;
+  /** Bytes, when the message says; see preloadsAttachmentVideo. */
+  size?: number;
   pressableProps?: Omit<PressableProps, "onPress" | "children">;
 };
 
@@ -26,7 +29,14 @@ export default function VideoAttachment({
   return videoPlayerAvailable ? <InlineVideo {...props} /> : fallback;
 }
 
-function InlineVideo({ target, artifactId, mimeType, name, pressableProps }: VideoAttachmentProps) {
+function InlineVideo({
+  target,
+  artifactId,
+  mimeType,
+  name,
+  size,
+  pressableProps,
+}: VideoAttachmentProps) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const [state, setState] = useState<
@@ -53,9 +63,10 @@ function InlineVideo({ target, artifactId, mimeType, name, pressableProps }: Vid
   const preload = useEffectEvent(() => {
     if (state.status === "idle") void loadVideo();
   });
+  const preloads = preloadsAttachmentVideo(size);
   useEffect(() => {
-    if (frame.current) return viewport?.observe(frame.current, () => preload());
-  }, [viewport]);
+    if (frame.current && preloads) return viewport?.observe(frame.current, () => preload());
+  }, [viewport, preloads]);
   const playing = playRequested && state.status === "ready";
 
   function play() {

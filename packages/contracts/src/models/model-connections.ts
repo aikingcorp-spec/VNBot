@@ -506,8 +506,13 @@ export const ModelCatalogEntrySchema = z.object({
   signInSetup: z
     .object({ label: z.string(), url: z.string().url(), note: z.string().optional() })
     .optional(),
-  /** Terminal command the user runs to sign in to a local CLI provider. */
-  cliSetup: z.object({ signInCommand: z.string() }).optional(),
+  /**
+   * Terminal command the user runs to sign in to a local CLI provider. With desktopSignIn the
+   * desktop app can install the CLI and run that sign-in itself (`cliSignIn` on its bridge).
+   */
+  cliSetup: z
+    .object({ signInCommand: z.string(), desktopSignIn: z.boolean().optional() })
+    .optional(),
   reasoning: z.boolean().optional(),
   thinkingLevels: z.array(ThinkingLevelSchema).optional(),
   /** Uncustomized capabilities for forms on other connections of the same provider. */

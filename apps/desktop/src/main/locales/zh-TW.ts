@@ -311,4 +311,8 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
     "若要選取，請在「系統設定 > 隱私權與安全性 > 輔助使用」中允許 VNBot。",
   "Turn on accessibility support to pick.": "請開啟輔助使用支援以進行選取。",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "如有需要，安裝 Google Antigravity CLI 並在這台電腦上登入？",
+  "Bots on this server may use your Google account and quota.":
+    "此伺服器上的機器人可能會使用你的 Google 帳號和配額。",
 };

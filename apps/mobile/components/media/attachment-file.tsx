@@ -58,6 +58,7 @@ export function AttachmentFile({
         artifactId={artifactId}
         mimeType={mimeType}
         name={name}
+        size={attachment.size}
         pressableProps={pressableProps}
         fallback={file}
       />

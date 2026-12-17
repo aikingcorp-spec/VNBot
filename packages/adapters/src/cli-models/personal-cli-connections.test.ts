@@ -50,6 +50,7 @@ describe("personalCliCatalogEntries", () => {
         images: true,
         cliSetup: {
           signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
+          desktopSignIn: true,
         },
       }),
     ]);

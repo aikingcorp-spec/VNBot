@@ -139,6 +139,17 @@ export interface DesktopRecentBot {
   icon?: string;
 }
 
+/** Check, start, finish with the provider's code, or cancel a desktop CLI sign-in. */
+export type DesktopCliSignInAction = "available" | "start" | "submit" | "cancel";
+/** "code" means the provider is waiting for the code the person pastes back. */
+export type DesktopCliSignInStatus =
+  | "available"
+  | "unavailable"
+  | "cancelled"
+  | "failed"
+  | "code"
+  | "done";
+
 export interface RakazoDesktop {
   /** Optional for older desktop releases. Returns false when the native write is refused. */
   clipboard?: {
@@ -269,10 +280,15 @@ export interface RakazoDesktop {
      */
     onOAuthCallback: (listener: (callback: RakazoDesktopMcpOAuthCallback) => void) => () => void;
   };
-  antigravity?: (
-    action: "available" | "start" | "submit" | "cancel",
+  /**
+   * Installs a local CLI model provider that declares `cliSetup.desktopSignIn` and runs its
+   * sign-in, for the server running on this computer. Absent on older releases.
+   */
+  cliSignIn?: (
+    provider: string,
+    action: DesktopCliSignInAction,
     code?: string,
-  ) => Promise<"available" | "unavailable" | "cancelled" | "failed" | "code" | "done">;
+  ) => Promise<DesktopCliSignInStatus>;
   platform: string;
   /** Absent on older frameless releases, which still need in-app controls. */
   nativeWindowFrame?: boolean;

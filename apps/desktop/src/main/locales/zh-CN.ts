@@ -307,4 +307,8 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
     "要进行选择，请在“系统设置 > 隐私与安全性 > 辅助功能”中允许 VNBot。",
   "Turn on accessibility support to pick.": "请打开辅助功能支持以进行选择。",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "如有需要，安装 Google Antigravity CLI 并在这台电脑上登录？",
+  "Bots on this server may use your Google account and quota.":
+    "此服务器上的机器人可能会使用你的 Google 账号和配额。",
 };

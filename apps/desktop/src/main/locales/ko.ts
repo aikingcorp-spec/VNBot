@@ -328,4 +328,8 @@ export const KO_MESSAGES: Record<string, string> = {
   "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
     "선택하려면 시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 VNBot를 허용하세요.",
   "Turn on accessibility support to pick.": "선택하려면 접근성 지원을 켜세요.",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "필요하면 Google Antigravity CLI를 설치하고 이 컴퓨터에서 로그인할까요?",
+  "Bots on this server may use your Google account and quota.":
+    "이 서버의 봇이 내 Google 계정과 할당량을 사용할 수 있습니다.",
 };

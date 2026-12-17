@@ -331,4 +331,8 @@ export const UK_MESSAGES: Record<string, string> = {
   "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
     "Щоб вибирати, дозвольте VNBot в Системні параметри > Приватність і безпека > Доступність.",
   "Turn on accessibility support to pick.": "Увімкніть підтримку доступності, щоб вибирати.",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "Встановити Google Antigravity CLI за потреби та увійти на цьому комп’ютері?",
+  "Bots on this server may use your Google account and quota.":
+    "Боти на цьому сервері можуть використовувати ваш обліковий запис Google і квоту.",
 };

@@ -1,7 +1,8 @@
 import path from "node:path";
+import { ANTIGRAVITY_CLI_PROVIDER_ID } from "@rakazo/adapters/antigravity-provider-id";
 import { app, dialog, shell } from "electron";
 import { desktop } from "../desktop-state.js";
-import { desktopLocale } from "../i18n.js";
+import { t } from "../i18n.js";
 import { handleIpc, sentFrom } from "../ipc/ipc.js";
 import { CURRENT_NATIVE_DIRECTORY } from "../native-postgres-layout.js";
 import { installAntigravity, loginAntigravity } from "./antigravity.js";
@@ -12,11 +13,13 @@ export function showComputerNotice(options: Electron.MessageBoxOptions) {
     ? dialog.showMessageBox(win, options)
     : dialog.showMessageBox(options);
 }
-export function registerAntigravity(userDataDir: string) {
+/** Installs and signs in the one CLI model provider this app can set up without a terminal. */
+export function registerCliSignIn(userDataDir: string) {
   let signingIn: ReturnType<typeof loginAntigravity> | undefined;
   let installing = false;
   let cancelled = false;
-  handleIpc("desktop.antigravity", async (event, action, code) => {
+  handleIpc("desktop.cliSignIn", async (event, provider, action, code) => {
+    if (provider !== ANTIGRAVITY_CLI_PROVIDER_ID) return "unavailable";
     const stack = desktop.localStack;
     const local = () =>
       stack instanceof NativeStackController &&
@@ -36,18 +39,14 @@ export function registerAntigravity(userDataDir: string) {
     if (action !== "start" || installing || signingIn) return "failed";
     installing = true;
     cancelled = false;
+    // A failed install or sign-in rejects, so the page logs why and shows it failed.
     try {
-      const vi = desktopLocale() === "vi";
       const answer = await showComputerNotice({
         type: "question",
         title: "Antigravity",
-        message: vi
-          ? "Cài Antigravity CLI của Google nếu cần và đăng nhập trên máy này?"
-          : "Install Google Antigravity CLI if needed and sign in on this computer?",
-        detail: vi
-          ? "Các bot trên máy chủ này có thể dùng tài khoản Google và hạn mức của bạn."
-          : "Bots on this server may use your Google account and quota.",
-        buttons: vi ? ["Tiếp tục", "Hủy"] : ["Continue", "Cancel"],
+        message: t("Install Google Antigravity CLI if needed and sign in on this computer?"),
+        detail: t("Bots on this server may use your Google account and quota."),
+        buttons: [t("Continue"), t("Cancel")],
         cancelId: 1,
         defaultId: 1,
       });
@@ -64,8 +63,6 @@ export function registerAntigravity(userDataDir: string) {
         if (signingIn === login) signingIn = undefined;
       });
       return await login.ready;
-    } catch {
-      return "failed";
     } finally {
       installing = false;
     }

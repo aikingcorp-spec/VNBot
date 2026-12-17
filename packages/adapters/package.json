@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./agent-desktop-host-screen": "./src/computers/screens/agent-desktop-host-screen.ts",
+    "./antigravity-provider-id": "./src/providers/agent-cli/antigravity/provider-id.ts",
     "./code-mode-runner": "./src/runtime/pi/tools/code-mode/runner.mjs",
     "./cua-host-screen": "./src/computers/screens/cua-host-screen.ts",
     "./host-computer-server": "./src/computers/host/host-computer-server.ts",
@@ -13,8 +14,8 @@
     "./meeting-media": "./src/meetings/meeting-media-grant.ts",
     "./model-json": "./src/models/model-json.ts",
     "./personal-cli-runtime": "./src/cli-models/personal-cli-runtime.ts",
-    "./wuying-screen-policy": "./src/providers/computer/wuying/wuying-screen-policy.ts",
-    "./user-device-client": "./src/devices/transport/user-device-client.ts"
+    "./user-device-client": "./src/devices/transport/user-device-client.ts",
+    "./wuying-screen-policy": "./src/providers/computer/wuying/wuying-screen-policy.ts"
   },
   "scripts": {
     "check": "tsrs --noEmit -p tsconfig.json",

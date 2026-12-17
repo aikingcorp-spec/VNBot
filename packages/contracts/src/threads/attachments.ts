@@ -137,6 +137,15 @@ export function attachmentMaxBytes(config?: { maxUploadSizeBytes?: number } | nu
   return config?.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES;
 }
 
+/**
+ * Whether a chat video loads as it scrolls into view, so its first frame shows. A bigger one, such
+ * as a video a bot rendered, loads only when someone presses Play. An unknown size is an older
+ * message, which kept loading on view.
+ */
+export function preloadsAttachmentVideo(size: number | undefined): boolean {
+  return size === undefined || size <= ATTACHMENT_MAX_BYTES;
+}
+
 export function attachmentSizeLabel(maxBytes: number): string {
   return `${maxBytes / (1024 * 1024)} MiB`;
 }

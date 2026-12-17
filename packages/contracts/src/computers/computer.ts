@@ -56,6 +56,8 @@ export const COMPUTER_RUNNING_ERROR = "COMPUTER_RUNNING";
 
 /** The error code of an action refused because another run holds the computer. */
 export const COMPUTER_BUSY_ERROR = "COMPUTER_BUSY";
+/** The bot gives each member a private chat, and its shared computer is off there. */
+export const PRIVATE_CHAT_COMPUTER_OFF_ERROR = "PRIVATE_CHAT_COMPUTER_OFF";
 
 /** An earlier saved copy of a computer's home that its owner can restore. */
 export const ComputerHomeVersionSchema = z.object({ id: Id, savedAt: IsoDate });

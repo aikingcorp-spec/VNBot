@@ -88,6 +88,7 @@ export async function personalCliCatalogEntries(deps: {
       images: descriptor.acceptsImages === true,
       cliSetup: {
         signInCommand: info.connection.signInCommand,
+        ...(info.connection.desktopSignIn ? { desktopSignIn: true } : {}),
       },
     });
   }

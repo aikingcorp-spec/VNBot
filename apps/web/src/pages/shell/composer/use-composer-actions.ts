@@ -217,9 +217,7 @@ export function useComposerActions({
   const computerNotice =
     fileLimit &&
     activePendingAttachments.some(({ file }) => file.size > fileLimit && !canPrepareImage(file))
-      ? i18n.locale === "vi"
-        ? `Chat nhận được tệp, nhưng máy bot chỉ đọc được tệp tối đa ${attachmentSizeLabel(fileLimit)}. Hãy chia nhỏ tệp để bot dùng với công cụ.`
-        : `Chat accepts this file, but the bot’s computer can only read files up to ${attachmentSizeLabel(fileLimit)}. Split the file for use with tools.`
+      ? t`Chat accepts this file, but the bot’s computer can only read files up to ${attachmentSizeLabel(fileLimit)}. It stays in the chat; send a smaller copy if a tool needs it.`
       : null;
   // Keep the armed reply even when its parent leaves the loaded page: the
   // server resolves a paged-out target and degrades a deleted one to a plain

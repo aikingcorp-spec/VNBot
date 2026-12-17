@@ -347,4 +347,8 @@ export const DE_MESSAGES: Record<string, string> = {
     "Um auszuwählen, erlaube VNBot unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen.",
   "Turn on accessibility support to pick.":
     "Aktiviere die Unterstützung für Barrierefreiheit, um auszuwählen.",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "Google Antigravity CLI bei Bedarf installieren und auf diesem Computer anmelden?",
+  "Bots on this server may use your Google account and quota.":
+    "Bots auf diesem Server können dein Google-Konto und dein Kontingent nutzen.",
 };

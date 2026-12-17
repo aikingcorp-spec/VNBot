@@ -57,11 +57,11 @@ describe("desktop preload bridge", () => {
     expect(globalName).toBe("rakazoDesktop");
     expect(bridge.platform).toBe("linux");
     expect(Object.keys(bridge).sort()).toEqual([
-      "antigravity",
       "appIcon",
       "appearance",
       "badge",
       "bots",
+      "cliSignIn",
       "clipboard",
       "computer",
       "device",

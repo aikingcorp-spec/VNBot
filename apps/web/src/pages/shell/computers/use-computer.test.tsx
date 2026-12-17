@@ -1195,7 +1195,9 @@ it("starts a running computer with no screen only on explicit Reconnect", async 
 
 it("does not offer restart or recovery for a computer disabled in private chat", async () => {
   const boot = await renderRetryControls();
-  await act(async () => state.setComputerError("This bot's computer is off in private chats."));
+  await act(async () =>
+    state.commitComputer({ botId: "bot-fixture", state: "stopped", privateChatOff: true } as never),
+  );
   expect(container.querySelector('[role="alert"]')?.textContent).toContain("private chat");
   expect(container.querySelector("button")).toBeNull();
   expect(boot).not.toHaveBeenCalled();

@@ -266,7 +266,12 @@ export async function prepareRunComputer(
   let recentThreadFiles: Awaited<ReturnType<typeof listRecentThreadFiles>> = [];
   try {
     if (artifacts && computerAvailable) {
-      currentTurnFiles = await listCurrentTurnFiles(deps, turnBlocks, context);
+      currentTurnFiles = await listCurrentTurnFiles(
+        deps,
+        turnBlocks,
+        context,
+        sandboxKindCapabilities(computerKind).maxFileBytes,
+      );
       recentThreadFiles = await listRecentThreadFiles(
         deps,
         history,

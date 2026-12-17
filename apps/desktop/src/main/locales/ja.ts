@@ -338,4 +338,8 @@ export const JA_MESSAGES: Record<string, string> = {
     "選択するには、システム設定 > プライバシーとセキュリティ > アクセシビリティ で VNBot を許可してください。",
   "Turn on accessibility support to pick.":
     "選択するには、アクセシビリティのサポートをオンにしてください。",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "必要に応じて Google Antigravity CLI をインストールし、このコンピューターでサインインしますか？",
+  "Bots on this server may use your Google account and quota.":
+    "このサーバーのボットがあなたの Google アカウントと割り当て量を使用する場合があります。",
 };
