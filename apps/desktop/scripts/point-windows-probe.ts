@@ -19,7 +19,10 @@ void app.whenReady().then(async () => {
         console.log(`point-test ${outcome.kind === "refused" ? outcome.reason : "none"}`);
         return false;
       }
-      if (hit.window?.appId.toLowerCase() !== "chrome") return false;
+      if (hit.window?.appId.toLowerCase() !== "chrome") {
+        console.log("point-test foreground");
+        return false;
+      }
       if (stage === "hover") continue;
       const { target } = outcome;
       const result = await capturePointRegion({
@@ -40,7 +43,12 @@ void app.whenReady().then(async () => {
     }
     return false;
   }
-  const ok = await pick().catch(() => false);
+  const ok = await pick().catch((error) => {
+    console.log(
+      `point-test ${error?.message === "stopped" ? "stopped" : error?.message === "aborted" ? "timeout" : "exception"}`,
+    );
+    return false;
+  });
   backend.stop();
   app.exit(ok ? 0 : 1);
 });

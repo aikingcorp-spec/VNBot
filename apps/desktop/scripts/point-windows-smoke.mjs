@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -46,7 +46,33 @@ try {
     }
   });
   const [code] = await once(child, "close");
-  if (code !== 0) throw new Error("Windows Point and Ask did not capture the Chrome selection");
+  if (code !== 0) {
+    const probe = spawnSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        path.join(profile, "native/point/point-windows.ps1"),
+        String(process.pid),
+      ],
+      {
+        input: '{"op":"front","id":1}\n',
+        encoding: "utf8",
+        timeout: 10000,
+      },
+    );
+    console.log("point-test standalone", probe.status, probe.stdout?.includes('"status":"ok"'));
+    for (const tag of new Set(
+      probe.stderr?.match(
+        /CS[0-9]{4}|TYPE_NOT_FOUND|TypeNotFound|COMPILER_ERRORS|ASSEMBLY_NOT_FOUND|InvalidOperation|ParserError|UnauthorizedAccess|ParameterBindingException|AddTypeCompilerError|MethodInvocationException|[A-Za-z]+Exception|UIAutomationProvider|UIAutomationTypes|WindowsBase|System\.Core|System\.Xml|System\.Drawing|System\.Web\.Extensions/g,
+      ),
+    ))
+      console.log("point-test diagnostic", tag);
+    throw new Error("Windows Point and Ask did not capture the Chrome selection");
+  }
 } finally {
   await browser.close();
 }
