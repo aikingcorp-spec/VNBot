@@ -3,7 +3,17 @@ import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
 import type { ComposerMention, SLASH_ACTIONS, SlashActionId } from "@rakazo/core";
 import { mentionChipKey, truncateSlashDescription } from "@rakazo/core";
 import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@rakazo/ui-web";
-import { ArrowUp, AudioLines, Box, Paperclip, Plus, Settings, Square, X } from "lucide-react";
+import {
+  ArrowUp,
+  AudioLines,
+  Box,
+  Paperclip,
+  Plus,
+  Settings,
+  Speech,
+  Square,
+  X,
+} from "lucide-react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useState } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";
@@ -367,7 +377,7 @@ export function ComposerActions({
       style={sendStyle}
       className={sendClassName}
     >
-      {voice ? <AudioLines size={16} strokeWidth={2.2} /> : <ArrowUp size={16} strokeWidth={2.2} />}
+      {voice ? <Speech size={16} strokeWidth={2.2} /> : <ArrowUp size={16} strokeWidth={2.2} />}
     </Button>
   );
   return (

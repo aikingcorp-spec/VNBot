@@ -83,10 +83,10 @@ export function PointLive({
       client.current = startLiveVoiceSession({
         botId,
         spaceId,
+        vietnamese: vi,
         account: credentialId
           ? {
               credentialId,
-              vietnamese: vi,
               connect: async (offer, signal) =>
                 (
                   await rpc.voice.realtime.connect(

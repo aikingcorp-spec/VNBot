@@ -23,13 +23,13 @@ export interface LiveVoiceClient {
 
 interface PointAccount {
   credentialId: string;
-  vietnamese: boolean;
   connect: (offer: string, signal: AbortSignal) => Promise<string>;
 }
 
 interface LiveVoiceSessionHost {
   screen?: LiveScreenTarget;
   account?: PointAccount;
+  vietnamese?: boolean;
   onTextAccepted?: (text: string) => void;
   onApproval?: (action?: ScreenApproval) => void;
   onHighlight?: (label: string, window?: string) => void;
@@ -57,6 +57,7 @@ export function startLiveVoiceSession(host: LiveVoiceSessionHost): LiveVoiceClie
   return openLiveVoiceClient({
     screen: host.screen,
     account: host.account,
+    vietnamese: host.vietnamese,
     onTextAccepted: host.onTextAccepted,
     onApproval: host.onApproval,
     onHighlight: host.onHighlight,
@@ -99,6 +100,7 @@ export function startLiveVoiceSession(host: LiveVoiceSessionHost): LiveVoiceClie
 interface LiveVoiceClientOptions {
   screen?: LiveScreenTarget;
   account?: PointAccount;
+  vietnamese?: boolean;
   onTextAccepted?: (text: string) => void;
   onApproval?: (action?: ScreenApproval) => void;
   onHighlight?: (label: string, window?: string) => void;
@@ -112,6 +114,32 @@ interface LiveVoiceClientOptions {
   onTranscript: (speaker: "user" | "bot", text: string) => void;
   onClosed: (reason?: { error?: string; farewell?: string; beforeReady: boolean }) => void;
   onMicError: (message: string) => void;
+}
+
+function microphoneMessage(error: unknown, vi = false): string {
+  if (window.isSecureContext === false) {
+    return vi
+      ? "Mở VNBot qua HTTPS hoặc localhost để dùng mic."
+      : "Open VNBot over HTTPS or localhost to use the microphone.";
+  }
+  switch (error instanceof Error ? error.name : "") {
+    case "NotAllowedError":
+      return vi
+        ? "Hãy cho phép VNBot dùng mic trong cài đặt quyền riêng tư rồi gọi lại."
+        : "Allow VNBot to use the microphone in privacy settings, then call again.";
+    case "NotFoundError":
+      return vi
+        ? "Không tìm thấy mic. Hãy kết nối mic rồi gọi lại."
+        : "No microphone found. Connect one and call again.";
+    case "NotReadableError":
+      return vi
+        ? "Không mở được mic. Kiểm tra thiết bị đầu vào và các ứng dụng đang dùng mic."
+        : "Check your input device and other apps using the microphone.";
+    default:
+      return vi
+        ? "Không mở được mic. Hãy kiểm tra thiết bị và quyền truy cập mic."
+        : "Check your microphone and its access permissions.";
+  }
 }
 
 function base64ToInt16(base64: string): Int16Array {
@@ -284,12 +312,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
   };
 
   const startCapture = async (): Promise<boolean> => {
-    if (closed || !navigator.mediaDevices?.getUserMedia) {
-      options.onMicError("Microphone access is not available in this browser.");
-      if (!options.screen)
-        teardown({ error: "Microphone access is not available in this browser." });
-      return false;
-    }
+    if (closed) return false;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -299,10 +322,11 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
           channelCount: 1,
         },
       });
-    } catch {
+    } catch (error) {
       if (!closed) {
-        options.onMicError("Allow microphone access to talk.");
-        if (!options.screen) teardown({ error: "Allow microphone access to talk." });
+        const message = microphoneMessage(error, options.vietnamese);
+        options.onMicError(message);
+        if (!options.screen) teardown({ error: message });
       }
       return false;
     }
@@ -385,7 +409,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
         if (options.account) {
           if (point || !options.screen || msg.provider !== "account-control")
             return teardown({ error: "Account control is unavailable on this server." });
-          const vi = options.account.vietnamese;
+          const vi = options.vietnamese;
           point = new NativeVoice({
             connect: options.account.connect,
             ready: () => {
@@ -393,12 +417,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
               ready = true;
               options.onReady();
             },
-            listenOnly: () =>
-              options.onMicError(
-                vi
-                  ? "Không dùng được mic. Bạn vẫn có thể gõ câu hỏi."
-                  : "Microphone unavailable. You can still type.",
-              ),
+            listenOnly: (error) => options.onMicError(microphoneMessage(error, vi)),
             speechStarted: () => send({ type: "speech_started" }),
             transcript: options.onTranscript,
             delegate: async (id, args) => send({ type: "screen_tool", id, args }),

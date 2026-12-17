@@ -69,3 +69,63 @@ it("accepts typed control while microphone permission is pending and releases a 
   await flush();
   expect(stop).toHaveBeenCalledOnce();
 });
+
+it.each([
+  ["NotAllowedError", "cho phép VNBot"],
+  ["NotFoundError", "Không tìm thấy mic"],
+  ["NotReadableError", "thiết bị đầu vào"],
+])("explains %s without ending typed live control", async (name, expected) => {
+  vi.stubGlobal("window", { location: new URL("https://example.test") });
+  vi.stubGlobal("navigator", {
+    mediaDevices: {
+      getUserMedia: async () => {
+        throw new DOMException("private", name);
+      },
+    },
+  });
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      async close() {}
+    },
+  );
+  let ready!: () => void;
+  const send = vi.fn();
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      static OPEN = 1;
+      readyState = 1;
+      send = send;
+      onmessage?: (event: { data: string }) => void;
+      constructor() {
+        ready = () => this.onmessage?.({ data: JSON.stringify({ type: "ready", screen: true }) });
+      }
+      close() {}
+    },
+  );
+  const onUpdate = vi.fn();
+  const client = startLiveVoiceSession({
+    callId: "call",
+    botId: "bot",
+    vietnamese: true,
+    screen: { app: "Notes", deviceId: "desktop", liveGrant: "grant" },
+    isActive: () => true,
+    isMuted: () => false,
+    onUpdate,
+    onFallback: vi.fn(),
+    onEnd: vi.fn(),
+  });
+  try {
+    ready();
+    await flush();
+    expect(onUpdate).toHaveBeenCalledWith({
+      microphoneError: expect.stringContaining(expected),
+      muted: true,
+    });
+    client.sendText("Test");
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "text", text: "Test" });
+  } finally {
+    client.close();
+  }
+});

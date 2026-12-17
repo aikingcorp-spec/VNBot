@@ -160,6 +160,27 @@ it("sends a pick without a caption and renews the nonce only when the pick chang
   expect(nonces[2]).not.toBe(nonces[1]);
 });
 
+it("keeps Point and Ask usable without desktop transcription", async () => {
+  vi.stubGlobal("rakazoDesktop", { pointAsk: {} });
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  renderComposer(vi.fn(), {
+    point: "pill",
+    phoneCallsEnabled: true,
+    pickKeys: "one",
+    dictationTranscribe: false,
+  });
+  const handsFree = () =>
+    container?.querySelector<HTMLButtonElement>('button[aria-label="Talk hands-free"]');
+  await act(async () => handsFree()?.click());
+  expect(container?.textContent).not.toContain("This browser has no on-device dictation");
+  expect(handsFree()).toBeNull();
+  expect(container?.querySelector('button[aria-label="Send"]')).not.toBeNull();
+  rerenderComposer({ dictationTranscribe: true });
+  expect(handsFree()).not.toBeNull();
+});
+
 it.each(["pill", "panel"] as const)(
   "in the %s, shows the voice button with a pick until text is typed",
   (point) => {

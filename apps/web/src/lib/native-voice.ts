@@ -15,7 +15,7 @@ export class NativeVoice {
     private readonly hooks: {
       connect: (offer: string, signal: AbortSignal) => Promise<string>;
       ready: () => void;
-      listenOnly?: () => void;
+      listenOnly?: (error: unknown) => void;
       speechStarted?: () => void;
       transcript: (role: "user" | "bot", text: string) => void;
       delegate: (id: string, text: string) => Promise<void>;
@@ -38,7 +38,7 @@ export class NativeVoice {
         });
       } catch (error) {
         if (!this.hooks.listenOnly) throw error;
-        if (!signal.aborted) this.hooks.listenOnly();
+        if (!signal.aborted) this.hooks.listenOnly(error);
       }
       if (signal.aborted) {
         for (const track of stream?.getTracks() ?? []) track.stop();

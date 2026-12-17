@@ -97,6 +97,10 @@ export function usesServerDictation(transcribe: boolean | undefined): boolean {
   );
 }
 
+export function canDictateOnDesktop(transcribe: boolean | undefined): boolean {
+  return !electronSpeechHost() || Boolean(transcribe) || webSpeechAvailable();
+}
+
 export function callInputAvailable(transcribe: boolean, automatic: boolean): boolean {
   if (!automatic && !usesServerDictation(transcribe)) return webSpeechAvailable();
   return (

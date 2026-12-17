@@ -156,13 +156,14 @@ it("closes media on an SDP request failure without a second call attempt", async
 
 it("uses the same session for free-form typing without a microphone and reads a view once per spoken turn", async () => {
   const { hooks, receive } = fixture();
-  media.mockRejectedValueOnce(new Error("permission denied"));
+  const denied = new DOMException("", "NotAllowedError");
+  media.mockRejectedValueOnce(denied);
   const listenOnly = vi.fn(),
     speechStarted = vi.fn();
   const voice = new NativeVoice({ ...hooks, listenOnly, speechStarted });
   sessions.push(voice);
   await voice.start();
-  expect(listenOnly).toHaveBeenCalledOnce();
+  expect(listenOnly).toHaveBeenCalledExactlyOnceWith(denied);
   receive({ type: "session.started" });
   expect(hooks.ready).toHaveBeenCalledOnce();
   const question = "Em xem giúp anh chỗ nào để đổi phông chữ nhé?";
@@ -201,7 +202,7 @@ it("uses the original live text path for a natural request with account voice", 
     },
   );
   const client = startLiveVoiceSession({
-    account: { credentialId: "private-credential", vietnamese: true, connect: vi.fn() },
+    account: { credentialId: "private-credential", connect: vi.fn() },
     callId: "call",
     botId: "bot",
     screen: { app: "Notes", deviceId: "desktop", liveGrant: "grant" },

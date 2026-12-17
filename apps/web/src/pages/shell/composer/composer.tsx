@@ -28,6 +28,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useCallSession } from "../../../lib/calls/call-session";
+import { canDictateOnDesktop } from "../../../lib/calls/dictation";
 import { attachmentPickerAccept } from "../../../lib/composer/attachment-picker-accept";
 import {
   appendComposerDraftText,
@@ -264,6 +265,8 @@ const ComposerBody = memo(function Composer({
     onSlashOpen,
     onSlashAction,
   });
+  const canDictate =
+    Boolean(phoneCallsEnabled) && (!point || canDictateOnDesktop(dictationTranscribe));
   const onCall = useCallSession() !== null;
   const hasExtras = selectedSkill !== null || Boolean(pickKeys || pendingAttachments.length);
   const hasDraft = draft.trim().length > 0 || hasExtras;
@@ -271,7 +274,7 @@ const ComposerBody = memo(function Composer({
     draftKey,
     hasDraft,
     transcribe: dictationTranscribe,
-    disabled: disabled || onCall || !phoneCallsEnabled,
+    disabled: disabled || onCall || !canDictate,
     onText: (text, reviewRequired) => {
       // Dictation rides the typed-message path: the words land in the draft and
       // the normal send carries them, with its nonce, edit guards and recovery.
@@ -372,11 +375,9 @@ const ComposerBody = memo(function Composer({
   const grid = composerGrid(expanded, docked, Boolean(modelPicker));
   // Cmd/Ctrl+D in the message field dictates hands-free, like a keyboard press on the mic button,
   // and sends once pressed again. The field hides while recording, so the key is heard window-wide.
-  const dictateKey = useRef({ talk, available: false });
-  dictateKey.current = {
-    talk,
-    available: Boolean(phoneCallsEnabled) && !disabled && !onCall,
-  };
+  const available = canDictate && !disabled && !onCall;
+  const dictateKey = useRef({ talk, available });
+  dictateKey.current = { talk, available };
   useEventListener(window, "keydown", (event) => {
     if (event.repeat || event.altKey || event.shiftKey || event.key?.toLowerCase() !== "d") return;
     if (!primaryModifier(event, isApplePlatform())) return;
@@ -951,7 +952,7 @@ const ComposerBody = memo(function Composer({
           secondRow={grid.secondRow}
           talk={talk}
           running={running}
-          showTalk={Boolean(phoneCallsEnabled) && (point && !draft.trim() ? "voice" : true)}
+          showTalk={canDictate && (point && !draft.trim() ? "voice" : true)}
           voiceCall={!disabled && !canSend && !imeComposing ? voiceCall : undefined}
           talkDisabled={disabled || onCall}
           sendDisabled={sending || !canSend || disabled}
