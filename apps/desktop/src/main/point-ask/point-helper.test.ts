@@ -253,6 +253,34 @@ describe("helper backend scaling", () => {
     });
   });
 
+  it("keeps the first Windows pick alive while PowerShell is compiling the helper", async () => {
+    vi.useFakeTimers();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), ms);
+      return controller.signal;
+    });
+    const { helper, started } = fakeHelper(() => null);
+    const backend = helperBackend(helper, scaled(1));
+    try {
+      const remember = backend.remember?.();
+      await vi.advanceTimersByTimeAsync(800);
+      await remember;
+      const hit = backend.hit({ x: 10, y: 20 }, AbortSignal.timeout(3000));
+      const result = expect(hit).resolves.toMatchObject({ status: "ok", window: { pid: 42 } });
+      await vi.advanceTimersByTimeAsync(1800);
+      started[0]!.stdout.write('{"id":1,"status":"ok"}\n');
+      started[0]!.stdout.write(
+        '{"id":2,"status":"ok","window":{"pid":42,"frame":{"x":0,"y":0,"width":200,"height":200}},"chain":[]}\n',
+      );
+      await result;
+    } finally {
+      backend.stop();
+      timeout.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("returns focus through the Windows helper on one long-lived process", async () => {
     const { helper, started } = fakeHelper(() => ({ status: "ok" }));
     const backend = helperBackend(helper, layoutScale([], []));

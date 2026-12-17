@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import type { HostScreenScope } from "@rakazo/adapters/host-screen";
-import { deadlineSignal, isPrivateSurface, sliceWellFormed } from "@rakazo/core";
+import { deadlineSignal, isPrivateSurface, sliceWellFormed, withAbort } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import { app, screen } from "electron";
 import type { LinuxDesktop, LinuxWindow } from "./linux.js";
@@ -194,7 +194,10 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
           },
         }),
     async remember() {
-      await bestEffort("point.front", helper.request({ op: "front" }, deadlineSignal(800)));
+      const wait = deadlineSignal(800);
+      // PowerShell compiles the helper on startup. A slow focus lookup must not kill the queued pick.
+      const front = helper.request({ op: "front" }, scale ? deadlineSignal(10_000) : wait);
+      await bestEffort("point.front", withAbort(front, wait));
     },
     async restore() {
       await bestEffort("point.restore", helper.request({ op: "restore" }, deadlineSignal(500)));
@@ -523,7 +526,6 @@ function quiet(file: string, args: string[]) {
   const env: NodeJS.ProcessEnv = {};
   for (const key of [
     "SystemRoot",
-    "ProgramFiles",
     "WINDIR",
     "TEMP",
     "TMP",
@@ -541,6 +543,7 @@ function quiet(file: string, args: string[]) {
     "AT_SPI_BUS_ADDRESS",
   ])
     if (process.env[key]) env[key] = process.env[key];
+  if (process.platform === "win32") env.PSModulePath = path.join(path.dirname(file), "Modules");
   return spawn(file, args, { stdio: "pipe", windowsHide: true, env });
 }
 
