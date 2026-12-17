@@ -86,11 +86,11 @@ export function usePointAsk({
   );
   const session = state.phase === "composing" ? state.session : null;
   useEffect(() => {
-    if (!bridge || session === null || !me || !validOwner.current) return;
+    if (!bridge || session === null || !me?.phoneCallsEnabled || !validOwner.current) return;
     const voice = spaceQueries(me.userId, me.spaceId).voice;
     void queryClient.invalidateQueries({ queryKey: voice.status.queryKey() });
     void queryClient.invalidateQueries({ queryKey: voice.realtime.status.queryKey() });
-  }, [bridge, session, me?.userId, me?.spaceId]);
+  }, [bridge, session, me?.phoneCallsEnabled, me?.userId, me?.spaceId]);
   if (!bridge) return null;
   const active = bots.find((bot) => bot.id === activeBotId);
   const liveBlock = !me?.phoneCallsEnabled

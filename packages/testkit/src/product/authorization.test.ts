@@ -774,6 +774,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["pageReviews/list"],
       ["pageReviews/get"],
       ["pageReviews/grants"],
+      ["pageReviews/spaceAccess"],
+      ["pageReviews/setSpaceAccess"],
       ["pageReviews/grant"],
       ["pageReviews/revoke"],
       ["pageReviews/comments"],

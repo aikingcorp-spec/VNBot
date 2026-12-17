@@ -56,6 +56,7 @@ const SPACE_BOTS = `SELECT b.id FROM bots b WHERE b."spaceId" = ANY($1)`;
 const SPACE_THREADS = `SELECT th.id FROM threads th WHERE th."spaceId" = ANY($1)`;
 const SPACE_COMPUTERS = `SELECT c.id FROM computers c WHERE c."spaceId" = ANY($1)`;
 const SPACE_PAGES = `SELECT p.id FROM pages p WHERE p."spaceId" = ANY($1)`;
+const PAGE_IN_SPACES = `"pageId" IN (${SPACE_PAGES})`;
 /** Plugins, servers and skills homed in a Space, shared with an organization, or a member's own. */
 const SHARED_ITEM = {
   space: IN_SPACES,
@@ -233,7 +234,12 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   collection_record_activities: bySpace,
   page_versions: { space: `"pageId" IN (${SPACE_PAGES})` },
   page_images: { space: `"pageId" IN (${SPACE_PAGES})` },
-  page_grants: { space: `"pageId" IN (${SPACE_PAGES})` },
+  page_grants: { space: PAGE_IN_SPACES },
+  // A grant can only travel with both the page and the Space receiving access.
+  page_space_grants: {
+    space: `${PAGE_IN_SPACES} AND ${IN_SPACES}`,
+    leaves: `(${PAGE_IN_SPACES}) <> (${IN_SPACES})`,
+  },
   page_reader_states: { space: `"pageId" IN (${SPACE_PAGES})` },
   page_apps: { space: `"pageId" IN (${SPACE_PAGES})` },
   page_comments: { space: `"pageId" IN (${SPACE_PAGES})` },

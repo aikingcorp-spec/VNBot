@@ -43,7 +43,7 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
       updatedAt: "2026-12-01",
     },
   ] as unknown as Bot[];
-  const me = { userId: "u", spaceId: "s", phoneCallsEnabled: true } as Me;
+  let me = { userId: "u", spaceId: "s", phoneCallsEnabled: false } as Me;
   let seen: ReturnType<typeof usePointAsk> = null;
   let activeBotId: string | undefined;
   const navigate = vi.fn((path: string) => {
@@ -90,6 +90,10 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
     };
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     expect(seen!.state.sources).toHaveLength(1);
+    expect(seen!.liveBlock).toBe("disabled");
+    expect(refresh).not.toHaveBeenCalled();
+    me = { ...me, phoneCallsEnabled: true };
+    await act(async () => root.render(<Probe />));
     const voice = spaceQueries("u", "s").voice;
     expect(refresh).toHaveBeenCalledWith({ queryKey: voice.status.queryKey() });
     expect(refresh).toHaveBeenCalledWith({ queryKey: voice.realtime.status.queryKey() });

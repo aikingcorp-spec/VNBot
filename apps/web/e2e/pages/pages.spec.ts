@@ -1487,7 +1487,7 @@ test("specific people review a version and lose access when removed", async ({
     const shareButton = page.getByRole("button", { name: "Share", exact: true });
     await shareButton.click();
     const share = page.getByTestId("page-share");
-    await share.getByRole("radio", { name: "Specific people" }).click();
+    await share.getByRole("radio", { name: "People and Spaces", exact: true }).click();
     await share.getByRole("textbox", { name: "Account email" }).fill(reviewerEmail);
     await share.getByRole("button", { name: "Add", exact: true }).click();
     await expect(share.getByText(reviewerEmail, { exact: true })).toBeVisible();
