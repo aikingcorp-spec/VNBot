@@ -523,6 +523,7 @@ function quiet(file: string, args: string[]) {
   const env: NodeJS.ProcessEnv = {};
   for (const key of [
     "SystemRoot",
+    "ProgramFiles",
     "WINDIR",
     "TEMP",
     "TMP",
