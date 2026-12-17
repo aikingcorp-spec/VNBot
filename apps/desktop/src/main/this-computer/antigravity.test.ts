@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it, vi } from "vitest";
 import { installAntigravity } from "./antigravity.js";
+import { workerEnvironment } from "./native-environment.js";
 
 const url =
   "https://storage.googleapis.com/antigravity-public/antigravity-cli/1/windows-x64/cli_windows_x64.exe";
@@ -38,3 +39,25 @@ it("refuses another host and removes a corrupt download", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it.each(["darwin", "linux", "win32"] as const)(
+  "finds a user-installed agy only on supported native worker paths (%s)",
+  async (platform) => {
+    const home = await mkdtemp(path.join(tmpdir(), "agy-home-"));
+    try {
+      const env = { PATH: "existing" };
+      const bin = path.join(home, ".local", "bin");
+      expect(workerEnvironment(env, home, platform)).toBe(env);
+      await mkdir(bin, { recursive: true });
+      await writeFile(path.join(bin, "agy"), "");
+      const result = workerEnvironment(env, home, platform);
+      expect(result.PATH).toBe(
+        platform === "win32" ? "existing" : ["existing", bin].join(path.delimiter),
+      );
+      expect(workerEnvironment(result, home, platform)).toBe(result);
+      expect(env.PATH).toBe("existing");
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  },
+);

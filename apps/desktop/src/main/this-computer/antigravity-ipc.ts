@@ -1,3 +1,5 @@
+import { accessSync, constants, statSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { ANTIGRAVITY_CLI_PROVIDER_ID } from "@rakazo/adapters/antigravity-provider-id";
 import { app, dialog, shell } from "electron";
@@ -28,7 +30,20 @@ export function registerCliSignIn(userDataDir: string) {
       sentFrom("app", event) &&
       event.senderFrame?.origin === new URL(stack.webUrl()).origin;
     const dir = process.env.LOCALAPPDATA;
-    if (process.platform !== "win32" || !dir || !local()) return "unavailable";
+    if (!local()) return "unavailable";
+    const windows = process.platform === "win32";
+    const installed = path.join(homedir(), ".local", "bin", "agy");
+    if (windows) {
+      if (!dir) return "unavailable";
+    } else {
+      if (process.platform !== "linux" && process.platform !== "darwin") return "unavailable";
+      try {
+        accessSync(installed, constants.X_OK);
+        if (!statSync(installed).isFile()) return "unavailable";
+      } catch {
+        return "unavailable";
+      }
+    }
     if (action === "available") return "available";
     if (action === "cancel") {
       cancelled = true;
@@ -51,7 +66,10 @@ export function registerCliSignIn(userDataDir: string) {
         defaultId: 1,
       });
       if (answer.response !== 0 || cancelled || !local()) return "cancelled";
-      const exe = await installAntigravity(path.join(dir, "agy", "bin"), process.arch);
+      const exe =
+        windows && dir
+          ? await installAntigravity(path.join(dir, "agy", "bin"), process.arch)
+          : installed;
       if (cancelled || !local()) return "cancelled";
       const login = loginAntigravity(
         exe,
