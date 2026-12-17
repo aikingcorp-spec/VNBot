@@ -1,4 +1,5 @@
 import type { Actor, ConversationMode } from "@rakazo/contracts";
+import { PRIVATE_CHAT_COMPUTER_OFF_ERROR } from "@rakazo/contracts";
 import { ClientError, WAITING_ON_USER_RUN_STATUSES, WORKING_RUN_STATUSES } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
@@ -16,7 +17,7 @@ export const PRIVATE_CHAT_COMPUTER_OFF = "This bot's computer is off in private 
  */
 export class PrivateChatComputerOffError extends ClientError {
   constructor() {
-    super("BAD_REQUEST", PRIVATE_CHAT_COMPUTER_OFF);
+    super("BAD_REQUEST", PRIVATE_CHAT_COMPUTER_OFF, PRIVATE_CHAT_COMPUTER_OFF_ERROR);
   }
 }
 

@@ -8,6 +8,7 @@ import {
   attachmentsForBot,
   blocksToAgentHistorySegments,
   blocksToAgentHistoryText,
+  botOutputSizeFromEnv,
   decodeAttachmentBase64,
   firstDayOfWeek,
   inferAttachmentMimeType,
@@ -890,5 +891,18 @@ describe("firstDayOfWeek", () => {
     } finally {
       Object.defineProperty(Intl, "Locale", { value: Locale, configurable: true });
     }
+  });
+});
+
+describe("botOutputSizeFromEnv", () => {
+  it("defaults to 50 MiB and reads a whole number of MiB", () => {
+    expect(botOutputSizeFromEnv({})).toBe(50 * 1024 * 1024);
+    expect(botOutputSizeFromEnv({ MAX_BOT_OUTPUT_SIZE_MB: " 20 " })).toBe(20 * 1024 * 1024);
+  });
+
+  it.each(["0", "-1", "2.5", "lots"])("rejects %s", (value) => {
+    expect(() => botOutputSizeFromEnv({ MAX_BOT_OUTPUT_SIZE_MB: value })).toThrow(
+      "MAX_BOT_OUTPUT_SIZE_MB must be a positive integer",
+    );
   });
 });

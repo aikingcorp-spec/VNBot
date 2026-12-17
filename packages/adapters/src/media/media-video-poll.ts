@@ -33,7 +33,7 @@ export interface MediaVideoDeps extends MediaSourceDeps {
   jobs: JobPublisher;
   events: Pick<ThreadEvents, "notify" | "publishSpaceChange">;
   artifacts?: ArtifactStore;
-  maxUploadSizeBytes?: number;
+  maxBotOutputBytes?: number;
 }
 
 type MediaRun = { id: string; threadId: string; botId: string; userId: string; spaceId: string };
@@ -59,7 +59,7 @@ type Settled = "completed" | "failed";
 
 /** Attach a finished video to the run's chat and post it, once, with the job's completion. */
 export function mediaDelivery(
-  deps: Pick<MediaVideoDeps, "prisma" | "events" | "maxUploadSizeBytes"> & {
+  deps: Pick<MediaVideoDeps, "prisma" | "events" | "maxBotOutputBytes"> & {
     artifacts: ArtifactStore;
   },
   run: MediaRun,
@@ -88,7 +88,7 @@ export function mediaDelivery(
         {
           prisma: deps.prisma,
           artifacts: deps.artifacts,
-          maxUploadSizeBytes: deps.maxUploadSizeBytes,
+          maxBotOutputBytes: deps.maxBotOutputBytes,
           events: deps.events,
         },
         {

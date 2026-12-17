@@ -92,6 +92,8 @@ export interface ModelProviderDefinition {
     hint: string;
     billing: string;
     signInCommand: string;
+    /** The desktop app can install the CLI and run its sign-in, so no terminal is needed. */
+    desktopSignIn?: true;
   };
   /** Subscription sign-in Rakazo offers. */
   signIn?: {
@@ -322,6 +324,7 @@ export const modelProviders = {
       hint: "Gemini plan (local CLI)",
       billing: "Uses your local Antigravity CLI sign-in and Google plan. VNBot does not pay.",
       signInCommand: ANTIGRAVITY_SIGN_IN_COMMAND,
+      desktopSignIn: true,
     },
   },
   [KIMI_CODE_CLI_PROVIDER_ID]: {

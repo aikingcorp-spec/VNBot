@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { DesktopCliSignInAction, DesktopCliSignInStatus } from "@rakazo/contracts";
 import { cliSelfHostSetupAdvice } from "@rakazo/i18n/model-provider";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import {
@@ -120,9 +121,11 @@ export function ConnectionControls({
   | "updateApiKey"
   | "zeroDataRetention"
 >) {
-  const { t, i18n } = useLingui();
-  const vi = i18n.locale === "vi";
-  const setup = selected?.provider === "antigravity-cli" ? desktopBridge()?.antigravity : undefined;
+  const { t } = useLingui();
+  const provider = selected?.provider;
+  const providerLabel = selected?.label;
+  // Only a provider that declares a desktop sign-in offers the install button.
+  const setup = selected?.cliSetup?.desktopSignIn ? desktopBridge()?.cliSignIn : undefined;
   const [stage, setStage] = useState<"hidden" | "ready" | "waiting" | "code" | "failed">("hidden");
   const pendingSetup = useRef(false);
   const [authCode, setAuthCode] = useState("");
@@ -130,29 +133,32 @@ export function ConnectionControls({
     let active = true;
     setStage("hidden");
     setAuthCode("");
-    if (setup)
+    if (setup && provider)
       void bestEffort(
-        "check local Antigravity support",
-        setup("available").then((status) => {
+        "check desktop CLI sign-in support",
+        setup(provider, "available").then((status) => {
           if (active && status === "available") setStage("ready");
         }),
       );
     return () => {
       active = false;
-      if (pendingSetup.current && setup)
-        void bestEffort("cancel Antigravity sign-in", setup("cancel"));
+      if (pendingSetup.current && setup && provider)
+        void bestEffort("cancel desktop CLI sign-in", setup(provider, "cancel"));
       pendingSetup.current = false;
     };
-  }, [setup]);
-  async function signIn(action: "start" | "submit" | "cancel") {
-    if (!setup) return;
+  }, [setup, provider]);
+  async function signIn(action: Exclude<DesktopCliSignInAction, "available">) {
+    if (!setup || !provider) return;
     const revision = selectionRevisionRef.current;
     pendingSetup.current = true;
     setStage("waiting");
     setAuthCode("");
-    const result = await setup(action, action === "submit" ? authCode.trim() : undefined).catch(
-      () => "failed",
-    );
+    // The desktop rejects with why an install or sign-in failed; logged, it shows as failed.
+    const result: DesktopCliSignInStatus =
+      (await bestEffort(
+        "desktop CLI sign-in",
+        setup(provider, action, action === "submit" ? authCode.trim() : undefined),
+      )) ?? "failed";
     if (revision !== selectionRevisionRef.current) return;
     pendingSetup.current = result === "code";
     if (result === "done") {
@@ -362,18 +368,18 @@ export function ConnectionControls({
             <div className="space-y-2">
               {stage === "failed" ? (
                 <Notice tone="error">
-                  {vi
-                    ? "Không cài được hoặc chưa đăng nhập xong. Hãy kiểm tra kết nối và thử lại."
-                    : "Installation or sign-in failed. Check your connection and try again."}
+                  <Trans>
+                    Installation or sign-in failed. Check your connection and try again.
+                  </Trans>
                 </Notice>
               ) : null}
               {stage === "code" ? (
                 <>
-                  <FieldLabel htmlFor="antigravity-code">
-                    {vi ? "Dán mã xác nhận từ Google" : "Paste the authorization code from Google"}
+                  <FieldLabel htmlFor="cli-sign-in-code">
+                    <Trans>Paste the sign-in code</Trans>
                   </FieldLabel>
                   <Input
-                    id="antigravity-code"
+                    id="cli-sign-in-code"
                     type="password"
                     autoComplete="off"
                     value={authCode}
@@ -384,10 +390,10 @@ export function ConnectionControls({
                     disabled={!authCode.trim()}
                     onClick={() => void signIn("submit")}
                   >
-                    {vi ? "Xác nhận" : "Confirm"}
+                    <Trans>Confirm</Trans>
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => void signIn("cancel")}>
-                    {vi ? "Hủy" : "Cancel"}
+                    <Trans>Cancel</Trans>
                   </Button>
                 </>
               ) : (
@@ -396,13 +402,11 @@ export function ConnectionControls({
                   disabled={busy || cliProbing || stage === "waiting"}
                   onClick={() => void signIn("start")}
                 >
-                  {stage === "waiting"
-                    ? vi
-                      ? "Đang chờ đăng nhập…"
-                      : "Waiting for sign-in…"
-                    : vi
-                      ? "Cài và đăng nhập Antigravity"
-                      : "Install and sign in to Antigravity"}
+                  {stage === "waiting" ? (
+                    <Trans>Waiting for sign-in…</Trans>
+                  ) : (
+                    <Trans>Install and sign in to {providerLabel}</Trans>
+                  )}
                 </Button>
               )}
             </div>

@@ -341,4 +341,8 @@ export const NL_MESSAGES: Record<string, string> = {
     "Sta VNBot toe in Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid om te kiezen.",
   "Turn on accessibility support to pick.":
     "Zet ondersteuning voor toegankelijkheid aan om te kiezen.",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "Google Antigravity CLI zo nodig installeren en op deze computer inloggen?",
+  "Bots on this server may use your Google account and quota.":
+    "Bots op deze server kunnen je Google-account en quotum gebruiken.",
 };

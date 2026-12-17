@@ -52,6 +52,7 @@ import {
 import { parseCrispWebsiteId } from "@rakazo/contracts/content-security-policy";
 import {
   attachmentCountFromEnv,
+  botOutputSizeFromEnv,
   isMessagingEmail,
   parseEnvFlag,
   phoneCallSettings,
@@ -151,6 +152,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   phoneCallRingSeconds: number;
   phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
+  /** The largest file a bot may put in its chat (`MAX_BOT_OUTPUT_SIZE_MB`, BOT_OUTPUT_MAX_BYTES by default). */
+  maxBotOutputBytes: number;
   /** What one computer save may copy; the worker reads the same setting. */
   workspaceSaveLimits: WorkspaceExportLimits;
   maxAttachmentsPerMessage: number;
@@ -521,6 +524,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     creditCodes: parseCreditCodes(source.CREDIT_CODES),
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
+    maxBotOutputBytes: botOutputSizeFromEnv(source),
     workspaceSaveLimits: workspaceSaveLimits(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
     maxApiKeysPerAccount: positiveIntFromEnv(

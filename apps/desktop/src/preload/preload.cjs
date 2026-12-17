@@ -22,7 +22,8 @@ ipcRenderer.on("desktop.settings.open", () => {
 
 contextBridge.exposeInMainWorld("rakazoDesktop", {
   platform: process.platform,
-  antigravity: (action, code) => ipcRenderer.invoke("desktop.antigravity", action, code),
+  cliSignIn: (provider, action, code) =>
+    ipcRenderer.invoke("desktop.cliSignIn", provider, action, code),
   diagnostics: (retry) => ipcRenderer.invoke("desktop.diagnostics", retry),
   nativeWindowFrame: process.platform === "win32",
   clipboard: {

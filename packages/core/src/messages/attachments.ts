@@ -10,6 +10,7 @@ import {
   ATTACHMENT_COUNT_CEILING,
   ATTACHMENT_MAX_BYTES,
   attachmentSizeLabel,
+  BOT_OUTPUT_MAX_BYTES,
   isAllowedAttachmentMimeType,
   isAttachmentImageMimeType,
   isModelImageBlock,
@@ -55,8 +56,21 @@ export function attachmentCountFromEnv(source: { MAX_ATTACHMENTS_PER_MESSAGE?: s
 }
 
 export function uploadSizeFromEnv(source: { MAX_UPLOAD_SIZE_MB?: string }): number {
-  const value = source.MAX_UPLOAD_SIZE_MB?.trim();
-  if (!value) return ATTACHMENT_MAX_BYTES;
+  return mebibytesFromEnv("MAX_UPLOAD_SIZE_MB", source.MAX_UPLOAD_SIZE_MB, ATTACHMENT_MAX_BYTES);
+}
+
+/** The largest file a bot may put in its chat (see BOT_OUTPUT_MAX_BYTES). */
+export function botOutputSizeFromEnv(source: { MAX_BOT_OUTPUT_SIZE_MB?: string }): number {
+  return mebibytesFromEnv(
+    "MAX_BOT_OUTPUT_SIZE_MB",
+    source.MAX_BOT_OUTPUT_SIZE_MB,
+    BOT_OUTPUT_MAX_BYTES,
+  );
+}
+
+function mebibytesFromEnv(name: string, raw: string | undefined, fallback: number): number {
+  const value = raw?.trim();
+  if (!value) return fallback;
   const mb = Number(value);
   // Leave room for base64 expansion and the JSON envelope in the HTTP body guard.
   if (
@@ -65,9 +79,7 @@ export function uploadSizeFromEnv(source: { MAX_UPLOAD_SIZE_MB?: string }): numb
     mb <= 0 ||
     mb > Math.floor(Number.MAX_SAFE_INTEGER / (2 * 1024 * 1024))
   ) {
-    throw new Error(
-      "MAX_UPLOAD_SIZE_MB must be a positive integer number of MiB within the safe byte range",
-    );
+    throw new Error(`${name} must be a positive integer number of MiB within the safe byte range`);
   }
   return mb * 1024 * 1024;
 }

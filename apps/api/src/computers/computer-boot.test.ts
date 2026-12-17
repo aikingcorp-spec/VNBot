@@ -10,6 +10,7 @@ import {
   screenLeaseIdForRun,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { PRIVATE_CHAT_COMPUTER_OFF_ERROR } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { PRIVATE_CHAT_COMPUTER_OFF, Prisma } from "@rakazo/db";
@@ -337,7 +338,7 @@ describe("computer boot", () => {
         { prefix: "/rpc", context: { actor } },
       );
       expect(await response?.json(), route).toMatchObject({
-        json: { code: "BAD_REQUEST", message: PRIVATE_CHAT_COMPUTER_OFF },
+        json: { code: PRIVATE_CHAT_COMPUTER_OFF_ERROR, message: PRIVATE_CHAT_COMPUTER_OFF },
       });
     }
   });

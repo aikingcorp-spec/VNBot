@@ -339,4 +339,8 @@ export const IT_MESSAGES: Record<string, string> = {
   "It will receive your audio and window text, and may see images of the whole app window.":
     "Riceverà il tuo audio e il testo della finestra e potrà vedere immagini dell’intera finestra dell’app.",
   "Start live control": "Avvia controllo in tempo reale",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "Installare Google Antigravity CLI se necessario e accedere su questo computer?",
+  "Bots on this server may use your Google account and quota.":
+    "I bot su questo server possono usare il tuo account Google e la tua quota.",
 };

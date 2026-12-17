@@ -1103,6 +1103,62 @@ it("offers Upgrade instead of a retry once the computer hours are spent", async 
   expect(container.textContent).not.toContain("Upgrade");
 });
 
+it.each([true, false])(
+  "explains a boot refused in a private chat (status says so: %s)",
+  async (statusSaysOff) => {
+    const bot = { id: "bot-1", name: "Atlas" } as never;
+    const rpc = {
+      computer: {
+        boot: vi.fn(async () => {
+          throw Object.assign(new Error("This bot's computer is off in private chats."), {
+            code: "PRIVATE_CHAT_COMPUTER_OFF",
+          });
+        }),
+      },
+    } as never;
+    let controls!: ReturnType<typeof useComputerControls>;
+    function Controls() {
+      state = useComputerState({
+        rpc,
+        panel: null,
+        activeId: "bot-1",
+        activeBotId: { current: "bot-1" },
+      });
+      controls = useComputerControls({
+        rpc,
+        state,
+        panel: null,
+        active: bot,
+        bots: [bot],
+        botsRef: { current: [bot] },
+        activeBotId: { current: "bot-1" },
+        activeGroupId: { current: undefined },
+        runStatus: undefined,
+        sandboxProvider: undefined,
+        refreshThread: vi.fn(async () => {
+          state.commitComputer({
+            botId: "bot-1",
+            state: "stopped",
+            ...(statusSaysOff ? { privateChatOff: true } : {}),
+          } as never);
+          return {} as never;
+        }),
+        refreshGroupThread: vi.fn(),
+        onUpgrade: vi.fn(),
+        onSendError: vi.fn(),
+      });
+      return <>{controls.computerScreenError}</>;
+    }
+    await act(async () => root.render(<Controls />));
+    await act(async () => {
+      await controls.openComputer("bot-1", true).catch(() => undefined);
+    });
+    const alert = container.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain("This shared computer is unavailable in private chat.");
+    expect(alert).not.toContain("off in private chats");
+  },
+);
+
 it("names the bot using the computer when a boot is refused as busy", async () => {
   const bot = { id: "bot-1", name: "Atlas" } as never;
   const rpc = {
@@ -1195,7 +1251,9 @@ it("starts a running computer with no screen only on explicit Reconnect", async 
 
 it("does not offer restart or recovery for a computer disabled in private chat", async () => {
   const boot = await renderRetryControls();
-  await act(async () => state.setComputerError("This bot's computer is off in private chats."));
+  await act(async () =>
+    state.commitComputer({ botId: "bot-fixture", state: "stopped", privateChatOff: true } as never),
+  );
   expect(container.querySelector('[role="alert"]')?.textContent).toContain("private chat");
   expect(container.querySelector("button")).toBeNull();
   expect(boot).not.toHaveBeenCalled();

@@ -116,10 +116,10 @@ type PointAsk = Desktop["pointAsk"];
  */
 export const ipcChannels = {
   "desktop.appIcon.get": appPageLive<Desktop["appIcon"]["get"]>(),
-  "desktop.antigravity": appPage<Desktop["antigravity"]>("unavailable"),
   "desktop.appIcon.set": appPage<Desktop["appIcon"]["set"]>(false),
   "desktop.appearance.set": appPage<Desktop["appearance"]["set"]>(undefined),
   "desktop.badge.set": backgroundPage<Desktop["badge"]["set"]>(false),
+  "desktop.cliSignIn": appPage<Desktop["cliSignIn"]>("unavailable"),
   "desktop.bots.quitAndStop": appPage<Desktop["bots"]["quitAndStop"]>(undefined),
   "desktop.bots.quitAndStopAvailable": appPage<Desktop["bots"]["quitAndStopAvailable"]>(false),
   "desktop.clipboard.write": appPage<Desktop["clipboard"]["writeText"]>(false),

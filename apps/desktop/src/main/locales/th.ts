@@ -310,4 +310,8 @@ export const TH_MESSAGES: Record<string, string> = {
   "To pick, allow VNBot in System Settings > Privacy & Security > Accessibility.":
     "หากต้องการเลือก ให้อนุญาต VNBot ใน การตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > การช่วยการเข้าถึง",
   "Turn on accessibility support to pick.": "เปิดการรองรับการช่วยการเข้าถึงเพื่อเลือก",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "ติดตั้ง Google Antigravity CLI หากจำเป็นและลงชื่อเข้าใช้บนคอมพิวเตอร์เครื่องนี้หรือไม่",
+  "Bots on this server may use your Google account and quota.":
+    "บอตบนเซิร์ฟเวอร์นี้อาจใช้บัญชี Google และโควตาของคุณ",
 };

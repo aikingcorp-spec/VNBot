@@ -316,4 +316,8 @@ export const AR_MESSAGES: Record<string, string> = {
   "It will receive your audio and window text, and may see images of the whole app window.":
     "سيتلقى المزوّد صوتك ونص النافذة، وقد يرى صورًا لنافذة التطبيق بأكملها.",
   "Start live control": "بدء التحكم المباشر",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "هل تريد تثبيت Google Antigravity CLI عند الحاجة وتسجيل الدخول على هذا الكمبيوتر؟",
+  "Bots on this server may use your Google account and quota.":
+    "قد تستخدم البوتات على هذا الخادم حسابك على Google وحصتك.",
 };

@@ -322,4 +322,8 @@ export const VI_MESSAGES: Record<string, string> = {
   "It will receive your audio and window text, and may see images of the whole app window.":
     "Nhà cung cấp sẽ nhận âm thanh của bạn và văn bản trong cửa sổ, đồng thời có thể xem hình ảnh toàn bộ cửa sổ ứng dụng.",
   "Start live control": "Bắt đầu điều khiển trực tiếp",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "Cài Antigravity CLI của Google nếu cần và đăng nhập trên máy này?",
+  "Bots on this server may use your Google account and quota.":
+    "Các bot trên máy chủ này có thể dùng tài khoản Google và hạn mức của bạn.",
 };

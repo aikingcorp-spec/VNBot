@@ -2290,7 +2290,7 @@ it.each([false, true])(
     const previous = window.rakazoDesktop;
     if (native)
       Object.defineProperty(window, "rakazoDesktop", {
-        value: { antigravity: setup },
+        value: { cliSignIn: setup },
         configurable: true,
       });
     models.list.mockResolvedValue([
@@ -2307,6 +2307,7 @@ it.each([false, true])(
         images: true,
         cliSetup: {
           signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
+          desktopSignIn: true,
         },
       },
     ]);
@@ -2329,24 +2330,26 @@ it.each([false, true])(
       expect(view.container.textContent).toContain("Connect Gemini (Antigravity CLI)");
       if (native) {
         expect(view.container.textContent).not.toContain("agy acp");
-        await click(buttons(view.container, "Install and sign in to Antigravity")[0]);
+        await click(buttons(view.container, "Install and sign in to Gemini (Antigravity CLI)")[0]);
         await act(flush);
-        expect(setup).toHaveBeenCalledWith("start", undefined);
-        expect(view.container.textContent).toContain("Paste the authorization code from Google");
+        expect(setup).toHaveBeenCalledWith("antigravity-cli", "start", undefined);
+        expect(view.container.textContent).toContain("Paste the sign-in code");
         await click(buttons(view.container, "Cancel").at(-1));
-        expect(setup).toHaveBeenCalledWith("cancel", undefined);
+        expect(setup).toHaveBeenCalledWith("antigravity-cli", "cancel", undefined);
         models.probeCli.mockResolvedValueOnce({
           models: [{ id: "gemini-3-pro", label: "Gemini 3 Pro" }],
           defaultModelId: "gemini-3-pro",
         });
         for (const code of ["invalid", "accepted"]) {
-          await click(buttons(view.container, "Install and sign in to Antigravity")[0]);
-          const input = view.container.querySelector<HTMLInputElement>("#antigravity-code");
+          await click(
+            buttons(view.container, "Install and sign in to Gemini (Antigravity CLI)")[0],
+          );
+          const input = view.container.querySelector<HTMLInputElement>("#cli-sign-in-code");
           if (!input) throw new Error("Missing code input");
           expect(input.value).toBe("");
           await typeInto(input, code);
           await click(buttons(view.container, "Confirm")[0]);
-          expect(setup).toHaveBeenCalledWith("submit", code);
+          expect(setup).toHaveBeenCalledWith("antigravity-cli", "submit", code);
           if (code === "invalid")
             expect(view.container.textContent).toContain("Installation or sign-in failed");
         }

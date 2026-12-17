@@ -437,6 +437,27 @@ it("uses the in-flight thumbnail request when play is pressed before it finishes
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
 });
 
+it("downloads a large video only when Play is pressed", async () => {
+  await act(async () =>
+    root?.render(
+      <ArtifactFileCard
+        target={{ botId: "bot-1" }}
+        artifactId="render-1"
+        name="render.mp4"
+        mimeType="video/mp4"
+        size={40 * 1024 * 1024}
+      />,
+    ),
+  );
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('button[aria-label="Play render.mp4"]')!.click(),
+  );
+  expect(mocks.fetch).toHaveBeenCalledExactlyOnceWith({ botId: "bot-1" }, "render-1");
+  expect(container.querySelector("video")?.controls).toBe(true);
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
+});
+
 it("pauses a video when the chat is covered and leaves it paused when uncovered", async () => {
   const renderVideo = (covered: boolean) =>
     root?.render(

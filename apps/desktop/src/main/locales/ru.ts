@@ -338,4 +338,8 @@ export const RU_MESSAGES: Record<string, string> = {
     "Чтобы выбирать, разрешите VNBot в Системные настройки > Конфиденциальность и безопасность > Универсальный доступ.",
   "Turn on accessibility support to pick.":
     "Включите поддержку специальных возможностей, чтобы выбирать.",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "Установить Google Antigravity CLI при необходимости и войти на этом компьютере?",
+  "Bots on this server may use your Google account and quota.":
+    "Боты на этом сервере могут использовать ваш аккаунт Google и квоту.",
 };

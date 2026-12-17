@@ -21154,3 +21154,31 @@ msgstr "Đã lưu giọng nói cho tài khoản, nhưng điện thoại này kh�
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Your account voice was saved. This phone still uses its own voice."
 msgstr "Đã lưu giọng nói cho tài khoản. Điện thoại này vẫn dùng giọng riêng trên máy."
+
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Chat accepts this file, but the bot’s computer can only read files up to {0}. It stays in the chat; send a smaller copy if a tool needs it."
+msgstr "Chat nhận được tệp này, nhưng máy bot chỉ đọc được tệp tối đa {0}. Tệp vẫn nằm trong chat; hãy gửi bản nhỏ hơn nếu bot cần dùng với công cụ."
+
+#: apps/web/src/pages/model-settings/connection-controls.tsx
+msgid "Confirm"
+msgstr "Xác nhận"
+
+#: apps/web/src/pages/model-settings/connection-controls.tsx
+msgid "Install and sign in to {providerLabel}"
+msgstr "Cài và đăng nhập {providerLabel}"
+
+#: apps/web/src/pages/model-settings/connection-controls.tsx
+msgid "Installation or sign-in failed. Check your connection and try again."
+msgstr "Không cài được hoặc chưa đăng nhập xong. Hãy kiểm tra kết nối và thử lại."
+
+#: apps/web/src/pages/model-settings/connection-controls.tsx
+msgid "Paste the sign-in code"
+msgstr "Dán mã đăng nhập"
+
+#: apps/web/src/pages/shell/computers/use-computer-controls.tsx
+msgid "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."
+msgstr "Máy dùng chung không dùng được trong chat riêng. Chủ bot hoặc chủ Không gian có thể đổi chế độ trò chuyện trong cài đặt bot."
+
+#: apps/web/src/pages/model-settings/connection-controls.tsx
+msgid "Waiting for sign-in…"
+msgstr "Đang chờ đăng nhập…"

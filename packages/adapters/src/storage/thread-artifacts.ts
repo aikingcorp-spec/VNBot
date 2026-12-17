@@ -6,7 +6,6 @@ import type {
   ComputerRef,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
 import type { AttachmentImageMimeType, ComputerMode, MessageBlock } from "@rakazo/contracts";
 import {
   ARTIFACT_DESCRIPTION_MAX_LENGTH,
@@ -14,6 +13,7 @@ import {
   ATTACHMENT_MAX_BYTES,
   attachmentMaxCount,
   attachmentSizeLabel,
+  BOT_OUTPUT_MAX_BYTES,
   HISTORY_ATTACHMENTS_PER_RESPONSE,
   MCP_APP_MIME_TYPE,
   stepScreenshotMimeType,
@@ -41,13 +41,29 @@ export type MaterializedThreadFile = {
   mimeType: string;
   size: number;
   path: string;
+  /** Too big for this bot's computer: it stays in the chat and is never copied there. */
+  chatOnly?: true;
 };
+
+type ThreadFileLimits = { maxUploadSizeBytes?: number; maxBotOutputBytes?: number };
+
+/**
+ * The largest file a chat hands its bot. A person's upload was held to the upload limit when it
+ * was sent, so the bigger of the two limits only lets through what another bot made.
+ */
+function threadFileMaxBytes(deps: ThreadFileLimits): number {
+  return Math.max(
+    deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES,
+    deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES,
+  );
+}
 
 export async function attachWorkspaceFileToThread(
   deps: {
     prisma: PrismaClient;
     artifacts: ArtifactStore;
-    maxUploadSizeBytes?: number;
+    /** The largest file a bot may put in its chat; BOT_OUTPUT_MAX_BYTES when unset. */
+    maxBotOutputBytes?: number;
     /** Signals the Space's artifacts once the file is attached, so open lists show it. */
     events?: Pick<ThreadEvents, "publishSpaceChange">;
   },
@@ -77,10 +93,9 @@ export async function attachWorkspaceFileToThread(
     mimeType,
   );
   validateAttachmentMimeType(mimeType);
-  if (input.bytes.byteLength > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {
-    throw new Error(
-      `file exceeds the ${attachmentSizeLabel(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)} attachment limit`,
-    );
+  const maxBytes = deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES;
+  if (input.bytes.byteLength > maxBytes) {
+    throw new Error(`file exceeds the ${attachmentSizeLabel(maxBytes)} attachment limit`);
   }
 
   const context = {
@@ -192,9 +207,11 @@ function threadFileMetadata(
 
 /** Resolve current attachments without reading their bytes or waking a computer. */
 export async function listCurrentTurnFiles(
-  deps: { prisma: PrismaClient; maxUploadSizeBytes?: number },
+  deps: { prisma: PrismaClient } & ThreadFileLimits,
   blocks: MessageBlock[] | undefined,
   context: AdapterContext,
+  /** The largest file this bot's computer takes; bigger files stay in the chat. */
+  computerFileBytes?: number,
 ): Promise<MaterializedThreadFile[]> {
   const attached = attachmentBlocks(blocks);
   if (!attached.length) return [];
@@ -202,12 +219,15 @@ export async function listCurrentTurnFiles(
   return attached.map((block) => {
     const row = byId.get(block.artifactId);
     if (!row) throw new Error(`Attached file is unavailable: ${block.name}`);
-    if (row.size > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {
+    if (row.size > threadFileMaxBytes(deps)) {
       throw new Error(
-        `Attached file exceeds the ${attachmentSizeLabel(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)} limit: ${row.name}`,
+        `Attached file exceeds the ${attachmentSizeLabel(threadFileMaxBytes(deps))} limit: ${row.name}`,
       );
     }
-    return threadFileMetadata(row);
+    const metadata = threadFileMetadata(row);
+    return computerFileBytes !== undefined && row.size > computerFileBytes
+      ? { ...metadata, chatOnly: true as const }
+      : metadata;
   });
 }
 
@@ -216,6 +236,7 @@ export async function materializeCurrentTurnFiles(
     prisma: PrismaClient;
     artifacts: ArtifactStore;
     maxUploadSizeBytes?: number;
+    maxBotOutputBytes?: number;
     sandbox: SandboxProvider;
   },
   blocks: MessageBlock[] | undefined,
@@ -244,18 +265,17 @@ async function materializeThreadFiles(
   const materialized: MaterializedThreadFile[] = [];
   const computer = await input.computer();
   const fileLimit = sandboxKindCapabilities(computer.kind).maxFileBytes;
-  if (
-    !preserveExisting &&
-    fileLimit !== undefined &&
-    [...byId.values()].some((row) => row.size > fileLimit)
-  ) {
-    throw new SandboxFileTooLargeError(fileLimit);
-  }
 
   for (const block of fileBlocks) {
     const row = byId.get(block.artifactId);
     if (!row) throw new Error(`Attached file is unavailable: ${block.name}`);
     const metadata = threadFileMetadata(row);
+    // Checked before anything is written, so one file too big for the computer leaves the
+    // others to copy and the computer's tools working.
+    if (fileLimit !== undefined && row.size > fileLimit) {
+      materialized.push({ ...metadata, chatOnly: true });
+      continue;
+    }
     const workspacePath = resolveBotWorkspacePath(
       input.computerMode,
       input.context.botId,
@@ -269,9 +289,9 @@ async function materializeThreadFiles(
       : false;
     if (!exists) {
       const bytes = await deps.artifacts.get(row.storageKey, input.context);
-      if (bytes.byteLength > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {
+      if (bytes.byteLength > threadFileMaxBytes(deps)) {
         throw new Error(
-          `Attached file exceeds the ${attachmentSizeLabel(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)} limit: ${row.name}`,
+          `Attached file exceeds the ${attachmentSizeLabel(threadFileMaxBytes(deps))} limit: ${row.name}`,
         );
       }
       input.markWorkspaceDirty?.();
@@ -289,7 +309,7 @@ async function materializeThreadFiles(
 
 type RecentThreadFileDeps = Pick<
   Parameters<typeof materializeCurrentTurnFiles>[0],
-  "prisma" | "maxUploadSizeBytes"
+  "prisma" | "maxUploadSizeBytes" | "maxBotOutputBytes"
 > & { maxAttachmentsPerMessage?: number };
 
 export async function materializeRecentThreadFiles(
@@ -390,17 +410,24 @@ export async function listRecentThreadFiles(
     context: AdapterContext;
     skipMessageId?: string | null;
     maxTurns: number;
+    /** The largest file this bot's computer takes; bigger files stay in the chat. */
+    computerFileBytes?: number;
   },
 ): Promise<MaterializedThreadFile[]> {
   const blocks = recentAttachmentBlocks(history, messages, input);
   if (!blocks.length) return [];
   const byId = await attachedArtifacts(deps.prisma, blocks, input.context);
-  const limit = deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES;
+  const limit = threadFileMaxBytes(deps);
   return blocks
     .flatMap((block) => {
       const row = byId.get(block.artifactId);
       if (!row || row.size > limit) return [];
-      return [threadFileMetadata(row)];
+      const metadata = threadFileMetadata(row);
+      return [
+        input.computerFileBytes !== undefined && row.size > input.computerFileBytes
+          ? { ...metadata, chatOnly: true as const }
+          : metadata,
+      ];
     })
     .slice(0, attachmentMaxCount(deps));
 }

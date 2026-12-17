@@ -332,4 +332,8 @@ export const ID_MESSAGES: Record<string, string> = {
   "It will receive your audio and window text, and may see images of the whole app window.":
     "Penyedia akan menerima audio Anda dan teks di jendela, serta mungkin melihat gambar seluruh jendela aplikasi.",
   "Start live control": "Mulai kontrol langsung",
+  "Install Google Antigravity CLI if needed and sign in on this computer?":
+    "Pasang Google Antigravity CLI jika perlu dan masuk di komputer ini?",
+  "Bots on this server may use your Google account and quota.":
+    "Bot di server ini dapat menggunakan akun Google dan kuota Anda.",
 };

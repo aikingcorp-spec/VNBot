@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { ConnectorApp, ConnectorWorkspaceFiles } from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
+import { BOT_OUTPUT_MAX_BYTES } from "@rakazo/contracts";
 import { inferAttachmentMimeType, isBackgroundRunTrigger, redactSecrets } from "@rakazo/core";
 import { normalizedHttpUrl } from "@rakazo/core/egress";
 import { getLogger } from "@rakazo/logging";
@@ -47,7 +47,9 @@ function sanitizeDownloadFilename(rawName: string): string {
 
 function connectorWorkspaceFiles(ctx: RunContext, call: ToolCall): ConnectorWorkspaceFiles {
   const { deps, bot, context } = ctx;
-  const maxBytes = deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES;
+  // A file the bot sends out from its computer is bot output, held to the same limit as one
+  // it attaches to its chat.
+  const maxBytes = deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES;
   return {
     async readFile(rawPath: string) {
       const storedPath = resolveBotWorkspacePath(ctx.computer.mode, bot.id, rawPath);
