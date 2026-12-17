@@ -99,14 +99,51 @@ describe("current-turn thread files", () => {
     );
     expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("space", "artifacts");
   });
-  it("rejects generated output above a lower configured attachment limit before storage", async () => {
+  it("stores a bot's 20 MiB render, above the upload limit, and refuses one past the bot output limit", async () => {
+    const artifact = {
+      findFirst: vi.fn().mockResolvedValue(null),
+      create: vi.fn(async ({ data }) => ({ id: "artifact", ...data })),
+    };
+    const tx = { artifact, $queryRaw: vi.fn().mockResolvedValue([]) };
+    const put = vi.fn().mockResolvedValue({ id: "stored" });
+    const deps = {
+      prisma: {
+        run: { findUnique: vi.fn(async () => null) },
+        artifact,
+        $transaction: async (work: (client: typeof tx) => Promise<unknown>) => work(tx),
+      } as unknown as PrismaClient,
+      artifacts: { put } as unknown as ArtifactStore,
+    };
+    const input = {
+      spaceId: "space",
+      userId: "owner",
+      botId: "bot",
+      runId: "run",
+      filePath: "out/render.mp4",
+      operationId: "op",
+    };
+    const result = await attachWorkspaceFileToThread(deps, {
+      ...input,
+      bytes: new Uint8Array(20 * 1024 * 1024),
+    });
+    expect(result.block).toMatchObject({ name: "render.mp4", mimeType: "video/mp4" });
+    expect(put).toHaveBeenCalledOnce();
+    await expect(
+      attachWorkspaceFileToThread(deps, {
+        ...input,
+        bytes: new Uint8Array(50 * 1024 * 1024 + 1),
+      }),
+    ).rejects.toThrow("50 MiB attachment limit");
+    expect(put).toHaveBeenCalledOnce();
+  });
+  it("rejects generated output above a lower configured bot output limit before storage", async () => {
     const put = vi.fn();
     await expect(
       attachWorkspaceFileToThread(
         {
           prisma: {} as PrismaClient,
           artifacts: { put } as unknown as ArtifactStore,
-          maxUploadSizeBytes: 3,
+          maxBotOutputBytes: 3,
         },
         {
           spaceId: "space",

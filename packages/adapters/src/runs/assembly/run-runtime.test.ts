@@ -1,4 +1,4 @@
-import { phoneCallSettings, uploadSizeFromEnv } from "@rakazo/core";
+import { botOutputSizeFromEnv, phoneCallSettings, uploadSizeFromEnv } from "@rakazo/core";
 import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
 import { describe, expect, it } from "vitest";
 import { mcpStdioOptionsFromEnv } from "../../mcp/mcp-connector.js";
@@ -38,6 +38,7 @@ function previousWorkerValues(source: NodeJS.ProcessEnv) {
     deploymentLabs: deploymentLabsFromEnv(source),
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
+    maxBotOutputBytes: botOutputSizeFromEnv(source),
     workspaceSaveLimits: workspaceSaveLimits(source),
     inboundEmailDomain: source.INBOUND_EMAIL_DOMAIN?.trim().toLowerCase() || undefined,
     webOrigin: webOriginFromEnv(source),

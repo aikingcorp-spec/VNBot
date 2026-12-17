@@ -8,7 +8,7 @@ import {
 } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
-  ATTACHMENT_MAX_BYTES,
+  BOT_OUTPUT_MAX_BYTES,
   isAttachmentImageMimeType,
   ProductItemSchema,
   ProductsInputSchema,
@@ -593,7 +593,7 @@ export const fileTools: ToolHandlers = {
           if (read.error === FILE_NOT_READABLE) return fail(attachmentPathError(ctx, filePath));
           if (read.error === FILE_TOO_LARGE)
             return fail(
-              `File too large to attach (limit ${read.maxBytes ?? deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES} bytes). Keep the original and attach a smaller copy made from it. Do not regenerate the file.`,
+              `File too large to attach (limit ${read.maxBytes ?? deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES} bytes). Keep the original and attach a smaller copy made from it. Do not regenerate the file.`,
             );
           if (read.error === COMPUTER_UNREACHABLE)
             return fail("Computer unavailable. Retry later with the existing file.");
@@ -709,7 +709,7 @@ export async function readWorkspaceFile(
       await ctx.computer.get("tool", call.name),
       resolveBotWorkspacePath(ctx.computer.mode, bot.id, filePath),
       context,
-      { maxBytes: deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES },
+      { maxBytes: deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES },
     );
   } catch (error) {
     if (isSandboxProviderOutage(error) || error instanceof SandboxProviderAccountError) {
@@ -771,7 +771,7 @@ export async function saveWorkspaceFile(
     {
       prisma: deps.prisma,
       artifacts: deps.artifacts,
-      maxUploadSizeBytes: deps.maxUploadSizeBytes,
+      maxBotOutputBytes: deps.maxBotOutputBytes,
       events: deps.events,
     },
     {

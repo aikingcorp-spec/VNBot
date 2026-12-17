@@ -44,6 +44,8 @@ export interface ExecutorDeps {
   /** The present moment the agent is told; evals move it to a follow-up's due time. */
   now?: () => Date;
   maxUploadSizeBytes?: number;
+  /** The largest file a bot may put in its chat (see BOT_OUTPUT_MAX_BYTES). */
+  maxBotOutputBytes?: number;
   maxAttachmentsPerMessage?: number;
   contextStrategy?: AgentContextStrategy;
   prisma: PrismaClient;

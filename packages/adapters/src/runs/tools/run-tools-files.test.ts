@@ -525,7 +525,8 @@ describe("attach_file read failures", () => {
         artifacts: {},
         events: { append },
         sandbox: { readFile },
-        maxUploadSizeBytes: 1024,
+        maxUploadSizeBytes: 512,
+        maxBotOutputBytes: 1024,
       },
     } as unknown as RunContext;
     const result = await fileTools.attach_file!(ctx, {

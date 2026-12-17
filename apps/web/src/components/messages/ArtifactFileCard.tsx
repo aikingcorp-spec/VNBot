@@ -2,7 +2,11 @@ import { i18n } from "@lingui/core";
 import { ph, t as translate } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import { artifactPreviewKind, isAttachmentAudioMimeType } from "@rakazo/contracts";
+import {
+  ATTACHMENT_MAX_BYTES,
+  artifactPreviewKind,
+  isAttachmentAudioMimeType,
+} from "@rakazo/contracts";
 import { fileSizeParts } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import {
@@ -445,9 +449,15 @@ function AudioArtifactPreview({ onDownload, ...props }: PlayableArtifactProps) {
   );
 }
 
+/**
+ * A clip this size or smaller loads as it scrolls into view so its first frame shows. A bigger one,
+ * such as a video a bot rendered, waits for Play: scrolling past it costs no download.
+ */
+const VIDEO_PRELOAD_MAX_BYTES = ATTACHMENT_MAX_BYTES;
+
 function VideoArtifactPreview({ onDownload, ...props }: PlayableArtifactProps) {
   const { t } = useLingui();
-  const { name } = props;
+  const { name, size } = props;
   const { state, loadMedia, playbackFailed } = useArtifactPlayback(props);
   const paused = useContext(AttachmentPlaybackPausedContext);
   const frame = useRef<HTMLDivElement>(null);
@@ -459,8 +469,8 @@ function VideoArtifactPreview({ onDownload, ...props }: PlayableArtifactProps) {
   const preload = useEffectEvent(() => void loadMedia());
 
   useEffect(() => {
-    if (near) preload();
-  }, [near]);
+    if (near && size <= VIDEO_PRELOAD_MAX_BYTES) preload();
+  }, [near, size]);
 
   function playLoadedVideo(player: HTMLVideoElement, src: string) {
     startedSrc.current = src;

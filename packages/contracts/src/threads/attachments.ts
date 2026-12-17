@@ -1,5 +1,11 @@
 /** Default for deployments and clients connected to older servers. */
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+/**
+ * Default cap for a file a bot puts in its chat: a render, an export or a video it made. Bigger
+ * than an upload because the bytes come from the bot's own computer or a finished render, not over
+ * someone's connection, and someone usually wants to check the result. Each server can lower it.
+ */
+export const BOT_OUTPUT_MAX_BYTES = 50 * 1024 * 1024;
 export const ATTACHMENT_MAX_COUNT = 4;
 /** Hard ceiling for the configurable per-message limit. */
 export const ATTACHMENT_COUNT_CEILING = 100;

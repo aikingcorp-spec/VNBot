@@ -14,6 +14,7 @@ import {
   ATTACHMENT_MAX_BYTES,
   attachmentMaxCount,
   attachmentSizeLabel,
+  BOT_OUTPUT_MAX_BYTES,
   HISTORY_ATTACHMENTS_PER_RESPONSE,
   MCP_APP_MIME_TYPE,
   stepScreenshotMimeType,
@@ -47,7 +48,8 @@ export async function attachWorkspaceFileToThread(
   deps: {
     prisma: PrismaClient;
     artifacts: ArtifactStore;
-    maxUploadSizeBytes?: number;
+    /** The largest file a bot may put in its chat; BOT_OUTPUT_MAX_BYTES when unset. */
+    maxBotOutputBytes?: number;
     /** Signals the Space's artifacts once the file is attached, so open lists show it. */
     events?: Pick<ThreadEvents, "publishSpaceChange">;
   },
@@ -77,10 +79,9 @@ export async function attachWorkspaceFileToThread(
     mimeType,
   );
   validateAttachmentMimeType(mimeType);
-  if (input.bytes.byteLength > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {
-    throw new Error(
-      `file exceeds the ${attachmentSizeLabel(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)} attachment limit`,
-    );
+  const maxBytes = deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES;
+  if (input.bytes.byteLength > maxBytes) {
+    throw new Error(`file exceeds the ${attachmentSizeLabel(maxBytes)} attachment limit`);
   }
 
   const context = {

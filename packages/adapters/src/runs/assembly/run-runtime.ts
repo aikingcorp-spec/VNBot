@@ -15,6 +15,7 @@ import type { LabFeature } from "@rakazo/contracts";
 import {
   attachmentCountFromEnv,
   availableChatApps,
+  botOutputSizeFromEnv,
   mcpSourcePresetsFor,
   messagingProviderName,
   PUBLIC_INTEGRATION_CATALOG_URL,
@@ -128,6 +129,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanE
   phoneCallRingSeconds: number;
   phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
+  maxBotOutputBytes: number;
   maxAttachmentsPerMessage: number;
   /** What one computer save may copy; read once from `WORKSPACE_SAVE_MAX_GB`. */
   workspaceSaveLimits: WorkspaceExportLimits;
@@ -170,6 +172,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     deploymentLabs: deploymentLabsFromEnv(source),
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
+    maxBotOutputBytes: botOutputSizeFromEnv(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
     workspaceSaveLimits: workspaceSaveLimits(source),
     inboundEmailDomain: source.INBOUND_EMAIL_DOMAIN?.trim().toLowerCase() || undefined,
@@ -320,6 +323,7 @@ type SetByRunRuntime =
   | "phoneCallCooldownMinutes"
   | "inboundEmailDomain"
   | "maxUploadSizeBytes"
+  | "maxBotOutputBytes"
   | "maxAttachmentsPerMessage"
   | "messaging"
   | "messagingDelivery";
@@ -397,6 +401,7 @@ export function createRunRuntime(
       env.encryptionKey,
     ),
     maxUploadSizeBytes: env.maxUploadSizeBytes,
+    maxBotOutputBytes: env.maxBotOutputBytes,
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
     connector: connectors.stack.connector,
     connectors: connectors.stack.connector,
@@ -491,6 +496,7 @@ export function createRunRuntime(
     mediaGeneration: deps.mediaGeneration,
     phoneCalls: deps.phoneCalls,
     maxUploadSizeBytes: env.maxUploadSizeBytes,
+    maxBotOutputBytes: env.maxBotOutputBytes,
     lifecycleEmail,
     meetingWork,
     meetingCalendarSync:
