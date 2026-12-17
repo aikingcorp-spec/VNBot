@@ -292,6 +292,15 @@ describe("computer boot", () => {
     const handler = new RPCHandler(createRouter(routerDeps(prisma)), {
       clientInterceptors: [onError((error, { path }) => handleRpcError(error, path))],
     });
+    const { response: versions } = await handler.handle(
+      new Request("https://api.example.test/rpc/computer/homeVersions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ json: { botId: stoppedBot.id } }),
+      }),
+      { prefix: "/rpc", context: { actor } },
+    );
+    expect(await versions?.json()).toMatchObject({ json: [] });
     for (const route of [
       "boot",
       "stop",

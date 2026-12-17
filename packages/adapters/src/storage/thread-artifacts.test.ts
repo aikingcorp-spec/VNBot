@@ -193,6 +193,15 @@ describe("current-turn thread files", () => {
     await expect(materializeCurrentTurnFiles(deps, blocks, input)).resolves.toHaveLength(1);
     expect(writeFile).toHaveBeenCalledOnce();
     writeFile.mockClear();
+    vi.mocked(deps.artifacts.get).mockClear();
+    await expect(
+      materializeCurrentTurnFiles(deps, blocks, {
+        ...input,
+        computer: async () => ({ ...(await input.computer()), kind: "desktop" as const }),
+      }),
+    ).rejects.toMatchObject({ code: "SANDBOX_FILE_TOO_LARGE", maxBytes: 8 * 1024 * 1024 });
+    expect(deps.artifacts.get).not.toHaveBeenCalled();
+    expect(writeFile).not.toHaveBeenCalled();
     await expect(
       materializeCurrentTurnFiles({ ...deps, maxUploadSizeBytes: 2 * 1024 * 1024 }, blocks, input),
     ).rejects.toThrow("2 MiB limit");

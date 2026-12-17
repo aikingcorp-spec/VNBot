@@ -31,9 +31,19 @@ export function ComputerHomeVersions({ botId }: { botId: string }) {
     return (
       <div className="flex min-h-12 items-center justify-between gap-3 text-body text-foreground">
         <Trans>Computer files</Trans>
-        <span className="text-body-sm text-destructive">
-          <Trans>Could not load</Trans>
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-body-sm text-destructive">
+            <Trans>Could not load</Trans>
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={listing.isFetching}
+            onClick={() => void listing.refetch()}
+          >
+            <Trans>Try again</Trans>
+          </Button>
+        </div>
       </div>
     );
   if (!versions.length) return null;

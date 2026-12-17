@@ -1,6 +1,7 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import { computerFileInputSchema } from "../../../integrations/computer-file-input.tool-definition.js";
 import { COMPOSIO_MULTI_EXECUTE_TOOL } from "./composio-batch.js";
+import { isFileUploadableNode } from "./composio-file-staging.js";
 
 type Schema = Record<string, unknown>;
 
@@ -22,7 +23,6 @@ export type ComposioFileClient = {
   };
 };
 
-const FILE_INPUT = "file_uploadable";
 const SCHEMA_RESULT_TOOLS = new Set(["COMPOSIO_SEARCH_TOOLS", "COMPOSIO_GET_TOOL_SCHEMAS"]);
 const SCHEMA_VARIANTS = ["anyOf", "oneOf", "allOf"] as const;
 const SCHEMA_CACHE_LIMIT = 500;
@@ -34,7 +34,7 @@ function isObject(value: unknown): value is Schema {
 function hasFileInput(schema: unknown): boolean {
   if (Array.isArray(schema)) return schema.some(hasFileInput);
   if (!isObject(schema)) return false;
-  if (schema[FILE_INPUT] === true) return true;
+  if (isFileUploadableNode(schema)) return true;
   return Object.values(schema).some(hasFileInput);
 }
 
@@ -56,7 +56,7 @@ function isTextSchema(schema: unknown): boolean {
 export function withComputerFileInputs(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withComputerFileInputs);
   if (!isObject(value)) return value;
-  if (value[FILE_INPUT] === true) return computerFileInputSchema(value.description);
+  if (isFileUploadableNode(value)) return computerFileInputSchema(value.description);
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [key, withComputerFileInputs(item)]),
   );
@@ -68,7 +68,7 @@ async function withUploadedFiles(
   upload: (path: string) => Promise<unknown>,
 ): Promise<unknown> {
   if (!isObject(schema)) return value;
-  if (schema[FILE_INPUT] === true) return typeof value === "string" ? upload(value) : value;
+  if (isFileUploadableNode(schema)) return typeof value === "string" ? upload(value) : value;
   let next = value;
   for (const key of SCHEMA_VARIANTS) {
     const variants = schema[key];
@@ -122,14 +122,21 @@ export function composioFileInputs(sdk: () => Promise<ComposioFileClient>) {
     const tool = await fileInputTool(slug, context.signal);
     if (!tool) return args;
     const { files } = await sdk();
-    if (!files) return args;
     const prepared = await withUploadedFiles(tool.inputParameters, args, async (path) => {
+      if (!files?.upload) throw new Error("Composio file upload is unavailable.");
       const file = await read(path);
-      return files.upload({
+      const uploaded = await files.upload({
         file: new File([new Uint8Array(file.content)], file.name, { type: file.mimeType }),
         toolSlug: slug,
         toolkitSlug: tool.toolkit,
       });
+      if (typeof uploaded?.s3key !== "string" || !uploaded.s3key.trim())
+        throw new Error("Composio file upload did not return a storage key.");
+      return {
+        name: uploaded.name || file.name,
+        mimetype: uploaded.mimetype || file.mimeType,
+        s3key: uploaded.s3key,
+      };
     });
     return isObject(prepared) ? prepared : args;
   }

@@ -28,9 +28,14 @@ export const antigravityAgent: AcpAgentDescriptor = {
       process.platform === "win32" && !("PATH" in env) && "Path" in env ? "Path" : "PATH";
     const currentPath = env[pathKey] ?? "";
     const parts = currentPath.split(delimiter).filter(Boolean);
-    const nextEnv = parts.includes(cliBinDir)
-      ? env
-      : { ...env, [pathKey]: [...parts, cliBinDir].join(delimiter) };
+    const dirs =
+      process.platform === "win32" && env.LOCALAPPDATA
+        ? [join(env.LOCALAPPDATA, "agy", "bin"), cliBinDir]
+        : [cliBinDir];
+    const missing = dirs.filter((dir) => !parts.includes(dir));
+    const nextEnv = missing.length
+      ? { ...env, [pathKey]: [...parts, ...missing].join(delimiter) }
+      : env;
     // The CLI advertises HTTP MCP support only with a process per session.
     return { args: ["acp", "--gemini-dir", profile, "--process-per-session"], env: nextEnv };
   },

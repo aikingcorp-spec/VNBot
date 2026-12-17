@@ -1415,6 +1415,29 @@ describe("threadSnapshot", () => {
       controlLeaseId: "lease-1",
       takeoverRequested: true,
     });
+    tx.computer.findUnique.mockClear();
+    const privateChat = await threadSnapshot(
+      { prisma },
+      {
+        kind: "bot",
+        botId: "bot-1",
+        threadId: "thread-1",
+        bot: {
+          name: "Ada",
+          spaceId: "space-1",
+          conversationMode: "private",
+          computer: { ...resolved, kind: "desktop" },
+        },
+      } as unknown as ThreadTarget,
+      "user-1",
+    );
+    expect(tx.computer.findUnique).not.toHaveBeenCalled();
+    expect(privateChat.computer).toMatchObject({
+      privateChatOff: true,
+      controlHolder: "none",
+      screenAvailable: false,
+    });
+    expect(privateChat.computer).not.toHaveProperty("controlLeaseId");
   });
 });
 

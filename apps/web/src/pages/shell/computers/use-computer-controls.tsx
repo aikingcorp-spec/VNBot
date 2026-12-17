@@ -66,7 +66,7 @@ export function useComputerControls({
   onUpgrade: () => void;
   onSendError: (message: string) => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const {
     computer,
     commitComputer,
@@ -282,6 +282,7 @@ export function useComputerControls({
   const panelDesktopBootBotId =
     panel === "settings" &&
     !computerOpen &&
+    !computer?.privateChatOff &&
     runsOnUserMachine(computer) &&
     (computer?.state === "stopped" || computer?.state === "suspended") &&
     !booting &&
@@ -409,6 +410,10 @@ export function useComputerControls({
     setComputerOpen(true);
     computerOpenRef.current = true;
     computerVisible.current = true;
+    if (targetComputer?.privateChatOff) {
+      await refreshComputerFor(id, false).catch(() => undefined);
+      return false;
+    }
     if (bootInFlight && !takeControl) {
       // An external boot may have finished since this snapshot was cached.
       if (!bootsInFlight.current.has(id)) await refreshComputerFor(id).catch(() => undefined);
@@ -520,7 +525,15 @@ export function useComputerControls({
   const allowanceUsed = computer?.state !== "running" && isComputerAllowanceUsed(computerFailure);
   const busyBotName =
     !running && refusedBootBotId === computer?.botId ? computer?.busyBotName : null;
-  const computerScreenError = computerFailure ? (
+  const privateChatOff =
+    computer?.privateChatOff || computerFailure === "This bot's computer is off in private chats.";
+  const computerScreenError = privateChatOff ? (
+    <p role="alert" className="px-6 text-center text-body text-muted-foreground">
+      {i18n.locale === "vi"
+        ? "Máy dùng chung không khả dụng trong chat riêng. Chủ bot hoặc chủ không gian có thể đổi chế độ trò chuyện trong cài đặt bot."
+        : "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."}
+    </p>
+  ) : computerFailure ? (
     <div role="alert" className="flex flex-col items-center gap-3 px-6 text-center text-body">
       {screenFailure ? (
         <p>

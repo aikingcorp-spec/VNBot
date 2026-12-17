@@ -165,6 +165,7 @@ export async function computerStatus(
       ),
   ]);
   const status = toComputerStatus(botId, computer, work, shared, actor.userId);
+  if (computerOff) return { ...status, privateChatOff: true };
   const otherBotControls = status.controlHolder === "user" && status.controlBotId !== botId;
   const revokePending =
     bot.computer?.controlLeaseId &&

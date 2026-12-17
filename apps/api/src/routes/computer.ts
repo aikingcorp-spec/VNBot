@@ -63,6 +63,7 @@ import {
   isPrivateBot,
   isRecordNotFound,
   isSpaceOwner,
+  PrivateChatComputerOffError,
   parseComputerMode,
   recordComputerRunEnd,
   visibleBotWhere,
@@ -467,7 +468,13 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       homeVersions: authed.computer.homeVersions.handler(async ({ context, input }) => {
-        const computer = (await getComputerBot(deps, context.actor, input.botId)).computer;
+        const bot = await getComputerBot(deps, context.actor, input.botId).catch(
+          (error: unknown) => {
+            if (error instanceof PrivateChatComputerOffError) return null;
+            throw error;
+          },
+        );
+        const computer = bot?.computer;
         if (!computer) return [];
         const store = versionedHomeStore(deps.home, computer);
         if (!store) return [];

@@ -77,6 +77,7 @@ test("launches with a narrow preload bridge and an isolated renderer", async () 
     return {
       computerKeys: desktop?.computer ? Object.keys(desktop.computer).sort() : [],
       deviceKeys: desktop?.device ? Object.keys(desktop.device).sort() : [],
+      installer: await desktop?.antigravity?.("available"),
       bridgeKeys: desktop ? Object.keys(desktop).sort() : [],
       windowKeys: desktop ? Object.keys(desktop.window).sort() : [],
       updateKeys: desktop ? Object.keys(desktop.update).sort() : [],
@@ -95,7 +96,9 @@ test("launches with a narrow preload bridge and an isolated renderer", async () 
     };
   });
 
+  expect(renderer.installer).toBe("unavailable");
   expect(renderer.bridgeKeys).toEqual([
+    "antigravity",
     "appIcon",
     "appearance",
     "badge",

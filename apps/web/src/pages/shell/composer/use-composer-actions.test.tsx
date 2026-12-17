@@ -160,6 +160,23 @@ it.each([undefined, 1, 8])(
   },
 );
 
+it("warns about the current computer limit and keeps chat attachments available", () => {
+  activeSnapshot = {
+    computer: { botId: activeChat, maxFileBytes: 8 * 1024 * 1024 },
+  } as ThreadSnapshot;
+  const file = new File([new Uint8Array(8 * 1024 * 1024 + 1)], "sample.txt", {
+    type: "text/plain",
+  });
+  act(() => void latest.onAttachmentPick([file]));
+  expect(latest.activePendingAttachments).toHaveLength(1);
+  expect(latest.attachmentNotice).toContain("8 MiB");
+  switchChat("bot-2");
+  expect(latest.attachmentNotice).toBeNull();
+  switchChat("bot-1");
+  act(() => latest.removeAttachment(latest.activePendingAttachments[0]!));
+  expect(latest.attachmentNotice).toBeNull();
+});
+
 it("removes only the picked attachment when name, size and date match another", () => {
   // Two picks of equal metadata used to derive the same id, so removing one dropped both.
   const fileA = new File(["a"], "a.txt", { type: "text/plain", lastModified: 100 });

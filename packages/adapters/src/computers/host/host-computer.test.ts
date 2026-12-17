@@ -311,6 +311,16 @@ describe("native host computer transport", () => {
     expect(await client.listFiles(computer, "nested", context)).toMatchObject([
       { path: "nested/file.bin", kind: "file", size: 5 },
     ]);
+    await expect(
+      client.writeFile(
+        computer,
+        {
+          path: "nested/file.bin",
+          content: new Uint8Array(HOST_COMPUTER_TRANSFER_MAX_FILE_BYTES + 1),
+        },
+        context,
+      ),
+    ).rejects.toStrictEqual(new SandboxFileTooLargeError(HOST_COMPUTER_TRANSFER_MAX_FILE_BYTES));
     const files = await collect(client.exportWorkspace(computer, context));
     expect(files).toMatchObject([{ path: "nested/file.bin", content }]);
     await writeFile(

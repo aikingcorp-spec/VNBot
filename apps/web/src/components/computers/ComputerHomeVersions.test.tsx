@@ -92,8 +92,10 @@ it("shows nothing until the computer has an earlier version", async () => {
 it("says when the versions could not be read", async () => {
   computer.homeVersions.mockRejectedValue(new Error("storage down"));
   await act(async () => root.render(<ComputerHomeVersions botId="bot-1" />));
-  await vi.waitFor(() => expect(host.textContent).toBe("Computer filesCould not load"));
-  expect(host.querySelector("button")).toBeNull();
+  await vi.waitFor(() => expect(host.textContent).toBe("Computer filesCould not loadTry again"));
+  computer.homeVersions.mockResolvedValue(versions);
+  await click("Try again");
+  await vi.waitFor(() => expect(host.textContent).toContain("Restore earlier version"));
 });
 
 it("restores the chosen version and reads the versions again", async () => {
