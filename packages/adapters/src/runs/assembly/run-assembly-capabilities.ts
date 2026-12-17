@@ -240,7 +240,8 @@ export async function prepareRunComputer(
                   markWorkspaceDirty: workspaceCheckpoint.markDirty,
                 },
               );
-              workspaceCheckpoint.markFiles(files);
+              // A chat-only file was never written, so it needs no checkpoint.
+              workspaceCheckpoint.markFiles(files.filter((file) => !file.chatOnly));
               pendingTurnFiles.shift();
             }
             const earlier = earlierFiles.take();
@@ -266,18 +267,12 @@ export async function prepareRunComputer(
   let recentThreadFiles: Awaited<ReturnType<typeof listRecentThreadFiles>> = [];
   try {
     if (artifacts && computerAvailable) {
-      currentTurnFiles = await listCurrentTurnFiles(
-        deps,
-        turnBlocks,
-        context,
-        sandboxKindCapabilities(computerKind).maxFileBytes,
-      );
-      recentThreadFiles = await listRecentThreadFiles(
-        deps,
-        history,
-        historyMessages,
-        recentFilesInput,
-      );
+      const computerFileBytes = sandboxKindCapabilities(computerKind).maxFileBytes;
+      currentTurnFiles = await listCurrentTurnFiles(deps, turnBlocks, context, computerFileBytes);
+      recentThreadFiles = await listRecentThreadFiles(deps, history, historyMessages, {
+        ...recentFilesInput,
+        computerFileBytes,
+      });
     }
   } catch (error) {
     await workspaceCheckpoint.flush().catch(() => undefined);

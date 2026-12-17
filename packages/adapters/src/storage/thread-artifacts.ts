@@ -410,6 +410,8 @@ export async function listRecentThreadFiles(
     context: AdapterContext;
     skipMessageId?: string | null;
     maxTurns: number;
+    /** The largest file this bot's computer takes; bigger files stay in the chat. */
+    computerFileBytes?: number;
   },
 ): Promise<MaterializedThreadFile[]> {
   const blocks = recentAttachmentBlocks(history, messages, input);
@@ -420,7 +422,12 @@ export async function listRecentThreadFiles(
     .flatMap((block) => {
       const row = byId.get(block.artifactId);
       if (!row || row.size > limit) return [];
-      return [threadFileMetadata(row)];
+      const metadata = threadFileMetadata(row);
+      return [
+        input.computerFileBytes !== undefined && row.size > input.computerFileBytes
+          ? { ...metadata, chatOnly: true as const }
+          : metadata,
+      ];
     })
     .slice(0, attachmentMaxCount(deps));
 }

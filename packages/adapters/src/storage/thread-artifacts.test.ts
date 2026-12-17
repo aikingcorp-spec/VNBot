@@ -588,6 +588,42 @@ describe("recent thread files", () => {
     },
   );
 
+  it("tells the bot an earlier file too big for its computer stays in the chat", async () => {
+    const size = 9 * 1024 * 1024;
+    const block = {
+      kind: "file" as const,
+      artifactId: "render",
+      name: "render.mp4",
+      mimeType: "video/mp4",
+      size,
+    };
+    const listed = await listRecentThreadFiles(
+      {
+        prisma: {
+          artifact: {
+            findMany: vi.fn().mockResolvedValue([{ ...block, id: "render", storageKey: "s" }]),
+          },
+        } as unknown as PrismaClient,
+      },
+      [{ id: "earlier", role: "user" }],
+      [{ id: "earlier", blocks: [block] }],
+      {
+        context: {
+          operationId: "run",
+          traceId: "run",
+          spaceId: "space",
+          userId: "user",
+          signal: new AbortController().signal,
+        },
+        maxTurns: 3,
+        computerFileBytes: 8 * 1024 * 1024,
+      },
+    );
+    expect(listed).toEqual([expect.objectContaining({ name: "render.mp4", chatOnly: true })]);
+    expect(recentThreadFilesInstruction(listed)).toContain("stays in the chat only");
+    expect(recentThreadFilesInstruction(listed)).not.toContain("attachments/");
+  });
+
   it.each([4, 10])(
     "lists and copies the same newest files up to the configured count %i",
     async (maxAttachmentsPerMessage) => {

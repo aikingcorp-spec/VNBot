@@ -1339,7 +1339,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, (c) => sessionActor(c.req.raw), env);
   mountAccountImportRoute(
     app,
-    { ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes, realtime },
+    {
+      ...spaceDeletionDeps,
+      // An export holds what people uploaded and what bots made, so either may come back in.
+      maxArtifactBytes: Math.max(env.maxUploadSizeBytes, env.maxBotOutputBytes),
+      realtime,
+    },
     sessionActor,
   );
   if (meetingProvider) mountMeetingWebhook(app, meetings);

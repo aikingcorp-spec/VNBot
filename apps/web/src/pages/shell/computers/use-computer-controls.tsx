@@ -202,7 +202,9 @@ export function useComputerControls({
         if (computerRef.current?.privateChatOff) throw error;
       }
       setComputerError(
-        errorText(error, takeControl ? t`Could not take control` : t`Computer failed to boot`),
+        errorCode(error) === PRIVATE_CHAT_COMPUTER_OFF_ERROR
+          ? t`This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings.`
+          : errorText(error, takeControl ? t`Could not take control` : t`Computer failed to boot`),
       );
       setComputerErrorFromScreen(false);
       throw error;
