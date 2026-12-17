@@ -4,6 +4,7 @@ import type { Bot, Me, RakazoDesktopPointAskState } from "@rakazo/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { queryClient, spaceQueries } from "../../../lib/query/query";
 import { loadPointAskUi } from "./point-ask-lazy";
 import { usePointAsk } from "./use-point-ask";
 
@@ -17,6 +18,7 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   let current: RakazoDesktopPointAskState | null = null;
   const listeners = new Set<(state: RakazoDesktopPointAskState) => void>();
+  const refresh = vi.spyOn(queryClient, "invalidateQueries");
   const setBots = vi.fn(async () => {});
   vi.stubGlobal("rakazoDesktop", {
     pointAsk: {
@@ -88,6 +90,9 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
     };
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     expect(seen!.state.sources).toHaveLength(1);
+    const voice = spaceQueries("u", "s").voice;
+    expect(refresh).toHaveBeenCalledWith({ queryKey: voice.status.queryKey() });
+    expect(refresh).toHaveBeenCalledWith({ queryKey: voice.realtime.status.queryKey() });
     activeBotId = "a";
     await act(async () => root.render(<Probe />));
     expect(seen!.active?.id).toBe("a");
@@ -97,8 +102,10 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
     await act(async () => root.render(<Probe />));
     expect(seen!.live).toBe(true);
     expect(seen!.pointCredentialId).toBe("account");
+    expect(refresh).toHaveBeenCalledTimes(2);
   } finally {
     await act(async () => root.unmount());
+    refresh.mockRestore();
     host.remove();
     vi.unstubAllGlobals();
   }

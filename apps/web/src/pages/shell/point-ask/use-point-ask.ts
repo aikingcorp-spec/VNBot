@@ -2,6 +2,7 @@ import type { Bot, Me, RakazoDesktopPointAskState } from "@rakazo/contracts";
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopBridge } from "../../../lib/platform/desktop";
+import { queryClient, spaceQueries } from "../../../lib/query/query";
 import type { PointAskUi } from "./point-ask-lazy";
 import { loadPointAskUi } from "./point-ask-lazy";
 
@@ -83,11 +84,26 @@ export function usePointAsk({
     () => (bridge && ui ? ui.feed({ bridge, latest, initial }, setState) : undefined),
     [bridge, ui],
   );
+  const session = state.phase === "composing" ? state.session : null;
+  useEffect(() => {
+    if (!bridge || session === null || !me || !validOwner.current) return;
+    const voice = spaceQueries(me.userId, me.spaceId).voice;
+    void queryClient.invalidateQueries({ queryKey: voice.status.queryKey() });
+    void queryClient.invalidateQueries({ queryKey: voice.realtime.status.queryKey() });
+  }, [bridge, session, me?.userId, me?.spaceId]);
   if (!bridge) return null;
   const active = bots.find((bot) => bot.id === activeBotId);
-  const canControl = me?.phoneCallsEnabled && active?.ownerId === me.userId && !live?.busy;
+  const liveBlock = !me?.phoneCallsEnabled
+    ? "disabled"
+    : active?.ownerId !== me.userId
+      ? "owner"
+      : live?.busy
+        ? "busy"
+        : undefined;
+  const canControl = !liveBlock;
   return {
     ...ui,
+    liveBlock,
     live: Boolean(canControl && live?.voiceStatus?.realtime && live.voiceStatus.ready),
     pointCredentialId:
       canControl && live?.realtimeVoice?.enabled

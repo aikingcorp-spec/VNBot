@@ -7,6 +7,9 @@ import { expect, it, vi } from "vitest";
 import { PointAskLayout } from "./point-ask-layout";
 import type { PointAsk } from "./use-point-ask";
 
+const startLive = vi.hoisted(() => vi.fn(() => ({ close: vi.fn() })));
+vi.mock("../../../lib/calls/live-voice-client", () => ({ startLiveVoiceSession: startLive }));
+
 it.each(["composing", "panel"] as const)(
   "leaves what was picked to the chip on screen while %s",
   async (phase) => {
@@ -75,8 +78,9 @@ it("keeps the focused draft when live control becomes available or goes away", a
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const active = { id: "bot", name: "Bot" };
+  const shareWindow = vi.fn(async () => "grant");
   const pointAsk = {
-    bridge: { layout: vi.fn(async () => {}) },
+    bridge: { layout: vi.fn(async () => {}), shareWindow },
     state: {
       session: 2,
       phase: "composing",
@@ -100,13 +104,68 @@ it("keeps the focused draft when live control becomes available or goes away", a
     );
   try {
     await show(false);
+    const unavailable = host.querySelector("button")!;
+    expect(unavailable?.textContent).toContain("Live");
+    expect(unavailable.querySelector("svg")).toBeTruthy();
+    await act(async () => unavailable.click());
+    expect(host.querySelector("[role=status]")?.textContent).toMatch(/voice/i);
+    await act(async () => unavailable.click());
+    const state = pointAsk.state;
+    const noDevice = { ...state, liveDeviceId: undefined };
+    for (const [preview, reason] of [
+      [noDevice, /device/i],
+      [
+        {
+          ...state,
+          sources: [{ key: "r", source: { app: "Notes", role: "region", label: "Area" } }],
+        },
+        /region/i,
+      ],
+    ] as const) {
+      await act(async () =>
+        root.render(
+          <PointAskLayout
+            pointAsk={{
+              ...pointAsk,
+              state: { ...preview, sources: [...preview.sources] },
+              live: true,
+            }}
+            transcript={null}
+            composer={<textarea name="chat-message" />}
+          />,
+        ),
+      );
+      const button = host.querySelector("button")!;
+      expect(button.textContent).toContain("Live");
+      await act(async () => button.click());
+      expect(host.querySelector("[role=status]")?.textContent).toMatch(reason);
+      await act(async () => button.click());
+    }
+    expect(shareWindow).not.toHaveBeenCalled();
+    expect(startLive).not.toHaveBeenCalled();
     const input = host.querySelector("textarea")!;
     input.focus();
     input.value = "unsent draft";
     await show(false, "account");
     expect(host.querySelectorAll("button")).toHaveLength(1);
+    expect(host.querySelector("[role=status]")).toBeNull();
     const accountLabel = host.querySelector("button")?.textContent;
     expect(document.activeElement).toBe(input);
+    const clickLive = () =>
+      act(async () => {
+        host.querySelector("button")!.click();
+        await vi.dynamicImportSettled();
+      });
+    await clickLive();
+    expect(shareWindow).toHaveBeenCalledWith(2, true);
+    expect(startLive).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account: expect.objectContaining({ credentialId: "account" }),
+        screen: expect.objectContaining({ liveGrant: "grant", deviceId: "device" }),
+      }),
+    );
+    await show(true);
+    expect(shareWindow).toHaveBeenCalledWith(2, false);
     await show(true, "account");
     expect(host.querySelectorAll("button")).toHaveLength(1);
     expect(host.querySelector("button")?.textContent).toBe(accountLabel);
@@ -114,6 +173,10 @@ it("keeps the focused draft when live control becomes available or goes away", a
     expect(host.querySelectorAll("button")).toHaveLength(1);
     expect(host.querySelector("button")?.textContent).toBe(accountLabel);
     expect(document.activeElement).toBe(input);
+    await clickLive();
+    expect(startLive).toHaveBeenLastCalledWith(
+      expect.objectContaining({ account: undefined, botId: "bot" }),
+    );
     await show(false);
     expect(host.querySelector("textarea")?.value).toBe("unsent draft");
   } finally {

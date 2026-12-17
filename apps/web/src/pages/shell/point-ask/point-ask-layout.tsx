@@ -11,7 +11,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@rakazo/ui-web";
-import { AppWindow, Ellipsis, X } from "lucide-react";
+import { AppWindow, AudioLines, Ellipsis, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { desktopBridge } from "../../../lib/platform/desktop";
@@ -64,7 +64,8 @@ export function PointAskLayout({
   transcript: ReactNode;
   composer: ReactNode;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const [helpSession, setHelpSession] = useState<number | null>(null);
   const { bridge, state, bots, active, owner, choices, navigate } = pointAsk;
   const selected = bots.find((bot) => bot.id === state.botId);
   useEffect(() => {
@@ -145,6 +146,35 @@ export function PointAskLayout({
   });
 
   if (composing) {
+    const vi = i18n.locale === "vi";
+    function liveHint() {
+      if (!active || state.botId !== active.id)
+        return vi ? "Chọn bot để gọi Live." : "Select a bot for Live.";
+      if (pointAsk.liveBlock === "disabled")
+        return vi ? "Tính năng gọi thoại đang tắt." : "Voice calls are disabled.";
+      if (pointAsk.liveBlock === "owner")
+        return vi
+          ? "Chọn bot riêng của bạn để gọi Live."
+          : "Select a private bot you own to use Live.";
+      if (pointAsk.liveBlock === "busy")
+        return vi
+          ? "Kết thúc cuộc gọi hiện tại trước khi gọi Live."
+          : "End the current call before starting Live.";
+      if (state.sources.length !== 1 || state.sources[0]?.source.role === "region")
+        return vi
+          ? "Nhấp vào một mục trong cửa sổ ứng dụng. Live không hỗ trợ vùng ảnh hoặc nhiều mục."
+          : "Click one item in an app window. Live cannot use a region or multiple items.";
+      if (!state.liveDeviceId)
+        return vi
+          ? "Kiểm tra quyền dùng máy này trong Cài đặt → Máy tính, rồi chọn lại cửa sổ."
+          : "Check access to this device in Settings → Computer, then select the window again.";
+      if (pointAsk.live || pointAsk.pointCredentialId) return null;
+      return vi
+        ? "Vào Cài đặt → Giọng nói và chọn tài khoản hoặc nhà cung cấp hỗ trợ Live."
+        : "Choose an account or a live voice provider in Settings → Voice.";
+    }
+    const hint = state.phase === "composing" ? liveHint() : null;
+    const showHint = Boolean(hint && helpSession === state.session);
     return (
       <div style={{ padding: inset }}>
         <div
@@ -158,13 +188,7 @@ export function PointAskLayout({
           {bots.length ? (
             <div className="flex items-center">
               <div className="point-composer min-w-0 flex-1">{composer}</div>
-              {(pointAsk.live || pointAsk.pointCredentialId) &&
-              active &&
-              state.botId === active.id &&
-              state.liveDeviceId &&
-              state.sources.length === 1 &&
-              state.phase === "composing" &&
-              state.sources[0]?.source.role !== "region" ? (
+              {state.phase === "composing" && !hint && active && state.liveDeviceId ? (
                 <PointLive
                   key={JSON.stringify([
                     state.session,
@@ -187,6 +211,17 @@ export function PointAskLayout({
                   botId={active.id}
                   close={close}
                 />
+              ) : state.phase === "composing" ? (
+                <Button
+                  className="me-2 rounded-full"
+                  variant="secondary"
+                  size="sm"
+                  aria-expanded={showHint}
+                  onClick={() => setHelpSession(showHint ? null : state.session)}
+                >
+                  <AudioLines />
+                  {t`Live`}
+                </Button>
               ) : null}
             </div>
           ) : (
@@ -196,6 +231,11 @@ export function PointAskLayout({
                 <X />
               </Button>
             </div>
+          )}
+          {showHint && (
+            <p role="status" className="px-4 pb-2 text-body-sm">
+              {hint}
+            </p>
           )}
         </div>
       </div>
