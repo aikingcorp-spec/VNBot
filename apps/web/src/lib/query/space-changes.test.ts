@@ -160,6 +160,31 @@ it("lets a Space policy read in flight finish, then reads the policy again", asy
   }
 });
 
+it("refreshes open reviews and the owner's access list when a Space grant changes", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const grants = key("pageReviews", "spaceAccess");
+  client.setQueryData(grants, ["sales"]);
+  const review = key("pageReviews", "get");
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce({ readOnly: false })
+    .mockResolvedValueOnce({ readOnly: true })
+    .mockRejectedValueOnce(new Error("NOT_FOUND"));
+  const observer = new QueryObserver(client, { queryKey: review, queryFn: read });
+  const stop = observer.subscribe(() => {});
+  try {
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toEqual({ readOnly: false }));
+    await spaceChanged("pages", client);
+    expect(client.getQueryState(grants)?.isInvalidated).toBe(true);
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toEqual({ readOnly: true }));
+    await spaceChanged("pages", client);
+    await vi.waitFor(() => expect(observer.getCurrentResult().isError).toBe(true));
+  } finally {
+    stop();
+    client.clear();
+  }
+});
+
 it("keeps a saved page edit when cancelling an older read and the refresh fails", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const first = deferred<{ title: string }>();

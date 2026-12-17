@@ -172,6 +172,24 @@ export const artifactsRpc = {
     get: oc
       .input(PageAccessInput.extend({ version: PageVersionNumber.optional() }))
       .output(PageReviewSchema),
+    spaceAccess: oc.input(PageAccessInput).output(
+      z.array(
+        z.strictObject({
+          id: Id,
+          name: z.string(),
+          access: z.enum(["view", "interact"]).nullable(),
+          available: z.boolean(),
+        }),
+      ),
+    ),
+    setSpaceAccess: oc
+      .input(
+        PageAccessInput.extend({
+          spaceId: Id,
+          access: z.enum(["view", "interact"]).nullable(),
+        }),
+      )
+      .output(z.object({ ok: z.literal(true) })),
     grants: oc.input(PageAccessInput).output(z.array(PageGrantSchema)),
     grant: oc.input(PageAccessInput.extend({ email: z.email().max(254) })).output(PageGrantSchema),
     revoke: oc

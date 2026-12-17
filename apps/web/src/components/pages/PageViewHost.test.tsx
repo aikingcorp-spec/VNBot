@@ -19,6 +19,7 @@ vi.mock("../../lib/query/query", () => ({
     },
     pageReviews: {
       grants: { key: () => ["grants"] },
+      spaceAccess: { key: () => ["spaceAccess"] },
       get: {
         queryOptions: ({ input }: { input: { pageId: string } }) => ({
           queryKey: ["page-review", input],

@@ -75,7 +75,7 @@ export function SharePopover({
   compact?: boolean;
   people?: ReactNode;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const shownOwner = accountDisplay(owner, t`You`);
   const [copied, copy, copyFailed] = useCopyText();
   const shared = visibility === "link";
@@ -94,7 +94,7 @@ export function SharePopover({
     },
     {
       value: "people",
-      title: t`Specific people`,
+      title: i18n.locale === "vi" ? "Người và Space" : "People and Spaces",
       detail: visibility === "link" ? t`The shared link stops working` : undefined,
       icon: <Users className="size-4 text-foreground/70!" strokeWidth={1.5} />,
     },

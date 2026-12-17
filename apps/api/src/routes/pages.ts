@@ -11,9 +11,11 @@ import {
   grantPage,
   listPageReviews,
   pageComments,
+  pageSpaceAccess,
   resolvePageComment,
   revokePage,
   savePageReaderState,
+  setPageSpaceAccess,
 } from "../content/page-collaboration.js";
 import { askPageRevision, getPageDraft, publishPageDraft } from "../content/page-revisions.js";
 import { pageRoutineRevision, pageRoutineTarget } from "../content/page-routine-action.js";
@@ -46,6 +48,12 @@ export function pagesRoutes(ctx: RouterContext) {
       ),
       get: authed.pageReviews.get.handler(({ context, input }) =>
         getPageReview(deps.prisma, context.actor, input),
+      ),
+      spaceAccess: authed.pageReviews.spaceAccess.handler(({ context, input }) =>
+        pageSpaceAccess(deps.prisma, context.actor, input.pageId),
+      ),
+      setSpaceAccess: authed.pageReviews.setSpaceAccess.handler(({ context, input }) =>
+        setPageSpaceAccess(deps, context.actor, input),
       ),
       grants: authed.pageReviews.grants.handler(({ context, input }) =>
         getPageGrants(deps.prisma, context.actor, input.pageId),

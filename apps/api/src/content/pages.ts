@@ -395,7 +395,12 @@ async function swapPageShare(
   } | null,
   scope: { spaceId: string; userId: string },
   visibility: PageVisibility,
-): Promise<{ kept: boolean; replaced: PageShareSecret | null; revoked: (string | null)[] }> {
+): Promise<{
+  kept: boolean;
+  replaced: PageShareSecret | null;
+  revoked: (string | null)[];
+  spaces: { spaceId: string }[];
+}> {
   for (let attempt = 0; ; attempt++) {
     const outcome = await runAsSystem("change sharing on an owned page", () =>
       prisma.$transaction(async (tx) => {
@@ -405,7 +410,7 @@ async function swapPageShare(
         });
         if (!current) throw new IsolationError();
         if (next && current.shareSecretId && current.shareSecretId !== next.unreadable) {
-          return { kept: true, replaced: null, revoked: [] };
+          return { kept: true, replaced: null, revoked: [], spaces: [] };
         }
         if (next) await tx.secret.create({ data: next.secret.data });
         const moved = await tx.page.updateMany({
@@ -420,6 +425,11 @@ async function swapPageShare(
         });
         // Rolling back drops the new secret with the failed swap.
         if (moved.count === 0) throw new PageShareConflictError();
+        const spaces =
+          current.visibility === "people" && visibility !== "people"
+            ? await tx.pageSpaceGrant.findMany({ where: { pageId }, select: { spaceId: true } })
+            : [];
+        if (spaces.length) await tx.pageSpaceGrant.deleteMany({ where: { pageId } });
         const revoked =
           current.visibility === "people" && visibility !== "people"
             ? await tx.pageGrant.findMany({ where: { pageId }, select: { id: true, userId: true } })
@@ -432,13 +442,14 @@ async function swapPageShare(
           await tx.pageGrant.deleteMany({ where: { pageId } });
         }
         const userIds = revoked.map(({ userId }) => userId);
-        if (!current.shareSecretId) return { kept: false, replaced: null, revoked: userIds };
+        if (!current.shareSecretId)
+          return { kept: false, replaced: null, revoked: userIds, spaces };
         const replaced = await tx.secret.findUnique({
           where: { id: current.shareSecretId },
           select: { id: true, ciphertext: true },
         });
         await tx.secret.deleteMany({ where: { id: current.shareSecretId } });
-        return { kept: false, replaced, revoked: userIds };
+        return { kept: false, replaced, revoked: userIds, spaces };
       }),
     ).catch((error: unknown) => {
       if (error instanceof PageShareConflictError && attempt === 0) return null;
@@ -461,7 +472,7 @@ export async function setPageVisibility(
 ): Promise<{ visibility: PageVisibility; shareUrl: string | null }> {
   const row = await requirePage(deps.prisma, actor, input.pageId);
   if (input.visibility !== "link") {
-    const { replaced, revoked } = await swapPageShare(
+    const { replaced, revoked, spaces } = await swapPageShare(
       deps.prisma,
       row.id,
       null,
@@ -469,7 +480,7 @@ export async function setPageVisibility(
       input.visibility,
     );
     if (replaced) await forgetPageShareSecrets(deps.secrets, [replaced]);
-    if (deps.events) await signalPageUsers(deps.events, [actor.userId, ...revoked]);
+    if (deps.events) await signalPageUsers(deps.events, [actor.userId, ...revoked], spaces);
     return {
       visibility: input.visibility,
       shareUrl:
@@ -529,17 +540,21 @@ export async function setPageVisibility(
     throw new PageShareConflictError();
   }
   if (swapped.replaced) await forgetPageShareSecrets(deps.secrets, [swapped.replaced]);
-  if (deps.events) await signalPageUsers(deps.events, [actor.userId, ...swapped.revoked]);
+  if (deps.events)
+    await signalPageUsers(deps.events, [actor.userId, ...swapped.revoked], swapped.spaces);
   return { visibility: "link", shareUrl: pageShareUrl(deps.webOrigin, row.title, token) };
 }
 
 export async function removePage(deps: PageDeps, actor: Actor, pageId: string) {
   const row = await requirePage(deps.prisma, actor, pageId);
-  const { removed, reviewers, imageKeys } = await runAsSystem(
+  const { removed, reviewers, imageKeys, spaces } = await runAsSystem(
     "remove an owned page and notify its reviewers",
     () =>
       deps.prisma.$transaction(async (tx) => {
         if (deps.events) await lockPage(tx, pageId);
+        const spaces = deps.events
+          ? await tx.pageSpaceGrant.findMany({ where: { pageId }, select: { spaceId: true } })
+          : [];
         const reviewers = deps.events
           ? (await tx.pageGrant.findMany({ where: { pageId }, select: { userId: true } })).map(
               ({ userId }) => userId,
@@ -553,17 +568,17 @@ export async function removePage(deps: PageDeps, actor: Actor, pageId: string) {
             select: { shareSecretId: true },
           }),
         );
-        if (!deleted.shareSecretId) return { removed: null, reviewers, imageKeys };
+        if (!deleted.shareSecretId) return { removed: null, reviewers, imageKeys, spaces };
         const secret = await tx.secret.findUnique({
           where: { id: deleted.shareSecretId },
           select: { id: true, ciphertext: true },
         });
         await tx.secret.deleteMany({ where: { id: deleted.shareSecretId } });
-        return { removed: secret, reviewers, imageKeys };
+        return { removed: secret, reviewers, imageKeys, spaces };
       }),
   );
   await removePageImageFiles(deps.artifacts, actor, imageKeys);
-  if (deps.events) await signalPageUsers(deps.events, [actor.userId, ...reviewers]);
+  if (deps.events) await signalPageUsers(deps.events, [actor.userId, ...reviewers], spaces);
   if (removed) await forgetPageShareSecrets(deps.secrets, [removed]);
   return { ok: true as const };
 }

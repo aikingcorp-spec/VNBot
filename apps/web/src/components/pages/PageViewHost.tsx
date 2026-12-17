@@ -172,7 +172,7 @@ function OpenPage({
   const visibility = useSave({
     save: (visibility: PageVisibility, rpc) =>
       rpc.pages.setVisibility({ pageId: shownId, visibility }),
-    stale: [...reads, queries.pageReviews.grants.key()],
+    stale: [...reads, queries.pageReviews.grants.key(), queries.pageReviews.spaceAccess.key()],
     onFailed: reconcile,
   });
   // A failed change may have been saved with only its answer lost: until the page is read again,

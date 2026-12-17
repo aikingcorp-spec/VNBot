@@ -413,6 +413,7 @@ describe("the stored binding", () => {
         visibility: "link",
         currentVersion: 3,
         grants: [],
+        spaceGrants: [],
       },
     });
     await expect(storedPageBinding(link.prisma)(BOB, INPUT)).rejects.toBeInstanceOf(IsolationError);

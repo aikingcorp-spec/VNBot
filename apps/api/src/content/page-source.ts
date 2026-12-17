@@ -69,7 +69,8 @@ export function storedPageBinding(prisma: PrismaClient) {
   return async (viewer: Viewer, input: PageSourceReadInput): Promise<PageLiveBinding | null> => {
     const stored = await readPageReview(prisma, viewer, input.pageId, async (tx, access) => {
       const version = input.version ?? access.page.currentVersion;
-      if (version < (access.grant?.firstVersion ?? 1)) throw new IsolationError();
+      if (version < (access.grant?.firstVersion ?? access.shared?.firstVersion ?? 1))
+        throw new IsolationError();
       return tx.pageVersion.findUnique({
         where: { pageId_version: { pageId: input.pageId, version } },
         select: { source: true },

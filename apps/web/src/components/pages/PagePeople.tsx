@@ -9,7 +9,7 @@ import { errorText } from "../../lib/query/user-error";
 import { ManualCopy } from "./SharePopover";
 
 export function PagePeople({ pageId, url }: { pageId: string; url: string | null }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const queries = useSpaceQueries();
   const read = queries.pageReviews.grants.queryOptions({ input: { pageId } });
   const grants = useQuery(read);
@@ -24,9 +24,54 @@ export function PagePeople({ pageId, url }: { pageId: string; url: string | null
     save: (grantId: string, rpc) => rpc.pageReviews.revoke({ pageId, grantId }),
     stale: [read.queryKey],
   });
-  const error = grant.error ?? revoke.error ?? grants.error;
+  const vi = i18n.locale === "vi";
+  const options = queries.pageReviews.spaceAccess.queryOptions({ input: { pageId } });
+  const spaces = useQuery(options);
+  const change = useSave({
+    save: ({ spaceId, access }: { spaceId: string; access: "view" | "interact" | null }, rpc) =>
+      rpc.pageReviews.setSpaceAccess({ pageId, spaceId, access }),
+    stale: [options.queryKey],
+  });
+  const error = spaces.error ?? change.error ?? grant.error ?? revoke.error ?? grants.error;
   return (
     <div className="flex max-h-60 flex-col gap-2 overflow-y-auto border-t px-4 pt-3">
+      {spaces.data?.length ? (
+        <>
+          <strong>{vi ? "Chia sẻ với Space" : "Share with a Space"}</strong>
+          <p className="text-body-sm">
+            {vi
+              ? "Tương tác cho phép bình luận và lưu bộ lọc cá nhân. Không thể gọi bot của Space gốc qua liên kết này."
+              : "Interact allows comments and personal filters. This link cannot call the original Space’s bot."}
+          </p>
+          {spaces.data.map((space) => (
+            <label key={space.id} className="flex items-center justify-between gap-2">
+              <span className="truncate">
+                {space.name || (vi ? "Space không còn truy cập được" : "Unavailable Space")}
+              </span>
+              <select
+                className="bg-background"
+                disabled={change.pending}
+                value={space.access ?? ""}
+                onChange={(e) => {
+                  const value = e.currentTarget.value;
+                  change.run({
+                    spaceId: space.id,
+                    access: value === "view" || value === "interact" ? value : null,
+                  });
+                }}
+              >
+                <option value="">{vi ? "Không chia sẻ" : "No access"}</option>
+                <option disabled={!space.available} value="view">
+                  {vi ? "Xem" : "View"}
+                </option>
+                <option disabled={!space.available} value="interact">
+                  {vi ? "Tương tác" : "Interact"}
+                </option>
+              </select>
+            </label>
+          ))}
+        </>
+      ) : null}
       <form
         className="flex gap-2"
         onSubmit={(event) => {
@@ -71,7 +116,8 @@ export function PagePeople({ pageId, url }: { pageId: string; url: string | null
           {errorText(error)}
         </p>
       ) : null}
-      {url && !grants.isError && grants.data?.length ? (
+      {url &&
+      (spaces.data?.some((space) => space.access) || (!grants.isError && grants.data?.length)) ? (
         copyFailed ? (
           <ManualCopy url={url} />
         ) : (
