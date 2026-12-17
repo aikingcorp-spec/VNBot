@@ -5,7 +5,7 @@ import type {
   ToolSearchResult,
 } from "@rakazo/adapter-kit";
 import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
-import { MCP_SOURCE_PRESETS } from "@rakazo/core";
+import { foldVietnameseSearch, MCP_SOURCE_PRESETS } from "@rakazo/core";
 import { DEV_SANDBOX_TOOL } from "../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import { READ_MEETING_TRANSCRIPT } from "../meetings/meeting-chat.tool-definition.js";
 import { BUILTIN_AGENT_TOOL_NAMES } from "../runs/tools/run-tool-selection.js";
@@ -185,12 +185,23 @@ export function unavailableToolReason(
   return typeof reason === "string" && reason.length > 0 ? reason : undefined;
 }
 
+const vietnameseTools = new Map([
+  ["tao anh", "generate_image"],
+  ["ve anh", "generate_image"],
+  ["tao video", "generate_video"],
+  ["tao su kien", "create_calendar_event"],
+  ["danh muc tac vu", "task_catalog"],
+]);
+
 /** The deferred built-ins named, or the best matches for a query, as find_tool hits. */
 export function findBuiltinTools(
   deferred: readonly ConnectorTool[],
   args: Record<string, unknown>,
 ): ToolSearchHit[] {
   const { names, query } = findArguments(args);
+  const alias = !names.length && vietnameseTools.get(foldVietnameseSearch(query));
+  const match = alias && deferred.find((tool) => tool.name === alias);
+  if (match) return [toolHit(match)];
   const found = names.length
     ? deferred.filter((tool) => names.includes(tool.name))
     : query

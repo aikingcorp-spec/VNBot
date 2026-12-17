@@ -17,6 +17,7 @@ import {
   isCatalogItemConnected,
   pluginInstallIsReadOnly,
   pluginInstallScope,
+  pluginWorkflowLabel,
   selectPluginInstall,
 } from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
@@ -72,7 +73,7 @@ function PluginScreen() {
   const router = useRouter();
   const sideInsets = useSideInsets();
   const styles = useThemedStyles(createStyles);
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   useLiveStream(useIsFocused());
   const [lastBotId, setLastBotId] = useState<string | null>(null);
   const organization = activeOrganization(useOrganizations().data);
@@ -263,11 +264,9 @@ function PluginScreen() {
   const parsed = install ? PluginPreviewSchema.safeParse(install.config) : null;
   const detail = parsed?.success ? parsed.data : preview;
   const source = sourceHref(params.installedSource, detail?.resolvedSha);
-  // An ignored manifest field loses nothing, so it isn't reported. A skill left out for repeating
-  // a built-in one says why, since the user still has that skill.
   const notAdded = [
     ...(detail?.skipped ?? [])
-      .filter((entry) => entry.kind !== "unsupported_field")
+      .filter((entry) => entry.kind !== "unsupported_field" || entry.name === "workflow")
       .map((entry) => entry.name),
     ...(detail?.builtinNames ?? []).map((name) => t`${name} (same name as a built-in skill)`),
   ];
@@ -278,6 +277,8 @@ function PluginScreen() {
   const headerPart: PluginPart = skillPack ? "skills" : "connector";
   const headerOn = parts.includes(headerPart);
   const skillsOn = parts.includes("skills");
+  const bundled = Boolean(detail?.workflow?.server) && !skillsOnly && !managed;
+  const needsConnector = Boolean(detail?.workflow?.server) && !parts.includes("connector");
   const ready = loaded && Boolean(detail) && (installed || Boolean(preview));
   const managedConnected = managedApp ? isCatalogItemConnected(connections, managedApp) : false;
   const working = pending === "header";
@@ -302,7 +303,11 @@ function PluginScreen() {
           label: working ? t`Removing…` : t`Remove`,
           onPress: () =>
             confirmRemove(t`Remove ${ph({ name: params.name })}?`, () => {
-              void setParts("header", toggle(headerPart, false), t`Could not remove plugin`);
+              void setParts(
+                "header",
+                bundled ? [] : toggle(headerPart, false),
+                t`Could not remove plugin`,
+              );
             }),
           destructive: true,
         }
@@ -311,11 +316,19 @@ function PluginScreen() {
             ? skillPack
               ? t`Adding…`
               : t`Connecting…`
-            : skillPack
-              ? t`Add`
-              : t`Connect`,
+            : bundled
+              ? i18n.locale === "vi"
+                ? "Thêm quy trình và kết nối"
+                : "Add workflow and connector"
+              : skillPack
+                ? t`Add`
+                : t`Connect`,
           onPress: () =>
-            void setParts("header", toggle(headerPart, true), t`Could not install plugin`),
+            void setParts(
+              "header",
+              bundled ? ["connector", "skills"] : toggle(headerPart, true),
+              t`Could not install plugin`,
+            ),
           destructive: false,
         };
   useScreenHeader({
@@ -329,7 +342,7 @@ function PluginScreen() {
             : managedConnected
               ? "secondary"
               : "primary",
-          disabled: managed ? !managedApp : !ready,
+          disabled: managed ? !managedApp : !ready || (skillPack && needsConnector),
           busy,
           onPress: action.onPress,
         },
@@ -372,6 +385,9 @@ function PluginScreen() {
           </View>
         </View>
 
+        {detail?.workflow ? (
+          <Text style={styles.secondary}>{pluginWorkflowLabel(detail.workflow, i18n.locale)}</Text>
+        ) : null}
         {description ? <Text style={styles.description}>{description}</Text> : null}
         {!managed && canShare && !params.installId ? (
           <SettingsGroup>
@@ -544,7 +560,7 @@ function PluginScreen() {
               {skillPack || readOnly ? null : (
                 <NativeActionButton
                   busy={pending === "skills"}
-                  disabled={busy || !ready}
+                  disabled={busy || !ready || needsConnector}
                   fill={false}
                   label={skillsOn ? t`Remove skills` : t`Add skills`}
                   onPress={() =>

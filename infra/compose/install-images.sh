@@ -41,6 +41,7 @@ if [[ ${1:-} == --setup-link && $# == 1 ]]; then
   exec docker compose --env-file "$ENV_FILE" "${setup_files[@]}" exec -T api node dist/cli/first-account-link.js
 fi
 
+auto_update=false
 prepare_only=false
 skip_existing=false
 pull_never=false
@@ -54,6 +55,9 @@ fi
 
 for arg in "$@"; do
   case "$arg" in
+    --auto-update)
+      auto_update=true
+      ;;
     --prepare-only)
       prepare_only=true
       ;;
@@ -70,7 +74,7 @@ for arg in "$@"; do
       offline=true
       ;;
     *)
-      echo "Usage: bash install-images.sh [--prepare-only] [--local] [--pull-never] [--offline] or bash install-images.sh --setup-link" >&2
+      echo "Usage: bash install-images.sh [--auto-update] [--prepare-only] [--local] [--pull-never] [--offline] or bash install-images.sh --setup-link" >&2
       exit 2
       ;;
   esac
@@ -101,6 +105,15 @@ fail() {
   echo "VNBot setup failed: $*" >&2
   exit 1
 }
+
+if [[ "$auto_update" == true ]]; then
+  [[ "$customer_release" == false && "$pull_never" == false ]] ||
+    fail "--auto-update requires the online Community image installer."
+  [[ ! -e "$ENV_FILE" ]] ||
+    fail "--auto-update is for new installations. See docs/self-host-upgrading.md to update existing settings."
+  [[ -z "${RAKAZO_AUTO_UPDATE_INTERVAL_HOURS+x}" && -z "${COMPOSE_PROFILES+x}" ]] ||
+    fail "Unset schedule and profile overrides before using --auto-update."
+fi
 
 # Resolve shell, dotenv and overrides exactly as Compose will before pulling or starting.
 check_release_sources() {
@@ -328,6 +341,9 @@ create_env() {
   if updater_default_supported; then
     enable_updater=true
   fi
+  if [[ "$auto_update" == true && "$enable_updater" != true ]]; then
+    fail "--auto-update requires a supported Linux host with local Docker."
+  fi
   umask 077
   temporary_file=$(mktemp "./${ENV_FILE}.tmp.XXXXXX")
 
@@ -375,6 +391,14 @@ create_env() {
     esac
   done < "$ENV_EXAMPLE" > "$temporary_file"
 
+  if [[ "$auto_update" == true ]]; then
+    grep -qx 'COMPOSE_PROFILES=updater' "$temporary_file" &&
+      grep -q '^RAKAZO_DEPLOY_DIR=.' "$temporary_file" &&
+      grep -q '^RAKAZO_UPDATER_TOKEN=.' "$temporary_file" ||
+      fail "This configuration template does not support automatic updates."
+    printf '\nRAKAZO_AUTO_UPDATE_INTERVAL_HOURS=6\n' >> "$temporary_file"
+    echo "VNBot will check for stable releases every six hours when the updater is running."
+  fi
   chmod 600 "$temporary_file"
   mv -- "$temporary_file" "$ENV_FILE"
   temporary_file=""

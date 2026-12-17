@@ -1222,3 +1222,66 @@ describe("bundled curated skill packs", () => {
     ).rejects.toThrow('Unknown bundled skill pack "does-not-exist"');
   });
 });
+
+describe("VNBot workflows", () => {
+  const flow = {
+    skill: "example-skill",
+    inputs: ["brief"],
+    steps: [
+      { id: "draft", kind: "guide", needs: ["brief"], output: "draft", accept: "Check the draft." },
+      {
+        id: "review",
+        kind: "approval",
+        needs: ["draft"],
+        output: "approved",
+        accept: "Approve this revision.",
+      },
+    ],
+  };
+  function bundle(workflow: unknown) {
+    const input = files();
+    input[0]!.content = JSON.stringify({ ...manifest, extensions: { vnbot: { workflow } } });
+    input.push({ path: "skills/other/SKILL.md", content: skill.replace("example-skill", "other") });
+    return input;
+  }
+  it("loads the steps only with the selected skill, without changing its synopsis", () => {
+    const p = parse(bundle(flow));
+    expect(p.skills[0]?.content).toContain("Check the draft.");
+    expect(p.skills[0]?.content).toContain("approval");
+    expect(p.skills[0]?.description).not.toContain("Check the draft.");
+    expect(p.skills[1]?.content).not.toContain("Check the draft.");
+    expect(pluginPreviewDto(p).workflow).toEqual({ skill: "example-skill", steps: 2 });
+  });
+  it("binds external operations to a declared server", () => {
+    const workflow = {
+      ...flow,
+      server: "remote",
+      steps: [
+        ...flow.steps,
+        {
+          id: "export",
+          kind: "tool",
+          needs: ["approved"],
+          output: "mp4",
+          operation: "exportApproved",
+          accept: "Playable file.",
+        },
+      ],
+    };
+    const p = parse(bundle(workflow));
+    expect(p.skills[0]?.content).toContain("exportApproved");
+    expect(pluginPreviewDto(p).workflow?.server).toBe("remote");
+    expect(() => parse(bundle({ ...workflow, server: "missing" }))).toThrow(/workflow/);
+    expect(() => parse(bundle({ ...workflow, server: undefined }))).toThrow(/workflow/);
+  });
+  it.each([
+    { ...flow, skill: "does-not-exist" },
+    { ...flow, steps: [flow.steps[1]] },
+    { ...flow, steps: [flow.steps[0], flow.steps[0]] },
+    { ...flow, steps: [{ ...flow.steps[0], output: "brief" }] },
+    { ...flow, steps: [{ ...flow.steps[0], kind: "code", operation: "run" }] },
+    { ...flow, steps: [{ ...flow.steps[0], command: "run" }] },
+  ])("rejects incomplete or executable plans before install %#", (workflow) => {
+    expect(() => parse(bundle(workflow))).toThrow(/workflow/);
+  });
+});

@@ -291,6 +291,29 @@ describe("plugin detail", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
+  it("offers the declared workflow and connector together", async () => {
+    api.preview.mockResolvedValue({
+      ...preview,
+      workflow: { skill: "skill-0", server: "notes-mcp", steps: 3 },
+    });
+    await render();
+    expect(container.textContent).toContain("3-step workflow");
+    await click("Add workflow and connector");
+    expect(api.install).toHaveBeenCalledWith(
+      expect.objectContaining({ pluginParts: ["connector", "skills"] }),
+    );
+  });
+
+  it("shows a skipped workflow before the user adds only the skill", async () => {
+    api.preview.mockResolvedValue({
+      ...preview,
+      mcpServers: [],
+      skipped: [{ kind: "unsupported_field", name: "workflow", reason: "Unsupported workflow" }],
+    });
+    await render();
+    expect(container.textContent).toContain("Not added: workflow");
+  });
+
   it("adds a skill pack with one action and names parts it could not add", async () => {
     api.preview.mockResolvedValue({
       ...preview,

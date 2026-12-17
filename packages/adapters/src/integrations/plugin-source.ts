@@ -104,6 +104,9 @@ const PLUGIN_SOURCE_ERROR_MESSAGES: Record<string, string> = {
     "No plugin.json or SKILL.md found in this repository. Point to a folder that contains one.",
   "No plugin manifest found":
     "No plugin.json or SKILL.md found in this repository. Point to a folder that contains one.",
+  "Invalid plugin workflow":
+    "Check the workflow skill, steps, inputs and outputs. Run custom code through a connected tool.",
+  "Invalid plugin workflow server": "Tool steps require a matching server in mcp.json.",
   "Unsupported plugin manifest":
     "Unsupported plugin manifest. Expected plugin.json (Agent Plugins, Claude, Cursor, Codex, or Grok) or SKILL.md files.",
   "Unsupported Agent Plugins schema": "Unsupported plugin.json schema version.",

@@ -6,14 +6,14 @@ const { addPbxGroupWithOwnFiles } = require("./pbx-group");
 const INTENTS = path.join(__dirname, "..", "ios-intents");
 const WIDGETS = path.join(__dirname, "..", "ios-widgets");
 const APP_FILES = [
-  "RakazoIntents.swift",
+  "VNBotIntents.swift",
   "VoiceMessageRecorder.swift",
   "VoiceMessageActivity.swift",
 ];
 const WIDGET_TARGET = "RakazoWidgets";
 const NOTIFICATIONS = path.join(__dirname, "..", "modules", "rakazo-notifications", "ios");
 const WIDGET_FILES = [
-  "RakazoWidgets.swift",
+  "VNBotWidgets.swift",
   "HomeBots.swift",
   "WorkLiveActivity.swift",
   "VoiceMessageActivity.swift",

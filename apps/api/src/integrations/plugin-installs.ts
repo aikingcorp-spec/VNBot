@@ -437,6 +437,10 @@ export async function installPlugin(
   const plugin = await loadPlugin(deps, input.source, input.pluginDigest, signal);
   const policy = await deps.previewPolicy?.(plugin);
   const parts = availableParts(plugin, input.pluginParts ?? ["connector", "skills"]);
+  if (plugin.workflow?.server && parts.includes("skills") && !parts.includes("connector"))
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Connect the workflow server before adding its skills.",
+    });
   if (!parts.length) {
     throw new ORPCError("BAD_REQUEST", {
       message: "Plugin has no supported skills or MCP servers",
@@ -684,6 +688,7 @@ export async function updatePlugin(
         const parts = installedPluginParts(config);
         if (
           !parts.length ||
+          (plugin.workflow?.server && parts.includes("skills") && !parts.includes("connector")) ||
           availableParts(plugin, parts).length !== parts.length ||
           plugin.skipped.some((part) => part.kind !== "unsupported_field")
         )
@@ -696,7 +701,7 @@ export async function updatePlugin(
           );
         if (parts.includes("skills")) await updatePluginSkills(tx, actor, install, plugin.skills);
         // Examples belong to this version and can disappear on update.
-        const { examples: _previousExamples, ...settings } = config;
+        const { examples: _previousExamples, workflow: _previousWorkflow, ...settings } = config;
         const updated = await tx.capabilityInstall.update({
           where: { id: install.id },
           data: {
@@ -761,6 +766,11 @@ export async function setPluginParts(
   if (plugin) await deps.previewPolicy?.(plugin, PluginRuntimePolicySchema.parse(existingConfig));
   const added = plugin ? availableParts(plugin, adding) : [];
   const parts = [...current.filter((part) => !removing.includes(part)), ...added];
+  const workflow = plugin?.workflow ?? PluginPreviewSchema.safeParse(existingConfig).data?.workflow;
+  if (workflow?.server && parts.includes("skills") && !parts.includes("connector"))
+    throw new ORPCError("BAD_REQUEST", {
+      message: "This workflow needs its connector. Remove its skills first.",
+    });
   if (!parts.length) return null;
   const servers = plugin && added.includes("connector") ? plugin.mcpServers : [];
   return withPreparedServers(deps, actor, servers, signal, async (prepared) => {

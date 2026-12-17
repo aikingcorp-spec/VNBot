@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import type { ConnectionCatalogItem, PluginMarketplaceEntry } from "@rakazo/contracts";
 import {
   browsablePlugins,
@@ -72,7 +73,8 @@ export function useCatalogBrowse({
   ]);
   const brandMatches = filterPluginBrands(mergedBrands, query, category, pluginCategoryLabel);
   const searching = query.trim().length > 0;
-  const pluginMatches = filterPlugins(plugins, query, category, pluginCategoryLabel);
+  const { i18n } = useLingui();
+  const pluginMatches = filterPlugins(plugins, query, category, pluginCategoryLabel, i18n.locale);
 
   return {
     query,

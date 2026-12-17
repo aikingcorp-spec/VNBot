@@ -20,6 +20,7 @@ import {
   pluginInstallIsReadOnly,
   pluginInstallScope,
   pluginSite,
+  pluginWorkflowLabel,
   selectPluginInstall,
 } from "@rakazo/core";
 import { Button, Checkbox, Field, FieldLabel, SectionHeading, Spinner } from "@rakazo/ui-web";
@@ -458,11 +459,9 @@ export function PluginDetail({
     }
   }
 
-  // An ignored manifest field loses nothing, so it isn't reported. A skill left out for repeating
-  // a built-in one says why, since the user still has that skill.
   const notAdded = [
     ...(detail?.skipped ?? [])
-      .filter((entry) => entry.kind !== "unsupported_field")
+      .filter((entry) => entry.kind !== "unsupported_field" || entry.name === "workflow")
       .map((entry) => (entry.reason ? `${entry.name} (${entry.reason})` : entry.name)),
     ...(detail?.builtinNames ?? []).map((name) => t`${name} (same name as a built-in skill)`),
   ];
@@ -475,6 +474,8 @@ export function PluginDetail({
   const headerPart: PluginPart = skillPack ? "skills" : "connector";
   const headerOn = parts.includes(headerPart);
   const skillsOn = parts.includes("skills");
+  const bundled = Boolean(detail?.workflow?.server) && !skillsOnly && !managed;
+  const needsConnector = Boolean(detail?.workflow?.server) && !parts.includes("connector");
   const busy = Boolean(pending);
   const everywhere =
     Boolean(install?.organization) || reachesOtherSpaces(install?.availability, spaceCount);
@@ -507,7 +508,11 @@ export function PluginDetail({
             variant="destructive"
             disabled={busy}
             onClick={() =>
-              void setParts("header", toggle(headerPart, false), t`Could not remove plugin`)
+              void setParts(
+                "header",
+                bundled ? [] : toggle(headerPart, false),
+                t`Could not remove plugin`,
+              )
             }
           >
             {pending === "header" ? (
@@ -528,9 +533,13 @@ export function PluginDetail({
       <Button
         size="lg"
         className="px-5"
-        disabled={busy || !ready || (skillPack && skills.length === 0)}
+        disabled={busy || !ready || (skillPack && (skills.length === 0 || needsConnector))}
         onClick={() =>
-          void setParts("header", toggle(headerPart, true), t`Could not install plugin`)
+          void setParts(
+            "header",
+            bundled ? ["connector", "skills"] : toggle(headerPart, true),
+            t`Could not install plugin`,
+          )
         }
       >
         {pending === "header" ? (
@@ -538,6 +547,12 @@ export function PluginDetail({
             <Trans>Adding…</Trans>
           ) : (
             <Trans>Connecting…</Trans>
+          )
+        ) : bundled ? (
+          i18n.locale === "vi" ? (
+            "Thêm quy trình và kết nối"
+          ) : (
+            "Add workflow and connector"
           )
         ) : skillPack ? (
           <Trans>Add</Trans>
@@ -599,6 +614,11 @@ export function PluginDetail({
         </p>
       ) : null}
 
+      {detail?.workflow ? (
+        <p className="text-sm text-muted-foreground">
+          {pluginWorkflowLabel(detail.workflow, i18n.locale)}
+        </p>
+      ) : null}
       {examples.length ? (
         <section className="space-y-1.5">
           <SectionHeading as="h3">
@@ -798,7 +818,7 @@ export function PluginDetail({
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={busy || !ready}
+                disabled={busy || !ready || needsConnector}
                 onClick={() =>
                   void setParts(
                     "skills",

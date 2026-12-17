@@ -289,3 +289,32 @@ describe("bridge tool definitions", () => {
     ]);
   });
 });
+
+it.each([
+  ["tạo ảnh", "generate_image"],
+  ["tao video", "generate_video"],
+  ["danh mục tác vụ", "task_catalog"],
+  ["tao su kien", "create_calendar_event"],
+])("discovers only offered tools for %s", async (query, name) => {
+  const { deferred } = partitionTools(
+    selectBuiltinToolsForRun({
+      groupId: null,
+      trigger: "user",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+      mediaImagesEnabled: true,
+      mediaVideoEnabled: true,
+      computerAvailable: true,
+      graphicalToolsAllowed: true,
+    }),
+  );
+  expect((await find(deferred, { query })).tools[0]?.name).toBe(name);
+  expect(
+    (
+      await find(
+        deferred.filter((t) => t.name !== name),
+        { query },
+      )
+    ).tools.some((t) => t.name === name),
+  ).toBe(false);
+});

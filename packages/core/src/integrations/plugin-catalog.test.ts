@@ -238,3 +238,10 @@ it("finds a reinstalled plugin in its original scope when the old ID is gone", (
     replacement,
   );
 });
+
+it("matches Vietnamese plugin words without accents, including crossed d", () => {
+  const plugin = entry({ name: "reports", displayName: "Tóm tắt báo cáo định kỳ" });
+  expect(matchesPluginQuery(plugin, "tom tat bao cao", "", "vi")).toBe(true);
+  expect(matchesPluginQuery(plugin, "dinh ky", "", "vi")).toBe(true);
+  expect(matchesPluginQuery(plugin, "tom tat khach hang", "", "vi")).toBe(false);
+});

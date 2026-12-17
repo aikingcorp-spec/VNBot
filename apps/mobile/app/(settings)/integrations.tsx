@@ -60,7 +60,6 @@ import {
 import { useSideInsets } from "../../lib/layout/side-insets";
 import { useThemedStyles } from "../../lib/native/native";
 import { useHeaderSearch, useScreenHeader } from "../../lib/navigation/screen-header";
-import { openExternalUrl } from "../../lib/platform/open-url";
 import { queryClient, rpcQuery } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 import { activeOrganization, useOrganizations } from "../../lib/spaces/organizations";
@@ -71,7 +70,7 @@ export default function Integrations() {
   // A merged brand's plugin page sends people back here to manage the app's accounts.
   const { app: appToOpen } = useLocalSearchParams<{ app?: string }>();
   const styles = useThemedStyles(createIntegrationsStyles);
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   useLiveStream(useIsFocused());
   const { width } = useWindowDimensions();
   const catalogColumns = width >= 480 ? 2 : 1;
@@ -285,7 +284,13 @@ export default function Integrations() {
     category || null,
     pluginCategoryLabel,
   );
-  const pluginMatches = filterPlugins(plugins, query, category || null, pluginCategoryLabel);
+  const pluginMatches = filterPlugins(
+    plugins,
+    query,
+    category || null,
+    pluginCategoryLabel,
+    i18n.locale,
+  );
   const installedSources = new Set(pluginInstalls.map((install) => install.source));
   const serverIds = new Set(mcpServers.map((server) => server.id));
   // A server's other accounts are listed on its own screen.

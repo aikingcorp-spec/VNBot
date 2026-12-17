@@ -62,7 +62,8 @@ export function PluginLibrary({
     installs.filter((install) => !install.organization).map((install) => install.source),
   );
   const matches = entries.filter(
-    (entry) => !isForeignProductName(entry.displayName) && matchesPluginQuery(entry, query),
+    (entry) =>
+      !isForeignProductName(entry.displayName) && matchesPluginQuery(entry, query, "", i18n.locale),
   );
   const included = (entry: PluginMarketplaceEntry) =>
     subscribed &&
@@ -101,8 +102,8 @@ export function PluginLibrary({
         : [];
     const matches =
       !query ||
-      matchesWordPrefixes([install.name, ...examples].join(" "), query) ||
-      (entry && matchesPluginQuery(entry, query));
+      matchesWordPrefixes([install.name, ...examples].join(" "), query, i18n.locale) ||
+      (entry && matchesPluginQuery(entry, query, "", i18n.locale));
     return [{ selection, matches, notice: entry?.runtimeNotice ?? install.config.runtimeNotice }];
   });
   const visibleInstalls = installed.filter((row) => row.matches);

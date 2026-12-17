@@ -11,7 +11,7 @@ const constant = (file, name) => read(file).match(new RegExp(`${name} = "([^"]+)
 describe("RakazoIntents", () => {
   // The intents read what the app saved; renaming a key on one side would break them silently.
   it("reads the secure-store keys the app writes", () => {
-    const swift = read("ios-intents/RakazoIntents.swift");
+    const swift = read("ios-intents/VNBotIntents.swift");
     for (const [file, name] of [
       ["lib/api/session.ts", "SESSION_KEY"],
       ["lib/api/server-config.ts", "API_BASE_STORAGE_KEY"],
@@ -26,7 +26,7 @@ describe("RakazoIntents", () => {
   });
 
   it("hands a voice chat to the module that reads it", () => {
-    const swift = read("ios-intents/RakazoIntents.swift");
+    const swift = read("ios-intents/VNBotIntents.swift");
     const module = read("modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift");
     expect(swift).toContain('"rakazo.pending_voice_chat"');
     expect(module).toContain('"rakazo.pending_voice_chat"');
@@ -105,14 +105,14 @@ describe("withAppIntents prebuild", () => {
     expect(plist.modResults.RakazoDefaultApiBase).toBe("https://api.example.test");
     expect(plist.modResults.UIBackgroundModes).toEqual(["audio"]);
     expect(copied).toContainEqual([
-      join(mobile, "ios-intents/RakazoIntents.swift"),
-      "/project/ios/Rakazo/RakazoIntents.swift",
+      join(mobile, "ios-intents/VNBotIntents.swift"),
+      "/project/ios/Rakazo/VNBotIntents.swift",
     ]);
     expect(added.map((input) => input.filepath)).toEqual([
-      "Rakazo/RakazoIntents.swift",
+      "Rakazo/VNBotIntents.swift",
       "Rakazo/VoiceMessageRecorder.swift",
       "Rakazo/VoiceMessageActivity.swift",
-      "RakazoWidgets.swift",
+      "VNBotWidgets.swift",
       "HomeBots.swift",
       "WorkLiveActivity.swift",
       "VoiceMessageActivity.swift",

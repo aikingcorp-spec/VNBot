@@ -1,7 +1,7 @@
 /** Portable plugin parsing plus a bounded, public-GitHub acquisition adapter.
  * No repository code is executed and no files are written to the host. */
 import { createHash } from "node:crypto";
-import type { PluginRuntimePolicy } from "@rakazo/contracts";
+import type { PluginPreview, PluginRuntimePolicy } from "@rakazo/contracts";
 import {
   isLocalhostOrLoopbackIp,
   McpServerConfigInput,
@@ -32,6 +32,7 @@ import {
   skillFolder,
 } from "./plugin-skill-resources.js";
 import { parsePluginSource, pluginSourceErrorMessage, safePath } from "./plugin-source.js";
+import { attachPluginWorkflow } from "./plugin-workflow.js";
 
 export { parsePluginSource, pluginSourceErrorMessage };
 
@@ -81,6 +82,7 @@ export type ParsedPlugin = PluginRuntimePolicy & {
   license: string | null;
   keywords: string[];
   examples?: string[];
+  workflow?: PluginPreview["workflow"];
   resolvedSha: string;
   digest: string;
   /** Body-based digest for existing installs recorded before blob-SHA companion digests. */
@@ -824,6 +826,13 @@ export function parsePluginDirectory(input: {
     else skills.push(skill);
   }
   skills.sort((a, b) => a.name.localeCompare(b.name));
+  const mcpServers = agentSkillBundle ? [] : collectMcpServers(files, schema, skipped);
+  const workflow = attachPluginWorkflow(
+    isRecord(vnbot) ? vnbot.workflow : undefined,
+    skills,
+    mcpServers,
+    MAX_FILE_BYTES,
+  );
   const sorted = [...files.entries()].sort(([a], [b]) => a.localeCompare(b));
   const canonical = sorted.map(([p, c]) => [p, blobShas.has(p) ? `blob:${blobShas.get(p)}` : c]);
   const sha256 = (value: unknown) =>
@@ -850,9 +859,8 @@ export function parsePluginDirectory(input: {
     digest: sha256(canonical),
     ...(legacyDigest ? { legacyDigest } : {}),
     skills,
-    mcpServers: agentSkillBundle
-      ? []
-      : collectMcpServers(files, typeof schema === "string" ? schema : undefined, skipped),
+    mcpServers,
+    ...(workflow ? { workflow } : {}),
     skipped,
     builtinNames,
   };

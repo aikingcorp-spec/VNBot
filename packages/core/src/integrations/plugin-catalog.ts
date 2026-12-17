@@ -3,6 +3,7 @@ import type {
   ConnectionCatalogItem,
   PluginMarketplaceEntry,
   PluginPart,
+  PluginPreview,
 } from "@rakazo/contracts";
 import { PluginPartSchema, PluginPreviewSchema } from "@rakazo/contracts";
 import { catalogItemKey } from "./connection-catalog.js";
@@ -210,6 +211,25 @@ export function comparePlugins(a: PluginMarketplaceEntry, b: PluginMarketplaceEn
   );
 }
 
+export function foldVietnameseSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/([aeiouy])[\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323]+/gu, "$1")
+    .replace(/đ/g, "d")
+    .normalize("NFC");
+}
+
+export function pluginWorkflowLabel(flow: NonNullable<PluginPreview["workflow"]>, locale: string) {
+  if (locale === "vi")
+    return flow.server
+      ? `Quy trình ${flow.steps} bước · Cần kết nối ${flow.server}`
+      : `Hướng dẫn ${flow.steps} bước`;
+  return flow.server
+    ? `${flow.steps}-step workflow · Requires ${flow.server}`
+    : `${flow.steps}-step guide`;
+}
+
 function searchWords(text: string): string[] {
   return text
     .normalize("NFC")
@@ -219,9 +239,9 @@ function searchWords(text: string): string[] {
 }
 
 /** Every query word starts a word of the text, or the text with its separators removed. */
-export function matchesWordPrefixes(text: string, query: string): boolean {
-  const wanted = searchWords(query);
-  const words = searchWords(text);
+export function matchesWordPrefixes(text: string, query: string, locale?: string): boolean {
+  const wanted = searchWords(locale === "vi" ? foldVietnameseSearch(query) : query);
+  const words = searchWords(locale === "vi" ? foldVietnameseSearch(text) : text);
   const compact = words.join("");
   return wanted.every(
     (term) => compact.startsWith(term) || words.some((word) => word.startsWith(term)),
@@ -245,8 +265,9 @@ export function matchesPluginQuery(
   entry: PluginMarketplaceEntry,
   query: string,
   categoryLabel = "",
+  locale?: string,
 ): boolean {
-  return matchesWordPrefixes(pluginSearchText(entry, categoryLabel), query);
+  return matchesWordPrefixes(pluginSearchText(entry, categoryLabel), query, locale);
 }
 
 function brandKey(name: string): string {
@@ -322,10 +343,11 @@ export function matchesPluginBrowse(
   query: string,
   selected: string | null,
   alsoMatches = false,
+  locale?: string,
 ): boolean {
   return (
     (!selected || entry.category === (selected === OTHER_PLUGINS ? null : selected)) &&
-    (alsoMatches || matchesWordPrefixes(entry.searchText, query))
+    (alsoMatches || matchesWordPrefixes(entry.searchText, query, locale))
   );
 }
 
@@ -335,6 +357,7 @@ export function filterPlugins(
   query: string,
   category: string | null,
   categoryLabel: (name: string) => string,
+  locale?: string,
 ): PluginMarketplaceEntry[] {
   return entries.filter((entry) =>
     matchesPluginBrowse(
@@ -344,6 +367,8 @@ export function filterPlugins(
       },
       query,
       category,
+      false,
+      locale,
     ),
   );
 }

@@ -61,6 +61,13 @@ export const PLUGIN_LOCAL_NOTICE = `${PLUGIN_LOCAL_STATUS} · ${PLUGIN_LOCAL_SCO
 export const PluginExamplesSchema = z.array(z.string().trim().min(1).max(160)).min(1).max(3);
 
 export const PluginPreviewSchema = PluginRuntimePolicySchema.extend({
+  workflow: z
+    .object({
+      skill: z.string(),
+      steps: z.number().int().positive(),
+      server: z.string().optional(),
+    })
+    .optional(),
   runtimeNotice: z.string().optional(),
   examples: PluginExamplesSchema.optional(),
   format: z.enum(["agent-plugins", "cursor", "grok"]),

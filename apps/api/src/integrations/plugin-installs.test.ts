@@ -864,3 +864,49 @@ describe("plugin RPC boundary", () => {
     });
   });
 });
+
+it("requires the workflow connector before storing a tool-backed skill", async () => {
+  const { deps, prisma } = setup();
+  const repo = await fetcher();
+  repo.files[0] = {
+    path: "plugin.json",
+    content: JSON.stringify({
+      $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+      name: "example-plugin",
+      extensions: {
+        vnbot: {
+          workflow: {
+            skill: "example-skill",
+            server: "remote",
+            inputs: ["brief"],
+            steps: [
+              {
+                id: "draft",
+                kind: "tool",
+                operation: "render",
+                needs: ["brief"],
+                output: "video",
+                accept: "Playable file.",
+              },
+            ],
+          },
+        },
+      },
+    }),
+  };
+  repo.files[2] = {
+    path: "mcp.json",
+    content: JSON.stringify({
+      mcpServers: { remote: { type: "streamable-http", url: "https://tools.example.test/mcp" } },
+    }),
+  };
+  deps.fetcher = async () => repo;
+  const preview = await previewPluginInstall({ source, fetcher: deps.fetcher });
+  const data = { source, name: "Example", config: {}, pluginDigest: preview.digest };
+  await expect(
+    installPlugin(deps, actor, { ...data, pluginParts: ["skills"] }),
+  ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  expect(prisma.capabilityInstall.create).not.toHaveBeenCalled();
+  await installPlugin(deps, actor, { ...data, pluginParts: ["skills", "connector"] });
+  expect(prisma.agentSkill.create.mock.calls[0]?.[0].data.content).toContain("Playable file.");
+});
