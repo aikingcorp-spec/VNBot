@@ -615,7 +615,7 @@ export function PluginDetail({
       ) : null}
 
       {detail?.workflow ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-sm text-muted-foreground">
           {pluginWorkflowLabel(detail.workflow, i18n.locale)}
         </p>
       ) : null}
