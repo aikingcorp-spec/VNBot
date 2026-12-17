@@ -87,7 +87,7 @@ test.afterEach(async () => {
     await app?.close();
   } finally {
     app = undefined;
-    await rm(userData, { recursive: true, force: true });
+    await rm(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -200,10 +200,51 @@ test("setup lays out right to left in Hebrew", async () => {
   });
 });
 
+// Staging builds ask for email before exposing the picker. Only the issuer's
+// HTTP responses are simulated in the test process. The renderer and IPC stay intact.
+async function completePickerEmail(instance: ElectronApplication, setup: Page) {
+  if (process.env.VNBOT_E2E_EMAIL_GATE !== "1") return;
+  await expect(setup.locator("#setup-email")).toBeEditable();
+  await expect(setup.locator("#instance-choices")).toBeHidden();
+  await instance.evaluate(() => {
+    const original = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(
+        typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+      );
+      if (url.protocol !== "https:") return original(input, init);
+      if (init?.method !== "POST") throw new Error("Unexpected external request in setup");
+      if (url.pathname.endsWith("/email-otp/send-verification-otp")) return Response.json({});
+      if (url.pathname.endsWith("/sign-in/email-otp")) {
+        const body = JSON.parse(String(init.body));
+        if (body.email !== "setup@example.test" || body.otp !== "123456")
+          return new Response(null, { status: 401 });
+        return Response.json({}, { headers: { "set-auth-token": "fixture" } });
+      }
+      if (url.pathname.endsWith("/sign-out")) return Response.json({});
+      throw new Error("Unexpected external request in setup");
+    };
+  });
+  await setup.locator("#setup-email").fill("setup@example.test");
+  await setup.locator("#continue").click();
+  await expect(setup.locator("#setup-code")).toBeEditable();
+  await setup.locator("#setup-code").fill("12");
+  await setup.locator("#continue").click();
+  await expect(setup.locator("#status")).toHaveAttribute("data-tone", "error");
+  await expect(setup.locator("#instance-choices")).toBeHidden();
+  await setup.locator("#resend-code").click();
+  await expect(setup.locator("#setup-code")).toHaveValue("");
+  await expect(setup.locator("#status")).toHaveAttribute("data-tone", "ok");
+  await setup.locator("#setup-code").fill("123456");
+  await setup.locator("#continue").click();
+  await expect(setup.locator("#instance-choices")).toBeVisible();
+}
+
 test("a saved hosted address restores Existing instance without an unavailable Cloud option", async () => {
   app = await launch();
   const setup = await shownWindow(app);
   await expect(setup.locator("#mode-cloud")).toHaveCount(0);
+  await completePickerEmail(app, setup);
   await expect(setup.getByRole("radio", { name: /This computer/ })).toBeChecked();
 
   const { cloudUrl } = await setup.evaluate(() =>
@@ -232,6 +273,7 @@ test("connecting to an existing instance verifies, saves, and opens it", async (
   app = await launch();
   const setup = await shownWindow(app);
 
+  await completePickerEmail(app, setup);
   await setup.getByRole("radio", { name: /Existing instance/ }).check();
   await expect(setup.locator("#panel-new")).toBeHidden();
 
@@ -269,6 +311,7 @@ test("connecting to an existing instance verifies, saves, and opens it", async (
 test("Continue verifies and remembers the instance so setup does not run again", async () => {
   app = await launch();
   const setup = await shownWindow(app);
+  await completePickerEmail(app, setup);
   await setup.getByRole("radio", { name: /Existing instance/ }).check();
   await setup.locator("#server-url").fill(serverUrl);
   const firstRun = await Promise.all([
@@ -299,6 +342,7 @@ test("an unreachable address is reported instead of being saved", async () => {
   app = await launch();
   const setup = await shownWindow(app);
 
+  await completePickerEmail(app, setup);
   await setup.getByRole("radio", { name: /Existing instance/ }).check();
   await setup.locator("#server-url").fill(closedUrl);
   await setup.getByRole("button", { name: "Check connection" }).click();
@@ -327,6 +371,7 @@ test("setup explains access denial and copies redacted diagnostics before retryi
     const launched = await launch();
     app = launched;
     const setup = await shownWindow(launched);
+    await completePickerEmail(app, setup);
     await setup.getByRole("radio", { name: /Existing instance/ }).check();
     await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
     await setup.getByRole("button", { name: "Check connection" }).click();
@@ -369,6 +414,7 @@ test("an HTTP error document is not accepted after a healthy probe", async () =>
   try {
     app = await launch();
     const setup = await shownWindow(app);
+    await completePickerEmail(app, setup);
     await setup.getByRole("radio", { name: /Existing instance/ }).check();
     await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
     await setup.getByRole("button", { name: "Continue" }).click();
@@ -404,6 +450,7 @@ test("a session-pending shell skeleton is not accepted as a ready app", async ()
   try {
     app = await launch(NOT_READY_MOUNT_ENV);
     const setup = await shownWindow(app);
+    await completePickerEmail(app, setup);
     await setup.getByRole("radio", { name: /Existing instance/ }).check();
     await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
     await setup.getByRole("button", { name: "Continue" }).click();
@@ -456,6 +503,7 @@ for (const { name, surface } of [
     try {
       app = await launch();
       const setup = await shownWindow(app);
+      await completePickerEmail(app, setup);
       await setup.getByRole("radio", { name: /Existing instance/ }).check();
       await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
       const appWindow = await Promise.all([
@@ -504,6 +552,7 @@ test("a shell mount before workspace bootstrap is not accepted", async () => {
   try {
     app = await launch(NOT_READY_MOUNT_ENV);
     const setup = await shownWindow(app);
+    await completePickerEmail(app, setup);
     await setup.getByRole("radio", { name: /Existing instance/ }).check();
     await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
     await setup.getByRole("button", { name: "Continue" }).click();
@@ -541,6 +590,7 @@ test("a session-ready marker without a route surface is not accepted", async () 
   try {
     app = await launch(NOT_READY_MOUNT_ENV);
     const setup = await shownWindow(app);
+    await completePickerEmail(app, setup);
     await setup.getByRole("radio", { name: /Existing instance/ }).check();
     await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
     await setup.getByRole("button", { name: "Continue" }).click();
@@ -562,6 +612,7 @@ test("a malformed address is rejected before anything is written", async () => {
   app = await launch();
   const setup = await shownWindow(app);
 
+  await completePickerEmail(app, setup);
   await setup.getByRole("radio", { name: /Existing instance/ }).check();
   await setup.locator("#server-url").fill("not a server");
   await setup.getByRole("button", { name: "Continue" }).click();
@@ -584,6 +635,7 @@ test("a generic web page is not accepted as a VNBot server", async () => {
   try {
     app = await launch();
     const setup = await shownWindow(app);
+    await completePickerEmail(app, setup);
     await setup.getByRole("radio", { name: /Existing instance/ }).check();
     await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
     await setup.getByRole("button", { name: "Continue" }).click();
@@ -615,6 +667,7 @@ test("the setup probe refuses redirects instead of following them", async () => 
   try {
     app = await launch();
     const setup = await shownWindow(app);
+    await completePickerEmail(app, setup);
     await setup.getByRole("radio", { name: /Existing instance/ }).check();
     await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
     await setup.getByRole("button", { name: "Continue" }).click();
@@ -644,9 +697,10 @@ test("an unreachable saved server falls back to setup with a recovery message", 
   const setup = await shownWindow(app);
 
   await expect(setup.getByRole("heading", { name: "Welcome to VNBot" })).toBeVisible();
+  await expect(setup.locator("#status")).toContainText("Could not reconnect to the saved server.");
+  await completePickerEmail(app, setup);
   await expect(setup.getByRole("radio", { name: /Existing instance/ })).toBeChecked();
   await expect(setup.locator("#server-url")).toHaveValue(closedUrl);
-  await expect(setup.locator("#status")).toContainText("Could not reconnect to the saved server.");
   await setup.screenshot({
     path: path.join(import.meta.dirname, "screenshots", "05-saved-server-recovery.png"),
   });
@@ -669,7 +723,9 @@ test("the native application menu can reopen setup without exposing setup IPC to
   await expect(setup.locator("#status")).toBeEmpty();
 
   // Closing setup without saving restores the connected instance.
-  await setup.close();
+  const nativeSetup = await app.browserWindow(setup);
+  await nativeSetup.evaluate((window) => window.close());
+  await expect.poll(() => setup.isClosed()).toBe(true);
   await expect(appWindow.getByText(APP_MARKER)).toBeVisible();
 });
 
@@ -862,6 +918,7 @@ for (const failure of ["load", "save"] as const) {
         item.click();
       });
       const setup = await setupPromise;
+      await completePickerEmail(app, setup);
       await setup.getByRole("radio", { name: /Existing instance/ }).check();
       await setup.locator("#server-url").fill(`http://127.0.0.1:${address.port}`);
       if (failure === "save") {

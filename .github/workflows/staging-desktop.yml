@@ -255,10 +255,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          display=()
-          if [[ "$RUNNER_OS" == Linux ]]; then display=(xvfb-run --auto-servernum); fi
-          "${display[@]}" pnpm --filter @rakazo/desktop exec playwright test \
-            --config e2e/playwright.config.ts setup.spec.ts window-drag.spec.ts
+          export VNBOT_E2E_EMAIL_GATE=1
+          command=(pnpm --filter @rakazo/desktop exec playwright test
+            --config e2e/playwright.config.ts setup.spec.ts window-drag.spec.ts)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run --auto-servernum "${command[@]}"
+          else
+            "${command[@]}"
+          fi
 
       - name: Upload smoke diagnostics
         if: always()
