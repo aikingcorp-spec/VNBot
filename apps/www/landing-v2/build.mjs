@@ -174,6 +174,7 @@ const routes = [
   ["doanh-nghiep/", "business", businessPage],
   ["tu-van-hanh/", "selfHost", selfHostPage],
   ["co-gi-moi/", "news", newsPage],
+  ["plugins/", "plugins", supportPage],
   ["support/", "support", supportPage],
 ];
 const pageBySlug = (t) => Object.fromEntries(routes.map(([slug, key]) => [slug, t.pages[key]]));
@@ -217,7 +218,7 @@ function navLinks(t, slug) {
   const vi = t.lang === "vi", pages = pageBySlug(t);
   const destination = n => pageOn(pages[n.slug]) ? href(t,n.slug) : n.fallback ? t.path+n.fallback : null;
   const link = (label,url,icon) => url ? `<a href="${esc(url)}"${url === href(t,slug) ? ' aria-current="page"' : ""}>${icon ? lucide(icon,18) : ""}<span>${esc(label)}</span></a>` : "";
-  const icons = {"kho-bot/":"users","doanh-nghiep/":"building-2","tu-van-hanh/":"server","co-gi-moi/":"newspaper"};
+  const icons = {"kho-bot/":"users","doanh-nghiep/":"building-2","tu-van-hanh/":"server","co-gi-moi/":"newspaper","plugins/":"plug"};
   const product = t.pages.nav.filter(n=>n.slug!=="bang-gia/").map(n=>link(n.label,destination(n),icons[n.slug])).join("");
   const resource = [
     [vi ? "Hướng dẫn VPS" : "VPS guides", href(t, guidesRoot), "terminal"],
@@ -691,7 +692,7 @@ ${closingBand(t, t.pages.ctaBand.title, t.pages.ctaBand.sub)}`;
 }
 
 function supportPage(t, opts = {}) {
-  const sp = t.pages.support;
+  const sp = opts.page ?? t.pages.support;
   const cards = sp.cards
     .map((card) => {
       const targetHref = card.href
@@ -719,7 +720,7 @@ function supportPage(t, opts = {}) {
 ${closingBand(t, t.pages.ctaBand.title, t.pages.ctaBand.sub)}`;
   return shell(t, {
     slug: opts.slug ?? "support/",
-    otherSlug: opts.otherSlug ?? "support/",
+    otherSlug: opts.otherSlug ?? opts.slug ?? "support/",
     title: sp.title,
     description: sp.description,
     body,
@@ -739,6 +740,8 @@ function sitePages(t) {
     ["doanh-nghiep/", businessPage(t), true],
     ["tu-van-hanh/", selfHostPage(t), true],
     ["support/", supportPage(t), true],
+    ["plugins/", supportPage(t, { slug: "plugins/", page: t.pages.plugins }), true],
+    ["plugins/submit/", supportPage(t, { slug: "plugins/submit/", page: t.pages.submitPlugin }), true],
     [canonicalTermsSlug, legalPage(t, t.pages.terms, { slug: canonicalTermsSlug, otherSlug: vi ? "terms/" : "dieu-khoan/" }), true],
     [canonicalPrivacySlug, legalPage(t, t.pages.privacy, { slug: canonicalPrivacySlug, otherSlug: vi ? "privacy/" : "quyen-rieng-tu/" }), true],
   ];

@@ -9,6 +9,7 @@ export const viPages = {
     { slug: "bang-gia/", label: "Bảng giá" },
     { slug: "doanh-nghiep/", label: "Doanh nghiệp" },
     { slug: "tu-van-hanh/", label: "Tự vận hành" },
+    { slug: "plugins/", label: "Plugin" },
     { slug: "co-gi-moi/", label: "Có gì mới" },
   ],
   footer: {
@@ -17,6 +18,7 @@ export const viPages = {
       links: [
         { slug: "kho-bot/", label: "Kho bot" },
         { slug: "bang-gia/", label: "Bảng giá" },
+        { slug: "plugins/", label: "Plugin" },
         { slug: "co-gi-moi/", label: "Có gì mới" },
         { slug: "support/", label: "Hỗ trợ" },
         { help: true, label: "Hướng dẫn" },
@@ -312,8 +314,28 @@ export const viPages = {
     },
     help: "Cần người cài giúp? Liên hệ AIKING về gói Business.",
   },
+  plugins: {
+    eyebrow: "Plugin", h1: "Dạy bot cách làm việc của nhóm bạn",
+    title: "Plugin cho VNBot", description: "Đóng gói một quy trình, dùng lại cho nhiều bot.",
+    sub: "Mẫu bot giúp bạn chọn vai trò. Plugin cho bot biết cách hoàn thành một việc cụ thể, từ nhận dữ liệu đến kiểm tra kết quả.",
+    cards: [
+      { title: "Dùng plugin có sẵn", text: "Mở Tích hợp → Plugin trong VNBot, tìm theo công việc rồi xem kỹ năng, kết nối và quyền cần dùng trước khi cài.", cta: "Xem ví dụ", href: "https://github.com/aikingcorp-spec/VNBot/tree/main/examples/plugins", external: true },
+      { title: "Nhờ bot soạn bản nháp", text: "Thử yêu cầu “Tạo plugin tổng hợp đơn từ CSV. Dùng ba đơn giả, báo dòng sai ngày và chờ tôi duyệt trước khi gửi.”", cta: "Cách đóng gói", href: "https://github.com/aikingcorp-spec/VNBot/blob/main/docs/build-a-plugin.md", external: true },
+      { title: "Chia sẻ với cộng đồng", text: "Gửi liên kết kho mã cùng một ví dụ có thể chạy thử. Nhóm VNBot sẽ xem xét trước khi đưa vào danh mục.", cta: "Gửi plugin", slug: "plugins/submit/" },
+    ],
+    checklistTitle: "Ví dụ cho nhóm làm video",
+    checklist: ["Chọn tệp đầu vào và tỉ lệ khung hình.", "Dùng công cụ đã kết nối để dựng bản xem trước.", "Cho người phụ trách duyệt trước khi đăng."],
+  },
+  submitPlugin: {
+    eyebrow: "Cộng đồng", h1: "Gửi plugin để xét duyệt", title: "Gửi plugin cho VNBot",
+    description: "Chuẩn bị kho mã và gửi liên kết cho nhóm VNBot.",
+    cards: [
+      { title: "Chuẩn bị kho mã", text: "Đặt plugin.json trong thư mục plugin. Thêm skills/<tên>/SKILL.md, mcp.json hoặc cả hai.", cta: "Xem mẫu", href: "https://github.com/aikingcorp-spec/VNBot/tree/main/examples/plugins", external: true },
+      { title: "Gửi liên kết kho", text: "Gửi tên plugin, liên kết GitHub, thư mục cần đọc và cách kiểm thử tới hello@vnbot.run. Bạn tự kiểm tra và gửi trong ứng dụng email.", cta: "Soạn email", href: "mailto:hello@vnbot.run?subject=VNBot%20Plugin" },
+    ],
+    checklistTitle: "Trước khi gửi", checklist: ["Bỏ khóa, thông tin khách hàng và tài liệu nội bộ.", "Ghi rõ quyền cần dùng và kết quả mong đợi với dữ liệu giả.", "Chỉ chia sẻ nội dung bạn có quyền phân phối."],
+  },
   news: {
-    pending: "19",
     title: "Có gì mới trong VNBot",
     description: "Những thay đổi mới nhất của VNBot.",
     eyebrow: "Có gì mới",
@@ -465,6 +487,7 @@ export const enPages = {
     { slug: "bang-gia/", label: "Pricing" },
     { slug: "doanh-nghiep/", label: "Business" },
     { slug: "tu-van-hanh/", label: "Self-hosting" },
+    { slug: "plugins/", label: "Plugins" },
     { slug: "co-gi-moi/", label: "What's new" },
   ],
   footer: {
@@ -473,6 +496,7 @@ export const enPages = {
       links: [
         { slug: "kho-bot/", label: "Kho bot" },
         { slug: "bang-gia/", label: "Pricing" },
+        { slug: "plugins/", label: "Plugins" },
         { slug: "co-gi-moi/", label: "What's new" },
         { slug: "support/", label: "Support" },
         { help: true, label: "Help" },
@@ -790,8 +814,27 @@ export const enPages = {
     },
     help: "Want someone to install it? Ask AIKING about Business.",
   },
+  plugins: {
+    eyebrow: "Plugins", h1: "Teach a bot how your team works", title: "VNBot plugins",
+    description: "Package a repeatable workflow for your bots.",
+    sub: "A template gives a bot a role. A plugin describes a specific job and how to check its results.",
+    cards: [
+      { title: "Use a plugin", text: "In Integrations, find a plugin by task and review its skills, connections and permissions.", cta: "See examples", href: "https://github.com/aikingcorp-spec/VNBot/tree/main/examples/plugins", external: true },
+      { title: "Draft with a bot", text: "Try asking for a CSV order report plugin. Include three sample orders, flag invalid dates and wait for review before sending.", cta: "Packaging guide", href: "https://github.com/aikingcorp-spec/VNBot/blob/main/docs/build-a-plugin.md", external: true },
+      { title: "Share your work", text: "Send a repository link with a repeatable test for review before listing.", cta: "Submit a plugin", slug: "plugins/submit/" },
+    ],
+    checklistTitle: "Example video workflow", checklist: ["Select a file and an aspect ratio.", "Render a preview with a connected tool.", "Get approval before publishing."],
+  },
+  submitPlugin: {
+    eyebrow: "Community", h1: "Submit a plugin for review", title: "Submit a VNBot plugin",
+    description: "Prepare a repository and send the team a link.",
+    cards: [
+      { title: "Prepare your repository", text: "Include plugin.json and skills/<name>/SKILL.md, mcp.json or both.", cta: "See examples", href: "https://github.com/aikingcorp-spec/VNBot/tree/main/examples/plugins", external: true },
+      { title: "Send a repository link", text: "Send the name, GitHub URL, subdirectory and test instructions to hello@vnbot.run. Review and send the message in your email client.", cta: "Draft email", href: "mailto:hello@vnbot.run?subject=VNBot%20Plugin" },
+    ],
+    checklistTitle: "Before submitting", checklist: ["Remove credentials, customer data and internal documents.", "Describe permissions and expected results using synthetic data.", "Only share content you may distribute."],
+  },
   news: {
-    pending: "19",
     title: "What's new in VNBot",
     description: "The latest changes in VNBot.",
     eyebrow: "What's new",

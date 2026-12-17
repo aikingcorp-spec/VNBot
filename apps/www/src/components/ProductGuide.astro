@@ -1,0 +1,33 @@
+---
+import SiteFrame from "./SiteFrame.astro";
+type Props={title:string;intro:string;kicker:string;cards:[string,string][];links:[string,string][]};
+const {title,intro,kicker,cards,links}=Astro.props;
+---
+<SiteFrame vietnamese title={title+" · VNBot"} description={intro} wide index>
+  <article lang="vi">
+    <header>
+      <img src="/landing/img/mascots/non/lookup-256.webp" alt="" width="200" height="200" />
+      <small>{kicker}</small>
+      <h1>{title}</h1>
+      <p>{intro}</p>
+      <nav>{links.map(([label,href])=><a href={href}>{label} <span aria-hidden="true">↗</span></a>)}</nav>
+    </header>
+    <div class="features">{cards.map(([name,body],i)=><section><small>0{i+1}</small><h2>{name}</h2><p>{body}</p></section>)}</div>
+  </article>
+</SiteFrame>
+<style>
+ article{max-width:68rem;margin:clamp(2rem,6vw,6rem) auto;line-height:1.6}
+ header{background:#103e36;color:#fffcf0;padding:clamp(1.5rem,5vw,4.5rem);border-radius:1.6rem}
+ small{font:600 .82rem monospace;letter-spacing:.08em;text-transform:uppercase}
+ header img{float:right;width:clamp(8rem,20vw,13rem);height:auto;object-fit:contain;margin-left:1rem}
+ @media(max-width:42rem){header img{float:none;display:block;width:6rem;margin:0 0 1rem}}
+ header small{color:#bcf0c5}
+ h1{font-size:clamp(2.3rem,6vw,4.6rem);line-height:1.12;letter-spacing:-.045em;margin:1rem 0;color:inherit}
+ p{color:inherit;margin:0;max-width:57ch}
+ header p{font-size:1.15rem}
+ nav,.features{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.5rem}
+ a{color:inherit;border:1px solid #9abaad;padding:.7rem 1rem;border-radius:2rem;text-decoration:none}
+ a:first-child,a:hover{background:#d8ffb0;color:#143a30}
+ section{flex:1 1 15rem;border:1px solid color-mix(in srgb,currentColor 18%,transparent);padding:1.5rem;border-radius:1.25rem}
+ h2{font-size:1.4rem;line-height:1.3;margin:.8rem 0}
+</style>

@@ -221,7 +221,7 @@ Rakazo Cloud at ${APP_URL} is in beta. Self-hosting is also available. Do not se
 - [Sandboxes for AI agents](https://vnbot.run/sandboxes/): where bot computers can run, compared, with a page per provider. Each page has a Markdown version.
 - [Integration platforms for AI agents](https://vnbot.run/integration-platforms/): Composio, Pipedream, MCP servers and API connectors compared, with a page for each. Each page has a Markdown version.
 - [Voice providers for AI agents](https://vnbot.run/voice-providers/): ElevenLabs, OpenAI, Cartesia, Fish Audio, self-hosted speech servers and macOS voices compared, with a page for each. Each page has a Markdown version.
-- [Submit a plugin](https://vnbot.run/plugins/submit/): list a plugin in the Rakazo marketplace. [Markdown with the API](https://vnbot.run/plugins/submit.md).
+- [Submit a plugin](https://vnbot.run/plugins/submit/): list a plugin in the VNBot marketplace. [Markdown with the API](https://vnbot.run/plugins/submit.md).
 - [Blog](https://vnbot.run/blog/)
 - [Releases](${PRODUCT_DESKTOP_URL})
 - [Support](https://vnbot.run/support/)
@@ -249,13 +249,13 @@ Write Rakazo with a capital R in text. The wordmark is lowercase. Do not alter t
 For press, email ${PRODUCT_SUPPORT_EMAIL}.
 `;
 
-export const PLUGIN_SUBMIT_MARKDOWN = `# Submit a plugin to Rakazo
+export const PLUGIN_SUBMIT_MARKDOWN = `# Submit a plugin to VNBot
 
-List a plugin in the Rakazo marketplace. We review every submission and email the result.
+List a plugin in the VNBot marketplace. We review every submission and email the result.
 
 The plugin must be a public GitHub repository with a plugin manifest (\`plugin.json\` following [Agent Plugins](https://agent-plugins.org), \`.cursor-plugin/plugin.json\`, or \`.grok-plugin/plugin.json\`) and skills, a hosted MCP server, or both.
 
-[The help index](${PRODUCT_HELP_URL}) explains how to connect apps. There is no separate plugin-submission site.
+[The help index](${PRODUCT_HELP_URL}) explains how to connect apps. You can also [submit a plugin](https://vnbot.run/plugins/submit/) in your browser.
 
 ## Submit with the API
 
@@ -269,13 +269,13 @@ The plugin must be a public GitHub repository with a plugin manifest (\`plugin.j
 | \`logo\` | Yes | https URL of a square SVG or PNG |
 | \`source\` | Yes | Public GitHub repository URL; add \`/tree/main/<folder>\` for a plugin in a folder |
 | \`description\` | Yes | What the plugin does, up to 2000 characters |
-| \`testing\` | Yes | How to try it in Rakazo, up to 4000 characters. Never include real credentials |
-| \`tested\` | Yes | \`true\`: you tested the plugin in Rakazo |
+| \`testing\` | Yes | How to try it in VNBot, up to 4000 characters. Never include real credentials |
+| \`tested\` | Yes | \`true\`: you tested the plugin in VNBot |
 
 \`\`\`sh
 curl -X POST ${PLUGIN_SUBMISSIONS_URL} \\
   -H 'content-type: application/json' \\
-  -d '{"email":"you@example.com","name":"Acme","logo":"https://example.com/logo.svg","source":"https://github.com/acme/rakazo-plugin","description":"Search Acme tickets.","testing":"Install it and ask a bot to find ticket 42.","tested":true}'
+  -d '{"email":"you@example.com","name":"Acme","logo":"https://example.com/logo.svg","source":"https://github.com/acme/vnbot-plugin","description":"Search Acme tickets.","testing":"Install it and ask a bot to find ticket 42.","tested":true}'
 \`\`\`
 
 A new submission returns \`201\` with \`{"id","status":"pending"}\`. Resubmitting the same source URL with the same email while it waits updates it and returns \`200\`. Invalid input returns \`400\` with an \`issues\` list naming each field.

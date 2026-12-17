@@ -17,7 +17,7 @@ import { getHomeCopy } from "../i18n/home";
 import type { HomeCopy } from "../i18n/home";
 import {
   PLUGIN_SUBMIT_PATH,
-  PRODUCT_ADMIN_HELP_URL,
+  CHANGELOG_URL,
   PRODUCT_HELP_URL,
   PRODUCT_NEWS_URL,
 } from "../site";
@@ -62,8 +62,9 @@ const columns: Array<{ heading: string; links: FooterLink[] }> = [
       { href: SANDBOXES_PATH, label: linkLabels.sandboxes },
       { href: INTEGRATION_PLATFORMS_PATH, label: linkLabels.integrationPlatforms },
       { href: VOICE_PROVIDERS_PATH, label: linkLabels.voiceProviders },
+      { href: "/plugins/", label: "Plugin" },
       { href: PLUGIN_SUBMIT_PATH, label: linkLabels.submitPlugin },
-      { href: PRODUCT_ADMIN_HELP_URL, label: linkLabels.changelog },
+      { href: CHANGELOG_URL, label: linkLabels.changelog },
       { href: PRODUCT_NEWS_URL, label: "GitHub", external: true },
     ],
   },

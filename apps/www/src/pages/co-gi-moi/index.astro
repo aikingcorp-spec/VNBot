@@ -1,0 +1,11 @@
+---
+import ProductGuide from "../../components/ProductGuide.astro";
+import {PRODUCT_NEWS_URL} from "../../site";
+---
+<ProductGuide kicker="VNBot 0.7.0 · Bản thử nghiệm" title="Có gì mới?" intro="Ba thay đổi đang được kiểm thử trước khi phát hành. Bản bạn đang dùng có thể chưa có đủ các tính năng này."
+ links={[["Khám phá plugin","/plugins/"],["Theo dõi mã nguồn",PRODUCT_NEWS_URL]]}
+ cards={[
+ ["Chia sẻ một trang","Chủ trang có thể cho Space khác cùng tổ chức xem trang hoặc bình luận và lưu bộ lọc riêng. Liên kết không cấp quyền điều khiển bot của nhóm tạo trang."],
+ ["Tìm plugin nhanh hơn","Plugin đi kèm gói đang dùng có vị trí riêng. Bạn vẫn tìm được các công cụ trong mục Nâng cao bằng ô tìm kiếm."],
+ ["Tệp từ Google Drive","Bot có thể đưa tệp lớn hơn 10 MiB từ Drive vào máy làm việc qua kết nối được hỗ trợ. Dung lượng thực tế phụ thuộc vào máy và cấu hình máy chủ."]
+ ]}/>
