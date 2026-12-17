@@ -544,7 +544,8 @@ function quiet(file: string, args: string[]) {
     "AT_SPI_BUS_ADDRESS",
   ])
     if (process.env[key]) env[key] = process.env[key];
-  if (process.platform === "win32") env.PSModulePath = path.join(path.dirname(file), "Modules");
+  if (process.platform === "win32" && process.env.PSModulePath)
+    env.PSModulePath = process.env.PSModulePath;
   return spawn(file, args, { stdio: "pipe", windowsHide: true, env });
 }
 
