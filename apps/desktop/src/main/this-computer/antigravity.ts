@@ -4,6 +4,7 @@ import { createWriteStream } from "node:fs";
 import { link, lstat, mkdir, unlink } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { bestEffort } from "@rakazo/logging";
 import { nativeEnvironment } from "./native-environment.js";
 
 const manifests =
@@ -57,7 +58,7 @@ export async function installAntigravity(dir: string, arch: string, request = fe
     await link(temp, target);
     return target;
   } finally {
-    await unlink(temp).catch(() => {});
+    await bestEffort("clean up temporary CLI download", unlink(temp));
   }
 }
 

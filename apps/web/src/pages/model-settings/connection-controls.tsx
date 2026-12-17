@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { cliSelfHostSetupAdvice } from "@rakazo/i18n/model-provider";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import {
   Button,
   Disclosure,
@@ -130,14 +131,16 @@ export function ConnectionControls({
     setStage("hidden");
     setAuthCode("");
     if (setup)
-      void setup("available")
-        .then((status) => {
+      void bestEffort(
+        "check local Antigravity support",
+        setup("available").then((status) => {
           if (active && status === "available") setStage("ready");
-        })
-        .catch(() => {});
+        }),
+      );
     return () => {
       active = false;
-      if (pendingSetup.current && setup) void setup("cancel").catch(() => {});
+      if (pendingSetup.current && setup)
+        void bestEffort("cancel Antigravity sign-in", setup("cancel"));
       pendingSetup.current = false;
     };
   }, [setup]);
@@ -366,16 +369,16 @@ export function ConnectionControls({
               ) : null}
               {stage === "code" ? (
                 <>
-                  <label className="block" htmlFor="antigravity-code">
+                  <FieldLabel htmlFor="antigravity-code">
                     {vi ? "Dán mã xác nhận từ Google" : "Paste the authorization code from Google"}
-                    <Input
-                      id="antigravity-code"
-                      type="password"
-                      autoComplete="off"
-                      value={authCode}
-                      onChange={(event) => setAuthCode(event.target.value)}
-                    />
-                  </label>
+                  </FieldLabel>
+                  <Input
+                    id="antigravity-code"
+                    type="password"
+                    autoComplete="off"
+                    value={authCode}
+                    onChange={(event) => setAuthCode(event.target.value)}
+                  />
                   <Button
                     type="button"
                     disabled={!authCode.trim()}

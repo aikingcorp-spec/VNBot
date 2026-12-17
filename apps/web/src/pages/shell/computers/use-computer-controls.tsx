@@ -411,7 +411,7 @@ export function useComputerControls({
     computerOpenRef.current = true;
     computerVisible.current = true;
     if (targetComputer?.privateChatOff) {
-      await refreshComputerFor(id, false).catch(() => undefined);
+      await bestEffort("refresh private chat computer status", refreshComputerFor(id, false));
       return false;
     }
     if (bootInFlight && !takeControl) {
