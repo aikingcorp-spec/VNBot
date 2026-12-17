@@ -580,6 +580,7 @@ it.each(["active", "trialing", "past_due"])(
       hasConnector: false,
       skillCount: 1,
       supportedHere: name !== "Local",
+      runtimes: name === "Local" ? ["cloud"] : undefined,
       includedWithSubscription: name !== "News",
       examples: name === "Daily" ? ["Condense a report"] : undefined,
     }));
@@ -604,9 +605,65 @@ it.each(["active", "trialing", "past_due"])(
       el.textContent?.includes("Included in your plan"),
     );
     expect(Boolean(included)).toBe(state === "active");
+    expect(host.textContent).toContain("VNBot Cloud");
+    expect(
+      [...host.querySelectorAll("button")].some((el) => el.textContent?.includes("Local")),
+    ).toBe(false);
     if (included) expect(included.querySelectorAll('[data-testid="plugin-row"]')).toHaveLength(1);
     await type(host.querySelector('input[aria-label="Search plugins"]')!, "condense");
     expect(host.textContent).toContain("Daily");
     expect(host.textContent).not.toContain("News");
   },
 );
+
+it("keeps community plugins visible and finds advanced sources without expanding them", async () => {
+  const entries = ["AIKING", "VNBot", "Cursor", "xAI"].map((registry, i) => ({
+    name: `pack${i}`,
+    displayName: ["Daily", "Team notes", "Terminal tools", "Data tools"][i],
+    registry,
+    official: registry === "AIKING",
+    description: "",
+    id: registry,
+    source: `https://github.com/example/pack${i}`,
+    installedSource: `https://github.com/example/pack${i}`,
+    keywords: [],
+    domains: [],
+    category: null,
+    logo: null,
+    homepage: null,
+    hasConnector: false,
+    skillCount: 1,
+  }));
+  api.marketplace.catalog.mockResolvedValue({ entries, unavailableRegistries: [] });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <PluginsOverlay onClose={() => {}} />
+      </QueryClientProvider>,
+    ),
+  );
+  const open = await vi.waitFor(() => {
+    const button = [...host.querySelectorAll("button")].find((el) => el.textContent === "Plugins");
+    if (!button) throw new Error("Missing Plugins");
+    return button;
+  });
+  await act(async () => open.click());
+  await vi.waitFor(() => expect(host.textContent).toContain("Daily"));
+  expect(host.textContent).toContain("Team notes");
+  expect(host.textContent).not.toContain("Terminal tools");
+  expect(host.textContent).not.toContain("Data tools");
+  const search = host.querySelector<HTMLInputElement>('input[aria-label="Search plugins"]')!;
+  await type(search, "tools");
+  expect(host.textContent).toContain("Terminal tools");
+  expect(host.textContent).toContain("Data tools");
+  await type(search, "");
+  expect(host.textContent).not.toContain("Terminal tools");
+  const expand = [...host.querySelectorAll("button")].find((el) =>
+    el.textContent?.includes("Advanced"),
+  );
+  await act(async () => expand!.click());
+  expect(host.textContent).toContain("Data tools");
+  expect(host.querySelectorAll('[data-testid="plugin-row"]')).toHaveLength(4);
+  await act(async () => expand!.click());
+  expect(host.textContent).not.toContain("Data tools");
+});

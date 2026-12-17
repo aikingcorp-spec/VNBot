@@ -18,6 +18,7 @@ import {
 } from "@rakazo/core";
 import { Button, Input, SectionHeading, Spinner } from "@rakazo/ui-web";
 import { useMutation } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { useBilling } from "../../components/billing/SubscriptionGate";
@@ -31,6 +32,7 @@ import { isForeignProductName } from "../../lib/catalog-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
 import { ViewTitle } from "./parts";
+import { advancedPlugin, lockedPlugin, UnavailablePlugin } from "./plugin-availability";
 
 export function PluginLibrary({
   entries,
@@ -55,6 +57,7 @@ export function PluginLibrary({
     status.state === "active" &&
     (status.funding === "byok" || (status.funding === "credits" && !!status.monthlyAmountCents));
   const [query, setQuery] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [installedOnly, setInstalledOnly] = useState(false);
   const [limit, setLimit] = useState(18);
   // Discover opens a personal install by default. Shared copies are listed under Installed.
@@ -72,24 +75,21 @@ export function PluginLibrary({
     entry.includedWithSubscription &&
     entry.supportedHere !== false &&
     !entry.runtimeNotice;
+  const advancedEntries = matches.filter(advancedPlugin);
+  const searching = Boolean(query.trim());
   const groups = [
     {
       label: vi ? "Có trong gói của bạn" : t`Included in your plan`,
       entries: matches.filter(included),
     },
     {
-      label: "AIKING",
-      entries: matches.filter(
-        (entry) => entry.official && !entry.runtimeNotice && !included(entry),
-      ),
+      label: vi ? "Kho plugin" : "Plugins",
+      entries: matches.filter((entry) => !included(entry) && !advancedPlugin(entry)),
     },
     {
-      label: vi ? "Cộng đồng" : t`Community`,
-      entries: matches.filter((entry) => !entry.official && !entry.runtimeNotice),
-    },
-    {
-      label: vi ? "Thử nghiệm" : t`Experimental`,
-      entries: matches.filter((entry) => entry.runtimeNotice),
+      label: vi ? "Nâng cao" : t`Advanced`,
+      collapsible: !searching && advancedEntries.length > 0,
+      entries: searching || showAdvanced ? advancedEntries : [],
     },
   ];
   const installed = installs.flatMap((install) => {
@@ -176,18 +176,34 @@ export function PluginLibrary({
             </p>
           ) : null}
           {groups.map((group) =>
-            group.entries.length ? (
+            group.entries.length || group.collapsible ? (
               <section key={group.label} className="space-y-2">
-                <SectionHeading as="h3">{group.label}</SectionHeading>
+                {group.collapsible ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={showAdvanced}
+                    onClick={() => setShowAdvanced((open) => !open)}
+                  >
+                    <ChevronDown aria-hidden className={showAdvanced ? "" : "-rotate-90"} />
+                    {group.label} ({advancedEntries.length})
+                  </Button>
+                ) : (
+                  <SectionHeading as="h3">{group.label}</SectionHeading>
+                )}
                 {group.entries.slice(0, limit).map((entry) => (
                   <div key={entry.id}>
-                    <PluginRow
-                      name={entry.displayName}
-                      description={entry.description || entry.examples?.[0] || ""}
-                      logo={entry.logo}
-                      installed={installedSources.has(entry.installedSource)}
-                      onOpen={() => onOpen(pluginSelection(entry))}
-                    />
+                    {lockedPlugin(entry, installedSources.has(entry.installedSource)) ? (
+                      <UnavailablePlugin entry={entry} />
+                    ) : (
+                      <PluginRow
+                        name={entry.displayName}
+                        description={entry.description || entry.examples?.[0] || ""}
+                        logo={entry.logo}
+                        installed={installedSources.has(entry.installedSource)}
+                        onOpen={() => onOpen(pluginSelection(entry))}
+                      />
+                    )}
                     {entry.runtimeNotice ? (
                       <div className="px-2.5">
                         <RuntimeNotice notice={entry.runtimeNotice} />
