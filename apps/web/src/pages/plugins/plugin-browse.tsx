@@ -17,7 +17,7 @@ import {
   presetsOutsideCatalog,
   publicMcpCatalogQuery,
 } from "@rakazo/core";
-import { Button, SectionHeading, Spinner } from "@rakazo/ui-web";
+import { Button, Disclosure, SectionHeading, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
@@ -235,12 +235,13 @@ export function PluginBrowse({
           </>
         ) : null}
         {advanced.length ? (
-          <details className="mt-4">
-            <summary className="cursor-pointer px-2.5">
-              {i18n.locale === "vi" ? "Nâng cao" : "Advanced"} ({advanced.length})
-            </summary>
+          <Disclosure
+            className="mt-4"
+            summaryClassName="px-2.5"
+            summary={`${i18n.locale === "vi" ? "Nâng cao" : "Advanced"} (${advanced.length})`}
+          >
             {grid(advanced)}
-          </details>
+          </Disclosure>
         ) : null}
       </section>
     ) : null;

@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Input } from "@rakazo/ui-web";
+import { Button, Field, FieldLabel, Input, OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useCopyText } from "../../lib/copy-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
@@ -10,6 +10,7 @@ import { ManualCopy } from "./SharePopover";
 
 export function PagePeople({ pageId, url }: { pageId: string; url: string | null }) {
   const { t, i18n } = useLingui();
+  const accessId = useId();
   const queries = useSpaceQueries();
   const read = queries.pageReviews.grants.queryOptions({ input: { pageId } });
   const grants = useQuery(read);
@@ -44,31 +45,30 @@ export function PagePeople({ pageId, url }: { pageId: string; url: string | null
               : "Interact allows comments and personal filters. This link cannot call the original Space’s bot."}
           </p>
           {spaces.data.map((space) => (
-            <label key={space.id} className="flex items-center justify-between gap-2">
-              <span className="truncate">
-                {space.name || (vi ? "Space không còn truy cập được" : "Unavailable Space")}
-              </span>
-              <select
-                className="bg-background"
+            <Field key={space.id} orientation="horizontal" className="justify-between gap-2">
+              <FieldLabel htmlFor={`${accessId}-${space.id}`} className="min-w-0 font-normal">
+                <span className="truncate">
+                  {space.name || (vi ? "Space không còn truy cập được" : "Unavailable Space")}
+                </span>
+              </FieldLabel>
+              <OptionSelect
+                id={`${accessId}-${space.id}`}
+                className="w-auto shrink-0"
+                size="sm"
                 disabled={change.pending}
                 value={space.access ?? ""}
-                onChange={(e) => {
-                  const value = e.currentTarget.value;
-                  change.run({
-                    spaceId: space.id,
-                    access: value === "view" || value === "interact" ? value : null,
-                  });
-                }}
-              >
-                <option value="">{vi ? "Không chia sẻ" : "No access"}</option>
-                <option disabled={!space.available} value="view">
-                  {vi ? "Xem" : "View"}
-                </option>
-                <option disabled={!space.available} value="interact">
-                  {vi ? "Tương tác" : "Interact"}
-                </option>
-              </select>
-            </label>
+                options={[
+                  { value: "", label: vi ? "Không chia sẻ" : "No access" },
+                  { value: "view", label: vi ? "Xem" : "View", disabled: !space.available },
+                  {
+                    value: "interact",
+                    label: vi ? "Tương tác" : "Interact",
+                    disabled: !space.available,
+                  },
+                ]}
+                onValueChange={(value) => change.run({ spaceId: space.id, access: value || null })}
+              />
+            </Field>
           ))}
         </>
       ) : null}

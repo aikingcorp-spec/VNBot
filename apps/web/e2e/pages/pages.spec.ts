@@ -1484,10 +1484,18 @@ test("specific people review a version and lose access when removed", async ({
     await send(page, `call save_page with ${JSON.stringify({ title, source })}\nthen say Done.`);
     await page.getByRole("button", { name: `Open ${title}` }).click({ timeout: 30_000 });
     const pageId = new URL(page.url()).searchParams.get("page")!;
+    await rpc(page, "spaces/create", { name: "Review team" });
     const shareButton = page.getByRole("button", { name: "Share", exact: true });
     await shareButton.click();
     const share = page.getByTestId("page-share");
     await share.getByRole("radio", { name: "People and Spaces", exact: true }).click();
+    const access = share.getByRole("combobox", { name: "Review team" });
+    await expect(access).toHaveText("No access");
+    for (const level of ["View", "Interact", "No access"]) {
+      await access.click();
+      await page.getByRole("option", { name: level, exact: true }).click();
+      await expect(access).toHaveText(level);
+    }
     await share.getByRole("textbox", { name: "Account email" }).fill(reviewerEmail);
     await share.getByRole("button", { name: "Add", exact: true }).click();
     await expect(share.getByText(reviewerEmail, { exact: true })).toBeVisible();

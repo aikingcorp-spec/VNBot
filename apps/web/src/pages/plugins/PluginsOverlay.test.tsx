@@ -61,7 +61,6 @@ vi.mock("@rakazo/ui-web", async () => {
       "DialogContent",
       "DialogHeader",
       "DialogTitle",
-      "Disclosure",
       "DropdownMenu",
       "DropdownMenuContent",
       "DropdownMenuSeparator",
@@ -73,6 +72,7 @@ vi.mock("@rakazo/ui-web", async () => {
       "SectionHeading",
       "Spinner",
     ].map((name) => [name, container]),
+    ["Disclosure", (await import("@rakazo/ui-web/components/ui/disclosure")).Disclosure],
     ["useCopyText", () => [false, () => {}]],
     [
       "DropdownMenuItem",
@@ -631,7 +631,7 @@ it("keeps community plugins visible and finds advanced sources without expanding
     category: null,
     logo: null,
     homepage: null,
-    hasConnector: false,
+    hasConnector: registry === "Cursor",
     skillCount: 1,
   }));
   api.marketplace.catalog.mockResolvedValue({ entries, unavailableRegistries: [] });
@@ -642,6 +642,20 @@ it("keeps community plugins visible and finds advanced sources without expanding
       </QueryClientProvider>,
     ),
   );
+  const advanced = await vi.waitFor(() => {
+    const button = [...host.querySelectorAll("button")].find(
+      (el) => el.textContent === "Advanced (1)",
+    );
+    if (!button) throw new Error("Missing advanced connectors");
+    return button;
+  });
+  expect(advanced.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => advanced.click());
+  expect(advanced.getAttribute("aria-expanded")).toBe("true");
+  expect(host.textContent).toContain("Terminal tools");
+  await act(async () => advanced.click());
+  expect(advanced.getAttribute("aria-expanded")).toBe("false");
+
   const open = await vi.waitFor(() => {
     const button = [...host.querySelectorAll("button")].find((el) => el.textContent === "Plugins");
     if (!button) throw new Error("Missing Plugins");

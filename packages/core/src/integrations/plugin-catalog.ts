@@ -191,10 +191,6 @@ export function pluginCategory(entry: CategorySource): PluginCategory | null {
   );
 }
 
-export function isRecommendedPlugin(entry: Pick<PluginMarketplaceEntry, "name">): boolean {
-  return RECOMMENDED_RANK.has(entry.name);
-}
-
 function qualityRank(entry: PluginMarketplaceEntry): number {
   return (entry.logo ? 0 : 2) + (entry.description ? 0 : 1);
 }
