@@ -126,6 +126,7 @@ export async function holdRunForChat(deps: ExecutorDeps, run: ChatWaitingRun): P
       where: { id: run.taskId },
       select: {
         prompt: true,
+        botId: true,
         spaceId: true,
         userId: true,
         routinePromptPluginFree: true,
