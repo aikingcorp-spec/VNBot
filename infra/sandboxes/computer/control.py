@@ -24,12 +24,7 @@ def child_env(display):
 MAX_BODY_BYTES = 256 * 1024
 MAX_ARGV = 32
 MAX_ARG_LEN = 16_384
-KNOWN_LAUNCH = frozenset(
-    {
-        "rakazo-browser",
-        "xterm",
-    }
-)
+KNOWN_LAUNCH = {"rakazo-browser": "rakazo-browser", "xterm": "xterm"}
 # Focus-or-launch wraps KNOWN_LAUNCH launchers: rakazo-focus-or-launch <launcher> [uri].
 FOCUS_OR_LAUNCH = "rakazo-focus-or-launch"
 CONTROL_TIMEOUT_SEC = 10
@@ -266,33 +261,38 @@ def launch_spawn_poll_sec(argv):
 
 def run_control_argv(argv, display):
     """Run a fallback control command without holding the lock forever."""
+    if not allowed_control_argv(argv, display):
+        raise RuntimeError("unsupported computer action")
     env = child_env(display)
-    # The control protocol accepts one URL and must see a forwarding failure before its spawn poll ends.
-    if argv[control_command_index(argv)] in ("rakazo-browser", FOCUS_OR_LAUNCH):
+    index = control_command_index(argv)
+    if index == 3:
+        env["RAKAZO_BROWSER_PROFILE"] = argv[2].removeprefix("RAKAZO_BROWSER_PROFILE=")
+    command = argv[index]
+    args = argv[index + 1:]
+    if command in ("rakazo-browser", FOCUS_OR_LAUNCH):
         env["RAKAZO_BROWSER_CONTROL_OPEN"] = "1"
-    if argv[control_command_index(argv)] == FOCUS_OR_LAUNCH:
-        try:
-            result = subprocess.run(argv, env=env, timeout=FOCUS_COMPLETION_SEC)
-        except subprocess.TimeoutExpired as error:
-            raise RuntimeError("computer action timed out") from error
-        if result.returncode:
-            raise RuntimeError("computer action failed")
-        return
-    if is_long_lived_control(argv):
-        child = subprocess.Popen(argv, env=env, start_new_session=True)
-        try:
-            code = child.wait(timeout=launch_spawn_poll_sec(argv))
-        except subprocess.TimeoutExpired:
-            threading.Thread(target=child.wait, daemon=True).start()
-            return
-        if code:
-            raise RuntimeError("computer action failed")
-        return
     try:
-        result = subprocess.run(argv, env=env, timeout=CONTROL_TIMEOUT_SEC)
+        if command == FOCUS_OR_LAUNCH:
+            code = subprocess.run(
+                [FOCUS_OR_LAUNCH, *args], env=env, timeout=FOCUS_COMPLETION_SEC
+            ).returncode
+        elif command == "xdotool":
+            code = subprocess.run(["xdotool", *args], env=env, timeout=CONTROL_TIMEOUT_SEC).returncode
+        elif is_long_lived_control(argv):
+            program = "xdg-open" if command == "xdg-open" else KNOWN_LAUNCH[command]
+            child = subprocess.Popen([program, *args], env=env, start_new_session=True)
+            try:
+                code = child.wait(timeout=launch_spawn_poll_sec(argv))
+            except subprocess.TimeoutExpired:
+                threading.Thread(target=child.wait, daemon=True).start()
+                return
+        else:
+            raise RuntimeError("unsupported computer action")
     except subprocess.TimeoutExpired as error:
         raise RuntimeError("computer action timed out") from error
-    if result.returncode:
+    except OSError as error:
+        raise RuntimeError("computer action failed") from error
+    if code:
         raise RuntimeError("computer action failed")
 
 

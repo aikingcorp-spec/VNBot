@@ -1225,6 +1225,28 @@ describe("shared Linux desktop lifecycle", () => {
     },
   );
 
+  it.skipIf(process.platform !== "linux")(
+    "treats both browser cleanup paths as literal filenames",
+    () => {
+      const root = mkdtempSync(path.join(tmpdir(), "desktop-stop-"));
+      roots.push(root);
+      const profile = path.join(root, "Sam's browser $HOME");
+      const pidFile = path.join(root, "Sam's pid $HOME");
+      mkdirSync(profile);
+      const lock = path.join(profile, "SingletonLock");
+      writeFileSync(lock, "stale");
+      writeFileSync(pidFile, "stale");
+      const result = spawnSync("bash", ["-eu", "-c", stopBrowserProfileCommand(profile, pidFile)], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(existsSync(pidFile)).toBe(false);
+      expect(existsSync(lock)).toBe(false);
+      expect(existsSync(profile)).toBe(true);
+    },
+  );
+
   it.skipIf(process.platform !== "linux").each(["replacement", "unclosed"])(
     "preserves lock state and fails when a %s browser survives shutdown",
     (mode) => {
@@ -1269,7 +1291,7 @@ describe("shared Linux desktop lifecycle", () => {
             : "python3() { return 1; }; kill() { return 0; }; sleep() { :; }";
         const result = spawnSync(
           "bash",
-          ["-eu", "-c", `${close}\n${stopBrowserProfileCommand(profile, shellQuote(pidFile))}`],
+          ["-eu", "-c", `${close}\n${stopBrowserProfileCommand(profile, pidFile)}`],
           { encoding: "utf8", timeout: 20_000 },
         );
         expect(result.status, result.stderr).toBe(BROWSER_STILL_RUNNING_EXIT);

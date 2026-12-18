@@ -5,8 +5,10 @@ import { shellQuote } from "../primitives/shell-quote.js";
 
 export { shellQuote } from "../primitives/shell-quote.js";
 
+export { browserCloseProgram } from "./browser-close.js";
 export { optionalBrowserCache } from "./browser-launch.js";
 
+import { browserCloseProgram } from "./browser-close.js";
 import { assignedBrowserProfiles, browserExecLines } from "./browser-launch.js";
 import { browserReadyCommand } from "./browser-ready.js";
 import { controlX11vncLines } from "./control-x11vnc.js";
@@ -126,9 +128,8 @@ function browserPidPathForScreen(screenId: string) {
   return `/tmp/rakazo/browser-pid-${browserKeyForScreen(screenId)}`;
 }
 
-function browserRunningFunction(profile: string, pidFile: string) {
-  const flag = shellQuote(`--user-data-dir=${profile}`);
-  const profileQuoted = shellQuote(profile);
+function browserRunningFunction() {
+  const flag = '"--user-data-dir=$browser_profile"';
   return [
     // Match the configured flag in either NUL-separated argv or Chromium's one-line
     // setproctitle. Searching for the whole flag keeps spaces and " --" inside the path.
@@ -163,13 +164,13 @@ function browserRunningFunction(profile: string, pidFile: string) {
     // Drop the profile flag first so "--type=" or a port inside that path is not a flag.
     `    if ! has_prefix "$1" '--remote-debugging-port=' ${flag}; then return 1; fi`,
     `    if has_prefix "$1" '--type=' ${flag}; then return 1; fi`,
-    `    mkdir -p "$(dirname ${pidFile})" 2>/dev/null || true`,
-    `    printf %s "$1" >${pidFile} 2>/dev/null || true`,
+    `    mkdir -p "$(dirname -- "$browser_pid_file")" 2>/dev/null || true`,
+    `    printf %s "$1" >"$browser_pid_file" 2>/dev/null || true`,
     "    return 0",
     "  }",
     "browser_running() {",
-    `  tracked=$(cat ${pidFile} 2>/dev/null || true)`,
-    `  lock=$(readlink ${profileQuoted}/SingletonLock 2>/dev/null || true)`,
+    `  tracked=$(cat -- "$browser_pid_file" 2>/dev/null || true)`,
+    `  lock=$(readlink -- "$browser_profile/SingletonLock" 2>/dev/null || true)`,
     // Pid files and SingletonLock miss the browser after a supervisor restart or a wrapper
     // whose lock does not point at the process that still has --user-data-dir.
     // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion
@@ -488,62 +489,6 @@ function browserLauncherCommand(
   ].join("\n");
 }
 
-// Browser.close flushes cookies and profile databases; SIGTERM alone can discard recent cookies.
-const CLOSE_BROWSER = `import base64, json, os, socket, sys, urllib.request
-pid = sys.argv[1]
-profile = ''
-print_port = False
-for arg in sys.argv[2:]:
-    if arg == '--print-port':
-        print_port = True
-    elif not profile:
-        profile = arg
-data = open('/proc/' + pid + '/cmdline', 'rb').read().replace(b'\\0', b' ')
-if profile:
-    data = data.replace(b'--user-data-dir=' + profile.encode(), b' ', 1)
-key = b'--remote-debugging-port='
-start = len(data)
-port = None
-while True:
-    start = data.rfind(key, 0, start)
-    if start < 0:
-        break
-    if start == 0 or data[start - 1:start] == b' ':
-        digits = bytearray()
-        index = start + len(key)
-        while index < len(data) and 48 <= data[index] <= 57:
-            digits.append(data[index])
-            index += 1
-        if digits:
-            port = int(digits)
-            break
-if port is None:
-    raise SystemExit(1)
-if print_port:
-    print(port)
-    raise SystemExit(0)
-with urllib.request.urlopen('http://127.0.0.1:' + str(port) + '/json/version', timeout=2) as response:
-    endpoint = json.load(response)['webSocketDebuggerUrl']
-path = '/' + endpoint.split('/', 3)[3]
-with socket.create_connection(('127.0.0.1', port), timeout=2) as connection:
-    key = base64.b64encode(os.urandom(16)).decode()
-    connection.sendall(('GET ' + path + ' HTTP/1.1\\r\\nHost: 127.0.0.1:' + str(port) + '\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Key: ' + key + '\\r\\nSec-WebSocket-Version: 13\\r\\n\\r\\n').encode())
-    response = b''
-    while b'\\r\\n\\r\\n' not in response:
-        chunk = connection.recv(4096)
-        if not chunk: raise RuntimeError('browser debugger disconnected')
-        response += chunk
-    if b' 101 ' not in response.split(b'\\r\\n')[0]: raise RuntimeError('browser debugger rejected connection')
-    payload = b'{"id":1,"method":"Browser.close"}'
-    mask = os.urandom(4)
-    connection.sendall(bytes([0x81, 0x80 | len(payload)]) + mask + bytes(value ^ mask[index % 4] for index, value in enumerate(payload)))
-    connection.recv(4096)
-`;
-
-export function browserCloseProgram() {
-  return CLOSE_BROWSER;
-}
-
 /** Exit status of a browser stop that found a browser open on the profile again. */
 export const BROWSER_STILL_RUNNING_EXIT = 76;
 /** The display, browser or viewer is not ready. Asking again later can succeed. */
@@ -559,9 +504,17 @@ export function stopBrowserCommand(screenId: string, env = DEFAULT_DESKTOP_ENV) 
 /** Close one Chromium profile with Browser.close, then SIGTERM, before a checkpoint copies it. */
 export function stopBrowserProfileCommand(profile: string, pidFile: string) {
   return [
-    ...browserRunningFunction(profile, pidFile),
+    `browser_profile=${shellQuote(profile)}`,
+    `browser_pid_file=${shellQuote(pidFile)}`,
+    stopLoadedBrowserProfile(),
+  ].join("\n");
+}
+
+function stopLoadedBrowserProfile() {
+  return [
+    ...browserRunningFunction(),
     `if browser_running; then`,
-    `  python3 -I -c ${shellQuote(CLOSE_BROWSER)} "$pid" ${shellQuote(profile)} >/dev/null 2>&1 || true`,
+    `  python3 -I -c ${shellQuote(browserCloseProgram())} "$pid" "$browser_profile" >/dev/null 2>&1 || true`,
     `  for i in $(seq 1 40); do browser_matches "$pid" || break; sleep 0.25; done`,
     `  if browser_matches "$pid"; then kill "$pid" 2>/dev/null || true; for i in $(seq 1 40); do browser_matches "$pid" || break; sleep 0.25; done; fi`,
     `  browser_matches "$pid" && kill -KILL "$pid" 2>/dev/null || true`,
@@ -569,16 +522,13 @@ export function stopBrowserProfileCommand(profile: string, pidFile: string) {
     // A supervisor may have replaced the selected PID while it was closing.
     // Rediscover once before removing lock state rather than on every close poll.
     `if browser_running; then echo 'browser still running' >&2; exit ${BROWSER_STILL_RUNNING_EXIT}; fi`,
-    `rm -f ${pidFile}`,
-    `rm -f ${shellQuote(profile)}/SingletonLock ${shellQuote(profile)}/SingletonCookie ${shellQuote(profile)}/SingletonSocket`,
+    'rm -f -- "$browser_pid_file"',
+    'rm -f -- "$browser_profile/SingletonLock" "$browser_profile/SingletonCookie" "$browser_profile/SingletonSocket"',
   ].join("\n");
 }
 
 function stopProfileDirectoriesCommand(profileList?: string) {
-  const placeholder = "RAKAZO_INTERNAL_PROFILE";
-  const stop = stopBrowserProfileCommand(placeholder, '"$pid_file"')
-    .replaceAll(shellQuote(`--user-data-dir=${placeholder}`), '"--user-data-dir=$profile"')
-    .replaceAll(shellQuote(placeholder), '"$profile"');
+  const stop = stopLoadedBrowserProfile();
   return [
     "set -eu",
     "failed=0",
@@ -592,7 +542,7 @@ function stopProfileDirectoriesCommand(profileList?: string) {
     '    *) hash=$(basename -- "$profile") ;;',
     "  esac",
     '  pid_file="/tmp/rakazo/browser-pid-$hash"',
-    `  bash -eu -c ${shellQuote(`profile=$1; pid_file=$2;\n${stop}`)} desktop "$profile" "$pid_file" || { [ "$?" -eq ${BROWSER_STILL_RUNNING_EXIT} ] && running=1 || failed=1; }`,
+    `  bash -eu -c ${shellQuote(`browser_profile=$1; browser_pid_file=$2;\n${stop}`)} desktop "$profile" "$pid_file" || { [ "$?" -eq ${BROWSER_STILL_RUNNING_EXIT} ] && running=1 || failed=1; }`,
     "done",
     '[ "$failed" -eq 0 ] || exit 1',
     `[ "$running" -eq 0 ] || exit ${BROWSER_STILL_RUNNING_EXIT}`,
@@ -874,7 +824,9 @@ function renderEnsureScreenCommand(
     ...setupDisplay,
     `xdpyinfo -display ${layout.display} >/dev/null 2>&1 || { echo 'computer display is not running' >&2; exit 1; }`,
     `mkdir -p /tmp/rakazo ${shellQuote(path.posix.dirname(profile))}`,
-    ...browserRunningFunction(profile, pidFile),
+    `browser_profile=${shellQuote(profile)}`,
+    `browser_pid_file=${shellQuote(pidFile)}`,
+    ...browserRunningFunction(),
     `printf %s ${shellQuote(profile)} >/tmp/rakazo/browser-profile-${layout.displayNumber}`,
     ...renderStartScreenSessionCommand(index, env),
     "launch_browser() {",

@@ -10,7 +10,7 @@ import {
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 import { computerFile } from "./page-browser-install.js";
 
-const recipes = { camouwolf: ["install.py", "launch.py", "launcher_json.py", "requirements.txt"] };
+const recipes = { camouwolf: ["install.py", "launch.py", "launcher_json.py", "requirements.lock"] };
 
 function computerBrowserCommand(browser?: ComputerBrowser) {
   const setup = [
