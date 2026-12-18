@@ -128,6 +128,7 @@ test("selecting a text span quotes it into a reply", async ({ page }, testInfo) 
   await captureScreenshot(page, testInfo, "citation-editor");
   await page.keyboard.press("Enter");
   await expect(composer).toBeFocused();
+  await expect(page.getByTestId("quote-comment")).toHaveCount(0);
   await expect(replyChip).toContainText("How was this measured?");
 
   // A second selection leaves the first answer in the draft.
@@ -143,6 +144,7 @@ test("selecting a text span quotes it into a reply", async ({ page }, testInfo) 
   await expect(page.getByTestId("quote-comment")).toBeFocused();
 
   await page.keyboard.press("Enter");
+  await expect(page.getByTestId("quote-comment")).toHaveCount(0);
 
   // A bot message quotes the same way as one of my own, and the same passage twice stays one quote.
   await botRow.click();
@@ -152,9 +154,12 @@ test("selecting a text span quotes it into a reply", async ({ page }, testInfo) 
   await expect(replyChip).toHaveCount(3);
   await expect(replyChip.nth(2)).toContainText("forty two percent");
   await page.getByTestId("quote-comment").press("Enter");
+  await expect(page.getByTestId("quote-comment")).toHaveCount(0);
   await sourceRow.click();
   await selectAndRelease(page, sourceRow, "**forty two percent**");
+  await expect(quoteButton).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Shift+L");
+  await expect(quoteButton).toHaveCount(0);
   await expect(replyChip).toHaveCount(3);
   await replyChip
     .nth(2)
@@ -168,6 +173,7 @@ test("selecting a text span quotes it into a reply", async ({ page }, testInfo) 
     .click();
   await page.getByTestId("quote-comment").fill("why growth?");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("quote-comment")).toHaveCount(0);
   await expect(replyChip.nth(1)).toContainText("why growth?");
   await replyChip
     .first()

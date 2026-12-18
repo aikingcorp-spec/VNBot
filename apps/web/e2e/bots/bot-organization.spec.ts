@@ -277,16 +277,19 @@ test("dragging a bot near the sidebar edge scrolls to an off-screen section", as
   await page.mouse.move(listBox!.x + 48, listBox!.y + listBox!.height - 6, { steps: 16 });
   await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
   await expect
-    .poll(() =>
-      list.evaluate((node, sectionId) => {
-        const header = node.querySelector(
-          `[data-sidebar-group="section:${sectionId}"] [role="group"]`,
-        );
-        if (!(header instanceof HTMLElement)) return false;
-        const listRect = node.getBoundingClientRect();
-        const headerRect = header.getBoundingClientRect();
-        return headerRect.top >= listRect.top + 56 && headerRect.bottom <= listRect.bottom - 56;
-      }, destinationSectionId),
+    .poll(
+      () =>
+        list.evaluate((node, sectionId) => {
+          const header = node.querySelector(
+            `[data-sidebar-group="section:${sectionId}"] [role="group"]`,
+          );
+          if (!(header instanceof HTMLElement)) return false;
+          const listRect = node.getBoundingClientRect();
+          const headerRect = header.getBoundingClientRect();
+          return headerRect.top >= listRect.top + 56 && headerRect.bottom <= listRect.bottom - 56;
+        }, destinationSectionId),
+      // The header crosses the drop zone between the default backoff polls.
+      { intervals: [50] },
     )
     .toBe(true);
 
