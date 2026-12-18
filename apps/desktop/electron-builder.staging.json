@@ -169,6 +169,7 @@
   },
   "deb": {
     "depends": [
+      "libc6 (>= 2.38)",
       "libgtk-3-0",
       "libnotify4",
       "libnss3",

@@ -78,6 +78,8 @@ function desktopVersion() {
 const desktopNotes = `## [0.7.0] - Desktop
 VNBot 0.7.0
 
+Linux: Ubuntu 24.04 or newer (glibc 2.38+)
+
 - Tạo và thu hồi khóa API theo bot hoặc Space trong phần Cài đặt.
 - Xem lại thông tin chẩn đoán khi gặp lỗi trong cuộc trò chuyện.
 - Thử mở lại trình duyệt hoặc sao chép liên kết nếu đăng nhập qua trình duyệt bị gián đoạn.

@@ -57,6 +57,7 @@ describe("desktop package metadata", () => {
     expect(packageJson.build?.deb?.depends).toContain("libasound2t64 | libasound2");
     expect(packageJson.build?.deb?.depends).toEqual(
       expect.arrayContaining([
+        "libc6 (>= 2.38)",
         "libgtk-3-0",
         "libnotify4",
         "libnss3",
