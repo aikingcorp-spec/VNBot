@@ -1,8 +1,17 @@
 import type { MacMessagesOperation } from "@rakazo/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { desktopLocale, startDesktopLocale } from "../i18n.js";
 import type { MacAppContext } from "./mac-apps.js";
 import type { MacHelperAnswer } from "./mac-helper.js";
 import { messagesHandler } from "./messages.js";
+
+const originalLocale = desktopLocale();
+beforeEach(() => {
+  startDesktopLocale("en", "en-US");
+});
+afterEach(() => {
+  startDesktopLocale(originalLocale, "en-US");
+});
 
 const chat = { id: "iMessage;-;+15550100", name: "Sam", people: ["+15550100"] };
 

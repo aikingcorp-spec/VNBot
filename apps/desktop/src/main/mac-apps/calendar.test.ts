@@ -1,9 +1,18 @@
 import type { CalendarOperation } from "@rakazo/contracts";
 import { CalendarResults } from "@rakazo/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { desktopLocale, startDesktopLocale } from "../i18n.js";
 import { calendarHandler } from "./calendar.js";
 import type { MacAppContext } from "./mac-apps.js";
 import type { MacHelperAnswer } from "./mac-helper.js";
+
+const originalLocale = desktopLocale();
+beforeEach(() => {
+  startDesktopLocale("en", "en-US");
+});
+afterEach(() => {
+  startDesktopLocale(originalLocale, "en-US");
+});
 
 const home = { source: "device", accountId: "icloud", calendarId: "home" } as const;
 const calendars = [
