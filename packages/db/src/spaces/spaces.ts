@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { ClientError, displayName } from "@rakazo/core";
+import { ClientError } from "@rakazo/core";
+import {
+  lockWorkspaceSetup,
+  seedSpaceMemory,
+  spaceCreationOptions,
+  waitForWorkspaceSetup,
+} from "../account/bootstrap-user.js";
 import type { PageShareSecret } from "../artifacts/page-shares.js";
 import { deletePageShareSecrets } from "../artifacts/page-shares.js";
 import { GUEST_ROLE, isOwnerRole, ownedOrganizationIdOrNull } from "../billing/billing.js";
@@ -13,6 +19,7 @@ import { assertLeaseHeld } from "../database/leases.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
 import { pageImageStorageKeys } from "../pages/page-images.js";
+import { normalizeSpaceName } from "./space-name.js";
 
 /** Per member, per organization: one person cannot fan out unbounded boundaries. */
 export class SpacePausedError extends ClientError {
@@ -24,6 +31,13 @@ export class SpacePausedError extends ClientError {
 
 export const MAX_SPACES_PER_MEMBER = 32;
 
+class SpaceCreationForbiddenError extends ClientError {
+  constructor() {
+    super("FORBIDDEN", "Only full organization members can create a space");
+    this.name = "SpaceCreationForbiddenError";
+  }
+}
+
 export class SpaceLimitError extends ClientError {
   constructor() {
     super("BAD_REQUEST", "Space limit reached");
@@ -31,13 +45,7 @@ export class SpaceLimitError extends ClientError {
   }
 }
 
-export class InvalidSpaceNameError extends ClientError {
-  constructor() {
-    super("BAD_REQUEST", "Space name must be readable and between 1 and 60 characters");
-    this.name = "InvalidSpaceNameError";
-  }
-}
-
+export { InvalidSpaceNameError, normalizeSpaceName } from "./space-name.js";
 export class SpaceNotFoundError extends ClientError {
   constructor() {
     super("NOT_FOUND", "Space not found");
@@ -84,7 +92,13 @@ export const SPACE_DELETION_CLAIM_TIMEOUT_MS = 5 * 60_000;
 
 type SpaceClient = Pick<
   PrismaClient,
-  "space" | "spaceMember" | "memoryDocument" | "notificationPreference" | "bot" | "chatGroup"
+  | "space"
+  | "spaceMember"
+  | "spaceKey"
+  | "memoryDocument"
+  | "notificationPreference"
+  | "bot"
+  | "chatGroup"
 >;
 
 interface CreateSpaceInput {
@@ -116,21 +130,11 @@ async function createSpace(prisma: SpaceClient, input: CreateSpaceInput): Promis
       createdAt: input.createdAt,
     },
   });
-}
-
-async function createSpaceDefaults(
-  prisma: SpaceClient,
-  input: { spaceId: string; userId: string; memoryContent: string },
-): Promise<void> {
-  await prisma.memoryDocument.create({
-    data: {
-      spaceId: input.spaceId,
-      userId: input.userId,
-      scope: "user",
-      path: "MEMORY.md",
-      content: input.memoryContent,
-    },
-  });
+  await seedSpaceMemory(
+    prisma,
+    { spaceId: input.spaceId, userId: input.userId, content: "# Space memory\n\n" },
+    true,
+  );
   await prisma.notificationPreference.create({
     data: {
       spaceId: input.spaceId,
@@ -151,18 +155,7 @@ export async function createOwnSpace(
     spaceMembershipId: randomUUID(),
     createdAt: new Date(),
   });
-  await createSpaceDefaults(tx, {
-    spaceId,
-    userId: input.userId,
-    memoryContent: "# Space memory\n\n",
-  });
   return spaceId;
-}
-
-export function normalizeSpaceName(name: string): string {
-  const trimmed = name.trim();
-  if (!displayName(trimmed, "") || trimmed.length > 60) throw new InvalidSpaceNameError();
-  return trimmed;
 }
 
 /** Create a sibling privacy boundary in the active organization, or the member's own one from a shared Space. */
@@ -194,6 +187,14 @@ export async function createSpaceForMember(
         });
         if (!creator || creator.role === GUEST_ROLE) throw new IsolationError();
         await lockOrganizationSpaces(tx, organizationId);
+        // Manual additions and automatic enrollment lock the same member. Count in
+        // a fresh statement after the lock so a waiting creator sees the last slot taken.
+        const [member] = await tx.$queryRaw<Array<{ role: string }>>`
+          SELECT role FROM "member" WHERE "organizationId" = ${organizationId}
+            AND "userId" = ${input.userId} FOR UPDATE
+        `;
+        if (!member || member.role === GUEST_ROLE) throw new SpaceCreationForbiddenError();
+        await lockWorkspaceSetup(tx, input.userId);
         const deleting = await tx.space.count({
           where: {
             organizationId,
@@ -214,13 +215,11 @@ export async function createSpaceForMember(
           name,
           createdAt,
         });
-        await createSpaceDefaults(tx, {
-          spaceId,
-          userId: input.userId,
-          memoryContent: "# Space memory\n\n",
-        });
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      {
+        ...spaceCreationOptions(prisma),
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      },
     ),
   );
 
@@ -776,6 +775,7 @@ export async function claimSpacesLeavingWithAccount(
   spaceIds: string[];
   takenOver: SpaceDeletionTakeover[];
 }> {
+  await waitForWorkspaceSetup(prisma, userId);
   const organizationIds = await personalOrganizationIds(prisma, userId);
   const claimId = `account-deletion:${userId}`;
   // Marks every Space this attempt claims, so its rollback and handover touch only those.
@@ -791,17 +791,21 @@ export async function claimSpacesLeavingWithAccount(
         { deletionClaimId: claimId },
       ],
     },
-    select: { id: true },
+    select: { id: true, organizationId: true },
     orderBy: { createdAt: "asc" },
   });
   const spaceIds: string[] = [];
   const takenOver: SpaceDeletionTakeover[] = [];
   try {
-    for (const { id } of candidates) {
+    for (const { id, organizationId } of candidates) {
       const outcome = await withTransactionRetry(() =>
         prisma.$transaction(
-          (tx) => claimSpaceForDeletion(tx, id, claimId, userId, { resume: true, attemptId }),
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+          async (tx) => {
+            // Read membership after any in-flight automatic enrollment commits.
+            await lockOrganizationSpaces(tx, organizationId);
+            return claimSpaceForDeletion(tx, id, claimId, userId, { resume: true, attemptId });
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
         ),
       );
       if (!outcome.claimed) continue;

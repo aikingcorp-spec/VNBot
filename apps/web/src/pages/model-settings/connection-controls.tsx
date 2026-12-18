@@ -130,12 +130,11 @@ export function ConnectionControls({
   const web = useAntigravitySignIn(
     Boolean(
       selected?.cliSetup?.webSignIn &&
-        !nativeSetup &&
         provider === "antigravity-cli" &&
         window.isSecureContext !== false,
     ),
   );
-  const setup = nativeSetup ?? web.setup;
+  const [setup, setSetup] = useState<typeof nativeSetup>();
   const [stage, setStage] = useState<"hidden" | "ready" | "waiting" | "code" | "failed">("hidden");
   const pendingSetup = useRef(false);
   const [authCode, setAuthCode] = useState("");
@@ -143,20 +142,25 @@ export function ConnectionControls({
     let active = true;
     setStage("hidden");
     setAuthCode("");
-    if (setup && provider)
+    let chosen = nativeSetup ?? web.setup;
+    if (chosen && provider)
       void bestEffort(
         "check desktop CLI sign-in support",
-        setup(provider, "available").then((status) => {
-          if (active && status === "available") setStage("ready");
+        chosen(provider, "available").then((status) => {
+          if (!active) return;
+          if (status === "unavailable" && nativeSetup && web.setup) chosen = web.setup;
+          else if (status !== "available") return;
+          setSetup(() => chosen);
+          setStage("ready");
         }),
       );
     return () => {
       active = false;
-      if (pendingSetup.current && setup && provider)
-        void bestEffort("cancel desktop CLI sign-in", setup(provider, "cancel"));
+      if (pendingSetup.current && chosen && provider)
+        void bestEffort("cancel desktop CLI sign-in", chosen(provider, "cancel"));
       pendingSetup.current = false;
     };
-  }, [setup, provider]);
+  }, [nativeSetup, web.setup, provider]);
   async function signIn(action: Exclude<DesktopCliSignInAction, "available">) {
     if (!setup || !provider) return;
     const revision = selectionRevisionRef.current;
@@ -383,14 +387,14 @@ export function ConnectionControls({
                   </Trans>
                 </Notice>
               ) : null}
-              {web.setup ? (
+              {setup === web.setup ? (
                 <p className="text-body-sm">
                   {vi
                     ? "Đăng nhập Google trong trình duyệt này rồi dán mã bên dưới. AGY sẽ được cài nếu cần trên máy chạy bot. Bot trên máy đó có thể dùng hạn mức Google của bạn."
                     : "Sign in to Google in this browser, then paste the code below. AGY will be installed if needed on the bot host. Bots there can use your Google quota."}
                 </p>
               ) : null}
-              {stage === "code" && web.setup && web.googleUrl ? (
+              {stage === "code" && setup === web.setup && web.googleUrl ? (
                 <a
                   href={web.googleUrl}
                   target="_blank"

@@ -25,6 +25,7 @@ import { NativeStackController } from "../this-computer/native-stack.js";
 import type { LeftBehindStop } from "../this-computer/stop-local-stack.js";
 import type { createAppOpener } from "../windows/app-opener.js";
 import { markOnce, refreshAppWindowBackground, windowIcon } from "../windows/app-window.js";
+import { isOfflineRecovering } from "../windows/offline-recovery.js";
 import { revealSecondInstanceWindow } from "../windows/second-instance.js";
 import {
   hasOtherServerWindow,
@@ -521,7 +522,12 @@ export function registerSetupIpc({
       };
       const existing = windowForServer(openSetup.serverUrl);
       const background = existing && existing !== desktop.mainWindow;
-      if (background && matchingServerWindow(openSetup) && !existing.webContents.isCrashed()) {
+      if (
+        background &&
+        matchingServerWindow(openSetup) &&
+        !existing.webContents.isCrashed() &&
+        !isOfflineRecovering(existing)
+      ) {
         const watch = watchRendererUntilCommitted(existing);
         try {
           if (saved)

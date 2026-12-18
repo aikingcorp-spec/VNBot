@@ -35,6 +35,7 @@ import {
 import { modelCreditBillingEnabled } from "../turn/run-model.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { toolAskFor } from "./run-tool-questions.js";
+import { connectorExecutionName } from "./run-tool-selection.js";
 import { connectorFileLimit, connectorFileReader } from "./run-tools-files.js";
 import { requestSecret } from "./run-tools-secrets.js";
 
@@ -91,7 +92,13 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
     // An app the Space's owner stopped allowing since the run started is gone for this call.
     const allowedContext = await withAllowedConnections(deps.prisma, context);
     for await (const event of deps.connector.execute(
-      { ...connectorCall, tool: name, args, executionId: effectKey, withApp },
+      {
+        ...connectorCall,
+        tool: connectorExecutionName(name, connectorCall.route),
+        args,
+        executionId: effectKey,
+        withApp,
+      },
       {
         ...allowedContext,
         workspaceFiles:

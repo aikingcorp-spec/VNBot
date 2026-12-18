@@ -10,12 +10,14 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
 import { lazyOverlay } from "../../../components/ErrorBoundary";
 import { IconTooltip } from "../../../components/IconTooltip";
-import { InviteDialog } from "../../../components/spaces/InviteDialog";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { usePreloadRecoveryState } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
+import { AvatarDownloadMenu } from "../bots/avatar-download-menu";
 import { canRecordMeeting } from "../meetings/recording-support";
+import { InviteDialog } from "../organization-dialogs";
+import { ChatCartButton } from "./chat-cart";
 import { MessagePinsMenu } from "./message-pins";
 
 const MeetingsDialog = lazyOverlay(() =>
@@ -83,13 +85,15 @@ export function ChatHeader({
               size={26}
             />
           ) : active ? (
-            <BotAvatar
-              avatarSet={active.avatarSet}
-              color={active.color}
-              identity={active.id}
-              size={26}
-              status={active.status}
-            />
+            <AvatarDownloadMenu name={active.name}>
+              <BotAvatar
+                avatarSet={active.avatarSet}
+                color={active.color}
+                identity={active.id}
+                size={26}
+                status={active.status}
+              />
+            </AvatarDownloadMenu>
           ) : null}
           <span className="min-w-0">
             <span className="block truncate text-body-lg font-medium text-foreground" dir="auto">
@@ -103,6 +107,7 @@ export function ChatHeader({
         <div />
       )}
       <div className="flex items-center justify-self-end gap-2">
+        <ChatCartButton />
         {active && !inGroup && onTemplateUpdate ? (
           <TemplateUpdate botId={active.id} onOpen={onTemplateUpdate} />
         ) : null}
@@ -129,8 +134,10 @@ export function ChatHeader({
           </IconTooltip>
         ) : null}
       </div>
-      {referral ? (
-        <InviteDialog referral={referral} open={inviteOpen} onOpenChange={setInviteOpen} />
+      {referral && inviteOpen ? (
+        <Suspense>
+          <InviteDialog referral={referral} onClose={() => setInviteOpen(false)} />
+        </Suspense>
       ) : null}
     </div>
   );

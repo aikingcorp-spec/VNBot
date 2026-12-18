@@ -7,6 +7,7 @@ import type { BrowserWindow } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appWindowTargets, desktop } from "../desktop-state.js";
 import { probeManagedStack, probeServer } from "../server-probe.js";
+import { probeDocument } from "../setup/probe-server.js";
 import { sessionPartitionForServerUrl } from "../setup/setup-config.js";
 import {
   bindPendingAppearanceSender,
@@ -20,7 +21,6 @@ import {
   applyWindowThemeColor,
   loadAppUrl,
   PROBE_TIMEOUT_MS,
-  probeDocument,
   refreshAppWindowBackground,
   resolveSessionForTarget,
 } from "./app-window.js";

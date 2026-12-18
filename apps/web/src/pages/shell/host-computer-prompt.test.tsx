@@ -11,6 +11,7 @@ import {
   ComputerModeNotice,
   ComputerModeSetting,
   HostComputerPrompt,
+  withHostComputerChoice,
 } from "./host-computer-prompt";
 
 const dialog = vi.hoisted(() => ({
@@ -90,6 +91,12 @@ function macWith(computer: Record<string, unknown>) {
 }
 
 const docker = { canChooseHostComputer: true, computerHost: "docker" } as Me;
+
+it("updates the computer choice without switching the open chat to the landing Space", () => {
+  const open = { ...docker, spaceId: "paused" };
+  const landing = { ...docker, spaceId: "home", computerHost: "this-mac" as const };
+  expect(withHostComputerChoice(open, landing)).toEqual({ ...open, computerHost: "this-mac" });
+});
 
 async function renderPrompt() {
   await act(async () => root.render(<HostComputerPrompt initialMe={docker} />));

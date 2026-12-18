@@ -5,7 +5,7 @@ import type { CoveredWindow, PointBackend } from "./point-backend.js";
 import type { Point, PointDisplay, Rect } from "./point-geometry.js";
 import { clipTo, deviceSize, MAX_SCREEN_PIXELS } from "./point-geometry.js";
 import type { Refusal } from "./point-target.js";
-import { acceptHit } from "./point-target.js";
+import { acceptHit, pointWindowKey } from "./point-target.js";
 
 export const MIN_REGION = 12;
 const MAX_CROP_EDGE = 1600;
@@ -77,7 +77,7 @@ export async function capturePointRegion(deps: {
     const window = windows?.length === 1 ? windows[0] : undefined;
     let liveWindowKey =
       window?.appId && Number.isSafeInteger(window.pid) && window.pid > 0
-        ? `${window.pid}:${window.appId}`
+        ? pointWindowKey(window)
         : undefined;
     for (const point of regionProbePoints(rect)) {
       signal.throwIfAborted();

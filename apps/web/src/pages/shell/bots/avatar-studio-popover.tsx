@@ -31,6 +31,7 @@ import { Button } from "@rakazo/ui-web/components/ui/button";
 import { Check, Pencil, Sparkles, Upload, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
+import { AvatarDownloadMenu } from "./avatar-download-menu";
 
 /**
  * The shape grid and color row for a bot's look. With `organicIdentities`, the grid also offers
@@ -209,6 +210,7 @@ export function BotLookPicker({
 }
 
 export interface AvatarStudioPopoverProps {
+  name?: string;
   value: string;
   identity?: string;
   status?: string;
@@ -221,6 +223,7 @@ export interface AvatarStudioPopoverProps {
 }
 
 export function AvatarStudioPopover({
+  name,
   value,
   identity,
   status,
@@ -295,25 +298,27 @@ export function AvatarStudioPopover({
 
   return (
     <>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-        className="group relative cursor-pointer rounded-2xl outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={t`Customize bot avatar`}
-        data-testid="avatar-studio-trigger"
-      >
-        <BotAvatar
-          color={value}
-          identity={identity}
-          size={size}
-          status={status}
-          avatarSet={avatarSet}
-        />
-        <div className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border-2 border-background bg-secondary text-foreground shadow-md transition-transform group-hover:scale-110">
-          <Pencil size={12} strokeWidth={2.2} />
-        </div>
-      </button>
+      <AvatarDownloadMenu name={name}>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+          className="group relative cursor-pointer rounded-2xl outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={t`Customize bot avatar`}
+          data-testid="avatar-studio-trigger"
+        >
+          <BotAvatar
+            color={value}
+            identity={identity}
+            size={size}
+            status={status}
+            avatarSet={avatarSet}
+          />
+          <div className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border-2 border-background bg-secondary text-foreground shadow-md transition-transform group-hover:scale-110">
+            <Pencil size={12} strokeWidth={2.2} />
+          </div>
+        </button>
+      </AvatarDownloadMenu>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent

@@ -1,7 +1,12 @@
 import { setImmediate } from "node:timers/promises";
 import type { JobPublisher, NotificationProvider } from "@rakazo/adapter-kit";
 import { runContinueJob } from "@rakazo/adapter-kit";
-import { BACKGROUND_HELPER_TRIGGER, mapConcurrent, stuckWorkStatusMessages } from "@rakazo/core";
+import {
+  BACKGROUND_HELPER_TRIGGER,
+  mapConcurrent,
+  settleWithTimeout,
+  stuckWorkStatusMessages,
+} from "@rakazo/core";
 import type { DatabaseOutage, Pool, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   databaseOutage,
@@ -136,6 +141,7 @@ export function createJobReconciler(
     reconcileChatHistoryRetention?: () => Promise<void>;
     reconcileNativeCalendarRetention?: () => Promise<void>;
     reconcileRoutineItemRetention?: () => Promise<void>;
+    reconcileHomeCache?: () => Promise<void>;
     reconcileHomeStorage?: () => Promise<void>;
     reconcileIdleComputers?: () => Promise<void>;
     reconcilePhoneCallWakes?: () => Promise<void>;
@@ -193,14 +199,12 @@ export function createJobReconciler(
     deps.reconcileChatDelivery,
   ].filter((reconcile) => reconcile !== undefined);
   const housekeepingRunning = new Map<() => Promise<void>, Promise<void>>();
-  const startHousekeeping = () => {
-    for (const reconcile of housekeeping) {
-      if (housekeepingRunning.has(reconcile)) continue;
-      const pass = runAsSystem("reconcile auxiliary jobs", () => reconcile())
-        .catch((error) => report("auxiliary reconciliation", error))
-        .finally(() => housekeepingRunning.delete(reconcile));
-      housekeepingRunning.set(reconcile, pass);
-    }
+  const startHousekeeping = (reconcile: () => Promise<void>) => {
+    if (housekeepingRunning.has(reconcile)) return;
+    const pass = runAsSystem("reconcile auxiliary jobs", () => reconcile())
+      .catch((error) => report("auxiliary reconciliation", error))
+      .finally(() => housekeepingRunning.delete(reconcile));
+    housekeepingRunning.set(reconcile, pass);
   };
 
   const reconcileOnce = async () => {
@@ -208,9 +212,11 @@ export function createJobReconciler(
     if (stopping) return;
     const failuresBefore = outageFailures;
     reconciling = runAsSystem("reconcile background jobs", async () => {
+      // Only this replica can reach its local downloads and staging directories.
+      if (deps.reconcileHomeCache) startHousekeeping(deps.reconcileHomeCache);
       if (deps.leadership && !(await deps.leadership.tryAcquire())) return;
 
-      startHousekeeping();
+      for (const reconcile of housekeeping) startHousekeeping(reconcile);
       const auxiliary = await Promise.allSettled([
         reconcileCallRequests(deps),
         reconcileComputerRuns(deps.prisma),
@@ -585,7 +591,13 @@ export function createJobReconciler(
       timer = undefined;
       await reconciling?.catch(() => undefined);
       // Read only after the pass settles: one waiting on leadership starts housekeeping late.
-      await Promise.all(housekeepingRunning.values());
+      // Local filesystem operations can outlive cancellation. Let the worker
+      // drain its jobs even when a cache move is stuck. Shared work still owns leadership.
+      await Promise.all(
+        Array.from(housekeepingRunning, ([task, pass]) =>
+          task === deps.reconcileHomeCache ? settleWithTimeout(pass, 5000) : pass,
+        ),
+      );
       await deps.leadership?.release();
     },
   };

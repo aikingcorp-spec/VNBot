@@ -83,6 +83,7 @@ import { useWorkspaceApps } from "./lib/use-lab";
 import { subscribeWebAppRefusal, webAppRefused } from "./lib/web-app-access";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { AppRailLayout } from "./pages/shell/app-rail";
+import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/shell-overlay-url";
 import { AppFailed, SessionUnavailable } from "./SessionFallbacks";
 
 const ShellPage = lazyComponent(() => import("./pages/Shell").then((module) => module.ShellPage));
@@ -514,7 +515,8 @@ function SessionApp() {
   const { pathname, search } = useLocation();
   const appDestination =
     signInNext(pathname + search) ?? (pathname === "/app" ? planDestination(searchParams) : null);
-  const screen = analyticsScreen(pathname);
+  const screen =
+    shellOverlayAnalyticsScreen(readShellOverlay(searchParams)) ?? analyticsScreen(pathname);
   const analyticsUserId = session.data?.user.id;
   const sessionCreatedAt = session.data?.session?.createdAt;
   const lastScreen = useRef<string | undefined>(undefined);

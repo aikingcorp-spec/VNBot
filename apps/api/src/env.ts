@@ -100,6 +100,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   social?: SocialAuthConfig;
   /** Bearer token the identity provider presents to provision accounts over SCIM. */
   scimBearerToken?: string;
+  enrollmentOrganizationId?: string;
   nodeEnv: string;
   botApi?: { maxApiKeysPerAccount: number; apiKeyRequestsPerMinute: number };
   desktopStackToken?: string;
@@ -127,6 +128,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   signupAllowlist: string | undefined;
   /** Private invite-only admission or the issuer's tunnel entitlement list. */
   emailAllowlist?: boolean | "team";
+  blockDisposableEmails?: boolean;
   encryptionKey: string;
   contentEncryption: boolean;
   dataDir: string;
@@ -207,6 +209,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   /** Mail to bots' addresses, posted by a relay; off unless the domain and secret are both set. */
   inboundEmail?: { domain: string; secret: string };
   /** Billing turns on only when all three are set; self-hosted installs leave them unset. */
+  storeBillingConfig?: string;
   stripeSecretKey: string | undefined;
   stripeWebhookSecret: string | undefined;
   stripePriceId: string | undefined;
@@ -345,6 +348,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     "AUTH_PASSWORD_ENABLED",
     "AUTH_EMAIL_CODE_ONLY",
     "AUTH_BREACHED_PASSWORD_CHECK_ENABLED",
+    "BLOCK_DISPOSABLE_EMAILS",
     "OIDC_ALLOW_SIGNUP_BYPASS",
   ]) {
     const value = source[key];
@@ -423,6 +427,16 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const scimBearerToken = optional(source.SCIM_BEARER_TOKEN);
   if (scimBearerToken && (scimBearerToken.length < 32 || /\s/.test(scimBearerToken)))
     throw new Error("SCIM_BEARER_TOKEN must be at least 32 characters with no spaces");
+  const enrollmentOrganizationId = optional(source.AUTH_ENROLLMENT_ORGANIZATION_ID);
+  if (
+    enrollmentOrganizationId &&
+    ((!oidc && !scimBearerToken) ||
+      source.RAKAZO_DESKTOP_STACK_TOKEN ||
+      !/^[a-zA-Z0-9_-]{1,128}$/.test(enrollmentOrganizationId))
+  )
+    throw new Error(
+      "AUTH_ENROLLMENT_ORGANIZATION_ID requires one organization ID and self-hosted OIDC or SCIM",
+    );
   const authSecret = resolveAuthSecret(source);
   const webOrigin = webOriginFromEnv(source);
   const sandboxProvider = resolveSandboxProvider(source);
@@ -452,6 +466,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     oidc,
     social,
     scimBearerToken,
+    enrollmentOrganizationId,
     nodeEnv: source.NODE_ENV ?? "",
     botApi:
       !hostedDeployment &&
@@ -510,6 +525,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     signupsEnabled: source.SIGNUPS_ENABLED,
     signupAllowlist: source.SIGNUP_ALLOWLIST,
     emailAllowlist,
+    blockDisposableEmails: source.BLOCK_DISPOSABLE_EMAILS === "true",
     encryptionKey: resolveEncryptionKey(source),
     contentEncryption: resolveContentEncryption(source),
     dataDir: source.DATA_DIR ?? "./data",
@@ -588,6 +604,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     emailFrom: optional(source.EMAIL_FROM),
     emailReplyTo: optional(source.EMAIL_REPLY_TO),
     inboundEmail: inboundEmailFromEnv(source),
+    storeBillingConfig: optional(source.STORE_BILLING_CONFIG),
     stripeSecretKey: optional(source.STRIPE_SECRET_KEY),
     stripeWebhookSecret: optional(source.STRIPE_WEBHOOK_SECRET),
     stripePriceId: optional(source.STRIPE_PRICE_ID),

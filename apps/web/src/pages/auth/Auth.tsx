@@ -504,7 +504,13 @@ export function AuthPage({
           }),
         ["/app", "/onboarding", "/integrations/setup", "/sign-in", ...(next ? [next] : [])],
       );
-      if (result.error) setError(authErrorText(result.error, t`Could not continue`));
+      if (result.error?.status === 429) {
+        setError(t`Too many sign-in attempts. Wait a moment before trying again.`);
+      } else if (result.error?.code === "account_not_linked" && useCode) {
+        setError(
+          t`This sign-in method isn’t linked. Continue with email and leave the password blank to get a code.`,
+        );
+      } else if (result.error) setError(authErrorText(result.error, t`Could not continue`));
     } catch {
       setError(t`Could not continue`);
     }
@@ -674,7 +680,7 @@ export function AuthPage({
             <SocialSignInButtons
               providers={providers}
               disabled={pending}
-              onPress={(providerId) => void signInWithProvider(providerId)}
+              onPress={signInWithProvider}
             />
           ) : null}
           {error && !emailEntry ? (
@@ -690,7 +696,7 @@ export function AuthPage({
               <SocialSignInButtons
                 providers={providers}
                 disabled={pending || passkey.pending}
-                onPress={(providerId) => void signInWithProvider(providerId)}
+                onPress={signInWithProvider}
                 onEmail={() => {
                   setError(null);
                   navigate(`${chooserPath}/email${nextQuery}`, { state: { authChooser: true } });

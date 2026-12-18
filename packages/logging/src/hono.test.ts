@@ -74,23 +74,6 @@ describe("hono request logging", () => {
     expect(JSON.stringify(sink.events[0])).not.toContain("secret=1");
   });
 
-  it("logs concrete auth sub-paths instead of collapsing /api/auth/* wildcards", async () => {
-    const sink = createTestSink();
-    const logger = createLogger({ service: "rakazo-api", sinks: [sink] });
-    const app = new Hono();
-    app.use("*", requestLogging(logger));
-    app.on(["GET", "POST"], "/api/auth/*", (c) =>
-      c.json({ code: "IDENTITY_EXCHANGE_REJECTED" }, 401),
-    );
-    await app.request("/api/auth/identity/issue?token=secret", { method: "POST" });
-    await app.request("/api/auth/remote-device", { method: "POST" });
-    expect(sink.events.map((event) => [event["http.route"], event["http.status"]])).toEqual([
-      ["/api/auth/identity/issue", 401],
-      ["/api/auth/remote-device", 401],
-    ]);
-    expect(JSON.stringify(sink.events)).not.toContain("token=secret");
-  });
-
   it("keeps unmatched requests traceable without logging the supplied path", async () => {
     const sink = createTestSink();
     const app = appWith(createLogger({ service: "rakazo-api", sinks: [sink] }));

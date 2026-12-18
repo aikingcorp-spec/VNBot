@@ -160,6 +160,46 @@ it("closes the sign-in popup when its card is unmounted", async () => {
   expect(channels[0]?.close).toHaveBeenCalledOnce();
 });
 
+it("renders the bundled logo for known MCP server endpoints", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <McpApprovalCard
+          botId="bot"
+          threadId="thread"
+          messageId="message"
+          block={{
+            kind: "mcp_approval",
+            name: "Gmail",
+            serverId: "server",
+            transport: "streamable_http",
+            endpoint: "https://gmailmcp.googleapis.com/mcp/v1",
+            needsOAuth: true,
+            status: "pending",
+          }}
+        />,
+      ),
+    );
+    const img = host.querySelector("img");
+    expect(img?.getAttribute("src")).toMatch(/^data:image\/svg\+xml;base64,/);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it("closes the sign-in popup when its card is unmounted", async () => {
+  const { popup, channels } = popupFlow({ focused: false });
+  const controller = new AbortController();
+  const flow = connectMcpOauth("server", undefined, undefined, { signal: controller.signal });
+  await vi.waitFor(() => expect(window.open).toHaveBeenCalled());
+  controller.abort();
+  await expect(flow).resolves.toBe("cancelled");
+  expect(popup.close).toHaveBeenCalledOnce();
+  expect(channels[0]?.close).toHaveBeenCalledOnce();
+});
+
 it("cancels once the popup is closed and the app has focus again", async () => {
   vi.useFakeTimers();
   const { channels } = popupFlow({ focused: true });

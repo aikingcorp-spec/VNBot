@@ -2,7 +2,12 @@ import { execFile } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { pollUntil } from "@rakazo/core/retry";
-import type { HostScreen, HostScreenAction, HostScreenObservation } from "./host-screen.js";
+import type {
+  HostScreen,
+  HostScreenAction,
+  HostScreenObservation,
+  HostScreenScope,
+} from "./host-screen.js";
 import {
   actThenObserve,
   boundedHostScreenTree,
@@ -217,11 +222,16 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
     );
   }
 
-  async function target(query: string, signal: AbortSignal, selectedPid?: number): Promise<Target> {
+  async function target(
+    query: string,
+    signal: AbortSignal,
+    selected: HostScreenScope,
+  ): Promise<Target> {
+    const { pid: selectedPid, windowId } = selected;
     const windows = await listWindows(query, signal);
     let matching = named(windows, query);
     if (selectedPid) {
-      matching = matching.filter((w) => w.pid === selectedPid);
+      matching = matching.filter((w) => w.pid === selectedPid && (!windowId || w.id === windowId));
       if (!matching.length) throw notOpen(windows, query);
     }
     if (!matching.length) {
@@ -476,7 +486,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
   return {
     async observe(scope, app, observeOptions) {
       return observeTarget(
-        await target(app, scope.signal, scope.pid),
+        await target(app, scope.signal, scope),
         scope.signal,
         observeOptions?.query,
         scope.live,
@@ -491,12 +501,11 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
         scope.signal,
         actions,
         async (action) => {
-          const found = await target(app, scope.signal, scope.pid);
+          const found = await target(app, scope.signal, scope);
           checkScreenSnapshot(scope, found.windowId, snapshots.get(found.windowId));
           await perform(found, action, scope.signal, live);
         },
-        async (signal) =>
-          observeTarget(await target(app, signal, scope.pid), signal, undefined, live),
+        async (signal) => observeTarget(await target(app, signal, scope), signal, undefined, live),
         live,
       );
     },

@@ -637,11 +637,15 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
     );
   }
 
+  const openStyles = async () => {
+    const picker = container.querySelector<HTMLButtonElement>('[data-testid="bot-style-select"]');
+    expect(picker).not.toBeNull();
+    await act(async () => picker!.click());
+  };
   const styleButton = (label: string) => {
-    const found = [
-      ...(container.querySelector('[data-testid="bot-style-select"]')?.querySelectorAll("button") ??
-        []),
-    ].find((node) => node.textContent === label);
+    const found = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-testid="avatar-packs"] button'),
+    ).find((node) => node.getAttribute("aria-label") === label);
     if (!found) throw new Error(`Missing bot style ${label}`);
     return found;
   };
@@ -650,6 +654,7 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
     await act(async () => {
       root.render(<Harness key="original" initial="organic" />);
     });
+    await openStyles();
     expect(styleButton("Original").getAttribute("aria-pressed")).toBe("true");
     expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe("false");
 
@@ -657,12 +662,14 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
       styleButton("VNBot").click();
     });
     expect(changed).toHaveBeenLastCalledWith("vnbot");
+    await openStyles();
     expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe("true");
 
     changed.mockClear();
     await act(async () => {
       root.render(<Harness key="legacy" initial="rakazo" />);
     });
+    await openStyles();
     expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe("true");
     expect(styleButton("Original").getAttribute("aria-pressed")).toBe("false");
     await act(async () => {
@@ -673,11 +680,13 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
     await act(async () => {
       root.render(<Harness key="saved" initial="vnbot" />);
     });
+    await openStyles();
     expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe("true");
     await act(async () => {
       styleButton("Original").click();
     });
     expect(changed).toHaveBeenLastCalledWith("organic");
+    await openStyles();
     expect(styleButton("Original").getAttribute("aria-pressed")).toBe("true");
   } finally {
     await act(async () => root.unmount());
@@ -688,7 +697,8 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
 
 it("keeps bot style available without a saved value and saves an explicit Original choice", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const onChange = vi.fn(async () => {});
+  const saving = deferred<void>();
+  const onChange = vi.fn(() => saving.promise);
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -698,12 +708,16 @@ it("keeps bot style available without a saved value and saves an explicit Origin
     });
     const picker = container.querySelector('[data-testid="bot-style-select"]');
     expect(picker).not.toBeNull();
-    const original = Array.from(picker!.querySelectorAll("button")).find(
-      (button) => button.textContent === "Original",
-    )!;
+    await act(async () => (picker as HTMLButtonElement).click());
+    const original = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-testid="avatar-packs"] button'),
+    ).find((button) => button.textContent === "Original")!;
     expect(original.getAttribute("aria-pressed")).toBe("false");
     await act(async () => original.click());
     expect(onChange).toHaveBeenCalledWith("organic");
+    expect((picker as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => saving.resolve());
+    expect((picker as HTMLButtonElement).disabled).toBe(false);
   } finally {
     await act(async () => root.unmount());
     container.remove();

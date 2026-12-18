@@ -22,6 +22,7 @@ export type RawElement = {
 export type RawHit = {
   status: "ok" | "none" | "own" | "ambiguous" | "denied" | "locked" | "unsupported" | "error";
   window?: {
+    windowId?: string;
     pid: number;
     appId: string;
     app: string;
@@ -44,6 +45,11 @@ export type Refusal =
   | "locked"
   | "denied"
   | "unsupported";
+
+export function pointWindowKey(window: NonNullable<RawHit["window"]>) {
+  const process = `${window.pid}:${window.appId}`;
+  return window.windowId ? `${process}:${window.windowId}` : process;
+}
 
 export type PickTarget = {
   key: string;
@@ -213,7 +219,7 @@ export function acceptHit(
       target: {
         key: context.newKey(),
         rect: picked,
-        windowKey: `${window.pid}:${window.appId}`,
+        windowKey: pointWindowKey(window),
         ...(window.path ? { iconPath: window.path } : {}),
         source: clean,
       },

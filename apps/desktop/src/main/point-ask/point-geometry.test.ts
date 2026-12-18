@@ -232,6 +232,14 @@ describe("regions", () => {
   it("binds an image-only region to one verified app and refuses a mixed target for Live", async () => {
     const imageHit = async () => ({ ...(await text()), chain: [] });
     expect(await region({}, imageHit).result).toMatchObject({ ok: true, liveWindowKey: "3:mail" });
+    const pinnedHit = async () => {
+      const hit = await imageHit();
+      return { ...hit, window: { ...hit.window, windowId: "w-1" } };
+    };
+    expect(await region({ windowId: "w-1" }, pinnedHit).result).toMatchObject({
+      liveWindowKey: "3:mail:w-1",
+    });
+    expect(await region({ windowId: "w-2" }, pinnedHit).result).not.toHaveProperty("liveWindowKey");
     expect(await region({ pid: 9 }, imageHit).result).not.toHaveProperty("liveWindowKey");
     expect(
       await region({}, imageHit, undefined, { own: [box(60, 90, 400, 300)] }).result,

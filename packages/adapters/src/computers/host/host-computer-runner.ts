@@ -1,13 +1,7 @@
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import path from "node:path";
-import type {
-  AdapterContext,
-  ComputerActionRequest,
-  ComputerInput,
-  ComputerRef,
-  PageBrowserCommand,
-} from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
 import { SandboxFileTooLargeError, SandboxRequestRejectedError } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import { DesktopSandboxProvider } from "../../providers/computer/desktop/desktop-sandbox.js";
@@ -157,11 +151,7 @@ export function createHostComputerRunner(options: {
         yield null;
         break;
       case "pageBrowser":
-        yield await provider.runDesktopPageBrowser(
-          computer,
-          input.browserRequest as unknown as PageBrowserCommand,
-          context,
-        );
+        yield await provider.runDesktopPageBrowser(computer, input.browserRequest, context);
         break;
       case "observe": {
         const obs = await provider.observe(computer);
@@ -175,11 +165,7 @@ export function createHostComputerRunner(options: {
         break;
       }
       case "act": {
-        const res = await provider.act(
-          computer,
-          input.actionRequest as unknown as ComputerActionRequest,
-          context,
-        );
+        const res = await provider.act(computer, input.actionRequest, context);
         yield {
           completed: res.completed,
           ...(res.observation
@@ -195,7 +181,7 @@ export function createHostComputerRunner(options: {
       }
       case "sendInput": {
         const { input: event } = input;
-        await provider.sendInput(computer, event as unknown as ComputerInput, input.lease, context);
+        await provider.sendInput(computer, event, input.lease, context);
         yield null;
         break;
       }

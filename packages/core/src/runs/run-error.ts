@@ -9,6 +9,7 @@ import {
   COMPUTER_START_FAILED_ERROR,
   COMPUTER_UNRESPONSIVE_ERROR,
   isComputerAllowanceUsed,
+  isDrainingModelInstance,
   providerQuotaResetAt,
   TRIAL_COMPUTER_OVERLOADED,
 } from "@rakazo/contracts";
@@ -733,6 +734,7 @@ function classifyRunError(
     status === 502 ||
     status === 503 ||
     status === 529 ||
+    (status === undefined && isDrainingModelInstance(signals)) ||
     /overload|over capacity|temporarily unavailable|service unavailable/i.test(signals)
   ) {
     recovery = "model";

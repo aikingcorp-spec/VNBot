@@ -16,9 +16,11 @@ export interface BillingService extends ComputerSizes, PrepaidBillingMethods {
   readonly referralsEnabled: boolean;
   status(actor: Actor): Promise<BillingStatus>;
   /** Lightweight credit-access check for `me` / `bootstrap`, avoiding full billing status queries. */
-  modelFundingAccess?(
-    actor: Actor,
-  ): Promise<{ creditsAvailable: boolean; creditPurchasesEnabled: boolean }>;
+  modelFundingAccess?(actor: Actor): Promise<{
+    creditsAvailable: boolean;
+    creditPurchasesEnabled: boolean;
+    starterCredits?: boolean;
+  }>;
   computerUsage(actor: Actor): ReturnType<typeof readComputerUsage>;
   selectFunding(
     actor: Actor,
@@ -42,6 +44,9 @@ export interface BillingService extends ComputerSizes, PrepaidBillingMethods {
     interval?: ByokInterval,
     tier?: ByokTier,
   ): Promise<{ url: string }>;
+  startStorePurchase(actor: Actor): Promise<{ accountId: string }>;
+  verifyStorePurchase(actor: Actor, token: string): Promise<void>;
+  syncStorePurchase(token: string): Promise<void>;
   portal(actor: Actor, client?: BillingClient): Promise<{ url: string }>;
   /** Ends the organization's trial and bills the first period now. */
   endTrial(actor: Actor): Promise<void>;
@@ -66,6 +71,7 @@ export interface BillingService extends ComputerSizes, PrepaidBillingMethods {
   syncForActor(actor: Actor): Promise<void>;
   /** Pushes the organization's member count to the provider. Call when members change. */
   syncSeats(organizationId: string): Promise<void>;
+  drainSeatUpdates(): Promise<void>;
   cancelForDeletedUser(userId: string): Promise<void>;
   cancelOrganizationSubscriptions(
     organizationId: string,

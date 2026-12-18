@@ -465,6 +465,64 @@ describeIntegration("bot templates", () => {
     expect(next.prompt).toBe("Triage my new email with @Inbox triage.");
   });
 
+  it("ignores disabled plugin skills when sharing a bot and copying a template", async () => {
+    const cookie = await signup(app, `template-plugin-${stamp}@rakazo.test`);
+    const owner = await ownerOf(cookie);
+    const plugin = triage.skills[0]!;
+    await db.agentSkill.create({
+      data: {
+        ...owner,
+        source: "plugin",
+        name: plugin.name,
+        description: plugin.description,
+        content: buildSkillMd(plugin),
+      },
+    });
+    await rpc(app, cookie, "agentSkills/create", {
+      content: buildSkillMd({ name: "Inbox", description: "Read mail", body: "Read new mail." }),
+    });
+    const bot = await db.bot.create({
+      data: { ...owner, name: "Mail bot", color: "gray", instructions: "Use @Inbox triage." },
+    });
+    const before = await fingerprintOf(cookie, bot.id);
+    await db.space.update({
+      where: { id: owner.spaceId },
+      data: { organization: { update: { allowPersonalPlugins: false } } },
+    });
+    // The shorter personal skill now resolves, so sharing must include it.
+    const fingerprint = await fingerprintOf(cookie, bot.id);
+    expect(fingerprint).not.toBe(before);
+    const share = await rpc<BotTemplateShare>(app, cookie, "bots/shareTemplate", {
+      botId: bot.id,
+      fingerprint,
+      summary: "Review mail",
+    });
+    const saved = await db.botTemplateShare.findUniqueOrThrow({ where: { id: share.id } });
+    expect(saved.template).toMatchObject({ skills: [{ name: "Inbox" }] });
+
+    // The identical plugin document cannot substitute for the template's own skill.
+    const copy = await rpc<Created>(app, cookie, "bots/createFromTemplate", {
+      templateId: triage.id,
+      version: triage.version,
+    });
+    const routine = await db.routine.findFirstOrThrow({ where: { botId: copy.bot.id } });
+    expect(routine.prompt).toBe("Triage my new email with @Inbox triage.");
+    const scope = { botId: copy.bot.id, spaceId: owner.spaceId, chatUserId: owner.userId };
+    const catalog = (await runSkillCatalog(db, scope)).filter((s) => s.name === plugin.name);
+    expect(catalog).toMatchObject([{ catalogSource: "bot-official", readOnly: true }]);
+    expect(
+      await skillReadFromTool(db, { ...owner, botId: copy.bot.id }, { name: plugin.name }),
+    ).toMatchObject({ source: "official", readOnly: true });
+    expect(
+      await db.agentSkill.count({ where: { ...owner, name: plugin.name, source: "plugin" } }),
+    ).toBe(1);
+    expect(
+      await db.agentSkill.count({
+        where: { ...owner, name: { startsWith: plugin.name }, source: "user" },
+      }),
+    ).toBe(0);
+  });
+
   it("writes nothing when the last write fails", async () => {
     const cookie = await signup(app, `template-rollback-${stamp}@rakazo.test`);
     const owner = await ownerOf(cookie);

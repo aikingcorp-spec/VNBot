@@ -16,9 +16,11 @@ const rule = { effect: "always_allow", matchKind: "tool", matchValue: "send" };
 
 function confirmationsClient({
   overridden = false,
+  restricted = false,
   role = "member",
 }: {
   overridden?: boolean;
+  restricted?: boolean;
   role?: string;
 } = {}) {
   const table = () => ({
@@ -41,6 +43,11 @@ function confirmationsClient({
   };
   const prisma = {
     ...tables,
+    space: {
+      findUniqueOrThrow: async () => ({
+        organization: { allowNeverAsk: !restricted, allowPermanentApprovals: !restricted },
+      }),
+    },
     spaceSettingOverride,
     spaceMember,
     $queryRaw: vi.fn().mockResolvedValue([{ locked: 1 }]),
@@ -49,6 +56,32 @@ function confirmationsClient({
 }
 
 describe("approval rules", () => {
+  it.each([false, true])(
+    "enforces organization limits without deleting stricter rules (override: %s)",
+    async (overridden) => {
+      const client = confirmationsClient({ overridden, restricted: true });
+      const rules = overridden ? client.actionApprovalRule : client.userActionApprovalRule;
+      const preferences = overridden
+        ? client.actionAutoReviewPreference
+        : client.userActionAutoReviewPreference;
+      const block = { ...rule, matchValue: "delete", effect: "deny" };
+      const never = { enabled: true, skipApprovals: true };
+      const ask = { enabled: false, skipApprovals: false };
+      preferences.findUnique.mockResolvedValue(never);
+      rules.findMany.mockResolvedValue([rule, block]);
+      await expect(listApprovalRules(client.prisma, scope)).resolves.toEqual([block]);
+      await expect(findAutoReviewPreference(client.prisma, scope)).resolves.toEqual(ask);
+      await expect(
+        saveAutoReviewPreference(client.prisma, scope, never, ask),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      await expect(saveStandingApproval(client.prisma, scope, rule)).rejects.toMatchObject({
+        kind: "FORBIDDEN",
+      });
+      expect(rules.deleteMany).not.toHaveBeenCalled();
+      expect(preferences.upsert).not.toHaveBeenCalled();
+    },
+  );
+
   it("follow the account when the Space has no override", async () => {
     const client = confirmationsClient();
 

@@ -3,6 +3,7 @@ import { connectorToolRequiresApproval, humanizeToolName } from "@rakazo/core";
 import { composioOutgoingDraft, composioSessionToolBatch } from "./composio-batch.js";
 import { returnsToolSchemas, withComputerFileInputs } from "./composio-file-inputs.js";
 import { rewriteFileUploadableSchema } from "./composio-file-staging.js";
+import { COMPOSIO_TOOL_PREFIX, composioDeclaresWrite } from "./composio-reads.js";
 
 type RecordFileFields = (tool: string, fields: Set<string>) => void;
 export function asConnectorTools(input: unknown, onFileFields?: RecordFileFields): ConnectorTool[] {
@@ -20,6 +21,7 @@ export function asConnectorTools(input: unknown, onFileFields?: RecordFileFields
 }
 
 function composioToolReadOnly(name: string, raw: Record<string, unknown>): boolean | undefined {
+  if (composioDeclaresWrite(raw)) return false;
   const annotations = asObject(raw.annotations);
   if (typeof annotations?.readOnlyHint === "boolean") return annotations.readOnlyHint;
   if (typeof raw.read_only === "boolean") return raw.read_only;
@@ -39,6 +41,11 @@ function composioToolReadOnly(name: string, raw: Record<string, unknown>): boole
   return undefined;
 }
 
+function nativeBatch(name: string): ConnectorTool["batch"] {
+  const batch = composioSessionToolBatch(name);
+  return batch && { ...batch, requiresDeclaredRead: true };
+}
+
 function mapOneTool(item: unknown, onFileFields?: RecordFileFields): ConnectorTool | undefined {
   if (!item || typeof item !== "object") return undefined;
   const raw = item as Record<string, unknown>;
@@ -51,7 +58,7 @@ function mapOneTool(item: unknown, onFileFields?: RecordFileFields): ConnectorTo
       description: String(fn.description ?? name),
       inputSchema: inputSchema(fn.parameters, name, onFileFields),
       readOnly: composioToolReadOnly(name, raw),
-      batch: composioSessionToolBatch(name),
+      batch: nativeBatch(name),
       outgoingDraft: composioOutgoingDraft(name),
       ...(returnsToolSchemas(name) ? { toolDiscovery: true } : {}),
       ...composioToolLabel(name),
@@ -72,7 +79,7 @@ function mapOneTool(item: unknown, onFileFields?: RecordFileFields): ConnectorTo
       name,
       onFileFields,
     ),
-    batch: composioSessionToolBatch(name),
+    batch: nativeBatch(name),
     outgoingDraft: composioOutgoingDraft(name),
     ...(returnsToolSchemas(name) ? { toolDiscovery: true } : {}),
     readOnly: composioToolReadOnly(name, raw),
@@ -81,7 +88,6 @@ function mapOneTool(item: unknown, onFileFields?: RecordFileFields): ConnectorTo
   };
 }
 
-const COMPOSIO_TOOL_PREFIX = "COMPOSIO_";
 const COMPOSIO_TOOL_LABELS: Record<string, string> = {
   COMPOSIO_SEARCH_TOOLS: "Searching your apps",
   COMPOSIO_GET_TOOL_SCHEMAS: "Checking app details",

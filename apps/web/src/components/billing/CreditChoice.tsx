@@ -125,6 +125,7 @@ function MonthlyPrice({ cents, currency = "usd" }: { cents: number; currency?: s
 }
 
 export function CreditChoice({
+  openBilling,
   status,
   client,
   dismissible = false,
@@ -133,6 +134,7 @@ export function CreditChoice({
   initialTier = "standard",
   initialInterval,
 }: {
+  openBilling?: (url: string) => void;
   status: BillingStatus;
   client: RpcClient;
   dismissible?: boolean;
@@ -191,7 +193,9 @@ export function CreditChoice({
     };
   }, []);
   function go(url: string) {
-    if (!closed.current) window.location.assign(url);
+    if (closed.current) return;
+    if (openBilling) openBilling(url);
+    else window.location.assign(url);
   }
   // Reported once, as first shown, and only when required: opened from the app it is not a
   // first plan choice.
@@ -211,7 +215,8 @@ export function CreditChoice({
     if (unavailable) return;
     setPending(true);
     setError(null);
-    const terms = { interval, ...(tier ? { tier } : {}) };
+    const target = desktopBridge() ? { client: "desktop" as const } : undefined;
+    const terms = { ...target, interval, ...(tier ? { tier } : {}) };
     try {
       if (ownKey && status.prepaid && tier) {
         const order = await client.billing.createOrder({ tier, interval });
@@ -228,6 +233,7 @@ export function CreditChoice({
         go(url ?? "/onboarding");
       } else {
         const { url } = await client.billing.purchaseCredits({
+          ...target,
           amountCents: amount,
           monthly: true,
         });

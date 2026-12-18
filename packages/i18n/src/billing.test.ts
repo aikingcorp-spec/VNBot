@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import type { BillingStatus } from "@rakazo/contracts";
 import { beforeAll, expect, it } from "vitest";
 import { messages as french } from "../locales/fr/messages.po";
+import { messages as vietnamese } from "../locales/vi/messages.po";
 import {
   billingDateLabel,
   formatBillingAmount,
@@ -71,6 +72,23 @@ it("finds the existing translations in the shared catalog", () => {
       cancelAtPeriodEnd: false,
     } as BillingStatus;
     expect(billingDateLabel(status, "fr")).toMatch(/^Renouvellement le /);
+  } finally {
+    i18n.activate("en");
+  }
+});
+
+it("renders the Vietnamese billing period and both expiry dates with their values", () => {
+  i18n.loadAndActivate({ locale: "vi", messages: vietnamese });
+  try {
+    const price = { amount: 1200, currency: "usd", interval: "month", intervalCount: 3 } as const;
+    expect(formatBillingPrice(price, "vi")).toContain("3 tháng");
+    const at = "2026-12-02T12:00:00Z";
+    const day = formatBillingDate(at, "vi");
+    const status = { state: "active", prepaid: true, currentPeriodEndsAt: at } as BillingStatus;
+    expect(billingDateLabel(status, "vi")).toBe(`Hết hạn vào ${day}`);
+    expect(billingDateLabel({ ...status, state: "trialing", trialEndsAt: at }, "vi")).toBe(
+      `Dùng thử kết thúc vào ${day}`,
+    );
   } finally {
     i18n.activate("en");
   }

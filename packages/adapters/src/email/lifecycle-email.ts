@@ -15,6 +15,7 @@ import {
   hasBillingAccess,
   isOwnerRole,
   LeaseHeldError,
+  modelCreditGrantId,
   prepaidRetentionEndsAt,
   withLease,
 } from "@rakazo/db";
@@ -61,7 +62,16 @@ async function needsModelConnection(prisma: PrismaClient, target: Target): Promi
             creditAmountCents: true,
           },
         },
-        modelCredits: { select: { mode: true, balanceMicros: true } },
+        modelCredits: {
+          select: {
+            mode: true,
+            balanceMicros: true,
+            lots: {
+              where: { id: modelCreditGrantId(target.organizationId), usedMicros: { gt: 0n } },
+              select: { id: true },
+            },
+          },
+        },
         modelConnections: { select: { id: true }, take: 1 },
       },
     }),
@@ -79,7 +89,7 @@ async function needsModelConnection(prisma: PrismaClient, target: Target): Promi
   )
     return false;
   const credits = organization.modelCredits;
-  // An own-key organization runs on its own model whatever balance it kept.
+  if (credits?.lots.length) return false;
   if (credits?.mode === "byok") return true;
   return credits?.mode !== "credits" && (credits?.balanceMicros ?? 0n) <= 0n;
 }

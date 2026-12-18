@@ -2,13 +2,17 @@ export { lifecycleEmailJob, prepaidPeriodJob } from "./billing/jobs.js";
 
 import { LifecycleEmailKind } from "@rakazo/contracts";
 import { z } from "zod";
-import type { UnreferencedMachine } from "./computers.js";
+import type { DevSandboxTemplateTarget, UnreferencedMachine } from "./computers.js";
 import type { TransactionalEmail } from "./notifications.js";
+
+// Persisted by the seat_sync_backup migration. Existing jobs and leases must keep these keys.
+export const SEAT_SYNC_TASK = "billing.sync-seats" as const;
+export const SEAT_JOB_PREFIX = `${SEAT_SYNC_TASK}:`;
+export const SEAT_LEASE_PREFIX = "billing-seats:";
 
 export const PREPAID_REMINDER_DAYS = [-7, -3, -1, 0, 7, 21, 29] as const;
 
-import type { DevSandboxJobPayloads } from "./dev-sandboxes/jobs.js";
-export interface BackgroundJobPayloads extends DevSandboxJobPayloads {
+export interface BackgroundJobPayloads {
   "artifact.remove": { spaceId: string; userId: string; botId?: string; key: string };
 
   "storage.warning": { id: string };
@@ -18,6 +22,7 @@ export interface BackgroundJobPayloads extends DevSandboxJobPayloads {
   );
   "billing.prepaid_period": { organizationId: string; orderId: string };
 
+  [SEAT_SYNC_TASK]: { organizationId: string };
   "run.continue": { runId: string };
   "page.revise": { requestId: string };
   /** Removes an installed page app whose token was never used: its install never finished. */
@@ -162,6 +167,17 @@ export interface BackgroundJobPayloads extends DevSandboxJobPayloads {
   "computer.machine-cleanup": UnreferencedMachine;
   /** Deletes a retired member computer with its machine and home; `userId` is its member. */
   "computer.member-cleanup": { spaceId: string; userId: string; computerId: string };
+  /** Deletes an expired, failed, or deleting ephemeral dev sandbox. */
+  "dev-sandbox.cleanup": { sandboxId: string };
+  /** Deletes an ephemeral dev sandbox's provider machine after its row is gone (e.g. Space/Bot delete). */
+  "dev-sandbox.machine-delete": {
+    kind: string;
+    providerRef: string;
+    ownConnection: boolean;
+    connectionUserId: string | null;
+  };
+  /** Deletes a replaced or removed dev sandbox template snapshot at its provider. */
+  "dev-sandbox.template-delete": DevSandboxTemplateTarget;
   /** Backup for answering one inbound team-chat message, and the end of its routine routing. */
   "team_chat.engage": { externalMessageId: string };
   /** Decide whether a conversation's unanswered team-chat messages need the bot. */
@@ -253,13 +269,17 @@ export interface BackgroundJobAttempt {
   max: number;
 }
 
-export type BackgroundJobHandlers = {
+type JobHandlers = {
   [Name in BackgroundJobName]: (
     payload: BackgroundJobPayloads[Name],
     execution?: BackgroundJobExecution,
     attempt?: BackgroundJobAttempt,
   ) => Promise<void>;
 };
+
+// Only the API has billing credentials. General workers must not claim seat updates.
+export type BackgroundJobHandlers = Omit<JobHandlers, "billing.sync-seats"> &
+  Partial<Pick<JobHandlers, "billing.sync-seats">>;
 
 /**
  * Files one direct message's backup settle lists by name, those past the attachment cap
@@ -288,6 +308,7 @@ const payloadSchemas = {
     botId: z.string().min(1).optional(),
     key: z.string().min(1),
   }),
+  [SEAT_SYNC_TASK]: z.object({ organizationId: z.string().min(1) }),
   "page.revise": z.object({ requestId: z.string().min(1) }),
   "page.app-unused": z.object({ appId: z.string().min(1) }),
   "run.continue": z.object({ runId: z.string().min(1) }),
@@ -505,7 +526,7 @@ export function parseBackgroundJob(name: string, payload: unknown): BackgroundJo
 }
 
 export async function dispatchBackgroundJob(
-  handlers: BackgroundJobHandlers,
+  handlers: Partial<BackgroundJobHandlers>,
   name: string,
   payload: unknown,
   execution?: BackgroundJobExecution,
@@ -517,6 +538,7 @@ export async function dispatchBackgroundJob(
     execution?: BackgroundJobExecution,
     attempt?: BackgroundJobAttempt,
   ) => Promise<void>;
+  if (!handler) throw new Error(`No handler registered for ${name}`);
   if (attempt) await handler(job.payload, execution, attempt);
   else if (execution) await handler(job.payload, execution);
   else await handler(job.payload);
@@ -957,36 +979,9 @@ export function pushReceiptJob(
   return { name: "push.receipt", payload, availableAt, maxAttempts: 8 };
 }
 
-export function cloudAgentPollJobKey(agentId: string): string {
-  return `cloud_agent.poll:${agentId}`;
-}
-
-export function cloudAgentPollJob(
-  payload: BackgroundJobPayloads["cloud_agent.poll"],
-  availableAt?: Date,
-): BackgroundJob {
-  return {
-    name: "cloud_agent.poll",
-    payload,
-    replaceKey: cloudAgentPollJobKey(payload.agentId),
-    ...(availableAt ? { availableAt } : {}),
-  };
-}
-
-export function purchasePollJob(purchaseId: string, availableAt?: Date): BackgroundJob {
-  return {
-    name: "purchase.poll",
-    payload: { purchaseId },
-    replaceKey: `purchase.poll:${purchaseId}`,
-    ...(availableAt ? { availableAt } : {}),
-  };
-}
-
-export function mediaPollJob(jobId: string, availableAt?: Date): BackgroundJob {
-  return {
-    name: "media.poll",
-    payload: { jobId },
-    replaceKey: `media.poll:${jobId}`,
-    ...(availableAt ? { availableAt } : {}),
-  };
-}
+export {
+  cloudAgentPollJob,
+  cloudAgentPollJobKey,
+  mediaPollJob,
+  purchasePollJob,
+} from "./jobs/poll-jobs.js";

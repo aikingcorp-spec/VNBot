@@ -88,7 +88,7 @@ export function onRpcResponse(listener: (response: Response) => void): () => voi
 const link = new RPCLink<RpcClientContext>({
   url: () =>
     typeof window === "undefined" ? "http://127.0.0.1:5173/rpc" : `${window.location.origin}/rpc`,
-  fetch: async (input, init, options) => {
+  fetch: async (input, init, options, path) => {
     const request = new Request(input, init);
     const spaceId =
       options.context.spaceId === undefined ? selectedSpaceId() : options.context.spaceId;
@@ -112,13 +112,12 @@ const link = new RPCLink<RpcClientContext>({
     }
     // Server exceptions are reported by the API; do not report every HTTP failure twice.
     recheckSessionOnUnauthorized(response.status);
-    if (
-      response.status === 401 &&
-      spaceId &&
-      spaceId === selectedSpaceId() &&
-      !options.context.suppressUnavailableSpaceReload
-    )
-      void leaveUnavailableSpace(spaceId);
+    if (response.status === 401 && spaceId && !options.context.suppressUnavailableSpaceReload) {
+      const selection = selectedSpaceId();
+      // The open roster also pins the landing Space when none was selected.
+      if (selection === spaceId || (selection === null && path.join("/") === "spaces/list"))
+        void leaveUnavailableSpace(spaceId, { selection });
+    }
     void noteWebAppAccess(response);
     for (const listener of responseListeners) listener(response);
     return response;
@@ -157,9 +156,9 @@ let leavingSpaceReload = false;
  */
 export function leaveUnavailableSpace(
   spaceId: string,
-  options: { reload?: boolean } = {},
+  { reload = true, selection = spaceId }: { reload?: boolean; selection?: string | null } = {},
 ): Promise<void> {
-  leavingSpaceReload ||= options.reload ?? true;
+  leavingSpaceReload ||= reload;
   leavingSpace ??= (async () => {
     try {
       const { organizations } = await rpc.organizations.list(undefined, {
@@ -167,7 +166,7 @@ export function leaveUnavailableSpace(
       });
       if (
         organizations.some((organization) => organization.spaceIds.includes(spaceId)) ||
-        selectedSpaceId() !== spaceId
+        selectedSpaceId() !== selection
       )
         return;
       try {

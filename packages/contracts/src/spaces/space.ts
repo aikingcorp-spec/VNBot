@@ -31,6 +31,8 @@ const SpaceBotSchema = ListedBotSchema.pick({
   updatedAt: true,
   conversationMode: true,
   access: true,
+  canEdit: true,
+  canManageAccess: true,
 });
 export type SpaceBot = z.infer<typeof SpaceBotSchema>;
 
@@ -52,6 +54,9 @@ export const SpaceSchema = z.object({
   paused: z.boolean().optional(),
   id: Id,
   name: z.string(),
+  /** Member organization for an inbox Space, even without display labels. Omitted for guests. */
+  inboxOrganizationId: Id.optional(),
+  inboxOrganization: z.object({ id: Id, name: z.string() }).optional(),
   isDefault: z.boolean(),
   /** True when the space has any bot or group, including archived. */
   hasContent: z.boolean(),
@@ -94,6 +99,8 @@ export const SpaceMembersSchema = z.object({
   addable: z.array(PersonSchema).optional(),
   /** For the owner: the Space's organization, which anyone invited from outside does not join. */
   organizationName: z.string().optional(),
+  /** A non-default Space owner can stop enrollment. Starting it also requires organization management. */
+  enrollOrganizationMembers: z.boolean().optional(),
 });
 export type SpaceMembers = z.infer<typeof SpaceMembersSchema>;
 
@@ -166,7 +173,9 @@ export const SpaceChangeKind = z.enum([
   "preferences",
   "memory",
   "messagePins",
+  "cart",
   "integrations",
+  "integrationInventory",
   "vault",
   /** Work is waiting for one of the user's paired phones. */
   "deviceWork",

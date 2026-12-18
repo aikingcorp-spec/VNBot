@@ -28,6 +28,8 @@ describe("model setup gate", () => {
     const prisma = {
       spacePolicy: { findUnique: async () => null },
       user: {
+        findUnique: async () => null,
+        findFirst: async () => null,
         findUniqueOrThrow: vi.fn().mockResolvedValue({
           email: "user@rakazo.test",
           name: "Test User",
@@ -428,6 +430,9 @@ describe("model settings", () => {
       };
       const deps = {
         prisma: {
+          space: {
+            findUniqueOrThrow: async () => ({ organization: { allowPersonalModels: true } }),
+          },
           spacePolicy: { findUnique: async () => null },
           userModelCredential: { findFirst: vi.fn(async () => connection()) },
           secret: { findFirst: readSecret },

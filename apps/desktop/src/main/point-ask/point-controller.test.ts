@@ -24,6 +24,7 @@ const cell = (x: number): RawHit => ({
   status: "ok",
   window: {
     pid: 4242,
+    windowId: "w-18",
     appId: "sheets",
     app: "Sheets",
     title: "Budget",
@@ -152,6 +153,20 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
 describe("Point and Ask controller", () => {
+  it("keeps the first-use hint through hover and clears it on selection", async () => {
+    const { point, frames, pick } = setup();
+    await point.activate(true);
+    await flush();
+    expect(frames.at(-1)?.hover?.kind).toBe("target");
+    expect(frames.at(-1)?.notice).toBeTruthy();
+    await pick(150);
+    expect(frames.at(-1)?.notice).toBeNull();
+    point.invalidate();
+    await point.activate();
+    await flush();
+    expect(frames.at(-1)?.notice).toBeNull();
+  });
+
   it("ties image access to the panel session and selected process", async () => {
     const { point, ask, confirmLive } = setup({ mac: true });
     const { session } = await ask(150);
@@ -176,10 +191,17 @@ describe("Point and Ask controller", () => {
   it("guides within a Windows window whose title exceeds 512 characters", async () => {
     const { point, backend, ask, frames } = setup();
     const { session } = await ask(150);
-    await point.shareWindow(session, true);
+    const grant = await point.shareWindow(session, true);
+    expect(liveWindowTarget(grant!)).toMatchObject({ pid: 4242, windowId: "w-18" });
     const title = "A".repeat(1024);
     await point.highlight(session, "File", title);
-    expect(backend.highlight).toHaveBeenCalledWith(4242, "File", expect.any(AbortSignal), title);
+    expect(backend.highlight).toHaveBeenCalledWith(
+      4242,
+      "File",
+      expect.any(AbortSignal),
+      title,
+      "w-18",
+    );
     expect(frames.at(-1)?.picks[0]?.label).toBe("File");
     await point.shareWindow(session, false);
   });
@@ -192,7 +214,13 @@ describe("Point and Ask controller", () => {
     await point.highlight(state.session - 1, "File", "8");
     expect(backend.highlight).not.toHaveBeenCalled();
     await point.highlight(state.session, "File", "8");
-    expect(backend.highlight).toHaveBeenCalledWith(4242, "File", expect.any(AbortSignal), "8");
+    expect(backend.highlight).toHaveBeenCalledWith(
+      4242,
+      "File",
+      expect.any(AbortSignal),
+      "8",
+      undefined,
+    );
     expect(frames.at(-1)?.picks[0]).toMatchObject({ label: "File", rect: { x: 450 } });
     expect(point.state()).toEqual(state);
     await point.shareWindow(state.session, false);

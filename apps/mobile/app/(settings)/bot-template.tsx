@@ -3,6 +3,7 @@ import { ChatMarkdown, LinkFaviconsContext, RemoteImagesContext } from "@rakazo/
 import type { Bot, BotTemplateListing } from "@rakazo/contracts";
 import { isBotTemplateChanged } from "@rakazo/contracts";
 import { catalogSkillLabel, templateSkillChanges } from "@rakazo/core";
+import { botTemplateCopy } from "@rakazo/i18n/bot-template-copy";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { BotTemplateAdds } from "../../components/bots/bot-template-adds";
@@ -13,7 +14,6 @@ import { SettingsScreen } from "../../components/settings/settings-screen";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
 import { errorText } from "../../lib/api/user-error";
-import { botTemplateCopy } from "../../lib/bots/bot-template-copy";
 import {
   native,
   useMobileTokens,

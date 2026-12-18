@@ -128,3 +128,46 @@ it("keeps the native helper filename consistent across building, packaging and l
     '"--rakazo-point-ask"',
   );
 });
+
+it("keeps offline labels, permissions and import message IDs aligned", () => {
+  assert.equal(
+    renameProductLine("apps/desktop/src/offline-renderer/offline.html", "<title>Rakazo</title>"),
+    "<title>VNBot</title>",
+  );
+  assert.equal(
+    renameProductLine(
+      "apps/web/src/pages/shell/sidebar/PointAskOffer.tsx",
+      "  Allow Rakazo to identify the text",
+    ),
+    "  Allow VNBot to identify the text",
+  );
+  const file = "packages/i18n/src/import-need.ts";
+  const before = '{ id: "90AAFu", message: "Not used by Rakazo" }';
+  const after = '{ id: "UYcHVy", message: "Not used by VNBot" }';
+  assert.equal(renameProductLine(file, before), after);
+  assert.equal(renameProductLine(file, after), after);
+  assert.equal(
+    renameProductLine(
+      "apps/mobile/ios-watch/WatchCallAudio.swift",
+      'Logger(subsystem: "com.rakazo.app")',
+    ),
+    'Logger(subsystem: "com.rakazo.app")',
+  );
+});
+
+it("updates the Mac helper binary, packaging check and both ends of its availability flag", () => {
+  for (const file of ["src/main/windows/app-window.ts", "src/preload/preload.cjs"]) {
+    assert.equal(
+      renameProductLine(`apps/desktop/${file}`, '"--rakazo-mac-apps"'),
+      '"--vnbot-mac-apps"',
+    );
+  }
+  assert.equal(
+    renameProductLine("apps/desktop/scripts/build-helpers.mjs", 'binary: "rakazo-mac-apps"'),
+    'binary: "vnbot-mac-apps"',
+  );
+  assert.equal(
+    renameProductLine("apps/desktop/scripts/verify-mac-helpers.cjs", "`rakazo-${helper}`"),
+    "`vnbot-${helper}`",
+  );
+});

@@ -13,6 +13,10 @@ import {
   midTaskMessageFromPrompt,
   midTaskMessagePrompt,
 } from "../../runs/assembly/run-replies.prompt.js";
+import {
+  isAnsweredOnResumeCall,
+  isAnsweredOnResumeResult,
+} from "../../runs/turn/answered-on-resume.js";
 import { runToolCallIds } from "../../runs/turn/tool-call-ids.js";
 import {
   restoreTurnCheckpoint,
@@ -21,7 +25,6 @@ import {
 } from "../../runs/turn/turn-checkpoint.js";
 import { neutralizeSpeakerLabels } from "../context/history-speakers.js";
 import { fallbackSystemPrompt, withInitialSteering } from "../runtime.prompt.js";
-import { isAnsweredOnResumeCall, isAnsweredOnResumeResult } from "./pi-runtime-checkpoint.js";
 import { sanitizeError } from "./pi-runtime-errors.js";
 import {
   HISTORY_ASSISTANT,
@@ -38,6 +41,7 @@ import type { PiSessionHandle, PiSessionRecorder } from "./pi-session.js";
 import { savedScriptFailure } from "./tools/code-mode/code-mode.tool-definition.js";
 import type { ToolHost } from "./tools/pi-runtime-tools.js";
 import { agentToolDefinitions } from "./tools/pi-runtime-tools.js";
+import { omitRunContent } from "./usage/pi-telemetry.js";
 
 export async function preparePiTurn(
   host: ToolHost,
@@ -117,7 +121,7 @@ export async function preparePiTurn(
   let piSession: PiSessionHandle | undefined;
   // Never write an unscoped transcript. Production requests carry userId;
   // callers without an authenticated context simply skip optional recording.
-  if (sessionRecorder && context?.userId) {
+  if (sessionRecorder && context?.userId && !omitRunContent(request)) {
     try {
       piSession = await sessionRecorder.start({
         runId: request.runId,
@@ -222,7 +226,7 @@ export async function preparePiTurn(
           timestamp,
         },
       ];
-      host.routineReplay = { id, start: messages, offered: offeredToolNames, completed: [] };
+      host.scriptExecution = { id, start: messages, completed: [] };
       let result: AgentToolResult<unknown>;
       let failed = false;
       try {
@@ -232,7 +236,7 @@ export async function preparePiTurn(
         failed = true;
         result = { content: [{ type: "text", text: savedScriptFailure }], details: undefined };
       } finally {
-        host.routineReplay = undefined;
+        host.scriptExecution = undefined;
       }
       if (host.pausePending) return;
       signal.throwIfAborted();
@@ -245,7 +249,7 @@ export async function preparePiTurn(
         toolCallId: id,
         toolName: tool.name,
         content: result.content,
-        isError: failed,
+        isError: failed || result.isError === true,
         timestamp: Date.now(),
       });
       for (const message of messages) {

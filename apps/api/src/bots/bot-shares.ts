@@ -357,7 +357,7 @@ export async function createBotShare(
           {
             sourceBotId: input.botId,
             position: 0,
-            snapshot: snapshot as unknown as Prisma.InputJsonValue,
+            snapshot: JSON.parse(JSON.stringify(snapshot)) as Prisma.InputJsonValue,
           },
         ],
       },

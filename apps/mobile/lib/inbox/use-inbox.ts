@@ -28,6 +28,7 @@ import { askForReviewIfDue } from "../platform/store-review";
 import { accountRpcQuery, queryClient, rpcQuery } from "../query/query";
 import { ensureOrganizations, organizationSwitchEpoch } from "../spaces/organizations";
 import { askFirstBot } from "./first-bot";
+import { useInboxReads } from "./inbox-reads";
 import { retainInboxValue } from "./inbox-retention";
 import { beginHomeBotsRead } from "./publish-home-bots";
 import { saveInbox } from "./saved-chats";
@@ -76,7 +77,9 @@ export function useInbox(
   // A cached inbox has no avatar set; the live load fills it in for the New bot preview.
   const [me, setMe] = useState<
     | (Pick<MobileMe, "userId" | "spaceId" | "name"> &
-        Partial<Pick<MobileMe, "botAvatarSet" | "labs">>)
+        Partial<
+          Pick<MobileMe, "botAvatarSet" | "labs" | "accountCreatedAt" | "dismissedChangelogIds">
+        >)
     | null
   >(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,10 +99,12 @@ export function useInbox(
   const coalescerRef = useRef<ReturnType<typeof createRefreshCoalescer> | null>(null);
   const fetchBotsRef = useRef<() => Promise<boolean | undefined>>(async () => undefined);
 
+  const { unreadOverrides, dispatch } = useInboxReads();
   const fetchBots = useCallback(async () => {
     const badgeGeneration = appBadgeGeneration();
     if (spaceActionRef.current.busy || spaceActionRef.current.recoveryId) return;
     const requestId = ++inboxRequestId.current;
+    dispatch({ type: "refreshStarted" });
     const apiBase = currentApiBase();
     const generation = currentSessionGeneration();
     const organization = organizationSwitchEpoch();
@@ -113,7 +118,10 @@ export function useInbox(
     setError(null);
     setInboxLoading(true);
     try {
-      const [navigation, nextMe] = await Promise.all([rpc("spaces/list"), rpc("me")]);
+      const [navigation, nextMe] = await Promise.all([
+        rpc("spaces/list", { inbox: true }),
+        rpc("me"),
+      ]);
       if (!isCurrent()) return;
       if (!(await acceptInboxSpace(selection, navigation.current.id, nextMe.spaceId))) {
         // Selecting the same space changes its generation without reconnecting the roster stream.
@@ -122,6 +130,7 @@ export function useInbox(
         return;
       }
       if (!isCurrent() || navigation.current.id !== selectedSpaceId()) return;
+      dispatch({ type: "refreshed" });
       if (!nextMe.billingEnabled) {
         forgetReferrals();
         setBillingReady(true);
@@ -252,6 +261,7 @@ export function useInbox(
 
   return {
     bots,
+    unreadOverrides,
     setBots,
     groups,
     setGroups,

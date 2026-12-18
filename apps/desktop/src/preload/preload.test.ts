@@ -247,11 +247,36 @@ describe("desktop preload bridge", () => {
     expect(off).toHaveBeenCalledWith("desktop.menu.command", expect.any(Function));
   });
 
+  it.each([
+    ["darwin", [], false],
+    ["darwin", ["--rakazo-desktop-push"], true],
+    ["win32", ["--rakazo-desktop-push"], false],
+    ["linux", ["--rakazo-desktop-push"], false],
+  ] as const)("offers push only on opted-in macOS builds (%s, %j)", (platform, args, enabled) => {
+    const { exposeInMainWorld } = runPreload("preload.cjs", {}, platform, [...args]);
+    const [, bridge] = exposeInMainWorld.mock.calls[0] as [string, RakazoDesktop];
+    expect(Boolean(bridge.push)).toBe(enabled);
+  });
+
   it.each(["win32", "linux"])("offers system speech only on macOS (%s)", (platform) => {
     const { exposeInMainWorld } = runPreload("preload.cjs", {}, platform);
     const [, bridge] = exposeInMainWorld.mock.calls[0] as [string, RakazoDesktop];
     expect(bridge.speech).toBeUndefined();
   });
+
+  it.each([
+    ["darwin", [], false],
+    ["darwin", ["--vnbot-mac-apps"], true],
+    ["win32", ["--vnbot-mac-apps"], false],
+    ["linux", ["--vnbot-mac-apps"], false],
+  ] as const)(
+    "offers Mac apps only when the helper is present (%s, %j)",
+    (platform, args, enabled) => {
+      const { exposeInMainWorld } = runPreload("preload.cjs", {}, platform, [...args]);
+      const [, bridge] = exposeInMainWorld.mock.calls[0] as [string, RakazoDesktop];
+      expect(Boolean(bridge.macApps)).toBe(enabled);
+    },
+  );
 
   it("offers installing pages as apps only to a window main started for it", async () => {
     const plain = runPreload("preload.cjs", {}, "darwin");

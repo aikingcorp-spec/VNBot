@@ -192,14 +192,10 @@ it("keeps the log off the organization page until Activity log is chosen, and Ba
   await render();
   const body = container.querySelector('[data-testid="organization-settings"]')!;
   expect(body).not.toBeNull();
-  // The body holds only Name and Members: no options menu, no Delete.
   expect(container.querySelector('button[aria-label="Organization options"]')).not.toBeNull();
   expect(body.querySelector('button[aria-label="Organization options"]')).toBeNull();
-  expect([...body.querySelectorAll("button")].map((each) => each.textContent)).toEqual([
-    "Members3",
-    "Models",
-    "Shared logins",
-  ]);
+  expect(body.textContent).not.toContain("Activity log");
+  expect(body.textContent).not.toContain("Delete organization");
   expect(container.querySelector('[data-testid="audit-log"]')).toBeNull();
   expect(api.events).not.toHaveBeenCalled();
 
@@ -494,4 +490,42 @@ it("sends a reader refused while loading an older page back too, and keeps Expor
   ) as HTMLButtonElement;
   expect(container.querySelector('[role="alert"]')?.textContent).toBe("Boom");
   expect(exportButton.disabled).toBe(true);
+});
+
+it("starts a fresh page after applying an actor filter", async () => {
+  api.events.mockResolvedValue({ events: [event("e1")], nextCursor: null });
+  await open();
+  await click([...container.querySelectorAll("button")].find((b) => b.textContent === "Filters")!);
+  const actor = container.querySelector<HTMLInputElement>("#audit-Actor")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      actor,
+      "Helper",
+    );
+    actor.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click(container.querySelector("button[type=submit]")!);
+  await vi.waitFor(() =>
+    expect(api.events).toHaveBeenLastCalledWith(
+      { limit: 50, actorLabel: "Helper" },
+      { context: { spaceId: "space-1" } },
+    ),
+  );
+  await act(flush);
+});
+
+it("keeps Export and filters in embedded settings without a second page header", async () => {
+  const { AuditLog } = await import("../../components/audit/AuditLog");
+  api.events.mockResolvedValue({ events: [event("e1")], nextCursor: null });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <AuditLog organizationId="org-a" spaceId="space-a" onBack={vi.fn()} embedded />
+      </QueryClientProvider>,
+    ),
+  );
+  await vi.waitFor(() => expect(container.textContent).toContain("Export"));
+  expect(container.querySelector("h3")?.textContent).not.toBe("Activity log");
+  await click([...container.querySelectorAll("button")].find((b) => b.textContent === "Filters")!);
+  expect(container.querySelector("#audit-Actor")).not.toBeNull();
 });

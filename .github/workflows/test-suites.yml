@@ -160,8 +160,9 @@ jobs:
         run: python3 infra/preview/reclaim-capacity.test.py
       - name: VNBot product names and generated filenames
         run: |
-          pnpm exec tsx --test scripts/vnbot-audit.test.ts
+          pnpm exec tsx --test scripts/vnbot-audit.test.ts scripts/vnbot-sync.test.ts
           pnpm exec tsx scripts/vnbot-audit.ts source
+          pnpm exec tsx scripts/vnbot-sync.ts --check
       - name: Changed-area classification tests
         if: steps.areas.outputs.all_packages != 'false'
         run: python3 .github/scripts/changed-areas.test.py

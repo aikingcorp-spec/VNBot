@@ -1,5 +1,8 @@
+import { ORPCError } from "@orpc/server";
+import { sandboxKindCapabilities } from "@rakazo/adapters";
 import { spaceInvitationEmail } from "@rakazo/auth";
 import type { Actor, SpaceNavigation } from "@rakazo/contracts";
+import { ClientError, linuxComputerBrowsers } from "@rakazo/core";
 import type { createGroupRepos, createRepos, PrismaClient } from "@rakazo/db";
 import {
   acceptSpaceInvite,
@@ -7,6 +10,7 @@ import {
   addSpaceMember,
   assertSpaceNotPaused,
   cancelSpaceInvites,
+  computerScopeKey,
   createExternalConversationRepos,
   createSpaceForMember,
   createSpaceInvite,
@@ -14,7 +18,9 @@ import {
   GUEST_ROLE,
   homeOrganizationId,
   IsolationError,
+  inboxOrganizations,
   isOwnerRole,
+  isSpaceOwner,
   leaveInvitedSpaces,
   leaveSpace,
   listSpaceMembers,
@@ -22,13 +28,16 @@ import {
   recordAuditEvent,
   removeSpaceMember,
   renameSpaceForMember,
+  requireSpaceOwner,
   runAsSystem,
   runAsTenant,
   SPACE_DELETION_CLAIM_TIMEOUT_MS,
   SpaceNotFoundError,
   saveSpacePolicy,
+  setSpaceEnrollment,
   setSpaceSettingOverride,
   spaceSettingOverrides,
+  teamComputerUserId,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { hasChatHistory } from "../account/first-bot.js";
@@ -94,10 +103,69 @@ async function revokeOrphanedRemoteMembers(
   });
 }
 
+class ComputerBrowserUnavailableError extends ClientError {
+  constructor() {
+    super(
+      "BAD_REQUEST",
+      "Browser unavailable on this computer provider",
+      "COMPUTER_BROWSER_UNAVAILABLE",
+    );
+  }
+}
+
 export function spacesRoutes(ctx: RouterContext) {
   const { deps, repos, groupRepos, authed } = ctx;
+  async function browserChoices(actor: Actor) {
+    // Private computers always use the deployment provider. Only the Team Computer can override it.
+    const choicesFor = async (homeKey?: string) => {
+      const kind = (await deps.sandbox.provisionKind?.(homeKey)) ?? deps.sandbox.describe().id;
+      return sandboxKindCapabilities(kind).browsers ?? [];
+    };
+    const primary = await choicesFor();
+    if (primary === linuxComputerBrowsers) return primary;
+    const userId = await teamComputerUserId(deps.prisma, actor);
+    const computer = await deps.prisma.computer.findUnique({
+      where: { scopeKey: computerScopeKey({ mode: "team", spaceId: actor.spaceId, userId }) },
+      select: { homeKey: true },
+    });
+    if (!computer) return primary;
+    const team = await choicesFor(computer.homeKey);
+    return [...primary, ...team.filter(({ id }) => !primary.some((choice) => choice.id === id))];
+  }
   return {
     spaceSettings: {
+      browser: authed.spaceSettings.browser.handler(async ({ context: { actor } }) => {
+        if (!(await isSpaceOwner(deps.prisma, actor))) return null;
+        const choices = await browserChoices(actor);
+        const space = await deps.prisma.space.findUniqueOrThrow({
+          where: { id: actor.spaceId },
+          select: { computerBrowser: true },
+        });
+        // Private computers can still use a selection after the Team Computer changes provider.
+        const current = linuxComputerBrowsers.find((choice) => choice.id === space.computerBrowser);
+        if (!choices.length && !current) return null;
+        return {
+          choices:
+            current && !choices.some(({ id }) => id === current.id)
+              ? [...choices, current]
+              : [...choices],
+          current: current?.id ?? null,
+        };
+      }),
+      setBrowser: authed.spaceSettings.setBrowser.handler(async ({ context: { actor }, input }) => {
+        await requireSpaceOwner(deps.prisma, actor);
+        if (
+          input.browser &&
+          !(await browserChoices(actor)).some((choice) => choice.id === input.browser)
+        )
+          throw new ComputerBrowserUnavailableError();
+        await deps.prisma.space.update({
+          where: { id: actor.spaceId },
+          data: { computerBrowser: input.browser },
+        });
+        await deps.events.publishSpaceChange?.(actor.spaceId, "browserRouting");
+        return { ok: true as const };
+      }),
       overrides: authed.spaceSettings.overrides.handler(({ context }) =>
         spaceSettingOverrides(deps.prisma, context.actor),
       ),
@@ -135,7 +203,14 @@ export function spacesRoutes(ctx: RouterContext) {
     },
     spaces: {
       list: authed.spaces.list.handler(async ({ context, input }) =>
-        spaceNavigationDto(deps, context.actor, repos, groupRepos, input?.avatarFiles),
+        spaceNavigationDto(
+          deps,
+          context.actor,
+          repos,
+          groupRepos,
+          input?.avatarFiles,
+          input?.inbox,
+        ),
       ),
       // Seeds a Space whose id does not exist yet; the member limit is checked inside.
       create: authed.spaces.create.handler(({ context, input }) =>
@@ -231,6 +306,17 @@ export function spacesRoutes(ctx: RouterContext) {
               userId: context.actor.userId,
             }),
           ),
+        ),
+        setEnrollment: authed.spaces.members.setEnrollment.handler(({ context, input }) =>
+          asMemberOf(deps.prisma, context.actor, input.spaceId, async () => {
+            const userIds = await setSpaceEnrollment(deps.prisma, {
+              ...input,
+              userId: context.actor.userId,
+            });
+            if (userIds)
+              void deps.events?.publishRosterChange?.({ spaceIds: [input.spaceId], userIds });
+            return { ok: true as const };
+          }),
         ),
         add: authed.spaces.members.add.handler(({ context, input }) =>
           asMemberOf(deps.prisma, context.actor, input.spaceId, async () => {
@@ -376,6 +462,7 @@ export function spacesRoutes(ctx: RouterContext) {
             requireVerifiedEmail: Boolean(deps.email || deps.localDeviceId),
           });
           if (accepted.joined) {
+            void deps.events?.publishOrganizationChange?.(accepted.organizationId);
             await recordAuditEvent({
               action: "space.member.joined",
               actor: { type: "user", id: context.actor.userId },
@@ -417,7 +504,7 @@ export function spacesRoutes(ctx: RouterContext) {
         : null;
       const [me, navigation, archivedBots, archivedGroups] = await Promise.all([
         meDto(deps, actor),
-        spaceNavigationDto(deps, actor, repos, groupRepos, true),
+        spaceNavigationDto(deps, actor, repos, groupRepos, true, input.inbox),
         repos.listBots(actor, { archived: true }),
         groupRepos.listGroups(actor, { archived: true }),
       ]);
@@ -496,9 +583,10 @@ function spaceNavigationDto(
   repos: ReturnType<typeof createRepos>,
   groupRepos: ReturnType<typeof createGroupRepos>,
   avatarFiles = false,
+  inbox = false,
 ): Promise<SpaceNavigation> {
   return runAsSystem("space navigation across the member's Spaces", () =>
-    memberSpaceNavigation(deps, actor, repos, groupRepos, avatarFiles),
+    memberSpaceNavigation(deps, actor, repos, groupRepos, avatarFiles, inbox),
   );
 }
 
@@ -541,13 +629,19 @@ async function memberSpaceNavigation(
   repos: ReturnType<typeof createRepos>,
   groupRepos: ReturnType<typeof createGroupRepos>,
   avatarFiles: boolean,
+  inbox: boolean,
 ): Promise<SpaceNavigation> {
-  // The member's own organization, plus every Space shared with them from someone else's.
   const organizationId = await homeOrganizationId(deps.prisma, actor);
+  const organizations = inbox
+    ? await inboxOrganizations(deps.prisma, actor.userId, organizationId)
+    : undefined;
   const memberships = await deps.prisma.spaceMember.findMany({
     where: {
       userId: actor.userId,
-      OR: [{ organizationId }, { member: { role: GUEST_ROLE } }],
+      OR: [
+        { organizationId: organizations ? { in: [...organizations.keys()] } : organizationId },
+        { member: { role: GUEST_ROLE } },
+      ],
     },
     select: {
       spaceId: true,
@@ -637,6 +731,11 @@ async function memberSpaceNavigation(
   // Only an account with nothing in sight is worth the wider look at its own Spaces.
   const firstBotDue = spacesWithContent.size === 0 && !(await hasChatHistory(deps.prisma, actor));
 
+  const membershipCounts = new Map<string, number>();
+  for (const { organizationId } of memberships) {
+    membershipCounts.set(organizationId, (membershipCounts.get(organizationId) ?? 0) + 1);
+  }
+
   const navigation: SpaceNavigation = {
     firstBotDue,
     current: {
@@ -657,6 +756,13 @@ async function memberSpaceNavigation(
       return {
         id: membership.spaceId,
         name: membership.space.name,
+        inboxOrganizationId:
+          inbox &&
+          (membership.organizationId === organizationId ||
+            organizations?.has(membership.organizationId))
+            ? membership.organizationId
+            : undefined,
+        inboxOrganization: organizations?.get(membership.organizationId),
         // Another person's default Space is not this member's default.
         isDefault: membership.space.isDefault && owner,
         hasContent: spacesWithContent.has(membership.spaceId),
@@ -669,7 +775,7 @@ async function memberSpaceNavigation(
         canDelete:
           owner &&
           !membership.space.isDefault &&
-          memberships.length > 1 &&
+          (membershipCounts.get(membership.organizationId) ?? 0) > 1 &&
           (membership.space.deletingAt === null || membership.space.deletingAt < staleClaimBefore),
         bots: spaceBots.map((bot) => ({
           id: bot.id,
@@ -690,6 +796,8 @@ async function memberSpaceNavigation(
           runErrorId: bot.runErrorId,
           updatedAt: bot.updatedAt,
           conversationMode: bot.conversationMode,
+          canEdit: bot.canEdit,
+          canManageAccess: bot.canManageAccess,
         })),
         groups: spaceGroups.map((group) => ({
           id: group.id,

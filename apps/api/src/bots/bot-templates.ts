@@ -390,6 +390,8 @@ async function createCommunityBot<PreparedKey>(
       // is reused rather than added again; the routines' mentions are pointed at it.
       const kept = await services.prisma.agentSkill.findMany({
         where: {
+          // A plugin can be disabled or uninstalled independently of this bot.
+          source: "user",
           AND: [
             availableInSpace(actor),
             {

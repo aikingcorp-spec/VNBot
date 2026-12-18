@@ -170,7 +170,7 @@ export function creditAmountChoices(current: HeldCreditAmount): HeldCreditAmount
 }
 
 /** Which native app checkout returns to, when it should leave the browser. */
-export const BillingClientSchema = z.enum(["mobile", "exact"]).optional();
+export const BillingClientSchema = z.enum(["mobile", "exact", "desktop"]).optional();
 export type BillingClient = z.infer<typeof BillingClientSchema>;
 
 /** The deep links the API uses to return checkout to each native app. */
@@ -221,6 +221,9 @@ export const BillingStatusSchema = z.object({
   canEndTrial: z.literal(true).optional(),
   /** The server checks the chosen renewal terms before keeping a trial. */
   canRenewByokTrial: z.literal(true).optional(),
+  /** The app store whose purchases of the own-key plan this server takes. */
+  storeBilling: z.enum(["google-play"]).optional(),
+  storeManaged: z.literal(true).optional(),
   /** The tiers on offer, in order; absent when the own-key plan is free. */
   byokTiers: z
     .array(
@@ -443,17 +446,25 @@ export function isCancelledTrial(status: BillingStatus): boolean {
   return status.state === "trialing" && status.cancelAtPeriodEnd;
 }
 
+/** Store subscriptions are changed in the store, even when the owner can open its portal. */
+function canChangeOwnKeyPlan(status: BillingStatus, canSwitch = status.canManage): boolean {
+  return (
+    canSwitch &&
+    !status.storeManaged &&
+    status.funding === "byok" &&
+    !status.byokFreeUntil &&
+    !status.monthlyAmountCents
+  );
+}
+
 /**
  * Whether an owner can keep a cancelled own-key trial by picking the plan it continues on. Other
  * cancelled trials are renewed in the billing portal.
  */
 export function byokTrialRenewalOffered(status: BillingStatus): boolean {
   return Boolean(
-    status.canManage &&
+    canChangeOwnKeyPlan(status) &&
       isCancelledTrial(status) &&
-      status.funding === "byok" &&
-      !status.byokFreeUntil &&
-      !status.monthlyAmountCents &&
       status.byokPriceCents &&
       status.byokTiers?.length,
   );
@@ -479,11 +490,8 @@ export function byokYearlySwitchSavings(
   canSwitch = status.canManage,
 ): number | null {
   if (
-    !canSwitch ||
-    status.funding !== "byok" ||
+    !canChangeOwnKeyPlan(status, canSwitch) ||
     status.byokInterval === "year" ||
-    status.byokFreeUntil ||
-    status.monthlyAmountCents ||
     status.cancelAtPeriodEnd ||
     (status.state !== "active" && status.state !== "trialing") ||
     !status.byokPriceCents ||
@@ -503,10 +511,7 @@ export function byokTierChangeOffered(
   canSwitch = status.canManage,
 ): boolean {
   return Boolean(
-    canSwitch &&
-      status.funding === "byok" &&
-      !status.byokFreeUntil &&
-      !status.monthlyAmountCents &&
+    canChangeOwnKeyPlan(status, canSwitch) &&
       !status.cancelAtPeriodEnd &&
       (status.state === "active" || status.state === "trialing") &&
       status.byokPriceCents &&

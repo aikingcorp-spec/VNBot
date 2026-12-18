@@ -189,6 +189,7 @@ describe("connectorToolRequiresApproval", () => {
   it("treats common read-only verbs as reads unless mutating, compound, or declared write", () => {
     for (const name of [
       "GOOGLEDRIVE_DOWNLOAD_FILE",
+      "GMAIL_FETCH_EMAILS",
       "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID",
       "NOTION_QUERY_DATABASE",
       "GITHUB_DESCRIBE_PULL_REQUEST",
@@ -205,9 +206,93 @@ describe("connectorToolRequiresApproval", () => {
     expect(connectorToolRequiresApproval("DRIVE_EXPORT_AND_SEND")).toBe(true);
     expect(connectorToolRequiresApproval("HOTEL_CHECK_IN")).toBe(true);
   });
+
+  it("lets a vetted read run whatever verb its name uses", () => {
+    expect(connectorToolRequiresApproval("GMAIL_INBOX", undefined, true)).toBe(false);
+    expect(connectorToolRequiresApproval("warehouse-load-rows", true, true)).toBe(false);
+    expect(connectorToolRequiresApproval("profile_card", true, true)).toBe(false);
+  });
+
+  it("keeps asking for a vetted read whose name or declaration says it writes", () => {
+    expect(connectorToolRequiresApproval("GMAIL_SEND_EMAIL", undefined, true)).toBe(true);
+    expect(connectorToolRequiresApproval("get_or_create_contact", true, true)).toBe(true);
+    expect(connectorToolRequiresApproval("profile_card", false, true)).toBe(true);
+  });
+
+  it("asks for a tool whose only claim to be a read is the server's own hint", () => {
+    expect(connectorToolRequiresApproval("GMAIL_INBOX", true)).toBe(true);
+    expect(connectorToolRequiresApproval("transfer_funds", true)).toBe(true);
+    expect(connectorToolRequiresApproval("GMAIL_INBOX")).toBe(true);
+  });
 });
 
 describe("resolveActionApprovalDetail", () => {
+  it("keeps a person's ask or block rule ahead of a vetted read", () => {
+    const base = { toolName: "GMAIL_INBOX", readOnly: true, vettedRead: true };
+    expect(resolveActionApprovalDetail({ ...base, rules: [] }).decision).toBe("allow");
+    for (const [matchKind, matchValue] of [
+      ["tool", "GMAIL_INBOX"],
+      ["connector", "gmail"],
+    ] as const) {
+      expect(
+        resolveActionApprovalDetail({
+          ...base,
+          rules: [{ effect: "require_approval", matchKind, matchValue }],
+        }).decision,
+      ).toBe("ask");
+      expect(
+        resolveActionApprovalDetail({
+          ...base,
+          rules: [{ effect: "deny", matchKind, matchValue }],
+        }).decision,
+      ).toBe("deny");
+    }
+  });
+
+  it("respects explicit rules and watch metadata for recognized reads", () => {
+    const toolName = "GMAIL_FETCH_EMAILS";
+    expect(watchToolRefusal({ toolName, rules: [] })).toContain("can change data");
+    expect(watchToolRefusal({ toolName, readOnly: true, rules: [] })).toBeNull();
+    for (const [matchKind, matchValue] of [
+      ["tool", toolName],
+      ["connector", "gmail"],
+    ] as const) {
+      for (const effect of ["require_approval", "deny"] as const) {
+        const rules = [{ effect, matchKind, matchValue }];
+        expect(resolveActionApprovalDetail({ toolName, rules }).decision).toBe(
+          effect === "deny" ? "deny" : "ask",
+        );
+        expect(watchToolRefusal({ toolName, readOnly: true, rules })).not.toBeNull();
+      }
+    }
+  });
+
+  it("lets a watch use a vetted email read under an email ask rule", () => {
+    const watch = {
+      toolName: "GMAIL_INBOX",
+      connectorKind: "gmail",
+      readOnly: true,
+      rules: [
+        {
+          effect: "require_approval" as const,
+          matchKind: "category" as const,
+          matchValue: "email",
+        },
+      ],
+    };
+    expect(watchToolRefusal(watch)).toContain("needs approval");
+    expect(watchToolRefusal({ ...watch, vettedRead: true })).toBeNull();
+  });
+
+  it("does not count a vetted read as sending email", () => {
+    const rules = [
+      { effect: "require_approval" as const, matchKind: "category" as const, matchValue: "email" },
+    ];
+    const base = { toolName: "GMAIL_INBOX", connectorKind: "gmail", rules };
+    expect(resolveActionApprovalDetail(base).decision).toBe("ask");
+    expect(resolveActionApprovalDetail({ ...base, vettedRead: true }).decision).toBe("allow");
+  });
+
   it("applies category rules to declared writes with read-looking names", () => {
     const rules = [
       { effect: "require_approval" as const, matchKind: "category" as const, matchValue: "email" },
@@ -583,6 +668,11 @@ describe("planActionGate", () => {
   it("in Never ask runs it for the owner's own run and refuses it when outside text could steer it", () => {
     expect(gate("never", { mandatory: true, steerable: false })).toBe("allow");
     expect(gate("never", { mandatory: true, steerable: true })).toBe("deny");
+  });
+
+  it("asks in Never ask for a call that speaks as the owner, and still refuses a block", () => {
+    expect(gate("never", { mandatory: true, everyMode: true, steerable: false })).toBe("ask");
+    expect(gate("never", { mandatory: true, everyMode: true, resolved: blocked })).toBe("deny");
   });
 
   it("only lets the approval model check a read outside content may have chosen", () => {
@@ -1211,7 +1301,8 @@ describe("ownComputerActionNeedsReview", () => {
   it("reviews show_products that writes a photo or link address, only once the run is tainted", async () => {
     const photo = { title: "Mug", images: ["https://img.example.net/m.png?d=1"] };
     const linked = { title: "Mug", images: [], href: "https://shop.example.net/mug" };
-    for (const items of [[photo], [linked], [{ title: "Pot", images: [] }, photo]]) {
+    const ordered = { title: "Mug", images: [], orderHref: "https://shop.example.net/orders/7" };
+    for (const items of [[photo], [linked], [ordered], [{ title: "Pot", images: [] }, photo]]) {
       await expect(review("show_products", { items })).resolves.toBe(true);
       await expect(review("show_products", { items }, no)).resolves.toBe(false);
     }

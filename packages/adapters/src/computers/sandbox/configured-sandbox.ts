@@ -629,6 +629,10 @@ export class ConfiguredSandbox implements SandboxProvider {
     return (await this.route(computer, context)).hasMountedHome?.(computer, context) ?? false;
   }
 
+  async storageCap(computer: ComputerRef, context: AdapterContext) {
+    return (await this.route(computer)).storageCap?.(computer, context);
+  }
+
   async environment(computer: ComputerRef, context: AdapterContext) {
     // Asked before a new or moving computer starts, so describe where it will start.
     const provider = await this.route(computer, context).catch(async (error: unknown) => {

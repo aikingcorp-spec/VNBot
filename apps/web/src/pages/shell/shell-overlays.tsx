@@ -3,7 +3,8 @@ import type { Bot, BotAvatarSet, LabFeature, Me, Space } from "@rakazo/contracts
 import { parseLabs, withLab } from "@rakazo/contracts";
 import type { connectedAppMarks } from "@rakazo/core";
 import { chatThreadKey } from "@rakazo/core";
-import type { RefObject } from "react";
+import type { ComponentProps, RefObject } from "react";
+import { Suspense } from "react";
 import { useBilling } from "../../components/billing/SubscriptionGate";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import { setLabs } from "../../lib/bootstrap";
@@ -12,9 +13,22 @@ import { appendComposerDraftText } from "../../lib/composer/composer-draft";
 import type { SpaceQueries } from "../../lib/query/query";
 import { queryClient } from "../../lib/query/query";
 import type { createSpaceRpc, RpcClient } from "../../lib/query/rpc";
+import { spaceSettingsScope, useOrganizations } from "../../lib/spaces/organizations";
 import { VNBOT_PRICING_URL } from "../../lib/vnbot-links";
 import { FALLBACK_BOT_COLOR } from "./chat/chat-shared";
 import type { ShellOverlay } from "./shell-overlay-url";
+
+const LazyComputerOverlay = lazyOverlay(() =>
+  import("./computers/computer-overlay").then((module) => module.ComputerOverlay),
+);
+
+export function ComputerOverlay(props: ComponentProps<typeof LazyComputerOverlay>) {
+  return (
+    <Suspense fallback={null}>
+      <LazyComputerOverlay {...props} />
+    </Suspense>
+  );
+}
 
 const SettingsOverlay = lazyOverlay(() =>
   import("../settings/SettingsOverlay").then((module) => module.SettingsOverlay),
@@ -184,10 +198,18 @@ export function SettingsOverlays({
   setPeerConversation: (peer: null) => void;
   active: Bot | undefined;
   peerBot: (botId: string) => { color: string; avatarSet?: BotAvatarSet } | undefined;
-  openNewSpace: () => void;
+  openNewSpace: (spaceId: string) => void;
   onOpenBot: (bot: Bot) => void;
 }) {
   const { status: billingStatus } = useBilling();
+  const { activeOrganizationId, organizations } = useOrganizations();
+  const { spaces: settingsSpaces, creationSpaceId } = spaceSettingsScope(
+    spaces,
+    settingsSpace,
+    activeOrganizationId,
+    bootstrapMe?.spaceId,
+    organizations,
+  );
   const voiceStatusKey = queries.voice.status.queryKey();
   return (
     <>
@@ -195,7 +217,7 @@ export function SettingsOverlays({
         <SettingsOverlay
           shellRpc={rpc}
           space={settingsSpace}
-          spaces={spaces}
+          spaces={settingsSpaces}
           onRenameSpace={renameSpace}
           onDeleteSpace={async (spaceId) => {
             await removeSpace(spaceId);
@@ -206,10 +228,14 @@ export function SettingsOverlays({
             void leftSpace(spaceId, activeSpaceId);
           }}
           onOpenSpace={(spaceId) => setOverlay({ ...overlay, section: "space", spaceId })}
-          onNewSpace={() => {
-            setOverlay(null);
-            openNewSpace();
-          }}
+          onNewSpace={
+            creationSpaceId
+              ? () => {
+                  setOverlay(null);
+                  openNewSpace(creationSpaceId);
+                }
+              : undefined
+          }
           name={user?.name ?? ""}
           onNameSaved={async () => {
             await refetchSession();
@@ -221,6 +247,7 @@ export function SettingsOverlays({
           onSectionChange={(section) => setOverlay({ ...overlay, section, provider: null })}
           hasPaidPlan={billingStatus?.state === "active"}
           billingEnabled={bootstrapMe?.billingEnabled === true}
+          showServerAdmin={Boolean(bootstrapMe?.serverAdminSetup)}
           sandboxProvider={bootstrapMe?.sandboxProvider}
           computerSettingsEnabled={bootstrapMe?.computerSettingsEnabled === true}
           canConfigureComputers={bootstrapMe?.isAdmin === true}

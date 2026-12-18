@@ -1,5 +1,11 @@
 import type { BotAvatarSet, BotColorDef } from "@rakazo/contracts";
-import { BOT_COLOR_LIST, BOT_COLORS, isBotAvatarFileUrl } from "@rakazo/contracts";
+import {
+  BOT_COLOR_LIST,
+  BOT_COLORS,
+  isBotAvatarFileUrl,
+  isIllustratedSet,
+  parseBotAvatarValue,
+} from "@rakazo/contracts";
 import type { AvatarEyes, LogoAvatarActivity, VnbotPortrait } from "@rakazo/core";
 import {
   avatarEyeRects,
@@ -23,7 +29,15 @@ import {
   vnbotBodyTone,
 } from "@rakazo/core";
 import type { CSSProperties } from "react";
-import { memo, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  memo,
+  Suspense,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
 import { useAvatarGaze } from "./hooks/use-avatar-gaze.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
@@ -32,6 +46,14 @@ import { usePhotoGlowColor } from "./lib/use-photo-glow-color.js";
 import { cn } from "./lib/utils.js";
 import { VNBOT_SHAPES, VnbotAvatar } from "./vnbot-avatar.js";
 import "./styles.css";
+
+const IllustratedAvatar = lazy(() =>
+  import("./illustrated-avatar.js").catch(() => ({
+    default: ({ color, identity, size }: BotAvatarProps) => (
+      <BotAvatar color={color} identity={identity} size={size} activity="idle" />
+    ),
+  })),
+);
 
 export type { BotColorDef };
 export { BOT_COLOR_LIST, BOT_COLORS, DEFAULT_BOT_AVATAR_COLOR, resolvePersonaColorDef };
@@ -120,6 +142,29 @@ export const BotAvatar = memo(function BotAvatar({
     [effectiveId, avatarColor],
   );
 
+  const illustrated = isIllustratedSet(avatarSet) && parseBotAvatarValue(color).kind === "color";
+  const moving = illustrated && size >= 32;
+  const { ref, visible, reducedMotion } = useAvatarMotionVisibility<HTMLDivElement>(moving);
+  if (illustrated) {
+    return (
+      <div
+        ref={ref}
+        className={cn("rakazo-bot-avatar relative shrink-0 select-none", className)}
+        data-working={isWorking}
+        style={{ width: size, height: size }}
+      >
+        <Suspense fallback={null}>
+          <IllustratedAvatar
+            animate={moving && visible && !reducedMotion}
+            avatarSet={avatarSet}
+            color={color}
+            identity={effectiveId}
+            size={size}
+          />
+        </Suspense>
+      </div>
+    );
+  }
   if (imageUrl && imageUrl !== failedImage) {
     return (
       <PhotoBotAvatar
@@ -473,12 +518,12 @@ function viewBoxWidth(viewBox: string): number {
   return Number(viewBox.split(" ")[2]);
 }
 
-function BarEyes({ eyes }: { eyes: AvatarEyes }) {
+export function BarEyes({ eyes }: { eyes: AvatarEyes }) {
   return avatarEyeRects(eyes).map((rect) => <rect key={rect.x} {...rect} />);
 }
 
 /** Eyes are cut-outs in the page color unless the body is nearly white or black. */
-function eyeFill(bodyHex: string): string {
+export function eyeFill(bodyHex: string): string {
   const tone = botEyeTone(bodyHex);
   if (tone === "dark") return "fill-foreground dark:fill-background";
   if (tone === "light") return "fill-background dark:fill-foreground";

@@ -57,8 +57,10 @@ async function files(root: string, relative = ""): Promise<string[]> {
 
 export async function screenInventory(old: string, current: string) {
   const roots = ["apps/web/src/pages", "apps/web/src/components", "apps/desktop/src"];
-  const rows: Array<{ file: string; state: "identical-source" | "changed-source" | "missing" }> =
-    [];
+  const rows: Array<
+    | { file: string; state: "identical-source" | "changed-source" | "missing" }
+    | { file: string; state: "removed-by-S00"; reason: string }
+  > = [];
   for (const root of roots) {
     const all = await files(path.join(old, root));
     for (const file of all) {
@@ -98,8 +100,14 @@ const productRoots = [
   "apps/desktop/package.json",
   "apps/desktop/electron-builder.staging.json",
   "apps/desktop/scripts/build-speech.mjs",
+  "apps/desktop/scripts/build-helpers.mjs",
+  "apps/desktop/scripts/verify-mac-helpers.cjs",
+  "apps/desktop/src/preload/preload.cjs",
   ".github/workflows/release-desktop.yml",
   "apps/mobile/modules",
+  "apps/mobile/ios-watch",
+  "apps/mobile/ios-widgets",
+  "apps/desktop/src/offline-renderer/offline.html",
   "apps/exact/tools/shared.tsconfig.json",
   "apps/exact/tools/sync-shared.mjs",
   "packages/core/package.json",
@@ -126,11 +134,32 @@ export function productFileName(file: string): string {
 }
 
 export function renameProductLine(file: string, line: string): string {
+  if (file === "packages/i18n/src/import-need.ts") {
+    // Keep each Lingui id paired with the displayed VNBot message.
+    line = line
+      .replace(
+        'id: "90AAFu", message: "Not used by Rakazo"',
+        'id: "UYcHVy", message: "Not used by VNBot"',
+      )
+      .replace(
+        'id: "kR-emp", message: "Not supported in Rakazo"',
+        'id: "_E0NwV", message: "Not supported in VNBot"',
+      );
+  }
+  if (file === "apps/web/src/pages/shell/sidebar/PointAskOffer.tsx")
+    return line.replace(/^(\s*(?:Let|Allow) )Rakazo (?=include|to identify)/, "$1VNBot ");
+  if (file === "apps/desktop/scripts/verify-mac-helpers.cjs")
+    return line.replaceAll(`rakazo-\${helper}`, `vnbot-\${helper}`);
   if (file === "apps/desktop/scripts/build-speech.mjs") {
     return line.replaceAll(`rakazo-\${name}`, `vnbot-\${name}`);
   }
   if (file.startsWith("apps/desktop/") || file === ".github/workflows/release-desktop.yml") {
-    line = line.replace(/(["/])rakazo-(point|speech)"/g, '$1vnbot-$2"');
+    if (
+      file === "apps/desktop/src/main/windows/app-window.ts" ||
+      file === "apps/desktop/src/preload/preload.cjs"
+    )
+      line = line.replaceAll('"--rakazo-mac-apps"', '"--vnbot-mac-apps"');
+    line = line.replace(/(["/])rakazo-(point|speech|mac-apps)"/g, '$1vnbot-$2"');
     if (file.endsWith(".yml") || file.endsWith(".json")) return line;
   }
   if (file.startsWith("packages/core/src/agent-import/")) {

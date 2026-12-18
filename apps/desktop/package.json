@@ -10,7 +10,7 @@
   "main": "dist/launch.js",
   "scripts": {
     "dev": "pnpm build && electron .",
-    "build": "node scripts/build.mjs && node scripts/copy-static.mjs && node scripts/build-speech.mjs && node scripts/build-speech.mjs point",
+    "build": "node scripts/build.mjs && node scripts/copy-static.mjs && node scripts/build-helpers.mjs",
     "build:native": "node scripts/build-native.mjs",
     "pack": "pnpm --filter @rakazo/web build && pnpm build && electron-builder --mac --win --linux",
     "pack:dir": "pnpm --filter @rakazo/web build && pnpm build && electron-builder --dir",
@@ -22,7 +22,7 @@
   "dependencies": {
     "@sentry/electron": "8.5.0",
     "electron-updater": "6.8.12",
-    "koffi": "3.3.7"
+    "koffi": "3.5.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
@@ -102,7 +102,15 @@
       "entitlementsInherit": "assets/entitlements.mac.plist",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "VNBot uses the microphone for dictation and voice calls with your bots.",
-        "NSSpeechRecognitionUsageDescription": "VNBot turns what you say into text for dictation and voice calls with your bots."
+        "NSSpeechRecognitionUsageDescription": "VNBot turns what you say into text for dictation and voice calls with your bots.",
+        "NSCalendarsFullAccessUsageDescription": "Allow VNBot to read and add events in calendars you choose for your bots.",
+        "NSCalendarsUsageDescription": "Allow VNBot to read and add events in calendars you choose for your bots.",
+        "NSRemindersFullAccessUsageDescription": "Allow VNBot to read, add and complete reminders in lists you choose for your bots.",
+        "NSRemindersUsageDescription": "Allow VNBot to read, add and complete reminders in lists you choose for your bots.",
+        "NSContactsUsageDescription": "Allow VNBot to look up people in your contacts for your bots.",
+        "NSAppleEventsUsageDescription": "Allow VNBot to use your Mac's apps for your bots when you confirm each request.",
+        "NSLocationUsageDescription": "Allow VNBot to share your location with your bots when you approve it.",
+        "NSLocationWhenInUseUsageDescription": "Allow VNBot to share your location with your bots when you approve it."
       },
       "extraResources": [
         {
@@ -124,6 +132,10 @@
         {
           "from": "build/server-bundle.json",
           "to": "server-bundle.json"
+        },
+        {
+          "from": "build/mac-apps/vnbot-mac-apps",
+          "to": "mac-apps/vnbot-mac-apps"
         }
       ],
       "target": [
@@ -250,7 +262,8 @@
         "libsecret-1-0",
         "libasound2t64 | libasound2"
       ]
-    }
+    },
+    "afterPack": "./scripts/verify-mac-helpers.cjs"
   },
   "homepage": "https://vnbot.run"
 }
