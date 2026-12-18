@@ -1,4 +1,5 @@
 import type { DesktopCliSignInAction, DesktopCliSignInStatus } from "@rakazo/contracts";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { useMemo, useState } from "react";
 import { oauthPageOf } from "../../lib/platform/desktop";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
@@ -9,6 +10,11 @@ export function useAntigravitySignIn(enabled: boolean) {
   const [googleUrl, setGoogleUrl] = useState<string>();
   const setup = useMemo(() => {
     if (!enabled) return undefined;
+    const cancelLogin = (loginId: string) =>
+      bestEffort(
+        "cancel Antigravity sign-in",
+        rpc.models.antigravitySignIn({ action: "cancel", loginId }),
+      );
     let current: string | undefined;
     let pending: Window | null = null;
     return async (
@@ -24,7 +30,7 @@ export function useAntigravitySignIn(enabled: boolean) {
         current = undefined;
         pending?.close();
         pending = null;
-        if (loginId) await rpc.models.antigravitySignIn({ action, loginId }).catch(() => undefined);
+        if (loginId) await cancelLogin(loginId);
         return "cancelled";
       }
       if (action === "submit") {
@@ -78,7 +84,7 @@ export function useAntigravitySignIn(enabled: boolean) {
       } catch {
         if (current === loginId) {
           current = undefined;
-          void rpc.models.antigravitySignIn({ action: "cancel", loginId }).catch(() => undefined);
+          void cancelLogin(loginId);
         }
         return "failed";
       } finally {

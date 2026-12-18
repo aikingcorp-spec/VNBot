@@ -5,6 +5,7 @@ import { chmod, link, lstat, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { deadlineSignal } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import { cliEnv, privateProfile } from "../../../cli-models/cli-process.js";
 
@@ -68,8 +69,7 @@ export async function installAntigravity(
   });
   if (existing?.isFile() && (windows || existing.mode & 0o111)) return target;
   if (existing) throw new Error("Invalid existing installation");
-  const timeout = AbortSignal.timeout(120000);
-  const signal = cancel ? AbortSignal.any([timeout, cancel]) : timeout;
+  const signal = deadlineSignal(120_000, cancel);
   const options = { redirect: "error" as const, signal };
   const manifest = await request(
     manifests + os + (arch === "x64" ? "_amd64.json" : "_arm64.json"),
