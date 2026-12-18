@@ -86,7 +86,7 @@ test("Vietnamese can be selected, survives reload, and switches back to English"
   await expect(page.getByRole("heading", { name: "General", exact: true })).toBeVisible();
 });
 
-test("account settings language picker includes Hebrew and mirrors the UI right-to-left", async ({
+test("account settings retain saved languages and mirror Hebrew right-to-left", async ({
   page,
 }, testInfo) => {
   const stamp = Date.now();
@@ -97,13 +97,25 @@ test("account settings language picker includes Hebrew and mirrors the UI right-
 
   const picker = settings.getByTestId("ui-locale-select");
   await picker.click();
-  await expect(page.getByRole("option", { name: "עברית", exact: true })).toBeVisible();
-  await expect(page.getByRole("option", { name: "日本語", exact: true })).toBeVisible();
+  await expect(page.getByRole("option")).toHaveText(["Tiếng Việt", "English"]);
+  // Upgrades retain the saved language alongside the two offered on new installs.
+  for (const [locale, label] of [
+    ["ja", "日本語"],
+    ["he", "עברית"],
+  ] as const) {
+    await page.evaluate((tag) => localStorage.setItem("rakazo.uiLocale", tag), locale);
+    await page.reload();
+    await expect(picker).toHaveText(label);
+    await picker.click();
+    await expect(page.getByRole("option", { name: label, exact: true })).toBeVisible();
+  }
   await captureScreenshot(page, testInfo, "ui-locale-picker-he");
 
   await page.getByRole("option", { name: "עברית", exact: true }).click();
   await expect(settings.getByRole("heading", { name: "כללי", exact: true })).toBeVisible();
-  await expect(settings.getByRole("heading", { name: "חשבון", exact: true })).toBeVisible();
+  await expect(
+    settings.getByTestId("account-card").getByRole("heading", { name: "חשבון", exact: true }),
+  ).toBeVisible();
   await expect(settings.getByText("שפה", { exact: true })).toBeVisible();
   await expect(picker).toHaveText("עברית");
   await expect(page.locator("html")).toHaveAttribute("lang", "he");
@@ -117,7 +129,11 @@ test("account settings language picker includes Hebrew and mirrors the UI right-
   await page.waitForURL(/\/app\/[^/]+$/);
   const sidebar = page.getByTestId("bots-sidebar");
   await expect(sidebar).toBeInViewport({ ratio: 1 });
+  const rail = page.getByTestId("app-rail");
+  await expect(rail).toBeInViewport({ ratio: 1 });
   const box = await sidebar.boundingBox();
-  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeCloseTo(page.viewportSize()?.width ?? 0, 0);
+  const railBox = await rail.boundingBox();
+  expect(railBox!.x + railBox!.width).toBeCloseTo(page.viewportSize()!.width, 0);
+  expect(box!.x + box!.width).toBeCloseTo(railBox!.x, 0);
   await captureScreenshot(page, testInfo, "ui-locale-app-he");
 });

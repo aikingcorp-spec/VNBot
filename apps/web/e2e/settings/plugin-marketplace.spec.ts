@@ -39,6 +39,7 @@ test("Integrations installs a plugin, completes real broker OAuth against a fake
   await page.getByRole("button", { name: "Connect apps", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Integrations", exact: true });
   const section = dialog.getByTestId("plugin-section").filter({ hasText: "Productivity" });
+  await section.getByRole("button", { name: /^Advanced/ }).click();
   await expect(section.getByText("Planning Notes", { exact: true })).toBeVisible();
   // A skill pack has nothing to connect, so it is offered under Skills instead.
   await expect(dialog.getByText("Review Kit", { exact: true })).toHaveCount(0);

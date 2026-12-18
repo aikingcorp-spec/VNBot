@@ -63,7 +63,18 @@ const messages: ThreadMessage[] = [
     threadId: "thread-1",
     seq: 2,
     role: "bot",
-    blocks: live ? [stepsBlock, thinkingBlock] : [stepsBlock, { kind: "text", text: REPLY_TEXT }],
+    blocks: live
+      ? [
+          stepsBlock,
+          thinkingBlock,
+          {
+            kind: "progress",
+            text: "Running: cat /home/user/report.txt",
+            activity: true,
+            pendingToolNames: ["shell"],
+          },
+        ]
+      : [stepsBlock, { kind: "text", text: REPLY_TEXT }],
     botId: "bot-1",
     runId: "run-1",
     createdAt,

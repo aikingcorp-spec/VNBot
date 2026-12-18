@@ -52,7 +52,7 @@ test("admins see why the updater cannot update the server", async ({ page }, tes
   await page.route("**/rpc/bootstrap", (route) => makeAdmin(route, "bootstrap"));
   const refusal =
     "Could not read the deployment environment file at /srv/rakazo/.env: EACCES: permission denied, open '/srv/rakazo/.env'";
-  await page.route("**/rpc/updater/status", (route) =>
+  await page.route("**/rpc/sidecarUpdater/status", (route) =>
     route.fulfill({
       status: 400,
       json: { json: { defined: false, code: "BAD_REQUEST", status: 400, message: refusal } },
