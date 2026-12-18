@@ -143,6 +143,10 @@ it("embeds the complications in the watch app with their sources and shared App 
     expect(
       regenerated.hash.project.objects.PBXResourcesBuildPhase[resources.value].files,
     ).toHaveLength(1);
+    for (const name of ["VNBotIcon", "VNBotMark"]) {
+      const assets = join(directory, "RakazoWatchComplications", "ComplicationAssets.xcassets");
+      expect(existsSync(join(assets, `${name}.imageset`, "Contents.json"))).toBe(true);
+    }
     const watchSigning = config.expo.extra.eas.build.experimental.ios.appExtensions.find(
       ({ targetName }) => targetName === "RakazoWatch",
     );
