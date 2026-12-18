@@ -250,6 +250,18 @@ jobs:
           --profile "${{ runner.temp }}/vnbot-desktop-smoke"
           --log staging-smoke/smoke.log
 
+      - name: Verify upgrade and restart with the packaged Linux runtime
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dpkg-deb -x apps/desktop/out/*.deb "$RUNNER_TEMP/upgrade"
+          bundles=("$RUNNER_TEMP"/upgrade/opt/*/resources/native)
+          test "${#bundles[@]}" -eq 1
+          export VNBOT_VERIFY_NATIVE_BUNDLE="${bundles[0]}"
+          test -f "$VNBOT_VERIFY_NATIVE_BUNDLE/manifest.json"
+          pnpm exec vitest run apps/desktop/src/main/this-computer/native-stack.test.ts
+
       - name: Exercise desktop setup controls on the runner
         if: env.VNBOT_CHANNEL == 'staging'
         shell: bash
@@ -277,15 +289,19 @@ jobs:
         if: runner.os == 'Windows' && env.VNBOT_CHANNEL == 'staging'
         run: pnpm exec vitest run apps/desktop/src/main/this-computer/host-screen.windows.test.ts
 
-  # The Intel runner smokes the universal download the Apple silicon job built.
-  smoke-macos-intel:
-    name: Smoke macos-universal on Intel
+  # The package job already tests the universal download on macOS 26 arm64.
+  smoke-macos:
+    name: Smoke macos-universal on ${{ matrix.os }}
     needs: package
     if: ${{ !cancelled() }}
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
-      STAGING_RUNNER: macos-26-intel
+      STAGING_RUNNER: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -310,7 +326,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: staging-desktop-smoke-macos-universal-intel-${{ github.sha }}
+          name: staging-desktop-smoke-macos-universal-${{ matrix.os }}-${{ github.sha }}
           if-no-files-found: ignore
           retention-days: 7
           path: staging-smoke/

@@ -50,20 +50,20 @@ export const STAGING_RUNNERS = [
     arch: "x64",
   },
   // One universal macOS app serves Intel and Apple silicon. It is built on Apple silicon and the
-  // Intel runner only smokes that same download.
+  // other runners only smoke that same download.
   {
     runner: "macos-26",
     platform: "darwin",
     arch: "universal",
     targetFlags: ["--mac", "--universal"],
   },
-  {
-    runner: "macos-26-intel",
+  ...["macos-15-intel", "macos-15", "macos-26-intel"].map((runner) => ({
+    runner,
     platform: "darwin",
     arch: "universal",
     targetFlags: ["--mac", "--universal"],
     smokeOnly: true,
-  },
+  })),
 ];
 
 const EXTENSIONS = {
