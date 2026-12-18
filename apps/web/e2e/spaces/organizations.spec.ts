@@ -6,6 +6,7 @@ import {
   openUserSettings,
   rpc,
   signup,
+  useHostedSpaceCreation,
 } from "../helpers/helpers";
 
 type OrganizationList = {
@@ -67,6 +68,7 @@ async function switchOrganization(page: Page, name: string, spaceId: string) {
 }
 
 test("new private Spaces belong to the organization shown in settings", async ({ page }) => {
+  await useHostedSpaceCreation(page);
   await signup(page, `org-settings-${Date.now()}@rakazo.test`, "password12", "Org Owner");
   await completeOnboarding(page);
   const work = await rpc<{ id: string; defaultSpaceId: string }>(page, "organizations/create", {

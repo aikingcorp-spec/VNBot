@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
+import {
+  captureScreenshot,
+  completeOnboarding,
+  rpc,
+  signup,
+  useMachineOwner,
+} from "../helpers/helpers";
 
 test("the owner can save, replace, and remove a messaging credential", async ({
   page,
@@ -361,6 +367,7 @@ test("messaging settings show linked chat apps, channels, connections, and team 
 test("Slack setup asks which bot answers, then opens workspace authorization", async ({
   page,
 }, testInfo) => {
+  await useMachineOwner(page);
   const fixture = (json: unknown) => ({
     contentType: "application/json",
     body: JSON.stringify({ json }),
