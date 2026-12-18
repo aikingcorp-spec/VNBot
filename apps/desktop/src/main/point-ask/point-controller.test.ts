@@ -167,6 +167,28 @@ describe("Point and Ask controller", () => {
     expect(frames.at(-1)?.notice).toBeNull();
   });
 
+  it("locates images with the same label relative to the picked window", async () => {
+    const { ask, backend, point } = setup();
+    for (const [x, left] of [
+      [150, 10],
+      [450, 40],
+    ] as const) {
+      backend.hit.mockResolvedValue({
+        status: "ok",
+        window: { ...cell(0).window!, frame: { x: 50, y: 20, width: 1000, height: 800 } },
+        chain: [{ role: "Image", name: "Pin", frame: { x, y: 100, width: 120, height: 160 } }],
+      });
+      const state = await ask(x + 1);
+      expect(state.sources).toMatchObject([
+        {
+          source: { role: "image", label: "Pin" },
+          windowPercent: { x: left, y: 10, width: 12, height: 20 },
+        },
+      ]);
+      point.invalidate();
+    }
+  });
+
   it("ties image access to the panel session and selected process", async () => {
     const { point, ask, confirmLive } = setup({ mac: true });
     const { session } = await ask(150);

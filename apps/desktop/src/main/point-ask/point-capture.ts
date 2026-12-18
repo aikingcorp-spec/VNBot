@@ -3,7 +3,7 @@ import { deadlineSignal, isPrivateSurface, pointSourceBlocks, withAbort } from "
 import type { DesktopCapturerSource } from "electron";
 import type { CoveredWindow, PointBackend } from "./point-backend.js";
 import type { Point, PointDisplay, Rect } from "./point-geometry.js";
-import { clipTo, deviceSize, MAX_SCREEN_PIXELS } from "./point-geometry.js";
+import { clipTo, deviceSize, MAX_SCREEN_PIXELS, windowPercent } from "./point-geometry.js";
 import type { Refusal } from "./point-target.js";
 import { acceptHit, pointWindowKey } from "./point-target.js";
 
@@ -50,7 +50,14 @@ export type ShotSize = { width: number; height: number };
 export type Shot = Pick<DesktopCapturerSource, "display_id" | "thumbnail">;
 
 type RegionResult =
-  | { ok: true; app: string | null; crop: string; mixed: boolean; liveWindowKey?: string }
+  | {
+      ok: true;
+      app: string | null;
+      crop: string;
+      mixed: boolean;
+      liveWindowKey?: string;
+      windowPercent?: Rect;
+    }
   | { ok: false; reason: Refusal | "screen" };
 
 export async function capturePointRegion(deps: {
@@ -119,7 +126,9 @@ export async function capturePointRegion(deps: {
       app: mixed ? null : app,
       crop: crop.toDataURL(),
       mixed,
-      ...(!mixed && app && liveWindowKey ? { liveWindowKey } : {}),
+      ...(!mixed && app && liveWindowKey && window
+        ? { liveWindowKey, windowPercent: windowPercent(rect, window.frame) }
+        : {}),
     };
   } catch {
     return refused;

@@ -236,6 +236,7 @@ export function createPointController(host: PointHost) {
               (pick): RakazoDesktopPointSource => ({
                 key: pick.key,
                 source: pick.source,
+                windowPercent: pick.windowPercent,
                 icon: iconFor(pick),
                 ...(pick.crop ? { crop: pick.crop } : {}),
               }),
@@ -640,25 +641,25 @@ export function createPointController(host: PointHost) {
       return settled();
     }
     const app = result.app ?? t("Screen");
-    session.pickRegion(
+    const pick =
       target && !result.mixed
-        ? {
-            ...target,
-            rect,
-            crop: result.crop,
-            windowKey: result.liveWindowKey ?? `region:${rect.x},${rect.y}`,
-          }
+        ? target
         : {
             key: randomUUID(),
-            rect,
-            windowKey: result.liveWindowKey ?? `region:${rect.x},${rect.y}`,
             source: {
               app,
-              role: "region",
+              role: "region" as const,
               label: result.app ? t("Region of {app}", { app }) : t("Screen region"),
             },
-            crop: result.crop,
-          },
+          };
+    session.pickRegion(
+      {
+        ...pick,
+        rect,
+        crop: result.crop,
+        windowKey: result.liveWindowKey ?? `region:${rect.x},${rect.y}`,
+        windowPercent: result.windowPercent,
+      },
       add,
     );
     settled();

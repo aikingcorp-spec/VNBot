@@ -8,7 +8,7 @@ import {
 } from "@rakazo/core";
 import { looksLikeCredential } from "@rakazo/core/credentials";
 import type { Point, Rect } from "./point-geometry.js";
-import { clipTo, contains } from "./point-geometry.js";
+import { clipTo, contains, windowPercent } from "./point-geometry.js";
 
 export type RawElement = {
   role: string;
@@ -54,6 +54,7 @@ export function pointWindowKey(window: NonNullable<RawHit["window"]>) {
 export type PickTarget = {
   key: string;
   rect: Rect;
+  windowPercent?: Rect;
   windowKey: string;
   iconPath?: string;
   source: PointSourceInput;
@@ -219,6 +220,7 @@ export function acceptHit(
       target: {
         key: context.newKey(),
         rect: picked,
+        windowPercent: windowPercent(picked, window.frame),
         windowKey: pointWindowKey(window),
         ...(window.path ? { iconPath: window.path } : {}),
         source: clean,

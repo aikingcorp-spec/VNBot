@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
-import type { RakazoDesktopPointAsk } from "@rakazo/contracts";
+import type { RakazoDesktopPointAsk, RakazoDesktopPointSource } from "@rakazo/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { PointAskLayout } from "./point-ask-layout";
 import type { PointAsk } from "./use-point-ask";
 
-const startLive = vi.hoisted(() => vi.fn(() => ({ close: vi.fn() })));
+const startLive = vi.hoisted(() =>
+  vi.fn((_host: { screen: { selection: string } }) => ({ close: vi.fn() })),
+);
 vi.mock("../../../lib/calls/live-voice-client", () => ({ startLiveVoiceSession: startLive }));
 
 it.each(["composing", "panel"] as const)(
@@ -165,7 +167,11 @@ it.each(["text", "region"] as const)(
       expect(startLive).toHaveBeenCalledWith(
         expect.objectContaining({
           account: expect.objectContaining({ credentialId: "account" }),
-          screen: expect.objectContaining({ liveGrant: "grant", deviceId: "device" }),
+          screen: expect.objectContaining({
+            liveGrant: "grant",
+            deviceId: "device",
+            selection: "Title",
+          }),
         }),
       );
       await show(true);
@@ -190,6 +196,62 @@ it.each(["text", "region"] as const)(
     }
   },
 );
+
+it("distinguishes images with the same label in Live screen requests", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const active = { id: "bot", name: "Bot" };
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    for (const x of [10, 40]) {
+      const pick: RakazoDesktopPointSource = {
+        key: String(x),
+        source: { app: "Gallery", role: "image", label: "Pin" },
+        windowPercent: { x, y: 10, width: 12, height: 20 },
+      };
+      const pointAsk = {
+        bridge: { layout: vi.fn(), shareWindow: async () => "grant" },
+        state: {
+          session: x,
+          phase: "composing",
+          botId: active.id,
+          liveDeviceId: "device",
+          liveApp: "gallery",
+          sources: [pick],
+        },
+        active,
+        bots: [active],
+        navigate: vi.fn(),
+        live: true,
+      } as unknown as PointAsk;
+      await act(async () =>
+        root.render(<PointAskLayout pointAsk={pointAsk} transcript={null} composer={null} />),
+      );
+      await act(async () => {
+        host.querySelector("button")!.click();
+        await vi.dynamicImportSettled();
+      });
+    }
+    const screens = startLive.mock.calls.map(([host]) => host.screen);
+    expect(screens).toHaveLength(2);
+    expect(screens[0]).not.toEqual(screens[1]);
+    expect(screens.map((screen) => screen.selection)).toEqual([
+      "Pin (window bounds: left 10%, top 10%, width 12%, height 20%)",
+      "Pin (window bounds: left 40%, top 10%, width 12%, height 20%)",
+    ]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
 
 it("types what the user typed over the picker once the composer can take it", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
