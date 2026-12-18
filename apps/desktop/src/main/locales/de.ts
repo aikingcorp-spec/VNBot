@@ -1,4 +1,8 @@
 export const DE_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "VNBot Cloud nicht erreichbar",
+  "Can’t reach {host}": "{host} nicht erreichbar",
+  "Reconnecting…": "Verbindung wird wiederhergestellt…",
+  "Switch server": "Server wechseln",
   "About {name}": "Über {name}",
   "Check for Updates…": "Nach Updates suchen …",
   "Computer Access…": "Computerzugriff …",

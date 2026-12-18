@@ -1,4 +1,8 @@
 export const UK_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "Не вдається підключитися до VNBot Cloud",
+  "Can’t reach {host}": "Не вдається підключитися до {host}",
+  "Reconnecting…": "Повторне підключення…",
+  "Switch server": "Змінити сервер",
   "About {name}": "Про {name}",
   "Check for Updates…": "Перевірити оновлення…",
   "Computer Access…": "Доступ до комп'ютера…",

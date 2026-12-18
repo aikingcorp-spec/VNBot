@@ -3551,6 +3551,10 @@ msgstr "Etykieta mózgu"
 msgid "branch"
 msgstr "gałąź"
 
+#: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
+msgid "Bring your own Linq account"
+msgstr "Użyj własnego konta Linq"
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Broadcast team chat reply"
 msgstr ""
@@ -12503,11 +12507,6 @@ msgstr ""
 msgid "Microphone failed"
 msgstr "Błąd mikrofonu"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
-msgid "Minimal"
-msgstr ""
-
 #: packages/i18n/src/thinking-level.ts
 msgid "Minimal"
 msgstr "Minimalny"
@@ -14957,6 +14956,10 @@ msgstr "Plan"
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Planned"
 msgstr "Zaplanowano"
+
+#: apps/mobile/app/paywall.tsx
+msgid "Plans can't be bought in this app."
+msgstr "Planów nie można kupić w tej aplikacji."
 
 #: apps/mobile/components/calls/voice-player-bar.tsx
 #: apps/mobile/components/media/audio-attachment.tsx
@@ -20634,6 +20637,10 @@ msgstr ""
 msgid "Try it"
 msgstr "Wypróbuj"
 
+#: apps/mobile/app/paywall.tsx
+msgid "Try with VNBot credits"
+msgstr "Wypróbuj ze środkami VNBot"
+
 #: packages/i18n/src/cron.ts
 msgid "Tuesday"
 msgstr "wtorek"
@@ -21497,6 +21504,11 @@ msgstr "Pokaż transkrypcję: {platform}, {time}"
 msgid "Visible to the bot"
 msgstr "Widoczne dla bota"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
+msgid "VNBot"
+msgstr "VNBot"
+
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -22115,6 +22127,10 @@ msgstr "Możesz zamknąć to okno."
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "Możesz pozostać zalogowany na maksymalnie {MAX_SIGNED_IN_ACCOUNTS} kontach. Dodanie kolejnego wyloguje Cię z konta, którego najdawniej używano."
+
+#: apps/mobile/app/paywall.tsx
+msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."
+msgstr "Możesz wypróbować VNBot za swoje środki. Gdy się skończą, połącz własne AI lub dokup więcej środków."
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"

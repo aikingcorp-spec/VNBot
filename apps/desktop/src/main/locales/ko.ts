@@ -1,4 +1,8 @@
 export const KO_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "VNBot Cloud에 연결할 수 없습니다",
+  "Can’t reach {host}": "{host}에 연결할 수 없습니다",
+  "Reconnecting…": "다시 연결하는 중…",
+  "Switch server": "서버 변경",
   "About {name}": "{name}에 관하여",
   "Check for Updates…": "업데이트 확인…",
   "Computer Access…": "컴퓨터 접근…",

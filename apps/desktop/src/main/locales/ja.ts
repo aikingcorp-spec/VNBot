@@ -1,4 +1,8 @@
 export const JA_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "VNBot Cloudに接続できません",
+  "Can’t reach {host}": "{host}に接続できません",
+  "Reconnecting…": "再接続しています…",
+  "Switch server": "サーバーを切り替え",
   "About {name}": "{name}について",
   "Check for Updates…": "アップデートを確認…",
   "Computer Access…": "コンピュータへのアクセス…",

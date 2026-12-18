@@ -1,4 +1,8 @@
 export const ID_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "Tidak dapat menjangkau VNBot Cloud",
+  "Can’t reach {host}": "Tidak dapat menjangkau {host}",
+  "Reconnecting…": "Menyambungkan kembali…",
+  "Switch server": "Ganti server",
   "About {name}": "Tentang {name}",
   "Check for Updates…": "Periksa Pembaruan…",
   "Computer Access…": "Akses Komputer…",

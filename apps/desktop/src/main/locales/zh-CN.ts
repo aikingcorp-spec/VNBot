@@ -1,4 +1,8 @@
 export const ZH_CN_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "无法连接到 VNBot Cloud",
+  "Can’t reach {host}": "无法连接到 {host}",
+  "Reconnecting…": "正在重新连接…",
+  "Switch server": "切换服务器",
   "About {name}": "关于 {name}",
   "Check for Updates…": "检查更新…",
   "Computer Access…": "电脑访问权限…",

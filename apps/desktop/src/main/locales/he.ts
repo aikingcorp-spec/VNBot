@@ -1,4 +1,8 @@
 export const HE_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "לא ניתן להתחבר אל VNBot Cloud",
+  "Can’t reach {host}": "לא ניתן להתחבר אל {host}",
+  "Reconnecting…": "מתחבר מחדש…",
+  "Switch server": "החלפת שרת",
   "About {name}": "אודות {name}",
   "Check for Updates…": "בדיקת עדכונים…",
   "Computer Access…": "גישה למחשב…",

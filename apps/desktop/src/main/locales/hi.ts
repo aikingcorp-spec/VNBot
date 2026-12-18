@@ -1,4 +1,8 @@
 export const HI_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "VNBot Cloud से कनेक्ट नहीं हो पा रहा",
+  "Can’t reach {host}": "{host} से कनेक्ट नहीं हो पा रहा",
+  "Reconnecting…": "फिर से कनेक्ट हो रहा है…",
+  "Switch server": "सर्वर बदलें",
   "About {name}": "{name} के बारे में",
   "Check for Updates…": "अपडेट देखें…",
   "Computer Access…": "कंप्यूटर एक्सेस…",

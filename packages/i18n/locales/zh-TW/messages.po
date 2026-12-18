@@ -3552,6 +3552,10 @@ msgstr "大腦標籤"
 msgid "branch"
 msgstr "分支"
 
+#: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
+msgid "Bring your own Linq account"
+msgstr "使用你自己的 Linq 帳號"
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Broadcast team chat reply"
 msgstr ""
@@ -12504,11 +12508,6 @@ msgstr ""
 msgid "Microphone failed"
 msgstr "麥克風失敗"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
-msgid "Minimal"
-msgstr ""
-
 #: packages/i18n/src/thinking-level.ts
 msgid "Minimal"
 msgstr "最低"
@@ -14958,6 +14957,10 @@ msgstr "方案"
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Planned"
 msgstr "已排定"
+
+#: apps/mobile/app/paywall.tsx
+msgid "Plans can't be bought in this app."
+msgstr "無法在此應用程式中購買方案。"
 
 #: apps/mobile/components/calls/voice-player-bar.tsx
 #: apps/mobile/components/media/audio-attachment.tsx
@@ -20635,6 +20638,10 @@ msgstr ""
 msgid "Try it"
 msgstr "試試看"
 
+#: apps/mobile/app/paywall.tsx
+msgid "Try with VNBot credits"
+msgstr "使用 VNBot 額度試用"
+
 #: packages/i18n/src/cron.ts
 msgid "Tuesday"
 msgstr "週二"
@@ -21498,6 +21505,11 @@ msgstr "檢視文字紀錄：{platform}，{time}"
 msgid "Visible to the bot"
 msgstr "對機器人可見"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
+msgid "VNBot"
+msgstr "VNBot"
+
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -22116,6 +22128,10 @@ msgstr "可以關閉此視窗。"
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "你最多可同時登入 {MAX_SIGNED_IN_ACCOUNTS} 個帳號。新增其他帳號時，會登出最久未使用的帳號。"
+
+#: apps/mobile/app/paywall.tsx
+msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."
+msgstr "你可以使用額度試用 VNBot。額度用完後，請連接你自己的 AI 或購買更多額度。"
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"

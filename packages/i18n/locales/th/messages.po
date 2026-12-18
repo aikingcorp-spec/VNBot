@@ -3545,6 +3545,10 @@ msgstr "ป้ายกำกับ Brain"
 msgid "branch"
 msgstr "branch"
 
+#: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
+msgid "Bring your own Linq account"
+msgstr "ใช้บัญชี Linq ของคุณเอง"
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Broadcast team chat reply"
 msgstr ""
@@ -12497,11 +12501,6 @@ msgstr ""
 msgid "Microphone failed"
 msgstr "ไมโครโฟนขัดข้อง"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
-msgid "Minimal"
-msgstr ""
-
 #: packages/i18n/src/thinking-level.ts
 msgid "Minimal"
 msgstr "ต่ำสุด"
@@ -14951,6 +14950,10 @@ msgstr "แผน"
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Planned"
 msgstr "วางแผนไว้"
+
+#: apps/mobile/app/paywall.tsx
+msgid "Plans can't be bought in this app."
+msgstr "ไม่สามารถซื้อแผนในแอปนี้ได้"
 
 #: apps/mobile/components/calls/voice-player-bar.tsx
 #: apps/mobile/components/media/audio-attachment.tsx
@@ -20628,6 +20631,10 @@ msgstr ""
 msgid "Try it"
 msgstr "ลองใช้"
 
+#: apps/mobile/app/paywall.tsx
+msgid "Try with VNBot credits"
+msgstr "ลองใช้ด้วยเครดิต VNBot"
+
 #: packages/i18n/src/cron.ts
 msgid "Tuesday"
 msgstr "วันอังคาร"
@@ -21491,6 +21498,11 @@ msgstr "ดูบทถอดเสียง: {platform}, {time}"
 msgid "Visible to the bot"
 msgstr "บอทมองเห็นได้"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
+msgid "VNBot"
+msgstr "VNBot"
+
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -22109,6 +22121,10 @@ msgstr "ปิดหน้าต่างนี้ได้"
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "คุณเข้าสู่ระบบค้างไว้ได้สูงสุด {MAX_SIGNED_IN_ACCOUNTS} บัญชี การเพิ่มบัญชีใหม่จะออกจากระบบบัญชีที่คุณไม่ได้ใช้นานที่สุด"
+
+#: apps/mobile/app/paywall.tsx
+msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."
+msgstr "คุณลองใช้ VNBot ด้วยเครดิตของคุณได้ เมื่อเครดิตหมด ให้เชื่อมต่อ AI ของคุณเองหรือซื้อเครดิตเพิ่ม"
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"

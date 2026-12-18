@@ -1,4 +1,8 @@
 export const ZH_TW_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "無法連線至 VNBot Cloud",
+  "Can’t reach {host}": "無法連線至 {host}",
+  "Reconnecting…": "正在重新連線…",
+  "Switch server": "切換伺服器",
   "About {name}": "關於 {name}",
   "Check for Updates…": "檢查更新項目…",
   "Computer Access…": "電腦存取權…",

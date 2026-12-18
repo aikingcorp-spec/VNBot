@@ -1,4 +1,8 @@
 export const AR_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "تعذّر الوصول إلى VNBot Cloud",
+  "Can’t reach {host}": "تعذّر الوصول إلى {host}",
+  "Reconnecting…": "جارٍ إعادة الاتصال…",
+  "Switch server": "تبديل الخادم",
   "About {name}": "حول {name}",
   "Check for Updates…": "التحقق من وجود تحديثات…",
   "Computer Access…": "الوصول إلى الحاسوب…",

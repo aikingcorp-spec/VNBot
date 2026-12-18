@@ -1,4 +1,8 @@
 export const TR_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "VNBot Cloud adresine ulaşılamıyor",
+  "Can’t reach {host}": "{host} adresine ulaşılamıyor",
+  "Reconnecting…": "Yeniden bağlanılıyor…",
+  "Switch server": "Sunucuyu değiştir",
   "About {name}": "{name} Hakkında",
   "Check for Updates…": "Güncellemeleri Denetle…",
   "Computer Access…": "Bilgisayar Erişimi…",

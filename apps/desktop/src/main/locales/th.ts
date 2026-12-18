@@ -1,4 +1,8 @@
 export const TH_MESSAGES: Record<string, string> = {
+  "Can’t reach VNBot Cloud": "ไม่สามารถเชื่อมต่อกับ VNBot Cloud ได้",
+  "Can’t reach {host}": "ไม่สามารถเชื่อมต่อกับ {host} ได้",
+  "Reconnecting…": "กำลังเชื่อมต่อใหม่…",
+  "Switch server": "เปลี่ยนเซิร์ฟเวอร์",
   "About {name}": "เกี่ยวกับ {name}",
   "Check for Updates…": "ตรวจสอบการอัปเดต…",
   "Computer Access…": "การเข้าถึงคอมพิวเตอร์…",
