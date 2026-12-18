@@ -121,7 +121,7 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     const enqueued: BackgroundJob[] = [];
     const queue = { down: false };
     // Each "process" gets fresh dependencies; nothing but the database survives a restart.
-    const limits: { maxUploadSizeBytes?: number } = {};
+    const limits: { maxBotOutputBytes?: number } = {};
     const process = () => {
       const jobs: JobPublisher = {
         enqueue: async (job) => {
@@ -453,7 +453,7 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     const h = await setup();
     const jobId = await h.submit();
     h.media.remote = "completed";
-    h.limits.maxUploadSizeBytes = 1;
+    h.limits.maxBotOutputBytes = 1;
     await h.poll(jobId);
     // The claim is released, so later checks and the deadline can still settle it.
     expect((await h.job(jobId)).status).toBe("media_pending");
