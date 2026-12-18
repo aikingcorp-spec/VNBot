@@ -397,6 +397,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["models/probeOpenAiCompatible"],
       ["models/probeCatalog"],
       ["models/probeCli"],
+      ["models/antigravitySignIn", { action: "start", loginId: randomUUID() }],
       ["models/rename"],
       ["models/saveModelSettings"],
       ["models/disconnectPreview"],
