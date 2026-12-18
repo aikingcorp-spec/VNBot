@@ -14,6 +14,7 @@ import {
 } from "@rakazo/db";
 import { describe, expect, it } from "vitest";
 import { createRunExecutor } from "../runs/executor/executor.js";
+import { routineHandoverInstructions } from "../runs/lifecycle/routine-skills.js";
 import {
   runSkillCatalog,
   setSkillDestination,
@@ -207,7 +208,26 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
         include: { task: true },
       });
       expect(tick.userId).toBe(owner);
-      expect(tick.task.prompt).toContain("Member notes body");
+      expect(tick.task.prompt).toBe("Prepare @Notes");
+      await runAsTenant({ userId: owner, spaceId }, async () => {
+        const routineSkills = await runSkillCatalog(prisma, {
+          botId: tick.botId,
+          chatUserId: tick.userId,
+          spaceId: tick.spaceId,
+        });
+        expect(expandSkillReferencesInPrompt(tick.task.prompt, routineSkills)).toContain(
+          "Member notes body",
+        );
+        expect(await routineHandoverInstructions(prisma, tick.task)).toContain("Member notes body");
+        expect(await routineHandoverInstructions(prisma, { ...tick.task, botId: otherBotId })).toBe(
+          "Prepare @Notes",
+        );
+      });
+      await runAsTenant({ userId: owner, spaceId: librarySpace }, async () => {
+        expect(
+          await routineHandoverInstructions(prisma, { ...tick.task, spaceId: librarySpace }),
+        ).toBe("Prepare @Notes");
+      });
       const template = findBotTemplate("morning-briefing")!;
       await system.bot.update({ where: { id: botId }, data: { templateSnapshot: template } });
       await system.capabilityInstall.create({
