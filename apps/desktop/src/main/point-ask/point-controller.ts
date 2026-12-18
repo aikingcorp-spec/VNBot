@@ -632,11 +632,16 @@ export function createPointController(host: PointHost) {
     const app = result.app ?? t("Screen");
     session.pickRegion(
       target && !result.mixed
-        ? { ...target, rect, crop: result.crop }
+        ? {
+            ...target,
+            rect,
+            crop: result.crop,
+            windowKey: result.liveWindowKey ?? `region:${rect.x},${rect.y}`,
+          }
         : {
             key: randomUUID(),
             rect,
-            windowKey: `region:${rect.x},${rect.y}`,
+            windowKey: result.liveWindowKey ?? `region:${rect.x},${rect.y}`,
             source: {
               app,
               role: "region",
@@ -724,7 +729,8 @@ export function createPointController(host: PointHost) {
       return platform === "win32" ? `${identifier}.exe` : undefined;
     },
     liveApp() {
-      return picks[0]?.windowKey.split(":")[1];
+      const [pid, app] = picks[0]?.windowKey.split(":") ?? [];
+      return Number.isSafeInteger(Number(pid)) && Number(pid) > 0 ? app : undefined;
     },
     get phase() {
       return phase;

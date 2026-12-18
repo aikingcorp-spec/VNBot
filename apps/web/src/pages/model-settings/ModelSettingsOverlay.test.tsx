@@ -33,6 +33,7 @@ const models = vi.hoisted(() => ({
   setDefault: vi.fn(),
   probeOpenAiCompatible: vi.fn(),
   probeCli: vi.fn(),
+  antigravitySignIn: vi.fn(),
   beginOAuth: vi.fn(),
   cancelOAuth: vi.fn(),
   completeOAuth: vi.fn(),
@@ -2275,9 +2276,11 @@ it("probes, verifies, and connects a personal local CLI provider without asking 
   }
 });
 
-it.each([false, true])(
-  "opens a local CLI provider with Windows setup available = %s",
-  async (native) => {
+it.each(["manual", "native", "web", "blocked"] as const)(
+  "opens a CLI provider via %s",
+  async (mode) => {
+    const native = mode === "native";
+    const web = mode === "web" || mode === "blocked";
     const setup = vi
       .fn()
       .mockResolvedValueOnce("available")
@@ -2308,6 +2311,7 @@ it.each([false, true])(
         cliSetup: {
           signInCommand: 'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',
           desktopSignIn: true,
+          webSignIn: web,
         },
       },
     ]);
@@ -2356,6 +2360,55 @@ it.each([false, true])(
         await act(flush);
         expect(view.container.textContent).toContain("Gemini 3 Pro");
         expect(models.probeCli).toHaveBeenCalledTimes(2);
+      } else if (web) {
+        const replace = vi.fn();
+        const open = vi
+          .spyOn(window, "open")
+          .mockReturnValue(
+            mode === "blocked"
+              ? null
+              : ({ location: { replace }, opener: window } as unknown as Window),
+          );
+        try {
+          const url =
+            "https://accounts.google.com/o/oauth2/auth?redirect_uri=https%3A%2F%2Fantigravity.google%2Fauth";
+          models.antigravitySignIn
+            .mockResolvedValueOnce({ status: "code", url })
+            .mockResolvedValueOnce({ status: "done" });
+          expect(view.container.textContent).not.toContain("agy acp");
+          await click(
+            buttons(view.container, "Install and sign in to Gemini (Antigravity CLI)")[0],
+          );
+          await act(flush);
+          expect(open).toHaveBeenCalledWith("about:blank", "_blank");
+          if (mode === "web") expect(replace).toHaveBeenCalledWith(url);
+          expect(
+            view.container
+              .querySelector('a[href^="https://accounts.google.com/"]')
+              ?.getAttribute("href"),
+          ).toBe(url);
+          const loginId = models.antigravitySignIn.mock.calls.at(-1)?.[0].loginId;
+          expect(loginId).toBeTruthy();
+          models.probeCli.mockResolvedValueOnce({
+            models: [{ id: "gemini-3-pro", label: "Gemini 3 Pro" }],
+            defaultModelId: "gemini-3-pro",
+          });
+          await typeInto(
+            view.container.querySelector<HTMLInputElement>("#cli-sign-in-code")!,
+            "synthetic",
+          );
+          await click(buttons(view.container, "Confirm")[0]);
+          await act(flush);
+          expect(models.antigravitySignIn).toHaveBeenLastCalledWith({
+            action: "submit",
+            loginId,
+            code: "synthetic",
+          });
+          expect(view.container.textContent).toContain("Gemini 3 Pro");
+          expect(view.container.querySelector("#cli-sign-in-code")).toBeNull();
+        } finally {
+          open.mockRestore();
+        }
       } else {
         expect(view.container.textContent).toContain(
           'agy acp --gemini-dir "$HOME/.vnbot-antigravity" --login',

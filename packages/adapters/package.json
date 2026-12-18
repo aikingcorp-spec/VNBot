@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./agent-desktop-host-screen": "./src/computers/screens/agent-desktop-host-screen.ts",
+    "./antigravity-setup": "./src/providers/agent-cli/antigravity/setup.ts",
     "./antigravity-provider-id": "./src/providers/agent-cli/antigravity/provider-id.ts",
     "./code-mode-runner": "./src/runtime/pi/tools/code-mode/runner.mjs",
     "./cua-host-screen": "./src/computers/screens/cua-host-screen.ts",

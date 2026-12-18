@@ -154,6 +154,26 @@ export const modelsRpc = {
         }),
       )
       .output(z.object({ models: z.array(z.string()) })),
+    antigravitySignIn: oc
+      .input(
+        z.discriminatedUnion("action", [
+          z.object({ action: z.literal("start"), loginId: z.uuid() }).strict(),
+          z.object({ action: z.literal("cancel"), loginId: z.uuid() }).strict(),
+          z
+            .object({
+              action: z.literal("submit"),
+              loginId: z.uuid(),
+              code: z.string().regex(/^[!-~]{1,4096}$/),
+            })
+            .strict(),
+        ]),
+      )
+      .output(
+        z.union([
+          z.object({ status: z.literal("code"), url: z.url({ protocol: /^https$/ }) }),
+          z.object({ status: z.enum(["done", "cancelled", "failed"]) }),
+        ]),
+      ),
     probeCli: oc.input(z.object({ provider: z.string().trim().min(1) })).output(
       z.object({
         models: z.array(

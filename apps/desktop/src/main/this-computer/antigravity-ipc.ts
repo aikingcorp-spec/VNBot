@@ -1,4 +1,4 @@
-import { accessSync, constants, statSync } from "node:fs";
+import { accessSync, constants, existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { ANTIGRAVITY_CLI_PROVIDER_ID } from "@rakazo/adapters/antigravity-provider-id";
@@ -18,7 +18,7 @@ export function showComputerNotice(options: Electron.MessageBoxOptions) {
 /** Installs and signs in the one CLI model provider this app can set up without a terminal. */
 export function registerCliSignIn(userDataDir: string) {
   let signingIn: ReturnType<typeof loginAntigravity> | undefined;
-  let installing = false;
+  let installing: AbortController | undefined;
   let cancelled = false;
   handleIpc("desktop.cliSignIn", async (event, provider, action, code) => {
     if (provider !== ANTIGRAVITY_CLI_PROVIDER_ID) return "unavailable";
@@ -29,30 +29,27 @@ export function registerCliSignIn(userDataDir: string) {
       stack.state().phase === "ready" &&
       sentFrom("app", event) &&
       event.senderFrame?.origin === new URL(stack.webUrl()).origin;
-    const dir = process.env.LOCALAPPDATA;
-    if (!local()) return "unavailable";
+    if (!local() || !["x64", "arm64"].includes(process.arch)) return "unavailable";
+    const home = path.join(userDataDir, CURRENT_NATIVE_DIRECTORY);
+    const userBin = path.join(homedir(), ".local", "bin");
     const windows = process.platform === "win32";
-    const installed = path.join(homedir(), ".local", "bin", "agy");
-    if (windows) {
-      if (!dir) return "unavailable";
-    } else {
-      if (process.platform !== "linux" && process.platform !== "darwin") return "unavailable";
-      try {
-        accessSync(installed, constants.X_OK);
-        if (!statSync(installed).isFile()) return "unavailable";
-      } catch {
-        return "unavailable";
-      }
-    }
+    const localAppData = process.env.LOCALAPPDATA;
+    if (windows ? !localAppData : process.platform !== "linux" && process.platform !== "darwin")
+      return "unavailable";
+    const dir =
+      windows && localAppData
+        ? path.join(localAppData, "agy", "bin")
+        : path.join(home, ".local", "bin");
     if (action === "available") return "available";
     if (action === "cancel") {
       cancelled = true;
+      installing?.abort();
       signingIn?.cancel();
       return "cancelled";
     }
     if (action === "submit" && typeof code === "string" && signingIn) return signingIn.submit(code);
     if (action !== "start" || installing || signingIn) return "failed";
-    installing = true;
+    installing = new AbortController();
     cancelled = false;
     // A failed install or sign-in rejects, so the page logs why and shows it failed.
     try {
@@ -66,24 +63,34 @@ export function registerCliSignIn(userDataDir: string) {
         defaultId: 1,
       });
       if (answer.response !== 0 || cancelled || !local()) return "cancelled";
+      const userExe = path.join(userBin, "agy");
+      if (!windows && existsSync(userExe)) {
+        accessSync(userExe, constants.X_OK);
+        if (!statSync(userExe).isFile()) return "failed";
+      }
       const exe =
-        windows && dir
-          ? await installAntigravity(path.join(dir, "agy", "bin"), process.arch)
-          : installed;
+        !windows && existsSync(userExe)
+          ? userExe
+          : await installAntigravity(dir, process.arch, fetch, process.platform, installing.signal);
       if (cancelled || !local()) return "cancelled";
-      const login = loginAntigravity(
-        exe,
-        path.join(userDataDir, CURRENT_NATIVE_DIRECTORY),
-        (url) => (local() ? shell.openExternal(url) : Promise.reject()),
+      const login = loginAntigravity(exe, home, (url) =>
+        local() ? shell.openExternal(url) : Promise.reject(),
       );
       signingIn = login;
       void login.done.then(() => {
         if (signingIn === login) signingIn = undefined;
       });
       return await login.ready;
+    } catch (error) {
+      if (cancelled) return "cancelled";
+      throw error;
     } finally {
-      installing = false;
+      installing = undefined;
     }
   });
-  app.on("before-quit", () => signingIn?.cancel());
+  app.on("before-quit", () => {
+    cancelled = true;
+    installing?.abort();
+    signingIn?.cancel();
+  });
 }

@@ -64,6 +64,7 @@ import {
   modelDisconnectPreview,
 } from "../bots/model-pins.js";
 import { mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
+import { createAntigravitySignIn } from "../models/antigravity-sign-in.js";
 import {
   getDeploymentModelSettings,
   updateDeploymentModelSettings,
@@ -117,6 +118,11 @@ export function modelsRoutes(ctx: RouterContext) {
     modelRoleCatalog,
     authed,
   } = ctx;
+  const agy = createAntigravitySignIn({
+    prisma: deps.prisma,
+    billingEnabled: deps.billing?.modelCreditsEnabled,
+    hostEligible: deps.personalCli?.hostEligible,
+  });
   const validateRoleChoices: RouterContext["validateRoleChoices"] = async (...args) => {
     try {
       await ctx.validateRoleChoices(...args);
@@ -441,6 +447,28 @@ export function modelsRoutes(ctx: RouterContext) {
         } catch (error) {
           throw probeRefusal(error, input);
         }
+      }),
+      antigravitySignIn: authed.models.antigravitySignIn.handler(({ context, input }) => {
+        const origin = context.request?.headers.get("origin");
+        // The RPC middleware has already checked the browser origin against the server allowlist.
+        if (
+          !origin ||
+          (!/^https:\/\//.test(origin) &&
+            !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin)) ||
+          !context.browserSessionCookie ||
+          !context.sessionId ||
+          context.request?.method !== "POST"
+        )
+          throw new ORPCError("FORBIDDEN");
+        return agy(
+          {
+            actor: context.actor,
+            sessionId: context.sessionId,
+            signal: context.signal,
+            stillAuthorized: context.stillAuthorized,
+          },
+          input,
+        );
       }),
       probeCli: authed.models.probeCli.handler(async ({ context, input }) => {
         try {
