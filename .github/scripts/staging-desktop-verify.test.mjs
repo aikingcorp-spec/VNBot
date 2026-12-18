@@ -170,11 +170,14 @@ test("plans unsigned installers from the desktop package targets", () => {
   assert.equal(windows.args[windows.args.indexOf("--publish") + 1], "never");
   assert.ok(windows.args.includes("electron-builder.staging.json"));
 
-  // One universal app; the Intel runner smokes the same download.
-  const intel = planStagingDesktop(pkg.build, "macos-26-intel");
+  // Every Mac tests the same universal download.
   const arm = planStagingDesktop(pkg.build, "macos-26");
   assert.deepEqual(arm.extensions, [".dmg", ".zip"]);
-  assert.deepEqual(intel.args, arm.args);
+  for (const runner of ["macos-15-intel", "macos-15", "macos-26-intel"]) {
+    const plan = planStagingDesktop(pkg.build, runner);
+    assert.deepEqual(plan.args, arm.args);
+    assert.deepEqual(plan.extensions, arm.extensions);
+  }
   assert.ok(arm.args.includes("--universal"));
   assert.equal(arm.arch, "universal");
   assert.ok(arm.args.includes("-c.mac.notarize=false"));
@@ -444,6 +447,11 @@ test("the workflow stays on staging branches and read-only contents", async () =
   for (const runner of ["ubuntu-24.04", "windows-2025", "macos-26-intel", "macos-26"]) {
     assert.match(workflow, new RegExp(runner));
   }
+  const smoke = workflow.slice(workflow.indexOf("  smoke-macos:"));
+  assert.match(smoke, /os: \[macos-15-intel, macos-15, macos-26-intel\]/);
+  assert.match(smoke, /runs-on: \$\{\{ matrix\.os \}\}/);
+  assert.match(smoke, /STAGING_RUNNER: \$\{\{ matrix\.os \}\}/);
+  assert.match(smoke, /name: staging-desktop-smoke-macos-universal-\$\{\{ matrix\.os \}\}/);
   assert.match(workflow, /uses: \.\/\.github\/actions\/setup-workspace/);
   assert.match(workflow, /electron: "true"/);
   assert.match(workflow, /pnpm db:generate/);
