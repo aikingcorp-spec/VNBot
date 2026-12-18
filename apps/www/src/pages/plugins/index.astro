@@ -1,0 +1,11 @@
+---
+import ProductGuide from "../../components/ProductGuide.astro";
+import {PLUGIN_SUBMIT_PATH,GITHUB_URL} from "../../site";
+---
+<ProductGuide kicker="VNBot · Kho cộng đồng" title="Plugin cho công việc của bạn" intro="Đóng gói cách làm việc của nhóm thành kỹ năng có thể dùng lại. Hãy thử với một báo cáo mẫu trước khi kết nối dữ liệu thật."
+ links={[["Gửi plugin để xét duyệt",PLUGIN_SUBMIT_PATH],["Xem plugin mẫu",GITHUB_URL+"/tree/main/examples/plugins/"],["Có gì mới?","/co-gi-moi/"]]}
+ cards={[
+ ["Chọn trong ứng dụng","Mở mục Plugin, tìm theo việc cần làm và xem nguồn phát hành. Nhãn VNBot Cloud chỉ những gói dành riêng cho môi trường Cloud."],
+ ["Nhờ bot soạn bản nháp","Ví dụ, hãy yêu cầu bot tạo kỹ năng tổng hợp đơn hàng từ CSV, báo các dòng thiếu dữ liệu và xuất báo cáo theo ngày. Chỉ dùng dữ liệu giả khi thử."],
+ ["Chia sẻ với cộng đồng","Đọc lại hướng dẫn và quyền truy cập, bỏ khóa bí mật cùng dữ liệu riêng rồi gửi liên kết mã nguồn. Gửi biểu mẫu chưa đồng nghĩa với phát hành."]
+ ]}/>

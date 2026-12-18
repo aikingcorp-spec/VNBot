@@ -556,6 +556,16 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     const page = await old.page.create({
       data: { spaceId: seeded.team, userId: ids.a, title: "Notes" },
     });
+    const otherPage = await current.page.create({
+      data: { spaceId: seeded.elsewhere, userId: ids.b, title: "Other notes" },
+    });
+    await old.pageSpaceGrant.createMany({
+      data: [
+        { pageId: page.id, spaceId: seeded.defaultSpace, interact: true, firstVersion: 2 },
+        { pageId: page.id, spaceId: seeded.elsewhere, firstVersion: 1 },
+        { pageId: otherPage.id, spaceId: seeded.team, firstVersion: 1 },
+      ],
+    });
     await old.pageComment.create({
       data: { pageId: page.id, authorId: ids.d, version: 1, section: "intro", body: "Looks good" },
     });
@@ -748,6 +758,14 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     ).toBe(0);
   });
 
+  it("carries page grants only when the page and its receiving Space move together", async () => {
+    expect(
+      await asSystem(destination.prisma).pageSpaceGrant.findMany({
+        select: { spaceId: true, interact: true, firstVersion: true },
+      }),
+    ).toEqual([{ spaceId: seeded.defaultSpace, interact: true, firstVersion: 2 }]);
+  });
+
   it("opens moved content with Space keys wrapped for the destination", async () => {
     const prisma = asSystem(destination.prisma);
     const message = await prisma.message.findFirstOrThrow({ where: { threadId: seeded.threadId } });
@@ -926,7 +944,7 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     await source.connection.delete({ where: { id: kept.id } });
     const preview = await remove(end.receipt!, false);
     expect(preview.deleted).toBe(false);
-    expect(preview.counts).toMatchObject({ space_invites: 1 });
+    expect(preview.counts).toMatchObject({ space_invites: 1, page_space_grants: 3 });
     expect(await source.space.count({ where: { id: seeded.team } })).toBe(1);
 
     await remove(end.receipt!, true);

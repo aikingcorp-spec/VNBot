@@ -22,8 +22,10 @@ const followChatAlerts = async function* (_userId: string, _spaceId: string, sig
 describe("notifications.subscribe space change signals", () => {
   it("sends each change to the actor's Space as its own frame", async () => {
     const controller = new AbortController();
-    const followSpaceChanges = vi.fn(async function* () {
+    const followSpaceChanges = vi.fn(async function* (scope: string) {
+      if (scope !== actor.spaceId) return;
       yield "computerUpdates" as const;
+      yield "pages" as const;
       yield "runs" as const;
       yield "routines" as const;
     });
@@ -37,6 +39,7 @@ describe("notifications.subscribe space change signals", () => {
     try {
       const iterator = (await client.notifications.subscribe())[Symbol.asyncIterator]();
       expect((await iterator.next()).value).toEqual({ type: "computerUpdates" });
+      expect((await iterator.next()).value).toEqual({ type: "pages" });
       expect((await iterator.next()).value).toEqual({ type: "runs" });
       expect((await iterator.next()).value).toEqual({ type: "routines" });
       expect(followSpaceChanges).toHaveBeenCalledWith(actor.spaceId, expect.any(AbortSignal));
@@ -50,14 +53,14 @@ describe("notifications.subscribe space change signals", () => {
     ["preferences", accountPreferencesChangesScope],
     ["vault", vaultChangesScope],
   ] as const)(
-    "delivers opening %s signals only on the signed-in account's topic",
+    "delivers opening %s signals on the signed-in account's topic",
     async (kind, scopeForUser) => {
       // Vault signals come only from credential providers, so only people with one follow them.
       if (kind === "vault")
         vi.stubEnv("RAKAZO_CREDENTIAL_PROVIDER_ORIGINS", "https://gateway.example.test");
       const controller = new AbortController();
       const followSpaceChanges = vi.fn(async function* (scope: string) {
-        if (scope === actor.spaceId || scope === scopeForUser(actor.userId)) {
+        if ((kind !== "pages" && scope === actor.spaceId) || scope === scopeForUser(actor.userId)) {
           yield kind;
         }
       });

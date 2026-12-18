@@ -29,6 +29,6 @@ export const SELF_HOST_GUIDE_PATH = "/self-hosted-ai-agent/";
 export const PLUGIN_SUBMIT_PATH = "/plugins/submit/";
 export const OPENCLAW_ALTERNATIVE_PATH = "/openclaw-alternative/";
 /** News repository. Not an installer feed and not the upstream release list. */
-export const CHANGELOG_URL = PRODUCT_NEWS_URL;
+export const CHANGELOG_URL = `${SITE_URL}/co-gi-moi/`;
 export const LATEST_RELEASE_URL = PRODUCT_DESKTOP_URL;
 export const INBOX_ZERO_URL = "https://vnbot.run/";

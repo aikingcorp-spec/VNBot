@@ -19,6 +19,7 @@ export const PageReviewSchema = z.strictObject({
   version: PageVersionNumber,
   owner: z.boolean(),
   canRequestRevision: z.boolean(),
+  readOnly: z.boolean().optional(),
   readerState: PageStateSchema.optional(),
 });
 

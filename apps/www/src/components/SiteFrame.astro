@@ -3,6 +3,7 @@ import type { FaqItem } from "../alternatives";
 import { faqPageSchema } from "../alternatives";
 import { githubStarsLabel } from "../github";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Logo from "./Logo.astro";
 import Footer from "./Footer.astro";
 import Header from "./Header.astro";
 
@@ -15,6 +16,7 @@ type Props = {
   ogType?: string;
   index?: boolean;
   wide?: boolean;
+  vietnamese?: boolean;
   markdownAlternate?: string;
 };
 
@@ -27,14 +29,16 @@ const {
   ogType,
   index = true,
   wide = false,
+  vietnamese = false,
   markdownAlternate,
 } = Astro.props;
-const starsLabel = await githubStarsLabel();
+const starsLabel = vietnamese ? "" : await githubStarsLabel();
 const structuredData =
   structuredDataProp ?? (faq && faq.length > 0 ? faqPageSchema(faq) : undefined);
 ---
 
 <BaseLayout
+  vietnamese={vietnamese}
   title={title}
   description={description}
   structuredData={structuredData}
@@ -45,10 +49,25 @@ const structuredData =
   markdownAlternate={markdownAlternate}
 >
   <div class="container">
-    <Header starsLabel={starsLabel} />
+    {vietnamese ? (
+      <header class="guide-header">
+        <Logo label="Trang chủ VNBot" />
+        <nav aria-label="Điều hướng">
+          <a href="/co-gi-moi/">Có gì mới?</a>
+          <a href="/plugins/">Plugin</a>
+          <a href="/plugins/submit/">Gửi plugin</a>
+        </nav>
+      </header>
+    ) : <Header starsLabel={starsLabel} />}
     <main id="main" class:list={[wide ? "wide-page" : "alt-page"]}>
       <slot />
     </main>
-    <Footer />
+    {vietnamese ? <footer class="guide-footer"><a href="/">Về trang chủ VNBot</a></footer> : <Footer />}
   </div>
 </BaseLayout>
+
+<style>
+  .guide-header, .guide-header nav { display:flex; flex-wrap:wrap; gap:1rem; align-items:center }
+  .guide-header { justify-content:space-between; padding:1.25rem 0 }
+  .guide-footer { border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding:1.5rem 0 }
+</style>

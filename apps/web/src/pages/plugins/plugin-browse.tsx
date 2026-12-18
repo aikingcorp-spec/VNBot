@@ -13,14 +13,11 @@ import {
   CONNECTION_CATALOG_PAGE_SIZE,
   catalogItemKey,
   catalogMcpServers,
-  isRecommendedPlugin,
-  managedAppFor,
-  OTHER_PLUGINS,
   PUBLIC_MCP_SEARCH_DEBOUNCE_MS,
   presetsOutsideCatalog,
   publicMcpCatalogQuery,
 } from "@rakazo/core";
-import { Button, SectionHeading, Spinner } from "@rakazo/ui-web";
+import { Button, Disclosure, SectionHeading, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
@@ -28,11 +25,10 @@ import { PluginRow, pluginSelection } from "../../components/integrations/plugin
 import { useSpaceQueries } from "../../lib/query/query";
 import type { TileContext } from "./parts";
 import { CatalogTile } from "./parts";
+import { advancedPlugin, lockedPlugin, UnavailablePlugin } from "./plugin-availability";
 import type { CatalogBrowse } from "./use-catalog-browse";
 import { PLUGIN_PAGE_SIZE } from "./use-catalog-browse";
 import type { PluginConnections } from "./use-plugin-connections";
-
-const SECTION_SIZE = 6;
 
 /** The browse page under the search: featured apps, plugin sections or matches, and more apps. */
 export function PluginBrowse({
@@ -54,13 +50,12 @@ export function PluginBrowse({
   onOpenPreset: (preset: McpSourcePreset) => void;
   onOpenMcp: (server: CatalogMcpServer) => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { catalogLoaded, catalog, pluginCatalog, pluginInstalls, sourcePresets } = state;
   const {
     query,
     setVisibleCount,
     category,
-    setCategory,
     pluginCount,
     setPluginCount,
     featuredTiles,
@@ -69,11 +64,9 @@ export function PluginBrowse({
     strongMatches,
     weakMatches,
     rendered,
-    catalogEntries,
     catalogsReady,
     plugins,
     categoryLabel,
-    categories,
     brandMatches,
     searching,
     pluginMatches,
@@ -143,6 +136,8 @@ export function PluginBrowse({
   }
 
   function renderPluginRow(entry: PluginMarketplaceEntry) {
+    if (lockedPlugin(entry, Boolean(installedPlugin(entry.installedSource))))
+      return <UnavailablePlugin key={entry.id} entry={entry} />;
     const selection = pluginSelection(entry);
     return (
       <PluginRow
@@ -205,54 +200,51 @@ export function PluginBrowse({
           ) : null}
         </section>
       ) : null;
-    // A recommended brand this deployment already offers as a managed app is listed as that app.
-    const recommended = catalogEntries
-      .filter(isRecommendedPlugin)
-      .map((entry) => ({ entry, item: managedAppFor(entry, catalog) }))
-      .filter(({ entry, item }) => item || entry.hasConnector)
-      .slice(0, SECTION_SIZE);
-    const uncategorized = plugins.filter((entry) => !entry.category);
-    const sections: Array<[string, string, PluginMarketplaceEntry[]]> = [
-      ...categories.map((name): [string, string, PluginMarketplaceEntry[]] => [
-        name,
-        categoryLabel(name),
-        plugins.filter((entry) => entry.category === name),
-      ]),
-      ...(uncategorized.length
-        ? [[OTHER_PLUGINS, t`More`, uncategorized] as [string, string, PluginMarketplaceEntry[]]]
-        : []),
-    ].filter(([, , entries]) => entries.length);
-    return (
-      <>
-        {recommended.length ? (
-          <section data-testid="plugin-section" className="mt-8 first:mt-0">
-            <SectionHeading as="h2" className="mb-2 px-2.5">
-              <Trans>Recommended</Trans>
-            </SectionHeading>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {recommended.map(({ entry, item }) =>
-                item ? catalogTile(item, item.name, item.logo) : renderPluginRow(entry),
-              )}
-            </div>
-          </section>
-        ) : null}
-        {sections.map(([name, label, entries]) => (
-          <section key={name} data-testid="plugin-section" className="mt-8 first:mt-0">
-            <div className="mb-2 flex items-center justify-between px-2.5">
-              <SectionHeading as="h2">{label}</SectionHeading>
-              {entries.length > SECTION_SIZE ? (
-                <Button variant="text" size="sm" onClick={() => setCategory(name)}>
-                  <Trans>View all</Trans>
-                </Button>
-              ) : null}
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {entries.slice(0, SECTION_SIZE).map(renderPluginRow)}
-            </div>
-          </section>
+    const regular = plugins.filter((entry) => !advancedPlugin(entry));
+    const advanced = plugins.filter(advancedPlugin);
+    const grid = (entries: PluginMarketplaceEntry[]) => (
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {entries.slice(0, pluginCount).map((entry) => (
+          <div key={entry.id}>
+            {entry.category ? (
+              <span className="px-2.5 text-label text-muted-foreground">
+                {categoryLabel(entry.category)}
+              </span>
+            ) : null}
+            {renderPluginRow(entry)}
+          </div>
         ))}
-      </>
+        {entries.length > pluginCount ? (
+          <Button
+            variant="secondary"
+            onClick={() => setPluginCount((count) => count + PLUGIN_PAGE_SIZE)}
+          >
+            <Trans>Show more</Trans>
+          </Button>
+        ) : null}
+      </div>
     );
+    return plugins.length ? (
+      <section data-testid="plugin-section" className="mt-8 first:mt-0">
+        {regular.length ? (
+          <>
+            <SectionHeading as="h2" className="mb-2 px-2.5">
+              Plugin
+            </SectionHeading>
+            {grid(regular)}
+          </>
+        ) : null}
+        {advanced.length ? (
+          <Disclosure
+            className="mt-4"
+            summaryClassName="px-2.5"
+            summary={`${i18n.locale === "vi" ? "Nâng cao" : "Advanced"} (${advanced.length})`}
+          >
+            {grid(advanced)}
+          </Disclosure>
+        ) : null}
+      </section>
+    ) : null;
   }
 
   return (

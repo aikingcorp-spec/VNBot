@@ -79,6 +79,14 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
     "/support",
     "/support/",
     "/en/support/",
+    "/co-gi-moi",
+    "/co-gi-moi/",
+    "/en/co-gi-moi/",
+    "/plugins",
+    "/plugins/",
+    "/en/plugins/",
+    "/plugins/submit/",
+    "/en/plugins/submit/",
     "/kho-bot/",
     "/en/kho-bot/",
     "/tu-van-hanh/",
@@ -92,7 +100,23 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
     assert.equal(res.status, 200, `Expected HTTP 200 for ${route}, got ${res.status}`);
   }
 
+  const preview = await worker.fetch(new Request("https://vnbot.run/landing/img/og.jpg"));
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get("content-type"), "image/jpeg");
+  assert.deepEqual(Buffer.from(await preview.arrayBuffer()), readFileSync(join(here, "../public/landing/img/og.jpg")));
+  for (const prefix of ["/", "/en/"]) {
+    const news = await fetchWorkerText(worker, prefix + "co-gi-moi/");
+    assert.ok(news.text.includes(publishedVersion));
+    assert.ok(news.text.includes("/landing/img/og.jpg"));
+    const plugins = await fetchWorkerText(worker, prefix + "plugins/");
+    assert.ok(plugins.text.includes(`href="${prefix}plugins/submit/"`));
+    const submit = await fetchWorkerText(worker, prefix + "plugins/submit/");
+    assert.match(submit.text, /mailto:hello@vnbot\.run/);
+    assert.match(submit.text, /plugin\.json/);
+  }
   const homeVi = await fetchWorkerText(worker, "/");
+  assert.match(homeVi.text, /href="\/co-gi-moi\/"/);
+  assert.match(homeVi.text, /href="\/plugins\/"/);
   assert.match(homeVi.text, /href="\/#tai-ve"/, "VI primary CTA should target /#tai-ve");
   assert.doesNotMatch(
     homeVi.text,

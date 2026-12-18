@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { privateProfile } from "../../../cli-models/cli-process.js";
@@ -32,6 +33,10 @@ export const antigravityAgent: AcpAgentDescriptor = {
       process.platform === "win32" && env.LOCALAPPDATA
         ? [join(env.LOCALAPPDATA, "agy", "bin"), cliBinDir]
         : [cliBinDir];
+    if (process.platform === "darwin" || process.platform === "linux") {
+      const userBin = join(homedir(), ".local", "bin");
+      if (existsSync(join(userBin, "agy"))) dirs.push(userBin);
+    }
     const missing = dirs.filter((dir) => !parts.includes(dir));
     const nextEnv = missing.length
       ? { ...env, [pathKey]: [...parts, ...missing].join(delimiter) }

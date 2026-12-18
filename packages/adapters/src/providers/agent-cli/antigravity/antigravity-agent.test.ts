@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   chmodSync,
   mkdirSync,
@@ -90,6 +91,29 @@ describe("antigravityAgent", () => {
     // The CLI's own tools keep their names, so the runtime still refuses them.
     expect(reported("run_command")).toBe("run_command");
   });
+
+  it.skipIf(process.platform === "win32")(
+    "finds the per-user agy install outside the GUI PATH and respects an explicit install",
+    async () => {
+      const home = useTestHome();
+      const bin = join(home, ".local", "bin");
+      const custom = join(home, "custom");
+      mkdirSync(bin, { recursive: true });
+      mkdirSync(custom);
+      writeFileSync(join(bin, "agy"), "#!/bin/sh\necho local\n", { mode: 0o700 });
+      const { env } = await antigravityAgent.launch({
+        files: home,
+        instructions: "",
+        toolServer: "",
+        env: { HOME: home, PATH: custom },
+      });
+      const run = () =>
+        execFileSync(antigravityAgent.command, ["--version"], { env, encoding: "utf8" }).trim();
+      expect(run()).toBe("local");
+      writeFileSync(join(custom, "agy"), "#!/bin/sh\necho custom\n", { mode: 0o700 });
+      expect(run()).toBe("custom");
+    },
+  );
 
   it("starts the CLI with a separate profile and HTTP MCP support", async () => {
     const operatorHome = useTestHome();

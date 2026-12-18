@@ -337,6 +337,78 @@ describe("composio file staging", () => {
     ).rejects.toThrow(/workspace/i);
   });
 
+  it.each([
+    ["GOOGLEDRIVE_DOWNLOAD_FILE", 50, 1],
+    ["GOOGLEDRIVE_DOWNLOAD_FILE", 8, 0],
+    ["OTHER_DOWNLOAD", 50, 0],
+  ] as const)("limits %s by workspace capacity %i", async (toolSlug, mib, count) => {
+    const { workspaceFiles, written } = makeWorkspaceFiles({});
+    const bytes = new Uint8Array(10 * 1024 * 1024 + 1);
+    await stageComposioDownloadResults({
+      toolSlug,
+      data: { name: "clip.mp4", s3url: "https://files.example.test/clip.mp4" },
+      workspaceFiles: { ...workspaceFiles, maxTransferBytes: mib * 1024 * 1024 },
+      signal: new AbortController().signal,
+      fetchImpl: async () => new Response(bytes),
+      resolve: publicResolve,
+    });
+    expect(written).toHaveLength(count);
+    if (count) expect(written[0]?.content.byteLength).toBe(bytes.byteLength);
+  });
+  it("can send a rendered video above the chat upload limit back to Drive", async () => {
+    const bytes = new Uint8Array(11 * 1024 * 1024);
+    bytes[bytes.length - 1] = 42;
+    const { workspaceFiles } = makeWorkspaceFiles({
+      "exports/clip.mp4": { bytes, mimeType: "video/mp4" },
+    });
+    const staged = await stageComposioUploadArgs({
+      workspaceFiles: { ...workspaceFiles, maxTransferBytes: 50 * 1024 * 1024 },
+      args: { file_to_upload: "exports/clip.mp4" },
+      fileFields: new Set(["file_to_upload"]),
+      toolkitSlug: "googledrive",
+      toolSlug: "GOOGLEDRIVE_UPLOAD_FILE",
+      uploadFile: async ({ file }) => {
+        expect(file.size).toBe(bytes.length);
+        expect(new Uint8Array(await file.slice(-1).arrayBuffer())[0]).toBe(42);
+        return { name: file.name, mimetype: file.type, s3key: "staged" };
+      },
+    });
+    expect(staged.file_to_upload).toEqual({
+      name: "clip.mp4",
+      mimetype: "video/mp4",
+      s3key: "staged",
+    });
+  });
+
+  it("charges partial reads to the Drive budget even if a stream fails", async () => {
+    const { workspaceFiles, written } = makeWorkspaceFiles({});
+    const chunk = new Uint8Array(1024 * 1024);
+    const fetchImpl = vi.fn(async () => {
+      let left = 26;
+      return new Response(
+        new ReadableStream({
+          pull(controller) {
+            if (left-- > 0) controller.enqueue(chunk);
+            else controller.error(new Error("disconnected"));
+          },
+        }),
+      );
+    });
+    await stageComposioDownloadResults({
+      toolSlug: "GOOGLEDRIVE_DOWNLOAD_FILE",
+      data: [1, 2, 3].map((i) => ({
+        name: "clip.mp4",
+        s3url: `https://files.example.test/${i}.mp4`,
+      })),
+      workspaceFiles: { ...workspaceFiles, maxTransferBytes: 50 * 1024 * 1024 },
+      signal: new AbortController().signal,
+      fetchImpl,
+      resolve: publicResolve,
+    });
+    expect(written).toHaveLength(0);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("downloads s3url file results into workspace downloads/ and attaches workspace_path", async () => {
     const { workspaceFiles, written } = makeWorkspaceFiles({});
     const bytes = new TextEncoder().encode("downloaded-body");

@@ -125,7 +125,7 @@ function ReviewPage({
         page && !draftId ? (sections) => setAnchors({ version: page.version, sections }) : undefined
       }
       share={
-        page ? (
+        page && !page.readOnly ? (
           draftId ? (
             <>
               <Button

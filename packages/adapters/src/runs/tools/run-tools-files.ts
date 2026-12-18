@@ -36,6 +36,7 @@ import {
   resolveDuplicateEffectGate,
   uncertainEffectResult,
 } from "../../approvals/approval-effect.js";
+import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import {
   outsideWorkspaceHome,
   resolveBotWorkspacePath,
@@ -723,22 +724,32 @@ export async function readWorkspaceFile(
   return { bytes };
 }
 
+/** The deployment and the computer can each impose a tighter limit. */
+export function connectorFileLimit(ctx: RunContext) {
+  return Math.min(
+    ctx.deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES,
+    sandboxKindCapabilities(ctx.computer?.kind).maxFileBytes ?? Infinity,
+  );
+}
+
 /** Reads a file from this bot's computer that a connector tool takes as a file input. */
 export function connectorFileReader(ctx: RunContext, call: ToolCall) {
   return async (filePath: string): Promise<ComputerFile> => {
     const { deps, bot, context } = ctx;
-    if (ctx.computer.available === false) {
+    if (!ctx.computer || ctx.computer.available === false) {
       throw new Error("no computer is configured for this bot");
     }
     const computer = await ctx.computer.get("tool", call.name);
+    const maxBytes = connectorFileLimit(ctx);
     let content: Uint8Array;
     try {
       content = await deps.sandbox.readFile(
         computer,
         resolveBotWorkspacePath(ctx.computer.mode, bot.id, filePath),
         context,
-        { maxBytes: deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES },
+        { maxBytes },
       );
+      if (content.byteLength > maxBytes) throw new SandboxFileTooLargeError(maxBytes);
     } catch (error) {
       if (error instanceof SandboxFileTooLargeError) throw error;
       throw new Error(`${filePath} was not found on your computer or could not be read`, {

@@ -1241,6 +1241,7 @@ model Member {
 }
 
 model Space {
+  incomingPageGrants PageSpaceGrant[]
   meetingSessions MeetingSession[]
   meetingAllowanceUses MeetingAllowanceUse[]
   aiDataConsents              AiDataConsent[]
@@ -3109,6 +3110,7 @@ model Page {
   updatedAt      DateTime      @default(now())
   versions       PageVersion[]
   grants         PageGrant[]
+  spaceGrants    PageSpaceGrant[]
   comments       PageComment[]
   readerStates   PageReaderState[]
   images         PageImage[]
@@ -3275,6 +3277,19 @@ model PageImage {
 
   @@unique([pageId, hash])
   @@map("page_images")
+}
+
+model PageSpaceGrant {
+  pageId       String
+  spaceId      String
+  page         Page    @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  space        Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  interact     Boolean @default(false)
+  firstVersion Int
+
+  @@id([pageId, spaceId])
+  @@index([spaceId, pageId])
+  @@map("page_space_grants")
 }
 
 model PageGrant {

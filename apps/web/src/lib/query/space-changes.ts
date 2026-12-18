@@ -84,6 +84,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["pageReviews", "get"],
     ["pageReviews", "list"],
     ["pageReviews", "grants"],
+    ["pageReviews", "spaceAccess"],
     ["pageReviews", "comments"],
     ["pageReviews", "draft"],
   ],

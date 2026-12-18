@@ -57,14 +57,14 @@ it("says under a choice only what its title does not", async () => {
   await show("private");
   expect(choices()).toEqual([
     "Only you",
-    "Specific people",
+    "People and Spaces",
     "Anyone with the linkCan view without signing in",
   ]);
   // Turning the link off warns what that does to everyone holding it.
   await show("link");
   expect(choices()).toEqual([
     "Only youThe shared link stops working",
-    "Specific peopleThe shared link stops working",
+    "People and SpacesThe shared link stops working",
     "Anyone with the linkCan view without signing in",
   ]);
   await act(async () => root.unmount());

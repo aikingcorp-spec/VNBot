@@ -19,6 +19,7 @@ type Props = {
   confirm?: { name: string; label: string };
   submitLabel: string;
   doneMessage?: string;
+  failureMessage?: string;
 };
 
 const {
@@ -26,11 +27,12 @@ const {
   hidden = {},
   confirm,
   submitLabel,
+  failureMessage = "Could not submit. Try again.",
   doneMessage = "Thanks. We'll email you when it's reviewed.",
 } = Astro.props;
 ---
 
-<form class="plugin-form" action={PLUGIN_SUBMISSIONS_URL} data-plugin-form novalidate>
+<form class="plugin-form" action={PLUGIN_SUBMISSIONS_URL} data-plugin-form data-failure={failureMessage} novalidate>
   {Object.entries(hidden).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
   {
     fields.map((field) => (
@@ -132,6 +134,7 @@ const {
     event.preventDefault();
     if (!error || !done) return;
     clearIssues();
+    const failure = form.dataset.failure || "Could not submit. Try again.";
     const fields = [...form.elements].filter(
       (field): field is HTMLInputElement | HTMLTextAreaElement =>
         field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement,
@@ -165,10 +168,10 @@ const {
         issues?: Issue[];
       };
       showIssues(
-        result.issues ?? [{ field: "", message: result.error ?? "Could not submit. Try again." }],
+        result.issues ?? [{ field: "", message: result.error ?? failure }],
       );
     } catch {
-      showIssues([{ field: "", message: "Could not submit. Try again." }]);
+      showIssues([{ field: "", message: failure }]);
     } finally {
       if (button) button.disabled = false;
     }

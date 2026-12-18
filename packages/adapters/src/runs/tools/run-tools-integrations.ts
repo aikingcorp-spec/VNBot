@@ -1,7 +1,6 @@
 import path from "node:path";
 import type { ConnectorApp, ConnectorWorkspaceFiles } from "@rakazo/adapter-kit";
-import { BOT_OUTPUT_MAX_BYTES } from "@rakazo/contracts";
-import { inferAttachmentMimeType, isBackgroundRunTrigger, redactSecrets } from "@rakazo/core";
+import { isBackgroundRunTrigger, redactSecrets } from "@rakazo/core";
 import { normalizedHttpUrl } from "@rakazo/core/egress";
 import { getLogger } from "@rakazo/logging";
 import { executeCloudAgentTool } from "../../cloud-agents/cloud-agent-service.js";
@@ -36,7 +35,7 @@ import {
 import { modelCreditBillingEnabled } from "../turn/run-model.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { toolAskFor } from "./run-tool-questions.js";
-import { connectorFileReader } from "./run-tools-files.js";
+import { connectorFileLimit, connectorFileReader } from "./run-tools-files.js";
 import { requestSecret } from "./run-tools-secrets.js";
 
 function sanitizeDownloadFilename(rawName: string): string {
@@ -47,24 +46,12 @@ function sanitizeDownloadFilename(rawName: string): string {
 
 function connectorWorkspaceFiles(ctx: RunContext, call: ToolCall): ConnectorWorkspaceFiles {
   const { deps, bot, context } = ctx;
-  // A file the bot sends out from its computer is bot output, held to the same limit as one
-  // it attaches to its chat.
-  const maxBytes = deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES;
+  const read = connectorFileReader(ctx, call);
   return {
+    maxTransferBytes: connectorFileLimit(ctx),
     async readFile(rawPath: string) {
-      const storedPath = resolveBotWorkspacePath(ctx.computer.mode, bot.id, rawPath);
-      const bytes = await deps.sandbox.readFile(
-        await ctx.computer.get("tool", call.name),
-        storedPath,
-        context,
-        { maxBytes },
-      );
-      const name = path.posix.basename(storedPath) || "file";
-      return {
-        name,
-        mimeType: inferAttachmentMimeType(name) ?? "application/octet-stream",
-        bytes,
-      };
+      const { name, mimeType, content } = await read(rawPath);
+      return { name, mimeType, bytes: content };
     },
     async writeFile(rawName: string, bytes: Uint8Array) {
       const relativePath = `downloads/${sanitizeDownloadFilename(rawName)}`;
@@ -109,7 +96,9 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
         ...allowedContext,
         workspaceFiles:
           allowedContext.workspaceFiles ??
-          (ctx.computer?.available === false ? undefined : connectorWorkspaceFiles(ctx, call)),
+          (!ctx.computer || ctx.computer.available === false
+            ? undefined
+            : connectorWorkspaceFiles(ctx, call)),
         askPerson: toolAskFor(ctx),
         readComputerFile: connectorFileReader(ctx, call),
       },

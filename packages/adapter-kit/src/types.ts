@@ -32,6 +32,7 @@ export interface AdapterContext {
 }
 
 export interface ConnectorWorkspaceFiles {
+  readonly maxTransferBytes?: number;
   /** Read a file from this bot's workspace, enforcing workspace containment and size limits. */
   readFile(path: string): Promise<{ name: string; mimeType: string; bytes: Uint8Array }>;
   /** Write a downloaded file into this bot's workspace and return its workspace-relative path. */

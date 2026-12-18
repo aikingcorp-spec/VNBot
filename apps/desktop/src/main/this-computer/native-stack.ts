@@ -51,7 +51,7 @@ import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import { prepareWindowsNativeBundle } from "../windows-links.js";
 import { allocateLoopbackPort, portFreeOnLoopback } from "./local-stack.js";
 import { runNativeCommand } from "./native-command.js";
-import { childEnvironment, nativeEnvironment } from "./native-environment.js";
+import { childEnvironment, nativeEnvironment, workerEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
 import { startManagedSupervisor } from "./native-supervisor.js";
 import { verifyNativeStackOrigin } from "./stack-identity-request.js";
@@ -845,7 +845,7 @@ export class NativeStackController {
         executable: node,
         args: [path.join(jsBundle, entry)],
         cwd: prepared.root,
-        env: serviceEnv,
+        env: name === "worker" ? workerEnvironment(serviceEnv) : serviceEnv,
         ready,
         onUnexpectedExit,
         logFile: path.join(logsDir, `${name}.log`),

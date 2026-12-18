@@ -626,7 +626,6 @@ export function accountRoutes(ctx: RouterContext) {
                   : spaceChange !== "meetingCalendar" &&
                     spaceChange !== "nativeCalendar" &&
                     spaceChange !== "deviceWork" &&
-                    spaceChange !== "pages" &&
                     spaceChange !== "deploymentModel" &&
                     spaceChange !== "botTemplates" &&
                     spaceChange !== "preferences" &&
