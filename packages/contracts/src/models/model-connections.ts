@@ -511,7 +511,11 @@ export const ModelCatalogEntrySchema = z.object({
    * desktop app can install the CLI and run that sign-in itself (`cliSignIn` on its bridge).
    */
   cliSetup: z
-    .object({ signInCommand: z.string(), desktopSignIn: z.boolean().optional() })
+    .object({
+      signInCommand: z.string(),
+      desktopSignIn: z.boolean().optional(),
+      webSignIn: z.boolean().optional(),
+    })
     .optional(),
   reasoning: z.boolean().optional(),
   thinkingLevels: z.array(ThinkingLevelSchema).optional(),

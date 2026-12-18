@@ -22,6 +22,7 @@ import { useCopyText } from "../../lib/copy-text";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { CompatibleKeyField } from "./compatible-key-field";
 import { ModelApiKeyAdvice } from "./ModelApiKeyAdvice";
+import { useAntigravitySignIn } from "./use-antigravity-sign-in";
 
 import type { ModelSettingsState } from "./use-model-settings";
 
@@ -121,11 +122,20 @@ export function ConnectionControls({
   | "updateApiKey"
   | "zeroDataRetention"
 >) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const vi = i18n.locale === "vi";
   const provider = selected?.provider;
   const providerLabel = selected?.label;
-  // Only a provider that declares a desktop sign-in offers the install button.
-  const setup = selected?.cliSetup?.desktopSignIn ? desktopBridge()?.cliSignIn : undefined;
+  const nativeSetup = selected?.cliSetup?.desktopSignIn ? desktopBridge()?.cliSignIn : undefined;
+  const web = useAntigravitySignIn(
+    Boolean(
+      selected?.cliSetup?.webSignIn &&
+        !nativeSetup &&
+        provider === "antigravity-cli" &&
+        window.isSecureContext !== false,
+    ),
+  );
+  const setup = nativeSetup ?? web.setup;
   const [stage, setStage] = useState<"hidden" | "ready" | "waiting" | "code" | "failed">("hidden");
   const pendingSetup = useRef(false);
   const [authCode, setAuthCode] = useState("");
@@ -372,6 +382,23 @@ export function ConnectionControls({
                     Installation or sign-in failed. Check your connection and try again.
                   </Trans>
                 </Notice>
+              ) : null}
+              {web.setup ? (
+                <p className="text-body-sm">
+                  {vi
+                    ? "Đăng nhập Google trong trình duyệt này rồi dán mã bên dưới. AGY sẽ được cài nếu cần trên máy chạy bot. Bot trên máy đó có thể dùng hạn mức Google của bạn."
+                    : "Sign in to Google in this browser, then paste the code below. AGY will be installed if needed on the bot host. Bots there can use your Google quota."}
+                </p>
+              ) : null}
+              {stage === "code" && web.setup && web.googleUrl ? (
+                <a
+                  href={web.googleUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="underline"
+                >
+                  {vi ? "Mở lại trang đăng nhập Google" : "Open Google sign-in again"}
+                </a>
               ) : null}
               {stage === "code" ? (
                 <>

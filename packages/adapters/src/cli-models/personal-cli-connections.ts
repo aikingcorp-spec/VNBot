@@ -9,6 +9,7 @@ import {
 } from "../models/model-provider-allowlist.js";
 import type { ModelProviderDefinition } from "../models/model-provider-registry.js";
 import { modelProviderDefinition } from "../models/model-provider-registry.js";
+import { ANTIGRAVITY_CLI_PROVIDER_ID } from "../providers/agent-cli/antigravity/provider-id.js";
 import type { AcpAgentDescriptor } from "../runtime/acp/acp-agent.js";
 import type { ProbedCliModels } from "../runtime/acp/acp-probe.js";
 import { probeAcpAgent, raceAbort } from "../runtime/acp/acp-probe.js";
@@ -88,6 +89,7 @@ export async function personalCliCatalogEntries(deps: {
       images: descriptor.acceptsImages === true,
       cliSetup: {
         signInCommand: info.connection.signInCommand,
+        ...(descriptor.id === ANTIGRAVITY_CLI_PROVIDER_ID ? { webSignIn: true } : {}),
         ...(info.connection.desktopSignIn ? { desktopSignIn: true } : {}),
       },
     });

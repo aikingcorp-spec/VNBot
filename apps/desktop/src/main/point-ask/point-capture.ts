@@ -50,7 +50,7 @@ export type ShotSize = { width: number; height: number };
 export type Shot = Pick<DesktopCapturerSource, "display_id" | "thumbnail">;
 
 type RegionResult =
-  | { ok: true; app: string | null; crop: string; mixed: boolean }
+  | { ok: true; app: string | null; crop: string; mixed: boolean; liveWindowKey?: string }
   | { ok: false; reason: Refusal | "screen" };
 
 export async function capturePointRegion(deps: {
@@ -73,12 +73,19 @@ export async function capturePointRegion(deps: {
     const windows = await backend.windowsIn(rect, signal);
     const verdict = regionVerdict(windows);
     if (!verdict.ok) return verdict;
+    // Offer Live only when the coverage check and every accessibility sample agree.
+    const window = windows?.length === 1 ? windows[0] : undefined;
+    let liveWindowKey =
+      window?.appId && Number.isSafeInteger(window.pid) && window.pid > 0
+        ? `${window.pid}:${window.appId}`
+        : undefined;
     for (const point of regionProbePoints(rect)) {
       signal.throwIfAborted();
       const hit = await backend.hit(point, signal);
       const probe = acceptHit(hit, { ownPids, newKey: randomUUID, point });
       if (probe.kind === "refused") return { ok: false, reason: probe.reason };
       if (probe.kind === "none") return refused;
+      if (probe.target.windowKey !== liveWindowKey) liveWindowKey = undefined;
       if (deps.windowKey && probe.target.windowKey !== deps.windowKey) return refused;
     }
     const app = verdict.app
@@ -107,7 +114,13 @@ export async function capturePointRegion(deps: {
     if (!width || !height || crop.isEmpty()) return refused;
     if (Math.max(width, height) > MAX_CROP_EDGE)
       crop = crop.resize(width > height ? { width: MAX_CROP_EDGE } : { height: MAX_CROP_EDGE });
-    return { ok: true, app: mixed ? null : app, crop: crop.toDataURL(), mixed };
+    return {
+      ok: true,
+      app: mixed ? null : app,
+      crop: crop.toDataURL(),
+      mixed,
+      ...(!mixed && app && liveWindowKey ? { liveWindowKey } : {}),
+    };
   } catch {
     return refused;
   }

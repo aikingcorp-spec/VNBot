@@ -160,10 +160,13 @@ export function PointAskLayout({
         return vi
           ? "Kết thúc cuộc gọi hiện tại trước khi gọi Live."
           : "End the current call before starting Live.";
-      if (state.sources.length !== 1 || state.sources[0]?.source.role === "region")
+      if (
+        state.sources.length !== 1 ||
+        (state.sources[0]?.source.role === "region" && !state.liveApp)
+      )
         return vi
-          ? "Nhấp vào một mục trong cửa sổ ứng dụng. Live không hỗ trợ vùng ảnh hoặc nhiều mục."
-          : "Click one item in an app window. Live cannot use a region or multiple items.";
+          ? "Chọn một mục hoặc khoanh vùng trong một cửa sổ mà VNBot nhận diện được."
+          : "Select one item or region within a single recognized app window.";
       if (!state.liveDeviceId)
         return vi
           ? "Kiểm tra quyền dùng máy này trong Cài đặt → Máy tính, rồi chọn lại cửa sổ."

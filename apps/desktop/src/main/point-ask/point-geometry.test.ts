@@ -229,6 +229,14 @@ describe("regions", () => {
     window: { pid: 3, appId: "mail", app: "Mail", title: "", frame: laptop.bounds },
     chain: [{ role: "Text", value: "Message", frame: box(20, 50, 50, 50) }],
   });
+  it("binds an image-only region to one verified app and refuses a mixed target for Live", async () => {
+    const imageHit = async () => ({ ...(await text()), chain: [] });
+    expect(await region({}, imageHit).result).toMatchObject({ ok: true, liveWindowKey: "3:mail" });
+    expect(await region({ pid: 9 }, imageHit).result).not.toHaveProperty("liveWindowKey");
+    expect(
+      await region({}, imageHit, undefined, { own: [box(60, 90, 400, 300)] }).result,
+    ).not.toHaveProperty("liveWindowKey");
+  });
   const crop = vi.fn();
   it.each([
     ["shows another window than the one clicked", { windowKey: "9:notes" }],

@@ -66,125 +66,130 @@ it.each(["composing", "panel"] as const)(
   },
 );
 
-it("keeps the focused draft when live control becomes available or goes away", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-  const host = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(host);
-  const active = { id: "bot", name: "Bot" };
-  const shareWindow = vi.fn(async () => "grant");
-  const pointAsk = {
-    bridge: { layout: vi.fn(async () => {}), shareWindow },
-    state: {
-      session: 2,
-      phase: "composing",
-      botId: active.id,
-      liveDeviceId: "device",
-      sources: [{ key: "pick", source: { app: "Notes", role: "text", label: "Title" } }],
-    },
-    active,
-    bots: [active],
-    navigate: vi.fn(),
-  } as unknown as PointAsk;
-  const show = (live: boolean, pointCredentialId?: string) =>
-    act(async () =>
-      root.render(
-        <PointAskLayout
-          pointAsk={{ ...pointAsk, live, pointCredentialId }}
-          transcript={null}
-          composer={<textarea name="chat-message" />}
-        />,
-      ),
+it.each(["text", "region"] as const)(
+  "keeps focus and requires window consent for a recognized %s selection",
+  async (role) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
     );
-  try {
-    await show(false);
-    const unavailable = host.querySelector("button")!;
-    expect(unavailable?.textContent).toContain("Live");
-    expect(unavailable.querySelector("svg")).toBeTruthy();
-    await act(async () => unavailable.click());
-    expect(host.querySelector("[role=status]")?.textContent).toMatch(/voice/i);
-    await act(async () => unavailable.click());
-    const state = pointAsk.state;
-    const noDevice = { ...state, liveDeviceId: undefined };
-    for (const [preview, reason] of [
-      [noDevice, /device/i],
-      [
-        {
-          ...state,
-          sources: [{ key: "r", source: { app: "Notes", role: "region", label: "Area" } }],
-        },
-        /region/i,
-      ],
-    ] as const) {
-      await act(async () =>
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const active = { id: "bot", name: "Bot" };
+    const shareWindow = vi.fn(async () => "grant");
+    const pointAsk = {
+      bridge: { layout: vi.fn(async () => {}), shareWindow },
+      state: {
+        session: 2,
+        phase: "composing",
+        botId: active.id,
+        liveDeviceId: "device",
+        liveApp: "notes",
+        sources: [{ key: "pick", source: { app: "Notes", role, label: "Title" } }],
+      },
+      active,
+      bots: [active],
+      navigate: vi.fn(),
+    } as unknown as PointAsk;
+    const show = (live: boolean, pointCredentialId?: string) =>
+      act(async () =>
         root.render(
           <PointAskLayout
-            pointAsk={{
-              ...pointAsk,
-              state: { ...preview, sources: [...preview.sources] },
-              live: true,
-            }}
+            pointAsk={{ ...pointAsk, live, pointCredentialId }}
             transcript={null}
             composer={<textarea name="chat-message" />}
           />,
         ),
       );
-      const button = host.querySelector("button")!;
-      expect(button.textContent).toContain("Live");
-      await act(async () => button.click());
-      expect(host.querySelector("[role=status]")?.textContent).toMatch(reason);
-      await act(async () => button.click());
+    try {
+      await show(false);
+      const unavailable = host.querySelector("button")!;
+      expect(unavailable?.textContent).toContain("Live");
+      expect(unavailable.querySelector("svg")).toBeTruthy();
+      await act(async () => unavailable.click());
+      expect(host.querySelector("[role=status]")?.textContent).toMatch(/voice/i);
+      await act(async () => unavailable.click());
+      const state = pointAsk.state;
+      const noDevice = { ...state, liveDeviceId: undefined };
+      for (const [preview, reason] of [
+        [noDevice, /device/i],
+        [
+          {
+            ...state,
+            liveApp: undefined,
+            sources: [{ key: "r", source: { app: "Notes", role: "region", label: "Area" } }],
+          },
+          /region/i,
+        ],
+      ] as const) {
+        await act(async () =>
+          root.render(
+            <PointAskLayout
+              pointAsk={{
+                ...pointAsk,
+                state: { ...preview, sources: [...preview.sources] },
+                live: true,
+              }}
+              transcript={null}
+              composer={<textarea name="chat-message" />}
+            />,
+          ),
+        );
+        const button = host.querySelector("button")!;
+        expect(button.textContent).toContain("Live");
+        await act(async () => button.click());
+        expect(host.querySelector("[role=status]")?.textContent).toMatch(reason);
+        await act(async () => button.click());
+      }
+      expect(shareWindow).not.toHaveBeenCalled();
+      expect(startLive).not.toHaveBeenCalled();
+      const input = host.querySelector("textarea")!;
+      input.focus();
+      input.value = "unsent draft";
+      await show(false, "account");
+      expect(host.querySelectorAll("button")).toHaveLength(1);
+      expect(host.querySelector("[role=status]")).toBeNull();
+      const accountLabel = host.querySelector("button")?.textContent;
+      expect(document.activeElement).toBe(input);
+      const clickLive = () =>
+        act(async () => {
+          host.querySelector("button")!.click();
+          await vi.dynamicImportSettled();
+        });
+      await clickLive();
+      expect(shareWindow).toHaveBeenCalledWith(2, true);
+      expect(startLive).toHaveBeenCalledWith(
+        expect.objectContaining({
+          account: expect.objectContaining({ credentialId: "account" }),
+          screen: expect.objectContaining({ liveGrant: "grant", deviceId: "device" }),
+        }),
+      );
+      await show(true);
+      expect(shareWindow).toHaveBeenCalledWith(2, false);
+      await show(true, "account");
+      expect(host.querySelectorAll("button")).toHaveLength(1);
+      expect(host.querySelector("button")?.textContent).toBe(accountLabel);
+      await show(true);
+      expect(host.querySelectorAll("button")).toHaveLength(1);
+      expect(host.querySelector("button")?.textContent).toBe(accountLabel);
+      expect(document.activeElement).toBe(input);
+      await clickLive();
+      expect(startLive).toHaveBeenLastCalledWith(
+        expect.objectContaining({ account: undefined, botId: "bot" }),
+      );
+      await show(false);
+      expect(host.querySelector("textarea")?.value).toBe("unsent draft");
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
     }
-    expect(shareWindow).not.toHaveBeenCalled();
-    expect(startLive).not.toHaveBeenCalled();
-    const input = host.querySelector("textarea")!;
-    input.focus();
-    input.value = "unsent draft";
-    await show(false, "account");
-    expect(host.querySelectorAll("button")).toHaveLength(1);
-    expect(host.querySelector("[role=status]")).toBeNull();
-    const accountLabel = host.querySelector("button")?.textContent;
-    expect(document.activeElement).toBe(input);
-    const clickLive = () =>
-      act(async () => {
-        host.querySelector("button")!.click();
-        await vi.dynamicImportSettled();
-      });
-    await clickLive();
-    expect(shareWindow).toHaveBeenCalledWith(2, true);
-    expect(startLive).toHaveBeenCalledWith(
-      expect.objectContaining({
-        account: expect.objectContaining({ credentialId: "account" }),
-        screen: expect.objectContaining({ liveGrant: "grant", deviceId: "device" }),
-      }),
-    );
-    await show(true);
-    expect(shareWindow).toHaveBeenCalledWith(2, false);
-    await show(true, "account");
-    expect(host.querySelectorAll("button")).toHaveLength(1);
-    expect(host.querySelector("button")?.textContent).toBe(accountLabel);
-    await show(true);
-    expect(host.querySelectorAll("button")).toHaveLength(1);
-    expect(host.querySelector("button")?.textContent).toBe(accountLabel);
-    expect(document.activeElement).toBe(input);
-    await clickLive();
-    expect(startLive).toHaveBeenLastCalledWith(
-      expect.objectContaining({ account: undefined, botId: "bot" }),
-    );
-    await show(false);
-    expect(host.querySelector("textarea")?.value).toBe("unsent draft");
-  } finally {
-    await act(async () => root.unmount());
-    host.remove();
-    vi.unstubAllGlobals();
-  }
-});
+  },
+);
 
 it("types what the user typed over the picker once the composer can take it", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

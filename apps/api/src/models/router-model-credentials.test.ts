@@ -127,6 +127,33 @@ describe("model credential persistence", () => {
     return response;
   }
 
+  it("requires a secure browser session for Antigravity and refuses executable input", async () => {
+    const { handler } = persistDeps();
+    const attempt = { action: "cancel", loginId: crypto.randomUUID() };
+    const rpc = async (origin: string, cookie: boolean, input: unknown = attempt) => {
+      const request = new Request("https://example.test/rpc/models/antigravitySignIn", {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ json: input }),
+      });
+      return handle(handler, request, {
+        prefix: "/rpc",
+        context: {
+          actor,
+          request,
+          sessionId: "synthetic",
+          browserSessionCookie: cookie ? "synthetic" : undefined,
+        },
+      });
+    };
+    expect((await rpc("https://example.test", false)).status).toBe(403);
+    expect((await rpc("http://example.test", true)).status).toBe(403);
+    expect(
+      (await rpc("https://example.test", true, { ...attempt, executable: "unexpected" })).status,
+    ).toBe(400);
+    expect((await rpc("https://example.test", true)).status).toBe(200);
+  });
+
   const privateConnect = {
     provider: "openai-compatible",
     baseUrl: "http://127.0.0.1:11434/v1",
