@@ -1,10 +1,19 @@
 import type { WebContents } from "electron";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { desktopLocale, startDesktopLocale } from "../i18n.js";
 import type { IpcCaller } from "../ipc/ipc.js";
 import type { MacAppHandler } from "./mac-apps.js";
 import { createMacApps, reviewPages } from "./mac-apps.js";
 import { createNotesHandler } from "./notes.js";
 import { verifyMacClaim } from "./verify-claim.js";
+
+const originalLocale = desktopLocale();
+beforeEach(() => {
+  startDesktopLocale("en", "en-US");
+});
+afterEach(() => {
+  startDesktopLocale(originalLocale, "en-US");
+});
 
 const caller = (sender = {} as WebContents) => ({ sender, senderFrame: null }) as IpcCaller;
 

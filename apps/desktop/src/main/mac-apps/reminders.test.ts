@@ -1,8 +1,17 @@
 import type { CalendarOperation } from "@rakazo/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { desktopLocale, startDesktopLocale } from "../i18n.js";
 import type { MacAppContext } from "./mac-apps.js";
 import type { MacHelperAnswer } from "./mac-helper.js";
 import { remindersHandler } from "./reminders.js";
+
+const originalLocale = desktopLocale();
+beforeEach(() => {
+  startDesktopLocale("en", "en-US");
+});
+afterEach(() => {
+  startDesktopLocale(originalLocale, "en-US");
+});
 
 const errands = { accountId: "icloud", listId: "errands" };
 const lists = [

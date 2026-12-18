@@ -14,6 +14,8 @@ it.each([false, true])(
     const requests: string[] = [];
     const deps = {
       prisma: {
+        user: { findUnique: async () => ({ timezone: "UTC" }) },
+        message: { findUnique: async () => null },
         bot: { findFirst: async () => ({ id: "bot", name: "Bot", instructions: "" }) },
         spaceMember: { findUnique: async () => ({ role: "member" }) },
         spaceSettingOverride: { findUnique: async () => null },

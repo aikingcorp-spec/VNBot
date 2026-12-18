@@ -72,7 +72,7 @@ describe("tool status lines", () => {
     const source = readFileSync(
       fileURLToPath(
         new URL(
-          "../../../../packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts",
+          "../../../../packages/adapters/src/runtime/pi/tools/tool-activity.ts",
           import.meta.url,
         ),
       ),

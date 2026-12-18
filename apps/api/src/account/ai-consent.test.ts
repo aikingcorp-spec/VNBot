@@ -231,11 +231,11 @@ describe("consent grants", () => {
         "Cursor",
       ]),
     );
-    const key = first.find((entry) => entry.name.includes("https://t3.example.test"))!.key;
+    const key = first.find((entry) => entry.name === "T3 Code (https://t3.example.test)")!.key;
     const moved = await recipients("https://t3-2.example.test/mcp");
-    expect(moved.find((entry) => entry.name.includes("https://t3-2.example.test"))!.key).not.toBe(
-      key,
-    );
+    expect(
+      moved.find((entry) => entry.name === "T3 Code (https://t3-2.example.test)")!.key,
+    ).not.toBe(key);
   });
   it("allows what an agent's own check showed, wherever its work goes", async () => {
     const { deps, actor, upsert } = setup();

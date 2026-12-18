@@ -587,7 +587,10 @@ describe("updater orchestration", () => {
       listed: ok("20260101000000_init,20260201000000_drop_column"),
       expected: "20260101000000_init,20260201000000_drop_column",
     },
-    { listed: failed("No such image: ghcr.io/elie222/rakazo/app:v1.0.0"), expected: undefined },
+    {
+      listed: failed("No such image: ghcr.io/aikingcorp-spec/vnbot/app:v1.0.0"),
+      expected: undefined,
+    },
   ])(
     "passes the running release's migrations to the migration run: $expected",
     async ({ listed, expected }) => {
@@ -604,12 +607,12 @@ describe("updater orchestration", () => {
         return ok();
       };
       const response = await request(createUpdaterApp(fixture.config, { run }), "/apply", {
-        repoUrl: "https://github.com/elie222/rakazo",
+        repoUrl: "https://github.com/aikingcorp-spec/vnbot",
         branch: "main",
       });
       expect(((await response.json()) as ServerUpdateRun).ok).toBe(true);
       expect(listings).toEqual([
-        expect.arrayContaining(["--pull", "never", "ghcr.io/elie222/rakazo/app:v1.0.0"]),
+        expect.arrayContaining(["--pull", "never", "ghcr.io/aikingcorp-spec/vnbot/app:v1.0.0"]),
       ]);
       expect(composeEnv).toHaveLength(1);
       expect(composeEnv[0]?.RAKAZO_DEPLOYED_MIGRATIONS).toBe(expected);
@@ -827,7 +830,7 @@ describe("updater orchestration", () => {
       const fixture = await deployment("RAKAZO_IMAGE_TAG=latest\n");
       const run: UpdaterCommandRunner = async () => ok(output);
       const response = await request(createUpdaterApp(fixture.config, { run }), "/apply", {
-        repoUrl: "https://github.com/elie222/rakazo",
+        repoUrl: "https://github.com/aikingcorp-spec/vnbot",
         branch: "main",
         channel: "main",
       });
@@ -844,7 +847,7 @@ describe("updater orchestration", () => {
     const run: UpdaterCommandRunner = async (command, args) => {
       if (command === "git" && args.includes("--heads"))
         return ok(`${"3".repeat(40)}\trefs/heads/main\n`);
-      if (command === "docker" && args.includes("ghcr.io/elie222/rakazo/app:edge")) {
+      if (command === "docker" && args.includes("ghcr.io/aikingcorp-spec/vnbot/app:edge")) {
         return ok(`${targetCommit}\n${targetCommit}\n`);
       }
       return ok();

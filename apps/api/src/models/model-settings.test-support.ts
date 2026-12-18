@@ -116,6 +116,7 @@ export function setupModelSettings(
     bot: { findMany: vi.fn(async () => []) },
     routine: { findMany: vi.fn(async () => []) },
     space: {
+      findUniqueOrThrow: vi.fn(async () => ({ organization: { allowPersonalModels: true } })),
       findFirst: vi.fn(async () => ({ organization: { modelCredits: { mode: "credits" } } })),
       findUnique: vi.fn(async () => null),
     },

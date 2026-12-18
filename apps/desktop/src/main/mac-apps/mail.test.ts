@@ -1,9 +1,18 @@
 import vm from "node:vm";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { desktopLocale, startDesktopLocale } from "../i18n.js";
 import type { MacAppContext } from "./mac-apps.js";
 import type { MacHelperAnswer } from "./mac-helper.js";
 import { createMailHandler } from "./mail.js";
 import { MAIL_SCRIPT } from "./mail-script.js";
+
+const originalLocale = desktopLocale();
+beforeEach(() => {
+  startDesktopLocale("en", "en-US");
+});
+afterEach(() => {
+  startDesktopLocale(originalLocale, "en-US");
+});
 
 const message = {
   messageId: "<example@example.test>",
@@ -30,30 +39,38 @@ function setup(answers: Record<string, MacHelperAnswer> = {}, confirmed = true) 
 }
 
 describe("mail handler", () => {
-  it("names the message in the read confirmation and reads it from the inbox", async () => {
-    const read = { ...message, to: ["owner@example.test"], cc: [], text: "Draft attached." };
-    const { handler, context, run } = setup({ read_mac_mail: { ok: true, data: read } });
-    const prepared = await handler.prepare(
-      { action: "read_mac_mail", input: { messageId: message.messageId } },
-      context,
-    );
-    expect(context.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        detail: `${message.account}\nInbox\n${message.subject}\n${message.from}`,
-      }),
-    );
-    if (!("perform" in prepared)) throw new Error("expected a confirmed read");
-    expect(await prepared.perform()).toEqual({ status: "ok", data: read });
-    expect(run).toHaveBeenCalledWith({
-      action: "read_mac_mail",
-      input: expect.objectContaining({
-        messageId: message.messageId,
-        mailbox: "inbox",
-        localId: 1,
-        accountId: "primary",
-      }),
-    });
-  });
+  it.each([
+    ["en", "Read email?", "Inbox"],
+    [null, "Đọc email?", "Hộp thư đến"],
+  ] as const)(
+    "names the message before reading the inbox with saved locale %s",
+    async (locale, title, inbox) => {
+      startDesktopLocale(locale, "en-US");
+      const read = { ...message, to: ["owner@example.test"], cc: [], text: "Draft attached." };
+      const { handler, context, run } = setup({ read_mac_mail: { ok: true, data: read } });
+      const prepared = await handler.prepare(
+        { action: "read_mac_mail", input: { messageId: message.messageId } },
+        context,
+      );
+      expect(context.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title,
+          detail: `${message.account}\n${inbox}\n${message.subject}\n${message.from}`,
+        }),
+      );
+      if (!("perform" in prepared)) throw new Error("expected a confirmed read");
+      expect(await prepared.perform()).toEqual({ status: "ok", data: read });
+      expect(run).toHaveBeenCalledWith({
+        action: "read_mac_mail",
+        input: expect.objectContaining({
+          messageId: message.messageId,
+          mailbox: "inbox",
+          localId: 1,
+          accountId: "primary",
+        }),
+      });
+    },
+  );
 
   it("keeps incoming headers on their own lines and reads no content after cancellation", async () => {
     const { handler, context, run } = setup(
