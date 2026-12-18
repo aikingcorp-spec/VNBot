@@ -5,6 +5,7 @@ import {
   AccountBeingDeletedError,
   AccountDeactivatedError,
   bootstrapSessionSpace,
+  runAsSystem,
 } from "@rakazo/db";
 import type { BetterAuthOptions } from "better-auth";
 import { betterAuth } from "better-auth";
@@ -190,7 +191,9 @@ export function directoryAdmission(prisma: PrismaClient, enabled: boolean | unde
         const source = oidc ? "oidc" : (await provisioned(user.id)) ? "scim" : undefined;
         if (source && (await enroll({ userId: user.id, email: user.email, source }))) return;
       }
-      await bootstrapSessionSpace(prisma, user);
+      await runAsSystem("provision the account's first Space", () =>
+        bootstrapSessionSpace(prisma, user),
+      );
     } catch (error) {
       if (error instanceof AccountBeingDeletedError)
         throw new APIError("CONFLICT", { code: error.code, message: error.message });
