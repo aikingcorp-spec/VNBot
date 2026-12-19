@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { VNBOT_HELP } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import {
   captureScreenshot,
@@ -98,7 +99,7 @@ test("ordinary accounts can add personal MCP connections without server setup", 
   await expect(page.getByRole("alert")).toContainText(message);
   await expect(page.getByRole("link", { name: "Troubleshoot", exact: true })).toHaveAttribute(
     "href",
-    "https://vnbot.run/help/",
+    VNBOT_HELP.mcpRedirect,
   );
   await captureScreenshot(page, testInfo, "personal-mcp-callback-mismatch");
   await page.unroute("**/rpc/mcp/servers/connect");

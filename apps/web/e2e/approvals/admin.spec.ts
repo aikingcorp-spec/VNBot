@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { VNBOT_HELP } from "@rakazo/core";
 import {
   captureScreenshot,
   completeOnboarding,
@@ -25,7 +26,7 @@ test("server admins can open the admin tools from one page", async ({ page }, te
   await expect(page.getByText("This server is 21 days behind v0.18.0.")).toBeVisible();
   await expect(page.getByRole("link", { name: "How to upgrade" })).toHaveAttribute(
     "href",
-    "https://vnbot.run/tu-van-hanh/",
+    VNBOT_HELP.serverUpgrade,
   );
   const freeAccess = page.getByRole("link", { name: "Free access" });
   const pluginSubmissions = page.getByRole("link", { name: "Plugin submissions" });

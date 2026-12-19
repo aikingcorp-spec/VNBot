@@ -7,7 +7,7 @@ import {
   SANDBOX_SIZE_HOURLY_COST_MICROS,
   sandboxAllowanceHours,
 } from "@rakazo/contracts";
-import { signupRequiresEmailVerification } from "@rakazo/core";
+import { signupRequiresEmailVerification, VNBOT_HELP } from "@rakazo/core";
 import {
   captureScreenshot,
   completeOnboarding,
@@ -545,7 +545,7 @@ test("an early user whose free period ended can still self-host", async ({ page 
   await page.reload();
   await expect(page.getByRole("link", { name: "self-host" })).toHaveAttribute(
     "href",
-    "https://vnbot.run/tu-van-hanh/",
+    VNBOT_HELP.selfHost,
   );
   await captureScreenshot(page, testInfo, "billing-free-period-ended");
 });

@@ -61,6 +61,7 @@ test("model settings cleanup frames", { tag: "@nightly" }, async ({ page }, test
 
   // Connecting from the empty first slot makes the provider's model the main model.
   await dialog.getByLabel("API key").fill("fake-cleanup-api-key");
+  await dialog.getByRole("button", { name: "Advanced", exact: true }).click();
   await expect(dialog.getByText("Zero data retention", { exact: true })).toBeVisible();
   const retention = dialog.locator("[role='switch']");
   await expect(retention).toHaveAttribute("aria-checked", "false");
