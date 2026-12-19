@@ -878,6 +878,7 @@ test("a bot's page shows in its reply, opens full screen, is shared by link and 
   await outside.route("**/api/v1/pages/shared/**", (route) => route.fulfill({ status: 503 }));
   await outside.reload();
   await expect(outside.getByRole("alert")).toHaveText("Couldn't load this page. Try again.");
+  await expect(outside.getByRole("link", { name: "Open VNBot" })).toHaveAttribute("href", "/");
   await captureScreenshot(outside, testInfo, "page-public-error");
   await outside.unroute("**/api/v1/pages/shared/**");
   await outside.getByRole("button", { name: "Try again" }).click();

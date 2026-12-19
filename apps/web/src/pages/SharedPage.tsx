@@ -97,6 +97,9 @@ function SharedPageBody() {
           >
             <Trans>Try again</Trans>
           </Button>
+          <a href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            <Trans>Open VNBot</Trans>
+          </a>
         </div>
       </div>
     );
