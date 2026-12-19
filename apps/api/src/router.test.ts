@@ -896,7 +896,7 @@ describe("updater owner gate", () => {
     const prisma = {
       user: {
         findUnique: async () => null,
-        findFirst: vi.fn(async () => ({ id: "user-1" })),
+        findFirst: vi.fn(async () => ({ id: "user-1", members: [] })),
         findUniqueOrThrow: vi.fn().mockResolvedValue({
           email: "user@rakazo.test",
           name: "Test User",

@@ -16,7 +16,7 @@ const technical =
 function inspect(file, source, report) {
   const { program, errors } = parseSync(file, source);
   assert.equal(errors.length, 0, file);
-  function visit(node, visible = false) {
+  function visit(node, visible = false, parent) {
     if (!node || typeof node !== "object") return;
     if (node.type === "JSXAttribute")
       visible = ["alt", "aria-label", "title", "placeholder"].includes(node.name.name);
@@ -49,6 +49,18 @@ function inspect(file, source, report) {
     )
       report(node.start, "App icon search result");
     const text = node.type === "TemplateElement" ? node.value.cooked : node.value;
+    // Reading a historical error is allowed only at its two compatibility boundaries.
+    if (
+      text === "Connect your own API key in Models or choose Rakazo credits in Billing." &&
+      ((file === "packages/core/src/runs/run-error.ts" &&
+        parent?.type === "VariableDeclarator" &&
+        parent.id.name === "LEGACY_MISSING_MODEL_ERROR" &&
+        parent.init === node) ||
+        (file === "packages/i18n/src/run-error.ts" &&
+          parent?.type === "SwitchCase" &&
+          parent.test === node))
+    )
+      return;
     if (
       typeof text === "string" &&
       brand.test(text) &&
@@ -59,7 +71,7 @@ function inspect(file, source, report) {
           text !== "rakazo"))
     )
       report(node.start, "product name");
-    for (const child of Object.values(node)) visit(child, visible);
+    for (const child of Object.values(node)) visit(child, visible, node);
   }
   visit(program);
 }
@@ -72,6 +84,16 @@ test("visible text includes JSX expressions and accessibility labels", () => {
     (offset) => leaks.push(offset),
   );
   assert.equal(leaks.length, 4);
+});
+
+test("legacy credit advice cannot be returned to the user", () => {
+  const leaks = [];
+  inspect(
+    "packages/i18n/src/run-error.ts",
+    'function advice() { return "Connect your own API key in Models or choose Rakazo credits in Billing."; }',
+    (offset) => leaks.push(offset),
+  );
+  assert.equal(leaks.length, 1);
 });
 
 test("VNBot display text and avatar artwork", () => {
@@ -92,6 +114,9 @@ test("VNBot display text and avatar artwork", () => {
     "apps/{web,desktop}/src/**/*.{ts,tsx}",
     "packages/ui-web/src/**/*.tsx",
     "packages/core/src/avatars/notification-avatar.ts",
+    "packages/core/src/runs/run-error.ts",
+    "packages/i18n/src/{run-error,user-error}.ts",
+    "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.ts",
     "packages/adapters/src/runs/assembly/run-instructions.prompt.ts",
   ]);
   for (const file of files.sort()) {
@@ -150,5 +175,8 @@ test("VNBot help uses VNBot names in source and published files", () => {
       .filter((entry) => entry.isFile())
       .map((entry) => `${entry.parentPath}/${entry.name}`),
   ];
-  assert.deepEqual(files.filter((file) => /rakazo/i.test(readFileSync(file, "utf8"))), []);
+  assert.deepEqual(
+    files.filter((file) => /rakazo/i.test(readFileSync(file, "utf8"))),
+    [],
+  );
 });

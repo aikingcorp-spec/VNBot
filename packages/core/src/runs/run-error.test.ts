@@ -1322,7 +1322,9 @@ describe("missing-model advice saved by earlier versions", () => {
         { provider: "example", modelId: "backup", status: "failed", reason: saved },
       ]),
     );
-    expect(backupReason.details).toBe(`429: rate limited\nexample backup: ${MISSING_MODEL_RUN_ERROR}`);
+    expect(backupReason.details).toBe(
+      `429: rate limited\nexample backup: ${MISSING_MODEL_RUN_ERROR}`,
+    );
     const padded = normalizeRunError(modelFallbackFailure(` ${saved} `, []));
     expect(`${padded.summary}\n${padded.details}`).not.toMatch(/rakazo/i);
   });
