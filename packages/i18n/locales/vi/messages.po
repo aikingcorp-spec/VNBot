@@ -12197,6 +12197,14 @@ msgid "Máy đám mây"
 msgstr "Máy đám mây"
 
 #: apps/web/src/components/RemoteSettings.tsx
+msgid "Mở VNBot trên máy đó để bật hoặc tắt."
+msgstr "Mở VNBot trên máy đó để bật hoặc tắt."
+
+#: apps/web/src/components/RemoteSettings.tsx
+msgid "Không đổi được trạng thái kết nối từ xa."
+msgstr "Không đổi được trạng thái kết nối từ xa."
+
+#: apps/web/src/components/RemoteSettings.tsx
 msgid "Máy kia sẽ mất kết nối từ xa."
 msgstr "Máy kia sẽ mất kết nối từ xa."
 

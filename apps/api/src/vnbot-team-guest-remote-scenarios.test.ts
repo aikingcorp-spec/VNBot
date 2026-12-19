@@ -236,6 +236,40 @@ describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defa
     },
   );
 
+  it("only allows switching the current computer and keeps it identifiable after saving", async () => {
+    const device = { logicalHost: "home", remoteEnabled: true, state: "ready" as const };
+    const portal = {
+      kind: "choose" as const,
+      devices: [
+        { ...device, deviceId: "other" },
+        { ...device, deviceId: "this" },
+        { ...device, deviceId: "invited", invited: true },
+      ],
+    };
+    const registry = {
+      list: vi.fn(async () => ({ portal })),
+      present: vi.fn(),
+      set: vi.fn(async () => ({ portal, changed: true })),
+    };
+    const host = makePortalRouter({
+      prisma: createInMemoryRemotePrisma(),
+      localDeviceId: "this",
+      remoteRegistry: registry,
+    })(OWNER).remoteHosts;
+    const listed = await host.list();
+    expect(listed.devices.map((device) => device.isCurrent)).toEqual([false, true, false]);
+    for (const deviceId of ["other", "invited"]) {
+      expect(await host.set({ deviceId, enabled: false })).toMatchObject({
+        kind: "conflict",
+        changed: false,
+      });
+    }
+    expect(registry.set).not.toHaveBeenCalled();
+    const saved = await host.set({ deviceId: "this", enabled: true });
+    expect(saved.portal.devices).toEqual(listed.devices);
+    expect(registry.set).toHaveBeenCalledOnce();
+  });
+
   it("keeps organization settings available without exposing devices to the admin", async () => {
     const prisma = createInMemoryRemotePrisma({
       spaceMembers: [{ spaceId: INVITED_MEMBER.spaceId, userId: INVITED_MEMBER.userId }],

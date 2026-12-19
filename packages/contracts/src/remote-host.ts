@@ -7,6 +7,7 @@ export const RemoteHostViewSchema = z.object({
   logicalHost: z.string(),
   shortCode: z.string().nullable().optional(),
   invited: z.boolean().optional(),
+  isCurrent: z.boolean().optional(),
   remoteEnabled: z.boolean(),
   state: RemotePresenceStateSchema,
 });

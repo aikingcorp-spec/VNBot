@@ -46,6 +46,13 @@ export function remoteHostRoutes(ctx: RouterContext) {
       localDeviceId: deps.localDeviceId,
       owner: deps.localDeviceId ? (await remoteOwnerId(deps.prisma)) === accountId : false,
     });
+  const onThisMachine = (portal: RemotePortal): RemotePortal => ({
+    ...portal,
+    devices: portal.devices.map((device) => ({
+      ...device,
+      isCurrent: device.deviceId === deps.localDeviceId && !device.invited,
+    })),
+  });
   const hidden = { kind: "unavailable" as const, devices: [] };
   const denied = { kind: "conflict" as const, changed: false, portal: hidden };
   async function memberStatus(actor: Actor): Promise<RemotePortal> {
@@ -88,7 +95,7 @@ export function remoteHostRoutes(ctx: RouterContext) {
         const accountId = context.actor.userId;
         if (!deps.localDeviceId) return listed(accountId, now);
         if ((await actorOnHost(accountId)) !== "host") return memberStatus(context.actor);
-        if (registry) return (await registry.list()).portal;
+        if (registry) return onThisMachine((await registry.list()).portal);
         const portal = await presentLocalComputer(
           deps.prisma,
           provider,
@@ -96,7 +103,7 @@ export function remoteHostRoutes(ctx: RouterContext) {
           accountId,
         );
         deps.localPresence?.note(accountId);
-        return portal;
+        return onThisMachine(portal);
       }),
       register: authed.remoteHosts.register.handler(async ({ context, input }) => {
         const accountId = context.actor.userId;
@@ -122,8 +129,8 @@ export function remoteHostRoutes(ctx: RouterContext) {
         const accountId = context.actor.userId;
         const now = new Date();
         if ((await actorOnHost(accountId)) === "guest") return denied;
+        if (deps.localDeviceId && input.deviceId !== deps.localDeviceId) return denied;
         if (registry) {
-          if (input.deviceId !== deps.localDeviceId) return denied;
           const result = await registry.set(input.enabled, input.confirmed === true);
           adopt(deps, result.connectorToken);
           return {
@@ -133,7 +140,7 @@ export function remoteHostRoutes(ctx: RouterContext) {
               ? { interruptedDeviceId: result.interruptedDeviceId }
               : {}),
             ...(result.holders ? { holders: result.holders } : {}),
-            portal: result.portal,
+            portal: onThisMachine(result.portal),
           };
         }
         if (
@@ -147,13 +154,14 @@ export function remoteHostRoutes(ctx: RouterContext) {
             portal: await listed(accountId, now),
           };
         }
-        return setRemoteHost(deps.prisma, provider, policyOf(deps.env), {
+        const result = await setRemoteHost(deps.prisma, provider, policyOf(deps.env), {
           accountId,
           deviceId: input.deviceId,
           enabled: input.enabled,
           confirmed: input.confirmed === true,
           now,
         });
+        return deps.localDeviceId ? { ...result, portal: onThisMachine(result.portal) } : result;
       }),
       heartbeat: authed.remoteHosts.heartbeat.handler(async ({ context, input }) => {
         const now = new Date();

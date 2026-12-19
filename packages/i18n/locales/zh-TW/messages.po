@@ -12198,6 +12198,14 @@ msgid "Máy đám mây"
 msgstr ""
 
 #: apps/web/src/components/RemoteSettings.tsx
+msgid "Mở VNBot trên máy đó để bật hoặc tắt."
+msgstr "請在那台電腦上開啟 VNBot，以啟用或停用遠端存取。"
+
+#: apps/web/src/components/RemoteSettings.tsx
+msgid "Không đổi được trạng thái kết nối từ xa."
+msgstr "無法變更遠端存取設定。"
+
+#: apps/web/src/components/RemoteSettings.tsx
 msgid "Máy kia sẽ mất kết nối từ xa."
 msgstr ""
 
