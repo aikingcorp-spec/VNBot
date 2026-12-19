@@ -19638,7 +19638,7 @@ msgstr "Them"
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/Shell.tsx
 msgid "Thêm nhân viên từ Kho bot"
-msgstr "Thêm nhân viên từ Kho bot"
+msgstr "Add a teammate from the bot catalog"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Theme"
