@@ -277,10 +277,11 @@ test("the space Calendar shows Vietnamese weekdays and all-day entry details", a
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
 
   await rpc(page, "preferences/update", { labToggle: { feature: "calendar", enabled: true } });
-  const { startsAt, weekdays } = await page.evaluate(() => {
+  const { startsAt, weekdays, month } = await page.evaluate(() => {
     const now = new Date();
     const formatter = new Intl.DateTimeFormat("vi", { weekday: "short" });
     return {
+      month: now.toLocaleDateString("vi", { month: "long", year: "numeric" }),
       startsAt: new Date(now.getFullYear(), now.getMonth(), 8).toISOString(),
       weekdays: Array.from({ length: 7 }, (_, index) =>
         formatter.format(new Date(2026, 0, 4 + index)),
@@ -299,6 +300,7 @@ test("the space Calendar shows Vietnamese weekdays and all-day entry details", a
   await expect(calendar.getByText(/^(Sun|Mon)$/)).toHaveCount(0);
   const entry = calendar.getByRole("button", { name: title, exact: true });
   await expect(entry).toBeInViewport();
+  await expect(page.locator("header").getByText(month, { exact: true })).toBeInViewport();
   await captureScreenshot(page, testInfo, "calendar-month-vi");
 
   await entry.click();

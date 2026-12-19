@@ -114,6 +114,9 @@ describe("collection views", () => {
     await act(async () =>
       root.render(<CollectionCalendarView fields={fields} records={[]} onSelectRecord={vi.fn()} />),
     );
+    expect(host.textContent).toContain(
+      new Date().toLocaleDateString("es", { month: "long", year: "numeric" }),
+    );
     expect(host.textContent).toContain(["dom", "lun", "mar", "mié", "jue", "vie", "sáb"].join(""));
   });
 
