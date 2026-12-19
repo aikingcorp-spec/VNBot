@@ -384,10 +384,11 @@ test("quoting a second message stacks it, and the quotes send on their own", asy
   await quoteButton.click();
   await expect(replyChip).toHaveCount(2);
   await expect(replyChip.nth(1)).toContainText("switch-b");
-  await expect(page.getByTestId("quote-comment")).toBeFocused();
+  const secondComment = page.getByRole("textbox", { name: /switch-b/ });
+  await expect(secondComment).toBeFocused();
 
   // With no words of its own, the reply is just its quotes.
-  await page.getByTestId("quote-comment").press("ControlOrMeta+Enter");
+  await secondComment.press("ControlOrMeta+Enter");
   await expect(replyChip).toHaveCount(0);
   const quotesOnly = transcript
     .locator("[data-message-id]")
