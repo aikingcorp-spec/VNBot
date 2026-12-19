@@ -1,9 +1,12 @@
 import { EventEmitter } from "node:events";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { deferred } from "@rakazo/core/test-async";
 import { BrowserWindow, clipboard, net } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appWindowTargets, desktop } from "../desktop-state.js";
 import type { IpcCaller } from "../ipc/ipc.js";
+import type { DesktopThemeTarget } from "../system/appearance.js";
+import { startDesktopAppearance } from "../system/appearance.js";
 import { NativeStackController } from "../this-computer/native-stack.js";
 import { commitServerWindow, selectServerWindow } from "../windows/server-windows.js";
 import { readSavedSetup, writeSetup } from "./setup-store.js";
@@ -347,6 +350,20 @@ describe("app readiness after setup", () => {
         }),
     };
   }
+
+  it("restores the connection without changing native colors inside the setup close event", async () => {
+    const theme: DesktopThemeTarget = { themeSource: "system", shouldUseDarkColors: false };
+    startDesktopAppearance({}, theme);
+    const { close } = openSetup();
+    const connected = desktop.mainWindow;
+    expect(theme.themeSource).toBe("dark");
+    close();
+    expect(theme.themeSource).toBe("dark");
+    await nextTurn();
+    expect(theme.themeSource).toBe("system");
+    expect(desktop.mainWindow).toBe(connected);
+    expect(connected?.show).toHaveBeenCalledOnce();
+  });
 
   it("only switches a known server without asking setup for another code", async () => {
     registerTestSetup(true);

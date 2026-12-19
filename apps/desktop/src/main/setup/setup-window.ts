@@ -167,8 +167,12 @@ function createSetupWindow() {
   win.once("closed", () => {
     if (desktop.setupWindow === win) {
       desktop.setupWindow = null;
-      setSetupAppearance(false);
-      refreshAppWindowBackground();
+      // Electron still has the closing widget registered for native theme changes.
+      setImmediate(() => {
+        if (desktop.setupWindow !== null) return;
+        setSetupAppearance(false);
+        refreshAppWindowBackground();
+      });
     }
     // Closing setup without saving restores a connected session (Change Server cancel).
     restoreAppWindowAfterSetup();
