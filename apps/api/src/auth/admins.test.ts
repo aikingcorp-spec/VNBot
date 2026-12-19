@@ -16,10 +16,10 @@ describe("isAdmin", () => {
     { id: "unverified", email: "admin@example.test", emailVerified: false },
   ];
   const prisma = {
+    member: { findFirst: async () => ({ userId: "verified", role: "owner" }) },
     user: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         users.find((user) => user.id === where.id) ?? null,
-      findFirst: async () => ({ id: "verified", members: [] }),
     },
   } as unknown as PrismaClient;
 

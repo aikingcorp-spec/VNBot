@@ -59,8 +59,8 @@ it("does not create a user for a ticket without an open invite", async () => {
 it("notifies onAdmit for non-owner subjects and skips owner", async () => {
   const notified: string[] = [];
   const db = {
-    user: {
-      findFirst: async () => ({ id: "owner", members: [] }),
+    member: {
+      findFirst: async () => ({ userId: "owner", role: "owner" }),
     },
     account: {
       findFirst: async () => ({ id: "acc-1", userId: "guest-1", scope: null }),
@@ -85,8 +85,8 @@ it("notifies onAdmit for non-owner subjects and skips owner", async () => {
   expect(notified).toEqual(["central-guest-1"]);
 
   const ownerDb = {
-    user: {
-      findFirst: async () => ({ id: "owner", members: [] }),
+    member: {
+      findFirst: async () => ({ userId: "owner", role: "owner" }),
     },
     account: {
       findFirst: async () => ({ id: "acc-owner", userId: "owner", scope: "central-owner" }),

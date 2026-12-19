@@ -93,7 +93,7 @@ export async function isLocalMcpAdmin(deps: LocalMcpAdminDeps, userId: string): 
   if (await isAdmin(deps, userId)) return true;
   if (isHostedCentralPortal(deps)) return false;
   if ((deps.env.adminEmails?.length ?? 0) > 0) return false;
-  if (!deps.prisma.user?.findFirst) return false;
+  if (!deps.prisma.member?.findFirst) return false;
   return (await machineOwnerUserId(deps.prisma)) === userId;
 }
 

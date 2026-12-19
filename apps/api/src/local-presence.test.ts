@@ -21,10 +21,10 @@ it.each([
   "keeps only the verified machine owner $owner with sessions $sessions",
   async ({ owner, sessions, expected }) => {
     const db = {
-      user: {
+      member: {
         findFirst: vi
           .fn()
-          .mockResolvedValueOnce(owner ? { id: owner, members: [{ role: owner }] } : null)
+          .mockResolvedValueOnce(owner ? { userId: owner, role: owner } : null)
           .mockResolvedValue(null),
       },
       session: {
@@ -38,11 +38,11 @@ it.each([
 
 it("keeps the verified host signed in when an older account is guest-only", async () => {
   const db = {
-    user: {
+    member: {
       findFirst: vi
         .fn()
-        .mockResolvedValueOnce({ id: "guest", members: [{ role: "guest" }] })
-        .mockResolvedValueOnce({ id: "owner", members: [{ role: "owner" }] }),
+        .mockResolvedValueOnce({ id: "g", userId: "guest", role: "guest" })
+        .mockResolvedValueOnce({ userId: "owner", role: "owner" }),
     },
     session: {
       findFirst: async ({ where }: { where: { userId: string } }) =>

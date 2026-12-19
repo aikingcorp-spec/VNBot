@@ -894,9 +894,9 @@ describe("billing", () => {
 describe("updater owner gate", () => {
   function updaterDeps() {
     const prisma = {
+      member: { findFirst: vi.fn(async () => ({ userId: "user-1", role: "owner" })) },
       user: {
         findUnique: async () => null,
-        findFirst: vi.fn(async () => ({ id: "user-1", members: [] })),
         findUniqueOrThrow: vi.fn().mockResolvedValue({
           email: "user@rakazo.test",
           name: "Test User",
@@ -1151,6 +1151,7 @@ describe("server operation authorization", () => {
     async (isDeploymentOwner) => {
       const prisma = {
         user: { findFirst: vi.fn(async () => null), findUnique: async () => null },
+        member: { findFirst: vi.fn(async () => null) },
         deploymentSettings: { update: vi.fn() },
         $transaction: vi.fn(),
       };

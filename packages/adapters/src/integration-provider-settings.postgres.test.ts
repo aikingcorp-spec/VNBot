@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { AdapterContext, ManagedConnectorProvider } from "@rakazo/adapter-kit";
 import {
+  bootstrapSessionSpace,
   bootstrapUserSpace,
   createDb,
   currentDbContext,
@@ -265,6 +266,13 @@ suite("shared install key under row security (offline provider)", () => {
       }),
     );
     expect(removed.count).toBe(1);
+    expect(await machineOwnerUserId(apiDb.prisma)).toBe(ownerId);
+    expect(await api.canManageKey(guestId)).toBe(false);
+    const personal = await runAsSystem("sign in the former guest again", () =>
+      bootstrapSessionSpace(apiDb.prisma, { id: guestId }),
+    );
+    orgIds.push(personal.spaceId);
+    expect(personal.spaceId).not.toBe(ownerSpace);
     expect(await machineOwnerUserId(apiDb.prisma)).toBe(ownerId);
     expect(await api.canManageKey(guestId)).toBe(false);
     expect(await api.canManageKey(ownerId)).toBe(true);

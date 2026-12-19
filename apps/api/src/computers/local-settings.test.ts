@@ -14,7 +14,7 @@ function fixture(sandboxProvider = "docker", nativeHostBridge = false) {
     nativeHostBridge,
     prisma: {
       deploymentSettings: { upsert, updateMany },
-      user: { findFirst: async () => null },
+      member: { findFirst: async () => null },
       $transaction: (work: (tx: unknown) => unknown) =>
         work({ deploymentSettings: { findUnique: async () => null, upsert } }),
     } as never,
@@ -111,7 +111,7 @@ describe("native computer host capability", () => {
       nativeHostBridge: true,
       prisma: {
         deploymentSettings: { upsert, updateMany: vi.fn(async () => ({ count: 0 })) },
-        user: { findFirst: async () => ({ id: "owner-1", members: [] }) },
+        member: { findFirst: async () => ({ userId: "owner-1", role: "owner" }) },
         $transaction: (work: (tx: unknown) => unknown) =>
           work({
             deploymentSettings: {
@@ -160,7 +160,7 @@ describe("native computer host capability", () => {
       nativeHostBridge: true,
       prisma: {
         deploymentSettings: { upsert, updateMany: vi.fn(async () => ({ count: 0 })) },
-        user: { findFirst: async () => ({ id: "owner-1", members: [] }) },
+        member: { findFirst: async () => ({ userId: "owner-1", role: "owner" }) },
         $transaction: (work: (tx: unknown) => unknown) =>
           work({
             deploymentSettings: {

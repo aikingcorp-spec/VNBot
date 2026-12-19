@@ -74,7 +74,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
       }),
       modelSetup(deps, actor),
       isLocalMcpAdmin(deps, actor.userId),
-      typeof deps.prisma.user?.findFirst === "function"
+      typeof deps.prisma.member?.findFirst === "function"
         ? machineOwnerUserId(deps.prisma)
         : Promise.resolve(null),
       typeof deps.prisma.member?.findMany === "function"

@@ -70,7 +70,6 @@ function createInMemoryRemotePrisma(seed?: {
   const spaceMembers = [...(seed?.spaceMembers ?? [])];
 
   return {
-    user: { findFirst: vi.fn(async () => ({ id: OWNER.userId, members: [] })) },
     space: { findUnique: async () => ({ pausedAt: null }) },
     remoteHost: {
       findUnique: vi.fn(async ({ where }: { where: { deviceId?: string; shortCode?: string } }) => {
@@ -132,6 +131,7 @@ function createInMemoryRemotePrisma(seed?: {
       }),
     },
     member: {
+      findFirst: vi.fn(async () => ({ userId: OWNER.userId, role: "owner" })),
       findMany: vi.fn(async ({ where }: { where: { userId: string } }) =>
         orgMembers.filter((row) => row.userId === where.userId),
       ),
@@ -523,10 +523,11 @@ describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defa
             labs: [],
             signupSurvey: null,
           })),
-          findFirst: vi.fn(async () => (hasOwner ? { id: OWNER.userId, members: [] } : null)),
+          findFirst: async () => null,
           findUnique: vi.fn(async () => ({ email: actor.email, emailVerified: true })),
         },
         member: {
+          findFirst: vi.fn(async () => (hasOwner ? { userId: OWNER.userId, role: "owner" } : null)),
           findMany: vi.fn(async () => [{ role: isOwner ? "owner" : GUEST_ROLE }]),
           findUnique: vi.fn(async () => ({ role: isOwner ? "owner" : GUEST_ROLE })),
         },
