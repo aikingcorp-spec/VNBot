@@ -14,7 +14,6 @@ import {
 } from "@rakazo/ui-web";
 import { SparklesIcon } from "lucide-react";
 import { useState } from "react";
-import { CreditAmountSelect } from "../../components/billing/PlanControls";
 import { FoundModelPicker } from "../../components/models/FoundModelPicker";
 import { ModelHeadersEditor } from "../../components/models/ModelHeadersEditor";
 import { ModelMarkIcon } from "../../components/models/ModelMarkIcon";
@@ -49,13 +48,7 @@ export function ModelStep({
     credits,
     endpointPreset,
     error,
-    starterCredits,
-    continueWithCredits,
-    funding,
-    needsPlan,
-    amount,
-    setAmount,
-    offerCredits,
+    fundWithCredits,
     gatewayId,
     projectId,
     region,
@@ -93,14 +86,6 @@ export function ModelStep({
       <h1 className="text-display font-medium text-foreground">
         <Trans>Connect a model</Trans>
       </h1>
-      {starterCredits ? (
-        <p className="mt-3 text-body text-muted-foreground">
-          <Trans>
-            Use your own AI account or API key. You can also try VNBot with free starter credits,
-            then connect your AI or buy more credits.
-          </Trans>
-        </p>
-      ) : null}
       <div className="mt-8 block text-body font-medium text-foreground">
         {!catalogUnavailable && providerOptions.main.length > 0 ? (
           <div className="grid grid-cols-2 gap-2.5">
@@ -328,24 +313,13 @@ export function ModelStep({
           ) : null}
         </>
       ) : null}
-      {credits && needsPlan ? (
-        <div className="mt-6 space-y-3">
-          <p className="text-body text-muted-foreground">
-            <Trans>
-              Your plan requires your own AI. VNBot credits are billed immediately and your current
-              plan won’t renew.
-            </Trans>
-          </p>
-          <CreditAmountSelect monthly value={amount} onChange={setAmount} />
-        </div>
-      ) : null}
       {error ? <p className="mt-3 text-body text-destructive">{error}</p> : null}
       <Button
         className="mt-6"
-        disabled={funding.pending || (credits ? !offerCredits : !canSaveModel)}
-        onClick={() => (credits ? continueWithCredits() : saveModel())}
+        disabled={!credits && !canSaveModel}
+        onClick={() => void (credits ? fundWithCredits() : saveModel())}
       >
-        {credits && needsPlan ? <Trans>Subscribe</Trans> : <Trans>Continue</Trans>}
+        <Trans>Continue</Trans>
       </Button>
     </div>
   );

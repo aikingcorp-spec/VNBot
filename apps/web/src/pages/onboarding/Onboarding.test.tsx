@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { BillingStatus } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -13,10 +12,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-rou
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 let account = deferred<unknown>();
-const billing = vi.hoisted(() => ({
-  showPlans: vi.fn(),
-  status: null as Partial<BillingStatus> | null,
-}));
+const billing = vi.hoisted(() => ({ showPlans: vi.fn() }));
 
 vi.mock("../../components/billing/SubscriptionGate", () => ({ useBilling: () => billing }));
 
@@ -27,7 +23,6 @@ vi.mock("../../lib/query/rpc", () => {
     billing: {
       selectFunding: vi.fn(async () => ({ ok: true })),
       status: vi.fn(async () => ({ funding: null })),
-      purchaseCredits: vi.fn(async () => ({ url: "https://checkout.example.test/" })),
     },
     me: vi.fn(() => {
       account = deferred();
@@ -79,7 +74,6 @@ async function cleanup() {
 }
 
 beforeEach(() => {
-  billing.status = null;
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   vi.stubGlobal(
     "fetch",
@@ -228,7 +222,9 @@ it("connects a model once when Continue is clicked again while the first connect
   expect(rpc.models.connect).toHaveBeenCalledOnce();
 });
 
-async function chooseCredits(starterCredits = false) {
+it("offers the plans when included AI is chosen with no credits on the account", async () => {
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
   const root = mountRoot();
   await act(async () =>
     root.render(
@@ -240,39 +236,13 @@ async function chooseCredits(starterCredits = false) {
     ),
   );
   await act(async () =>
-    account.resolve({
-      starterCredits,
-      needsModel: !starterCredits,
-      needsSignupSurvey: false,
-      billingEnabled: true,
-    }),
+    account.resolve({ needsModel: true, needsSignupSurvey: false, billingEnabled: true }),
   );
   await act(async () =>
     [...document.querySelectorAll("button")]
       .find((button) => button.textContent === "VNBot credits")!
       .click(),
   );
-}
-
-it("offers starter credits before creating a bot without opening checkout", async () => {
-  vi.clearAllMocks();
-  vi.mocked(rpc.onboarding.firstBot).mockReturnValueOnce(deferred<{ botId: string }>().promise);
-  await chooseCredits(true);
-  expect(rpc.onboarding.firstBot).not.toHaveBeenCalled();
-  await act(async () =>
-    [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "Continue")!
-      .click(),
-  );
-  expect(rpc.onboarding.firstBot).toHaveBeenCalledOnce();
-  expect(rpc.billing.selectFunding).not.toHaveBeenCalled();
-  expect(rpc.billing.purchaseCredits).not.toHaveBeenCalled();
-});
-
-it("offers the plans when included AI is chosen with no credits on the account", async () => {
-  const assign = vi.fn();
-  vi.stubGlobal("location", { ...window.location, assign });
-  await chooseCredits();
   await act(async () =>
     [...document.querySelectorAll("button")]
       .find((button) => button.textContent === "Continue")!
@@ -281,50 +251,6 @@ it("offers the plans when included AI is chosen with no credits on the account",
   expect(rpc.billing.selectFunding).toHaveBeenCalledWith({ funding: "credits", surface: "web" });
   expect(billing.showPlans).toHaveBeenCalledOnce();
   expect(assign).not.toHaveBeenCalled();
-});
-
-it.each([
-  [0, 0],
-  [5, 5],
-  [0, 5],
-  [5, 0],
-])("checks the balance again before checkout ($%i to $%i)", async (balance, current) => {
-  const status = { canManage: true, creditPurchasesEnabled: true, balanceUsd: balance };
-  billing.status = status;
-  vi.mocked(rpc.billing.status, { partial: true }).mockResolvedValueOnce({
-    ...status,
-    balanceUsd: current,
-    funding: current ? "credits" : "byok",
-    access: true,
-    hasCustomer: true,
-    state: "trialing",
-  });
-  vi.clearAllMocks();
-  const assign = vi.fn();
-  vi.stubGlobal("location", { ...window.location, assign });
-  await chooseCredits();
-  expect(Boolean(document.querySelector('[aria-label="Monthly plan"]'))).toBe(!balance);
-  expect(rpc.billing.purchaseCredits).not.toHaveBeenCalled();
-  await act(async () =>
-    [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === (balance ? "Continue" : "Subscribe"))!
-      .click(),
-  );
-  expect(rpc.billing.selectFunding).toHaveBeenCalledWith({ funding: "credits", surface: "web" });
-  if (current) {
-    expect(rpc.billing.purchaseCredits).not.toHaveBeenCalled();
-    expect(assign).toHaveBeenCalledWith("/onboarding");
-  } else if (balance) {
-    expect(rpc.billing.purchaseCredits).not.toHaveBeenCalled();
-    expect(assign).not.toHaveBeenCalled();
-    expect(document.querySelector('[aria-label="Monthly plan"]')).not.toBeNull();
-  } else {
-    expect(rpc.billing.purchaseCredits).toHaveBeenCalledWith({
-      monthly: true,
-      amountCents: expect.any(Number),
-    });
-    expect(assign).toHaveBeenCalledWith("https://checkout.example.test/");
-  }
 });
 
 it.each([

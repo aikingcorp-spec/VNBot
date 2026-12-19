@@ -32,7 +32,6 @@ export function OnboardingPage() {
   const [creatingBot, setCreatingBot] = useState(false);
   const [surveyDone, setSurveyDone] = useState(false);
   const step = creatingBot ? "bot" : surveyDone ? "loading" : (linkedStep ?? "loading");
-  const [starterCredits, setStarterCredits] = useState(false);
   const [billingEnabled, setBillingEnabled] = useState(false);
   const [afterSurvey, setAfterSurvey] = useState<"model" | "bot" | null>(null);
   const [catalog, setCatalog] = useState<ModelCatalogEntry[] | "loading" | "failed">("loading");
@@ -40,7 +39,6 @@ export function OnboardingPage() {
   const model = useOnboardingModel({
     catalog: Array.isArray(catalog) ? catalog : [],
     billingEnabled,
-    starterCredits,
     onConnected: () => goTo("bot"),
   });
   const { error, modelProbe, setError } = model;
@@ -55,8 +53,7 @@ export function OnboardingPage() {
       .then((me) => {
         if (signal.aborted) return;
         setBillingEnabled(me.billingEnabled);
-        setStarterCredits(Boolean(me.starterCredits));
-        const next = me.needsModel || me.starterCredits ? "model" : "bot";
+        const next = me.needsModel ? "model" : "bot";
         setAfterSurvey(next);
         if (!linkedStep) goTo(me.needsSignupSurvey ? "survey" : next);
         else if (linkedStep === "survey" && !me.needsSignupSurvey) goTo(next);
