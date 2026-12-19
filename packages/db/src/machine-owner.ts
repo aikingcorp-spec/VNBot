@@ -2,7 +2,7 @@ import type { PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
 import { isGuestOnlyMembership } from "./guest-access.js";
 
-/** The oldest verified account with no memberships or at least one non-guest role owns this install. */
+/** A removed guest keeps their verified account but loses their last membership. */
 export async function machineOwnerUserId(
   prisma: Pick<PrismaClient, "user">,
 ): Promise<string | null> {
@@ -10,7 +10,7 @@ export async function machineOwnerUserId(
     let cursor: { id: string } | undefined;
     for (;;) {
       const account = await prisma.user.findFirst({
-        where: { emailVerified: true },
+        where: { emailVerified: true, members: { some: {} } },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         ...(cursor && { cursor, skip: 1 }),
         select: { id: true, members: { select: { role: true } } },

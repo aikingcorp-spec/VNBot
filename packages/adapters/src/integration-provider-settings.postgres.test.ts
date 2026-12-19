@@ -259,6 +259,15 @@ suite("shared install key under row security (offline provider)", () => {
     );
     expect(await api.canManageKey(ownerId)).toBe(true);
     expect(await api.canManageKey(guestId)).toBe(false);
+    const removed = await runAsSystem("remove the guest's last membership", () =>
+      apiDb.prisma.member.deleteMany({
+        where: { organizationId: orgIds[0]!, userId: guestId, role: "guest" },
+      }),
+    );
+    expect(removed.count).toBe(1);
+    expect(await machineOwnerUserId(apiDb.prisma)).toBe(ownerId);
+    expect(await api.canManageKey(guestId)).toBe(false);
+    expect(await api.canManageKey(ownerId)).toBe(true);
     expect(await api.canManageKey(otherId)).toBe(false);
     await expect(api.savePersonalKey("fake-other-key", other)).rejects.toBeInstanceOf(
       IntegrationKeyOwnerError,
