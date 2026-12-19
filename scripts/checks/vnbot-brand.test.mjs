@@ -142,3 +142,13 @@ test("the meeting tile and public pages use approved VNBot icons", () => {
     assert.match(readFileSync("apps/web/src/" + file, "utf8"), /src="\/favicon-32x32\.png"/);
   }
 });
+
+test("VNBot help uses VNBot names in source and published files", () => {
+  const files = [
+    "apps/www/src/vnbot-help-content.ts",
+    ...globSync("apps/www/dist/help/**/*", { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => `${entry.parentPath}/${entry.name}`),
+  ];
+  assert.deepEqual(files.filter((file) => /rakazo/i.test(readFileSync(file, "utf8"))), []);
+});
