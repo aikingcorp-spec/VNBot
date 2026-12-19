@@ -1,14 +1,17 @@
+import type { Actor, RemotePortal } from "@rakazo/contracts";
 import { remoteSeatPolicy, unavailableRemoteAccessProvider } from "@rakazo/core";
 import {
+  isOwnerRole,
   listRemoteHosts,
   noteRemoteHeartbeat,
+  organizationRole,
   registerRemoteHost,
   revokeRemoteDeviceKey,
   revokeRemoteHostMember,
   runAsSystem,
   setRemoteHost,
 } from "@rakazo/db";
-import { isGuestOnlyUser } from "../local-presence.js";
+import { remoteOwnerId } from "../local-presence.js";
 import {
   localRemoteActor,
   pinnedRegistrationId,
@@ -37,12 +40,38 @@ export function remoteHostRoutes(ctx: RouterContext) {
       localDeviceId: deps.localDeviceId,
       configured: deps.remoteAccess,
     }) ?? unavailableRemoteAccessProvider();
-  const registry = deps.remoteRegistry;
+  const registry = deps.localDeviceId ? deps.remoteRegistry : undefined;
   const actorOnHost = async (accountId: string) =>
     localRemoteActor({
       localDeviceId: deps.localDeviceId,
-      guestOnly: deps.localDeviceId ? await isGuestOnlyUser(deps.prisma, accountId) : false,
+      owner: deps.localDeviceId ? (await remoteOwnerId(deps.prisma)) === accountId : false,
     });
+  const hidden = { kind: "unavailable" as const, devices: [] };
+  const denied = { kind: "conflict" as const, changed: false, portal: hidden };
+  async function memberStatus(actor: Actor): Promise<RemotePortal> {
+    if (!registry || !deps.localDeviceId) return hidden;
+    const membership = await deps.prisma.spaceMember.findUnique({
+      where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
+      select: { role: true, member: { select: { role: true } } },
+    });
+    if (!membership) return hidden;
+    const managesSpace = isOwnerRole(membership.role);
+    const managesOrganization = organizationRole(membership.member.role) !== "member";
+    if (!managesSpace && !managesOrganization) return hidden;
+    const { portal } = await registry.list();
+    const inviteHostReady = portal.devices.some(
+      (device) =>
+        device.deviceId === deps.localDeviceId &&
+        !device.invited &&
+        device.remoteEnabled &&
+        device.state === "ready",
+    );
+    return {
+      ...hidden,
+      ...(managesOrganization && { edition: portal.edition }),
+      ...(managesSpace && { inviteHostReady }),
+    };
+  }
   const listed = async (accountId: string, now: Date) => {
     const edition = deps.accountEdition ? await deps.accountEdition(accountId) : undefined;
     const portal = await listRemoteHosts(deps.prisma, provider, {
@@ -57,10 +86,9 @@ export function remoteHostRoutes(ctx: RouterContext) {
       list: authed.remoteHosts.list.handler(async ({ context }) => {
         const now = new Date();
         const accountId = context.actor.userId;
+        if (!deps.localDeviceId) return listed(accountId, now);
+        if ((await actorOnHost(accountId)) !== "host") return memberStatus(context.actor);
         if (registry) return (await registry.list()).portal;
-        if ((await actorOnHost(accountId)) !== "host" || !deps.localDeviceId) {
-          return listed(accountId, now);
-        }
         const portal = await presentLocalComputer(
           deps.prisma,
           provider,
@@ -73,13 +101,7 @@ export function remoteHostRoutes(ctx: RouterContext) {
       register: authed.remoteHosts.register.handler(async ({ context, input }) => {
         const accountId = context.actor.userId;
         const now = new Date();
-        if ((await actorOnHost(accountId)) === "guest") {
-          return {
-            kind: "conflict" as const,
-            changed: false,
-            portal: await listed(accountId, now),
-          };
-        }
+        if ((await actorOnHost(accountId)) === "guest") return denied;
         const deviceId = pinnedRegistrationId(deps.localDeviceId, input.deviceId);
         if (registry) {
           if (!deviceId) {
@@ -99,14 +121,9 @@ export function remoteHostRoutes(ctx: RouterContext) {
       set: authed.remoteHosts.set.handler(async ({ context, input }) => {
         const accountId = context.actor.userId;
         const now = new Date();
-        if ((await actorOnHost(accountId)) === "guest") {
-          return {
-            kind: "conflict" as const,
-            changed: false,
-            portal: await listed(accountId, now),
-          };
-        }
+        if ((await actorOnHost(accountId)) === "guest") return denied;
         if (registry) {
+          if (input.deviceId !== deps.localDeviceId) return denied;
           const result = await registry.set(input.enabled, input.confirmed === true);
           adopt(deps, result.connectorToken);
           return {
@@ -141,7 +158,7 @@ export function remoteHostRoutes(ctx: RouterContext) {
       heartbeat: authed.remoteHosts.heartbeat.handler(async ({ context, input }) => {
         const now = new Date();
         const accountId = context.actor.userId;
-        if ((await actorOnHost(accountId)) === "guest") return listed(accountId, now);
+        if ((await actorOnHost(accountId)) === "guest") return hidden;
         if (registry) {
           const result = await registry.present();
           adopt(deps, result.connectorToken);
@@ -160,7 +177,8 @@ export function remoteHostRoutes(ctx: RouterContext) {
       revoke: authed.remoteHosts.revoke.handler(async ({ context, input }) => {
         const accountId = context.actor.userId;
         const now = new Date();
-        if (deps.localDeviceId || registry) {
+        if (deps.localDeviceId) {
+          if ((await actorOnHost(accountId)) !== "host") return denied;
           const portal = registry
             ? (await registry.list()).portal
             : await listRemoteHosts(deps.prisma, provider, { accountId, now });

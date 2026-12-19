@@ -31,15 +31,15 @@ export function remoteProviderForDeployment<T>(input: {
 }
 
 /**
- * A guest session on this computer does not register it or turn remote on.
+ * Only the machine owner can register this computer or turn remote on.
  * A server without a pinned computer is the account portal and is unchanged.
  */
 export function localRemoteActor(input: {
   localDeviceId: string | undefined;
-  guestOnly: boolean;
+  owner: boolean;
 }): "central" | "host" | "guest" {
   if (!input.localDeviceId) return "central";
-  return input.guestOnly ? "guest" : "host";
+  return input.owner ? "host" : "guest";
 }
 
 /**

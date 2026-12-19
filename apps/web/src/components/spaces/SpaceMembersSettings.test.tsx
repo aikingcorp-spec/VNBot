@@ -750,3 +750,23 @@ it("shows guidance when this edition has no remote access settings", async () =>
   expect(host.querySelector('a[href="?settings=connection"]')).toBeNull();
   expect(buttonNamed("Copy invite link")).toBeUndefined();
 });
+
+it("allows invitations with readiness alone and never needs the owner's device list", async () => {
+  bridge.current = {};
+  remoteHosts.list.mockResolvedValue({ kind: "unavailable", devices: [], inviteHostReady: true });
+  await renderWith({ spaceName: "Home", members: [owner, member], canManage: true });
+  await vi.waitFor(() => expect(buttonNamed("Copy invite link")).toBeDefined());
+});
+
+it("checks the displayed Space and points its manager to the owner when offline", async () => {
+  bridge.current = {};
+  remoteHosts.list.mockResolvedValue({ kind: "unavailable", devices: [], inviteHostReady: false });
+  await renderWith({ spaceName: "Home", members: [owner, member], canManage: true });
+  await vi.waitFor(() => expect(host.textContent).toContain("Nhờ chủ máy"));
+  expect(remoteHosts.list).toHaveBeenCalledWith(
+    undefined,
+    expect.objectContaining({ context: { spaceId: space.id } }),
+  );
+  expect(host.querySelector('a[href="?settings=connection"]')).toBeNull();
+  expect(buttonNamed("Copy invite link")).toBeUndefined();
+});

@@ -29,6 +29,7 @@ export const RemotePortalSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("unavailable"),
+    inviteHostReady: z.boolean().optional(),
     edition: RemotePortalEditionSchema.optional(),
     devices: z.array(RemoteHostViewSchema),
   }),

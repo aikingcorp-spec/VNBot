@@ -60,13 +60,17 @@ export function SpaceMembersSettings({
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const onDesktop = Boolean(desktopBridge());
   const remote = useQuery({
-    queryKey: ["space-invite-remote-hosts", userId],
-    queryFn: ({ signal }) => appRpc.remoteHosts.list(undefined, { signal }),
+    queryKey: ["space-invite-remote-hosts", userId, space.id],
+    queryFn: ({ signal }) =>
+      appRpc.remoteHosts.list(undefined, { signal, context: { spaceId: space.id } }),
     enabled: onDesktop && members?.canManage === true,
     refetchOnWindowFocus: true,
   });
   const invitable = !onDesktop || (!remote.isError && isInviteHostReady(remote.data));
-  const remoteWarning = t`Enable remote access and keep this computer online to invite Space members.`;
+  const askOwner = remote.data?.kind === "unavailable" && remote.data.inviteHostReady !== undefined;
+  const remoteWarning = askOwner
+    ? t`Nhờ chủ máy bật kết nối từ xa và giữ máy trực tuyến để mời thành viên.`
+    : t`Enable remote access and keep this computer online to invite Space members.`;
   async function checkInviteHost() {
     if (!onDesktop) return;
     const result = await remote.refetch({ cancelRefetch: false });
@@ -336,7 +340,7 @@ export function SpaceMembersSettings({
       {canManage && !invitable && !remote.isPending ? (
         <p className="px-1 text-body-sm text-muted-foreground">
           {remoteWarning}
-          {remote.data?.edition !== "free" ? (
+          {!askOwner && remote.data?.edition !== "free" ? (
             <>
               {" "}
               <a className="underline underline-offset-4" href="?settings=connection">
@@ -476,6 +480,8 @@ function MemberRow({ member, onRemove }: { member: SpaceMember; onRemove?: () =>
 }
 
 function isInviteHostReady(portal: RemotePortal | undefined): boolean {
+  if (portal?.kind === "unavailable" && portal.inviteHostReady !== undefined)
+    return portal.inviteHostReady;
   const owned = portal?.devices.filter((device) => !device.invited) ?? [];
   // The portal does not expose the identity of the computer rendering this page.
   const [host] = owned;

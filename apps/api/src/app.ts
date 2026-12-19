@@ -202,7 +202,7 @@ import {
   pluginSubmissionRoutes,
   withListedServers,
 } from "./integrations/plugin-submissions.js";
-import { accountHasSession, soleSignedInAccount, startLocalPresence } from "./local-presence.js";
+import { soleSignedInAccount, startLocalPresence } from "./local-presence.js";
 import { mountMeetingCalendarHttp } from "./meetings/calendar/calendar-routes.js";
 import { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { mountMeetingWebhook } from "./meetings/meeting-routes.js";
@@ -928,7 +928,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         intervalMs: Math.floor(REMOTE_OFFLINE_AFTER_MS / 4),
         leading: true,
         signedInAccount: () => soleSignedInAccount(prisma),
-        accountStillSignedIn: (accountId) => accountHasSession(prisma, accountId),
+        accountStillSignedIn: async (id) => (await soleSignedInAccount(prisma)) === id,
         onSignedOut: () => remoteConnector?.stop(),
         present: async (accountId) => {
           if (remoteRegistry) {

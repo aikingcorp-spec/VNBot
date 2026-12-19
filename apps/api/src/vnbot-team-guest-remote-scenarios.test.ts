@@ -62,7 +62,7 @@ function createInMemoryRemotePrisma(seed?: {
   hosts?: HostRow[];
   members?: HostMemberRow[];
   orgMembers?: { userId: string; role: string }[];
-  spaceMembers?: { spaceId: string; userId: string }[];
+  spaceMembers?: { spaceId: string; userId: string; role?: string }[];
 }) {
   const hosts = [...(seed?.hosts ?? [])];
   const members = [...(seed?.members ?? [])];
@@ -70,6 +70,7 @@ function createInMemoryRemotePrisma(seed?: {
   const spaceMembers = [...(seed?.spaceMembers ?? [])];
 
   return {
+    user: { findFirst: vi.fn(async () => ({ id: OWNER.userId })) },
     space: { findUnique: async () => ({ pausedAt: null }) },
     remoteHost: {
       findUnique: vi.fn(async ({ where }: { where: { deviceId?: string; shortCode?: string } }) => {
@@ -136,6 +137,19 @@ function createInMemoryRemotePrisma(seed?: {
       ),
     },
     spaceMember: {
+      findUnique: vi.fn(
+        async ({
+          where: { spaceId_userId: key },
+        }: {
+          where: { spaceId_userId: { spaceId: string; userId: string } };
+        }) => {
+          const row = spaceMembers.find(
+            (item) => item.spaceId === key.spaceId && item.userId === key.userId,
+          );
+          const member = orgMembers.find((item) => item.userId === key.userId);
+          return row ? { role: row.role ?? "member", member: member ?? { role: "member" } } : null;
+        },
+      ),
       findFirst: vi.fn(async ({ where }: { where: { spaceId: string; userId: string } }) => {
         const found = spaceMembers.find(
           (row) => row.spaceId === where.spaceId && row.userId === where.userId,
@@ -149,11 +163,15 @@ function createInMemoryRemotePrisma(seed?: {
 function makePortalRouter(input: {
   prisma: ReturnType<typeof createInMemoryRemotePrisma>;
   localDeviceId?: string;
+  remoteRegistry?: RouterDeps["remoteRegistry"];
+  adoptConnector?: RouterDeps["adoptConnector"];
   accountEdition?: (accountId: string) => Promise<"free" | "team">;
 }) {
   const router = createRouter({
     prisma: input.prisma as never,
     localDeviceId: input.localDeviceId,
+    remoteRegistry: input.remoteRegistry,
+    adoptConnector: input.adoptConnector,
     accountEdition: input.accountEdition,
     env: {
       webOrigin: "https://app.vnbot.run",
@@ -167,6 +185,130 @@ function makePortalRouter(input: {
 }
 
 describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defaults", () => {
+  it.each([[["guest"]], [["member"]], [["guest", "member"]], [[]]])(
+    "keeps machine controls private for a non-owner with roles %j",
+    async (roles) => {
+      const prisma = createInMemoryRemotePrisma({
+        orgMembers: roles.map((role) => ({ userId: INVITED_MEMBER.userId, role })),
+      });
+      const deviceId = "this-computer";
+      const portal = { kind: "unavailable" as const, devices: [], edition: "team" as const };
+      const registry = {
+        list: vi.fn(async () => ({ portal })),
+        present: vi.fn(async () => ({ portal })),
+        set: vi.fn(async () => ({ portal, changed: true })),
+      };
+      const adoptConnector = vi.fn();
+      const client = makePortalRouter({
+        prisma,
+        localDeviceId: deviceId,
+        remoteRegistry: registry,
+        adoptConnector,
+      });
+      const guest = client(INVITED_MEMBER).remoteHosts;
+      const hidden = { kind: "unavailable", devices: [] };
+      expect(await guest.list()).toEqual(hidden);
+      expect(await guest.heartbeat({ deviceId })).toEqual(hidden);
+      expect(await guest.revoke({ deviceId })).toMatchObject({ changed: false, portal: hidden });
+      expect(await guest.register({ deviceId })).toMatchObject({ changed: false, portal: hidden });
+      for (const enabled of [true, false]) {
+        expect(await guest.set({ deviceId, enabled, confirmed: true })).toMatchObject({
+          kind: "conflict",
+          changed: false,
+          portal: hidden,
+        });
+      }
+      expect(registry.list).not.toHaveBeenCalled();
+      expect(registry.present).not.toHaveBeenCalled();
+      expect(registry.set).not.toHaveBeenCalled();
+      expect(adoptConnector).not.toHaveBeenCalled();
+      const host = client(OWNER).remoteHosts;
+      expect(await host.list()).toEqual(portal);
+      expect(await host.set({ deviceId: "different-computer", enabled: true })).toMatchObject({
+        changed: false,
+      });
+      expect(registry.set).not.toHaveBeenCalled();
+      expect(await host.set({ deviceId, enabled: true, confirmed: true })).toMatchObject({
+        changed: true,
+      });
+      expect(registry.set).toHaveBeenCalledOnce();
+      expect(adoptConnector).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("keeps organization settings available without exposing devices to the admin", async () => {
+    const prisma = createInMemoryRemotePrisma({
+      spaceMembers: [{ spaceId: INVITED_MEMBER.spaceId, userId: INVITED_MEMBER.userId }],
+      orgMembers: [{ userId: INVITED_MEMBER.userId, role: "admin" }],
+    });
+    const localDeviceId = "this-computer";
+    const registry = {
+      list: vi.fn(async () => ({
+        portal: {
+          kind: "unavailable" as const,
+          devices: [
+            {
+              deviceId: localDeviceId,
+              logicalHost: "host.example.test",
+              state: "offline" as const,
+              remoteEnabled: true,
+            },
+          ],
+          edition: "team" as const,
+        },
+      })),
+      present: vi.fn(),
+      set: vi.fn(),
+    };
+    const client = makePortalRouter({ prisma, localDeviceId, remoteRegistry: registry });
+    const admin = client(INVITED_MEMBER).remoteHosts;
+    expect(await admin.list()).toEqual({ kind: "unavailable", edition: "team", devices: [] });
+    expect(await admin.set({ deviceId: localDeviceId, enabled: false })).toMatchObject({
+      changed: false,
+    });
+    expect(registry.set).not.toHaveBeenCalled();
+    const another = client({ ...INVITED_MEMBER, spaceId: "other" }).remoteHosts;
+    expect(await another.list()).toEqual({ kind: "unavailable", devices: [] });
+    expect(registry.list).toHaveBeenCalledOnce();
+  });
+
+  it("reports only invitation readiness to a Space manager on someone else's installation", async () => {
+    const deviceId = "this-computer";
+    const prisma = createInMemoryRemotePrisma({
+      spaceMembers: [
+        { spaceId: INVITED_MEMBER.spaceId, userId: INVITED_MEMBER.userId, role: "owner" },
+      ],
+    });
+    const device = {
+      deviceId,
+      logicalHost: "host.example.test",
+      state: "ready" as const,
+      remoteEnabled: true,
+    };
+    const registry = {
+      list: vi.fn(async () => ({
+        portal: { kind: "open" as const, ...device, devices: [device] },
+      })),
+      present: vi.fn(),
+      set: vi.fn(),
+    };
+    const client = makePortalRouter({ prisma, localDeviceId: deviceId, remoteRegistry: registry });
+    const manager = client(INVITED_MEMBER).remoteHosts;
+    expect(await manager.list()).toEqual({
+      kind: "unavailable",
+      devices: [],
+      inviteHostReady: true,
+    });
+    device.remoteEnabled = false;
+    expect(await manager.list()).toEqual({
+      kind: "unavailable",
+      devices: [],
+      inviteHostReady: false,
+    });
+    expect(registry.set).not.toHaveBeenCalled();
+    expect(registry.present).not.toHaveBeenCalled();
+  });
+
   it("shows a Team owner's machine to an invited member on the portal, but never to an uninvited user or another Space", async () => {
     const now = new Date();
     const deviceId = "device-team-hn-01";
