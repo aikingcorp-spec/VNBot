@@ -8,6 +8,7 @@ describe("machineOwnerUserId", () => {
     expect(findFirst).toHaveBeenCalledWith({
       where: { user: { emailVerified: true }, role: { not: "guest" } },
       orderBy: [
+        { user: { machineOwnerAtUpgrade: "desc" } },
         { createdAt: "asc" },
         { user: { createdAt: "asc" } },
         { userId: "asc" },

@@ -252,6 +252,27 @@ suite("shared install key under row security (offline provider)", () => {
     expect(stored.revision).not.toBe("member-write");
   });
 
+  it("retains the 0.6 owner even when another account opened its Space first", async () => {
+    const rollback = new Error("roll back upgrade fixture");
+    await expect(
+      runAsSystem("simulate reversed first sign-in order at upgrade", () =>
+        apiDb.prisma.$transaction(async (tx) => {
+          await tx.member.updateMany({
+            where: { userId: memberId },
+            data: { createdAt: new Date(4) },
+          });
+          expect(await machineOwnerUserId(tx)).toBe(memberId);
+          await tx.user.update({
+            where: { id: ownerId },
+            data: { machineOwnerAtUpgrade: true },
+          });
+          expect(await machineOwnerUserId(tx)).toBe(ownerId);
+          throw rollback;
+        }),
+      ),
+    ).rejects.toBe(rollback);
+  });
+
   it("keeps a later personal-space owner from managing the install key", async () => {
     const owner = contextFor(ownerId, ownerSpace);
     const other = contextFor(otherId, otherSpace);
