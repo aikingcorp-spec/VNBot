@@ -1013,7 +1013,13 @@ test("Free members can discover their benefits in Settings", async ({ page }, te
   await expect(settings.getByText("VNBot Cloud is coming soon.", { exact: true })).toBeVisible();
   await expect(settings.getByRole("link", { name: /Khám phá gói Starter/ })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "benefits-desktop");
+  await settings.getByTestId("settings-nav-general").click();
+  await settings.getByTestId("ui-locale-select").click();
+  await page.getByRole("option", { name: "Tiếng Việt", exact: true }).click();
+  await settings.getByTestId("settings-nav-benefits").click();
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(settings.getByRole("heading", { name: "Hệ sinh thái AIKING" })).toBeVisible();
+  await expect(settings.getByRole("heading", { name: "Miễn phí" })).toBeVisible();
+  await expect(settings.getByText("VNBot Cloud sắp ra mắt.")).toBeVisible();
   await captureScreenshot(page, testInfo, "benefits-narrow");
 });

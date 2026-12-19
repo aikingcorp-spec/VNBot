@@ -1,4 +1,4 @@
-import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import type { BenefitItem, CommerceBenefits } from "@rakazo/contracts";
 import { Badge, SectionHeading, Skeleton } from "@rakazo/ui-web";
 import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
@@ -29,7 +29,6 @@ export function BenefitsPanel({ client }: { client: RpcClient }) {
   return <BenefitsList benefits={read.data} billingEnabled={status !== null} />;
 }
 
-const labels = { free: "Free", starter: "gói Starter", team: "gói Team", business: "Business" };
 export function BenefitsList({
   benefits,
   billingEnabled = true,
@@ -37,6 +36,8 @@ export function BenefitsList({
   benefits: CommerceBenefits;
   billingEnabled?: boolean;
 }) {
+  const { t } = useLingui();
+  const labels = { free: t`Free`, starter: "gói Starter", team: "gói Team", business: "Business" };
   const { plan, items, teamPreview, renewal, usagePercent, resetAt } = benefits;
   function group(title: string, rows: BenefitItem[]) {
     if (!rows.length) return null;
@@ -161,9 +162,7 @@ export function BenefitsList({
             Khám phá gói Starter và gói Team →
           </a>
         ) : (
-          <p className="text-body-sm text-muted-foreground">
-            <Trans>VNBot Cloud is coming soon.</Trans>
-          </p>
+          <p className="text-body-sm text-muted-foreground">{t`VNBot Cloud is coming soon.`}</p>
         ))}
     </div>
   );

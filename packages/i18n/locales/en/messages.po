@@ -9963,6 +9963,7 @@ msgid "Forgot password?"
 msgstr "Forgot password?"
 
 #: apps/mobile/app/paywall.tsx
+#: apps/web/src/components/billing/Benefits.tsx
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Free"
