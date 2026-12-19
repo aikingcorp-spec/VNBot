@@ -1044,7 +1044,7 @@ it("links callback mismatches in MCP settings to the shared recovery guide", asy
     await vi.waitFor(() => expect(connectButton()).toBeDefined());
     await act(async () => connectButton()?.click());
     expect(host.querySelector('[role="alert"] a')?.getAttribute("href")).toBe(
-      "https://vnbot.run/help/",
+      "https://vnbot.run/help/oauth-mcp/#loi-dia-chi-chuyen-huong",
     );
     expect(connectButton()?.disabled).toBe(false);
   } finally {

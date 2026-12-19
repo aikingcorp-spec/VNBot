@@ -1,3 +1,4 @@
+import { VNBOT_HELP } from "@rakazo/core";
 import {
   AuthFrame,
   codeErrorStatus,
@@ -592,10 +593,7 @@ export function AuthPage({
                 <Trans>Open the setup link from your server.</Trans>
               </p>
             )}
-            <a
-              className="text-body text-muted-foreground underline"
-              href="https://vnbot.run/help/quan-tri/"
-            >
+            <a className="text-body text-muted-foreground underline" href={VNBOT_HELP.firstAccount}>
               <Trans>Get a setup link</Trans>
             </a>
           </>

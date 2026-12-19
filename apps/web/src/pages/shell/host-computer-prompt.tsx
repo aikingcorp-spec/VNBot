@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Me } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import {
   Button,
   Dialog,
@@ -298,11 +299,7 @@ export function ReadinessHelp({ reason }: { reason: Me["sandboxFallbackReason"] 
               <code>sudo apt update &amp;&amp; sudo apt install docker.io</code>
             </p>
           )}
-          <a
-            href="https://docs.docker.com/get-started/get-docker/"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href={VNBOT_HELP.dockerComputer} target="_blank" rel="noreferrer">
             <Trans>Hướng dẫn cài Docker</Trans>
           </a>
         </>

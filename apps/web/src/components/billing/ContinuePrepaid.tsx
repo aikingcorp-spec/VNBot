@@ -1,5 +1,6 @@
 import type { BillingStatus } from "@rakazo/contracts";
 import { PREPAID_BOT_EXPORT_DETAIL } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -50,7 +51,7 @@ export function ContinuePrepaid({
         <Button
           variant="outline"
           nativeButton={false}
-          render={<a href="https://vnbot.run/tu-van-hanh/" />}
+          render={<a href={VNBOT_HELP.moveFromCloud} />}
         >
           Hướng dẫn tự vận hành
         </Button>

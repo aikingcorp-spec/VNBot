@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { VNBOT_HELP } from "@rakazo/core";
 
 export function PasswordResetUnavailable() {
   return (
@@ -17,7 +18,7 @@ export function PasswordResetUnavailable() {
       </p>
       <p>
         <a
-          href="https://vnbot.run/help/tai-khoan/"
+          href={VNBOT_HELP.passwordResetEmail}
           target="_blank"
           rel="noreferrer"
           className="font-medium text-foreground underline"

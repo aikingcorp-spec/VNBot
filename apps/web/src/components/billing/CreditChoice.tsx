@@ -8,9 +8,8 @@ import {
   PLAN_CURRENCY,
   PREPAID_PLAN_WORTH_MORE,
   prepaidContinuationAvailable,
-  SELF_HOST_URL,
 } from "@rakazo/contracts";
-import { subscribedTier } from "@rakazo/core";
+import { subscribedTier, VNBOT_HELP } from "@rakazo/core";
 import { formatBillingAmount, formatMonthlyPrice } from "@rakazo/i18n/billing";
 import { isBillingUnavailable } from "@rakazo/i18n/user-error";
 import { bestEffort } from "@rakazo/logging/best-effort";
@@ -315,7 +314,7 @@ export function CreditChoice({
                   now paid. It's still free if you{" "}
                   <a
                     className="whitespace-nowrap underline underline-offset-4 hover:text-foreground"
-                    href={SELF_HOST_URL}
+                    href={VNBOT_HELP.selfHost}
                     target="_blank"
                     rel="noreferrer"
                   >

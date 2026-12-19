@@ -4,7 +4,7 @@ import type {
   PluginSubmissionReview,
   PluginSubmissionStatus,
 } from "@rakazo/contracts";
-import { integrationPageUrl } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import {
   Button,
   Checkbox,
@@ -111,6 +111,14 @@ export function PluginSubmissionsPanel() {
           </TabsTrigger>
         </TabsList>
       </Tabs>
+      <a
+        href={VNBOT_HELP.pluginReview}
+        target="_blank"
+        rel="noreferrer"
+        className="text-body-sm underline"
+      >
+        <Trans>Setup guide</Trans>
+      </a>
 
       {submissions.isPending ? (
         <div className="grid place-items-center py-10">
@@ -148,11 +156,13 @@ export function PluginSubmissionsPanel() {
                   </SectionHeading>
                   {submission.source ? <ExternalLink href={submission.source} /> : null}
                   {submission.claim ? (
-                    <ExternalLink href={integrationPageUrl(submission.claim)} />
+                    <p className="truncate text-muted-foreground">{submission.claim}</p>
                   ) : null}
                   {submission.relatedClaim ? (
                     <div>
-                      <ExternalLink href={integrationPageUrl(submission.relatedClaim.slug)} />
+                      <p className="truncate text-muted-foreground">
+                        {submission.relatedClaim.slug}
+                      </p>
                       <span className="block text-muted-foreground">
                         {
                           {

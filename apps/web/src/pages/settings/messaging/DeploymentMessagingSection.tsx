@@ -4,6 +4,7 @@ import type {
   DeploymentMessagingProvider,
   MessagingStatus,
 } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import {
   Button,
@@ -58,14 +59,16 @@ export function DeploymentMessagingSection({
             <Trans>Server admin settings</Trans>
           </Button>
         ) : null}{" "}
-        <a
-          className="underline underline-offset-2"
-          href="https://vnbot.run/help/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Trans>Self-hosted setup</Trans>
-        </a>
+        {status.setupApps.some((name) => name === "Telegram" || name === "Slack") ? (
+          <a
+            className="underline underline-offset-2"
+            href={VNBOT_HELP.serverMessaging}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Trans>Self-hosted setup</Trans>
+          </a>
+        ) : null}
       </p>
     </section>
   );
@@ -271,7 +274,17 @@ function DeploymentMessagingDialog({
                 <Trans>Set up {provider.label}</Trans>
               </DialogTitle>
               <DialogDescription>
-                <Trans>Point your {provider.label} webhook to this address.</Trans>
+                <Trans>Point your {provider.label} webhook to this address.</Trans>{" "}
+                {provider.provider === "telegram" || provider.provider === "slack" ? (
+                  <a
+                    href={VNBOT_HELP.serverMessaging}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    <Trans>Setup guide</Trans>
+                  </a>
+                ) : null}
               </DialogDescription>
             </DialogHeader>
 

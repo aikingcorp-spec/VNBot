@@ -257,7 +257,7 @@ describe("VNBot 0.5.1 web user scenarios", () => {
     const anchors = Array.from(view.container.querySelectorAll("a")).map((a) =>
       a.getAttribute("href"),
     );
-    expect(anchors).toContain("https://vnbot.run/#tai-ve");
+    expect(anchors).toContain("https://app.vnbot.run/tai-app");
     expect(anchors).toContain("https://vnbot.run/support/");
     expect(anchors).toContain("https://zalo.me/g/qd14ki3pghxb5u3enjxh");
 

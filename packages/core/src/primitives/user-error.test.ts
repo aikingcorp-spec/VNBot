@@ -240,7 +240,7 @@ describe("isConnectionFailure", () => {
 describe("errorHelpUrl", () => {
   it("opens the VNBot help index for a sign-in mismatch with no chapter of its own", () => {
     expect(errorHelpUrl({ code: "MCP_OAUTH_REDIRECT_MISMATCH", message: "Localized copy" })).toBe(
-      "https://vnbot.run/help/",
+      "https://vnbot.run/help/oauth-mcp/#loi-dia-chi-chuyen-huong",
     );
   });
 

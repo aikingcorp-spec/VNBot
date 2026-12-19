@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useOAuthClientSignIn } from "@rakazo/chat-ui/hooks";
 import type { McpServer, RpcInput } from "@rakazo/contracts";
 import type { McpOAuthIssuerHint } from "@rakazo/core";
-import { MCP_OAUTH_CLIENT_GUIDE_URL, mcpOAuthIssuerHint } from "@rakazo/core";
+import { mcpOAuthIssuerHint, VNBOT_HELP } from "@rakazo/core";
 import { Button, Field, FieldLabel, FormActions, Input } from "@rakazo/ui-web";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { useId, useState } from "react";
@@ -215,7 +215,7 @@ export function McpOAuthClientLinks({ hint }: { hint: McpOAuthIssuerHint | undef
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </a>
       ) : null}
-      <a href={MCP_OAUTH_CLIENT_GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
+      <a href={VNBOT_HELP.mcpOAuthClient} target="_blank" rel="noreferrer" className={linkClass}>
         <Trans>Setup guide</Trans>
         <ArrowUpRight className="size-3.5" aria-hidden="true" />
       </a>

@@ -5,7 +5,6 @@ import type {
   WorkspaceAppDescriptor,
   WorkspaceAppId,
 } from "@rakazo/contracts";
-import { CHANGELOG_URL } from "@rakazo/contracts";
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
 import {
   AppMarkStack,
@@ -47,7 +46,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
 import type { Organization } from "../../../lib/spaces/organizations";
-import { VNBOT_DOCS_URL, VNBOT_DOWNLOAD_URL } from "../../../lib/vnbot-links";
+import { VNBOT_DOWNLOAD_URL, VNBOT_HELP } from "../../../lib/vnbot-links";
 
 type Props = {
   mini?: boolean;
@@ -346,7 +345,7 @@ export function SidebarFooter({
             ) : null}
             <a
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href={VNBOT_DOCS_URL}
+              href={VNBOT_HELP.index}
               target="_blank"
               rel="noreferrer"
             >
@@ -355,7 +354,7 @@ export function SidebarFooter({
             </a>
             <a
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href={CHANGELOG_URL}
+              href={VNBOT_HELP.whatsNew}
               target="_blank"
               rel="noreferrer"
             >

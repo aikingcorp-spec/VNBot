@@ -134,8 +134,12 @@ it.each(["provider", "space"])(
     expect(host.textContent).toContain(
       setupRequired === "space" ? "enable this Space" : "Google Meet",
     );
-    expect(host.querySelector("a")?.href).toContain("self-host-meetings/#configure-a-deployment");
-    expect(host.querySelector('a[href$="#schedule-calendar-meetings"]')).not.toBeNull();
+    expect(host.querySelector("a")?.href).toBe(
+      setupRequired === "space"
+        ? "https://vnbot.run/help/cuoc-hop/#bat-cho-space"
+        : "https://vnbot.run/help/cuoc-hop/#noi-nha-cung-cap",
+    );
+    expect(host.querySelector('a[href$="#noi-lich"]')).not.toBeNull();
     expect(host.querySelector("#meeting-link")).toBeNull();
   },
 );

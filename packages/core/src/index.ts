@@ -191,6 +191,7 @@ export {
 } from "./primitives/time.js";
 export * from "./primitives/user-error.js";
 export * from "./primitives/utf8.js";
+export { VNBOT_HELP } from "./primitives/vnbot-help.js";
 export * from "./remote/remote-seat.js";
 export * from "./routines/inbound-routine.js";
 export * from "./routines/routine-dispatch.js";

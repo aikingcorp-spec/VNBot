@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Me } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import { serverAdminCopy } from "@rakazo/i18n/server-admin";
 import { Button, buttonVariants, useCopyText } from "@rakazo/ui-web";
 import { useState } from "react";
@@ -21,7 +22,7 @@ export function ServerAdminRow({
   const guide = (
     <a
       className="text-body-sm underline underline-offset-2"
-      href="https://vnbot.run/help/quan-tri/"
+      href={VNBOT_HELP.serverAdmin}
       target="_blank"
       rel="noopener noreferrer"
     >
