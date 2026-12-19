@@ -32,7 +32,7 @@ Tính năng mới:
 - Chia sẻ trang cho Space khác trong cùng tổ chức với quyền Xem hoặc Tương tác. Chủ trang có thể thu hồi quyền.
 - Bot có thể đính kèm thành phẩm đến 50 MiB theo cấu hình mặc định. Video lớn hơn 10 MiB chỉ tải khi bạn bấm phát.
 - Tìm plugin trong danh mục chung, nhập plugin từ GitHub và tạo kỹ năng cho bot. Xem [plugin và kỹ năng](/help/plugin-va-ky-nang/#nhap-plugin).
-- Cài Antigravity ngay từ VNBot trên Windows. Trên macOS và Linux, VNBot tìm bản bạn đã cài.
+- Cài và đăng nhập Antigravity ngay trong VNBot trên Windows, macOS và Linux, không cần mở Terminal. Nếu máy đã có sẵn Antigravity, VNBot dùng luôn bản đó.
 - Chỉ và hỏi cho biết lý do khi chưa thể gọi Live.
 - Xem lại thông tin chẩn đoán khi gặp lỗi trong cuộc trò chuyện. Nếu đăng nhập qua trình duyệt bị gián đoạn, bạn có thể mở lại trình duyệt hoặc sao chép liên kết.
 - Bot dùng năm linh vật VNBot. Ảnh đại diện bạn tự tải lên được giữ nguyên.
