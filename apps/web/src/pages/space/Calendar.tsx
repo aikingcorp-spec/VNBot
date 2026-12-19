@@ -194,8 +194,8 @@ export function CalendarPage() {
   const todayKey = localDateKey(new Date());
   const headerRangeLabel =
     mode === "month"
-      ? anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" })
-      : `${anchor.toLocaleDateString(undefined, { month: "short", day: "numeric" })} - ${addDaysLocal(anchor, 13).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+      ? i18n.date(anchor, { month: "long", year: "numeric" })
+      : `${i18n.date(anchor, { month: "short", day: "numeric" })} - ${i18n.date(addDaysLocal(anchor, 13), { month: "short", day: "numeric" })}`;
 
   function stepRange(delta: number) {
     if (mode === "month") {
