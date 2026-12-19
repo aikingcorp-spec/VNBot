@@ -5,6 +5,7 @@ import { z } from "astro/zod";
 import { DOCS_SLUGS } from "./docs";
 import { rewriteDocsLinks } from "./docs-links";
 import { VNBOT_HELP_PAGES, vnbotHelpHtmlMarkdown } from "./vnbot-help";
+import { VNBOT_HELP_CHAPTERS } from "./vnbot-help-content";
 
 const blog = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/blog" }),
@@ -82,14 +83,16 @@ const vnbotDocs = defineCollection({
       store.clear();
       for (const page of VNBOT_HELP_PAGES) {
         const url = new URL(`../../../docs/vnbot/${page.slug}.md`, import.meta.url);
-        const body = await readFile(url, "utf8");
+        const body =
+          page.source === "site" ? VNBOT_HELP_CHAPTERS[page.slug] : await readFile(url, "utf8");
+        if (body === undefined) throw new Error(`Missing VNBot help chapter: ${page.slug}`);
         store.set({
           id: page.slug,
           data: { description: leadParagraph(body) ?? page.summary },
           body,
           rendered: await renderMarkdown(vnbotHelpHtmlMarkdown(body)),
         });
-        watcher?.add(url.pathname);
+        if (page.source !== "site") watcher?.add(url.pathname);
       }
     },
   },

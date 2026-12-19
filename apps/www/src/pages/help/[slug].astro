@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getCollection, render } from "astro:content";
+import PluginSubmissionForm from "../../components/PluginSubmissionForm.astro";
 import VnbotHelpNav from "../../components/VnbotHelpNav.astro";
 import VnbotHelpLayout from "../../layouts/VnbotHelpLayout.astro";
 import { VNBOT_HELP_PAGES, vnbotHelpMarkdownPath, vnbotHelpPath } from "../../vnbot-help";
@@ -42,6 +43,7 @@ const markdownPath = vnbotHelpMarkdownPath(entry.id);
   <main id="main" class="docs-main">
     <article class="docs-prose">
       <Content />
+      {entry.id === "gui-plugin" && <PluginSubmissionForm />}
     </article>
     <footer class="docs-pager">
       {
