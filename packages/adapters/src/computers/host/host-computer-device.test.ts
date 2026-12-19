@@ -29,7 +29,7 @@ describe("this computer's screen on the desktop app's own server", () => {
     close: vi.fn(async () => undefined),
   };
   const prisma = {
-    user: { findFirst: async () => ({ id: "user" }) },
+    user: { findFirst: async () => ({ id: "user", members: [] }) },
     deploymentSettings: {
       findUnique: async () => ({
         computerHost,

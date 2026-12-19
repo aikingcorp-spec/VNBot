@@ -3,12 +3,12 @@ import { machineOwnerUserId } from "./machine-owner.js";
 
 describe("machineOwnerUserId", () => {
   it("picks the first verified account, oldest first", async () => {
-    const findFirst = vi.fn(async () => ({ id: "first-user" }));
+    const findFirst = vi.fn(async () => ({ id: "first-user", members: [] }));
     expect(await machineOwnerUserId({ user: { findFirst } } as never)).toBe("first-user");
     expect(findFirst).toHaveBeenCalledWith({
       where: { emailVerified: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { id: true },
+      select: { id: true, members: { select: { role: true } } },
     });
   });
 

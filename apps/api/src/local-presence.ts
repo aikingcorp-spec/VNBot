@@ -52,14 +52,10 @@ export function startLocalPresence(input: {
   };
 }
 
-export async function remoteOwnerId(prisma: PrismaClient) {
-  const ownerId = await machineOwnerUserId(prisma);
-  if (!ownerId || (await isGuestOnlyUser(prisma, ownerId))) return null;
-  return ownerId;
-}
+export { machineOwnerUserId as remoteOwnerId };
 
 export async function soleSignedInAccount(prisma: PrismaClient, now = new Date()) {
-  const ownerId = await remoteOwnerId(prisma);
+  const ownerId = await machineOwnerUserId(prisma);
   return ownerId && (await accountHasSession(prisma, ownerId, now)) ? ownerId : null;
 }
 

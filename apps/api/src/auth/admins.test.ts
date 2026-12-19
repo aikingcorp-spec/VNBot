@@ -19,7 +19,7 @@ describe("isAdmin", () => {
     user: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         users.find((user) => user.id === where.id) ?? null,
-      findFirst: async () => ({ id: "verified" }),
+      findFirst: async () => ({ id: "verified", members: [] }),
     },
   } as unknown as PrismaClient;
 

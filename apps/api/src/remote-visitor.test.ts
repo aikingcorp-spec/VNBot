@@ -60,7 +60,7 @@ it("notifies onAdmit for non-owner subjects and skips owner", async () => {
   const notified: string[] = [];
   const db = {
     user: {
-      findFirst: async () => ({ id: "owner" }),
+      findFirst: async () => ({ id: "owner", members: [] }),
     },
     account: {
       findFirst: async () => ({ id: "acc-1", userId: "guest-1", scope: null }),
@@ -86,7 +86,7 @@ it("notifies onAdmit for non-owner subjects and skips owner", async () => {
 
   const ownerDb = {
     user: {
-      findFirst: async () => ({ id: "owner" }),
+      findFirst: async () => ({ id: "owner", members: [] }),
     },
     account: {
       findFirst: async () => ({ id: "acc-owner", userId: "owner", scope: "central-owner" }),

@@ -84,7 +84,7 @@ function createRuntime(behavior: "ok" | "unauthorized" = "ok") {
         rows.delete(where.id);
       },
     },
-    user: { findFirst: async () => ({ id: OWNER }) },
+    user: { findFirst: async () => ({ id: OWNER, members: [] }) },
     space: { findFirst: spaceFind },
     spaceMember: { findMany: async () => [{ userId: MEMBER, spaceId: "space-member" }] },
   } as unknown as PrismaClient;

@@ -70,7 +70,7 @@ function createInMemoryRemotePrisma(seed?: {
   const spaceMembers = [...(seed?.spaceMembers ?? [])];
 
   return {
-    user: { findFirst: vi.fn(async () => ({ id: OWNER.userId })) },
+    user: { findFirst: vi.fn(async () => ({ id: OWNER.userId, members: [] })) },
     space: { findUnique: async () => ({ pausedAt: null }) },
     remoteHost: {
       findUnique: vi.fn(async ({ where }: { where: { deviceId?: string; shortCode?: string } }) => {
@@ -476,7 +476,7 @@ describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defa
   });
 
   it("denies host computer choice, machine ownership, Space creation, and stdio MCP to a guest in meDto", async () => {
-    const buildDeps = (actor: Actor) => {
+    const buildDeps = (actor: Actor, hasOwner = true) => {
       const isOwner = actor.userId === OWNER.userId;
       const prisma = {
         user: {
@@ -489,7 +489,7 @@ describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defa
             labs: [],
             signupSurvey: null,
           })),
-          findFirst: vi.fn(async () => ({ id: OWNER.userId })),
+          findFirst: vi.fn(async () => (hasOwner ? { id: OWNER.userId, members: [] } : null)),
           findUnique: vi.fn(async () => ({ email: actor.email, emailVerified: true })),
         },
         member: {
@@ -552,6 +552,9 @@ describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defa
     expect(guestMe.canChooseHostComputer).toBe(false);
     expect(guestMe.sandboxProvider).toBe("none");
     expect(guestMe.mcpStdioEnabled).toBe(false);
+
+    const onlyGuest = await meDto(buildDeps(INVITED_MEMBER, false), INVITED_MEMBER);
+    expect(onlyGuest.isMachineOwner).toBe(false);
   });
 
   it("derives remote host URLs on the vnbot.run suffix and pins native Space invite links to https://app.vnbot.run", () => {

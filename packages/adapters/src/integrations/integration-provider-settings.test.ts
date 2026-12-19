@@ -370,7 +370,7 @@ describe("integration mode topology and key validation", () => {
     const f = fixture();
     const prismaWithOwner = {
       ...f.prisma,
-      user: { findFirst: vi.fn(async () => ({ id: "owner-1" })) },
+      user: { findFirst: vi.fn(async () => ({ id: "owner-1", members: [] })) },
     } as unknown as PrismaClient;
     const deps = {
       prisma: prismaWithOwner,

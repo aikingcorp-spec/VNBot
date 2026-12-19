@@ -21,11 +21,11 @@ it.each([
   "keeps only the verified machine owner $owner with sessions $sessions",
   async ({ owner, sessions, expected }) => {
     const db = {
-      user: { findFirst: async () => (owner ? { id: owner } : null) },
-      member: {
-        findMany: async ({ where }: { where: { userId: string } }) => [
-          { role: where.userId === "guest" ? "guest" : "member" },
-        ],
+      user: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValueOnce(owner ? { id: owner, members: [{ role: owner }] } : null)
+          .mockResolvedValue(null),
       },
       session: {
         findFirst: async ({ where }: { where: { userId: string } }) =>
@@ -35,6 +35,22 @@ it.each([
     await expect(soleSignedInAccount(db)).resolves.toBe(expected);
   },
 );
+
+it("keeps the verified host signed in when an older account is guest-only", async () => {
+  const db = {
+    user: {
+      findFirst: vi
+        .fn()
+        .mockResolvedValueOnce({ id: "guest", members: [{ role: "guest" }] })
+        .mockResolvedValueOnce({ id: "owner", members: [{ role: "owner" }] }),
+    },
+    session: {
+      findFirst: async ({ where }: { where: { userId: string } }) =>
+        where.userId === "owner" ? { id: "session" } : null,
+    },
+  } as unknown as PrismaClient;
+  await expect(soleSignedInAccount(db)).resolves.toBe("owner");
+});
 
 it("keeps reporting the account this process already named", async () => {
   vi.useFakeTimers();

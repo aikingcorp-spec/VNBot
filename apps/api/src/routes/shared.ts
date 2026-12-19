@@ -92,7 +92,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     (await isSpaceOrganizationOwner(deps.prisma, actor));
   const nativeHostBridge =
     sandboxProvider === "none" && deps.env.nativeHostBridge === true && choiceOwner;
-  const localHostOwner = ownerUserId === null ? true : ownerUserId === actor.userId;
+  const localHostOwner = !guestOnly && (ownerUserId === null || ownerUserId === actor.userId);
   const isMachineOwner = !isHostedCentralPortal(deps) ? localHostOwner : admin;
   const canCreateSpace = !guestOnly && (!isHostedCentralPortal(deps) ? localHostOwner : true);
   const deploymentLabs = deps.env.deploymentLabs ?? [];

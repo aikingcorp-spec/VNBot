@@ -1,19 +1,23 @@
 import type { PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
+import { isGuestOnlyMembership } from "./guest-access.js";
 
-/**
- * The account that owns this install: the first account that verified its email here.
- * Owner and invited people are all ordinary users, so this never reads Space roles.
- */
+/** The oldest verified account with no memberships or at least one non-guest role owns this install. */
 export async function machineOwnerUserId(
   prisma: Pick<PrismaClient, "user">,
 ): Promise<string | null> {
-  const owner = await runAsSystem("find the account that owns this install", () =>
-    prisma.user.findFirst({
-      where: { emailVerified: true },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { id: true },
-    }),
-  );
-  return owner?.id ?? null;
+  return runAsSystem("find the account that owns this install", async () => {
+    let cursor: { id: string } | undefined;
+    for (;;) {
+      const account = await prisma.user.findFirst({
+        where: { emailVerified: true },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        ...(cursor && { cursor, skip: 1 }),
+        select: { id: true, members: { select: { role: true } } },
+      });
+      if (!account) return null;
+      if (!isGuestOnlyMembership(account.members.map(({ role }) => role))) return account.id;
+      cursor = { id: account.id };
+    }
+  });
 }

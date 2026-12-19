@@ -111,7 +111,7 @@ describe("native computer host capability", () => {
       nativeHostBridge: true,
       prisma: {
         deploymentSettings: { upsert, updateMany: vi.fn(async () => ({ count: 0 })) },
-        user: { findFirst: async () => ({ id: "owner-1" }) },
+        user: { findFirst: async () => ({ id: "owner-1", members: [] }) },
         $transaction: (work: (tx: unknown) => unknown) =>
           work({
             deploymentSettings: {
@@ -160,7 +160,7 @@ describe("native computer host capability", () => {
       nativeHostBridge: true,
       prisma: {
         deploymentSettings: { upsert, updateMany: vi.fn(async () => ({ count: 0 })) },
-        user: { findFirst: async () => ({ id: "owner-1" }) },
+        user: { findFirst: async () => ({ id: "owner-1", members: [] }) },
         $transaction: (work: (tx: unknown) => unknown) =>
           work({
             deploymentSettings: {

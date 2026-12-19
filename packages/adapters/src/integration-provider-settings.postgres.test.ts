@@ -107,7 +107,8 @@ suite("shared install key under row security (offline provider)", () => {
   const ownerId = randomUUID();
   const memberId = randomUUID();
   const otherId = randomUUID();
-  const userIds = [ownerId, memberId, otherId];
+  const guestId = randomUUID();
+  const userIds = [ownerId, memberId, otherId, guestId];
   const orgIds: string[] = [];
   let ownerSpace = "";
   let memberSpace = "";
@@ -118,7 +119,7 @@ suite("shared install key under row security (offline provider)", () => {
     workerDb = createDb(process.env.DATABASE_URL!, { encryptContent: false });
     api = settingsFor(apiDb.prisma, apiCalls);
     worker = settingsFor(workerDb.prisma, workerCalls);
-    const createdAt = [new Date(1), new Date(2), new Date(3)];
+    const createdAt = [new Date(1), new Date(2), new Date(3), new Date(0)];
     await runAsSystem("seed shared integration key fixture", async () => {
       for (const [index, id] of userIds.entries()) {
         await apiDb.prisma.user.create({
@@ -130,6 +131,18 @@ suite("shared install key under row security (offline provider)", () => {
             createdAt: createdAt[index],
           },
         });
+        if (id === guestId) {
+          await apiDb.prisma.member.create({
+            data: {
+              id: randomUUID(),
+              organizationId: orgIds[0]!,
+              userId: id,
+              role: "guest",
+              createdAt: new Date(0),
+            },
+          });
+          continue;
+        }
         const space = await bootstrapUserSpace(apiDb.prisma, { id });
         const storedSpace = await apiDb.prisma.space.findUniqueOrThrow({
           where: { id: space.spaceId },
@@ -245,6 +258,7 @@ suite("shared install key under row security (offline provider)", () => {
       api.savePersonalKey("fake-shared-key", owner),
     );
     expect(await api.canManageKey(ownerId)).toBe(true);
+    expect(await api.canManageKey(guestId)).toBe(false);
     expect(await api.canManageKey(otherId)).toBe(false);
     await expect(api.savePersonalKey("fake-other-key", other)).rejects.toBeInstanceOf(
       IntegrationKeyOwnerError,
