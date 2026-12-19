@@ -20035,6 +20035,10 @@ msgstr "This permanently removes every message and stops current work. The chat 
 msgid "This phone"
 msgstr "This phone"
 
+#: packages/i18n/src/user-error.ts
+msgid "This private model server is blocked. Ask your administrator to allow the connection."
+msgstr "This private model server is blocked. Ask your administrator to allow the connection."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This recording is already open. Close it there first."
@@ -21501,6 +21505,10 @@ msgstr "VNBot"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "VNBot"
 msgstr "VNBot"
+
+#: packages/i18n/src/user-error.ts
+msgid "VNBot cannot read the update settings. Ask your server administrator to check access."
+msgstr "VNBot cannot read the update settings. Ask your server administrator to check access."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "VNBot Cloud"

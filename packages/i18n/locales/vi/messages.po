@@ -20032,6 +20032,10 @@ msgstr "Thao tác này xóa vĩnh viễn mọi tin nhắn và dừng công việ
 msgid "This phone"
 msgstr "Điện thoại này"
 
+#: packages/i18n/src/user-error.ts
+msgid "This private model server is blocked. Ask your administrator to allow the connection."
+msgstr "Máy chủ AI riêng đang bị chặn. Hãy nhờ quản trị viên cho phép kết nối."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This recording is already open. Close it there first."
@@ -21497,6 +21501,10 @@ msgstr "VNBot"
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "VNBot"
 msgstr "VNBot"
+
+#: packages/i18n/src/user-error.ts
+msgid "VNBot cannot read the update settings. Ask your server administrator to check access."
+msgstr "VNBot không đọc được cài đặt cập nhật. Hãy nhờ quản trị viên máy chủ kiểm tra quyền truy cập."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "VNBot Cloud"

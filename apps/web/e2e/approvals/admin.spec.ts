@@ -61,13 +61,23 @@ test("admins see why the updater cannot update the server", async ({ page }, tes
   await page.goto("/admin");
 
   const section = page.getByTestId("server-update-section");
-  await expect(section.getByText(refusal)).toBeVisible();
+  await expect(
+    section.getByText(
+      "VNBot cannot read the update settings. Ask your server administrator to check access.",
+    ),
+  ).toBeVisible();
+  await expect(section.getByText(refusal)).toHaveCount(0);
   await expect(section.getByRole("button", { name: "Check for updates" })).toHaveCount(0);
 
   for (const theme of ["dark", "light"]) {
     await page.evaluate((theme) => localStorage.setItem("rakazo.uiAppearance", theme), theme);
     await page.reload();
-    await expect(section.getByText(refusal)).toBeVisible();
+    await expect(
+      section.getByText(
+        "VNBot cannot read the update settings. Ask your server administrator to check access.",
+      ),
+    ).toBeVisible();
+    await expect(section.getByText(refusal)).toHaveCount(0);
     await captureScreenshot(page, testInfo, `admin-updater-refusal-${theme}`);
   }
 });
