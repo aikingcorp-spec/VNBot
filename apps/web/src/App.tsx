@@ -39,7 +39,7 @@ import { DesktopOnlyPage } from "./components/DesktopOnly";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LocalRemotePresence } from "./components/LocalRemotePresence";
 import { MarkdownLinkPrompt } from "./components/messages/markdown-link-prompt";
-import { PageLoading } from "./components/PageLoading";
+import { PageLoading, SignupLoading } from "./components/PageLoading";
 import { RemoteFrameBridge } from "./components/RemoteFrameBridge";
 import type { AppPlace } from "./lib/app-place";
 import { AppPlaceContext, CHOOSE_PLACE_PATH, useAppPlace } from "./lib/app-place";
@@ -576,6 +576,9 @@ function SessionApp() {
     return <SessionUnavailable refetch={session.refetch} />;
   }
   if (gate === "loading" && !nextHoldingAnonymous) {
+    if (matchPath("/sign-up", pathname) || matchPath("/sign-up/email", pathname)) {
+      return <SignupLoading search={search} data-rakazo-app-state="session-pending" />;
+    }
     return <PageLoading data-rakazo-app-state="session-pending" />;
   }
 
