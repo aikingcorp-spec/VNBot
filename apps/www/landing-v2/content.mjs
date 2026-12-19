@@ -407,8 +407,9 @@ export const vi = {
     eyebrow: "Luôn có cái mới",
     title: "Các bản cập nhật VNBot",
     items: [
-      { tag: desktopRelease.version, text: "22 mẫu bot tiếng Việt miễn phí trên VNBot Desktop." },
-      { tag: desktopRelease.version, text: "Hỗ trợ bộ cài Windows (.msi, .exe), macOS Universal (.dmg), Linux (.AppImage, .deb)." },
+      { tag: desktopRelease.version, text: "Cài plugin, nhập plugin từ GitHub và tạo kỹ năng riêng cho bot." },
+      { tag: desktopRelease.version, text: "Cài và đăng nhập Antigravity ngay trong app, không cần Terminal." },
+      { tag: desktopRelease.version, text: "Chia sẻ trang giữa các Space, khóa API theo bot và thành phẩm đến 50 MiB." },
     ],
     more: "Xem tất cả",
     pending: "19",

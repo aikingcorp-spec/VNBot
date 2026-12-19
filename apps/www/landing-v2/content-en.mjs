@@ -406,8 +406,9 @@ export const en = {
     eyebrow: "Always something new",
     title: "VNBot release notes",
     items: [
-      { tag: desktopRelease.version, text: "All 22 Vietnamese bot templates are free on VNBot Desktop." },
-      { tag: desktopRelease.version, text: "Installers for Windows (.msi, .exe), macOS Universal (.dmg), and Linux (.AppImage, .deb)." },
+      { tag: desktopRelease.version, text: "Install plugins, import plugins from GitHub and give bots their own skills." },
+      { tag: desktopRelease.version, text: "Install and sign in to Antigravity inside the app, no Terminal needed." },
+      { tag: desktopRelease.version, text: "Share pages across Spaces, per-bot API keys and bot files up to 50 MiB." },
     ],
     more: "See everything",
     pending: "19",

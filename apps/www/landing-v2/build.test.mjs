@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const distDir = join(here, "dist");
 const workerPath = join(here, "dist-worker.mjs");
-const publishedVersion = "0.6.1";
+const publishedVersion = "0.7.0";
 
 function runBuild(envOverrides = {}) {
   const env = { ...process.env };
@@ -124,7 +124,7 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
     "Default release should not route primary CTA to hosted cloud sign-up",
   );
   assert.match(homeVi.text, /id="tai-ve"/);
-  assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.7\.0/);
+  assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.6\.\d/);
   for (const artifact of [
     `VNBot-${publishedVersion}.msi`,
     `VNBot-Setup-${publishedVersion}.exe`,
@@ -239,7 +239,7 @@ test("Commercial toggle LANDING_CLOUD_COMMERCIAL_ENABLED=true enables Cloud sign
   const homeVi = await fetchWorkerText(worker, "/");
   assert.match(homeVi.text, /href="https:\/\/app\.vnbot\.run\/sign-up"/);
   assert.match(homeVi.text, /id="tai-ve"/);
-  assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.7\.0/);
+  assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.6\.\d/);
   assert.match(homeVi.text, /id="aiking-hostinger"/);
   assert.match(homeVi.text, /199\.000đ/);
 
