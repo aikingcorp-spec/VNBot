@@ -37,6 +37,16 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
   const code =
     errorCode(error) ??
     (error && typeof error === "object" && "kind" in error ? error.kind : undefined);
+  if (
+    typeof message === "string" &&
+    message.startsWith("Private model endpoints need MCP_ALLOW_PRIVATE_ENDPOINT=")
+  )
+    return t`This private model server is blocked. Ask your administrator to allow the connection.`;
+  if (
+    typeof message === "string" &&
+    message.startsWith("Could not read the deployment environment file")
+  )
+    return t`VNBot cannot read the update settings. Ask your server administrator to check access.`;
   if (isBillingUnavailable(error)) return t`Billing is not available yet`;
   if (code === "PHONE_ACCOUNT_MISSING") {
     if (i18n.locale?.startsWith("vi") && typeof message === "string") return message;

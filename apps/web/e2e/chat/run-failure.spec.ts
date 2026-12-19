@@ -237,6 +237,7 @@ test("a model server Rakazo cannot reach says so, with what the check found", as
     "Your model provider couldn't be reached. Check that it's running.",
     { timeout: 30_000 },
   );
+  await expect(error.locator("pre")).toBeHidden();
   await error.getByRole("button", { name: "Details" }).click();
   await expect(error.locator("pre")).toHaveText(runError);
   await captureScreenshot(page, testInfo, "model-server-unreachable-details");

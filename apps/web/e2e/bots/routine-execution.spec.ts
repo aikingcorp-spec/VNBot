@@ -170,6 +170,10 @@ test("a routine run that failed to start shows the error in Details", async ({
   await openBotPanel(page);
   await page.getByRole("button", { name: /Nightly check/ }).click();
   const history = page.getByTestId("routine-run-history");
+  await expect(history).toContainText(
+    "Could not prepare the bot's computer. Check computer settings.",
+  );
+  await expect(history.locator("pre")).toBeHidden();
   await history.getByText("Details", { exact: true }).click();
   await expect(history.locator("pre")).toHaveText(error);
   await captureScreenshot(page, testInfo, "routine-run-computer-dns-error");
