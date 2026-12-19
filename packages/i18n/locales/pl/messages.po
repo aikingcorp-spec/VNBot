@@ -4615,11 +4615,6 @@ msgstr ""
 msgid "Claimed {address}"
 msgstr "Zarezerwowano {address}"
 
-#: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Classic"
-msgstr ""
-
 #: packages/adapters/src/models/model-provider-registry.ts
 msgid "Claude subscription"
 msgstr "Subskrypcja Claude"
@@ -14416,10 +14411,6 @@ msgstr "Dane wyjściowe"
 msgid "Own computer"
 msgstr "Własny komputer"
 
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Own shape"
-msgstr "Własny kształt"
-
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/routine.tsx
@@ -17924,11 +17915,6 @@ msgstr "Konfiguracja jest zajęta. Spróbuj ponownie za chwilę."
 msgid "Shape"
 msgstr "Kształt"
 
-#. placeholder {0}: index + 1
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Shape {0}"
-msgstr "Kształt {0}"
-
 #: apps/mobile/components/bots/bot-look-picker.tsx
 msgid "Shape {number}"
 msgstr "Kształt {number}"
@@ -20052,6 +20038,10 @@ msgstr "Spowoduje to trwałe usunięcie wszystkich wiadomości i zatrzymanie bie
 msgid "This phone"
 msgstr "Ten telefon"
 
+#: packages/i18n/src/user-error.ts
+msgid "This private model server is blocked. Ask your administrator to allow the connection."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This recording is already open. Close it there first."
@@ -21141,6 +21131,10 @@ msgstr "Użyj adresu http lub https"
 msgid "Use cloud only"
 msgstr "Tylko chmura"
 
+#: apps/web/src/pages/settings/ServerAdminRow.tsx
+msgid "Use Copy command to include the launcher that loads your server settings."
+msgstr ""
+
 #: apps/mobile/app/server.tsx
 msgid "Use default server"
 msgstr "Użyj domyślnego serwera"
@@ -21515,6 +21509,10 @@ msgstr "VNBot"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "VNBot"
 msgstr "VNBot"
+
+#: packages/i18n/src/user-error.ts
+msgid "VNBot cannot read the update settings. Ask your server administrator to check access."
+msgstr ""
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "VNBot Cloud"

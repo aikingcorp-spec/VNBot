@@ -4615,11 +4615,6 @@ msgstr ""
 msgid "Claimed {address}"
 msgstr "已认领 {address}"
 
-#: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Classic"
-msgstr ""
-
 #: packages/adapters/src/models/model-provider-registry.ts
 msgid "Claude subscription"
 msgstr "Claude 订阅"
@@ -14416,10 +14411,6 @@ msgstr "输出"
 msgid "Own computer"
 msgstr "专属电脑"
 
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Own shape"
-msgstr "专属形状"
-
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/routine.tsx
@@ -17924,11 +17915,6 @@ msgstr "设置正忙。请稍后重试。"
 msgid "Shape"
 msgstr "形状"
 
-#. placeholder {0}: index + 1
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Shape {0}"
-msgstr "形状 {0}"
-
 #: apps/mobile/components/bots/bot-look-picker.tsx
 msgid "Shape {number}"
 msgstr "形状 {number}"
@@ -20052,6 +20038,10 @@ msgstr "将永久删除全部消息并停止当前工作。聊天仍可使用。
 msgid "This phone"
 msgstr "此手机"
 
+#: packages/i18n/src/user-error.ts
+msgid "This private model server is blocked. Ask your administrator to allow the connection."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This recording is already open. Close it there first."
@@ -21141,6 +21131,10 @@ msgstr "请使用 http 或 https 地址"
 msgid "Use cloud only"
 msgstr "仅使用云端"
 
+#: apps/web/src/pages/settings/ServerAdminRow.tsx
+msgid "Use Copy command to include the launcher that loads your server settings."
+msgstr ""
+
 #: apps/mobile/app/server.tsx
 msgid "Use default server"
 msgstr "使用默认服务器"
@@ -21515,6 +21509,10 @@ msgstr "VNBot"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "VNBot"
 msgstr "VNBot"
+
+#: packages/i18n/src/user-error.ts
+msgid "VNBot cannot read the update settings. Ask your server administrator to check access."
+msgstr ""
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "VNBot Cloud"
