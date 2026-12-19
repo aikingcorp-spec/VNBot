@@ -791,7 +791,7 @@ app.whenReady().then(async () => {
     );
     markOnce("rk:main:caches-cleared");
   }
-  await startAppIcon(userDataDir);
+  startAppIcon();
   installApplicationMenu();
   registerSignInBrowserCleanup();
   handleIpc(

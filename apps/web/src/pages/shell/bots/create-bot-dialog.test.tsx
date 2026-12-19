@@ -3,7 +3,7 @@
 import type { BotAvatarSet, Space } from "@rakazo/contracts";
 import { BOT_COLORS, DEFAULT_NEW_BOT_AVATAR_SET } from "@rakazo/contracts";
 import type { ExistingBotLook } from "@rakazo/core";
-import { ORGANIC_AVATAR_LOOKS } from "@rakazo/core";
+import { seededVnbotBodyColor } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -126,45 +126,42 @@ describe("CreateBotDialog", () => {
     expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("avatarFamily");
   });
 
-  it("sends the organic family the preview draws", async () => {
-    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
-    await render(onCreate);
-    await click(button("Classic"));
-    await click(button("Shape 2"));
-    await click(button("Color #00C972"));
-    const preview = document.querySelector(".rakazo-organic-avatar");
-    const family = Number(preview?.getAttribute("data-shape-family"));
-    await typeName("Scout");
-    await click(button("Create"));
-    expect(onCreate).toHaveBeenCalledWith(
-      {
-        name: "Scout",
-        avatarSet: "organic",
-        color: "#00C972",
-        avatarFamily: family,
-      },
-      expect.anything(),
-    );
-    expect(family).toBe(ORGANIC_AVATAR_LOOKS[1]);
-  });
+  it.each(["graphic", "matte", "birds", "rakazo", "organic"] as const)(
+    "starts a new bot on Nón for a saved %s preference",
+    async (set) => {
+      const create = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+      await render(create, set);
+      expect(button("Nón").getAttribute("aria-pressed")).toBe("true");
+      await typeName("Scout");
+      await click(button("Create"));
+      expect(create.mock.lastCall?.[0]).toMatchObject({
+        avatarSet: "vnbot",
+        color: expect.stringContaining("::shape_0"),
+      });
+    },
+  );
 
-  it("sends a studio shape without an organic family", async () => {
-    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
-    await render(onCreate);
-    await click(button("Classic"));
-    await click(button("Color #FF781C"));
-    await click(button("wedge"));
-    await typeName("Scout");
-    await click(button("Create"));
-    expect(onCreate).toHaveBeenCalledWith(
-      {
+  it.each(["Nón", "Bánh chưng", "Áo dài", "Khăn rằn", "Sen"])(
+    "sends the %s mascot and selected colour without an organic family",
+    async (label) => {
+      const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+      await render(onCreate);
+      expect(document.querySelectorAll('[role="tab"]')).toHaveLength(0);
+      const choices = [...document.querySelectorAll('[data-testid^="vnbot-shape-"]')];
+      expect(choices).toHaveLength(5);
+      const index = choices.indexOf(button(label));
+      await click(button(label));
+      await click(button("Color #10B981"));
+      await typeName("Scout");
+      await click(button("Create"));
+      expect(onCreate.mock.lastCall?.[0]).toEqual({
         name: "Scout",
-        avatarSet: "organic",
-        color: "#FF781C::shape_1",
-      },
-      expect.anything(),
-    );
-  });
+        id: expect.stringMatching(/^c[a-z0-9]{24}$/),
+        avatarSet: "vnbot",
+        color: "#10B981::shape_" + index,
+      });
+    },
+  );
 
   it("hides the space selector when the account has one space", async () => {
     await render(async () => undefined, "organic", [twoSpaces[0]!]);
@@ -180,9 +177,8 @@ describe("CreateBotDialog", () => {
     expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("spaceId");
   });
 
-  it("starts with a least-used color from the existing bots", async () => {
+  it("uses the VNBot palette even with an existing Classic roster", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
-    const unused = BOT_COLORS.at(-1)!;
     const existing = BOT_COLORS.slice(0, -1).map((color, index) => ({
       id: `bot-${index}`,
       color,
@@ -190,10 +186,11 @@ describe("CreateBotDialog", () => {
     await render(onCreate, "organic", [], null, existing);
     await typeName("Scout");
     await click(button("Create"));
-    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ color: unused });
+    const created = onCreate.mock.lastCall![0];
+    expect(created.color).toBe(seededVnbotBodyColor(created.id!) + "::shape_0");
   });
 
-  it("uses the selected space's bots when switching spaces before picking a look", async () => {
+  it("keeps the VNBot preview when switching spaces", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     const unusedInBeta = BOT_COLORS[0]!;
     const spacesWithBots = [
@@ -209,6 +206,7 @@ describe("CreateBotDialog", () => {
       },
     ] as Space[];
     await render(onCreate, "organic", spacesWithBots, "space-a");
+    const preview = document.querySelector("[data-vnbot-avatar]")!.outerHTML;
     await click(document.querySelector<HTMLElement>('[data-testid="create-bot-space"]')!);
     const betaOption = [...document.querySelectorAll('[role="option"]')].find(
       (element) => element.textContent === "Beta",
@@ -216,7 +214,12 @@ describe("CreateBotDialog", () => {
     await click(betaOption);
     await typeName("Scout");
     await click(button("Create"));
-    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ spaceId: "space-b", color: unusedInBeta });
+    expect(document.querySelector("[data-vnbot-avatar]")!.outerHTML).toBe(preview);
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({
+      spaceId: "space-b",
+      avatarSet: "vnbot",
+      color: expect.stringMatching(/::shape_0$/),
+    });
   });
 
   it("shows the error and stays open when creating fails", async () => {

@@ -3,7 +3,6 @@ import {
   BOT_COLOR_LIST,
   BOT_COLORS,
   isBotAvatarFileUrl,
-  isIllustratedSet,
   parseBotAvatarValue,
 } from "@rakazo/contracts";
 import type { AvatarEyes, LogoAvatarActivity, VnbotPortrait } from "@rakazo/core";
@@ -29,15 +28,7 @@ import {
   vnbotBodyTone,
 } from "@rakazo/core";
 import type { CSSProperties } from "react";
-import {
-  lazy,
-  memo,
-  Suspense,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { memo, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
 import { useAvatarGaze } from "./hooks/use-avatar-gaze.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
@@ -46,14 +37,6 @@ import { usePhotoGlowColor } from "./lib/use-photo-glow-color.js";
 import { cn } from "./lib/utils.js";
 import { VNBOT_SHAPES, VnbotAvatar } from "./vnbot-avatar.js";
 import "./styles.css";
-
-const IllustratedAvatar = lazy(() =>
-  import("./illustrated-avatar.js").catch(() => ({
-    default: ({ color, identity, size }: BotAvatarProps) => (
-      <BotAvatar color={color} identity={identity} size={size} activity="idle" />
-    ),
-  })),
-);
 
 export type { BotColorDef };
 export { BOT_COLOR_LIST, BOT_COLORS, DEFAULT_BOT_AVATAR_COLOR, resolvePersonaColorDef };
@@ -93,7 +76,8 @@ export function parseBotAvatar(
       isImage: false,
     };
   }
-  return { color: rawColor, isImage: false };
+  const parsed = parseBotAvatarValue(rawColor);
+  return { color: parsed.kind === "color" ? parsed.color : rawColor, isImage: false };
 }
 
 const AVATAR_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -133,38 +117,10 @@ export const BotAvatar = memo(function BotAvatar({
   const [failedImage, setFailedImage] = useState<string>();
 
   const parsed = useMemo(() => parseBotAvatar(color, identity), [color, identity]);
-  const { imageUrl, shapeIndex } = parsed;
+  const { imageUrl } = parsed;
   const avatarColor = parsed.isImage ? DEFAULT_BOT_AVATAR_COLOR : parsed.color;
   const effectiveId = identity || avatarColor || "agent";
 
-  const colorDef = useMemo(
-    () => resolvePersonaColorDef(effectiveId, avatarColor),
-    [effectiveId, avatarColor],
-  );
-
-  const illustrated = isIllustratedSet(avatarSet) && parseBotAvatarValue(color).kind === "color";
-  const moving = illustrated && size >= 32;
-  const { ref, visible, reducedMotion } = useAvatarMotionVisibility<HTMLDivElement>(moving);
-  if (illustrated) {
-    return (
-      <div
-        ref={ref}
-        className={cn("rakazo-bot-avatar relative shrink-0 select-none", className)}
-        data-working={isWorking}
-        style={{ width: size, height: size }}
-      >
-        <Suspense fallback={null}>
-          <IllustratedAvatar
-            animate={moving && visible && !reducedMotion}
-            avatarSet={avatarSet}
-            color={color}
-            identity={effectiveId}
-            size={size}
-          />
-        </Suspense>
-      </div>
-    );
-  }
   if (imageUrl && imageUrl !== failedImage) {
     return (
       <PhotoBotAvatar
@@ -176,8 +132,6 @@ export const BotAvatar = memo(function BotAvatar({
       />
     );
   }
-  // A plain `rakazo` value is the old product-brand mascot. It draws VNBot. A stored
-  // studio shape stays Classic, and a photo already returned above.
   const portrait = resolveVnbotPortrait({
     identity: effectiveId,
     color: parsed.isImage ? avatarColor : color,
@@ -205,6 +159,20 @@ export const BotAvatar = memo(function BotAvatar({
     );
   }
 
+  return null;
+});
+
+export const ClassicAvatar = memo(function ClassicAvatar({
+  color,
+  identity,
+  size = 36,
+  status,
+  className,
+}: BotAvatarProps) {
+  const { shapeIndex, color: body } = parseBotAvatar(color);
+  const effectiveId = identity || body || "agent";
+  const colorDef = resolvePersonaColorDef(effectiveId, body);
+  const isWorking = isRunWorking(status);
   if (shapeIndex === undefined) {
     return (
       <OrganicAvatar
@@ -578,7 +546,7 @@ export function BotShapePreview({
       )}
     >
       {shapeIndex === undefined ? (
-        <BotAvatar color={color} identity={identity} size={32} />
+        <ClassicAvatar color={color} identity={identity} size={32} />
       ) : (
         <svg viewBox={VIEWBOX} className="size-8 overflow-visible" aria-hidden="true">
           <path d={shippedBotAvatarShapePath(shapeIndex)} fill={colorDef.hex} />

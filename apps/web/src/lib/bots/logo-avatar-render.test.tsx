@@ -96,15 +96,15 @@ it("projects production feed events into the live avatar and subscribes only liv
     return wrapped;
   });
   await mount();
-  expect(subscribe).toHaveBeenCalledTimes(2);
+  expect(subscribe).toHaveBeenCalledTimes(4);
   expect(container.querySelector('[data-testid="vnbot"] [data-vnbot-shape="sen"]')).not.toBeNull();
   expect(
     container.querySelector<HTMLElement>('[data-testid="explicit"] [data-activity]')!.dataset
       .activity,
   ).toBe("reading");
   expect(container.querySelector('[data-testid="photo"] [data-activity]')).toBeNull();
-  expect(container.querySelector('[data-testid="shape"] [data-activity]')).toBeNull();
-  expect(container.querySelector('[data-testid="organic"] [data-activity]')).toBeNull();
+  expect(container.querySelector('[data-testid="shape"] [data-activity]')).not.toBeNull();
+  expect(container.querySelector('[data-testid="organic"] [data-activity]')).not.toBeNull();
   expect(live().dataset.activity).toBe("idle");
   const art = artwork();
   const artMarkup = art.outerHTML;
@@ -141,10 +141,10 @@ it("projects production feed events into the live avatar and subscribes only liv
     if (working) expect(ring).not.toBeNull();
     else expect(ring).toBeNull();
   }
-  expect(subscribe).toHaveBeenCalledTimes(2);
+  expect(subscribe).toHaveBeenCalledTimes(4);
   mounted = false;
   await act(async () => root.unmount());
-  expect(stops).toHaveLength(2);
+  expect(stops).toHaveLength(4);
   for (const stop of stops) expect(stop).toHaveBeenCalledTimes(1);
 });
 it("retains the live pose through overlapping feed hydration, hidden updates and reconnect", async () => {

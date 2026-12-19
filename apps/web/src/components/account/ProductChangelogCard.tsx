@@ -1,14 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import type { AnalyticsChangelogAction, BotAvatarSet, Me } from "@rakazo/contracts";
+import type { AnalyticsChangelogAction, Me } from "@rakazo/contracts";
 import type {
   ProductChangelogAction,
   ProductChangelogEntry,
   ProductChangelogPreviewId,
 } from "@rakazo/core";
 import { PRODUCT_CHANGELOG, visibleProductChangelogEntries } from "@rakazo/core";
-import { avatarPackSamples } from "@rakazo/core/illustrated-avatar";
 import { bestEffort } from "@rakazo/logging/best-effort";
-import { BotAvatar, Button } from "@rakazo/ui-web";
+import { Button } from "@rakazo/ui-web";
 import {
   ArrowRight,
   Box,
@@ -22,40 +21,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { RpcClient } from "../../lib/query/rpc";
 import type { SettingsSection } from "../../pages/shell/shell-overlay-url";
-
-const AVATAR_PREVIEW_SETS: readonly BotAvatarSet[] = ["organic", "graphic", "matte", "birds"];
+import { VnbotMascotRow } from "../VnbotMascotRow";
 
 const VOICE_BAR_HEIGHTS = [10, 20, 14, 28, 18, 24, 12, 22, 16, 10] as const;
 
 function ChangelogPreview({ id }: { id: ProductChangelogPreviewId }) {
   if (id === "bot-avatar-styles") {
     return (
-      <div
-        aria-hidden="true"
-        className="mt-2.5 grid grid-cols-4 gap-1.5 rounded-lg border border-border/60 bg-muted/50 p-1.5"
-      >
-        {AVATAR_PREVIEW_SETS.map((set, idx) => {
-          const sample = avatarPackSamples[idx % avatarPackSamples.length]!;
-          const selected = set === "matte";
-          return (
-            <div
-              key={set}
-              className={
-                selected
-                  ? "flex items-center justify-center rounded-md bg-background py-1.5 ring-1 ring-foreground/20 shadow-xs dark:bg-input/50"
-                  : "flex items-center justify-center rounded-md py-1.5 opacity-85"
-              }
-            >
-              <BotAvatar
-                size={32}
-                color={sample.color}
-                avatarSet={set}
-                identity={sample.identity}
-              />
-            </div>
-          );
-        })}
-      </div>
+      <VnbotMascotRow
+        className="mt-2.5 flex justify-around gap-1.5 rounded-lg bg-muted/50 p-1.5"
+        size="size-8"
+      />
     );
   }
   if (id === "live-voice-chat") {

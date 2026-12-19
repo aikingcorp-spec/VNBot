@@ -25,6 +25,9 @@ test("a self-hosted member can find the server admin command without receiving a
   await expect(settings.locator("code").filter({ hasText: "server-admin grant" })).toContainText(
     email,
   );
+  await expect(
+    settings.locator("code").filter({ hasText: "server-admin grant" }),
+  ).not.toContainText("/run/rakazo-secrets");
   await expect(settings.getByRole("link", { name: "Open admin" })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "server-admin-setup");
 });

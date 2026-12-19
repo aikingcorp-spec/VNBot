@@ -16,7 +16,7 @@ test("renders the real logo in every requested pose in both themes", async ({ pa
   page.on("pageerror", (error) => errors.push(error.message));
   for (const theme of ["dark", "light"]) {
     await page.goto(`/e2e/fixtures/logo-avatars.html?theme=${theme}`);
-    await expect(page.getByRole("img", { name: "Official Rakazo logo" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "VNBot icon" })).toBeVisible();
     const cards = page.getByRole("region", { name: "Requested expressions" });
     for (const label of ["Idle", "Reading", "Writing", "Thinking", "Computer use"]) {
       await expect(cards.getByRole("img", { name: label, exact: true })).toBeVisible();
@@ -34,7 +34,8 @@ test("renders the real logo in every requested pose in both themes", async ({ pa
       );
     expect(smallAnimations).toEqual([]);
     await expect(page.locator(".rakazo-bot-avatar-picture img")).toBeVisible();
-    await expect(page.locator(".rakazo-shape-avatar")).toBeVisible();
+    await expect(page.locator('[data-vnbot-shape="ran"]')).toBeVisible();
+    await expect(page.locator(".rakazo-shape-avatar")).toHaveCount(0);
     await captureScreenshot(page, testInfo, `logo-avatar-study-${theme}`);
   }
   expect(errors).toEqual([]);
@@ -809,6 +810,12 @@ test("seed colours persist through rerenders and reloads at actual avatar sizes"
     await page.goto(`/e2e/fixtures/logo-avatars.html?seeded=1&count=18&theme=${theme}`);
     const avatars = page.getByTestId("seeded-fleet").locator("[data-vnbot-avatar]");
     await expect(avatars).toHaveCount(72);
+    await expect(page.locator(".rakazo-logo-avatar")).toHaveCount(0);
+    expect(
+      await avatars.evaluateAll((nodes) =>
+        [...new Set(nodes.map((node) => node.getAttribute("data-vnbot-shape")))].sort(),
+      ),
+    ).toEqual(["aodai", "chung", "non", "ran", "sen"]);
     const colors = () =>
       avatars.evaluateAll((nodes) =>
         nodes.map((node) => getComputedStyle(node).getPropertyValue("--body")),

@@ -2,16 +2,9 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { BotAvatarSet } from "@rakazo/contracts";
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
+import { botLookState, botLookWithColor, botLookWithShape } from "@rakazo/core";
 import {
-  botLookState,
-  botLookWithColor,
-  botLookWithShape,
-  SHIPPED_BOT_AVATAR_SHAPE_KEYS,
-} from "@rakazo/core";
-import {
-  BOT_COLORS,
   BotAvatar,
-  BotShapePreview,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -33,52 +26,21 @@ import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 import { AvatarDownloadMenu } from "./avatar-download-menu";
 
-/**
- * The shape grid and color row for a bot's look. With `organicIdentities`, the grid also offers
- * the organic body each identity draws (for a bot that has no id yet); without them, the first
- * cell restores the bot's own organic body.
- */
 export function BotLookPicker({
   value,
-  identity,
-  organicIdentities,
-  avatarSet = "organic",
-  onAvatarSetChange,
+  avatarSet,
   onChange,
+  creating = false,
 }: {
   value: string;
-  identity?: string;
-  organicIdentities?: readonly string[];
-  avatarSet?: BotAvatarSet;
-  onAvatarSetChange?: (set: BotAvatarSet, value: string) => void;
-  onChange: (value: string, identity?: string, avatarSet?: BotAvatarSet) => void;
+  avatarSet: BotAvatarSet;
+  onChange: (value: string, avatarSet?: BotAvatarSet) => void;
+  creating?: boolean;
 }) {
-  const {
-    photo,
-    shapeIndex,
-    color: resolvedColor,
-    defaultLook: isDefaultLook,
-  } = botLookState(value);
-  // 0.3.9 offers VNBot and Classic. A plain `rakazo` value is the old product-brand
-  // mascot, so it opens on VNBot. A stored studio shape stays on Classic with its preview.
-  // The stored set changes only when a shape is picked on the other tab.
-  const savedSet =
-    avatarSet === "vnbot" || (avatarSet === "rakazo" && shapeIndex == null) ? "vnbot" : "organic";
-  const [browsedSet, setBrowsedSet] = useState<"vnbot" | "organic">();
-  const viewSet = onAvatarSetChange ? savedSet : (browsedSet ?? savedSet);
-  const browsing = viewSet !== savedSet;
-  const currentColor = viewSet === "vnbot" ? defaultBotAvatarValue(value) : resolvedColor;
-  const colors =
-    viewSet === "vnbot"
-      ? BOT_COLOR_LIST.map((color) => color.previousHex ?? color.hex)
-      : BOT_COLORS;
-  const showTabs = Boolean(onAvatarSetChange) || !organicIdentities;
-  const pick = (next: string, nextIdentity?: string) => {
-    // A VNBot shape index is not a Classic shape. Picking one on a stored `rakazo`
-    // bot persists `vnbot`, or the next paint would read that index as Classic.
-    const persistSet = browsing || (viewSet === "vnbot" && avatarSet === "rakazo");
-    onChange(next, nextIdentity, persistSet ? viewSet : undefined);
-  };
+  const { photo, shapeIndex } = botLookState(value);
+  const currentColor = defaultBotAvatarValue(value);
+  const colors = BOT_COLOR_LIST.map((color) => color.previousHex ?? color.hex);
+  const pick = (next: string) => onChange(next, avatarSet === "vnbot" ? undefined : "vnbot");
   const shapeNames = {
     non: t`Nón`,
     chung: t`Bánh chưng`,
@@ -89,97 +51,25 @@ export function BotLookPicker({
 
   return (
     <div className="space-y-4">
-      {/* Creation changes its set immediately; an existing bot can browse before picking. */}
-      {showTabs ? (
-        <Tabs
-          value={viewSet}
-          onValueChange={(next) => {
-            const set = next === "vnbot" ? "vnbot" : "organic";
-            if (!onAvatarSetChange) {
-              setBrowsedSet(set);
-              return;
+      <div className="grid grid-cols-5 place-items-center gap-2">
+        {VNBOT_SHAPES.map((shape, index) => (
+          <button
+            key={shape}
+            type="button"
+            aria-label={shapeNames[shape]}
+            data-testid={`vnbot-shape-${shape}`}
+            aria-pressed={
+              !photo && shapeIndex !== null && shapeIndex % VNBOT_SHAPES.length === index
             }
-            onAvatarSetChange(
-              set,
-              set === "vnbot" ? defaultVnbotAvatarValue(value) : defaultBotAvatarValue(value),
-            );
-          }}
-        >
-          <TabsList className="w-full" aria-label={t`Icon set`}>
-            <TabsTrigger value="vnbot" className="flex-1">
-              <Trans>VNBot</Trans>
-            </TabsTrigger>
-            <TabsTrigger value="organic" className="flex-1">
-              <Trans>Classic</Trans>
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      ) : null}
-      {viewSet === "vnbot" ? (
-        <div className="grid grid-cols-5 place-items-center gap-2">
-          {VNBOT_SHAPES.map((shape, index) => (
-            <button
-              key={shape}
-              type="button"
-              aria-label={shapeNames[shape]}
-              data-testid={`vnbot-shape-${shape}`}
-              aria-pressed={!browsing && !photo && shapeIndex === index}
-              onClick={() => pick(botLookWithShape(currentColor, index))}
-              className="flex size-11 items-center justify-center rounded-xl hover:bg-accent aria-pressed:ring-2 aria-pressed:ring-primary focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <VnbotAvatar shape={shape} body={currentColor} size={40} />
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {viewSet === "organic" ? (
-        <div>
-          {organicIdentities ? null : (
-            <div className="mb-2 text-caption font-medium tracking-wider text-muted-foreground uppercase">
-              <Trans>Shape</Trans>
-            </div>
-          )}
-          <div
-            className={`grid place-items-center gap-2 ${organicIdentities ? "grid-cols-4 sm:grid-cols-8 sm:gap-1" : "grid-cols-3"}`}
+            onClick={() => pick(botLookWithShape(currentColor, index))}
+            className="flex size-11 items-center justify-center rounded-xl hover:bg-accent aria-pressed:ring-2 aria-pressed:ring-primary focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {organicIdentities ? (
-              organicIdentities.map((organicIdentity, index) => (
-                <BotShapePreview
-                  key={organicIdentity}
-                  identity={organicIdentity}
-                  label={t`Shape ${index + 1}`}
-                  color={currentColor}
-                  selected={isDefaultLook && identity === organicIdentity}
-                  onClick={() => onChange(currentColor, organicIdentity)}
-                />
-              ))
-            ) : (
-              <BotShapePreview
-                identity={identity}
-                label={t`Own shape`}
-                color={currentColor}
-                selected={isDefaultLook}
-                onClick={() => {
-                  const next = defaultBotAvatarValue(value);
-                  if (next !== value || browsing) pick(next);
-                }}
-              />
-            )}
-            {SHIPPED_BOT_AVATAR_SHAPE_KEYS.map((key, index) => (
-              <BotShapePreview
-                key={key}
-                shapeIndex={index}
-                color={currentColor}
-                selected={!browsing && shapeIndex === index}
-                onClick={() => pick(botLookWithShape(currentColor, index))}
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
-
+            <VnbotAvatar shape={shape} body={currentColor} size={40} />
+          </button>
+        ))}
+      </div>
       <div className="border-t border-border pt-2">
-        {organicIdentities ? null : (
+        {creating ? null : (
           <div className="mb-2 text-caption font-medium tracking-wider text-muted-foreground uppercase">
             <Trans>Color</Trans>
           </div>
@@ -239,8 +129,8 @@ export function AvatarStudioPopover({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function restoreDefaultAvatar() {
-    const next = defaultBotAvatarValue(value);
-    if (next !== value || avatarSet !== "organic") onChange(next, "organic");
+    const next = defaultVnbotAvatarValue(value);
+    if (next !== value || avatarSet !== "vnbot") onChange(next, "vnbot");
   }
 
   function processImageFile(file: File) {
@@ -382,12 +272,7 @@ export function AvatarStudioPopover({
             </div>
 
             <TabsContent value="bot" className="pt-1" data-testid="avatar-studio-bot-tab">
-              <BotLookPicker
-                value={value}
-                identity={identity}
-                avatarSet={avatarSet}
-                onChange={(next, _identity, set) => onChange(next, set)}
-              />
+              <BotLookPicker value={value} avatarSet={avatarSet} onChange={onChange} />
             </TabsContent>
             <TabsContent value="upload">
               <button

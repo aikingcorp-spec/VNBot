@@ -7,6 +7,7 @@ export function serverAdminCopy(setup: NonNullable<Me["serverAdminSetup"]>, emai
   if (setup.role === "verify")
     return { title: t`Verify your email to activate server admin access.` };
   const first = setup.role === "unconfigured";
+  const command = `node dist/cli/admin.js server-admin grant ${shellQuote(email)}`;
   return {
     title: first ? t`No server admin configured` : t`You're not a server admin`,
     detail: first
@@ -16,6 +17,7 @@ export function serverAdminCopy(setup: NonNullable<Me["serverAdminSetup"]>, emai
     instructions: setup.needsVerification
       ? t`Verify your email first. Then run this in the API container and reload Settings.`
       : t`Run this in the API container and reload Settings.`,
-    command: `${setup.standalone ? "sh /run/rakazo-secrets/start " : ""}node dist/cli/admin.js server-admin grant ${shellQuote(email)}`,
+    commandPreview: command,
+    command: setup.standalone ? `sh /run/rakazo-secrets/start ${command}` : command,
   };
 }

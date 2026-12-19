@@ -4,6 +4,7 @@ export {
   BOT_MASCOT_SHAPES,
   BotAvatar,
   BotShapePreview,
+  ClassicAvatar,
   DEFAULT_BOT_AVATAR_COLOR,
   defaultBotAvatarValue,
   defaultVnbotAvatarValue,

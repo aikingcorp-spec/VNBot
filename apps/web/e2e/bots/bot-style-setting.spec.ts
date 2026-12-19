@@ -21,22 +21,21 @@ test("bot style stays available when bootstrap omits the saved preference", asyn
   const picker = settings.getByTestId("bot-style-select");
   await picker.click();
   const packs = page.getByTestId("avatar-packs");
-  const original = packs.getByRole("button", { name: "Original", exact: true });
   const vnbot = packs.getByRole("button", { name: "VNBot", exact: true });
-  await expect(original).toBeVisible();
-  await expect(original).toHaveAttribute("aria-pressed", "false");
+  await expect(vnbot).toBeVisible();
+  await expect(vnbot.locator("[data-vnbot-avatar]")).toHaveCount(5);
+  await expect(
+    packs.getByRole("button", { name: /Original|Classic|Graphic|Matte|Birds/ }),
+  ).toHaveCount(0);
+  const saved = page.waitForResponse((r) => r.url().includes("/rpc/preferences/update") && r.ok());
   await vnbot.click();
+  await saved;
   await expect(picker).toHaveText("VNBot");
-  await picker.click();
-  await expect(vnbot).toHaveAttribute("aria-pressed", "true");
-  await original.click();
-  await expect(picker).toHaveText("Original");
-  await picker.click();
-  await expect(original).toHaveAttribute("aria-pressed", "true");
-  await captureScreenshot(page, testInfo, "bot-style-original");
   await page.unroute("**/rpc/bootstrap");
   await page.reload();
   await openUserSettings(page);
   await picker.click();
-  await expect(original).toHaveAttribute("aria-pressed", "true");
+  await expect(vnbot).toHaveAttribute("aria-pressed", "true");
+  await expect(vnbot.locator("[data-vnbot-avatar]")).toHaveCount(5);
+  await captureScreenshot(page, testInfo, "bot-style-vnbot");
 });

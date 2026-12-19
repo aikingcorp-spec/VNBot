@@ -2578,7 +2578,6 @@ msgstr "Địa chỉ API"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/app-icon.tsx
 #: apps/web/src/pages/settings/AppIconPicker.tsx
-#: apps/web/src/pages/settings/settings-search.ts
 msgid "App icon"
 msgstr "Biểu tượng ứng dụng"
 
@@ -4614,10 +4613,6 @@ msgstr "Nhận địa chỉ email"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Claimed {address}"
 msgstr "Đã nhận {address}"
-
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Classic"
-msgstr "Cổ điển"
 
 #: packages/adapters/src/models/model-provider-registry.ts
 msgid "Claude subscription"
@@ -10635,7 +10630,6 @@ msgid "I’m done"
 msgstr "Xong rồi"
 
 #: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Icon set"
 msgstr "Bộ biểu tượng"
 
@@ -14413,10 +14407,6 @@ msgstr "Đầu ra"
 msgid "Own computer"
 msgstr "Máy bot riêng"
 
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Own shape"
-msgstr "Hình dạng riêng"
-
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/routine.tsx
@@ -17917,14 +17907,8 @@ msgstr "Thiết lập đang bận. Thử lại sau chốc lát."
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Shape"
 msgstr "Hình dáng"
-
-#. placeholder {0}: index + 1
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Shape {0}"
-msgstr "Hình {0}"
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
 msgid "Shape {number}"
@@ -21138,6 +21122,10 @@ msgstr "Dùng URL http hoặc https"
 msgid "Use cloud only"
 msgstr "Chỉ dùng đám mây"
 
+#: apps/web/src/pages/settings/ServerAdminRow.tsx
+msgid "Use Copy command to include the launcher that loads your server settings."
+msgstr "Dùng nút Sao chép lệnh để kèm theo trình khởi chạy giúp nạp cấu hình máy chủ."
+
 #: apps/mobile/app/server.tsx
 msgid "Use default server"
 msgstr "Dùng máy chủ mặc định"
@@ -21507,7 +21495,6 @@ msgid "VNBot"
 msgstr "VNBot"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "VNBot"
 msgstr "VNBot"
 

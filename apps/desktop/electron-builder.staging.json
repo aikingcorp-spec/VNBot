@@ -20,7 +20,8 @@
     },
     {
       "from": "../web/dist",
-      "to": "web"
+      "to": "web",
+      "filter": ["**/*", "!app-icons/**/*"]
     },
     {
       "from": "../../infra/compose/docker-compose.images.yml",

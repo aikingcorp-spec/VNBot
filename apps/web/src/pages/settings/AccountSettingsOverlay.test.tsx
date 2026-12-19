@@ -13,6 +13,8 @@ import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-s
 
 vi.mock("@rakazo/ui-web", async (importOriginal) => ({
   BotAvatar: () => null,
+  VnbotAvatar: (await importOriginal<typeof UiWeb>()).VnbotAvatar,
+  VNBOT_SHAPES: (await importOriginal<typeof UiWeb>()).VNBOT_SHAPES,
   Button: ({ children, ...props }: React.ComponentProps<"button">) => (
     <button type="button" {...props}>
       {children}
@@ -655,8 +657,13 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
       root.render(<Harness key="original" initial="organic" />);
     });
     await openStyles();
-    expect(styleButton("Original").getAttribute("aria-pressed")).toBe("true");
     expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe("false");
+    expect(
+      Array.from(styleButton("VNBot").querySelectorAll("[data-vnbot-shape]"), (node) =>
+        node.getAttribute("data-vnbot-shape"),
+      ),
+    ).toEqual(["non", "chung", "aodai", "ran", "sen"]);
+    expect(document.querySelectorAll('[data-testid="avatar-packs"] button')).toHaveLength(1);
 
     await act(async () => {
       styleButton("VNBot").click();
@@ -666,28 +673,15 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
     expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe("true");
 
     changed.mockClear();
-    await act(async () => {
-      root.render(<Harness key="legacy" initial="rakazo" />);
-    });
-    await openStyles();
-    expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe("true");
-    expect(styleButton("Original").getAttribute("aria-pressed")).toBe("false");
-    await act(async () => {
-      styleButton("VNBot").click();
-    });
-    expect(changed).not.toHaveBeenCalled();
-
-    await act(async () => {
-      root.render(<Harness key="saved" initial="vnbot" />);
-    });
-    await openStyles();
-    expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe("true");
-    await act(async () => {
-      styleButton("Original").click();
-    });
-    expect(changed).toHaveBeenLastCalledWith("organic");
-    await openStyles();
-    expect(styleButton("Original").getAttribute("aria-pressed")).toBe("true");
+    for (const initial of ["rakazo", "graphic", "matte", "birds", "vnbot"] as const) {
+      await act(async () => root.render(<Harness key={initial} initial={initial} />));
+      await openStyles();
+      expect(document.querySelectorAll('[data-testid="avatar-packs"] button')).toHaveLength(1);
+      expect(styleButton("VNBot").getAttribute("aria-pressed")).toBe(String(initial === "vnbot"));
+      expect(changed).not.toHaveBeenCalled();
+      if (initial === "vnbot") await act(async () => styleButton("VNBot").click());
+      expect(changed).not.toHaveBeenCalled();
+    }
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -695,7 +689,7 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
   }
 });
 
-it("keeps bot style available without a saved value and saves an explicit Original choice", async () => {
+it("keeps bot style available without a saved value and saves an explicit VNBot choice", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const saving = deferred<void>();
   const onChange = vi.fn(() => saving.promise);
@@ -711,10 +705,10 @@ it("keeps bot style available without a saved value and saves an explicit Origin
     await act(async () => (picker as HTMLButtonElement).click());
     const original = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-testid="avatar-packs"] button'),
-    ).find((button) => button.textContent === "Original")!;
+    ).find((button) => button.getAttribute("aria-label") === "VNBot")!;
     expect(original.getAttribute("aria-pressed")).toBe("false");
     await act(async () => original.click());
-    expect(onChange).toHaveBeenCalledWith("organic");
+    expect(onChange).toHaveBeenCalledWith("vnbot");
     expect((picker as HTMLButtonElement).disabled).toBe(true);
     await act(async () => saving.resolve());
     expect((picker as HTMLButtonElement).disabled).toBe(false);

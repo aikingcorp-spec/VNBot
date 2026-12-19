@@ -23,6 +23,8 @@ import {
   PROBE_TIMEOUT_MS,
   refreshAppWindowBackground,
   resolveSessionForTarget,
+  startAppIcon,
+  windowIcon,
 } from "./app-window.js";
 import { commitServerWindow } from "./server-windows.js";
 import { systemWindowBackground } from "./window-options.js";
@@ -49,6 +51,7 @@ const state = vi.hoisted(() => {
     cookies: { get: vi.fn(async () => [] as { name: string }[]) },
   };
   return {
+    handleIpc: vi.fn(),
     probes: [] as ProbeWindow[],
     /** Never resolves and never emits did-finish-load or did-fail-load. */
     load: undefined as Deferred<void> | undefined,
@@ -77,7 +80,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 vi.mock("electron", () => ({
   app: {
     getPath: () => "/tmp/rakazo-user-data",
-    isPackaged: false,
+    get isPackaged() {
+      return false;
+    },
     isDefaultProtocolClient: () => false,
     getAppPath: () => "/tmp/rakazo-app",
   },
@@ -109,6 +114,7 @@ vi.mock("electron", () => ({
   clipboard: {},
   dialog: {},
 }));
+vi.mock("../ipc/ipc.js", () => ({ handleIpc: state.handleIpc }));
 vi.mock("../system/monitoring.js", () => ({ reportDesktopError: vi.fn() }));
 
 function track(pending: Promise<unknown>) {
@@ -192,6 +198,25 @@ it("checks server health and stack ownership without using a signed-in window se
       redirect: "manual",
     }),
   );
+});
+
+it("keeps the installer icon even when an older client requests a variant", async () => {
+  const { app } = await import("electron");
+  const packaged = vi.spyOn(app, "isPackaged", "get").mockReturnValue(true);
+  try {
+    startAppIcon();
+    const handlers = new Map(
+      state.handleIpc.mock.calls.map(([channel, handler]) => [channel, handler]),
+    );
+    expect(handlers.get("desktop.appIcon.get")()).toBe("default");
+    for (const icon of ["beanie", "default"]) {
+      expect(await handlers.get("desktop.appIcon.set")(null, icon)).toBe(false);
+      expect(windowIcon()).toBeUndefined();
+    }
+    expect(state.writeFile).not.toHaveBeenCalled();
+  } finally {
+    packaged.mockRestore();
+  }
 });
 
 describe("legacy session probe", () => {

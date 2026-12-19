@@ -2578,7 +2578,6 @@ msgstr "API URL"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/app-icon.tsx
 #: apps/web/src/pages/settings/AppIconPicker.tsx
-#: apps/web/src/pages/settings/settings-search.ts
 msgid "App icon"
 msgstr "App icon"
 
@@ -4614,11 +4613,6 @@ msgstr "Claim email address"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Claimed {address}"
 msgstr "Claimed {address}"
-
-#: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Classic"
-msgstr "Classic"
 
 #: packages/adapters/src/models/model-provider-registry.ts
 msgid "Claude subscription"
@@ -10636,7 +10630,6 @@ msgid "I’m done"
 msgstr "I’m done"
 
 #: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Icon set"
 msgstr "Icon set"
 
@@ -14416,10 +14409,6 @@ msgstr "Output"
 msgid "Own computer"
 msgstr "Own computer"
 
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Own shape"
-msgstr "Own shape"
-
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/routine.tsx
@@ -17920,14 +17909,8 @@ msgstr "Setup is busy. Try again shortly."
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Shape"
 msgstr "Shape"
-
-#. placeholder {0}: index + 1
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Shape {0}"
-msgstr "Shape {0}"
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
 msgid "Shape {number}"
@@ -21141,6 +21124,10 @@ msgstr "Use an http or https URL"
 msgid "Use cloud only"
 msgstr "Use cloud only"
 
+#: apps/web/src/pages/settings/ServerAdminRow.tsx
+msgid "Use Copy command to include the launcher that loads your server settings."
+msgstr "Use Copy command to include the launcher that loads your server settings."
+
 #: apps/mobile/app/server.tsx
 msgid "Use default server"
 msgstr "Use default server"
@@ -21512,7 +21499,6 @@ msgstr "VNBot"
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "VNBot"
 msgstr "VNBot"
 

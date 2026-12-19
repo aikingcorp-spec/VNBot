@@ -58,8 +58,15 @@ export function ServerAdminRow({
         <div className="mt-3 space-y-2 text-body-sm">
           <p>{info.instructions}</p>
           <code dir="ltr" className="block break-all rounded-lg bg-muted p-3">
-            {command}
+            {info.commandPreview}
           </code>
+          {info.commandPreview !== command ? (
+            <p>
+              <Trans>
+                Use Copy command to include the launcher that loads your server settings.
+              </Trans>
+            </p>
+          ) : null}
           <div className="flex items-center gap-3">
             <Button size="sm" variant="secondary" onClick={() => void copy(command)}>
               {copied ? t`Copied` : t`Copy command`}

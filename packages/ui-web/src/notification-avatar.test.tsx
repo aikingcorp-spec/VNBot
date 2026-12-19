@@ -20,31 +20,16 @@ function portraitSvg(source: string): string {
   return decodeURIComponent(source.slice(source.indexOf(",") + 1));
 }
 
-it.each<[string, { color: string; avatarSet?: "organic" | "rakazo" }]>([
-  ["organic", { color: "#14b8a6" }],
-  ["shipped shape", { color: "#8B5CF6::shape_3" }],
-])("draws the %s notification portrait from the chat avatar's geometry", (_, avatar) => {
-  const bot = { id: "agent-1", ...avatar };
-  const source = notificationAvatarSource(bot);
-  const portrait = portraitSvg(source);
-  const chat = renderToString(
-    <BotAvatar color={bot.color} identity={bot.id} avatarSet={bot.avatarSet} activity="idle" />,
-  );
-
-  const [svg] = tags(portrait, "svg");
-  expect(tags(chat, "svg")).toContainEqual(expect.objectContaining({ viewBox: svg!.viewBox }));
-  const [body] = tags(portrait, "path");
-  expect(tags(chat, "path")).toContainEqual(expect.objectContaining(body!));
-  for (const transform of tags(portrait, "g").flatMap((group) => group.transform ?? [])) {
-    expect(chat).toContain(`transform="${transform}"`);
-  }
-  const eyes = [...tags(portrait, "rect"), ...tags(portrait, "ellipse")];
-  expect(eyes).toHaveLength(2);
-  const chatEyes = [...tags(chat, "rect"), ...tags(chat, "ellipse")];
-  for (const eye of eyes) expect(chatEyes).toContainEqual(expect.objectContaining(eye));
-});
-
-it.each<[string, { color: string; avatarSet: "vnbot" | "rakazo"; shape: string }]>([
+it.each<
+  [string, { color: string; avatarSet?: "vnbot" | "rakazo" | "organic" | "graphic"; shape: string }]
+>([
+  ["organic", { color: "#14b8a6", shape: vnbotShape("agent-1") }],
+  ["studio", { color: "#14b8a6::shape_3", shape: "ran" }],
+  ["classic", { color: "#14b8a6::shape_3", avatarSet: "organic", shape: "ran" }],
+  [
+    "illustrated",
+    { color: "#14b8a6::wear_mail.none.sailor", avatarSet: "graphic", shape: vnbotShape("agent-1") },
+  ],
   ["vnbot shape", { color: "#14b8a6::shape_1", avatarSet: "vnbot", shape: "chung" }],
   ["legacy plain", { color: "#14b8a6", avatarSet: "rakazo", shape: vnbotShape("agent-1") }],
 ])("draws the %s notification from the same VNBot artwork as chat", (_, avatar) => {

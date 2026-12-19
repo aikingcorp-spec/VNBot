@@ -38,7 +38,6 @@ export function useSettingsSearch(
           );
         add(t`Appearance`, t`Theme`, t`Dark mode`);
         add(t`Sidebar density`, t`Compact`, t`Comfortable`);
-        if (desktop?.appIcon) add(t`App icon`);
         add(t`Bot style`, t`Avatar`);
         add(t`Language`);
         add(t`Timezone`);
