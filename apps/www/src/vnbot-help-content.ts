@@ -26,6 +26,19 @@ Cách trên cấu hình một workspace Slack. Nếu muốn nhiều workspace t�
 
 <h2 id="v0-7-0">VNBot 0.7.0</h2>
 
+Tính năng mới:
+
+- Tạo và thu hồi khóa API theo bot hoặc Space trong phần Cài đặt.
+- Chia sẻ trang cho Space khác trong cùng tổ chức với quyền Xem hoặc Tương tác. Chủ trang có thể thu hồi quyền.
+- Bot có thể đính kèm thành phẩm đến 50 MiB theo cấu hình mặc định. Video lớn hơn 10 MiB chỉ tải khi bạn bấm phát.
+- Tìm plugin trong danh mục chung, nhập plugin từ GitHub và tạo kỹ năng cho bot. Xem [plugin và kỹ năng](/help/plugin-va-ky-nang/#nhap-plugin).
+- Cài Antigravity ngay từ VNBot trên Windows. Trên macOS và Linux, VNBot tìm bản bạn đã cài.
+- Chỉ và hỏi cho biết lý do khi chưa thể gọi Live.
+- Xem lại thông tin chẩn đoán khi gặp lỗi trong cuộc trò chuyện. Nếu đăng nhập qua trình duyệt bị gián đoạn, bạn có thể mở lại trình duyệt hoặc sao chép liên kết.
+- Bot dùng năm linh vật VNBot. Ảnh đại diện bạn tự tải lên được giữ nguyên.
+
+Sửa lỗi và ổn định:
+
 - Trên Windows, VNBot giữ đúng cửa sổ bạn chọn khi chia sẻ màn hình. Khi chỉ và hỏi hai vùng ảnh cùng nhãn, VNBot phân biệt hai vùng theo vị trí bạn đã chọn.
 - Khi desktop kết nối tới máy chủ từ xa, đăng nhập Antigravity diễn ra qua trình duyệt bạn mở. Sau khi đăng nhập Google, quay lại VNBot để tiếp tục.
 - Khi bot chạy nhiều thao tác Composio cùng lúc, VNBot kiểm tra quyền của từng thao tác. Các kỹ năng từ tiện ích cá nhân tuân theo quyền của từng thành viên trong Space.
