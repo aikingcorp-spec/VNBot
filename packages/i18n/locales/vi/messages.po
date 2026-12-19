@@ -3107,6 +3107,7 @@ msgid "Back to meetings"
 msgstr "Quay lại cuộc họp"
 
 #: apps/mobile/app/sign-in.tsx
+#: apps/web/src/components/PageLoading.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/auth/PasswordReset.tsx
 msgid "Back to sign in"

@@ -39,6 +39,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { EMAIL_CODE_LENGTH, EmailCodeInput } from "../../components/account/EmailCodeInput";
 import { PasskeySignIn, usePasskeySignIn } from "../../components/account/PasskeySignIn";
 import { SocialSignInButtons } from "../../components/account/SocialSignInButtons";
+import { SignupLoading } from "../../components/PageLoading";
 import { cancelAddingAccount } from "../../lib/auth/account-switching";
 import { authClient } from "../../lib/auth/auth";
 import type { AuthCapabilities } from "../../lib/auth/auth-capabilities";
@@ -534,6 +535,7 @@ export function AuthPage({
     ) : null;
 
   if (!sent && !reset && !capabilityError) {
+    if (mode === "up") return <SignupLoading search={nextQuery} />;
     return <div className="h-full bg-background" />;
   }
   if (firstAccountSetup) {
