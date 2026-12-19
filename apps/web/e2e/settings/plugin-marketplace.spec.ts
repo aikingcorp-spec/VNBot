@@ -502,6 +502,6 @@ test("Skills search explains an empty result", async ({ page }, testInfo) => {
   await dialog
     .getByRole("textbox", { name: "Search skills", exact: true })
     .fill("zzzz-no-matching-skill");
-  await expect(dialog.getByRole("status")).toHaveText("No skills match your search.");
+  await expect(dialog.getByRole("status")).toHaveText(["No skills match your search."]);
   await captureScreenshot(page, testInfo, "skills-search-empty");
 });
