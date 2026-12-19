@@ -39,17 +39,22 @@ it.each([
 );
 
 it.each([
-  { style: "organic", avatarSet: "organic", color: "#FF5EB1", same: false },
-  { style: "shape", avatarSet: null, color: "#8B5CF6::shape_3", same: false },
-  // Dark eyes read on this body, on any page.
-  { style: "logo", avatarSet: "rakazo", color: "#14b8a6", same: true },
-])("draws the $style eyes for the page behind them", async ({ avatarSet, color, same }) => {
-  const bot = { id: "agent-page", name: "Ada", color, avatarSet };
-  const push = await notificationIdentity(bot);
-  const watch = await notificationIdentity(bot, "dark");
-  expect(watch.avatar === push.avatar).toBe(same);
-  expect(await notificationIdentity(bot)).toEqual(push);
-});
+  { style: "organic", avatarSet: "organic", color: "#FF5EB1" },
+  { style: "shape", avatarSet: null, color: "#8B5CF6::shape_3" },
+  { style: "logo", avatarSet: "rakazo", color: "#14b8a6" },
+])(
+  "shows the same VNBot mascot on light and dark pages for a saved $style avatar",
+  async ({ avatarSet, color }) => {
+    const bot = { id: "agent-page", name: "Ada", color, avatarSet };
+    const push = await notificationIdentity(bot);
+    const watch = await notificationIdentity(bot, "dark");
+    const mascot = await notificationIdentity({ ...bot, avatarSet: "vnbot" });
+    expect(mascot.avatar).toBeTruthy();
+    expect(push).toEqual(mascot);
+    expect(watch).toEqual(mascot);
+    expect(await notificationIdentity(bot)).toEqual(push);
+  },
+);
 
 it.each([
   { side: 96, sent: 64 },
