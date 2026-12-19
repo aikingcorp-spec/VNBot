@@ -1315,4 +1315,15 @@ describe("missing-model advice saved by earlier versions", () => {
     expect(error.details).toBe(`${MISSING_MODEL_RUN_ERROR}\nexample backup: Not configured`);
     expect(`${error.summary}\n${error.details}`).not.toMatch(/rakazo|billing/i);
   });
+
+  it("shows the current advice wherever the saved text appears", () => {
+    const backupReason = normalizeRunError(
+      modelFallbackFailure("429: rate limited", [
+        { provider: "example", modelId: "backup", status: "failed", reason: saved },
+      ]),
+    );
+    expect(backupReason.details).toBe(`429: rate limited\nexample backup: ${MISSING_MODEL_RUN_ERROR}`);
+    const padded = normalizeRunError(modelFallbackFailure(` ${saved} `, []));
+    expect(`${padded.summary}\n${padded.details}`).not.toMatch(/rakazo/i);
+  });
 });

@@ -1578,7 +1578,7 @@ describe("Hindsight connection", () => {
     ]) {
       await expect(
         prepareHindsightConnection({ recallBanks }, { apiKey: "hsk-test-key" }, { fetch }),
-      ).rejects.toThrow("Bank names starting with rakazo- are reserved.");
+      ).rejects.toThrow("This bank name is reserved for VNBot. Choose another name.");
     }
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -1589,7 +1589,7 @@ describe("Hindsight connection", () => {
         { recallBanks: "rakazo-legacy-organization" },
         { apiKey: "hsk-test-key" },
       ),
-    ).toThrow("Bank names starting with rakazo- are reserved.");
+    ).toThrow("This bank name is reserved for VNBot. Choose another name.");
   });
 
   it("validates recall settings and keeps only those that differ from the defaults", async () => {

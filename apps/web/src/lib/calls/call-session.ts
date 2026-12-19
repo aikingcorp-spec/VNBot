@@ -42,7 +42,7 @@ import {
 import { toast } from "@rakazo/ui-web";
 import { reportClientError } from "../platform/monitoring";
 import { rpc, selectedSpaceId } from "../query/rpc.js";
-import { errorText } from "../query/user-error";
+import { errorText, runErrorSummary } from "../query/user-error";
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
 import type { StartCallOptions } from "./call-state.js";
@@ -929,7 +929,8 @@ function reactToThread() {
     awaitingReply = false;
     approvalRunId = null;
     awaitedRunId = null;
-    set({ caption: errorText(thread?.run?.id === replyRunId ? thread.run.error : undefined) });
+    const runError = thread?.run?.id === replyRunId ? thread.run.error : undefined;
+    set({ caption: runError ? runErrorSummary(runError) : errorText(undefined) });
     finishTurnWithoutReply();
   }
 }

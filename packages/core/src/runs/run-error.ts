@@ -381,7 +381,12 @@ export function normalizeRunError(
   locale = "en-US",
   now = Date.now(),
 ): ReturnType<typeof classifyRunError> {
-  const result = classifyRunError(details, translate, locale, now);
+  const result = classifyRunError(
+    details.replaceAll(LEGACY_MISSING_MODEL_ERROR, MISSING_MODEL_RUN_ERROR),
+    translate,
+    locale,
+    now,
+  );
   return {
     ...result,
     summary: displayedRunErrorDetails(result.summary),
