@@ -19,11 +19,13 @@ import {
   IsolationError,
   Prisma,
   parseComputerMode,
+  personalModelIn,
   serverSecretIn,
   withTransactionRetry,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { isLocalMcpAdmin } from "../auth/admins.js";
+import { managedAppCatalog } from "../account/onboarding.js";
+import { isAdmin, isLocalMcpAdmin } from "../auth/admins.js";
 import type { createMcpServers } from "../integrations/mcp-servers.js";
 import { mcpCredentialRecords, mcpStdioPolicy } from "../integrations/mcp-servers.js";
 import type { createModelConnector } from "../models/model-credentials.js";
@@ -93,7 +95,7 @@ export function createAgentImportServices({
     },
     connectedProviders: async (actor, providers) => {
       const rows = await deps.prisma.userModelCredential.findMany({
-        where: { userId: actor.userId },
+        where: personalModelIn(actor),
         select: { provider: true },
       });
       const have = new Set(rows.map((row) => canonicalPiProviderId(row.provider)));
@@ -185,6 +187,7 @@ export function createAgentImportServices({
           listGroups: (actor) => groupRepos.listGroups(actor),
         }
       : {}),
+    managedAppCatalog: (actor) => managedAppCatalog(deps.connectors, actor, "bots.import"),
   };
   return agentImportServices;
 }

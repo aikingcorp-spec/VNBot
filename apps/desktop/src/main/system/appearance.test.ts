@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { deferred } from "@rakazo/core/test-async";
 import type { BrowserWindow } from "electron";
 import { describe, expect, it, vi } from "vitest";
@@ -261,6 +262,38 @@ describe("desktop appearance sync", () => {
     expect(theme.themeSource).toBe("system");
   });
 
+  it("restores setup colors only after a rejected server window finishes closing", async () => {
+    const theme = createFakeTheme();
+    startDesktopAppearance({}, theme);
+    const previous = Object.assign(new EventEmitter(), {
+      webContents: {},
+      isDestroyed: () => false,
+    });
+    const win = previous as unknown as BrowserWindow;
+    desktop.mainWindow = win;
+    appWindowTargets.set(win, "https://connected.example");
+    commitServerWindow(
+      true,
+      () => {},
+      () => {},
+    );
+    try {
+      setSetupAppearance(true, theme);
+      expect(theme.themeSource).toBe("dark");
+      const rejected = {};
+      preparePendingAppearance("https://attempt.example", theme);
+      bindPendingAppearanceSender(rejected);
+      expect(theme.themeSource).toBe("system");
+      clearAppearanceForSender(rejected, theme);
+      expect(theme.themeSource).toBe("system");
+      await nextTurn();
+      expect(theme.themeSource).toBe("dark");
+    } finally {
+      previous.emit("closed");
+      setSetupAppearance(false, theme);
+    }
+  });
+
   it("keeps System tied to the OS when another server chooses dark and regains focus", async () => {
     const theme = createFakeTheme(false);
     const system = "https://system.example";
@@ -304,6 +337,7 @@ describe("desktop appearance sync", () => {
       setSetupAppearance(false, theme);
       first.emit("closed");
       clearAppearanceForSender(first.webContents, theme);
+      await nextTurn();
       expect(theme.themeSource).toBe("dark");
     } finally {
       first.emit("closed");
@@ -375,6 +409,7 @@ describe("desktop appearance sync", () => {
     bindPendingAppearanceSender(sender);
     await commitPendingAppearance(lightOsWithDarkApp);
     clearAppearanceForSender(sender, lightOsWithDarkApp);
+    await nextTurn();
     expect(lightOsWithDarkApp.themeSource).toBe("system");
   });
 });

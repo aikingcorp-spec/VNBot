@@ -351,6 +351,14 @@ describe("shared Linux desktop lifecycle", () => {
     expect(ensureScreenCommand(0, "bot", "view")).not.toMatch(/-wait 5|-defer 5/);
   });
 
+  it("sends keypad keys as digits while a person has control", () => {
+    const control = interactiveScreenCommand(true, "control");
+    expect(control).toMatch(/x11vnc -display [^\n]* -skip_lockkeys /);
+    // A lock an older server left on would turn KP_End into a digit.
+    expect(control).toContain("xdotool key --clearmodifiers Num_Lock");
+    expect(ensureScreenCommand(0, "bot", "view")).not.toContain("-skip_lockkeys");
+  });
+
   it("leaves key autorepeat to the process a person types into", () => {
     const view = ensureScreenCommand(0, "bot", "view");
     expect(view).toMatch(/nohup x11vnc [^\n]* -viewonly -repeat /);
@@ -600,7 +608,9 @@ describe("shared Linux desktop lifecycle", () => {
     const lines = command.split("\n");
     const unsetAt = lines.findIndex((line) => line.includes("unset LD_PRELOAD"));
     const wrapperExecAt = lines.findIndex((line) => line.includes("rakazo-browser) exec "));
-    const directExecAt = lines.findIndex((line) => line.includes("*) exec "));
+    const directExecAt = lines.findIndex(
+      (line) => line.includes("exec ") && line.includes("--test-type"),
+    );
     expect(unsetAt).toBeGreaterThan(-1);
     expect(wrapperExecAt).toBeGreaterThan(unsetAt);
     expect(directExecAt).toBeGreaterThan(unsetAt);
@@ -635,7 +645,9 @@ describe("shared Linux desktop lifecycle", () => {
       writeRecorder(path.join(wrapperBin, "rakazo-browser"), wrapperArgs);
       writeRecorder(path.join(rawBin, "google-chrome"), rawArgs);
 
-      const script = ensureScreenCommand(0, "bot", "token", env)
+      const local = { ...env, browserProfilesDir: path.join(root, "profiles") };
+      const script = ensureScreenCommand(0, "bot", "token", local)
+        .replaceAll("/var/tmp/rakazo-browser-$UID", "optional-browser")
         .replaceAll("/tmp/rakazo", runtime)
         .replaceAll("/usr/share/novnc", root);
       const launcherWritten = script.indexOf("\nchmod 700 ");
@@ -648,7 +660,7 @@ describe("shared Linux desktop lifecycle", () => {
       expect(setup.status, setup.stderr).toBe(0);
 
       const launcher = path.join(runtime, `browser-launch-${env.displayStart}`);
-      const profile = browserProfilePathForScreen("bot", env);
+      const profile = browserProfilePathForScreen("bot", local);
       const { debugPort } = screenPorts(0, env);
 
       const viaWrapper = spawnSync(launcher, ["https://example.test"], {
@@ -676,6 +688,42 @@ describe("shared Linux desktop lifecycle", () => {
       expect(rawLines).toContain(`--remote-debugging-port=${debugPort}`);
       expect(rawLines).toContain(`--user-data-dir=${profile}`);
       expect(rawLines.at(-1)).toBe("https://example.test");
+
+      // Older images delegate to Chromium by name, without checking the selection.
+      writeFileSync(path.join(wrapperBin, "rakazo-browser"), '#!/bin/sh\nexec chromium "$@"\n');
+      const active = path.join(root, "optional-browser/active");
+      mkdirSync(active, { recursive: true });
+      writeRecorder(path.join(active, "chromium"), rawArgs);
+      const legacy = spawnSync(launcher, ["https://example.test"], {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 5000,
+        env: { PATH: `${wrapperBin}:/usr/bin:/bin` },
+      });
+      expect(legacy.status, legacy.stderr).toBe(0);
+      expect(readFileSync(rawArgs, "utf8")).toBe(readFileSync(wrapperArgs, "utf8"));
+
+      const standalone = spawnSync(launcher, ["https://example.test"], {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 5000,
+        env: { PATH: root },
+      });
+      expect(standalone.status, standalone.stderr).toBe(0);
+      expect(readFileSync(rawArgs, "utf8")).toContain("--restore-last-session");
+      rmSync(active, { recursive: true });
+      // A process exiting before its debugger opens must not consume the saved profile.
+      mkdirSync(profile, { recursive: true });
+      writeFileSync(path.join(profile, ".rakazo-return-profile"), "Profile 3\n");
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const retry = spawnSync(launcher, [], {
+          cwd: root,
+          timeout: 5000,
+          env: { PATH: `${rawBin}:/usr/bin:/bin` },
+        });
+        expect(retry.status).toBe(0);
+        expect(readFileSync(rawArgs, "utf8")).toContain("--profile-directory=Profile 3");
+      }
     },
   );
 
@@ -1177,6 +1225,28 @@ describe("shared Linux desktop lifecycle", () => {
     },
   );
 
+  it.skipIf(process.platform !== "linux")(
+    "treats both browser cleanup paths as literal filenames",
+    () => {
+      const root = mkdtempSync(path.join(tmpdir(), "desktop-stop-"));
+      roots.push(root);
+      const profile = path.join(root, "Sam's browser $HOME");
+      const pidFile = path.join(root, "Sam's pid $HOME");
+      mkdirSync(profile);
+      const lock = path.join(profile, "SingletonLock");
+      writeFileSync(lock, "stale");
+      writeFileSync(pidFile, "stale");
+      const result = spawnSync("bash", ["-eu", "-c", stopBrowserProfileCommand(profile, pidFile)], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(existsSync(pidFile)).toBe(false);
+      expect(existsSync(lock)).toBe(false);
+      expect(existsSync(profile)).toBe(true);
+    },
+  );
+
   it.skipIf(process.platform !== "linux").each(["replacement", "unclosed"])(
     "preserves lock state and fails when a %s browser survives shutdown",
     (mode) => {
@@ -1221,7 +1291,7 @@ describe("shared Linux desktop lifecycle", () => {
             : "python3() { return 1; }; kill() { return 0; }; sleep() { :; }";
         const result = spawnSync(
           "bash",
-          ["-eu", "-c", `${close}\n${stopBrowserProfileCommand(profile, shellQuote(pidFile))}`],
+          ["-eu", "-c", `${close}\n${stopBrowserProfileCommand(profile, pidFile)}`],
           { encoding: "utf8", timeout: 20_000 },
         );
         expect(result.status, result.stderr).toBe(BROWSER_STILL_RUNNING_EXIT);

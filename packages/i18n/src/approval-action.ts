@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { ActionApprovalRule } from "@rakazo/contracts";
+import type { ActionApprovalRule, ToolApprovalValue } from "@rakazo/contracts";
 import { ALWAYS_ALLOW_BATCH_LABEL, ANY_SITE_RULE_VALUE } from "@rakazo/contracts";
 import { approvalRuleLabel } from "@rakazo/core";
 
@@ -22,4 +22,28 @@ export function approvalRuleTitle(
 ): string {
   if (rule.matchKind === "site" && rule.matchValue === ANY_SITE_RULE_VALUE) return t`Every site`;
   return approvalRuleLabel(rule, labelTool);
+}
+
+export function toolApprovalSource(source: string, provider?: string) {
+  return provider
+    ? t`${source} · Approval required by ${provider}`
+    : t`Approval requested by ${source}`;
+}
+
+/** Keep broad grants and denial unmistakable even when a server supplies misleading labels. */
+export function toolApprovalLabel(value: ToolApprovalValue) {
+  switch (value) {
+    case "ALLOW_ONCE":
+      return t`Allow once`;
+    case "ALLOW_TOOL_ALWAYS":
+      return t`Always allow this tool`;
+    case "DENY_ONCE":
+      return t`Deny`;
+    case "ALLOW_RESOURCE_ALWAYS":
+      return t`Always allow for these items`;
+    case "ALLOW_OWNER_ALWAYS":
+      return t`Always allow for these owners`;
+    case "ALLOW_AUDIENCE_ALWAYS":
+      return t`Always allow for these recipients`;
+  }
 }

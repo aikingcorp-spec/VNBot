@@ -1,7 +1,17 @@
 import { createHash } from "node:crypto";
 import { isIPv4 } from "node:net";
 import path from "node:path";
+import { shellQuote } from "../primitives/shell-quote.js";
+
+export { shellQuote } from "../primitives/shell-quote.js";
+
+export { browserCloseProgram } from "./browser-close.js";
+export { optionalBrowserCache } from "./browser-launch.js";
+
+import { browserCloseProgram } from "./browser-close.js";
+import { assignedBrowserProfiles, browserExecLines } from "./browser-launch.js";
 import { browserReadyCommand } from "./browser-ready.js";
+import { controlX11vncLines } from "./control-x11vnc.js";
 import { TERMINAL_SERVER_PROGRAM } from "./terminal-server.js";
 // Each live Chrome needs a private debugger port. This is the TCP address-space
 // boundary, not a product limit on bots or saved browser profiles.
@@ -105,9 +115,6 @@ function quoteLayout(value: string) {
     .map((part) => (/^\$\{desktop_[a-z_]+\}$/.test(part) ? `"${part}"` : shellQuote(part)))
     .join("");
 }
-export function shellQuote(value: string) {
-  return `'${value.replaceAll("'", `'"'"'`)}'`;
-}
 
 function browserKeyForScreen(screenId: string) {
   return createHash("sha256").update(screenId).digest("hex").slice(0, 32);
@@ -121,9 +128,8 @@ function browserPidPathForScreen(screenId: string) {
   return `/tmp/rakazo/browser-pid-${browserKeyForScreen(screenId)}`;
 }
 
-function browserRunningFunction(profile: string, pidFile: string) {
-  const flag = shellQuote(`--user-data-dir=${profile}`);
-  const profileQuoted = shellQuote(profile);
+function browserRunningFunction() {
+  const flag = '"--user-data-dir=$browser_profile"';
   return [
     // Match the configured flag in either NUL-separated argv or Chromium's one-line
     // setproctitle. Searching for the whole flag keeps spaces and " --" inside the path.
@@ -158,13 +164,13 @@ function browserRunningFunction(profile: string, pidFile: string) {
     // Drop the profile flag first so "--type=" or a port inside that path is not a flag.
     `    if ! has_prefix "$1" '--remote-debugging-port=' ${flag}; then return 1; fi`,
     `    if has_prefix "$1" '--type=' ${flag}; then return 1; fi`,
-    `    mkdir -p "$(dirname ${pidFile})" 2>/dev/null || true`,
-    `    printf %s "$1" >${pidFile} 2>/dev/null || true`,
+    `    mkdir -p "$(dirname -- "$browser_pid_file")" 2>/dev/null || true`,
+    `    printf %s "$1" >"$browser_pid_file" 2>/dev/null || true`,
     "    return 0",
     "  }",
     "browser_running() {",
-    `  tracked=$(cat ${pidFile} 2>/dev/null || true)`,
-    `  lock=$(readlink ${profileQuoted}/SingletonLock 2>/dev/null || true)`,
+    `  tracked=$(cat -- "$browser_pid_file" 2>/dev/null || true)`,
+    `  lock=$(readlink -- "$browser_profile/SingletonLock" 2>/dev/null || true)`,
     // Pid files and SingletonLock miss the browser after a supervisor restart or a wrapper
     // whose lock does not point at the process that still has --user-data-dir.
     // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion
@@ -449,7 +455,6 @@ function browserLauncherCommand(
       ? // biome-ignore lint/suspicious/noTemplateCurlyInString: generated shell parameter expansion
         ['desktop_display="${0##*-}"', "desktop_debug=$((9221 + desktop_display))"]
       : []),
-    "browser=$(command -v rakazo-browser || command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)",
     `export DISPLAY=${layout.display} HOME=${shellQuote(env.homeDir)}`,
     'if [[ ! -v RAKAZO_BROWSER_PROXY_PAC_URL || -z "$RAKAZO_BROWSER_PROXY_PAC_URL" ]]; then',
     `  if [ -f ${shellQuote(browserEgressPath(screenId))} ]; then`,
@@ -460,9 +465,7 @@ function browserLauncherCommand(
     // The boot portal draws on displayStart; other screens use their own portal bus
     // and must not fall back to the image's boot bus.
     ...browserSessionBusLines(index, env),
-    // The image preloads libnss_wrapper so arbitrary UIDs resolve. Chromium's
-    // process stays up with these flags while that library is loaded, and the
-    // debugging port never opens. Drop only that entry for this exec.
+    // Chromium's debugger cannot start with libnss_wrapper preloaded. Keep other entries.
     // biome-ignore lint/suspicious/noTemplateCurlyInString: generated shell parameter expansion
     'if [ -n "${LD_PRELOAD:-}" ]; then',
     '  _kept=""',
@@ -482,78 +485,13 @@ function browserLauncherCommand(
     '  if [ -n "$_kept" ]; then export LD_PRELOAD="$_kept"; else unset LD_PRELOAD; fi',
     "  unset _kept _rest _entry",
     "fi",
-    // rakazo-browser owns the full Chromium flag set (and derives the debugger port from DISPLAY);
-    // passing those flags here too duplicates every flag in Chromium's argv.
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: generated shell parameter expansion
-    'case "${browser##*/}" in',
-    `  rakazo-browser) exec "$browser" --user-data-dir=${profile} "$@" ;;`,
-    `  *) exec "$browser" --test-type --no-sandbox --disable-dev-shm-usage --disable-gpu --enable-unsafe-swiftshader --no-first-run --no-default-browser-check --disable-session-crashed-bubble --hide-crash-restore-bubble --password-store=basic --restore-last-session --start-maximized --remote-debugging-address=127.0.0.1 --remote-debugging-port=${layout.debugPort} --user-data-dir=${profile} "$@" ;;`,
-    "esac",
+    ...browserExecLines(profile, layout.debugPort),
   ].join("\n");
-}
-
-// Browser.close flushes cookies and profile databases; SIGTERM alone can discard recent cookies.
-const CLOSE_BROWSER = `import base64, json, os, socket, sys, urllib.request
-pid = sys.argv[1]
-profile = ''
-print_port = False
-for arg in sys.argv[2:]:
-    if arg == '--print-port':
-        print_port = True
-    elif not profile:
-        profile = arg
-data = open('/proc/' + pid + '/cmdline', 'rb').read().replace(b'\\0', b' ')
-if profile:
-    data = data.replace(b'--user-data-dir=' + profile.encode(), b' ', 1)
-key = b'--remote-debugging-port='
-start = len(data)
-port = None
-while True:
-    start = data.rfind(key, 0, start)
-    if start < 0:
-        break
-    if start == 0 or data[start - 1:start] == b' ':
-        digits = bytearray()
-        index = start + len(key)
-        while index < len(data) and 48 <= data[index] <= 57:
-            digits.append(data[index])
-            index += 1
-        if digits:
-            port = int(digits)
-            break
-if port is None:
-    raise SystemExit(1)
-if print_port:
-    print(port)
-    raise SystemExit(0)
-with urllib.request.urlopen('http://127.0.0.1:' + str(port) + '/json/version', timeout=2) as response:
-    endpoint = json.load(response)['webSocketDebuggerUrl']
-path = '/' + endpoint.split('/', 3)[3]
-with socket.create_connection(('127.0.0.1', port), timeout=2) as connection:
-    key = base64.b64encode(os.urandom(16)).decode()
-    connection.sendall(('GET ' + path + ' HTTP/1.1\\r\\nHost: 127.0.0.1:' + str(port) + '\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Key: ' + key + '\\r\\nSec-WebSocket-Version: 13\\r\\n\\r\\n').encode())
-    response = b''
-    while b'\\r\\n\\r\\n' not in response:
-        chunk = connection.recv(4096)
-        if not chunk: raise RuntimeError('browser debugger disconnected')
-        response += chunk
-    if b' 101 ' not in response.split(b'\\r\\n')[0]: raise RuntimeError('browser debugger rejected connection')
-    payload = b'{"id":1,"method":"Browser.close"}'
-    mask = os.urandom(4)
-    connection.sendall(bytes([0x81, 0x80 | len(payload)]) + mask + bytes(value ^ mask[index % 4] for index, value in enumerate(payload)))
-    connection.recv(4096)
-`;
-
-export function browserCloseProgram() {
-  return CLOSE_BROWSER;
 }
 
 /** Exit status of a browser stop that found a browser open on the profile again. */
 export const BROWSER_STILL_RUNNING_EXIT = 76;
-/**
- * The screen did not come up this time: its display, browser, or viewer did not start, or the
- * computer lacks the viewer tools until it is prepared. Asking again later can succeed.
- */
+/** The display, browser or viewer is not ready. Asking again later can succeed. */
 export const SCREEN_NOT_READY_EXIT = 77;
 
 export function stopBrowserCommand(screenId: string, env = DEFAULT_DESKTOP_ENV) {
@@ -566,9 +504,17 @@ export function stopBrowserCommand(screenId: string, env = DEFAULT_DESKTOP_ENV) 
 /** Close one Chromium profile with Browser.close, then SIGTERM, before a checkpoint copies it. */
 export function stopBrowserProfileCommand(profile: string, pidFile: string) {
   return [
-    ...browserRunningFunction(profile, pidFile),
+    `browser_profile=${shellQuote(profile)}`,
+    `browser_pid_file=${shellQuote(pidFile)}`,
+    stopLoadedBrowserProfile(),
+  ].join("\n");
+}
+
+function stopLoadedBrowserProfile() {
+  return [
+    ...browserRunningFunction(),
     `if browser_running; then`,
-    `  python3 -I -c ${shellQuote(CLOSE_BROWSER)} "$pid" ${shellQuote(profile)} >/dev/null 2>&1 || true`,
+    `  python3 -I -c ${shellQuote(browserCloseProgram())} "$pid" "$browser_profile" >/dev/null 2>&1 || true`,
     `  for i in $(seq 1 40); do browser_matches "$pid" || break; sleep 0.25; done`,
     `  if browser_matches "$pid"; then kill "$pid" 2>/dev/null || true; for i in $(seq 1 40); do browser_matches "$pid" || break; sleep 0.25; done; fi`,
     `  browser_matches "$pid" && kill -KILL "$pid" 2>/dev/null || true`,
@@ -576,22 +522,19 @@ export function stopBrowserProfileCommand(profile: string, pidFile: string) {
     // A supervisor may have replaced the selected PID while it was closing.
     // Rediscover once before removing lock state rather than on every close poll.
     `if browser_running; then echo 'browser still running' >&2; exit ${BROWSER_STILL_RUNNING_EXIT}; fi`,
-    `rm -f ${pidFile}`,
-    `rm -f ${shellQuote(profile)}/SingletonLock ${shellQuote(profile)}/SingletonCookie ${shellQuote(profile)}/SingletonSocket`,
+    'rm -f -- "$browser_pid_file"',
+    'rm -f -- "$browser_profile/SingletonLock" "$browser_profile/SingletonCookie" "$browser_profile/SingletonSocket"',
   ].join("\n");
 }
 
-function stopProfileDirectoriesCommand(profileList: string) {
-  const placeholder = "RAKAZO_INTERNAL_PROFILE";
-  const stop = stopBrowserProfileCommand(placeholder, '"$pid_file"')
-    .replaceAll(shellQuote(`--user-data-dir=${placeholder}`), '"--user-data-dir=$profile"')
-    .replaceAll(shellQuote(placeholder), '"$profile"');
+function stopProfileDirectoriesCommand(profileList?: string) {
+  const stop = stopLoadedBrowserProfile();
   return [
     "set -eu",
     "failed=0",
     "running=0",
     "mkdir -p /tmp/rakazo",
-    `for profile in ${profileList}; do`,
+    ...(profileList ? [`for profile in ${profileList}; do`] : assignedBrowserProfiles),
     '  [ -d "$profile" ] || continue',
     '  case "$profile" in',
     // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion
@@ -599,7 +542,7 @@ function stopProfileDirectoriesCommand(profileList: string) {
     '    *) hash=$(basename -- "$profile") ;;',
     "  esac",
     '  pid_file="/tmp/rakazo/browser-pid-$hash"',
-    `  bash -eu -c ${shellQuote(`profile=$1; pid_file=$2;\n${stop}`)} desktop "$profile" "$pid_file" || { [ "$?" -eq ${BROWSER_STILL_RUNNING_EXIT} ] && running=1 || failed=1; }`,
+    `  bash -eu -c ${shellQuote(`browser_profile=$1; browser_pid_file=$2;\n${stop}`)} desktop "$profile" "$pid_file" || { [ "$?" -eq ${BROWSER_STILL_RUNNING_EXIT} ] && running=1 || failed=1; }`,
     "done",
     '[ "$failed" -eq 0 ] || exit 1',
     `[ "$running" -eq 0 ] || exit ${BROWSER_STILL_RUNNING_EXIT}`,
@@ -611,11 +554,8 @@ export function stopAllDesktopBrowsersCommand(env = DEFAULT_DESKTOP_ENV) {
   return stopProfileDirectoriesCommand(`${shellQuote(env.browserProfilesDir)}/chromium-bot-*`);
 }
 
-/**
- * Close every durable Chromium profile before Docker stops the container.
- * Screen assignments live only in the supervisor process, and PID 1 exits as soon as Xvfb
- * dies, so a stop that skips Browser.close SIGKILLs Chrome before cookie databases flush.
- */
+export const stopAssignedBrowsersCommand = () => stopProfileDirectoriesCommand();
+// Close all durable profiles before Docker stops Xvfb so Chromium can flush cookies.
 export function quiesceBrowserProfilesCommand(env = DEFAULT_DESKTOP_ENV) {
   const root = shellQuote(env.browserProfilesDir);
   return stopProfileDirectoriesCommand(
@@ -884,7 +824,9 @@ function renderEnsureScreenCommand(
     ...setupDisplay,
     `xdpyinfo -display ${layout.display} >/dev/null 2>&1 || { echo 'computer display is not running' >&2; exit 1; }`,
     `mkdir -p /tmp/rakazo ${shellQuote(path.posix.dirname(profile))}`,
-    ...browserRunningFunction(profile, pidFile),
+    `browser_profile=${shellQuote(profile)}`,
+    `browser_pid_file=${shellQuote(pidFile)}`,
+    ...browserRunningFunction(),
     `printf %s ${shellQuote(profile)} >/tmp/rakazo/browser-profile-${layout.displayNumber}`,
     ...renderStartScreenSessionCommand(index, env),
     "launch_browser() {",
@@ -893,7 +835,13 @@ function renderEnsureScreenCommand(
     `  nohup ${browserLauncherPath(layout.displayNumber)} 8>&- 9>&- </dev/null >${log}-browser.log 2>&1 & launched=$!`,
     `  printf %s "$launched" >${pidFile}`,
     "}",
-    ...browserReadyCommand(layout.debugPort, pidFile, `${log}-browser.log`, SCREEN_NOT_READY_EXIT),
+    ...browserReadyCommand(
+      layout.debugPort,
+      pidFile,
+      `${log}-browser.log`,
+      SCREEN_NOT_READY_EXIT,
+      shellQuote(profile),
+    ),
     ...setupView,
     `for i in $(seq 1 50); do (echo >/dev/tcp/${gatewayProbeHost(layout.bindHost)}/${layout.viewPort}) >/dev/null 2>&1 && exit 0; sleep 0.1; done`,
     "echo 'screen view port did not open' >&2",
@@ -933,8 +881,7 @@ export function interactiveScreenCommand(
     `if ! { [ -f ${tokenFile} ] && [ "$(cat ${tokenFile})" = ${shellQuote(controlToken)} ] && [ -S ${socket} ] && pgrep -f ${process} >/dev/null; }; then`,
     stopProcesses,
     `mkdir -p ${TARGETS} /tmp/rakazo/sockets`,
-    // A person is typing here: shorter polling and batching show input sooner.
-    `nohup x11vnc -display ${layout.display} -forever -shared -nopw -rfbport 0 -unixsock ${socket} -xkb -ncache 0 -wait 5 -defer 5 8>&- 9>&- </dev/null >/tmp/rakazo/x11vnc-control-${layout.displayNumber}.log 2>&1 &`,
+    ...controlX11vncLines(layout, socket),
     `for i in $(seq 1 50); do [ -S ${socket} ] && pgrep -f ${process} >/dev/null && break; sleep 0.1; done`,
     `[ -S ${socket} ] && pgrep -f ${process} >/dev/null || exit 1`,
     `printf %s ${shellQuote(controlToken)} >${tokenFile}`,

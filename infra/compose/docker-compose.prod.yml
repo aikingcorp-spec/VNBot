@@ -13,6 +13,11 @@ x-logging: &logging
 # when .env (or the shell) sets it and left unset otherwise. Keep in sync with the code:
 # infra/updater/src/compose-env.test.ts fails when a read is missing here or a key is unused.
 x-app-environment: &app-environment # Runtime
+  RAKAZO_EMBEDDING_MODEL:
+  RAKAZO_EMBEDDING_API_KEY:
+  RAKAZO_EMBEDDING_BASE_URL:
+  RAKAZO_MAX_PARALLEL_SUBAGENTS:
+  APNS_VOIP_ADDITIONAL_BUNDLE_IDS:
   NODE_ENV: production
   # The app's own login, subject to row-level security (docs/self-host-configuration.md#database-roles).
   DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
@@ -468,7 +473,11 @@ services:
     networks:
       - data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rakazo} -d ${POSTGRES_DB:-rakazo}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-rakazo} -d ${POSTGRES_DB:-rakazo}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -554,6 +563,7 @@ services:
     pids_limit: 256
     mem_limit: 1536m
     environment:
+      RAKAZO_DEPLOYED_MIGRATIONS:
       DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
       DATABASE_MIGRATION_URL: postgres://${POSTGRES_USER:-rakazo}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
     networks:
@@ -563,6 +573,7 @@ services:
         condition: service_healthy
 
   api:
+    stop_grace_period: 30s
     # The tag is what the updater moves. `docker compose pull` fetches it, `up -d` recreates onto
     # it, and the previous tag stays in .env so a rollback is one redeploy rather than a rebuild.
     #
@@ -594,6 +605,9 @@ services:
     deploy:
       replicas: ${RAKAZO_API_REPLICAS:-1}
     environment:
+      AUTH_ENROLLMENT_ORGANIZATION_ID: ${AUTH_ENROLLMENT_ORGANIZATION_ID:-}
+      BLOCK_DISPOSABLE_EMAILS:
+      STORE_BILLING_CONFIG:
       <<: *app-environment
       # Sign-in, sessions, billing and inbound webhooks: API only.
       # Where the ingress forwards to: the inbound listener, never the app port.
@@ -636,6 +650,7 @@ services:
       SCIM_BEARER_TOKEN: ${SCIM_BEARER_TOKEN:-}
       SIGNUPS_ENABLED:
       RAKAZO_FIRST_ACCOUNT_SETUP:
+      VNBOT_FIRST_ACCOUNT_SETUP:
       SIGNUP_ALLOWLIST:
       AUTH_EMAIL_ALLOWLIST:
       SCREEN_PROXY_SECRET: ${SCREEN_PROXY_SECRET:?Set SCREEN_PROXY_SECRET in .env}
@@ -847,6 +862,7 @@ services:
     image: ${TAILSCALE_IMAGE:-tailscale/tailscale:v1.94.2@sha256:95e528798bebe75f39b10e74e7051cf51188ee615934f232ba7ad06a3390ffa1}
     profiles: [tailscale-ingress]
     restart: unless-stopped
+    logging: *logging
     security_opt:
       - no-new-privileges:true
     environment:

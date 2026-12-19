@@ -527,7 +527,11 @@ export function createRunReconciler(
   },
   workerOnly: Pick<
     JobReconcilerDeps,
-    "leadership" | "reconcileRoutineRetryNotices" | "reconcileHomeStorage" | "reconcileDeadJobs"
+    | "leadership"
+    | "reconcileRoutineRetryNotices"
+    | "reconcileHomeCache"
+    | "reconcileHomeStorage"
+    | "reconcileDeadJobs"
   > = {},
   chat: { messagingDelivery?: MessagingDelivery; teamChat?: TeamChat } = {},
 ) {
@@ -574,7 +578,7 @@ export function createRunReconciler(
       chatHistoryDays === null
         ? undefined
         : createChatHistoryPruner(prisma, chatHistoryDays, {
-            onPinsRemoved: (spaceId) => deps.events.publishSpaceChange?.(spaceId, "messagePins"),
+            onChange: (spaceId, kind) => deps.events.publishSpaceChange?.(spaceId, kind),
           }),
     reconcileNativeCalendarRetention: createRetentionPruner(
       "native_calendar_requests",

@@ -49,17 +49,3 @@ export function devSandboxTemplateDeleteJob(
     maxAttempts: MACHINE_CLEANUP_MAX_ATTEMPTS,
   };
 }
-
-export interface DevSandboxJobPayloads {
-  /** Deletes an expired, failed, or deleting ephemeral dev sandbox. */
-  "dev-sandbox.cleanup": { sandboxId: string };
-  /** Deletes an ephemeral dev sandbox's provider machine after its row is gone (e.g. Space/Bot delete). */
-  "dev-sandbox.machine-delete": {
-    kind: string;
-    providerRef: string;
-    ownConnection: boolean;
-    connectionUserId: string | null;
-  };
-  /** Deletes a replaced or removed dev sandbox template snapshot at its provider. */
-  "dev-sandbox.template-delete": DevSandboxTemplateTarget;
-}

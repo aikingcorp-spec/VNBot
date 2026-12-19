@@ -1,4 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { VNBOT_HELP } from "@rakazo/core";
 import { Button, buttonVariants } from "@rakazo/ui-web";
 import { cn } from "@rakazo/ui-web/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -111,7 +112,7 @@ function ReleaseFreshnessNotice({
       />{" "}
       <a
         className="underline underline-offset-2"
-        href="https://vnbot.run/tu-van-hanh/"
+        href={VNBOT_HELP.serverUpgrade}
         target="_blank"
         rel="noreferrer"
       >

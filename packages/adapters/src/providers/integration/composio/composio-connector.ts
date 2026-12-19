@@ -39,6 +39,7 @@ import { composioSlugKey } from "./composio-connection-state.js";
 import {
   collectLogIds,
   composioResultError,
+  isComposioNotFoundError,
   isComposioOutage,
   isNoAuthToolkitError,
   isNoManagedAuthError,
@@ -62,6 +63,7 @@ import {
   stageComposioDownloadResults,
   stageComposioUploadArgs,
 } from "./composio-file-staging.js";
+import { COMPOSIO_CONNECTOR_CAPABILITIES, ComposioReads } from "./composio-reads.js";
 import { asConnectorTools, asObject } from "./composio-tool-mapping.js";
 
 export type { PluginConnectionRow } from "./composio-connection-state.js";
@@ -116,7 +118,7 @@ export type ComposioClient = {
     };
     tools: {
       list(
-        query: { toolkit_slug: string; limit: number; cursor?: string },
+        query: { toolkit_slug?: string; tool_slugs?: string; limit: number; cursor?: string },
         options?: { signal?: AbortSignal },
       ): Promise<{
         items: unknown[];
@@ -324,6 +326,8 @@ export class ComposioConnector implements ComposioProvider {
   });
   private readonly catalogSessions = new Map<string, string>();
   private readonly executeSessions = new Map<string, { sessionId: string; key: string }>();
+  private readonly reads = new ComposioReads(() => this.sdk());
+  declaredReads = this.reads.declaredReads.bind(this.reads);
   private readonly fileFieldCache = new ComposioFileFieldCache();
 
   describe() {
@@ -331,7 +335,7 @@ export class ComposioConnector implements ComposioProvider {
       id: "composio",
       contractVersion: "1",
       adapterVersion: "0.1.0",
-      capabilities: { discover: true, oauth: true, secretsBrokered: true },
+      capabilities: COMPOSIO_CONNECTOR_CAPABILITIES,
     };
   }
 
@@ -1140,10 +1144,4 @@ export class ComposioConnector implements ComposioProvider {
     }
     return this.client;
   }
-}
-
-function isComposioNotFoundError(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const candidate = error as { status?: unknown; statusCode?: unknown };
-  return candidate.status === 404 || candidate.statusCode === 404;
 }

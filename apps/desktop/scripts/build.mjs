@@ -30,6 +30,7 @@ const result = await build({
   target: "node24",
   sourcemap: true,
   minifyWhitespace: true,
+  minifySyntax: true,
   metafile: true,
   plugins: [zodEnglishLocaleOnly, desktopLocaleCatalogFiles(localeTags)],
   banner: {
@@ -42,6 +43,7 @@ const result = await build({
     // Self-hosted builds associated with their own passkey domain (see src/main/auth/passkeys.ts).
     "process.env.RAKAZO_PASSKEY_RP_ID": JSON.stringify(process.env.RAKAZO_PASSKEY_RP_ID ?? ""),
     ...distribution,
+    "process.env.RAKAZO_DESKTOP_PUSH": JSON.stringify(process.env.RAKAZO_DESKTOP_PUSH ?? ""),
   },
 });
 

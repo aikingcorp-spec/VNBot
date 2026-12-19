@@ -7,6 +7,7 @@ export const RemoteHostViewSchema = z.object({
   logicalHost: z.string(),
   shortCode: z.string().nullable().optional(),
   invited: z.boolean().optional(),
+  isCurrent: z.boolean().optional(),
   remoteEnabled: z.boolean(),
   state: RemotePresenceStateSchema,
 });
@@ -29,6 +30,7 @@ export const RemotePortalSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("unavailable"),
+    inviteHostReady: z.boolean().optional(),
     edition: RemotePortalEditionSchema.optional(),
     devices: z.array(RemoteHostViewSchema),
   }),

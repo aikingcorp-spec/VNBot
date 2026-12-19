@@ -7,9 +7,9 @@ import {
 } from "./remote-presence.js";
 
 it("does not let a guest session act as this computer", () => {
-  expect(localRemoteActor({ localDeviceId: "device-1", guestOnly: true })).toBe("guest");
-  expect(localRemoteActor({ localDeviceId: "device-1", guestOnly: false })).toBe("host");
-  expect(localRemoteActor({ localDeviceId: undefined, guestOnly: true })).toBe("central");
+  expect(localRemoteActor({ localDeviceId: "device-1", owner: false })).toBe("guest");
+  expect(localRemoteActor({ localDeviceId: "device-1", owner: true })).toBe("host");
+  expect(localRemoteActor({ localDeviceId: undefined, owner: false })).toBe("central");
 });
 
 it("does not register or heartbeat when this server has no pinned computer", async () => {

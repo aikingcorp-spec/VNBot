@@ -9,6 +9,7 @@ import {
   COMPUTER_START_FAILED_ERROR,
   COMPUTER_UNRESPONSIVE_ERROR,
   isComputerAllowanceUsed,
+  isDrainingModelInstance,
   providerQuotaResetAt,
   TRIAL_COMPUTER_OVERLOADED,
 } from "@rakazo/contracts";
@@ -145,13 +146,18 @@ const MODEL_OUTPUT_RUN_ERRORS = new Set([
   MISSING_TOOL_FINAL_RESPONSE_ERROR,
   APPROVED_ACTION_NOT_RUN_ERROR,
 ]);
+/** Saved by earlier versions; shown as the current advice so old runs read the same as new ones. */
+const LEGACY_MISSING_MODEL_ERROR =
+  "Connect your own API key in Models or choose Rakazo credits in Billing.";
+const currentRunError = (text: string) =>
+  text === LEGACY_MISSING_MODEL_ERROR ? MISSING_MODEL_RUN_ERROR : text;
 /** App advice whose fix is connecting a model. */
 const MODEL_CONNECTION_RUN_ERRORS = new Set([
   MISSING_MODEL_RUN_ERROR,
   MODEL_SIGN_IN_EXPIRED_ERROR,
   HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
   MODEL_CREDITS_EXHAUSTED_ERROR,
-  "Connect your own API key in Models or choose Rakazo credits in Billing.",
+  LEGACY_MISSING_MODEL_ERROR,
   MODEL_UNPRICED_FOR_CREDITS_ERROR,
 ]);
 const APP_RUN_ERRORS = new Set([
@@ -375,7 +381,12 @@ export function normalizeRunError(
   locale = "en-US",
   now = Date.now(),
 ): ReturnType<typeof classifyRunError> {
-  const result = classifyRunError(details, translate, locale, now);
+  const result = classifyRunError(
+    details.replaceAll(LEGACY_MISSING_MODEL_ERROR, MISSING_MODEL_RUN_ERROR),
+    translate,
+    locale,
+    now,
+  );
   return {
     ...result,
     summary: displayedRunErrorDetails(result.summary),
@@ -460,7 +471,7 @@ function classifyRunError(
       summary: translate(message, { summary: primary.summary }),
       // One diagnostic line per model instead of the persisted JSON envelope.
       details: [
-        fallback.primaryError,
+        currentRunError(fallback.primaryError),
         ...fallback.backups.map((item) => `${item.provider} ${item.modelId}: ${item.reason}`),
       ].join("\n"),
     };
@@ -477,8 +488,12 @@ function classifyRunError(
   if (APP_RUN_ERRORS.has(trimmed)) {
     if (MODEL_OUTPUT_RUN_ERRORS.has(trimmed)) return { summary: details, details, kind: "output" };
     if (MODEL_CONNECTION_RUN_ERRORS.has(trimmed)) {
-      const message = trimmed.includes("Rakazo credits") ? MISSING_MODEL_RUN_ERROR : trimmed;
-      return { summary: translate(message), details, recovery: "connection" };
+      const message = currentRunError(trimmed);
+      return {
+        summary: translate(message),
+        details: message === trimmed ? details : message,
+        recovery: "connection",
+      };
     }
     if (COMPUTER_RUN_ERRORS.has(trimmed)) return { summary: translate(trimmed), details };
     return { summary: details, details };
@@ -733,6 +748,7 @@ function classifyRunError(
     status === 502 ||
     status === 503 ||
     status === 529 ||
+    (status === undefined && isDrainingModelInstance(signals)) ||
     /overload|over capacity|temporarily unavailable|service unavailable/i.test(signals)
   ) {
     recovery = "model";

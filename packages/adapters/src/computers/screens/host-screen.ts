@@ -138,6 +138,8 @@ export type HostScreenScope = {
   live?: boolean;
   liveGrant?: string;
   pid?: number;
+  /** Native Windows target from the local picker, never from the server. */
+  windowId?: string;
   /** Re-read the granted process identity locally, including after an action. */
   application?: (
     pid: number,

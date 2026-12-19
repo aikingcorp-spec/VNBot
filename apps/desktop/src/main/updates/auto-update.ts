@@ -1,4 +1,5 @@
 import type { DesktopUpdateState } from "@rakazo/contracts";
+import { DESKTOP_INSTALLERS_PAGE } from "@rakazo/contracts";
 import { t } from "../i18n.js";
 import { reportDesktopError } from "../system/monitoring.js";
 import { SignatureUnreachableError } from "./linux-update-signature.js";
@@ -8,7 +9,7 @@ export const LAUNCH_CHECK_DELAY_MS = 8_000;
 /** A connected server drives the renderer, so a manual check cannot become a request loop. */
 export const MIN_CHECK_INTERVAL_MS = 60_000;
 
-export const DEBIAN_DOWNLOAD_URL = "https://vnbot.run/#tai-ve";
+export const DEBIAN_DOWNLOAD_URL = DESKTOP_INSTALLERS_PAGE;
 
 export interface UpdaterEnvironment {
   packaged: boolean;

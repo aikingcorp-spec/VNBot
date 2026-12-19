@@ -69,8 +69,8 @@ describe("VNBot display name", () => {
       new URL("../pages/shell/bots/avatar-studio-popover.tsx", import.meta.url),
       "utf8",
     );
-    expect(avatar).toContain('value="vnbot"');
-    expect(avatar).toContain("<Trans>VNBot</Trans>");
+    expect(avatar).toContain("VNBOT_SHAPES.map");
+    expect(avatar).not.toContain("BotShapePreview");
   });
 
   it("serves a brand file for every wordmark variant and appearance", () => {

@@ -161,7 +161,7 @@ export function parseRecallBanks(value: string | undefined): string[] {
   }
   // Rakazo's own banks are recalled automatically; another Space's must never be named.
   if (banks.some((bank) => RESERVED_BANK.test(bank))) {
-    throw new Error("Bank names starting with rakazo- are reserved.");
+    throw new Error("This bank name is reserved for VNBot. Choose another name.");
   }
   if (banks.length > MAX_RECALL_BANKS) throw new Error("recallBanks may list at most 10 banks");
   return banks;

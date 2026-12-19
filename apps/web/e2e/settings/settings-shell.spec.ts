@@ -6,6 +6,7 @@ import {
   openUserSettings,
   rpc,
   signup,
+  useMachineOwner,
 } from "../helpers/helpers";
 
 test("changing language updates settings overflow without resizing", async ({ page }, testInfo) => {
@@ -16,15 +17,15 @@ test("changing language updates settings overflow without resizing", async ({ pa
   // Below the desktop breakpoint, where the section list scrolls sideways.
   await page.setViewportSize({ width: 640, height: 700 });
   const nav = settings.getByTestId("settings-nav");
-  const next = settings.getByRole("button", { name: "Nächste Einstellungsbereiche" });
+  const next = settings.getByRole("button", { name: "Các mục cài đặt sau" });
   const overflow = () => nav.evaluate((node) => node.scrollWidth - node.clientWidth);
   const english = await overflow();
 
   const language = settings.getByTestId("ui-locale-select");
   await language.click();
-  await page.getByRole("option", { name: "Deutsch", exact: true }).click();
-  await expect(settings.getByRole("heading", { name: "Allgemein", exact: true })).toBeVisible();
-  // Longer German labels overflow further, and the scroll control follows without a resize.
+  await page.getByRole("option", { name: "Tiếng Việt", exact: true }).click();
+  await expect(settings.getByRole("heading", { name: "Chung", exact: true })).toBeVisible();
+  // Longer Vietnamese labels overflow further, and the scroll control follows without a resize.
   await expect.poll(overflow).toBeGreaterThan(english);
   await expect(next).toBeVisible();
   await expect(next).toBeEnabled();
@@ -40,6 +41,7 @@ test("narrow settings reveals the active section and offers scroll controls", as
   page,
 }, testInfo) => {
   const stamp = Date.now();
+  await useMachineOwner(page);
   await signup(page, `settings-narrow-${stamp}@rakazo.test`, "password12", "Settings");
   await completeOnboarding(page);
   const settings = await openUserSettings(page, "labs");
@@ -101,6 +103,7 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
 }, testInfo) => {
   const stamp = Date.now();
   const userName = `Settings shell ${stamp}`;
+  await useMachineOwner(page);
   await signup(page, `settings-shell-${stamp}@rakazo.test`, "password12", userName);
   await completeOnboarding(page);
 
@@ -119,14 +122,15 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
     "page",
   );
   await expect(settings.getByRole("heading", { name: "General", exact: true })).toBeVisible();
-  await expect(settings.getByRole("heading", { name: "Account", exact: true })).toBeVisible();
-  await settings.getByTestId("advanced-settings").getByRole("button").first().click();
+  await expect(
+    settings.getByTestId("account-card").getByRole("heading", { name: "Account", exact: true }),
+  ).toBeVisible();
   const streamReplies = settings.getByTestId("response-streaming-toggle");
   await expect(streamReplies).toBeVisible();
   await expect(streamReplies).not.toBeChecked();
   await streamReplies.scrollIntoViewIfNeeded();
   await expect(
-    settings.getByTestId("settings-nav").getByRole("heading", { name: "Tài khoản" }),
+    settings.getByTestId("settings-nav").getByRole("heading", { name: "Account", exact: true }),
   ).toBeVisible();
   await captureScreenshot(page, testInfo, "settings-shell-general");
   const scroller = settings.getByTestId("settings-scroll");

@@ -11,7 +11,7 @@ import {
   migrateJobQueue,
   SepayBillingProvider,
 } from "@rakazo/adapters";
-import { planExpiryEmail } from "@rakazo/auth";
+import { emailEdition, planExpiryEmail } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
@@ -34,6 +34,7 @@ import {
 } from "../cli/admin/billing-prepaid-command.js";
 import { parseAdminArgs } from "../cli/admin/commands.js";
 import { companyInvoiceIssued, companyInvoiceList } from "../cli/admin/company-invoice.js";
+import { actSignedRemoteHost } from "../remote-registry-server.js";
 import { createBillingService } from "./billing.js";
 import { demoPioneer, simulateDemoOrder } from "./demo-launch.js";
 
@@ -670,6 +671,25 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       prepaid: true,
       trialAvailable: false,
     });
+    const provision = vi.fn(async () => ({ objectId: "unused" }));
+    const remote = await actSignedRemoteHost({
+      prisma,
+      provider: { provision, release: vi.fn() },
+      tokens: new Map(),
+      signed: {
+        accountId: first.userId,
+        deviceId: `trial-${stamp}`,
+        request: { action: "set", enabled: true, confirmed: true },
+      },
+      editionFor: () => emailEdition(prisma, first.actor.email, "team-only"),
+    });
+    expect(remote.body).toMatchObject({
+      kind: "conflict",
+      changed: false,
+      portal: { edition: "free", devices: [] },
+    });
+    expect(remote.connectorToken).toBeUndefined();
+    expect(provision).not.toHaveBeenCalled();
     expect(await sandboxAllowancePlan(prisma, first.organizationId)).toMatchObject({
       limitCents: 18,
     });

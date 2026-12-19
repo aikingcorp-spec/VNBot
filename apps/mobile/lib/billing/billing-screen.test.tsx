@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { i18n } from "@lingui/core";
 import { deferred } from "@rakazo/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -16,11 +17,13 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   alert: vi.fn(),
   openAuthSessionAsync: vi.fn(async () => ({ type: "dismiss" })),
+  purchasesAllowed: true,
 }));
 vi.mock("../platform/app-version", () => ({ analyticsAppVersion: () => undefined }));
 vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
 vi.mock("../i18n/i18n", () => ({ useDateLocale: () => mocks.locale }));
 vi.mock("./referral", () => ({ rememberReferral: vi.fn() }));
+vi.mock("./store-billing", () => ({ usePurchasesAllowed: () => mocks.purchasesAllowed }));
 vi.mock("../settings/settings-sheet", () => ({ openFromSettingsSheet: vi.fn() }));
 vi.mock("expo-web-browser", () => ({ openAuthSessionAsync: mocks.openAuthSessionAsync }));
 vi.mock("expo-router", () => ({
@@ -99,11 +102,13 @@ const status = {
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+  i18n.loadAndActivate({ locale: "en", messages: {} });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   queryClient.clear();
   mocks.selectedSpace = "space-1";
   mocks.focused = true;
   mocks.locale = "en-US";
+  mocks.purchasesAllowed = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -191,7 +196,8 @@ it("does not alert over another page when the status read fails after leaving", 
   expect(mocks.alert).not.toHaveBeenCalled();
 });
 
-it("opens continuation for a lapsed prepaid account", async () => {
+it.each([true, false])("keeps prepaid export when web checkout is %s", async (allowed) => {
+  mocks.purchasesAllowed = allowed;
   mocks.rpc.mockImplementation(async (method: string) =>
     method === "billing/status"
       ? {
@@ -206,4 +212,26 @@ it("opens continuation for a lapsed prepaid account", async () => {
   await render();
   await vi.waitFor(() => expect(container.textContent).toContain("Đưa bot về máy của bạn"));
   expect(container.textContent).toContain("Hạn giữ dữ liệu");
+  expect(container.textContent?.includes("Tiếp tục với VNBot Cloud")).toBe(allowed);
+});
+
+it("offers no purchases on a Google Play install", async () => {
+  mocks.purchasesAllowed = false;
+  mocks.rpc.mockImplementation(async (method: string) => {
+    if (method === "billing/status")
+      return { ...status, state: "trialing", monthlyAmountCents: 2000 };
+    throw new Error(`Unexpected ${method}`);
+  });
+  await render();
+  expect(container.textContent).toContain("Available credits");
+  expect([...container.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+    "Xem quyền lợi của gói",
+  ]);
+});
+
+it("keeps management but prevents a second checkout for a store subscription", async () => {
+  mocks.rpc.mockResolvedValue({ ...status, storeManaged: true });
+  await render();
+  expect(button("Manage billing")).toBeTruthy();
+  expect(container.textContent).not.toMatch(/Change plan|Choose a plan|Add credits/);
 });

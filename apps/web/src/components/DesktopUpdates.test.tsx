@@ -111,7 +111,9 @@ it("offers the Debian installer instead of an update check on a .deb install", a
   });
   const { container, cleanup } = await render();
   try {
-    const link = container.querySelector<HTMLAnchorElement>('a[href="https://vnbot.run/#tai-ve"]');
+    const link = container.querySelector<HTMLAnchorElement>(
+      'a[href="https://app.vnbot.run/tai-app"]',
+    );
     expect(link?.textContent).toBe("Download .deb installer");
     expect(
       [...container.querySelectorAll("button")].some(

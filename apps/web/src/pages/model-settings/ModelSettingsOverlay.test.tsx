@@ -2276,14 +2276,15 @@ it("probes, verifies, and connects a personal local CLI provider without asking 
   }
 });
 
-it.each(["manual", "native", "web", "blocked"] as const)(
+it.each(["manual", "native", "web", "blocked", "remote-desktop", "lost-submit"] as const)(
   "opens a CLI provider via %s",
   async (mode) => {
     const native = mode === "native";
-    const web = mode === "web" || mode === "blocked";
+    const desktop = native || mode === "remote-desktop";
+    const web = mode !== "manual" && !native;
     const setup = vi
       .fn()
-      .mockResolvedValueOnce("available")
+      .mockResolvedValueOnce(native ? "available" : "unavailable")
       .mockResolvedValueOnce("code")
       .mockResolvedValueOnce("cancelled")
       .mockResolvedValueOnce("code")
@@ -2291,7 +2292,7 @@ it.each(["manual", "native", "web", "blocked"] as const)(
       .mockResolvedValueOnce("code")
       .mockResolvedValueOnce("done");
     const previous = window.rakazoDesktop;
-    if (native)
+    if (desktop)
       Object.defineProperty(window, "rakazoDesktop", {
         value: { cliSignIn: setup },
         configurable: true,
@@ -2372,9 +2373,15 @@ it.each(["manual", "native", "web", "blocked"] as const)(
         try {
           const url =
             "https://accounts.google.com/o/oauth2/auth?redirect_uri=https%3A%2F%2Fantigravity.google%2Fauth";
-          models.antigravitySignIn
-            .mockResolvedValueOnce({ status: "code", url })
-            .mockResolvedValueOnce({ status: "done" });
+          if (desktop) expect(setup).toHaveBeenCalledWith("antigravity-cli", "available");
+          models.antigravitySignIn.mockReset().mockResolvedValueOnce({ status: "code", url });
+          if (mode === "lost-submit") {
+            models.antigravitySignIn
+              .mockRejectedValueOnce(new Error("offline"))
+              .mockResolvedValueOnce({ status: "cancelled" })
+              .mockResolvedValueOnce({ status: "code", url });
+          }
+          models.antigravitySignIn.mockResolvedValueOnce({ status: "done" });
           expect(view.container.textContent).not.toContain("agy acp");
           await click(
             buttons(view.container, "Install and sign in to Gemini (Antigravity CLI)")[0],
@@ -2399,11 +2406,31 @@ it.each(["manual", "native", "web", "blocked"] as const)(
           );
           await click(buttons(view.container, "Confirm")[0]);
           await act(flush);
-          expect(models.antigravitySignIn).toHaveBeenLastCalledWith({
+          expect(models.antigravitySignIn).toHaveBeenCalledWith({
             action: "submit",
             loginId,
             code: "synthetic",
           });
+          if (mode === "lost-submit") {
+            expect(view.container.textContent).toContain("Installation or sign-in failed");
+            await click(
+              buttons(view.container, "Install and sign in to Gemini (Antigravity CLI)")[0],
+            );
+            await act(flush);
+            expect(models.antigravitySignIn).toHaveBeenNthCalledWith(3, {
+              action: "cancel",
+              loginId,
+            });
+            const retry = models.antigravitySignIn.mock.calls.at(-1)?.[0];
+            expect(retry?.action).toBe("start");
+            expect(retry?.loginId).not.toBe(loginId);
+            await typeInto(
+              view.container.querySelector<HTMLInputElement>("#cli-sign-in-code")!,
+              "retry",
+            );
+            await click(buttons(view.container, "Confirm")[0]);
+            await act(flush);
+          }
           expect(view.container.textContent).toContain("Gemini 3 Pro");
           expect(view.container.querySelector("#cli-sign-in-code")).toBeNull();
         } finally {
@@ -2416,7 +2443,7 @@ it.each(["manual", "native", "web", "blocked"] as const)(
       }
       expect(onClearInitialProvider).toHaveBeenCalledOnce();
     } finally {
-      if (native)
+      if (desktop)
         Object.defineProperty(window, "rakazoDesktop", {
           value: previous,
           configurable: true,

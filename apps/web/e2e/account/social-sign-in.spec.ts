@@ -7,6 +7,7 @@ import {
   completeOnboarding,
   openUserSettings,
   signup,
+  useMachineOwner,
 } from "../helpers/helpers";
 
 const passwordOnly = {
@@ -31,6 +32,38 @@ async function mockSignedOut(page: Page, providers: typeof both | []) {
     route.fulfill({ json: { ...passwordOnly, providers } }),
   );
 }
+
+test("desktop can cancel browser sign-in and start again", async ({ page }, testInfo) => {
+  await mockSignedOut(page, both);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "rakazoDesktop", {
+      value: {
+        platform: "win32",
+        nativeWindowFrame: true,
+        sso: {
+          prepare: async () => ({ nonce: crypto.randomUUID(), challenge: "example" }),
+          onComplete: () => () => {},
+          open: async () => {},
+          cancel: async () => {},
+        },
+      },
+    });
+  });
+  await page.route("**/api/auth/sign-in/social", (route) => {
+    return route.fulfill({ json: { url: "https://identity.example.test/authorize" } });
+  });
+  await page.goto("/sign-in");
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  const start = () =>
+    Promise.all([page.waitForRequest("**/api/auth/sign-in/social"), google.click()]);
+  await start();
+  await expect(google).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Continue with email" })).toBeEnabled();
+  await captureScreenshot(page, testInfo, "desktop-browser-sign-in");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(google).toBeEnabled();
+  await start();
+});
 
 test("sign-in offers Google and Apple before email", async ({ page }, testInfo) => {
   await mockSignedOut(page, both);
@@ -180,6 +213,10 @@ test("returning people see the sign-in method they used last", async ({ page }, 
   await captureScreenshot(page, testInfo, "sign-in-last-used");
 
   await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.getByRole("img", { name: "VNBot" })).toHaveAttribute(
+    "src",
+    "/brand/vnbot-wordmark-dark.svg",
+  );
   await captureScreenshot(page, testInfo, "sign-in-last-used-dark");
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -262,6 +299,7 @@ test("provider-only sign-in keeps both provider actions as buttons", async ({ pa
 test("linked social accounts use a supported deletion confirmation method", async ({
   page,
 }, testInfo) => {
+  await useMachineOwner(page);
   await signup(
     page,
     `social-confirmation-${Date.now()}@rakazo.test`,

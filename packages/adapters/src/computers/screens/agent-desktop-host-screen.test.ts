@@ -58,6 +58,28 @@ function cli(handlers: Record<string, Handler> = {}) {
 }
 
 describe("agent-desktop host screen", () => {
+  it("keeps Live on the selected Chrome window after a focus change and stops when it closes", async () => {
+    const selected = { id: "w-1", title: "Board A", pid: 41, app_name: "chrome.exe" };
+    const other = { ...selected, id: "w-2", title: "Board B" };
+    let windows = [selected, other];
+    const { screen, calls } = cli({
+      "list-windows": () => ok(windows),
+      snapshot: (args) => {
+        const window = args.includes(selected.id) ? selected : other;
+        return ok({ ...snapshot, window, tree: { role: "window", name: window.title } });
+      },
+    });
+    const grant = { ...scope, live: true, liveGrant: "grant", pid: 41, windowId: selected.id };
+    const first = await screen.observe(grant, "chrome");
+    expect(first.guideWindow).toBe("Board A");
+    windows = [other, selected];
+    expect((await screen.observe(grant, "chrome")).guideWindow).toBe("Board A");
+    windows = [other];
+    await expect(screen.observe(grant, "chrome")).rejects.toThrow(HostScreenError);
+    expect(calls.filter(([name]) => name === "snapshot")).toHaveLength(2);
+    expect(calls.some((args) => args.includes(other.id))).toBe(false);
+  });
+
   it("preserves an empty title for exact native highlight matching", async () => {
     const { screen } = cli({
       "list-windows": () => ok([{ ...notepad[1], title: "" }]),

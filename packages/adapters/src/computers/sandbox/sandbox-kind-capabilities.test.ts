@@ -60,6 +60,21 @@ const EXPECTED: Record<KnownSandboxKind, Row> = {
   ],
   fake: [true, true, false, false, DEFAULT_SCREEN, "never", false, false],
 };
+const OPTIONAL_BROWSERS: KnownSandboxKind[] = [
+  "boat",
+  "boxd",
+  "daytona",
+  "digitalocean",
+  "docker",
+  "e2b",
+  "exe",
+  "incus",
+  "instabox",
+  "kubernetes",
+  "local-vm",
+  "novita",
+  "railway",
+];
 const OFFERS_HOST_COMPUTER: string[] = ["docker", "local-vm"];
 const IN_GUEST_REMOTE_DISK: string[] = [
   "boat",
@@ -115,7 +130,9 @@ describe("sandbox kind capabilities", () => {
       ...(kind === "boat"
         ? { smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 18_000 } }
         : {}),
-      ...(kind === "none" ? { unavailable: true } : {}),
+      ...(OPTIONAL_BROWSERS.includes(kind)
+        ? { browsers: [{ id: "camouwolf", name: "Camouwolf", experimental: true }] }
+        : {}),
       ...(OFFERS_HOST_COMPUTER.includes(kind) ? { offersHostComputer: true } : {}),
       ...(IN_GUEST_REMOTE_DISK.includes(kind) ? { remoteDiskMount: "in-guest" as const } : {}),
       ...(UNAVAILABLE.includes(kind) ? { unavailable: true } : {}),

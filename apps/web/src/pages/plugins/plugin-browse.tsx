@@ -5,7 +5,6 @@ import type {
   McpSourcePreset,
   PluginMarketplaceEntry,
 } from "@rakazo/contracts";
-import { SUBMIT_PLUGIN_URL } from "@rakazo/contracts";
 import type { CatalogMcpServer } from "@rakazo/core";
 import {
   addedMcpEndpoints,
@@ -16,6 +15,7 @@ import {
   PUBLIC_MCP_SEARCH_DEBOUNCE_MS,
   presetsOutsideCatalog,
   publicMcpCatalogQuery,
+  VNBOT_HELP,
 } from "@rakazo/core";
 import { Button, Disclosure, SectionHeading, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
@@ -429,7 +429,7 @@ export function PluginBrowse({
       {catalogLoaded && !category ? (
         <div className="mt-10 flex justify-center">
           <a
-            href={SUBMIT_PLUGIN_URL}
+            href={VNBOT_HELP.pluginSubmit}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-body-sm text-muted-foreground hover:text-foreground"

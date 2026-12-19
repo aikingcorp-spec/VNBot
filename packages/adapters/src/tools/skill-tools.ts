@@ -16,10 +16,10 @@ import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
   availableInSpace,
+  availableSkillsIn,
   installedOfficialPackage,
   lockOwner,
   personalOrOrganizationItemIn,
-  personalOrOrganizationItemListIn,
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
@@ -66,6 +66,7 @@ function toRecord(row: AgentSkillRow): SkillRecord & { id: string; derived: bool
     content: row.content,
     source,
     derived: row.basedOn != null,
+    ...(row.organizationId ? { organization: true } : {}),
     readOnly: isSkillReadOnly(source) || Boolean(row.organizationId),
   };
 }
@@ -117,7 +118,7 @@ function rejectInvalidSkillFields(name: string, description: string): string | u
 
 /** Repairs references in the same transaction as the skill rename. */
 export async function renameSkillInRoutines(
-  db: Pick<Prisma.TransactionClient, "agentSkill" | "routine"> &
+  db: Pick<Prisma.TransactionClient, "agentSkill" | "routine" | "space"> &
     Partial<Pick<Prisma.TransactionClient, "user">>,
   scope: { organizationId: string } | { userId: string; spaceIds: string[] | null },
   skillId: string,
@@ -144,7 +145,7 @@ export async function renameSkillInRoutines(
     let rows = catalogs.get(key);
     if (!rows) {
       rows = await db.agentSkill.findMany({
-        ...visibleSkillQuery(routine),
+        ...(await visibleSkillListQuery(db, routine)),
         select: { id: true, name: true },
       });
       catalogs.set(key, rows);
@@ -202,16 +203,9 @@ export const VISIBLE_SKILL_ORDER = [
   { id: "asc" },
 ] satisfies Prisma.AgentSkillOrderByWithRelationInput[];
 
-function visibleSkillQuery(owner: SkillOwner) {
+async function visibleSkillListQuery(prisma: Pick<PrismaClient, "space">, owner: SkillOwner) {
   return {
-    where: personalOrOrganizationItemIn(owner),
-    orderBy: VISIBLE_SKILL_ORDER,
-  } satisfies Prisma.AgentSkillFindManyArgs;
-}
-
-async function visibleSkillListQuery(prisma: PrismaClient, owner: SkillOwner) {
-  return {
-    where: await personalOrOrganizationItemListIn(prisma, owner),
+    where: await availableSkillsIn(prisma, owner),
     orderBy: VISIBLE_SKILL_ORDER,
   } satisfies Prisma.AgentSkillFindManyArgs;
 }
@@ -269,8 +263,13 @@ function skillNameInNfc(name: string): string {
 type RunSkillScope = { spaceId: string; chatUserId: string; botId?: string; pickedPrompt?: string };
 type CatalogSource = "bot-own" | "bot-official" | "personal" | "builtin";
 
-function linkedToBot(botId: string, spaceId: string) {
-  return { botLinks: { some: { botId, bot: { spaceId } } } };
+function linkedToBot(botId: string, spaceId: string, visible: Prisma.AgentSkillWhereInput) {
+  // A link can share a bot owner's skill across Spaces. It cannot override
+  // the receiving organization's restriction on personal plugins.
+  return {
+    ...(visible.NOT ? { NOT: visible.NOT } : {}),
+    botLinks: { some: { botId, bot: { spaceId } } },
+  };
 }
 
 // Read documents for prompt expansion, or only keys for a single skill_read.
@@ -283,7 +282,7 @@ async function resolveRunSkills<T extends SkillKey>(
   pickedId?: string,
 ): Promise<Array<T & { catalogSource: CatalogSource }>> {
   const [linked, personal] = await Promise.all([
-    scope.botId ? load(linkedToBot(scope.botId, scope.spaceId)) : [],
+    scope.botId ? load(linkedToBot(scope.botId, scope.spaceId, visible)) : [],
     load({
       ...visible,
       botLinks: { none: { onlyForBot: true } },
@@ -362,7 +361,7 @@ export async function runSkillCatalog(
       ).map(toRecord),
     builtinAgentSkillRecords(await hiddenBuiltinSkillNames(prisma, scope.chatUserId)),
     await officialSkillRecords(prisma, scope.botId, scope.spaceId, pack),
-    await personalOrOrganizationItemListIn(prisma, {
+    await availableSkillsIn(prisma, {
       userId: scope.chatUserId,
       spaceId: scope.spaceId,
     }),
@@ -431,21 +430,26 @@ export async function skillReadFromTool(
       }),
     builtinAgentSkillRecords(await hiddenBuiltinSkillNames(prisma, owner.userId)),
     await officialSkillRecords(prisma, owner.botId, owner.spaceId, pack),
-    await personalOrOrganizationItemListIn(prisma, owner),
+    await availableSkillsIn(prisma, owner),
     input.skillId,
   );
   const key = matchSkill(catalog, input);
   if (!key) return { error: "Skill not found." };
 
   const builtin = "readOnly" in key ? key : undefined;
-  const row = builtin
+  const visible = builtin ? null : await availableSkillsIn(prisma, owner);
+  const row = !visible
     ? null
     : await prisma.agentSkill.findFirst({
         where: {
           id: key.id,
           ...(key.catalogSource === "bot-own" && owner.botId
-            ? linkedToBot(owner.botId, owner.spaceId)
-            : personalOrOrganizationItemIn(owner)),
+            ? linkedToBot(owner.botId, owner.spaceId, visible)
+            : {
+                ...personalOrOrganizationItemIn(owner),
+                ...(visible.NOT ? { NOT: visible.NOT } : {}),
+                botLinks: { none: { onlyForBot: true } },
+              }),
           ...(input.skillId ? {} : { name: key.name }),
         },
         select: {

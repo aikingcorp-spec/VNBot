@@ -355,8 +355,10 @@ describe("host-aware sandbox", () => {
         prisma: {
           deploymentSettings: { findUnique: async () => ({ computerHost }) },
           space: { findUnique: async () => ({ organizationId: "org-1" }) },
-          member: { findUnique: async () => ({ role: "owner" }) },
-          user: { findFirst: async () => ({ id: "u" }) },
+          member: {
+            findUnique: async () => ({ role: "owner" }),
+            findFirst: async () => ({ userId: "u", role: "owner" }),
+          },
         } as unknown as PrismaClient,
       });
       const actor = { ...ctx, userId };
@@ -403,8 +405,10 @@ describe("host-aware sandbox", () => {
           computer: { findUnique: async () => ({ userId: "other", spaceId: "w", scope: "team" }) },
           secret: { findFirst },
           space: { findUnique: async () => ({ organizationId: "org-1" }) },
-          member: { findUnique: async () => ({ role: "owner" }) },
-          user: { findFirst: async () => ({ id: "u" }) },
+          member: {
+            findUnique: async () => ({ role: "owner" }),
+            findFirst: async () => ({ userId: "u", role: "owner" }),
+          },
         } as unknown as PrismaClient,
         secrets: { load, put: vi.fn(), onChange: () => () => {} },
       });
@@ -430,8 +434,10 @@ describe("host-aware sandbox", () => {
       prisma: {
         deploymentSettings: { findUnique: vi.fn(async () => ({ computerHost: "this-mac" })) },
         space: { findUnique: vi.fn(async () => ({ organizationId: "org-1" })) },
-        member: { findUnique: vi.fn(async () => ({ role: "owner" })) },
-        user: { findFirst: vi.fn(async () => ({ id: "u" })) },
+        member: {
+          findUnique: vi.fn(async () => ({ role: "owner" })),
+          findFirst: vi.fn(async () => ({ userId: "u", role: "owner" })),
+        },
       } as unknown as PrismaClient,
     });
     expect(sandbox.describe().capabilities.graphical).toBe(false);
@@ -457,8 +463,10 @@ describe("host-aware sandbox", () => {
       ({
         deploymentSettings: { findUnique: vi.fn(async () => ({ computerHost: "this-mac" })) },
         space: { findUnique: vi.fn(async () => ({ organizationId: "personal" })) },
-        member: { findUnique: vi.fn(async () => ({ role })) },
-        user: { findFirst: vi.fn(async () => (ownerId ? { id: ownerId } : null)) },
+        member: {
+          findUnique: vi.fn(async () => ({ role })),
+          findFirst: vi.fn(async () => (ownerId ? { userId: ownerId, role: "owner" } : null)),
+        },
       }) as unknown as PrismaClient;
     const stored: ComputerRef = {
       id: "stored-host",
@@ -501,8 +509,10 @@ describe("host-aware sandbox", () => {
     const prisma = {
       deploymentSettings: { findUnique: vi.fn(async () => ({ computerHost: "this-mac" })) },
       space: { findUnique: vi.fn(async () => ({ organizationId: "org-1" })) },
-      member: { findUnique: vi.fn(async () => ({ role: "owner" })) },
-      user: { findFirst: vi.fn(async () => ({ id: "u" })) },
+      member: {
+        findUnique: vi.fn(async () => ({ role: "owner" })),
+        findFirst: vi.fn(async () => ({ userId: "u", role: "owner" })),
+      },
     } as unknown as PrismaClient;
     for (const options of [
       { hostComputerUrl: "http://host.docker.internal:45175", hostComputerToken: token, prisma },
@@ -532,8 +542,10 @@ describe("host-aware sandbox", () => {
     const prisma = {
       deploymentSettings: { findUnique: vi.fn(async () => ({ computerHost })) },
       space: { findUnique: vi.fn(async () => ({ organizationId: "org-1" })) },
-      member: { findUnique: vi.fn(async () => ({ role: "owner" })) },
-      user: { findFirst: vi.fn(async () => ({ id: "u" })) },
+      member: {
+        findUnique: vi.fn(async () => ({ role: "owner" })),
+        findFirst: vi.fn(async () => ({ userId: "u", role: "owner" })),
+      },
     } as unknown as PrismaClient;
     const nodeEnv = process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : undefined;
     try {
@@ -676,9 +688,7 @@ it("keeps an upgraded 0.5.1 Linux owner's host bots and files working when SANDB
         async ({ where }: { where: { organizationId_userId: { userId: string } } }) =>
           where.organizationId_userId.userId === ownerId ? { role: "owner" } : null,
       ),
-    },
-    user: {
-      findFirst: vi.fn(async () => ({ id: ownerId })),
+      findFirst: vi.fn(async () => ({ userId: ownerId, role: "owner" })),
     },
   } as unknown as PrismaClient;
 

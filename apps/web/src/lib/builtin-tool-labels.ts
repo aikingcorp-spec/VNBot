@@ -5,6 +5,17 @@ import { humanizeToolName } from "@rakazo/core";
 // Lazy so a language change is picked up at render time; the typed keys fail the build when a
 // built-in tool is added without a label.
 const LABELS: Record<BuiltinToolName, () => string> = {
+  stop_subagent: () => t`Stop subagent`,
+  search_notes: () => t`Search notes`,
+  create_note: () => t`Create note`,
+  read_note: () => t`Read note`,
+  search_contacts: () => t`Search contacts`,
+  get_current_location: () => t`Get current location`,
+  read_mac_messages: () => t`Read Messages`,
+  send_mac_message: () => t`Send message`,
+  draft_mac_mail: () => t`Draft email`,
+  read_mac_mail: () => t`Read mail`,
+  search_mac_mail: () => t`Search mail`,
   computer_observe: () => t`Computer observe`,
   computer_act: () => t`Computer act`,
   browser_navigate: () => t`Browser navigate`,

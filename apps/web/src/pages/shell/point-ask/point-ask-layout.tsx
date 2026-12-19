@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import type { RakazoDesktopPointSource } from "@rakazo/contracts";
 import { pointAskFrameInset } from "@rakazo/contracts";
 import {
   BotAvatar,
@@ -53,6 +54,12 @@ export function PointAskColumn({
       />
     </main>
   );
+}
+
+function liveSelection({ source, windowPercent }: RakazoDesktopPointSource) {
+  if (!windowPercent) return source.label;
+  const { x, y, width, height } = windowPercent;
+  return `${source.label} (window bounds: left ${x}%, top ${y}%, width ${width}%, height ${height}%)`;
 }
 
 export function PointAskLayout({
@@ -207,7 +214,7 @@ export function PointAskLayout({
                   onHighlight={(label, window) =>
                     void bridge.highlight?.(state.session, label, window)
                   }
-                  selection={state.sources[0]!.source.label}
+                  selection={liveSelection(state.sources[0]!)}
                   targetApp={state.liveApp ?? state.sources[0]!.source.app}
                   app={state.sources[0]!.source.app}
                   deviceId={state.liveDeviceId}

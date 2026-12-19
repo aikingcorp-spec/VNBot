@@ -70,10 +70,12 @@ import { remoteImagesPreference } from "../../lib/preferences/remote-images-pref
 import { useQueryUserId, useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { authErrorText } from "../../lib/query/user-error";
+import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { ComputerModeSetting } from "../shell/host-computer-prompt";
 import { AppearancePicker } from "./AppearancePicker";
 import { PointAskSettings } from "./PointAskSettings";
+import { ServerAdminRow } from "./ServerAdminRow";
 
 export type SettingsGeneralProps = {
   isMachineOwner?: boolean;
@@ -108,10 +110,6 @@ export function GeneralSettingsPanels({
   onOpenBot,
 }: SettingsGeneralProps) {
   const { t } = useLingui();
-  // Stored `rakazo` is the old product-brand preference. The control shows VNBot for it.
-  // Choosing VNBot persists `vnbot`. Choosing Original persists `organic`.
-  const selectedBotStyle =
-    botAvatarSet === "organic" ? "organic" : botAvatarSet ? "vnbot" : undefined;
   const account = accountDisplay({ name, email }, t`You`);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -155,7 +153,6 @@ export function GeneralSettingsPanels({
   const localeRequestRef = useRef(0);
   const sidebarDensity = botsSidebarDensityPreference.use();
   const sidebarDensityLabelId = useId();
-  const botStyleLabelId = useId();
   const showToolActivity = toolActivityPreference.use();
   const enterToSend = composerEnterToSendPreference.use();
   const loadRemoteImages = remoteImagesPreference.use();
@@ -208,6 +205,10 @@ export function GeneralSettingsPanels({
   }
 
   const deviceTimezone = localTimezone();
+  const botStyle = useSave({
+    save: async (next: BotAvatarSet) => onBotAvatarSetChange?.(next),
+    failed: t`Couldn't update bot style`,
+  });
   const timezoneSave = useSave({
     save: async (next: string, client) => {
       await onTimezoneChange?.(next, client);
@@ -320,6 +321,9 @@ export function GeneralSettingsPanels({
             }
           />
         )}
+        {me?.serverAdminSetup ? (
+          <ServerAdminRow setup={me.serverAdminSetup} email={me.email} />
+        ) : null}
       </SettingsGroup>
 
       <PointAskSettings onSectionChange={onSectionChange} callsEnabled={me?.phoneCallsEnabled} />
@@ -328,34 +332,16 @@ export function GeneralSettingsPanels({
         <SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />
         {onBotAvatarSetChange ? (
           <SettingsRow
-            label={
-              <span id={botStyleLabelId}>
-                <Trans>Bot style</Trans>
-              </span>
-            }
+            label={<Trans>Bot style</Trans>}
             control={
-              <ToggleGroup
-                aria-labelledby={botStyleLabelId}
-                data-testid="bot-style-select"
-                value={selectedBotStyle ? [selectedBotStyle] : []}
-                onValueChange={([next]) => {
-                  if (!next || next === selectedBotStyle || next === "custom") return;
-                  onBotAvatarSetChange(next as BotAvatarSet).catch(() =>
-                    toast.error(t`Couldn't update bot style`),
-                  );
-                }}
-                spacing={1}
-                variant="segmented"
-                className="grid min-w-0 auto-cols-fr grid-flow-col"
+              <AvatarPackPicker
+                label={t`Bot style`}
+                value={botStyle.pending ? botStyle.input : botAvatarSet}
+                disabled={botStyle.pending}
+                onChange={(next) => botStyle.run(next)}
               >
-                <ToggleGroupItem value="organic">
-                  <Trans>Original</Trans>
-                </ToggleGroupItem>
-                <ToggleGroupItem value="vnbot">
-                  <Trans>VNBot</Trans>
-                </ToggleGroupItem>
                 {onOpenBot ? <CustomAvatarsOption onOpenBot={onOpenBot} /> : null}
-              </ToggleGroup>
+              </AvatarPackPicker>
             }
           />
         ) : null}

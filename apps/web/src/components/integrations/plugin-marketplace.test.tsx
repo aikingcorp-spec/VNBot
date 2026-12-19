@@ -270,7 +270,9 @@ describe("plugin detail", () => {
     await render({ install, servers: [server] });
     await click("Sign in");
     const alert = container.querySelector('[role="alert"]');
-    expect(alert?.querySelector("a")?.getAttribute("href")).toBe("https://vnbot.run/help/");
+    expect(alert?.querySelector("a")?.getAttribute("href")).toBe(
+      "https://vnbot.run/help/oauth-mcp/#loi-dia-chi-chuyen-huong",
+    );
     api.connect.mockRejectedValue(new Error("Could not sign in"));
     await click("Sign in");
     expect(container.querySelector('[role="alert"] a')).toBeNull();

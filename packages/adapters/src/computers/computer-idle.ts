@@ -32,7 +32,12 @@ import { activeCodingAgent } from "../cloud-agents/coding-agent-activity.js";
 import { HomeSaveConflictError } from "../storage/home-object-store.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
 import { diskUpdate, measureComputerDisk } from "./computer-disk.js";
-import { EXECUTION_LEASE_MS, screenLeaseIdForRun, toComputerRef } from "./computer-lifecycle.js";
+import {
+  EXECUTION_LEASE_MS,
+  rollbackSuspension,
+  screenLeaseIdForRun,
+  toComputerRef,
+} from "./computer-lifecycle.js";
 import { postComputerNote, reportStuckComputer } from "./computer-notes.js";
 import { announceComputerStatus } from "./computer-status-events.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
@@ -637,24 +642,22 @@ export async function sleepComputerIfIdle(
     providerRef: computer.providerRef,
     updatedAt: checkpointedAt,
   };
-  // Writes that do not take the computer, such as a control lease renewal, still move updatedAt
-  // forward. Nothing takes a suspend claim over before its stamp is EXECUTION_LEASE_MS old, so
-  // until then a later stamp is still this claim, and giving the computer back or recording its
-  // stop must match it rather than leave the computer suspending. Half of it leaves room for
-  // clocks that differ between processes.
-  const ownClaim = () => ({
+  // Control renewals advance updatedAt without taking the claim. Bound the stamp itself,
+  // so a delayed retry still accepts those renewals but cannot release a successor's claim.
+  // Takeover requires a full lease. Leave half a lease for clock skew between processes.
+  const ownClaim = {
     ...suspensionClaim,
-    updatedAt:
-      Date.now() - checkpointedAt.getTime() < EXECUTION_LEASE_MS / 2
-        ? { gte: checkpointedAt }
-        : checkpointedAt,
-  });
+    updatedAt: {
+      gte: checkpointedAt,
+      lt: new Date(checkpointedAt.getTime() + EXECUTION_LEASE_MS / 2),
+    },
+  };
 
   const clearGone = async () => {
     // Nothing is left to checkpoint or stop. Retrying would fail the same way every idle
     // window, so clear the dead ref and let the next use boot from the last saved revision.
     const cleared = await deps.prisma.computer.updateMany({
-      where: ownClaim(),
+      where: ownClaim,
       data: stoppedComputer({ machine: "gone", control: "release" }),
     });
     if (cleared.count === 1) {
@@ -667,8 +670,26 @@ export async function sleepComputerIfIdle(
   const disk = measureComputerDisk(deps.sandbox, ref, ctx).then((measured) =>
     measured ? diskUpdate(measured) : {},
   );
-  let checkpoint: "saved" | "unsaved" | "damaged" = "unsaved";
-  let paused = false;
+  const releaseClaim = async () => {
+    const kept = await deps.prisma.computer.updateMany({
+      where: ownClaim,
+      data: { ...(await disk), state: "running" },
+    });
+    return kept.count === 1;
+  };
+  const resume = async (notAfter?: Date) => {
+    await releaseClaim();
+    retryStop(notAfter);
+  };
+  const failed = async (error: unknown) => {
+    if (isSandboxGoneError(error)) return clearGone();
+    const kept = await releaseClaim();
+    if (kept && limitReached && cannotStop(error)) await reportStuckComputer(deps, computer, error);
+    retryStop(undefined, rateLimitEnds(error));
+    if (!deferSleep(error, computer)) throw error;
+    if (error instanceof WorkspaceTooLargeError) await announceUnsavedHome(deps, computer, error);
+  };
+  let checkpoint: SuspensionCheckpoint = "unsaved";
   try {
     const revision = await checkpointComputerWorkspace(
       deps.home,
@@ -694,18 +715,14 @@ export async function sleepComputerIfIdle(
           });
     if (saved.count !== 1) {
       logHold("suspension_claim_changed", "after_checkpoint");
-      await deps.prisma.computer.updateMany({
-        where: ownClaim(),
-        data: { ...(await disk), state: "running" },
-      });
-      retryStop();
+      await resume();
       return;
     }
     if (revision !== undefined) checkpoint = "saved";
   } catch (error) {
     if (isSandboxGoneError(error)) return clearGone();
     if (isSandboxPausedError(error)) {
-      paused = true;
+      checkpoint = "paused";
       // Finish the stop. A sleeping guest keeps its mount token until it can flush.
       getLogger().info("computer.checkpoint_skipped", {
         "computer.id": computerId,
@@ -741,19 +758,7 @@ export async function sleepComputerIfIdle(
         reason: sleepDeferReason(error),
       });
     } else {
-      const kept = await deps.prisma.computer.updateMany({
-        where: ownClaim(),
-        data: { ...(await disk), state: "running" },
-      });
-      if (kept.count === 1 && limitReached && cannotStop(error))
-        await reportStuckComputer(deps, computer, error);
-      retryStop(undefined, rateLimitEnds(error));
-      if (deferSleep(error, computer)) {
-        if (error instanceof WorkspaceTooLargeError)
-          await announceUnsavedHome(deps, computer, error);
-        return;
-      }
-      throw error;
+      return failed(error);
     }
   }
 
@@ -766,16 +771,17 @@ export async function sleepComputerIfIdle(
       runHold(),
       graceEndsAt(),
       backgroundHold(),
-    ]);
+    ]).catch(async (error) => {
+      // No stop has started. Release our own claim even if a hold query failed.
+      await rollbackSuspension(computerId, releaseClaim);
+      retryStop();
+      throw error;
+    });
   const holdAfterCheckpoint =
     activeAfterCheckpoint ?? (takeoverAfterCheckpoint ? "takeover" : backgroundAfterCheckpoint);
   if (holdAfterCheckpoint) {
     logHold(holdAfterCheckpoint, "after_checkpoint");
-    await deps.prisma.computer.updateMany({
-      where: ownClaim(),
-      data: { ...(await disk), state: "running" },
-    });
-    retryStop(activeAfterCheckpoint ? undefined : (takeoverAfterCheckpoint ?? undefined));
+    await resume(activeAfterCheckpoint ? undefined : (takeoverAfterCheckpoint ?? undefined));
     if (backgroundAfterCheckpoint) await sendHeldHeartbeat(deps.sandbox, ref);
     return;
   }
@@ -785,50 +791,21 @@ export async function sleepComputerIfIdle(
     current.updatedAt.getTime() !== checkpointedAt.getTime()
   ) {
     logHold("suspension_claim_changed", "after_checkpoint");
-    await deps.prisma.computer.updateMany({
-      where: ownClaim(),
-      data: { ...(await disk), state: "running" },
-    });
-    retryStop();
+    await resume();
     return;
   }
 
-  const stop = (discardUnsaved: boolean) =>
-    deps.sandbox.stop(ref, ctx, discardUnsaved ? { discardUnsaved } : undefined);
+  let outcome: "paused" | "stopped";
   try {
-    // Nothing on a damaged computer can be read, so a provider that cannot save it either stops
-    // it anyway, keeping its last good copy, rather than leave it running. Past its limit a
-    // computer whose stop was refused is stopped the same way.
-    try {
-      if ((await stop(checkpoint === "damaged")) === "paused") paused = true;
-    } catch (error) {
-      if (
-        isSandboxGoneError(error) ||
-        paused ||
-        checkpoint !== "saved" ||
-        !limitReached ||
-        !cannotStop(error)
-      )
-        throw error;
-      await stop(true);
-    }
+    outcome = await stopAfterCheckpoint(checkpoint, limitReached, (discardUnsaved) =>
+      deps.sandbox.stop(ref, ctx, discardUnsaved ? { discardUnsaved } : undefined),
+    );
   } catch (error) {
-    if (isSandboxGoneError(error)) return clearGone();
-    const kept = await deps.prisma.computer.updateMany({
-      where: ownClaim(),
-      data: { ...(await disk), state: "running" },
-    });
-    if (kept.count === 1 && limitReached && cannotStop(error))
-      await reportStuckComputer(deps, computer, error);
-    retryStop(undefined, rateLimitEnds(error));
-    if (deferSleep(error, computer)) {
-      if (error instanceof WorkspaceTooLargeError) await announceUnsavedHome(deps, computer, error);
-      return;
-    }
-    throw error;
+    return failed(error);
   }
+  const paused = outcome === "paused";
   const suspended = await deps.prisma.computer.updateMany({
-    where: ownClaim(),
+    where: ownClaim,
     data: {
       ...(await disk),
       state: "suspended",
@@ -993,6 +970,26 @@ function isUnreachableComputer(error: unknown): boolean {
       !(error instanceof SandboxProviderAccountError)) ||
     error instanceof SandboxUnavailableError
   );
+}
+
+type SuspensionCheckpoint = "unsaved" | "saved" | "paused" | "damaged";
+
+async function stopAfterCheckpoint(
+  checkpoint: SuspensionCheckpoint,
+  limitReached: boolean,
+  stop: (discardUnsaved: boolean) => ReturnType<SandboxProvider["stop"]>,
+): Promise<"paused" | "stopped"> {
+  // Only a successful checkpoint permits discarding unsaved provider state. A paused guest still owns buffered writes,
+  // and a damaged guest already requested the provider's last good disk.
+  let result: Awaited<ReturnType<SandboxProvider["stop"]>>;
+  try {
+    result = await stop(checkpoint === "damaged");
+  } catch (error) {
+    if (checkpoint !== "saved" || !limitReached || isSandboxGoneError(error) || !cannotStop(error))
+      throw error;
+    result = await stop(true);
+  }
+  return result === "paused" || checkpoint === "paused" ? "paused" : "stopped";
 }
 
 /**

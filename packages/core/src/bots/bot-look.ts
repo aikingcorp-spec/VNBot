@@ -1,5 +1,5 @@
 import type { BotAvatarSet } from "@rakazo/contracts";
-import { BOT_COLORS, parseBotAvatarValue } from "@rakazo/contracts";
+import { BOT_COLORS, parseBotAvatarValue, parseWardrobe, wardrobeValue } from "@rakazo/contracts";
 import {
   ORGANIC_AVATAR_HEART_FAMILY,
   ORGANIC_AVATAR_LOOKS,
@@ -8,7 +8,6 @@ import {
   organicAvatarSampleIdentity,
 } from "../avatars/avatar-shape.js";
 import { DEFAULT_BOT_AVATAR_COLOR, resolvePersonaColorDef } from "../avatars/bot-avatar-colors.js";
-import { seededVnbotBodyColor } from "../avatars/logo-avatar-traits.js";
 import { newClientId } from "../primitives/client-id.js";
 
 /** One preview identity per organic look, so a new bot can show a body before it has an id. */
@@ -58,7 +57,7 @@ export function newBotLook(
     return {
       look:
         bot.id &&
-        bot.avatarSet !== "rakazo" &&
+        (!bot.avatarSet || bot.avatarSet === "organic") &&
         (!avatar || avatar.kind === "color" || avatar.kind === "other")
           ? organicAvatarLook(organicAvatarFamily(bot.id))
           : null,
@@ -105,7 +104,7 @@ export function existingBotsForSpace(
 
 /** The identity the creation preview draws for the account's avatar set. */
 export function newBotPreviewIdentity(avatarSet: BotAvatarSet, look: NewBotLook): string {
-  return avatarSet === "rakazo" || avatarSet === "vnbot" ? look.id : look.identity;
+  return avatarSet !== "organic" ? look.id : look.identity;
 }
 
 /** What `bots/create` needs so the new bot looks like its preview. */
@@ -113,10 +112,13 @@ export function newBotLookInput(
   avatarSet: BotAvatarSet,
   look: NewBotLook,
 ): { color: string; id?: string; avatarFamily?: number } {
-  // The logo has no studio shapes, so a shape picked before the set was known is dropped.
-  if (avatarSet === "rakazo") return { color: botLookState(look.color).color, id: look.id };
-  // A mascot keeps its reserved id so the bot looks like its preview.
+  // Only Original supports studio shapes, so a shape picked before the set was known is dropped.
   if (avatarSet === "vnbot") return { color: look.color, id: look.id };
+  if (avatarSet !== "organic")
+    return {
+      color: parseWardrobe(look.color) ? look.color : botLookState(look.color).color,
+      id: look.id,
+    };
   // A studio shape replaces the organic body, so the family would mean nothing.
   if (botLookState(look.color).shapeIndex !== null) return { color: look.color };
   return { color: look.color, avatarFamily: organicAvatarFamily(look.identity) };
@@ -152,6 +154,8 @@ export function botLookWithShape(color: string, shapeIndex: number): string {
 
 /** Keeps a chosen shape when the color changes; a photo is replaced by the color. */
 export function botLookWithColor(value: string, color: string): string {
+  const dressed = parseWardrobe(value);
+  if (dressed) return wardrobeValue(color, dressed.wardrobe);
   const { shapeIndex } = botLookState(value);
   return shapeIndex === null ? color : botLookWithShape(color, shapeIndex);
 }

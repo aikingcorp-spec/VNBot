@@ -1,15 +1,48 @@
 import { i18n } from "@lingui/core";
 import type { Bot, MeetingPlatform, MeetingStatus } from "@rakazo/contracts";
 import type { MeetingCalendarAction } from "@rakazo/core";
-import { meetingPlatformNames } from "@rakazo/core";
+import { meetingPlatformNames, VNBOT_HELP } from "@rakazo/core";
 import {
   meetingCalendarActionMessages,
   meetingCalendarStatusMessage,
   meetingStatusMessages,
 } from "./meeting-status.js";
+import { errorText } from "./user-error.js";
 
 export type { MeetingCalendarAction } from "@rakazo/core";
 export { meetingCalendarActions, transcriptTime } from "@rakazo/core";
+
+export function meetingLinkNotice() {
+  return i18n._({
+    id: "Get permission to record. Everyone in this space can read the transcript.",
+  });
+}
+
+export function meetingSetup(reason: "provider" | "space" | "calendar" | undefined) {
+  if (reason === "calendar") {
+    return {
+      title: i18n._({ id: "Auto-join calendar meetings" }),
+      description: i18n._({
+        id: "Set up calendar access so your bot can join upcoming meetings automatically.",
+      }),
+      url: VNBOT_HELP.meetingCalendar,
+    };
+  }
+  return {
+    title: i18n._({ id: "Join by link" }),
+    description:
+      reason === "space"
+        ? i18n._({
+            id: "A meeting provider is connected. Ask the server administrator to enable this Space.",
+          })
+        : reason === "provider"
+          ? i18n._({
+              id: "Connect a meeting provider on the server to join Google Meet, Zoom or Microsoft Teams calls.",
+            })
+          : i18n._({ id: "Joining meetings by link is off for this Space." }),
+    url: reason === "provider" ? VNBOT_HELP.meetingProvider : VNBOT_HELP.meetingSpace,
+  };
+}
 
 export function meetingPlatformLabel(platform: MeetingPlatform): string {
   return meetingPlatformNames[platform];
@@ -101,7 +134,9 @@ export function recordingConsent({
 export function transcriptionPaused({
   consentRequired,
   captionStorageFailed,
+  transcriptionError,
 }: {
+  transcriptionError?: unknown;
   consentRequired: boolean;
   captionStorageFailed: boolean;
 }) {
@@ -109,8 +144,11 @@ export function transcriptionPaused({
     return i18n._({
       id: "Transcription paused. Could not read saved audio or save captions on this device.",
     });
-  return consentRequired
-    ? i18n._({ id: "Review AI data sharing in Account settings to resume transcription." })
+  if (consentRequired)
+    return i18n._({ id: "Review AI data sharing in Account settings to resume transcription." });
+  const reason = errorText(transcriptionError, "");
+  return reason
+    ? i18n._({ id: "Transcription paused. {reason}", values: { reason } })
     : i18n._({ id: "Transcription paused" });
 }
 

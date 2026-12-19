@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { AdapterContext, ManagedConnectorProvider } from "@rakazo/adapter-kit";
 import {
+  bootstrapSessionSpace,
   bootstrapUserSpace,
   createDb,
   currentDbContext,
@@ -107,7 +108,8 @@ suite("shared install key under row security (offline provider)", () => {
   const ownerId = randomUUID();
   const memberId = randomUUID();
   const otherId = randomUUID();
-  const userIds = [ownerId, memberId, otherId];
+  const guestId = randomUUID();
+  const userIds = [ownerId, memberId, otherId, guestId];
   const orgIds: string[] = [];
   let ownerSpace = "";
   let memberSpace = "";
@@ -118,7 +120,7 @@ suite("shared install key under row security (offline provider)", () => {
     workerDb = createDb(process.env.DATABASE_URL!, { encryptContent: false });
     api = settingsFor(apiDb.prisma, apiCalls);
     worker = settingsFor(workerDb.prisma, workerCalls);
-    const createdAt = [new Date(1), new Date(2), new Date(3)];
+    const createdAt = [new Date(1), new Date(2), new Date(3), new Date(0)];
     await runAsSystem("seed shared integration key fixture", async () => {
       for (const [index, id] of userIds.entries()) {
         await apiDb.prisma.user.create({
@@ -130,6 +132,18 @@ suite("shared install key under row security (offline provider)", () => {
             createdAt: createdAt[index],
           },
         });
+        if (id === guestId) {
+          await apiDb.prisma.member.create({
+            data: {
+              id: randomUUID(),
+              organizationId: orgIds[0]!,
+              userId: id,
+              role: "guest",
+              createdAt: new Date(0),
+            },
+          });
+          continue;
+        }
         const space = await bootstrapUserSpace(apiDb.prisma, { id });
         const storedSpace = await apiDb.prisma.space.findUniqueOrThrow({
           where: { id: space.spaceId },
@@ -238,12 +252,50 @@ suite("shared install key under row security (offline provider)", () => {
     expect(stored.revision).not.toBe("member-write");
   });
 
+  it("retains the 0.6 owner even when another account opened its Space first", async () => {
+    const rollback = new Error("roll back upgrade fixture");
+    await expect(
+      runAsSystem("simulate reversed first sign-in order at upgrade", () =>
+        apiDb.prisma.$transaction(async (tx) => {
+          await tx.member.updateMany({
+            where: { userId: memberId },
+            data: { createdAt: new Date(4) },
+          });
+          expect(await machineOwnerUserId(tx)).toBe(memberId);
+          await tx.user.update({
+            where: { id: ownerId },
+            data: { machineOwnerAtUpgrade: true },
+          });
+          expect(await machineOwnerUserId(tx)).toBe(ownerId);
+          throw rollback;
+        }),
+      ),
+    ).rejects.toBe(rollback);
+  });
+
   it("keeps a later personal-space owner from managing the install key", async () => {
     const owner = contextFor(ownerId, ownerSpace);
     const other = contextFor(otherId, otherSpace);
     await runAsTenant({ userId: ownerId, spaceId: ownerSpace }, () =>
       api.savePersonalKey("fake-shared-key", owner),
     );
+    expect(await api.canManageKey(ownerId)).toBe(true);
+    expect(await api.canManageKey(guestId)).toBe(false);
+    const removed = await runAsSystem("remove the guest's last membership", () =>
+      apiDb.prisma.member.deleteMany({
+        where: { organizationId: orgIds[0]!, userId: guestId, role: "guest" },
+      }),
+    );
+    expect(removed.count).toBe(1);
+    expect(await machineOwnerUserId(apiDb.prisma)).toBe(ownerId);
+    expect(await api.canManageKey(guestId)).toBe(false);
+    const personal = await runAsSystem("sign in the former guest again", () =>
+      bootstrapSessionSpace(apiDb.prisma, { id: guestId }),
+    );
+    orgIds.push(personal.spaceId);
+    expect(personal.spaceId).not.toBe(ownerSpace);
+    expect(await machineOwnerUserId(apiDb.prisma)).toBe(ownerId);
+    expect(await api.canManageKey(guestId)).toBe(false);
     expect(await api.canManageKey(ownerId)).toBe(true);
     expect(await api.canManageKey(otherId)).toBe(false);
     await expect(api.savePersonalKey("fake-other-key", other)).rejects.toBeInstanceOf(

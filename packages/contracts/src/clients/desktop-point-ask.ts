@@ -36,6 +36,7 @@ export interface RakazoDesktopPointSource {
   source: Omit<PointSourceInput, "imageArtifactId">;
   icon?: string;
   crop?: string;
+  windowPercent?: { x: number; y: number; width: number; height: number };
 }
 
 export interface RakazoDesktopPointBot {
@@ -62,6 +63,8 @@ export interface RakazoDesktopPointAskPrefs {
 }
 
 export interface RakazoDesktopPointAskSettings extends RakazoDesktopPointAskPrefs {
+  setup?: "dismissed" | "intro" | "permissions" | "done";
+  permissions?: { accessibility: boolean; screen: boolean };
   registered: boolean;
   command?: string;
 }

@@ -70,6 +70,30 @@ dbTests("model credit grant", () => {
   const balance = async (organizationId: string) =>
     (await creditAccount(prisma, organizationId)).balanceMicros;
 
+  it("only credits the current non-prepaid trial when activation arrives late", async () => {
+    const target = await ownKeyPlan("late-trial");
+    const where = { organizationId: target.organizationId };
+    const trialSubscriptionId = target.organizationId + "-trial";
+    const activate = () => grantModelCredit(prisma, { ...target, trialSubscriptionId });
+    await prisma.billingAccount.update({
+      where,
+      data: { subscriptionId: trialSubscriptionId + "-other" },
+    });
+    expect(await activate()).toBe("ineligible");
+    await prisma.billingAccount.update({
+      where,
+      data: { subscriptionId: trialSubscriptionId, status: "active" },
+    });
+    expect(await activate()).toBe("ineligible");
+    await prisma.billingAccount.update({ where, data: { status: "trialing", prepaid: true } });
+    expect(await activate()).toBe("ineligible");
+    expect(await balance(target.organizationId)).toBe(0n);
+    await prisma.billingAccount.update({ where, data: { prepaid: false } });
+    expect(await activate()).toBe("granted");
+    expect(await activate()).toBe("already-granted");
+    expect(await balance(target.organizationId)).toBe(2_000_000n);
+  });
+
   it("gives an organization one grant however many times it is asked, journalled as a grant", async () => {
     const target = await ownKeyPlan("once");
     const results = await Promise.all(

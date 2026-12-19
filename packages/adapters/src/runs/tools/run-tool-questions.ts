@@ -1,7 +1,7 @@
 import type { ToolAsk } from "@rakazo/adapter-kit";
 import type { ToolQuestion, ToolQuestionAnswer } from "@rakazo/contracts";
 import { checkToolQuestionValues } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER, deadlineSignal, isAbortError } from "@rakazo/core";
+import { BACKGROUND_HELPER_TRIGGER, deadlineSignal, displayName, isAbortError } from "@rakazo/core";
 import { createSealedBoxKey } from "@rakazo/core/node/sealed-box";
 import { takeToolQuestionAnswer } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";

@@ -61,6 +61,7 @@ test("model settings cleanup frames", { tag: "@nightly" }, async ({ page }, test
 
   // Connecting from the empty first slot makes the provider's model the main model.
   await dialog.getByLabel("API key").fill("fake-cleanup-api-key");
+  await dialog.getByRole("button", { name: "Advanced", exact: true }).click();
   await expect(dialog.getByText("Zero data retention", { exact: true })).toBeVisible();
   const retention = dialog.locator("[role='switch']");
   await expect(retention).toHaveAttribute("aria-checked", "false");
@@ -505,7 +506,7 @@ test("a rejected subscription sign-in asks to sign in again", async ({ page }, t
   await question.getByRole("button", { name: "Cancel" }).click();
 });
 
-test("a refused private model server names the setting that allows it", async ({
+test("a refused private model server explains how to request access", async ({
   page,
 }, testInfo) => {
   const stamp = Date.now();
@@ -524,7 +525,12 @@ test("a refused private model server names the setting that allows it", async ({
   await openUserSettings(page, "models");
   const dialog = await openModelConnection(page, "OpenAI-compatible");
   await dialog.getByLabel("OpenAI-compatible server URL").fill("http://192.168.1.20:1234/v1");
-  await expect(dialog.getByText(message, { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "This private model server is blocked. Ask your administrator to allow the connection.",
+    ),
+  ).toBeVisible();
+  await expect(dialog.getByText(message, { exact: true })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "openai-compatible-private-endpoint-refused");
 });
 

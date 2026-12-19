@@ -114,6 +114,8 @@ describe("withAppIntents prebuild", () => {
       "Rakazo/VoiceMessageActivity.swift",
       "VNBotWidgets.swift",
       "HomeBots.swift",
+      "PageWidget.swift",
+      "PageWidgetStore.swift",
       "WorkLiveActivity.swift",
       "VoiceMessageActivity.swift",
       "WorkActivityAttributes.swift",

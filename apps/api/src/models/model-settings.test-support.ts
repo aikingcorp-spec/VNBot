@@ -54,7 +54,7 @@ export function setupModelSettings(
   const roleTable = (copy: "account" | "space") => {
     const owns = (row: Record<string, unknown>, where: Record<string, string>) =>
       (copy === "space") === (row.spaceId !== undefined) &&
-      Object.entries(where).every(([key, value]) => row[key] === value);
+      Object.entries(where).every(([key, value]) => key === "OR" || row[key] === value);
     return {
       findMany: vi.fn(async ({ where }: { where: Record<string, string> }) =>
         roleRows
@@ -116,6 +116,7 @@ export function setupModelSettings(
     bot: { findMany: vi.fn(async () => []) },
     routine: { findMany: vi.fn(async () => []) },
     space: {
+      findUniqueOrThrow: vi.fn(async () => ({ organization: { allowPersonalModels: true } })),
       findFirst: vi.fn(async () => ({ organization: { modelCredits: { mode: "credits" } } })),
       findUnique: vi.fn(async () => null),
     },

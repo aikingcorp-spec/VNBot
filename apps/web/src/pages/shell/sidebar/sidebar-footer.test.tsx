@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { DesktopUpdateState, WorkspaceAppDescriptor } from "@rakazo/contracts";
-import { CHANGELOG_URL, WORKSPACE_APPS } from "@rakazo/contracts";
+import { WORKSPACE_APPS } from "@rakazo/contracts";
 import { Toaster } from "@rakazo/ui-web";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -151,7 +151,7 @@ it("opens integrations and keeps the existing account actions and links", async 
   const changelog = [...menu.querySelectorAll("a")].find(
     (link) => link.textContent === "Changelog",
   );
-  expect(changelog?.getAttribute("href")).toBe(CHANGELOG_URL);
+  expect(changelog?.getAttribute("href")).toBe("https://vnbot.run/help/co-gi-moi/#v0-7-0");
   expect(host.querySelector('[data-testid="user-menu-trigger"]')?.getAttribute("aria-label")).toBe(
     "Account menu for Demo User",
   );
@@ -204,7 +204,7 @@ it("sends the download and docs links to VNBot", async () => {
   await render();
   const links = [...document.querySelectorAll("a")];
   expect(links.find((link) => link.textContent === "Download VNBot")!.href).toBe(
-    "https://vnbot.run/#tai-ve",
+    "https://app.vnbot.run/tai-app",
   );
   expect(links.find((link) => link.textContent === "Docs")!.href).toBe("https://vnbot.run/help/");
 });

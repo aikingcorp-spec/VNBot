@@ -1,10 +1,10 @@
 import { MCP_OAUTH_REDIRECT_MISMATCH } from "@rakazo/contracts";
 import { isAbortError, isTimeoutError } from "./async.js";
+import { VNBOT_HELP } from "./vnbot-help.js";
 
 /** Only reviewed, public documentation links belong here; never use URLs from an error body. */
-const VNBOT_HELP_INDEX = "https://vnbot.run/help/";
 const ERROR_GUIDES: Readonly<Record<string, string>> = {
-  [MCP_OAUTH_REDIRECT_MISMATCH]: VNBOT_HELP_INDEX,
+  [MCP_OAUTH_REDIRECT_MISMATCH]: VNBOT_HELP.mcpRedirect,
 };
 
 /** The `code` an error or response body carries, if any. */

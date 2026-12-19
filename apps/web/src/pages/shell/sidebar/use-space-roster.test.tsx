@@ -59,6 +59,7 @@ let server: Record<string, { bots: string[]; groups: string[] }>;
 let root: Root;
 let shell: {
   me: Me | null | undefined;
+  spaces: AppBootstrap["spaces"];
   setBootstrapMe: (update: (prev: Me | null | undefined) => Me | null | undefined) => void;
   signals: RosterSignals;
   refreshBots: () => Promise<void>;
@@ -69,6 +70,7 @@ let shell: {
 let spaceLoads: Array<{ finish: () => void; fail: () => void }>;
 /** While set, roster re-reads wait for it before answering. */
 let rosterHeld: Promise<void> | undefined;
+let inboxSpaces: AppBootstrap["spaces"];
 /** While set, account re-reads wait for it before answering. */
 let meHeld: Promise<void> | undefined;
 /** The page other than the shell that is on screen. */
@@ -97,10 +99,10 @@ function bootstrapOf(spaceId: string, botId?: string, groupId?: string) {
 function rpcOf(spaceId: string) {
   return {
     spaces: {
-      list: async () => {
+      list: async ({ inbox }: { inbox?: boolean }) => {
         if (rosterHeld) await rosterHeld;
         const { bots, groups, botSections } = bootstrapOf(spaceId);
-        return { current: { bots, groups, botSections }, spaces: [] };
+        return { current: { bots, groups, botSections }, spaces: inbox ? inboxSpaces : [] };
       },
     },
     bots: { listArchived: async () => [] },
@@ -164,6 +166,7 @@ function SpaceShell() {
   }, [openSpaceChat]);
   shell = {
     me: roster.bootstrapMe,
+    spaces: roster.spaces,
     setBootstrapMe: roster.setBootstrapMe,
     signals,
     refreshBots: roster.refreshBots,
@@ -315,6 +318,7 @@ beforeEach(() => {
     personal: { bots: ["home", "errands"], groups: [] },
     work: { bots: ["sales", "support"], groups: ["standup"] },
   };
+  inboxSpaces = [];
   spaceLoads = [];
   rosterHeld = undefined;
   meHeld = undefined;
@@ -338,6 +342,28 @@ afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("keeps Spaces from other organizations in the inbox after a roster signal", async () => {
+  inboxSpaces = [
+    {
+      id: "work",
+      name: "Work",
+      inboxOrganizationId: "other",
+      isDefault: true,
+      hasContent: false,
+      bots: [],
+      groups: [],
+      externalConversations: [],
+      botSections: [],
+    },
+  ];
+  state.take.mockResolvedValueOnce({ ...bootstrapOf("personal"), spaces: inboxSpaces });
+  await open("/app/home");
+  expect(shell.spaces[0]?.name).toBe("Work");
+  inboxSpaces = [{ ...inboxSpaces[0]!, name: "Work renamed" }];
+  await rosterSignal();
+  expect(shell.spaces[0]?.name).toBe("Work renamed");
 });
 
 describe("a roster re-read while the shell opens a chat in another space", () => {

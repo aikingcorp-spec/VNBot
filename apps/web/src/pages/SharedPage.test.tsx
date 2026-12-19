@@ -34,12 +34,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("keeps the page being read when a background refresh fails", async () => {
-  const fetch = vi.fn();
-  vi.stubGlobal("fetch", fetch);
-  const client = new QueryClient();
+async function openPage(client: QueryClient) {
   const token = "a".repeat(43);
-  fetch.mockResolvedValueOnce(new Response(JSON.stringify({ title: "Plan", code: "" })));
   await act(async () =>
     root.render(
       createElement(
@@ -58,6 +54,25 @@ it("keeps the page being read when a background refresh fails", async () => {
     ),
   );
   await settle();
+}
+
+it("offers retry and a way home when the shared page cannot load", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));
+  await openPage(new QueryClient());
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+    "Couldn't load this page. Try again.",
+  );
+  expect(container.querySelector("button")?.textContent).toBe("Try again");
+  expect(container.querySelector("a")?.textContent).toBe("Open VNBot");
+  expect(container.querySelector("a")?.getAttribute("href")).toBe("/");
+});
+
+it("keeps the page being read when a background refresh fails", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const client = new QueryClient();
+  fetch.mockResolvedValueOnce(new Response(JSON.stringify({ title: "Plan", code: "" })));
+  await openPage(client);
   expect(container.querySelector("h1")?.textContent).toBe("Plan");
 
   fetch.mockResolvedValueOnce(new Response("", { status: 503 }));

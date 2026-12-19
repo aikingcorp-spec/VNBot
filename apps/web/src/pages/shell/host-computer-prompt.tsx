@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Me } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import {
   Button,
   Dialog,
@@ -17,12 +18,20 @@ import { rpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
 import { useEventListener } from "../../lib/use-event-listener";
 
+// A fresh account read may come from a different landing Space while this one is paused.
+export function withHostComputerChoice(previous: Me | null | undefined, next: Me) {
+  if (!previous) return next;
+  if (previous.userId !== next.userId) return previous;
+  const { computerHost, canChooseHostComputer, sandboxProvider } = next;
+  return { ...previous, computerHost, canChooseHostComputer, sandboxProvider };
+}
+
 export function HostComputerPrompt({
   initialMe,
   onMeUpdated,
 }: {
   initialMe?: Me;
-  onMeUpdated?: (me: Me) => void;
+  onMeUpdated?: (update: (previous: Me | null | undefined) => Me | null | undefined) => void;
 }) {
   const desktop = desktopBridge();
   const [activeMe, setActiveMe] = useState<Me | undefined>(initialMe);
@@ -68,7 +77,9 @@ export function HostComputerPrompt({
       activeMe={activeMe}
       onActiveMeChange={setActiveMe}
       onClose={() => setOpen(false)}
-      onMeUpdated={onMeUpdated}
+      onMeUpdated={
+        onMeUpdated && ((me) => onMeUpdated((previous) => withHostComputerChoice(previous, me)))
+      }
     />
   );
 }
@@ -288,11 +299,7 @@ export function ReadinessHelp({ reason }: { reason: Me["sandboxFallbackReason"] 
               <code>sudo apt update &amp;&amp; sudo apt install docker.io</code>
             </p>
           )}
-          <a
-            href="https://docs.docker.com/get-started/get-docker/"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href={VNBOT_HELP.dockerComputer} target="_blank" rel="noreferrer">
             <Trans>Hướng dẫn cài Docker</Trans>
           </a>
         </>

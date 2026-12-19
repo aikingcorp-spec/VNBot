@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
+import {
+  captureScreenshot,
+  completeOnboarding,
+  rpc,
+  signup,
+  useMachineOwner,
+} from "../helpers/helpers";
 
 test("the owner can save, replace, and remove a messaging credential", async ({
   page,
@@ -361,6 +367,7 @@ test("messaging settings show linked chat apps, channels, connections, and team 
 test("Slack setup asks which bot answers, then opens workspace authorization", async ({
   page,
 }, testInfo) => {
+  await useMachineOwner(page);
   const fixture = (json: unknown) => ({
     contentType: "application/json",
     body: JSON.stringify({ json }),
@@ -370,6 +377,7 @@ test("Slack setup asks which bot answers, then opens workspace authorization", a
       fixture({
         enabled: true,
         providers: ["slack"],
+        setupApps: ["Microsoft Teams", "Telegram"],
         identities: [],
         openSignup: false,
       }),
@@ -429,6 +437,7 @@ test("Slack setup asks which bot answers, then opens workspace authorization", a
   ).toHaveCount(0);
   await expect(settings.getByText("Slack workspace", { exact: true })).toHaveCount(0);
   await expect(settings.getByRole("button", { name: "Link DMs", exact: true })).toHaveCount(0);
+  await expect(settings.getByRole("link", { name: "Self-hosted setup" })).toBeVisible();
   await captureScreenshot(page, testInfo, "messaging-connect-slack");
   await connect.click();
   const scoutOption = page.getByRole("menuitem", { name: /^Scout/ });
