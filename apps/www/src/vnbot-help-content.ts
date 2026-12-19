@@ -132,7 +132,7 @@ Nếu bản cài chạy qua dịch vụ \`vnbot\`, kiểm tra \`systemctl is-act
 ### Docker Compose
 
 1. Dùng đúng thư mục dự án, tệp \`.env\`, danh sách tệp Compose và tên dự án hiện tại để giữ nguyên các ổ dữ liệu. Xem ghi chú của bản mới trước nếu bản cũ dùng một phiên bản chính PostgreSQL khác.
-2. Với bản cài dùng ảnh phát hành, đặt \`RAKAZO_IMAGE_TAG\` thành thẻ đầy đủ của bản muốn cài. Ví dụ dưới đây dùng tệp từ trình cài ảnh. Thêm lại mọi tệp ghi đè của bản cài khi chạy. Với bản tự dựng ảnh \`local\`, dùng mã nguồn của bản định cài và chạy \`up\` với \`--build\` thay cho bước \`pull\`.
+2. Với bản cài dùng ảnh phát hành, sửa dòng có \`IMAGE_TAG=\` trong tệp \`.env\` của bản cài thành thẻ đầy đủ của bản muốn cài. Ví dụ dưới đây dùng tệp từ trình cài ảnh. Thêm lại mọi tệp ghi đè của bản cài khi chạy. Với bản tự dựng ảnh \`local\`, dùng mã nguồn của bản định cài và chạy \`up\` với \`--build\` thay cho bước \`pull\`.
 3. Đợi API báo khỏe. Kiểm tra bằng tài khoản đang dùng như ở bước dành cho .deb.
 
 \`\`\`sh
@@ -188,7 +188,7 @@ Nếu màn hình đăng nhập yêu cầu liên kết thiết lập hoặc khôn
 
 <h2 id="lay-lien-ket">Lấy liên kết tạo tài khoản đầu tiên</h2>
 
-1. Trên máy chủ chưa có tài khoản đăng nhập, người vận hành đặt \`RAKAZO_FIRST_ACCOUNT_SETUP=true\` và \`SIGNUPS_ENABLED=false\` trong cấu hình API. Giữ đăng nhập bằng mật khẩu bật. Địa chỉ web công khai phải dùng HTTPS. Khởi động lại API với cấu hình mới.
+1. Trên máy chủ chưa có tài khoản đăng nhập, người vận hành đặt \`VNBOT_FIRST_ACCOUNT_SETUP=true\` và \`SIGNUPS_ENABLED=false\` trong cấu hình API. Giữ đăng nhập bằng mật khẩu bật. Địa chỉ web công khai phải dùng HTTPS. Khởi động lại API với cấu hình mới.
 2. Nếu đã cài bằng \`install-images.sh\`, chạy \`bash install-images.sh --setup-link\` trong thư mục cài đặt. Với Compose tự quản lý, chạy \`node dist/cli/first-account-link.js\` trong container \`api\` của bản cài đang chạy.
 3. Mở liên kết vừa nhận trên đúng máy chủ. Điền email, đặt mật khẩu ít nhất 16 ký tự rồi chọn **Tạo tài khoản**. Liên kết chỉ dùng một lần, hết hạn sau 15 phút. Tạo liên kết mới sẽ làm liên kết cũ hết hiệu lực. Chỉ gửi riêng cho người tạo tài khoản.
 

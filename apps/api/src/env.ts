@@ -344,7 +344,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       );
   }
   for (const key of [
-    "RAKAZO_FIRST_ACCOUNT_SETUP",
     "AUTH_PASSWORD_ENABLED",
     "AUTH_EMAIL_CODE_ONLY",
     "AUTH_BREACHED_PASSWORD_CHECK_ENABLED",
@@ -396,17 +395,20 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   }
   if (!passwordAuth && !issuer && !emailCodeOnly)
     throw new Error("AUTH_PASSWORD_ENABLED=false requires OIDC configuration");
-  const firstAccountSetup = source.RAKAZO_FIRST_ACCOUNT_SETUP === "true";
+  const setup = source.VNBOT_FIRST_ACCOUNT_SETUP || source.RAKAZO_FIRST_ACCOUNT_SETUP;
+  if (setup && setup !== "true" && setup !== "false")
+    throw new Error("VNBOT_FIRST_ACCOUNT_SETUP must be true or false");
+  const firstAccountSetup = setup === "true";
   if (
     firstAccountSetup &&
     (signupsOpen(signupsEnabled) || !passwordAuth || source.RAKAZO_DESKTOP_STACK_TOKEN)
   ) {
     throw new Error(
-      "RAKAZO_FIRST_ACCOUNT_SETUP requires password sign-in and closed signups on a self-hosted server",
+      "VNBOT_FIRST_ACCOUNT_SETUP requires password sign-in and closed signups on a self-hosted server",
     );
   }
   if (firstAccountSetup && !secureHttpOrigin(webOriginFromEnv(source))) {
-    throw new Error("RAKAZO_FIRST_ACCOUNT_SETUP requires HTTPS or a loopback web origin");
+    throw new Error("VNBOT_FIRST_ACCOUNT_SETUP requires HTTPS or a loopback web origin");
   }
   const oidc =
     issuer && clientId && clientSecret
