@@ -213,6 +213,10 @@ test("returning people see the sign-in method they used last", async ({ page }, 
   await captureScreenshot(page, testInfo, "sign-in-last-used");
 
   await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.getByRole("img", { name: "VNBot" })).toHaveAttribute(
+    "src",
+    "/brand/vnbot-wordmark-dark.svg",
+  );
   await captureScreenshot(page, testInfo, "sign-in-last-used-dark");
 
   await page.setViewportSize({ width: 390, height: 844 });
