@@ -664,7 +664,7 @@ function TierChoice({
                   }
                   features={[
                     ...(cloud
-                      ? [`${offer.computerHours} giờ máy tính/tháng · 4 vCPU, 8 GB RAM`]
+                      ? [`${offer.computerHours} giờ máy tính/tháng`, "4 vCPU, 8 GB RAM"]
                       : team
                         ? [
                             t`Large cloud bot computer`,

@@ -97,7 +97,7 @@ import { changeMonthlyCreditAmount } from "./monthly-credits.js";
 import { createPartnerSales } from "./partner-sales.js";
 import { schedulePlanStartEmails } from "./plan-start-emails.js";
 import { createPrepaidBilling } from "./prepaid-billing.js";
-import { prepaidPricing } from "./prepaid-pricing.js";
+import { prepaidHourMicros, prepaidPricing } from "./prepaid-pricing.js";
 import { createReferrals } from "./referrals.js";
 import { createSeatReconciliation } from "./seat-count.js";
 import { createStoreBilling, storeCheckoutOpen } from "./store-billing.js";
@@ -501,35 +501,25 @@ export function createBillingService(deps: {
       const sized = supportsComputerSizing();
       const media = prepaid ? undefined : deps.mediaGeneration;
       const fits = media && mediaWithinAllowance(media);
-      const [
-        credits,
-        account,
-        computerAllowance,
-        mediaLeft,
-        days,
-        hadTrial,
-        providerCatalog,
-        usage,
-      ] = await Promise.all([
-        unexpiredCreditAccount(prisma, organizationId),
-        billingAccountForOrganization(prisma, organizationId),
-        deps.sandbox ? sandboxAllowance({ prisma, sandbox: deps.sandbox }, organizationId) : null,
-        media &&
-        ((fits?.images && media.prices.imageMicros > 0) ||
-          (fits?.video && media.prices.videoMicros > 0))
-          ? mediaBalance(prisma, organizationId)
-          : null,
-        trialDays(organizationId),
-        organizationOwnerHadTrial(prisma, organizationId, "byok"),
-        loadByokCatalog(),
-        modelCredits ? monthlyCreditUsage(prisma, organizationId) : null,
-      ]);
+      const [credits, account, computerAllowance, mediaLeft, days, hadTrial, base, usage] =
+        await Promise.all([
+          unexpiredCreditAccount(prisma, organizationId),
+          billingAccountForOrganization(prisma, organizationId),
+          deps.sandbox ? sandboxAllowance({ prisma, sandbox: deps.sandbox }, organizationId) : null,
+          media &&
+          ((fits?.images && media.prices.imageMicros > 0) ||
+            (fits?.video && media.prices.videoMicros > 0))
+            ? mediaBalance(prisma, organizationId)
+            : null,
+          trialDays(organizationId),
+          organizationOwnerHadTrial(prisma, organizationId, "byok"),
+          loadByokCatalog(),
+          modelCredits ? monthlyCreditUsage(prisma, organizationId) : null,
+        ]);
       const retentionDeadline = prepaidRetentionEndsAt(account);
       const now = new Date();
-      const pricing = prepaid
-        ? await prepaidPricing(prisma, organizationId, providerCatalog, now)
-        : undefined;
-      const catalog = pricing?.catalog ?? providerCatalog;
+      const pricing = prepaid ? await prepaidPricing(prisma, organizationId, base, now) : undefined;
+      const catalog = pricing?.catalog ?? base;
       const effectiveStatus = effectiveBillingStatus(account, now);
       const free = activeFreeByokTier(credits, effectiveStatus, now);
       const freeAccessUntil = byokFreeUntil(credits, now);
@@ -553,12 +543,7 @@ export function createBillingService(deps: {
         ? SANDBOX_SIZE_HOURLY_COST_MICROS.standard
         : deps.sandbox && sandboxDisplayedHourMicros(deps.sandbox);
       const config = pricing?.config;
-      const resources =
-        effectiveStatus === "trialing"
-          ? config?.trial
-          : tier === "standard" || tier === "pro"
-            ? config?.[tier]
-            : undefined;
+      const rate = prepaidHourMicros(config, effectiveStatus === "trialing", tier);
       const offers = byokTierOffers(Boolean(sized), hourMicros, catalog, prepaid, config);
       const plan = prepaid && prepaidTierTerms(tier);
       const seats = prepaid ? await organizationSeatCount(prisma, organizationId) : 1;
@@ -656,14 +641,7 @@ export function createBillingService(deps: {
         seats,
         ...(plan && { memberUsagePercent: Math.round((seats * 100) / plan.memberLimit) }),
         ...(prepaid && {
-          ...(config && {
-            cloudPricing: {
-              trialHours: config.trial.computerHours,
-              trialStorageGB: config.trial.storageGB,
-              foundingEndsAt: pricing?.foundingEndsAt,
-              listMonthlyVnd: { standard: config.standard.monthlyVnd, pro: config.pro.monthlyVnd },
-            },
-          }),
+          ...(pricing?.cloudPricing && { cloudPricing: pricing.cloudPricing }),
           demoPioneer: await demoPioneer(prisma, organizationId),
           ...(retentionDeadline && {
             retentionEndsAt: retentionDeadline.toISOString(),
@@ -692,11 +670,7 @@ export function createBillingService(deps: {
           computerAllowance &&
           sandboxHoursLeft(
             computerAllowance,
-            resources
-              ? (resources.computerAllowanceCents * 10_000) / resources.computerHours
-              : sized
-                ? SANDBOX_SIZE_HOURLY_COST_MICROS.standard
-                : hourMicros,
+            rate ?? (sized ? SANDBOX_SIZE_HOURLY_COST_MICROS.standard : hourMicros),
           ),
         ...((prepaid || sized) && { standardComputerHours: true as const }),
         computerHoursResetAt: computerAllowance?.resetsAt?.toISOString() ?? null,

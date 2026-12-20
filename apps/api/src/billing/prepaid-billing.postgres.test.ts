@@ -37,7 +37,7 @@ import { companyInvoiceIssued, companyInvoiceList } from "../cli/admin/company-i
 import { actSignedRemoteHost } from "../remote-registry-server.js";
 import { createBillingService } from "./billing.js";
 import { demoPioneer, simulateDemoOrder } from "./demo-launch.js";
-import { prepaidStorageLimits } from "./prepaid-pricing.js";
+import { hasFoundingPlace, prepaidStorageLimits } from "./prepaid-pricing.js";
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -304,6 +304,31 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       expect((await service.createOrder(actor, { tier: "pro", interval: "year" })).amount).toBe(
         12900000,
       );
+    }));
+
+  it("credits partial Founding transfers against list price after expiry", () =>
+    withPricing(async () => {
+      const { actor } = await createTenant("partial-founding");
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      expect(await sendWebhook(order.code, 100000)).toMatchObject({ outcome: "underpaid" });
+      vi.setSystemTime(new Date("2027-02-01T00:00:00Z"));
+      expect(await sendWebhook(order.code, 290000)).toMatchObject({
+        outcome: "underpaid",
+        remainingMinor: 200000,
+      });
+      expect(await sendWebhook(order.code, 200000)).toMatchObject({ outcome: "applied" });
+    }));
+
+  it("keeps a redeemed Founding place after organization deletion", () =>
+    withPricing(async () => {
+      const buyer = await createTenant("deleted-founding");
+      const campaign = { ...(await readCommerceConfig()).prepaid!.founding!, redemptionLimit: 1 };
+      const available = () => hasFoundingPlace(prisma, "another-buyer", campaign, new Date());
+      const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+      expect(await sendWebhook(order.code, order.amount)).toMatchObject({ outcome: "applied" });
+      expect(await available()).toBe(false);
+      await prisma.organization.delete({ where: { id: buyer.organizationId } });
+      expect(await available()).toBe(false);
     }));
 
   it("keeps late transfer credit after releasing an unpaid Founding place", () =>

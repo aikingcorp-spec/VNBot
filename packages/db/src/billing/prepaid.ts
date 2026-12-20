@@ -570,7 +570,7 @@ export async function recordPrepaidTransfer(
         const change = prepaidPlanChange(running, { tier, interval });
         const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, now);
         // A released reservation cannot displace a later buyer. Preserve partial payments.
-        if (order.campaign && order.listAmountMinor && !order.receivedMinor) {
+        if (order.campaign && order.listAmountMinor) {
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
           if (order.expiresAt <= (input.now ?? new Date())) {
             order.amountMinor = order.listAmountMinor - order.creditMinor;

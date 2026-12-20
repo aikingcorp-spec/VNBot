@@ -1004,6 +1004,15 @@ model BillingTransferCursor {
   @@map("billing_transfer_cursors")
 }
 
+/// A paid place remains used even after the organization and its orders are deleted.
+model BillingCampaignRedemption {
+  campaign       String
+  organizationId String
+
+  @@id([campaign, organizationId])
+  @@map("billing_campaign_redemptions")
+}
+
 model BillingOrder {
   campaign String?
   listAmountMinor Int?
