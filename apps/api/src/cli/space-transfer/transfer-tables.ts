@@ -380,6 +380,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
     skip: "feedback was sent to the source's operator",
     ...leftWith(IN_SPACES),
   },
+  billing_campaign_redemptions: { skip: BILLING },
   billing_orders: { skip: BILLING },
   billing_payments: { skip: BILLING },
   billing_refund_records: { skip: BILLING },

@@ -22,7 +22,54 @@ const campaignFields = {
   demo: z.boolean(),
   enabled: z.boolean(),
 };
+const positive = z.number().int().positive();
+const monthlyVnd = positive.max(100_000_000);
+const resources = z.object({
+  computerAllowanceCents: positive,
+  computerHours: positive,
+  storageGB: positive.max(1_000_000),
+});
+const paid = resources.extend({ monthlyVnd });
+const PrepaidConfigSchema = z.object({
+  trial: resources.extend({ days: positive, referralDays: positive }),
+  standard: paid,
+  pro: paid,
+  vatRates: z
+    .array(
+      z.object({
+        ratePercent: positive.max(100),
+        effectiveAt: z.iso.datetime({ offset: true }),
+      }),
+    )
+    .refine(
+      (rates) =>
+        rates.every(
+          (rate, i) => !i || Date.parse(rate.effectiveAt) > Date.parse(rates[i - 1]!.effectiveAt),
+        ),
+      "VAT rates must be in chronological order",
+    )
+    .optional(),
+  founding: z
+    .object({
+      id: z.string().min(1),
+      endsAt: z.iso.datetime(),
+      redemptionLimit: positive,
+      months: positive,
+      monthlyVnd: z.object({ standard: monthlyVnd, pro: monthlyVnd }),
+    })
+    .optional(),
+});
+export type PrepaidConfig = z.infer<typeof PrepaidConfigSchema>;
+export function prepaidVatRate(config: PrepaidConfig | undefined, now: Date) {
+  return config?.vatRates?.findLast((rate) => Date.parse(rate.effectiveAt) <= +now)?.ratePercent;
+}
+
+export function prepaidTotal(base: number, vatRatePercent: number | undefined) {
+  return base + Math.round((base * (vatRatePercent ?? 0)) / 100);
+}
+
 export const CommerceConfigSchema = z.object({
+  prepaid: PrepaidConfigSchema.optional(),
   benefits: z.array(BenefitItemSchema),
   launchOffers: z
     .array(

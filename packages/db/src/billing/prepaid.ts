@@ -1,6 +1,9 @@
 import { randomInt } from "node:crypto";
 import type { BillingPrepaidPaymentInstruction, BillingPrepaidTransfer } from "@rakazo/adapter-kit";
 import type { ByokInterval, ByokTier } from "@rakazo/contracts";
+import { vatBreakdown } from "@rakazo/contracts";
+import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { BillingOrder, PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
@@ -211,10 +214,31 @@ export function createPrepaidOrderPricer(
   let spent: Promise<number> | undefined;
   let remaining: Promise<number> | undefined;
   return async (
-    order: Pick<BillingOrder, "createdAt" | "creditMinor" | "amountMinor">,
+    order: Pick<
+      BillingOrder,
+      | "createdAt"
+      | "creditMinor"
+      | "amountMinor"
+      | "campaign"
+      | "expiresAt"
+      | "listAmountMinor"
+      | "vatRatePercent"
+    >,
     change: ReturnType<typeof prepaidPlanChange>,
   ) => {
-    const planPrice = order.amountMinor + order.creditMinor;
+    const expired = order.expiresAt <= now;
+    const released = order.campaign && expired && order.listAmountMinor;
+    const quoted = released || order.amountMinor + order.creditMinor;
+    let planPrice = quoted;
+    let { vatRatePercent } = order;
+    if (expired && vatRatePercent !== null) {
+      const current = prepaidVatRate(prepaidConfig(), now);
+      if (current !== undefined && current !== vatRatePercent) {
+        planPrice = prepaidTotal(vatBreakdown(quoted, vatRatePercent).base, current);
+        vatRatePercent = current;
+      }
+    }
+    const campaign = released ? null : order.campaign;
     let lastSpend = 0;
     if (change === "upgrade" || order.creditMinor > 0) {
       spent ??= lastPrepaidSpend(tx, organizationId);
@@ -230,7 +254,14 @@ export function createPrepaidOrderPricer(
         creditMinor = Math.min(creditMinor, await remaining);
       }
     }
-    return { planPrice, amountMinor: planPrice - creditMinor, creditMinor, lastSpend };
+    return {
+      campaign,
+      vatRatePercent,
+      planPrice,
+      amountMinor: planPrice - creditMinor,
+      creditMinor,
+      lastSpend,
+    };
   };
 }
 
@@ -257,7 +288,7 @@ export async function quotePrepaidPlan(
 }
 
 export async function createPrepaidOrder(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "billingOrder">,
   input: {
     organizationId: string;
     createdByUserId?: string;
@@ -267,6 +298,11 @@ export async function createPrepaidOrder(
     /** Value of the running plan an upgrade deducts; amountMinor is the price less it. */
     creditMinor?: number;
     currency: string;
+    campaign?: string;
+    foundingMonths?: number;
+    vatRatePercent?: number;
+    listAmountMinor?: number;
+    expiresBy?: Date;
     prefix?: string;
     buildInstruction: (draft: {
       orderId: string;
@@ -276,7 +312,9 @@ export async function createPrepaidOrder(
   },
 ): Promise<BillingOrder> {
   const now = input.now ?? new Date();
-  const expiresAt = new Date(now.getTime() + PREPAID_ORDER_TTL_MS);
+  const expiresAt = new Date(
+    Math.min(now.getTime() + PREPAID_ORDER_TTL_MS, input.expiresBy?.getTime() ?? Infinity),
+  );
   // Checkout holds the organization lease across this lookup and creation.
   const pending = await runAsSystem("reuse payable order", () =>
     prisma.billingOrder.findFirst({
@@ -284,6 +322,8 @@ export async function createPrepaidOrder(
         organizationId: input.organizationId,
         tier: input.tier,
         interval: input.interval,
+        campaign: input.campaign ?? null,
+        vatRatePercent: input.vatRatePercent ?? null,
         amountMinor: input.amountMinor,
         creditMinor: input.creditMinor ?? 0,
         currency: input.currency.toLowerCase(),
@@ -307,6 +347,10 @@ export async function createPrepaidOrder(
             orderCode,
             tier: input.tier,
             interval: input.interval,
+            campaign: input.campaign,
+            foundingMonths: input.foundingMonths,
+            vatRatePercent: input.vatRatePercent,
+            listAmountMinor: input.listAmountMinor,
             amountMinor: input.amountMinor,
             creditMinor: input.creditMinor ?? 0,
             currency: input.currency.toLowerCase(),
@@ -560,8 +604,17 @@ export async function recordPrepaidTransfer(
         const interval = planInterval(order.interval);
         const running = runningPrepaidPlan(account, now);
         const change = prepaidPlanChange(running, { tier, interval });
-        const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, now);
-        const { planPrice, amountMinor, creditMinor, lastSpend } = await priceOrder(order, change);
+        // A released reservation cannot displace a later buyer. Preserve partial payments.
+        if (order.campaign && order.listAmountMinor) {
+          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
+        }
+        const priceOrder = createPrepaidOrderPricer(
+          tx,
+          order.organizationId,
+          input.now ?? new Date(),
+        );
+        const { campaign, vatRatePercent, planPrice, amountMinor, creditMinor, lastSpend } =
+          await priceOrder(order, change);
 
         const newReceivedMinor = order.receivedMinor + transfer.amountMinor;
         if (newReceivedMinor < amountMinor) {
@@ -569,6 +622,8 @@ export async function recordPrepaidTransfer(
             where: { id: order.id },
             data: {
               receivedMinor: newReceivedMinor,
+              campaign,
+              vatRatePercent,
               status: "underpaid",
               amountMinor,
               creditMinor,
@@ -656,6 +711,8 @@ export async function recordPrepaidTransfer(
         await tx.billingOrder.update({
           where: { id: order.id },
           data: {
+            campaign,
+            vatRatePercent,
             status: "paid",
             amountMinor,
             creditMinor,

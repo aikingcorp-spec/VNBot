@@ -912,6 +912,7 @@ model OrganizationModelConnection {
 }
 
 model BillingAccount {
+  trialExtendedAt DateTime?
   storeAccountId      String?      @unique
   storePurchaseToken  String?      @unique
   storeCheckoutUntil  DateTime?
@@ -1003,7 +1004,20 @@ model BillingTransferCursor {
   @@map("billing_transfer_cursors")
 }
 
+/// A paid place remains used even after the organization and its orders are deleted.
+model BillingCampaignRedemption {
+  campaign       String
+  organizationId String
+
+  @@id([campaign, organizationId])
+  @@map("billing_campaign_redemptions")
+}
+
 model BillingOrder {
+  campaign String?
+  listAmountMinor Int?
+  foundingMonths  Int?
+  vatRatePercent  Int?
   id              String           @id @default(cuid())
   organizationId  String
   organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1042,6 +1056,7 @@ model BillingOrder {
   companyInvoice CompanyInvoiceRequest?
 
   @@index([organizationId, createdAt])
+  @@index([campaign, organizationId])
   @@map("billing_orders")
 }
 

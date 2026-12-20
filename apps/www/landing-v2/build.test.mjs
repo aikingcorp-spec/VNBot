@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -240,6 +241,50 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
       /(?:tắt|vô hiệu hóa|disable)\s*(?:Windows\s*)?(?:Defender|antivirus|phần mềm diệt virus)/i,
       `Unsafe antivirus-disabling guidance in ${htmlFile}`,
     );
+  }
+});
+
+test("commercial prices show monthly Founding and scheduled VAT on both billing intervals", () => {
+  const dir = mkdtempSync(join(tmpdir(), "landing-vat-"));
+  try {
+    const file = join(dir, "commerce.json");
+    const resources = { computerAllowanceCents: 10, computerHours: 20, storageGB: 10 };
+    writeFileSync(
+      file,
+      JSON.stringify({
+        benefits: [],
+        prepaid: {
+          trial: { ...resources, days: 30, referralDays: 15 },
+          standard: { ...resources, monthlyVnd: 590000 },
+          pro: { ...resources, monthlyVnd: 1290000 },
+          founding: {
+            id: "example",
+            months: 3,
+            redemptionLimit: 50,
+            endsAt: "2099-01-16T17:00:00Z",
+            monthlyVnd: { standard: 390000, pro: 890000 },
+          },
+          vatRates: [
+            { effectiveAt: "1970-01-01T00:00:00Z", ratePercent: 8 },
+            { effectiveAt: "2099-01-01T00:00:00+07:00", ratePercent: 10 },
+          ],
+        },
+      }),
+    );
+    runBuild({ LANDING_CLOUD_COMMERCIAL_ENABLED: "true", COMMERCE_CONFIG_PATH: file });
+    const html = readFileSync(join(distDir, "bang-gia/index.html"), "utf8");
+    for (const label of [
+      "giá ưu đãi 3 tháng đầu, chỉ gói tháng",
+      "390.000đ + VAT 8% (31.200đ) = 421.200đ",
+      "5.900.000đ + VAT 10% (590.000đ) = 6.490.000đ",
+    ])
+      assert.ok(html.includes(label), label);
+    const home = readFileSync(join(distDir, "index.html"), "utf8");
+    assert.match(home, /giá ưu đãi 3 tháng đầu, chỉ gói tháng/);
+    assert.match(home, /590\.000đ \+ VAT 8% \(47\.200đ\) = 637\.200đ/);
+    assert.doesNotMatch(html, /đã gồm VAT|3\.900\.000đ/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

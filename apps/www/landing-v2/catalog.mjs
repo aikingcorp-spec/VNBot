@@ -12,12 +12,12 @@ export const SHOW_COMMERCE_OFFER = PREVIEW
   ? process.env.COMMERCE_DEMO !== "0"
   : process.env.COMMERCE_DEMO === "1";
 
-export const { catalog, packages, catalogV2, avatarAssets } = JSON.parse(
+export const { catalog, packages, catalogV2, avatarAssets, prepaid } = JSON.parse(
   execFileSync(
     join(source, "node_modules/.bin/tsx"),
     [
       "-e",
-      'import {GET as avatar} from "./apps/www/src/pages/kho-bot/avatars/[id].svg.ts";import {GET as legacy} from "./apps/www/src/pages/kho-bot/catalog.json.ts"; import {GET as current} from "./apps/www/src/pages/kho-bot/catalog-v2.json.ts"; import {GET as metadata} from "./apps/www/src/pages/kho-bot/packages.json.ts"; Promise.all([legacy(),current(),metadata()].map(r=>r.json())).then(async ([catalog,catalogV2,packages])=>{const avatarAssets=await Promise.all(packages.templates.map(async t=>[t.avatar.imagePath,await avatar({params:{id:t.id}}).text()]));process.stdout.write(JSON.stringify({catalog,catalogV2,packages,avatarAssets}))})',
+      'import {prepaidConfig} from "./packages/contracts/src/billing/commerce-config.server.ts";import {GET as avatar} from "./apps/www/src/pages/kho-bot/avatars/[id].svg.ts";import {GET as legacy} from "./apps/www/src/pages/kho-bot/catalog.json.ts"; import {GET as current} from "./apps/www/src/pages/kho-bot/catalog-v2.json.ts"; import {GET as metadata} from "./apps/www/src/pages/kho-bot/packages.json.ts"; Promise.all([legacy(),current(),metadata()].map(r=>r.json())).then(async ([catalog,catalogV2,packages])=>{const avatarAssets=await Promise.all(packages.templates.map(async t=>[t.avatar.imagePath,await avatar({params:{id:t.id}}).text()]));process.stdout.write(JSON.stringify({catalog,catalogV2,packages,avatarAssets,prepaid:process.env.LANDING_CLOUD_COMMERCIAL_ENABLED==="true"?prepaidConfig():undefined}))})',
     ],
     {
       cwd: source,

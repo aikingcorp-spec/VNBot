@@ -219,6 +219,8 @@ section.logos{padding:44px 0}
 .pc-price{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;font-size:28px;font-weight:800;letter-spacing:-.01em}
 .pc-price>span{white-space:nowrap}.pc-price small{margin-inline-start:4px;font-size:14px;font-weight:600;color:var(--muted)}
 .pc-price [hidden]{display:none}
+.pc-price>span:has([data-vat-from]){white-space:normal;font-size:18px;line-height:1.45}
+[data-vat-from]{overflow-wrap:anywhere}
 .pc-list{list-style:none;padding:0;margin:0;display:grid;gap:9px;align-content:start;flex:1}
 .pc-list li{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:15px}
 .pc-list li::before{content:"✓";color:var(--accent);font-weight:800}

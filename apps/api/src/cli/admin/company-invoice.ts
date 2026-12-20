@@ -1,3 +1,4 @@
+import { vatBreakdown } from "@rakazo/contracts";
 import { runAsSystem } from "@rakazo/db";
 import type { AdminCommand } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
@@ -13,8 +14,9 @@ export const companyInvoiceList: AdminCommand = {
       : async ({ prisma }) =>
           runAsSystem("read company invoice requests", async () => {
             if (code) {
-              const [invoice] = await prisma.$queryRaw<
+              const [row] = await prisma.$queryRaw<
                 {
+                  vatRatePercent: number | null;
                   companyName: string;
                   taxId: string;
                   address: string;
@@ -24,13 +26,16 @@ export const companyInvoiceList: AdminCommand = {
                   paidAt: Date;
                 }[]
               >`
- SELECT i."companyName",i."taxId",i.address,i.email,o."amountMinor",o.currency,o."paidAt"
+ SELECT i."companyName",i."taxId",i.address,i.email,o."vatRatePercent",o."amountMinor",o.currency,o."paidAt"
  FROM company_invoice_requests i JOIN billing_orders o ON o.id=i."orderId"
  WHERE o."orderCode"=${code} AND o.status='paid' AND i."issuedAt" IS NULL`;
-              if (!invoice)
+              if (!row)
                 throw new AdminCommandError(
                   "Không tìm thấy đơn đã thanh toán đang chờ xuất hóa đơn.",
                 );
+              const invoice = row.vatRatePercent
+                ? { ...row, ...vatBreakdown(row.amountMinor, row.vatRatePercent) }
+                : row;
               return { text: JSON.stringify(invoice), json: { invoice } };
             }
             const orders = await prisma.$queryRaw<

@@ -495,3 +495,69 @@ it("disables billing actions while opening the portal and re-enables them on fai
   act(() => root.unmount());
   container.remove();
 });
+
+it("shows the Founding countdown, VAT and Cloud resource limits", async () => {
+  const { container, root } = await renderChoice({
+    prepaid: true,
+    trialAvailable: true,
+    trialDays: 30,
+    phoneTrialRequired: true,
+    creditPurchasesEnabled: false,
+    cloudPricing: {
+      trialHours: 20,
+      trialStorageGB: 10,
+      vatRatePercent: 8,
+      foundingMonths: 3,
+      foundingEndsAt: new Date(Date.now() + 90000000).toISOString(),
+      listMonthlyVnd: { standard: 637200, pro: 1393200 },
+    },
+    byokTiers: [
+      {
+        tier: "standard",
+        name: "Standard",
+        computerSize: "standard",
+        monthlyPriceCents: 421200,
+        annualPriceCents: 6372000,
+        computerHours: 150,
+        storageLimitBytes: 50000000000,
+      },
+    ],
+  });
+  for (const text of [
+    "giá ưu đãi 3 tháng đầu, chỉ gói tháng",
+    "1 ngày",
+    "390.000đ + VAT 8% (31.200đ) = 421.200đ",
+    "390.000đ",
+    "637.200đ",
+    "20 giờ",
+    "10 GB",
+    "150 giờ",
+    "50 GB",
+    "tặng 2 tháng",
+  ])
+    expect(container.textContent).toContain(text);
+  act(() => root.unmount());
+  container.remove();
+});
+
+it("offers the one-time invite link when the trial has expired", async () => {
+  const { container, root } = await renderChoice({
+    prepaid: true,
+    state: "canceled",
+    trialEndsAt: "2026-01-01T00:00:00Z",
+    creditPurchasesEnabled: false,
+    referral: { extensionDays: 15, rewards: 0, url: "https://example.test/sign-up?ref=test" },
+    byokTiers: [
+      {
+        tier: "standard",
+        name: "Standard",
+        computerSize: "standard",
+        monthlyPriceCents: 590000,
+        annualPriceCents: 5900000,
+      },
+    ],
+  });
+  expect(container.textContent).toContain("Mời bạn để nhận thêm 15 ngày");
+  act(() => root.unmount());
+  container.remove();
+});

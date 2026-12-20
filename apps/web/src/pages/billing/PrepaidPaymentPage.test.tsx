@@ -206,6 +206,21 @@ it("shows the B07 refund notice for a second transfer", async () => {
   await unmount();
 });
 
+it("breaks down the Founding price and VAT on the quoted order", async () => {
+  mocks.getOrder.mockResolvedValueOnce({
+    ...pendingOrder,
+    amount: 429000,
+    vatRatePercent: 10,
+    foundingMonths: 3,
+  });
+  const { container, unmount } = await renderPage();
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("390.000đ + VAT 10% (39.000đ) = 429.000đ"),
+  );
+  expect(container.textContent).toContain("giá ưu đãi 3 tháng đầu, chỉ gói tháng");
+  await unmount();
+});
+
 it("shows the underpaid banner and remaining shortfall amount", async () => {
   mocks.getOrder.mockResolvedValueOnce({
     ...pendingOrder,

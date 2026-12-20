@@ -90,7 +90,6 @@ import {
 } from "@rakazo/auth";
 import type { ModelCredential } from "@rakazo/contracts";
 import {
-  BYOK_TIERS,
   LOCAL_SETTINGS_TOKEN_HEADER,
   SERVER_BUILD_HEADER,
   WEB_APP_NOT_INCLUDED,
@@ -151,6 +150,7 @@ import { mountUserDeviceRoutes } from "./auth/user-devices.js";
 import { mountWatchCallRoute, watchCallAccess } from "./auth/watch-call-access.js";
 import { createBillingService } from "./billing/billing.js";
 import { mountBillingRoutes } from "./billing/billing-webhook.js";
+import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
 import { migratedSeatPool, startSeatWorker } from "./billing/seat-count.js";
 import { mountBotAccess, prepareMcpAuthorization } from "./bot-access/public-api-routes.js";
@@ -499,11 +499,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     : undefined;
   const modelCreditsEnabled = billing?.modelCreditsEnabled ?? false;
   const prepaidPlansEnabled = billingProvider?.describe().capabilities.prepaid === true;
-  const storageLimits = billing
-    ? Object.fromEntries(
-        Object.entries(BYOK_TIERS).map(([tier, terms]) => [tier, terms.storageLimitBytes]),
-      )
-    : {};
+  const storageLimits = billingStorageLimits(prepaidPlansEnabled, Boolean(billing));
   await prisma.deploymentSettings.upsert({
     where: { id: "default" },
     create: {
