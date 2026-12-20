@@ -10,6 +10,14 @@ VNBOT - GOI THU DOCKER
 3. Lan dau nhap may chu SMTP, cong, tai khoan, mat khau ung dung va email
    gui. Gmail: smtp.gmail.com, cong 465, tai khoan Gmail va mat khau ung dung.
    Dung mail cua anh de nhan ma dang nhap that. Muon doi SMTP: CAU-HINH-MAIL.cmd.
+   Tuy chon du phong trong .env cho thu tai khoan (khong ap dung cho bot):
+   - SMTP_URL la may chu chinh. Voi Cloudflare Email Sending, dung
+     smtp.mx.cloudflare.net, cong 465, tai khoan api_token va token Email Sending Edit.
+   - EMAIL_FALLBACK_RESEND_API_KEY la khoa API Resend de thu lan hai.
+   - EMAIL_FALLBACK_SMTP_URL la duong dan smtps:// du phong cuoi, vi du Gmail.
+   De trong ca hai muc du phong de chi dung SMTP chinh. Xac minh cung dia chi
+   gui o moi dich vu. VNBot dung lai neu dia chi nhan bi tu choi vinh vien
+   hoac khong ro may chu da nhan thu chua, tranh gui trung.
    Mat khau chi luu trong file .env tren may anh, khong gui cho nguoi khac.
 
 4. Doi Docker tai va build xong, trinh duyet tu mo:

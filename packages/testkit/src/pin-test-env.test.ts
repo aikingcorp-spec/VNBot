@@ -33,6 +33,8 @@ describeFast("pnpm test emulator pin", () => {
     expect(process.env.EMAIL_PROVIDER).toBeUndefined();
     expect(process.env.EMAIL_API_KEY).toBeUndefined();
     expect(process.env.SMTP_URL).toBeUndefined();
+    expect(process.env.EMAIL_FALLBACK_SMTP_URL).toBeUndefined();
+    expect(process.env.EMAIL_FALLBACK_RESEND_API_KEY).toBeUndefined();
   });
 
   itOffline(

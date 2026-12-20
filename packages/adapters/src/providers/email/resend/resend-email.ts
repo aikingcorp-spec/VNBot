@@ -3,6 +3,8 @@ import type { TransactionalEmail, TransactionalEmailProvider } from "@rakazo/ada
 import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
 import { cancelResponseBody, parseRetryAfter, readBoundedJsonResponse, retry } from "@rakazo/core";
 
+export class ResendDeliveryFailed extends Error {}
+
 const MAX_RESPONSE_BYTES = 4_096;
 
 interface ResendEmailConfig {
@@ -82,6 +84,7 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
         async () => {
           retryable = true;
           retryAfterMs = undefined;
+          let rejected = false;
           let recipientRejected = false;
           let failure = "Resend email request failed";
           try {
@@ -108,16 +111,30 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
                 return;
               failure = "Resend returned an invalid email response";
             } else {
+              rejected = true;
               retryable = response.status === 429 || response.status >= 500;
               retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
               const error = await errorDetail(response);
               recipientRejected = error.recipientRejected;
               failure = `Resend email request failed (HTTP ${response.status}${error.detail})`;
             }
-          } catch {
+          } catch (error) {
+            const cause = error instanceof Error ? error.cause : undefined;
+            rejected ||=
+              cause instanceof Error &&
+              "code" in cause &&
+              [
+                "ECONNREFUSED",
+                "ENOTFOUND",
+                "EAI_AGAIN",
+                "ENETUNREACH",
+                "EHOSTUNREACH",
+                "UND_ERR_CONNECT_TIMEOUT",
+              ].includes(String(cause.code));
             // A lost response may already have sent the email; the same key makes retry safe.
           }
-          throw recipientRejected ? new EmailRecipientRejectedError(failure) : new Error(failure);
+          if (recipientRejected) throw new EmailRecipientRejectedError(failure);
+          throw rejected ? new ResendDeliveryFailed(failure) : new Error(failure);
         },
         {
           attempts: this.retryDelaysMs.length + 1,

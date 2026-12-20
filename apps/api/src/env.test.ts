@@ -432,11 +432,15 @@ describe("loadEnv", () => {
       loadEnv({
         ...base,
         SMTP_URL: " smtps://user:secret@smtp.example.test:465 ",
+        EMAIL_FALLBACK_RESEND_API_KEY: " fake-key ",
+        EMAIL_FALLBACK_SMTP_URL: " smtps://backup.example.com:465 ",
         EMAIL_FROM: " VNBot <no-reply@example.test> ",
         EMAIL_EMULATOR: "true",
       }),
     ).toMatchObject({
       smtpUrl: "smtps://user:secret@smtp.example.test:465",
+      fallbackResendApiKey: "fake-key",
+      fallbackSmtpUrl: "smtps://backup.example.com:465",
       emailFrom: "VNBot <no-reply@example.test>",
       emailEmulator: true,
     });
