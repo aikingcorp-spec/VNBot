@@ -1,4 +1,5 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
+import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogEntry } from "./lazy-tool-catalog.js";
 import {
@@ -1119,4 +1120,12 @@ describe("catalog wrapper tool definitions", () => {
       "Search connected MCP tools from the sources listed here only. Other connected tools are separate, so an empty result does not mean one is unavailable. Empty query lists sources. Pass group to list names in one source, or query to search.\nSources: a (120), notes (1)\nnotes:\n  add",
     );
   });
+});
+
+it("leaves long nonnumeric arguments intact and accepts decimal exponents", () => {
+  const schema = { type: "number" };
+  const value = `${"1".repeat(100_000)}x`;
+  expectLinearTime(() => expect(coerceToolArgs(schema, value)).toBe(value));
+  expect(coerceToolArgs(schema, "1.e2")).toBe(100);
+  expect(coerceToolArgs(schema, "-.5")).toBe(-0.5);
 });

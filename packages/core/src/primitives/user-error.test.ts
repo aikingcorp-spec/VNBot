@@ -1,3 +1,4 @@
+import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { describe, expect, it } from "vitest";
 import {
   authErrorMessage,
@@ -253,4 +254,10 @@ describe("errorHelpUrl", () => {
   ])("does not invent a guide or accept an external link: %j", (error) => {
     expect(errorHelpUrl(error)).toBeUndefined();
   });
+});
+
+it("rejects long malformed domains without rescanning every dot", () => {
+  const email = `user@${".".repeat(100_000)}@`;
+  expectLinearTime(() => expect(credentialIssue({ email })).toBe("email"));
+  expect(credentialIssue({ email: "user@sub.example.org" })).toBeNull();
 });

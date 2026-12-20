@@ -1,3 +1,4 @@
+import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { describe, expect, it } from "vitest";
 import { searchHitPreview, searchHitRowPreview } from "./search.js";
 
@@ -40,4 +41,10 @@ describe("searchHitPreview", () => {
       searchHitRowPreview({ title: "Scout", botName: "Scout", snippet: "The plan is ready." }),
     ).toBe("The plan is ready.");
   });
+});
+
+it("drops an unfinished data image even with repeated opening brackets in its label", () => {
+  const label = "![".repeat(100_000);
+  expectLinearTime(() => expect(searchHitPreview(`text ${label}`)).toMatch(/^text/));
+  expectLinearTime(() => expect(searchHitPreview(`text ${label}](data:,abc`)).toBe("text"));
 });
