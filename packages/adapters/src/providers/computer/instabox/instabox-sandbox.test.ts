@@ -277,6 +277,25 @@ describe("instabox computer backend", () => {
 describe("instabox computer sizes", () => {
   const sizeOf = (emulator: InstaboxEmulator, id: string) => emulator.computers.get(id)!.spec;
 
+  it.each([
+    ["trial", 10, 2, 4096],
+    ["standard", 20, 4, 8192],
+    ["pro", 50, 4, 8192],
+  ] as const)("creates a %s computer with its plan disk", async (plan, diskGiB, vcpus, memMiB) => {
+    const emulator = new InstaboxEmulator();
+    const provider = emulatedInstabox(emulator).provider();
+    const computer = await provider.provision(
+      {
+        ...request,
+        size: "standard",
+        trial: plan === "trial",
+        plan,
+      },
+      ctx,
+    );
+    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus, memMiB, diskGiB });
+  });
+
   it("starts a new computer at the plan's size, leaving standard to instabox's default", async () => {
     const emulator = new InstaboxEmulator();
     const provider = emulatedInstabox(emulator).provider();
@@ -301,6 +320,23 @@ describe("instabox computer sizes", () => {
       reason: "not_offered",
     });
     expect(emulator.computers.size).toBe(0);
+  });
+
+  it("resumes a trial at the small size without creating another disk", async () => {
+    const { provider, computer, emulator } = await started();
+    await provider.stop(computer, ctx);
+    const resumed = await provider.provision(
+      {
+        ...request,
+        providerRef: computer.id,
+        providerKind: "instabox",
+        trial: true,
+        size: "standard",
+      },
+      ctx,
+    );
+    expect(resumed).toMatchObject({ id: computer.id, fresh: false, size: "small" });
+    expect(emulator.computers.size).toBe(1);
   });
 
   it("moves a stopped computer to the plan's size when it starts again", async () => {

@@ -24,6 +24,7 @@ import {
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  claimComputerBoot,
   computerServesBot,
   parseComputerMode,
   planComputerStart,
@@ -216,7 +217,7 @@ export async function provisionComputer(
     }
   }
   const homePath = resolveAgentHomePath(deps.home, existing.homeKey, deps.dataDir ?? "./data");
-  const { size, trial, browser } = await planComputerStart(deps.prisma, computerId);
+  const { size, trial, browser, plan } = await planComputerStart(deps.prisma, computerId);
 
   const startKind =
     (await deps.sandbox.provisionKind?.(existing.homeKey, context)) ?? existing.kind;
@@ -401,7 +402,7 @@ export async function provisionComputer(
   // worker that observed the same stamp could also claim and provision.
   const observedStamp = reclaimStamp ?? suspendStamp ?? existing.updatedAt;
   const claimStamp = new Date(Math.max(Date.now(), observedStamp.getTime() + 1));
-  const claimed = await deps.prisma.computer.updateMany({
+  const claimed = await claimComputerBoot(deps.prisma, plan, {
     where: {
       id: computerId,
       ...claimWhere,
@@ -483,6 +484,7 @@ export async function provisionComputer(
                   ? undefined
                   : (existing.homeRevisionAt ?? undefined),
               size: startSize,
+              ...(plan && { plan }),
               ...(useTrial ? { trial: true } : {}),
               ...owner,
             },

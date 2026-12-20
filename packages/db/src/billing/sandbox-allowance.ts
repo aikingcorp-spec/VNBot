@@ -1,3 +1,5 @@
+import type { ComputerPlan } from "@rakazo/adapter-kit";
+import { COMPUTER_CONCURRENCY_LIMIT, SandboxAllowanceUsedError } from "@rakazo/adapter-kit";
 import type { ByokTier, ComputerBrowser, ComputerSize } from "@rakazo/contracts";
 import {
   BYOK_TIERS,
@@ -368,6 +370,53 @@ type ComputerSizePlan =
   | null
   | undefined;
 
+function computerTier(organization: ComputerSizePlan, now: Date) {
+  return (
+    activeFreeByokTier(
+      organization?.modelCredits,
+      effectiveBillingStatus(organization?.billing, now),
+      now,
+    )?.tier ?? byokTierOf(organization?.modelCredits?.mode, organization?.billing, now)
+  );
+}
+
+/** Reserve the slot and claim the machine together, without holding a lock during provider calls. */
+export async function claimComputerBoot(
+  prisma: PrismaClient,
+  plan: ComputerPlan | undefined,
+  claim: Prisma.ComputerUpdateManyArgs & { where: { id: string } },
+) {
+  const key = `VNBOT_MAX_RUNNING_COMPUTERS_${(plan ?? "standard").toUpperCase()}`;
+  const value = process.env[key]?.trim();
+  if (!value || value === "0") return prisma.computer.updateMany(claim);
+  const limit = Number(value);
+  if (!Number.isSafeInteger(limit) || limit < 1)
+    throw new Error(`${key} must be a positive integer or 0`);
+
+  return prisma.$transaction(async (tx) => {
+    const computer = await tx.computer.findUniqueOrThrow({
+      where: { id: claim.where.id },
+      select: { space: { select: { organizationId: true } } },
+    });
+    const { organizationId } = computer.space;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${organizationId}, 2))::text`;
+    const used = await runAsSystemInTransaction(
+      tx,
+      "count running computers across the organization's Spaces",
+      async () =>
+        tx.computer.count({
+          where: {
+            id: { not: claim.where.id },
+            space: { organizationId },
+            state: { in: ["running", "booting", "suspending"] },
+          },
+        }),
+    );
+    if (used >= limit) throw new SandboxAllowanceUsedError(COMPUTER_CONCURRENCY_LIMIT);
+    return tx.computer.updateMany(claim);
+  });
+}
+
 /** The sizes an organization's plan lets its computers run at, smallest first. */
 export function allowedComputerSizes(
   organization: ComputerSizePlan,
@@ -376,9 +425,7 @@ export function allowedComputerSizes(
   const billing = organization?.billing;
   const status = effectiveBillingStatus(billing, now);
   if (billing?.prepaid && status === "trialing") return ["small"];
-  const tier =
-    activeFreeByokTier(organization?.modelCredits, status, now)?.tier ??
-    byokTierOf(organization?.modelCredits?.mode, billing, now);
+  const tier = computerTier(organization, now);
   return computerSizesUpTo(tier ? BYOK_TIERS[tier].computerSize : "standard");
 }
 
@@ -406,7 +453,7 @@ function chosenComputerSize(computer: {
 export async function planComputerStart(
   prisma: Pick<PrismaClient, "computer" | "user">,
   computerId: string,
-): Promise<{ size: ComputerSize; trial: boolean; browser?: ComputerBrowser }> {
+): Promise<{ size: ComputerSize; trial: boolean; plan?: ComputerPlan; browser?: ComputerBrowser }> {
   const computer = await prisma.computer.findUnique({
     where: { id: computerId },
     select: {
@@ -435,10 +482,16 @@ export async function planComputerStart(
     ownerSize: owner?.computerSize,
   });
   const browser = computer.space.computerBrowser;
+  const organization = computer.space.organization;
+  const now = new Date();
+  const trial = effectiveBillingStatus(organization?.billing, now) === "trialing";
+  const tier = computerTier(organization, now);
+  const plan = trial ? "trial" : tier === "standard" || tier === "pro" ? tier : undefined;
   return {
     ...(browser ? { browser: ComputerBrowserSchema.safeParse(browser).data } : {}),
-    size: effectiveComputerSize(chosen, allowedComputerSizes(computer.space.organization)),
-    trial: effectiveBillingStatus(computer.space.organization?.billing) === "trialing",
+    size: effectiveComputerSize(chosen, allowedComputerSizes(organization, now)),
+    trial,
+    plan,
   };
 }
 

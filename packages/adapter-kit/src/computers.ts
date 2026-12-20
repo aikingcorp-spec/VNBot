@@ -219,11 +219,14 @@ export interface SnapshotRef {
   createdAt: string;
 }
 
+export type ComputerPlan = "trial" | "standard" | "pro";
+
 /**
  * What every computer of one kind can do. A provider declares these once and they never vary by
  * configuration, so shared code can read them from a stored kind without a provider instance.
  */
 export interface SandboxKindCapabilities {
+  hourlyCostMicros?: Record<Exclude<ComputerSize, "small">, number>;
   smallComputer?: { vcpus: number; memoryGb: number; hourlyCostMicros: number };
   /** Extra browsers this provider can install at computer startup. */
   browsers?: readonly { id: ComputerBrowser; name: string; experimental?: boolean }[];

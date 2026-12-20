@@ -1,5 +1,10 @@
 import { setTimeout as delay } from "node:timers/promises";
-import type { UnreferencedMachine, UnreferencedMachineRecords } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  SandboxProvider,
+  UnreferencedMachine,
+  UnreferencedMachineRecords,
+} from "@rakazo/adapter-kit";
 import { SandboxRateLimitError, SandboxSizeUnavailableError } from "@rakazo/adapter-kit";
 import type { ComputerSize } from "@rakazo/contracts";
 import { COMPUTER_SIZE_SPECS, ComputerSizeSchema } from "@rakazo/contracts";
@@ -89,7 +94,7 @@ export interface InstaboxApi {
   create(
     template: string,
     metadata: Record<string, string>,
-    spec?: InstaboxSpec,
+    spec?: InstaboxSpec & { diskGiB?: number },
   ): Promise<InstaboxMachine>;
   connect(id: string, resume: boolean): Promise<InstaboxMachine>;
   /** `timeoutMs` bounds each request and the wait for the delete to finish. */
@@ -141,6 +146,21 @@ export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
       pageBrowser: true,
     });
     this.kill = (id) => instabox.kill(id, { apiKey: options.apiKey });
+  }
+
+  override provision(
+    request: Parameters<SandboxProvider["provision"]>[0],
+    context: AdapterContext,
+  ) {
+    const plan = request.trial ? "trial" : request.plan;
+    return super.provision(
+      {
+        ...request,
+        size: plan === "trial" ? "small" : request.size,
+        diskGiB: plan && { trial: 10, standard: 20, pro: 50 }[plan],
+      },
+      context,
+    );
   }
 
   /** Killing by id never resumes a paused computer; false means it was already gone. */
@@ -197,7 +217,12 @@ export function instaboxSdk(
       let machine: InstaboxMachine;
       try {
         // Standard is instabox's default size, which every plan offers.
-        const spec = size && size !== "standard" ? specOf(size) : undefined;
+        const spec =
+          options.diskGiB !== undefined
+            ? { ...specOf(size ?? "standard"), diskGiB: options.diskGiB }
+            : size && size !== "standard"
+              ? specOf(size)
+              : undefined;
         machine = await (await api()).create(template, options.metadata, spec);
       } catch (error) {
         throw translate(error);

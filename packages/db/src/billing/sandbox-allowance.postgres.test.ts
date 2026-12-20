@@ -1,11 +1,13 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
 import { asSystem, runAsTenant } from "../database/row-security.js";
 import { chargeMedia, mediaChargedMicros } from "./media-charges.js";
 import {
+  claimComputerBoot,
   grantComputerAllowance,
   mediaAllowancePlan,
+  planComputerStart,
   sandboxAllowancePlan,
   sandboxRunHours,
   sandboxRunHoursByComputer,
@@ -82,6 +84,89 @@ describePostgres("computer allowance hours (PostgreSQL)", () => {
     });
     await close();
   });
+
+  it.each([
+    ["trial", 1],
+    ["standard", 2],
+    ["pro", 3],
+  ] as const)(
+    "reserves the last %s slot across Spaces during concurrent starts and resumes",
+    async (plan, limit) => {
+      const secondSpace = `second-${plan}-${suffix}`;
+      await prisma.space.create({ data: { id: secondSpace, organizationId, name: "Second" } });
+      const machines = [spaceId, secondSpace, otherSpaceId].map((spaceId, i) => {
+        const id = `claim-${plan}-${i}-${suffix}`;
+        return {
+          id,
+          spaceId,
+          userId: "user",
+          scopeKey: id,
+          homeKey: id,
+          kind: "instabox",
+          state: i === 1 ? "suspended" : "stopped",
+        };
+      });
+      await prisma.computer.createMany({ data: machines });
+      const occupied = Array.from({ length: limit - 1 }, (_, i) => {
+        const id = `running-${plan}-${i}-${suffix}`;
+        return {
+          id,
+          spaceId,
+          userId: "user",
+          scopeKey: id,
+          homeKey: id,
+          kind: "boat",
+          state: "running",
+        };
+      });
+      if (occupied.length) await prisma.computer.createMany({ data: occupied });
+      const key = `VNBOT_MAX_RUNNING_COMPUTERS_${plan.toUpperCase()}`;
+      const start = (machine: (typeof machines)[number]) =>
+        runAsTenant({ spaceId: machine.spaceId, userId: machine.userId }, () =>
+          claimComputerBoot(db, plan, {
+            where: { id: machine.id, state: machine.state },
+            data: { state: "booting" },
+          }),
+        );
+      vi.stubEnv(key, String(limit));
+      try {
+        await prisma.billingAccount.create({
+          data: {
+            organizationId,
+            customerId: `customer-${suffix}`,
+            prepaid: true,
+            status: plan === "trial" ? "trialing" : "active",
+            byokTier: plan === "trial" ? "standard" : plan,
+            byokPriceCents: 4000,
+          },
+        });
+        expect(await planComputerStart(prisma, machines[0]!.id)).toMatchObject({
+          plan,
+          size: plan === "trial" ? "small" : "standard",
+        });
+        const results = await Promise.allSettled(machines.map(start));
+        expect(results[2]).toMatchObject({ status: "fulfilled", value: { count: 1 } });
+        expect(results.slice(0, 2).filter((r) => r.status === "fulfilled")).toHaveLength(1);
+        const loser = results.findIndex((r) => r.status === "rejected");
+        expect(results[loser]).toMatchObject({
+          reason: { message: expect.stringContaining("dừng một máy") },
+        });
+        const winner = machines[1 - loser]!;
+        await prisma.computer.update({ where: { id: winner.id }, data: { state: "running" } });
+        await expect(start(machines[loser]!)).rejects.toThrow("nâng cấp");
+        await prisma.computer.update({ where: { id: winner.id }, data: { state: "stopped" } });
+        await expect(start(machines[loser]!)).resolves.toMatchObject({ count: 1 });
+        vi.stubEnv(key, undefined);
+        await expect(start({ ...winner, state: "stopped" })).resolves.toMatchObject({ count: 1 });
+      } finally {
+        vi.unstubAllEnvs();
+        await prisma.billingAccount.deleteMany({ where: { organizationId } });
+        await prisma.computer.deleteMany({
+          where: { id: { in: [...machines, ...occupied].map((m) => m.id) } },
+        });
+      }
+    },
+  );
 
   it("sums this period's hours by kind, clipping runs to the period and counting open runs", async () => {
     // From a tenant's request, so it must still see the organization's other Spaces.

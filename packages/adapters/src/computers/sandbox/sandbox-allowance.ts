@@ -27,13 +27,16 @@ export function sandboxHourlyCostMicros(
       sandboxKindCapabilities(computer.kind).smallComputer?.hourlyCostMicros ??
       SANDBOX_HOURLY_COST_MICROS
     );
+  const rates = sandboxKindCapabilities(computer.kind).hourlyCostMicros;
+  if (rates) return rates[size ?? "standard"];
   return size ? SANDBOX_SIZE_HOURLY_COST_MICROS[size] : SANDBOX_HOURLY_COST_MICROS;
 }
 
 /** Standard-hour equivalents keep the allowance and its breakdown in the same units. */
 export function sandboxDisplayedHourMicros(sandbox: SandboxProvider): number {
-  return sandboxKindCapabilities(sandbox.describe().id).sizedUsage
-    ? SANDBOX_SIZE_HOURLY_COST_MICROS.standard
+  const capabilities = sandboxKindCapabilities(sandbox.describe().id);
+  return capabilities.sizedUsage
+    ? (capabilities.hourlyCostMicros?.standard ?? SANDBOX_SIZE_HOURLY_COST_MICROS.standard)
     : SANDBOX_HOURLY_COST_MICROS;
 }
 

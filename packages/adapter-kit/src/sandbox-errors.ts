@@ -7,6 +7,9 @@ import {
   COMPUTER_START_FAILED_ERROR,
 } from "@rakazo/contracts";
 
+export const COMPUTER_CONCURRENCY_LIMIT =
+  "Gói hiện tại đã đạt giới hạn máy bot chạy cùng lúc. Hãy dừng một máy khác hoặc nâng cấp gói.";
+
 /** The sandbox provider refused the request because an account rate limit or quota was hit. */
 export class SandboxRateLimitError extends Error {
   readonly code = "SANDBOX_RATE_LIMITED";

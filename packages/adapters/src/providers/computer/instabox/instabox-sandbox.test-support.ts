@@ -51,7 +51,7 @@ export class InstaboxEmulator implements InstaboxApi {
   /** Each `job.kill`. An Error rejects; false means every process had already exited. */
   jobKill: () => boolean | Error = () => true;
   /** The sizes the account's plan offers, as `vcpus/memMiB`; the first is the default. */
-  allowedSpecs = ["4/8192", "8/16384", "16/32768"];
+  allowedSpecs = ["4/8192", "2/4096", "8/16384", "16/32768"];
   /** A resize whose restart fails: the computer starts again at its old size. */
   resizeFails = false;
   /** Thrown by the next resize request before any change, as an API or transport failure is. */
