@@ -303,16 +303,8 @@ export async function provisionComputer(
     if (allowance?.refusal) throw new SandboxAllowanceUsedError(allowance.refusal);
   }
 
-  // If we first observe abandoned "booting", remember that stamp before waiting. A concurrent
-  // reclaim bumps updatedAt while state stays "booting"; fencing the claim on the pre-wait
-  // stamp keeps those callers mutually exclusive. After the wait, a finished boot returns
-  // "running" and takes the normal reconnect claim instead.
-  //
-  // Only reclaim stamps that were already older than an execution-lease TTL when we first
-  // saw them. A fresher stamp means another caller may still be provisioning (dedicated and
-  // lease-less boots can outlast the short boot-wait poll); stealing would double-provision
-  // and roll back their sandbox. Live team boots with an execution lease are already blocked
-  // by heldByNobodyElse; this guards the lease-less path (and expired-lease gaps).
+  // Fence reclaim on the pre-wait stamp so concurrent callers cannot both provision.
+  // A lease-less boot may outlast the poll. Only reclaim one already stale before waiting.
   const reclaimStamp = existing.state === "booting" ? existing.updatedAt : null;
   const bootClaimIsStale = isAbandonedLifecycleClaim(reclaimStamp);
   const bootLease = context.screenLeaseId ? parseScreenLeaseId(context.screenLeaseId) : null;

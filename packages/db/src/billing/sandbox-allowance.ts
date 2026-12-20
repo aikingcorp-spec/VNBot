@@ -15,6 +15,7 @@ import {
   SPEECH_ALLOWANCE_PERCENT,
   TRIAL_SANDBOX_ALLOWANCE_CENTS,
 } from "@rakazo/contracts";
+import { BOOT_CLAIM_STALE_MS, hasLiveForeignRunLease } from "../computers/computers.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
@@ -386,12 +387,18 @@ export async function claimComputerBoot(
   plan: ComputerPlan | undefined,
   claim: Prisma.ComputerUpdateManyArgs & { where: { id: string } },
 ) {
-  const key = `VNBOT_MAX_RUNNING_COMPUTERS_${(plan ?? "standard").toUpperCase()}`;
-  const value = process.env[key]?.trim();
+  const tier = plan ?? "standard";
+  const value = {
+    trial: process.env.VNBOT_MAX_RUNNING_COMPUTERS_TRIAL,
+    standard: process.env.VNBOT_MAX_RUNNING_COMPUTERS_STANDARD,
+    pro: process.env.VNBOT_MAX_RUNNING_COMPUTERS_PRO,
+  }[tier]?.trim();
   if (!value || value === "0") return prisma.computer.updateMany(claim);
   const limit = Number(value);
   if (!Number.isSafeInteger(limit) || limit < 1)
-    throw new Error(`${key} must be a positive integer or 0`);
+    throw new Error(
+      `VNBOT_MAX_RUNNING_COMPUTERS_${tier.toUpperCase()} must be a positive integer or 0`,
+    );
 
   return prisma.$transaction(async (tx) => {
     const computer = await tx.computer.findUniqueOrThrow({
@@ -403,14 +410,43 @@ export async function claimComputerBoot(
     const used = await runAsSystemInTransaction(
       tx,
       "count running computers across the organization's Spaces",
-      async () =>
-        tx.computer.count({
+      async () => {
+        const now = new Date();
+        const cutoff = new Date(now.getTime() - BOOT_CLAIM_STALE_MS);
+        const others = { id: { not: claim.where.id }, space: { organizationId } };
+        const live = await tx.computer.count({
           where: {
-            id: { not: claim.where.id },
-            space: { organizationId },
-            state: { in: ["running", "booting", "suspending"] },
+            ...others,
+            OR: [
+              { state: "running" },
+              {
+                state: { in: ["booting", "suspending"] },
+                OR: [
+                  { updatedAt: { gt: cutoff } },
+                  { executionLeases: { some: { expiresAt: { gt: now } } } },
+                ],
+              },
+            ],
           },
-        }),
+        });
+        if (live >= limit) return live;
+        const stale = await tx.computer.findMany({
+          where: {
+            ...others,
+            state: "booting",
+            scope: { not: "team" },
+            updatedAt: { lte: cutoff },
+            executionLeases: { none: { expiresAt: { gt: now } } },
+          },
+          select: { id: true, userId: true, scope: true, memberBotId: true },
+        });
+        let used = live;
+        for (const computer of stale) {
+          if (await hasLiveForeignRunLease(tx, computer)) used++;
+          if (used >= limit) break;
+        }
+        return used;
+      },
     );
     if (used >= limit) throw new SandboxAllowanceUsedError(COMPUTER_CONCURRENCY_LIMIT);
     return tx.computer.updateMany(claim);

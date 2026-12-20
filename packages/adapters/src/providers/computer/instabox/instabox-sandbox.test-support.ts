@@ -151,7 +151,7 @@ export class InstaboxEmulator implements InstaboxApi {
             code: "no_capacity",
             operationId: "op_resize",
           });
-        computer.spec = { ...spec };
+        computer.spec = { ...computer.spec, ...spec };
       },
       commands: { run: async (command, options) => this.run(id, command, options) },
       files: {

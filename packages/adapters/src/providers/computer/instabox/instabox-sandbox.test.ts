@@ -339,6 +339,28 @@ describe("instabox computer sizes", () => {
     expect(emulator.computers.size).toBe(1);
   });
 
+  it("keeps the 20 GiB Standard disk when resuming on Pro with SDK 0.11.0", async () => {
+    const emulator = new InstaboxEmulator();
+    const provider = emulatedInstabox(emulator).provider();
+    const computer = await provider.provision(
+      { ...request, plan: "standard", size: "standard" },
+      ctx,
+    );
+    await provider.stop(computer, ctx);
+    const resumed = await provider.provision(
+      {
+        ...request,
+        providerRef: computer.id,
+        providerKind: "instabox",
+        plan: "pro",
+        size: "large",
+      },
+      ctx,
+    );
+    expect(resumed).toMatchObject({ id: computer.id, fresh: false });
+    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus: 8, memMiB: 16384, diskGiB: 20 });
+  });
+
   it("moves a stopped computer to the plan's size when it starts again", async () => {
     const { emulator, provider, computer } = await started();
     await provider.stop(computer, ctx);

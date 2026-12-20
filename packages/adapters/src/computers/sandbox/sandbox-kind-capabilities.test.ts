@@ -130,6 +130,12 @@ describe("sandbox kind capabilities", () => {
       ...(kind === "boat"
         ? { smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 18_000 } }
         : {}),
+      ...(kind === "instabox"
+        ? {
+            smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 17_000 },
+            hourlyCostMicros: { standard: 34_000, large: 68_000, xlarge: 136_000 },
+          }
+        : {}),
       ...(OPTIONAL_BROWSERS.includes(kind)
         ? { browsers: [{ id: "camouwolf", name: "Camouwolf", experimental: true }] }
         : {}),

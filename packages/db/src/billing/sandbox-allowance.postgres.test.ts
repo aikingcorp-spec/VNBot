@@ -85,12 +85,75 @@ describePostgres("computer allowance hours (PostgreSQL)", () => {
     await close();
   });
 
+  it("holds a stale dedicated boot only while its worker lease is live", async () => {
+    const id = `dedicated-${suffix}`;
+    const next = `next-${suffix}`;
+    const stale = new Date(Date.now() - 24 * 60 * 60_000);
+    await prisma.space.create({ data: { id, organizationId, name: "Second" } });
+    vi.stubEnv("VNBOT_MAX_RUNNING_COMPUTERS_TRIAL", "1");
+    try {
+      const owner = { spaceId: id, userId: "user" };
+      await prisma.computer.createMany({
+        data: [
+          {
+            ...owner,
+            id,
+            scope: "dedicated",
+            scopeKey: id,
+            homeKey: id,
+            kind: "instabox",
+            state: "booting",
+            updatedAt: stale,
+          },
+          {
+            ...owner,
+            spaceId,
+            id: next,
+            scopeKey: next,
+            homeKey: next,
+            kind: "instabox",
+            state: "stopped",
+          },
+        ],
+      });
+      await prisma.bot.create({
+        data: { ...owner, id, computerId: id, name: "Bot", color: "blue" },
+      });
+      await prisma.thread.create({ data: { ...owner, id, botId: id } });
+      const work = { ...owner, threadId: id, botId: id, status: "running" };
+      await prisma.task.create({ data: { ...work, id, prompt: "Test" } });
+      await prisma.run.create({
+        data: {
+          ...work,
+          id,
+          taskId: id,
+          trigger: "user",
+          leaseExpiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      const start = () =>
+        runAsTenant({ spaceId, userId: owner.userId }, () =>
+          claimComputerBoot(db, "trial", {
+            where: { id: next, state: "stopped" },
+            data: { state: "booting" },
+          }),
+        );
+      await expect(start()).rejects.toThrow("nâng cấp");
+      await prisma.run.update({ where: { id }, data: { leaseExpiresAt: stale } });
+      await expect(start()).resolves.toMatchObject({ count: 1 });
+    } finally {
+      vi.unstubAllEnvs();
+      await prisma.computer.deleteMany({ where: { id: next } });
+      await prisma.space.delete({ where: { id } });
+    }
+  });
+
   it.each([
     ["trial", 1],
     ["standard", 2],
     ["pro", 3],
   ] as const)(
-    "reserves the last %s slot across Spaces during concurrent starts and resumes",
+    "reserves the last %s slot across Spaces and releases an abandoned boot after its lease expires",
     async (plan, limit) => {
       const secondSpace = `second-${plan}-${suffix}`;
       await prisma.space.create({ data: { id: secondSpace, organizationId, name: "Second" } });
@@ -154,7 +217,30 @@ describePostgres("computer allowance hours (PostgreSQL)", () => {
         const winner = machines[1 - loser]!;
         await prisma.computer.update({ where: { id: winner.id }, data: { state: "running" } });
         await expect(start(machines[loser]!)).rejects.toThrow("nâng cấp");
+        const stale = new Date(Date.now() - 24 * 60 * 60_000);
+        await prisma.computer.update({
+          where: { id: winner.id },
+          data: { state: "booting", updatedAt: stale },
+        });
+        const lease = await prisma.computerExecutionLease.create({
+          data: {
+            computerId: winner.id,
+            botId: winner.id,
+            runId: winner.id,
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        });
+        await expect(start(machines[loser]!)).rejects.toThrow("nâng cấp");
+        await prisma.computerExecutionLease.update({
+          where: { id: lease.id },
+          data: { expiresAt: stale },
+        });
+        await expect(start(machines[loser]!)).resolves.toMatchObject({ count: 1 });
         await prisma.computer.update({ where: { id: winner.id }, data: { state: "stopped" } });
+        await prisma.computer.update({
+          where: { id: machines[loser]!.id },
+          data: { state: machines[loser]!.state },
+        });
         await expect(start(machines[loser]!)).resolves.toMatchObject({ count: 1 });
         vi.stubEnv(key, undefined);
         await expect(start({ ...winner, state: "stopped" })).resolves.toMatchObject({ count: 1 });
