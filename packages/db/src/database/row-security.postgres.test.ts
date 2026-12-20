@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
@@ -1251,5 +1252,18 @@ describePostgres("row-level security (PostgreSQL)", () => {
     )._runtimeDataModel;
     const mapped = [...ROW_SECURITY_MODELS].map((name) => models[name]?.dbName ?? name);
     expect(tables).toEqual(mapped.sort());
+  });
+
+  it("has row-level security on every public table without an explicit exception", async () => {
+    const exceptions = JSON.parse(
+      readFileSync(
+        new URL("../../../../scripts/checks/row-security.allowlist.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, string>;
+    const rows = await owner.prisma.$queryRaw<Array<{ relname: string }>>`
+      SELECT relname FROM pg_class
+      WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p') AND NOT relrowsecurity`;
+    expect(rows.map(({ relname }) => relname).sort()).toEqual(Object.keys(exceptions).sort());
   });
 });
