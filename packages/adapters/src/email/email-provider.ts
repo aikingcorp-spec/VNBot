@@ -1,5 +1,6 @@
 import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
+import { requestDeadline, withAbort } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import {
   ResendDeliveryFailed,
@@ -66,7 +67,7 @@ function accountFailover(config: EmailProviderConfig): TransactionalEmailProvide
   const smtp = (url: string) =>
     new SmtpEmailProvider({ ...sender, url, failover: true }, { retryDelaysMs: [] });
   const primary = smtp(config.smtpUrl ?? "");
-  const providers: TransactionalEmailProvider[] = [primary];
+  const providers: (SmtpEmailProvider | ResendEmailProvider)[] = [primary];
   if (config.fallbackResendApiKey)
     providers.push(
       new ResendEmailProvider(
@@ -78,24 +79,26 @@ function accountFailover(config: EmailProviderConfig): TransactionalEmailProvide
   return {
     describe: () => ({ ...primary.describe(), id: "account-failover" }),
     async send(message, key) {
+      // Reserve three seconds of the sign-in relay's 15 seconds for the rest of sign-in.
+      const deadline = Date.now() + 12_000;
       for (const [index, provider] of providers.entries()) {
-        let timer: ReturnType<typeof setTimeout> | undefined;
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) throw new Error("Account email delivery could not be confirmed");
+        const attempt = requestDeadline(Math.min(6_000, remaining), "Account email timed out");
         try {
-          await Promise.race([
-            provider.send(message, key),
-            new Promise<never>((_, reject) => {
-              timer = setTimeout(() => reject(new Error("Account email timed out")), 6_000);
-            }),
-          ]);
+          await withAbort(provider.send(message, key, attempt.signal), attempt.signal);
         } catch (error) {
           if (error instanceof EmailRecipientRejectedError)
             throw new EmailRecipientRejectedError("Account email recipient rejected");
           // A lost acknowledgement can mean successful delivery. Only retry a known failure.
-          if (!(error instanceof ResendDeliveryFailed) && !smtpDeliveryFailed(error))
+          if (
+            attempt.signal.aborted ||
+            (!(error instanceof ResendDeliveryFailed) && !smtpDeliveryFailed(error))
+          )
             throw new Error("Account email delivery could not be confirmed");
           continue;
         } finally {
-          clearTimeout(timer);
+          attempt.dispose();
         }
         getLogger().info("account.email.accepted", {
           "email.provider": provider.describe().id,

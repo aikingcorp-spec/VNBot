@@ -1,4 +1,8 @@
+import type { Socket } from "node:net";
+import { createServer } from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
 import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
+import { deferred } from "@rakazo/core/test-async";
 import { getLogger } from "@rakazo/logging";
 import nodemailer from "nodemailer";
 import { afterEach, expect, it, vi } from "vitest";
@@ -164,4 +168,110 @@ it("finishes a pending handoff while draining the account sender", async () => {
   expect(resend).toHaveBeenCalledTimes(1);
   await expect(email.send(message)).rejects.toThrow();
   expect(resend).toHaveBeenCalledTimes(1);
+});
+
+it.each(["concurrent_idempotent_requests", "invalid_idempotent_request"])(
+  "stops after a Resend idempotency conflict (%s)",
+  async (name) => {
+    const { email, primary, resend, backup } = setup();
+    primary.mockRejectedValue(Object.assign(new Error(), { responseCode: 421 }));
+    resend.mockResolvedValue(Response.json({ name }, { status: 409 }));
+    await expect(email.send(message, "job")).rejects.toThrow("could not be confirmed");
+    expect(backup).not.toHaveBeenCalled();
+  },
+);
+
+it("leaves three seconds of the sign-in relay deadline after two slow rejections", async () => {
+  vi.useFakeTimers();
+  const { email, primary, resend, backup } = setup();
+  primary.mockImplementation(
+    () =>
+      new Promise((_, reject) => {
+        setTimeout(() => reject(Object.assign(new Error(), { responseCode: 421 })), 5500);
+      }),
+  );
+  resend.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(() => resolve(new Response(null, { status: 429 })), 4500);
+      }),
+  );
+  backup.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 5500)));
+  const rejected = vi.fn();
+  void email.send(message).catch(rejected);
+  await vi.advanceTimersByTimeAsync(12000);
+  expect(backup).toHaveBeenCalledOnce();
+  expect(rejected).toHaveBeenCalledWith(new Error("Account email delivery could not be confirmed"));
+});
+
+it("closes SMTP on timeout before a late DATA reply can trigger delivery", async () => {
+  let peer: Socket | undefined;
+  const data = deferred<Socket>();
+  const server = createServer((socket) => {
+    peer = socket;
+    socket.on("error", () => {});
+    socket.write("220 localhost ESMTP\r\n");
+    socket.on("data", (chunk) => {
+      const command = String(chunk);
+      if (command.startsWith("DATA")) data.resolve(socket);
+      else socket.write("250 ok\r\n");
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing test port");
+    const transport = nodemailer.createTransport({
+      host: "127.0.0.1",
+      port: address.port,
+      ignoreTLS: true,
+    });
+    vi.spyOn(nodemailer, "createTransport").mockReturnValue(transport as never);
+    const resend = vi.fn();
+    vi.stubGlobal("fetch", resend);
+    const email = configuredEmailProvider({
+      smtpUrl: "smtp://primary.example.com",
+      from: "mail@example.com",
+      fallbackResendApiKey: "fake-key",
+    });
+    if (!email) throw new Error("Missing account email");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const result = expect(email.send(message)).rejects.toThrow("could not be confirmed");
+    const socket = await data.promise;
+    await vi.advanceTimersByTimeAsync(6000);
+    await result;
+    vi.useRealTimers();
+    let received = "";
+    socket.on("data", (chunk) => {
+      received += String(chunk);
+    });
+    socket.write("354 go ahead\r\n");
+    await delay(150);
+    expect(received).not.toContain(message.text);
+    expect(socket.destroyed).toBe(true);
+    expect(resend).not.toHaveBeenCalled();
+  } finally {
+    peer?.destroy();
+    server.close();
+  }
+});
+
+it("aborts a stalled Resend request without replaying over SMTP", async () => {
+  vi.useFakeTimers();
+  const { email, primary, resend, backup } = setup();
+  primary.mockRejectedValue(Object.assign(new Error(), { responseCode: 421 }));
+  resend.mockImplementation(() => new Promise(() => {}));
+  const result = expect(email.send(message)).rejects.toThrow("could not be confirmed");
+  await vi.advanceTimersByTimeAsync(6000);
+  await result;
+  expect(resend.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+  expect(backup).not.toHaveBeenCalled();
+});
+
+it.each([408, 500, 502, 504])("does not replay an ambiguous HTTP %i over SMTP", async (status) => {
+  const { email, primary, resend, backup } = setup();
+  primary.mockRejectedValue(Object.assign(new Error(), { responseCode: 421 }));
+  resend.mockResolvedValue(new Response(null, { status }));
+  await expect(email.send(message)).rejects.toThrow("could not be confirmed");
+  expect(backup).not.toHaveBeenCalled();
 });

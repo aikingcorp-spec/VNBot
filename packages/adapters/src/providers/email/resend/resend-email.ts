@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { TransactionalEmail, TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
-import { cancelResponseBody, parseRetryAfter, readBoundedJsonResponse, retry } from "@rakazo/core";
+import {
+  cancelResponseBody,
+  deadlineSignal,
+  parseRetryAfter,
+  readBoundedJsonResponse,
+  retry,
+} from "@rakazo/core";
 
 export class ResendDeliveryFailed extends Error {}
 
@@ -47,9 +53,9 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
     };
   }
 
-  send(message: TransactionalEmail, idempotencyKey?: string): Promise<void> {
+  send(message: TransactionalEmail, idempotencyKey?: string, signal?: AbortSignal): Promise<void> {
     if (!this.accepting) return Promise.reject(new Error("Email provider is shutting down"));
-    const delivery = this.deliver(message, idempotencyKey);
+    const delivery = this.deliver(message, idempotencyKey, signal);
     this.inFlight.add(delivery);
     void delivery.then(
       () => this.inFlight.delete(delivery),
@@ -67,8 +73,9 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
   private async deliver(
     message: TransactionalEmail,
     idempotencyKey: string = randomUUID(),
+    attempt?: AbortSignal,
   ): Promise<void> {
-    const signal = AbortSignal.timeout(this.timeoutMs);
+    const signal = deadlineSignal(this.timeoutMs, attempt);
     const { from, replyTo, cc, ...rest } = message;
     const reply = replyTo ?? this.config.replyTo;
     const body = JSON.stringify({
@@ -111,7 +118,8 @@ export class ResendEmailProvider implements TransactionalEmailProvider {
                 return;
               failure = "Resend returned an invalid email response";
             } else {
-              rejected = true;
+              // Conflicts and lost upstream replies can follow acceptance of the same key.
+              rejected = [400, 401, 403, 404, 413, 422, 429, 503].includes(response.status);
               retryable = response.status === 429 || response.status >= 500;
               retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
               const error = await errorDetail(response);

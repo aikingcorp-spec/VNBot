@@ -76,9 +76,9 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
     };
   }
 
-  send(message: TransactionalEmail): Promise<void> {
+  send(message: TransactionalEmail, _key?: string, signal?: AbortSignal): Promise<void> {
     if (!this.accepting) return Promise.reject(new Error("SMTP provider is shutting down"));
-    const delivery = this.deliver(message);
+    const delivery = this.deliver(message, signal);
     this.inFlight.add(delivery);
     void delivery.then(
       () => this.inFlight.delete(delivery),
@@ -112,14 +112,17 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
     }
   }
 
-  private async deliver(message: TransactionalEmail): Promise<void> {
-    const { signal } = this.shutdown;
+  private async deliver(message: TransactionalEmail, attempt?: AbortSignal): Promise<void> {
+    const signal = attempt
+      ? AbortSignal.any([this.shutdown.signal, attempt])
+      : this.shutdown.signal;
     const { sleep } = this;
     await retry(
       async () => {
         signal.throwIfAborted();
         try {
           const info = await this.transport.sendMail({
+            ...(attempt ? { signal } : {}),
             from: message.from ?? this.config.from,
             to: message.to,
             ...(message.cc?.length ? { cc: message.cc } : {}),
