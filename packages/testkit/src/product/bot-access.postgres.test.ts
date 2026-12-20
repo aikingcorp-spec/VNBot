@@ -509,6 +509,12 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
     const otherThread = await owner.db.thread.findUniqueOrThrow({ where: { botId: sibling } });
     const bot = await owner.issue(sibling);
     const space = await owner.issue();
+    expect((await other.confirm()).status).toBe(200);
+    const otherKey = await other.issue();
+    const otherKeys = await other.call("apiKeys/list");
+    expect(otherKeys.status).toBe(200);
+    expect(otherKeys.body).toMatchObject([{ id: otherKey.id }]);
+    expect((await other.call("apiKeys/revoke", { id: space.id })).status).toBe(404);
     const models = await api("/models", {}, bot.key);
     expect(await models.json()).toMatchObject({ data: [{ id: sibling }] });
     const mcpResult = await (await mcp(bot.key)).json();

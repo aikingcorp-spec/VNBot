@@ -255,6 +255,122 @@ describePostgres("organizations (PostgreSQL)", () => {
     ]);
   });
 
+  it("keeps group conversations and their rosters inside their own Space", async () => {
+    const ada = await signup();
+    const grace = await signup();
+    const adaClient = client(ada);
+    const graceClient = client(grace);
+    const bots = await Promise.all([
+      botWithComputer(ada.spaceId, ada.userId, `scout-${ada.userId}`),
+      botWithComputer(ada.spaceId, ada.userId, `helper-${ada.userId}`),
+      botWithComputer(grace.spaceId, grace.userId, `scout-${grace.userId}`),
+      botWithComputer(grace.spaceId, grace.userId, `helper-${grace.userId}`),
+    ]);
+    const own = await adaClient.groups.create({
+      name: "Ada's group",
+      botIds: bots.slice(0, 2).map(({ id }) => id),
+    });
+    const foreign = await graceClient.groups.create({
+      name: "Grace's group",
+      botIds: bots.slice(2).map(({ id }) => id),
+    });
+    const target = { groupId: foreign.id };
+
+    expect((await adaClient.groups.list()).map(({ id }) => id)).toEqual([own.id]);
+    await expect(adaClient.groups.get(target)).rejects.toBeInstanceOf(IsolationError);
+    await expect(
+      adaClient.groups.update({
+        ...target,
+        name: "Changed",
+        botIds: own.members.map(({ botId }) => botId),
+      }),
+    ).rejects.toBeInstanceOf(IsolationError);
+    await expect(adaClient.groups.remove(target)).rejects.toBeInstanceOf(IsolationError);
+    await expect(graceClient.groups.get(target)).resolves.toMatchObject({
+      id: foreign.id,
+      name: foreign.name,
+      members: foreign.members,
+    });
+  });
+
+  it("keeps roster sections inside their own Space", async () => {
+    const adaClient = client(await signup());
+    const graceClient = client(await signup());
+    const own = await adaClient.botSections.create({ name: "Personal" });
+    const foreign = await graceClient.botSections.create({ name: "Work" });
+    const target = { sectionId: foreign.id };
+
+    expect((await adaClient.botSections.list()).map(({ id }) => id)).toEqual([own.id]);
+    await expect(
+      adaClient.botSections.update({ ...target, name: "Changed" }),
+    ).rejects.toBeInstanceOf(IsolationError);
+    await expect(adaClient.botSections.remove(target)).rejects.toBeInstanceOf(IsolationError);
+    await expect(graceClient.botSections.list()).resolves.toMatchObject([foreign]);
+  });
+
+  it("keeps chat-app channel memberships and bot connections within their linked accounts", async () => {
+    const ada = await signup();
+    const grace = await signup();
+    const adaClient = client(ada);
+    const graceClient = client(grace);
+    const linkBot = async ({ spaceId, userId }: Actor) => {
+      const bot = await system.bot.create({
+        data: { spaceId, userId, name: "Linked bot", color: "blue" },
+      });
+      return system.messagingIdentity.create({
+        data: { spaceId, userId, botId: bot.id, provider: "telegram", address: userId },
+      });
+    };
+    const [, foreign] = await Promise.all([linkBot(ada), linkBot(grace)]);
+    const peer = await system.bot.create({
+      data: { spaceId: grace.spaceId, userId: grace.userId, name: "Peer", color: "blue" },
+    });
+    const channel = await system.messagingChannel.create({
+      data: {
+        provider: foreign.provider,
+        threadId: `group-${grace.userId}`,
+        name: "Grace's channel",
+        members: {
+          create: { address: foreign.address, identityId: foreign.id, status: "invited" },
+        },
+      },
+      include: { members: true },
+    });
+    try {
+      const connection = await system.agentConnection.create({
+        data: { requesterBotId: peer.id, targetBotId: foreign.botId, status: "pending" },
+      });
+      try {
+        const membershipId = channel.members[0]!.id;
+        const notFound = { code: "NOT_FOUND" };
+        await expect(adaClient.messaging.channels.list()).resolves.toEqual([]);
+        await expect(adaClient.messaging.connections.list()).resolves.toEqual([]);
+        await expect(
+          adaClient.messaging.channels.respond({ membershipId, accept: false }),
+        ).rejects.toMatchObject(notFound);
+        await expect(adaClient.messaging.channels.leave({ membershipId })).rejects.toMatchObject(
+          notFound,
+        );
+        await expect(
+          adaClient.messaging.connections.respond({ connectionId: connection.id, accept: false }),
+        ).rejects.toMatchObject(notFound);
+        await expect(
+          adaClient.messaging.connections.revoke({ connectionId: connection.id }),
+        ).rejects.toMatchObject(notFound);
+        await expect(graceClient.messaging.channels.list()).resolves.toMatchObject([
+          { id: membershipId, channelId: channel.id, status: "invited" },
+        ]);
+        await expect(graceClient.messaging.connections.list()).resolves.toMatchObject([
+          { id: connection.id, status: "pending" },
+        ]);
+      } finally {
+        await system.agentConnection.deleteMany({ where: { id: connection.id } });
+      }
+    } finally {
+      await system.messagingChannel.deleteMany({ where: { id: channel.id } });
+    }
+  });
+
   it("opens where the user last worked, not where a background helper finished later", async () => {
     const ada = await signup();
     const work = await client(ada).organizations.create({ name: "Work" });

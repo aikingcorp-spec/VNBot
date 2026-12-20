@@ -198,6 +198,12 @@ describe.skipIf(!databaseUrl)("paired computers end with the sign-in that paired
     const mineBefore = await deviceState(mine.deviceId);
     const legacy = await deviceFixture(mine.userId, "computer", mineBefore.sessionId);
 
+    const foreignRemoval = await handles.app.request(`${USER_DEVICE_PATH}/${other.deviceId}`, {
+      method: "DELETE",
+      headers: { cookie },
+    });
+    expect(foreignRemoval.status).toBe(404);
+
     const removed = await handles.app.request(`${USER_DEVICE_PATH}/${legacy.id}`, {
       method: "DELETE",
       headers: { cookie },

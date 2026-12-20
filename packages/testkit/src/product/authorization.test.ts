@@ -10,7 +10,7 @@ import {
 } from "@rakazo/adapters";
 import type { createApp } from "@rakazo/api/app";
 import type { appContract, RpcOutput, Space, SpaceNavigation } from "@rakazo/contracts";
-import { APPROVAL_RULES_CHANGED, USER_DEVICE_PATH } from "@rakazo/contracts";
+import { AI_DISCLOSURE_VERSION, APPROVAL_RULES_CHANGED, USER_DEVICE_PATH } from "@rakazo/contracts";
 import {
   claimSpaceDeletionForMember,
   deleteClaimedSpaceForMember,
@@ -1538,6 +1538,47 @@ describeWithDatabase("API authorization and resource isolation", () => {
     expect(
       await asSystem(handles.prisma).bot.findUnique({ where: { id: ownerBot.id } }),
     ).not.toBeNull();
+  });
+
+  it("keeps automatic review preferences inside the account's own Space", async () => {
+    const owner = await signup(app, `review-owner-${stamp}@example.test`, "Review Owner");
+    const other = await signup(app, `review-other-${stamp}@example.test`, "Review Other");
+    const { spaceId } = await rpc<Actor>(app, owner, "me");
+    const scope = { scope: "space" };
+    const preference = { ...scope, mode: "never" };
+    await rpc(app, owner, "spaceSettings/setOverride", { setting: "confirmations", enabled: true });
+    await rpc(app, owner, "autoReview/set", preference);
+
+    expect((await raw(app, other, "autoReview/get", scope, spaceId)).status).toBe(401);
+    expect(
+      (await raw(app, other, "autoReview/set", { ...scope, mode: "ask" }, spaceId)).status,
+    ).toBe(401);
+    await expect(rpc(app, owner, "autoReview/get", scope)).resolves.toMatchObject({
+      mode: "never",
+    });
+  });
+
+  it("clears only the caller's consent and decline records", async () => {
+    const owner = await signup(app, `consent-owner-${stamp}@example.test`, "Consent Owner");
+    const other = await signup(app, `consent-other-${stamp}@example.test`, "Consent Other");
+    const ownerActor = await rpc<Actor>(app, owner, "me");
+    const otherActor = await rpc<Actor>(app, other, "me");
+    const ownerScope = { userId: ownerActor.userId, spaceId: ownerActor.spaceId };
+    const otherScope = { userId: otherActor.userId, spaceId: otherActor.spaceId };
+    const version = AI_DISCLOSURE_VERSION;
+    for (const scope of [ownerScope, otherScope]) {
+      await db.aiDataConsent.create({ data: { ...scope, recipientKey: "model:test", version } });
+      await db.aiDataDecline.create({ data: { ...scope, recipientKey: "voice:test", version } });
+    }
+
+    const input = { key: null };
+    expect((await raw(app, other, "aiConsent/status", {}, ownerScope.spaceId)).status).toBe(401);
+    expect((await raw(app, other, "aiConsent/revoke", input, ownerScope.spaceId)).status).toBe(401);
+    await rpc(app, other, "aiConsent/revoke", input);
+    await expect(db.aiDataConsent.count({ where: otherScope })).resolves.toBe(0);
+    await expect(db.aiDataDecline.count({ where: otherScope })).resolves.toBe(0);
+    await expect(db.aiDataConsent.count({ where: ownerScope })).resolves.toBe(1);
+    await expect(db.aiDataDecline.count({ where: ownerScope })).resolves.toBe(1);
   });
 
   it("hands a device's push token to the account that registers it last", async () => {
