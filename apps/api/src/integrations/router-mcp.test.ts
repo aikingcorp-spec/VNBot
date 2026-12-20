@@ -820,7 +820,7 @@ describe("MCP pre-registered OAuth client", () => {
         }),
       ).rejects.toMatchObject({
         name: "ConnectionSetupError",
-        message: expect.stringMatching(/HTTPS/),
+        message: "Không thể kết nối đến máy chủ trong mạng riêng.",
       });
       expect(secrets.put).not.toHaveBeenCalled();
     });

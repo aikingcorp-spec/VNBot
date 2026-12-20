@@ -84,7 +84,7 @@ describe("remote MCP URL policy", () => {
       );
       await expect(
         assertSafeRemoteUrl(raw, publicResolver, { allowPrivateEndpoint: true }),
-      ).rejects.toThrow("Connector URL resolves to a private address");
+      ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     }
   });
 
@@ -121,7 +121,7 @@ describe("remote MCP URL policy", () => {
         assertSafeRemoteUrl(endpoint, publicResolver, {
           allowPrivateEndpoint: true,
         }),
-      ).rejects.toThrow(/private host/i);
+      ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     },
   );
 
@@ -137,8 +137,10 @@ describe("remote MCP URL policy", () => {
     try {
       await expect(
         assertSafeRemoteUrl(endpoint, resolve, { allowPrivateEndpoint: true }),
-      ).rejects.toThrow(/private/);
-      await expect(safeFetch(endpoint)).rejects.toThrow(/private/);
+      ).rejects.toThrow(/^Không thể kết nối đến máy chủ trong mạng riêng\.$/);
+      await expect(safeFetch(endpoint)).rejects.toThrow(
+        /^Không thể kết nối đến máy chủ trong mạng riêng\.$/,
+      );
       expect(resolve).not.toHaveBeenCalled();
       expect(fetch).not.toHaveBeenCalled();
     } finally {
@@ -153,7 +155,7 @@ describe("remote MCP URL policy", () => {
         async () => [{ address: "169.254.170.2", family: 4 as const }],
         { allowPrivateEndpoint: true },
       ),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
   });
 
   it.each([
@@ -197,7 +199,7 @@ describe("remote MCP URL policy", () => {
   it("allows a hostname that resolves privately only when the escape is enabled", async () => {
     const lanResolver = async () => [{ address: "10.1.2.3", family: 4 as const }];
     await expect(assertSafeRemoteUrl("https://mcp.lan.test/mcp", lanResolver)).rejects.toThrow(
-      "private address",
+      "Không thể kết nối đến máy chủ trong mạng riêng.",
     );
     await expect(
       assertSafeRemoteUrl("https://mcp.lan.test/mcp", lanResolver, { allowPrivateEndpoint: true }),
@@ -232,21 +234,21 @@ describe("remote MCP URL policy", () => {
       assertSafeRemoteUrl("https://connectors.example.test/mcp", async () => [
         { address: "10.1.2.3", family: 4 as const },
       ]),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
   });
 
   it("rejects MagicDNS hosts for users without the private-endpoint escape", async () => {
     const magicDns = "https://box.tail12345.ts.net/openapi.json";
     await expect(
       assertSafeRemoteUrl(magicDns, async () => [{ address: "100.64.1.2", family: 4 as const }]),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     await expect(
       assertSafeRemoteUrl(
         magicDns,
         async () => [{ address: "fd7a:115c:a1e0:ab12:4843:cd96:6265:6667", family: 6 as const }],
         { allowPrivateEndpoint: false },
       ),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
 
     const safeLookup = createSafeLookup(async () => [{ address: "100.119.57.55", family: 4 }]);
     const error = await new Promise<Error | null>((resolve) => {
@@ -254,7 +256,7 @@ describe("remote MCP URL policy", () => {
         resolve(lookupError);
       });
     });
-    expect(error).toMatchObject({ message: "Connector URL resolves to a private address" });
+    expect(error).toMatchObject({ message: "Không thể kết nối đến máy chủ trong mạng riêng." });
   });
 
   it("allows both halves of a MagicDNS answer with the private-endpoint escape", async () => {
@@ -285,7 +287,7 @@ describe("remote MCP URL policy", () => {
       assertSafeRemoteUrl("https://box.tail12345.ts.net/mcp", async () => [
         { address: "fd00:1234::1", family: 6 as const },
       ]),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
   });
 
   it("still rejects raw Tailscale CGNAT IP literals", async () => {
@@ -299,22 +301,22 @@ describe("remote MCP URL policy", () => {
       assertSafeRemoteUrl("https://box.tail12345.ts.net/openapi.json", async () => [
         { address: "127.0.0.1", family: 4 as const },
       ]),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     await expect(
       assertSafeRemoteUrl("https://box.tail12345.ts.net/openapi.json", async () => [
         { address: "10.1.2.3", family: 4 as const },
       ]),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     await expect(
       assertSafeRemoteUrl("https://box.tail12345.ts.net/openapi.json", async () => [
         { address: "169.254.169.254", family: 4 as const },
       ]),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     await expect(
       assertSafeRemoteUrl("https://box.tail12345.ts.net/openapi.json", async () => [
         { address: "100.100.100.200", family: 4 as const },
       ]),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
   });
 
   it("rejects private addresses in the lookup used by the network connection", async () => {
@@ -324,7 +326,7 @@ describe("remote MCP URL policy", () => {
         resolve(lookupError);
       });
     });
-    expect(error).toMatchObject({ message: "Connector URL resolves to a private address" });
+    expect(error).toMatchObject({ message: "Không thể kết nối đến máy chủ trong mạng riêng." });
   });
 
   it("permits verified loopback addresses for localhost HTTP through the guarded Agent lookup", async () => {
@@ -349,7 +351,7 @@ describe("remote MCP URL policy", () => {
       });
     });
     expect(reboundError).toMatchObject({
-      message: "Connector URL resolves to a private address",
+      message: "Không thể kết nối đến máy chủ trong mạng riêng.",
     });
 
     const publicLoopbackLookup = createSafeLookup(loopbackResolver);
@@ -359,7 +361,7 @@ describe("remote MCP URL policy", () => {
       });
     });
     expect(publicError).toMatchObject({
-      message: "Connector URL resolves to a private address",
+      message: "Không thể kết nối đến máy chủ trong mạng riêng.",
     });
 
     const nonOwnerError = await new Promise<Error | null>((resolve) => {
@@ -368,7 +370,7 @@ describe("remote MCP URL policy", () => {
       });
     });
     expect(nonOwnerError).toMatchObject({
-      message: "Connector URL resolves to a private address",
+      message: "Không thể kết nối đến máy chủ trong mạng riêng.",
     });
 
     expect(undiciFetch).not.toBe(globalThis.fetch);
@@ -380,7 +382,7 @@ describe("remote MCP URL policy", () => {
       );
       expect(error).toBeInstanceOf(Error);
       expect((error as Error).message).toMatch(/^Could not reach localhost:59999/);
-      expect((error as Error).message).not.toMatch(/private address/);
+      expect((error as Error).message).not.toMatch(/mạng riêng/);
     } finally {
       await safeFetch.close();
     }
@@ -1222,7 +1224,7 @@ describe("safe MCP redirect following", () => {
       {
         from: "https://private.example/api/mcp",
         to: "https://www.private.example/api/mcp",
-        expected: /private|refused/i,
+        expected: /mạng riêng|refused/i,
       },
     ];
     for (const item of cases) {

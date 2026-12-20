@@ -280,7 +280,7 @@ describe("MCP transport seam", () => {
           resolveHostname: async () => [{ address: "169.254.169.254", family: 4 }],
         },
       }),
-    ).rejects.toThrow("private address");
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     expect(fetchImpl).not.toHaveBeenCalled();
     await session.close();
   });
@@ -658,11 +658,11 @@ describe("MCP transport seam", () => {
       );
       try {
         await expect(safeFetch(`${origin}/.well-known/oauth-protected-resource`)).rejects.toThrow(
-          "private",
+          "Không thể kết nối đến máy chủ trong mạng riêng.",
         );
         await expect(
           safeFetch(`${origin}/token`, { method: "POST", body: "fake-token-body" }),
-        ).rejects.toThrow("private");
+        ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
         expect(fetchImpl).not.toHaveBeenCalled();
       } finally {
         await safeFetch.close();

@@ -33,17 +33,17 @@ describe("egress refusals", () => {
       /^URL resolves to a private address\..*Fake-IP DNS/,
     );
     await expect(assertSafeRemoteUrl("https://mcp.example.test/", resolve)).rejects.toThrow(
-      /^Connector URL resolves to a private address\..*Fake-IP DNS/,
+      /^Không thể kết nối đến máy chủ trong mạng riêng\..*Fake-IP DNS/,
     );
   });
 
   it("records a connector URL aimed at the cloud metadata endpoint", async () => {
     const refusal = assertSafeRemoteUrl("https://169.254.169.254/latest/meta-data");
     // Metadata hosts stay blocked even with the private-endpoint setting, so the refusal must not offer it.
-    await expect(refusal).rejects.toThrow("private host");
+    await expect(refusal).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     await expect(refusal).rejects.not.toThrow("MCP_ALLOW_PRIVATE_ENDPOINT");
     expect(refusals()).toEqual([
-      { host: "169.254.169.254", reason: "Connector URL targets a private host" },
+      { host: "169.254.169.254", reason: "Không thể kết nối đến máy chủ trong mạng riêng." },
     ]);
   });
 
@@ -52,9 +52,9 @@ describe("egress refusals", () => {
     const error = await new Promise<Error | null>((resolve) =>
       lookup("rebind.example.test", {}, (failure) => resolve(failure)),
     );
-    expect(error?.message).toContain("private");
+    expect(error?.message).toContain("Không thể kết nối đến máy chủ trong mạng riêng.");
     expect(refusals()).toEqual([
-      { host: "rebind.example.test", reason: "Connector URL resolves to a private address" },
+      { host: "rebind.example.test", reason: "Không thể kết nối đến máy chủ trong mạng riêng." },
     ]);
   });
 
