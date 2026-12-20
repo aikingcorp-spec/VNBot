@@ -20,7 +20,14 @@ export const CAPABILITY_TOOLS: Record<CapabilityId, readonly BuiltinToolName[]> 
     "launch_app",
   ],
   media: ["generate_image", "generate_video", "render_plot"],
-  memory: ["remember", "save_shared_memory", "search_history"],
+  memory: [
+    "remember",
+    "save_memory",
+    "recall_memory",
+    "reflect_memory",
+    "read_memory_archive",
+    "search_history",
+  ],
   addTools: ["add_mcp_server", "connect_app"],
 };
 

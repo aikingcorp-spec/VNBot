@@ -26,7 +26,8 @@ def app_json(version, icon_key=None):
     The pretty layout keeps a clean merge possible: two sides that adopt the same
     version and touch disjoint keys merge without a conflict.
     """
-    extra = {"eas": {"projectId": "test"}}
+    # An older manifest may identify another project. The workflow must use the release environment.
+    extra = {"eas": {"projectId": "legacy-manifest-project"}}
     if icon_key is not None:
         extra["iconKey"] = icon_key
     return json.dumps({"expo": {"version": version, "extra": extra}}, indent=2) + "\n"
@@ -293,11 +294,12 @@ class OtaBaseStepTests(OtaBaseTestCase):
             raise AssertionError("the OTA step run block did not extract cleanly")
         return script
 
-    def run_step(self, response, transport_failure=False):
+    def run_step(self, response, transport_failure=False, project_id="vnbot-test-project"):
         """Run the extracted step and return its publish line and step summary."""
         stub = pathlib.Path(tempfile.mkdtemp(prefix="ota-base-curl-"))
         self.addCleanup(shutil.rmtree, stub, ignore_errors=True)
         response_file = stub / "response"
+        self.request_file = stub / "request"
         response_file.write_text(response)
         (stub / "curl").write_text(
             "#!/usr/bin/env bash\n"
@@ -313,8 +315,9 @@ class OtaBaseStepTests(OtaBaseTestCase):
             os.environ,
             PATH=f"{stub}:{os.environ['PATH']}",
             OTA_CURL_RESPONSE_FILE=str(response_file),
-            OTA_CURL_REQUEST_FILE=str(stub / "request"),
+            OTA_CURL_REQUEST_FILE=str(self.request_file),
             EXPO_TOKEN="test-token",
+            RAKAZO_EXPO_PROJECT_ID=project_id,
             GITHUB_SHA=self.repo.head,
             GITHUB_STEP_SUMMARY=str(stub / "summary"),
             GITHUB_OUTPUT=str(stub / "output"),
@@ -327,14 +330,22 @@ class OtaBaseStepTests(OtaBaseTestCase):
             env=env,
             check=True,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
         )
         publish = (stub / "output").read_text().strip()
-        request = json.loads((stub / "request").read_text())
+        request = json.loads(self.request_file.read_text())
+        self.assertEqual(request["variables"]["id"], project_id)
         self.assertEqual(request["variables"]["runtime"], RUNTIME)
         self.assertIn("filter: { runtimeVersions: [$runtime] }", request["query"])
         self.assertIn(publish, ("publish=true", "publish=false"))
         return publish, (stub / "summary").read_text()
+
+    def test_unconfigured_project_stops_before_contacting_expo(self):
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            self.run_step(NO_UPDATES, project_id="")
+        self.assertIn("RAKAZO_EXPO_PROJECT_ID", failure.exception.stderr)
+        self.assertFalse(self.request_file.exists())
 
     def test_blocks_when_no_update_was_published_for_the_runtime(self):
         publish, summary = self.run_step(NO_UPDATES)
@@ -387,7 +398,7 @@ class OtaBaseStepTests(OtaBaseTestCase):
 
     def test_classifies_source_from_every_workspace_package_the_bundle_imports(self):
         tokens = "packages/ui-tokens/src/index.ts"
-        icon = "packages/ui-tokens/assets/Rakazo.icon/icon.json"
+        icon = "packages/ui-tokens/assets/VNBot.icon/icon.json"
         eligible = "Mobile OTA eligible"
         for files, expected, summary_line in (
             ({tokens: "export const a = 1;\n"}, "publish=true", eligible),
@@ -396,7 +407,7 @@ class OtaBaseStepTests(OtaBaseTestCase):
             ({"packages/logging/src/monitoring.ts": "export const m = 1;\n"}, "publish=true", eligible),
             ({"packages/i18n/locales/de/messages.po": 'msgid "Save"\n'}, "publish=true", eligible),
             ({"packages/i18n/src/cron.ts": "export const c = 1;\n"}, "publish=true", eligible),
-            ({"packages/i18n/package.json": "{}\n"}, "publish=false", "packages/i18n/package.json"),
+            ({"packages/i18n/package.json": '{"exports":{"./x":"./src/x.ts"}}\n'}, "publish=true", eligible),
             ({icon: "{}\n"}, "publish=false", icon),
             ({tokens: "export const a = 3;\n", SWIFT_FILE: "import UIKit\n"}, "publish=false", SWIFT_FILE),
             ({"packages/db/src/database/client.ts": "export const db = 1;\n"}, "publish=false", "No mobile OTA needed"),
@@ -407,6 +418,27 @@ class OtaBaseStepTests(OtaBaseTestCase):
                 publish, summary = self.run_step(updates_response(update(published, RUNTIME)))
                 self.assertEqual(publish, expected)
                 self.assertIn(summary_line, summary)
+
+    def test_blocks_when_a_shared_package_moves_a_dependency_between_groups(self):
+        before = (
+            "importers:\n"
+            "  apps/mobile:\n"
+            "    dependencies:\n"
+            "      '@rakazo/chat-ui':\n"
+            "        specifier: workspace:*\n"
+            "        version: link:../../packages/chat-ui\n"
+            "  packages/chat-ui:\n"
+            "    devDependencies:\n"
+            "      foo-native:\n"
+            "        specifier: 1.0.0\n"
+            "        version: 1.0.0\n"
+            "snapshots:\n"
+            "  foo-native@1.0.0: {}\n"
+        )
+        after = before.replace("    devDependencies:\n", "    dependencies:\n")
+        out_before = subprocess.check_output(["node", str(DEPENDENCY_TREE)], input=before, text=True)
+        out_after = subprocess.check_output(["node", str(DEPENDENCY_TREE)], input=after, text=True)
+        self.assertNotEqual(out_before, out_after)
 
 
 if __name__ == "__main__":

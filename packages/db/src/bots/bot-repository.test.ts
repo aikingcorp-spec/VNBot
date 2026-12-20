@@ -37,6 +37,7 @@ const baseBot = {
 
 function reposFor(memoryScope: string | null) {
   const prisma = {
+    spacePolicy: { findUnique: async () => null },
     bot: {
       findMany: vi.fn(async () => [{ ...baseBot, memoryScope }]),
     },
@@ -49,6 +50,25 @@ function reposFor(memoryScope: string | null) {
 }
 
 describe("createRepos.listBots", () => {
+  it("shows a personal connection only to its owner in the same Space", async () => {
+    const modelCredentialId = "private-account";
+    const repos = createRepos({
+      spaceMember: { findUnique: async () => ({ role: "member" }) },
+      spacePolicy: { findUnique: async () => null },
+      bot: { findMany: async () => [{ ...baseBot, modelCredentialId }] },
+      userModelCredential: {
+        findMany: async ({ where }: { where: { userId: string } }) =>
+          where.userId === actor.userId ? [{ id: modelCredentialId }] : [],
+      },
+      run: { findMany: async () => [] },
+      $queryRaw: async () => [],
+    } as unknown as PrismaClient);
+    expect((await repos.listBots(actor))[0]?.modelCredentialId).toBe(modelCredentialId);
+    const member = await repos.listBots({ ...actor, userId: "member" });
+    expect(member[0]).toMatchObject({ modelCredentialId: null, modelConnectionUnavailable: true });
+    expect(JSON.stringify(member)).not.toContain(modelCredentialId);
+  });
+
   it.each([undefined, "rakazo"])(
     "preserves appearance metadata on reload (set=%s)",
     async (avatarSet) => {
@@ -56,6 +76,7 @@ describe("createRepos.listBots", () => {
         (color, index) => ({ ...baseBot, id: `bot-${index}`, color, avatarSet }),
       );
       const prisma = {
+        spacePolicy: { findUnique: async () => null },
         bot: { findMany: vi.fn(async () => rows) },
         run: { findMany: vi.fn(async () => []) },
         $queryRaw: vi.fn(async () => []),
@@ -88,6 +109,7 @@ describe("createRepos.listBots", () => {
 
   it("classifies initial preview runs once across bots, including non-peer results", async () => {
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: {
         findMany: vi.fn(async () =>
           ["one", "two"].map((id) => ({
@@ -120,6 +142,7 @@ describe("createRepos.listBots", () => {
 
   it("classifies unseen runs in older pages and retains negative results between pages", async () => {
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: {
         findMany: vi.fn(async () => [
           {
@@ -193,6 +216,7 @@ describe("createRepos.listBots", () => {
       },
     ]);
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: {
         findMany,
       },
@@ -238,6 +262,7 @@ describe("createRepos.listBots", () => {
 
   it("skips a peer-run preview tail when the receipt is outside the window", async () => {
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: {
         findMany: vi.fn(async () => [
           {
@@ -280,6 +305,7 @@ describe("createRepos.listBots", () => {
       { seq: 1, blocks: [{ kind: "text", text: "Earlier-window answer" }] },
     ]);
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: { findMany: vi.fn(async () => [baseBot]) },
       run: { findMany: vi.fn(async () => [{ id: "run-peer", trigger: "bot_message" }]) },
       $queryRaw: vi.fn(async () => [
@@ -348,6 +374,7 @@ describe("createRepos.listBots", () => {
         },
       ]);
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: { findMany: vi.fn(async () => [baseBot]) },
       run: { findMany: vi.fn(async () => [{ id: "run-peer" }]) },
       $queryRaw: queryRaw,
@@ -379,6 +406,7 @@ describe("createRepos.listBots", () => {
       },
     ]);
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: { findMany: vi.fn(async () => [baseBot]) },
       run: { findMany: vi.fn(async () => [{ id: "run-peer" }]) },
       $queryRaw: queryRaw,
@@ -410,6 +438,7 @@ describe("createRepos.listBots", () => {
         { id: "older", blocks: [{ kind: "text", text: "Older" }] },
       ]);
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: { findMany: vi.fn(async () => [baseBot]) },
       run: { findMany: vi.fn(async () => []) },
       $queryRaw: vi
@@ -436,6 +465,7 @@ describe("createRepos.listBots", () => {
 
   it("dates the row by its newest message, not the bot's last settings write", async () => {
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       bot: {
         findMany: vi.fn(async () => [
           {
@@ -537,9 +567,13 @@ describe("createRepos.listSpaceBotsForSpaces", () => {
         threadStatus: "idle",
         runErrorId: "run-failed",
         updatedAt: "2026-08-19T12:00:00.000Z",
+        conversationMode: "shared",
+        access: "space",
+        canEdit: true,
+        canManageAccess: false,
       },
     ]);
-    const query = findMany.mock.calls[0]![0];
+    const query = findMany.mock.calls.at(-1)![0];
     expect(query.select.thread).toEqual(
       expect.objectContaining({
         select: expect.not.objectContaining({
@@ -547,7 +581,12 @@ describe("createRepos.listSpaceBotsForSpaces", () => {
         }),
       }),
     );
-    expect(query.where).toEqual(expect.objectContaining({ spaceId: { in: ["ws-2"] } }));
+    expect(query.where).toEqual(
+      expect.objectContaining({
+        archivedAt: null,
+        OR: [expect.objectContaining({ spaceId: { in: ["ws-2"] } })],
+      }),
+    );
     expect(query.select).not.toHaveProperty("description");
     expect(query.select).not.toHaveProperty("instructions");
     expect(query.select).not.toHaveProperty("computer");
@@ -558,12 +597,14 @@ describe("createRepos.reorderBots", () => {
   function reorderRepos(ids: string[]) {
     const update = vi.fn().mockResolvedValue({});
     const tx = {
+      spacePolicy: { findUnique: async () => null },
       bot: {
         findMany: vi.fn().mockResolvedValue(ids.map((id) => ({ id }))),
         update,
       },
     };
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       $transaction: vi.fn((run: (client: typeof tx) => Promise<void>) => run(tx)),
     };
     return { repos: createRepos(prisma as unknown as PrismaClient), update };
@@ -580,6 +621,22 @@ describe("createRepos.reorderBots", () => {
       where: { id: "bot-1" },
       data: { position: 1 },
     });
+  });
+
+  it("rejects a roster reorder after a different order has already been saved", async () => {
+    const { repos, update } = reorderRepos(["bot-2", "bot-1"]);
+    await expect(
+      repos.reorderBots(actor, ["bot-1", "bot-2"], ["bot-1", "bot-2"]),
+    ).rejects.toMatchObject({ kind: "CONFLICT" });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("reports a stale order if a bot was added since the client read the roster", async () => {
+    const { repos, update } = reorderRepos(["bot-1", "bot-2", "new-bot"]);
+    await expect(
+      repos.reorderBots(actor, ["bot-2", "bot-1"], ["bot-1", "bot-2"]),
+    ).rejects.toMatchObject({ kind: "CONFLICT" });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("rejects partial or foreign bot lists before writing", async () => {
@@ -605,6 +662,7 @@ it("finds incoming calls independently of the sidebar message window", async () 
   ];
   const messageQuery = vi.fn(async () => [{ threadId: "thread-1", role: "bot", blocks }]);
   const prisma = {
+    spacePolicy: { findUnique: async () => null },
     bot: {
       findMany: vi.fn(async () => [
         baseBot,
@@ -648,6 +706,7 @@ describe("createRepos.createBot computer", () => {
     const upserts: string[] = [];
     let computer = { id: "", scope: "team" };
     const tx = {
+      spacePolicy: { findUnique: async () => null },
       $queryRaw: vi.fn(async () => []),
       spaceMember: {
         findUnique: vi.fn(async () => ({ organizationId: "org-1", space: { deletingAt: null } })),
@@ -675,6 +734,7 @@ describe("createRepos.createBot computer", () => {
       memoryDocument: { create: vi.fn(async () => ({})) },
     };
     const prisma = {
+      spacePolicy: { findUnique: async () => null },
       deploymentSettings: { findUnique: vi.fn(async () => null) },
       space: { findUnique: vi.fn(async () => null) },
       $transaction: vi.fn(async (run: (client: typeof tx) => Promise<unknown>) => run(tx)),

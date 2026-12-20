@@ -11,7 +11,7 @@ download_ref=main
 if [[ "$image_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   download_ref="$image_tag"
 fi
-DOWNLOAD_BASE="${RAKAZO_DOWNLOAD_BASE:-https://raw.githubusercontent.com/elie222/rakazo/${download_ref}/infra/compose}"
+DOWNLOAD_BASE="${RAKAZO_DOWNLOAD_BASE:-https://raw.githubusercontent.com/aikingcorp-spec/vnbot/${download_ref}/infra/compose}"
 while [[ "$DOWNLOAD_BASE" == */ ]]; do
   DOWNLOAD_BASE="${DOWNLOAD_BASE%/}"
 done
@@ -33,6 +33,15 @@ readonly EGRESS_SCRIPT="restrict-computer-egress.sh"
 readonly RELEASE_COMPOSE="docker-compose.yml"
 readonly RELEASE_NETWORK="computer-network.sh"
 
+if [[ ${1:-} == --setup-link && $# == 1 ]]; then
+  setup_files=(-f "$COMPOSE_FILE")
+  if [[ -f "$OVERRIDE_FILE" ]]; then
+    setup_files+=(-f "$OVERRIDE_FILE")
+  fi
+  exec docker compose --env-file "$ENV_FILE" "${setup_files[@]}" exec -T api node dist/cli/first-account-link.js
+fi
+
+auto_update=false
 prepare_only=false
 skip_existing=false
 pull_never=false
@@ -46,6 +55,9 @@ fi
 
 for arg in "$@"; do
   case "$arg" in
+    --auto-update)
+      auto_update=true
+      ;;
     --prepare-only)
       prepare_only=true
       ;;
@@ -62,7 +74,7 @@ for arg in "$@"; do
       offline=true
       ;;
     *)
-      echo "Usage: bash install-images.sh [--prepare-only] [--local] [--pull-never] [--offline]" >&2
+      echo "Usage: bash install-images.sh [--auto-update] [--prepare-only] [--local] [--pull-never] [--offline] or bash install-images.sh --setup-link" >&2
       exit 2
       ;;
   esac
@@ -92,6 +104,28 @@ trap cleanup EXIT
 fail() {
   echo "VNBot setup failed: $*" >&2
   exit 1
+}
+
+if [[ "$auto_update" == true ]]; then
+  [[ "$customer_release" == false && "$pull_never" == false ]] ||
+    fail "--auto-update requires the online Community image installer."
+  [[ ! -e "$ENV_FILE" ]] ||
+    fail "--auto-update is for new installations. See docs/self-host-upgrading.md to update existing settings."
+  [[ -z "${RAKAZO_AUTO_UPDATE_INTERVAL_HOURS+x}" && -z "${COMPOSE_PROFILES+x}" ]] ||
+    fail "Unset schedule and profile overrides before using --auto-update."
+fi
+
+# Resolve shell, dotenv and overrides exactly as Compose will before pulling or starting.
+check_release_sources() {
+  local images image
+  images=$("$@" config --images </dev/null) || fail "could not resolve Compose image sources."
+  while IFS= read -r image; do
+    case "$image" in
+      ghcr.io/elie222/rakazo/*|ghcr.io/rakazobot/rakazo/*)
+        fail "this configuration still selects Rakazo images. Update the repository prefix to ghcr.io/aikingcorp-spec/vnbot in .env, shell variables or Compose overrides; preserve your keys, volumes and tags."
+        ;;
+    esac
+  done <<< "$images"
 }
 
 required_files=("$COMPOSE_FILE" "$ENV_EXAMPLE")
@@ -274,7 +308,7 @@ if [[ "$customer_release" == true ]]; then
   fi
 
   release_compose=(docker compose -f "$RELEASE_COMPOSE")
-  "${release_compose[@]}" config --quiet
+  check_release_sources "${release_compose[@]}"
   bash "./$RELEASE_NETWORK"
   if [[ "$pull_never" == true ]]; then
     "${release_compose[@]}" up -d --pull never --wait --wait-timeout 480
@@ -285,8 +319,31 @@ if [[ "$customer_release" == true ]]; then
   exit 0
 fi
 
+updater_default_supported() {
+  local os security
+  [[ "$(uname -s)" == Linux ]] || return 1
+  [[ "$offline" != true && "$pull_never" != true ]] || return 1
+  [[ -z "${DOCKER_HOST:-}" ]] || return 1
+  [[ "$PWD" != *:* && "$PWD" != *[[:space:]]* ]] || return 1
+  if [[ "$prepare_only" != true ]]; then
+    [[ -S /var/run/docker.sock ]] || return 1
+    os=$(docker info --format '{{.OperatingSystem}}' 2>/dev/null) || return 1
+    [[ "$os" != *"Docker Desktop"* ]] || return 1
+    security=$(docker info --format '{{json .SecurityOptions}}' 2>/dev/null) || security=""
+    [[ "$security" != *rootless* ]] || return 1
+  fi
+  return 0
+}
+
 create_env() {
   local generated_encryption_key=false
+  local enable_updater=false
+  if updater_default_supported; then
+    enable_updater=true
+  fi
+  if [[ "$auto_update" == true && "$enable_updater" != true ]]; then
+    fail "--auto-update requires a supported Linux host with local Docker."
+  fi
   umask 077
   temporary_file=$(mktemp "./${ENV_FILE}.tmp.XXXXXX")
 
@@ -311,12 +368,37 @@ create_env() {
       "SANDBOX_SUPERVISOR_TOKEN="|"RAKAZO_UPDATER_TOKEN=")
         printf '%s=%s\n' "${line%%=*}" "$(openssl rand -hex 32)"
         ;;
+      "# COMPOSE_PROFILES=updater")
+        if [[ "$enable_updater" == true ]]; then
+          printf 'COMPOSE_PROFILES=updater\n'
+        else
+          printf '%s\n' "$line"
+        fi
+        ;;
+      "# RAKAZO_DEPLOY_DIR=/srv/rakazo")
+        if [[ "$enable_updater" == true ]]; then
+          printf 'RAKAZO_DEPLOY_DIR=%s\n' "$PWD"
+          if [[ -n "$override_present" ]]; then
+            printf 'RAKAZO_COMPOSE_FILE=%s:%s\n' "$COMPOSE_FILE" "$OVERRIDE_FILE"
+          fi
+        else
+          printf '%s\n' "$line"
+        fi
+        ;;
       *)
         printf '%s\n' "$line"
         ;;
     esac
   done < "$ENV_EXAMPLE" > "$temporary_file"
 
+  if [[ "$auto_update" == true ]]; then
+    grep -qx 'COMPOSE_PROFILES=updater' "$temporary_file" &&
+      grep -q '^RAKAZO_DEPLOY_DIR=.' "$temporary_file" &&
+      grep -q '^RAKAZO_UPDATER_TOKEN=.' "$temporary_file" ||
+      fail "This configuration template does not support automatic updates."
+    printf '\nRAKAZO_AUTO_UPDATE_INTERVAL_HOURS=6\n' >> "$temporary_file"
+    echo "VNBot will check for stable releases every six hours when the updater is running."
+  fi
   chmod 600 "$temporary_file"
   mv -- "$temporary_file" "$ENV_FILE"
   temporary_file=""
@@ -463,6 +545,7 @@ else
 fi
 
 validate_required_secrets
+check_release_sources docker compose --env-file "$ENV_FILE" "${compose_files[@]}"
 warn_unpassed_settings
 
 if [[ "$prepare_only" == true ]]; then

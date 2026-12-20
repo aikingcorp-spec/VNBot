@@ -1,8 +1,24 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { rememberedComputerKey } from "../src/lib/remembered-computer";
 import { portalFramePolicy } from "../src/remote-frame-policy";
 import { captureScreenshot } from "./helpers/helpers";
+
+function fetchPortalResource(route: Route, baseURL: string, cookie: string) {
+  const request = route.request();
+  const url = new URL(request.url());
+  return route.fetch({
+    url: new URL(url.pathname + url.search, baseURL).href,
+    headers: { ...request.headers(), cookie, origin: new URL(baseURL).origin },
+    // Reloading the portal can reset Vite module reads. Never replay session or RPC requests.
+    maxRetries:
+      request.method() === "GET" &&
+      request.resourceType() === "script" &&
+      url.pathname.startsWith("/src/")
+        ? 1
+        : 0,
+  });
+}
 
 test("the portal keeps a computer session isolated while its address stays on the portal", async ({
   page,
@@ -58,10 +74,7 @@ test("the portal keeps a computer session isolated while its address stays on th
       });
     if (url.pathname === "/rpc/remoteHosts/enter")
       return route.fulfill({ json: { json: { href: `${computer}/remote-enter#fixture-ticket` } } });
-    const response = await route.fetch({
-      url: new URL(url.pathname + url.search, baseURL).href,
-      headers: { ...request.headers(), cookie, origin: new URL(baseURL).origin },
-    });
+    const response = await fetchPortalResource(route, baseURL, cookie);
     const headers = { ...response.headers() };
     if (headers["content-type"]?.includes("text/html")) headers["content-security-policy"] = csp;
     return route.fulfill({ response, headers });
@@ -133,12 +146,11 @@ test("an invitation opened before sign-in reaches the computer after sign-in", a
     if (url.pathname === "/api/auth/get-session") return route.fulfill({ json: session });
     if (url.pathname === "/rpc/remoteHosts/enter") {
       entered += 1;
-      return route.fulfill({ json: { json: { href: `${computer}/remote-enter#fixture-ticket` } } });
+      return route.fulfill({
+        json: { json: { href: `${computer}/remote-enter#fixture-ticket-${entered}` } },
+      });
     }
-    const response = await route.fetch({
-      url: new URL(url.pathname + url.search, baseURL).href,
-      headers: { ...request.headers(), cookie, origin: new URL(baseURL).origin },
-    });
+    const response = await fetchPortalResource(route, baseURL, cookie);
     const headers = { ...response.headers() };
     if (headers["content-type"]?.includes("text/html"))
       headers["content-security-policy"] = `frame-src 'self' ${computer}`;
@@ -158,11 +170,12 @@ test("an invitation opened before sign-in reaches the computer after sign-in", a
   // Signed in, the sign-in page moves on to /remote-join inside the app, without a new page load.
   await page.goto(`${portal}/sign-in?next=%2Fremote-join`);
   await expect(page).toHaveURL(`${portal}/m/join-computer/app`);
-  expect(entered).toBeGreaterThan(0);
   const src = await page.locator('iframe[title="VNBot"]').getAttribute("src");
-  expect(new URLSearchParams(new URL(src ?? "").hash.slice(1)).get("invite")).toBe(
-    "fixture-invite",
-  );
+  // The join page checks access once, then the machine requests its own fresh ticket.
+  expect(entered).toBe(2);
+  const params = new URLSearchParams(new URL(src ?? "").hash.slice(1));
+  expect(params.get("ticket")).toBe("fixture-ticket-2");
+  expect(params.get("invite")).toBe("fixture-invite");
   await context.unrouteAll({ behavior: "ignoreErrors" });
 });
 
@@ -199,7 +212,9 @@ test("the remote entry keeps account switching available while loading, on error
   page,
   context,
 }, testInfo) => {
-  await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "en"));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("rakazo.uiLocale")) localStorage.setItem("rakazo.uiLocale", "en");
+  });
   const baseURL = testInfo.project.use.baseURL;
   if (!baseURL) throw new Error("The portal test needs the existing web server");
   await signInForPortal(page, `portal-exit-${Date.now()}@example.test`);
@@ -237,10 +252,7 @@ test("the remote entry keeps account switching available while loading, on error
         : route.fulfill({ json: { json: { kind: "unavailable", devices: [] } } });
     }
     return route.fulfill({
-      response: await route.fetch({
-        url: new URL(url.pathname + url.search, baseURL).href,
-        headers: { ...request.headers(), origin: new URL(baseURL).origin, cookie },
-      }),
+      response: await fetchPortalResource(route, baseURL, cookie),
     });
   });
   try {
@@ -258,10 +270,19 @@ test("the remote entry keeps account switching available while loading, on error
     await account.click();
     const logout = page.getByRole("menuitem", { name: "Log out", exact: true });
     await expect(logout).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Delete account" })).toBeVisible();
+    await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "vi");
+    await expect(page.getByTestId("remote-portal-empty")).toBeVisible();
+    await account.click();
+    const signOut = page.getByRole("menuitem", { name: "Đăng xuất", exact: true });
+    await expect(signOut).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Xóa tài khoản", exact: true })).toBeVisible();
     await captureScreenshot(page, testInfo, "remote-portal-empty-account-menu");
-    await logout.click();
+    await signOut.click();
     await expect(page).toHaveURL((url) => url.pathname === "/sign-in");
-    await expect(page.getByRole("textbox", { name: "Email", exact: true })).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "Thư điện tử", exact: true })).toHaveValue("");
   } finally {
     release();
   }
@@ -335,10 +356,7 @@ test("a remembered offline computer is not replaced by the only other ready comp
       return route.fulfill({ json: { json: { href: "https://host.example/should-not-open" } } });
     }
     return route.fulfill({
-      response: await route.fetch({
-        url: new URL(url.pathname + url.search, baseURL).href,
-        headers: { ...request.headers(), origin: new URL(baseURL).origin, cookie },
-      }),
+      response: await fetchPortalResource(route, baseURL, cookie),
     });
   });
   await page.goto("http://app.vnbot.run/app");

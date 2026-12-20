@@ -296,7 +296,9 @@ describe("desktop.oauth.open handler", () => {
 });
 
 describe("native sign-in recovery", () => {
-  const event = { sender: { once: vi.fn(), removeListener: vi.fn(), send: vi.fn() } } as never;
+  const event = {
+    sender: { isDestroyed: () => false, once: vi.fn(), removeListener: vi.fn(), send: vi.fn() },
+  } as never;
 
   it("opens HTTPS code pages without a listener, and redacts browser errors", async () => {
     const openExternal = vi
@@ -331,7 +333,12 @@ describe("native sign-in recovery", () => {
     launch.searchParams.set("redirect_uri", calendarCallback);
     const openExternal = vi.fn().mockResolvedValue(undefined);
     const handlers = createBrowserAuthHandlers(openExternal);
-    const sender = { once: vi.fn(), removeListener: vi.fn(), send: vi.fn() };
+    const sender = {
+      isDestroyed: () => false,
+      once: vi.fn(),
+      removeListener: vi.fn(),
+      send: vi.fn(),
+    };
     const app = { sender } as never;
 
     try {

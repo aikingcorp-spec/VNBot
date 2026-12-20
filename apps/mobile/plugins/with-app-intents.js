@@ -6,14 +6,17 @@ const { addPbxGroupWithOwnFiles } = require("./pbx-group");
 const INTENTS = path.join(__dirname, "..", "ios-intents");
 const WIDGETS = path.join(__dirname, "..", "ios-widgets");
 const APP_FILES = [
-  "RakazoIntents.swift",
+  "VNBotIntents.swift",
   "VoiceMessageRecorder.swift",
   "VoiceMessageActivity.swift",
 ];
 const WIDGET_TARGET = "RakazoWidgets";
 const NOTIFICATIONS = path.join(__dirname, "..", "modules", "rakazo-notifications", "ios");
 const WIDGET_FILES = [
-  "RakazoWidgets.swift",
+  "VNBotWidgets.swift",
+  "HomeBots.swift",
+  "PageWidget.swift",
+  "PageWidgetStore.swift",
   "WorkLiveActivity.swift",
   "VoiceMessageActivity.swift",
   "WorkActivityAttributes.swift",
@@ -61,6 +64,10 @@ function withAppIntents(config) {
     fs.copyFileSync(
       path.join(NOTIFICATIONS, "WorkActivityAttributes.swift"),
       path.join(widgetDir, "WorkActivityAttributes.swift"),
+    );
+    fs.copyFileSync(
+      path.join(NOTIFICATIONS, "PageWidgetStore.swift"),
+      path.join(widgetDir, "PageWidgetStore.swift"),
     );
     if (!project.pbxTargetByName(WIDGET_TARGET)) addWidgetTarget(config, project);
     // Also on an existing project, so a source added since its prebuild joins the widget.
@@ -116,10 +123,12 @@ function setWidgetBuildSettings(config, project) {
     Object.assign(entry.buildSettings, {
       APPLICATION_EXTENSION_API_ONLY: "YES",
       CODE_SIGN_STYLE: "Automatic",
+      CODE_SIGN_ENTITLEMENTS: `${WIDGET_TARGET}/RakazoWidgets.entitlements`,
+      PRODUCT_BUNDLE_IDENTIFIER: `"${config.ios.bundleIdentifier}.widgets"`,
+      RAKAZO_APP_ID: config.ios.bundleIdentifier,
       CURRENT_PROJECT_VERSION: config.ios?.buildNumber ?? "1",
       GENERATE_INFOPLIST_FILE: "NO",
       INFOPLIST_FILE: `${WIDGET_TARGET}/Info.plist`,
-      // Record Message needs iOS 18, as does the bots-at-work card, and the widget only draws activities.
       IPHONEOS_DEPLOYMENT_TARGET: "18.0",
       MARKETING_VERSION: config.version ?? "1.0",
       SWIFT_VERSION: "5.0",

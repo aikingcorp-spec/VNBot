@@ -41,7 +41,7 @@ const publishWorkflow = parse(readFileSync(publishWorkflowFile, "utf8")) as {
 const interpolated = (name: string, fallback = "") => `\${${name}:-${fallback}}`;
 
 const appServices = ["api", "worker", "web", "supervisor", "migrate"] as const;
-const FIRST_PARTY_IMAGE = /ghcr\.io\/elie222\/rakazo\/([a-z0-9][a-z0-9._-]*)/g;
+const FIRST_PARTY_IMAGE = /ghcr\.io\/aikingcorp-spec\/vnbot\/([a-z0-9][a-z0-9._-]*)/g;
 
 function firstPartyImageNames(value: unknown): string[] {
   if (typeof value !== "string") return [];
@@ -62,16 +62,17 @@ describe("the images compose file", () => {
       "migrate",
       "postgres",
       "supervisor",
+      "tailscale",
       "tailscale-ingress",
       "updater",
       "web",
       "worker",
     ]);
     for (const service of appServices) {
-      expect(compose.services[service]?.image).toContain("ghcr.io/elie222/rakazo/app");
+      expect(compose.services[service]?.image).toContain("ghcr.io/aikingcorp-spec/vnbot/app");
       expect(compose.services[service]?.image).toContain("RAKAZO_IMAGE_TAG");
     }
-    expect(compose.services.computer?.image).toContain("ghcr.io/elie222/rakazo/computer");
+    expect(compose.services.computer?.image).toContain("ghcr.io/aikingcorp-spec/vnbot/computer");
     expect(compose.services.computer?.pull_policy).toBe("missing");
     expect(compose.services.computer?.image).toContain("RAKAZO_COMPUTER_IMAGE_TAG");
     expect(compose.services.postgres?.image).toMatch(
@@ -84,7 +85,9 @@ describe("the images compose file", () => {
     expect(firstPartyImageNames(null)).toEqual([]);
     expect(firstPartyImageNames(true)).toEqual([]);
     expect(firstPartyImageNames(7091)).toEqual([]);
-    expect(firstPartyImageNames("ghcr.io/elie222/rakazo/computer:edge")).toEqual(["computer"]);
+    expect(firstPartyImageNames("ghcr.io/aikingcorp-spec/vnbot/computer:edge")).toEqual([
+      "computer",
+    ]);
   });
 
   it("defaults application and computer images to stable releases", () => {
@@ -101,7 +104,7 @@ describe("the images compose file", () => {
     const updater = compose.services.updater;
     expect(updater?.profiles).toEqual(["updater"]);
     expect(updater?.environment?.RAKAZO_COMPUTER_IMAGE).toBe(
-      interpolated("RAKAZO_COMPUTER_IMAGE", "ghcr.io/elie222/rakazo/computer"),
+      interpolated("RAKAZO_COMPUTER_IMAGE", "ghcr.io/aikingcorp-spec/vnbot/computer"),
     );
     expect(updater?.ports).toBeUndefined();
     expect(updater?.env_file).toBeUndefined();
@@ -119,7 +122,14 @@ describe("the images compose file", () => {
     expect(updater?.volumes).toContain(
       `${interpolated("RAKAZO_DEPLOY_DIR", "/srv/rakazo")}:${interpolated("RAKAZO_DEPLOY_DIR", "/srv/rakazo")}`,
     );
-    expect(compose.services.api?.environment?.RAKAZO_UPDATER_TOKEN).toBeUndefined();
+    expect(compose.services.api?.networks).toContain("control");
+    expect(compose.services.api?.environment?.RAKAZO_UPDATER_URL).toBe(
+      interpolated("RAKAZO_UPDATER_URL", "http://updater:7092"),
+    );
+    expect(compose.services.api?.environment?.RAKAZO_UPDATER_TOKEN).toBe(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: this is the literal Compose expression
+      "${RAKAZO_UPDATER_TOKEN:-}",
+    );
     expect(compose.services.worker?.environment?.RAKAZO_UPDATER_TOKEN).toBeUndefined();
   });
 

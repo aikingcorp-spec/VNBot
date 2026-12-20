@@ -34,7 +34,8 @@ import {
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { AgentImportServices, Built } from "./agent-import.js";
-import { requestDigest, savedTimeZone, writeImportedBot } from "./agent-import.js";
+import { savedTimeZone, writeImportedBot } from "./agent-import.js";
+import { requestDigest } from "./agent-import-digest.js";
 import { resolveSharePackages } from "./bot-share-packages.js";
 import { portableBotSnapshot } from "./portable-bot-snapshot.js";
 
@@ -284,6 +285,7 @@ export function botSharePlan(snapshot: BotShareSnapshot, recipientTimezone: stri
     routines,
     apiKeys: [],
     leftovers: [],
+    workspaceFiles: [],
     skipped: [],
   };
   return {
@@ -355,7 +357,7 @@ export async function createBotShare(
           {
             sourceBotId: input.botId,
             position: 0,
-            snapshot: snapshot as unknown as Prisma.InputJsonValue,
+            snapshot: JSON.parse(JSON.stringify(snapshot)) as Prisma.InputJsonValue,
           },
         ],
       },
@@ -717,6 +719,7 @@ async function snapshotImportRequest<PreparedKey>(
       routines: snapshot.routines.map((_, index) => `routine-${index}`),
       apiKeys: [],
       leftovers: [],
+      workspaceFiles: [],
     },
     build: async () => {
       const built = botSharePlan(snapshot, await savedTimeZone(services.prisma, actor));

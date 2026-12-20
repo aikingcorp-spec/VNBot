@@ -27,7 +27,7 @@ chmod +x "$tmp/bin/docker" "$tmp/bin/curl"
 cp "$root/docker-compose.images.yml" "$root/.env.images.example" "$tmp/cwd/"
 
 run_install() {
-  (cd "$tmp/cwd" && PATH="$tmp/bin:$PATH" bash "$src" --local --prepare-only 2>&1)
+  (cd "$tmp/cwd" && PATH="$tmp/bin:$PATH" bash "$src" --local --prepare-only "$@" 2>&1)
 }
 
 out="$(run_install)" || fail "first run failed: $out"
@@ -45,7 +45,12 @@ for name in BETTER_AUTH_SECRET ENCRYPTION_KEY SCREEN_PROXY_SECRET SANDBOX_SUPERV
   existing="$(sed -n "s/^${name}=//p" "$tmp/cwd/.env")"
   [[ "$existing" != "$updater_token" ]] || fail "updater token reuses an application secret"
 done
-! grep -q '^COMPOSE_PROFILES=' "$tmp/cwd/.env" || fail "updater profile enabled without consent"
+if [[ "$(uname -s)" == Linux ]]; then
+  grep -qx 'COMPOSE_PROFILES=updater' "$tmp/cwd/.env" || fail "updater profile was not enabled on Linux"
+  grep -qx "RAKAZO_DEPLOY_DIR=$tmp/cwd" "$tmp/cwd/.env" || fail "deploy dir was not recorded on Linux"
+else
+  ! grep -q '^COMPOSE_PROFILES=' "$tmp/cwd/.env" || fail "updater profile enabled on non-Linux host"
+fi
 
 printf '\nRAKAZO_IMAGE_TAG_PREVIOUS=sha-1111111111111111111111111111111111111111\nRAKAZO_COMPUTER_IMAGE_TAG_PREVIOUS=sha-1111111111111111111111111111111111111111\n' >> "$tmp/cwd/.env"
 again="$(run_install)" || fail "second run failed: $again"
@@ -54,6 +59,24 @@ again="$(run_install)" || fail "second run failed: $again"
 [[ "$again" != *"Back up ENCRYPTION_KEY"* ]] || fail "notice repeated for an existing key: $again"
 [[ "$again" != *"$key"* ]] || fail "the installer printed the key on rerun"
 [[ "$(sed -n 's/^RAKAZO_UPDATER_TOKEN=//p' "$tmp/cwd/.env")" == "$updater_token" ]] || fail "existing updater token changed"
+
+if grep -q '^RAKAZO_AUTO_UPDATE_INTERVAL_HOURS=' "$tmp/cwd/.env"; then
+  fail "scheduled updates enabled without consent"
+fi
+if run_install --auto-update >/dev/null; then fail "existing settings replaced"; fi
+[[ "$(sed -n 's/^ENCRYPTION_KEY=//p' "$tmp/cwd/.env")" == "$key" ]] || fail "existing key changed"
+mv "$tmp/cwd/.env" "$tmp/previous"
+if run_install --auto-update --offline >/dev/null; then fail "offline auto-update allowed"; fi
+[[ ! -e "$tmp/cwd/.env" ]] || fail "failed setup wrote settings"
+if [[ "$(uname -s)" == Linux ]]; then
+  run_install --auto-update >/dev/null || fail "stable updates not enabled"
+  grep -qx 'COMPOSE_PROFILES=updater' "$tmp/cwd/.env" || fail "updater profile missing"
+  grep -qx 'RAKAZO_AUTO_UPDATE_INTERVAL_HOURS=6' "$tmp/cwd/.env" || fail "schedule missing"
+  run_install >/dev/null || fail "rerun failed"
+  grep -qx 'RAKAZO_AUTO_UPDATE_INTERVAL_HOURS=6' "$tmp/cwd/.env" || fail "rerun changed schedule"
+else
+  mv "$tmp/previous" "$tmp/cwd/.env"
+fi
 
 # A template that already carries a key is not a newly generated one.
 rm "$tmp/cwd/.env"

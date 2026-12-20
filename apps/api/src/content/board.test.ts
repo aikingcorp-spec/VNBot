@@ -4,6 +4,8 @@ import { expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 
+const unpausedSpace = { findUnique: async () => null };
+
 const actor: Actor = {
   spaceId: "space-1",
   userId: "user-1",
@@ -11,9 +13,37 @@ const actor: Actor = {
   isDeploymentOwner: true,
 };
 
+it.each([{ labs: [] }, { labs: ["board"] }])(
+  "refuses every ticket route in a paused Space regardless of automation settings (%j)",
+  async ({ labs }) => {
+    const query = vi.fn(() => {
+      throw new Error("Unexpected database access");
+    });
+    const prisma = new Proxy({}, { get: () => query });
+    const client = createRouterClient(createRouter({ prisma, env: {} } as unknown as RouterDeps), {
+      context: { actor, userLabs: labs, spacePaused: true },
+    });
+    const calls = [
+      () => client.boards.list(),
+      () => client.boards.get(),
+      () => client.boards.rename({ name: "Launch" }),
+      () => client.tickets.list({}),
+      () => client.tickets.get({ id: "ticket-1" }),
+      () => client.tickets.create({ title: "Launch", assigneeBotId: "bot-1" }),
+      () => client.tickets.update({ id: "ticket-1", assigneeBotId: "bot-1" }),
+      () => client.tickets.move({ id: "ticket-1", status: "doing" }),
+      () => client.tickets.comment({ ticketId: "ticket-1", body: "Ready" }),
+      () => client.tickets.comments({ ticketId: "ticket-1" }),
+    ];
+    for (const call of calls) await expect(call()).rejects.toMatchObject({ code: "SPACE_PAUSED" });
+    expect(query).not.toHaveBeenCalled();
+  },
+);
+
 it("rejects an out-of-range ticket reference before querying tickets", async () => {
   const findFirst = vi.fn(async () => null);
   const prisma = {
+    space: unpausedSpace,
     user: { findUnique: vi.fn(async () => ({ labs: ["board"] })) },
     board: { findUnique: vi.fn(async () => ({ id: "board-1", ticketPrefix: "RAK" })) },
     ticket: { findFirst },
@@ -42,29 +72,33 @@ it("refuses a signed-out caller before querying the board", async () => {
   expect(findUnique).not.toHaveBeenCalled();
 });
 
-it("serves the board to every account without reading labs with Labs disabled", async () => {
-  const userLookup = vi.fn();
-  const prisma = {
-    user: { findUnique: userLookup },
-    board: {
-      findUnique: vi.fn(async () => ({
-        id: "board-1",
-        spaceId: actor.spaceId,
-        name: "Board",
-        ticketPrefix: "RAK",
-        nextNumber: 1,
-        createdAt: new Date(0),
-        updatedAt: new Date(0),
-      })),
-    },
-  };
-  const client = createRouterClient(
-    createRouter({ prisma, env: { deploymentLabs: [] } } as unknown as RouterDeps),
-    { context: { actor } },
-  );
-  await expect(client.boards.get()).resolves.toBeDefined();
-  expect(userLookup).not.toHaveBeenCalled();
-});
+it.each([{ deploymentLabs: [] }, { deploymentLabs: ["board"] }])(
+  "serves the board independently of deployment Labs (%j)",
+  async ({ deploymentLabs }) => {
+    const userLookup = vi.fn();
+    const prisma = {
+      space: unpausedSpace,
+      user: { findUnique: userLookup },
+      board: {
+        findUnique: vi.fn(async () => ({
+          id: "board-1",
+          spaceId: actor.spaceId,
+          name: "Board",
+          ticketPrefix: "RAK",
+          nextNumber: 1,
+          createdAt: new Date(0),
+          updatedAt: new Date(0),
+        })),
+      },
+    };
+    const client = createRouterClient(
+      createRouter({ prisma, env: { deploymentLabs } } as unknown as RouterDeps),
+      { context: { actor } },
+    );
+    await expect(client.boards.get()).resolves.toBeDefined();
+    expect(userLookup).not.toHaveBeenCalled();
+  },
+);
 
 function meDeps(labs: string[], deploymentLabs: string[] = []) {
   let saved = labs;
@@ -73,7 +107,16 @@ function meDeps(labs: string[], deploymentLabs: string[] = []) {
     return {};
   });
   const prisma = {
+    space: unpausedSpace,
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        $queryRaw: vi.fn(async () => [{ labs: saved }]),
+        user: { update },
+      }),
+    ),
     user: {
+      findUnique: async () => null,
+      findFirst: async () => null,
       findUniqueOrThrow: vi.fn(async () => ({
         email: "user@rakazo.test",
         name: "Test",
@@ -83,6 +126,7 @@ function meDeps(labs: string[], deploymentLabs: string[] = []) {
       })),
       update,
     },
+    spaceMember: { findUnique: vi.fn(async () => null) },
     userModelPreference: { findFirst: vi.fn(async () => null) },
     spaceSettingOverride: { findUnique: vi.fn(async () => null) },
     userModelRoleChoice: { findMany: vi.fn(async () => []) },
@@ -90,6 +134,7 @@ function meDeps(labs: string[], deploymentLabs: string[] = []) {
   };
   const deps = {
     prisma,
+    events: { publishSpaceChange: vi.fn(async () => undefined) },
     env: {
       defaultProvider: "fake",
       defaultModel: "fake-model",
@@ -108,7 +153,7 @@ it.each([
   const { client } = meDeps(stored);
   await expect(client.me()).resolves.toMatchObject({
     labs,
-    labsAvailable: ["board"],
+    labsAvailable: ["mail", "calendar", "board", "collections", "brief_updates"],
     ticketBoardEnabled,
   });
 });
@@ -117,31 +162,40 @@ it("reports a feature the deployment turns on as on and not switchable", async (
   const { client } = meDeps([], ["board"]);
   await expect(client.me()).resolves.toMatchObject({
     labs: ["board"],
-    labsAvailable: [],
+    labsAvailable: ["mail", "calendar", "collections", "brief_updates"],
     ticketBoardEnabled: true,
-  });
-});
-
-it("saves the account's labs once each and reports them back", async () => {
-  const { client, update } = meDeps([]);
-  await expect(client.preferences.update({ labs: ["board", "board"] })).resolves.toMatchObject({
-    labs: ["board"],
-    ticketBoardEnabled: true,
-  });
-  expect(update).toHaveBeenCalledWith({
-    where: { id: actor.userId },
-    data: { labs: ["board"] },
-  });
-  await expect(client.preferences.update({ labs: [] })).resolves.toMatchObject({
-    labs: [],
-    ticketBoardEnabled: false,
   });
 });
 
 it("does not save a feature the deployment turns on as the account's choice", async () => {
   const { client, update } = meDeps([], ["board"]);
-  await expect(client.preferences.update({ labs: ["board"] })).resolves.toMatchObject({
-    labs: ["board"],
-  });
+  await expect(
+    client.preferences.update({ labToggle: { feature: "board", enabled: true } }),
+  ).resolves.toMatchObject({ labs: ["board"] });
   expect(update).toHaveBeenCalledWith({ where: { id: actor.userId }, data: { labs: [] } });
+});
+
+it("labToggle updates one feature while preserving other and unknown stored lab keys", async () => {
+  const { client, update } = meDeps(["future_mail", "brief_updates"]);
+  await expect(
+    client.preferences.update({ labToggle: { feature: "board", enabled: true } }),
+  ).resolves.toMatchObject({
+    labs: ["board", "brief_updates"],
+    ticketBoardEnabled: true,
+  });
+  expect(update).toHaveBeenCalledWith({
+    where: { id: actor.userId },
+    data: { labs: ["future_mail", "brief_updates", "board"] },
+  });
+
+  await expect(
+    client.preferences.update({ labToggle: { feature: "board", enabled: false } }),
+  ).resolves.toMatchObject({
+    labs: ["brief_updates"],
+    ticketBoardEnabled: false,
+  });
+  expect(update).toHaveBeenLastCalledWith({
+    where: { id: actor.userId },
+    data: { labs: ["future_mail", "brief_updates"] },
+  });
 });

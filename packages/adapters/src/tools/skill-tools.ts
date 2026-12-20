@@ -9,15 +9,17 @@ import {
   mergeBuiltinSkills,
   parseSkillMd,
   renameRoutineSkillMentions,
+  routineSkillMentionSequence,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
   availableInSpace,
+  availableSkillsIn,
   installedOfficialPackage,
   lockOwner,
-  NameTakenError,
+  personalOrOrganizationItemIn,
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
@@ -46,7 +48,8 @@ type AgentSkillRow = {
   description: string;
   content: string;
   source: string;
-  basedOn?: unknown;
+  organizationId?: string | null;
+  basedOn?: Prisma.JsonValue;
 };
 
 function asSource(value: string): SkillSource {
@@ -63,19 +66,35 @@ function toRecord(row: AgentSkillRow): SkillRecord & { id: string; derived: bool
     content: row.content,
     source,
     derived: row.basedOn != null,
-    readOnly: isSkillReadOnly(source),
+    ...(row.organizationId ? { organization: true } : {}),
+    readOnly: isSkillReadOnly(source) || Boolean(row.organizationId),
   };
 }
 
-export function builtinAgentSkillRecords(): Array<SkillRecord & { id: string }> {
-  return BUILTIN_AGENT_SKILLS.map((skill) => ({
-    id: `builtin:${skill.name}`,
-    name: skill.name,
-    description: skill.description,
-    content: skill.content,
-    source: "builtin" as const,
-    readOnly: true,
-  }));
+export function builtinAgentSkillRecords(
+  hidden?: ReadonlySet<string>,
+): Array<SkillRecord & { id: string }> {
+  return BUILTIN_AGENT_SKILLS.filter((skill) => !hidden?.has(skill.name.toLowerCase())).map(
+    (skill) => ({
+      id: `builtin:${skill.name}`,
+      name: skill.name,
+      description: skill.description,
+      content: skill.content,
+      source: "builtin" as const,
+      readOnly: true,
+    }),
+  );
+}
+
+export async function hiddenBuiltinSkillNames(
+  prisma: Partial<Pick<PrismaClient, "user">>,
+  userId: string,
+): Promise<Set<string>> {
+  const row = await prisma.user?.findUnique({
+    where: { id: userId },
+    select: { hiddenBuiltinSkills: true },
+  });
+  return new Set((row?.hiddenBuiltinSkills ?? []).map((name) => name.toLowerCase()));
 }
 
 function rejectOversizedContent(content: string): string | undefined {
@@ -97,42 +116,68 @@ function rejectInvalidSkillFields(name: string, description: string): string | u
   return undefined;
 }
 
-/**
- * Points the owner's routines that mention a skill as `@old` at its new name. Run it in the
- * transaction that renames the skill. Only routines in the spaces the skill is available in
- * change (every space when `spaceIds` is null), since only those can read it. Returns the
- * spaces whose routines changed, to signal once the transaction commits.
- */
+/** Repairs references in the same transaction as the skill rename. */
 export async function renameSkillInRoutines(
-  db: Pick<Prisma.TransactionClient, "agentSkill" | "routine">,
-  scope: { userId: string; spaceIds: string[] | null },
+  db: Pick<Prisma.TransactionClient, "agentSkill" | "routine" | "space"> &
+    Partial<Pick<Prisma.TransactionClient, "user">>,
+  scope: { organizationId: string } | { userId: string; spaceIds: string[] | null },
+  skillId: string,
   from: string,
   to: string,
 ): Promise<string[]> {
   if (from.toLowerCase() === to.toLowerCase()) return [];
   const routines = await db.routine.findMany({
     where: {
-      userId: scope.userId,
-      ...(scope.spaceIds ? { spaceId: { in: scope.spaceIds } } : {}),
-      prompt: { contains: `@${from}`, mode: "insensitive" },
+      ...("organizationId" in scope
+        ? { space: { organizationId: scope.organizationId } }
+        : {
+            userId: scope.userId,
+            ...(scope.spaceIds ? { spaceId: { in: scope.spaceIds } } : {}),
+          }),
+      prompt: { contains: `@${from.trim()}`, mode: "insensitive" },
     },
-    select: { id: true, spaceId: true, prompt: true },
+    select: { id: true, spaceId: true, userId: true, prompt: true },
   });
-  if (routines.length === 0) return [];
-  // Every name stays in the map so `@garden tools` is never read as `@garden`.
-  const others = await db.agentSkill.findMany({
-    where: { userId: scope.userId },
-    select: { name: true },
-  });
-  const renames = new Map<string, string>([
-    ...BUILTIN_AGENT_SKILLS.map((skill): [string, string] => [skill.name, skill.name]),
-    ...others.map((skill): [string, string] => [skill.name, skill.name]),
-    [from, to],
-  ]);
+  const catalogs = new Map<string, SkillKey[]>();
   const changed = new Set<string>();
   for (const routine of routines) {
+    const key = JSON.stringify([routine.userId, routine.spaceId]);
+    let rows = catalogs.get(key);
+    if (!rows) {
+      rows = await db.agentSkill.findMany({
+        ...(await visibleSkillListQuery(db, routine)),
+        select: { id: true, name: true },
+      });
+      catalogs.set(key, rows);
+    }
+    if (!rows.some((row) => row.id === skillId)) continue;
+
+    const hidden = await hiddenBuiltinSkillNames(db, routine.userId);
+    const builtins = builtinAgentSkillRecords(hidden);
+    const before = mergeBuiltinSkills(
+      builtins,
+      rows.map((row) => (row.id === skillId ? { ...row, name: from } : row)),
+    );
+    if (findSkillByName(before, from)?.id !== skillId) continue;
+
+    const names = before.map(({ name }) => name.trim().toLowerCase());
+    const renames = new Map(names.map((name) => [name, name]));
+    renames.set(from.trim().toLowerCase(), to);
     const prompt = renameRoutineSkillMentions(routine.prompt, renames);
     if (prompt === routine.prompt) continue;
+
+    const after = mergeBuiltinSkills(builtins, rows);
+    const mentions = (text: string, skills: SkillKey[]) =>
+      routineSkillMentionSequence(
+        text,
+        skills.map((skill) => skill.name),
+      ).map((name) => findSkillByName(skills, name)?.id);
+    const previous = mentions(routine.prompt, before);
+    const next = mentions(prompt, after);
+    if (previous.length !== next.length || previous.some((id, index) => id !== next[index])) {
+      throw new ClientError("CONFLICT", "That name would change which skills a routine uses.");
+    }
+
     // A prompt edited since the read is left alone rather than overwritten.
     const { count } = await db.routine.updateMany({
       where: { id: routine.id, prompt: routine.prompt },
@@ -151,17 +196,44 @@ export async function signalRenamedRoutines(
   for (const spaceId of spaceIds) await events?.publishSpaceChange?.(spaceId, "routines");
 }
 
-export async function listAgentSkillRecords(
+/** The order runs look skills up in: of two with one name, the first is the one used. */
+export const VISIBLE_SKILL_ORDER = [
+  { organizationId: { sort: "asc", nulls: "first" } },
+  { name: "asc" },
+  { id: "asc" },
+] satisfies Prisma.AgentSkillOrderByWithRelationInput[];
+
+async function visibleSkillListQuery(prisma: Pick<PrismaClient, "space">, owner: SkillOwner) {
+  return {
+    where: await availableSkillsIn(prisma, owner),
+    orderBy: VISIBLE_SKILL_ORDER,
+  } satisfies Prisma.AgentSkillFindManyArgs;
+}
+
+async function listVisibleSkillRecords(
   prisma: PrismaClient,
   owner: SkillOwner,
 ): Promise<Array<SkillRecord & { id: string }>> {
-  const rows = await prisma.agentSkill.findMany({
-    where: availableInSpace(owner),
-    // Reference files are read one at a time through skill_read, never with the catalog.
-    omit: { files: true },
-    orderBy: [{ name: "asc" }, { id: "asc" }],
+  const [rows, hidden] = await Promise.all([
+    prisma.agentSkill.findMany({
+      ...(await visibleSkillListQuery(prisma, owner)),
+      // Reference files are read one at a time through skill_read, never with the catalog.
+      omit: { files: true },
+    }),
+    hiddenBuiltinSkillNames(prisma, owner.userId),
+  ]);
+  return mergeBuiltinSkills(builtinAgentSkillRecords(hidden), rows.map(toRecord));
+}
+
+export async function listAgentSkillRecords(prisma: PrismaClient, owner: SkillOwner) {
+  const records = await listVisibleSkillRecords(prisma, owner);
+  const seen = new Set<string>();
+  return records.filter((skill) => {
+    const name = skill.name.trim().toLowerCase();
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return true;
   });
-  return mergeBuiltinSkills(builtinAgentSkillRecords(), rows.map(toRecord));
 }
 
 type SkillKey = Pick<AgentSkillRow, "id" | "name">;
@@ -169,14 +241,35 @@ type SkillLookup = { skillId?: string; name?: string };
 
 function matchSkill<T extends SkillKey>(skills: readonly T[], input: SkillLookup) {
   if (input.skillId) return skills.find((skill) => skill.id === input.skillId);
-  return input.name ? findSkillByName(skills, input.name) : undefined;
+  if (!input.name?.trim()) return undefined;
+  const match = findSkillByName(skills, input.name);
+  if (match) return match;
+
+  // Older rows can have distinct spellings that normalize to the same name.
+  const normalizedName = skillNameInNfc(input.name);
+  let normalizedMatch: T | undefined;
+  for (const skill of skills) {
+    if (skillNameInNfc(skill.name) !== normalizedName) continue;
+    if (normalizedMatch) return undefined;
+    normalizedMatch = skill;
+  }
+  return normalizedMatch;
+}
+
+function skillNameInNfc(name: string): string {
+  return name.trim().normalize("NFC").toLowerCase().normalize("NFC");
 }
 
 type RunSkillScope = { spaceId: string; chatUserId: string; botId?: string; pickedPrompt?: string };
 type CatalogSource = "bot-own" | "bot-official" | "personal" | "builtin";
 
-function linkedToBot(botId: string, spaceId: string) {
-  return { botLinks: { some: { botId, bot: { spaceId } } } };
+function linkedToBot(botId: string, spaceId: string, visible: Prisma.AgentSkillWhereInput) {
+  // A link can share a bot owner's skill across Spaces. It cannot override
+  // the receiving organization's restriction on personal plugins.
+  return {
+    ...(visible.NOT ? { NOT: visible.NOT } : {}),
+    botLinks: { some: { botId, bot: { spaceId } } },
+  };
 }
 
 // Read documents for prompt expansion, or only keys for a single skill_read.
@@ -185,12 +278,13 @@ async function resolveRunSkills<T extends SkillKey>(
   load: (where: Prisma.AgentSkillWhereInput) => Promise<T[]>,
   builtins: T[],
   official: T[],
+  visible: Prisma.AgentSkillWhereInput,
   pickedId?: string,
 ): Promise<Array<T & { catalogSource: CatalogSource }>> {
   const [linked, personal] = await Promise.all([
-    scope.botId ? load(linkedToBot(scope.botId, scope.spaceId)) : [],
+    scope.botId ? load(linkedToBot(scope.botId, scope.spaceId, visible)) : [],
     load({
-      ...availableInSpace({ userId: scope.chatUserId, spaceId: scope.spaceId }),
+      ...visible,
       botLinks: { none: { onlyForBot: true } },
     }),
   ]);
@@ -265,8 +359,12 @@ export async function runSkillCatalog(
           orderBy: [{ name: "asc" }, { id: "asc" }],
         })
       ).map(toRecord),
-    builtinAgentSkillRecords(),
+    builtinAgentSkillRecords(await hiddenBuiltinSkillNames(prisma, scope.chatUserId)),
     await officialSkillRecords(prisma, scope.botId, scope.spaceId, pack),
+    await availableSkillsIn(prisma, {
+      userId: scope.chatUserId,
+      spaceId: scope.spaceId,
+    }),
   );
   return resolved.map((skill) => ({
     ...skill,
@@ -279,7 +377,21 @@ export async function runSkillCatalog(
 }
 
 async function findOwnedSkill(prisma: PrismaClient, owner: SkillOwner, input: SkillLookup) {
-  return matchSkill(await listAgentSkillRecords(prisma, owner), input);
+  return matchSkill(await listVisibleSkillRecords(prisma, owner), input);
+}
+
+async function findPersonalSkillName(prisma: PrismaClient, owner: SkillOwner, name: string) {
+  const [rows, hidden] = await Promise.all([
+    prisma.agentSkill.findMany({
+      where: { ...availableInSpace(owner), organizationId: null },
+      select: { id: true, name: true },
+    }),
+    hiddenBuiltinSkillNames(prisma, owner.userId),
+  ]);
+  return findSkillByName(
+    mergeBuiltinSkills<SkillKey>(builtinAgentSkillRecords(hidden), rows),
+    name,
+  );
 }
 
 /** The text files stored beside a skill's SKILL.md, keyed by relative path. */
@@ -316,22 +428,28 @@ export async function skillReadFromTool(
         select: { id: true, name: true },
         orderBy: [{ name: "asc" }, { id: "asc" }],
       }),
-    builtinAgentSkillRecords(),
+    builtinAgentSkillRecords(await hiddenBuiltinSkillNames(prisma, owner.userId)),
     await officialSkillRecords(prisma, owner.botId, owner.spaceId, pack),
+    await availableSkillsIn(prisma, owner),
     input.skillId,
   );
   const key = matchSkill(catalog, input);
   if (!key) return { error: "Skill not found." };
 
   const builtin = "readOnly" in key ? key : undefined;
-  const row = builtin
+  const visible = builtin ? null : await availableSkillsIn(prisma, owner);
+  const row = !visible
     ? null
     : await prisma.agentSkill.findFirst({
         where: {
           id: key.id,
           ...(key.catalogSource === "bot-own" && owner.botId
-            ? linkedToBot(owner.botId, owner.spaceId)
-            : availableInSpace(owner)),
+            ? linkedToBot(owner.botId, owner.spaceId, visible)
+            : {
+                ...personalOrOrganizationItemIn(owner),
+                ...(visible.NOT ? { NOT: visible.NOT } : {}),
+                botLinks: { none: { onlyForBot: true } },
+              }),
           ...(input.skillId ? {} : { name: key.name }),
         },
         select: {
@@ -339,6 +457,7 @@ export async function skillReadFromTool(
           name: true,
           description: true,
           source: true,
+          organizationId: true,
           content: true,
           files: true,
           basedOn: true,
@@ -358,7 +477,7 @@ export async function skillReadFromTool(
   const wanted = input.file?.trim().replace(/^\.\//, "");
   if (wanted) {
     // Only exact stored paths resolve, so no path can reach outside the skill.
-    const text = files[wanted];
+    const text = Object.hasOwn(files, wanted) ? files[wanted] : undefined;
     if (text === undefined) return { error: `No file "${wanted}" in this skill.`, files: paths };
     return { name: skill.name, file: wanted, content: text };
   }
@@ -455,8 +574,7 @@ export async function skillCreateFromTool(
   const oversized = rejectOversizedContent(content);
   if (oversized) return { error: oversized };
 
-  if (input.destination === "bot" && !input.botId) return { error: "Thiếu bot đang chat." };
-  const existing = await findOwnedSkill(prisma, owner, { name });
+  const existing = await findPersonalSkillName(prisma, owner, name);
   if (existing) return { error: `A skill named "${existing.name}" already exists.` };
 
   try {
@@ -561,7 +679,7 @@ export async function skillUpdateFromTool(
 
   const renamed = nextName !== existing.name;
   if (nextName.toLowerCase() !== existing.name.toLowerCase()) {
-    const clash = await findOwnedSkill(prisma, owner, { name: nextName });
+    const clash = await findPersonalSkillName(prisma, owner, nextName);
     if (clash && clash.id !== existing.id) {
       return { error: `A skill named "${clash.name}" already exists.` };
     }
@@ -587,7 +705,7 @@ export async function skillUpdateFromTool(
           ...availableInSpace(owner),
           source: "user",
           // A rename that lost a race must not leave routines pointing at a stale name.
-          ...(renamed ? { name: existing.name } : {}),
+          name: existing.name,
         },
         data: {
           name: nextName,
@@ -609,6 +727,7 @@ export async function skillUpdateFromTool(
               userId: owner.userId,
               spaceIds: availability.allSpaces ? null : availability.spaceIds,
             },
+            existing.id,
             existing.name,
             nextName,
           ),
@@ -619,7 +738,7 @@ export async function skillUpdateFromTool(
     await signalRenamedRoutines(events, changed);
     return { ok: true, id: existing.id, name: nextName, description: nextDescription };
   } catch (error) {
-    if (error instanceof NameTakenError) return { error: error.message };
+    if (error instanceof ClientError) return { error: error.message };
     return { error: "Could not update skill." };
   }
 }

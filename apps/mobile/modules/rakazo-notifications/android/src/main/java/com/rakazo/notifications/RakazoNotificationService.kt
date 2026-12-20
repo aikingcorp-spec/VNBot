@@ -267,7 +267,9 @@ class RakazoNotificationService : Service() {
 
   private fun post(run: RunRecord, copy: NotificationCopy) {
     if (!run.notificationsEnabled || isOpenThread(run)) return
+    // A push can arrive alongside this status fallback. Only the server push can play sound.
     val notification = builder(copy.channel)
+      .withoutSound()
       .setSmallIcon(R.drawable.ic_rakazo_notification)
       .setContentTitle(copy.title)
       .setContentText(copy.body)
@@ -362,12 +364,12 @@ class RakazoNotificationService : Service() {
 
   private fun openApp(run: RunRecord? = null): PendingIntent {
     val intent = if (run == null) {
-      packageManager.getLaunchIntentForPackage(packageName) ?: Intent(Intent.ACTION_VIEW, Uri.parse("rakazo://"))
+      packageManager.getLaunchIntentForPackage(packageName) ?: Intent(Intent.ACTION_VIEW, Uri.parse("vnbot://"))
     } else {
       val destination = if (run.groupId != null) {
-        "rakazo://group-thread?groupId=${Uri.encode(run.groupId)}&name=${Uri.encode(run.groupName.orEmpty())}&spaceId=${Uri.encode(run.spaceId)}&threadId=${Uri.encode(run.threadId)}"
+        "vnbot://group-thread?groupId=${Uri.encode(run.groupId)}&name=${Uri.encode(run.groupName.orEmpty())}&spaceId=${Uri.encode(run.spaceId)}&threadId=${Uri.encode(run.threadId)}"
       } else {
-        "rakazo://thread?botId=${Uri.encode(run.botId)}&name=${Uri.encode(run.botName)}&spaceId=${Uri.encode(run.spaceId)}&threadId=${Uri.encode(run.threadId)}"
+        "vnbot://thread?botId=${Uri.encode(run.botId)}&name=${Uri.encode(run.botName)}&spaceId=${Uri.encode(run.spaceId)}&threadId=${Uri.encode(run.threadId)}"
       }
       Intent(
         Intent.ACTION_VIEW,
@@ -474,6 +476,10 @@ private fun attentionCopy(context: Context, run: RunRecord): NotificationCopy = 
     Channels.ATTENTION,
   )
 }
+
+/** A child in a summary-only group stays silent even on a channel that allows sound. */
+internal fun Notification.Builder.withoutSound(): Notification.Builder =
+  setGroup("rakazo.silent").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
 
 internal object Channels {
   const val LIVE = "rakazo_live"

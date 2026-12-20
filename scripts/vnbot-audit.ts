@@ -1,5 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { translationsOf } from "../.agents/skills/translate/catalog-gaps.ts";
@@ -56,8 +57,10 @@ async function files(root: string, relative = ""): Promise<string[]> {
 
 export async function screenInventory(old: string, current: string) {
   const roots = ["apps/web/src/pages", "apps/web/src/components", "apps/desktop/src"];
-  const rows: Array<{ file: string; state: "identical-source" | "changed-source" | "missing" }> =
-    [];
+  const rows: Array<
+    | { file: string; state: "identical-source" | "changed-source" | "missing" }
+    | { file: string; state: "removed-by-S00"; reason: string }
+  > = [];
   for (const root of roots) {
     const all = await files(path.join(old, root));
     for (const file of all) {
@@ -87,7 +90,179 @@ export async function screenInventory(old: string, current: string) {
   return rows;
 }
 
+// Work only on product copy and generated paths. Package names, IPC, imports,
+// storage keys, migrations and the reader for older exports must stay compatible.
+const productRoots = [
+  "apps/api/src",
+  "apps/web/src",
+  "apps/desktop/src",
+  "apps/desktop/native",
+  "apps/desktop/package.json",
+  "apps/desktop/electron-builder.staging.json",
+  "apps/desktop/scripts/build-speech.mjs",
+  "apps/desktop/scripts/build-helpers.mjs",
+  "apps/desktop/scripts/verify-mac-helpers.cjs",
+  "apps/desktop/src/preload/preload.cjs",
+  ".github/workflows/release-desktop.yml",
+  "apps/mobile/modules",
+  "apps/mobile/ios-watch",
+  "apps/mobile/ios-widgets",
+  "apps/desktop/src/offline-renderer/offline.html",
+  "apps/exact/tools/shared.tsconfig.json",
+  "apps/exact/tools/sync-shared.mjs",
+  "packages/core/package.json",
+  "apps/worker/src",
+  "apps/mobile/app",
+  "apps/mobile/lib",
+  "apps/mobile/components",
+  "packages/adapters/src",
+  "packages/contracts/src",
+  "packages/core/src",
+  "packages/i18n/src",
+  "packages/chat-ui/src",
+  "packages/ui-web/src",
+  "packages/auth/src",
+];
+
+// Rename only private source files. The exported package subpath and archive
+// format are public interfaces and must remain usable by older clients.
+export function productFileName(file: string): string {
+  return file.replace(
+    /^packages\/core\/src\/agent-import\/rakazo-(bot|export)\.ts$/,
+    "packages/core/src/agent-import/vnbot-$1.ts",
+  );
+}
+
+export function renameProductLine(file: string, line: string): string {
+  if (file === "packages/i18n/src/import-need.ts") {
+    // Keep each Lingui id paired with the displayed VNBot message.
+    line = line
+      .replace(
+        'id: "90AAFu", message: "Not used by Rakazo"',
+        'id: "UYcHVy", message: "Not used by VNBot"',
+      )
+      .replace(
+        'id: "kR-emp", message: "Not supported in Rakazo"',
+        'id: "_E0NwV", message: "Not supported in VNBot"',
+      );
+  }
+  if (file === "apps/web/src/pages/shell/sidebar/PointAskOffer.tsx")
+    return line.replace(/^(\s*(?:Let|Allow) )Rakazo (?=include|to identify)/, "$1VNBot ");
+  if (file === "apps/desktop/scripts/verify-mac-helpers.cjs")
+    return line.replaceAll(`rakazo-\${helper}`, `vnbot-\${helper}`);
+  if (file === "apps/desktop/scripts/build-speech.mjs") {
+    return line.replaceAll(`rakazo-\${name}`, `vnbot-\${name}`);
+  }
+  if (file.startsWith("apps/desktop/") || file === ".github/workflows/release-desktop.yml") {
+    if (
+      file === "apps/desktop/src/main/windows/app-window.ts" ||
+      file === "apps/desktop/src/preload/preload.cjs"
+    )
+      line = line.replaceAll('"--rakazo-mac-apps"', '"--vnbot-mac-apps"');
+    line = line.replace(/(["/])rakazo-(point|speech|mac-apps)"/g, '$1vnbot-$2"');
+    if (file.endsWith(".yml") || file.endsWith(".json")) return line;
+  }
+  if (file.startsWith("packages/core/src/agent-import/")) {
+    line = line.replace(/(["']\.\/)rakazo-(bot|export)\.js(["'])/g, "$1vnbot-$2.js$3");
+  }
+  if (file === "packages/core/package.json" || file.startsWith("apps/exact/tools/")) {
+    return line.replaceAll("src/agent-import/rakazo-export", "src/agent-import/vnbot-export");
+  }
+  if (/^\s*(?:\/\/|\/\*|\*|\{\/\*|import\b|export .* from )/.test(line)) return line;
+  // These literal matches identify external catalog entries and historical messages.
+  if (
+    (file === "apps/web/src/lib/catalog-text.ts" && line.includes("|Rakazo|")) ||
+    (file === "packages/adapters/src/product-identity.ts" &&
+      line.includes("Never call yourself or the product Rakazo"))
+  )
+    return line;
+  if (
+    (file === "packages/core/src/runs/run-error.ts" || file === "packages/i18n/src/run-error.ts") &&
+    line.includes("Rakazo credits")
+  )
+    return line;
+  if (
+    file.endsWith("/tool-result-recovery.prompt.ts") &&
+    line.includes('RECOVERY_NOTICE_LEAD.replace("VNBot", "Rakazo")')
+  )
+    return line;
+  if (!/rakazo/i.test(line)) return line;
+  // Keep identifiers and trailing comments intact. Match literal text, including
+  // the opening line of a template and labels between JSX tags.
+  return line.replace(/\/\/.*|(["'`])(?:\\.|(?!\1).)*(?:\1|$)|>[^<>]*(?=<)/g, (literal) => {
+    if (literal.startsWith("//")) return literal;
+    return literal
+      .replace(/\bRakazo\b/g, "VNBot")
+      .replace(/\brakazo-(?=(?:bots|export)-\$\{)/g, "vnbot-")
+      .replace(/(["'`/])\.rakazo-(?=antigravity|kimi-code|write\.XXXXXX)/g, "$1.vnbot-")
+      .replace(
+        /\/tmp\/rakazo-(?=page-input-|page-browser-|chrome-XXXXXX|workspace-\$\{)/g,
+        "/tmp/vnbot-",
+      )
+      .replace(
+        /(["'`])rakazo-(?=acp-probe-|agent-cli-|claude-code-|account-import-|code-|write["'])/g,
+        "$1vnbot-",
+      );
+  });
+}
+
+async function exists(file: string) {
+  return lstat(file).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+    return undefined;
+  });
+}
+
+async function auditProductSource(write: boolean) {
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", ...productRoots], {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
+  })
+    .split("\0")
+    .filter((file) => /\.(?:[jt]sx?|swift|kt|plist)$/.test(file) || productRoots.includes(file))
+    .filter((file) => !file.includes("/src/test/") && !/\.(test|spec|test-support)\./.test(file));
+  if (!tracked.length) throw new Error("No product source files.");
+  const findings: string[] = [];
+  for (const file of tracked) {
+    const target = productFileName(file);
+    let absolute = path.join(ROOT, file);
+    if (target !== file) {
+      const destination = path.join(ROOT, target);
+      const existing = await exists(destination);
+      if (existing) {
+        if (await exists(absolute)) throw new Error("Both source names exist.");
+        // A second run before git add still sees the previous name in the index.
+        absolute = destination;
+      } else {
+        findings.push(file);
+        if (write) {
+          if (!(await lstat(absolute)).isFile()) throw new Error("Expected a regular source file.");
+          await rename(absolute, destination);
+          absolute = destination;
+        }
+      }
+    }
+    if (!(await lstat(absolute)).isFile()) throw new Error("Expected a regular source file.");
+    const input = await readFile(absolute, "utf8");
+    if (!/rakazo/i.test(input)) continue;
+    const output = input
+      .split("\n")
+      .map((line, index) => {
+        const next = renameProductLine(file, line);
+        if (line !== next) findings.push(`${file}:${index + 1}`);
+        return next;
+      })
+      .join("\n");
+    if (write && input !== output) await writeFile(absolute, output);
+  }
+  console.log(JSON.stringify({ scanned: tracked.length, write, findings }, null, 2));
+  return findings.length && !write ? 1 : 0;
+}
+
 export async function main(args: string[]) {
+  if (args[0] === "source" && (args.length === 1 || (args.length === 2 && args[1] === "--write")))
+    return auditProductSource(args[1] === "--write");
   if (args[0] === "screens" && args.length === 1) {
     const rows = await screenInventory(OLD, ROOT);
     console.log(
@@ -112,6 +287,7 @@ export async function main(args: string[]) {
     }
     let built = 0;
     for (const directory of ["apps/web/dist", "apps/desktop/dist"]) {
+      const previous = built;
       for (const file of await files(path.join(ROOT, directory))) {
         if (!file.endsWith(".html")) continue;
         built++;
@@ -120,6 +296,7 @@ export async function main(args: string[]) {
         ))
           findings.push({ file: path.join(directory, file), field: "built HTML text or label" });
       }
+      if (built === previous) throw new Error("No built HTML found.");
     }
     // Optional inputs are rendered DOM captures and actual bot pwd/ls output, never JS bundles.
     for (const file of args.slice(1)) {
@@ -148,7 +325,7 @@ export async function main(args: string[]) {
     return findings.length ? 1 : 0;
   }
   console.error(
-    "Usage: pnpm exec tsx scripts/vnbot-audit.ts screens | brand [rendered.html bot-paths.txt ...]",
+    "Usage: pnpm exec tsx scripts/vnbot-audit.ts screens | source [--write] | brand [rendered.html bot-paths.txt ...]",
   );
   return 2;
 }

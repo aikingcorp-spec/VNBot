@@ -5,7 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
 import { asSystem } from "../database/row-security.js";
-import { getModelRole, updateModelRole } from "./model-roles.js";
+import { findModelCredential, findModelCredentialById } from "./model-credentials.js";
+import { appliedModelRole, getModelRole, updateModelRole } from "./model-roles.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE && databaseUrl ? describe : describe.skip;
@@ -101,6 +102,60 @@ describePostgres("model connections (PostgreSQL)", () => {
     await prisma.organization.deleteMany({ where: { id: organizationId } });
     await prisma.user.deleteMany({ where: { id: userId } });
     await close();
+  });
+
+  it("keeps an unavailable pin after disconnect while legacy bots still follow defaults", async () => {
+    await connect(work, "openai-codex");
+    const data = {
+      spaceId,
+      userId,
+      name: "Pin",
+      color: "#000",
+      modelProvider: "openai-codex",
+      modelId: "gpt-5",
+    };
+    const legacy = await prisma.bot.create({ data });
+    expect(legacy.modelCredentialId).toBeNull();
+    const pinned = await prisma.bot.create({
+      data: { ...data, name: "Work", modelCredentialId: work },
+    });
+    await prisma.userModelCredential.delete({ where: { id: work } });
+    const read = (id: string) => prisma.bot.findUniqueOrThrow({ where: { id } });
+    expect((await read(pinned.id)).modelCredentialId).toBe(work);
+    expect((await read(legacy.id)).modelCredentialId).toBeNull();
+  });
+
+  it("stops personal credentials and backups without removing saved choices or managed models", async () => {
+    await updateModelRole(prisma, scope, "main", {
+      primary: { provider: "openai-codex", modelId: "gpt-5", credentialId: personal },
+      backups: [
+        { provider: "azure", modelId: "gpt-4o", credentialId: azure },
+        { provider: "openrouter", modelId: "managed", creditOfferingId: "managed" },
+      ],
+    });
+    const setAllowed = (allowPersonalModels: boolean) =>
+      prisma.organization.update({
+        where: { id: organizationId },
+        data: { allowPersonalModels },
+      });
+    await setAllowed(false);
+    try {
+      expect(await findModelCredential(prisma, scope, "openai-codex")).toBeNull();
+      expect(await findModelCredentialById(prisma, scope, azure)).toBeNull();
+      expect(await appliedModelRole(prisma, scope, "main", "space")).toEqual({
+        primary: null,
+        backups: [{ provider: "openrouter", modelId: "managed", creditOfferingId: "managed" }],
+      });
+    } finally {
+      await setAllowed(true);
+    }
+    expect(await findModelCredential(prisma, scope, "openai-codex")).toMatchObject({
+      id: personal,
+    });
+    expect(await findModelCredentialById(prisma, scope, azure)).toMatchObject({ id: azure });
+    expect((await appliedModelRole(prisma, scope, "main", "space")).primary?.credentialId).toBe(
+      personal,
+    );
   });
 
   it("pins existing rows to the provider's only connection", async () => {

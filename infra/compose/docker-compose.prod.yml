@@ -13,6 +13,11 @@ x-logging: &logging
 # when .env (or the shell) sets it and left unset otherwise. Keep in sync with the code:
 # infra/updater/src/compose-env.test.ts fails when a read is missing here or a key is unused.
 x-app-environment: &app-environment # Runtime
+  RAKAZO_EMBEDDING_MODEL:
+  RAKAZO_EMBEDDING_API_KEY:
+  RAKAZO_EMBEDDING_BASE_URL:
+  RAKAZO_MAX_PARALLEL_SUBAGENTS:
+  APNS_VOIP_ADDITIONAL_BUNDLE_IDS:
   NODE_ENV: production
   # The app's own login, subject to row-level security (docs/self-host-configuration.md#database-roles).
   DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
@@ -43,10 +48,18 @@ x-app-environment: &app-environment # Runtime
   OBJECT_STORAGE_CLIENT_ID:
   OBJECT_STORAGE_CERTIFICATE:
   OBJECT_STORAGE_FEDERATED_TOKEN_FILE:
+  HOME_STORAGE:
+  REMOTE_DISK_PROVIDER:
+  REMOTE_DISK_API_KEY:
+  REMOTE_DISK_REGION:
+  REMOTE_DISK_PREFIX:
+  REMOTE_DISK_ENDPOINT:
+  REMOTE_DISK_OBJECT_ENDPOINT:
   WAKEUP_DRIVER: graphile
   AGENT_RUNTIME: pi
   API_URL:
   MAX_UPLOAD_SIZE_MB:
+  MAX_BOT_OUTPUT_SIZE_MB:
   MAX_ATTACHMENTS_PER_MESSAGE:
   WORKSPACE_SAVE_MAX_GB:
   RAKAZO_UPDATE_RESTART_SUPERVISOR:
@@ -54,6 +67,7 @@ x-app-environment: &app-environment # Runtime
   AUTH_RATE_LIMIT_ENABLED:
   USER_DEVICES_ENABLED:
   RAKAZO_MESSAGE_USER_MAX_CHARS:
+  RAKAZO_BOT_MEMORY_MAX_KB:
   TEACH_RECORDING_TTL_MS:
   STUCK_WORK_NOTIFY_AFTER_MS:
   STUCK_WORK_EXPIRE_AFTER_MS:
@@ -107,8 +121,11 @@ x-app-environment: &app-environment # Runtime
   OTEL_EXPORTER_OTLP_HEADERS:
   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:
   OTEL_EXPORTER_OTLP_TRACES_HEADERS:
+  OTEL_EXPORTER_OTLP_PROTOCOL:
+  OTEL_EXPORTER_OTLP_TRACES_PROTOCOL:
   OTEL_SERVICE_NAME:
   OTEL_CAPTURE_CONTENT:
+  EXPERIMENTS:
   ANALYTICS_PROVIDER:
   ANALYTICS_HOST:
   ANALYTICS_KEY:
@@ -123,6 +140,7 @@ x-app-environment: &app-environment # Runtime
   ANTHROPIC_API_KEY:
   TYPESAFE_API_KEY:
   MAX_TOOL_CALLS_PER_TURN:
+  CODE_MODE_DENO:
   MODEL_STREAM_MAX_RETRIES:
   MODEL_STREAM_TIMEOUT_MS:
   MODEL_CONNECT_TIMEOUT_MS:
@@ -146,6 +164,7 @@ x-app-environment: &app-environment # Runtime
   RAKAZO_AUTO_REVIEW_MODEL:
   RAKAZO_AUTO_REVIEW_MIN_CONFIDENCE:
   RAKAZO_AUTO_REVIEW_TIMEOUT_MS:
+  RAKAZO_CREDENTIAL_PROVIDER_ORIGINS:
   RELEASE_WATCH_EVAL_MODEL:
   FISH_TTS_MODEL:
   FISH_ASR_MODEL:
@@ -172,12 +191,25 @@ x-app-environment: &app-environment # Runtime
   MEETING_SIGNING_KEY:
   MEETING_PUBLIC_ORIGIN:
   MEETING_LIVE_VOICE:
+  MEETING_CALENDAR_PROVIDER:
   MEETING_CALENDAR_CLIENT_ID:
   MEETING_CALENDAR_CLIENT_SECRET:
   MEETING_CALENDAR_WEBHOOK_SECRET:
+  TELEPHONY_PROVIDER:
+  TELEPHONY_ACCOUNT_ID:
+  TELEPHONY_API_KEY:
+  TELEPHONY_API_SECRET:
+  TELEPHONY_WEBHOOK_SECRET:
+  TELEPHONY_SPACE_IDS:
+  TELEPHONY_MAX_NUMBERS:
+  TELEPHONY_DAILY_CALLS:
+  TELEPHONY_MAX_CALL_MINUTES:
   PAID_SERVICES_PROVIDER:
   PAID_SERVICES_API_KEY:
   PAID_SERVICES_BASE_URL:
+  CREDENTIAL_PROXY_PROVIDER:
+  CREDENTIAL_PROXY_ALLOW_INSECURE_HTTP:
+  CREDENTIAL_PROXY_BASE_URL:
   # Provider keys Pi reads itself when a model has no stored credential
   AI_GATEWAY_API_KEY:
   ANTHROPIC_AUTH_TOKEN:
@@ -240,6 +272,10 @@ x-app-environment: &app-environment # Runtime
   GCLOUD_PROJECT:
   GOOGLE_CLOUD_LOCATION:
   # Computers and cloud agents
+  COMPUTER_SETTINGS_ENABLED:
+  VNBOT_ACCOUNT_COMPUTERS_WITHOUT_DEFAULT:
+  # Pass presence only. Workers never receive the credentials used by the API.
+  VNBOT_HOSTED_ACCOUNT_SERVICES: ${STRIPE_SECRET_KEY:+1}${SEPAY_API_KEY:+1}${BILLING_WEBHOOK_SIGNING_SECRET:+1}${RAKAZO_IDENTITY_EXCHANGE:+1}${RAKAZO_REMOTE_ACCESS:+1}
   SANDBOX_PROVIDER: ${SANDBOX_PROVIDER:-e2b}
   SANDBOX_SUPERVISOR_URL:
   SANDBOX_SUPERVISOR_TOKEN:
@@ -247,9 +283,11 @@ x-app-environment: &app-environment # Runtime
   SANDBOX_HOST_TOKEN:
   SANDBOX_COMMAND_TIMEOUT_MS:
   SANDBOX_IDLE_MS:
+  ROUTINE_SANDBOX_IDLE_MS:
   SANDBOX_MAX_COMPUTERS_PER_USER:
   COMPUTER_DEFAULT_MODE:
   COMPUTER_MAX_ACTIVE_MS:
+  COMPUTER_BACKGROUND_WORK_MAX_ACTIVE_MS:
   COMPUTER_MAX_ACTIVE_UNBILLED_MS:
   BROWSER_PROVIDER:
   NOVITA_API_KEY:
@@ -261,9 +299,13 @@ x-app-environment: &app-environment # Runtime
   DAYTONA_SNAPSHOT:
   BOAT_API_KEY:
   BOAT_API_URL:
+  BOAT_OAUTH_CLIENT_ID:
+  BOAT_OAUTH_CLIENT_SECRET:
   BOXD_API_KEY:
   BOXD_ORG:
   INSTABOX_API_KEY:
+  INTEGRATIONS_CATALOG_URL:
+  DIGITALOCEAN_TOKEN:
   RAILWAY_API_TOKEN:
   RAILWAY_ENVIRONMENT_ID:
   RAILWAY_SANDBOX_REGION:
@@ -285,6 +327,11 @@ x-app-environment: &app-environment # Runtime
   INCUS_SANDBOX_CPU_LIMIT:
   INCUS_SANDBOX_MEMORY_LIMIT:
   INCUS_SANDBOX_PROCESS_LIMIT:
+  EXE_SANDBOX_KEY:
+  EXE_SANDBOX_TAG:
+  EXE_SANDBOX_COMPUTER_IMAGE:
+  EXE_SANDBOX_CPUS:
+  EXE_SANDBOX_MEMORY:
   CREATEOS_SANDBOX_API_KEY:
   CREATEOS_SANDBOX_BASE_URL:
   CREATEOS_SANDBOX_ROOTFS:
@@ -296,12 +343,17 @@ x-app-environment: &app-environment # Runtime
   CURSOR_API_KEY: ${CURSOR_API_KEY:-}
   # Tools and integrations
   WEB_PROVIDER:
+  WEB_SEARCH_API_KEY:
+  WEB_SEARCH_URL:
   KEENABLE_API_KEY:
+  PARALLEL_API_KEY:
   COMPOSIO_API_KEY:
+  PLUGIN_GITHUB_TOKEN:
   PIPEDREAM_CLIENT_ID:
   PIPEDREAM_CLIENT_SECRET:
   PIPEDREAM_PROJECT_ID:
   PIPEDREAM_ENVIRONMENT:
+  DIGITALOCEAN_ACTION_GATEWAY_TOKEN:
   MCP_STDIO_ENABLED:
   MCP_STDIO_ALLOWED_COMMANDS:
   MCP_STDIO_INSTALL_TIMEOUT_MS:
@@ -312,6 +364,7 @@ x-app-environment: &app-environment # Runtime
   MCP_MAX_PAGES:
   MCP_PACKAGES_DIR:
   MCP_ALLOW_PRIVATE_ENDPOINT:
+  MCP_OAUTH_DEFAULT_CLIENTS:
   # Messaging (outbound delivery runs in the worker)
   MESSAGING_OPEN_SIGNUP:
   SENDBLUE_API_KEY_ID:
@@ -341,6 +394,17 @@ x-app-environment: &app-environment # Runtime
   LARK_VERIFICATION_TOKEN:
   LARK_ENCRYPT_KEY:
   LARK_DOMAIN:
+  LINQ_API_KEY:
+  LINQ_SIGNING_SECRET:
+  LINQ_PHONE_NUMBER:
+  LINQ_API_URL:
+  LINQ_WHATSAPP_API_KEY:
+  LINQ_WHATSAPP_SIGNING_SECRET:
+  LINQ_WHATSAPP_PREVIOUS_SIGNING_SECRET:
+  LINQ_WHATSAPP_PHONE_NUMBER:
+  LINQ_WHATSAPP_ALLOWED_MARKETS:
+  LINQ_WHATSAPP_ALLOWED_RECIPIENTS:
+  LINQ_WHATSAPP_API_URL:
   PHOTON_PROJECT_ID:
   PHOTON_PROJECT_SECRET:
   PHOTON_WEBHOOK_SECRET:
@@ -384,12 +448,17 @@ services:
       - random_page_cost=1.1
       - -c
       - effective_io_concurrency=200
+      # Hybrid post-quantum key exchange first for clients that offer it (Postgres 18 defaults to X25519).
+      - -c
+      - ssl_groups=X25519MLKEM768:X25519:prime256v1
     restart: unless-stopped
     logging: *logging
     security_opt:
       - no-new-privileges:true
     pids_limit: 200
     mem_limit: ${POSTGRES_MEMORY_LIMIT:-2560m}
+    # No swap: at the cap the kernel would swap shared_buffers out and stall queries holding locks.
+    memswap_limit: ${POSTGRES_MEMORY_LIMIT:-2560m}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-rakazo}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -404,7 +473,11 @@ services:
     networks:
       - data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rakazo} -d ${POSTGRES_DB:-rakazo}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-rakazo} -d ${POSTGRES_DB:-rakazo}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -473,7 +546,7 @@ services:
   # container gets the owner login: the API and worker connect as rakazo_app, which row-level
   # security binds, so code running in either cannot find a login that bypasses it.
   migrate:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-local}
+    image: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}:${RAKAZO_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
@@ -490,6 +563,7 @@ services:
     pids_limit: 256
     mem_limit: 1536m
     environment:
+      RAKAZO_DEPLOYED_MIGRATIONS:
       DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
       DATABASE_MIGRATION_URL: postgres://${POSTGRES_USER:-rakazo}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
     networks:
@@ -499,13 +573,14 @@ services:
         condition: service_healthy
 
   api:
+    stop_grace_period: 30s
     # The tag is what the updater moves. `docker compose pull` fetches it, `up -d` recreates onto
     # it, and the previous tag stays in .env so a rollback is one redeploy rather than a rebuild.
     #
     # The default tag is `local`, which no registry serves, so a fresh install builds from the
     # checkout via `up -d --build` instead of failing on a `pull` of an image that does not exist
     # yet. Once a release is published, pin RAKAZO_IMAGE_TAG to it and the pull path takes over.
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-local}
+    image: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}:${RAKAZO_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
@@ -525,15 +600,21 @@ services:
     # Chat runs execute in the API that receives them, so it gets the worker's headroom.
     pids_limit: 512
     mem_limit: ${RAKAZO_API_MEMORY_LIMIT:-2g}
+    # No swap: a garbage collection over a swapped heap freezes every request for minutes.
+    memswap_limit: ${RAKAZO_API_MEMORY_LIMIT:-2g}
     deploy:
       replicas: ${RAKAZO_API_REPLICAS:-1}
     environment:
+      AUTH_ENROLLMENT_ORGANIZATION_ID: ${AUTH_ENROLLMENT_ORGANIZATION_ID:-}
+      BLOCK_DISPOSABLE_EMAILS:
+      STORE_BILLING_CONFIG:
       <<: *app-environment
       # Sign-in, sessions, billing and inbound webhooks: API only.
       # Where the ingress forwards to: the inbound listener, never the app port.
       INGRESS_UPSTREAM_URL: http://api:${INGRESS_PORT:-3101}
       API_HOST: "0.0.0.0"
       API_PORT:
+      USER_DEVICE_FORWARD_ORIGIN:
       BETTER_AUTH_SECRET:
       BETTER_AUTH_URL:
       VNBOT_ALLOW_LOCAL_ADDONS:
@@ -543,14 +624,15 @@ services:
       WEB_ORIGIN:
       RAKAZO_EXTRA_AUTH_ORIGINS:
       AUTH_PASSWORD_ENABLED: ${AUTH_PASSWORD_ENABLED:-true}
+      AUTH_EMAIL_CODE_ONLY: ${AUTH_EMAIL_CODE_ONLY:-false}
       AUTH_BREACHED_PASSWORD_CHECK_ENABLED: ${AUTH_BREACHED_PASSWORD_CHECK_ENABLED:-false}
       PASSKEY_APPLE_APP_IDS:
       PASSKEY_ANDROID_CERT_SHA256:
-      COMPUTER_SETTINGS_ENABLED:
       # The hop in front of the API whose X-Forwarded-For is believed; see docs/self-host-production.md#client-addresses.
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-caddy}
       CLIENT_IP_HEADER:
       OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       OIDC_NAME: ${OIDC_NAME:-SSO}
@@ -567,10 +649,13 @@ services:
       APPLE_PRIVATE_KEY_FILE: ${APPLE_PRIVATE_KEY_FILE:-}
       SCIM_BEARER_TOKEN: ${SCIM_BEARER_TOKEN:-}
       SIGNUPS_ENABLED:
+      RAKAZO_FIRST_ACCOUNT_SETUP:
+      VNBOT_FIRST_ACCOUNT_SETUP:
       SIGNUP_ALLOWLIST:
       AUTH_EMAIL_ALLOWLIST:
       SCREEN_PROXY_SECRET: ${SCREEN_PROXY_SECRET:?Set SCREEN_PROXY_SECRET in .env}
       RAKAZO_DESKTOP_STACK_TOKEN:
+      RAKAZO_DESKTOP_PHONE_PAIRING:
       # Optional central identity / remote access. Never passed to the worker.
       RAKAZO_IDENTITY_EXCHANGE:
       RAKAZO_REMOTE_ACCESS:
@@ -580,7 +665,6 @@ services:
       SENTRY_BROWSER_DSN: ${SENTRY_BROWSER_DSN:-}
       PRIVACY_POLICY_URL:
       INBOUND_EMAIL_SECRET:
-      EXPERIMENTS:
       STRIPE_SECRET_KEY:
       STRIPE_WEBHOOK_SECRET:
       STRIPE_PRICE_ID:
@@ -607,15 +691,21 @@ services:
       PHONE_VERIFICATION_ALLOW_LOG_IN_PRODUCTION:
       DUB_API_KEY:
       CRISP_WEBSITE_ID:
-      INTEGRATIONS_CATALOG_URL:
+      PLUGIN_SHARE_CARDS_URL:
       TEAM_CHAT_BOT_ID:
       SLACK_RAKAZO_BOT_ID:
       SPACE_TEARDOWN_TIMEOUT_MS:
       RAKAZO_MIN_CLIENT_BUILD:
       RAKAZO_NAV_LINKS:
       RAKAZO_ADMIN_EMAILS:
+      CREDIT_CODES:
       DEPLOYMENT_VOICE:
       VOICE_SUMMARY_MIN_CHARS:
+      VNBOT_BOT_API_ENABLED:
+      MAX_API_KEYS_PER_ACCOUNT:
+      API_KEY_REQUESTS_PER_MINUTE:
+      RAKAZO_UPDATER_URL:
+      RAKAZO_UPDATER_TOKEN: ${RAKAZO_UPDATER_URL:+${RAKAZO_UPDATER_TOKEN:-}}
     expose:
       - "3100"
     volumes:
@@ -644,7 +734,7 @@ services:
       start_interval: 1s
 
   worker:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-local}
+    image: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}:${RAKAZO_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
@@ -675,6 +765,7 @@ services:
       - ALL
     pids_limit: 512
     mem_limit: ${RAKAZO_WORKER_MEMORY_LIMIT:-2g}
+    memswap_limit: ${RAKAZO_WORKER_MEMORY_LIMIT:-2g}
     deploy:
       replicas: ${RAKAZO_WORKER_REPLICAS:-1}
     environment:
@@ -710,7 +801,7 @@ services:
         condition: service_healthy
 
   web:
-    image: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}:${RAKAZO_IMAGE_TAG:-local}
+    image: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}:${RAKAZO_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/compose/Dockerfile
@@ -771,6 +862,7 @@ services:
     image: ${TAILSCALE_IMAGE:-tailscale/tailscale:v1.94.2@sha256:95e528798bebe75f39b10e74e7051cf51188ee615934f232ba7ad06a3390ffa1}
     profiles: [tailscale-ingress]
     restart: unless-stopped
+    logging: *logging
     security_opt:
       - no-new-privileges:true
     environment:
@@ -800,7 +892,7 @@ services:
     profiles: [updater]
     # Pinned separately from the application image: the updater does not recreate itself, so moving
     # its own version is an operator action, not something an update can do underneath itself.
-    image: ${RAKAZO_UPDATER_IMAGE:-ghcr.io/elie222/rakazo/updater}:${RAKAZO_UPDATER_IMAGE_TAG:-local}
+    image: ${RAKAZO_UPDATER_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/updater}:${RAKAZO_UPDATER_IMAGE_TAG:-local}
     build:
       context: ../..
       dockerfile: infra/updater/Dockerfile
@@ -824,8 +916,8 @@ services:
       RAKAZO_AUTO_UPDATE_INTERVAL_HOURS: ${RAKAZO_AUTO_UPDATE_INTERVAL_HOURS:-0}
       RAKAZO_UPDATER_HOST: "0.0.0.0"
       RAKAZO_UPDATER_PORT: "7092"
-      RAKAZO_IMAGE: ${RAKAZO_IMAGE:-ghcr.io/elie222/rakazo/app}
-      RAKAZO_COMPUTER_IMAGE: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/elie222/rakazo/computer}
+      RAKAZO_IMAGE: ${RAKAZO_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/app}
+      RAKAZO_COMPUTER_IMAGE: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/computer}
       # `-p` is available to Compose interpolation but is not injected into containers unless it is
       # declared here. The sidecar must target the project the operator actually started.
       COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-rakazo-prod}
@@ -874,7 +966,7 @@ services:
     cap_add:
       - NET_BIND_SERVICE
     pids_limit: 128
-    mem_limit: 256m
+    mem_limit: ${CADDY_MEMORY_LIMIT:-512m}
     environment:
       RAKAZO_HOST: ${RAKAZO_HOST:-app.example.com}
       # Go listens with multipath TCP by default, which widens the kernel attack surface.

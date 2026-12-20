@@ -9,8 +9,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 export const CLOUD_COMMERCIAL_ENABLED = process.env.LANDING_CLOUD_COMMERCIAL_ENABLED === "true";
 
-const desktopManifest = JSON.parse(readFileSync(join(here, "../../desktop/package.json"), "utf8"));
-const desktopVersion = (process.env.LANDING_DESKTOP_VERSION || desktopManifest.version).replace(/^v/, "");
+// Advance only after the installers are published. The desktop build can be ahead.
+const publishedVersion = "0.7.0";
+const desktopVersion = (process.env.LANDING_DESKTOP_VERSION || publishedVersion).replace(/^v/, "");
 const desktopBaseUrl = (process.env.LANDING_DESKTOP_BASE_URL || "https://dl.vnbot.run/desktop").replace(/\/+$/, "");
 
 function loadChecksums() {
@@ -38,24 +39,24 @@ const checksums = loadChecksums();
 
 const rawFormats = [
   {
-    id: "win-msi",
-    os: "windows",
-    recommended: true,
-    filename: `VNBot-${desktopVersion}.msi`,
-    labelVi: "Windows (.msi — Khuyên dùng)",
-    labelEn: "Windows (.msi — Recommended)",
-    hintVi: "Cài cho tài khoản hiện tại, không cần quyền Admin",
-    hintEn: "Per-user installer, no Administrator required",
-  },
-  {
     id: "win-exe",
     os: "windows",
-    recommended: false,
+    recommended: true,
     filename: `VNBot-Setup-${desktopVersion}.exe`,
-    labelVi: "Windows (.exe)",
-    labelEn: "Windows (.exe)",
-    hintVi: "Trình cài đặt NSIS 64-bit truyền thống",
-    hintEn: "Standard 64-bit NSIS setup installer",
+    labelVi: "Windows (.exe, khuyên dùng)",
+    labelEn: "Windows (.exe, recommended)",
+    hintVi: "Cài trên máy cá nhân chạy Windows 64-bit",
+    hintEn: "For personal computers running 64-bit Windows",
+  },
+  {
+    id: "win-msi",
+    os: "windows",
+    recommended: false,
+    filename: `VNBot-${desktopVersion}.msi`,
+    labelVi: "Windows (.msi cho IT)",
+    labelEn: "Windows (.msi for IT)",
+    hintVi: "Dùng khi bộ phận IT yêu cầu gói MSI",
+    hintEn: "Use when your IT team requests an MSI package",
   },
   {
     id: "mac-dmg",
@@ -74,8 +75,8 @@ const rawFormats = [
     filename: `VNBot-${desktopVersion}.AppImage`,
     labelVi: "Linux (.AppImage)",
     labelEn: "Linux (.AppImage)",
-    hintVi: "Chạy trực tiếp trên mọi bản phân phối Linux 64-bit",
-    hintEn: "Portable 64-bit binary for any Linux distribution",
+    hintVi: "Tệp chạy trực tiếp cho Linux x86-64",
+    hintEn: "Portable binary for x86-64 Linux",
   },
   {
     id: "linux-deb",
@@ -127,16 +128,13 @@ const server = process.env.LANDING_SERVER_COMPOSE_URL
   ? await resolveCustomerRelease(process.env.LANDING_SERVER_COMPOSE_URL)
   : null;
 
-const serverVersion = (process.env.LANDING_SERVER_VERSION || desktopVersion).replace(/^v/, "");
-const defaultComposeUrl = `https://dl.vnbot.run/server/v${serverVersion}/docker-compose.yml`;
-const defaultFirewallUrl = `https://dl.vnbot.run/server/v${serverVersion}/computer-network.sh`;
-
-export const serverRelease = {
-  isLive: Boolean(server),
-  version: serverVersion,
-  composeUrl: server?.compose ?? defaultComposeUrl,
-  firewallUrl: server?.compose ? new URL("computer-network.sh", server.compose).href : defaultFirewallUrl,
-  deployUrl: server?.deploy ?? null,
+export const serverRelease = server && {
+  version: new URL(server.compose).pathname.split("/")[2],
+  composeUrl: server.compose,
+  firewallUrl: server.firewall,
+  composeSha256: server.composeSha256,
+  firewallSha256: server.firewallSha256,
+  deployUrl: server.deploy,
 };
 
 export function downloadOptions(lang) {
@@ -157,39 +155,43 @@ export function downloadOptions(lang) {
       os: "server",
       label: vi ? "Docker (VPS Linux)" : "Docker (Linux VPS)",
       hint: vi ? "Tự vận hành trên máy chủ" : "Self-host on your server",
-      href: server?.compose ?? null,
+      href: serverRelease?.composeUrl ?? null,
     },
     {
       id: "hostinger",
       os: "server",
-      label: vi ? "Triển khai trên Hostinger" : "Deploy on Hostinger",
+      label: server ? (vi ? "Triển khai trên Hostinger" : "Deploy on Hostinger") : "Hostinger",
       hint: "Docker Manager",
-      href: server?.deploy ?? null,
+      href: serverRelease?.deployUrl ?? null,
     },
   ];
 }
+
+const verifyCommands = desktopRelease.formats.map(({ os, filename }) => {
+  if (os === "windows") {
+    return { os: filename.endsWith(".exe") ? "Windows EXE (PowerShell)" : "Windows MSI (PowerShell)", cmd: `Get-FileHash .\\${filename} -Algorithm SHA256` };
+  }
+  if (os === "mac") return { os: "macOS (Terminal)", cmd: `shasum -a 256 ${filename}` };
+  return { os: filename.endsWith(".deb") ? "Linux (.deb)" : "Linux (AppImage)", cmd: `sha256sum ${filename}` };
+});
 
 export const downloadsSectionCopy = {
   vi: {
     eyebrow: "Tải về miễn phí",
     title: `Tải VNBot ${desktopRelease.version} cho máy của bạn`,
-    sub: "Chọn bộ cài phù hợp với hệ điều hành. Đã mở sẵn toàn bộ 22 mẫu bot tiếng Việt và dùng với tài khoản AI bạn đang có.",
+    sub: "Chọn bộ cài theo hệ điều hành. Nếu máy không cho cài, hãy mở địa chỉ HTTPS của máy chủ VNBot do quản trị viên cấp trong trình duyệt.",
     recommendedBadge: "Khuyên dùng",
     sha256Label: "SHA-256",
     sha256PendingLabel: "Xem mã băm trong SHA256SUMS.txt",
     sha256Heading: "Kiểm tra toàn vẹn SHA-256",
-    sha256Note: `Bản phát hành ${desktopRelease.version} hiện chưa ký chứng chỉ số thương mại, nên hệ điều hành có thể hiện cảnh báo nguồn chưa xác minh. Luôn đối chiếu mã băm SHA-256 với tệp SHA256SUMS.txt chính thức trước khi chạy.`,
+    sha256Note: "Trong thư mục tải về, chạy lệnh cho tệp đã tải. Đối chiếu mã với dòng cùng tên và phiên bản trong SHA256SUMS.txt. Nếu thiếu mã hoặc mã không khớp, đừng mở tệp.",
     sha256ListLabel: "Mở danh sách SHA256SUMS.txt",
-    verifyCommands: [
-      { os: "Windows (PowerShell)", cmd: `Get-FileHash .\\VNBot-${desktopRelease.version}.msi -Algorithm SHA256` },
-      { os: "macOS (Terminal)", cmd: `shasum -a 256 ~/Downloads/VNBot-${desktopRelease.version}-universal.dmg` },
-      { os: "Linux (Terminal)", cmd: `sha256sum VNBot-${desktopRelease.version}.AppImage vnbot_${desktopRelease.version}_amd64.deb` },
-    ],
+    verifyCommands,
     unsignedTitle: "Hướng dẫn mở bộ cài trên Windows, macOS và Linux",
     unsignedItems: [
       {
         title: "Windows (SmartScreen)",
-        text: "Khuyên dùng tệp .msi (cài cho riêng tài khoản hiện tại, không cần quyền Administrator). Nếu Windows SmartScreen hiện thông báo \"Windows protected your PC\", bấm \"More info\" (Thông tin thêm) rồi chọn \"Run anyway\" (Vẫn chạy).",
+        text: "Dùng .exe trừ khi IT yêu cầu .msi. Chỉ tiếp tục nếu mã SHA-256 khớp và máy cho phép cài. Nếu Windows SmartScreen hiện thông báo \"Windows protected your PC\", bấm \"More info\" (Thông tin thêm) rồi chọn \"Run anyway\" (Vẫn chạy).",
       },
       {
         title: "macOS (Gatekeeper)",
@@ -204,23 +206,19 @@ export const downloadsSectionCopy = {
   en: {
     eyebrow: "Free download",
     title: `Download VNBot ${desktopRelease.version} for your computer`,
-    sub: "Choose the installer for your OS. All 22 Vietnamese bot templates are free out of the box using your existing AI account.",
+    sub: "Choose the installer for your OS. If installation is blocked, open the VNBot server HTTPS address provided by your administrator in a browser.",
     recommendedBadge: "Recommended",
     sha256Label: "SHA-256",
     sha256PendingLabel: "Published in SHA256SUMS.txt",
     sha256Heading: "Verify SHA-256 checksum",
-    sha256Note: `Desktop ${desktopRelease.version} installers are early-access builds without commercial code-signing certificates, so your OS may show an unverified-publisher prompt. Always check the SHA-256 hash against SHA256SUMS.txt before running.`,
+    sha256Note: "In your download folder, run the command for your file. Compare the result with the same filename and version in SHA256SUMS.txt. If the hash is missing or differs, do not run the file.",
     sha256ListLabel: "Open SHA256SUMS.txt",
-    verifyCommands: [
-      { os: "Windows (PowerShell)", cmd: `Get-FileHash .\\VNBot-${desktopRelease.version}.msi -Algorithm SHA256` },
-      { os: "macOS (Terminal)", cmd: `shasum -a 256 ~/Downloads/VNBot-${desktopRelease.version}-universal.dmg` },
-      { os: "Linux (Terminal)", cmd: `sha256sum VNBot-${desktopRelease.version}.AppImage vnbot_${desktopRelease.version}_amd64.deb` },
-    ],
+    verifyCommands,
     unsignedTitle: "How to open installers safely on Windows, macOS, and Linux",
     unsignedItems: [
       {
         title: "Windows (SmartScreen)",
-        text: "Use the recommended .msi installer (per-user install, no Administrator privileges needed). If Windows SmartScreen shows \"Windows protected your PC\", click \"More info\" and then \"Run anyway\".",
+        text: "Use the .exe unless IT requests the .msi. Proceed only if the SHA-256 hash matches and your device permits installation. If Windows SmartScreen shows \"Windows protected your PC\", click \"More info\" and then \"Run anyway\".",
       },
       {
         title: "macOS (Gatekeeper)",

@@ -268,7 +268,6 @@ describe("compose argv construction", () => {
   });
 
   it("defaults -p to the name pinned in the compose file", () => {
-    expect(DEFAULT_COMPOSE_PROJECT_NAME).toBe("rakazo-prod");
     expect(composePsArgv(target).args.slice(0, 3)).toEqual(["compose", "-p", "rakazo-prod"]);
   });
 
@@ -637,14 +636,42 @@ describe("managed env assignments", () => {
 describe("sidecar boundary validation", () => {
   it("normalizes a request the API already validated", () => {
     expect(
-      validateUpdateRequest({ repoUrl: "https://github.com/elie222/rakazo.git", branch: " main " }),
+      validateUpdateRequest({
+        repoUrl: "https://github.com/aikingcorp-spec/vnbot.git",
+        branch: " main ",
+      }),
     ).toEqual({
       request: {
-        repoUrl: "https://github.com/elie222/rakazo.git",
+        repoUrl: "https://github.com/aikingcorp-spec/vnbot.git",
         branch: "main",
         official: true,
+        channel: "stable",
       },
     });
+    expect(
+      validateUpdateRequest({
+        repoUrl: "https://github.com/aikingcorp-spec/vnbot",
+        branch: "main",
+        channel: "main",
+      }),
+    ).toEqual({
+      request: {
+        repoUrl: "https://github.com/aikingcorp-spec/vnbot",
+        branch: "main",
+        official: true,
+        channel: "main",
+      },
+    });
+  });
+
+  it("does not select published VNBot images for upstream main", () => {
+    expect(
+      validateUpdateRequest({
+        repoUrl: "https://github.com/elie222/rakazo",
+        branch: "main",
+        channel: "main",
+      }),
+    ).toMatchObject({ request: { official: false, channel: "main" } });
   });
 
   it("marks a fork as unofficial so the sidecar picks the build path", () => {
@@ -657,12 +684,13 @@ describe("sidecar boundary validation", () => {
         repoUrl: "https://github.com/someone/rakazo",
         branch: "main",
         official: false,
+        channel: "stable",
       },
     });
   });
 
   it("re-rejects everything the API would have rejected", () => {
-    const cases: Array<{ repoUrl?: unknown; branch?: unknown }> = [
+    const cases: Array<{ repoUrl?: unknown; branch?: unknown; channel?: unknown }> = [
       { repoUrl: "http://github.com/a/b", branch: "main" },
       { repoUrl: "file:///etc/passwd", branch: "main" },
       { repoUrl: "https://user:pw@github.com/a/b", branch: "main" },
@@ -675,6 +703,7 @@ describe("sidecar boundary validation", () => {
       { repoUrl: "https://github.com/a/b", branch: "main\tid" },
       { repoUrl: 42, branch: "main" },
       { repoUrl: "https://github.com/a/b", branch: null },
+      { repoUrl: "https://github.com/a/b", branch: "main", channel: "nightly" },
     ];
     for (const input of cases) {
       const result = validateUpdateRequest(input);

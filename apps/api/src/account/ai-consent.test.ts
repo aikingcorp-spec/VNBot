@@ -14,19 +14,22 @@ vi.mock("../threads/thread-target.js", () => ({
 
 import type { RouterDeps } from "../router.js";
 import { deploymentVoiceFromEnv } from "../voice/deployment-config.js";
-import { aiConsentStatus, allowAiConsent } from "./ai-consent.js";
+import { aiConsentStatus, allowAiConsent, declineAiConsent } from "./ai-consent.js";
 
 function setup() {
   const upsert = vi.fn(async () => ({}));
+  const declineUpsert = vi.fn(async () => ({}));
   const deps = {
     env: { agentRuntime: "scripted" },
     prisma: {
+      spaceMember: { findUnique: vi.fn(async () => null), findMany: vi.fn(async () => []) },
+      organizationModelConnection: { findFirst: vi.fn(async () => null) },
       userModelPreference: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },
       userModelRoleChoice: { findMany: vi.fn(async () => []) },
       spaceModelRoleChoice: { findMany: vi.fn(async () => []) },
       userModelCredential: { findMany: vi.fn(async () => []) },
-      secret: { findMany: vi.fn(async () => []) },
+      secret: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
       bot: { findMany: vi.fn(async () => []) },
       routine: { findMany: vi.fn(async () => []) },
       userVoicePreference: {
@@ -36,14 +39,95 @@ function setup() {
       spaceMemoryConfig: { findUnique: vi.fn(async () => null) },
       deploymentSettings: { findUnique: vi.fn(async () => null) },
       aiDataConsent: { findMany: vi.fn(async () => []), upsert },
+      aiDataDecline: { findMany: vi.fn(async () => []) },
       $transaction: vi.fn(async (write: (tx: unknown) => Promise<unknown>) =>
-        write({ aiDataConsent: { upsert } }),
+        write({
+          aiDataConsent: { upsert },
+          aiDataDecline: { upsert: declineUpsert, deleteMany: vi.fn(async () => ({})) },
+        }),
       ),
     },
   } as unknown as RouterDeps;
-  return { deps, upsert, actor: { userId: "user", spaceId: "space" } as Actor };
+  return { deps, upsert, declineUpsert, actor: { userId: "user", spaceId: "space" } as Actor };
 }
 describe("consent grants", () => {
+  it("requires fresh consent when the selected organization endpoint changes", async () => {
+    const { deps, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    vi.mocked(deps.prisma.spaceMember.findUnique).mockResolvedValue({
+      organizationModelConnectionId: "shared-model",
+      organizationModelProvider: "openai-compatible",
+      organizationModelId: "fixture-model",
+    } as never);
+    vi.mocked(deps.prisma.organizationModelConnection.findFirst).mockResolvedValue({
+      secretId: "fixture-secret",
+      ciphertext: "fixture-cipher",
+    } as never);
+    const load = vi.fn();
+    deps.secrets = { load } as never;
+    const disclosure = async (path: string) => {
+      load.mockResolvedValue(
+        JSON.stringify({
+          kind: "openai_compatible",
+          baseUrl: `https://models.example.test/${path}`,
+          apiKey: "fixture-model-key",
+        }),
+      );
+      const status = await aiConsentStatus(deps, actor, { uses: ["model"] });
+      return status.recipients[0]!;
+    };
+    const first = await disclosure("first");
+    vi.mocked(deps.prisma.aiDataConsent.findMany).mockResolvedValue([
+      { recipientKey: first.key },
+    ] as never);
+    const moved = await disclosure("second");
+    expect(first.name).toContain("(https://models.example.test)");
+    expect(moved.name).toBe(first.name);
+    expect(moved.key).not.toBe(first.key);
+    expect(moved.allowed).toBe(false);
+  });
+
+  it("discloses the provider when the selected organization key cannot be read", async () => {
+    const { deps, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    vi.mocked(deps.prisma.spaceMember.findUnique).mockResolvedValue({
+      organizationModelConnectionId: "shared-model",
+      organizationModelProvider: "openai-compatible",
+      organizationModelId: "fixture-model",
+    } as never);
+    vi.mocked(deps.prisma.organizationModelConnection.findFirst).mockResolvedValue({
+      secretId: "fixture-secret",
+      ciphertext: "fixture-cipher",
+    } as never);
+    deps.secrets = {
+      load: vi.fn().mockRejectedValue(new Error("Fixture secret unavailable")),
+    } as never;
+
+    const status = await aiConsentStatus(deps, actor, { uses: ["model"] });
+
+    expect(status.recipients).toEqual([
+      expect.objectContaining({ name: "Custom AI server", allowed: false }),
+    ]);
+  });
+
+  it("omits deployment defaults for a BYOK user with no connected model", async () => {
+    const { deps, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    deps.env.deploymentModelConfigured = true;
+    deps.env.defaultProvider = "openai-compatible";
+    deps.env.defaultModel = "default-model";
+    deps.billing = {
+      modelCreditsEnabled: true,
+      modelFundingAccess: vi
+        .fn()
+        .mockResolvedValue({ creditsAvailable: false, creditPurchasesEnabled: true }),
+    } as unknown as RouterDeps["billing"];
+
+    const status = await aiConsentStatus(deps, actor, { uses: ["model"] });
+
+    expect(status.recipients).toEqual([]);
+  });
+
   it("includes reachable helper models and cloud services for a targeted send", async () => {
     const { deps, actor } = setup();
     deps.env.agentRuntime = "pi";
@@ -75,6 +159,37 @@ describe("consent grants", () => {
       }),
     );
   });
+  it("lets a targeted send decline a model only helpers and backups reach", async () => {
+    const { deps, declineUpsert, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    vi.mocked(deps.prisma.bot.findMany).mockResolvedValue([
+      { modelProvider: "anthropic", modelId: "bot-model", thinkingLevel: null },
+    ] as never);
+    vi.mocked(deps.prisma.userModelPreference.findMany).mockResolvedValue(
+      [
+        { modelId: "bot-model", credential: { provider: "anthropic", secretId: "bot-secret" } },
+        // Another connection to the bot's provider stays required.
+        { modelId: "other-model", credential: { provider: "anthropic", secretId: "other-secret" } },
+        { modelId: "helper-model", credential: { provider: "openai", secretId: "helper-secret" } },
+      ].map((preference, index) => ({
+        ...preference,
+        credentialId: preference.credential.secretId,
+        updatedAt: new Date(index),
+      })) as never,
+    );
+    const status = await aiConsentStatus(deps, actor, { botId: "bot", uses: ["model"] });
+    const byName = new Map(status.recipients.map((recipient) => [recipient.name, recipient]));
+    expect(byName.get("Anthropic")?.optional).toBeUndefined();
+    expect(byName.get("OpenAI")).toMatchObject({ optional: true, declined: false });
+
+    const input = { scope: status.scope, version: status.version, botId: "bot" };
+    await expect(
+      declineAiConsent(deps, actor, { ...input, keys: [byName.get("Anthropic")!.key] }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    await declineAiConsent(deps, actor, { ...input, keys: [byName.get("OpenAI")!.key] });
+    expect(declineUpsert).toHaveBeenCalledTimes(1);
+  });
+
   it("discloses the user's connected environment and asks again when it moves", async () => {
     const { deps, actor } = setup();
     deps.cloudAgent = {
@@ -82,35 +197,45 @@ describe("consent grants", () => {
       spaceId: actor.spaceId,
       provider: { describe: () => ({ id: "cursor", capabilities: { offline: false } }) },
     } as RouterDeps["cloudAgent"];
-    const forActor = vi.fn();
-    deps.userCloudAgents = {
-      forActor,
-      listForActor: async () => [],
-    } as unknown as RouterDeps["userCloudAgents"];
+    const launch = {
+      key: "mcp:launch",
+      spaceId: actor.spaceId,
+      baseUrl: "https://launch.example.test/mcp",
+      provider: {
+        describe: () => ({ id: "t3code", capabilities: { launch: true, reply: false } }),
+      },
+    };
     const recipients = async (baseUrl: string) => {
-      forActor.mockResolvedValue({
+      const reply = {
         key: "mcp:server",
         spaceId: actor.spaceId,
         baseUrl,
-        provider: { describe: () => ({ id: "t3code", capabilities: { offline: false } }) },
-      });
+        provider: {
+          describe: () => ({
+            id: "t3code",
+            capabilities: { launch: false, reply: true, offline: false },
+          }),
+        },
+      };
+      deps.userCloudAgents = {
+        listForActor: async ({ botIds }: { botIds?: string[] }) =>
+          botIds?.includes("bot") ? [launch, reply] : [],
+      } as unknown as RouterDeps["userCloudAgents"];
       return (await aiConsentStatus(deps, actor, { botId: "bot", uses: ["model"] })).recipients;
     };
     const first = await recipients("https://t3.example.test/mcp");
-    // Only an environment the target agent may use is disclosed for it.
-    expect(forActor).toHaveBeenCalledWith({
-      spaceId: actor.spaceId,
-      userId: actor.userId,
-      botIds: ["bot"],
-    });
-    // The agent's work goes to the user's own environment, and to the deployment's provider
-    // once that environment's approval runs out.
     expect(first.map((entry) => entry.name)).toEqual(
-      expect.arrayContaining(["T3 Code (https://t3.example.test)", "Cursor"]),
+      expect.arrayContaining([
+        "T3 Code (https://t3.example.test)",
+        "T3 Code (https://launch.example.test)",
+        "Cursor",
+      ]),
     );
-    const key = first.find((entry) => entry.name.startsWith("T3 Code"))!.key;
+    const key = first.find((entry) => entry.name === "T3 Code (https://t3.example.test)")!.key;
     const moved = await recipients("https://t3-2.example.test/mcp");
-    expect(moved.find((entry) => entry.name.startsWith("T3 Code"))!.key).not.toBe(key);
+    expect(
+      moved.find((entry) => entry.name === "T3 Code (https://t3-2.example.test)")!.key,
+    ).not.toBe(key);
   });
   it("allows what an agent's own check showed, wherever its work goes", async () => {
     const { deps, actor, upsert } = setup();
@@ -127,12 +252,13 @@ describe("consent grants", () => {
     // only the second one; any agent's first choice is the first environment.
     let assigned: typeof t3 | null = null;
     deps.userCloudAgents = {
-      forActor: async ({ botIds }: { botIds?: string[] }) => (botIds ? assigned : t3),
-      listForActor: async () => [t3, other],
+      listForActor: async ({ botIds }: { botIds?: string[] }) =>
+        botIds ? (assigned ? [assigned] : []) : [t3, other],
     } as unknown as RouterDeps["userCloudAgents"];
     for (const name of ["Cursor", "T3 Code (https://two.example.test)"]) {
       if (name !== "Cursor") assigned = other;
       const shown = await aiConsentStatus(deps, actor, { botId: "bot", uses: ["model"] });
+      expect(shown.recipients.some((entry) => entry.name.includes("one.example.test"))).toBe(false);
       const recipient = shown.recipients.find((entry) => entry.name === name)!;
       // The client allows without the target, as mobile does.
       await allowAiConsent(deps, actor, {
@@ -154,6 +280,26 @@ describe("consent grants", () => {
         }),
       }),
     );
+  });
+  it("discloses the service a bot's picture edits go to, which no chat purpose names", async () => {
+    const { deps, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    vi.mocked(deps.prisma.userModelCredential.findMany).mockResolvedValue([
+      {
+        id: "image-credential",
+        provider: "openai",
+        label: "fixture",
+        secretId: "image-secret",
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+      },
+    ] as never);
+
+    const status = await aiConsentStatus(deps, actor, { uses: ["model"] });
+
+    expect(status.recipients).toEqual([
+      expect.objectContaining({ name: "OpenAI", use: "model", allowed: false, optional: true }),
+    ]);
   });
   it("includes every purpose's selected models in the provider-sharing disclosure until each is allowed", async () => {
     const { deps, actor } = setup();
@@ -439,6 +585,28 @@ it("omits unavailable included speech and respects an explicitly empty Space voi
   ).toHaveLength(2);
 });
 
+it("asks only for the endpoint that will transcribe audio", async () => {
+  const { deps, actor } = includedSpeechSetup();
+  const status = await aiConsentStatus(deps, actor, {
+    uses: ["voice"],
+    voiceOperation: "transcribe",
+  });
+  expect(status.recipients.map((recipient) => recipient.name)).toEqual([
+    "Self-hosted (https://recognition.example)",
+  ]);
+});
+
+it("asks only for the endpoint that will synthesize speech", async () => {
+  const { deps, actor } = includedSpeechSetup();
+  const status = await aiConsentStatus(deps, actor, {
+    uses: ["voice"],
+    voiceOperation: "synthesize",
+  });
+  expect(status.recipients.map((recipient) => recipient.name)).toEqual([
+    "Self-hosted (https://speech.example)",
+  ]);
+});
+
 it("discloses only the saved personal voice when it overrides included speech", async () => {
   const { deps, actor } = includedSpeechSetup();
   vi.mocked(deps.prisma.userVoicePreference.findFirst).mockResolvedValue({
@@ -468,4 +636,31 @@ it("allows included speech consent with saved non-default voice preferences", as
     ),
   ).toHaveLength(2);
   expect(granted.recipients.filter((recipient) => recipient.allowed)).toHaveLength(2);
+});
+
+it("offers backups only for live calls and allows declining without blocking primary speech", async () => {
+  const { deps, actor, declineUpsert } = includedSpeechSetup();
+  const deployment = deps.env.deploymentVoice!;
+  deployment.provider = "google";
+  deployment.connection = { plaintext: "fake-primary" };
+  deployment.liveFallbacks = [
+    {
+      provider: "openai",
+      connection: { plaintext: "fake-backup" },
+      voiceId: "marin",
+      pricing: { ...deployment.pricing.transcribe, unit: "seconds" },
+    },
+  ];
+  const speech = await aiConsentStatus(deps, actor, { uses: ["voice"] });
+  expect(speech.recipients).toHaveLength(1);
+  const live = await aiConsentStatus(deps, actor, { uses: ["voice"], liveVoice: true });
+  expect(live.recipients).toHaveLength(2);
+  const backup = live.recipients.find((r) => r.optional)!;
+  expect(backup.allowed).toBe(false);
+  await declineAiConsent(deps, actor, {
+    scope: live.scope,
+    version: live.version,
+    keys: [backup.key],
+  });
+  expect(declineUpsert).toHaveBeenCalledTimes(1);
 });

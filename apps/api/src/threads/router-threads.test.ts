@@ -208,6 +208,33 @@ describe("secret request dismissal", () => {
     return { answerRunInput, enqueue, send };
   }
 
+  it("forwards revocation separately from a dismissal, as the signed-in user", async () => {
+    const h = setup(true);
+    expect((await h.send({ answer: "", revoke: true })).status).toBe(200);
+    expect(h.answerRunInput).toHaveBeenCalledWith(
+      expect.objectContaining({
+        runId: "run-1",
+        messageId: "message-1",
+        answeredByUserId: "user-1",
+        revoke: true,
+        answer: "",
+      }),
+    );
+    expect(h.enqueue).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { dismiss: true },
+    { answer: "replacement" },
+    { clientNonce: "call" },
+    { username: "user" },
+  ])("refuses a revocation combined with another action %j", async (extra) => {
+    const h = setup(true);
+    expect((await h.send({ answer: "", revoke: true, ...extra })).status).toBe(400);
+    expect(h.answerRunInput).not.toHaveBeenCalled();
+    expect(h.enqueue).not.toHaveBeenCalled();
+  });
+
   it("passes a dismissal on as the signed-in user and wakes the run", async () => {
     const h = setup(true);
     const response = await h.send({ answer: "", dismiss: true });
@@ -390,6 +417,19 @@ describe("thread stream authorization", () => {
     return { client, emit, follow, stillAuthorized };
   }
 
+  it("only streams personal card creation and updates to the requester", async () => {
+    const { client, emit } = threadStream();
+    const stream = await client.threads.subscribe({ botId: "bot-1", cursor: -1 });
+    const payload = (requestedByUserId: string) => ({
+      blocks: [{ kind: "app_connect", requestedByUserId, accountServerId: "personal" }],
+    });
+    emit(1, "", { payload: payload("other") });
+    emit(2, "", { type: "thread.message.updated", payload: payload("other") });
+    emit(3, "", { type: "thread.message.updated", payload: payload("user-1") });
+    await expect(stream.next()).resolves.toMatchObject({ value: { seq: 3 } });
+    await stream.return?.();
+  });
+
   it("stops delivering a busy thread once the session is revoked", async () => {
     const { client, emit, follow, stillAuthorized } = threadStream();
     const stream = await client.threads.subscribe({ botId: "bot-1", cursor: -1 });
@@ -541,7 +581,7 @@ describe("threads.answerCall and threads.declineCall", () => {
         findUnique: vi.fn().mockResolvedValue({
           id: "message-1",
           botId: "bot-1",
-          thread: { spaceId: "space-1" },
+          thread: { spaceId: "space-1", userId: "user-1" },
           blocks: [
             {
               kind: "call_request",

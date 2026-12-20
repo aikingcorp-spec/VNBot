@@ -13,15 +13,15 @@ export function SharedSpaceRules({ className }: { className?: string }) {
     >
       <li className="flex items-center gap-3">
         <Users aria-hidden="true" className="size-4 shrink-0 text-foreground" />
-        <Trans>Thành viên cùng thấy các cuộc trò chuyện, bot và trí nhớ ở đây</Trans>
+        <Trans>Everyone here sees its chats, bots and memory</Trans>
       </li>
       <li className="flex items-center gap-3">
         <Lock aria-hidden="true" className="size-4 shrink-0 text-foreground" />
-        <Trans>Các không gian khác của bạn vẫn riêng tư</Trans>
+        <Trans>Your other spaces stay private</Trans>
       </li>
       <li className="flex items-center gap-3">
         <KeyRound aria-hidden="true" className="size-4 shrink-0 text-foreground" />
-        <Trans>Bot dùng tài khoản ứng dụng của người đang nhắn</Trans>
+        <Trans>Bots use the accounts of whoever messages them</Trans>
       </li>
     </ul>
   );

@@ -1,4 +1,10 @@
 import type { HOST_COMPUTER_PERMISSION_DENIED } from "@rakazo/contracts";
+import {
+  BrowserEgressConsentProof,
+  BrowserEgressHost,
+  BrowserEgressHosts,
+  PURCHASE_CARD_FIELDS,
+} from "@rakazo/contracts";
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { z } from "zod";
 import { hostScreenMethods } from "../screens/host-screen.js";
@@ -34,6 +40,85 @@ const directories = z.discriminatedUnion("action", [
     names: z.array(z.string().max(256)).max(256),
   }),
 ]);
+const coordinates = { x: z.number(), y: z.number() };
+const computerInput = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("key"), key: z.string(), modifiers: z.array(z.string()).optional() }),
+  z.object({
+    kind: z.literal("pointer"),
+    ...coordinates,
+    button: z.enum(["left", "right"]).optional(),
+    type: z.enum(["move", "down", "up", "click"]),
+  }),
+  z.object({ kind: z.literal("clipboard"), text: z.string() }),
+]);
+const application = { application: z.string(), uri: z.string().optional() };
+const computerAction = z.union([
+  computerInput,
+  z.object({
+    kind: z.literal("scroll"),
+    direction: z.enum(["up", "down", "left", "right"]),
+    amount: z.number().optional(),
+    x: z.number().optional(),
+    y: z.number().optional(),
+  }),
+  z.object({ kind: z.literal("wait"), ms: z.number() }),
+  z.object({ kind: z.literal("open"), path: z.string() }),
+  z.object({ kind: z.literal("launch"), ...application }),
+  z.object({ kind: z.literal("focus"), ...application }),
+]);
+const browserStep = z.union([
+  z.object({
+    kind: z.literal("click"),
+    ref: z.string(),
+    approved: z.boolean().optional(),
+    site: z.string().optional(),
+    label: z.string().optional(),
+    amount: z.string().optional(),
+    total: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("upload"),
+    ref: z.string(),
+    paths: z.array(z.string()),
+    roots: z.array(z.string()).optional(),
+  }),
+  z.object({
+    kind: z.enum(["fill", "type"]),
+    ref: z.string(),
+    text: z.string(),
+    origin: z.string().optional(),
+    field: z.enum(["username", "password", "card", "code"]).optional(),
+  }),
+  z.object({
+    kind: z.literal("fill"),
+    ref: z.undefined().optional(),
+    text: z.string(),
+    origin: z.string(),
+    field: z.literal("card"),
+    cardField: z.enum(PURCHASE_CARD_FIELDS),
+  }),
+  z.object({
+    kind: z.literal("pay_token"),
+    ref: z.undefined().optional(),
+    text: z.string(),
+    origin: z.string(),
+    merchantAccountId: z.string(),
+  }),
+]);
+const downloads = z.string().optional();
+const browserRequest = z.discriminatedUnion("command", [
+  z.object({ command: z.literal("navigate"), url: z.string(), downloads }),
+  z.object({ command: z.literal("snapshot"), query: z.string().optional(), downloads }),
+  z.object({ command: z.literal("act"), actions: z.array(browserStep), downloads }),
+  z.object({
+    command: z.literal("purchase_check"),
+    actions: z.array(z.object({ kind: z.string(), ref: z.string().optional() })).optional(),
+    desktop: z.boolean().optional(),
+    enter: z.boolean().optional(),
+    points: z.array(z.object(coordinates)).optional(),
+    unplaced: z.boolean().optional(),
+  }),
+]);
 const base = { botId: z.string().min(1).max(256), runId: z.string().min(1).max(256).optional() };
 export const hostComputerRequest = z.discriminatedUnion("method", [
   z.object({
@@ -64,7 +149,20 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
     maxBytes: z.number().int().positive().max(HOST_COMPUTER_MAX_FILE_BYTES).optional(),
   }),
   z.object({ ...base, method: z.literal("writeFile"), file }),
+  z.object({
+    ...base,
+    method: z.literal("screenCheck"),
+    app: hostScreenMethods.screenObserve.app,
+    liveGrant: z.string().min(1).max(64),
+  }),
   z.object({ ...base, method: z.literal("screenObserve"), ...hostScreenMethods.screenObserve }),
+  z.object({
+    ...base,
+    method: z.literal("screenWatch"),
+    liveGrant: z.string().min(1).max(64),
+    app: hostScreenMethods.screenObserve.app,
+    snapshot: z.string().min(1).max(512),
+  }),
   z.object({ ...base, method: z.literal("screenAct"), ...hostScreenMethods.screenAct }),
   z.object({
     ...base,
@@ -89,7 +187,7 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
   z.object({
     ...base,
     method: z.literal("pageBrowser"),
-    browserRequest: z.record(z.string(), z.unknown()),
+    browserRequest,
   }),
   z.object({
     ...base,
@@ -99,7 +197,7 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
     ...base,
     method: z.literal("act"),
     actionRequest: z.object({
-      actions: z.array(z.record(z.string(), z.unknown())).max(64),
+      actions: z.array(computerAction).max(64),
       observe: z.boolean().optional(),
       settleMs: z.number().optional(),
     }),
@@ -107,15 +205,43 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
   z.object({
     ...base,
     method: z.literal("sendInput"),
-    input: z.record(z.string(), z.unknown()),
+    input: computerInput,
     lease: z.object({
       leaseId: z.string().max(512),
       holder: z.enum(["user", "bot"]),
       fence: z.number(),
     }),
   }),
+  z.object({
+    ...base,
+    method: z.literal("browserEgress"),
+    host: BrowserEgressHost,
+    approvedHosts: BrowserEgressHosts,
+    consent: BrowserEgressConsentProof,
+    ticket: z.string().min(1).max(7500),
+  }),
+  z.object({
+    ...base,
+    method: z.literal("browserEgressStatus"),
+    approvedHosts: BrowserEgressHosts,
+    consent: BrowserEgressConsentProof,
+  }),
 ]);
 export type HostComputerRequest = z.infer<typeof hostComputerRequest>;
+
+export function isHostComputerLifecycle({ method }: HostComputerRequest) {
+  return method === "cancelRunWork" || method === "stop" || method === "destroy";
+}
+
+export function hostComputerRequestPool(request: HostComputerRequest) {
+  switch (request.method) {
+    case "browserEgress":
+    case "browserEgressStatus":
+      return request.method;
+    default:
+      return "command";
+  }
+}
 export interface HostComputerEnvironment {
   platform: string;
   home: string;
@@ -176,6 +302,7 @@ export function hostComputerFileTooLargeLimit(message: string): number | undefin
 
 /** Leave time for the command timeout event and final response to cross the bridge. */
 export function hostComputerDeadlineMs(request: HostComputerRequest) {
+  if (request.method === "screenWatch") return 10_000;
   if (request.method === "execute")
     return boundedSandboxCommandTimeoutMs(request.command.timeoutMs) + 30_000;
   return request.method.startsWith("screen") ? 2 * 60_000 : 10 * 60_000;

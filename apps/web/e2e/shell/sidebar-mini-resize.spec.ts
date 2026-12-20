@@ -156,7 +156,7 @@ test("sidebar resize follows RTL and reduced motion", async ({ page }, testInfo)
     })
     .toBe(true);
   await handle.press("ArrowLeft");
-  await expect(sidebar).toHaveCSS("width", "240px");
+  await expect(sidebar).toHaveCSS("width", "256px");
   const box = (await sidebar.boundingBox())!;
   expect(Math.round(box.x + box.width)).toBe(1300);
   await expect(sidebar.getByTestId("minimize-bots-sidebar").locator("svg")).toHaveCSS(
@@ -175,7 +175,10 @@ test("narrow desktop keeps the chat width when both panels are open", async ({
   const handle = page.getByRole("separator", { name: "Resize bots sidebar" });
   await handle.focus();
   await handle.press("End");
-  await expect(sidebar).toHaveCSS("width", "480px");
+  const railWidth = await page
+    .getByTestId("app-rail")
+    .evaluateAll((rails) => rails[0]?.getBoundingClientRect().width ?? 0);
+  await expect(sidebar).toHaveCSS("width", `${800 - railWidth - 320}px`);
   await openBotPanel(page);
   const panel = page.getByTestId("side-panel");
   await expect(panel).toHaveCSS("position", "absolute");
@@ -223,7 +226,7 @@ test("sidebar snaps its layout during a held drag in both directions", async ({
   await page.mouse.down();
   for (const [distance, width, mini, frame] of [
     [48, 72, true, "01-mini-before-snap"],
-    [112, 240, false, "02-expanded-on-snap"],
+    [112, 256, false, "02-expanded-on-snap"],
     [240, 312, false, "03-expanded-resizing"],
     [60, 72, true, "04-mini-on-snap-back"],
   ] as const) {

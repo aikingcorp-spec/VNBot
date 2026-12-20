@@ -112,11 +112,17 @@ except FileNotFoundError:
     pass
 os.makedirs(state, mode=0o700, exist_ok=True)
 server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-previous = os.umask(0o077)
-server.bind(path)
-os.umask(previous)
-server.listen(8)
-signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+# The gateway treats the socket path as ready. Publish it only after listen succeeds.
+with tempfile.TemporaryDirectory(dir=os.path.dirname(path), prefix=".") as staging:
+    pending = os.path.join(staging, "pty")
+    previous = os.umask(0o077)
+    try:
+        server.bind(pending)
+    finally:
+        os.umask(previous)
+    server.listen(8)
+    signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+    os.replace(pending, path)
 while True:
     conn = server.accept()[0]
     if os.fork() == 0:

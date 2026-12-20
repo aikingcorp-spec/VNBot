@@ -1,0 +1,11 @@
+{
+  "apps/desktop/src/main/diagnostic-report.ts": 1,
+  "apps/www/landing-v2/app.js": 1,
+  "infra/sandboxes/protected-browser/browser.mjs": 1,
+  "packages/adapters/src/credential-reachability.ts": 2,
+  "packages/adapters/src/providers/computer/boat/boat-errors.ts": 2,
+  "packages/adapters/src/providers/computer/createos/createos-sandbox.ts": 1,
+  "packages/adapters/src/providers/computer/e2b/e2b-sandbox.ts": 1,
+  "packages/auth/src/identity-exchange.ts": 1,
+  "packages/logging/src/best-effort.ts": 1
+}

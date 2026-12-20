@@ -1,14 +1,21 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import type { Bot, ComputerStatus } from "@rakazo/contracts";
+import type { Bot, ComputerStatus, Me } from "@rakazo/contracts";
 import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { HardDrive, Maximize2, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { BackupWarning } from "../../../components/computers/BackupWarning";
+import { useThisComputer } from "../../../components/computers/ComputerDeviceSettings";
 import { ComputersUnavailableHint } from "../../../components/computers/ComputersUnavailableHint";
-import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
+import {
+  computersAreUnavailable,
+  runsOnUserMachine,
+} from "../../../lib/computers/computer-sandbox";
 import { screenFrames, screenIframeSandbox } from "../../../lib/computers/computer-screen";
+import { desktopBridge } from "../../../lib/platform/desktop";
+import { HostComputerDialog } from "../host-computer-prompt";
 import { DesktopKindEmptyState } from "./computer-view";
 
 type ComputerPanelProps = {
@@ -25,10 +32,11 @@ type ComputerPanelProps = {
   booting: boolean;
   showingRecoveryHint: boolean;
   showComputerRecoveryHint: boolean;
-  sandboxProvider?: string | null;
+  me?: Me;
+  onMeUpdated: (me: Me) => void;
   onRecovered: (sandboxProvider: string) => void;
   onRecoveryDismissed: () => void;
-  onOpenComputerSettings?: () => void;
+  onOpenComputerSettings: () => void;
   onOpen: () => void;
   cleaningUpDisk?: boolean;
   onCleanUpDisk?: () => void;
@@ -88,7 +96,8 @@ function ComputerPreview({
   booting,
   showingRecoveryHint,
   showComputerRecoveryHint,
-  sandboxProvider,
+  me,
+  onMeUpdated,
   onRecovered,
   onRecoveryDismissed,
   onOpenComputerSettings,
@@ -182,8 +191,9 @@ function ComputerPreview({
           >
             {computerScreenError ??
               (showComputerRecoveryHint ? (
-                <ComputersUnavailableHint
-                  sandboxProvider={sandboxProvider}
+                <ComputerSetupHint
+                  me={me}
+                  onMeUpdated={onMeUpdated}
                   onRecovered={onRecovered}
                   onRecoveryDismissed={onRecoveryDismissed}
                   onOpenComputerSettings={onOpenComputerSettings}
@@ -209,5 +219,69 @@ function ComputerPreview({
         ) : null}
       </div>
     </div>
+  );
+}
+
+function ComputerSetupHint({
+  me,
+  onMeUpdated,
+  onOpenComputerSettings,
+  onRecovered,
+  onRecoveryDismissed,
+}: Pick<
+  ComputerPanelProps,
+  "me" | "onMeUpdated" | "onOpenComputerSettings" | "onRecovered" | "onRecoveryDismissed"
+>) {
+  const [choosing, setChoosing] = useState(false);
+  const { thisComputer, thisComputerPending } = useThisComputer();
+  const canChoose = me?.canChooseHostComputer && desktopBridge()?.computer?.managesHostChoice;
+  if (computersAreUnavailable(me?.sandboxProvider)) {
+    if (canChoose || thisComputer) {
+      return (
+        <div className="space-y-3 py-3 text-body-sm">
+          <p>
+            {canChoose ? (
+              me.computerHost === "docker" ? (
+                <Trans>Chọn chế độ Tiện lợi để bot dùng máy của bạn.</Trans>
+              ) : (
+                <Trans>Khi cần dùng máy của bạn, bot sẽ hỏi ý bạn.</Trans>
+              )
+            ) : thisComputer?.allowed ? (
+              <Trans>Bạn đã cho phép bot dùng máy của bạn.</Trans>
+            ) : (
+              <Trans>Bạn có thể cho phép bot dùng máy của bạn trong cài đặt.</Trans>
+            )}
+          </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={canChoose ? () => setChoosing(true) : onOpenComputerSettings}
+          >
+            {!canChoose && thisComputer?.allowed ? (
+              t`Computers & phones`
+            ) : (
+              <Trans>Use my computer</Trans>
+            )}
+          </Button>
+          {canChoose && choosing && (
+            <HostComputerDialog
+              configuring
+              activeMe={me}
+              onActiveMeChange={onMeUpdated}
+              onClose={() => setChoosing(false)}
+            />
+          )}
+        </div>
+      );
+    }
+    if (thisComputerPending) return <Trans>Checking computer setup…</Trans>;
+  }
+  return (
+    <ComputersUnavailableHint
+      sandboxProvider={me?.sandboxProvider}
+      onRecovered={onRecovered}
+      onRecoveryDismissed={onRecoveryDismissed}
+      onOpenComputerSettings={me?.computerSettingsEnabled ? onOpenComputerSettings : undefined}
+    />
   );
 }

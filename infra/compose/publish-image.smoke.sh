@@ -17,12 +17,16 @@ case "$3" in
       cat "$MANIFEST"
     else
       [[ "${FAIL_PUSH:-0}" != 1 ]] || exit 1
+      [[ "$4" == --metadata-file && -n "$5" ]] || exit 1
+      if [[ "${NO_METADATA:-0}" != 1 ]]; then
+        printf '{"containerimage.descriptor":{"digest":"sha256:%064d"}}\n' 9 > "$5"
+      fi
       printf '%s\n' "$@" >> "$PUSHED"
     fi
     ;;
   inspect)
     [[ "${FAIL_INSPECT:-0}" != 1 ]] || exit 1
-    printf 'sha256:%064d\n' 9
+    printf 'sha256:%064d\n' "${MOVED_TAG:-9}"
     ;;
   *) exit 1 ;;
 esac
@@ -68,6 +72,15 @@ MAIN_SHA=2222222222222222222222222222222222222222 publish || fail 'superseded ma
 grep -Fxq "$IMAGE:sha-$GITHUB_SHA" "$PUSHED" || fail 'superseded main lost its commit tag'
 if grep -Fxq "$IMAGE:edge" "$PUSHED"; then fail 'superseded main moved edge'; fi
 
+# Only promotion can write the commit tag the official updater resolves from a Git release.
+official=ghcr.io/aikingcorp-spec/vnbot/app
+for ref in refs/heads/main refs/tags/v1.2.3-rc.1; do
+  GITHUB_REF="$ref" IMAGE="$official" TAGS="$official:sha-$GITHUB_SHA" publish && fail 'unverified image overwrote updater tag'
+  [[ ! -e "$PUSHED" ]] || fail 'wrote an unverified updater tag'
+  GITHUB_REF="$ref" IMAGE="$official" TAGS="$official:build-$GITHUB_SHA" publish || fail 'build publication failed'
+  grep -Fxq "$official:build-$GITHUB_SHA" "$PUSHED" || fail 'build tag missing'
+done
+
 export GITHUB_REF=refs/tags/v1.2.3
 export TAGS="$IMAGE:v1.2.3"$'\n'"$IMAGE:v1.2"$'\n'"$IMAGE:latest"
 FAIL_MAIN=1 publish || fail 'release publication unnecessarily depends on main'
@@ -75,7 +88,7 @@ for tag in v1.2.3 v1.2 latest; do
   grep -Fxq "$IMAGE:$tag" "$PUSHED" || fail "release tag $tag was lost"
 done
 
-for failure in FAIL_DRY_RUN FAIL_PUSH FAIL_INSPECT; do
+for failure in FAIL_DRY_RUN FAIL_PUSH FAIL_INSPECT NO_METADATA MOVED_TAG; do
   export "$failure=1"
   publish && fail "$failure was ignored"
   [[ ! -s "$GITHUB_OUTPUT" ]] || fail "$failure returned a successful attestation digest"

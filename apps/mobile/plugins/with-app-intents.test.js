@@ -11,7 +11,7 @@ const constant = (file, name) => read(file).match(new RegExp(`${name} = "([^"]+)
 describe("RakazoIntents", () => {
   // The intents read what the app saved; renaming a key on one side would break them silently.
   it("reads the secure-store keys the app writes", () => {
-    const swift = read("ios-intents/RakazoIntents.swift");
+    const swift = read("ios-intents/VNBotIntents.swift");
     for (const [file, name] of [
       ["lib/api/session.ts", "SESSION_KEY"],
       ["lib/api/server-config.ts", "API_BASE_STORAGE_KEY"],
@@ -26,7 +26,7 @@ describe("RakazoIntents", () => {
   });
 
   it("hands a voice chat to the module that reads it", () => {
-    const swift = read("ios-intents/RakazoIntents.swift");
+    const swift = read("ios-intents/VNBotIntents.swift");
     const module = read("modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift");
     expect(swift).toContain('"rakazo.pending_voice_chat"');
     expect(module).toContain('"rakazo.pending_voice_chat"');
@@ -100,18 +100,22 @@ describe("withAppIntents prebuild", () => {
       },
     });
     module.exports(config);
+    config.ios.bundleIdentifier = "com.example.rebuilt";
     module.exports(config);
     expect(plist.modResults.RakazoDefaultApiBase).toBe("https://api.example.test");
     expect(plist.modResults.UIBackgroundModes).toEqual(["audio"]);
     expect(copied).toContainEqual([
-      join(mobile, "ios-intents/RakazoIntents.swift"),
-      "/project/ios/Rakazo/RakazoIntents.swift",
+      join(mobile, "ios-intents/VNBotIntents.swift"),
+      "/project/ios/Rakazo/VNBotIntents.swift",
     ]);
     expect(added.map((input) => input.filepath)).toEqual([
-      "Rakazo/RakazoIntents.swift",
+      "Rakazo/VNBotIntents.swift",
       "Rakazo/VoiceMessageRecorder.swift",
       "Rakazo/VoiceMessageActivity.swift",
-      "RakazoWidgets.swift",
+      "VNBotWidgets.swift",
+      "HomeBots.swift",
+      "PageWidget.swift",
+      "PageWidgetStore.swift",
       "WorkLiveActivity.swift",
       "VoiceMessageActivity.swift",
       "WorkActivityAttributes.swift",
@@ -120,13 +124,16 @@ describe("withAppIntents prebuild", () => {
     expect(added.slice(3).every((input) => input.targetUuid === "widget-target")).toBe(true);
     expect(added.slice(3).every((input) => input.groupName === "RakazoWidgets")).toBe(true);
     expect(widgetSettings).toMatchObject({
+      CODE_SIGN_ENTITLEMENTS: "RakazoWidgets/RakazoWidgets.entitlements",
+      RAKAZO_APP_ID: "com.example.rebuilt",
+      PRODUCT_BUNDLE_IDENTIFIER: '"com.example.rebuilt.widgets"',
       CURRENT_PROJECT_VERSION: "7",
       MARKETING_VERSION: "2.0.0",
     });
   });
 });
 
-describe("voice message Live Activity", () => {
+describe("widget extension", () => {
   // EAS signs only the extensions app.json lists, under the bundle id the plugin gives them.
   it("lists the widget extension for EAS signing", () => {
     const app = JSON.parse(read("app.json")).expo;
@@ -135,5 +142,8 @@ describe("voice message Live Activity", () => {
     );
     expect(read("plugins/with-app-intents.js")).toContain(`"${extension.targetName}"`);
     expect(extension.bundleIdentifier).toBe(`${app.ios.bundleIdentifier}.widgets`);
+    expect(extension.entitlements["com.apple.security.application-groups"]).toEqual([
+      `group.${app.ios.bundleIdentifier}`,
+    ]);
   });
 });

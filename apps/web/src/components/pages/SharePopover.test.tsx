@@ -1,15 +1,9 @@
 // @vitest-environment jsdom
 
-import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { SharePopover } from "./SharePopover";
-
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({ t: String.raw }),
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -63,14 +57,14 @@ it("says under a choice only what its title does not", async () => {
   await show("private");
   expect(choices()).toEqual([
     "Only you",
-    "Specific people",
+    "People and Spaces",
     "Anyone with the linkCan view without signing in",
   ]);
   // Turning the link off warns what that does to everyone holding it.
   await show("link");
   expect(choices()).toEqual([
     "Only youThe shared link stops working",
-    "Specific peopleThe shared link stops working",
+    "People and SpacesThe shared link stops working",
     "Anyone with the linkCan view without signing in",
   ]);
   await act(async () => root.unmount());

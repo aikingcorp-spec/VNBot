@@ -2,10 +2,13 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import {
   DeploymentSettingsSchema,
+  ServerUpdateApplyResultSchema,
   ServerUpdateCheckSchema,
   ServerUpdateRequestSchema,
   ServerUpdateRunSchema,
   ServerUpdateStatusSchema,
+  SidecarUpdateCheckSchema,
+  SidecarUpdateStatusSchema,
 } from "./server-updates.js";
 
 export const serverRpc = {
@@ -21,14 +24,21 @@ export const serverRpc = {
       )
       .output(DeploymentSettingsSchema),
   },
-  /**
-   * Deployment-owner product updates. When the Compose updater sidecar is reachable, these proxy
-   * to its `/state` `/plan` `/apply` contract. Rollback stays on the sidecar for ops only and is
-   * not exposed here. Never git-fetch from the API process.
-   */
+  /** Existing owner-only installer contract for packaged and manual installations. */
   updater: {
     status: oc.output(ServerUpdateStatusSchema),
     check: oc.input(ServerUpdateRequestSchema).output(ServerUpdateCheckSchema),
     apply: oc.input(ServerUpdateRequestSchema).output(ServerUpdateRunSchema),
+  },
+
+  /**
+   * Server-admin product updates. When the Compose updater sidecar is configured and reachable,
+   * these proxy to its `/state`, `/plan`, and `/apply` endpoints for the official `main` build.
+   * Rollback stays on the sidecar for ops only and is not exposed here.
+   */
+  sidecarUpdater: {
+    status: oc.output(SidecarUpdateStatusSchema),
+    check: oc.output(SidecarUpdateCheckSchema),
+    apply: oc.output(ServerUpdateApplyResultSchema),
   },
 };

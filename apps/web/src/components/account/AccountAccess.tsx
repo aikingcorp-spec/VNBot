@@ -1,17 +1,21 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AccountSecurity, SignInProvider } from "@rakazo/contracts";
 import { identityConfirmationProviders } from "@rakazo/contracts";
-import { Button, Input, Label } from "@rakazo/ui-web";
+import { bestEffort } from "@rakazo/logging/best-effort";
+import { Button, Field, FieldLabel, Input } from "@rakazo/ui-web";
+import { Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchAccountSecurity, requestAccountDeletionCode } from "../../lib/auth/account-security";
 import { authClient } from "../../lib/auth/auth";
 import { forgetSignedIn } from "../../lib/auth/returning-user";
 import { signOut } from "../../lib/auth/sign-out";
-import { runSsoFlow } from "../../lib/auth/sso-flow";
+import { holdSsoAutoStart } from "../../lib/auth/sso-auto-start";
+import { runSessionSsoFlow } from "../../lib/auth/sso-flow";
 import { clearComposerDrafts } from "../../lib/composer/composer-draft";
 import { useSave } from "../../lib/query/query";
 import { authErrorText, errorText } from "../../lib/query/user-error";
 import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../lib/remote-frame";
+import { Notice } from "../Notice";
 import { SettingsRow } from "../settings/SettingsRows";
 
 export function AccountAccess({
@@ -30,17 +34,22 @@ export function AccountAccess({
     return <RemoteOwnerAccess onSecurity={onSecurity} />;
   }
   return (
-    <div className="space-y-3">
-      <Button
-        variant="outline"
-        data-testid="delete-account"
-        className="text-destructive hover:text-destructive"
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Trans>Delete account</Trans>
-      </Button>
+    <SettingsRow
+      label={<Trans>Delete account</Trans>}
+      control={
+        <Button
+          variant="destructive-secondary"
+          size="sm"
+          data-testid="delete-account"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <Trash2 data-icon="inline-start" />
+          <Trans>Delete</Trans>
+        </Button>
+      }
+    >
       <DeleteAccountForm open={open} onSecurity={onSecurity} />
-    </div>
+    </SettingsRow>
   );
 }
 
@@ -48,11 +57,12 @@ function useReportSecurity(onSecurity?: (security: AccountSecurity) => void) {
   useEffect(() => {
     if (!onSecurity) return;
     let active = true;
-    void fetchAccountSecurity()
-      .then((value) => {
+    void bestEffort(
+      "refresh account security status",
+      fetchAccountSecurity().then((value) => {
         if (active) onSecurity(value);
-      })
-      .catch(() => undefined);
+      }),
+    );
     return () => {
       active = false;
     };
@@ -190,19 +200,26 @@ export function DeleteAccountForm({
   return (
     <>
       {open ? (
-        <div className="mt-3 space-y-3">
-          <p className="text-body">
-            <Trans>This permanently deletes your account and data.</Trans>
-          </p>
+        <div className="mt-3 space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+          <div className="flex gap-2.5 text-body">
+            <TriangleAlert
+              aria-hidden
+              className="mt-0.5 size-4 shrink-0 text-destructive"
+              strokeWidth={1.75}
+            />
+            <p>
+              <Trans>This permanently deletes your account and data.</Trans>
+            </p>
+          </div>
           {!security ? (
             <Button variant="outline" onClick={() => setAttempt((value) => value + 1)}>
               <Trans>Retry</Trans>
             </Button>
           ) : security.hasPassword ? (
-            <div className="space-y-2">
-              <Label htmlFor="delete-password">
+            <Field>
+              <FieldLabel htmlFor="delete-password">
                 <Trans>Current password</Trans>
-              </Label>
+              </FieldLabel>
               <Input
                 id="delete-password"
                 type="password"
@@ -210,7 +227,7 @@ export function DeleteAccountForm({
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
-            </div>
+            </Field>
           ) : (
             <>
               {identityConfirmationProviders(security).map((provider) => (
@@ -221,7 +238,7 @@ export function DeleteAccountForm({
                   onClick={() =>
                     void reauthenticate(async () => {
                       const returnTo = ssoReturnURL(false);
-                      const result = await runSsoFlow(
+                      const result = await runSessionSsoFlow(
                         (disableRedirect, callbackURL) =>
                           authClient.signIn.social({
                             disableRedirect,
@@ -255,17 +272,17 @@ export function DeleteAccountForm({
                 </Button>
               ) : null}
               {sent ? (
-                <div className="space-y-2">
-                  <Label htmlFor="deletion-code">
+                <Field>
+                  <FieldLabel htmlFor="deletion-code">
                     <Trans>Deletion code</Trans>
-                  </Label>
+                  </FieldLabel>
                   <Input
                     id="deletion-code"
                     autoComplete="one-time-code"
                     value={code}
                     onChange={(event) => setCode(event.target.value)}
                   />
-                </div>
+                </Field>
               ) : null}
             </>
           )}
@@ -284,6 +301,9 @@ export function DeleteAccountForm({
                 onSecurity?.(current);
                 if (!current.hasPassword && !current.freshOidcAuth && !code.trim()) return;
                 if (current.hasPassword && !password) return;
+                // Held before asking, as for sign-out: once the account is gone, the provider's
+                // session would sign straight into a new one, even if this answer is lost.
+                holdSsoAutoStart();
                 const result = await authClient.deleteUser(
                   current.hasPassword ? { password } : code.trim() ? { token: code.trim() } : {},
                 );
@@ -300,9 +320,9 @@ export function DeleteAccountForm({
         </div>
       ) : null}
       {shownError ? (
-        <p role="alert" className="mt-2 text-body-sm text-destructive">
+        <Notice tone="error" className="mt-2">
           {shownError}
-        </p>
+        </Notice>
       ) : null}
     </>
   );
@@ -328,7 +348,7 @@ export function LinkSsoRow({
     const returnTo = ssoReturnURL(false);
     const failed = ssoReturnURL(true, provider.id);
     try {
-      const result = await runSsoFlow(
+      const result = await runSessionSsoFlow(
         (disableRedirect, callbackURL) =>
           authClient.linkSocial({
             disableRedirect,
@@ -354,9 +374,9 @@ export function LinkSsoRow({
       }
     >
       {error ? (
-        <p role="alert" className="mt-2 text-body-sm text-destructive">
+        <Notice tone="error" className="mt-2">
           {error}
-        </p>
+        </Notice>
       ) : null}
     </SettingsRow>
   );

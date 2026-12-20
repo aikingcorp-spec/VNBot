@@ -77,6 +77,7 @@ test("launches with a narrow preload bridge and an isolated renderer", async () 
     return {
       computerKeys: desktop?.computer ? Object.keys(desktop.computer).sort() : [],
       deviceKeys: desktop?.device ? Object.keys(desktop.device).sort() : [],
+      installer: await desktop?.cliSignIn?.("antigravity-cli", "available"),
       bridgeKeys: desktop ? Object.keys(desktop).sort() : [],
       windowKeys: desktop ? Object.keys(desktop.window).sort() : [],
       updateKeys: desktop ? Object.keys(desktop.update).sort() : [],
@@ -95,8 +96,13 @@ test("launches with a narrow preload bridge and an isolated renderer", async () 
     };
   });
 
+  expect(renderer.installer).toBe("unavailable");
   expect(renderer.bridgeKeys).toEqual([
+    "appIcon",
+    "appearance",
     "badge",
+    "bots",
+    "cliSignIn",
     "clipboard",
     "computer",
     "device",
@@ -108,7 +114,9 @@ test("launches with a narrow preload bridge and an isolated renderer", async () 
     "nativeWindowFrame",
     "oauth",
     "passkeys",
+    "phoneAccess",
     "platform",
+    "pointAskSettings",
     "server",
     "settings",
     "update",
@@ -123,7 +131,7 @@ test("launches with a narrow preload bridge and an isolated renderer", async () 
     "retryIsolation",
     "revokeAccess",
   ]);
-  expect(renderer.deviceKeys).toEqual(["setAllowed", "state"]);
+  expect(renderer.deviceKeys).toEqual(["setAllowed", "setBrowserEgress", "state"]);
   expect(renderer.windowKeys).toEqual(["close", "minimize", "state", "toggleMaximize"]);
   expect(renderer.updateKeys).toEqual(["check", "download", "install", "state"]);
   expect(renderer.badgeKeys).toEqual(["set"]);

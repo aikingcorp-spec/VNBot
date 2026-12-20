@@ -24,6 +24,12 @@ export function customerCompose(appImage, computerImage) {
   delete services["tailscale-ingress"];
   delete volumes["tailscale-ingress-state"];
   delete networks.control;
+  // Without the updater nothing listens on the control network.
+  for (const service of Object.values(services)) {
+    if (Array.isArray(service.networks))
+      service.networks = service.networks.filter((n) => n !== "control");
+    else if (service.networks) delete service.networks.control;
+  }
   const domain = required("VNBOT_DOMAIN");
   const origin = `https://${domain}`;
   const common = {
@@ -101,6 +107,7 @@ export function customerCompose(appImage, computerImage) {
     API_HOST: "0.0.0.0",
     BETTER_AUTH_URL: origin,
     AUTH_PASSWORD_ENABLED: "false",
+    AUTH_EMAIL_CODE_ONLY: "true",
     SIGNUPS_ENABLED: "true",
     SIGNUP_ALLOWLIST: required("VNBOT_OWNER_EMAIL"),
   };

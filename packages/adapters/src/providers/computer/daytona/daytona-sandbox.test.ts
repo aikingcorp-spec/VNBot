@@ -78,7 +78,7 @@ describe("DaytonaSandboxProvider", () => {
     const registry = await mkdtemp(path.join(tmpdir(), "daytona-page-test-"));
     temporaryRoots.push(registry);
     fixture.executeCommand.mockImplementation(async (command, cwd, env, timeout) => {
-      if (!command.includes("/tmp/rakazo-page-input-")) return original(command, cwd, env, timeout);
+      if (!command.includes("/tmp/vnbot-page-input-")) return original(command, cwd, env, timeout);
       const helper = [
         "const fs = require('node:fs');",
         "const request = JSON.parse(fs.readFileSync(0, 'utf8'));",
@@ -1298,6 +1298,34 @@ describe("DaytonaSandboxProvider", () => {
     ).toBe(true);
 
     expect(provider.describe().capabilities.multiScreen).toBe(true);
+  });
+
+  it("refuses an already-aborted provision and deletes a sandbox created before abort", async () => {
+    const fixture = daytonaFixture();
+    const provider = new DaytonaSandboxProvider({}, fixture.client);
+
+    const aborted = new AbortController();
+    aborted.abort();
+    await expect(
+      provider.provision(
+        { botId: "bot-a", homePath: "/unused" },
+        { ...context, signal: aborted.signal },
+      ),
+    ).rejects.toThrow();
+    expect(fixture.client.create).not.toHaveBeenCalled();
+
+    const duringCreate = new AbortController();
+    const created = deferred<typeof fixture.sandbox>();
+    fixture.client.create.mockReturnValueOnce(created.promise);
+    fixture.client.get.mockResolvedValueOnce(fixture.sandbox);
+    const pending = provider.provision(
+      { botId: "bot-a", homePath: "/unused" },
+      { ...context, signal: duringCreate.signal },
+    );
+    duringCreate.abort();
+    created.resolve(fixture.sandbox);
+    await expect(pending).rejects.toThrow();
+    expect(fixture.sandbox.delete).toHaveBeenCalledOnce();
   });
 });
 

@@ -1,36 +1,36 @@
 // @vitest-environment jsdom
-import type { Me, RakazoDesktop } from "@rakazo/contracts";
+import type { Bot, Me, RakazoDesktop } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createQueryRoot } from "../../lib/query/query-root.test-support";
 import { rpc } from "../../lib/query/rpc";
+import { ComputerPanel } from "./computers/computer-panel";
 import {
   ComputerModeNotice,
   ComputerModeSetting,
   HostComputerPrompt,
+  withHostComputerChoice,
 } from "./host-computer-prompt";
 
 const dialog = vi.hoisted(() => ({
   onOpenChange: undefined as ((open: boolean) => void) | undefined,
 }));
 
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
-      strings.reduce((text, part, index) => text + part + (values[index] ?? ""), ""),
-  }),
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 vi.mock("@rakazo/ui-web", () => {
   const Block = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
     Button: ({
       variant: _variant,
       size: _size,
+      focusableWhenDisabled: _focusableWhenDisabled,
       ...props
-    }: ComponentProps<"button"> & { variant?: string; size?: string }) => <button {...props} />,
+    }: ComponentProps<"button"> & {
+      variant?: string;
+      size?: string;
+      focusableWhenDisabled?: boolean;
+    }) => <button {...props} />,
     Dialog: ({
       open,
       onOpenChange,
@@ -91,6 +91,12 @@ function macWith(computer: Record<string, unknown>) {
 }
 
 const docker = { canChooseHostComputer: true, computerHost: "docker" } as Me;
+
+it("updates the computer choice without switching the open chat to the landing Space", () => {
+  const open = { ...docker, spaceId: "paused" };
+  const landing = { ...docker, spaceId: "home", computerHost: "this-mac" as const };
+  expect(withHostComputerChoice(open, landing)).toEqual({ ...open, computerHost: "this-mac" });
+});
 
 async function renderPrompt() {
   await act(async () => root.render(<HostComputerPrompt initialMe={docker} />));
@@ -268,4 +274,82 @@ it("A16 confirms before opening cloud setup", async () => {
   expect(host.textContent).toContain("không tự chuyển");
   await click("Xác nhận");
   expect(change).toHaveBeenCalledWith("cloud");
+});
+
+async function renderPanel(overrides: Partial<Me> = {}) {
+  const me = {
+    sandboxProvider: "none",
+    computerHost: null,
+    canChooseHostComputer: false,
+    ...overrides,
+  } as Me;
+  const onOpenComputerSettings = vi.fn();
+  const onMeUpdated = vi.fn();
+  await act(async () =>
+    root.render(
+      <ComputerPanel
+        bot={{ id: "bot" } as Bot}
+        computer={null}
+        computerOpen={false}
+        screenFrameRef={() => undefined}
+        computerScreenError={null}
+        computerBooting={null}
+        booting={false}
+        showingRecoveryHint
+        showComputerRecoveryHint
+        me={me}
+        onMeUpdated={onMeUpdated}
+        onOpenComputerSettings={onOpenComputerSettings}
+        onRecovered={vi.fn()}
+        onRecoveryDismissed={vi.fn()}
+        onOpen={vi.fn()}
+      />,
+    ),
+  );
+  await act(flush);
+  return { me, onOpenComputerSettings, onMeUpdated };
+}
+
+it("lets the native owner choose in the bot panel before the first request", async () => {
+  const requestAccess = vi.fn(async () => true);
+  window.rakazoDesktop = {
+    platform: "win32",
+    computer: { managesHostChoice: true, requestAccess, retryIsolation: vi.fn() },
+  } as unknown as RakazoDesktop;
+  const { me, onMeUpdated } = await renderPanel({ canChooseHostComputer: true });
+  expect(host.textContent).toContain("Khi cần dùng máy của bạn, bot sẽ hỏi ý bạn.");
+  expect(host.textContent).not.toContain("no default computer");
+  await click("Use my computer");
+  expect(button("Tiện lợi")).toBeDefined();
+  expect(button("Bảo mật dữ liệu")).toBeDefined();
+  expect(requestAccess).not.toHaveBeenCalled();
+  const granted = { ...me, computerHost: "this-mac" as const, sandboxProvider: "desktop" };
+  vi.mocked(rpc.me).mockResolvedValueOnce(granted);
+  await click("Tiện lợi");
+  await click("Xác nhận");
+  expect(requestAccess).toHaveBeenCalledOnce();
+  expect(onMeUpdated).toHaveBeenCalledWith(granted);
+});
+
+it.each([false, true])(
+  "opens hosted device settings from the bot panel when access is allowed=%s",
+  async (allowed) => {
+    window.rakazoDesktop = {
+      platform: "win32",
+      device: { state: async () => ({ allowed, deviceId: allowed ? "device" : null }) },
+    } as unknown as RakazoDesktop;
+    const { onOpenComputerSettings } = await renderPanel();
+    expect(host.textContent).not.toContain("no default computer");
+    expect(host.textContent).toContain(allowed ? "Bạn đã cho phép bot" : "Bạn có thể cho phép bot");
+    await click(allowed ? "Computers & phones" : "Use my computer");
+    expect(onOpenComputerSettings).toHaveBeenCalledOnce();
+  },
+);
+
+it("keeps retry in the bot panel when neither host access nor pairing is available", async () => {
+  await renderPanel();
+  expect(host.textContent).toContain("This server has no default computer.");
+  expect(button("Check again")).toBeDefined();
+  expect(button("Use my computer")).toBeUndefined();
+  expect(button("Open computer settings")).toBeUndefined();
 });

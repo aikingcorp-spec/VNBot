@@ -1,8 +1,9 @@
-import { CommerceConfigSchema } from "@rakazo/contracts/commerce";
+import { CommerceConfigSchema, DemoQuoteSchema } from "@rakazo/contracts/commerce";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createPrepaidBilling } from "./prepaid-billing.js";
 
+const history = vi.fn(async (): Promise<unknown[]> => []);
 const count = vi.fn();
 const createPrepaidPayment = vi.fn();
 const managedOrganization = vi.fn(async () => ({ organizationId: "buyer", isOwner: true }));
@@ -13,7 +14,7 @@ const actor = {
   isDeploymentOwner: false,
 };
 const billing = createPrepaidBilling({
-  prisma: { $queryRaw: async () => [], billingOrder: { count } },
+  prisma: { $queryRaw: history, billingOrder: { count } },
   loadByokCatalog: async () => null,
   prepaid: true,
   provider: { createPrepaidPayment },
@@ -50,12 +51,36 @@ it.each([
       renewalVnd: originalVnd,
       coupon: "VNBOT20",
     });
+    expect(DemoQuoteSchema.parse(quote)).toMatchObject({ startsAt: null });
     expect(quote.qr.path).toMatch(/^M/);
     expect(quote.gifts).toHaveLength(1);
     expect(count).toHaveBeenCalledWith({ where: { organizationId: "buyer", status: "paid" } });
     expect(createPrepaidPayment).not.toHaveBeenCalled();
   },
 );
+it.each([
+  ["month", "2027-01-01T00:00:00.000Z"],
+  ["year", null],
+] as const)(
+  "shows the quoted start when switching a monthly plan to %s",
+  async (interval, startsAt) => {
+    history.mockResolvedValueOnce([
+      {
+        plan: "starter",
+        interval: "month",
+        campaign: "previous",
+        startsAt: new Date("2026-12-01T00:00:00Z"),
+        endsAt: new Date("2027-01-01T00:00:00Z"),
+        totalVnd: 199000,
+        creditVnd: 0,
+      },
+    ]);
+    const quote = await billing.demoQuote(actor, { plan: "starter", interval, coupon: "VNBOT20" });
+    expect(DemoQuoteSchema.parse(quote)).toMatchObject({ startsAt });
+    expect(createPrepaidPayment).not.toHaveBeenCalled();
+  },
+);
+
 it("never discounts a later payment", async () => {
   count.mockResolvedValue(1);
   expect(

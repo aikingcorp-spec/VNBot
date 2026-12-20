@@ -4,11 +4,14 @@ import appConfig from "../../../app.config";
 
 beforeEach(() => {
   vi.stubEnv("EAS_BUILD_PROFILE", "production");
+  vi.stubEnv("CONFIGURATION", undefined);
+  vi.stubEnv("PLATFORM_NAME", undefined);
   vi.stubEnv("EXPO_PUBLIC_API_URL", "https://app.example.com");
   vi.stubEnv("RAKAZO_IOS_BUNDLE_ID", undefined);
   vi.stubEnv("RAKAZO_APPLE_TEAM_ID", undefined);
   vi.stubEnv("RAKAZO_EXPO_PROJECT_ID", undefined);
   vi.stubEnv("RAKAZO_EXPO_OWNER", undefined);
+  vi.stubEnv("VNBOT_ANDROID_PACKAGE", undefined);
 });
 
 afterEach(() => {
@@ -55,6 +58,30 @@ describe("mobile app config", () => {
 
     expect(appConfig(context(existing))).toBe(existing);
     expect(appConfig(context(config))).toBe(config);
+  });
+
+  it.each([
+    ["android", "VNBOT_ANDROID_PACKAGE"],
+    ["ios", "RAKAZO_IOS_BUNDLE_ID"],
+  ])("requires owned identifiers on the %s release builder", (platform, key) => {
+    vi.stubEnv("EAS_BUILD", "true");
+    vi.stubEnv("EAS_BUILD_PLATFORM", platform);
+    expect(() => appConfig(context(config))).toThrow(/release build environment/);
+    vi.stubEnv("RAKAZO_EXPO_PROJECT_ID", "own-project");
+    vi.stubEnv(key, "com.rakazo.app");
+    expect(() => appConfig(context(config))).toThrow(/release build environment/);
+    vi.stubEnv(key, "com.example.owned");
+    expect(appConfig(context(config)).extra?.eas.projectId).toBe("own-project");
+  });
+
+  it("uses the distributor's Android application ID and preserves permissions", () => {
+    vi.stubEnv("VNBOT_ANDROID_PACKAGE", "com.example.owned");
+    expect(appConfig(context(config)).android).toEqual({
+      ...config.android,
+      package: "com.example.owned",
+    });
+    vi.stubEnv("VNBOT_ANDROID_PACKAGE", "bad-id");
+    expect(() => appConfig(context(config))).toThrow(/Android application ID/);
   });
 
   it("adds Android config when none exists", () => {
@@ -218,6 +245,20 @@ describe("mobile app config", () => {
     expect(upstream.ios?.bundleIdentifier).toBe("com.rakazo.app");
   });
 
+  it("detaches a legacy Expo project even when the bundle ID is unchanged", () => {
+    const resolved = appConfig(
+      context({
+        ...config,
+        owner: "upstream",
+        extra: { eas: { projectId: "old-project" } },
+        updates: { url: "https://u.expo.dev/old-project" },
+      }),
+    );
+    expect(resolved.owner).toBeUndefined();
+    expect(resolved.extra?.eas?.projectId).toBeUndefined();
+    expect(resolved.updates).toEqual({ enabled: false });
+  });
+
   it("points push tokens and OTA updates at a self-built app's own Expo project", () => {
     vi.stubEnv("RAKAZO_EXPO_PROJECT_ID", "own-project");
     vi.stubEnv("RAKAZO_EXPO_OWNER", "own-owner");
@@ -342,5 +383,96 @@ describe("mobile app config", () => {
     expect(() => appConfig(context(config))).toThrow(
       "RAKAZO_EXPO_PROJECT_ID must be an Expo project ID.",
     );
+  });
+
+  describe("physical-device API URL guard", () => {
+    it.each([
+      {
+        label: "EAS production environment",
+        env: { EAS_BUILD_PROFILE: "production" },
+      },
+      {
+        label: "EAS preview environment",
+        env: { EAS_BUILD_PROFILE: "preview" },
+      },
+      {
+        label: "EAS android-apk environment",
+        env: { EAS_BUILD_PROFILE: "android-apk" },
+      },
+      {
+        label: "EAS diagnostic environment",
+        env: { EAS_BUILD_PROFILE: "diagnostic" },
+      },
+      {
+        label: "Xcode iOS device Release build",
+        env: { EAS_BUILD_PROFILE: undefined, CONFIGURATION: "Release", PLATFORM_NAME: "iphoneos" },
+      },
+    ])("requires a reachable https:// API URL for $label", ({ label, env }) => {
+      for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+
+      vi.stubEnv("EXPO_PUBLIC_API_URL", undefined);
+      expect(() => appConfig(context(config))).toThrow(label);
+
+      vi.stubEnv("EXPO_PUBLIC_API_URL", "http://127.0.0.1:3100");
+      expect(() => appConfig(context(config))).toThrow("must use HTTPS");
+
+      vi.stubEnv("EXPO_PUBLIC_API_URL", "https:app.example.com");
+      expect(() => appConfig(context(config))).toThrow("must be a valid https:// URL.");
+
+      vi.stubEnv("EXPO_PUBLIC_API_URL", "https://localhost:3100");
+      expect(() => appConfig(context(config))).toThrow("localhost or a loopback address");
+
+      vi.stubEnv("EXPO_PUBLIC_API_URL", "https://app.example.com");
+      expect(() => appConfig(context(config))).not.toThrow();
+    });
+
+    it.each([
+      "https://localhost",
+      "https://localhost:3100",
+      "https://localhost.",
+      "https://api.localhost:3100",
+      "https://127.0.0.1:3100",
+      "https://127.0.0.2",
+      "https://[::1]:3100",
+      "https://[::ffff:127.0.0.1]",
+      "https://0.0.0.0:3100",
+      "https://[::]:3100",
+      "https://[::ffff:0.0.0.0]",
+    ])("rejects loopback API URL %s for device builds", (url) => {
+      vi.stubEnv("EXPO_PUBLIC_API_URL", url);
+      expect(() => appConfig(context(config))).toThrow("localhost or a loopback address");
+    });
+
+    it.each([
+      "https:app.example.com",
+      "https:/app.example.com",
+      "https:///app.example.com",
+      "https:\\\\app.example.com",
+      " https://app.example.com ",
+    ])("rejects non-explicit HTTPS URL spelling %s", (url) => {
+      vi.stubEnv("EXPO_PUBLIC_API_URL", url);
+      expect(() => appConfig(context(config))).toThrow("must be a valid https:// URL.");
+    });
+
+    it("allows Release iOS Simulator and Debug builds without a remote HTTPS API URL", () => {
+      vi.stubEnv("EAS_BUILD_PROFILE", undefined);
+      vi.stubEnv("GOOGLE_SERVICES_JSON", undefined);
+
+      // Unsigned iOS Simulator CI builds Release with no API URL.
+      vi.stubEnv("CONFIGURATION", "Release");
+      vi.stubEnv("PLATFORM_NAME", "iphonesimulator");
+      vi.stubEnv("EXPO_PUBLIC_API_URL", undefined);
+      expect(appConfig(context(config))).toBe(config);
+
+      // Local Release simulator benchmarks target a loopback HTTP API.
+      vi.stubEnv("EXPO_PUBLIC_API_URL", "http://127.0.0.1:3120");
+      expect(appConfig(context(config))).toBe(config);
+
+      // Debug builds on physical devices remain open for local development.
+      vi.stubEnv("CONFIGURATION", "Debug");
+      vi.stubEnv("PLATFORM_NAME", "iphoneos");
+      vi.stubEnv("EXPO_PUBLIC_API_URL", undefined);
+      expect(appConfig(context(config))).toBe(config);
+    });
   });
 });

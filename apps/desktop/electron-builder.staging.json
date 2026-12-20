@@ -1,5 +1,5 @@
 {
-  "appId": "run.vnbot.desktop",
+  "appId": "run.vnbot.desktop.preview",
   "directories": {
     "output": "out",
     "buildResources": "assets"
@@ -7,8 +7,21 @@
   "files": ["dist/**/*", "package.json"],
   "extraResources": [
     {
+      "from": "../../LICENSE",
+      "to": "licenses/LICENSE"
+    },
+    {
+      "from": "../../LICENSE-APACHE",
+      "to": "licenses/LICENSE-APACHE"
+    },
+    {
+      "from": "../../NOTICE",
+      "to": "licenses/NOTICE"
+    },
+    {
       "from": "../web/dist",
-      "to": "web"
+      "to": "web",
+      "filter": ["**/*", "!app-icons/**/*"]
     },
     {
       "from": "../../infra/compose/docker-compose.images.yml",
@@ -25,8 +38,9 @@
     }
   ],
   "extraMetadata": {
-    "name": "vnbot",
-    "main": "dist/main.js"
+    "name": "vnbot-preview",
+    "main": "dist/launch.js",
+    "productName": "VNBot Preview"
   },
   "mac": {
     "icon": "assets/icon.icns",
@@ -36,12 +50,24 @@
     "entitlementsInherit": "assets/entitlements.mac.plist",
     "extendInfo": {
       "NSMicrophoneUsageDescription": "VNBot uses the microphone for dictation and voice calls with your bots.",
-      "NSSpeechRecognitionUsageDescription": "VNBot turns what you say into text for dictation and voice calls with your bots."
+      "NSSpeechRecognitionUsageDescription": "VNBot turns what you say into text for dictation and voice calls with your bots.",
+      "NSCalendarsFullAccessUsageDescription": "Allow VNBot to read and add events in calendars you choose for your bots.",
+      "NSCalendarsUsageDescription": "Allow VNBot to read and add events in calendars you choose for your bots.",
+      "NSRemindersFullAccessUsageDescription": "Allow VNBot to read, add and complete reminders in lists you choose for your bots.",
+      "NSRemindersUsageDescription": "Allow VNBot to read, add and complete reminders in lists you choose for your bots.",
+      "NSContactsUsageDescription": "Allow VNBot to look up people in your contacts for your bots.",
+      "NSAppleEventsUsageDescription": "Allow VNBot to use your Mac's apps for your bots when you confirm each request.",
+      "NSLocationUsageDescription": "Allow VNBot to share your location with your bots when you approve it.",
+      "NSLocationWhenInUseUsageDescription": "Allow VNBot to share your location with your bots when you approve it."
     },
     "extraResources": [
       {
-        "from": "build/speech/rakazo-speech",
-        "to": "speech/rakazo-speech"
+        "from": "build/speech/vnbot-speech",
+        "to": "speech/vnbot-speech"
+      },
+      {
+        "from": "build/point/vnbot-point",
+        "to": "point/vnbot-point"
       },
       {
         "from": "assets/es.lproj",
@@ -54,6 +80,10 @@
       {
         "from": "build/server-bundle.json",
         "to": "server-bundle.json"
+      },
+      {
+        "from": "build/mac-apps/vnbot-mac-apps",
+        "to": "mac-apps/vnbot-mac-apps"
       }
     ],
     "target": ["dmg", "zip"],
@@ -85,6 +115,12 @@
   },
   "win": {
     "icon": "assets/icon-vnbot.png",
+    "extraResources": [
+      {
+        "from": "native/point/point-windows.ps1",
+        "to": "point/point-windows.ps1"
+      }
+    ],
     "target": [
       {
         "target": "nsis",
@@ -98,10 +134,16 @@
     "verifyUpdateCodeSignature": true
   },
   "linux": {
-    "executableName": "vnbot",
+    "executableName": "vnbot-preview",
     "icon": "assets/icon-vnbot.png",
-    "maintainer": "VNBot <hello@vnbot.run>",
+    "maintainer": "VNBot <aiking.corp@gmail.com>",
     "vendor": "VNBot",
+    "extraResources": [
+      {
+        "from": "native/point/point-linux.py",
+        "to": "point/point-linux.py"
+      }
+    ],
     "target": [
       {
         "target": "AppImage",
@@ -114,19 +156,21 @@
     ],
     "desktop": {
       "entry": {
-        "Name": "VNBot",
-        "StartupWMClass": "VNBot"
+        "Name": "VNBot Preview",
+        "StartupWMClass": "VNBot Preview"
       }
     }
   },
+  "publish": null,
   "msi": {
     "artifactName": "${productName}-${version}.${ext}",
     "oneClick": false,
-    "perMachine": false
+    "perMachine": false,
+    "upgradeCode": "1965D4B2-0EF1-54BB-A476-CEE8E8657A12"
   },
-  "publish": null,
   "deb": {
     "depends": [
+      "libc6 (>= 2.38)",
       "libgtk-3-0",
       "libnotify4",
       "libnss3",
@@ -138,5 +182,7 @@
       "libsecret-1-0",
       "libasound2t64 | libasound2"
     ]
-  }
+  },
+  "afterPack": "./scripts/verify-mac-helpers.cjs",
+  "productName": "VNBot Preview"
 }

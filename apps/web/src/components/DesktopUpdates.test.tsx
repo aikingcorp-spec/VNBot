@@ -101,3 +101,26 @@ it("renders nothing in the desktop section when there is no bridge", async () =>
     await cleanup();
   }
 });
+
+// VNBot: a .deb install cannot update itself, so Updates offers the installer instead of a check.
+it("offers the Debian installer instead of an update check on a .deb install", async () => {
+  const check = vi.fn();
+  const deb = { ...idle, debianDownload: "https://vnbot.run/#tai-ve" } as DesktopUpdateState;
+  vi.stubGlobal("rakazoDesktop", {
+    update: { state: async () => deb, check, install: vi.fn() },
+  });
+  const { container, cleanup } = await render();
+  try {
+    const link = container.querySelector<HTMLAnchorElement>(
+      'a[href="https://app.vnbot.run/tai-app"]',
+    );
+    expect(link?.textContent).toBe("Download .deb installer");
+    expect(
+      [...container.querySelectorAll("button")].some(
+        (item) => item.textContent === "Check for updates",
+      ),
+    ).toBe(false);
+  } finally {
+    await cleanup();
+  }
+});

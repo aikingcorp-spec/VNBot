@@ -14,6 +14,12 @@ on:
     branches:
       - "staging/**"
   workflow_dispatch:
+    inputs:
+      candidate:
+        description: "Full commit SHA@desktop-version for an unpublished production-channel build. Leave blank for the branch default."
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -21,6 +27,9 @@ permissions:
 concurrency:
   group: staging-desktop-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  VNBOT_CHANNEL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.candidate != '') || startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && 'production' || 'staging' }}
 
 jobs:
   package:
@@ -30,7 +39,6 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       STAGING_RUNNER: ${{ matrix.os }}
-      VNBOT_CHANNEL: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && 'production' || 'staging' }}
     strategy:
       fail-fast: false
       matrix:
@@ -45,6 +53,19 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+      - name: Verify the requested candidate before building
+        if: github.event_name == 'workflow_dispatch' && inputs.candidate != ''
+        shell: bash
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)@$(node -p "require('./apps/desktop/package.json').version")"
+          if [[ "$CANDIDATE" != "$actual" ]]; then
+            echo "The checkout or desktop version has changed. Checked out $actual." >&2
+            exit 1
+          fi
+          node scripts/release/desktop-release.mjs check-tag tag "v${actual#*@}"
       # The universal app runs migrations on Intel and Apple silicon, so Prisma must download both
       # schema engines during install; by default it fetches only the runner architecture.
       - name: Fetch Prisma engines for both Mac architectures
@@ -56,19 +77,23 @@ jobs:
           electron: "true"
 
       - name: Check the staging desktop plan
-        run: node --test .github/scripts/staging-desktop-verify.test.mjs
+        run: node --test .github/scripts/staging-desktop-verify.test.mjs .github/scripts/staging-msi.test.mjs
 
-      - name: Require the public staging pin
+      - name: Require the public pin for the selected channel
         shell: bash
         env:
-          RAKAZO_IDENTITY_PIN: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || vars.RAKAZO_IDENTITY_PIN }}
-          RAKAZO_CLOUD_URL: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && vars.RAKAZO_CLOUD_URL_PRODUCTION || vars.RAKAZO_CLOUD_URL }}
+          RAKAZO_IDENTITY_PIN: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_IDENTITY_PIN || '' }}
+          RAKAZO_CLOUD_URL: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_CLOUD_URL_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_CLOUD_URL || '' }}
         run: node .github/scripts/staging-desktop-verify.mjs require-public --channel "$VNBOT_CHANNEL"
 
       - name: Generate the database client
         run: pnpm db:generate
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
+
+      - name: Pick a Chrome window with Point and Ask
+        if: runner.os == 'Windows' && env.VNBOT_CHANNEL == 'staging'
+        run: node apps/desktop/scripts/point-windows-smoke.mjs
 
       # The desktop unit suite assumes POSIX temp paths; the packaged smoke below is the cross-OS check.
       - name: Desktop unit tests
@@ -140,8 +165,15 @@ jobs:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
           BETTER_AUTH_SECRET: ci-build-auth-secret-at-least-32-characters
           ENCRYPTION_KEY: ci-build-encryption-key-at-least-32-characters
-          RAKAZO_IDENTITY_PIN: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || vars.RAKAZO_IDENTITY_PIN }}
-          RAKAZO_CLOUD_URL: ${{ (startsWith(github.ref_name, 'staging/vnbot-040-production') || startsWith(github.ref_name, 'staging/vnbot-050-production') || startsWith(github.ref_name, 'staging/vnbot-060-production')) && vars.RAKAZO_CLOUD_URL_PRODUCTION || vars.RAKAZO_CLOUD_URL }}
+          RAKAZO_IDENTITY_PIN: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_IDENTITY_PIN_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_IDENTITY_PIN || '' }}
+          RAKAZO_CLOUD_URL: ${{ env.VNBOT_CHANNEL == 'production' && vars.RAKAZO_CLOUD_URL_PRODUCTION || env.VNBOT_CHANNEL == 'staging' && vars.RAKAZO_CLOUD_URL || '' }}
+
+      - name: Check VNBot names before packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec tsx scripts/vnbot-audit.ts source
+          pnpm exec tsx scripts/vnbot-audit.ts brand
 
       - name: Assemble the native bundle
         shell: bash
@@ -170,12 +202,13 @@ jobs:
         run: |
           set -euo pipefail
           unset GH_TOKEN GITHUB_TOKEN
+          node .github/scripts/staging-desktop-verify.mjs plan --runner "$STAGING_RUNNER" --channel "$VNBOT_CHANNEL" > "$RUNNER_TEMP/builder-args"
           args=()
           while IFS= read -r line; do
             if [[ -n "$line" ]]; then
               args+=("$line")
             fi
-          done < <(node .github/scripts/staging-desktop-verify.mjs plan --runner "$STAGING_RUNNER" --channel "$VNBOT_CHANNEL")
+          done < "$RUNNER_TEMP/builder-args"
           pnpm --filter @rakazo/desktop exec electron-builder "${args[@]}"
 
       - name: Check installers and write checksums
@@ -212,9 +245,36 @@ jobs:
       - name: Smoke the packaged app
         run: >-
           node .github/scripts/staging-desktop-verify.mjs smoke
+          --channel "${{ env.VNBOT_CHANNEL }}" --require-msi true
           --runner "${{ matrix.os }}" --out apps/desktop/out
           --profile "${{ runner.temp }}/vnbot-desktop-smoke"
           --log staging-smoke/smoke.log
+
+      - name: Verify upgrade and restart with the packaged Linux runtime
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dpkg-deb -x apps/desktop/out/*.deb "$RUNNER_TEMP/upgrade"
+          bundles=("$RUNNER_TEMP"/upgrade/opt/*/resources/native)
+          test "${#bundles[@]}" -eq 1
+          export VNBOT_VERIFY_NATIVE_BUNDLE="${bundles[0]}"
+          test -f "$VNBOT_VERIFY_NATIVE_BUNDLE/manifest.json"
+          pnpm exec vitest run apps/desktop/src/main/this-computer/native-stack.test.ts
+
+      - name: Exercise desktop setup controls on the runner
+        if: env.VNBOT_CHANNEL == 'staging'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export VNBOT_E2E_EMAIL_GATE=1
+          command=(pnpm --filter @rakazo/desktop exec playwright test
+            --config e2e/playwright.config.ts setup.spec.ts window-drag.spec.ts)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run --auto-servernum "${command[@]}"
+          else
+            "${command[@]}"
+          fi
 
       - name: Upload smoke diagnostics
         if: always()
@@ -225,15 +285,23 @@ jobs:
           retention-days: 7
           path: staging-smoke/
 
-  # The Intel runner smokes the universal download the Apple silicon job built.
-  smoke-macos-intel:
-    name: Smoke macos-universal on Intel
+      - name: Verify live control on a Windows desktop
+        if: runner.os == 'Windows' && env.VNBOT_CHANNEL == 'staging'
+        run: pnpm exec vitest run apps/desktop/src/main/this-computer/host-screen.windows.test.ts
+
+  # The package job already tests the universal download on macOS 26 arm64.
+  smoke-macos:
+    name: Smoke macos-universal on ${{ matrix.os }}
     needs: package
     if: ${{ !cancelled() }}
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
-      STAGING_RUNNER: macos-26-intel
+      STAGING_RUNNER: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -248,7 +316,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p staging-smoke
-          node .github/scripts/staging-desktop-verify.mjs smoke \
+          (cd apps/desktop/out && shasum -a 256 -c SHA256SUMS)
+          node .github/scripts/staging-desktop-verify.mjs smoke --channel "$VNBOT_CHANNEL" \
             --runner "$STAGING_RUNNER" \
             --out apps/desktop/out \
             --profile "$RUNNER_TEMP/vnbot-desktop-smoke" \
@@ -257,7 +326,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: staging-desktop-smoke-macos-universal-intel-${{ github.sha }}
+          name: staging-desktop-smoke-macos-universal-${{ matrix.os }}-${{ github.sha }}
           if-no-files-found: ignore
           retention-days: 7
           path: staging-smoke/

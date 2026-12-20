@@ -11,9 +11,11 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   claimProductEmail,
   effectiveBillingStatus,
+  grantModelCredit,
   hasBillingAccess,
   isOwnerRole,
   LeaseHeldError,
+  modelCreditGrantId,
   prepaidRetentionEndsAt,
   withLease,
 } from "@rakazo/db";
@@ -36,56 +38,15 @@ const STILL_WANTED: Record<
   LifecycleEmailKind,
   (prisma: PrismaClient, target: Target) => Promise<boolean>
 > = {
-  "model-connection": needsModelConnection,
+  "model-credit": needsModelConnection,
   "agent-import": hasImportedNothing,
   "plan-expiry": prepaidPlanExpiringSoon,
 };
 
 /**
- * A prepaid plan or trial that is still active and expires within the next few days.
- * If the owner already renewed early, the period end has moved out past the window so we skip.
- */
-async function prepaidPlanExpiringSoon(prisma: PrismaClient, target: Target): Promise<boolean> {
-  const organization = await prisma.organization.findUnique({
-    where: { id: target.organizationId },
-    select: {
-      billing: {
-        select: {
-          status: true,
-          prepaid: true,
-          trialEndsAt: true,
-          currentPeriodEndsAt: true,
-        },
-      },
-    },
-  });
-  const billing = organization?.billing;
-  if (!billing?.prepaid) return false;
-  const now = new Date();
-  if (!hasBillingAccess(effectiveBillingStatus(billing, now))) return false;
-  const endsAt = billing.status === "trialing" ? billing.trialEndsAt : billing.currentPeriodEndsAt;
-  if (!endsAt) return false;
-  // Paid orders have their own dated jobs. A previously queued trial/legacy mail must
-  // not arrive alongside a reminder for an order that now covers this expiry.
-  if (
-    await prisma.billingOrder.findFirst({
-      where: {
-        organizationId: target.organizationId,
-        status: "paid",
-        supersededAt: null,
-        periodEndsAt: endsAt,
-      },
-      select: { id: true },
-    })
-  )
-    return false;
-  const remainingMs = endsAt.getTime() - now.getTime();
-  return remainingMs > 0 && remainingMs <= PLAN_EXPIRY_WINDOW_MS;
-}
-
-/**
- * A paid or trialing own-key plan whose owner has connected no model. Hosted credits need no
- * connection, so an organization funded by them is left alone.
+ * A paid or trialing own-key plan with no model connected, by its owner or for the whole
+ * organization. Hosted credits need no connection, so an organization funded by them is left
+ * alone.
  */
 async function needsModelConnection(prisma: PrismaClient, target: Target): Promise<boolean> {
   const [organization, connection] = await Promise.all([
@@ -101,7 +62,17 @@ async function needsModelConnection(prisma: PrismaClient, target: Target): Promi
             creditAmountCents: true,
           },
         },
-        modelCredits: { select: { mode: true, balanceMicros: true } },
+        modelCredits: {
+          select: {
+            mode: true,
+            balanceMicros: true,
+            lots: {
+              where: { id: modelCreditGrantId(target.organizationId), usedMicros: { gt: 0n } },
+              select: { id: true },
+            },
+          },
+        },
+        modelConnections: { select: { id: true }, take: 1 },
       },
     }),
     prisma.userModelCredential.findFirst({
@@ -109,14 +80,16 @@ async function needsModelConnection(prisma: PrismaClient, target: Target): Promi
       select: { id: true },
     }),
   ]);
-  if (!organization?.billing || connection) return false;
+  if (!organization?.billing || connection || organization.modelConnections.length > 0)
+    return false;
   if (
+    organization.billing.prepaid ||
     !hasBillingAccess(effectiveBillingStatus(organization.billing)) ||
     organization.billing.creditAmountCents
   )
     return false;
   const credits = organization.modelCredits;
-  // An own-key organization runs on its own model whatever balance it kept.
+  if (credits?.lots.length) return false;
   if (credits?.mode === "byok") return true;
   return credits?.mode !== "credits" && (credits?.balanceMicros ?? 0n) <= 0n;
 }
@@ -303,6 +276,16 @@ export function createLifecycleEmailSender(deps: {
     if (!deps.kinds.includes(kind)) return;
     const user = await recipient(prisma, job);
     if (!user || !(await STILL_WANTED[kind](prisma, job))) return;
+    // The mail announces the one-time credit, so it goes only with it. The grant is keyed to the
+    // organization, so a retry or a mail moved past the gap gives nothing twice.
+    if (kind === "model-credit") {
+      const grant = await grantModelCredit(prisma, {
+        organizationId: job.organizationId,
+        ownerUserId: userId,
+      });
+      if (grant === "ineligible") return;
+      if (grant === "granted") deps.analytics?.capture(userId, { name: "model_credit_granted" });
+    }
     const claim = await claimProductEmail(
       prisma,
       { userId, kind: job.claimKey ?? kind },
@@ -322,4 +305,42 @@ export function createLifecycleEmailSender(deps: {
     }
     deps.analytics?.capture(userId, { name: "lifecycle_email_sent", email: kind });
   };
+}
+
+async function prepaidPlanExpiringSoon(prisma: PrismaClient, target: Target): Promise<boolean> {
+  const organization = await prisma.organization.findUnique({
+    where: { id: target.organizationId },
+    select: {
+      billing: {
+        select: {
+          status: true,
+          prepaid: true,
+          trialEndsAt: true,
+          currentPeriodEndsAt: true,
+        },
+      },
+    },
+  });
+  const billing = organization?.billing;
+  if (!billing?.prepaid) return false;
+  const now = new Date();
+  if (!hasBillingAccess(effectiveBillingStatus(billing, now))) return false;
+  const endsAt = billing.status === "trialing" ? billing.trialEndsAt : billing.currentPeriodEndsAt;
+  if (!endsAt) return false;
+  // Paid orders have their own dated jobs. A previously queued trial/legacy mail must
+  // not arrive alongside a reminder for an order that now covers this expiry.
+  if (
+    await prisma.billingOrder.findFirst({
+      where: {
+        organizationId: target.organizationId,
+        status: "paid",
+        supersededAt: null,
+        periodEndsAt: endsAt,
+      },
+      select: { id: true },
+    })
+  )
+    return false;
+  const remainingMs = endsAt.getTime() - now.getTime();
+  return remainingMs > 0 && remainingMs <= PLAN_EXPIRY_WINDOW_MS;
 }

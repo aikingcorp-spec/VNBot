@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "VNBot usa la fotocamera per permetterti di allegare foto a un messaggio per un bot.",
+    "NSPhotoLibraryUsageDescription": "VNBot usa la tua libreria foto per permetterti di allegare immagini a un messaggio per un bot.",
+    "NSPhotoLibraryAddUsageDescription": "VNBot salva nella tua libreria foto le foto e i video che scarichi da Artefatti.",
+    "NSLocalNetworkUsageDescription": "VNBot si connette a un server VNBot self-hosted sulla tua rete locale.",
+    "NSMicrophoneUsageDescription": "VNBot usa il microfono per le chiamate vocali con i tuoi bot.",
+    "NSSpeechRecognitionUsageDescription": "VNBot trasforma ciò che dici in messaggi durante le chiamate vocali.",
+    "NSFaceIDUsageDescription": "Consenti a VNBot di accedere ai dati biometrici di Face ID."
+  }
+}

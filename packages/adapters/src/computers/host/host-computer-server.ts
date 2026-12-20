@@ -34,7 +34,7 @@ export async function startHostComputerServer(options: {
       response.writeHead(401).end();
       return;
     }
-    if (!runner.isEnabled()) {
+    if (runner.isDisabled()) {
       response.writeHead(403).end();
       return;
     }
@@ -109,6 +109,7 @@ export async function startHostComputerServer(options: {
     port: address.port,
     isEnabled: runner.isEnabled,
     setEnabled: runner.setEnabled,
+    pause: runner.pause,
     async close() {
       runner.close();
       server.closeAllConnections();

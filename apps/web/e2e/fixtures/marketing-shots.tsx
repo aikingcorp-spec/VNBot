@@ -90,6 +90,7 @@ function inboxBot(): Bot {
     voiceId: null,
     autoSpeak: false,
     replyMode: "chat",
+    conversationMode: "shared",
     modelProvider: "openai",
     modelId: "gpt-4.1",
     thinkingLevel: null,
@@ -124,7 +125,13 @@ function CreateShot() {
   }, []);
   return (
     <main data-ready={ready ? "true" : "false"} className="min-h-screen bg-background">
-      <CreateBotDialog onCreate={async () => undefined} onCancel={() => undefined} />
+      <CreateBotDialog
+        avatarSet="organic"
+        spaces={[]}
+        currentSpaceId={null}
+        onCreate={async () => undefined}
+        onCancel={() => undefined}
+      />
     </main>
   );
 }
@@ -166,8 +173,12 @@ function RoutineShot() {
     githubEnabled: false,
     messageProvider: null,
     emailSenders: null,
+    eventContains: {},
+    savedEventFilters: {},
+    eventWhere: {},
     active: true,
     timezone: null,
+    endsOn: "",
     runAtLocal: "",
     modelKey: "",
     thinkingLevel: "",
@@ -197,6 +208,7 @@ function RoutineShot() {
         onTestRun={() => undefined}
         onDelete={() => undefined}
         onEnsureWebhook={async () => undefined}
+        onRotateWebhook={async () => undefined}
         onRevealWebhook={async () => undefined}
         onHideWebhook={() => undefined}
       />
@@ -323,13 +335,11 @@ function SubscriptionShot() {
         name="Ada"
         section="models"
         onSectionChange={() => undefined}
-        memoryConfig={null}
-        onMemoryConfigChange={() => undefined}
         timezone="UTC"
         onTimezoneChange={async () => undefined}
         labs={[]}
         labsAvailable={[]}
-        onLabsChange={async () => undefined}
+        onLabToggle={async () => undefined}
         onClose={() => undefined}
       />
     </main>

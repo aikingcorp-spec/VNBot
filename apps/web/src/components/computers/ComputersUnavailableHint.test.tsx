@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { deferred } from "@rakazo/core/test-async";
-import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,10 +9,6 @@ import { ComputersUnavailableHint } from "./ComputersUnavailableHint";
 const { me } = vi.hoisted(() => ({ me: vi.fn() }));
 vi.mock("../../lib/query/rpc", () => ({
   rpc: { health: async () => ({ ok: true }), me },
-}));
-vi.mock("@lingui/react/macro", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  Trans: ({ children }: { children: ReactNode }) => children,
 }));
 
 let host: HTMLDivElement;
@@ -71,7 +66,7 @@ it("keeps the focused retry and its companion controls while checking after a fa
   expect(me).toHaveBeenCalledTimes(2);
 
   await act(async () => retryResult.resolve({ sandboxProvider: "none" }));
-  expect(host.textContent).toContain("Computers are off on this server.");
+  expect(host.textContent).toContain("This server has no default computer.");
   expect(buttonNamed("Check again")).toBe(retry);
   expect(retry?.getAttribute("aria-disabled")).not.toBe("true");
   expect(document.activeElement).toBe(retry);

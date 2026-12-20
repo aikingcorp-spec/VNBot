@@ -8,6 +8,7 @@ import {
   isNetworkFailure,
   isServerUnreachable,
   isTechnicalErrorMessage,
+  isUnreadableResponse,
   userErrorMessage,
 } from "./user-error.js";
 
@@ -37,6 +38,18 @@ describe("isServerUnreachable", () => {
     }
     expect(isServerUnreachable(new Error("Request canceled"))).toBe(false);
     expect(isServerUnreachable(null)).toBe(false);
+  });
+});
+
+describe("isUnreadableResponse", () => {
+  it("counts a reply that failed to parse, through causes, but not an answer the server gave", () => {
+    expect(isUnreadableResponse(new SyntaxError("Unexpected end of JSON input"))).toBe(true);
+    expect(isUnreadableResponse(new Error("Bad reply", { cause: new SyntaxError("x") }))).toBe(
+      true,
+    );
+    expect(isUnreadableResponse(Object.assign(new Error("No"), { status: 409 }))).toBe(false);
+    expect(isUnreadableResponse(new TypeError("Failed to fetch"))).toBe(false);
+    expect(isUnreadableResponse(null)).toBe(false);
   });
 });
 
@@ -115,6 +128,7 @@ describe("userErrorMessage", () => {
     expect(userErrorMessage("Internal server error", copy)).toBe(copy.fallback);
     expect(userErrorMessage(new Error("rpc bots/list failed"), copy)).toBe(copy.fallback);
     expect(userErrorMessage(new Error("Input validation failed"), copy)).toBe(copy.fallback);
+    expect(userErrorMessage(new Error("Internal Server Error"), copy)).toBe(copy.fallback);
     expect(userErrorMessage(new Error("  "), copy)).toBe(copy.fallback);
     expect(userErrorMessage({ message: "Bot not found" }, copy)).toBe(copy.fallback);
     expect(userErrorMessage("Bot not found", copy)).toBe("Bot not found");
@@ -226,7 +240,7 @@ describe("isConnectionFailure", () => {
 describe("errorHelpUrl", () => {
   it("opens the VNBot help index for a sign-in mismatch with no chapter of its own", () => {
     expect(errorHelpUrl({ code: "MCP_OAUTH_REDIRECT_MISMATCH", message: "Localized copy" })).toBe(
-      "https://vnbot.run/help/",
+      "https://vnbot.run/help/oauth-mcp/#loi-dia-chi-chuyen-huong",
     );
   });
 

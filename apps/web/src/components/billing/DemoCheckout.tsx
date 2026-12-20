@@ -1,4 +1,5 @@
 import type { DemoQuoteInput } from "@rakazo/contracts";
+import { demoPlanStartLabel } from "@rakazo/i18n/billing";
 import { Badge, Button, Input } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -72,6 +73,7 @@ export function DemoCheckout({
           <p>
             Gia hạn: {money(quote.renewalVnd)} / {interval === "year" ? "năm" : "tháng"}
           </p>
+          <p>{demoPlanStartLabel(quote.startsAt)}</p>
           <svg
             role="img"
             aria-label="QR mẫu, không chuyển khoản"

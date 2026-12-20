@@ -149,7 +149,7 @@ export function DownloadsPage({ signedIn }: { signedIn: boolean }) {
                   void navigator.clipboard
                     .writeText(LINUX_SERVER_COMMAND)
                     .then(() => toast(t`Đã sao chép`))
-                    .catch(() => undefined)
+                    .catch(() => toast.error(t`Could not copy the code. Try again.`))
                 }
               >
                 <Copy />

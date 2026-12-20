@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Me } from "@rakazo/contracts";
 import {
+  FolderPlus,
   Import,
   Keyboard,
   LayoutTemplate,
@@ -14,10 +15,11 @@ import {
   Users,
 } from "lucide-react";
 import { computersAreUnavailable } from "../../lib/computers/computer-sandbox";
-import { desktopBridge } from "../../lib/platform/desktop";
+import { useDesktopPhoneAccess } from "../../lib/platform/use-desktop-phone-access";
 import type { AppearancePreference } from "../../lib/preferences/ui-appearance";
-import { getUiAppearancePreference, setUiAppearance } from "../../lib/preferences/ui-appearance";
+import { uiAppearancePreference } from "../../lib/preferences/ui-appearance";
 import { useRemoteEdition } from "../../lib/remote-edition";
+import { useMemberLimits } from "../../lib/spaces/space-policy";
 import { useSettingsNavItems } from "../settings/settings-nav";
 import type { CommandPaletteAction } from "./command-palette";
 import type { SettingsSection, ShellOverlay } from "./shell-overlay-url";
@@ -28,6 +30,7 @@ export function usePaletteActions({
   messagingEnabled,
   onNewBot,
   onNewGroup,
+  onNewSection,
   onNewSpace,
   onShortcuts,
   setOverlay,
@@ -37,49 +40,62 @@ export function usePaletteActions({
   messagingEnabled: boolean;
   onNewBot: () => void;
   onNewGroup: () => void;
-  onNewSpace?: () => void;
+  onNewSection: () => void;
+  onNewSpace: () => void;
   onShortcuts: () => void;
   setOverlay: (overlay: ShellOverlay) => void;
   openSettings: (section: SettingsSection) => void;
 }): CommandPaletteAction[] {
   const { t } = useLingui();
   const edition = useRemoteEdition();
-  const settingsNavItems = useSettingsNavItems({
-    isMachineOwner:
-      me?.isMachineOwner !== false ||
-      Boolean(desktopBridge()?.update && me?.canCreateSpace !== false),
+  const { phoneAccess } = useDesktopPhoneAccess();
+  const navItems = useSettingsNavItems({
+    isMachineOwner: me?.isMachineOwner === true,
     connection: me?.canCreateSpace !== false && edition !== "free",
     activity: me?.isMachineOwner === true && edition === "team",
+    phoneAccess: Boolean(phoneAccess),
     messaging: messagingEnabled,
     wallet: Boolean(me?.paymentWalletProvider),
     computer: me?.computerSettingsEnabled === true && computersAreUnavailable(me?.sandboxProvider),
     billing: me?.billingEnabled === true,
-    updates: Boolean(desktopBridge()?.update),
+    updates: me?.isMachineOwner === true,
     labs: Boolean(me?.labsAvailable.length),
   });
+  // The sidebar disables the same choice where only the Space's owner can create bots.
+  const { botsLocked } = useMemberLimits();
   return [
-    {
-      id: "new-bot",
-      label: t`New bot`,
-      icon: Plus,
-      onSelect: onNewBot,
-    },
+    ...(botsLocked
+      ? []
+      : [
+          {
+            id: "new-bot",
+            label: t`New bot`,
+            icon: Plus,
+            onSelect: onNewBot,
+          },
+        ]),
     {
       id: "new-group",
       label: t`New group chat`,
       icon: Users,
       onSelect: onNewGroup,
     },
-    ...(onNewSpace
-      ? [
+    {
+      id: "new-section",
+      label: t`New section`,
+      icon: FolderPlus,
+      onSelect: onNewSection,
+    },
+    ...(me?.canCreateSpace === false
+      ? []
+      : [
           {
             id: "new-space",
             label: t`New private space`,
             icon: Lock,
             onSelect: onNewSpace,
           },
-        ]
-      : []),
+        ]),
     {
       id: "integrations",
       label: t`Connect apps`,
@@ -110,9 +126,10 @@ export function usePaletteActions({
       icon: ScrollText,
       onSelect: () => setOverlay({ kind: "skills" }),
     },
-    ...settingsNavItems.map(({ id, label, icon }) => ({
+    ...navItems.map(({ id, label, icon, keywords }) => ({
       id: `settings-${id}`,
       label: t`Settings: ${label}`,
+      keywords,
       icon,
       onSelect: () => openSettings(id),
     })),
@@ -126,8 +143,8 @@ export function usePaletteActions({
       id: `appearance-${value}`,
       label: t`Appearance: ${label}`,
       icon,
-      checked: getUiAppearancePreference() === value,
-      onSelect: () => setUiAppearance(value),
+      checked: uiAppearancePreference.get() === value,
+      onSelect: () => uiAppearancePreference.set(value),
     })),
   ];
 }

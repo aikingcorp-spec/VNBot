@@ -1,6 +1,12 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { activeBotId, captureScreenshot, completeOnboarding, signup } from "../helpers/helpers";
+import {
+  activeBotId,
+  captureScreenshot,
+  completeOnboarding,
+  expectStoredSend,
+  signup,
+} from "../helpers/helpers";
 
 /** Submit from the Send control so an in-flight prior send cannot swallow Enter. */
 async function sendComposerMessage(page: Page, composer: Locator, text: string) {
@@ -304,7 +310,7 @@ test("message hover shows beside-bubble actions; reply links to parent", async (
 
   await parentRow.hover();
   await toolbar.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Copy" }).click();
+  await page.getByRole("menuitem", { name: "Copy", exact: true }).click();
   await expect
     .poll(async () => page.evaluate(() => navigator.clipboard.readText()))
     .toBe(parentText);
@@ -448,15 +454,22 @@ test.describe("touch message actions", () => {
     await page.getByRole("button", { name: "🎉", exact: true }).tap();
     await expect(row.getByTestId("message-reactions")).toHaveText("🎉 2");
     await rail.getByRole("button", { name: "More" }).tap();
-    await expect(page.getByRole("menuitem", { name: "Copy" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Copy", exact: true })).toBeVisible();
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(page.getByRole("menu").locator("time")).toHaveCount(0);
     await captureScreenshot(page, testInfo, "message-actions-touch-menu");
     await page.keyboard.press("Escape");
     const composer = page.getByRole("combobox", { name: /^Message/ });
     await sendComposerMessage(page, composer, `touch-width-${Date.now()}`);
-    const userRow = page.locator("[data-message-id]").filter({ hasText: "touch-width-" }).first();
+    // The bot echoes the text, so only a row with a user bubble is the one sent.
+    const userRow = page
+      .locator("[data-message-id]")
+      .filter({ has: page.getByTestId("message-user-bubble") })
+      .filter({ hasText: "touch-width-" })
+      .first();
     await expect(userRow).toBeVisible({ timeout: 20_000 });
+    // The row shows before the server stores the send and is then replaced; measure the stored one.
+    await expectStoredSend(userRow);
     await expectNoTouchSideGutter(userRow.getByTestId("message-bubble-frame"));
     await rail.scrollIntoViewIfNeeded();
     await rail.getByRole("button", { name: "Reply", exact: true }).tap();

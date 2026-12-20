@@ -59,7 +59,7 @@ test("links an external package by its path from every output file", async () =>
   }
 });
 
-test("inlines page-runtime.js and mermaid.js as standalone lazy chunks without node_modules at runtime", async () => {
+test("inlines page-runtime.js, chart-runtime.js and mermaid.js as standalone lazy chunks without node_modules at runtime", async () => {
   const apiDir = path.join(root, "apps/api");
   const outDir = await mkdtemp(path.join(root, ".build-server-assets-"));
   const isolated = await mkdtemp(path.join(path.dirname(root), "vnbot-isolated-assets-"));
@@ -95,6 +95,10 @@ test("inlines page-runtime.js and mermaid.js as standalone lazy chunks without n
     assert.equal(runtimeRes.status, 200);
     const runtimeBody = await runtimeRes.text();
     assert.ok(runtimeBody.includes("RakazoPage"));
+
+    const chartRes = await app.request("/api/v1/assets/chart-runtime.js");
+    assert.equal(chartRes.status, 200);
+    assert.ok((await chartRes.text()).includes("Could not render chart"));
 
     const mermaidRes = await app.request(DIAGRAM_SCRIPT_PATH);
     assert.equal(mermaidRes.status, 200);

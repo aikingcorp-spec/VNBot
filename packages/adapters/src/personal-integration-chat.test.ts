@@ -1,4 +1,5 @@
 import type { ManagedConnectorProvider } from "@rakazo/adapter-kit";
+import type { AppConnectBlock } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IntegrationProviderSettings } from "./integrations/integration-provider-settings.js";
@@ -52,7 +53,25 @@ function fixture(owner?: () => Promise<string | null>) {
     listConnectedExternalIds: verify,
     catalog,
   } as unknown as ManagedConnectorProvider;
+  const cards: AppConnectBlock[] = [];
+  const tx = {
+    $executeRaw: vi.fn(),
+    $queryRaw: async () => [],
+    thread: { update: async () => ({ spaceId: "space", nextMessageSeq: 2, nextEventSeq: 2 }) },
+    run: { findUnique: async () => ({ status: "running", firstResponseAt: new Date() }) },
+    event: { create: async () => ({ seq: 1 }) },
+    message: {
+      findFirst: async () => (cards.length ? { blocks: cards } : null),
+      findMany: async () => [],
+      create: async ({ data }: { data: { blocks: AppConnectBlock[] } }) => {
+        cards.push(...data.blocks);
+        return { id: "card" };
+      },
+    },
+  };
   const prisma = {
+    $transaction: (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+    spacePolicy: { findUnique: async () => null },
     run: { findFirst: async () => (waiting ? { userId: "user", botId: "bot" } : null) },
     message: { findFirst: async () => ({ blocks }) },
     userIntegrationProviderConfig: {
@@ -88,7 +107,7 @@ function fixture(owner?: () => Promise<string | null>) {
       prisma,
       secretStore: store,
       connectors: { managedProviders: () => settings.providers() },
-      events: { pauseRunForInput: pause },
+      events: { pauseRunForInput: pause, notify: vi.fn() },
     },
     run: {
       id: "run",
@@ -99,7 +118,7 @@ function fixture(owner?: () => Promise<string | null>) {
       trigger: "user",
     },
     runId: "run",
-    context: { userId: "user", spaceId: "space" },
+    context: { userId: "user", spaceId: "space", signal: new AbortController().signal },
     bot: { id: "bot", name: "Bot" },
     thread: { id: "thread" },
     state: { reply: {} },
@@ -140,6 +159,7 @@ function fixture(owner?: () => Promise<string | null>) {
     );
   return {
     ctx,
+    cards,
     call,
     pause,
     answer,
@@ -178,6 +198,14 @@ describe("protected personal connector chat", () => {
     await f.answer();
     expect(JSON.stringify(f.row())).not.toContain("fake-personal-key");
     expect(await f.personal.prepare("user", "composio")).toBeDefined();
+    expect(await integrationTools.connect_app!(f.ctx, f.call)).toMatchObject({
+      status: "pending",
+    });
+    expect(f.cards).toMatchObject([
+      { kind: "app_connect", provider: "example", connectorId: "composio", status: "pending" },
+    ]);
+    expect(JSON.stringify(f.cards)).not.toContain("fake-personal-key");
+    f.cards[0]!.status = "connected";
     expect(await integrationTools.connect_app!(f.ctx, f.call)).toMatchObject({
       status: "connected",
     });

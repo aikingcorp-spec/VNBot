@@ -2,6 +2,7 @@ import type { AgentRunRequest, AgentRuntime, VoiceProvider } from "@rakazo/adapt
 import { ModelAccountError, VoiceAccountError } from "@rakazo/adapter-kit";
 import { NoVoiceConfigured, UnavailableModelForAuthError } from "@rakazo/adapters";
 import { MEETING_MEDIA_PATH } from "@rakazo/adapters/meeting-media";
+import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
 import { MISSING_MODEL_RUN_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -30,6 +31,8 @@ vi.mock("../../calls/voice.js", () => ({
 }));
 vi.mock("../../voice/deployment-consent.js", () => ({ hasDeploymentVoiceConsent: vi.fn() }));
 vi.mock("@rakazo/adapters", () => ({
+  voiceEndpoint: (_provider: string, _credential: string, operation: string) => operation,
+  aiRecipient: ({ baseUrl }: { baseUrl: string }) => ({ key: baseUrl }),
   NoVoiceConfigured: class extends Error {},
   UnavailableModelForAuthError: class extends Error {},
   isRetiredModelCredentialError: () => false,
@@ -53,8 +56,12 @@ const actor = {
   isDeploymentOwner: false,
 };
 
+const findConsent =
+  vi.fn<
+    ({ where }: { where: { recipientKey: string } }) => Promise<{ recipientKey: string } | null>
+  >();
 const voiceDeps = {
-  prisma: {} as PrismaClient,
+  prisma: { aiDataConsent: { findFirst: findConsent } } as unknown as PrismaClient,
   secrets: {} as VoiceDeps["secrets"],
 };
 
@@ -254,6 +261,7 @@ describe("live meeting voice", () => {
 describe("meeting microphone readiness", () => {
   const personal = {
     cred: { provider: "fixture-speech" },
+    apiKey: "fixture-key",
     deployment: false,
   };
   const deploymentVoice = {} as DeploymentVoice;
@@ -268,6 +276,7 @@ describe("meeting microphone readiness", () => {
     vi.mocked(loadDefaultVoiceCredential).mockResolvedValue(
       personal as Awaited<ReturnType<typeof loadDefaultVoiceCredential>>,
     );
+    findConsent.mockImplementation(async ({ where }) => ({ recipientKey: where.recipientKey }));
     vi.mocked(voiceProviderFor).mockResolvedValue({
       transcribe: vi.fn(),
     } as unknown as VoiceProvider);
@@ -285,6 +294,26 @@ describe("meeting microphone readiness", () => {
     vi.mocked(resolveVoiceTarget).mockRejectedValue(new NoVoiceConfigured("voice"));
     expect(await meetingVoiceReady(voiceDeps, actor, "emulator-bot")).toBe(false);
   });
+
+  it.each(["transcribe", "synthesize"])(
+    "requires personal %s consent for this user and Space",
+    async (operation) => {
+      findConsent.mockImplementation(async ({ where }) =>
+        where.recipientKey === operation ? null : { recipientKey: where.recipientKey },
+      );
+      expect(await meetingVoiceReady(voiceDeps, actor, "emulator-bot")).toBe(false);
+      expect(findConsent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            userId: actor.userId,
+            spaceId: actor.spaceId,
+            version: AI_DISCLOSURE_VERSION,
+            recipientKey: operation,
+          },
+        }),
+      );
+    },
+  );
 
   it.each([
     { synthesize: false, transcribe: true },

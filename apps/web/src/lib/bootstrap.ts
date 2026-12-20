@@ -113,14 +113,14 @@ function isUnauthorizedError(error: unknown): boolean {
 
 function requestBootstrap(botId?: string, spaceId?: string, groupId?: string) {
   markOnce("rk:renderer:bootstrap-request-start");
-  const input = { ...(botId ? { botId } : {}), ...(groupId ? { groupId } : {}) };
+  const input = { inbox: true, ...(botId ? { botId } : {}), ...(groupId ? { groupId } : {}) };
   const staleSpaceId = spaceId === undefined ? selectedSpaceId() : null;
   const request = spaceId ? rpc.bootstrap(input, { context: { spaceId } }) : rpc.bootstrap(input);
   return request
     .catch(async (error) => {
       if (staleSpaceId && isUnauthorizedError(error) && selectedSpaceId() === staleSpaceId) {
         await leaveUnavailableSpace(staleSpaceId, { reload: false });
-        if (selectedSpaceId() !== staleSpaceId) {
+        if (selectedSpaceId() === null) {
           return rpc.bootstrap(input, { context: { spaceId: null } });
         }
       }

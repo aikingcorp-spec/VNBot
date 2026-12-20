@@ -35,6 +35,13 @@ const catalog = (locale: string) =>
     .filter((entry) => entry.id);
 
 describe("bot template translations", () => {
+  it("labels the sidebar shortcut in the selected language", () => {
+    const id = "Thêm nhân viên từ Kho bot";
+    const label = (locale: string) => catalog(locale).find((entry) => entry.id === id)?.text;
+    expect(label("vi")).toBe(id);
+    expect(label("en")).toBe("Add a teammate from the bot catalog");
+  });
+
   it("has every bot template string translated in every language", () => {
     const ids = catalog("en")
       .filter(
@@ -55,7 +62,7 @@ describe("bot template translations", () => {
   it("translates the server's English for every template", () => {
     const ids = new Set(catalog("en").map((entry) => entry.id));
     const missing = BOT_TEMPLATES.flatMap((template) =>
-      [template.name, template.summary, template.sample].filter((text) => !ids.has(text)),
+      [template.name, template.summary, template.sample ?? ""].filter((text) => !ids.has(text)),
     );
     expect(missing).toEqual([]);
   });

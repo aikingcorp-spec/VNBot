@@ -1,5 +1,6 @@
 import type { BillingStatus } from "@rakazo/contracts";
 import { PREPAID_BOT_EXPORT_DETAIL } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -29,6 +30,12 @@ export function ContinuePrepaid({
   return (
     <section className="space-y-2">
       <h2 className="text-heading3">Cách tiếp tục</h2>
+      {status.state === "active" && (
+        <p className="text-body">
+          Bạn đã hết hạn mức máy Cloud. Gia hạn cùng gói và kỳ chỉ áp dụng từ kỳ sau. Nếu đổi gói
+          hoặc kỳ, hãy xem thời điểm áp dụng trên đơn trước khi quét QR.
+        </p>
+      )}
       {status.retentionEndsAt && status.state === "canceled" && (
         <p>Hạn giữ dữ liệu: {new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}.</p>
       )}
@@ -44,7 +51,7 @@ export function ContinuePrepaid({
         <Button
           variant="outline"
           nativeButton={false}
-          render={<a href="https://vnbot.run/tu-van-hanh/" />}
+          render={<a href={VNBOT_HELP.moveFromCloud} />}
         >
           Hướng dẫn tự vận hành
         </Button>
@@ -52,6 +59,11 @@ export function ContinuePrepaid({
           Vào cộng đồng AIKING
         </a>
       </div>
+      {!exporting && (
+        <p className="text-body-sm text-muted-foreground">
+          Bạn có thể xuất cấu hình bot. Tệp làm việc và trí nhớ vẫn ở máy cũ.
+        </p>
+      )}
       {exporting && (
         <div className="space-y-2">
           <p>{PREPAID_BOT_EXPORT_DETAIL}</p>

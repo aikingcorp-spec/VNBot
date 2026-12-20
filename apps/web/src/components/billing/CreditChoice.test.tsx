@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import { flush } from "@rakazo/core/test-async";
+import type { BillingStatus } from "@rakazo/contracts";
+import { deferred, flush } from "@rakazo/core/test-async";
+import { toast } from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -14,32 +16,28 @@ const billing = vi.hoisted(() => ({
   createDemoOrder: vi.fn(),
   checkout: vi.fn(),
   createOrder: vi.fn(),
+  portal: vi.fn(),
   selectFunding: vi.fn(),
   purchaseCredits: vi.fn(),
 }));
 const accountMenuDisabled: Array<boolean> = vi.hoisted(() => []);
 
-vi.mock("../../lib/query/rpc", () => ({
-  rpc: { billing },
-  rpcForSpace: () => ({ billing }),
-  createSpaceRpc: () => ({ billing }),
-  selectedSpaceId: () => null,
-  clearSpaceSelection: () => undefined,
-}));
+vi.mock("../../lib/query/rpc", () => {
+  const rpc = { billing, bots: { list: async () => [] } };
+  return {
+    rpc,
+    rpcForSpace: () => rpc,
+    createSpaceRpc: () => rpc,
+    selectedSpaceId: () => null,
+    clearSpaceSelection: () => undefined,
+  };
+});
 vi.mock("../account/AccountMenu", () => ({
   AccountMenu: ({ disabled }: { disabled?: boolean }) => {
     accountMenuDisabled.push(Boolean(disabled));
     return <div data-testid="account-menu" />;
   },
 }));
-vi.mock("@lingui/react/macro", () => {
-  const t = (strings: TemplateStringsArray, ...values: unknown[]) =>
-    strings.flatMap((part, index) => [part, values[index] ?? ""]).join("");
-  return {
-    useLingui: () => ({ t, i18n: { locale: "en" } }),
-    Trans: ({ children }: { children?: ReactNode }) => children,
-  };
-});
 vi.mock("@rakazo/ui-web", async () => {
   const Button = ({
     variant: _variant,
@@ -57,6 +55,9 @@ vi.mock("@rakazo/ui-web", async () => {
     );
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
+    toast: { error: vi.fn() },
+    SectionHeading: (await vi.importActual<typeof import("@rakazo/ui-web")>("@rakazo/ui-web"))
+      .SectionHeading,
     Button,
     Badge: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
     Input: (props: ComponentProps<"input">) => <input {...props} />,
@@ -65,7 +66,6 @@ vi.mock("@rakazo/ui-web", async () => {
     CardContent: Container,
     CardFooter: Container,
     CardHeader: Container,
-    SectionHeading: Container,
     AlertDialog: Container,
     AlertDialogAction: Button,
     AlertDialogCancel: Button,
@@ -90,8 +90,6 @@ vi.mock("@rakazo/ui-web", async () => {
 });
 
 import { CreditChoice } from "./CreditChoice";
-
-i18n.activate("en");
 
 i18n.activate("en");
 
@@ -159,7 +157,7 @@ it.each([
   },
   {
     name: "credits",
-    label: "Subscribe to credits",
+    label: "Subscribe to AI included",
     open: () =>
       billing.purchaseCredits.mockResolvedValue({ url: "https://checkout.example/credits" }),
     url: "https://checkout.example/credits",
@@ -178,7 +176,7 @@ it.each([
 
     expect(assign).toHaveBeenCalledWith(url);
     expect(buttonByLabel(container, label).disabled).toBe(false);
-    expect(buttonByLabel(container, "Subscribe to credits").disabled).toBe(false);
+    expect(buttonByLabel(container, "Subscribe to AI included").disabled).toBe(false);
     expect(buttonByLabel(container, "Subscribe with your own AI").disabled).toBe(false);
     expect(accountMenuDisabled.at(-1)).toBe(false);
     act(() => root.unmount());
@@ -265,6 +263,10 @@ it.each([true, false])(
       "Voice, images and video with VNBot’s key are coming soon",
     );
     expect(container.querySelectorAll("h2")).toHaveLength(4);
+    expect(container.textContent).toContain("Bots run on your computer");
+    expect(container.textContent).toContain("using the AI you connect");
+    expect(container.textContent).toContain("does not include an AI model");
+    expect(container.textContent).toContain("bots cannot use files, apps or signed-in sessions");
     expect(container.textContent).not.toContain("Quà khi tham gia");
     expect(container.textContent).toContain("599,000đ");
     expect(container.textContent).toContain("6,600 VND");
@@ -297,6 +299,36 @@ it.each([true, false])(
   },
 );
 
+it("explains the next renewal and what stays behind before exporting at the Cloud limit", async () => {
+  const { container, root } = await renderChoice({
+    prepaid: true,
+    state: "active",
+    computerUsagePercent: 100,
+    creditPurchasesEnabled: false,
+    byokTiers: [
+      {
+        tier: "standard",
+        computerSize: "standard",
+        name: "Starter",
+        monthlyPriceCents: 199000,
+        annualPriceCents: 1990000,
+      },
+    ],
+  });
+  expect(container.textContent).toContain("chỉ áp dụng từ kỳ sau");
+  expect(container.textContent).toContain("Tệp làm việc và trí nhớ vẫn ở máy cũ");
+  const exportButton = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === "Đưa bot về máy của bạn",
+  )!;
+  await settle(() => exportButton.click());
+  expect(container.textContent).toContain(
+    "File làm việc, trí nhớ, cuộc trò chuyện và kết nối ứng dụng ở lại trên máy cũ.",
+  );
+  expect(billing.createOrder).not.toHaveBeenCalled();
+  act(() => root.unmount());
+  container.remove();
+});
+
 it("opens the selected Team yearly demo quote without creating a payable order", async () => {
   vi.stubGlobal("location", { assign, search: "?plans&plan=team&interval=year" });
   billing.benefits.mockResolvedValueOnce({
@@ -312,6 +344,7 @@ it("opens the selected Team yearly demo quote without creating a payable order",
     originalVnd: 5990000,
     discountVnd: 1198000,
     totalVnd: 4792000,
+    startsAt: new Date(2030, 4, 1, 12).toISOString(),
     renewalVnd: 5990000,
     gifts: ["Bộ bot cho phòng ban"],
     qr: { size: 21, path: "M0 0h1v1h-1z" },
@@ -358,6 +391,11 @@ it("opens the selected Team yearly demo quote without creating a payable order",
     coupon: "VNBOT20",
   });
   expect(container.textContent).toContain("4.792.000 đ");
+  const qr = container.querySelector('[aria-label="QR mẫu, không chuyển khoản"]')!;
+  const beforeQr = document.createRange();
+  beforeQr.selectNodeContents(container);
+  beforeQr.setEndBefore(qr);
+  expect(beforeQr.toString()).toContain("Gói mẫu bắt đầu ngày 1/5/2030");
   billing.createDemoOrder.mockResolvedValue({ code: "DEMO-test", totalVnd: 4792000 });
   await settle(() =>
     Array.from(container.querySelectorAll("button"))
@@ -396,6 +434,64 @@ it("replaces checkout with the unavailable state when an older server refuses bi
     "Billing is not available yet",
   );
   expect(assign).not.toHaveBeenCalled();
+  act(() => root.unmount());
+  container.remove();
+});
+
+function manageBillingButton(container: HTMLElement) {
+  return Array.from(container.querySelectorAll("button")).find(
+    (button) => button.textContent === "Manage billing",
+  );
+}
+
+const portalStatus = { ...status, hasCustomer: true, state: "canceled" };
+
+it("opens the billing portal for an owner of a canceled plan", async () => {
+  const url = "https://billing.example/portal";
+  billing.portal.mockResolvedValue({ url });
+  const { container, root } = await renderChoice(portalStatus);
+
+  await settle(() => manageBillingButton(container)?.click());
+
+  expect(billing.portal).toHaveBeenCalledOnce();
+  expect(assign).toHaveBeenCalledWith(url);
+  act(() => root.unmount());
+  container.remove();
+});
+
+it.each<Partial<BillingStatus>>([
+  { canManage: false },
+  { hasCustomer: false },
+  { state: "none" },
+  { state: "trialing" },
+  { state: "active" },
+])("hides Manage billing with %o", async (overrides) => {
+  const { container, root } = await renderChoice({ ...portalStatus, ...overrides });
+
+  expect(manageBillingButton(container)).toBeUndefined();
+
+  act(() => root.unmount());
+  container.remove();
+});
+
+it("disables billing actions while opening the portal and re-enables them on failure", async () => {
+  const portal = deferred<{ url: string }>();
+  billing.portal.mockReturnValue(portal.promise);
+  const { container, root } = await renderChoice(portalStatus);
+  const manage = manageBillingButton(container);
+
+  await settle(() => manage?.click());
+  expect(manage?.disabled).toBe(true);
+  expect(buttonByLabel(container, "Subscribe to AI included").disabled).toBe(true);
+  expect(buttonByLabel(container, "Subscribe with your own AI").disabled).toBe(true);
+
+  await settle(() => portal.reject(new Error("Portal unavailable")));
+  expect(toast.error).toHaveBeenCalledWith("Could not open billing");
+  expect(assign).not.toHaveBeenCalled();
+  expect(manage?.disabled).toBe(false);
+  expect(buttonByLabel(container, "Subscribe to AI included").disabled).toBe(false);
+  expect(buttonByLabel(container, "Subscribe with your own AI").disabled).toBe(false);
+
   act(() => root.unmount());
   container.remove();
 });

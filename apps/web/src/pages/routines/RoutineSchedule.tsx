@@ -6,6 +6,8 @@ import {
   cronFromPreset,
   cronIntervalAmounts,
   localizedClock,
+  ROUTINE_SCHEDULE_TIMES,
+  routineScheduleUsesTime,
   russianIntervalUnit,
 } from "@rakazo/core";
 import { cronUnitLabel } from "@rakazo/i18n/cron";
@@ -14,7 +16,6 @@ import { Clock, X } from "lucide-react";
 import { cronFreqLabel } from "../../lib/routines/cron";
 
 const UNITS: CronUnit[] = ["minutes", "hours", "days"];
-const TIMED: CronFreq[] = ["Every day", "Weekdays", "Every week", "Every month"];
 
 function russianIntervalControlLead(): string {
   // The amount select stays visible for 1, so use a construction that keeps
@@ -32,6 +33,8 @@ export function RoutineSchedule({
   onRemove: () => void;
 }) {
   const { i18n, t } = useLingui();
+  const standardTimes: readonly string[] = ROUTINE_SCHEDULE_TIMES;
+  const times = standardTimes.includes(value.time) ? standardTimes : [...standardTimes, value.time];
   const numbers = cronIntervalAmounts(value.unit, value.n);
 
   function patch(partial: Partial<CronPreset>) {
@@ -119,7 +122,7 @@ export function RoutineSchedule({
             </Trans>
           )
         ) : null}
-        {TIMED.includes(value.freq) ? <Trans>at {timeSelect}</Trans> : null}
+        {routineScheduleUsesTime(value.freq) ? <Trans>at {timeSelect}</Trans> : null}
         {value.freq === "Advanced" ? (
           <Input
             value={value.cron}

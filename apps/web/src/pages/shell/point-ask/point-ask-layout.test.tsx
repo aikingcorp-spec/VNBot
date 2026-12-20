@@ -1,0 +1,304 @@
+// @vitest-environment jsdom
+
+import type { RakazoDesktopPointAsk, RakazoDesktopPointSource } from "@rakazo/contracts";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import { PointAskLayout } from "./point-ask-layout";
+import type { PointAsk } from "./use-point-ask";
+
+const startLive = vi.hoisted(() =>
+  vi.fn((_host: { screen: { selection: string } }) => ({ close: vi.fn() })),
+);
+vi.mock("../../../lib/calls/live-voice-client", () => ({ startLiveVoiceSession: startLive }));
+
+it.each(["composing", "panel"] as const)(
+  "leaves what was picked to the chip on screen while %s",
+  async (phase) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const navigate = vi.fn();
+    const pointAsk = {
+      bridge: { layout: vi.fn(async () => {}) } as unknown as RakazoDesktopPointAsk,
+      state: {
+        session: 2,
+        phase,
+        botId: "bot-1",
+        sources: [
+          { key: "pick-1", source: { app: "Chromium", role: "text", label: "Search mail" } },
+          {
+            key: "pick-2",
+            source: { app: "Maps", role: "region", label: "Region of Maps" },
+            crop: "data:image/png;base64,crop",
+          },
+        ],
+      },
+      bots: [{ id: "bot-1", name: "Bot", color: "#123456" }],
+      active: undefined,
+      navigate,
+      icons: new Map(),
+      since: null,
+      sending: false,
+    } as unknown as PointAsk;
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    try {
+      await act(async () =>
+        root.render(
+          <PointAskLayout pointAsk={pointAsk} transcript={null} composer={<textarea />} />,
+        ),
+      );
+      if (phase === "composing") expect(navigate).toHaveBeenCalledWith("/app/bot-1");
+      else expect(navigate).not.toHaveBeenCalled();
+      expect(host.querySelector("textarea")).not.toBeNull();
+      expect(host.textContent).not.toContain("Search mail");
+      expect(host.querySelector("img")).toBeNull();
+      expect(host.querySelector(".glass")).toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  },
+);
+
+it.each(["text", "region"] as const)(
+  "keeps focus and requires window consent for a recognized %s selection",
+  async (role) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const active = { id: "bot", name: "Bot" };
+    const shareWindow = vi.fn(async () => "grant");
+    const pointAsk = {
+      bridge: { layout: vi.fn(async () => {}), shareWindow },
+      state: {
+        session: 2,
+        phase: "composing",
+        botId: active.id,
+        liveDeviceId: "device",
+        liveApp: "notes",
+        sources: [{ key: "pick", source: { app: "Notes", role, label: "Title" } }],
+      },
+      active,
+      bots: [active],
+      navigate: vi.fn(),
+    } as unknown as PointAsk;
+    const show = (live: boolean, pointCredentialId?: string) =>
+      act(async () =>
+        root.render(
+          <PointAskLayout
+            pointAsk={{ ...pointAsk, live, pointCredentialId }}
+            transcript={null}
+            composer={<textarea name="chat-message" />}
+          />,
+        ),
+      );
+    try {
+      await show(false);
+      const unavailable = host.querySelector("button")!;
+      expect(unavailable?.textContent).toContain("Live");
+      expect(unavailable.querySelector("svg")).toBeTruthy();
+      await act(async () => unavailable.click());
+      expect(host.querySelector("[role=status]")?.textContent).toMatch(/voice/i);
+      await act(async () => unavailable.click());
+      const state = pointAsk.state;
+      const noDevice = { ...state, liveDeviceId: undefined };
+      for (const [preview, reason] of [
+        [noDevice, /device/i],
+        [
+          {
+            ...state,
+            liveApp: undefined,
+            sources: [{ key: "r", source: { app: "Notes", role: "region", label: "Area" } }],
+          },
+          /region/i,
+        ],
+      ] as const) {
+        await act(async () =>
+          root.render(
+            <PointAskLayout
+              pointAsk={{
+                ...pointAsk,
+                state: { ...preview, sources: [...preview.sources] },
+                live: true,
+              }}
+              transcript={null}
+              composer={<textarea name="chat-message" />}
+            />,
+          ),
+        );
+        const button = host.querySelector("button")!;
+        expect(button.textContent).toContain("Live");
+        await act(async () => button.click());
+        expect(host.querySelector("[role=status]")?.textContent).toMatch(reason);
+        await act(async () => button.click());
+      }
+      expect(shareWindow).not.toHaveBeenCalled();
+      expect(startLive).not.toHaveBeenCalled();
+      const input = host.querySelector("textarea")!;
+      input.focus();
+      input.value = "unsent draft";
+      await show(false, "account");
+      expect(host.querySelectorAll("button")).toHaveLength(1);
+      expect(host.querySelector("[role=status]")).toBeNull();
+      const accountLabel = host.querySelector("button")?.textContent;
+      expect(document.activeElement).toBe(input);
+      const clickLive = () =>
+        act(async () => {
+          host.querySelector("button")!.click();
+          await vi.dynamicImportSettled();
+        });
+      await clickLive();
+      expect(shareWindow).toHaveBeenCalledWith(2, true);
+      expect(startLive).toHaveBeenCalledWith(
+        expect.objectContaining({
+          account: expect.objectContaining({ credentialId: "account" }),
+          screen: expect.objectContaining({
+            liveGrant: "grant",
+            deviceId: "device",
+            selection: "Title",
+          }),
+        }),
+      );
+      await show(true);
+      expect(shareWindow).toHaveBeenCalledWith(2, false);
+      await show(true, "account");
+      expect(host.querySelectorAll("button")).toHaveLength(1);
+      expect(host.querySelector("button")?.textContent).toBe(accountLabel);
+      await show(true);
+      expect(host.querySelectorAll("button")).toHaveLength(1);
+      expect(host.querySelector("button")?.textContent).toBe(accountLabel);
+      expect(document.activeElement).toBe(input);
+      await clickLive();
+      expect(startLive).toHaveBeenLastCalledWith(
+        expect.objectContaining({ account: undefined, botId: "bot" }),
+      );
+      await show(false);
+      expect(host.querySelector("textarea")?.value).toBe("unsent draft");
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  },
+);
+
+it("distinguishes images with the same label in Live screen requests", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const active = { id: "bot", name: "Bot" };
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    for (const x of [10, 40]) {
+      const pick: RakazoDesktopPointSource = {
+        key: String(x),
+        source: { app: "Gallery", role: "image", label: "Pin" },
+        windowPercent: { x, y: 10, width: 12, height: 20 },
+      };
+      const pointAsk = {
+        bridge: { layout: vi.fn(), shareWindow: async () => "grant" },
+        state: {
+          session: x,
+          phase: "composing",
+          botId: active.id,
+          liveDeviceId: "device",
+          liveApp: "gallery",
+          sources: [pick],
+        },
+        active,
+        bots: [active],
+        navigate: vi.fn(),
+        live: true,
+      } as unknown as PointAsk;
+      await act(async () =>
+        root.render(<PointAskLayout pointAsk={pointAsk} transcript={null} composer={null} />),
+      );
+      await act(async () => {
+        host.querySelector("button")!.click();
+        await vi.dynamicImportSettled();
+      });
+    }
+    const screens = startLive.mock.calls.map(([host]) => host.screen);
+    expect(screens).toHaveLength(2);
+    expect(screens[0]).not.toEqual(screens[1]);
+    expect(screens.map((screen) => screen.selection)).toEqual([
+      "Pin (window bounds: left 10%, top 10%, width 12%, height 20%)",
+      "Pin (window bounds: left 40%, top 10%, width 12%, height 20%)",
+    ]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("types what the user typed over the picker once the composer can take it", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const insert = vi.fn(() => !host.querySelector("textarea")?.disabled);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  Object.defineProperty(document, "execCommand", { value: insert, configurable: true });
+  const pointAsk = (typed: string, session = 3) =>
+    ({
+      bridge: { layout: vi.fn(async () => {}) } as unknown as RakazoDesktopPointAsk,
+      state: { session, phase: "composing", botId: null, sources: [], typed },
+      bots: [{ id: "bot-1", name: "Bot", color: "#123456" }],
+      active: undefined,
+      navigate: vi.fn(),
+      icons: new Map(),
+      since: null,
+      sending: false,
+    }) as unknown as PointAsk;
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const show = (typed: string, session?: number, disabled = false) =>
+    act(async () =>
+      root.render(
+        <PointAskLayout
+          pointAsk={pointAsk(typed, session)}
+          transcript={null}
+          composer={<textarea name="chat-message" disabled={disabled} />}
+        />,
+      ),
+    );
+  try {
+    await show("w", 3, true);
+    await show("w");
+    await show("wh");
+    await show("wh");
+    await show("x", 4);
+    const landed = insert.mock.calls.filter((_call, index) => insert.mock.results[index]?.value);
+    expect(landed.map((call) => (call as unknown[])[2])).toEqual(["w", "h", "x"]);
+    expect(document.activeElement?.getAttribute("name")).toBe("chat-message");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

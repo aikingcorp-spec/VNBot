@@ -1,3 +1,4 @@
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { loadRemoteEntry } from "../lib/load-remote-entry";
@@ -10,8 +11,9 @@ export function RemoteFrameBridge({ authenticated }: { authenticated: boolean })
   useEffect(() => {
     if (window.parent === window) return;
     let active = true;
-    void loadRemoteEntry()
-      .then((value) => {
+    void bestEffort(
+      "load the pinned remote portal",
+      loadRemoteEntry().then((value) => {
         if (
           !value ||
           typeof value !== "object" ||
@@ -24,8 +26,8 @@ export function RemoteFrameBridge({ authenticated }: { authenticated: boolean })
           setPinnedRemotePortalOrigin(url.origin);
           setPortal(url.origin);
         }
-      })
-      .catch(() => undefined);
+      }),
+    );
     return () => {
       active = false;
     };

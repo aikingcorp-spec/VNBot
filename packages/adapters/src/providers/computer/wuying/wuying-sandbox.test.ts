@@ -2,13 +2,23 @@ import type * as TimersPromises from "node:timers/promises";
 import type { ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
 import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
-import { isSandboxGoneError } from "../../../computers/sandbox/sandbox-errors.js";
+import {
+  isSandboxGoneError,
+  sandboxNotFoundError,
+} from "../../../computers/sandbox/sandbox-errors.js";
 import {
   assertSandboxReadLimit,
   assertSandboxWorkspaceContract,
   provisionPrepared,
 } from "../../../computers/sandbox/sandbox-test-support.js";
-import { psLiteral, quoteWindowsArgument, windowsKeyChord } from "./wuying-sandbox.js";
+import { wuyingComputer } from "./wuying-computer.js";
+import { WuyingOpenApi } from "./wuying-openapi.js";
+import {
+  psLiteral,
+  quoteWindowsArgument,
+  WuyingMcpTools,
+  windowsKeyChord,
+} from "./wuying-sandbox.js";
 import { FAKE_PROFILE, FakeWuyingDesktop } from "./wuying-sandbox.test-support.js";
 
 // Power polling advances a virtual clock, so start and stop tests run instantly.
@@ -348,6 +358,50 @@ describe("WuyingSandboxProvider", () => {
     expect(desktop.control).not.toContain("stop");
   });
 
+  it("checks credentials and accepts confirmed absence during strict deletion", async () => {
+    const desktop = new FakeWuyingDesktop();
+    const provider = desktop.provider();
+    const computer = await provisionPrepared(provider, { botId: "bot", homePath: "/h" }, ctx);
+    const refused = new Error("Access denied");
+    const status = vi
+      .spyOn(desktop, "desktopStatus")
+      .mockRejectedValueOnce(sandboxNotFoundError("Wuying desktop not found"))
+      .mockRejectedValueOnce(refused)
+      .mockRejectedValueOnce(sandboxNotFoundError("Wuying desktop not found"))
+      .mockRejectedValueOnce(refused);
+
+    await expect(provider.assertDestroyConnection(computer, ctx.signal)).resolves.toBeUndefined();
+    await expect(provider.assertDestroyConnection(computer, ctx.signal)).rejects.toBe(refused);
+    await expect(
+      provider.destroy(computer, ctx, { requireRemoval: true }),
+    ).resolves.toBeUndefined();
+    await expect(provider.destroy(computer, ctx, { requireRemoval: true })).rejects.toBe(refused);
+    expect(status).toHaveBeenCalledTimes(4);
+    expect(desktop.calls.some(({ tool }) => tool === "fs_delete")).toBe(false);
+  });
+
+  it("waits for the user to start a stopped desktop before removing its workspace", async () => {
+    const desktop = new FakeWuyingDesktop();
+    const provider = desktop.provider();
+    const computer = await provisionPrepared(provider, { botId: "bot", homePath: "/h" }, ctx);
+    const home = `${FAKE_PROFILE}\\rakazo\\bot`;
+    desktop.status = "Stopped";
+
+    await expect(provider.assertDestroyConnection(computer, ctx.signal)).rejects.toMatchObject({
+      kind: "CONFLICT",
+    });
+    await expect(provider.destroy(computer, ctx, { requireRemoval: true })).rejects.toThrow(
+      "Start the Wuying desktop and try again",
+    );
+    await expect(provider.destroy(computer, ctx)).resolves.toBeUndefined();
+    expect(desktop.has(home)).toBe(true);
+    expect(desktop.control).not.toContain("start");
+
+    desktop.status = "Running";
+    await provider.destroy(computer, ctx, { requireRemoval: true });
+    expect(desktop.has(home)).toBe(false);
+  });
+
   it("removes only well-formed workspace children", async () => {
     const desktop = new FakeWuyingDesktop();
     const provider = desktop.provider();
@@ -370,4 +424,37 @@ describe("WuyingSandboxProvider", () => {
     );
     expect(await provider.workspaceDirectories(computer, { action: "list" }, ctx)).toEqual([]);
   });
+});
+
+it("requires a live gateway for owner-funded verification without starting a desktop", async () => {
+  const status = vi.spyOn(WuyingOpenApi.prototype, "desktopStatus").mockResolvedValue("Stopped");
+  const start = vi.spyOn(WuyingOpenApi.prototype, "startDesktop").mockResolvedValue(undefined);
+  const auth = vi.spyOn(WuyingOpenApi.prototype, "authCode").mockResolvedValue("synthetic");
+  const gateway = vi
+    .spyOn(WuyingMcpTools.prototype, "call")
+    .mockRejectedValue(new Error("invalid token"));
+  const verify = wuyingComputer.settings!.verifyConnection!;
+  const values = {
+    desktopId: "synthetic",
+    endUserId: "owner",
+    mcpToken: "bad",
+    mcpUrl: "https://gateway.example.com",
+    accessKeyId: "test",
+    accessKeySecret: "test",
+  };
+  try {
+    await expect(verify(values, ctx.signal)).resolves.toBeUndefined();
+    await expect(verify(values, ctx.signal, "live")).rejects.toThrow("unavailable");
+    expect(gateway).not.toHaveBeenCalled();
+    status.mockResolvedValue("Running");
+    await expect(verify(values, ctx.signal, "live")).rejects.toThrow("invalid token");
+    gateway.mockResolvedValue({ data: "synthetic", images: [] });
+    await expect(verify(values, ctx.signal, "live")).resolves.toBeUndefined();
+    expect(start).not.toHaveBeenCalled();
+  } finally {
+    status.mockRestore();
+    start.mockRestore();
+    auth.mockRestore();
+    gateway.mockRestore();
+  }
 });

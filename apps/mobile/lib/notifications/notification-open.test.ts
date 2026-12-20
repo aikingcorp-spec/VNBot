@@ -93,7 +93,7 @@ describe("notification tap routing", () => {
   it("opens the thread named by an Android deep link, including its thread id", () => {
     expect(
       notificationOpenTargetFromLink(
-        "rakazo://thread?botId=bot-1&name=Ada%20Lovelace&spaceId=space-2&threadId=thread-9",
+        "vnbot://thread?botId=bot-1&name=Ada%20Lovelace&spaceId=space-2&threadId=thread-9",
       ),
     ).toEqual({
       pathname: "/thread",
@@ -106,7 +106,7 @@ describe("notification tap routing", () => {
     });
     expect(
       notificationOpenTargetFromLink(
-        "rakazo://group-thread?groupId=group-1&name=Squad&spaceId=space-2&threadId=thread-9",
+        "vnbot://group-thread?groupId=group-1&name=Squad&spaceId=space-2&threadId=thread-9",
       ),
     ).toEqual({
       pathname: "/group-thread",
@@ -118,7 +118,7 @@ describe("notification tap routing", () => {
     expect(notificationOpenTarget(null)).toBeNull();
     expect(notificationOpenTarget({ kind: "completion" })).toBeNull();
     expect(notificationOpenTargetFromLink("https://example.com/thread?botId=bot-1")).toBeNull();
-    expect(notificationOpenTargetFromLink("rakazo://account")).toBeNull();
+    expect(notificationOpenTargetFromLink("vnbot://account")).toBeNull();
     expect(notificationOpenTargetFromLink("not a url")).toBeNull();
   });
 
@@ -220,5 +220,28 @@ describe("notification space switch", () => {
         switchFailed: false,
       }).activeSpaceId,
     ).toBe("space-1");
+  });
+});
+
+describe("message notification routes", () => {
+  it("routes bot and group messages, including Android deep links", () => {
+    expect(notificationOpenTarget({ botId: "bot-1", messageId: " msg-1 " })).toEqual({
+      pathname: "/thread",
+      params: { botId: "bot-1", messageId: "msg-1" },
+    });
+    expect(notificationOpenTarget({ groupId: "g", botId: "b", "rakazo.messageId": "m" })).toEqual({
+      pathname: "/group-thread",
+      params: { groupId: "g", messageId: "m" },
+    });
+    expect(
+      notificationOpenTargetFromLink("vnbot://group-thread?groupId=g&messageId=m%2F1"),
+    ).toEqual({
+      pathname: "/group-thread",
+      params: { groupId: "g", messageId: "m/1" },
+    });
+    expect(notificationOpenTarget({ botId: "b", messageId: "  " })).toEqual({
+      pathname: "/thread",
+      params: { botId: "b" },
+    });
   });
 });

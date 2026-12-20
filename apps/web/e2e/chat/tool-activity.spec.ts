@@ -5,6 +5,7 @@ import { captureScreenshot } from "../helpers/helpers";
 const fixture = "/e2e/fixtures/tool-activity.html";
 const REPLY_TEXT = "Tuesday at 2 pm is free.";
 const NOTE_TEXT = "Anna is free all Tuesday afternoon.";
+const THINKING_TEXT = "Checking Anna's calendar and comparing Tuesday afternoon slots.";
 const STORAGE_KEY = "rakazo.showToolActivity";
 
 const viewports = [
@@ -28,7 +29,6 @@ async function setToggle(page: Page, on: boolean) {
   await page.goto(`${fixture}?view=settings`);
   const settings = page.getByTestId("user-settings");
   await expect(settings).toBeVisible();
-  await settings.getByTestId("advanced-settings").getByRole("button").first().click();
   const toggle = settings.getByTestId("tool-activity-toggle");
   await expect(toggle).toBeVisible();
   if (on) await expect(toggle).not.toBeChecked();
@@ -63,8 +63,21 @@ test("tool activity shows for live and finished runs when the user turned it on"
     await expect(page.getByTestId("tool-rows")).not.toContainText("Open calendar");
     await expect(page.getByTestId("tool-rows")).toContainText("Check conflicts");
     await expect(page.getByTestId("tool-step-note")).toHaveCount(0);
+    const thinkingCard = page.getByTestId("thinking-activity");
+    await expect(thinkingCard).toHaveCount(1);
+    await expect(thinkingCard.locator("button[aria-expanded]")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", viewport.width);
     await captureScreenshot(page, testInfo, `default-live-${viewport.name}`);
+
+    await thinkingCard.locator("button[aria-expanded]").click();
+    await expect(thinkingCard.locator("button[aria-expanded]")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(page.getByTestId("thinking-content")).toContainText(THINKING_TEXT);
 
     await liveCard.locator("button[aria-expanded]").click();
     await expect(liveCard.locator("button[aria-expanded]")).toHaveAttribute(
@@ -104,7 +117,6 @@ test("the settings toggle hides and restores tool activity", async ({ page }, te
   await page.goto(`${fixture}?view=settings`);
   const settings = page.getByTestId("user-settings");
   await expect(settings).toBeVisible();
-  await settings.getByTestId("advanced-settings").getByRole("button").first().click();
   const initialToggle = settings.getByTestId("tool-activity-toggle");
   await expect(initialToggle).toBeVisible();
   await expect(initialToggle).not.toBeChecked();
@@ -123,9 +135,10 @@ test("the settings toggle hides and restores tool activity", async ({ page }, te
   await openThread(page, "live");
   await expect(page.getByTestId("tool-activity")).toHaveCount(0);
   await expect(page.getByTestId("tool-activity-line")).toHaveCount(0);
+  await expect(page.getByTestId("thinking-activity")).toHaveCount(0);
   await expect(page.getByTestId("message-bot-bubble")).toHaveCount(0);
-  await expect(page.getByRole("status")).toContainText("Running a task");
-  await expect(page.locator("body")).not.toContainText("cat /home/aiking/report.txt");
+  await expect(page.getByRole("status").filter({ hasText: /\S/ })).toContainText("Running a task");
+  await expect(page.locator("body")).not.toContainText("cat /home/user/report.txt");
   await captureScreenshot(page, testInfo, "off-live");
 
   await setToggle(page, true);
@@ -139,5 +152,7 @@ test("the settings toggle hides and restores tool activity", async ({ page }, te
   await captureScreenshot(page, testInfo, "on-again-done");
 
   await openThread(page, "live");
-  await expect(page.getByRole("status")).toContainText("cat /home/aiking/report.txt");
+  await expect(page.getByRole("status").filter({ hasText: /\S/ })).toContainText(
+    "cat /home/user/report.txt",
+  );
 });

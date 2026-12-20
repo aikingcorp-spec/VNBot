@@ -5,6 +5,7 @@ import {
   BOT_COLORS,
   BotAvatar,
   BotShapePreview,
+  ClassicAvatar,
   DEFAULT_BOT_AVATAR_COLOR,
   defaultBotAvatarValue,
   parseBotAvatar,
@@ -15,7 +16,7 @@ import { vnbotShape } from "./vnbot-avatar.js";
 describe("BotAvatar", () => {
   it("moves a working studio shape like an organic body, without a ring", () => {
     const html = renderToString(
-      <BotAvatar color="#8B5CF6::shape_0" identity="maya" status="running" />,
+      <ClassicAvatar color="#8B5CF6::shape_0" identity="maya" status="running" />,
     );
     expect(html).toContain("rakazo-shape-avatar");
     expect(html).toContain('data-working="true"');
@@ -26,15 +27,15 @@ describe("BotAvatar", () => {
 
   it("scales a shape's motion and glow to match an organic body on screen", () => {
     const unit = (html: string) => html.match(/--rakazo-mascot-unit:([\d.]+)px/)?.[1];
-    const shape = renderToString(<BotAvatar color="#8B5CF6::shape_0" status="running" />);
-    const organic = renderToString(<BotAvatar color="#8B5CF6" status="running" />);
+    const shape = renderToString(<ClassicAvatar color="#8B5CF6::shape_0" status="running" />);
+    const organic = renderToString(<ClassicAvatar color="#8B5CF6" status="running" />);
     expect(Number(unit(shape))).toBeCloseTo(259 / 120);
     expect(unit(organic)).toBe("1");
   });
 
   // Button sizes any SVG without a size class, which beats width/height attributes but not inline styles.
   it("sizes the shape with an inline style so icon sizing in a button cannot shrink it", () => {
-    const html = renderToString(<BotAvatar color="#8B5CF6::shape_0" size={26} />);
+    const html = renderToString(<ClassicAvatar color="#8B5CF6::shape_0" size={26} />);
     const shape = html.match(/<svg[^>]*rakazo-shape-avatar[^>]*>/)?.[0];
     expect(shape).toMatch(/style="[^"]*width:26px;height:26px/);
   });
@@ -145,13 +146,13 @@ describe("BotAvatar", () => {
     expect(defaultBotAvatarValue("")).toBe(DEFAULT_BOT_AVATAR_COLOR);
 
     const restored = renderToString(
-      <BotAvatar
+      <ClassicAvatar
         color={defaultBotAvatarValue(`${DEFAULT_BOT_AVATAR_COLOR}::shape_4`)}
         identity="maya"
       />,
     );
     const shaped = renderToString(
-      <BotAvatar color={`${DEFAULT_BOT_AVATAR_COLOR}::shape_4`} identity="maya" />,
+      <ClassicAvatar color={`${DEFAULT_BOT_AVATAR_COLOR}::shape_4`} identity="maya" />,
     );
     expect(restored).toContain("rakazo-organic-avatar");
     expect(restored).not.toContain("rakazo-shape-avatar");
@@ -179,7 +180,7 @@ describe("BotAvatar", () => {
   it("morphs the organic body only while working", () => {
     const morphing = (status: string) =>
       [
-        ...renderToString(<BotAvatar color="#8B5CF6" status={status} />).matchAll(
+        ...renderToString(<ClassicAvatar color="#8B5CF6" status={status} />).matchAll(
           /rakazo-mascot-avatar-body-(idle|working)"[^>]*>(<animate)?/g,
         ),
       ]
@@ -190,28 +191,14 @@ describe("BotAvatar", () => {
   });
 
   it("draws every plain-colour bot with the organic body", () => {
-    const html = renderToString(<BotAvatar color={DEFAULT_BOT_AVATAR_COLOR} identity="maya" />);
+    const html = renderToString(<ClassicAvatar color={DEFAULT_BOT_AVATAR_COLOR} identity="maya" />);
     expect(html).toContain("rakazo-organic-avatar");
     expect(html).not.toContain("rakazo-bot-avatar-visor");
   });
 
-  it("keeps uploaded images", () => {
-    const html = renderToString(<BotAvatar color="data:image/png;base64,abc" identity="maya" />);
-    expect(html).toContain("<img");
-    expect(html).not.toContain("rakazo-organic-avatar");
-  });
-
-  it("keeps an encoded studio shape", () => {
-    const html = renderToString(
-      <BotAvatar color={`${DEFAULT_BOT_AVATAR_COLOR}::shape_3`} identity="maya" />,
-    );
-    expect(html).toContain("rakazo-shape-avatar");
-    expect(html).not.toContain("rakazo-organic-avatar");
-  });
-
   it("fills the organic body with the resolved palette hex when the custom color is invalid", () => {
     const fallback = resolvePersonaColorDef("maya", "#zzzzzz");
-    const html = renderToString(<BotAvatar color="#zzzzzz" identity="maya" />);
+    const html = renderToString(<ClassicAvatar color="#zzzzzz" identity="maya" />);
     expect(html).toContain("rakazo-organic-avatar");
     expect(html).toContain(`fill="${fallback.hex}"`);
     expect(html).not.toContain("#zzzzzz");
@@ -259,14 +246,17 @@ it("draws a VNBot mascot for a legacy product-brand set, including a pinned bot"
   expect(html).not.toContain("rakazo-organic-avatar");
 });
 
-it("keeps a Classic shape stored on a legacy product-brand set", () => {
-  const html = renderToString(
-    <BotAvatar color="#10B981::shape_4" avatarSet="rakazo" identity="pinned-bot" />,
-  );
-  expect(html).toContain("rakazo-shape-avatar");
-  expect(html).not.toContain("data-vnbot-avatar");
-  expect(html).not.toContain("rakazo-logo-avatar");
-});
+it.each(["organic", "rakazo", "graphic", "matte", "birds", undefined] as const)(
+  "renders a saved %s shape with VNBot artwork",
+  (avatarSet) => {
+    const html = renderToString(
+      <BotAvatar color="#10B981::shape_4" avatarSet={avatarSet} identity="pinned-bot" />,
+    );
+    expect(html).toContain('data-vnbot-shape="sen"');
+    expect(html).toContain("--body:#10B981");
+    expect(html).not.toMatch(/rakazo-(?:shape|organic|logo)-avatar/);
+  },
+);
 
 it("keeps a photo on a legacy product-brand set", () => {
   const html = renderToString(
@@ -277,16 +267,10 @@ it("keeps a photo on a legacy product-brand set", () => {
   expect(html).not.toContain("rakazo-logo-avatar");
 });
 
-it("keeps an organic Classic body and an encoded Classic shape", () => {
+it("renders an organic bot as a stable VNBot mascot", () => {
   const body = renderToString(
     <BotAvatar color="#10B981" avatarSet="organic" identity="classic-bot" />,
   );
-  expect(body).toContain("rakazo-organic-avatar");
-  expect(body).not.toContain("data-vnbot-avatar");
-  const shape = renderToString(
-    <BotAvatar color="#10B981::shape_2" avatarSet="organic" identity="classic-bot" />,
-  );
-  expect(shape).toContain("rakazo-shape-avatar");
-  expect(shape).not.toContain("data-vnbot-avatar");
-  expect(shape).not.toContain("rakazo-logo-avatar");
+  expect(body).toContain(`data-vnbot-shape="${vnbotShape("classic-bot")}"`);
+  expect(body).not.toContain("rakazo-organic-avatar");
 });

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 
 /** Native children receive no ambient database, provider, credential or Node injection settings. */
@@ -48,4 +50,16 @@ export function childEnvironment(source: NodeJS.ProcessEnv, bundle: string, home
   const prefix = process.platform === "win32" ? `${bin}${path.delimiter}${lib}` : lib;
   env[pathName] = current ? `${prefix}${path.delimiter}${current}` : prefix;
   return env;
+}
+
+export function workerEnvironment(
+  env: NodeJS.ProcessEnv,
+  home = homedir(),
+  platform = process.platform,
+) {
+  if (platform !== "darwin" && platform !== "linux") return env;
+  const bin = path.join(home, ".local", "bin");
+  const current = env.PATH ?? "";
+  if (!existsSync(path.join(bin, "agy")) || current.split(path.delimiter).includes(bin)) return env;
+  return { ...env, PATH: current ? current + path.delimiter + bin : bin };
 }

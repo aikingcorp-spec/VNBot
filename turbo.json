@@ -16,6 +16,7 @@
         "PUBLIC_CRISP_WEBSITE_ID",
         "PUBLIC_POSTHOG_HOST",
         "PUBLIC_POSTHOG_KEY",
+        "RAKAZO_DESKTOP_PUSH",
         "VNBOT_INLINE_DEPS"
       ],
       "outputs": ["dist/**", "src/generated/**"]

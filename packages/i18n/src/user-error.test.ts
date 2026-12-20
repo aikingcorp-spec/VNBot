@@ -17,6 +17,10 @@ beforeEach(() => {
 afterEach(() => i18n.activate("en"));
 
 describe("authErrorText", () => {
+  it("asks for a valid email when the server rejects its format", () => {
+    expect(authErrorText({ code: "INVALID_EMAIL" }, "Fallback")).toBe("Enter a valid email");
+  });
+
   it("maps PASSWORD_AUTH_DISABLED before the server message", () => {
     expect(
       authErrorText({ code: "PASSWORD_AUTH_DISABLED", message: "Server message" }, "Fallback"),
@@ -215,4 +219,22 @@ it("keeps the Vietnamese server sentence as written", () => {
   const message = "Mã đã hết hạn. Hãy yêu cầu mã mới.";
   expect(errorText(Object.assign(new Error(message), { status: 400 }))).toBe(message);
   expect(errorText({ code: "HOST_COMPUTER_PERMISSION_DENIED" })).toContain("Cài đặt → Máy bot");
+});
+
+it.each([
+  [
+    "Private model endpoints need MCP_ALLOW_PRIVATE_ENDPOINT=true on the API and worker.",
+    "This private model server is blocked. Ask your administrator to allow the connection.",
+    "Máy chủ AI riêng đang bị chặn. Hãy nhờ quản trị viên cho phép kết nối.",
+  ],
+  [
+    "Could not read the deployment environment file at /srv/example/.env: EACCES",
+    "VNBot cannot read the update settings. Ask your server administrator to check access.",
+    "VNBot không đọc được cài đặt cập nhật. Hãy nhờ quản trị viên máy chủ kiểm tra quyền truy cập.",
+  ],
+])("explains a server refusal without exposing configuration (%s)", (message, en, vietnamese) => {
+  const error = { code: "BAD_REQUEST", message };
+  expect(errorText(error)).toBe(en);
+  i18n.loadAndActivate({ locale: "vi", messages: vi });
+  expect(errorText(error)).toBe(vietnamese);
 });

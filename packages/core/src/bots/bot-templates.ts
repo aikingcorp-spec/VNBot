@@ -240,6 +240,18 @@ export function botTemplateApps(
   });
 }
 
+/** The text shown for the bot a template makes: its description, then its instructions. */
+export function botTemplateInstructionsText(
+  template: Pick<BotTemplate, "description" | "instructions">,
+): string {
+  return [template.description, template.instructions].filter(Boolean).join("\n\n");
+}
+
+/** The text shown for a skill a template adds: its description, then its body. */
+export function botTemplateSkillText(skill: BotTemplate["skills"][number]): string {
+  return `${skill.description}\n\n${skill.body}`;
+}
+
 export function catalogBotAvatar(id: string) {
   const shape = vnbotShape(id);
   const body = seededVnbotBodyColor(id);

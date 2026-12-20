@@ -1,16 +1,26 @@
 import type { BackgroundJob, SandboxProvider } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import {
+  ConfiguredSandbox,
   computerProviderDescriptors,
+  computerSignInClient,
+  FakeSandboxProvider,
+  loadComputerOwnerSettings,
+  loadComputerProviderSelection,
+  NoneSandboxProvider,
   recordSecretCleanup,
   retrySecretCleanup,
   secretCleanupJobKey,
 } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  beginAccountComputerSignIn,
+  completeAccountComputerSignIn,
   effectiveSandboxProvider,
   getAccountComputerSettings,
   getComputerProviderSettings,
+  teamComputerConfigured,
   updateAccountComputerSettings,
   updateComputerProviderSettings,
 } from "./computer-provider-config.js";
@@ -102,6 +112,7 @@ function makeDeps(
       sandboxProvider: "docker",
       adminEmails: options.admin === false ? [] : ["admin@example.com"],
       computerSettingsEnabled: options.computerSettingsEnabled ?? true,
+      webOrigin: "https://rakazo.example",
     },
     resolveHostname: vi.fn(async () => [{ address: "93.184.216.34", family: 4 }]),
     verifyConnection: vi.fn(async () => undefined),
@@ -400,6 +411,13 @@ function makeAccountDeps(sandboxProvider = "docker", remote = false) {
   };
   Object.assign(deps.prisma, { secret });
   deps.env.sandboxProvider = sandboxProvider;
+  if (sandboxProvider === "docker") {
+    deps.sandbox = new ConfiguredSandbox(
+      deps.sandbox,
+      async () => ({ provider: "default", settings: null }),
+      { loadOwn: async () => null },
+    );
+  }
   return { deps, state, rows, queued };
 }
 
@@ -417,6 +435,214 @@ describe("an account's own computer", () => {
       updateAccountComputerSettings(deps, actor, { provider: "default", values: {} }),
     ).resolves.toMatchObject({ provider: "default", providers: [] });
     expect(rows).toEqual([]);
+  });
+
+  it("uses a verified connection only for its owner's team computer without a default", async () => {
+    const { deps, state, rows } = makeAccountDeps("none");
+    const owner = { userId: "user-1", spaceId: "space-1", scope: "team" };
+    Object.assign(deps.prisma, {
+      computer: {
+        findUnique: async ({ where }: { where: { homeKey: string } }) => {
+          if (where.homeKey === "dedicated") return { ...owner, scope: "dedicated" };
+          if (where.homeKey === "other") return { ...owner, userId: "user-2" };
+          return owner;
+        },
+      },
+      spaceMember: { findFirst: async () => owner },
+    });
+    const fake = new FakeSandboxProvider();
+    const descriptor = fake.describe();
+    const desktop = Object.assign(fake, { describe: () => ({ ...descriptor, id: "desktop" }) });
+    const start = vi.spyOn(desktop, "provision");
+    const sandbox = (enabled: boolean) =>
+      new ConfiguredSandbox(
+        new NoneSandboxProvider(),
+        async () => ({ provider: "default", settings: null }),
+        {
+          allowAccountWithoutDefault: enabled,
+          loadOwn: (homeKey, caller) =>
+            loadComputerOwnerSettings(deps.prisma, deps.secrets, homeKey, true, caller),
+          createProvider: async () => desktop,
+        },
+      );
+    deps.sandbox = sandbox(true);
+    const worker = sandbox(true);
+    const input = { provider: "desktop", values: testDesktop };
+    const ctx = {
+      userId: "user-1",
+      spaceId: "space-1",
+      operationId: "1",
+      traceId: "1",
+      signal: new AbortController().signal,
+    };
+    const request = { botId: "mine", homePath: "/h" };
+    deps.verifyConnection.mockRejectedValueOnce(new Error("invalid"));
+    await expect(updateAccountComputerSettings(deps, actor, input)).rejects.toThrow(
+      "Could not verify",
+    );
+    expect(rows).toEqual([]);
+    const saved = await updateAccountComputerSettings(deps, actor, input);
+    expect(saved).toMatchObject({
+      provider: "desktop",
+      defaultProvider: "none",
+      providers: [{ id: "desktop" }, { id: "test-sign-in" }],
+    });
+    expect(state.settings).toBeNull();
+    expect(await teamComputerConfigured(deps, actor)).toBe(true);
+    expect(await teamComputerConfigured(deps, other)).toBe(false);
+    expect(await worker.previewComputer("mine", ctx)).toMatchObject({ kind: "desktop" });
+    expect(await worker.previewComputer("dedicated", ctx)).toMatchObject({ kind: "none" });
+    const stranger = { ...ctx, userId: "user-2" };
+    expect(await worker.previewComputer("other", stranger)).toMatchObject({ kind: "none" });
+    await expect(worker.provision({ ...request, botId: "dedicated" }, ctx)).rejects.toThrow();
+    await expect(worker.provision({ ...request, botId: "other" }, stranger)).rejects.toThrow();
+    await expect(worker.provision(request, stranger)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    await expect(
+      worker.previewComputer("mine", { ...ctx, spaceId: "space-2" }),
+    ).resolves.toMatchObject({ kind: "none" });
+    await expect(worker.previewComputer("mine", stranger)).resolves.toMatchObject({ kind: "none" });
+    await expect(worker.provision(request, { ...ctx, spaceId: "space-2" })).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+    });
+    expect(start).not.toHaveBeenCalled();
+    const ref = { ...(await worker.provision(request, ctx)), kind: "desktop" };
+    expect(start).toHaveBeenCalledOnce();
+    await expect(worker.isRunning(ref, ctx)).resolves.toBe(true);
+    await expect(worker.isRunning(ref, stranger)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    owner.userId = "user-2";
+    await expect(worker.provision(request, ctx)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    owner.userId = "user-1";
+    const disabled = sandbox(false);
+    await expect(disabled.assertProvisionAllowed("mine", ctx)).rejects.toMatchObject({
+      kind: "SERVICE_UNAVAILABLE",
+    });
+    await expect(disabled.stop(ref, ctx)).resolves.toBeUndefined();
+    await updateAccountComputerSettings(deps, actor, { provider: "default", values: {} });
+    expect(await teamComputerConfigured(deps, actor)).toBe(false);
+    await expect(worker.provision(request, ctx)).rejects.toThrow();
+    await expect(worker.isRunning(ref, ctx)).rejects.toMatchObject({ kind: "SERVICE_UNAVAILABLE" });
+    expect(await worker.previewComputer("mine", ctx)).toMatchObject({ kind: "none" });
+    expect(start).toHaveBeenCalledOnce();
+    expect(rows).toEqual([]);
+    expect(state.settings).toBeNull();
+  });
+
+  it.each([false, true])(
+    "rechecks the current default before using a legacy account with beta %s",
+    async (enabled) => {
+      const { deps, state } = makeAccountDeps("none");
+      const owner = { userId: "user-1", spaceId: "space-1", scope: "team" };
+      Object.assign(deps.prisma, {
+        computer: { findUnique: async () => owner },
+        spaceMember: { findFirst: async () => owner },
+      });
+      const ctx = {
+        ...owner,
+        operationId: "start",
+        traceId: "test",
+        signal: new AbortController().signal,
+      };
+      const member = { ...ctx, userId: "user-2" };
+      const request = { botId: "mine", homePath: "/unused" };
+      const cloud = { computerProvider: "test-cloud", computerProviderCipher: "cloud" };
+      state.settings = cloud;
+      state.secrets.set(
+        "cloud",
+        JSON.stringify({ provider: "test-cloud", values: { apiKey: "synthetic" } }),
+      );
+      const account = new FakeSandboxProvider();
+      const descriptor = account.describe();
+      Object.assign(account, { describe: () => ({ ...descriptor, id: "desktop" }) });
+      const deployment = new FakeSandboxProvider();
+      const fallback = vi.spyOn(deployment, "provision");
+      const start = vi.spyOn(account, "provision");
+      let outage = false;
+      const create = () =>
+        new ConfiguredSandbox(
+          new NoneSandboxProvider(),
+          async () => {
+            if (outage) throw new Error("settings unreadable");
+            return loadComputerProviderSelection(deps.prisma, deps.secrets, true);
+          },
+          {
+            allowAccountWithoutDefault: enabled,
+            loadOwn: (key, caller) =>
+              loadComputerOwnerSettings(deps.prisma, deps.secrets, key, true, caller),
+            createProvider: async (settings) =>
+              settings.provider === "desktop" ? account : deployment,
+          },
+        );
+      const worker = create();
+      deps.sandbox = create();
+      const input = { provider: "desktop", values: testDesktop };
+      await updateAccountComputerSettings(deps, actor, input);
+      const running = { ...(await worker.provision(request, ctx)), kind: "desktop" };
+      expect(start).toHaveBeenCalledOnce();
+      state.settings = null;
+      await expect(worker.isRunning(running, member)).rejects.toThrow();
+      await expect(worker.provision(request, member)).rejects.toThrow();
+      await expect(worker.provision(request, ctx)).rejects.toThrow();
+      expect(await worker.previewComputer("mine", member)).toMatchObject({ kind: "none" });
+      expect(await teamComputerConfigured(deps, actor)).toBe(false);
+      expect(await getAccountComputerSettings(deps, actor)).toMatchObject({
+        needsVerification: true,
+      });
+      expect(start).toHaveBeenCalledOnce();
+      expect(fallback).not.toHaveBeenCalled();
+      if (!enabled) {
+        await expect(updateAccountComputerSettings(deps, actor, input)).rejects.toThrow(
+          "cannot use account",
+        );
+        await expect(worker.stop(running, ctx)).resolves.toBeUndefined();
+        return;
+      }
+      deps.verifyConnection.mockRejectedValueOnce(new Error("stopped"));
+      await expect(updateAccountComputerSettings(deps, actor, input)).rejects.toThrow(
+        "Could not verify",
+      );
+      await expect(worker.provision(request, ctx)).rejects.toThrow();
+      await updateAccountComputerSettings(deps, actor, input);
+      expect(await teamComputerConfigured(deps, actor)).toBe(true);
+      state.settings = cloud;
+      await worker.refresh();
+      await expect(worker.provision(request, member)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      await expect(worker.previewComputer("mine", member)).resolves.toMatchObject({
+        kind: "none",
+        canOffer: false,
+      });
+      await expect(worker.isRunning(running, member)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      await expect(worker.provision(request, undefined as never)).rejects.toMatchObject({
+        kind: "FORBIDDEN",
+      });
+      expect(await updateAccountComputerSettings(deps, actor, input)).toMatchObject({
+        ownerOnly: true,
+      });
+      await expect(worker.provision(request, member)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      await expect(worker.provisionKind("mine", ctx)).resolves.toBe("desktop");
+      state.settings = null;
+      await expect(worker.provision(request, member)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      await expect(worker.isRunning(running, member)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      await worker.provision(request, ctx);
+      outage = true;
+      await expect(worker.provision(request, ctx)).rejects.toThrow("settings unreadable");
+      await expect(worker.stop(running, ctx)).resolves.toBeUndefined();
+      expect(start).toHaveBeenCalledTimes(2);
+      expect(fallback).not.toHaveBeenCalled();
+    },
+  );
+
+  it("requires an enabled owner lookup, even when the deployment opts in", async () => {
+    const { deps } = makeAccountDeps("none");
+    deps.sandbox = new ConfiguredSandbox(
+      new NoneSandboxProvider(),
+      async () => ({ provider: "default", settings: null }),
+      { allowAccountWithoutDefault: true },
+    );
+    await expect(getAccountComputerSettings(deps, actor)).resolves.toMatchObject({ providers: [] });
+    await expect(
+      updateAccountComputerSettings(deps, actor, { provider: "desktop", values: testDesktop }),
+    ).rejects.toThrow("cannot use account");
+    expect(deps.verifyConnection).not.toHaveBeenCalled();
   });
 
   it("lets any account save its own desktop, kept to that account", async () => {
@@ -500,7 +726,7 @@ describe("an account's own computer", () => {
         values: testDesktop,
       }),
     ).rejects.toThrow("This deployment cannot use account computer settings");
-    // Without computers, an account's private computers would have nowhere to run.
+    // A bare sandbox cannot route account settings.
     const none = makeAccountDeps("none");
     await expect(
       updateAccountComputerSettings(none.deps, actor, { provider: "desktop", values: testDesktop }),
@@ -604,6 +830,103 @@ it.each(computerProviderDescriptors())(
     expect(await getComputerProviderSettings(deps, actor)).toEqual(saved);
   },
 );
+
+describe("signing in to an account's computer provider", () => {
+  const other = { userId: "user-2", spaceId: "space-1", email: "other@example.com" } as never;
+
+  function signInDeps() {
+    const made = makeAccountDeps();
+    Object.assign(made.deps.env, {
+      computerSignInClients: [
+        computerSignInClient("test-sign-in", { boatOAuthClientId: "fake-client" })!,
+      ],
+      computerSignInKey: "fake-state-key",
+    });
+    const fetch = vi.fn(async (url: string, _init: RequestInit) =>
+      url.endsWith("/token")
+        ? Response.json({ access_token: "fake-access", refresh_token: "fake-refresh" })
+        : new Response(null, { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    return { ...made, fetch };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("offers sign-in only for providers the deployment registered an app with", async () => {
+    const { deps } = signInDeps();
+    const { providers } = await getAccountComputerSettings(deps, actor);
+    expect(providers.map(({ id, capabilities }) => [id, capabilities.signIn])).toEqual([
+      ["desktop", false],
+      ["test-sign-in", true],
+    ]);
+    await expect(beginAccountComputerSignIn(deps, actor, "desktop")).rejects.toThrow(
+      "cannot be connected by signing in",
+    );
+  });
+
+  it("saves the sign-in as the account's connection, finished only by the user who started it", async () => {
+    const { deps, state, rows } = signInDeps();
+    const { url } = await beginAccountComputerSignIn(deps, actor, "test-sign-in");
+    const params = new URL(url).searchParams;
+    expect(params.get("redirect_uri")).toBe("https://rakazo.example/computers/sign-in/callback");
+    const callback = { state: params.get("state")!, code: "fake-code" };
+
+    await expect(completeAccountComputerSignIn(deps, other, callback)).rejects.toThrow("expired");
+    const saved = await completeAccountComputerSignIn(deps, actor, callback);
+    expect(saved).toMatchObject({ provider: "test-sign-in", signedIn: "active", values: {} });
+    expect(JSON.stringify(saved)).not.toContain("fake-access");
+    expect(rows.map((row) => row.userId)).toEqual(["user-1"]);
+    expect(JSON.parse(state.secrets.get(rows[0]!.id)!).grant).toMatchObject({
+      accessToken: "fake-access",
+      refreshToken: "fake-refresh",
+    });
+  });
+
+  it("ends the sign-in at the provider when the account leaves it", async () => {
+    const { deps, fetch } = signInDeps();
+    const { url } = await beginAccountComputerSignIn(deps, actor, "test-sign-in");
+    await completeAccountComputerSignIn(deps, actor, {
+      state: new URL(url).searchParams.get("state")!,
+      code: "fake-code",
+    });
+    await updateAccountComputerSettings(deps, actor, { provider: "default", values: {} });
+    const revoke = fetch.mock.calls.find(([target]) => target.endsWith("/revoke"));
+    expect(new URLSearchParams(String(revoke?.[1].body)).get("token")).toBe("fake-refresh");
+  });
+
+  it("keeps a sign-in it cannot read while the secret store is down, rather than drop it unrevoked", async () => {
+    const { deps, fetch, rows } = signInDeps();
+    const { url } = await beginAccountComputerSignIn(deps, actor, "test-sign-in");
+    await completeAccountComputerSignIn(deps, actor, {
+      state: new URL(url).searchParams.get("state")!,
+      code: "fake-code",
+    });
+    vi.mocked(deps.secrets.load).mockRejectedValue(new SecretStoreUnavailableError());
+    await expect(
+      updateAccountComputerSettings(deps, actor, { provider: "default", values: {} }),
+    ).rejects.toBeInstanceOf(SecretStoreUnavailableError);
+    expect(rows).toHaveLength(1);
+    expect(fetch.mock.calls.some(([target]) => target.endsWith("/revoke"))).toBe(false);
+  });
+
+  it("ends a sign-in it could not save, since Settings could never disconnect it", async () => {
+    const { deps, fetch, rows } = signInDeps();
+    const { url } = await beginAccountComputerSignIn(deps, actor, "test-sign-in");
+    vi.mocked(deps.secrets.put).mockRejectedValueOnce(new Error("secret store unavailable"));
+    await expect(
+      completeAccountComputerSignIn(deps, actor, {
+        state: new URL(url).searchParams.get("state")!,
+        code: "fake-code",
+      }),
+    ).rejects.toThrow("secret store unavailable");
+    expect(rows).toEqual([]);
+    const revoke = fetch.mock.calls.find(([target]) => target.endsWith("/revoke"));
+    expect(new URLSearchParams(String(revoke?.[1].body)).get("token")).toBe("fake-refresh");
+  });
+});
 
 it("answers a provider this build does not have with a client error and saves nothing", async () => {
   const unknown = { provider: "a-provider-since-removed", values: { apiKey: "test-key" } };

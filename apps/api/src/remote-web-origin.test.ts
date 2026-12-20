@@ -11,7 +11,7 @@ import { createRemoteRegistryClient } from "./remote-registry-client.js";
 it("registers the web host so a connector can reach both the UI and API", async () => {
   const web = await mkdtemp(path.join(tmpdir(), "remote-web-origin-"));
   const apiPort = await allocateLoopbackPort();
-  const webPort = await allocateLoopbackPort();
+  const webPort = await allocateLoopbackPort([apiPort]);
   const api = createServer((request, response) => {
     response.writeHead(request.url === "/api/ok" ? 200 : 404);
     response.end(request.url === "/api/ok" ? "api-ok" : "no-ui-here");

@@ -40,11 +40,18 @@ function probeAll(): Map<string, Verdict> {
         "  allowed = module.allowed_control_argv(argv, sys.argv[2])",
         "  long_lived = module.is_long_lived_control(argv) if allowed else False",
         "  if long_lived:",
+        "    has_profile = argv[2].startswith('RAKAZO_BROWSER_PROFILE=')",
+        "    expected = argv[3:] if has_profile else argv[2:]",
+        "    assert expected[0] in ('xdg-open', 'rakazo-browser', 'xterm')",
         "    with patch.object(module.subprocess, 'Popen') as popen:",
         "      popen.return_value.wait.return_value = 0",
         "      module.run_control_argv(argv, sys.argv[2])",
-        "      assert popen.call_args.args[0] == argv, 'profile must survive execution'",
-        "      assert popen.call_args.kwargs['env']['DISPLAY'] == sys.argv[2]",
+        "      popen.assert_called_once()",
+        "      assert popen.call_args.args[0] == expected",
+        "      env = popen.call_args.kwargs['env']",
+        "      assert env['DISPLAY'] == sys.argv[2]",
+        "      if has_profile:",
+        "        assert env['RAKAZO_BROWSER_PROFILE'] == argv[2].split('=', 1)[1]",
         "  results.append({'allowed': allowed, 'longLived': long_lived})",
         "print(json.dumps(results))",
       ].join("\n"),
@@ -124,6 +131,7 @@ describe.each([undefined, profile])(
 
 describe("controller argv restrictions", () => {
   const unauthorized = [
+    ["env", `DISPLAY=${display}`, "sh"],
     ["env", `DISPLAY=${display}`, `RAKAZO_BROWSER_PROFILE=${profile}`],
     ["env", `DISPLAY=${display}`, "RAKAZO_BROWSER_PROFILE=", "rakazo-browser"],
     ["env", `DISPLAY=${display}`, `RAKAZO_BROWSER_PROFILE=${profile}a`, "rakazo-browser"],

@@ -376,7 +376,7 @@ export const en = {
       name: "Your computer",
       price: "Free",
       text: "Install the desktop app on a personal computer and use the AI account you already have. Bots work while your machine is on.",
-      points: ["Windows (.msi/.exe), macOS, Linux", "Data stays on your machine", "22 free Vietnamese bot templates"],
+      points: ["Windows (.exe/.msi), macOS, Linux", "Data stays on your machine", "22 free Vietnamese bot templates"],
     },
     cloud: CLOUD_COMMERCIAL_ENABLED
       ? {
@@ -397,18 +397,19 @@ export const en = {
       name: "Your own server",
       price: "Self-hosted",
       text: "Deploy with Docker Compose on any Linux VPS or Hostinger Docker Manager (works even with an account without a Cloud plan).",
-      points: ["Data stays on the server you choose", "A fixed server cost", "Linux Docker commands & step-by-step guide"],
+      points: ["Data stays on the server you choose", "A fixed server cost", "Check the Docker release before renting a VPS"],
       cta: "See how to self-host",
       slug: "tu-van-hanh/",
     },
   },
+  partners: { title: "VNBot partners" },
   news: {
     eyebrow: "Always something new",
     title: "VNBot release notes",
     items: [
-      { tag: desktopRelease.version, text: "All 22 Vietnamese bot templates are free on VNBot Desktop." },
-      { tag: desktopRelease.version, text: "Installers for Windows (.msi, .exe), macOS Universal (.dmg), and Linux (.AppImage, .deb)." },
-      { tag: desktopRelease.version, text: "Self-host with Docker Compose on Linux VPS even for an account without a Cloud plan." },
+      { tag: desktopRelease.version, text: "Install plugins, import plugins from GitHub and give bots their own skills." },
+      { tag: desktopRelease.version, text: "Install and sign in to Antigravity inside the app, no Terminal needed." },
+      { tag: desktopRelease.version, text: "Share pages across Spaces, per-bot API keys and bot files up to 50 MiB." },
     ],
     more: "See everything",
     pending: "19",

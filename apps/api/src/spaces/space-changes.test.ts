@@ -3,7 +3,9 @@ import type { Actor } from "@rakazo/contracts";
 import {
   accountPreferencesChangesScope,
   botSharesChangesScope,
+  integrationInventoryScope,
   pageChangesScope,
+  vaultChangesScope,
 } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -17,6 +19,8 @@ const actor: Actor = {
   isDeploymentOwner: true,
 };
 
+const unpausedSpace = { findUnique: async () => null };
+
 const followChatAlerts = async function* (_userId: string, _spaceId: string, signal: AbortSignal) {
   await new Promise((resolve) => signal.addEventListener("abort", resolve));
 };
@@ -24,20 +28,24 @@ const followChatAlerts = async function* (_userId: string, _spaceId: string, sig
 describe("notifications.subscribe space change signals", () => {
   it("sends each change to the actor's Space as its own frame", async () => {
     const controller = new AbortController();
-    const followSpaceChanges = vi.fn(async function* () {
+    const followSpaceChanges = vi.fn(async function* (scope: string) {
+      if (scope !== actor.spaceId) return;
       yield "computerUpdates" as const;
+      yield "pages" as const;
       yield "runs" as const;
       yield "routines" as const;
     });
     const client = createRouterClient(
       createRouter({
+        prisma: { space: unpausedSpace },
         events: { followChatAlerts, followSpaceChanges },
       } as unknown as RouterDeps),
       { context: { actor, signal: controller.signal } },
     );
     try {
-      const iterator = (await client.notifications.subscribe())[Symbol.asyncIterator]();
+      const iterator = (await client.notifications.subscribe({}))[Symbol.asyncIterator]();
       expect((await iterator.next()).value).toEqual({ type: "computerUpdates" });
+      expect((await iterator.next()).value).toEqual({ type: "pages" });
       expect((await iterator.next()).value).toEqual({ type: "runs" });
       expect((await iterator.next()).value).toEqual({ type: "routines" });
       expect(followSpaceChanges).toHaveBeenCalledWith(actor.spaceId, expect.any(AbortSignal));
@@ -46,21 +54,76 @@ describe("notifications.subscribe space change signals", () => {
     }
   });
 
+  it("follows account roster, inventory and organization signals from a paused Space", async () => {
+    const controller = new AbortController();
+    const chat = vi.fn(followChatAlerts);
+    const followSpaceChanges = vi.fn(async function* () {
+      yield "pages" as const;
+      yield "integrationInventory" as const;
+    });
+    const followOrganizationChanges = vi.fn(async function* () {
+      yield;
+    });
+    const client = createRouterClient(
+      createRouter({
+        prisma: { space: { findUnique: async () => ({ pausedAt: new Date() }) } },
+        events: {
+          followChatAlerts: chat,
+          followSpaceChanges,
+          followOrganizationChanges,
+          followRosterChanges: async function* () {
+            yield;
+          },
+        },
+      } as unknown as RouterDeps),
+      { context: { actor, signal: controller.signal } },
+    );
+    try {
+      const stream = (await client.notifications.subscribe())[Symbol.asyncIterator]();
+      expect([
+        (await stream.next()).value,
+        (await stream.next()).value,
+        (await stream.next()).value,
+      ]).toEqual(
+        expect.arrayContaining([
+          { type: "integrationInventory" },
+          { type: "organizations" },
+          { type: "roster" },
+        ]),
+      );
+      expect(chat).not.toHaveBeenCalled();
+      expect(followSpaceChanges).toHaveBeenCalledExactlyOnceWith(
+        integrationInventoryScope(actor.userId),
+        expect.any(AbortSignal),
+      );
+    } finally {
+      controller.abort();
+    }
+  });
+
   it.each([
     ["pages", pageChangesScope],
     ["preferences", accountPreferencesChangesScope],
+    ["vault", vaultChangesScope],
     ["botShares", botSharesChangesScope],
+    ["integrationInventory", integrationInventoryScope],
   ] as const)(
-    "delivers opening %s signals only on the signed-in account's topic",
+    "delivers opening %s signals on the signed-in account's topic",
     async (kind, scopeForUser) => {
+      // Vault signals come only from credential providers, so only people with one follow them.
+      if (kind === "vault")
+        vi.stubEnv("RAKAZO_CREDENTIAL_PROVIDER_ORIGINS", "https://gateway.example.test");
       const controller = new AbortController();
       const followSpaceChanges = vi.fn(async function* (scope: string) {
-        if (scope === actor.spaceId || scope === scopeForUser(actor.userId)) {
+        if ((kind !== "pages" && scope === actor.spaceId) || scope === scopeForUser(actor.userId)) {
           yield kind;
         }
       });
       const client = createRouterClient(
-        createRouter({ events: { followChatAlerts, followSpaceChanges } } as unknown as RouterDeps),
+        createRouter({
+          prisma: { space: unpausedSpace },
+          events: { followChatAlerts, followSpaceChanges },
+        } as unknown as RouterDeps),
         { context: { actor, signal: controller.signal } },
       );
       try {
@@ -72,6 +135,7 @@ describe("notifications.subscribe space change signals", () => {
         );
       } finally {
         controller.abort();
+        vi.unstubAllEnvs();
       }
     },
   );
@@ -85,6 +149,7 @@ describe("notifications.subscribe space change signals", () => {
     });
     const client = createRouterClient(
       createRouter({
+        prisma: { space: unpausedSpace },
         events: { followChatAlerts, followSpaceChanges },
       } as unknown as RouterDeps),
       { context: { actor, signal: controller.signal } },
@@ -122,7 +187,11 @@ describe("computer.dismissUpdate", () => {
     const publishSpaceChange = vi.fn(async () => {});
     const client = createRouterClient(
       createRouter({
-        prisma: { computerUpdate: { updateMany } },
+        prisma: {
+          computerUpdate: { updateMany },
+          space: unpausedSpace,
+          spaceMember: { findUnique: vi.fn(async () => ({ role: "member" })) },
+        },
         events: { publishSpaceChange },
       } as unknown as RouterDeps),
       { context: { actor } },
@@ -141,8 +210,9 @@ describe("space change procedures", () => {
     const client = createRouterClient(
       createRouter({
         prisma: {
+          space: unpausedSpace,
           routine: {
-            findFirst: vi.fn(async () => ({ id: "routine-1" })),
+            findFirst: vi.fn(async () => ({ id: "routine-1", userId: actor.userId })),
             delete: vi.fn(async () => ({})),
           },
         },

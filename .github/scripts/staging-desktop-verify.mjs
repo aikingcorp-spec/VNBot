@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createPublicKey } from "node:crypto";
 import {
   access,
   chmod,
@@ -16,7 +16,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { acceptSmokeOutput } from "../../apps/desktop/src/main/native-smoke.ts";
 import {
   assertStagingDistribution,
@@ -24,6 +24,18 @@ import {
   readPublicPin,
   resolvePublicDistribution,
 } from "../../apps/desktop/src/main/public-distribution.ts";
+
+import { verifyInstallers } from "./staging-desktop-artifacts.mjs";
+import {
+  checkPreviewDebianPackage,
+  checkPreviewMacBundle,
+  checkWindowsInstaller,
+  desktopIdentity,
+  quotePowerShell,
+  stagingBuilderConfig,
+} from "./staging-desktop-identity.mjs";
+
+export { stagingBuilderConfig, verifyInstallers };
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(scriptDir, "../..");
@@ -36,23 +48,22 @@ export const STAGING_RUNNERS = [
     runner: "windows-2025",
     platform: "win32",
     arch: "x64",
-    targetFlags: ["--win", "nsis", "--x64"],
   },
   // One universal macOS app serves Intel and Apple silicon. It is built on Apple silicon and the
-  // Intel runner only smokes that same download.
+  // other runners only smoke that same download.
   {
     runner: "macos-26",
     platform: "darwin",
     arch: "universal",
     targetFlags: ["--mac", "--universal"],
   },
-  {
-    runner: "macos-26-intel",
+  ...["macos-15-intel", "macos-15", "macos-26-intel"].map((runner) => ({
+    runner,
     platform: "darwin",
     arch: "universal",
     targetFlags: ["--mac", "--universal"],
     smokeOnly: true,
-  },
+  })),
 ];
 
 const EXTENSIONS = {
@@ -66,17 +77,27 @@ const EXTENSIONS = {
 
 export const STAGING_BUILDER_CONFIG = "electron-builder.staging.json";
 
-/** package.json build without publish: a staging installer must not read the production feed. */
-export function stagingBuilderConfig(build) {
-  return { ...build, publish: null };
-}
-
 function targetName(target) {
   return typeof target === "string" ? target : target.target;
 }
 
 function targetArch(target) {
   return typeof target === "string" ? undefined : target.arch;
+}
+
+function checkIssuerKey(pin) {
+  try {
+    const key = createPublicKey(pin.publicKey);
+    const canonical = key.export({ format: "pem", type: "spki" }).trim();
+    if (
+      key.asymmetricKeyType === "ed25519" &&
+      canonical === pin.publicKey.replaceAll("\r\n", "\n").trimEnd()
+    )
+      return;
+  } catch {
+    // Never include the supplied key or OpenSSL diagnostics in a public build log.
+  }
+  throw new Error("Expected an Ed25519 public key in SPKI format.");
 }
 
 /** A production package is pinned to the production portal and keeps package.json's update feed. */
@@ -86,13 +107,20 @@ export function assertProductionDistribution(env) {
   }
   const distribution = resolvePublicDistribution(env);
   const pin = readPublicPin(distribution.identityPin);
-  if (!pin || distribution.portalOrigin !== PRODUCTION_PORTAL_ORIGIN) {
+  if (
+    !pin ||
+    distribution.portalOrigin !== PRODUCTION_PORTAL_ORIGIN ||
+    pin.issuer !== PRODUCTION_PORTAL_ORIGIN ||
+    pin.centralAuthUrl !== `${PRODUCTION_PORTAL_ORIGIN}/api/auth`
+  ) {
     throw new Error("Production installer requires the production issuer pin and portal.");
   }
+  checkIssuerKey(pin);
   return distribution;
 }
 
-export function planStagingDesktop(build, runnerLabel, channel) {
+export function planStagingDesktop(build, runnerLabel, channel = "staging") {
+  desktopIdentity(channel);
   const runner = STAGING_RUNNERS.find((item) => item.runner === runnerLabel);
   if (!runner) throw new Error(`Unsupported staging runner: ${runnerLabel}`);
   const section =
@@ -102,21 +130,14 @@ export function planStagingDesktop(build, runnerLabel, channel) {
       const arch = targetArch(target);
       return arch === undefined || arch === runner.arch;
     })
-    .map(targetName)
-    // An omitted channel keeps the existing single-installer preview. Both artifact workflows
-    // pass a channel and package all configured Windows targets.
-    .filter((name) => channel !== undefined || runner.platform !== "win32" || name === "nsis");
+    .map(targetName);
   const extensions = names.map((name) => {
     const extension = EXTENSIONS[name];
     if (!extension) throw new Error(`Unsupported installer target: ${name}`);
     return extension;
   });
-  // The staging config is package.json build with publish removed, so no update feed ships.
-  // Production keeps package.json build, whose publish entry writes the update feed files.
   const args = [
-    ...(runner.platform === "win32" && channel !== undefined
-      ? ["--win", ...names, "--x64"]
-      : runner.targetFlags),
+    ...(runner.platform === "win32" ? ["--win", ...names, "--x64"] : runner.targetFlags),
     "--publish",
     "never",
     ...(channel === "production" ? [] : ["--config", STAGING_BUILDER_CONFIG]),
@@ -129,56 +150,6 @@ export function planStagingDesktop(build, runnerLabel, channel) {
     args,
     extensions,
   };
-}
-
-function feedName(name) {
-  return name === "app-update.yml" || /^latest.*\.ya?ml$/.test(name);
-}
-
-async function collectFeeds(directory, found) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  for (const entry of entries) {
-    const full = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      await collectFeeds(full, found);
-      continue;
-    }
-    if (feedName(entry.name)) found.push(full);
-  }
-}
-
-export async function verifyInstallers({ outDir, extensions, checksumPath, channel = "staging" }) {
-  const feeds = [];
-  await collectFeeds(outDir, feeds);
-  if (channel === "production") {
-    if (!feeds.some((feed) => /^latest.*\.ya?ml$/.test(path.basename(feed)))) {
-      throw new Error("Production installers need an update feed file.");
-    }
-  } else if (feeds.length > 0) {
-    throw new Error(`Update feed files are present: ${feeds.join(", ")}`);
-  }
-  const names = (await readdir(outDir, { withFileTypes: true }))
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name);
-  const chosen = [];
-  for (const extension of extensions) {
-    const matches = names.filter((name) => name.endsWith(extension));
-    if (matches.length !== 1) {
-      throw new Error(
-        `Expected one ${extension} installer in ${outDir}, found ${matches.length}: ${matches.join(", ")}`,
-      );
-    }
-    chosen.push(matches[0]);
-  }
-  const lines = [];
-  for (const name of [...chosen].sort()) {
-    const data = await readFile(path.join(outDir, name));
-    lines.push(`${createHash("sha256").update(data).digest("hex")}  ${name}`);
-  }
-  const body = `${lines.join("\n")}\n`;
-  await mkdir(path.dirname(checksumPath), { recursive: true });
-  await writeFile(checksumPath, body);
-  return body;
 }
 
 async function exists(file) {
@@ -374,10 +345,6 @@ export function assertSmokeProfile(profile) {
   return resolved;
 }
 
-function quotePowerShell(value) {
-  return `'${value.replaceAll("'", "''")}'`;
-}
-
 export function linuxCommand(installer) {
   return {
     command: "xvfb-run",
@@ -404,19 +371,21 @@ export function windowsInstallCommand(installer) {
   };
 }
 
-export function windowsInstalledExe(localAppData) {
-  return path.win32.join(localAppData, "Programs", "VNBot", "VNBot.exe");
+export function windowsInstalledExe(localAppData, channel) {
+  const { name, productName } = desktopIdentity(channel);
+  return path.win32.join(localAppData, "Programs", name, `${productName}.exe`);
 }
 
-export function windowsUninstallCommand(installDir) {
-  const uninstaller = path.win32.join(installDir, "Uninstall VNBot.exe");
+export function windowsUninstallCommand(installDir, channel) {
+  const { productName } = desktopIdentity(channel);
+  const uninstaller = path.win32.join(installDir, `Uninstall ${productName}.exe`);
   return {
     command: "powershell.exe",
     args: [
       "-NoProfile",
       "-NonInteractive",
       "-Command",
-      `Start-Process -FilePath ${quotePowerShell(uninstaller)} -ArgumentList '/S', ${quotePowerShell(`_?=${installDir}`)} -Wait`,
+      `$process = Start-Process -FilePath ${quotePowerShell(uninstaller)} -ArgumentList '/S', ${quotePowerShell(`_?=${installDir}`)} -Wait -PassThru -ErrorAction Stop; exit $process.ExitCode`,
     ],
   };
 }
@@ -434,8 +403,9 @@ export function macMountPoint(plist) {
   return match[1];
 }
 
-export function macAppBinary(mountPoint) {
-  return path.posix.join(mountPoint, "VNBot.app", "Contents", "MacOS", "VNBot");
+export function macAppBinary(mountPoint, channel) {
+  const { productName } = desktopIdentity(channel);
+  return path.posix.join(mountPoint, `${productName}.app`, "Contents", "MacOS", productName);
 }
 
 export function macDetachCommand(mountPoint) {
@@ -452,10 +422,17 @@ async function oneInstaller(outDir, extension) {
   return path.join(outDir, names[0]);
 }
 
-export async function packagedSmokePlan({ runner, outDir, profile, msi = false }) {
+export async function packagedSmokePlan({
+  runner,
+  outDir,
+  profile,
+  channel = "staging",
+  msi = false,
+}) {
   const planned = planStagingDesktop(
     JSON.parse(await readFile(path.join(repoRoot, "apps/desktop/package.json"), "utf8")).build,
     runner,
+    channel,
   );
   const resolvedProfile = assertSmokeProfile(profile);
   await mkdir(resolvedProfile, { recursive: true });
@@ -471,6 +448,7 @@ export async function packagedSmokePlan({ runner, outDir, profile, msi = false }
         : ".dmg";
   const installer = await oneInstaller(outDir, extension);
   return {
+    channel,
     kind:
       extension === ".msi"
         ? "msi"
@@ -620,17 +598,7 @@ export async function withReadOnlyWindowsResources(native, launch, baseEnv = pro
       throw new Error("The Windows smoke install is still writable.");
     }
     diagnostics += `smoke: effective directory creation denied in ${store}\n`;
-    const first = await launch();
-    result = first;
-    if (acceptSmokeOutput(first.stdout, first.code).ok) {
-      const reopened = await launch();
-      const verdict = acceptSmokeOutput(reopened.stdout, reopened.code);
-      result = {
-        stdout: reopened.stdout,
-        stderr: `smoke: first launch passed with read-only resources\n${first.stderr}${reopened.stderr}`,
-        code: verdict.ok ? 0 : 1,
-      };
-    }
+    result = await launch();
   } catch (error) {
     result = {
       stdout: "",
@@ -648,16 +616,34 @@ export async function withReadOnlyWindowsResources(native, launch, baseEnv = pro
   };
 }
 
-function launchReadOnlyWindowsApp(exe, installDir, env, baseEnv) {
+export async function smokeLaunches({ kind, channel }, launch) {
+  const relaunch = channel === "staging" || kind === "msi" || kind === "nsis";
+  const first = await launch();
+  if (!relaunch || !acceptSmokeOutput(first.stdout, first.code).ok) return first;
+  const second = await launch();
+  return {
+    ...second,
+    stderr: `${first.stdout}\n${first.stderr}\nsmoke: relaunched with the same profile\n${second.stderr}`,
+  };
+}
+
+function launchReadOnlyWindowsApp(exe, installDir, plan, baseEnv) {
   const native = path.win32.join(installDir, "resources", "native");
-  return withReadOnlyWindowsResources(native, () => captureCommand(exe, [], env), baseEnv);
+  return withReadOnlyWindowsResources(
+    native,
+    () => smokeLaunches(plan, () => captureCommand(exe, [], plan.env)),
+    baseEnv,
+  );
 }
 
 export async function launchPackagedApp(plan, baseEnv = process.env) {
+  if (plan.kind === "msi" || plan.kind === "nsis") {
+    checkWindowsInstaller(plan);
+  }
   if (plan.kind === "appimage") {
     await chmod(plan.installer, 0o755);
     const command = linuxCommand(plan.installer);
-    return captureCommand(command.command, command.args, plan.env);
+    return smokeLaunches(plan, () => captureCommand(command.command, command.args, plan.env));
   }
   if (plan.kind === "msi") {
     const installDir = path.win32.join(plan.profile, "installed");
@@ -672,9 +658,9 @@ export async function launchPackagedApp(plan, baseEnv = process.env) {
     let removed;
     try {
       launched = await launchReadOnlyWindowsApp(
-        path.win32.join(installDir, "VNBot.exe"),
+        path.win32.join(installDir, `${desktopIdentity(plan.channel).productName}.exe`),
         installDir,
-        plan.env,
+        plan,
         baseEnv,
       );
     } finally {
@@ -701,24 +687,32 @@ export async function launchPackagedApp(plan, baseEnv = process.env) {
     );
     installed.stderr = `smoke: installer exited ${installed.code}\n${installed.stderr}`;
     if (installed.code !== 0) return installed;
-    const installDir = path.win32.join(localAppData, "Programs", "VNBot");
-    const exe = windowsInstalledExe(localAppData);
+    const exe = windowsInstalledExe(localAppData, plan.channel);
+    const installDir = path.win32.dirname(exe);
     try {
       await access(exe);
     } catch {
       return {
         stdout: installed.stdout,
-        stderr: `${installed.stderr}Installed VNBot.exe was not found.\n`,
+        stderr: `${installed.stderr}Installed ${exe} was not found.\n`,
         code: 1,
       };
     }
+    let launched;
+    let removed;
     try {
-      const launched = await launchReadOnlyWindowsApp(exe, installDir, plan.env, baseEnv);
-      return { ...launched, stderr: `${installed.stderr}${launched.stderr}` };
+      launched = await launchReadOnlyWindowsApp(exe, installDir, plan, baseEnv);
     } finally {
-      const uninstall = windowsUninstallCommand(installDir);
-      await captureCommand(uninstall.command, uninstall.args, baseEnv);
+      const uninstall = windowsUninstallCommand(installDir, plan.channel);
+      removed = await captureCommand(
+        uninstall.command,
+        uninstall.args,
+        baseEnv,
+        INSTALL_TIMEOUT_MS,
+      );
     }
+    if (removed.code !== 0) throw new Error("NSIS smoke uninstall failed.");
+    return { ...launched, stderr: `${installed.stderr}${launched.stderr}` };
   }
   const attach = macAttachCommand(plan.installer);
   const mounted = spawnSync(attach.command, attach.args, { encoding: "utf8" });
@@ -732,7 +726,11 @@ export async function launchPackagedApp(plan, baseEnv = process.env) {
   let mount = "";
   try {
     mount = macMountPoint(mounted.stdout ?? "");
-    return await captureCommand(macAppBinary(mount), [], plan.env);
+    const binary = macAppBinary(mount, plan.channel);
+    if (plan.channel === "staging") {
+      checkPreviewMacBundle(binary);
+    }
+    return await smokeLaunches(plan, () => captureCommand(binary, [], plan.env));
   } catch (error) {
     return {
       stdout: mounted.stdout ?? "",
@@ -812,7 +810,7 @@ function parseFlags(argv) {
 
 function channelOf(flags) {
   const channel = flags.channel ?? "staging";
-  if (channel !== "staging" && channel !== "production") throw new Error("Unknown channel.");
+  desktopIdentity(channel);
   return channel;
 }
 
@@ -829,11 +827,14 @@ async function main(argv) {
     const pkg = JSON.parse(
       await readFile(path.join(repoRoot, "apps/desktop/package.json"), "utf8"),
     );
-    const plan = planStagingDesktop(pkg.build, required(flags, "runner"), channelOf(flags));
-    await writeFile(
-      path.join(repoRoot, "apps/desktop", STAGING_BUILDER_CONFIG),
-      `${JSON.stringify(stagingBuilderConfig(pkg.build), null, 2)}\n`,
-    );
+    const channel = channelOf(flags);
+    const plan = planStagingDesktop(pkg.build, required(flags, "runner"), channel);
+    if (channel === "staging") {
+      await writeFile(
+        path.join(repoRoot, "apps/desktop", STAGING_BUILDER_CONFIG),
+        `${JSON.stringify(stagingBuilderConfig(pkg.build), null, 2)}\n`,
+      );
+    }
     process.stdout.write(`${plan.args.join("\n")}\n`);
     return;
   }
@@ -863,21 +864,28 @@ async function main(argv) {
     const pkg = JSON.parse(
       await readFile(path.join(repoRoot, "apps/desktop/package.json"), "utf8"),
     );
-    const plan = planStagingDesktop(pkg.build, required(flags, "runner"), channelOf(flags));
+    const channel = channelOf(flags);
+    const plan = planStagingDesktop(pkg.build, required(flags, "runner"), channel);
     await verifyInstallers({
       outDir: required(flags, "out"),
       extensions: plan.extensions,
+      version: pkg.version,
       checksumPath: required(flags, "checksums"),
-      channel: channelOf(flags),
+      channel,
     });
+    if (plan.platform === "linux" && channel === "staging") {
+      const deb = await oneInstaller(flags.out, ".deb");
+      await checkPreviewDebianPackage(deb, flags.out);
+    }
     return;
   }
   if (command === "require-public") {
-    const distribution =
-      channelOf(flags) === "production"
-        ? assertProductionDistribution(process.env)
-        : assertStagingDistribution(process.env);
+    const production = channelOf(flags) === "production";
+    const distribution = production
+      ? assertProductionDistribution(process.env)
+      : assertStagingDistribution(process.env);
     const pin = readPublicPin(distribution.identityPin);
+    if (!production) checkIssuerKey(pin);
     process.stdout.write(
       `public-pin=accepted\nportal=${distribution.portalOrigin}\nissuer=${pin?.issuer ?? ""}\n`,
     );
@@ -885,6 +893,7 @@ async function main(argv) {
   }
   if (command === "smoke") {
     await runInstallerSmoke({
+      channel: channelOf(flags),
       runner: required(flags, "runner"),
       outDir: required(flags, "out"),
       profile: required(flags, "profile"),
@@ -896,7 +905,7 @@ async function main(argv) {
   throw new Error(`Unsupported command: ${command ?? ""}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main(process.argv.slice(2)).catch((error) => {
     process.stderr.write(
       `${error instanceof Error ? error.message : "Staging desktop verify failed."}\n`,

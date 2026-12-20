@@ -6,7 +6,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
-import { createRouter } from "./router.js";
+import { createRouter } from "./router-test-support.js";
 
 const OWNER = "user-owner";
 const MEMBER = "user-member";
@@ -84,7 +84,7 @@ function createRuntime(behavior: "ok" | "unauthorized" = "ok") {
         rows.delete(where.id);
       },
     },
-    user: { findFirst: async () => ({ id: OWNER }) },
+    member: { findFirst: async () => ({ userId: OWNER, role: "owner" }) },
     space: { findFirst: spaceFind },
     spaceMember: { findMany: async () => [{ userId: MEMBER, spaceId: "space-member" }] },
   } as unknown as PrismaClient;

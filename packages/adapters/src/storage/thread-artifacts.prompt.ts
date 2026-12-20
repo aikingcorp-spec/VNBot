@@ -1,7 +1,10 @@
 import type { MaterializedThreadFile } from "./thread-artifacts.js";
 
 function fileLine(file: MaterializedThreadFile): string {
-  return `- ${JSON.stringify(file.name)} (${file.mimeType}, ${file.size} bytes): ${JSON.stringify(file.path)}`;
+  const head = `- ${JSON.stringify(file.name)} (${file.mimeType}, ${file.size} bytes)`;
+  return file.chatOnly
+    ? `${head}: too big for your computer, so it stays in the chat only. Ask for a smaller copy if a tool needs it.`
+    : `${head}: ${JSON.stringify(file.path)}`;
 }
 
 export function currentTurnFilesInstruction(files: readonly MaterializedThreadFile[]): string {

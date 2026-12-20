@@ -1,6 +1,11 @@
 import { createRouterClient } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
-import { BUILTIN_AGENT_SKILLS, previewPluginInstall } from "@rakazo/adapters";
+import {
+  BUILTIN_AGENT_SKILLS,
+  MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
+  McpOAuthBroker,
+  previewPluginInstall,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { Prisma } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
@@ -44,6 +49,23 @@ const fetcher = async () => ({
     },
   ],
 });
+/** The same plugin with a server that sends no headers, so its OAuth needs are inspected. */
+const headerlessFetcher: typeof fetcher = async () => {
+  const loaded = await fetcher();
+  return {
+    ...loaded,
+    files: loaded.files.map((file) =>
+      file.path === ".mcp.json"
+        ? {
+            ...file,
+            content: JSON.stringify({
+              mcpServers: { remote: { type: "http", url: "https://tools.example.test/mcp" } },
+            }),
+          }
+        : file,
+    ),
+  };
+};
 function failingFetcher(error: Error): typeof fetcher {
   return async () => {
     throw error;
@@ -66,6 +88,13 @@ const unreachable = {
 };
 function setup() {
   const prisma = {
+    spacePolicy: { findUnique: async () => null, findMany: async () => [] },
+    space: {
+      findUnique: vi.fn(async () => null),
+      findUniqueOrThrow: async () => ({
+        organization: { allowPersonalPlugins: true, allowPersonalMcp: true },
+      }),
+    },
     $executeRaw: vi.fn(),
     $queryRaw: vi.fn().mockResolvedValue([{ bypass: null }]),
     capabilityInstall: {
@@ -182,6 +211,7 @@ describe("in-place plugin updates", () => {
 
   it("refreshes skills and updates the same MCP row without touching stored credentials", async () => {
     const { upgraded, prisma, secrets, update, server, row } = await prepare();
+    row.config = { ...row.config, examples: ["Old example"] };
     vi.clearAllMocks();
     prisma.agentSkill.findMany.mockResolvedValueOnce([
       { id: "skill-test", name: "example-skill" },
@@ -189,6 +219,7 @@ describe("in-place plugin updates", () => {
     ]);
     const result = await updatePlugin(upgraded, actor, update);
     expect(result).toMatchObject({ version: "b".repeat(40), digest: update.digest });
+    expect(result.config).not.toHaveProperty("examples");
     expect(prisma.capabilityInstall.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ userId: actor.userId, kind: "plugin", botId: null }),
@@ -327,13 +358,14 @@ describe("confirmed plugin installation", () => {
       installPlugin({ ...deps, fetcher: unreadable }, actor, await input()),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "Could not load a supported plugin from this repository",
+      message:
+        "No plugin.json or SKILL.md found in this repository. Point to a folder that contains one.",
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
   it.each(Object.entries(unreachable))(
     "tells the user when %s, without an error report",
-    async (_case, error) => {
+    async (label, error) => {
       const { deps, prisma } = setup();
       const sink = createTestSink();
       installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
@@ -341,7 +373,10 @@ describe("confirmed plugin installation", () => {
         installPlugin({ ...deps, fetcher: failingFetcher(error) }, actor, await input()),
       ).rejects.toMatchObject({
         code: "BAD_REQUEST",
-        message: "Could not load a supported plugin from this repository",
+        message:
+          label === "the host times out"
+            ? "Timed out while reading from GitHub. Try again."
+            : "Could not load a supported plugin from this repository",
       });
       expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(sink.events).toMatchObject([{ level: "warn", message: "plugin source not loaded" }]);
@@ -361,6 +396,25 @@ describe("confirmed plugin installation", () => {
       "Cannot read properties of undefined",
     );
     expect(sink.events).toEqual([]);
+  });
+  it("stops an install cancelled while its servers are inspected", async () => {
+    const { deps, prisma } = setup();
+    const cancel = new AbortController();
+    const inspectOAuth = async () => {
+      cancel.abort();
+      return { oauthClientRequired: false, authorizationServer: null };
+    };
+    const pluginDigest = (await previewPluginInstall({ source, fetcher: headerlessFetcher }))
+      .digest;
+    await expect(
+      installPlugin(
+        { ...deps, fetcher: headerlessFetcher, inspectOAuth },
+        actor,
+        { ...(await input()), pluginDigest },
+        cancel.signal,
+      ),
+    ).rejects.toThrow();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
   it("installs the other skills when one repeats a built-in skill", async () => {
     const { deps, prisma } = setup();
@@ -463,6 +517,13 @@ describe("plugin RPC boundary", () => {
       secrets: deps.secrets,
       pluginRepoFetcher,
       pluginMarketplaceRead,
+      // Plugin servers are not reachable offline.
+      mcpOAuth: Object.assign(new McpOAuthBroker(deps.prisma, deps.secrets), {
+        inspectOAuthRequirements: async () => ({
+          oauthClientRequired: false,
+          authorizationServer: null,
+        }),
+      }),
       remoteConnectors: { resolveHostname: async () => [{ address: "203.0.113.10", family: 4 }] },
       env: {
         webOrigin: "http://localhost:5173",
@@ -555,11 +616,20 @@ describe("plugin RPC boundary", () => {
     expect(prisma.capabilityInstall.create).not.toHaveBeenCalled();
   });
   it("previews an unreadable plugin or an unreachable host as a bad request", async () => {
-    for (const error of [new Error("No plugin manifest found"), ...Object.values(unreachable)]) {
+    const missingManifest = client(actor, failingFetcher(new Error("No plugin manifest found")));
+    await expect(missingManifest.rpc.capabilities.pluginPreview({ source })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "No plugin.json or SKILL.md found in this repository. Point to a folder that contains one.",
+    });
+    for (const [label, error] of Object.entries(unreachable)) {
       const failing = client(actor, failingFetcher(error));
       await expect(failing.rpc.capabilities.pluginPreview({ source })).rejects.toMatchObject({
         code: "BAD_REQUEST",
-        message: "Could not preview a supported plugin from this repository",
+        message:
+          label === "the host times out"
+            ? "Timed out while reading from GitHub. Try again."
+            : "Could not preview a supported plugin from this repository",
       });
     }
   });
@@ -597,8 +667,8 @@ describe("plugin RPC boundary", () => {
     };
     prisma.capabilityInstall.findFirst.mockResolvedValue(installed as never);
     const fetchPinned = vi.fn(fetcher);
-    const removeServer = vi.fn();
-    const both = await setPluginParts({ ...deps, fetcher: fetchPinned, removeServer }, actor, {
+    const removeServers = vi.fn();
+    const both = await setPluginParts({ ...deps, fetcher: fetchPinned, removeServers }, actor, {
       id: installed.id,
       parts: ["skills", "connector"],
     });
@@ -615,14 +685,14 @@ describe("plugin RPC boundary", () => {
       config: { parts: ["skills", "connector"] },
     } as never);
     prisma.mcpServer.findMany.mockResolvedValue([{ id: "server-1", secretId: null }] as never);
-    const skillsOnly = await setPluginParts({ ...deps, removeServer }, actor, {
+    const skillsOnly = await setPluginParts({ ...deps, removeServers }, actor, {
       id: installed.id,
       parts: ["skills"],
     });
-    expect(removeServer).toHaveBeenCalledWith(prisma, { id: "server-1", secretId: null });
+    expect(removeServers).toHaveBeenCalledWith(prisma, [{ id: "server-1", secretId: null }]);
     expect(skillsOnly?.config).toMatchObject({ parts: ["skills"] });
     expect(
-      await setPluginParts({ ...deps, removeServer }, actor, { id: installed.id, parts: [] }),
+      await setPluginParts({ ...deps, removeServers }, actor, { id: installed.id, parts: [] }),
     ).toBeNull();
   });
   it("lists only the skills that installed when skills are added later", async () => {
@@ -649,7 +719,7 @@ describe("plugin RPC boundary", () => {
       digest,
       config: { parts: ["connector"], skills: stalePreview },
     } as never);
-    const result = await setPluginParts({ ...deps, removeServer: vi.fn() }, actor, {
+    const result = await setPluginParts({ ...deps, removeServers: vi.fn() }, actor, {
       id: "install-test",
       parts: ["connector", "skills"],
     });
@@ -667,7 +737,7 @@ describe("plugin RPC boundary", () => {
       config: { parts: ["skills"] },
     } as never);
     await expect(
-      setPluginParts({ ...deps, removeServer: vi.fn() }, actor, {
+      setPluginParts({ ...deps, removeServers: vi.fn() }, actor, {
         id: "install-test",
         parts: ["skills", "connector"],
       }),
@@ -685,7 +755,7 @@ describe("plugin RPC boundary", () => {
       config: ["skills"],
     } as never);
     await expect(
-      setPluginParts({ ...deps, removeServer: vi.fn() }, actor, {
+      setPluginParts({ ...deps, removeServers: vi.fn() }, actor, {
         id: "install-test",
         parts: ["skills"],
       }),
@@ -693,4 +763,158 @@ describe("plugin RPC boundary", () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.capabilityInstall.update).not.toHaveBeenCalled();
   });
+
+  it("includes OAuth client requirements in preview and initializes health on install and connector add", async () => {
+    const inspectOAuthRequirements = vi.fn(async () => ({
+      oauthClientRequired: true,
+      authorizationServer: "https://accounts.google.com",
+    }));
+    const { deps, prisma } = setup();
+    // Header-authenticated servers are left alone, so this plugin's server sends none.
+    deps.fetcher = headerlessFetcher;
+    const digest = (await previewPluginInstall({ source, fetcher: deps.fetcher })).digest;
+    const router = createRouter({
+      prisma: deps.prisma,
+      secrets: deps.secrets,
+      pluginRepoFetcher: deps.fetcher,
+      mcpOAuth: { inspectOAuthRequirements } as never,
+      remoteConnectors: { resolveHostname: async () => [{ address: "203.0.113.10", family: 4 }] },
+      env: { webOrigin: "http://localhost:5173", defaultProvider: "fake", defaultModel: "fake" },
+      dataDir: "/tmp/plugin-rpc-test",
+    } as unknown as RouterDeps);
+    const rpc = createRouterClient(router, { context: { actor } });
+
+    const preview = await rpc.capabilities.pluginPreview({ source });
+    expect(preview.mcpServers[0]).toMatchObject({
+      endpoint: "https://tools.example.test/mcp",
+      oauthClientRequired: true,
+      oauthAuthorizationServer: "https://accounts.google.com",
+    });
+
+    const installed = await installPlugin(
+      { ...deps, inspectOAuth: inspectOAuthRequirements },
+      actor,
+      { ...(await input()), pluginDigest: digest },
+    );
+    expect(prisma.mcpServer.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        healthStatus: "error",
+        healthMessage: MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
+        healthCheckedAt: expect.any(Date),
+      }),
+    });
+    expect(installed.config).toMatchObject({
+      mcpServers: [
+        expect.objectContaining({
+          oauthClientRequired: true,
+          oauthAuthorizationServer: "https://accounts.google.com",
+        }),
+      ],
+    });
+
+    prisma.mcpServer.create.mockClear();
+    prisma.capabilityInstall.findFirst.mockResolvedValue({
+      id: "install-test",
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+      allSpaces: true,
+      availableIn: [],
+      kind: "plugin",
+      source,
+      version: sha,
+      digest,
+      config: { parts: ["skills"] },
+    } as never);
+    const updated = await setPluginParts(
+      { ...deps, inspectOAuth: inspectOAuthRequirements, removeServers: vi.fn() },
+      actor,
+      { id: "install-test", parts: ["skills", "connector"] },
+    );
+    expect(prisma.mcpServer.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        healthStatus: "error",
+        healthMessage: MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
+      }),
+    });
+    expect(updated?.config).toMatchObject({
+      mcpServers: [
+        expect.objectContaining({
+          oauthClientRequired: true,
+          oauthAuthorizationServer: "https://accounts.google.com",
+        }),
+      ],
+    });
+
+    // Adding skills to an installed connector keeps the hints saved with its servers.
+    prisma.capabilityInstall.findFirst.mockResolvedValue({
+      id: "install-test",
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+      allSpaces: true,
+      availableIn: [],
+      kind: "plugin",
+      source,
+      version: sha,
+      digest,
+      config: { parts: ["connector"], mcpServers: updated?.config.mcpServers },
+    } as never);
+    prisma.space.findUniqueOrThrow = async () => ({
+      organization: { allowPersonalPlugins: true, allowPersonalMcp: false },
+    });
+    const withSkills = await setPluginParts(
+      { ...deps, inspectOAuth: inspectOAuthRequirements, removeServers: vi.fn() },
+      actor,
+      { id: "install-test", parts: ["connector", "skills"] },
+    );
+    expect(withSkills?.config).toMatchObject({
+      parts: ["connector", "skills"],
+      mcpServers: [expect.objectContaining({ oauthClientRequired: true })],
+    });
+  });
+});
+
+it("requires the workflow connector before storing a tool-backed skill", async () => {
+  const { deps, prisma } = setup();
+  const repo = await fetcher();
+  repo.files[0] = {
+    path: "plugin.json",
+    content: JSON.stringify({
+      $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+      name: "example-plugin",
+      extensions: {
+        vnbot: {
+          workflow: {
+            skill: "example-skill",
+            server: "remote",
+            inputs: ["brief"],
+            steps: [
+              {
+                id: "draft",
+                kind: "tool",
+                operation: "render",
+                needs: ["brief"],
+                output: "video",
+                accept: "Playable file.",
+              },
+            ],
+          },
+        },
+      },
+    }),
+  };
+  repo.files[2] = {
+    path: "mcp.json",
+    content: JSON.stringify({
+      mcpServers: { remote: { type: "streamable-http", url: "https://tools.example.test/mcp" } },
+    }),
+  };
+  deps.fetcher = async () => repo;
+  const preview = await previewPluginInstall({ source, fetcher: deps.fetcher });
+  const data = { source, name: "Example", config: {}, pluginDigest: preview.digest };
+  await expect(
+    installPlugin(deps, actor, { ...data, pluginParts: ["skills"] }),
+  ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  expect(prisma.capabilityInstall.create).not.toHaveBeenCalled();
+  await installPlugin(deps, actor, { ...data, pluginParts: ["skills", "connector"] });
+  expect(prisma.agentSkill.create.mock.calls[0]?.[0].data.content).toContain("Playable file.");
 });

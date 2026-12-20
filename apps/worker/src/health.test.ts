@@ -1,9 +1,16 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveWorkerHealthFile, startWorkerHealth, workerHealthIsFresh } from "./health.js";
+import {
+  JOBS_DOWN_LIMIT_MS,
+  resolveWorkerHealthFile,
+  startWorkerHealth,
+  WORKER_HEALTH_FILE,
+  workerHealthIsFresh,
+} from "./health.js";
 
 const files = vi.hoisted(() => ({
   writeFile: vi.fn(async (_path: string, _data: string, _options: unknown) => {}),
+  rename: vi.fn(async (_from: string, _to: string) => {}),
   unlink: vi.fn(async () => {}),
 }));
 vi.mock("node:fs/promises", () => files);
@@ -15,11 +22,17 @@ afterEach(() => {
 describe("worker health", () => {
   it("publishes reconciliation freshness and removes its heartbeat on shutdown", async () => {
     vi.useFakeTimers();
-    const stop = startWorkerHealth(() => 123);
+    const stop = startWorkerHealth(
+      { reconciled: () => 123, jobsDownSince: () => undefined },
+      () => undefined,
+    );
     await vi.advanceTimersByTimeAsync(30_000);
     expect(
-      files.writeFile.mock.calls.every((call) => call[0] === "/tmp/rakazo-worker-health.json"),
+      files.rename.mock.calls.every(
+        ([, destination]) => destination === "/tmp/rakazo-worker-health.json",
+      ),
     ).toBe(true);
+    expect(files.rename).toHaveBeenCalledTimes(files.writeFile.mock.calls.length);
     const heartbeat = JSON.parse(files.writeFile.mock.calls.at(-1)![1] as string);
     expect(heartbeat.reconciled).toBe(123);
     await stop();
@@ -29,6 +42,36 @@ describe("worker health", () => {
     expect(files.writeFile).toHaveBeenCalledTimes(calls);
   });
 
+  it("replaces the heartbeat path with a fresh file instead of writing through it", async () => {
+    vi.useFakeTimers();
+    const stop = startWorkerHealth(
+      { reconciled: () => 1, jobsDownSince: () => undefined },
+      () => undefined,
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    const [written, , options] = files.writeFile.mock.calls.at(-1)!;
+    // An entry another process planted at the heartbeat path is replaced by the rename, never
+    // followed, so the worker cannot be made to truncate a file of someone else's choosing.
+    expect(written).not.toBe(WORKER_HEALTH_FILE);
+    expect(String(written).startsWith(`${WORKER_HEALTH_FILE}.`)).toBe(true);
+    expect(options).toEqual({ flag: "wx", mode: 0o600 });
+    expect(files.rename).toHaveBeenCalledWith(written, WORKER_HEALTH_FILE);
+    await stop();
+  });
+
+  it("removes the temporary file when the write itself fails", async () => {
+    vi.useFakeTimers();
+    files.writeFile.mockRejectedValueOnce(new Error("ENOSPC"));
+    const stop = startWorkerHealth(
+      { reconciled: () => 1, jobsDownSince: () => undefined },
+      () => undefined,
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    // Without this, a full disk leaves one temporary per attempt in the directory the heartbeat
+    // shares with everything else.
+    expect(files.unlink).toHaveBeenCalled();
+    await stop();
+  });
   it("accepts only an absolute heartbeat path", () => {
     expect(resolveWorkerHealthFile({})).toBe("/tmp/rakazo-worker-health.json");
     expect(resolveWorkerHealthFile({ WORKER_HEALTH_FILE: "health.json" })).toBe(
@@ -39,10 +82,31 @@ describe("worker health", () => {
     ).toBe("/profile/native-040/worker-health.json");
   });
 
+  it("reports a job runner down past the limit, not one relaunching within it", async () => {
+    vi.useFakeTimers();
+    const downSince = Date.now();
+    const onJobsDown = vi.fn();
+    const stop = startWorkerHealth(
+      { reconciled: () => Date.now(), jobsDownSince: () => downSince },
+      onJobsDown,
+    );
+    await vi.advanceTimersByTimeAsync(JOBS_DOWN_LIMIT_MS);
+    expect(onJobsDown).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(onJobsDown).toHaveBeenCalledWith(JOBS_DOWN_LIMIT_MS + 30_000);
+    await stop();
+  });
+
   it("Docker probes reject stale heartbeats and stalled reconciliation", () => {
     expect(workerHealthIsFresh({ heartbeat: 1_000_000, reconciled: 1_000_000 }, 1_000_000)).toBe(
       true,
     );
+    expect(
+      workerHealthIsFresh(
+        { heartbeat: 1_000_000, reconciled: 1_000_000, jobsDownSince: 1_000_000 - 60_000 },
+        1_000_000,
+      ),
+    ).toBe(true);
     for (const health of [
       {},
       { heartbeat: 0, reconciled: 1_000_000 },
@@ -51,6 +115,11 @@ describe("worker health", () => {
       { heartbeat: 1_000_000 - 90_001, reconciled: 1_000_000 },
       { heartbeat: 1_000_000, reconciled: 1_000_000 - 300_001 },
       { heartbeat: 1_000_000 + 5_001, reconciled: 1_000_000 },
+      {
+        heartbeat: 1_000_000,
+        reconciled: 1_000_000,
+        jobsDownSince: 1_000_000 - JOBS_DOWN_LIMIT_MS - 1,
+      },
     ]) {
       expect(workerHealthIsFresh(health, 1_000_000)).toBe(false);
     }

@@ -18,10 +18,13 @@ export function subscribeWebAppRefusal(listener: () => void): () => void {
 /** Reads an API reply; only a 403 is opened, and only its copy. */
 export async function noteWebAppAccess(response: Response): Promise<void> {
   if (refused || response.status !== 403) return;
-  const body: unknown = await response
-    .clone()
-    .json()
-    .catch(() => null);
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch {
+    // Proxies may answer with HTML. Only a typed refusal changes app access.
+    return;
+  }
   const json = body && typeof body === "object" && "json" in body ? body.json : null;
   if (!json || typeof json !== "object" || !("code" in json)) return;
   if (json.code !== WEB_APP_NOT_INCLUDED) return;

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { customerCompose } from "./customer-compose.mjs";
 
@@ -54,21 +56,36 @@ export async function resolveCustomerRelease(rawUrl, request = fetch) {
   }
   const result = await request(url, { redirect: "error", signal: AbortSignal.timeout(15000) });
   if (!result.ok) throw new Error(`Public Compose release unavailable (HTTP ${result.status})`);
-  const yaml = await result.text();
-  const { services } = parse(yaml);
+  const yaml = Buffer.from(await result.arrayBuffer());
+  const { services } = parse(yaml.toString("utf8"));
   const images = [services?.api?.image, services?.computer?.image];
   for (const [i, image] of images.entries()) {
     const role = ["app", "computer"][i];
-    const match =
-      /^ghcr\.io\/(aikingcorp-spec\/[a-z0-9._-]+\/(app|computer))@(sha256:[a-f0-9]{64})$/.exec(
-        image,
-      );
+    const match = /^ghcr\.io\/(aikingcorp-spec\/vnbot\/(app|computer))@(sha256:[a-f0-9]{64})$/.exec(
+      image,
+    );
     if (!match || match[2] !== role) throw new Error(`Expected AIKING ${role} release image.`);
     await publicImage(match[1], match[3], request);
   }
-  if (customerCompose(...images) !== yaml)
+  if (!yaml.equals(Buffer.from(customerCompose(...images))))
     throw new Error("Server release differs from the reviewed Compose distribution.");
+  const firewall = new URL("computer-network.sh", url);
+  const response = await request(firewall, {
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  const script = readFileSync(
+    new URL("../../compose/restrict-computer-egress.sh", import.meta.url),
+  );
+  if (!response.ok || !script.equals(new Uint8Array(await response.arrayBuffer())))
+    throw new Error("Missing or unexpected computer-network.sh in the server release.");
   const deploy = new URL("https://www.hostinger.com/docker-hosting");
   deploy.search = new URLSearchParams({ compose_url: url.href, REFERRALCODE: "SLJAIKINGASO" });
-  return { compose: url.href, deploy: deploy.href };
+  return {
+    compose: url.href,
+    deploy: deploy.href,
+    firewall: firewall.href,
+    composeSha256: createHash("sha256").update(yaml).digest("hex"),
+    firewallSha256: createHash("sha256").update(script).digest("hex"),
+  };
 }

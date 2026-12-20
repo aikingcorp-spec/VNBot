@@ -44,7 +44,7 @@ describe("notificationAvatarSource", () => {
     );
   });
 
-  it("keeps a Classic shape on the shipped silhouette", () => {
+  it("maps a saved Classic shape to the matching VNBot silhouette", () => {
     const source = svg(
       notificationAvatarSource({
         id: "agent-1",
@@ -52,7 +52,28 @@ describe("notificationAvatarSource", () => {
         avatarSet: "rakazo",
       }),
     );
-    expect(source).toContain('viewBox="-15 -15 259 259"');
-    expect(source).not.toContain("vnbot-icon");
+    expect(source).toEqual(
+      svg(
+        notificationAvatarSource({ id: "agent-1", color: "#8B5CF6::shape_3", avatarSet: "vnbot" }),
+      ),
+    );
+    expect(source).toContain('viewBox="0 0 256 256"');
   });
 });
+
+it.each(["graphic", "matte", "birds"])(
+  "paints saved %s outfits as VNBot without changing their data",
+  (avatarSet) => {
+    const bot = Object.freeze({
+      id: "agent-1",
+      color: "#14b8a6::wear_mail.none.sailor",
+      avatarSet,
+    });
+    expect(notificationAvatarSource(bot)).toBe(
+      notificationAvatarSource({ ...bot, color: "#14b8a6", avatarSet: "vnbot" }),
+    );
+    expect(notificationAvatarSource({ ...bot, color: "#14b8a6::shape_2" })).toBe(
+      notificationAvatarSource({ ...bot, color: "#14b8a6::shape_2", avatarSet: "organic" }),
+    );
+  },
+);

@@ -12,10 +12,11 @@ let current: ReturnType<typeof useSidebarResize>;
 let renders = 0;
 const commitCollapsed = vi.fn();
 
-function Harness({ userId = "user" }: { userId?: string }) {
+function Harness({ userId = "user", railWidth = 0 }: { userId?: string; railWidth?: number }) {
   const [collapsed, setCollapsed] = useState(false);
   renders += 1;
   current = useSidebarResize({
+    railWidth,
     userId,
     collapsed,
     onCollapsedChange: (value) => {
@@ -83,7 +84,7 @@ it("snaps a narrow drag to mini and expands a mini drag to the expanded minimum"
   await pointer("pointerdown", 72);
   await pointer("pointermove", 180);
   await pointer("pointerup", 180);
-  expect(current.width).toBe(240);
+  expect(current.width).toBe(256);
 });
 
 it("cancels a drag without changing its saved width", async () => {
@@ -107,7 +108,7 @@ it("resizes pointer and keyboard gestures in the visual direction for RTL", asyn
   expect(current.width).toBe(368);
   await key("Home");
   await key("ArrowLeft");
-  expect(current.width).toBe(240);
+  expect(current.width).toBe(256);
   await key("ArrowRight");
   expect(current.width).toBe(72);
 });
@@ -124,6 +125,17 @@ it("limits the sidebar on viewport resize without discarding the preferred width
   expect(current.width).toBe(480);
   await act(async () => root.render(<Harness userId="another-user" />));
   expect(current.width).toBe(316);
+});
+
+it("keeps 320px for chat as the app rail appears and disappears", async () => {
+  await key("End");
+  vi.stubGlobal("innerWidth", 800);
+  await act(async () => root.render(<Harness railWidth={52} />));
+  expect(current.width).toBe(428);
+  await act(async () => root.render(<Harness railWidth={72} />));
+  expect(current.width).toBe(408);
+  await act(async () => root.render(<Harness />));
+  expect(current.width).toBe(480);
 });
 
 it("re-renders on viewport resize only when the sidebar's limit changes", async () => {
@@ -157,8 +169,8 @@ it.each(["ltr", "rtl"])("snaps layout and width together while held (%s)", async
   await pointer("pointerdown", physicalX(72));
   for (const [x, expectedWidth, expectedMini] of [
     [120, 72, true],
-    [180, 240, false],
-    [165, 240, false],
+    [180, 256, false],
+    [165, 256, false],
     [140, 72, true],
     [165, 72, true],
     [260, 260, false],

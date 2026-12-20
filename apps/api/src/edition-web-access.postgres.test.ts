@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { addAllowlistEmail } from "@rakazo/auth";
-import { DESKTOP_DOWNLOAD_URL } from "@rakazo/contracts";
+import { DESKTOP_DOWNLOAD_URL, WEB_APP_NOT_INCLUDED } from "@rakazo/contracts";
 import { runAsSystem } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../../../packages/testkit/src/index.js";
@@ -56,7 +56,9 @@ describe.skipIf(!hasDb)("a free account on the hosted server", () => {
     const freeCookie = await signup(app, free);
     const teamCookie = await signup(app, team);
 
-    expect((await rpc(app, freeCookie, "spaces/list")).status).toBe(403);
+    const denied = await rpc(app, freeCookie, "spaces/list");
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).toMatchObject({ json: { code: WEB_APP_NOT_INCLUDED } });
     expect((await rpc(app, teamCookie, "spaces/list")).status).toBe(200);
 
     const freePortal = await rpc(app, freeCookie, "remoteHosts/list");

@@ -12,8 +12,9 @@ if (progress) {
     hint.textContent = `${params.get("slow")}\n${params.get("starting")}`;
     hint.hidden = false;
   }, 10_000);
+  // A real failure replaces this window with the setup window, so never report one from a timer.
   setTimeout(() => {
-    hint.textContent = params.get("failed");
+    hint.textContent = params.get("waiting");
     hint.hidden = false;
     contact.hidden = false;
   }, 60_000);

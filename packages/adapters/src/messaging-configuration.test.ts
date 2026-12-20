@@ -247,8 +247,8 @@ function createStore() {
         return current;
       }),
     },
-    user: {
-      findFirst: vi.fn(async () => ({ id: OWNER })),
+    member: {
+      findFirst: vi.fn(async () => ({ userId: OWNER, role: "owner" })),
     },
     space: { findFirst: spaceFind },
     spaceMember: { findMany: membershipFind },

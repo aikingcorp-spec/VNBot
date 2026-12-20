@@ -15,7 +15,17 @@ import {
   botPages,
 } from "./catalog.mjs";
 import { discovery, discoveryFooter } from "./discovery.mjs";
-import { campaign, codeBlock, guidePages, guidesRoot, linuxDockerCommands } from "./guides.mjs";
+import {
+  campaign,
+  codeBlock,
+  guidePages,
+  guidesRoot,
+  hostingerAffiliate,
+  hostingerHeroStrip,
+  hostingerPartnerBadge,
+  linuxDockerCommands,
+  partnersSection,
+} from "./guides.mjs";
 import { productShowcase } from "./product-showcase.mjs";
 import { CLOUD_COMMERCIAL_ENABLED, desktopRelease, downloadOptions, serverRelease } from "./distribution.mjs";
 import { lucide, DEMO_ICON_MAP } from "./icons.mjs";
@@ -174,6 +184,7 @@ const routes = [
   ["doanh-nghiep/", "business", businessPage],
   ["tu-van-hanh/", "selfHost", selfHostPage],
   ["co-gi-moi/", "news", newsPage],
+  ["plugins/", "plugins", supportPage],
   ["support/", "support", supportPage],
 ];
 const pageBySlug = (t) => Object.fromEntries(routes.map(([slug, key]) => [slug, t.pages[key]]));
@@ -198,7 +209,7 @@ function downloads(t) {
       return `<a href="${esc(linkHref)}"${id === "hostinger" ? ' rel="sponsored noopener"' : ""}>${content}${lucide("arrow-up-right", 15)}</a>`;
     }
     if (id === "docker") {
-      return `<a href="${t.path}tu-van-hanh/#linux-docker">${content}<small>${vi ? "Lệnh & hướng dẫn" : "CLI & guide"}</small>${lucide("arrow-right", 15)}</a>`;
+      return `<a href="${t.path}tu-van-hanh/#linux-docker">${content}<small>${vi ? "Trạng thái" : "Release status"}</small>${lucide("arrow-right", 15)}</a>`;
     }
     if (id === "hostinger") {
       return `<a href="${t.path}hostinger/install/">${content}<small>Docker Manager</small>${lucide("arrow-right", 15)}</a>`;
@@ -210,14 +221,14 @@ function downloads(t) {
     : "";
   return `<details name="navigation" data-flyout class="download-menu"><summary>${vi ? "Tải VNBot" : "Download VNBot"}${lucide("chevron-down", 15)}</summary><div class="flyout download-options">${previewNoticeHtml}${links.join("")}
     <a class="download-guide" href="${t.path}#tai-ve">${lucide("shield-check", 19)}<span>${vi ? "Tất cả bộ cài & mã SHA-256" : "All installers & SHA-256"}</span>${lucide("arrow-right", 15)}</a>
-    <a class="download-guide" href="${t.path}tu-van-hanh/#linux-docker">${lucide("terminal", 19)}<span>${vi ? "Lệnh Docker Compose (VPS Linux)" : "Docker Compose (Linux VPS)"}</span>${lucide("arrow-right", 15)}</a>
+    <a class="download-guide" href="${t.path}tu-van-hanh/#linux-docker">${lucide("terminal", 19)}<span>${vi ? "Docker Compose (VPS Linux)" : "Docker Compose (Linux VPS)"}</span>${lucide("arrow-right", 15)}</a>
     <a class="download-guide" href="${t.path}hostinger/install/">${lucide("book-open", 19)}<span>${vi ? "Hướng dẫn Hostinger Docker Manager" : "Hostinger Docker Manager guide"}</span>${lucide("arrow-right", 15)}</a></div></details>`;
 }
 function navLinks(t, slug) {
   const vi = t.lang === "vi", pages = pageBySlug(t);
   const destination = n => pageOn(pages[n.slug]) ? href(t,n.slug) : n.fallback ? t.path+n.fallback : null;
   const link = (label,url,icon) => url ? `<a href="${esc(url)}"${url === href(t,slug) ? ' aria-current="page"' : ""}>${icon ? lucide(icon,18) : ""}<span>${esc(label)}</span></a>` : "";
-  const icons = {"kho-bot/":"users","doanh-nghiep/":"building-2","tu-van-hanh/":"server","co-gi-moi/":"newspaper"};
+  const icons = {"kho-bot/":"users","doanh-nghiep/":"building-2","tu-van-hanh/":"server","co-gi-moi/":"newspaper","plugins/":"plug"};
   const product = t.pages.nav.filter(n=>n.slug!=="bang-gia/").map(n=>link(n.label,destination(n),icons[n.slug])).join("");
   const resource = [
     [vi ? "Hướng dẫn VPS" : "VPS guides", href(t, guidesRoot), "terminal"],
@@ -320,6 +331,7 @@ ${body}
       <a class="brand" href="${t.path}" aria-label="VNBot"><img class="theme-light-only" src="/brand/wordmark-light.svg" alt="VNBot" width="94" height="28"><img class="theme-dark-only" src="/brand/wordmark-dark.svg" alt="VNBot" width="94" height="28"></a>
       <p class="ft-tagline">${esc(t.footer.tagline)}</p>
       <p class="by">${esc(t.footer.by)} <a href="${t.links.aiking}" rel="noopener">AIKING</a></p>
+      <a class="ft-partner-badge" href="${href(t, guidesRoot)}" aria-label="${t.lang === "vi" ? "Đối tác chính thức Hostinger — ưu đãi 20% VPS" : "Official Hostinger Partner — 20% off VPS"}">${hostingerPartnerBadge(true)}<span>${t.lang === "vi" ? "Đối tác VPS chính thức · Giảm 20%" : "Official VPS Partner · 20% off"}</span></a>
       <div class="socials">
         <a href="${t.links.fanpage}" rel="noopener" aria-label="${esc(t.footer.fanpage)}"><svg viewBox="0 0 24 24" fill="#0866FF" aria-hidden="true"><path d="${logoPath("facebook")}"/></svg></a>
         <a href="${t.links.zaloGroup}" rel="noopener" aria-label="${esc(t.footer.zalo)}"><svg viewBox="0 0 24 24" fill="#0068FF" aria-hidden="true"><path d="${logoPath("zalo")}"/></svg></a>
@@ -329,7 +341,7 @@ ${body}
     <div><h4>${esc(t.pages.footer.business.title)}</h4>${footerLinks(t, t.pages.footer.business)}</div>
     ${discoveryFooter(t)}
     <div><h4>${t.lang === "vi" ? "Tài nguyên" : "Resources"}</h4><a href="${t.links.help}">${esc(t.nav.help)}</a><a href="${href(t,guidesRoot)}">${t.lang === "vi" ? "Hướng dẫn VPS" : "VPS guides"}</a><a href="${href(t,"support/")}">${t.lang === "vi" ? "Hỗ trợ" : "Support"}</a></div>
-    <div><h4>${t.lang==="vi"?"Hệ sinh thái":"Ecosystem"}</h4><a href="${t.links.store}" rel="noopener">${esc(t.footer.store)}</a><a href="${t.links.zaloGroup}" rel="noopener">${esc(t.footer.zalo)}</a><a href="${t.links.fanpage}" rel="noopener">${esc(t.footer.fanpage)}</a></div>
+    <div><h4>${t.lang==="vi"?"Hệ sinh thái":"Ecosystem"}</h4><a href="${hostingerAffiliate}" rel="sponsored noopener">${t.lang==="vi"?"Đối tác Hostinger (Ưu đãi 20% VPS)":"Hostinger Partner (20% off VPS)"}</a><a href="${href(t,guidesRoot)}">${t.lang==="vi"?"Hướng dẫn VPS Hostinger":"Hostinger VPS guides"}</a><a href="${t.links.store}" rel="noopener">${esc(t.footer.store)}</a><a href="${t.links.zaloGroup}" rel="noopener">${esc(t.footer.zalo)}</a><a href="${t.links.fanpage}" rel="noopener">${esc(t.footer.fanpage)}</a></div>
     <div><h4>${esc(t.pages.footer.legal.title)}</h4>${footerLinks(t, t.pages.footer.legal)}<a href="https://www.hostinger.com/vn/legal/referral-program-agreement" rel="noopener">${t.lang==="vi"?"Điều khoản ưu đãi đối tác Hostinger":"Hostinger partner referral terms"}</a></div>
   </div>
   <div class="ft-bottom"><span>${esc(t.footer.rights)}</span><span><a href="${esc(viHref)}">Tiếng Việt</a> · <a href="${esc(enHref)}">English</a></span></div>
@@ -412,6 +424,15 @@ function ecosystem(t) {
   </div></section>`;
 }
 
+const partnerSvg = (file, label) =>
+  readFileSync(join(here, file), "utf8")
+    .replace(/^\s*<svg /, `<svg role="img" aria-label="${label}" `)
+    .replace(/ (?:width|height)="\d+"/g, "")
+    .trim();
+function partnersStrip(t) {
+  return `<section class="partners" aria-label="${esc(t.partners.title)}"><div class="w"><p class="partners-title">${esc(t.partners.title)}</p><div class="partners-row"><span class="partner" title="NVIDIA">${partnerSvg("assets/partners/nvidia.svg", "NVIDIA")}</span><a class="partner" title="Hostinger" href="${href(t, "hostinger/")}">${partnerSvg("assets/hostinger-logo.svg", "Hostinger")}</a></div></div></section>`;
+}
+
 function home(t) {
   const appRows = APP_LOGOS.map((l) => chip(l)).join("") + zaloChip(t);
   const aiRows = AI_LOGOS.map((l) => chip(l)).join("");
@@ -425,6 +446,7 @@ function home(t) {
     ${startButtons(t)}
     <ul class="pillars">${t.hero.pillars.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
   </div>
+  ${hostingerHeroStrip(t)}
   <div class="demo rv">
     <p class="demo-lead">${esc(t.demo.lead)}</p>
     <div class="tabs" role="tablist">${t.demo.tabs.map((name, i) => `<button class="tab" type="button" role="tab" data-tab aria-selected="${i === 0}">${esc(name)}</button>`).join("")}</div>
@@ -433,6 +455,7 @@ function home(t) {
   </div>
 </div></section>
 
+${partnersStrip(t)}
 <section id="integrations" class="logos alt"><div class="w">
   <p class="logos-title rv">${esc(t.integrations.title)}</p>
   <div class="marquee" aria-label="${esc(t.integrations.apps)}"><div class="marquee-track">${appRows}${appRows.replaceAll('<span class="chip">', '<span class="chip" aria-hidden="true">')}</div></div>
@@ -499,7 +522,7 @@ function home(t) {
 ${downloadsBand(t)}
 
 ${ecosystem(t)}
-<div class="w">${campaign(t, true, PREVIEW)}</div>
+${partnersSection(t, PREVIEW)}
 
 <section id="faq" class="alt"><div class="w editorial">
   <div class="sec-head rv"><span class="kicker">${esc(t.faq.eyebrow)}</span><h2>${esc(t.faq.title)}</h2></div>
@@ -554,6 +577,7 @@ function downloadsBand(t) {
     <div class="sec-head rv"><span class="kicker">${esc(d.eyebrow)}</span><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div>
     ${previewNoticeHtml}
     <div class="dl-grid">${cards}</div>
+    ${hostingerHeroStrip(t)}
     <div class="dl-safety rv">
       <div class="dl-panel">
         <h3>${esc(d.unsignedTitle)}</h3>
@@ -632,12 +656,11 @@ ${closingBand(t, t.pages.ctaBand.title, t.pages.ctaBand.sub)}`;
 function selfHostPage(t) {
   const s = t.pages.selfHost;
   const d = s.docker;
-  const cmds = linuxDockerCommands();
-  const cmdList = [cmds.download, cmds.env, cmds.up, cmds.health];
+  const cmdList = linuxDockerCommands();
   const vi = t.lang === "vi";
-  const releaseActions = serverRelease.isLive
+  const releaseActions = serverRelease
     ? `<div class="guide-actions"><a class="btn btn-primary" href="${esc(serverRelease.composeUrl)}">docker-compose.yml ${lucide("download", 16)}</a><a class="btn btn-ghost" href="${esc(serverRelease.firewallUrl)}">computer-network.sh ${lucide("download", 16)}</a>${serverRelease.deployUrl ? `<a class="btn btn-ghost" rel="sponsored noopener" href="${esc(serverRelease.deployUrl)}">Deploy on Hostinger ${lucide("arrow-up-right", 16)}</a>` : ""}</div>`
-    : "";
+    : `<div class="guide-actions"><a class="btn btn-primary" href="${t.path}#tai-ve">${vi ? "Tải VNBot Desktop" : "Download VNBot Desktop"}</a></div>`;
   const body = `${pageHero(s)}
 <section class="tight"><div class="w">
   <div class="sec-head rv"><h2>${esc(s.ways.title)}</h2></div>
@@ -645,10 +668,10 @@ function selfHostPage(t) {
 </div></section>
 <section id="linux-docker" class="alt"><div class="w docker-guide">
   <div class="sec-head rv"><span class="kicker">${esc(d.eyebrow)}</span><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div>
-  <p class="release-notice docker-notice">${esc(cmds.isLive ? d.liveNote : d.fallbackNote)}</p>
+  <p class="release-notice docker-notice">${esc(serverRelease ? d.liveNote : d.fallbackNote)}</p>
   ${releaseActions}
-  <ol class="docker-steps">${d.steps.map((st, idx) => `<li class="docker-step rv"><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p>${codeBlock(t, cmdList[idx])}</li>`).join("")}</ol>
-  <div class="guide-actions docker-foot-actions"><a class="btn btn-ghost" href="${href(t, guidesRoot)}">${vi ? "Đọc hướng dẫn VPS Hostinger (Docker Manager)" : "Read Hostinger VPS guides (Docker Manager)"} ${lucide("arrow-right", 18)}</a></div>
+  <ol class="docker-steps">${d.steps.map((st, idx) => `<li class="docker-step rv"><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p>${cmdList[idx] ? codeBlock(t, cmdList[idx]) : ""}</li>`).join("")}</ol>
+  <div class="guide-actions docker-foot-actions"><a class="btn btn-ghost" href="${href(t, guidesRoot)}">${vi ? "Đọc hướng dẫn VPS Hostinger (Docker Manager)" : "Read Hostinger VPS guides (Docker Manager)"} ${lucide("arrow-right", 18)}</a><a href="https://github.com/aikingcorp-spec/VNBot#tự-build-từ-mã-nguồn">${vi ? "README cho người phát triển" : "Build from source (Vietnamese README)"} ${lucide("arrow-up-right", 18)}</a></div>
   ${campaign(t, true, PREVIEW)}
 </div></section>
 <section><div class="w"><p class="center"><a href="${t.links.aiking}" rel="noopener">${esc(s.help)} ${lucide("arrow-up-right",18)}</a></p></div></section>
@@ -692,7 +715,7 @@ ${closingBand(t, t.pages.ctaBand.title, t.pages.ctaBand.sub)}`;
 }
 
 function supportPage(t, opts = {}) {
-  const sp = t.pages.support;
+  const sp = opts.page ?? t.pages.support;
   const cards = sp.cards
     .map((card) => {
       const targetHref = card.href
@@ -720,7 +743,7 @@ function supportPage(t, opts = {}) {
 ${closingBand(t, t.pages.ctaBand.title, t.pages.ctaBand.sub)}`;
   return shell(t, {
     slug: opts.slug ?? "support/",
-    otherSlug: opts.otherSlug ?? "support/",
+    otherSlug: opts.otherSlug ?? opts.slug ?? "support/",
     title: sp.title,
     description: sp.description,
     body,
@@ -740,6 +763,8 @@ function sitePages(t) {
     ["doanh-nghiep/", businessPage(t), true],
     ["tu-van-hanh/", selfHostPage(t), true],
     ["support/", supportPage(t), true],
+    ["plugins/", supportPage(t, { slug: "plugins/", page: t.pages.plugins }), true],
+    ["plugins/submit/", supportPage(t, { slug: "plugins/submit/", page: t.pages.submitPlugin }), true],
     [canonicalTermsSlug, legalPage(t, t.pages.terms, { slug: canonicalTermsSlug, otherSlug: vi ? "terms/" : "dieu-khoan/" }), true],
     [canonicalPrivacySlug, legalPage(t, t.pages.privacy, { slug: canonicalPrivacySlug, otherSlug: vi ? "privacy/" : "quyen-rieng-tu/" }), true],
   ];

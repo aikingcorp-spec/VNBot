@@ -8,11 +8,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const distDir = join(here, "dist");
 const workerPath = join(here, "dist-worker.mjs");
-const manifestVersion = JSON.parse(readFileSync(join(here, "../../desktop/package.json"), "utf8")).version;
+const publishedVersion = "0.7.0";
 
 function runBuild(envOverrides = {}) {
   const env = { ...process.env };
+  delete env.LANDING_DESKTOP_VERSION;
   delete env.LANDING_CLOUD_COMMERCIAL_ENABLED;
+  delete env.LANDING_SERVER_COMPOSE_URL;
   delete env.COMMERCE_DEMO;
   for (const [key, value] of Object.entries(envOverrides)) {
     if (value === undefined) delete env[key];
@@ -77,6 +79,14 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
     "/support",
     "/support/",
     "/en/support/",
+    "/co-gi-moi",
+    "/co-gi-moi/",
+    "/en/co-gi-moi/",
+    "/plugins",
+    "/plugins/",
+    "/en/plugins/",
+    "/plugins/submit/",
+    "/en/plugins/submit/",
     "/kho-bot/",
     "/en/kho-bot/",
     "/tu-van-hanh/",
@@ -90,7 +100,23 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
     assert.equal(res.status, 200, `Expected HTTP 200 for ${route}, got ${res.status}`);
   }
 
+  const preview = await worker.fetch(new Request("https://vnbot.run/landing/img/og.jpg"));
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get("content-type"), "image/jpeg");
+  assert.deepEqual(Buffer.from(await preview.arrayBuffer()), readFileSync(join(here, "../public/landing/img/og.jpg")));
+  for (const prefix of ["/", "/en/"]) {
+    const news = await fetchWorkerText(worker, prefix + "co-gi-moi/");
+    assert.ok(news.text.includes(publishedVersion));
+    assert.ok(news.text.includes("/landing/img/og.jpg"));
+    const plugins = await fetchWorkerText(worker, prefix + "plugins/");
+    assert.ok(plugins.text.includes(`href="${prefix}plugins/submit/"`));
+    const submit = await fetchWorkerText(worker, prefix + "plugins/submit/");
+    assert.match(submit.text, /mailto:hello@vnbot\.run/);
+    assert.match(submit.text, /plugin\.json/);
+  }
   const homeVi = await fetchWorkerText(worker, "/");
+  assert.match(homeVi.text, /href="\/co-gi-moi\/"/);
+  assert.match(homeVi.text, /href="\/plugins\/"/);
   assert.match(homeVi.text, /href="\/#tai-ve"/, "VI primary CTA should target /#tai-ve");
   assert.doesNotMatch(
     homeVi.text,
@@ -98,12 +124,15 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
     "Default release should not route primary CTA to hosted cloud sign-up",
   );
   assert.match(homeVi.text, /id="tai-ve"/);
+  assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.6\.\d/);
+  assert.match(homeVi.text, /class="partners"[\s\S]*aria-label="NVIDIA"[\s\S]*aria-label="Hostinger"/, "partner strip shows NVIDIA and Hostinger");
+  assert.doesNotMatch(homeVi.text.slice(homeVi.text.indexOf("class=\"partners\""), homeVi.text.indexOf("id=\"integrations\"")), /rgb\(118,185,0\)/, "partner logos stay grey");
   for (const artifact of [
-    `VNBot-${manifestVersion}.msi`,
-    `VNBot-Setup-${manifestVersion}.exe`,
-    `VNBot-${manifestVersion}-universal.dmg`,
-    `VNBot-${manifestVersion}.AppImage`,
-    `vnbot_${manifestVersion}_amd64.deb`,
+    `VNBot-${publishedVersion}.msi`,
+    `VNBot-Setup-${publishedVersion}.exe`,
+    `VNBot-${publishedVersion}-universal.dmg`,
+    `VNBot-${publishedVersion}.AppImage`,
+    `vnbot_${publishedVersion}_amd64.deb`,
     "SHA256SUMS.txt",
   ]) {
     assert.ok(homeVi.text.includes(artifact), `Missing installer artifact ${artifact} in #tai-ve`);
@@ -149,10 +178,33 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
 
   assert.match(homeVi.text, /id="aiking-hostinger"/, "Home must always display the AIKING x Hostinger partner section");
   assert.match(homeEn.text, /id="aiking-hostinger"/, "EN home must always display the AIKING x Hostinger partner section");
+  assert.match(homeVi.text, /id="doi-tac"/, "Home must include the dedicated Official Partner section");
+  assert.match(homeVi.text, /class="partner-strip rv"/, "Home must include the Hostinger Partner strip below install CTA");
+  assert.match(homeVi.text, /class="ft-partner-badge"/, "Footer must include the Hostinger Partner badge");
+  assert.match(homeEn.text, /class="partner-strip rv"/, "EN home must include the Hostinger Partner strip below install CTA");
+  assert.match(homeEn.text, /class="ft-partner-badge"/, "EN footer must include the Hostinger Partner badge");
 
   const selfHostEn = await fetchWorkerText(worker, "/en/tu-van-hanh/");
   assert.match(selfHostEn.text, /account without a Cloud plan/);
   assert.doesNotMatch(selfHostEn.text, /vX\.Y\.Z/);
+
+  for (const home of [homeVi, homeEn]) {
+    const firstCard = home.text.match(/<article class="dl-card[^"]*">[\s\S]*?<\/article>/)?.[0];
+    assert.match(firstCard, /is-rec/);
+    assert.ok(firstCard.includes(`VNBot-Setup-${publishedVersion}.exe`));
+    assert.match(home.text, /Windows \(\.msi (cho|for) IT\)/);
+    assert.match(home.text, /Get-FileHash .*VNBot-Setup-[\d.]+\.exe -Algorithm SHA256/);
+    assert.match(home.text, /đừng mở tệp|do not run the file/);
+    assert.match(home.text, /HTTPS .*quản trị viên|HTTPS .*administrator/);
+  }
+
+  for (const prefix of ["/", "/en/"]) {
+    for (const route of ["tu-van-hanh/", "hostinger/", "hostinger/install/"]) {
+      const { text } = await fetchWorkerText(worker, prefix + route);
+      assert.match(text, /chưa có bản Docker Compose đã xác minh|No verified Docker Compose release/);
+      assert.doesNotMatch(text, /dl\.vnbot\.run\/server\/|compose_url=|docker compose up|sudo bash computer-network/);
+    }
+  }
 
   const supportVi = await fetchWorkerText(worker, "/support/");
   assert.match(supportVi.text, /hello@vnbot\.run/);
@@ -168,6 +220,10 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
   const botRows = khoVi.text.match(/data-market-item/g) ?? [];
   assert.equal(botRows.length, 22, "Production /kho-bot/ must render all 22 free Vietnamese bots");
   assert.match(khoVi.text, /Tải app để cài/);
+  assert.match(khoVi.text, /class="bot-app-pill"/, "/kho-bot/ rows must display real connector app logos");
+  const featuredRail = khoVi.text.match(/data-featured>[\s\S]*?<\/div><\/div>/)?.[0] ?? "";
+  assert.match(featuredRail, /Thiết kế bot theo việc/, "Featured rail must prioritize the 18-bot catalog");
+  assert.doesNotMatch(featuredRail, /Bản tin buổi sáng/, "Featured rail must not lead with legacy base templates");
 
   const packagesJson = JSON.parse(readFileSync(join(distDir, "kho-bot/packages.json"), "utf8"));
   assert.equal(packagesJson.templates.length, 22);
@@ -194,6 +250,7 @@ test("Commercial toggle LANDING_CLOUD_COMMERCIAL_ENABLED=true enables Cloud sign
   const homeVi = await fetchWorkerText(worker, "/");
   assert.match(homeVi.text, /href="https:\/\/app\.vnbot\.run\/sign-up"/);
   assert.match(homeVi.text, /id="tai-ve"/);
+  assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.6\.\d/);
   assert.match(homeVi.text, /id="aiking-hostinger"/);
   assert.match(homeVi.text, /199\.000đ/);
 

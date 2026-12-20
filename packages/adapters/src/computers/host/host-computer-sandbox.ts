@@ -30,6 +30,7 @@ import type {
 import {
   HOST_COMPUTER_MAX_BYTES,
   HOST_COMPUTER_MAX_FILE_BYTES,
+  HOST_COMPUTER_TRANSFER_MAX_FILE_BYTES,
   hostComputerDeadlineMs,
   hostComputerFileTooLargeLimit,
 } from "./host-computer-protocol.js";
@@ -212,6 +213,8 @@ export class HostComputerSandbox implements SandboxProvider {
     return new Uint8Array(Buffer.from(content, "base64"));
   }
   async writeFile(computer: ComputerRef, file: PortableFile, context: AdapterContext) {
+    if (file.content.byteLength > HOST_COMPUTER_TRANSFER_MAX_FILE_BYTES)
+      throw new SandboxFileTooLargeError(HOST_COMPUTER_TRANSFER_MAX_FILE_BYTES);
     await this.one(
       {
         method: "writeFile",
@@ -264,7 +267,7 @@ export class HostComputerSandbox implements SandboxProvider {
       {
         method: "pageBrowser",
         botId: computer.botId,
-        browserRequest: request as unknown as Record<string, unknown>,
+        browserRequest: request,
       },
       context,
     );
@@ -357,7 +360,7 @@ export class HostComputerSandbox implements SandboxProvider {
       {
         method: "sendInput",
         botId: computer.botId,
-        input: input as unknown as Record<string, unknown>,
+        input: input,
         lease,
       },
       context,
@@ -393,7 +396,7 @@ export class HostComputerSandbox implements SandboxProvider {
         method: "act",
         botId: computer.botId,
         actionRequest: {
-          actions: actions as unknown as Record<string, unknown>[],
+          actions: actions,
           ...(request.observe !== undefined ? { observe: request.observe } : {}),
           ...(request.settleMs !== undefined ? { settleMs: request.settleMs } : {}),
         },

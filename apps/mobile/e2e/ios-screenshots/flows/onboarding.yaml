@@ -11,14 +11,14 @@ name: Onboarding
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 01-empty-inbox
-- openLink: "rakazo:///artifacts"
+- openLink: "vnbot:///artifacts"
 - extendedWaitUntil:
     visible: "No artifacts yet|Artifacts"
     timeout: 15000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 02-empty-artifacts
-- openLink: "rakazo:///"
+- openLink: "vnbot:///"
 - extendedWaitUntil:
     visible: "Create"
     timeout: 15000

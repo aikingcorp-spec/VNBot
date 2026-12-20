@@ -6,8 +6,13 @@ import type {
   ComputerInput,
   ComputerRef,
   ControlLeaseRef,
+  DevSandboxCommandRequest,
+  DevSandboxCreateRequest,
+  DevSandboxRef,
+  DevSandboxTemplateTarget,
   PortableFile,
   ProcessEvent,
+  SandboxDestroyOptions,
   SandboxProvider,
   ScreenRequest,
   SecretStore,
@@ -16,7 +21,7 @@ import type {
   WorkspaceExportLimits,
 } from "@rakazo/adapter-kit";
 import type { SandboxFallbackReason } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, RELEASED_CONTROL } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   draftRecordingsOfLease,
@@ -29,21 +34,28 @@ import {
   assertHostCommandsAllowed,
   DesktopSandboxProvider,
 } from "../../providers/computer/desktop/desktop-sandbox.js";
+import type { RemoteDiskAgentHomeStore } from "../../storage/home-remote-disk.js";
 import { cancelComputerRunWork, providerKeepsHome } from "../computer-idle.js";
 import { computerProviderDescriptor } from "../computer-provider-registry.js";
 import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
 import { managedLoopbackHost } from "../host/host-computer-protocol.js";
 import { HostComputerSandbox } from "../host/host-computer-sandbox.js";
+import { computerSignInClient } from "../sign-in/computer-sign-in.js";
+import { computerSignInToken } from "../sign-in/computer-sign-in-token.js";
 import {
   ConfiguredSandbox,
+  computerCreatedOnOwnConnection,
+  loadAccountComputerSettings,
   loadComputerOwnerSettings,
   loadComputerProviderSelection,
 } from "./configured-sandbox.js";
+import { RemoteDiskSandbox } from "./remote-disk-sandbox.js";
 import type { SandboxProviderOptions } from "./sandbox-factory.js";
 import { createSandboxProvider } from "./sandbox-factory.js";
 import { sandboxKindCapabilities } from "./sandbox-kind-capabilities.js";
 
 type ModeOptions = {
+  allowAccountWithoutDefault?: boolean;
   onChoiceRequested?: (userId: string) => Promise<void>;
   unavailableReason?: SandboxFallbackReason;
 };
@@ -62,7 +74,8 @@ export async function createRunSandbox(
   opts: SandboxProviderOptions &
     ModeOptions & {
       prisma?: PrismaClient;
-      secrets?: Pick<SecretStore, "load" | "onChange">;
+      secrets?: Pick<SecretStore, "load" | "put" | "onChange">;
+      remoteDiskHome?: RemoteDiskAgentHomeStore;
     },
 ): Promise<SandboxProvider> {
   const base = await createBaseRunSandbox(kind, opts);
@@ -75,12 +88,30 @@ export async function createRunSandbox(
     () => loadComputerProviderSelection(prisma, secrets, true),
     {
       onSecretChange: secrets.onChange?.bind(secrets),
-      loadOwn: (homeKey) => loadComputerOwnerSettings(prisma, secrets, homeKey, true),
-      createProvider: (settings) =>
-        createBaseRunSandbox(settings.provider, {
-          ...opts,
-          ...computerProviderDescriptor(settings.provider).verify(settings.values),
-        }),
+      baseKind: kind,
+      allowAccountWithoutDefault:
+        kind === "none" &&
+        !managedLoopbackHost({ url: opts.hostComputerUrl, token: opts.hostComputerToken }) &&
+        !opts.onChoiceRequested &&
+        !opts.unavailableReason &&
+        opts.allowAccountWithoutDefault === true,
+      loadOwn: (homeKey, actor) => loadComputerOwnerSettings(prisma, secrets, homeKey, true, actor),
+      loadOwnUser: (userId) => loadAccountComputerSettings(prisma, secrets, userId, true),
+      createdOnOwnConnection: (computer) => computerCreatedOnOwnConnection(prisma, computer),
+      createProvider: (settings) => {
+        const descriptor = computerProviderDescriptor(settings.provider);
+        const { grant, secretId } = settings;
+        const connection =
+          grant && secretId
+            ? descriptor.signedInOptions(
+                computerSignInToken(
+                  { prisma, secrets, client: computerSignInClient(settings.provider, opts) },
+                  { ...settings, grant, secretId },
+                ),
+              )
+            : descriptor.verify(settings.values);
+        return createBaseRunSandbox(settings.provider, { ...opts, ...connection });
+      },
     },
   );
   // Startup never waits on the secret store or a saved provider: routing rereads them on first use.
@@ -92,7 +123,11 @@ export async function createRunSandbox(
 
 async function createBaseRunSandbox(
   kind: string,
-  opts: SandboxProviderOptions & ModeOptions & { prisma?: PrismaClient },
+  opts: SandboxProviderOptions &
+    ModeOptions & {
+      prisma?: PrismaClient;
+      remoteDiskHome?: RemoteDiskAgentHomeStore;
+    },
 ): Promise<SandboxProvider> {
   if (kind === "desktop") {
     assertHostCommandsAllowed();
@@ -103,7 +138,7 @@ async function createBaseRunSandbox(
     });
   }
   const prisma = opts.prisma;
-  const primary = await createSandboxProvider(kind, {
+  const rawPrimary = await createSandboxProvider(kind, {
     ...opts,
     referenceInUse: prisma
       ? async (computer) =>
@@ -133,11 +168,7 @@ async function createBaseRunSandbox(
               screenUrl: null,
               screenGeneration: { increment: 1 },
               controlFence: { increment: 1 },
-              controlHolder: "none",
-              controlLeaseId: null,
-              controlUserId: null,
-              controlLeaseExpiresAt: null,
-              controlBotId: null,
+              ...RELEASED_CONTROL,
             },
           });
           if (quarantined.count === 0)
@@ -148,6 +179,9 @@ async function createBaseRunSandbox(
         }
       : opts.onUnsafeStop,
   });
+  const primary = opts.remoteDiskHome
+    ? new RemoteDiskSandbox(rawPrimary, opts.remoteDiskHome)
+    : rawPrimary;
   if (!prisma) return primary;
   const loopbackHost = managedLoopbackHost({
     url: opts.hostComputerUrl,
@@ -164,12 +198,13 @@ async function createBaseRunSandbox(
     ),
     loopbackHost || opts.onChoiceRequested ? nativeHostEnabled(prisma) : dockerHostEnabled(prisma),
     opts.onChoiceRequested
-      ? async (context) => {
+      ? async (context, purpose) => {
           const settings = await prisma.deploymentSettings.findUnique({
             where: { id: "default" },
             select: { computerHost: true },
           });
           if (settings?.computerHost === "docker") {
+            if (purpose === "preview") return kind !== "none";
             if (kind === "none")
               throw new ClientError(
                 "SERVICE_UNAVAILABLE",
@@ -177,18 +212,19 @@ async function createBaseRunSandbox(
                   readinessDetail[opts.unavailableReason ?? "supervisor-failed"],
                 "COMPUTER_HOST_UNAVAILABLE",
               );
-            return;
+            return true;
           }
           const owner =
             (await machineOwnerUserId(prisma)) === context.userId &&
             (await isSpaceOrganizationOwner(prisma, context));
+          if (purpose === "preview") return owner;
           if (!owner)
             throw new ClientError(
               "FORBIDDEN",
               "Máy bot chưa bật, nhờ chủ máy chọn Bảo mật dữ liệu",
               "COMPUTER_OWNER_CHOICE_REQUIRED",
             );
-          if (settings?.computerHost === "this-mac") return;
+          if (settings?.computerHost === "this-mac") return true;
           // A concurrent choice must win over the first-use marker.
           await runAsSystem("record the first local computer request", async () => {
             await prisma.deploymentSettings.upsert({
@@ -236,24 +272,36 @@ function nativeHostEnabled(prisma: PrismaClient) {
 
 export class HostAwareSandbox implements SandboxProvider {
   readonly pageBrowser?: SandboxProvider["pageBrowser"];
+  readonly configureBrowserEgress: NonNullable<SandboxProvider["configureBrowserEgress"]> = async (
+    computer,
+    route,
+    context,
+  ) => {
+    const provider = await this.open(computer, context);
+    return (await provider.configureBrowserEgress?.(computer, route, context)) ?? false;
+  };
 
   constructor(
     private readonly isolated: SandboxProvider,
     private readonly host: SandboxProvider,
     private readonly hostEnabled: (context?: AdapterContext) => Promise<boolean>,
-    private readonly checkMode?: (context: AdapterContext) => Promise<void>,
+    private readonly checkMode?: (
+      context: AdapterContext,
+      purpose: "preview" | "provision",
+    ) => Promise<boolean>,
   ) {
     if (isolated.pageBrowser || host.pageBrowser) {
-      this.pageBrowser = (computer, request, context) => {
+      this.pageBrowser = async (computer, request, context) => {
         const provider = this.route(computer);
-        return provider.pageBrowser
-          ? provider.pageBrowser(computer, request, context)
-          : Promise.resolve({
-              ok: false,
-              uncertain: false,
-              fallback: "computer_act",
-              error: "Page browser is unavailable on this computer.",
-            });
+        if (!provider.pageBrowser)
+          return {
+            ok: false,
+            uncertain: false,
+            fallback: "computer_act",
+            error: "Page browser is unavailable on this computer.",
+          };
+        await this.assertLocalAccess(computer, context);
+        return provider.pageBrowser(computer, request, context);
       };
     }
   }
@@ -286,12 +334,31 @@ export class HostAwareSandbox implements SandboxProvider {
     return this.route(computer);
   }
 
-  async assertProvisionAllowed(_homeKey: string, context: AdapterContext) {
-    await this.checkMode?.(context);
+  async previewComputer(homeKey: string, context: AdapterContext) {
+    const kind = await this.provisionKind(homeKey, context);
+    const provider = this.route({ kind });
+    const canOffer = await this.canOfferComputer(homeKey, context);
+    return {
+      kind,
+      graphical: provider.describe().capabilities.graphical,
+      pageBrowser: Boolean(
+        provider.pageBrowser ||
+          (canOffer && sandboxKindCapabilities(kind).unavailable && this.host.pageBrowser),
+      ),
+      canOffer,
+    };
   }
 
-  async provisionKind() {
-    const provider = (await this.hostEnabled()) ? this.host : this.isolated;
+  async canOfferComputer(_homeKey: string, context: AdapterContext) {
+    return this.checkMode?.(context, "preview");
+  }
+
+  async assertProvisionAllowed(_homeKey: string, context: AdapterContext) {
+    await this.checkMode?.(context, "provision");
+  }
+
+  async provisionKind(_homeKey?: string, context?: AdapterContext) {
+    const provider = (await this.hostEnabled(context)) ? this.host : this.isolated;
     return provider.describe().id;
   }
 
@@ -305,7 +372,7 @@ export class HostAwareSandbox implements SandboxProvider {
     context: AdapterContext,
   ) {
     const provider = (await this.hostEnabled(context)) ? this.host : this.isolated;
-    await this.checkMode?.(context);
+    await this.checkMode?.(context, "provision");
     const providerKind = provider.describe().id;
     return provider.provision(
       {
@@ -486,7 +553,57 @@ export class HostAwareSandbox implements SandboxProvider {
     return (await this.open(computer, context)).stop(computer, context, options);
   }
 
-  async destroy(computer: ComputerRef, context: AdapterContext) {
-    return (await this.open(computer, context)).destroy(computer, context);
+  async assertDestroyConnection(computer: ComputerRef, signal: AbortSignal) {
+    await this.route(computer).assertDestroyConnection?.(computer, signal);
+  }
+
+  async destroy(computer: ComputerRef, context: AdapterContext, options?: SandboxDestroyOptions) {
+    const provider = await this.open(computer, context);
+    return options
+      ? provider.destroy(computer, context, options)
+      : provider.destroy(computer, context);
+  }
+
+  resolveDevSandboxConnection(userId: string) {
+    return this.isolated.resolveDevSandboxConnection?.(userId) ?? Promise.resolve(null);
+  }
+
+  createDevSandbox(request: DevSandboxCreateRequest, context: AdapterContext) {
+    if (!this.isolated.createDevSandbox) {
+      return Promise.reject(new Error("Dev sandboxes are unavailable on this computer provider"));
+    }
+    return this.isolated.createDevSandbox(request, context);
+  }
+
+  execDevSandbox(
+    sandbox: DevSandboxRef,
+    request: DevSandboxCommandRequest,
+    context: AdapterContext,
+  ) {
+    if (!this.isolated.execDevSandbox) {
+      throw new Error("Dev sandboxes are unavailable on this computer provider");
+    }
+    return this.isolated.execDevSandbox(sandbox, request, context);
+  }
+
+  deleteDevSandbox(sandbox: DevSandboxRef, signal: AbortSignal) {
+    if (!this.isolated.deleteDevSandbox) {
+      return Promise.reject(new Error("Dev sandboxes are unavailable on this computer provider"));
+    }
+    return this.isolated.deleteDevSandbox(sandbox, signal);
+  }
+
+  saveDevTemplate(sandbox: DevSandboxRef, templateRef: string, context: AdapterContext) {
+    if (!this.isolated.saveDevTemplate) {
+      return Promise.reject(new Error("Dev sandbox templates are unavailable on this provider"));
+    }
+    return this.isolated.saveDevTemplate(sandbox, templateRef, context);
+  }
+
+  deleteDevTemplate(template: DevSandboxTemplateTarget, signal: AbortSignal) {
+    if (!this.isolated.deleteDevTemplate) {
+      return Promise.reject(new Error("Dev sandbox templates are unavailable on this provider"));
+    }
+    return this.isolated.deleteDevTemplate(template, signal);
   }
 }

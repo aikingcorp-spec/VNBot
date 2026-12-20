@@ -8,6 +8,16 @@ export type Panel =
   | null;
 export type RightPanelState = { panel: Panel; routineId?: string };
 
+/**
+ * Whether `ResizableSidePanel` should close `panel` on Escape.
+ * Covers read-only bot views (settings, pages, routines) when the computer window is not on top;
+ * form panels (`routine`, `create-group`) stay open so unsaved input isn't discarded, and
+ * `group-settings` handles Escape itself around in-flight saves.
+ */
+export function panelClosesOnEscape(panel: Panel, computerOpen: boolean): boolean {
+  return !computerOpen && (panel === "settings" || panel === "pages" || panel === "routines");
+}
+
 /** Panels that are safe to remember across reloads. */
 const durablePanels: readonly (string | null)[] = [
   "computer",
@@ -73,4 +83,24 @@ export function writeRightPanelState(key: string, panel: Panel, routineId?: stri
   } catch {
     // Restricted storage must not prevent opening or closing the panel.
   }
+}
+
+export function chatSettingsOpener(
+  userId: string | undefined,
+  currentSpaceId: string | undefined,
+  rightPanel: Pick<import("./use-right-panel").RightPanel, "openPanelInChat">,
+  openSpaceChat: (spaceId: string, path: string) => void,
+  navigate: (path: string) => void,
+) {
+  return function openChatSettings(kind: "bot" | "group", id: string, spaceId = currentSpaceId) {
+    const destKey = userId && spaceId ? rightPanelStorageKey(userId, spaceId, kind, id) : null;
+    const nextPanel = kind === "bot" ? "settings" : "group-settings";
+    const path = kind === "bot" ? `/app/${id}` : `/app/g/${id}`;
+    if (spaceId && spaceId !== currentSpaceId) {
+      if (destKey) writeRightPanelState(destKey, nextPanel);
+      openSpaceChat(spaceId, path);
+      return;
+    }
+    rightPanel.openPanelInChat(destKey, nextPanel, () => navigate(path));
+  };
 }

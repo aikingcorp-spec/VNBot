@@ -1,27 +1,37 @@
 import { createHash } from "node:crypto";
-import type { Actor, PageComment, PageReview } from "@rakazo/contracts";
+import type { ArtifactStore } from "@rakazo/adapter-kit";
+import type { Actor, PageComment, PageImageSource, PageReview, PageState } from "@rakazo/contracts";
 import { PageRevisionStatus } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   cancelPageGrantRequests,
   canPageRequestRevision,
+  findPageVersionImage,
+  GUEST_ROLE,
   IsolationError,
   lockPage,
   pageOwnerWhere,
   pageRevisionBotSelect,
   pageRevisionPendingCutoff,
+  pageVersionImages,
+  readPageState,
   runAsSystem,
+  savePageState,
   signalPage,
   signalPageUsers,
   verifiedPageAccount,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
+import { readPageImage } from "./pages.js";
 
 const LIST_SIZE = 40;
 const MAX_GRANTS = 50;
 const MAX_REVIEWER_COMMENTS_PER_HOUR = 30;
 
 type Db = Prisma.TransactionClient;
+/** Who reads a page: access depends on the account and Space alone. */
+type Viewer = Pick<Actor, "userId" | "spaceId">;
 type Dependencies = { prisma: PrismaClient; events: ThreadEvents };
 
 const grantWhere = (userId: string): Prisma.PageGrantWhereInput => ({
@@ -29,16 +39,36 @@ const grantWhere = (userId: string): Prisma.PageGrantWhereInput => ({
   user: verifiedPageAccount,
 });
 
-const reviewWhere = (userId: string): Prisma.PageWhereInput => ({
+function spaceViewer(actor: Viewer): Prisma.SpaceWhereInput {
+  return {
+    id: actor.spaceId,
+    deletingAt: null,
+    pausedAt: null,
+    memberships: {
+      some: {
+        userId: actor.userId,
+        member: { role: { not: GUEST_ROLE }, user: verifiedPageAccount },
+      },
+    },
+  };
+}
+
+const reviewWhere = (actor: Viewer): Prisma.PageWhereInput => ({
   visibility: "people",
-  grants: { some: grantWhere(userId) },
+  OR: [
+    { grants: { some: grantWhere(actor.userId) } },
+    {
+      space: { deletingAt: null, pausedAt: null },
+      spaceGrants: { some: { space: spaceViewer(actor) } },
+    },
+  ],
 });
 
-async function reviewAccess(db: Db, actor: Actor, pageId: string, ownerOnly = false) {
+async function reviewAccess(db: Db, actor: Viewer, pageId: string, ownerOnly = false) {
   const { userId, spaceId } = actor;
   const owner = pageOwnerWhere(actor);
   const page = await db.page.findFirst({
-    where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] },
+    where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(actor)] },
     select: {
       id: true,
       userId: true,
@@ -47,6 +77,10 @@ async function reviewAccess(db: Db, actor: Actor, pageId: string, ownerOnly = fa
       title: true,
       visibility: true,
       currentVersion: true,
+      spaceGrants: {
+        where: { space: spaceViewer(actor) },
+        select: { firstVersion: true, interact: true },
+      },
       grants: {
         where: grantWhere(userId),
         orderBy: [{ firstVersion: "asc" }, { id: "asc" }],
@@ -57,15 +91,17 @@ async function reviewAccess(db: Db, actor: Actor, pageId: string, ownerOnly = fa
   });
   if (!page) throw new IsolationError();
   const isOwner = page.userId === userId && page.spaceId === spaceId;
-  const grant = page.grants[0];
-  if (!isOwner && (page.visibility !== "people" || !grant)) throw new IsolationError();
-  return { page, owner: isOwner, grant: isOwner ? undefined : grant };
+  const direct = page.grants[0];
+  const shared = !isOwner && !direct ? page.spaceGrants[0] : undefined;
+  if (!isOwner && (page.visibility !== "people" || (!direct && !shared)))
+    throw new IsolationError();
+  return { page, owner: isOwner, grant: isOwner ? undefined : direct, shared };
 }
 type Access = Awaited<ReturnType<typeof reviewAccess>>;
 
 export function readPageReview<T>(
   prisma: PrismaClient,
-  actor: Actor,
+  actor: Viewer,
   pageId: string,
   work: (tx: Db, access: Access) => Promise<T>,
   ownerOnly = false,
@@ -88,7 +124,9 @@ export function writePageReview<T>(
     prisma.$transaction(async (tx) => {
       await reviewAccess(tx, actor, pageId, ownerOnly);
       await lockPage(tx, pageId);
-      return work(tx, await reviewAccess(tx, actor, pageId, ownerOnly));
+      const access = await reviewAccess(tx, actor, pageId, ownerOnly);
+      if (access.shared && !access.shared.interact) throw new IsolationError();
+      return work(tx, access);
     }),
   );
 }
@@ -96,7 +134,7 @@ export function writePageReview<T>(
 export function listPageReviews(prisma: PrismaClient, actor: Actor, cursor?: string) {
   return runAsSystem("list pages granted to this account", async () => {
     const rows = await prisma.page.findMany({
-      where: { ...reviewWhere(actor.userId), ...(cursor ? { id: { lt: cursor } } : {}) },
+      where: { ...reviewWhere(actor), ...(cursor ? { id: { lt: cursor } } : {}) },
       select: { id: true, title: true },
       orderBy: { id: "desc" },
       take: LIST_SIZE + 1,
@@ -116,22 +154,142 @@ export function getPageReview(
   return readPageReview(prisma, actor, pageId, async (tx, access) => {
     const { page, owner, grant } = access;
     const reviewed = version ?? page.currentVersion;
-    if (reviewed < (grant?.firstVersion ?? 1)) throw new IsolationError();
+    if (reviewed < (grant?.firstVersion ?? access.shared?.firstVersion ?? 1))
+      throw new IsolationError();
     const stored = await tx.pageVersion.findUnique({
       where: { pageId_version: { pageId, version: reviewed } },
-      select: { title: true, code: true },
+      select: { id: true, title: true, code: true, images: true },
     });
     if (!stored) throw new IsolationError();
+    const latest = reviewed === page.currentVersion;
     return {
       id: pageId,
-      title: reviewed === page.currentVersion ? page.title : stored.title,
+      title: latest ? page.title : stored.title,
       code: stored.code,
+      images: pageVersionImages(stored),
       currentVersion: page.currentVersion,
       version: reviewed,
       owner,
-      canRequestRevision: await canPageRequestRevision(tx, page),
+      canRequestRevision: !access.shared && (await canPageRequestRevision(tx, page)),
+      ...(access.shared && !access.shared.interact ? { readOnly: true } : {}),
+      ...(latest && (!access.shared || access.shared.interact)
+        ? { readerState: await readPageState(tx, pageId, actor.userId) }
+        : {}),
     };
   });
+}
+
+export async function savePageReaderState(
+  prisma: PrismaClient,
+  actor: Actor,
+  pageId: string,
+  values: PageState,
+) {
+  await writePageReview(prisma, actor, pageId, (tx, { page }) =>
+    savePageState(tx, page, actor.userId, values),
+  );
+  return { ok: true as const };
+}
+
+export async function getPageImage(
+  deps: { prisma: PrismaClient; artifacts: ArtifactStore },
+  actor: Actor,
+  { pageId, version, imageId }: { pageId: string; version: number; imageId: string },
+): Promise<PageImageSource> {
+  const image = await readPageReview(deps.prisma, actor, pageId, async (tx, { grant, shared }) => {
+    if (version < (grant?.firstVersion ?? shared?.firstVersion ?? 1)) throw new IsolationError();
+    const stored = await tx.pageVersion.findUnique({
+      where: { pageId_version: { pageId, version } },
+      select: { id: true, pageId: true, images: true },
+    });
+    const image = stored ? await findPageVersionImage(tx, stored, imageId) : null;
+    if (!image) throw new IsolationError();
+    return image;
+  });
+  return readPageImage(deps.artifacts, actor, image);
+}
+
+async function eligibleSpaces(tx: Db, actor: Actor) {
+  const source = await tx.space.findFirst({
+    where: spaceViewer(actor),
+    select: { organizationId: true },
+  });
+  if (!source) return [];
+  return tx.space.findMany({
+    where: {
+      ...spaceViewer(actor),
+      organizationId: source.organizationId,
+      id: { not: actor.spaceId },
+    },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+export function pageSpaceAccess(prisma: PrismaClient, actor: Actor, pageId: string) {
+  return readPageReview(
+    prisma,
+    actor,
+    pageId,
+    async (tx, { page }) => {
+      if (page.visibility !== "people") return [];
+      const spaces = await eligibleSpaces(tx, actor);
+      const active = await tx.pageSpaceGrant.findMany({ where: { pageId } });
+      const grants = new Map(
+        active.map((row) => [
+          row.spaceId,
+          row.interact ? ("interact" as const) : ("view" as const),
+        ]),
+      );
+      const options = spaces.map((space) => ({
+        ...space,
+        available: true,
+        access: grants.get(space.id) ?? null,
+      }));
+      for (const [id, access] of grants) {
+        if (!spaces.some((space) => space.id === id))
+          options.push({ id, name: "", available: false, access });
+      }
+      return options;
+    },
+    true,
+  );
+}
+
+export async function setPageSpaceAccess(
+  { prisma, events }: Dependencies,
+  actor: Actor,
+  {
+    pageId,
+    spaceId,
+    access,
+  }: { pageId: string; spaceId: string; access: "view" | "interact" | null },
+) {
+  await writePageReview(
+    prisma,
+    actor,
+    pageId,
+    async (tx, { page }) => {
+      if (page.visibility !== "people") throw new IsolationError();
+      if (access === null) {
+        if (!(await tx.pageSpaceGrant.deleteMany({ where: { pageId, spaceId } })).count)
+          throw new IsolationError();
+        return;
+      }
+      if (!(await eligibleSpaces(tx, actor)).some((s) => s.id === spaceId))
+        throw new IsolationError();
+      const interact = access === "interact";
+      await tx.pageSpaceGrant.upsert({
+        where: { pageId_spaceId: { pageId, spaceId } },
+        create: { pageId, spaceId, interact, firstVersion: page.currentVersion },
+        update: { interact },
+      });
+    },
+    true,
+  );
+  await signalPageUsers(events, [actor.userId]);
+  await bestEffort("refresh shared pages", events.publishSpaceChange?.(spaceId, "pages"));
+  return { ok: true as const };
 }
 
 export function getPageGrants(prisma: PrismaClient, actor: Actor, pageId: string) {
@@ -232,8 +390,9 @@ export function pageComments(
   actor: Actor,
   { pageId, cursor }: { pageId: string; cursor?: string },
 ): Promise<{ items: PageComment[]; nextCursor: string | null }> {
-  return readPageReview(prisma, actor, pageId, async (tx, { grant }) => {
-    const where = { pageId, version: { gte: grant?.firstVersion ?? 1 } };
+  return readPageReview(prisma, actor, pageId, async (tx, { grant, shared }) => {
+    if (shared && !shared.interact) throw new IsolationError();
+    const where = { pageId, version: { gte: grant?.firstVersion ?? shared?.firstVersion ?? 1 } };
     const after = cursor
       ? await tx.pageComment.findFirst({
           where: { ...where, id: cursor },
@@ -387,11 +546,11 @@ export async function resolvePageComment(
   actor: Actor,
   { pageId, commentId, resolved }: { pageId: string; commentId: string; resolved: boolean },
 ) {
-  await writePageReview(prisma, actor, pageId, async (tx, { owner, grant }) => {
+  await writePageReview(prisma, actor, pageId, async (tx, { owner, grant, shared }) => {
     const where = {
       id: commentId,
       pageId,
-      version: { gte: grant?.firstVersion ?? 1 },
+      version: { gte: grant?.firstVersion ?? shared?.firstVersion ?? 1 },
       ...(owner ? {} : { authorId: actor.userId }),
     };
     const row = await tx.pageComment.findFirst({ where, select: { resolvedAt: true } });

@@ -4,6 +4,7 @@ import {
   ATTACHMENT_ARCHIVE_MIME_TYPES,
   ATTACHMENT_AUDIO_MIME_TYPES,
   ATTACHMENT_IMAGE_MIME_TYPES,
+  ATTACHMENT_MAX_BYTES,
   appContract,
   artifactPreviewKind,
   attachmentMaxCount,
@@ -11,6 +12,7 @@ import {
   isAttachmentArchiveMimeType,
   isAttachmentAudioMimeType,
   MessageBlock,
+  preloadsAttachmentVideo,
 } from "../index.js";
 
 describe("attachment contracts", () => {
@@ -88,5 +90,14 @@ describe("attachment contracts", () => {
     expect(artifactPreviewKind("video/mp4")).toBe("video");
     expect(artifactPreviewKind("application/pdf")).toBe("pdf");
     expect(artifactPreviewKind("image/png")).toBe("image");
+  });
+});
+
+describe("preloadsAttachmentVideo", () => {
+  it("loads a clip up to the upload limit on view, and a bigger or bot-rendered one on Play", () => {
+    expect(preloadsAttachmentVideo(undefined)).toBe(true);
+    expect(preloadsAttachmentVideo(ATTACHMENT_MAX_BYTES)).toBe(true);
+    expect(preloadsAttachmentVideo(ATTACHMENT_MAX_BYTES + 1)).toBe(false);
+    expect(preloadsAttachmentVideo(40 * 1024 * 1024)).toBe(false);
   });
 });

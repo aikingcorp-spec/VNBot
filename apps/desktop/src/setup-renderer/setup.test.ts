@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ES_MESSAGES } from "../main/locales/es.js";
 import { HE_MESSAGES } from "../main/locales/he.js";
 import { PL_MESSAGES } from "../main/locales/pl.js";
+import { VI_MESSAGES } from "../main/locales/vi.js";
 
 type DesktopSetupResult = Awaited<ReturnType<RakazoSetup["save"]>>;
 
@@ -31,7 +32,7 @@ const setupBody = readFileSync(path.join(srcDir, "setup.html"), "utf8").match(
 const setupScript = readFileSync(path.join(srcDir, "setup.js"), "utf8");
 
 function stackState(phase: DesktopLocalStackState["phase"]): DesktopLocalStackState {
-  return { phase, message: null, output: [], layerBytes: {}, imageTag: "v0.0.0" };
+  return { phase, message: null, output: [], layerBytes: {}, layerTotals: {}, imageTag: "v0.0.0" };
 }
 
 function element<T extends HTMLElement>(id: string): T {
@@ -59,15 +60,14 @@ function submitForm(): void {
 }
 
 interface Harness {
+  diagnostics: ReturnType<typeof vi.fn<(copy: boolean) => Promise<unknown>>>;
   /** The oldest pending `test` call's deferred, for settling one check by handle. */
   nextCheck: () => Deferred<DesktopReachability>;
   /** Resolves the oldest pending `test` call, in call order. */
   resolveCheck: (result: DesktopReachability) => void;
   /** What every `stack.start` call this mount receives resolves with. */
   startResult: Deferred<DesktopLocalStackState>;
-  /** How many times `stack.start` was called. */
   starts: () => number;
-  /** Links passed to `openLink`. */
   links: string[];
   /** Resolves the oldest pending `state` call, in call order. */
   resolveAppState: (saved: DesktopSetup | null) => void;
@@ -77,7 +77,6 @@ interface Harness {
   rejectStackState: (reason: unknown) => void;
   /** Delivers a pushed stack state the way the `desktop.setup.stack.changed` push does. */
   pushStackState: (state: DesktopLocalStackState) => void;
-  /** Payloads received by `save`. */
   saves: DesktopSetup[];
   /** Resolves the oldest pending `save` call, in call order. */
   resolveSave: (result: DesktopSetupResult) => void;
@@ -106,8 +105,11 @@ function mount(
   const links: string[] = [];
   let starts = 0;
 
-  const bridge: RakazoSetup = {
+  const diagnostics = vi.fn<(copy: boolean) => Promise<unknown>>();
+  const bridge: RakazoSetup & { diagnostics: typeof diagnostics } = {
+    diagnostics,
     platform,
+    thisComputer: true,
     locale,
     state: () => {
       const call = deferred<DesktopSetupState>();
@@ -173,6 +175,7 @@ function mount(
     ...(emailGate ? { emailGate: true } : {}),
   });
   return {
+    diagnostics,
     nextCheck: () => {
       const call = checkCalls.shift();
       if (call === undefined) throw new Error("no connection check is pending");
@@ -220,6 +223,65 @@ describe("setup", () => {
     delete (window as { rakazoSetup?: RakazoSetup }).rakazoSetup;
   });
 
+  it("shows the recovery step and exact support text before allowing copy", async () => {
+    const ui = mount(null, { ...ENGLISH, lang: "vi" });
+    await flush();
+    ui.resolveStackState({ ...stackState("failed"), message: "Không tạo được cơ sở dữ liệu." });
+    await flush();
+    const report = {
+      api: "down",
+      database: "unknown",
+      worker: "unknown",
+      remote: "up",
+      startupRecovery: "free-space",
+      supportText: "VNBot Desktop\nStartup stage: initdb\nSystem code: ENOSPC",
+    };
+    const pending = deferred<typeof report>();
+    ui.diagnostics.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(report);
+    const panel = element<HTMLDetailsElement>("diagnosis");
+    const copy = element<HTMLButtonElement>("diagnosis-copy");
+    expect(panel.hidden).toBe(false);
+    panel.open = true;
+    panel.dispatchEvent(new Event("toggle"));
+    expect(copy.disabled).toBe(true);
+    pending.resolve(report);
+    await flush();
+    expect(element("diagnosis-preview").textContent).toBe(report.supportText);
+    expect(panel.textContent).toContain("Giải phóng dung lượng");
+    expect(panel.textContent).toContain("kết nối AI");
+    expect(ui.diagnostics.mock.calls).toEqual([[false]]);
+    copy.click();
+    await flush();
+    expect(ui.diagnostics.mock.calls).toEqual([[false], [true]]);
+    expect(element("diagnosis-result").textContent).toContain("Đã sao chép");
+    selectMode("existing");
+    expect(panel.open).toBe(false);
+    expect(element("diagnosis-preview").textContent).toBe("");
+    expect(copy.disabled).toBe(true);
+  });
+
+  it("keeps copy disabled if a previous check finishes after the new one fails", async () => {
+    const ui = mount(null);
+    await flush();
+    ui.resolveStackState(stackState("failed"));
+    await flush();
+    const previous = deferred<unknown>();
+    ui.diagnostics.mockReturnValueOnce(previous.promise).mockResolvedValue(null);
+    const panel = element<HTMLDetailsElement>("diagnosis");
+    panel.open = true;
+    panel.dispatchEvent(new Event("toggle"));
+    panel.open = false;
+    panel.dispatchEvent(new Event("toggle"));
+    panel.open = true;
+    panel.dispatchEvent(new Event("toggle"));
+    await flush();
+    previous.resolve({ supportText: "Old report" });
+    await flush();
+    expect(panel.textContent).toContain("Could not check VNBot.");
+    expect(element("diagnosis-preview").textContent).toBe("");
+    expect(element<HTMLButtonElement>("diagnosis-copy").disabled).toBe(true);
+  });
+
   it("A16 opens the confirmed Cloud destination even while the local stack is ready", async () => {
     const ui = mount(
       { mode: "existing", serverUrl: CLOUD_URL },
@@ -249,6 +311,20 @@ describe("setup", () => {
     ui.resolveAppState(null);
     await flush();
     expect(ui.saves).toEqual([{ mode: "new", serverUrl: DEFAULT_LOCAL_URL }]);
+  });
+
+  it("waits for email on the first Vietnamese launch before starting this computer", async () => {
+    const ui = mount(null, { lang: "vi", dir: "ltr", messages: VI_MESSAGES }, true, true, "darwin");
+    await flush();
+    ui.resolveStackState(stackState("idle"));
+    await flush();
+    expect(document.querySelector(".heading")?.textContent).toBe("Chào mừng đến với VNBot");
+    expect(element("panel-email").hidden).toBe(false);
+    expect(document.activeElement).toBe(element("setup-email"));
+    expect(element("continue").textContent).toBe("Tiếp tục");
+    expect(element("status").textContent).toBe("");
+    expect(ui.sentEmails).toEqual([]);
+    expect(ui.starts()).toBe(0);
   });
 
   it("asks for an email code before this computer can start", async () => {
@@ -305,6 +381,44 @@ describe("setup", () => {
     ui.resolveCheck({ ok: true, url: "https://two.example" });
     await flush();
     expect(status.textContent).toBe("VNBot answered at https://two.example.");
+  });
+
+  it("keeps remote setup selected while a local server is ready", async () => {
+    const saved = {
+      mode: "existing",
+      serverUrl: "https://remote.example",
+      headers: { "X-Gate": "example" },
+    } as const;
+    const ui = mount(saved);
+    await flush();
+    ui.resolveStackState(stackState("ready"));
+    ui.pushStackState(stackState("ready"));
+    await flush();
+    expect(element<HTMLInputElement>("mode-existing").checked).toBe(true);
+    expect(element("panel-existing").hidden).toBe(false);
+    submitForm();
+    await flush();
+    expect(ui.saves).toEqual([saved]);
+    expect(ui.starts()).toBe(0);
+  });
+
+  it("keeps remote setup selected while a local server is ready", async () => {
+    const saved = {
+      mode: "existing",
+      serverUrl: "https://remote.example",
+      headers: { "X-Gate": "example" },
+    } as const;
+    const ui = mount(saved);
+    await flush();
+    ui.resolveStackState(stackState("ready"));
+    ui.pushStackState(stackState("ready"));
+    await flush();
+    expect(element<HTMLInputElement>("mode-existing").checked).toBe(true);
+    expect(element("panel-existing").hidden).toBe(false);
+    submitForm();
+    await flush();
+    expect(ui.saves).toEqual([saved]);
+    expect(ui.starts()).toBe(0);
   });
 
   it("does not clear an unrelated save error when an address is edited", async () => {
@@ -747,6 +861,44 @@ describe("setup", () => {
       await flush();
       expect(element("stack-detail").textContent).toBe(template.replace("{size}", size));
     }
+  });
+
+  it("measures downloads of a known size against their total and leaves unsized ones out", async () => {
+    const ui = await boot(null, ENGLISH);
+    selectMode("new");
+    submitForm();
+    ui.startResult.resolve({
+      ...stackState("pulling"),
+      layerBytes: { server: 5e6, runtime: 0, database: 3e8 },
+      layerTotals: { server: 9.7e7, runtime: 2e7 },
+    });
+    await flush();
+    expect(element("stack-detail").textContent).toBe("5 MB of 117 MB");
+    expect(element("stack-progress").getAttribute("aria-valuenow")).toBe("22.6");
+  });
+
+  it("moves the bar back when a download's size arrives after another has progressed", async () => {
+    const ui = await boot(null, ENGLISH);
+    selectMode("new");
+    submitForm();
+    ui.startResult.resolve({
+      ...stackState("pulling"),
+      layerBytes: { server: 5e7 },
+      layerTotals: { server: 1e8 },
+    });
+    await flush();
+    expect(element("stack-progress").getAttribute("aria-valuenow")).toBe("50.0");
+
+    const later = {
+      ...stackState("pulling"),
+      layerBytes: { server: 5e7, runtime: 0 },
+      layerTotals: { server: 1e8, runtime: 1e8 },
+    };
+    ui.pushStackState(later);
+    await flush();
+    ui.resolveStackState(later);
+    await flush();
+    expect(element("stack-progress").getAttribute("aria-valuenow")).toBe("35.0");
   });
 
   it("renders Polish setup controls and interpolates connection and download status", async () => {

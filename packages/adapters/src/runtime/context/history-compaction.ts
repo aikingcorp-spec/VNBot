@@ -1,6 +1,6 @@
 import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@rakazo/adapter-kit";
 import { historyCompactJob } from "@rakazo/adapter-kit";
-import { blocksToAgentHistoryText, botMessageContext } from "@rakazo/core";
+import { blocksToAgentHistoryText, botMessageContext, sliceWellFormed } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import { getLogger, unwrapJobPayload } from "@rakazo/logging";
@@ -15,6 +15,7 @@ import {
   historyCompactionInstructions,
   historyCompactionPrompt,
   MAX_COMPACTED_SUMMARY_CHARS,
+  TRUNCATED_TRANSCRIPT_MESSAGE_NOTE,
 } from "./history-compaction.prompt.js";
 import {
   loadBotNames,
@@ -63,6 +64,7 @@ export type CompactedHistoryMessage = {
   /** Set on a message by someone other than this bot or a direct chat's user; see AgentRunRequest.history. */
   speaker?: string;
   segments?: AgentRunRequest["history"][number]["segments"];
+  transcript?: string;
   /** Still waiting for its own run: covered by the summary check, never sent as history. */
   waiting?: boolean;
 };
@@ -218,7 +220,9 @@ export async function compactHistory(
   requesterId?: string,
 ): Promise<void> {
   const thread = await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
-  if (!thread.botId) return;
+  const botId = thread.botId ?? thread.memberBotId;
+  if (!botId) return;
+  const isPrivateMemberThread = Boolean(thread.memberUserId || thread.memberBotId);
   // The member whose turn asked for the summary pays for it, as for the turn. One who has since
   // left pays nothing: the next member's turn asks again.
   if (
@@ -326,7 +330,7 @@ export async function compactHistory(
   // bot that has since been archived or that relayed a message here.
   const authorBotId = (message: (typeof batch)[number]) =>
     message.role === "bot"
-      ? (message.botId ?? thread.botId!)
+      ? (message.botId ?? botId)
       : message.role === "user"
         ? botMessageContext(storedMessageBlocks(message))?.fromBotId
         : undefined;
@@ -347,7 +351,12 @@ export async function compactHistory(
     (message) => `${speaker(message)}: ${blocksToAgentHistoryText(storedMessageBlocks(message))}`,
   );
   let transcript = transcriptParts.join("\n\n");
-  if (transcript.length > MAX_TRANSCRIPT_CHARS) {
+  // Escaping a prior summary can leave less room than the raw transcript limit.
+  const transcriptBudget = Math.min(
+    MAX_TRANSCRIPT_CHARS,
+    MAX_SUMMARIZE_PROMPT_CHARS - historyCompactionPrompt(previousSummary, "").length,
+  );
+  if (transcript.length > transcriptBudget) {
     if (bootstrappingLocalSummary) {
       logHistoryCompactPermanentFailure(threadId, "legacy_transcript_too_large");
       return;
@@ -356,16 +365,28 @@ export async function compactHistory(
     let transcriptLength = 0;
     for (const part of transcriptParts) {
       const separatorLength = fittingParts.length === 0 ? 0 : 2;
-      if (transcriptLength + separatorLength + part.length > MAX_TRANSCRIPT_CHARS) break;
+      if (transcriptLength + separatorLength + part.length > transcriptBudget) break;
       fittingParts.push(part);
       transcriptLength += separatorLength + part.length;
     }
     if (fittingParts.length === 0) {
-      logHistoryCompactPermanentFailure(threadId, "message_exceeds_transcript_budget");
-      return;
+      const oversized = transcriptParts[0]!;
+      const marker = `\n\n${TRUNCATED_TRANSCRIPT_MESSAGE_NOTE}`;
+      const prefixBudget = transcriptBudget - marker.length;
+      if (prefixBudget > 0) {
+        batch = batch.slice(0, 1);
+        transcript = `${sliceWellFormed(oversized, prefixBudget)}${marker}`;
+        getLogger().warn("history.compact truncated oversized message", {
+          "thread.id": threadId,
+          "history.compact.message_seq": batch[0]!.seq,
+          "history.compact.message_chars": oversized.length,
+          "history.compact.max_transcript_chars": transcriptBudget,
+        });
+      }
+    } else {
+      batch = batch.slice(0, fittingParts.length);
+      transcript = fittingParts.join("\n\n");
     }
-    batch = batch.slice(0, fittingParts.length);
-    transcript = fittingParts.join("\n\n");
   }
   const prompt = historyCompactionPrompt(previousSummary, transcript);
   if (prompt.length > MAX_SUMMARIZE_PROMPT_CHARS) {
@@ -382,7 +403,7 @@ export async function compactHistory(
   // advance the cursor past messages that are then lost from both stores. Skip instead.
   const deploymentFallback = resolveDeploymentModel();
   // Departure hands a shared thread to the Space's owner, so this is always a member.
-  const { spaceId, botId } = thread;
+  const { spaceId } = thread;
   const userId = requesterId ?? thread.userId;
   const resolveModel = deps.resolveModel;
   if (modelCreditOfferings() && !resolveModel)
@@ -418,7 +439,7 @@ export async function compactHistory(
   let runtimeReportedFailure = false;
   for await (const event of deps.runtime.run(
     {
-      botId: thread.botId,
+      botId,
       threadId,
       runId: `compact:${threadId}:${fromSeqExclusive}`,
       usageOperationKind: "compaction",
@@ -426,7 +447,7 @@ export async function compactHistory(
         await recordUsage(deps.prisma, event, {
           spaceId: thread.spaceId,
           userId,
-          botId: thread.botId!,
+          botId,
           operationId: `compact:${threadId}:${fromSeqExclusive}`,
           operationKind: "compaction",
         });
@@ -452,7 +473,7 @@ export async function compactHistory(
       await recordUsage(deps.prisma, event, {
         spaceId: thread.spaceId,
         userId,
-        botId: thread.botId,
+        botId,
         operationId: `compact:${threadId}:${fromSeqExclusive}`,
         operationKind: "compaction",
       });
@@ -509,12 +530,15 @@ export async function compactHistory(
   if (advanced.count === 0) return;
 
   // Local compaction is first-party behavior and must not depend on an optional external store.
+  // Private member chats never write summaries to Space-owned external semantic memory.
   // Saving only after the compare-and-set also prevents losing workers from creating duplicates.
   let semanticMemory: ConfiguredMemoryProvider | null = null;
-  try {
-    semanticMemory = await deps.memoryProviders.resolve(thread.spaceId);
-  } catch (error) {
-    getLogger().error("Failed to load semantic memory provider for history compaction", error);
+  if (!isPrivateMemberThread) {
+    try {
+      semanticMemory = await deps.memoryProviders.resolve(thread.spaceId);
+    } catch (error) {
+      getLogger().error("Failed to load semantic memory provider for history compaction", error);
+    }
   }
   let externalSaveAttempted = false;
   const memoryContext = {
@@ -522,7 +546,7 @@ export async function compactHistory(
     traceId: `history-compact:${threadId}`,
     spaceId: thread.spaceId,
     userId,
-    botId: thread.botId,
+    botId,
     signal: new AbortController().signal,
   };
   if (semanticMemory) {
@@ -532,7 +556,7 @@ export async function compactHistory(
         {
           content: summary,
           scope: "isolated",
-          botId: thread.botId,
+          botId,
           source: { kind: "history", generation: previousGeneration },
         },
         memoryContext,
@@ -563,7 +587,7 @@ export async function compactHistory(
   ) {
     try {
       const removed = await semanticMemory.provider.purgeHistory(
-        { botId: thread.botId, threadId, generations: [previousGeneration] },
+        { botId, threadId, generations: [previousGeneration] },
         memoryContext,
       );
       if (!removed.ok) {

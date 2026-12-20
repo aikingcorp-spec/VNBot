@@ -1,24 +1,19 @@
-import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/native";
+import { ChatMarkdown, LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/native";
 import type { Bot, BotTemplateListing } from "@rakazo/contracts";
 import { isBotTemplateChanged } from "@rakazo/contracts";
-import { botTemplateApps, catalogSkillLabel, formatCron, templateSkillChanges } from "@rakazo/core";
-import { cronLabels } from "@rakazo/i18n/cron";
+import { catalogSkillLabel, templateSkillChanges } from "@rakazo/core";
+import { botTemplateCopy } from "@rakazo/i18n/bot-template-copy";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import type { ReactNode } from "react";
-import { useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
+import { BotTemplateAdds } from "../../components/bots/bot-template-adds";
 import { BotTemplateIcon } from "../../components/bots/bot-template-icon";
-import { ConnectorIcon } from "../../components/integrations/connector-icon";
-import { SkillSymbol } from "../../components/integrations/skill-symbol";
 import { NativeActionButton } from "../../components/native/native-action-button";
-import { NativeSymbol } from "../../components/native/native-symbol";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
+import { SettingsScreen } from "../../components/settings/settings-screen";
+import { LoadFailure } from "../../components/ui/load-failure";
+import { LoadingIndicator } from "../../components/ui/loading-indicator";
 import { errorText } from "../../lib/api/user-error";
-import { botTemplateCopy } from "../../lib/bots/bot-template-copy";
-import { useUiLocale } from "../../lib/i18n/i18n";
-import { useSideInsets } from "../../lib/layout/side-insets";
 import {
   native,
   useMobileTokens,
@@ -35,43 +30,28 @@ import { openFromSettingsSheet } from "../../lib/settings/settings-sheet";
 /** One template: what it sends, what it adds, and the apps it works with. */
 export default function BotTemplateScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const sideInsets = useSideInsets();
   const styles = useThemedStyles(createStyles);
-  const tokens = useMobileTokens();
   const { t } = useLingui();
   const templates = useScreenQuery(rpcQuery("bots/templates"));
   const template = templates.data?.find((item) => item.id === id);
 
   return (
-    <ScrollView
-      style={[styles.screen, sideInsets]}
-      contentContainerStyle={styles.content}
-      contentInsetAdjustmentBehavior="automatic"
-    >
+    <SettingsScreen contentContainerStyle={styles.content}>
       {template ? (
         <TemplateDetail template={template} onChanged={() => void templates.refetch()} />
       ) : templates.isPending ? (
-        <ActivityIndicator color={tokens.mutedForeground} accessibilityLabel={t`Loading…`} />
+        <LoadingIndicator accessibilityLabel={t`Loading…`} />
       ) : templates.isError ? (
-        <View style={styles.failure}>
-          <Text style={styles.secondary}>
-            {errorText(templates.error, t`Could not load templates`)}
-          </Text>
-          <NativeActionButton
-            fill={false}
-            label={t`Retry`}
-            onPress={() => void templates.refetch()}
-            prominence="secondary"
-          />
-        </View>
+        <LoadFailure
+          message={errorText(templates.error, t`Could not load templates`)}
+          onRetry={() => void templates.refetch()}
+        />
       ) : (
         <Text style={styles.secondary}>{t`This template is no longer available.`}</Text>
       )}
-    </ScrollView>
+    </SettingsScreen>
   );
 }
-
-type AddedRow = { key: string; title: string; detail: string; body: string; icon: ReactNode };
 
 function TemplateDetail({
   template,
@@ -86,46 +66,16 @@ function TemplateDetail({
   const tokens = useMobileTokens();
   const colorScheme = useResolvedAppearance();
   const { t } = useLingui();
-  const locale = useUiLocale();
   const { name, summary, sample } = botTemplateCopy(template);
   const { botId } = template;
   const changes = template.previous && templateSkillChanges(template.previous, template);
   const askInstructions =
     template.instructionsChanged ?? template.previous?.instructions !== template.instructions;
   const copySkill = useSave({
-    save: (name: string, send) => send("bots/copyOfficialSkill", { botId: botId!, name }),
+    save: (skill: { botId: string; name: string }, send) => send("bots/copyOfficialSkill", skill),
     stale: [rpcQuery("bots/templates").queryKey],
     onFailed: (err) => Alert.alert(t`Chưa tạo được bản của tôi`, errorText(err, t`Thử lại`)),
   });
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const catalog = useScreenQuery(rpcQuery("connections/catalog", {}), {
-    enabled: template.apps.length > 0,
-  });
-  const apps = botTemplateApps(template, catalog.data ?? []);
-  const labels = cronLabels(locale);
-  const rows: AddedRow[] = [
-    {
-      key: "bot",
-      title: name,
-      detail: t`Instructions`,
-      body: template.instructions,
-      icon: <NativeSymbol ios="text.alignleft" android="reader-outline" size={16} />,
-    },
-    ...template.skills.map((skill) => ({
-      key: `skill:${skill.name}`,
-      title: catalogSkillLabel(skill.name),
-      detail: t`Skill`,
-      body: skill.body,
-      icon: <SkillSymbol size={16} />,
-    })),
-    ...template.routines.map((routine, index) => ({
-      key: `routine:${index}`,
-      title: routine.name,
-      detail: t`${ph({ schedule: routine.crons.map((cron) => formatCron(cron, labels)).join(", ") })}, paused until you turn it on`,
-      body: routine.prompt,
-      icon: <NativeSymbol ios="clock" android="time-outline" size={16} />,
-    })),
-  ];
 
   function openBot(bot: Pick<Bot, "id" | "name">) {
     // The chat is not a settings page, so it opens on the root stack once the sheet closes.
@@ -174,12 +124,12 @@ function TemplateDetail({
     },
     onFailed: (cause, { existingId, update }) => {
       if (!navigation.isFocused()) return;
-      if (update) Alert.alert(t`Không cập nhật được bot`, errorText(cause, t`Thử lại`));
-      else if (existingId) Alert.alert(t`Could not load bot`, errorText(cause, t`Try again.`));
-      else if (isBotTemplateChanged(cause)) {
+      if (isBotTemplateChanged(cause)) {
         Alert.alert(t`This template was just updated. Check it again.`);
         onChanged();
-      } else Alert.alert(t`Could not create the bot`, errorText(cause, t`Try again.`));
+      } else if (update) Alert.alert(t`Không cập nhật được bot`, errorText(cause, t`Thử lại`));
+      else if (existingId) Alert.alert(t`Could not load bot`, errorText(cause, t`Try again.`));
+      else Alert.alert(t`Could not create the bot`, errorText(cause, t`Try again.`));
     },
   });
 
@@ -193,6 +143,9 @@ function TemplateDetail({
           </Text>
           <Text style={styles.secondary}>{summary}</Text>
           {template.accessLabel && <Text style={styles.secondary}>{template.accessLabel}</Text>}
+          {template.community ? (
+            <Text style={styles.secondary}>{t`Shared on this server`}</Text>
+          ) : null}
         </View>
       </View>
       {Boolean(template.setupKnowledge?.length) && (
@@ -202,55 +155,68 @@ function TemplateDetail({
           ))}
         </SettingsGroup>
       )}
-      {template.setup?.map((step) => (
-        <SettingsRow key={step} title={step} />
-      ))}
+      {template.setup?.length ? (
+        <SettingsGroup label={t`Thiết lập`}>
+          {template.setup.map((step) => (
+            <SettingsRow key={step} title={step} />
+          ))}
+        </SettingsGroup>
+      ) : null}
       {template.firstTasks?.[0] && (
         <SettingsGroup label={t`Việc đầu tiên`}>
           <SettingsRow title={template.firstTasks[0]} />
         </SettingsGroup>
       )}
-      {template.officialSkills?.length ? (
+      {botId && template.officialSkills?.length ? (
         <SettingsGroup label={t`Năng lực chính thức`}>
           {template.officialSkills.map((s) => (
             <SettingsRow
               key={s.name}
               title={catalogSkillLabel(s.name)}
               detail={s.own ? t`Đang dùng bản của tôi` : t`Tạo bản của tôi`}
-              onPress={s.own || copySkill.pending ? undefined : () => copySkill.run(s.name)}
+              onPress={
+                s.own || open.pending || copySkill.pending
+                  ? undefined
+                  : () => copySkill.run({ botId, name: s.name })
+              }
             />
           ))}
         </SettingsGroup>
       ) : null}
       {changes && (
-        <SettingsGroup label={"Bản " + template.version + " có gì"}>
+        <SettingsGroup label={t`Có gì mới trong bản ${template.version}?`}>
           {template.releaseNote && <SettingsRow title={template.releaseNote} />}
           {changes.added.length > 0 && (
             <SettingsRow
-              title="Kỹ năng mới"
+              title={t`Kỹ năng mới`}
               detail={changes.added.map(catalogSkillLabel).join(", ")}
             />
           )}
           {changes.changed.length > 0 && (
             <SettingsRow
-              title="Kỹ năng đổi"
+              title={t`Kỹ năng thay đổi`}
               detail={changes.changed.map(catalogSkillLabel).join(", ")}
             />
           )}
           {changes.removed.length > 0 && (
             <SettingsRow
-              title="Kỹ năng bỏ"
+              title={t`Kỹ năng đã bỏ`}
               detail={changes.removed.map(catalogSkillLabel).join(", ")}
             />
           )}
           {askInstructions && (
             <SettingsRow
-              title="Lời dặn mẫu có thay đổi."
-              detail="Xem khác biệt"
+              title={t`Lời dặn mẫu có thay đổi.`}
+              detail={t`Xem khác biệt`}
               onPress={() =>
                 Alert.alert(
-                  "Xem khác biệt",
-                  [template.previous?.instructions, template.instructions].join("\n\n"),
+                  t`Xem khác biệt`,
+                  [
+                    t`Lời dặn hiện tại`,
+                    template.previous?.instructions,
+                    t`Lời dặn mới`,
+                    template.instructions,
+                  ].join("\n\n"),
                 )
               }
             />
@@ -261,13 +227,19 @@ function TemplateDetail({
         <NativeActionButton
           label={t`Cập nhật`}
           busy={open.pending}
+          disabled={copySkill.pending}
           onPress={() =>
             Alert.alert(t`Cập nhật Mẫu bot?`, template.releaseNote ?? template.summary, [
               { text: t`Để sau`, style: "cancel" },
               {
                 text: askInstructions ? t`Giữ lời dặn của tôi` : t`Cập nhật`,
                 onPress: () =>
-                  open.run({ update: true, existingId: botId, askedIn: searchInboxSession() }),
+                  open.run({
+                    update: true,
+                    instructions: "keep",
+                    existingId: botId,
+                    askedIn: searchInboxSession(),
+                  }),
               },
               ...(askInstructions
                 ? [
@@ -296,94 +268,29 @@ function TemplateDetail({
         <NativeActionButton
           label={botId ? t`Open` : t`Create bot`}
           busy={open.pending}
+          disabled={copySkill.pending}
           onPress={() => open.run({ existingId: botId, askedIn: searchInboxSession() })}
         />
       )}
-      <View style={styles.sample}>
-        <ChatMarkdown palette={tokens} colorScheme={colorScheme}>
-          {sample}
-        </ChatMarkdown>
-      </View>
-      <SettingsGroup label={t`Adds`}>
-        {rows.flatMap((row) => {
-          const open = expanded === row.key;
-          return [
-            <SettingsRow
-              key={row.key}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-              title={row.title}
-              detail={row.detail}
-              leading={row.icon}
-              chevron={open ? "down" : "right"}
-              onPress={() => setExpanded(open ? null : row.key)}
-            />,
-            ...(open
-              ? [
-                  <View key={`${row.key}:body`} style={styles.body}>
-                    <ChatMarkdown palette={tokens} colorScheme={colorScheme}>
-                      {row.body}
-                    </ChatMarkdown>
-                  </View>,
-                ]
-              : []),
-          ];
-        })}
-      </SettingsGroup>
-      {template.requirements?.map((r) => (
-        <Text style={styles.secondary} key={r}>
-          {t`Cần có`}:{" "}
-          {r === "image-generation" ? t`Model tạo ảnh` : r === "desktop" ? t`Máy của bạn` : r}
-        </Text>
-      ))}
-      {template.apps
-        .filter((slug) => !botTemplateApps({ apps: [slug] }, catalog.data ?? []).length)
-        .map((slug) => (
-          <SettingsRow
-            key={slug}
-            title={slug}
-            detail={
-              catalog.isPending
-                ? t`Đang kiểm tra kết nối`
-                : catalog.error
-                  ? t`Chưa kiểm tra được kết nối`
-                  : t`Chưa có trong danh mục kết nối`
-            }
-          />
-        ))}
-      {apps.length ? (
-        <SettingsGroup label={t`Works with`}>
-          {apps.map((app) => (
-            <SettingsRow
-              key={app.slug}
-              title={app.name}
-              detail={app.connected ? undefined : t`Chưa kết nối`}
-              leading={<ConnectorIcon name={app.name} logo={app.logo} size={28} />}
-              trailing={
-                app.connected ? (
-                  <View accessible accessibilityLabel={t`Connected`}>
-                    <NativeSymbol
-                      ios="checkmark.circle.fill"
-                      android="checkmark-circle"
-                      size={18}
-                      color={tokens.success}
-                    />
-                  </View>
-                ) : null
-              }
-            />
-          ))}
-        </SettingsGroup>
+      {sample ? (
+        <View style={styles.sample}>
+          <LinkFaviconsContext.Provider value={null}>
+            <RemoteImagesContext.Provider value={false}>
+              <ChatMarkdown palette={tokens} colorScheme={colorScheme}>
+                {sample}
+              </ChatMarkdown>
+            </RemoteImagesContext.Provider>
+          </LinkFaviconsContext.Provider>
+        </View>
       ) : null}
+      <BotTemplateAdds name={name} template={template} />
     </>
   );
 }
 
 function createStyles() {
   return StyleSheet.create({
-    screen: { flex: 1, backgroundColor: native.groupedPage },
     content: { padding: 20, gap: 20 },
-    failure: { gap: 10 },
     header: { flexDirection: "row", alignItems: "center", gap: 14 },
     grow: { flex: 1, gap: 2, minWidth: 0 },
     name: { color: native.label, fontSize: 22, fontWeight: "600" },
@@ -395,6 +302,5 @@ function createStyles() {
       borderCurve: "continuous",
       backgroundColor: native.groupedCell,
     },
-    body: { paddingHorizontal: 16, paddingBottom: 14, paddingTop: 10 },
   });
 }

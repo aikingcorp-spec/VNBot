@@ -74,11 +74,9 @@ describe("computer limits", () => {
     warnNearLimits(
       computer("cgroup-v1", reading({ inactive_file: 0, total_inactive_file: 1_000_000_000 })),
     );
-    const notify = vi.fn();
-    warnNearLimits(computer("full", reading({})), notify);
+    warnNearLimits(computer("full", reading({})));
     await vi.waitFor(() => expect(sink.events).toHaveLength(1));
 
-    expect(notify).toHaveBeenCalledOnce();
     expect(sink.events[0]).toMatchObject({
       level: "warn",
       message: "computer.memory_near_limit",

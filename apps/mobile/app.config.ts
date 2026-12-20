@@ -1,28 +1,15 @@
+import { isLoopbackAddress, isLoopbackHost, normalizeHost } from "@rakazo/contracts/network-host";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
-const RELEASE_PROFILES = new Set(["production", "android-apk", "diagnostic"]);
+const RELEASE_PROFILES = new Set(["production", "preview", "android-apk", "diagnostic"]);
 const BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 const APPLE_TEAM_ID = /^[A-Z0-9]{10}$/;
 const EXPO_PROJECT_ID = /^[A-Za-z0-9-]+$/;
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  if (RELEASE_PROFILES.has(process.env.EAS_BUILD_PROFILE ?? "")) {
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-    if (!apiUrl) {
-      throw new Error(
-        "EXPO_PUBLIC_API_URL must be set in the EAS production environment before building a release.",
-      );
-    }
-
-    let parsed: URL;
-    try {
-      parsed = new URL(apiUrl);
-    } catch {
-      throw new Error("EXPO_PUBLIC_API_URL must be a valid URL.");
-    }
-    if (parsed.protocol !== "https:") {
-      throw new Error("EXPO_PUBLIC_API_URL must use HTTPS for production builds.");
-    }
+  const releaseContext = releaseApiUrlContext();
+  if (releaseContext) {
+    assertDeviceApiUrl(process.env.EXPO_PUBLIC_API_URL, releaseContext);
   }
 
   let result = config as ExpoConfig;
@@ -33,6 +20,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   if (ownBundleId && !BUNDLE_ID.test(ownBundleId)) {
     throw new Error("RAKAZO_IOS_BUNDLE_ID must be a reverse-DNS bundle identifier.");
   }
+  const androidPackage = env("VNBOT_ANDROID_PACKAGE");
+  if (androidPackage) {
+    if (!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(androidPackage)) {
+      throw new Error("VNBOT_ANDROID_PACKAGE must be an Android application ID.");
+    }
+    result = { ...result, android: { ...result.android, package: androidPackage } };
+  }
   const ownTeamId = env("RAKAZO_APPLE_TEAM_ID");
   if (ownTeamId && !APPLE_TEAM_ID.test(ownTeamId)) {
     throw new Error("RAKAZO_APPLE_TEAM_ID must be a 10-character Apple Developer Team ID.");
@@ -42,9 +36,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     throw new Error("RAKAZO_EXPO_PROJECT_ID must be an Expo project ID.");
   }
   const ownOwner = env("RAKAZO_EXPO_OWNER");
+  const storeRelease = ["production", "android-apk"].includes(process.env.EAS_BUILD_PROFILE ?? "");
+  if (process.env.EAS_BUILD === "true" && storeRelease) {
+    const identifier = process.env.EAS_BUILD_PLATFORM === "android" ? androidPackage : ownBundleId;
+    if (!ownProjectId || !identifier || identifier === "com.rakazo.app") {
+      throw new Error(
+        "Set the VNBot Expo project and platform application ID in the release build environment.",
+      );
+    }
+  }
 
   const prevBundleId = result.ios?.bundleIdentifier;
-  const movedOffUpstreamBundle = Boolean(ownBundleId && ownBundleId !== prevBundleId);
   if (ownBundleId || ownTeamId) {
     const appGroup = ownBundleId ? `group.${ownBundleId}` : undefined;
     const rewrittenEas =
@@ -81,7 +83,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   // Push tokens and OTA updates belong to an Expo project. Upstream's project has no APNs key for
   // a self-signed bundle id and serves upstream's JS, so either move them onto the build's own
-  // project or detach them when building under a different bundle id without an Expo project.
+  // project or detach them when the build has no project of its own.
   if (ownProjectId) {
     const { owner: _upstreamOwner, ...withoutOwner } = result;
     result = {
@@ -91,7 +93,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       updates: { ...result.updates, url: `https://u.expo.dev/${ownProjectId}` },
     };
   } else {
-    if (movedOffUpstreamBundle) {
+    if (result.owner || result.extra?.eas?.projectId || result.updates?.url) {
       result = detachUpstreamExpoProject(result);
     }
     if (ownOwner) {
@@ -150,6 +152,58 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   }
   return result;
 };
+
+/** Identifies EAS device profiles and Xcode iOS device Release builds that need a live API URL. */
+function releaseApiUrlContext(): string | null {
+  const profile = env("EAS_BUILD_PROFILE");
+  if (profile && RELEASE_PROFILES.has(profile)) {
+    return `EAS ${profile} environment`;
+  }
+  if (process.env.CONFIGURATION === "Release" && process.env.PLATFORM_NAME === "iphoneos") {
+    return "Xcode iOS device Release build";
+  }
+  return null;
+}
+
+function assertDeviceApiUrl(rawApiUrl: string | undefined, releaseContext: string): void {
+  const apiUrl = rawApiUrl?.trim();
+  if (!apiUrl) {
+    throw new Error(
+      `EXPO_PUBLIC_API_URL must be set in the ${releaseContext} before building for physical devices.`,
+    );
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(apiUrl);
+  } catch {
+    throw new Error("EXPO_PUBLIC_API_URL must be a valid URL.");
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw new Error("EXPO_PUBLIC_API_URL must use HTTPS for physical-device builds.");
+  }
+
+  // Match the mobile client's endpoint normalizer, which requires an explicit `https://` prefix;
+  // WHATWG `new URL()` accepts forms like `https:app.example.com` or `https:///host` that fail
+  // runtime normalization or native URL parsing and fall back to localhost.
+  if (/\s/.test(rawApiUrl ?? "") || !/^https:\/\/[^/\\]/i.test(apiUrl) || !parsed.hostname) {
+    throw new Error("EXPO_PUBLIC_API_URL must be a valid https:// URL.");
+  }
+
+  const host = normalizeHost(parsed.hostname);
+  if (
+    isLoopbackHost(host) ||
+    isLoopbackAddress(parsed.hostname) ||
+    host === "0.0.0.0" ||
+    host === "::" ||
+    host === "::ffff:0:0"
+  ) {
+    throw new Error(
+      "EXPO_PUBLIC_API_URL must not target localhost or a loopback address for physical-device builds.",
+    );
+  }
+}
 
 /** The default server's host when native passkeys can use it: HTTPS and a domain name. */
 function passkeyRpId(apiUrl: string | undefined): string | null {

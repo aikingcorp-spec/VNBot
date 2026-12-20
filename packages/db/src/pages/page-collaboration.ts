@@ -12,12 +12,17 @@ export function pageRevisionPendingCutoff() {
   return new Date(Date.now() - 30 * 60_000);
 }
 
-export async function signalPageUsers(events: ThreadEvents, userIds: readonly (string | null)[]) {
-  await Promise.all(
-    [...new Set(userIds)]
+export async function signalPageUsers(
+  events: ThreadEvents,
+  userIds: readonly (string | null)[],
+  spaces: readonly { spaceId: string }[] = [],
+) {
+  await Promise.all([
+    ...spaces.map(({ spaceId }) => events.publishSpaceChange?.(spaceId, "pages")),
+    ...[...new Set(userIds)]
       .filter((id) => id !== null)
       .map((id) => events.publishSpaceChange?.(pageChangesScope(id), "pages")),
-  );
+  ]);
 }
 
 export async function signalPage(
@@ -37,6 +42,7 @@ export async function signalPage(
               where: { id: pageId },
               select: {
                 userId: true,
+                spaceGrants: { select: { spaceId: true } },
                 grants: {
                   where: { page: { visibility: "people" }, user: verifiedPageAccount },
                   select: { userId: true },
@@ -46,10 +52,14 @@ export async function signalPage(
           { source: "page signal", waitMs: 15_000 },
         ),
       );
-      await signalPageUsers(events, [
-        ...formerUsers,
-        ...(page ? [page.userId, ...page.grants.map(({ userId }) => userId)] : []),
-      ]);
+      await signalPageUsers(
+        events,
+        [
+          ...formerUsers,
+          ...(page ? [page.userId, ...page.grants.map(({ userId }) => userId)] : []),
+        ],
+        page?.spaceGrants,
+      );
     })(),
   );
 }

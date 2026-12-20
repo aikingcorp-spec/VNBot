@@ -1,5 +1,5 @@
 import type { HTMLAttributes, PointerEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   BOTS_SIDEBAR_MIN_WIDTH,
   BOTS_SIDEBAR_MINI_WIDTH,
@@ -16,11 +16,13 @@ function direction() {
 }
 
 export function useSidebarResize({
+  railWidth,
   userId,
   collapsed,
   onCollapsedChange,
   onPreviewCollapsedChange,
 }: {
+  railWidth: number;
   userId: string | null | undefined;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
@@ -28,7 +30,9 @@ export function useSidebarResize({
 }) {
   const [preferredWidth, setPreferredWidth] = useState(() => readBotsSidebarWidth(userId));
   // Only the limit is kept, so resizing the window re-renders the shell only when it changes.
-  const [maxWidth, setMaxWidth] = useState(() => maximumBotsSidebarWidth(window.innerWidth));
+  const [maxWidth, setMaxWidth] = useState(() =>
+    maximumBotsSidebarWidth(window.innerWidth - railWidth),
+  );
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const drag = useRef<{
     pointerId: number;
@@ -53,7 +57,12 @@ export function useSidebarResize({
     setDragWidth(null);
   }, [userId]);
 
-  useEventListener(window, "resize", () => setMaxWidth(maximumBotsSidebarWidth(window.innerWidth)));
+  useLayoutEffect(() => {
+    setMaxWidth(maximumBotsSidebarWidth(window.innerWidth - railWidth));
+  }, [railWidth]);
+  useEventListener(window, "resize", () =>
+    setMaxWidth(maximumBotsSidebarWidth(window.innerWidth - railWidth)),
+  );
 
   function commit(next: number) {
     if (next < BOTS_SIDEBAR_SNAP_WIDTH) {

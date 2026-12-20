@@ -1,18 +1,21 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { BillingOrder } from "@rakazo/contracts";
+import { followStream } from "@rakazo/core";
+import { fetchFresh } from "@rakazo/core/query";
 import { formatBillingAmount, formatBillingDate } from "@rakazo/i18n/billing";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { Badge, Button, Card, CardContent, CardHeader, Skeleton } from "@rakazo/ui-web";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { PrepaidCloudTerms } from "../../components/billing/PrepaidCloudTerms";
 import { VnbotWordmark } from "../../components/VnbotWordmark";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
-import { followStream } from "../../lib/query/follow-stream";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
-import { errorText } from "../../lib/query/user-error";
+import { errorCode, errorText } from "../../lib/query/user-error";
 import { useEventListener } from "../../lib/use-event-listener";
 
 import { CompanyInvoiceForm } from "./CompanyInvoiceForm";
@@ -84,15 +87,37 @@ export function PrepaidPaymentPage() {
     copiedField ?? undefined,
   );
 
+  const queryClient = useQueryClient();
+  const orderOptions = useMemo(
+    () => queries.billing.getOrder.queryOptions({ input: { orderId } }),
+    [queries, orderId],
+  );
   const orderQuery = useQuery({
-    ...queries.billing.getOrder.queryOptions({ input: { orderId } }),
+    ...orderOptions,
     enabled: Boolean(orderId),
+    refetchOnMount: "always",
   });
-  const order = orderQuery.data;
+  const order = orderQuery.isFetchedAfterMount && !orderQuery.isError ? orderQuery.data : undefined;
+  const payable = order?.status === "pending" || order?.status === "underpaid";
   useEffect(() => {
     if (next && order?.status === "paid") navigate(next, { replace: true });
   }, [next, order?.status, navigate]);
-  const refetchOrder = orderQuery.refetch;
+  // A read started before the transfer may still be in flight, even on the first visit.
+  const refetchOrder = useCallback(() => {
+    if (orderId)
+      void bestEffort("refresh prepaid order status", fetchFresh(queryClient, orderOptions));
+  }, [orderId, queryClient, orderOptions]);
+
+  // The server decides whether an elapsed quote expired or still has a partial balance.
+  // Older servers only send the absolute expiry. Avoid overflowing the browser timer.
+  const delay = payable
+    ? (order.refreshAfterMs ?? Date.parse(order.expiresAt) - orderQuery.dataUpdatedAt)
+    : 0;
+  useTimeout(
+    refetchOrder,
+    delay > 0 && delay < 2_147_483_647 ? delay + 1 : null,
+    orderQuery.dataUpdatedAt,
+  );
 
   // Realtime confirmation: refetch immediately whenever the organization's billing changes.
   useEffect(() => {
@@ -101,7 +126,7 @@ export function PrepaidPaymentPage() {
       (signal) => client.notifications.subscribe(undefined, { signal }),
       (frame) => {
         if (frame.type === "organizations") {
-          void refetchOrder();
+          refetchOrder();
         }
       },
     );
@@ -110,7 +135,7 @@ export function PrepaidPaymentPage() {
   // Also refresh when returning from a mobile banking app or another tab.
   const refreshIfPending = () => {
     if (document.visibilityState === "hidden") return;
-    void refetchOrder();
+    refetchOrder();
   };
   useEventListener(window, "focus", refreshIfPending);
   useEventListener(document, "visibilitychange", refreshIfPending);
@@ -128,16 +153,20 @@ export function PrepaidPaymentPage() {
         tier: current.tier,
         interval: current.interval,
       }),
-    stale: [queries.billing.getOrder.queryKey({ input: { orderId } })],
+    stale: [orderOptions.queryKey],
     closesScreen: true,
     onSaved: (next) => {
       navigate(
-        `/billing/pay/${encodeURIComponent(next.id)}${params.toString() ? "?" + params.toString() : ""}`,
+        `/billing/pay/${encodeURIComponent(next.id)}${params.toString() ? `?${params}` : ""}`,
         { replace: true },
       );
     },
   });
 
+  const invoiceForm =
+    order && (payable || order.status === "paid") ? (
+      <CompanyInvoiceForm key={order.id} order={order} />
+    ) : null;
   const tierName = order?.tierName ?? "";
   const intervalLabel =
     order?.interval === "year" ? t`Yearly` : order?.interval === "month" ? t`Monthly` : "";
@@ -166,22 +195,36 @@ export function PrepaidPaymentPage() {
         </Button>
       </div>
 
-      {orderQuery.isLoading ? (
+      {orderQuery.isPaused ? (
+        <Card>
+          <CardHeader>
+            <p role="status" className="text-body text-muted-foreground">
+              {t`Waiting for a connection to confirm the amount due.`}
+            </p>
+          </CardHeader>
+          <CardContent key="order" hidden>
+            {invoiceForm}
+          </CardContent>
+        </Card>
+      ) : orderId && (!orderQuery.isFetchedAfterMount || (payable && orderQuery.isFetching)) ? (
         <Card>
           <CardHeader className="space-y-2">
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-9 w-44" />
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent key="order" className="space-y-4">
             <Skeleton className="mx-auto size-56 rounded-xl" />
             <Skeleton className="h-24 w-full" />
+            {invoiceForm}
           </CardContent>
         </Card>
       ) : orderQuery.isError || !order ? (
         <Card>
           <CardContent className="space-y-4 py-8 text-center">
             <p role="alert" className="text-body text-destructive">
-              {errorText(orderQuery.error, t`Payment order not found`)}
+              {errorCode(orderQuery.error) === "CONFLICT"
+                ? t`Payment details have changed. Do not transfer money for this order. Contact support.`
+                : errorText(orderQuery.error, t`Payment order not found`)}
             </p>
             <Button type="button" variant="secondary" onClick={() => navigate("/app")}>
               <Trans>Back to VNBot</Trans>
@@ -190,7 +233,7 @@ export function PrepaidPaymentPage() {
         </Card>
       ) : order.status === "paid" ? (
         <Card data-testid="prepaid-payment-paid">
-          <CardContent className="space-y-5 py-8 text-center">
+          <CardContent key="order" className="space-y-5 py-8 text-center">
             <CheckCircle2 aria-hidden className="mx-auto size-12 text-success" />
             <div className="space-y-1.5">
               <h1 className="text-heading2 font-medium">
@@ -219,9 +262,41 @@ export function PrepaidPaymentPage() {
                 </p>
               ) : null}
             </div>
-            <CompanyInvoiceForm key={order.id} order={order} />
+            {invoiceForm}
             <Button type="button" className="w-full" onClick={() => navigate("/app")}>
               <Trans>Continue to VNBot</Trans>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : order.status === "expired" ? (
+        <Card>
+          <CardHeader className="space-y-2">
+            <div className="flex items-center gap-2 text-body-sm">
+              <Badge variant="outline">{tierName}</Badge>
+              {intervalLabel}
+            </div>
+            <h1 className="text-heading2 font-medium">{t`Payment order expired`}</h1>
+          </CardHeader>
+          <CardContent className="space-y-4 text-body-sm">
+            <p>
+              {t`If you already paid, wait for confirmation and do not transfer again. Otherwise, create a new order to see the current amount.`}
+            </p>
+            {recreateOrder.error ? (
+              <p role="alert" className="text-destructive">
+                {errorText(recreateOrder.error, t`Could not create a new payment order`)}
+              </p>
+            ) : null}
+            <Button
+              type="button"
+              className="w-full"
+              disabled={recreateOrder.pending || orderQuery.isFetching}
+              onClick={() => recreateOrder.run(order)}
+            >
+              {recreateOrder.pending ? (
+                <Trans>Creating order…</Trans>
+              ) : (
+                <Trans>Create new payment order</Trans>
+              )}
             </Button>
           </CardContent>
         </Card>
@@ -237,10 +312,6 @@ export function PrepaidPaymentPage() {
                 <Badge variant="destructive">
                   <Trans>Underpaid</Trans>
                 </Badge>
-              ) : order.status === "expired" ? (
-                <Badge variant="secondary">
-                  <Trans>Expired</Trans>
-                </Badge>
               ) : null}
             </div>
             <h1 className="text-display font-medium tabular-nums">
@@ -250,11 +321,7 @@ export function PrepaidPaymentPage() {
               <p className="text-body-sm text-muted-foreground">
                 <Trans>Còn thiếu {remainingAmount.toLocaleString("vi-VN")} đ</Trans>
               </p>
-            ) : (
-              <p className="text-body-sm text-muted-foreground">
-                <Trans>Bank transfer activates automatically after confirmation.</Trans>
-              </p>
-            )}
+            ) : null}
             {order.credit ? (
               <p
                 data-testid="prepaid-payment-credit"
@@ -280,12 +347,19 @@ export function PrepaidPaymentPage() {
                 data-testid="prepaid-payment-ends-trial"
                 className="text-body-sm text-muted-foreground"
               >
-                <Trans>Starts now. The rest of your free trial ends.</Trans>
+                {t`Your plan starts and your trial ends as soon as VNBot confirms full payment.`}
               </p>
-            ) : null}
+            ) : (
+              <p className="text-body-sm">
+                {t`Your plan starts as soon as VNBot confirms full payment.`}
+              </p>
+            )}
+            <p className="text-pretty text-body-sm text-muted-foreground">
+              <PrepaidCloudTerms />
+            </p>
           </CardHeader>
 
-          <CardContent className="space-y-5">
+          <CardContent key="order" className="space-y-5">
             {order.status === "underpaid" ? (
               <div
                 role="alert"
@@ -311,46 +385,18 @@ export function PrepaidPaymentPage() {
               </div>
             ) : null}
 
-            {order.status === "expired" ? (
-              <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 text-body-sm">
-                <p className="text-foreground">
-                  <Trans>
-                    This payment order has expired. If you already transferred, your plan will still
-                    activate automatically once the transfer arrives.
-                  </Trans>
-                </p>
-                {recreateOrder.error ? (
-                  <p role="alert" className="text-destructive">
-                    {errorText(recreateOrder.error, t`Could not create a new payment order`)}
-                  </p>
-                ) : null}
-                <Button
-                  type="button"
-                  className="w-full"
-                  disabled={recreateOrder.pending}
-                  onClick={() => recreateOrder.run(order)}
-                >
-                  {recreateOrder.pending ? (
-                    <Trans>Creating order…</Trans>
-                  ) : (
-                    <Trans>Create new payment order</Trans>
-                  )}
-                </Button>
+            <div className="flex flex-col items-center gap-2.5">
+              <div className="rounded-xl border border-border bg-white p-3 shadow-xs">
+                <img
+                  src={order.payment.qrUrl}
+                  alt={t`Bank transfer QR code`}
+                  className="size-56 object-contain"
+                />
               </div>
-            ) : (
-              <div className="flex flex-col items-center gap-2.5">
-                <div className="rounded-xl border border-border bg-white p-3 shadow-xs">
-                  <img
-                    src={order.payment.qrUrl}
-                    alt={t`Bank transfer QR code`}
-                    className="size-56 object-contain"
-                  />
-                </div>
-                <p className="text-body-sm text-muted-foreground">
-                  <Trans>Scan with any Vietnamese banking app</Trans>
-                </p>
-              </div>
-            )}
+              <p className="text-body-sm text-muted-foreground">
+                <Trans>Scan with any Vietnamese banking app</Trans>
+              </p>
+            </div>
 
             <div className="divide-y divide-border rounded-lg border border-border px-3.5">
               <TransferRow label={t`Bank`} value={order.payment.bankName} />
@@ -378,23 +424,21 @@ export function PrepaidPaymentPage() {
               />
             </div>
 
-            {order.status !== "expired" && <CompanyInvoiceForm key={order.id} order={order} />}
-            {order.status !== "expired" ? (
-              <div className="flex items-center justify-between gap-2 text-body-sm text-muted-foreground">
-                <span className="flex items-center gap-2">
-                  <Loader2 aria-hidden className="size-3.5 animate-spin" />
-                  <Trans>Waiting for transfer confirmation…</Trans>
-                </span>
-                <span className="tabular-nums">
-                  {new Date(order.expiresAt).toLocaleString(locale, {
-                    day: "2-digit",
-                    month: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
-              </div>
-            ) : null}
+            {invoiceForm}
+            <div className="flex items-center justify-between gap-2 text-body-sm text-muted-foreground">
+              <span className="flex items-center gap-2">
+                <Loader2 aria-hidden className="size-3.5 animate-spin" />
+                <Trans>Waiting for transfer confirmation…</Trans>
+              </span>
+              <span className="tabular-nums">
+                {new Date(order.expiresAt).toLocaleString(locale, {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            </div>
           </CardContent>
         </Card>
       )}

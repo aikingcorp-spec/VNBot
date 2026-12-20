@@ -1,3 +1,4 @@
+import { containsMeetingTranscript } from "@rakazo/contracts";
 import {
   DEFAULT_APPROVAL,
   DEFAULT_FAILURE,
@@ -207,24 +208,23 @@ export function buildPlaybookFromRecording(
 }
 
 const SKILL_RUN_PROMPT_PREFIX = "run taught skill:";
-const SKILL_INVOCATION_VERB = /\b(run|use|do|repeat|perform|execute)\b/;
+// Only the opening command selects a playbook. A later mention can be a quote or a warning.
+const SKILL_COMMAND =
+  /^(?:(?:(?:can|could|would) you )?(?:please )?(?:run|use|do|repeat|perform|execute)|(?:vui lòng |hãy |nhờ bạn )?(?:chạy|dùng|sử dụng|thực hiện|lặp lại)(?: thử)?) /u;
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/**
- * A saved skill only takes over a task when the user actually asks for it: an invocation verb
- * plus the whole skill name. A bare substring match would hijack any request that happens to
- * mention a common word used as a skill name.
- */
 export function promptInvokesSkill(prompt: string, name: string): boolean {
-  const skill = name.trim().toLowerCase();
-  const text = prompt.toLowerCase();
+  if (containsMeetingTranscript(prompt)) return false;
+  const skill = name.normalize().trim().toLowerCase();
   if (skill.length < 3) return false;
+  const text = prompt.trim().split(/\r?\n/, 1)[0]!.normalize().toLowerCase().replace(/\s+/gu, " ");
   if (text.startsWith(SKILL_RUN_PROMPT_PREFIX)) return false;
-  if (!SKILL_INVOCATION_VERB.test(text)) return false;
-  return new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(skill)}([^\\p{L}\\p{N}]|$)`, "u").test(text);
+  const command = SKILL_COMMAND.exec(text);
+  if (!command) return false;
+  const target = text.slice(command[0].length);
+  const matches = (value: string) =>
+    value.startsWith(skill) &&
+    /^(?: skill)?(?: now| please| ngay| nhé)?[.!?]?$/u.test(value.slice(skill.length));
+  return matches(target) || matches(target.replace(/^(?:the |kỹ năng )/u, ""));
 }
 
 export function formatSkillRunPrompt(name: string, playbook: SkillPlaybook, test = false): string {

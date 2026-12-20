@@ -1,4 +1,4 @@
-import type { Locator, Page, Route, TestInfo } from "@playwright/test";
+import type { Locator, Page, Request, Response, Route, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { signupRequiresEmailVerification } from "@rakazo/core";
 
@@ -31,6 +31,21 @@ export async function rpc<T>(page: Page, procedure: string, body: unknown): Prom
     throw new Error(`${procedure} ${response.status()}: ${parsed.error?.message ?? "failed"}`);
   }
   return parsed.json as T;
+}
+
+/** The composer's attachment upload: raw bytes posted to `/api/artifacts`. */
+export function isAttachmentUpload(request: Request) {
+  return request.method() === "POST" && new URL(request.url()).pathname === "/api/artifacts";
+}
+
+/** The text the server stored for an attachment upload, read back through the download route. */
+export async function uploadedAttachmentText(page: Page, upload: Response) {
+  const target = new URL(upload.url()).searchParams;
+  const { id } = (await upload.json()) as { id: string };
+  const owner = [...target].filter(([key]) => key === "botId" || key === "groupId");
+  const stored = await page.request.get(`/api/artifacts/${id}?${new URLSearchParams(owner)}`);
+  expect(stored.ok()).toBe(true);
+  return stored.text();
 }
 
 export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
@@ -105,7 +120,7 @@ export async function usePasswordSignIn(page: Page) {
   });
 }
 
-async function verificationLink(page: Page, email: string) {
+export async function verificationLink(page: Page, email: string) {
   const emailApi = process.env.API_URL ?? "http://127.0.0.1:3110";
   const outbox = await page.request.get(`${emailApi}/__e2e/emails`);
   if (!outbox.ok()) throw new Error(`e2e emails ${outbox.status()}`);
@@ -160,6 +175,14 @@ export async function signupThroughForm(
     await page.waitForURL(/\/app/, { timeout: 20_000 });
     await page.goto("/onboarding");
   }
+}
+
+/**
+ * Waits for the server's copy of a sent message. The chat shows a text send at once with a
+ * `pending:` id and replaces it with the stored message, the only one other actions can use.
+ */
+export async function expectStoredSend(row: Locator) {
+  await expect(row).not.toHaveAttribute("data-message-id", /^pending:/);
 }
 
 /** Brings the window back into view, which reads live lists again as returning to the tab does. */
@@ -225,10 +248,6 @@ async function waitForTransitions(element: Locator) {
     .toBe(0);
 }
 
-export async function waitForSidebarTransitions(page: Page) {
-  await waitForTransitions(page.locator("aside").first());
-}
-
 /**
  * A card inside the fit-content bubble frame fills its fixed width and shrinks only to the
  * frame's cap. A percentage width would resolve against the card's own content instead.
@@ -267,13 +286,24 @@ export async function openNewGroup(page: Page) {
 
 /** Hosted organization members can create spaces without being the first user on the CI host.
  * Keep all memberships, writes, and subsequent reads on the real API. */
-export async function useHostedSpaceCreation(page: Page) {
+export function useHostedSpaceCreation(page: Page) {
+  return useAccountCapabilities(page, { canCreateSpace: true });
+}
+
+export function useMachineOwner(page: Page) {
+  return useAccountCapabilities(page, { isMachineOwner: true });
+}
+
+async function useAccountCapabilities(
+  page: Page,
+  capabilities: { canCreateSpace: true } | { isMachineOwner: true },
+) {
   for (const path of ["me", "bootstrap"] as const) {
     await page.route(`**/rpc/${path}`, async (route) => {
       const response = await route.fetch();
       const body = await response.json();
       const me = path === "me" ? body.json : body.json?.me;
-      if (me) me.canCreateSpace = true;
+      if (me) Object.assign(me, capabilities);
       await route.fulfill({ response, json: body });
     });
   }
@@ -339,7 +369,7 @@ export function modelConnectionDialog(page: Page, provider: string) {
 }
 
 /** A picker option that connects a provider, listed after the connected models with a "Connect" shortcut. */
-export function modelConnectOption(page: Page, provider: string) {
+function modelConnectOption(page: Page, provider: string) {
   return page
     .locator('[role="option"][data-value^="connect:"]')
     .filter({ has: page.getByText(provider, { exact: true }) });
@@ -455,18 +485,6 @@ export async function clickAndWaitForRpc(page: Page, button: Locator, path: stri
   // The whole reply has arrived, not just its headers.
   const failure = await reply.finished();
   if (failure) throw new Error(`/rpc/${path} reply did not finish: ${failure.message}`);
-}
-
-/** Presents a deployment default the offline E2E server cannot run, as host credentials would. */
-export async function presentMainDeploymentDefault(page: Page, provider: string, modelId: string) {
-  await page.route("**/rpc/models/role", async (route) => {
-    const { json } = route.request().postDataJSON() as { json: { role: string } };
-    if (json.role !== "main") return route.continue();
-    const response = await route.fetch();
-    const body = (await response.json()) as { json: Record<string, unknown> };
-    body.json.deploymentPrimary = { provider, modelId };
-    await route.fulfill({ response, json: body });
-  });
 }
 
 export async function makeAdmin(route: Route, path: "me" | "bootstrap") {

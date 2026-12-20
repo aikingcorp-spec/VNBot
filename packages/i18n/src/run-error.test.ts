@@ -85,7 +85,7 @@ it("keeps chat context, a computer outage, and a model timeout as different sent
   });
   expect(
     normalizeRunError(COMPUTER_PROVIDER_UNAVAILABLE_ERROR, translateRunError, i18n.locale).summary,
-  ).toBe("Máy tính của bot chưa sẵn sàng. Hãy thử lại sau.");
+  ).toBe("Máy bot chưa sẵn sàng. Hãy thử lại sau.");
   expect(normalizeRunError("Request timed out.", translateRunError, i18n.locale).summary).toBe(
     "Nhà cung cấp mô hình của bạn phản hồi quá lâu. Bạn hãy thử lại.",
   );
@@ -158,9 +158,7 @@ it("uses the real VI catalog for a computer recovery instruction", async () => {
     translateRunError,
     i18n.locale,
   );
-  expect(result.summary).toBe(
-    "Máy tính này đã ngừng hoạt động. Chọn Khôi phục máy tính để dựng lại.",
-  );
+  expect(result.summary).toBe("Máy bot đã ngừng hoạt động. Chọn Khôi phục máy bot để tạo lại.");
   expect(result.recovery).toBeUndefined();
 });
 

@@ -1,0 +1,45 @@
+---
+import type { SubmissionField } from "./SubmissionForm.astro";
+import SubmissionForm from "./SubmissionForm.astro";
+
+const fields: SubmissionField[] = [
+  { name: "email", label: "Email", placeholder: "you@acme.com", type: "email", required: true },
+  { name: "name", label: "Tên plugin", placeholder: "Acme", type: "text", required: true },
+  { name: "website", label: "Trang web", placeholder: "https://acme.com", type: "url" },
+  {
+    name: "logo",
+    label: "Đường dẫn logo",
+    placeholder: "https://acme.com/logo.svg",
+    type: "url",
+    required: true,
+  },
+  {
+    name: "source",
+    label: "Kho mã GitHub",
+    placeholder: "https://github.com/acme/plugin",
+    type: "url",
+    required: true,
+  },
+  {
+    name: "description",
+    label: "Mô tả",
+    placeholder: "Plugin giúp người dùng làm việc gì?",
+    type: "textarea",
+    required: true,
+  },
+  {
+    name: "testing",
+    label: "Hướng dẫn kiểm thử",
+    placeholder: "Cách thử trong VNBot với dữ liệu giả, không dùng khóa thật",
+    type: "textarea",
+    required: true,
+  },
+];
+---
+
+<SubmissionForm
+  fields={fields}
+  confirm={{ name: "tested", label: "Tôi đã thử plugin này trong VNBot và xác nhận hoạt động" }}
+  failureMessage="Chưa gửi được đề xuất. Vui lòng thử lại."
+  submitLabel="Gửi xét duyệt" doneMessage="Đã nhận đề xuất. Kết quả xét duyệt sẽ được gửi qua email."
+/>

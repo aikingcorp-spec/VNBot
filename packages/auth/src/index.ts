@@ -6,12 +6,16 @@ import type {
   TransactionalEmailProvider,
 } from "@rakazo/adapter-kit";
 import {
+  AnalyticsVisitorId,
   EMAIL_NOT_INVITED,
+  EXACT_SIGN_IN_CALLBACK_URL,
   LAST_SIGN_IN_COOKIE,
   PartnerClickId,
   SignupAttribution,
 } from "@rakazo/contracts";
 import {
+  analyticsVisitorIdFromHeaders,
+  ClientError,
   displayName,
   emailAllowed,
   isMessagingEmail,
@@ -23,14 +27,7 @@ import {
   signupPolicyFromEnv,
 } from "@rakazo/core";
 import type { PrismaClient, SecurityEventType } from "@rakazo/db";
-import {
-  bootstrapUserSpace,
-  clearAccountIdentity,
-  OwnedOrganizationHasMembersError,
-  recordSecurityEvent,
-  runAsSystem,
-  SpaceDeletionInProgressError,
-} from "@rakazo/db";
+import { clearAccountIdentity, recordSecurityEvent, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { betterAuth } from "better-auth";
@@ -45,8 +42,11 @@ import { parseSetCookieHeader } from "better-auth/cookies";
 import { emailOTP, lastLoginMethod, organization } from "better-auth/plugins";
 import {
   ACCOUNT_EXPORT_TOKEN_PREFIX,
+  BOTS_EXPORT_TOKEN_PREFIX,
   consumeAccountExportToken,
   issueAccountExportToken,
+  readAccountExportToken,
+  spendAccountExportToken,
 } from "./account-export-token.js";
 import {
   accountSecurity,
@@ -54,9 +54,12 @@ import {
   sessionForAuthHook,
   signedBearer,
 } from "./account-security.js";
+import { accountSwitching } from "./account-switching.js";
+import { apiKeyMethods, apiKeys, syncApiKeyRateLimit } from "./api-keys.js";
 import { createAppleClientSecretCache } from "./apple-client-secret.js";
 import { breachedPasswordCheck } from "./breached-password.js";
-import { DEACTIVATED_AT_FIELD } from "./directory.js";
+import type { DirectoryEnrollment } from "./directory.js";
+import { DEACTIVATED_AT_FIELD, directoryAdmission } from "./directory.js";
 import type { EmailLocaleOf } from "./email.js";
 import {
   emailLocale,
@@ -73,13 +76,18 @@ import {
   requireEmailInvite,
   sessionNotInvited,
 } from "./email-allowlist.js";
+import { EXACT_SIGN_IN_CODE_PREFIX, exactSignIn } from "./exact-sign-in.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
-import type { IdentityExchangeConfig } from "./identity-exchange.js";
+import type { IdentityExchangeConfig, RemoteDeviceEnrollment } from "./identity-exchange.js";
 import { identityCodeRelay, identityExchange } from "./identity-exchange.js";
 import { reserveMailboxAttempt } from "./mailbox-rate-limit.js";
+import type { mcpOAuthPlugins } from "./mcp-oauth.js";
+import { MOBILE_PASSKEY_CODE_PREFIX, mobilePasskeySignIn } from "./mobile-passkey.js";
 import type { OidcConfig } from "./oidc.js";
 import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty } from "./passkey.js";
+import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
+import { signupAdmission } from "./signup/admission.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {
   appleUserInfo,
@@ -92,7 +100,11 @@ import { socialCallbackProtection } from "./social-callback-protection.js";
 import type { TokenKey } from "./token-storage.js";
 import { encryptStoredOAuthTokens, openIdToken, sealIdToken } from "./token-storage.js";
 
+export { hashPassword, verifyPassword } from "better-auth/crypto";
 export { agentImportEmail } from "./agent-import-email.js";
+export type { VerifiedApiKey } from "./api-keys.js";
+export { API_KEY_PREFIX, API_KEY_RATE_LIMIT } from "./api-keys.js";
+export { checkBreachedPassword } from "./breached-password.js";
 export type { DirectoryAccountChange } from "./directory.js";
 export { createDirectory } from "./directory.js";
 export {
@@ -123,7 +135,8 @@ export type { HomeDeletionReason } from "./home-deletion-email.js";
 export { homeDeletionEmail } from "./home-deletion-email.js";
 export type { IdentityExchangeConfig } from "./identity-exchange.js";
 export { parseIdentityExchangeConfig } from "./identity-exchange.js";
-export { modelConnectionEmail } from "./model-connection-email.js";
+export { MOBILE_PASSKEY_SIGN_IN_PATH } from "./mobile-passkey.js";
+export { modelCreditEmail } from "./model-connection-email.js";
 export type { OidcConfig } from "./oidc.js";
 export { oidcAuthorizationParams } from "./oidc.js";
 export {
@@ -151,28 +164,16 @@ export type { SocialAuthConfig } from "./social.js";
 export { publicSignInProviders, socialAuthFromFields } from "./social.js";
 export { welcomeEmail } from "./welcome-email.js";
 
-export interface AuthEnv {
+export interface AuthEnv extends RemoteDeviceEnrollment {
+  mcpOAuthPlugins?: ReturnType<typeof mcpOAuthPlugins>;
   analytics?: ProductAnalytics;
   partnerProgram?: PartnerProgram;
   passwordAuth?: boolean;
+  emailCodeOnly?: boolean;
   /** Opt-in: rejects new passwords found in Have I Been Pwned. Calls an outside service. */
   breachedPasswordCheck?: boolean;
   oidc?: OidcConfig;
   identityExchange?: IdentityExchangeConfig;
-  /** Central registry enrollment while the exchange session is still open. */
-  enrollRemoteDevice?: (input: {
-    accountId: string;
-    deviceId: string;
-    publicKey: string;
-  }) => Promise<{ kind: "enrolled" | "conflict" | "revoked" }>;
-  resolveRemoteEnter?: (input: {
-    accountId: string;
-    email?: string;
-    inviteToken?: string;
-    createUser: (email: string) => Promise<string | null>;
-  }) => Promise<string | null>;
-  /** The local stack carried accounts over from 0.3.9, which had no identity binding. */
-  legacyAccountsClaimable?: boolean;
   /** Google and Apple, each present only when its credentials are set. */
   social?: SocialAuthConfig;
   secret: string;
@@ -184,8 +185,11 @@ export interface AuthEnv {
   emailAllowlist?: boolean | "team";
   /** Require mailbox proof independently of optional signup admission restrictions. */
   requireVerifiedEmail?: boolean;
+  blockDisposableEmails?: boolean;
   /** When set, only a request it accepts may create an account, whatever the signup policy. */
   admitsSignup?: (headers: Headers | undefined) => boolean;
+  /** False on desktop `This computer` stacks while phone access is turned off. */
+  phonePairingEnabled?: boolean;
   extraOrigins?: string[];
   /** SHA-256 signing certificate fingerprints of Android apps allowed to use this server's passkeys. */
   androidAppCertFingerprints?: string[];
@@ -203,6 +207,10 @@ export interface AuthEnv {
   afterSignIn?: (userId: string, headers?: Headers) => Promise<void>;
   /** The operator provisions accounts from a directory over SCIM (see `createDirectory`). */
   directoryProvisioning?: boolean;
+  /** Setting a per-minute limit enables the bot API key plugin. */
+  enrollMember?: DirectoryEnrollment;
+  /** Requests one API key may make per minute; defaults to `API_KEY_RATE_LIMIT.maxRequests`. */
+  apiKeyRequestsPerMinute?: number;
 }
 
 type AuthSession = { id: string; userId: string };
@@ -223,7 +231,7 @@ export const SIGN_IN_CODE_EXPIRES_IN_SECONDS = 10 * 60;
 
 /**
  * The email OTP plugin also exposes OTP email verification, password reset and
- * email change. Rakazo uses links for those, so only sign-in codes stay open.
+ * email change. VNBot uses links for those, so only sign-in codes stay open.
  */
 function isUnusedEmailCodePath(path: string, body: { type?: unknown } | undefined): boolean {
   if (path === SEND_SIGN_IN_CODE_PATH) return body?.type !== "sign-in";
@@ -237,7 +245,33 @@ function isUnusedEmailCodePath(path: string, body: { type?: unknown } | undefine
 export const CLIENT_IP_HEADER = "x-rakazo-client-ip";
 
 /** Routes that end sessions other than the caller's own sign-out. Recorded per deleted session. */
-const REVOCATION_PATHS = new Set(["/revoke-session", "/revoke-sessions", "/revoke-other-sessions"]);
+const REVOCATION_PATHS = new Set([
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+  "/phone-pairing/revoke",
+]);
+
+/**
+ * Whether a successful request ends every other sign-in, as someone does after losing a device.
+ * Installed page apps hold their own tokens, so those end with it even when no session was left.
+ */
+function signsOutEverywhere(path: string, body: unknown): boolean {
+  if (path === "/revoke-sessions" || path === "/revoke-other-sessions") return true;
+  return path === "/change-password" && isRecord(body) && body.revokeOtherSessions === true;
+}
+
+/** Runs every cleanup even when one fails, then reports the first failure. */
+async function allThenThrow(work: readonly (Promise<unknown> | undefined)[]) {
+  const failed = (await Promise.allSettled(work)).find((outcome) => outcome.status === "rejected");
+  if (failed) throw failed.reason;
+}
+
+function revokePageApps(prisma: PrismaClient, userId: string) {
+  return runAsSystem("revoke page apps with every sign-in", () =>
+    prisma.pageApp.deleteMany({ where: { userId } }),
+  );
+}
 
 /** Successful account changes worth an audit row. Sign-in, sign-up, sign-out and deletion use hooks. */
 const ACCOUNT_EVENT_PATHS: Record<string, SecurityEventType> = {
@@ -272,12 +306,25 @@ export function authRateLimitOptions(
       "/passkey/verify-registration": rule,
       // Sign-in pages request a challenge on load for passkey autofill.
       "/passkey/generate-authenticate-options": { window: 60, max: 30 },
+      "/mobile-passkey/start": { window: 60, max: 30 },
+      "/mobile-passkey/exchange": rule,
+      "/phone-pairing/create": { window: 600, max: 10 },
+      "/phone-pairing/exchange": rule,
     },
   };
 }
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
-  if (env.passwordAuth === false && !env.oidc)
+  if (
+    env.emailCodeOnly &&
+    (env.passwordAuth !== false ||
+      !env.email ||
+      env.oidc ||
+      env.identityExchange ||
+      env.social?.providers.length)
+  )
+    throw new Error("Email-code-only sign-in requires mail delivery and no other sign-in provider");
+  if (env.passwordAuth === false && !env.oidc && !env.emailCodeOnly)
     throw new Error("Password auth requires OIDC when disabled");
   // A failed lookup still sends the email, in the asking browser's language.
   const emailLocaleOf: EmailLocaleOf = async (account, headers) => {
@@ -292,39 +339,19 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   const inviteOnly = env.emailAllowlist === true;
   const publicIssuerOtp = env.emailAllowlist === "team" && env.identityExchange?.kind === "issuer";
   const requireVerifiedMailbox = env.requireVerifiedEmail === true || publicIssuerOtp;
-  /** The signup policy as it applies to the request asking. */
-  const admission = (headers: Headers | undefined) => {
-    const policy = signupPolicyFromEnv(env);
-    return env.admitsSignup && !env.admitsSignup(headers) ? { ...policy, enabled: false } : policy;
-  };
+  const { admission, signupEmailAllowed } = signupAdmission(env);
   const otpAdmission = (headers: Headers | undefined) =>
     publicIssuerOtp && (!env.admitsSignup || env.admitsSignup(headers))
       ? { enabled: true, allowlist: [] }
       : admission(headers);
-  /** The directory provisioned this account, so it is admitted whatever the signup policy. */
-  const provisioned = async (userId: string) =>
-    Boolean(env.directoryProvisioning) &&
-    Boolean(
-      await prisma.scimUser.findFirst({ where: { userId, active: true }, select: { id: true } }),
-    );
-  /**
-   * The directory created this account and nobody has signed in to it yet. Every first
-   * sign-in, by any method, gives the account its workspace, so one without a workspace has
-   * never been used. Its first SSO sign-in with the same verified email claims it.
-   */
-  const claimable = async (userId: string) => {
-    if (!env.directoryProvisioning) return false;
-    const [subject, membership, user] = await Promise.all([
-      prisma.scimSubject.findUnique({ where: { userId }, select: { profileSourceId: true } }),
-      prisma.spaceMember.findFirst({ where: { userId }, select: { userId: true } }),
-      prisma.user.findUnique({ where: { id: userId }, select: { deactivatedAt: true } }),
-    ]);
-    // A deactivated account takes no new login, so nothing is linked while it is off.
-    return Boolean(subject?.profileSourceId) && !membership && !user?.deactivatedAt;
-  };
+  const { provisioned, claimable, setupWorkspace } = directoryAdmission(
+    prisma,
+    env.directoryProvisioning,
+  );
   // SSO-only deployments keep every email credential closed, codes included.
   const emailCodeSignIn =
-    (Boolean(env.email) || env.identityExchange?.kind === "local") && env.passwordAuth !== false;
+    env.emailCodeOnly === true ||
+    ((Boolean(env.email) || env.identityExchange?.kind === "local") && env.passwordAuth !== false);
   // SSO-only deployments keep the identity provider as the only way in.
   const relyingParty =
     env.passwordAuth === false
@@ -351,12 +378,14 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     logger: env.logger,
     secret: env.secret,
     baseURL: env.baseURL,
+    disabledPaths: ["/token"],
     trustedOrigins: (request) => [
       ...buildTrustedOrigins({
         origins: [env.webOrigin, env.baseURL],
         extraOrigins: env.extraOrigins,
       }),
-      APP_SCHEME_ORIGIN,
+      APP_CALLBACK_ORIGIN,
+      EXACT_SCHEME_ORIGIN,
       ...socialTrustedOrigins(env.social, request),
     ],
     account: {
@@ -372,6 +401,10 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           "reset-password:": "hashed",
           "delete-account-": "hashed",
           [ACCOUNT_EXPORT_TOKEN_PREFIX]: "hashed",
+          [BOTS_EXPORT_TOKEN_PREFIX]: "hashed",
+          [EXACT_SIGN_IN_CODE_PREFIX]: "hashed",
+          [MOBILE_PASSKEY_CODE_PREFIX]: "hashed",
+          [PHONE_PAIRING_CODE_PREFIX]: "hashed",
         },
       },
     },
@@ -419,6 +452,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       maxPasswordLength: MAX_PASSWORD_LENGTH,
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
+        await revokePageApps(prisma, user.id);
         await recordSecurityEvent({
           type: "auth.password.changed",
           userId: user.id,
@@ -461,6 +495,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       // Set by the directory; read with every session so a deactivated account is refused.
       additionalFields: {
         ...DEACTIVATED_AT_FIELD,
+        labs: { type: "string[]", required: false, input: false, returned: true },
         signupSurface: attributionField,
         signupUtmSource: attributionField,
         signupUtmMedium: attributionField,
@@ -501,7 +536,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           const policy = admission(ctx?.headers);
           const bypassAllowlist = providerId === "oidc" && env.oidc?.allowSignupBypass;
           if (!policy.enabled) return { error: "REGISTRATION_CLOSED" };
-          if (!bypassAllowlist && !emailAllowed(email, policy.allowlist))
+          if (!signupEmailAllowed(email, bypassAllowlist ? [] : policy.allowlist))
             return { error: "EMAIL_NOT_ALLOWED" };
           if (
             !verified &&
@@ -570,10 +605,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           try {
             await env.beforeDeleteUser?.(user.id);
           } catch (error) {
-            if (
-              error instanceof SpaceDeletionInProgressError ||
-              error instanceof OwnedOrganizationHasMembersError
-            )
+            if (error instanceof ClientError && error.kind === "CONFLICT")
               throw new APIError("CONFLICT", { message: error.message });
             throw error;
           }
@@ -586,6 +618,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       },
     },
     plugins: [
+      ...(env.mcpOAuthPlugins ?? []),
       socialCallbackProtection(),
       signedBearer,
       ...(env.identityExchange
@@ -598,6 +631,13 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           ]
         : []),
       expo(),
+      // SSO-only deployments keep the identity provider as the only way in.
+      ...(env.passwordAuth !== false
+        ? [phonePairing(prisma, { enabled: env.phonePairingEnabled === true })]
+        : []),
+      accountSwitching(),
+      // After account switching, so an app's return carries the cookies it changed as well.
+      exactSignIn(),
       accountSecurity(
         env.email,
         emailLocaleOf,
@@ -652,8 +692,10 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               rpName: "VNBot",
               origin: relyingParty.origins,
             }) as BetterAuthPlugin,
+            mobilePasskeySignIn(env.webOrigin),
           ]
         : []),
+      ...(env.apiKeyRequestsPerMinute === undefined ? [] : [apiKeys(env.apiKeyRequestsPerMinute)]),
       // Marks the method on the sign-in page; written only alongside a new session cookie.
       lastLoginMethod({ cookieName: LAST_SIGN_IN_COOKIE }),
       organization({
@@ -676,6 +718,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           await addOAuthServerContext({
             signupAttribution: signupAttributionFromHeaders(ctx.headers),
             partnerClickId: partnerClickFromHeaders(ctx.headers),
+            analyticsVisitorId: analyticsVisitorIdFromHeaders(ctx.headers),
           });
         }
         if (
@@ -721,6 +764,10 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         }
         if (
           env.passwordAuth === false &&
+          !(
+            env.emailCodeOnly &&
+            (ctx.path === SEND_SIGN_IN_CODE_PATH || ctx.path === CODE_SIGN_IN_PATH)
+          ) &&
           [...CREDENTIAL_PATHS, "/reset-password", "/change-password", "/set-password"].includes(
             ctx.path,
           )
@@ -780,7 +827,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           }
           if (!invitedOtp && !(await ctx.context.internalAdapter.findUserByEmail(email))) {
             const policy = otpAdmission(ctx.headers);
-            if (!policy.enabled || !emailAllowed(email, policy.allowlist)) {
+            if (!policy.enabled || !signupEmailAllowed(email, policy.allowlist)) {
               if (ctx.path === SEND_SIGN_IN_CODE_PATH) return ctx.json({ success: true });
               throw new APIError("BAD_REQUEST", { code: "INVALID_OTP", message: "Invalid OTP" });
             }
@@ -801,7 +848,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             });
           }
           const email = String(ctx.body?.email ?? "");
-          if (!inviteOnly && policy && !emailAllowed(email, policy.allowlist)) {
+          if (!inviteOnly && policy && !signupEmailAllowed(email, policy.allowlist)) {
             throw new APIError("BAD_REQUEST", {
               code: "EMAIL_NOT_ALLOWED",
               message: "Email is not allowed to register",
@@ -826,6 +873,9 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           invitedOtp && typeof ctx.body?.email === "string"
             ? normalizeEmail(ctx.body.email)
             : undefined;
+        // Google and Apple mark an email verified only for mailboxes they host, which proves
+        // current control, so their sign-in may join a verified account with that address.
+        const providerHostedClaim = isProviderHostedCallback(ctx);
         // Return a request-local override; mutating the shared auth options
         // would leak a concurrent request's policy into another signup.
         return {
@@ -843,7 +893,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                     },
                   }
                 : {}),
-              ...(policy || directoryClaim
+              ...(policy || directoryClaim || providerHostedClaim
                 ? {
                     options: {
                       ...(policy ? { emailAndPassword: { requireEmailVerification } } : {}),
@@ -857,13 +907,16 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                             },
                           }
                         : {}),
+                      ...(providerHostedClaim
+                        ? { account: { accountLinking: { disableImplicitLinking: false } } }
+                        : {}),
                     },
                   }
                 : {}),
               internalAdapter: {
                 ...ctx.context.internalAdapter,
                 // Better Auth drops an unverified account's logins and sessions when a
-                // code proves the mailbox; credentials Rakazo stores elsewhere go too.
+                // code proves the mailbox; credentials VNBot stores elsewhere go too.
                 ...(ctx.path === CODE_SIGN_IN_PATH
                   ? {
                       updateUser: async (...args: Parameters<typeof updateUser>) => {
@@ -914,6 +967,13 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             metadata: { via: ctx.path },
           });
         }
+        const signedIn = ctx.context.session?.user.id;
+        if (
+          signedIn &&
+          signsOutEverywhere(ctx.path, ctx.body) &&
+          !(ctx.context.returned instanceof APIError)
+        )
+          await revokePageApps(prisma, signedIn);
         const returned = ctx.context.returned;
         // These routes fall back to the stored ID token, which is sealed at rest.
         if (
@@ -986,10 +1046,12 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             // Only admitted sessions provision a workspace; never assign administration.
             const membership = await prisma.spaceMember.findFirst({ where: { userId: user.id } });
             if (!membership) {
+              // The host may have revoked membership since it accepted the ticket.
+              if (ctx?.path === "/remote-enter") throw new APIError("UNAUTHORIZED");
               if (
                 !inviteOnly &&
                 (!policy.enabled ||
-                  (!bypassAllowlist && !emailAllowed(user.email, policy.allowlist))) &&
+                  (!bypassAllowlist && !signupEmailAllowed(user.email, policy.allowlist))) &&
                 !(await provisioned(user.id))
               ) {
                 throw new APIError("FORBIDDEN", {
@@ -997,9 +1059,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                   message: "Registration is closed",
                 });
               }
-              await runAsSystem("provision the account's first Space", () =>
-                bootstrapUserSpace(prisma, user),
-              );
+              await setupWorkspace(user, oidcSignIn && Boolean(env.oidc), env.enrollMember);
             }
           },
           after: async (session, ctx) => {
@@ -1045,7 +1105,17 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               });
             }
             const previous = replacedSession(ctx);
-            if (previous) await env.afterReplaceSession?.(previous, session);
+            if (previous) {
+              await allThenThrow([
+                runAsSystem("move page apps to the replacing sign-in", () =>
+                  prisma.pageApp.updateMany({
+                    where: { sessionId: previous.id },
+                    data: { sessionId: session.id },
+                  }),
+                ),
+                env.afterReplaceSession?.(previous, session),
+              ]);
+            }
           },
         },
         delete: {
@@ -1059,7 +1129,15 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 metadata: { via: ctx.path },
               });
             }
-            if (replacedSession(ctx)?.id !== session.id) await env.afterDeleteSession?.(session);
+            if (replacedSession(ctx)?.id !== session.id) {
+              // A page app ends with the sign-in it was installed through, as a paired computer does.
+              await allThenThrow([
+                runAsSystem("end page apps with their sign-in", () =>
+                  prisma.pageApp.deleteMany({ where: { sessionId: session.id } }),
+                ),
+                env.afterDeleteSession?.(session),
+              ]);
+            }
           },
         },
       },
@@ -1080,6 +1158,15 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               { name: "account_created", ...(attribution.success ? attribution.data : {}) },
               { id: user.id, at: user.createdAt },
             );
+            const callbackVisitor = AnalyticsVisitorId.safeParse(
+              ctx?.path === "/callback/:id"
+                ? (await getOAuthState())?.serverContext?.analyticsVisitorId
+                : undefined,
+            );
+            const analyticsVisitorId = callbackVisitor.success
+              ? callbackVisitor.data
+              : analyticsVisitorIdFromHeaders(ctx?.headers);
+            if (analyticsVisitorId) env.analytics?.aliasVisitor?.(user.id, analyticsVisitorId);
             await recordSecurityEvent({
               type: "auth.sign_up",
               userId: user.id,
@@ -1163,8 +1250,30 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       hasRecentIdentityConfirmation((await auth.$context).internalAdapter, session),
     issueAccountExportToken: async (userId: string) =>
       issueAccountExportToken((await auth.$context).internalAdapter, userId),
-    consumeAccountExportToken: async (token: string) =>
-      consumeAccountExportToken((await auth.$context).internalAdapter, token),
+    readAccountExportToken: async (token: string) =>
+      readAccountExportToken((await auth.$context).internalAdapter, token),
+    spendAccountExportToken: async (token: string) =>
+      spendAccountExportToken((await auth.$context).internalAdapter, token),
+    /** For a download of chosen bots, holding whose and which as text. */
+    issueBotsExportToken: async (grant: string) =>
+      issueAccountExportToken(
+        (await auth.$context).internalAdapter,
+        grant,
+        BOTS_EXPORT_TOKEN_PREFIX,
+      ),
+    consumeBotsExportToken: async (token: string) =>
+      consumeAccountExportToken(
+        (await auth.$context).internalAdapter,
+        token,
+        BOTS_EXPORT_TOKEN_PREFIX,
+      ),
+    apiKeys:
+      env.apiKeyRequestsPerMinute === undefined
+        ? undefined
+        : {
+            ...apiKeyMethods(auth.api),
+            syncApiKeyRateLimit: () => syncApiKeyRateLimit(prisma, env.apiKeyRequestsPerMinute),
+          },
     disposeOidcDiscovery: () => {
       discovery?.dispose();
     },
@@ -1180,6 +1289,7 @@ async function revokeUnprovenCredentials(prisma: PrismaClient, userId: string) {
     await tx.account.deleteMany({ where: { userId, providerId: { not: "credential" } } });
     await tx.messagingIdentity.deleteMany({ where: { userId } });
     await tx.messagingLinkCode.deleteMany({ where: { userId } });
+    await tx.pageApp.deleteMany({ where: { userId } });
     await tx.userDevice.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
@@ -1282,7 +1392,11 @@ export function buildTrustedOrigins({
   return [...new Set([...listed, ...extraOrigins, ...variants])];
 }
 
+// The native HTTP Origin is a wire identifier shared with installed clients.
+// OS callbacks must use the scheme registered by the VNBot app.
 const APP_SCHEME_ORIGIN = "rakazo://";
+const APP_CALLBACK_ORIGIN = "vnbot://";
+const EXACT_SCHEME_ORIGIN = `${new URL(EXACT_SIGN_IN_CALLBACK_URL).protocol}//`;
 
 function requestOriginVariants(origin: string): string[] {
   const variants = loopbackTwinOrigins(origin);
@@ -1330,12 +1444,23 @@ function loopbackTwinOrigins(origin: string): string[] {
  * route under it stays closed, including ones a future plugin version adds.
  */
 export function isBlockedAuthPath(path: string): boolean {
-  return path.startsWith("/organization");
+  // API keys are managed through the app's procedures, which ask the person to confirm it's them.
+  return (
+    path.startsWith("/organization") || path.startsWith("/api-key") || path === "/oauth2/consent"
+  );
 }
 
 /** Set while the directory has turned the account off. */
 function deactivated(user: object): boolean {
   return "deactivatedAt" in user && Boolean(user.deactivatedAt);
+}
+
+function isProviderHostedCallback(
+  ctx: { path?: string; params?: Record<string, unknown> } | null | undefined,
+): boolean {
+  return (
+    ctx?.path === "/callback/:id" && (ctx.params?.id === "google" || ctx.params?.id === "apple")
+  );
 }
 
 function isOidcCallback(

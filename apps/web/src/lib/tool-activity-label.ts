@@ -9,6 +9,12 @@ import { timeZoneLabel } from "./locale/local-timezone";
 // client shows them in the reader's language. Order matters: a specific prefix comes first.
 type Line = readonly [pattern: RegExp, render: (...groups: string[]) => string];
 const LINES: readonly Line[] = [
+  [/^Showing products$/u, () => t`Showing products`],
+  [/^Attaching a screenshot$/u, () => t`Attaching a screenshot`],
+  [/^Checking your pages$/u, () => t`Checking your pages`],
+  [/^Searching memory archive$/u, () => t`Searching memory archive`],
+  [/^Reading memory archive$/u, () => t`Reading memory archive`],
+  [/^Suggesting a team learning$/u, () => t`Suggesting a team learning`],
   [/^Running on your computer: (.*)$/su, (detail) => t`Running on your computer: ${detail}`],
   [/^Running: (.*)$/su, (detail) => t`Running: ${detail}`],
   [/^Rendering a chart$/u, () => t`Rendering a chart`],

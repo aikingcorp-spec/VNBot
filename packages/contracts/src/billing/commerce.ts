@@ -99,6 +99,7 @@ export const DemoQuoteInputSchema = z.object({
 export type DemoQuoteInput = z.infer<typeof DemoQuoteInputSchema>;
 export const DemoQuoteSchema = DemoQuoteInputSchema.extend({
   demo: z.literal(true),
+  startsAt: z.iso.datetime().nullable().optional(),
   qr: z.object({ size: z.number().int().positive(), path: z.string().min(1) }),
   originalVnd: z.number().int().positive(),
   discountVnd: z.number().int().nonnegative(),

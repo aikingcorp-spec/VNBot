@@ -21,6 +21,10 @@ design
 PRODUCT_PLAN.md
 playwright-report
 test-results
+test-report
+reports
+**/playwright-report
+**/test-results
 verify-report
 *.log
 

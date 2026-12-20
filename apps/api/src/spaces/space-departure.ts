@@ -1,20 +1,28 @@
-import type { JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
+import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
 import type { MeetingCalendarService, MeetingService } from "@rakazo/adapters";
-import { expireComputerControl, stopCancelledGroupRuns, wakeRun } from "@rakazo/adapters";
+import {
+  deleteRetiredMemberComputers,
+  expireComputerControl,
+  stopCancelledGroupRuns,
+  wakeRun,
+} from "@rakazo/adapters";
 import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 
 /**
  * After someone leaves a Space, is removed, or deletes their account: tell clients their runs
- * were cancelled, stop those runs' work, release the screens they held, and start the follow-ups
- * that waited behind them. The departure is committed, so each failure is logged rather than
- * reported; expired leases and the job reconciler catch up.
+ * were cancelled, stop those runs' work, release the screens they held, delete their own
+ * computers with private bots, and start the follow-ups that waited behind them. The departure
+ * is committed, so each failure is logged rather than reported; expired leases, the job
+ * reconciler and the departure's backup jobs for those computers catch up.
  */
 export async function afterSpaceDeparture(
   deps: {
     prisma: PrismaClient;
     sandbox: SandboxProvider;
+    home: AgentHomeStore;
+    dataDir?: string;
     jobs: JobPublisher;
     events: ThreadEvents;
     remoteRegistry?: {
@@ -40,6 +48,8 @@ export async function afterSpaceDeparture(
       deps.meetings.stopForDepartedMember({ spaceId: actor.spaceId, userId: departedUserId }),
     );
   await Promise.all(departure.events.map(({ threadId, seq }) => deps.events.notify(threadId, seq)));
+  // A remaining member may have inherited owner permissions.
+  await deps.events.publishSpaceChange?.(actor.spaceId, "capabilities");
   // Their routines pass to the owner, paused.
   await deps.events.publishSpaceChange?.(actor.spaceId, "routines");
   await stopCancelledGroupRuns(deps, actor, departure).catch((error) => {
@@ -52,6 +62,13 @@ export async function afterSpaceDeparture(
       }),
     ),
   );
+  await deleteRetiredMemberComputers(deps, departure.memberComputers, {
+    operationId: "space-departure",
+    traceId: "space-departure",
+    spaceId: actor.spaceId,
+    userId: departedUserId,
+    signal: new AbortController().signal,
+  });
   await Promise.all(departure.continuationRunIds.map((runId) => wakeRun(deps.jobs, runId)));
   await Promise.all([calendar, meetings]);
 

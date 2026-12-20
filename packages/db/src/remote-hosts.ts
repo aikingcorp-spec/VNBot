@@ -164,7 +164,7 @@ function command(
   return { kind: result.kind, changed: result.changed, portal };
 }
 
-async function rowsOf(db: PrismaClient): Promise<RemoteHostRow[]> {
+async function rowsOf(db: Pick<PrismaClient, "remoteHost">): Promise<RemoteHostRow[]> {
   return db.remoteHost.findMany({
     select: REMOTE_HOST_SELECT,
   });
@@ -380,12 +380,12 @@ export async function registerRemoteHost(
   return runAsSystem("register a computer without remote access", () =>
     db.$transaction(async (tx) => {
       await tx.$executeRaw(LOCK);
-      const rows = await rowsOf(tx as unknown as PrismaClient);
+      const rows = await rowsOf(tx);
       const result = registerRemoteDevice(rows.map(deviceOf), input);
       let updated = false;
       if (result.changed) {
         for (let attempt = 0; attempt < 5; attempt++) {
-          const shortCode = await allocateShortCode(tx as unknown as PrismaClient);
+          const shortCode = await allocateShortCode(tx);
           try {
             await tx.remoteHost.create({
               data: {
@@ -407,7 +407,7 @@ export async function registerRemoteHost(
           (row) => row.deviceId === input.deviceId && row.accountId === input.accountId,
         );
         if (existing && !existing.shortCode) {
-          const shortCode = await allocateShortCode(tx as unknown as PrismaClient);
+          const shortCode = await allocateShortCode(tx);
           await tx.remoteHost.update({
             where: { deviceId: input.deviceId },
             data: { shortCode },
@@ -415,7 +415,7 @@ export async function registerRemoteHost(
           updated = true;
         }
       }
-      const stored = updated ? await rowsOf(tx as unknown as PrismaClient) : rows;
+      const stored = updated ? await rowsOf(tx) : rows;
       return command(result, stored, input.accountId, input.now);
     }),
   );
@@ -445,7 +445,7 @@ export async function setRemoteHost(
   const decided = await runAsSystem("change one computer's remote seat", () =>
     db.$transaction(async (tx) => {
       await tx.$executeRaw(LOCK);
-      const rows = await rowsOf(tx as unknown as PrismaClient);
+      const rows = await rowsOf(tx);
       const devices = rows.map(deviceOf);
       let result: RemoteSeatResult = input.enabled
         ? enableRemoteSeat(devices, policy, input)
@@ -469,7 +469,7 @@ export async function setRemoteHost(
         };
       }
       if (result.changed) await persistEnabled(tx, result.devices, rows);
-      const stored = result.changed ? await rowsOf(tx as unknown as PrismaClient) : rows;
+      const stored = result.changed ? await rowsOf(tx) : rows;
       return { result, stored };
     }),
   );

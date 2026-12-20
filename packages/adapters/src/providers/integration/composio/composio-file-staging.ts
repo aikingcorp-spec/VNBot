@@ -1,6 +1,6 @@
 import type { ConnectorWorkspaceFiles } from "@rakazo/adapter-kit";
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
-import { cancelResponseBody } from "@rakazo/core";
+import { cancelResponseBody, deadlineSignal } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createSafeRemoteFetch } from "../../../mcp/remote-mcp.js";
 
@@ -419,16 +419,18 @@ function downloadFileName(record: Record<string, unknown>, s3url: string): strin
 
 async function readResponseCapped(
   response: Response,
-  maxBytes: number,
+  limit: number,
+  budget: { remaining: number },
   signal: AbortSignal,
 ): Promise<Uint8Array> {
+  const maxBytes = Math.min(limit, budget.remaining);
   const lengthHeader = response.headers.get("content-length");
   if (lengthHeader && Number(lengthHeader) > maxBytes) {
     cancelResponseBody(response);
     throw new Error(`Downloaded file exceeds ${maxBytes} bytes`);
   }
   const reader = response.body?.getReader();
-  if (!reader) return new Uint8Array(await response.arrayBuffer());
+  if (!reader) return new Uint8Array();
   const chunks: Uint8Array[] = [];
   let total = 0;
   try {
@@ -436,6 +438,7 @@ async function readResponseCapped(
       signal.throwIfAborted();
       const { done, value } = await reader.read();
       if (done) break;
+      budget.remaining -= value.byteLength;
       total += value.byteLength;
       if (total > maxBytes) {
         await bestEffort("cancel oversized composio download", reader.cancel());
@@ -461,6 +464,7 @@ async function readResponseCapped(
  * with `workspace_path`. Download failures are logged and leave the original payload intact.
  */
 export async function stageComposioDownloadResults(input: {
+  toolSlug?: string;
   data: unknown;
   workspaceFiles: ConnectorWorkspaceFiles | undefined;
   signal: AbortSignal;
@@ -489,24 +493,28 @@ export async function stageComposioDownloadResults(input: {
   if (targets.length === 0) return input.data;
 
   const safeFetch = createSafeRemoteFetch(input.fetchImpl, input.resolve);
+  // Keep the existing five-file budget across the whole response.
+  const budget = { remaining: 5 * MAX_DOWNLOAD_BYTES };
+  const machineLimit = workspaceFiles.maxTransferBytes ?? MAX_DOWNLOAD_BYTES;
+  const limit = /^GOOGLEDRIVE_/i.test(input.toolSlug ?? "")
+    ? machineLimit
+    : Math.min(machineLimit, MAX_DOWNLOAD_BYTES);
   const savedPaths = new Map<Record<string, unknown>, string>();
   try {
     for (const { record } of targets.slice(0, 5)) {
-      const timeout = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS);
-      const signal = AbortSignal.any([input.signal, timeout]);
+      if (budget.remaining <= 0) break;
+      const signal = deadlineSignal(DOWNLOAD_TIMEOUT_MS, input.signal);
       try {
         const response = await safeFetch(record.s3url, { method: "GET", signal });
         if (!response.ok) {
           cancelResponseBody(response);
           continue;
         }
-        const bytes = await readResponseCapped(response, MAX_DOWNLOAD_BYTES, signal);
+        const bytes = await readResponseCapped(response, limit, budget, signal);
         const saved = await workspaceFiles.writeFile(downloadFileName(record, record.s3url), bytes);
         savedPaths.set(record, saved.path);
-      } catch (error) {
-        getLogger().warn("composio file download staging skipped", {
-          error: error instanceof Error ? error.message : String(error),
-        });
+      } catch {
+        getLogger().warn("composio file download staging skipped");
       }
     }
   } finally {

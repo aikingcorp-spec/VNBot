@@ -8,7 +8,11 @@ import {
 
 it("returns to integration setup, plugin admin, MCP sign-in and invite links only", () => {
   expect(signInNext("/integrations/setup")).toBe("/integrations/setup");
+  expect(signInNext("/account-data/export")).toBe("/account-data/export");
+  expect(signInNext("/account-data/import")).toBe("/account-data/import");
+  expect(signInNext("/account/api-keys")).toBe("/account/api-keys");
   expect(signInNext("/admin/plugins")).toBe("/admin/plugins");
+  expect(signInNext("/admin/templates")).toBe("/admin/templates");
   expect(signInNext("/onboarding/model")).toBe("/onboarding/model");
   expect(signInNext("/onboarding/model/../../app")).toBeNull();
   expect(signInNext("/mcp/oauth/callback?code=c&state=s")).toBe(
@@ -24,6 +28,8 @@ it("returns to integration setup, plugin admin, MCP sign-in and invite links onl
   expect(signInNext("/join/abc/../../app")).toBeNull();
   expect(signInNext(null)).toBeNull();
   expect(signInNext("/app")).toBeNull();
+  expect(signInNext("/app?choose=1")).toBe("/app?choose=1");
+  expect(signInNext("/app?choose=1&next=//example.test")).toBeNull();
   expect(signInNext("/app?settings=billing")).toBe("/app?settings=billing");
   expect(signInNext("/app?settings=billing&next=//example.test")).toBeNull();
   expect(signInNext("https://example.com/invite/abc")).toBeNull();
@@ -32,8 +38,11 @@ it("returns to integration setup, plugin admin, MCP sign-in and invite links onl
   expect(signInNext("/invite/")).toBeNull();
 });
 
-it("starts a new account in onboarding unless it came for an invite, invitation, or host handoff", () => {
+it("starts a new account in onboarding unless it came for an invite, invitation or code", () => {
   expect(newAccountDestination("/invite/abc_DEF-123")).toBe("/invite/abc_DEF-123");
+  expect(newAccountDestination("/redeem/SPRING-CODE")).toBe("/redeem/SPRING-CODE");
+  expect(newAccountDestination("/redeem")).toBe("/redeem");
+  expect(newAccountDestination("/redeem/SPRING-CODE/")).toBe("/redeem/SPRING-CODE/");
   expect(newAccountDestination("/join/abc_DEF-123")).toBe("/join/abc_DEF-123");
   expect(newAccountDestination("/remote-join")).toBe("/remote-join");
   expect(newAccountDestination("/integrations/setup")).toBe("/onboarding");
@@ -55,9 +64,36 @@ it("returns to a Page review or the shared Pages list, including a trailing slas
     expect(signInNext(next)).toBeNull();
 });
 
+it("returns to a page open on its own, in its Space", () => {
+  for (const next of [
+    "/page/page-1",
+    "/page/page-1?space=space_1",
+    "/page/page-1/print?space=space_1",
+  ])
+    expect(signInNext(next)).toBe(next);
+  for (const next of ["/page/../app", "/page/page-1?next=//evil.test", "/page/page-1/x"])
+    expect(signInNext(next)).toBeNull();
+});
+
+it("returns to a team-chat conversation's waiting requests, in its Space", () => {
+  expect(signInNext("/app/c/conv-1?space=space_1")).toBe("/app/c/conv-1?space=space_1");
+  for (const next of ["/app/c/conv-1?next=//evil.test", "/app/c/../admin"])
+    expect(signInNext(next)).toBeNull();
+});
+
 it("returns to a bot's chat", () => {
   expect(signInNext("/app/bot_1-A")).toBe("/app/bot_1-A");
   expect(signInNext("/app/bot/../../admin")).toBeNull();
+});
+
+it("returns to the admin page after sign-in", () => {
+  expect(signInNext("/admin")).toBe("/admin");
+});
+
+it("carries a pricing plan through sign-in or new-account onboarding", () => {
+  const link = "/app?plans=pro&interval=month";
+  expect(signInNext(link)).toBe(link);
+  expect(newAccountDestination(link)).toBe("/onboarding?plans=pro&interval=month");
 });
 
 it("returns to a bot share link after sign-in and new-account sign-up", () => {
@@ -72,16 +108,16 @@ it("returns to a bot share link after sign-in and new-account sign-up", () => {
 it.each(["team", "starter"])("keeps the selected %s plan through signup and sign-in", (plan) => {
   for (const interval of ["year", "month"]) {
     const target = planDestination(new URLSearchParams({ plan, interval }));
-    expect(signInNext(target)).toBe("/app?plans&plan=" + plan + "&interval=" + interval);
+    expect(signInNext(target)).toBe(`/app?plans&plan=${plan}&interval=${interval}`);
     expect(newAccountDestination(target)).toBe(target);
   }
-  expect(signInNext("/app?plans&plan=" + plan + "&interval=year&next=//example.com")).toBeNull();
+  expect(signInNext(`/app?plans&plan=${plan}&interval=year&next=//example.com`)).toBeNull();
 });
 
 it("preserves a catalog confirmation through login and signup", () => {
   const path = "/app?templates=demo-anh-bia";
   expect(signInNext(path)).toBe(path);
   expect(newAccountDestination(path)).toBe(path);
-  for (const value of [path + "&next=evil", "/app?templates=%2Fother", "/app?templates="])
+  for (const value of [`${path}&next=evil`, "/app?templates=%2Fother", "/app?templates="])
     expect(signInNext(value)).toBeNull();
 });

@@ -37,7 +37,9 @@ import {
   normalizeNavigationUrl,
   readWindowedLayoutViewport,
   runDesktopPageBrowser,
+  startCdpScreencast,
   tokensEqual,
+  waitForBrowserExit,
   waitForCdpPageSettle,
 } from "./desktop-browser-cdp.js";
 import type { EvaluatedDomSnapshot } from "./desktop-browser-dom.js";
@@ -46,7 +48,6 @@ import type { MinimalWebSocket } from "./desktop-ws.js";
 import { acceptWebSocketUpgrade, connectLocalWebSocket } from "./desktop-ws.js";
 
 export { detectNativeBrowserExecutable } from "./desktop-browser-cdp.js";
-export { DesktopBrowserManager } from "./desktop-browser-manager.js";
 
 export class DesktopBrowserSession {
   private server: http.Server | null = null;
@@ -537,6 +538,8 @@ export class DesktopBrowserSession {
     this.browserError = undefined;
     this.launchStartedAt = Date.now();
 
+    let connecting = !this.windowed;
+    let crashedDuringConnect = false;
     proc.once("exit", () => {
       if (this.chromeProcess === proc) {
         this.chromeProcess = null;
@@ -553,7 +556,14 @@ export class DesktopBrowserSession {
             this.broadcastState();
           } else {
             const uptime = Date.now() - this.launchStartedAt;
-            this.consecutiveCrashCount = uptime > 5_000 ? 0 : this.consecutiveCrashCount + 1;
+            this.consecutiveCrashCount =
+              !connecting && uptime > 5_000 ? 0 : this.consecutiveCrashCount + 1;
+            // The active launch owns recovery until CDP is ready. Joining its promise here
+            // would return the failed attempt instead of starting the next browser.
+            if (connecting) {
+              crashedDuringConnect = true;
+              return;
+            }
           }
           if (this.clients.size > 0) {
             if (!wasWindowed && this.consecutiveCrashCount > 2) {
@@ -587,7 +597,19 @@ export class DesktopBrowserSession {
     });
 
     if (!this.cleanWindow) {
-      await this.ensureCdpPage();
+      try {
+        await this.ensureCdpPage();
+      } catch (error) {
+        if (connecting && !crashedDuringConnect) await waitForBrowserExit(proc);
+        if (!crashedDuringConnect) throw error;
+      } finally {
+        connecting = false;
+      }
+      if (crashedDuringConnect) {
+        if (!this.clients.size || this.consecutiveCrashCount > 2)
+          throw new Error("Browser exited unexpectedly.");
+        return this.launchBrowserInternal(startUrl);
+      }
       this.startTargetPoll();
     }
   }
@@ -734,29 +756,12 @@ export class DesktopBrowserSession {
       }
     });
 
-    await bestEffort("enable CDP Page domain", conn.send("Page.enable"));
-    await bestEffort("enable CDP Runtime domain", conn.send("Runtime.enable"));
-    await bestEffort("enable CDP DOM domain", conn.send("DOM.enable"));
     if (!this.windowed) {
       this.lastFrameWidth = DEFAULT_WIDTH;
       this.lastFrameHeight = DEFAULT_HEIGHT;
-      const metrics = {
-        width: DEFAULT_WIDTH,
-        height: DEFAULT_HEIGHT,
-        deviceScaleFactor: 1,
-        mobile: false,
-      };
-      await bestEffort("set CDP metrics", conn.send("Emulation.setDeviceMetricsOverride", metrics));
     }
-    const screencastOpts = {
-      format: "jpeg",
-      quality: 80,
-      maxWidth: DEFAULT_WIDTH,
-      maxHeight: DEFAULT_HEIGHT,
-      everyNthFrame: 1,
-    };
-    await bestEffort("start CDP screencast", conn.send("Page.startScreencast", screencastOpts));
-    await bestEffort("capture initial CDP page screenshot", this.captureAndBroadcastFrame());
+    await startCdpScreencast(conn, this.windowed);
+    await bestEffort("capture initial CDP page screenshot", this.captureFrame(conn));
     return conn;
   }
 
@@ -782,7 +787,10 @@ export class DesktopBrowserSession {
   }
 
   async captureAndBroadcastFrame(): Promise<Uint8Array | null> {
-    const cdp = await this.ensureCdpPage();
+    return this.captureFrame(await this.ensureCdpPage());
+  }
+
+  private async captureFrame(cdp: CdpPageConnection): Promise<Uint8Array | null> {
     if (this.windowed) {
       const vp = await readWindowedLayoutViewport(cdp);
       if (vp?.width) this.lastFrameWidth = vp.width;

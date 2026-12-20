@@ -14,12 +14,25 @@ export function modelCredentialProviderFilter(provider: string): string | { in: 
   return ids.length === 1 ? provider : { in: ids };
 }
 
-type ModelCredentialScope = { userId: string };
+type ModelCredentialScope = { userId: string; spaceId: string };
+
+/** Check the organization of the active Space, including for a guest with a different home organization. */
+export function personalModelIn({ userId, spaceId }: ModelCredentialScope, provider?: string) {
+  return {
+    userId,
+    ...(provider !== undefined ? { provider: modelCredentialProviderFilter(provider) } : {}),
+    user: {
+      members: {
+        some: { organization: { allowPersonalModels: true, spaces: { some: { id: spaceId } } } },
+      },
+    },
+  };
+}
 
 /** Stores a connection's own model choice, which it keeps in every Space; roles hold the rest. */
 export function saveModelPreference(
   prisma: Pick<PrismaClient, "userModelPreference">,
-  scope: ModelCredentialScope,
+  scope: { userId: string },
   credentialId: string,
   modelId: string | null | undefined,
   thinkingLevel?: string | null,
@@ -61,11 +74,11 @@ function withModelPreference<
 
 export function findNewestUserModelCredential(
   prisma: Pick<PrismaClient, "userModelCredential">,
-  userId: string,
+  scope: ModelCredentialScope,
   provider: string,
 ) {
   return prisma.userModelCredential.findFirst({
-    where: { userId, provider: modelCredentialProviderFilter(provider) },
+    where: personalModelIn(scope, provider),
     orderBy: newestModelCredentialOrder,
   });
 }
@@ -117,6 +130,25 @@ function compareCredentialOrder(left: OrderedCredential, right: OrderedCredentia
   return compareDescendingId(left.id, right.id);
 }
 
+function modelPreferences<C extends OrderedCredential>(input: {
+  provider: string;
+  modelId?: string | null;
+  preferences: Array<OrderedPreference<C>>;
+}) {
+  const requestedModelId = usableModelId(input.modelId);
+  const preferences = input.preferences
+    .filter(
+      (preference) =>
+        canonicalPiProviderId(preference.credential.provider) ===
+        canonicalPiProviderId(input.provider),
+    )
+    .sort(compareOrderedPreference);
+  const owner = requestedModelId
+    ? preferences.find((preference) => usableModelId(preference.modelId) === requestedModelId)
+    : undefined;
+  return { requestedModelId, preferences, owner };
+}
+
 /**
  * Credential a save or run would use for this provider and model.
  * A preference whose model id matches wins, then the provider preference
@@ -131,18 +163,8 @@ export function chooseModelCredential<C extends OrderedCredential>(input: {
   | { source: "preference"; preference: OrderedPreference<C> }
   | { source: "credential"; credential: C }
   | null {
-  const requestedModelId = usableModelId(input.modelId);
-  const preferences = input.preferences
-    .filter(
-      (preference) =>
-        canonicalPiProviderId(preference.credential.provider) ===
-        canonicalPiProviderId(input.provider),
-    )
-    .sort(compareOrderedPreference);
-  if (requestedModelId) {
-    const matching = preferences.find((preference) => preference.modelId === requestedModelId);
-    if (matching) return { source: "preference", preference: matching };
-  }
+  const { preferences, owner } = modelPreferences(input);
+  if (owner) return { source: "preference", preference: owner };
   const providerPreference = preferences[0];
   if (providerPreference) return { source: "preference", preference: providerPreference };
   const credential = input.credentials
@@ -174,30 +196,14 @@ export function defaultModelCredentialCandidates<C extends OrderedCredential>(in
   preferences: Array<OrderedPreference<C>>;
   credentials: C[];
 }): C[] {
-  const requestedModelId = usableModelId(input.modelId);
-  const preferences = input.preferences
-    .filter(
-      (preference) =>
-        canonicalPiProviderId(preference.credential.provider) ===
-        canonicalPiProviderId(input.provider),
-    )
-    .sort(compareOrderedPreference);
+  const { requestedModelId, preferences, owner } = modelPreferences(input);
+  if (owner) return [owner.credential];
   const credentials = input.credentials
     .filter(
       (credential) =>
         canonicalPiProviderId(credential.provider) === canonicalPiProviderId(input.provider),
     )
     .sort(compareCredentialOrder);
-
-  if (requestedModelId) {
-    const seen = new Set<string>();
-    const owners: C[] = [];
-    for (const preference of preferences) {
-      if (usableModelId(preference.modelId) !== requestedModelId) continue;
-      appendCredential(owners, seen, preference.credential);
-    }
-    if (owners.length > 0) return owners;
-  }
 
   const latestPreference = preferences[0]?.credential;
   const preferenceByCredentialId = new Map(
@@ -243,20 +249,19 @@ export async function findModelCredential(
   provider: string,
   modelId?: string | null,
 ) {
+  const owner = personalModelIn(scope);
+  const credential = { provider: modelCredentialProviderFilter(provider) };
   if (
     typeof prisma.userModelPreference.findMany === "function" &&
     typeof prisma.userModelCredential.findMany === "function"
   ) {
     const [preferences, credentials] = await Promise.all([
       prisma.userModelPreference.findMany({
-        where: {
-          userId: scope.userId,
-          credential: { provider: modelCredentialProviderFilter(provider) },
-        },
+        where: { ...owner, credential },
         include: { credential: true },
       }),
       prisma.userModelCredential.findMany({
-        where: { userId: scope.userId, provider: modelCredentialProviderFilter(provider) },
+        where: { ...owner, ...credential },
       }),
     ]);
     return credentialFromChoice(
@@ -269,11 +274,7 @@ export async function findModelCredential(
   // that modelId so runtime uses the same credential the picker advertised.
   if (requestedModelId) {
     const matching = await prisma.userModelPreference.findFirst({
-      where: {
-        userId: scope.userId,
-        modelId: requestedModelId,
-        credential: { provider: modelCredentialProviderFilter(provider) },
-      },
+      where: { ...owner, modelId: requestedModelId, credential },
       include: { credential: true },
       orderBy: [{ updatedAt: "desc" }, { credentialId: "desc" }],
     });
@@ -284,10 +285,7 @@ export async function findModelCredential(
     }
   }
   const preference = await prisma.userModelPreference.findFirst({
-    where: {
-      userId: scope.userId,
-      credential: { provider: modelCredentialProviderFilter(provider) },
-    },
+    where: { ...owner, credential },
     include: { credential: true },
     orderBy: [{ updatedAt: "desc" }, { credentialId: "desc" }],
   });
@@ -296,13 +294,13 @@ export async function findModelCredential(
       chooseModelCredential({ provider, modelId, preferences: [preference], credentials: [] }),
     );
   }
-  const credential = await findNewestUserModelCredential(prisma, scope.userId, provider);
+  const newest = await findNewestUserModelCredential(prisma, scope, provider);
   return credentialFromChoice(
     chooseModelCredential({
       provider,
       modelId,
       preferences: [],
-      credentials: credential ? [credential] : [],
+      credentials: newest ? [newest] : [],
     }),
   );
 }
@@ -317,8 +315,7 @@ export async function findModelCredentialById(
   const credential = await prisma.userModelCredential.findFirst({
     where: {
       id: credentialId,
-      userId: scope.userId,
-      ...(provider ? { provider: modelCredentialProviderFilter(provider) } : {}),
+      ...personalModelIn(scope, provider),
     },
     include: { userPreferences: { where: { userId: scope.userId } } },
   });

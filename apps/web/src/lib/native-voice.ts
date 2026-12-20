@@ -9,11 +9,14 @@ export class NativeVoice {
   private disconnected: ReturnType<typeof setTimeout> | null = null;
   private readonly delegations = new Set<string>();
   private muted = false;
+  private speaking = false;
 
   constructor(
     private readonly hooks: {
       connect: (offer: string, signal: AbortSignal) => Promise<string>;
       ready: () => void;
+      listenOnly?: (error: unknown) => void;
+      speechStarted?: () => void;
       transcript: (role: "user" | "bot", text: string) => void;
       delegate: (id: string, text: string) => Promise<void>;
       error: (message: string) => void;
@@ -27,12 +30,18 @@ export class NativeVoice {
       45_000,
     );
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-        video: false,
-      });
+      let stream: MediaStream | null = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+          video: false,
+        });
+      } catch (error) {
+        if (!this.hooks.listenOnly) throw error;
+        if (!signal.aborted) this.hooks.listenOnly(error);
+      }
       if (signal.aborted) {
-        for (const track of stream.getTracks()) track.stop();
+        for (const track of stream?.getTracks() ?? []) track.stop();
         return;
       }
       this.stream = stream;
@@ -61,10 +70,12 @@ export class NativeVoice {
             10_000,
           );
       };
-      for (const track of stream.getAudioTracks()) {
-        track.enabled = !this.muted;
-        pc.addTrack(track, stream);
-      }
+      if (!stream) pc.addTransceiver("audio", { direction: "recvonly" });
+      else
+        for (const track of stream.getAudioTracks()) {
+          track.enabled = !this.muted;
+          pc.addTrack(track, stream);
+        }
       const channel = pc.createDataChannel("oai-events");
       this.channel = channel;
       channel.onmessage = (event) => this.receive(event.data);
@@ -89,26 +100,36 @@ export class NativeVoice {
   }
 
   reply(id: string, text: string) {
-    if (this.channel?.readyState !== "open" || this.controller.signal.aborted) return;
-    // Native Codex bounds each context append to 500 UTF-8 bytes.
-    let chunk = "";
-    const send = () =>
-      this.channel?.send(
-        JSON.stringify({
+    this.append(text.slice(0, 16_000), id);
+  }
+
+  append(text: string, delegationId?: string) {
+    const channel = this.channel;
+    if (channel?.readyState !== "open" || this.controller.signal.aborted) return false;
+    const event = delegationId
+      ? {
           type: "delegation.context.append",
-          delegation_item_id: id,
+          delegation_item_id: delegationId,
           channel: "speakable",
-          content: [{ type: "input_text", text: chunk }],
-        }),
-      );
-    for (const char of text.slice(0, 16_000)) {
-      if (new TextEncoder().encode(chunk + char).byteLength > 500) {
+        }
+      : { type: "session.context.append" };
+    const encoder = new TextEncoder();
+    let chunk = "";
+    let bytes = 0;
+    const send = () =>
+      channel.send(JSON.stringify({ ...event, content: [{ type: "input_text", text: chunk }] }));
+    for (const char of text) {
+      const size = encoder.encode(char).byteLength;
+      if (bytes + size > 500) {
         send();
         chunk = "";
+        bytes = 0;
       }
       chunk += char;
+      bytes += size;
     }
     if (chunk) send();
+    return true;
   }
 
   close() {
@@ -138,6 +159,10 @@ export class NativeVoice {
       return;
     }
     if (!value || typeof value !== "object" || !("type" in value)) return;
+    if (value.type === "input_transcript.added" && !this.speaking) {
+      this.speaking = true;
+      this.hooks.speechStarted?.();
+    }
     if (value.type === "session.started") {
       if (this.handshake) clearTimeout(this.handshake);
       this.handshake = null;
@@ -150,6 +175,10 @@ export class NativeVoice {
       typeof value.turn === "object"
     ) {
       const turn = value.turn;
+      if ("role" in turn && turn.role === "user") {
+        if (!this.speaking) this.hooks.speechStarted?.();
+        this.speaking = false;
+      }
       if (
         "role" in turn &&
         "transcript" in turn &&

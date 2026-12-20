@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
+import { taughtSkillVisibleWhere } from "@rakazo/db";
 import { listSchedulesFromTool } from "../tools/schedule-tools.js";
 import { runSkillCatalog } from "../tools/skill-tools.js";
 import { listScratchpadItems } from "./scratchpad-tools.js";
@@ -10,13 +10,14 @@ export type TaskCatalogToolDeps = {
 };
 
 type TaskCatalogInput = {
+  pickedPrompt?: string;
   spaceId: string;
   botId: string;
   userId: string;
-  pickedPrompt?: string;
+  memberUserId?: string | null;
+  visible?: Prisma.RoutineWhereInput;
   /** In a group run, marks which routines post in the group. */
   groupThreadId?: string;
-  tools: readonly Pick<ConnectorTool, "name" | "description" | "readOnly">[];
 };
 
 export async function taskCatalogFromTool(deps: TaskCatalogToolDeps, input: TaskCatalogInput) {
@@ -24,11 +25,13 @@ export async function taskCatalogFromTool(deps: TaskCatalogToolDeps, input: Task
     listScratchpadItems(deps, {
       spaceId: input.spaceId,
       botId: input.botId,
+      memberUserId: input.memberUserId,
       includeDone: false,
     }),
     listSchedulesFromTool(deps, {
       spaceId: input.spaceId,
       botId: input.botId,
+      visible: input.visible,
       ...(input.groupThreadId ? { groupThreadId: input.groupThreadId } : {}),
     }),
     deps.prisma.taughtSkill.findMany({
@@ -36,6 +39,7 @@ export async function taskCatalogFromTool(deps: TaskCatalogToolDeps, input: Task
         spaceId: input.spaceId,
         botId: input.botId,
         status: "saved",
+        ...taughtSkillVisibleWhere(input.memberUserId ?? null),
       },
       orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
       select: { id: true, name: true, goal: true, status: true },
@@ -47,19 +51,6 @@ export async function taskCatalogFromTool(deps: TaskCatalogToolDeps, input: Task
       pickedPrompt: input.pickedPrompt,
     }),
   ]);
-
-  const seenTools = new Set<string>();
-  const exposedTools = input.tools.flatMap((tool) => {
-    if (seenTools.has(tool.name)) return [];
-    seenTools.add(tool.name);
-    return [
-      {
-        name: tool.name,
-        description: tool.description,
-        readOnly: tool.readOnly ?? false,
-      },
-    ];
-  });
 
   return {
     guidance: TASK_CATALOG_GUIDANCE,
@@ -85,6 +76,5 @@ export async function taskCatalogFromTool(deps: TaskCatalogToolDeps, input: Task
       source: skill.source,
       readOnly: skill.readOnly,
     })),
-    tools: exposedTools,
   };
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -19,10 +20,13 @@ import {
   repoRoot,
   runInstallerSmoke,
   SMOKE_TIMEOUT_MS,
+  smokeLaunches,
   smokeProcessEnv,
+  stagingBuilderConfig,
   verifyInstallers,
   windowsInstallCommand,
   windowsInstalledExe,
+  windowsUninstallCommand,
   withReadOnlyWindowsResources,
 } from "./staging-desktop-verify.mjs";
 
@@ -56,7 +60,7 @@ test("Windows smoke denies an explicit child write grant and restores it afterwa
 
     let launches = 0;
     const child = path.join(store, "created-by-smoke");
-    const result = await withReadOnlyWindowsResources(native, async () => {
+    const launch = async () => {
       launches += 1;
       await assert.rejects(mkdir(child), (error) => ["EACCES", "EPERM"].includes(error.code));
       await assert.rejects(writeFile(asset, "changed"), (error) =>
@@ -69,13 +73,80 @@ test("Windows smoke denies an explicit child write grant and restores it afterwa
         stdout:
           "RAKAZO_DESKTOP_SMOKE ready postgres=up api=up worker=up web=http://127.0.0.1:5500\nRAKAZO_DESKTOP_SMOKE ok http://127.0.0.1:5500\n",
       };
-    });
+    };
+    const result = await withReadOnlyWindowsResources(native, () =>
+      smokeLaunches({ kind: "nsis", channel: "staging" }, launch),
+    );
     assert.equal(result.code, 0, result.stderr);
     assert.equal(launches, 2);
     await mkdir(child);
     await writeFile(asset, "restored");
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("preview packages and launch paths are isolated from stable VNBot", async () => {
+  const original = structuredClone(pkg.build);
+  const preview = stagingBuilderConfig(pkg.build);
+  assert.equal(preview.appId, "run.vnbot.desktop.preview");
+  assert.equal(preview.productName, "VNBot Preview");
+  assert.equal(preview.extraMetadata.productName, preview.productName);
+  assert.equal(preview.extraMetadata.name, "vnbot-preview");
+  assert.equal(preview.linux.executableName, "vnbot-preview");
+  assert.equal(preview.linux.desktop.entry.Name, preview.productName);
+  assert.equal(preview.linux.desktop.entry.StartupWMClass, preview.productName);
+  assert.equal(preview.publish, null);
+  assert.equal(preview.msi.upgradeCode, "1965D4B2-0EF1-54BB-A476-CEE8E8657A12");
+  assert.deepEqual(preview.extraResources, original.extraResources);
+  assert.deepEqual(pkg.build, original);
+  assert.deepEqual(
+    JSON.parse(
+      await readFile(path.join(repoRoot, "apps/desktop/electron-builder.staging.json"), "utf8"),
+    ),
+    preview,
+  );
+  const exe = windowsInstalledExe("C:\\Local");
+  assert.equal(exe, "C:\\Local\\Programs\\vnbot-preview\\VNBot Preview.exe");
+  assert.match(
+    windowsUninstallCommand(path.win32.dirname(exe)).args.at(-1),
+    /Uninstall VNBot Preview.exe/,
+  );
+  assert.equal(
+    macAppBinary("/Volumes/Image"),
+    "/Volumes/Image/VNBot Preview.app/Contents/MacOS/VNBot Preview",
+  );
+  assert.throws(() => planStagingDesktop(pkg.build, "windows-2025", "typo"), /channel/);
+});
+
+test("Windows installers and all previews relaunch once after a successful start", async () => {
+  const ready = {
+    stdout:
+      "RAKAZO_DESKTOP_SMOKE ready postgres=up api=up worker=up web=http://127.0.0.1:43123\nRAKAZO_DESKTOP_SMOKE ok http://127.0.0.1:43123\n",
+    stderr: "",
+    code: 0,
+  };
+  const failed = { stdout: "fail", stderr: "startup failed", code: 17 };
+  for (const kind of ["nsis", "msi", "appimage", "dmg"]) {
+    for (const channel of ["staging", "production"]) {
+      const plan = { kind, channel };
+      const count = channel === "production" && ["appimage", "dmg"].includes(kind) ? 1 : 2;
+      const run = async (outcomes) => {
+        let launches = 0;
+        const result = await smokeLaunches(plan, async () => outcomes[launches++]);
+        assert.equal(launches, outcomes.length);
+        return result;
+      };
+      assert.equal((await run(Array(count).fill(ready))).code, 0);
+      assert.equal(await run([failed]), failed);
+      if (count === 2) {
+        const result = await run([ready, failed]);
+        assert.equal(result.code, 17);
+        assert.equal(result.stdout, failed.stdout);
+        assert.match(result.stderr, /relaunched/);
+        assert.match(result.stderr, /startup failed/);
+      }
+    }
   }
 });
 
@@ -92,18 +163,21 @@ test("plans unsigned installers from the desktop package targets", () => {
   ]);
 
   const windows = planStagingDesktop(pkg.build, "windows-2025");
-  assert.deepEqual(windows.extensions, [".exe"]);
+  assert.deepEqual(windows.extensions, [".exe", ".msi"]);
   assert.equal(windows.args[windows.args.indexOf("--win") + 1], "nsis");
   assert.ok(windows.args.includes("--win"));
   assert.ok(windows.args.includes("--x64"));
   assert.equal(windows.args[windows.args.indexOf("--publish") + 1], "never");
   assert.ok(windows.args.includes("electron-builder.staging.json"));
 
-  // One universal app; the Intel runner smokes the same download.
-  const intel = planStagingDesktop(pkg.build, "macos-26-intel");
+  // Every Mac tests the same universal download.
   const arm = planStagingDesktop(pkg.build, "macos-26");
   assert.deepEqual(arm.extensions, [".dmg", ".zip"]);
-  assert.deepEqual(intel.args, arm.args);
+  for (const runner of ["macos-15-intel", "macos-15", "macos-26-intel"]) {
+    const plan = planStagingDesktop(pkg.build, runner);
+    assert.deepEqual(plan.args, arm.args);
+    assert.deepEqual(plan.extensions, arm.extensions);
+  }
   assert.ok(arm.args.includes("--universal"));
   assert.equal(arm.arch, "universal");
   assert.ok(arm.args.includes("-c.mac.notarize=false"));
@@ -299,11 +373,14 @@ test("launches the packaged installer and strips runtime identity, web, and mail
     assert.equal(env.SMTP_URL, undefined);
     assert.equal(env.SIGNUP_ALLOWLIST, undefined);
     assert.equal(
-      windowsInstalledExe("C:\\Users\\runner\\AppData\\Local"),
+      windowsInstalledExe("C:\\Users\\runner\\AppData\\Local", "production"),
       path.win32.join("C:\\Users\\runner\\AppData\\Local", "Programs", "VNBot", "VNBot.exe"),
     );
     assert.match(windowsInstallCommand(plan.installer).args.at(-1) ?? "", /ArgumentList '\/S'/);
-    assert.equal(macAppBinary("/Volumes/VNBot"), "/Volumes/VNBot/VNBot.app/Contents/MacOS/VNBot");
+    assert.equal(
+      macAppBinary("/Volumes/VNBot", "production"),
+      "/Volumes/VNBot/VNBot.app/Contents/MacOS/VNBot",
+    );
     assert.equal(
       macMountPoint("<key>mount-point</key><string>/Volumes/VNBot</string>"),
       "/Volumes/VNBot",
@@ -370,6 +447,11 @@ test("the workflow stays on staging branches and read-only contents", async () =
   for (const runner of ["ubuntu-24.04", "windows-2025", "macos-26-intel", "macos-26"]) {
     assert.match(workflow, new RegExp(runner));
   }
+  const smoke = workflow.slice(workflow.indexOf("  smoke-macos:"));
+  assert.match(smoke, /os: \[macos-15-intel, macos-15, macos-26-intel\]/);
+  assert.match(smoke, /runs-on: \$\{\{ matrix\.os \}\}/);
+  assert.match(smoke, /STAGING_RUNNER: \$\{\{ matrix\.os \}\}/);
+  assert.match(smoke, /name: staging-desktop-smoke-macos-universal-\$\{\{ matrix\.os \}\}/);
   assert.match(workflow, /uses: \.\/\.github\/actions\/setup-workspace/);
   assert.match(workflow, /electron: "true"/);
   assert.match(workflow, /pnpm db:generate/);
@@ -409,7 +491,7 @@ test("require-public accepts a staging pin without printing key material", () =>
   const pin = {
     issuer: "https://stage.example.test",
     audience: "vnbot-native",
-    publicKey: "pin-public-material",
+    publicKey: generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "pem" }),
     centralAuthUrl: "https://stage.example.test/api/auth",
     centralOrigin: "https://stage.example.test",
   };
@@ -423,14 +505,29 @@ test("require-public accepts a staging pin without printing key material", () =>
   });
   assert.equal(accepted.status, 0, accepted.stderr);
   assert.match(accepted.stdout, /^public-pin=accepted\nportal=https:\/\/stage\.example\.test\n/m);
-  assert.doesNotMatch(`${accepted.stdout}${accepted.stderr}`, /pin-public-material/);
+  assert.doesNotMatch(`${accepted.stdout}${accepted.stderr}`, /BEGIN PUBLIC KEY/);
+  for (const patch of [
+    { publicKey: "broken" },
+    { issuer: "https://app.vnbot.run.", centralAuthUrl: "https://app.vnbot.run./api/auth" },
+  ]) {
+    const blocked = spawnSync(process.execPath, [script, "require-public"], {
+      env: {
+        ...process.env,
+        RAKAZO_IDENTITY_PIN: JSON.stringify({ ...pin, ...patch }),
+        RAKAZO_CLOUD_URL: pin.centralOrigin,
+      },
+      encoding: "utf8",
+    });
+    assert.equal(blocked.status, 1);
+    assert.doesNotMatch(blocked.stderr, /BEGIN PUBLIC KEY/);
+  }
   const missing = spawnSync(process.execPath, [script, "require-public"], {
     env: { ...process.env, RAKAZO_IDENTITY_PIN: "", RAKAZO_CLOUD_URL: "" },
     encoding: "utf8",
   });
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /RAKAZO_IDENTITY_PIN/);
-  assert.doesNotMatch(missing.stderr, /pin-public-material/);
+  assert.doesNotMatch(missing.stderr, /BEGIN PUBLIC KEY/);
 });
 
 test("plans a production package with the update feed and the production pin only", async () => {
@@ -441,7 +538,6 @@ test("plans a production package with the update feed and the production pin onl
   const plan = planStagingDesktop(build, "windows-2025", "production");
   assert.ok(!plan.args.includes("--config"));
   assert.ok(planStagingDesktop(build, "windows-2025").args.includes("--config"));
-  const { generateKeyPairSync } = await import("node:crypto");
   const { publicKey } = generateKeyPairSync("ed25519", {
     publicKeyEncoding: { type: "spki", format: "pem" },
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
@@ -463,3 +559,159 @@ test("plans a production package with the update feed and the production pin onl
     assertProductionDistribution({ RAKAZO_IDENTITY_PIN: pin("https://staging.example.test") }),
   );
 });
+
+const productionOrigin = "https://app.vnbot.run";
+for (const [reason, patch] of [
+  [
+    "mixed issuer",
+    { issuer: "https://stage.example.test", centralAuthUrl: "https://stage.example.test/api/auth" },
+  ],
+  ["wrong endpoint", { centralAuthUrl: `${productionOrigin}/not-auth` }],
+  ["malformed key", { publicKey: "broken" }],
+  [
+    "wrong key type",
+    { publicKey: generateKeyPairSync("x25519").publicKey.export({ type: "spki", format: "pem" }) },
+  ],
+  [
+    "private material",
+    {
+      publicKey: generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }),
+    },
+  ],
+]) {
+  test(`rejects a production installer with ${reason}`, () => {
+    const pin = {
+      issuer: productionOrigin,
+      centralOrigin: productionOrigin,
+      centralAuthUrl: `${productionOrigin}/api/auth`,
+      audience: "vnbot-desktop",
+      publicKey: generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "pem" }),
+      ...patch,
+    };
+    assert.throws(
+      () =>
+        assertProductionDistribution({
+          RAKAZO_IDENTITY_PIN: JSON.stringify(pin),
+          RAKAZO_CLOUD_URL: productionOrigin,
+        }),
+      /issuer|public key/,
+    );
+  });
+}
+
+async function writeUpdater(outDir, resources, url = "https://dl.vnbot.run/desktop/") {
+  const directory = path.join(outDir, resources);
+  await mkdir(directory, { recursive: true });
+  await writeFile(path.join(directory, "app-update.yml"), `provider: generic\nurl: ${url}\n`);
+}
+
+test("production checksums cover the feed and deltas shipped alongside the installers", async () => {
+  const outDir = await mkdtemp(path.join(tmpdir(), "candidate-"));
+  try {
+    const inputs = {
+      outDir,
+      checksumPath: path.join(outDir, "SHA256SUMS"),
+      extensions: [".exe"],
+      channel: "production",
+      version: "1.2.3",
+    };
+    await writeFile(path.join(outDir, "VNBot.exe"), "installer");
+    await writeFile(path.join(outDir, "VNBot.exe.blockmap"), "delta");
+    await mkdir(path.join(outDir, "old"));
+    await writeFile(path.join(outDir, "old/latest.yml"), "stale");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    await writeFile(path.join(outDir, "latest.yml"), "candidate");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    const sha512 = createHash("sha512").update("installer").digest("base64");
+    const file = { url: "VNBot.exe", sha512 };
+    const feed = { version: inputs.version, files: [file], path: file.url, sha512 };
+    const writeFeed = (patch) =>
+      writeFile(path.join(outDir, "latest.yml"), JSON.stringify({ ...feed, ...patch }));
+    for (const patch of [
+      { version: "1.2.2" },
+      { path: "../VNBot.exe" },
+      { sha512: "bad" },
+      { files: [] },
+      { files: [file, { ...file, url: "other.exe" }] },
+      { files: [{ ...file, sha512: "bad" }] },
+    ]) {
+      await writeFeed(patch);
+      await assert.rejects(verifyInstallers(inputs), /update feed/);
+    }
+    await writeFeed({});
+    await writeUpdater(outDir, "win-unpacked/resources", "https://stale.example.test/");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    await writeUpdater(outDir, "win-unpacked/resources");
+    const before = await verifyInstallers(inputs);
+    assert.deepEqual(
+      before
+        .trim()
+        .split("\n")
+        .map((row) => row.slice(66)),
+      ["VNBot.exe", "VNBot.exe.blockmap", "latest.yml"],
+    );
+    await writeFeed({ releaseDate: "2026-01-01T00:00:00Z" });
+    assert.notEqual(await verifyInstallers(inputs), before);
+  } finally {
+    await rm(outDir, { recursive: true, force: true });
+  }
+});
+
+for (const [name, extension, secondary] of [
+  ["latest-mac.yml", ".zip", ".dmg"],
+  ["latest-linux.yml", ".AppImage", ".deb"],
+]) {
+  test(`production rejects stale or mismatched ${name} artifacts`, async (t) => {
+    const outDir = await mkdtemp(path.join(tmpdir(), "feed-"));
+    t.after(() => rm(outDir, { recursive: true, force: true }));
+    const inputs = {
+      outDir,
+      extensions: [extension, secondary],
+      version: "1.2.3",
+      channel: "production",
+      checksumPath: path.join(outDir, "SHA256SUMS"),
+    };
+    await writeUpdater(
+      outDir,
+      extension === ".zip"
+        ? "mac-universal/VNBot.app/Contents/Resources"
+        : "linux-unpacked/resources",
+    );
+    const files = inputs.extensions.map((ext) => ({
+      url: `VNBot${ext}`,
+      sha512: createHash("sha512").update(ext).digest("base64"),
+    }));
+    for (const [i, file] of files.entries())
+      await writeFile(path.join(outDir, file.url), inputs.extensions[i]);
+    const data = JSON.stringify({
+      version: inputs.version,
+      files,
+      path: files[0].url,
+      sha512: files[0].sha512,
+    });
+    await writeFile(path.join(outDir, name), data);
+    assert.match(await verifyInstallers(inputs), /VNBot/);
+    const companion =
+      extension === ".AppImage" ? "VNBot.AppImage.sig" : "rakazo-server-darwin-arm64-1.2.3.tar.xz";
+    await writeFile(path.join(outDir, companion), "release bytes");
+    const expectedHash = createHash("sha256").update("release bytes").digest("hex");
+    const checksums = await verifyInstallers(inputs);
+    assert.ok(checksums.split("\n").includes(`${expectedHash}  ${companion}`));
+    if (extension === ".AppImage") {
+      const [deb] = [...files].reverse();
+      const legacy = { version: inputs.version, path: deb.url, sha512: deb.sha512 };
+      await writeFile(path.join(outDir, name), JSON.stringify({ ...legacy, files: [deb] }));
+      await assert.rejects(verifyInstallers(inputs), /update feed/);
+      await writeFile(
+        path.join(outDir, name),
+        JSON.stringify({ ...legacy, files: [...files].reverse() }),
+      );
+      assert.match(await verifyInstallers(inputs), /VNBot/);
+    }
+    await writeFile(path.join(outDir, files[1].url), "changed");
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+    await writeFile(path.join(outDir, files[1].url), secondary);
+    await writeFile(path.join(outDir, "latest.yml"), data);
+    await assert.rejects(verifyInstallers(inputs), /update feed/);
+  });
+}

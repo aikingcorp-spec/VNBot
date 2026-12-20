@@ -4,7 +4,9 @@ import {
   chooseOption,
   completeOnboarding,
   openUserSettings,
+  rpc,
   signup,
+  useMachineOwner,
 } from "../helpers/helpers";
 
 test("changing language updates settings overflow without resizing", async ({ page }, testInfo) => {
@@ -15,15 +17,15 @@ test("changing language updates settings overflow without resizing", async ({ pa
   // Below the desktop breakpoint, where the section list scrolls sideways.
   await page.setViewportSize({ width: 640, height: 700 });
   const nav = settings.getByTestId("settings-nav");
-  const next = settings.getByRole("button", { name: "Nächste Einstellungsbereiche" });
+  const next = settings.getByRole("button", { name: "Các mục cài đặt sau" });
   const overflow = () => nav.evaluate((node) => node.scrollWidth - node.clientWidth);
   const english = await overflow();
 
   const language = settings.getByTestId("ui-locale-select");
   await language.click();
-  await page.getByRole("option", { name: "Deutsch", exact: true }).click();
-  await expect(settings.getByRole("heading", { name: "Allgemein", exact: true })).toBeVisible();
-  // Longer German labels overflow further, and the scroll control follows without a resize.
+  await page.getByRole("option", { name: "Tiếng Việt", exact: true }).click();
+  await expect(settings.getByRole("heading", { name: "Chung", exact: true })).toBeVisible();
+  // Longer Vietnamese labels overflow further, and the scroll control follows without a resize.
   await expect.poll(overflow).toBeGreaterThan(english);
   await expect(next).toBeVisible();
   await expect(next).toBeEnabled();
@@ -39,6 +41,7 @@ test("narrow settings reveals the active section and offers scroll controls", as
   page,
 }, testInfo) => {
   const stamp = Date.now();
+  await useMachineOwner(page);
   await signup(page, `settings-narrow-${stamp}@rakazo.test`, "password12", "Settings");
   await completeOnboarding(page);
   const settings = await openUserSettings(page, "labs");
@@ -100,6 +103,7 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
 }, testInfo) => {
   const stamp = Date.now();
   const userName = `Settings shell ${stamp}`;
+  await useMachineOwner(page);
   await signup(page, `settings-shell-${stamp}@rakazo.test`, "password12", userName);
   await completeOnboarding(page);
 
@@ -118,14 +122,15 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
     "page",
   );
   await expect(settings.getByRole("heading", { name: "General", exact: true })).toBeVisible();
-  await expect(settings.getByRole("heading", { name: "Account", exact: true })).toBeVisible();
-  await settings.getByTestId("advanced-settings").getByRole("button").first().click();
+  await expect(
+    settings.getByTestId("account-card").getByRole("heading", { name: "Account", exact: true }),
+  ).toBeVisible();
   const streamReplies = settings.getByTestId("response-streaming-toggle");
   await expect(streamReplies).toBeVisible();
   await expect(streamReplies).not.toBeChecked();
   await streamReplies.scrollIntoViewIfNeeded();
   await expect(
-    settings.getByTestId("settings-nav").getByRole("heading", { name: "Tài khoản" }),
+    settings.getByTestId("settings-nav").getByRole("heading", { name: "Account", exact: true }),
   ).toBeVisible();
   await captureScreenshot(page, testInfo, "settings-shell-general");
   const scroller = settings.getByTestId("settings-scroll");
@@ -148,9 +153,19 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
   await captureScreenshot(page, testInfo, "settings-shell-scrolled");
   await streamReplies.click();
   await expect(streamReplies).toBeChecked();
+  // The choice is saved on the account, not only on this device.
   await expect
-    .poll(() => page.evaluate(() => window.localStorage.getItem("rakazo.responseStreaming")))
-    .toBe("on");
+    .poll(async () => {
+      const me = await rpc<{ chatPreferences: { streamReplies: boolean | null } }>(
+        page,
+        "me",
+        null,
+      );
+      return me.chatPreferences.streamReplies;
+    })
+    .toBe(true);
+  await page.reload();
+  await expect(streamReplies).toBeChecked();
   const deleteAccount = settings.getByTestId("delete-account");
   await deleteAccount.scrollIntoViewIfNeeded();
   await expect(deleteAccount).toBeVisible();
@@ -171,7 +186,7 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
   await expect(settings).toHaveAttribute("data-settings-section", "memory");
   await expect(settings.getByTestId("memory-settings")).toBeVisible();
   const memory = settings.getByTestId("memory-settings");
-  await memory.getByRole("button", { name: "Connect memory provider", exact: true }).click();
+  await memory.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(memory.getByLabel("Provider")).toBeVisible();
   await chooseOption(memory.getByLabel("Provider"), "Serenity");
   await expect(memory.getByLabel("MCP endpoint")).toBeVisible();
@@ -186,10 +201,6 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
   await expect(settings).toHaveAttribute("data-settings-section", "voice");
   await expect(settings.getByTestId("voice-settings")).toBeVisible();
   await captureScreenshot(page, testInfo, "settings-shell-voice");
-  const voice = settings.getByTestId("voice-settings");
-  await chooseOption(voice.getByLabel("Provider", { exact: true }), "xAI");
-  await expect(voice.getByLabel("API key", { exact: true })).toBeVisible();
-  await captureScreenshot(page, testInfo, "settings-shell-voice-xai");
 
   await page.getByRole("button", { name: "Close voice settings" }).click();
   await expect(page.getByTestId("user-settings")).toHaveCount(0);
@@ -209,7 +220,7 @@ test("Honcho memory settings empty and filled", async ({ page }, testInfo) => {
   const memory = settings.getByTestId("memory-settings");
   await expect(memory.getByLabel("Provider")).toHaveCount(0);
   await captureScreenshot(page, testInfo, "memory-default");
-  await memory.getByRole("button", { name: "Connect memory provider", exact: true }).click();
+  await memory.getByRole("button", { name: "Connect", exact: true }).click();
   await chooseOption(memory.getByLabel("Provider"), "Honcho");
   await expect(memory.getByLabel("API key", { exact: true })).toBeVisible();
   await expect(memory.getByLabel("Workspace", { exact: true })).not.toBeVisible();
@@ -373,4 +384,29 @@ test("a connected memory provider edits with its saved settings", async ({ page 
   // Another bank is something more the key could read, so it is asked for again.
   await memory.getByLabel("Recall from banks", { exact: true }).fill("other-app,journal");
   await expect(save).toBeDisabled();
+});
+
+test("desktop notification sound starts off and saves the account choice", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "rakazoDesktop", { value: { platform: "darwin" } });
+  });
+  await signup(
+    page,
+    `notification-sound-${Date.now()}@rakazo.test`,
+    "password12",
+    "Settings Tester",
+  );
+  await completeOnboarding(page);
+  const settings = await openUserSettings(page);
+  const sound = settings.getByRole("switch", { name: "Sound for alerts that need attention" });
+  await expect(sound).toBeEnabled();
+  await expect(sound).not.toBeChecked();
+  await sound.scrollIntoViewIfNeeded();
+  await captureScreenshot(page, testInfo, "desktop-notification-sound");
+  await sound.click();
+  await expect(sound).toBeChecked();
+  await page.reload();
+  await expect(sound).toBeChecked();
 });

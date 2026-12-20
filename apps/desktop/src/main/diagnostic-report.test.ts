@@ -1,5 +1,16 @@
 import { expect, it } from "vitest";
-import { bootSystemCode, redactSupportDiagnostics } from "./diagnostic-report.js";
+import { bootSystemCode, redactSupportDiagnostics, startupRecovery } from "./diagnostic-report.js";
+
+it.each([
+  ["EACCES", "check-permissions"],
+  ["EPERM", "check-permissions"],
+  ["EROFS", "read-only"],
+  ["ENOSPC", "free-space"],
+  ["ENOENT", null],
+  ["/private/example", null],
+] as const)("suggests a recovery step only for known storage issues (%s)", (code, step) => {
+  expect(startupRecovery(code)).toBe(step);
+});
 
 it("copies version, platform, check statuses and the classified failure", () => {
   expect(

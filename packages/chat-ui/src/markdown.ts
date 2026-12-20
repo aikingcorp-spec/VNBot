@@ -58,25 +58,29 @@ function escapeRegExp(value: string): string {
 
 const mentionParser = unified().use(remarkParse).use(remarkGfm);
 
+type MentionParser = Pick<typeof mentionParser, "parse">;
+
 type MentionTrees = Map<string, ReturnType<typeof mentionParser.parse> | null>;
 
-function rewriteOutsideCode(
+const literalNodes = new Set(["code", "inlineCode", "math", "inlineMath"]);
+
+function rewriteProse(
   text: string,
   rewrite: (part: string) => string,
   trees: MentionTrees,
+  parser: MentionParser,
   skipLinks = false,
 ) {
   if (trees.get(text) === null) return text;
   try {
-    const tree = trees.get(text) ?? mentionParser.parse(text);
+    const tree = trees.get(text) ?? parser.parse(text);
     trees.set(text, tree);
     let result = "";
     let offset = 0;
     function visit(node: typeof tree | (typeof tree.children)[number]) {
       if (
         node.type === "link" ||
-        node.type === "code" ||
-        node.type === "inlineCode" ||
+        literalNodes.has(node.type) ||
         (skipLinks &&
           ["link", "image", "linkReference", "imageReference", "definition"].includes(node.type))
       ) {
@@ -105,18 +109,19 @@ function rewriteOutsideCode(
   }
 }
 const MODEL_MENTION_LINK = /\[([^\]\n]*)\]\(\s*<?rakazo-mention:[^)\n]*\)/gi;
-const OPENS_WITH_BLOCK = /^\s*(#|>|\||```|~~~|[-*+]\s|\d+[.)]\s)/;
+const OPENS_WITH_BLOCK = /^\s*(#|>|\||```|~~~|[$]{2,}|\\\[|[-*+]\s|\d+[.)]\s)/;
 
 function linkFirstName(
   text: string,
   name: string,
   link: string,
   trees: MentionTrees,
+  parser: MentionParser,
 ): string | undefined {
   const pattern = new RegExp(`(^|[^\\p{L}\\p{N}_])${escapeRegExp(name)}(?![\\p{L}\\p{N}_])`, "u");
   if (!pattern.test(text)) return undefined;
   let placed = false;
-  const result = rewriteOutsideCode(
+  const result = rewriteProse(
     text,
     (part) => {
       if (placed) return part;
@@ -126,6 +131,7 @@ function linkFirstName(
       });
     },
     trees,
+    parser,
     true,
   );
   return placed ? result : undefined;
@@ -138,11 +144,12 @@ function linkFirstName(
 export function withMentions(
   texts: readonly string[],
   mentions: readonly { id: string; name: string }[],
+  parser: MentionParser = mentionParser,
 ): string[] {
   const trees: MentionTrees = new Map();
   // Only links placed here draw as mentions; ones already in the text keep just their name.
   const result = texts.map((text) =>
-    rewriteOutsideCode(text, (part) => part.replace(MODEL_MENTION_LINK, "$1"), trees),
+    rewriteProse(text, (part) => part.replace(MODEL_MENTION_LINK, "$1"), trees, parser),
   );
   if (result.length === 0) return result;
   for (const mention of mentions) {
@@ -150,7 +157,7 @@ export function withMentions(
     if (!name) continue;
     const link = `[${name.replace(/[\\[\]*_`<>]/g, "\\$&")}](${MENTION_URL_PREFIX}${encodeURIComponent(mention.id)})`;
     const placed = result.some((text, index) => {
-      const linked = linkFirstName(text, name, link, trees);
+      const linked = linkFirstName(text, name, link, trees, parser);
       if (linked !== undefined) result[index] = linked;
       return linked !== undefined;
     });
@@ -170,6 +177,7 @@ export function withMentions(
 export function withBlockMentions(
   blocks: readonly MessageBlock[],
   mentions: readonly { id: string; name: string }[],
+  parser?: MentionParser,
 ): MessageBlock[] {
   const prose = blocks.flatMap((block, index) =>
     block.kind === "text" || (block.kind === "progress" && !block.activity) ? [index] : [],
@@ -177,6 +185,7 @@ export function withBlockMentions(
   const texts = withMentions(
     prose.map((index) => (blocks[index] as { text: string }).text),
     mentions,
+    parser,
   );
   return blocks.map((block, index) => {
     const prosePosition = prose.indexOf(index);
@@ -292,14 +301,18 @@ function urlLinkParts(text: string): PlainTextPart[] {
   return parts.length > 0 ? parts : [{ type: "text", value: text }];
 }
 
+function normalizeMarkdownUrl(url: string) {
+  return url.replace(/[\t\n\r]/g, "").trim();
+}
+
 export function sanitizeMarkdownUrl(url: string, allowRelative = false): string | undefined {
-  const value = url.trim();
+  const value = normalizeMarkdownUrl(url);
   const protocol = value.match(protocolPattern)?.[1]?.toLowerCase();
 
   if (protocol) return safeProtocols.has(protocol) ? value : undefined;
   if (
     allowRelative &&
-    (value.startsWith("/") ||
+    ((value.startsWith("/") && !/^\/[/\\]/.test(value)) ||
       value.startsWith("./") ||
       value.startsWith("../") ||
       value.startsWith("#"))
@@ -312,32 +325,30 @@ export function sanitizeMarkdownUrl(url: string, allowRelative = false): string 
 const httpUrlProtocols = new Set(["http:", "https:"]);
 
 function markdownLinkBase(appOrigin?: string | null) {
-  if (!appOrigin) return "https://app.invalid";
+  if (!appOrigin) return undefined;
   try {
     return new URL(appOrigin).origin;
   } catch {
-    return "https://app.invalid";
+    return undefined;
+  }
+}
+
+function externalMarkdownLink(url: string, appOrigin?: string | null): URL | undefined {
+  const value = normalizeMarkdownUrl(url);
+  if (!protocolPattern.test(value) && !/^[/\\]{2}/.test(value)) return undefined;
+  const base = markdownLinkBase(appOrigin);
+  try {
+    const parsed = new URL(value, base ?? "https://app.invalid");
+    if (!httpUrlProtocols.has(parsed.protocol)) return undefined;
+    if (parsed.origin === base) return undefined;
+    return parsed;
+  } catch {
+    return undefined;
   }
 }
 
 export function markdownLinkRequiresConfirmation(url: string, appOrigin?: string | null): boolean {
-  const value = url.trim();
-  if (!value) return false;
-  let parsed: URL;
-  try {
-    parsed = new URL(value, markdownLinkBase(appOrigin));
-  } catch {
-    return false;
-  }
-  if (!httpUrlProtocols.has(parsed.protocol)) return false;
-  const explicitDestination = /^[a-z][a-z\d+.-]*:/i.test(value) || value.startsWith("//");
-  if (!explicitDestination) return false;
-  if (!appOrigin) return true;
-  try {
-    return parsed.origin !== new URL(appOrigin).origin;
-  } catch {
-    return true;
-  }
+  return externalMarkdownLink(url, appOrigin) !== undefined;
 }
 
 /**
@@ -354,8 +365,9 @@ export function markdownLinkNeedsPrompt(
   appOrigin?: string | null,
   trustedSites: readonly string[] = [],
 ): boolean {
-  if (!markdownLinkRequiresConfirmation(url, appOrigin)) return false;
-  const site = markdownLinkSite(url);
+  const destination = externalMarkdownLink(url, appOrigin);
+  if (!destination) return false;
+  const site = markdownLinkSite(destination.href);
   return !site || !trustedSites.includes(site);
 }
 

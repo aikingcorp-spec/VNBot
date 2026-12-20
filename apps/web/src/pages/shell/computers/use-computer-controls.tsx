@@ -1,10 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { Bot, ComputerReleaseReason, Me, Run, ThreadSnapshot } from "@rakazo/contracts";
-import { isComputerAllowanceUsed } from "@rakazo/contracts";
+import {
+  COMPUTER_BUSY_ERROR,
+  isComputerAllowanceUsed,
+  PRIVATE_CHAT_COMPUTER_OFF_ERROR,
+} from "@rakazo/contracts";
 import {
   COMPUTER_CONTROL_HEARTBEAT_MS,
   COMPUTER_HEARTBEAT_MS,
+  errorCode,
   isRetryableError,
   newClientId,
 } from "@rakazo/core";
@@ -39,6 +44,7 @@ export function useComputerControls({
   activeGroupId,
   runStatus,
   sandboxProvider,
+  teamComputerConfigured,
   refreshThread,
   refreshGroupThread,
   onUpgrade,
@@ -54,6 +60,7 @@ export function useComputerControls({
   activeGroupId: RefObject<string | undefined>;
   runStatus: Run["status"] | undefined;
   sandboxProvider: Me["sandboxProvider"] | undefined;
+  teamComputerConfigured?: boolean;
   refreshThread: (
     botId: string,
     signal?: AbortSignal,
@@ -101,8 +108,6 @@ export function useComputerControls({
   } = state;
   // A new object holds the hint for another four seconds; null lets it go.
   const [recoveryHold, setRecoveryHold] = useState<object | null>(null);
-  const showComputerRecoveryHint =
-    computersAreUnavailable(sandboxProvider) || recoveryHold !== null;
   const releaseComputerRecovery = useCallback(() => setRecoveryHold(null), []);
   const holdComputerRecovery = useCallback(() => setRecoveryHold({}), []);
   useTimeout(releaseComputerRecovery, recoveryHold ? 4000 : null, recoveryHold);
@@ -112,10 +117,15 @@ export function useComputerControls({
   }, [panel, releaseComputerRecovery]);
   const computerBot =
     (computerBotId ? bots.find((bot) => bot.id === computerBotId) : undefined) ?? active;
+  const showComputerRecoveryHint =
+    (computersAreUnavailable(sandboxProvider) &&
+      !(teamComputerConfigured && computerBot?.computerMode === "team")) ||
+    recoveryHold !== null;
   useEffect(() => {
     setScreenLoadError(null);
   }, [computerBot?.id, screenUrl]);
   const computerBootEpoch = useRef(0);
+  const [refusedBootBotId, setRefusedBootBotId] = useState<string | null>(null);
   const controlRequests = useRef(new Set<string>());
 
   async function bootComputer({
@@ -142,6 +152,8 @@ export function useComputerControls({
     if (needsBoot) setBootingBotId(targetBotId);
     setComputerError(null);
     setComputerErrorFromScreen(false);
+    setRefusedBootBotId(null);
+    let starting = needsBoot;
     try {
       if (needsBoot) {
         const status = await bootComputerOnce(bootsInFlight.current, targetBotId, () =>
@@ -154,6 +166,7 @@ export function useComputerControls({
         }
         if (!takeControl) setBootingBotId(null);
       }
+      starting = false;
       if (takeControl) {
         expectOwnControlEvent(targetBotId, "computer.takeover.granted");
         const { leaseId } = await rpc.computer
@@ -170,8 +183,28 @@ export function useComputerControls({
         : refreshComputerFor(targetBotId));
     } catch (error) {
       if (!stillThisBoot() || !stillThisBot()) return;
+      if (starting && errorCode(error) === COMPUTER_BUSY_ERROR) {
+        // Another run holds it: the fresh status names the bot instead of a failed boot.
+        await bestEffort("read busy computer status", refreshComputerFor(targetBotId, false));
+        if (!stillThisBoot() || !stillThisBot()) return;
+        if (computerRef.current?.busyBotName) {
+          setRefusedBootBotId(targetBotId);
+          throw error;
+        }
+      }
+      if (errorCode(error) === PRIVATE_CHAT_COMPUTER_OFF_ERROR) {
+        // The fresh status says so, and the screen explains it in place of a failed boot.
+        await bestEffort(
+          "read private chat computer status",
+          refreshComputerFor(targetBotId, false),
+        );
+        if (!stillThisBoot() || !stillThisBot()) return;
+        if (computerRef.current?.privateChatOff) throw error;
+      }
       setComputerError(
-        errorText(error, takeControl ? t`Could not take control` : t`Computer failed to boot`),
+        errorCode(error) === PRIVATE_CHAT_COMPUTER_OFF_ERROR
+          ? t`This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings.`
+          : errorText(error, takeControl ? t`Could not take control` : t`Computer failed to boot`),
       );
       setComputerErrorFromScreen(false);
       throw error;
@@ -264,6 +297,7 @@ export function useComputerControls({
   const panelDesktopBootBotId =
     panel === "settings" &&
     !computerOpen &&
+    !computer?.privateChatOff &&
     runsOnUserMachine(computer) &&
     (computer?.state === "stopped" || computer?.state === "suspended") &&
     !booting &&
@@ -286,6 +320,7 @@ export function useComputerControls({
     if (!computer?.busyBotName) {
       setComputerError(null);
       setComputerErrorFromScreen(false);
+      setRefusedBootBotId(null);
     }
   }, [computer?.busyBotName]);
 
@@ -390,6 +425,10 @@ export function useComputerControls({
     setComputerOpen(true);
     computerOpenRef.current = true;
     computerVisible.current = true;
+    if (targetComputer?.privateChatOff) {
+      await bestEffort("refresh private chat computer status", refreshComputerFor(id, false));
+      return false;
+    }
     if (bootInFlight && !takeControl) {
       // An external boot may have finished since this snapshot was cached.
       if (!bootsInFlight.current.has(id)) await refreshComputerFor(id).catch(() => undefined);
@@ -499,7 +538,16 @@ export function useComputerControls({
             : null));
   // Retrying cannot help once the hours are spent; only a plan change can.
   const allowanceUsed = computer?.state !== "running" && isComputerAllowanceUsed(computerFailure);
-  const computerScreenError = computerFailure ? (
+  const busyBotName =
+    !running && refusedBootBotId === computer?.botId ? computer?.busyBotName : null;
+  const computerScreenError = computer?.privateChatOff ? (
+    <p role="alert" className="px-6 text-center text-body text-muted-foreground">
+      <Trans>
+        This shared computer is unavailable in private chat. The bot or space owner can change the
+        conversation mode in bot settings.
+      </Trans>
+    </p>
+  ) : computerFailure ? (
     <div role="alert" className="flex flex-col items-center gap-3 px-6 text-center text-body">
       {screenFailure ? (
         <p>
@@ -523,19 +571,27 @@ export function useComputerControls({
             // background screen reads clear only their own error.
             screenAwaitsRetry.current = false;
             resetScreenReconnect();
-            if (computer?.state === "running") {
+            // A paused guest with a mounted disk can still report running without a screen.
+            if (computer?.state === "running" && screenUrl) {
               setComputerError(null);
               setComputerErrorFromScreen(false);
               void refreshComputerScreen(computerBot.id);
             } else
-              void bootComputer({
-                botId: computerBot.id,
-                takeControl: false,
-                force: true,
-              }).catch(() => undefined);
+              void bestEffort(
+                "retry computer startup",
+                bootComputer({
+                  botId: computerBot.id,
+                  takeControl: false,
+                  force: true,
+                }),
+              );
           }}
         >
-          <Trans>Retry screen</Trans>
+          {computer?.state === "running" ? (
+            <Trans>Reconnect</Trans>
+          ) : (
+            <Trans>Restart computer</Trans>
+          )}
         </Button>
       )}
       {computerBot &&
@@ -552,6 +608,10 @@ export function useComputerControls({
         />
       ) : null}
     </div>
+  ) : busyBotName ? (
+    <p role="status" className="px-6 text-center text-body text-muted-foreground">
+      {t`${busyBotName} is using it`}
+    </p>
   ) : null;
   // A boot still going after a while says it can take minutes (a first start builds the bot's
   // computer locally). This is a clock, not a re-read: the status itself arrives as usual.
@@ -625,8 +685,23 @@ export function useComputerControls({
     };
   }
 
+  const closeComputer = () => setComputerOpen(false);
+  const overlayProps =
+    computerOpen && computerBot
+      ? {
+          ...screenProps,
+          bot: computerBot,
+          computerViewport: state.computerViewport,
+          hasControl,
+          onRelease: releaseComputer,
+          onTakeControl: () => void openComputer(computerBot.id, true),
+          onStart: () => void openComputer(computerBot.id),
+          onClose: closeComputer,
+        }
+      : null;
+
   return {
-    computerBot,
+    closeComputer,
     openComputer,
     onOpenComputer,
     onReleaseComputer,
@@ -640,7 +715,7 @@ export function useComputerControls({
     hasControl,
     computerScreenError,
     computerBooting,
-    screenProps,
+    overlayProps,
     panelProps,
   };
 }

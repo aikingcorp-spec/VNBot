@@ -1,10 +1,14 @@
+import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type {
-  MessagingAgentConnection,
+  ExternalConversation,
   MessagingChannelMembership,
+  MessagingInstallationSummary,
   MessagingInstallationsStatus,
   MessagingStatus,
+  PersonalLinqConnection,
+  PersonalLinqProvider,
 } from "@rakazo/contracts";
 import {
   abortableDelay,
@@ -14,6 +18,7 @@ import {
   messagingRequests,
 } from "@rakazo/core";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import {
   Button,
   DropdownMenu,
@@ -31,10 +36,10 @@ import {
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, EllipsisIcon, PlusIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
-
-import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
+import type { ReactElement, ReactNode } from "react";
+import { cloneElement, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Notice } from "../../components/Notice";
+import { SettingsCard, SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import {
   chatAppRead,
   chatAppSetup,
@@ -42,111 +47,26 @@ import {
   providerLabel,
 } from "../../lib/integrations/messaging";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query/query";
-import { rpc } from "../../lib/query/rpc";
+import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { useEventListener } from "../../lib/use-event-listener";
 import { ExternalConversationSettings } from "./ExternalConversationSettings";
+import {
+  AppLabel,
+  ConnectionRequestText,
+  ConnectionStatus,
+  InviteText,
+  MessagingLinkCode,
+  Meta,
+  RequestRow,
+  Row,
+} from "./MessagingRows";
+import { DeploymentMessagingSection } from "./messaging/DeploymentMessagingSection";
 
+import { PersonalLinqDialog } from "./messaging/PersonalLinqDialog";
+
+const PERSONAL_LINQ_PROVIDERS: readonly PersonalLinqProvider[] = ["linq-whatsapp", "linq"];
 const LINK_POLL_MS = 3_000;
 const NO_INSTALLATIONS: MessagingInstallationsStatus = { available: false, installations: [] };
-
-function Row({ children, actions }: { children: ReactNode; actions: ReactNode }) {
-  return (
-    <li className="flex items-center justify-between gap-3 text-body text-foreground/75">
-      <span className="min-w-0 truncate">{children}</span>
-      <span className="flex shrink-0 gap-2">{actions}</span>
-    </li>
-  );
-}
-
-/** A request is a sentence: it wraps instead of losing its end, and describes its buttons. */
-function RequestRow({
-  children,
-  onRespond,
-}: {
-  children: ReactNode;
-  onRespond: (accept: boolean) => void;
-}) {
-  const id = useId();
-  return (
-    <li className="flex items-center justify-between gap-3 text-body text-foreground/75">
-      <span id={id} className="min-w-0 break-words">
-        {children}
-      </span>
-      <span className="flex shrink-0 gap-2">
-        <Button size="sm" aria-describedby={id} onClick={() => onRespond(true)}>
-          <Trans>Allow</Trans>
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-describedby={id}
-          onClick={() => onRespond(false)}
-        >
-          <Trans>Decline</Trans>
-        </Button>
-      </span>
-    </li>
-  );
-}
-
-function Meta({ children }: { children: ReactNode }) {
-  return <span className="ml-2 text-label text-muted-foreground/70">{children}</span>;
-}
-
-function ConnectionStatus({ state }: { state: "unconfigured" | "starting" | "ready" | "error" }) {
-  if (state === "ready") return <Trans>Connected</Trans>;
-  if (state === "starting") return <Trans>Starting</Trans>;
-  if (state === "error") return <Trans>Could not connect</Trans>;
-  return <Trans>Not connected</Trans>;
-}
-
-function InviteText({ channel, agent }: { channel: MessagingChannelMembership; agent: string }) {
-  const group = channel.name ?? "";
-  const app = providerLabel(channel.provider);
-  return (
-    <>
-      {group ? (
-        <Trans>
-          {agent} was invited to {group}
-        </Trans>
-      ) : (
-        <Trans>{agent} was invited to a group</Trans>
-      )}
-      <Meta>
-        <Trans>{app} group</Trans>
-      </Meta>
-    </>
-  );
-}
-
-function ConnectionRequestText({
-  connection,
-  agent,
-}: {
-  connection: MessagingAgentConnection;
-  agent: string | undefined;
-}) {
-  const owner = connection.peerOwnerLabel;
-  const peer = connection.peerBotName;
-  return agent ? (
-    <Trans>
-      {owner}'s {peer} wants to connect to {agent}
-    </Trans>
-  ) : (
-    <Trans>
-      {owner}'s {peer} wants to connect to your bot
-    </Trans>
-  );
-}
-
-function AppLabel({ provider, detail }: { provider: string; detail?: string }) {
-  return (
-    <>
-      <p>{providerLabel(provider)}</p>
-      {detail ? <p className="mt-0.5 text-body-sm text-muted-foreground">{detail}</p> : null}
-    </>
-  );
-}
 
 export function MessagingSettingsPanel({
   isMachineOwner = true,
@@ -154,6 +74,13 @@ export function MessagingSettingsPanel({
   isMachineOwner?: boolean;
 } = {}) {
   const { t } = useLingui();
+  const rpc = useSpaceRpc();
+  const [linqDialog, setLinqDialog] = useState<{
+    provider: PersonalLinqProvider;
+    existing?: PersonalLinqConnection | null;
+  } | null>(null);
+  const [credentialDraft, setCredentialDraft] = useState<Record<string, string>>({});
+  const [replacingConnection, setReplacingConnection] = useState<string | null>(null);
   const [settingsConversationId, setSettingsConversationId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const userId = useQueryUserId();
@@ -166,6 +93,7 @@ export function MessagingSettingsPanel({
     linkGuard.isPending,
     linkGuard.isPending,
   );
+  const [updateFailed, setUpdateFailed] = useState(false);
   const [linkRequest, setLinkRequest] = useState<{
     code: string;
     expiresAt: string;
@@ -175,41 +103,49 @@ export function MessagingSettingsPanel({
     /** The row whose action issued the code, where it is shown. */
     row: string;
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [credentialDraft, setCredentialDraft] = useState<Record<string, string>>({});
-  const [replacingConnection, setReplacingConnection] = useState<string | null>(null);
 
   const queries = useSpaceQueries();
   const statusOptions = queries.messaging.status.queryOptions();
   const channelsOptions = queries.messaging.channels.list.queryOptions();
   const connectionsOptions = queries.messaging.connections.list.queryOptions();
-  const botsOptions = queries.bots.list.queryOptions();
   const spacesOptions = queries.spaces.list.queryOptions();
   const installationsOptions = queries.messaging.installations.list.queryOptions();
+  const personalOptions = queries.messaging.personal.list.queryOptions();
   const configurationOptions = queries.messaging.configuration.list.queryOptions();
   const statusQuery = useQuery(statusOptions);
   const channelsQuery = useQuery(channelsOptions);
   const connectionsQuery = useQuery(connectionsOptions);
-  const botsQuery = useQuery(botsOptions);
   const spacesQuery = useQuery(spacesOptions);
   const installationsQuery = useQuery(installationsOptions);
+  const personalQuery = useQuery(personalOptions);
   const configurationQuery = useQuery(configurationOptions);
+  const personalLinqAvailable = Boolean(personalQuery.data?.available);
+  const personalLinqConnections = personalQuery.data?.connections ?? [];
   const status = statusQuery.data ?? null;
   const channels = channelsQuery.data ?? [];
   const connections = connectionsQuery.data ?? [];
-  const bots = botsQuery.data ?? [];
-  const externalConversations = spacesQuery.data?.current.externalConversations ?? [];
+  // A chat app links to any of the member's bots, in any of their Spaces.
+  const spaces = spacesQuery.data?.spaces ?? [];
+  const accountBots = spaces.flatMap((space) =>
+    space.bots.map((bot) => ({
+      id: bot.id,
+      name: bot.name,
+      ...(spaces.length > 1 ? { spaceName: space.name } : {}),
+    })),
+  );
+  const externalConversations = spaces.flatMap((space) => space.externalConversations);
   const installationStatus = installationsQuery.data ?? NO_INSTALLATIONS;
+  // A workspace answers as one of the user's own bots, from any of their Spaces.
+  const workspaceBots = installationStatus.bots ?? [];
   // A failed refresh is shown even over cached settings.
   const loadFailed = [
     statusQuery,
     channelsQuery,
     connectionsQuery,
-    botsQuery,
     spacesQuery,
+    personalQuery,
     installationsQuery,
   ].some((query) => query.isError);
-  const shownError = error ?? (loadFailed ? t`Couldn't load messaging settings` : null);
 
   /** Reads everything again with requests sent after a change. */
   async function refresh() {
@@ -217,8 +153,8 @@ export function MessagingSettingsPanel({
       fetchFresh(queryClient, statusOptions),
       fetchFresh(queryClient, channelsOptions),
       fetchFresh(queryClient, connectionsOptions),
-      fetchFresh(queryClient, botsOptions),
       fetchFresh(queryClient, spacesOptions),
+      fetchFresh(queryClient, personalOptions),
       fetchFresh(queryClient, installationsOptions),
       fetchFresh(queryClient, configurationOptions).catch(() => undefined),
     ]);
@@ -267,18 +203,18 @@ export function MessagingSettingsPanel({
 
   async function act(action: () => Promise<unknown>) {
     linkGuard.invalidate();
-    setError(null);
+    setUpdateFailed(false);
     setLinkRequest(null);
     try {
       await action();
       await refresh();
     } catch {
-      setError(t`Couldn't update messaging settings`);
+      setUpdateFailed(true);
     }
   }
 
   // A failed read shows through the queries' error.
-  useEventListener(window, "focus", () => void refresh().catch(() => undefined));
+  useEventListener(window, "focus", () => void bestEffort("refresh messaging on focus", refresh()));
 
   useEffect(
     () => () => {
@@ -286,7 +222,7 @@ export function MessagingSettingsPanel({
     },
     [linkGuard],
   );
-  const botName = (botId: string) => bots.find((bot) => bot.id === botId)?.name;
+  const botName = (botId: string) => accountBots.find((bot) => bot.id === botId)?.name;
   // A joined group names its agent only once a second chat app is linked: the
   // same group can then hold two of the caller's memberships, one per agent.
   const agentByIdentity = new Map(status?.identities.map((i) => [i.id, i.botName]) ?? []);
@@ -330,8 +266,8 @@ export function MessagingSettingsPanel({
   });
   const slackInstall = installable.includes("slack");
   const showSlack = installProviders.includes("slack");
-  // A bot answers one chat app at a time.
-  const linkedBots = new Set(identities.map((identity) => identity.botId));
+  // A bot answers one chat app at a time: the server refuses a second link.
+  const linkedBots = new Map(identities.map((identity) => [identity.botId, identity.provider]));
   const identitiesOf = (provider: string) =>
     identities.filter((identity) => identity.provider === provider);
   // A teammate's workspace: DMs link to a bot of the member's own choosing.
@@ -347,30 +283,39 @@ export function MessagingSettingsPanel({
   const hasRequests = invites.length > 0 || connectionRequests.length > 0;
   const hasConversations =
     joinedChannels.length > 0 || otherConnections.length > 0 || externalConversations.length > 0;
-  const hasChatApps = showSlack || linkProviders.length > 0 || otherIdentities.length > 0;
+  const personalLinqProviders = personalLinqAvailable
+    ? PERSONAL_LINQ_PROVIDERS.filter((provider) => !linkProviders.includes(provider))
+    : [];
+  const hasChatApps =
+    showSlack ||
+    linkProviders.length > 0 ||
+    otherIdentities.length > 0 ||
+    personalLinqProviders.length > 0 ||
+    personalLinqConnections.length > 0;
 
   async function startLink(row: string, provider: string, botId: string) {
     const request = linkGuard.begin();
     if (!request) return;
-    setError(null);
+    setUpdateFailed(false);
     setLinkRequest(null);
     try {
       const issued = await rpc.messaging.link.start({ botId });
       if (!request.isCurrent()) return;
       setLinkRequest({ ...issued, botId, provider, row });
     } catch {
-      if (request.isCurrent()) setError(t`Couldn't update messaging settings`);
+      if (request.isCurrent()) setUpdateFailed(true);
     } finally {
       request.finish();
     }
   }
 
-  function installSlack() {
-    const popup = window.open("about:blank", "rakazo-slack-install");
+  function installSlack(botId: string | undefined) {
+    // Open a fresh tab: reusing a named window that already navigated to Slack throws SecurityError.
+    const popup = window.open("about:blank", "_blank");
     if (popup) popup.opener = null;
     void act(async () => {
       try {
-        const { url } = await rpc.messaging.installations.start({});
+        const { url } = await rpc.messaging.installations.start({ botId });
         if (popup) popup.location.href = url;
         else window.location.assign(url);
       } catch (error) {
@@ -391,15 +336,16 @@ export function MessagingSettingsPanel({
 
   /**
    * Issues a code for `provider`. With a choice of bots it asks which first, showing the
-   * ones already linked elsewhere as unavailable.
+   * ones already linked elsewhere as unavailable and to which app.
    */
   function linkAction(row: string, provider: string, label: ReactNode, ariaLabel?: string) {
-    const only = bots.length === 1 && !linkedBots.has(bots[0]!.id) ? bots[0] : undefined;
-    if (only || bots.length === 0) {
+    const only =
+      accountBots.length === 1 && !linkedBots.has(accountBots[0]!.id) ? accountBots[0] : undefined;
+    if (only || accountBots.length === 0) {
       return (
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           aria-label={ariaLabel}
           disabled={issuingLink || !only}
           onClick={() => only && void startLink(row, provider, only.id)}
@@ -412,7 +358,7 @@ export function MessagingSettingsPanel({
       <DropdownMenu>
         <DropdownMenuTrigger
           disabled={issuingLink}
-          render={<Button size="sm" variant="outline" aria-label={ariaLabel} />}
+          render={<Button size="sm" variant="secondary" aria-label={ariaLabel} />}
         >
           {label}
         </DropdownMenuTrigger>
@@ -428,17 +374,111 @@ export function MessagingSettingsPanel({
     );
   }
 
+  /** Connects a workspace, asking which bot answers in it when there is a choice. */
+  function installControl(trigger: ReactElement<{ onClick?: () => void }>, label: ReactNode) {
+    if (workspaceBots.length < 2)
+      return cloneElement(trigger, { onClick: () => installSlack(workspaceBots[0]?.id) }, label);
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger render={trigger}>{label}</DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-auto min-w-44">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>
+              <Trans>Bot</Trans>
+            </DropdownMenuLabel>
+            {workspaceBots.map((bot) => (
+              <DropdownMenuItem key={bot.id} onClick={() => installSlack(bot.id)}>
+                {bot.name}
+                {bot.spaceName ? (
+                  <span className="text-muted-foreground">{bot.spaceName}</span>
+                ) : null}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
+  /** A workspace's actions: link the user's DMs, or move it to another bot in its Space. */
+  function installationActions(installation: MessagingInstallationSummary) {
+    const linkDms = status?.providers.includes(installation.provider);
+    const choices = installation.bots ?? [];
+    if (!linkDms && choices.length < 2) return null;
+    return (
+      <>
+        {linkDms ? (
+          <DropdownMenuItem
+            disabled={issuingLink}
+            onClick={() =>
+              void startLink(
+                `install:${installation.id}`,
+                installation.provider,
+                installation.botId,
+              )
+            }
+          >
+            <Trans>Link DMs</Trans>
+          </DropdownMenuItem>
+        ) : null}
+        {choices.length > 1 ? changeBotMenu(installation, choices) : null}
+      </>
+    );
+  }
+
+  function changeBotMenu(
+    installation: MessagingInstallationSummary,
+    choices: { id: string; name: string }[],
+  ) {
+    return (
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>
+          <Trans>Change bot</Trans>
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          {choices.map((bot) => (
+            <DropdownMenuItem
+              key={bot.id}
+              onClick={() =>
+                bot.id !== installation.botId &&
+                void act(() =>
+                  rpc.messaging.installations.setBot({ id: installation.id, botId: bot.id }),
+                )
+              }
+            >
+              {bot.name}
+              {bot.id === installation.botId ? (
+                <CheckIcon className="ml-auto" aria-label={t`Current`} />
+              ) : null}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+    );
+  }
+
   const botItems = (row: string, provider: string, currentBotId?: string) =>
-    bots.map((bot) => (
-      <DropdownMenuItem
-        key={bot.id}
-        disabled={linkedBots.has(bot.id)}
-        onClick={() => void startLink(row, provider, bot.id)}
-      >
-        {bot.name}
-        {bot.id === currentBotId ? <CheckIcon className="ml-auto" aria-label={t`Current`} /> : null}
-      </DropdownMenuItem>
-    ));
+    accountBots.map((bot) => {
+      const linkedTo = linkedBots.get(bot.id);
+      const linkedApp = linkedTo ? providerLabel(linkedTo) : undefined;
+      return (
+        <DropdownMenuItem
+          key={bot.id}
+          disabled={linkedTo !== undefined}
+          onClick={() => void startLink(row, provider, bot.id)}
+        >
+          {bot.name}
+          {bot.spaceName ? <span className="text-muted-foreground">{bot.spaceName}</span> : null}
+          {bot.id === currentBotId ? (
+            <CheckIcon className="ml-auto" aria-label={t`Current`} />
+          ) : linkedApp ? (
+            <span className="ml-auto text-muted-foreground">
+              <Trans>Linked to {linkedApp}</Trans>
+            </span>
+          ) : null}
+        </DropdownMenuItem>
+      );
+    });
 
   /** A connected row's one control: its actions, the removing one last. */
   function rowMenu(
@@ -449,7 +489,14 @@ export function MessagingSettingsPanel({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button size="icon-sm" variant="outline" aria-label={optionsLabel(provider)} />}
+          render={
+            <Button
+              size="icon"
+              variant="ghost"
+              className="text-muted-foreground"
+              aria-label={optionsLabel(provider)}
+            />
+          }
         >
           <EllipsisIcon />
         </DropdownMenuTrigger>
@@ -469,32 +516,13 @@ export function MessagingSettingsPanel({
   }
 
   /** The code to send, under the row that asked for it. */
-  function linkCodeFor(row: string) {
+  function linkCodeFor(row: string, addressOverride?: string) {
     if (!linkRequest || linkRequest.row !== row) return null;
-    const code = linkRequest.code;
-    const app = providerLabel(linkRequest.provider);
-    const address = status?.addresses?.[linkRequest.provider];
     return (
-      <>
-        <p className="mt-2 text-body text-foreground/75" data-testid="messaging-link-code">
-          {address ? (
-            <Trans>
-              Send <span className="font-mono text-foreground">{code}</span> to{" "}
-              <span className="text-foreground">{address}</span> from {app} within 10 minutes.
-            </Trans>
-          ) : (
-            <Trans>
-              Send <span className="font-mono text-foreground">{code}</span> from {app} within 10
-              minutes.
-            </Trans>
-          )}
-        </p>
-        {linkRequest.shared ? (
-          <p className="mt-1 text-body-sm text-muted-foreground">
-            <Trans>Everyone in this bot's space can read the chats it gets from {app}.</Trans>
-          </p>
-        ) : null}
-      </>
+      <MessagingLinkCode
+        linkRequest={linkRequest}
+        address={addressOverride ?? status?.addresses?.[linkRequest.provider]}
+      />
     );
   }
 
@@ -508,12 +536,12 @@ export function MessagingSettingsPanel({
       label={
         <AppLabel
           provider={identity.provider}
-          detail={`${identity.address}, ${identity.botName}`}
+          detail={`${identity.displayName ?? identity.address}, ${identity.botName}`}
         />
       }
       control={rowMenu(
         identity.provider,
-        movable && bots.length > 1 ? (
+        movable && accountBots.length > 1 ? (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={issuingLink}>
               <Trans>Change bot</Trans>
@@ -544,8 +572,12 @@ export function MessagingSettingsPanel({
 
   return (
     <div data-testid="messaging-settings" className="space-y-8">
-      {shownError ? <p className="text-body-sm text-destructive">{shownError}</p> : null}
+      {updateFailed && <Notice tone="error">{t`Couldn't update messaging settings`}</Notice>}
+      {loadFailed ? <Notice tone="error">{t`Couldn't load messaging settings`}</Notice> : null}
 
+      {status && isMachineOwner ? (
+        <DeploymentMessagingSection status={status} onChanged={refresh} />
+      ) : null}
       {hasRequests ? (
         <section>
           <SectionHeading variant="label">
@@ -715,27 +747,10 @@ export function MessagingSettingsPanel({
                     .join(", ")}
                 />
               }
-              control={rowMenu(
-                installation.provider,
-                status?.providers.includes(installation.provider) ? (
-                  <DropdownMenuItem
-                    disabled={issuingLink}
-                    onClick={() =>
-                      void startLink(
-                        `install:${installation.id}`,
-                        installation.provider,
-                        installation.botId,
-                      )
-                    }
-                  >
-                    <Trans>Link DMs</Trans>
-                  </DropdownMenuItem>
-                ) : null,
-                {
-                  label: <Trans>Disconnect</Trans>,
-                  run: () => rpc.messaging.installations.remove({ id: installation.id }),
-                },
-              )}
+              control={rowMenu(installation.provider, installationActions(installation), {
+                label: <Trans>Disconnect</Trans>,
+                run: () => rpc.messaging.installations.remove({ id: installation.id }),
+              })}
             >
               {linkCodeFor(`install:${installation.id}`)}
             </SettingsRow>
@@ -744,29 +759,25 @@ export function MessagingSettingsPanel({
           {slackInstall && slackInstallations.length === 0 ? (
             <SettingsRow
               label={<AppLabel provider="slack" />}
-              control={
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label={connectLabel("slack")}
-                  onClick={installSlack}
-                >
-                  <Trans>Connect</Trans>
-                </Button>
-              }
+              control={installControl(
+                <Button size="sm" variant="secondary" aria-label={connectLabel("slack")} />,
+                <Trans>Connect</Trans>,
+              )}
             />
           ) : null}
           {memberLink ? memberLinkRow : null}
-          {slackInstall && slackInstallations.length ? (
-            <button
-              type="button"
-              onClick={installSlack}
-              className="flex w-full items-center gap-2 px-4 py-3 text-start text-body text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <PlusIcon className="size-4" aria-hidden />
-              <Trans>Add workspace</Trans>
-            </button>
-          ) : null}
+          {slackInstall && slackInstallations.length
+            ? installControl(
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 px-4 py-3 text-start text-body text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                />,
+                <>
+                  <PlusIcon className="size-4" aria-hidden />
+                  <Trans>Add workspace</Trans>
+                </>,
+              )
+            : null}
           {linkProviders.map((provider) => {
             const linked = identitiesOf(provider);
             if (linked.length) return linked.map((identity) => identityRow(identity, true));
@@ -785,9 +796,84 @@ export function MessagingSettingsPanel({
               </SettingsRow>
             );
           })}
+          {personalLinqConnections.map((connection) => (
+            <SettingsRow
+              key={connection.id}
+              label={
+                <AppLabel
+                  provider={connection.provider}
+                  detail={[connection.phoneNumber, connection.botName ?? botName(connection.botId)]
+                    .filter(Boolean)
+                    .join(", ")}
+                />
+              }
+              control={rowMenu(
+                connection.provider,
+                <>
+                  <DropdownMenuItem
+                    disabled={issuingLink}
+                    onClick={() =>
+                      void startLink(
+                        `personal:${connection.id}`,
+                        connection.provider,
+                        connection.botId,
+                      )
+                    }
+                  >
+                    <Trans>Link phone</Trans>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setLinqDialog({ provider: connection.provider, existing: connection })
+                    }
+                  >
+                    <Trans>Edit</Trans>
+                  </DropdownMenuItem>
+                </>,
+                {
+                  label: <Trans>Disconnect</Trans>,
+                  run: () => rpc.messaging.personal.remove({ id: connection.id }),
+                },
+              )}
+            >
+              {linkCodeFor(`personal:${connection.id}`, connection.phoneNumber)}
+            </SettingsRow>
+          ))}
+          {personalLinqProviders
+            .filter(
+              (provider) => !personalLinqConnections.some((item) => item.provider === provider),
+            )
+            .map((provider) => (
+              <SettingsRow
+                key={`personal:${provider}`}
+                label={<AppLabel provider={provider} detail={t`Bring your own Linq account`} />}
+                control={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-label={connectLabel(provider)}
+                    disabled={accountBots.length === 0}
+                    onClick={() => setLinqDialog({ provider })}
+                  >
+                    <Trans>Connect</Trans>
+                  </Button>
+                }
+              />
+            ))}
           {otherIdentities.map((identity) => identityRow(identity))}
         </SettingsGroup>
       ) : null}
+
+      <PersonalLinqDialog
+        provider={linqDialog?.provider ?? null}
+        existing={linqDialog?.existing}
+        bots={accountBots}
+        onClose={() => setLinqDialog(null)}
+        onSaved={async (saved) => {
+          await refresh();
+          void startLink(`personal:${saved.id}`, saved.provider, saved.botId);
+        }}
+      />
 
       {hasConversations ? (
         <section>
@@ -837,13 +923,10 @@ export function MessagingSettingsPanel({
                   )
                 }
               >
-                {connection.peerOwnerLabel}
-                {"'s "}
-                {connection.peerBotName}
+                {t`${ph({ owner: connection.peerOwnerLabel })}'s ${ph({ peer: connection.peerBotName })}`}
               </Row>
             ))}
             {externalConversations.map((conversation) => {
-              const bot = bots.find((candidate) => candidate.id === conversation.botId);
               const open = settingsConversationId === conversation.id;
               return (
                 <li key={conversation.id} className="text-body text-foreground/75">
@@ -860,20 +943,11 @@ export function MessagingSettingsPanel({
                       {open ? <Trans>Close</Trans> : <Trans>Settings</Trans>}
                     </Button>
                   </div>
-                  {open && bot ? (
-                    <div className="mt-4 rounded-lg border border-border px-3 py-3">
-                      <ExternalConversationSettings
-                        conversation={conversation}
-                        bot={bot}
-                        onSave={async (policy, client) => {
-                          await client.externalConversations.updatePolicy({
-                            externalConversationId: conversation.id,
-                            ...policy,
-                          });
-                          await refresh();
-                        }}
-                      />
-                    </div>
+                  {open ? (
+                    // A conversation's policy is changed in the Space it belongs to.
+                    <SpaceRpcProvider spaceId={conversation.spaceId}>
+                      <ConversationSettings conversation={conversation} onSaved={refresh} />
+                    </SpaceRpcProvider>
                   ) : null}
                 </li>
               );
@@ -882,5 +956,41 @@ export function MessagingSettingsPanel({
         </section>
       ) : null}
     </div>
+  );
+}
+
+function ConversationSettings({
+  conversation,
+  onSaved,
+}: {
+  conversation: ExternalConversation;
+  onSaved: () => Promise<void>;
+}) {
+  const queries = useSpaceQueries();
+  const bots = useQuery(queries.bots.list.queryOptions()).data;
+  const choices = useQuery(
+    queries.externalConversations.botChoices.queryOptions({
+      input: { externalConversationId: conversation.id },
+    }),
+  );
+  // Without the choices the rest of the room's settings still work; only the picker is hidden.
+  const botChoices = choices.data ?? (choices.isError ? [] : undefined);
+  if (!bots || !botChoices) return null;
+  return (
+    <SettingsCard className="mt-4">
+      <ExternalConversationSettings
+        conversation={conversation}
+        bots={bots}
+        botChoices={botChoices}
+        onSave={async (policy, botId, client) => {
+          await client.externalConversations.updatePolicy({
+            externalConversationId: conversation.id,
+            ...policy,
+            botId,
+          });
+          await onSaved();
+        }}
+      />
+    </SettingsCard>
   );
 }

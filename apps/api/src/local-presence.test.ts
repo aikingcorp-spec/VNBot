@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
-import { hostRemoteAccount, soleSignedInAccount, startLocalPresence } from "./local-presence.js";
+import { soleSignedInAccount, startLocalPresence } from "./local-presence.js";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -8,62 +8,48 @@ afterEach(() => {
 
 const intervalMs = 1_000;
 
-it("keeps the host account when a guest is also signed in", () => {
-  expect(
-    hostRemoteAccount([
-      { userId: "guest", guestOnly: true },
-      { userId: "owner", guestOnly: false },
-    ]),
-  ).toBe("owner");
-  expect(hostRemoteAccount([{ userId: "guest", guestOnly: true }])).toBeNull();
-  expect(
-    hostRemoteAccount([
-      { userId: "owner-a", guestOnly: false },
-      { userId: "owner-b", guestOnly: false },
-    ]),
-  ).toBeNull();
-});
+it.each([
+  { owner: "owner", sessions: ["owner"], expected: "owner" },
+  { owner: "owner", sessions: ["guest", "owner"], expected: "owner" },
+  { owner: "owner", sessions: ["guest"], expected: null },
+  { owner: "owner", sessions: ["owner", "co-member"], expected: "owner" },
+  { owner: "owner", sessions: ["member"], expected: null },
+  { owner: null, sessions: ["member", "other"], expected: null },
+  { owner: null, sessions: ["member"], expected: null },
+  { owner: "guest", sessions: ["guest"], expected: null },
+])(
+  "keeps only the verified machine owner $owner with sessions $sessions",
+  async ({ owner, sessions, expected }) => {
+    const db = {
+      member: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValueOnce(owner ? { userId: owner, role: owner } : null)
+          .mockResolvedValue(null),
+      },
+      session: {
+        findFirst: async ({ where }: { where: { userId: string } }) =>
+          sessions.includes(where.userId) ? { id: "session" } : null,
+      },
+    } as unknown as PrismaClient;
+    await expect(soleSignedInAccount(db)).resolves.toBe(expected);
+  },
+);
 
-it("does not select a guest session as this computer's account", async () => {
-  const now = new Date("2026-11-11T00:00:00Z");
+it("keeps the verified host signed in when an older account is guest-only", async () => {
   const db = {
-    session: {
-      findMany: async () => [{ userId: "guest" }, { userId: "owner" }],
-    },
     member: {
-      findMany: async () => [
-        { userId: "guest", role: "guest" },
-        { userId: "owner", role: "owner" },
-      ],
-    },
-  } as unknown as PrismaClient;
-  await expect(soleSignedInAccount(db, now)).resolves.toBe("owner");
-  const guestOnly = {
-    session: { findMany: async () => [{ userId: "guest" }] },
-    member: { findMany: async () => [{ userId: "guest", role: "guest" }] },
-  } as unknown as PrismaClient;
-  await expect(soleSignedInAccount(guestOnly, now)).resolves.toBeNull();
-});
-
-it("prefers machineOwnerUserId when both owner and another non-guest are signed in", async () => {
-  const now = new Date("2026-11-11T00:00:00Z");
-  const db = {
-    user: {
-      findFirst: async () => ({ id: "owner" }),
+      findFirst: vi
+        .fn()
+        .mockResolvedValueOnce({ id: "g", userId: "guest", role: "guest" })
+        .mockResolvedValueOnce({ userId: "owner", role: "owner" }),
     },
     session: {
       findFirst: async ({ where }: { where: { userId: string } }) =>
-        where.userId === "owner" ? { id: "s-owner" } : null,
-      findMany: async () => [{ userId: "owner" }, { userId: "co-member" }],
-    },
-    member: {
-      findMany: async () => [
-        { userId: "owner", role: "owner" },
-        { userId: "co-member", role: "member" },
-      ],
+        where.userId === "owner" ? { id: "session" } : null,
     },
   } as unknown as PrismaClient;
-  await expect(soleSignedInAccount(db, now)).resolves.toBe("owner");
+  await expect(soleSignedInAccount(db)).resolves.toBe("owner");
 });
 
 it("keeps reporting the account this process already named", async () => {
@@ -99,7 +85,7 @@ it("reports the only signed-in account when the window has not named one", async
   vi.useRealTimers();
 });
 
-it("does not guess when nobody is signed in or more than one account is", async () => {
+it("does not report without a signed-in owner", async () => {
   vi.useFakeTimers();
   const present = vi.fn(async () => undefined);
   const presence = startLocalPresence({
@@ -117,14 +103,17 @@ it("does not guess when nobody is signed in or more than one account is", async 
 it("stops reporting an account after its session is gone", async () => {
   vi.useFakeTimers();
   const present = vi.fn(async () => undefined);
+  const onSignedOut = vi.fn();
   const presence = startLocalPresence({
     intervalMs,
+    onSignedOut,
     signedInAccount: async () => null,
     accountStillSignedIn: async () => false,
     present,
   });
   presence.note("account-1");
   await vi.advanceTimersByTimeAsync(intervalMs);
+  expect(onSignedOut).toHaveBeenCalledOnce();
   expect(present).not.toHaveBeenCalled();
   await presence.stop();
   vi.useRealTimers();

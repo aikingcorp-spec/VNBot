@@ -1,25 +1,34 @@
-import type {
-  Bot,
-  BotAvatarSet,
-  LabFeature,
-  Me,
-  Space,
-  SpaceMemoryConfig,
-} from "@rakazo/contracts";
-import { parseLabs } from "@rakazo/contracts";
+import { useLingui } from "@lingui/react/macro";
+import type { Bot, BotAvatarSet, LabFeature, Me, Space } from "@rakazo/contracts";
+import { parseLabs, withLab } from "@rakazo/contracts";
 import type { connectedAppMarks } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
-import type { RefObject } from "react";
+import { chatThreadKey } from "@rakazo/core";
+import type { ComponentProps, RefObject } from "react";
+import { Suspense } from "react";
 import { useBilling } from "../../components/billing/SubscriptionGate";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import { setLabs } from "../../lib/bootstrap";
 import { invalidateVoiceConsent } from "../../lib/calls/voice-consent";
+import { appendComposerDraftText } from "../../lib/composer/composer-draft";
 import type { SpaceQueries } from "../../lib/query/query";
 import { queryClient } from "../../lib/query/query";
 import type { createSpaceRpc, RpcClient } from "../../lib/query/rpc";
+import { spaceSettingsScope, useOrganizations } from "../../lib/spaces/organizations";
 import { VNBOT_PRICING_URL } from "../../lib/vnbot-links";
 import { FALLBACK_BOT_COLOR } from "./chat/chat-shared";
 import type { ShellOverlay } from "./shell-overlay-url";
+
+const LazyComputerOverlay = lazyOverlay(() =>
+  import("./computers/computer-overlay").then((module) => module.ComputerOverlay),
+);
+
+export function ComputerOverlay(props: ComponentProps<typeof LazyComputerOverlay>) {
+  return (
+    <Suspense fallback={null}>
+      <LazyComputerOverlay {...props} />
+    </Suspense>
+  );
+}
 
 const SettingsOverlay = lazyOverlay(() =>
   import("../settings/SettingsOverlay").then((module) => module.SettingsOverlay),
@@ -50,6 +59,9 @@ export function AppOverlays({
   overlay,
   setOverlay,
   activeBotId,
+  activeBot,
+  activeGroupId,
+  activeThreadId,
   stdioEnabled,
   messagingEnabled,
   onConnectedAppsChange,
@@ -58,14 +70,23 @@ export function AppOverlays({
   overlay: ShellOverlay;
   setOverlay: (next: ShellOverlay) => void;
   activeBotId: string | undefined;
+  activeBot: Bot | undefined;
+  activeGroupId: string | undefined;
+  activeThreadId: string | undefined;
   stdioEnabled: boolean;
   /** Messaging settings can be opened; a link there is shown only then. */
   messagingEnabled: boolean;
   onConnectedAppsChange: (apps: ReturnType<typeof connectedAppMarks>) => void;
   onOpenBot: (bot: Bot) => void;
 }) {
+  const { t } = useLingui();
   const billing = useBilling();
   const openTemplates = () => setOverlay({ kind: "templates" });
+  const activeDraftKey = activeGroupId
+    ? `group:${activeGroupId}`
+    : activeBot
+      ? chatThreadKey(`bot:${activeBot.id}`, activeThreadId ?? activeBot.threadId)
+      : null;
   return (
     <>
       {overlay?.kind === "integrations" ? (
@@ -74,7 +95,6 @@ export function AppOverlays({
           activeBotId={activeBotId}
           onClose={() => setOverlay(null)}
           onOpenMcp={() => setOverlay({ kind: "mcp" })}
-          onOpenTemplates={openTemplates}
           onOpenMessaging={
             messagingEnabled
               ? () => setOverlay({ kind: "settings", section: "messaging", spaceId: null })
@@ -83,7 +103,18 @@ export function AppOverlays({
         />
       ) : null}
       {overlay?.kind === "skills" ? (
-        <SkillsDialog onClose={() => setOverlay(null)} onOpenTemplates={openTemplates} />
+        <SkillsDialog
+          onClose={() => setOverlay(null)}
+          onOpenTemplates={openTemplates}
+          onCreateWithChat={
+            activeDraftKey
+              ? () => {
+                  appendComposerDraftText(activeDraftKey, t`Help me create a new skill for `);
+                  setOverlay(null);
+                }
+              : undefined
+          }
+        />
       ) : null}
       {overlay?.kind === "templates" ? (
         <BotTemplatesDialog
@@ -139,12 +170,12 @@ export function SettingsOverlays({
   bootstrapMe,
   setBootstrapMe,
   messagingEnabled,
-  memoryConfig,
   peerConversation,
   setPeerConversation,
   active,
   peerBot,
   openNewSpace,
+  onOpenBot,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
@@ -163,14 +194,22 @@ export function SettingsOverlays({
   bootstrapMe: Me | null | undefined;
   setBootstrapMe: (update: (prev: Me | null | undefined) => Me | null | undefined) => void;
   messagingEnabled: boolean;
-  memoryConfig: SpaceMemoryConfig | null | undefined;
   peerConversation: { peerBotId: string; peerBotName: string } | null;
   setPeerConversation: (peer: null) => void;
   active: Bot | undefined;
   peerBot: (botId: string) => { color: string; avatarSet?: BotAvatarSet } | undefined;
-  openNewSpace: () => void;
+  openNewSpace: (spaceId: string) => void;
+  onOpenBot: (bot: Bot) => void;
 }) {
   const { status: billingStatus } = useBilling();
+  const { activeOrganizationId, organizations } = useOrganizations();
+  const { spaces: settingsSpaces, creationSpaceId } = spaceSettingsScope(
+    spaces,
+    settingsSpace,
+    activeOrganizationId,
+    bootstrapMe?.spaceId,
+    organizations,
+  );
   const voiceStatusKey = queries.voice.status.queryKey();
   return (
     <>
@@ -178,7 +217,7 @@ export function SettingsOverlays({
         <SettingsOverlay
           shellRpc={rpc}
           space={settingsSpace}
-          spaces={spaces}
+          spaces={settingsSpaces}
           onRenameSpace={renameSpace}
           onDeleteSpace={async (spaceId) => {
             await removeSpace(spaceId);
@@ -189,19 +228,26 @@ export function SettingsOverlays({
             void leftSpace(spaceId, activeSpaceId);
           }}
           onOpenSpace={(spaceId) => setOverlay({ ...overlay, section: "space", spaceId })}
-          onNewSpace={() => {
-            setOverlay(null);
-            openNewSpace();
-          }}
+          onNewSpace={
+            creationSpaceId
+              ? () => {
+                  setOverlay(null);
+                  openNewSpace(creationSpaceId);
+                }
+              : undefined
+          }
           name={user?.name ?? ""}
           onNameSaved={async () => {
             await refetchSession();
           }}
           email={user?.email}
           section={overlay.section}
-          onSectionChange={(section) => setOverlay({ ...overlay, section })}
+          initialModelProvider={overlay.provider}
+          onClearInitialModelProvider={() => setOverlay({ ...overlay, provider: null })}
+          onSectionChange={(section) => setOverlay({ ...overlay, section, provider: null })}
           hasPaidPlan={billingStatus?.state === "active"}
           billingEnabled={bootstrapMe?.billingEnabled === true}
+          showServerAdmin={Boolean(bootstrapMe?.serverAdminSetup)}
           sandboxProvider={bootstrapMe?.sandboxProvider}
           computerSettingsEnabled={bootstrapMe?.computerSettingsEnabled === true}
           canConfigureComputers={bootstrapMe?.isAdmin === true}
@@ -229,15 +275,16 @@ export function SettingsOverlays({
           }}
           labs={parseLabs(bootstrapMe?.labs)}
           labsAvailable={parseLabs(bootstrapMe?.labsAvailable)}
-          onLabsChange={async (labs, client) => {
+          onLabToggle={async (feature, enabled, client) => {
             const previous = parseLabs(bootstrapMe?.labs);
+            const optimistic = withLab(previous, feature, enabled);
             const apply = (next: LabFeature[]) => {
               setLabs(next);
               setBootstrapMe((prev) => (prev ? { ...prev, labs: next } : prev));
             };
-            apply(labs);
+            apply(optimistic);
             try {
-              apply((await client.preferences.update({ labs })).labs);
+              apply((await client.preferences.update({ labToggle: { feature, enabled } })).labs);
             } catch (error) {
               apply(previous);
               throw error;
@@ -245,10 +292,7 @@ export function SettingsOverlays({
           }}
           onAccountImported={refreshSpaces}
           onImportAgent={() => setOverlay({ kind: "import" })}
-          memoryConfig={memoryConfig}
-          onMemoryConfigChange={(config) => {
-            void writeSaved(queryClient, queries.memory.providerConfig.queryKey(), () => config);
-          }}
+          onOpenBot={onOpenBot}
           onVoiceStatusMaybeChanged={async () => {
             invalidateVoiceConsent();
             try {

@@ -1,6 +1,6 @@
 import { app, net } from "electron";
 import type { DiagnosticError, LocalCheckResults } from "./diagnostic-report.js";
-import { redactSupportDiagnostics } from "./diagnostic-report.js";
+import { redactSupportDiagnostics, startupRecovery } from "./diagnostic-report.js";
 import { t } from "./i18n.js";
 
 let lastError: DiagnosticError | null = null;
@@ -42,6 +42,7 @@ export function desktopDiagnostics(local: LocalCheckResults | null, localFailed 
   } as const;
   return {
     ...checks,
+    startupRecovery: startupRecovery(local?.systemCode),
     supportText: redactSupportDiagnostics({
       stage: local?.stage,
       systemCode: local?.systemCode,

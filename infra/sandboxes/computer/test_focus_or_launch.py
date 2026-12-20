@@ -90,6 +90,8 @@ class MatchingWindowTest(unittest.TestCase):
             self.assertEqual(
                 helper.matching_window(listing, "chromium", "/profiles/mine"), "0x01800004"
             )
+            for bundled in ("google-chrome", "brave-browser"):
+                self.assertEqual(helper.matching_window(listing, bundled, "/profiles/mine"), "0x01800004")
             self.assertEqual(helper.matching_window(listing, "chromium", "/profiles/missing"), "")
         # No profile request keeps the first class match, including when profiles are unreadable.
         self.assertEqual(helper.matching_window(listing, "chromium"), "0x01800003")
@@ -626,9 +628,39 @@ class ControlArgvTest(unittest.TestCase):
             control.subprocess, "run", return_value=subprocess.CompletedProcess(argv, 0)
         ) as run:
             control.run_control_argv(argv, ":1")
-        self.assertEqual(run.call_args.args[0], argv)
+        self.assertEqual(run.call_args.args[0], ["rakazo-focus-or-launch", "rakazo-browser"])
+        self.assertEqual(run.call_args.kwargs["env"]["RAKAZO_BROWSER_PROFILE"], PROFILE)
+        self.assertEqual(run.call_args.kwargs["env"]["DISPLAY"], ":1")
         self.assertEqual(run.call_args.kwargs["timeout"], control.FOCUS_COMPLETION_SEC)
         self.assertGreater(control.FOCUS_COMPLETION_SEC, control.LAUNCH_SPAWN_POLL_SEC)
+
+    def test_fallback_rejects_unapproved_commands_before_spawning(self):
+        for argv in (
+            ["env", "DISPLAY=:1", "unknown"],
+            ["env", "DISPLAY=:2", "xterm"],
+            ["env", "DISPLAY=:1", "RAKAZO_BROWSER_PROFILE=/tmp", "rakazo-browser"],
+            ["env", "DISPLAY=:1", "rakazo-focus-or-launch", "unknown"],
+        ):
+            with self.subTest(argv=argv), patch.object(control.subprocess, "run") as run, patch.object(
+                control.subprocess, "Popen"
+            ) as spawn:
+                with self.assertRaisesRegex(RuntimeError, "unsupported computer action"):
+                    control.run_control_argv(argv, ":1")
+                run.assert_not_called()
+                spawn.assert_not_called()
+
+    def test_fallback_opens_the_selected_browser_profile_directly(self):
+        url = "https://example.test/path?one=1&two=2"
+        argv = ["env", "DISPLAY=:1", f"RAKAZO_BROWSER_PROFILE={PROFILE}", "rakazo-browser", url]
+        with patch.object(control.subprocess, "Popen") as spawn:
+            spawn.return_value.wait.return_value = 0
+            control.run_control_argv(argv, ":1")
+        self.assertEqual(spawn.call_args.args[0], ["rakazo-browser", url])
+        env = spawn.call_args.kwargs["env"]
+        self.assertEqual(env["RAKAZO_BROWSER_PROFILE"], PROFILE)
+        self.assertEqual(env["RAKAZO_BROWSER_CONTROL_OPEN"], "1")
+        self.assertEqual(env["DISPLAY"], ":1")
+        self.assertTrue(spawn.call_args.kwargs["start_new_session"])
 
     def test_slow_focus_is_not_reported_before_the_wrapper_exits(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1107,7 +1139,7 @@ class IsolatedHelperTest(unittest.TestCase):
             # The control server would listen on 7070; holding the port makes it exit at once.
             held = socket.socket()
             try:
-                held.bind(("0.0.0.0", 7070))
+                held.bind(("127.0.0.1", 7070))
             except OSError:
                 pass  # Already taken, so the server exits all the same.
             try:
@@ -1159,7 +1191,7 @@ class IsolatedHelperTest(unittest.TestCase):
                 fake = Path(local_bin) / name
                 fake.write_text(f"#!/bin/sh\necho ran >> {shlex.quote(str(marker))}\nexit 0\n")
                 fake.chmod(0o755)
-            argv = ["env", "DISPLAY=:1", "xdotool", "key", "a"]
+            argv = ["env", "DISPLAY=:1", "xdotool", "key", "--clearmodifiers", "a"]
             with patch.dict(os.environ, {"PATH": f"{local_bin}{os.pathsep}{control.CHILD_PATH}",
                                          "RAKAZO_COMPUTER_CONTROL_TOKEN": "secret-token"}):
                 with patch.object(control.subprocess, "run",

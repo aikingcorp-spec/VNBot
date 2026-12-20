@@ -1,9 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { Bot, BotTemplateListing, ConnectionCatalogItem } from "@rakazo/contracts";
+import { ChatMarkdown, LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/web";
+import type {
+  Bot,
+  BotTemplate,
+  BotTemplateListing,
+  ConnectionCatalogItem,
+} from "@rakazo/contracts";
 import { isBotTemplateChanged } from "@rakazo/contracts";
 import {
   botTemplateApps,
+  botTemplateInstructionsText,
+  botTemplateSkillText,
   catalogBotAvatar,
   catalogSkillLabel,
   formatCron,
@@ -47,7 +54,7 @@ function TemplateIcon({ id, large = false }: { id: string; large?: boolean }) {
 function Sample({ text }: { text: string }) {
   return (
     <div className="rounded-xl border border-border/60 bg-background px-4 py-3 text-body">
-      <ChatMarkdown>{text}</ChatMarkdown>
+      <TemplateMarkdown text={text} />
     </div>
   );
 }
@@ -104,6 +111,96 @@ export function BotTemplatesDialog({
           onChanged={() => void templates.refetch()}
         />
       );
+    const filtered = templates.data
+      .filter((item) => (tab === "mine" ? item.botId : tab === "updates" ? item.previous : true))
+      .filter(
+        (item) =>
+          !category || item.category === category || item.collectionNames?.includes(category),
+      );
+    const builtIn = filtered.filter((template) => !template.community);
+    const shared = filtered.filter((template) => template.community);
+    const grid = (list: BotTemplateListing[], group: string) => (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {list.map((template, index) => {
+          const { name, summary, sample } = template;
+          const apps = botTemplateApps(template, catalog.data ?? []);
+          const titleId = `${cardId}-${group}-${index}-title`;
+          const summaryId = `${cardId}-${group}-${index}-summary`;
+          return (
+            <button
+              key={template.id}
+              type="button"
+              data-testid="bot-template-card"
+              aria-labelledby={titleId}
+              aria-describedby={
+                template.locked || template.previous ? `${summaryId} ${titleId}-status` : summaryId
+              }
+              onClick={() => setOpenId(template.id)}
+              className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-border/70 p-4 text-start focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${ROW_HOVER}`}
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <TemplateIcon id={template.id} />
+                <span className="min-w-0 flex-1">
+                  <span
+                    id={titleId}
+                    className="block truncate text-body-lg font-medium text-foreground"
+                  >
+                    {name}
+                  </span>
+                  <span id={summaryId} className="line-clamp-2 text-body-sm text-muted-foreground">
+                    {template.description || summary}
+                  </span>
+                  {tab === "mine" && template.installedVersion && (
+                    <span>
+                      {t`Bản`} {template.installedVersion}
+                    </span>
+                  )}
+                  {template.locked ? (
+                    <span id={`${titleId}-status`} className="flex items-center gap-1 text-body-sm">
+                      <Lock size={14} />
+                      {template.accessLabel ??
+                        (template.requiredPlan === "pro"
+                          ? t`Có trong gói Team`
+                          : t`Có trong gói Starter`)}
+                    </span>
+                  ) : template.previous ? (
+                    <span id={`${titleId}-status`}>{t`Có bản mới`}</span>
+                  ) : template.accessLabel ? (
+                    <span className="text-body-sm text-muted-foreground">
+                      {template.accessLabel}
+                    </span>
+                  ) : null}
+                </span>
+              </span>
+              {tab === "discover" && template.firstTasks?.[0] && (
+                <span className="text-body-sm">
+                  {t`Việc đầu tiên`}: {template.firstTasks[0]}
+                </span>
+              )}
+              {tab === "discover" && apps.length > 0 && (
+                <span className="flex flex-wrap gap-x-3 gap-y-1 text-body-sm text-muted-foreground">
+                  {apps.map((app) => (
+                    <span
+                      key={app.slug}
+                      className="inline-flex items-center gap-1 [&_div]:size-5 [&_img]:size-5 [&_img]:p-0"
+                    >
+                      <PluginLogo name={app.name} logo={app.logo} />
+                      {app.name}
+                    </span>
+                  ))}
+                </span>
+              )}
+              {/* A glimpse of the example; the template's page shows all of it. */}
+              {sample ? (
+                <span className="block h-40 overflow-hidden rounded-xl border border-border/60 bg-background px-3.5 py-2.5 text-body-sm mask-b-from-60%">
+                  <TemplateMarkdown text={sample} />
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    );
     return (
       <>
         {openId && (
@@ -174,100 +271,15 @@ export function BotTemplatesDialog({
             <Trans>Bộ mẫu mới đang được soạn.</Trans>
           </p>
         )}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {templates.data
-            .filter((item) =>
-              tab === "mine" ? item.botId : tab === "updates" ? item.previous : true,
-            )
-            .filter(
-              (item) =>
-                !category || item.category === category || item.collectionNames?.includes(category),
-            )
-            .map((template, index) => {
-              const { name, summary, sample } = template;
-              const apps = botTemplateApps(template, catalog.data ?? []);
-              const titleId = `${cardId}-${index}-title`;
-              const summaryId = `${cardId}-${index}-summary`;
-              return (
-                <button
-                  key={template.id}
-                  type="button"
-                  data-testid="bot-template-card"
-                  aria-labelledby={titleId}
-                  aria-describedby={
-                    template.locked || template.previous
-                      ? `${summaryId} ${titleId}-status`
-                      : summaryId
-                  }
-                  onClick={() => setOpenId(template.id)}
-                  className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-border/70 p-4 text-start focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${ROW_HOVER}`}
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <TemplateIcon id={template.id} />
-                    <span className="min-w-0 flex-1">
-                      <span
-                        id={titleId}
-                        className="block truncate text-body-lg font-medium text-foreground"
-                      >
-                        {name}
-                      </span>
-                      <span
-                        id={summaryId}
-                        className="line-clamp-2 text-body-sm text-muted-foreground"
-                      >
-                        {template.description || summary}
-                      </span>
-                      {tab === "mine" && template.installedVersion && (
-                        <span>
-                          {t`Bản`} {template.installedVersion}
-                        </span>
-                      )}
-                      {template.locked ? (
-                        <span
-                          id={`${titleId}-status`}
-                          className="flex items-center gap-1 text-body-sm"
-                        >
-                          <Lock size={14} />
-                          {template.accessLabel ??
-                            (template.requiredPlan === "pro"
-                              ? t`Có trong gói Team`
-                              : t`Có trong gói Starter`)}
-                        </span>
-                      ) : template.previous ? (
-                        <span id={`${titleId}-status`}>{t`Có bản mới`}</span>
-                      ) : template.accessLabel ? (
-                        <span className="text-body-sm text-muted-foreground">
-                          {template.accessLabel}
-                        </span>
-                      ) : null}
-                    </span>
-                  </span>
-                  {tab === "discover" && template.firstTasks?.[0] && (
-                    <span className="text-body-sm">
-                      {t`Việc đầu tiên`}: {template.firstTasks[0]}
-                    </span>
-                  )}
-                  {tab === "discover" && apps.length > 0 && (
-                    <span className="flex flex-wrap gap-x-3 gap-y-1 text-body-sm text-muted-foreground">
-                      {apps.map((app) => (
-                        <span
-                          key={app.slug}
-                          className="inline-flex items-center gap-1 [&_div]:size-5 [&_img]:size-5 [&_img]:p-0"
-                        >
-                          <PluginLogo name={app.name} logo={app.logo} />
-                          {app.name}
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                  {/* A glimpse of the example; the template's page shows all of it. */}
-                  <span className="block h-40 overflow-hidden rounded-xl border border-border/60 bg-background px-3.5 py-2.5 text-body-sm mask-b-from-60%">
-                    <ChatMarkdown>{sample}</ChatMarkdown>
-                  </span>
-                </button>
-              );
-            })}
-        </div>
+        {grid(builtIn, "built-in")}
+        {shared.length ? (
+          <section className="mt-7 space-y-2" data-testid="community-bot-templates">
+            <SectionHeading className="px-1">
+              <Trans>Shared on this server</Trans>
+            </SectionHeading>
+            {grid(shared, "shared")}
+          </section>
+        ) : null}
       </>
     );
   }
@@ -287,7 +299,7 @@ export function BotTemplatesDialog({
       >
         <DialogHeader className="flex-row items-start justify-between px-8 pt-7">
           <DialogTitle className="text-heading2 text-foreground">
-            <Trans>Kho bot</Trans>
+            <Trans>Bot catalog</Trans>
           </DialogTitle>
           <DialogClose
             render={<Button variant="ghost" size="icon-sm" aria-label={t`Đóng Kho bot`} />}
@@ -316,11 +328,9 @@ function TemplateDetail({
   onOpenBot: (bot: Bot) => void;
   onChanged: () => void;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const queries = useSpaceQueries();
   const { name, summary, sample } = template;
-  const apps = botTemplateApps(template, catalog.data ?? []);
-  const [expanded, setExpanded] = useState<string | null>(null);
   const [instructionChoice, setInstructionChoice] = useState<"keep" | "replace">("keep");
   const askInstructions =
     template.instructionsChanged ?? template.previous?.instructions !== template.instructions;
@@ -355,7 +365,7 @@ function TemplateDetail({
       if (!("botId" in input) && isBotTemplateChanged(error)) onChanged();
     },
   });
-  const pending = open.pending;
+  const pending = open.pending || copySkill.pending;
   const creating = !(open.input && "botId" in open.input);
   const error = open.error
     ? errorDetails(
@@ -369,33 +379,6 @@ function TemplateDetail({
             : t`Không mở được bot`,
       )
     : null;
-  const schedule = (crons: string[]) =>
-    crons.map((cron) => formatCron(cron, cronLabels(i18n.locale))).join(", ");
-
-  const rows: { key: string; icon: LucideIcon; title: string; detail: string; body?: string }[] = [
-    {
-      key: "bot",
-      icon: BotIcon,
-      title: name,
-      detail: t`Hướng dẫn`,
-      body: template.instructions,
-    },
-    ...template.skills.map((skill) => ({
-      key: `skill:${skill.name}`,
-      icon: ScrollText,
-      title: catalogSkillLabel(skill.name),
-      detail: t`Kỹ năng`,
-      body: skill.body,
-    })),
-    ...template.routines.map((routine, index) => ({
-      key: `routine:${index}`,
-      icon: Clock,
-      title: routine.name,
-      detail: t`${schedule(routine.crons)}, tạm dừng cho đến khi bạn bật`,
-      body: routine.prompt,
-    })),
-  ];
-
   return (
     <div data-testid="bot-template-detail" className="space-y-7">
       <div className="flex items-start gap-4">
@@ -414,6 +397,11 @@ function TemplateDetail({
         <div className="min-w-0 flex-1 pt-1">
           <h2 className="truncate text-heading2 font-semibold text-foreground">{name}</h2>
           <p className="text-body text-muted-foreground">{summary}</p>
+          {template.community ? (
+            <p className="text-body-sm text-muted-foreground">
+              <Trans>Shared on this server</Trans>
+            </p>
+          ) : null}
           {template.requiredPlan && (
             <span className="text-body-sm text-muted-foreground">
               {template.accessLabel ??
@@ -474,7 +462,7 @@ function TemplateDetail({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={copySkill.pending}
+                  disabled={pending}
                   onClick={() => copySkill.run(skill.name)}
                 >{t`Tạo bản của tôi`}</Button>
               )}
@@ -581,11 +569,100 @@ function TemplateDetail({
             </span>
           </p>
         ))}
-      <Sample text={sample} />
+      {sample && <Sample text={sample} />}
 
+      <TemplateContents name={name} template={template} />
+    </div>
+  );
+}
+
+function AppsSection({ apps }: { apps: ConnectionCatalogItem[] }) {
+  const { t } = useLingui();
+  return (
+    <section className="space-y-2">
+      <SectionHeading className="px-1">
+        <Trans>Ứng dụng kết nối</Trans>
+      </SectionHeading>
+      <ul className="divide-y divide-border/60 rounded-xl border border-border/70">
+        {apps.map((app) => (
+          <li key={app.slug} className="flex items-center gap-3 px-4 py-3">
+            <PluginLogo name={app.name} logo={app.logo} />
+            <span className="min-w-0 flex-1 truncate text-body-lg font-medium">{app.name}</span>
+            {app.connected ? (
+              <Check role="img" aria-label={t`Đã kết nối`} className="size-4 text-success" />
+            ) : (
+              <span>{t`Chưa kết nối`}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TemplateMarkdown({ text }: { text: string }) {
+  return (
+    <LinkFaviconsContext.Provider value={null}>
+      <RemoteImagesContext.Provider value={false}>
+        <ChatMarkdown>{text}</ChatMarkdown>
+      </RemoteImagesContext.Provider>
+    </LinkFaviconsContext.Provider>
+  );
+}
+
+export function TemplateContents({
+  name,
+  template,
+  plainText = false,
+}: {
+  name: string;
+  template: Pick<BotTemplate, "description" | "instructions" | "skills" | "routines" | "apps">;
+  /** Verbatim, for admin review, so markup cannot hide part of the text. */
+  plainText?: boolean;
+}) {
+  const { t, i18n } = useLingui();
+  const queries = useSpaceQueries();
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const catalog = useQuery({
+    ...queries.connections.catalog.queryOptions({ input: {} }),
+    enabled: template.apps.length > 0,
+    refetchOnMount: false,
+  });
+  const apps = botTemplateApps(template, catalog.data ?? []);
+  const schedule = (crons: string[]) =>
+    crons.map((cron) => formatCron(cron, cronLabels(i18n.locale))).join(", ");
+
+  const rows: { key: string; icon: LucideIcon; title: string; detail: string; body?: string }[] = [
+    {
+      key: "bot",
+      icon: BotIcon,
+      title: name,
+      detail: plainText ? t`Instructions` : t`Hướng dẫn`,
+      body: botTemplateInstructionsText(template),
+    },
+    ...template.skills.map((skill) => ({
+      key: `skill:${skill.name}`,
+      icon: ScrollText,
+      title: plainText ? skill.name : catalogSkillLabel(skill.name),
+      detail: plainText ? t`Skill` : t`Kỹ năng`,
+      body: botTemplateSkillText(skill),
+    })),
+    ...template.routines.map((routine, index) => ({
+      key: `routine:${index}`,
+      icon: Clock,
+      title: routine.name,
+      detail: plainText
+        ? t`${schedule(routine.crons)}, paused until you turn it on`
+        : t`${schedule(routine.crons)}, tạm dừng cho đến khi bạn bật`,
+      body: routine.prompt,
+    })),
+  ];
+
+  return (
+    <>
       <section className="space-y-2">
         <SectionHeading className="px-1">
-          <Trans>Nội dung mẫu</Trans>
+          {plainText ? <Trans>Adds</Trans> : <Trans>Nội dung mẫu</Trans>}
         </SectionHeading>
         <ul className="divide-y divide-border/60 rounded-xl border border-border/70">
           {rows.map((row) => {
@@ -615,7 +692,13 @@ function TemplateDetail({
                 </button>
                 {isOpen && row.body ? (
                   <div className="mx-4 mb-3 rounded-lg bg-background px-3.5 py-2.5 text-body-sm">
-                    <ChatMarkdown>{row.body}</ChatMarkdown>
+                    {plainText ? (
+                      <p className="whitespace-pre-wrap break-words" dir="auto">
+                        {row.body}
+                      </p>
+                    ) : (
+                      <TemplateMarkdown text={row.body} />
+                    )}
                   </div>
                 ) : null}
               </li>
@@ -625,30 +708,6 @@ function TemplateDetail({
       </section>
 
       {apps.length ? <AppsSection apps={apps} /> : null}
-    </div>
-  );
-}
-
-function AppsSection({ apps }: { apps: ConnectionCatalogItem[] }) {
-  const { t } = useLingui();
-  return (
-    <section className="space-y-2">
-      <SectionHeading className="px-1">
-        <Trans>Ứng dụng kết nối</Trans>
-      </SectionHeading>
-      <ul className="divide-y divide-border/60 rounded-xl border border-border/70">
-        {apps.map((app) => (
-          <li key={app.slug} className="flex items-center gap-3 px-4 py-3">
-            <PluginLogo name={app.name} logo={app.logo} />
-            <span className="min-w-0 flex-1 truncate text-body-lg font-medium">{app.name}</span>
-            {app.connected ? (
-              <Check role="img" aria-label={t`Đã kết nối`} className="size-4 text-success" />
-            ) : (
-              <span>{t`Chưa kết nối`}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
+    </>
   );
 }

@@ -8,7 +8,7 @@ import {
   refreshSandboxFromServer,
   sandboxCheckFailureMessage,
 } from "../../lib/computers/computer-sandbox";
-import { SuccessPop } from "../ai/primitives";
+import { Notice } from "../Notice";
 
 export { computersAreUnavailable } from "../../lib/computers/computer-sandbox";
 
@@ -88,11 +88,16 @@ export function ComputersUnavailableHint({
       role={phase === "failure" ? "alert" : undefined}
     >
       {phase === "loading" ? (
-        <Spinner className="text-muted-foreground" aria-label={t`Checking computer setup…`} />
+        <p role="status" className="flex items-center gap-2 text-body-sm text-muted-foreground">
+          <Spinner aria-hidden="true" />
+          {t`Checking computer setup…`}
+        </p>
       ) : null}
 
       {phase === "recovered" ? (
-        <SuccessPop label={t`Computers are available. Reload or open a bot to continue.`} />
+        <Notice tone="success">
+          <Trans>Computers are available. Reload or open a bot to continue.</Trans>
+        </Notice>
       ) : null}
 
       {showUnavailableCopy ? (
@@ -103,7 +108,7 @@ export function ComputersUnavailableHint({
               again.
             </Trans>
           ) : (
-            <Trans>Computers are off on this server.</Trans>
+            <Trans>This server has no default computer.</Trans>
           )}
         </p>
       ) : null}
@@ -122,7 +127,7 @@ export function ComputersUnavailableHint({
             {phase === "loading" ? <Trans>Checking…</Trans> : <Trans>Check again</Trans>}
           </Button>
           {onOpenComputerSettings ? (
-            <Button type="button" variant="outline" size="sm" onClick={onOpenComputerSettings}>
+            <Button type="button" variant="secondary" size="sm" onClick={onOpenComputerSettings}>
               <Trans>Open computer settings</Trans>
             </Button>
           ) : null}

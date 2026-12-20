@@ -8,6 +8,7 @@ import {
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
 } from "@rakazo/core/node/secrets-guard";
+import { bestEffort } from "@rakazo/logging";
 import { SUPERVISOR_ENTRY } from "../../../scripts/native-bundle-contract.mjs";
 import { createNativeProcess } from "../native-process.js";
 import type { NativeRuntimeService } from "../native-runtime.js";
@@ -21,12 +22,14 @@ import {
   runDocker,
 } from "./docker-cli.js";
 import { allocateLoopbackPort, usesLocalDaemon } from "./local-stack.js";
+import { nativeEnvironment } from "./native-environment.js";
 import type { NativeSandboxEnv } from "./native-sandbox-provider.js";
 import { detectNativeSandboxProvider } from "./native-sandbox-provider.js";
 import type { NativeSecrets } from "./native-stack.js";
-import { nativeEnvironment } from "./native-environment.js";
 
-const DOCKER_INFO_TIMEOUT_MS = 5_000;
+// The probe runs while Postgres, the API and bot browsers start too. A small server can take
+// well over 5 s to answer, and a timeout here leaves the whole session without computers.
+const DOCKER_INFO_TIMEOUT_MS = 20_000;
 const SUPERVISOR_STARTUP_TIMEOUT_MS = 15_000;
 const SUPERVISOR_HEALTH_POLL_MS = 100;
 const SUPERVISOR_HEALTH_REQUEST_TIMEOUT_MS = 1_500;
@@ -193,6 +196,12 @@ export function supervisorEnvironment(input: {
   env.DATA_DIR = input.dataDir;
   env.RAKAZO_COMPUTER_CONTEXT = input.computerContext;
   env.SANDBOX_SCREEN_HOST = "127.0.0.1";
+  if (!env.NODE_COMPILE_CACHE) {
+    env.NODE_COMPILE_CACHE = (input.platform === "win32" ? path.win32 : path.posix).join(
+      input.dataDir,
+      "compile-cache",
+    );
+  }
   return env;
 }
 
@@ -253,6 +262,8 @@ export async function startManagedSupervisor(input: {
   openDockerDesktop?: boolean;
   onOpeningDocker?: () => void;
   onMemoryWarning?: () => void;
+  onUnexpectedExit?: () => void;
+  logFile?: string;
   allocatePort?: () => Promise<number>;
   createProcess?: typeof createNativeProcess;
   fetch?: typeof fetch;
@@ -336,6 +347,8 @@ export async function startManagedSupervisor(input: {
     onMessage: (value) => {
       if (value === "computer.memory_near_limit") input.onMemoryWarning?.();
     },
+    ...(input.onUnexpectedExit ? { onUnexpectedExit: input.onUnexpectedExit } : {}),
+    ...(input.logFile ? { logFile: input.logFile } : {}),
     env: supervisorEnvironment({
       platform,
       sourceEnv: input.sourceEnv,
@@ -352,7 +365,7 @@ export async function startManagedSupervisor(input: {
   try {
     await service.start(startSignal);
   } catch (error) {
-    await service.stop().catch(() => undefined);
+    await bestEffort("stop the native supervisor after startup failed", service.stop());
     if (input.signal?.aborted) throw error;
     smokeLog("RAKAZO_DESKTOP_SMOKE supervisor=fallback");
     return {

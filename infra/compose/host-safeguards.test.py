@@ -654,7 +654,7 @@ class HostCheckTests(unittest.TestCase):
                 "mountpoint": "exit 0",
                 "stat": 'if [[ "$3" == / ]]; then echo 1; else echo 2; fi',
                 "systemctl": "exit 1",
-                "sshd": 'echo "port 2222"',
+                "sshd": 'echo "port 2222"; echo "$SSH_POLICY"',
                 "nproc": "echo 4",
                 "alert": 'echo "$*" >> "$ALERT_LOG"; if (($# < 2)); then cat >> "$ALERT_LOG"; fi',
             }
@@ -668,6 +668,8 @@ class HostCheckTests(unittest.TestCase):
             audit_env = root / "audit-ship.env"
             source = source.replace("/etc/rakazo/audit-ship.env", str(audit_env))
             source = source.replace("/usr/sbin/sshd", str(bin_dir / "sshd"))
+            profile = root / "hardening.conf"
+            source = source.replace("/etc/ssh/sshd_config.d/99-rakazo-hardening.conf", str(profile))
             reboot_required = root / "reboot-required"
             source = source.replace("/run/reboot-required", str(reboot_required))
             loadavg = root / "loadavg"
@@ -691,6 +693,7 @@ class HostCheckTests(unittest.TestCase):
                 **os.environ,
                 "PATH": str(bin_dir) + ":" + os.environ["PATH"],
                 "ALERT_LOG": str(alert_log),
+                "SSH_POLICY": "",
             }
             result = subprocess.run(
                 ["bash", str(script)], env=env, capture_output=True, text=True
@@ -706,6 +709,30 @@ class HostCheckTests(unittest.TestCase):
                 ["bash", str(script)], env=env, capture_output=True, text=True
             )
             self.assertEqual(result.returncode, 0, result.stderr)
+            profile.touch()
+            policy = (
+                "permitrootlogin no\npasswordauthentication no\n"
+                "kbdinteractiveauthentication no\nauthenticationmethods publickey\n"
+                "pubkeyauthentication yes\nallowagentforwarding no"
+            )
+            for effective, expected in [
+                (policy, None),
+                (policy.replace("permitrootlogin no", "permitrootlogin yes"), "permitrootlogin"),
+                (policy.replace("passwordauthentication no", "passwordauthentication yes"), "passwordauthentication"),
+                ("", "authenticationmethods"),
+            ]:
+                with self.subTest(setting=expected):
+                    check = subprocess.run(
+                        ["bash", str(script)], env={**env, "SSH_POLICY": effective},
+                        capture_output=True, text=True,
+                    )
+                    if expected is None:
+                        self.assertEqual(check.returncode, 0, check.stderr)
+                    else:
+                        self.assertNotEqual(check.returncode, 0)
+                        self.assertIn(f"SSH policy mismatch for {expected}", check.stderr)
+                        self.assertIn(f"SSH policy mismatch for {expected}", alert_log.read_text())
+            profile.unlink()
             # A plaintext latest snapshot alerts until it is encrypted or explicitly allowed.
             plaintext = backups / "rakazo" / "20261020T000000Z" / "rakazo.dump"
             plaintext.write_text("dump")

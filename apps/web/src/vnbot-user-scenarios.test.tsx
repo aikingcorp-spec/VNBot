@@ -25,7 +25,8 @@ vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children?: ReactNode }) => children,
 }));
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@rakazo/ui-web", async (original) => ({
+  ...(await original<typeof import("@rakazo/ui-web")>()),
   SectionHeading: ({ children }: { children?: ReactNode }) => <h2>{children}</h2>,
   Button: ({
     children,
@@ -81,7 +82,6 @@ vi.mock("./pages/model-settings/ModelSettingsOverlay", () => ({
 }));
 vi.mock("./pages/settings/VoiceSettingsOverlay", () => ({ VoiceSettingsOverlay: () => null }));
 vi.mock("./pages/settings/SpaceSettingsPanel", () => ({ SpaceSettingsPanel: () => null }));
-vi.mock("./pages/settings/LabsSettingsPanel", () => ({ LabsSettingsPanel: () => null }));
 vi.mock("./components/settings/ApprovalRulesSettings", () => ({
   ApprovalRulesSettings: () => null,
 }));
@@ -102,6 +102,10 @@ const { remoteList, updaterStatus } = vi.hoisted(() => ({
   updaterStatus: vi.fn(async () => ({ installKind: "native" })),
 }));
 
+vi.mock("./lib/auth/user-devices", () => ({
+  listUserDevices: async () => ({ devices: [], phones: [] }),
+}));
+
 vi.mock("./lib/query/rpc", () => ({
   rpc: {
     updater: { status: updaterStatus },
@@ -111,7 +115,7 @@ vi.mock("./lib/query/rpc", () => ({
     },
   },
   createSpaceRpc: () => ({
-    cloudComputers: { list: async () => ({ computers: [] }) },
+    cloudComputers: { size: { get: async () => null } },
     memory: { providerConfig: async () => null },
   }),
   selectedSpaceId: () => null,
@@ -169,11 +173,9 @@ function renderSettings(props: {
         onTimezoneChange={vi.fn(async () => undefined)}
         labs={[]}
         labsAvailable={[]}
-        onLabsChange={vi.fn(async () => undefined)}
+        onLabToggle={vi.fn(async () => undefined)}
         isMachineOwner={props.isMachineOwner ?? true}
         canCreateSpace={props.canCreateSpace ?? true}
-        memoryConfig={null}
-        onMemoryConfigChange={vi.fn()}
         onClose={vi.fn()}
         shellRpc={{} as never}
       />
@@ -255,7 +257,7 @@ describe("VNBot 0.5.1 web user scenarios", () => {
     const anchors = Array.from(view.container.querySelectorAll("a")).map((a) =>
       a.getAttribute("href"),
     );
-    expect(anchors).toContain("https://vnbot.run/#tai-ve");
+    expect(anchors).toContain("https://app.vnbot.run/tai-app");
     expect(anchors).toContain("https://vnbot.run/support/");
     expect(anchors).toContain("https://zalo.me/g/qd14ki3pghxb5u3enjxh");
 

@@ -21,7 +21,9 @@ function stopComputer(computer: unknown) {
   record.screenAvailable = false;
 }
 
-test("unavailable computers say so plainly and link setup help", async ({ page }, testInfo) => {
+test("unavailable computers open settings and recover after a retry", async ({
+  page,
+}, testInfo) => {
   await signup(page, `computers-off-${Date.now()}@rakazo.test`, "password12", "Computers Off");
   await completeOnboarding(page);
   let sandboxProvider = "none";
@@ -64,7 +66,9 @@ test("unavailable computers say so plainly and link setup help", async ({ page }
   await openBotPanel(page);
   const preview = page.getByTestId("computer-preview");
   const hint = preview.getByTestId("computers-unavailable-hint");
-  await expect(hint.getByText("Computers are off on this server.", { exact: true })).toBeVisible();
+  await expect(
+    hint.getByText("This server has no default computer.", { exact: true }),
+  ).toBeVisible();
   await expect(hint).not.toContainText("SANDBOX_");
   await expect(hint).not.toContainText(".env");
   await expect(hint.getByRole("button", { name: "Check again" })).toBeVisible();
@@ -74,7 +78,9 @@ test("unavailable computers say so plainly and link setup help", async ({ page }
   await captureScreenshot(page, testInfo, "computers-unavailable-preview");
 
   await hint.getByRole("button", { name: "Check again" }).click();
-  await expect(hint.getByText("Computers are off on this server.", { exact: true })).toBeVisible();
+  await expect(
+    hint.getByText("This server has no default computer.", { exact: true }),
+  ).toBeVisible();
   await expect(hint.getByRole("button", { name: "Check again" })).toBeEnabled();
 
   await hint.getByRole("button", { name: "Open computer settings" }).click();
@@ -86,7 +92,7 @@ test("unavailable computers say so plainly and link setup help", async ({ page }
   );
   const settingsHint = settings.getByTestId("computers-unavailable-hint");
   await expect(
-    settingsHint.getByText("Computers are off on this server.", { exact: true }),
+    settingsHint.getByText("This server has no default computer.", { exact: true }),
   ).toBeVisible();
   await expect(settingsHint.getByRole("link", { name: "Setup help" })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "computers-unavailable-settings");
@@ -111,7 +117,8 @@ test("unavailable computers say so plainly and link setup help", async ({ page }
     await expect(checking).toBeVisible();
     await expect(checking).toBeDisabled();
     await expect(checking).toBeFocused();
-    await expect(settingsHint.getByRole("link", { name: "Setup help" })).toBeVisible();
+    await expect(settingsHint.getByRole("status")).toHaveText("Checking computer setup…");
+    await expect(settingsHint.getByRole("link")).toHaveCount(0);
     await captureScreenshot(page, testInfo, "computers-unavailable-retrying-after-failure");
   } finally {
     holdMe = false;

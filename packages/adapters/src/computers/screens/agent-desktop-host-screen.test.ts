@@ -5,6 +5,7 @@ import {
   createAgentDesktopHostScreen,
   SCREEN_DRIVER_BLOCKED_MESSAGE,
 } from "./agent-desktop-host-screen.js";
+import type { HostScreenAction } from "./host-screen.js";
 import { HOST_SCREEN_MAX_ELEMENTS, HostScreenError } from "./host-screen.js";
 
 const scope = { botId: "bot-1", signal: new AbortController().signal };
@@ -57,6 +58,55 @@ function cli(handlers: Record<string, Handler> = {}) {
 }
 
 describe("agent-desktop host screen", () => {
+  it("keeps Live on the selected Chrome window after a focus change and stops when it closes", async () => {
+    const selected = { id: "w-1", title: "Board A", pid: 41, app_name: "chrome.exe" };
+    const other = { ...selected, id: "w-2", title: "Board B" };
+    let windows = [selected, other];
+    const { screen, calls } = cli({
+      "list-windows": () => ok(windows),
+      snapshot: (args) => {
+        const window = args.includes(selected.id) ? selected : other;
+        return ok({ ...snapshot, window, tree: { role: "window", name: window.title } });
+      },
+    });
+    const grant = { ...scope, live: true, liveGrant: "grant", pid: 41, windowId: selected.id };
+    const first = await screen.observe(grant, "chrome");
+    expect(first.guideWindow).toBe("Board A");
+    windows = [other, selected];
+    expect((await screen.observe(grant, "chrome")).guideWindow).toBe("Board A");
+    windows = [other];
+    await expect(screen.observe(grant, "chrome")).rejects.toThrow(HostScreenError);
+    expect(calls.filter(([name]) => name === "snapshot")).toHaveLength(2);
+    expect(calls.some((args) => args.includes(other.id))).toBe(false);
+  });
+
+  it("preserves an empty title for exact native highlight matching", async () => {
+    const { screen } = cli({
+      "list-windows": () => ok([{ ...notepad[1], title: "" }]),
+      snapshot: () => ok({ ...snapshot, window: { ...snapshot.window, title: "" } }),
+    });
+    expect((await screen.observe({ ...scope, live: true, pid: 41 }, "Notepad")).guideWindow).toBe(
+      "",
+    );
+  });
+
+  it("refuses a private title returned after the live window was selected", async () => {
+    const { screen } = cli({
+      snapshot: () =>
+        ok({ ...snapshot, window: { ...snapshot.window, title: "Firefox — Navigation privée" } }),
+    });
+    await expect(screen.observe({ ...scope, live: true, pid: 41 }, "Notepad")).rejects.toThrow(
+      "Private window",
+    );
+  });
+
+  it("never launches a namesake after the selected process closes", async () => {
+    const { screen, calls } = cli();
+    await expect(screen.observe({ ...scope, live: true, pid: 42 }, "Notepad")).rejects.toThrow(
+      HostScreenError,
+    );
+    expect(calls.map((c) => c[0])).toEqual(["list-windows"]);
+  });
   it("observes the app's front restored window as numbered rows and a screenshot", async () => {
     const { screen, calls } = cli();
     await expect(screen.observe(scope, "Notepad")).resolves.toEqual({
@@ -87,6 +137,51 @@ describe("agent-desktop host screen", () => {
     const observed = await screen.observe(scope, "notepad.exe", { query: "--save" });
     expect(observed.tree).toBe('- [4] button "Save"');
     expect(calls).toContainEqual(expect.arrayContaining(["find", "--text=--save"]));
+  });
+
+  it("finds a field beyond the row cap after a locator timeout and sets it by its fresh reference", async () => {
+    const { screen, calls } = cli({
+      find: () => refused("TIMEOUT"),
+      snapshot: () =>
+        ok({
+          ...snapshot,
+          tree: {
+            role: "window",
+            children: [
+              ...Array.from({ length: HOST_SCREEN_MAX_ELEMENTS }, () => ({
+                role: "statictext",
+                name: "Old message",
+              })),
+              { role: "textfield", name: "Message editor", ref_id: "@s0000000a:e721" },
+            ],
+          },
+        }),
+    });
+    const observed = await screen.observe({ ...scope, live: true }, "notepad", {
+      query: "message EDITOR",
+    });
+    for (const command of ["find", "snapshot"])
+      expect(calls).toContainEqual(expect.arrayContaining([command, "--timeout-ms", "1500"]));
+    expect(observed.tree).toBe('- [721] textfield "Message editor"');
+    await expect(
+      screen.act(scope, "notepad", [{ kind: "set", element: 721, value: "Draft" }]),
+    ).resolves.toMatchObject({ completed: 1 });
+    expect(calls).toContainEqual(["set-value", "--", "@s0000000a:e721", "Draft"]);
+  });
+
+  it("keeps a timed out lookup inconclusive if the snapshot has no match", async () => {
+    const { screen } = cli({ find: () => refused("TIMEOUT") });
+    await expect(screen.observe(scope, "notepad", { query: "Missing editor" })).rejects.toThrow(
+      "didn't respond in time",
+    );
+  });
+
+  it("propagates a denied lookup without taking a fallback snapshot", async () => {
+    const { screen, calls } = cli({ find: () => refused("PERM_DENIED") });
+    await expect(screen.observe(scope, "notepad", { query: "Text editor" })).rejects.toThrow(
+      "doesn't let VNBot",
+    );
+    expect(calls.map(([command]) => command)).not.toContain("snapshot");
   });
 
   it("drives only the exact program named, never a near match or itself", async () => {
@@ -168,7 +263,7 @@ describe("agent-desktop host screen", () => {
     ]);
   });
 
-  it("refuses gestures that would take the pointer or keyboard, and says what works instead", async () => {
+  it("rejects unsupported actions before starting the batch", async () => {
     const { screen, acted } = cli();
     await screen.observe(scope, "notepad");
     for (const [action, message] of [
@@ -177,12 +272,25 @@ describe("agent-desktop host screen", () => {
       [{ kind: "click", element: 1, button: "right" }, "double and right clicks"],
       [{ kind: "type", text: "Hello", element: 1 }, "Use set with the field's whole new text"],
       [{ kind: "key", key: "a", element: 1 }, "Leave out element"],
+      [{ kind: "key", key: "a\0b" }, "NUL"],
+      [{ kind: "set", element: 1, value: "a\0b" }, "NUL"],
+      [{ kind: "menu", path: ["File", "Sa\0ve"] }, "NUL"],
       [{ kind: "scroll", direction: "down", x: 5, y: 5 }, "scroll an element number"],
-    ] as const) {
-      const result = await screen.act(scope, "notepad", [action]);
+    ] satisfies [HostScreenAction, string][]) {
+      const result = await screen.act(scope, "notepad", [{ kind: "click", element: 1 }, action]);
       expect(result).toMatchObject({ completed: 0, error: expect.stringContaining(message) });
     }
     expect(acted()).toEqual([]);
+  });
+
+  it("does not turn an approved live edit into a selection", async () => {
+    const { screen, acted } = cli({ "set-value": () => refused("ACTION_NOT_SUPPORTED") });
+    const view = await screen.observe({ ...scope, live: true }, "Notepad");
+    const result = await screen.act({ ...scope, snapshot: view.snapshot }, "Notepad", [
+      { kind: "set", element: 1, value: "UTF-8" },
+    ]);
+    expect(result.completed).toBe(0);
+    expect(acted()).toEqual([["set-value", "--", "@s0000000a:e1", "UTF-8"]]);
   });
 
   it("picks a pop-up's choice by name when it takes no value", async () => {
@@ -262,7 +370,8 @@ describe("agent-desktop host screen", () => {
     const { screen } = cli({
       snapshot: () => ok({ ...snapshot, tree: { role: "window", children } }),
     });
-    const { tree } = await screen.observe(scope, "notepad");
+    const { tree, treeComplete } = await screen.observe({ ...scope, live: true }, "notepad");
+    expect(treeComplete).toBe(false);
     expect(tree.split("\n")).toHaveLength(HOST_SCREEN_MAX_ELEMENTS + 1);
     expect(tree).toMatch(/Some rows were cut off/);
   });
@@ -315,4 +424,22 @@ describe("agent-desktop CLI", () => {
       error: { code: "STALE_REF", home: "/missing" },
     });
   });
+});
+
+it("uses the live snapshot without capturing images or waiting for the normal redraw delay", async () => {
+  const { screen, calls, acted } = cli();
+  const view = await screen.observe({ ...scope, live: true }, "Notepad");
+  expect(view.treeComplete).toBe(true);
+  vi.useFakeTimers();
+  try {
+    const result = await screen.act({ ...scope, snapshot: view.snapshot }, "Notepad", [
+      { kind: "click", element: 2 },
+    ]);
+    expect(result.completed).toBe(1);
+    expect(acted()).toEqual([["click", "--", "@s0000000a:e2"]]);
+    expect(calls.some(([name]) => name === "screenshot")).toBe(false);
+  } finally {
+    vi.useRealTimers();
+    await screen.close();
+  }
 });

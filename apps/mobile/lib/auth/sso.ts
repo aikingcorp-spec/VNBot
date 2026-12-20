@@ -27,7 +27,7 @@ export async function continueWithSso(
       if (apiBase !== currentApiBase() || generation !== currentSessionGeneration())
         throw new Error(t`Could not continue`);
     };
-    const callbackURL = action === "sign-in" ? "rakazo://sign-in" : "rakazo://account";
+    const callbackURL = action === "sign-in" ? "vnbot://sign-in" : "vnbot://account";
     const headers = action === "sign-in" ? {} : await authHeaders();
     requireCurrentSession();
     const previous = action === "reauthenticate" ? await sessionUser(apiBase, headers) : undefined;
@@ -65,7 +65,13 @@ export async function continueWithSso(
     const stateCookie = response.headers
       .get("set-cookie")
       ?.match(/(?:^|,\s*)(?:__Secure-)?better-auth\.oauth_state=([^;,]*)/)?.[1];
-    if (stateCookie) params.set("oauthState", decodeURIComponent(stateCookie));
+    if (stateCookie) {
+      try {
+        params.set("oauthState", decodeURIComponent(stateCookie));
+      } catch {
+        throw new Error(t`Could not continue`);
+      }
+    }
     // Defer the new native module so password auth still works in older binaries.
     const { openAuthSessionAsync } = await import("expo-web-browser").catch(() => {
       throw new Error(t`Could not continue`);
@@ -77,7 +83,7 @@ export async function continueWithSso(
     if (result.type !== "success") return false;
     const callback = new URL(result.url);
     if (
-      callback.protocol !== "rakazo:" ||
+      callback.protocol !== "vnbot:" ||
       callback.host !== new URL(callbackURL).host ||
       (callback.pathname && callback.pathname !== "/")
     )

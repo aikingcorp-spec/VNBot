@@ -30,11 +30,7 @@ export function paintVnbotAvatarSvg(shape: VnbotShape, body: string): string {
   return VNBOT_AVATAR_SVG[shape].replace(BODY_VAR, () => fill);
 }
 
-/**
- * The mascot chat and notifications both draw. A photo, a Classic shape, and an
- * organic body return null. A plain legacy `rakazo` value is the VNBot mascot.
- * A stored hex is kept, including older palette values.
- */
+/** Preserve stored colours and map every non-photo look onto the five VNBot silhouettes. */
 export function resolveVnbotPortrait(input: {
   identity: string;
   color: string;
@@ -44,9 +40,6 @@ export function resolveVnbotPortrait(input: {
   if (parsed.kind === "image") return null;
   const shapeIndex = parsed.kind === "shape" ? parsed.shapeIndex : undefined;
   const color = parsed.kind === "other" ? parsed.raw : parsed.color;
-  const drawsVnbot =
-    input.avatarSet === "vnbot" || (input.avatarSet === "rakazo" && shapeIndex === undefined);
-  if (!drawsVnbot) return null;
   const identity = input.identity || color || "agent";
   const body = AVATAR_HEX.test(color) ? color : resolvePersonaColorDef(identity, color).hex;
   const shape =

@@ -2,7 +2,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobQueueOrder, JobWorkerHost } from "@rakazo/adapter-kit";
 import {
   createTransferReconciliationJob,
-  deliverStorageWarning,
   liveModelCatalogEnabled,
   registerPiBundledModules,
   SepayBillingProvider,
@@ -20,12 +19,14 @@ await unwrapEnvFromKeyManager();
 registerPiBundledModules();
 
 import {
+  allowAccountWithoutDefault,
   apnsVoipConfig,
   CodexCatalogCache,
   closeServerFoundation,
   configuredBotEmailProvider,
   configuredEmailProvider,
   configuredMessaging,
+  configuredPhoneCalls,
   contentKeyProviderFromEnv,
   createAgentHomeStore,
   createArtifactStore,
@@ -47,6 +48,7 @@ import {
   drainRuns,
   emailProviderConfigFromEnv,
   GraphileJobPublisher,
+  homeCacheSweeper,
   homeStorageSweeper,
   InMemoryJobQueue,
   isMessagingSurfaceEnabled,
@@ -56,6 +58,7 @@ import {
   openAiCompatAllowPublicHosts,
   PiAgentRuntime,
   PostgresRealtimeFanout,
+  RemoteDiskAgentHomeStore,
   RUN_DRAIN_MS,
   RunJobPublisher,
   RunStarter,
@@ -126,8 +129,9 @@ async function main() {
       publisher: pool,
     }),
     encryptionKey: resolveEncryptionKey(process.env),
+    runningExperiments: process.env.EXPERIMENTS,
   });
-  const { prisma, realtime, secrets, analytics, events } = foundation;
+  const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
   // Fail at boot rather than on the first catalog read, which would fail a run.
   liveModelCatalogEnabled(process.env);
   const env = runRuntimeEnvFromProcess(process.env);
@@ -160,8 +164,10 @@ async function main() {
   await messagingConnections.start();
   const legacyMessaging = messagingConnections.surface;
   const memoryProviders = new SpaceMemoryProviderResolver(prisma, secrets);
-  const home = createAgentHomeStore(env.dataDir, prisma, process.env, env.workspaceSaveLimits);
-  void home.removeStaleStaging().catch((error) => logger.error("home staging cleanup", error));
+  const home = createAgentHomeStore(env.dataDir, prisma, process.env, {
+    saveLimits: env.workspaceSaveLimits,
+    pool: pool,
+  });
   const artifacts = createArtifactStore(env.dataDir, prisma);
   const shutdown = new AbortController();
   const inMemoryJobs = process.env.WAKEUP_DRIVER === "memory" ? new InMemoryJobQueue() : undefined;
@@ -199,6 +205,7 @@ async function main() {
     { personalIntegrationKey: !hostedCentralPortal },
   );
   const sandbox = await createRunSandbox(sandboxProvider, {
+    allowAccountWithoutDefault: allowAccountWithoutDefault(process.env),
     unavailableReason: SandboxFallbackReasonSchema.safeParse(process.env.SANDBOX_FALLBACK_REASON)
       .data,
     onChoiceRequested: !process.env.RAKAZO_DESKTOP_STACK_TOKEN
@@ -213,6 +220,7 @@ async function main() {
     prisma,
     secrets,
     unreferencedMachines: machineCleanupRecords(jobs),
+    remoteDiskHome: home instanceof RemoteDiskAgentHomeStore ? home : undefined,
   });
   const { messaging, installations: messagingInstallations } = configuredMessaging({
     prisma,
@@ -238,7 +246,6 @@ async function main() {
   // One provider instance so emulator launches and polls share the same Map.
   const cloudAgent = createCloudAgentConnection();
   const paymentWallet = await createPaymentWalletProvider();
-  // One instance: the executor submits videos and background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
   // Shared with the reconciler so a stuck wait uses the same push path as a finish notice.
   const { notifications, workActivities } = await createPushDelivery({
@@ -278,19 +285,16 @@ async function main() {
     provider: meetingProvider,
     meetings,
     calendar: meetingCalendar,
-  } = await createMeetingServices({
-    prisma,
-    jobs,
-    events,
-    webOrigin: env.webOrigin,
-  });
+  } = await createMeetingServices({ prisma, jobs, events, env });
+  const phoneCalls = await configuredPhoneCalls({ prisma, events, jobs, realtime, notifications });
   const { executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(env, connectors, {
-    storageWarning: (id) => deliverStorageWarning({ prisma, events, email: accountEmail }, id),
+    analytics,
+    experiments,
+    phoneCalls,
     pageRevisionRuntime: new PiAgentRuntime(),
     mediaGeneration,
     meetingWork: meetingProvider && meetings.work.bind(meetings),
-    meetingCalendarSync:
-      meetingCalendar && (({ connectionId }) => meetingCalendar.sync(connectionId)),
+    meetingCalendar,
     prisma,
     runtime,
     // Live per-account Codex catalog; never refreshes or writes credentials.
@@ -305,7 +309,6 @@ async function main() {
     jobs,
     events,
     onTicketChange: ticketChanges,
-    // Bots use a separate sending connection from account email.
     email,
     lifecycleEmail,
     messaging,
@@ -329,6 +332,7 @@ async function main() {
       },
     ),
     paymentWallet,
+    realtime,
     stoppingSignal: shutdown.signal,
     shutdownSignal: runDrain.signal,
   });
@@ -366,6 +370,7 @@ async function main() {
     {
       prisma,
       secretStore: secrets,
+      phoneCalls,
       jobs,
       events,
       notifications,
@@ -381,7 +386,8 @@ async function main() {
         : createRoutineRetryNoticeReconciler(pool, (runId) =>
             executor.notifyRoutineRetryAttemptsExhausted(runId),
           ),
-      reconcileHomeStorage: homeStorageSweeper(home),
+      reconcileHomeCache: homeCacheSweeper(home, { pool, sandbox, signal: shutdown.signal }),
+      reconcileHomeStorage: homeStorageSweeper(home, shutdown.signal),
       reconcileDeadJobs: inMemoryJobs ? undefined : createDeadJobPruner(pool),
     },
     { messagingDelivery, teamChat },
@@ -389,7 +395,6 @@ async function main() {
   let stopHealth: (() => Promise<void>) | undefined;
   let stopping = false;
   let stopped: Promise<void> | undefined;
-  // Every caller waits for the same shutdown, which can take as long as the running jobs do.
   const stop = () =>
     (stopped ??= (async () => {
       stopping = true;
@@ -399,7 +404,6 @@ async function main() {
         await stopHealth?.();
         await reconciler.stop();
         await jobHost.stop();
-        // A bot's email still on its way finishes before the process exits.
         await email?.drain?.();
         await messaging?.shutdown?.();
         await accountEmail?.drain?.();
@@ -414,7 +418,6 @@ async function main() {
         await logger.flush({ timeoutMs: 2_000 });
       }
     })());
-  // A failure hands the running turns back at once, as a process that may not be sound should.
   const stopNow = () => {
     runDrain.end();
     return stop();
@@ -471,7 +474,21 @@ async function main() {
   }
   if (stopping) return;
   reconciler.start();
-  stopHealth = startWorkerHealth(reconciler.lastCompletedAt);
+  // Docker restarts an exited worker but not an unhealthy one. A runner that stays down while the
+  // database answers gets a fresh process; during an outage the runner relaunches by itself, and
+  // a restarted worker would only fail its startup against the same database.
+  stopHealth = startWorkerHealth(
+    {
+      reconciled: reconciler.lastCompletedAt,
+      jobsDownSince: () => jobHost.jobsDownSince?.(),
+    },
+    (downMs) => {
+      if (databaseOutage.unavailable || stopping) return;
+      logger.error("job runner stayed down; exiting", undefined, { "jobs.down_ms": downMs });
+      process.exitCode = 1;
+      void stopNow().finally(() => process.exit(1));
+    },
+  );
 
   logger.info("worker ready", { degraded: secrets.describe().capabilities.degraded ?? false });
 }

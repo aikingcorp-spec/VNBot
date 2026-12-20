@@ -3,17 +3,11 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { CallState } from "../../lib/calls/call-session";
 import { endCall } from "../../lib/calls/call-session";
+import type { CallState } from "../../lib/calls/call-state";
+import { speechRate } from "../../lib/calls/speech-rate-preference";
 import { CallCard } from "./CallCard";
 
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    // Tagged template, or a descriptor with a context ("Thinking" as a call status).
-    t: (parts: TemplateStringsArray | { message: string }, ...values: unknown[]) =>
-      "raw" in parts ? String.raw(parts, ...values) : parts.message,
-  }),
-}));
 vi.mock("@rakazo/ui-web", () => ({
   BotAvatar: () => null,
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
@@ -76,6 +70,25 @@ afterEach(() => {
   composer.remove();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+it("changes the playback preference from the speaking call and reflects later changes", () => {
+  viewport(375);
+  render({ phase: "speaking" });
+  const speed = () => document.querySelector<HTMLButtonElement>('[aria-label^="Playback speed:"]');
+  try {
+    expect(speed()?.textContent).toBe("1×");
+    act(() => speed()!.click());
+    expect(localStorage.getItem("rakazo.speech-rate")).toBe("1.25");
+    act(() => {
+      speechRate.set(2);
+    });
+    expect(speed()?.getAttribute("aria-label")).toBe("Playback speed: 2×");
+  } finally {
+    act(() => {
+      speechRate.set(1);
+    });
+  }
 });
 
 it("takes focus on a phone screen, shuts out the app behind it, and gives focus back", async () => {

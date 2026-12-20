@@ -40,6 +40,25 @@ function templates(t, preview) {
         : { ...tpl, sample };
     });
 }
+const logos = new Set([
+  "x",
+  "gmail",
+  "googlecalendar",
+  "googlesheets",
+  "googledrive",
+  "googledocs",
+  "googleslides",
+  "github",
+  "notion",
+  "slack",
+  "telegram",
+  "whatsapp",
+  "facebook",
+  "tiktok",
+  "zalo",
+  "figma",
+  "linear",
+]);
 const APP_NAMES = {
   x: "X",
   gmail: "Gmail",
@@ -156,12 +175,21 @@ export function catalogShelf(t, preview) {
   const panels = items
     .map((tpl) => {
       const schedule = scheduleText(tpl, t.lang);
-      const apps = (tpl.integrations ?? []).map((app) => APP_NAMES[app] ?? app);
+      const apps = (tpl.integrations ?? []).filter(Boolean);
+      const appChips = apps
+        .map((id) => {
+          const name = APP_NAMES[id] ?? id;
+          const icon = logos.has(id)
+            ? `<img class="app-mini-logo" src="/img/connectors/${esc(id)}.svg" width="15" height="15" alt="" loading="lazy">`
+            : "";
+          return `<span class="specimen-app">${icon}${esc(name)}</span>`;
+        })
+        .join("");
       return `<article class="specimen" id="${esc(tpl.id)}">
       <header><div><span class="specimen-label">${esc(access(t, tpl))}</span>
       <h3>${esc(displayName(tpl))}</h3><p>${esc(tpl.description || tpl.summary)}</p></div>${portrait(tpl, 148)}</header>
       <div class="specimen-sheet"><strong class="kicker">${esc(copy.sample)}</strong>${mdLite(tpl.sample)}</div>
-      <dl class="specimen-meta">${apps.length ? `<div><dt>${esc(copy.needs)}</dt><dd>${esc(apps.join(", "))}</dd></div>` : ""}
+      <dl class="specimen-meta">${apps.length ? `<div><dt>${esc(copy.needs)}</dt><dd class="specimen-apps">${appChips}</dd></div>` : ""}
       ${schedule ? `<div><dt>${esc(copy.schedule)}</dt><dd>${esc(schedule)}</dd></div>` : ""}</dl>
       <a class="specimen-link" href="${t.path}kho-bot/${esc(tpl.id)}/">${esc(copy.view)} ${lucide("arrow-right",16)}</a></article>`;
     })
@@ -201,8 +229,12 @@ const professions = [
   ["hr", "Nhân sự", "HR & Recruiting", ["Nhân sự"]],
   ["personal", "Cá nhân", "Personal", ["Cá nhân"]],
 ];
+const LEGACY_BASE_IDS = new Set(["morning-briefing", "inbox-triage", "pr-reviewer", "topic-watch"]);
+function prioritizeCatalogBots(entries) {
+  return [...entries.filter((b) => !LEGACY_BASE_IDS.has(b.id)), ...entries.filter((b) => LEGACY_BASE_IDS.has(b.id))];
+}
 function featuredBots(entries) {
-  const candidates = [...entries.filter((b) => b.demo), ...entries.filter((b) => !b.demo)];
+  const candidates = prioritizeCatalogBots(entries);
   const roles = new Set(),
     shapes = new Set(),
     featured = [];
@@ -217,17 +249,27 @@ function featuredBots(entries) {
 }
 const publisher = (tpl) => tpl.publisher;
 const displayName = (tpl) => (tpl.demo ? tpl.name.replace(/ \(Mẫu\)$/, "") : tpl.name);
+function appLogoPills(tpl) {
+  const apps = (tpl.integrations ?? []).filter((id) => logos.has(id));
+  if (!apps.length) return "";
+  return `<span class="bot-apps">${apps
+    .map(
+      (id) =>
+        `<span class="bot-app-pill" title="${esc(APP_NAMES[id] ?? id)}"><img src="/img/connectors/${esc(id)}.svg" width="14" height="14" alt="${esc(APP_NAMES[id] ?? id)}" loading="lazy"><span>${esc(APP_NAMES[id] ?? id)}</span></span>`,
+    )
+    .join("")}</span>`;
+}
 function featureTile(t, tpl) {
-  return `<a class="feature-bot" href="${detail(t, tpl)}" data-bot-link>${portrait(tpl, 124)}<strong>${esc(displayName(tpl))}</strong><small>${esc(publisher(tpl))}</small></a>`;
+  return `<a class="feature-bot" href="${detail(t, tpl)}" data-bot-link>${portrait(tpl, 124)}<strong>${esc(displayName(tpl))}</strong><small>${esc(publisher(tpl))}</small>${appLogoPills(tpl)}</a>`;
 }
 function botRow(t, tpl) {
   const sets = packages.collections.filter((g) => g.templates.includes(tpl.id)).map((g) => g.id);
   return `<li class="bot-row" data-market-item data-sets="${esc(sets.join(" "))}">
-    <a href="${detail(t, tpl)}" data-bot-link>${portrait(tpl, 58)}<span><b>${esc(displayName(tpl))}</b><small>${esc(publisher(tpl))} · ${esc(access(t, tpl))}</small><span class="bot-summary">${esc(tpl.description)}</span></span></a>${add(t, tpl, true)}</li>`;
+    <a href="${detail(t, tpl)}" data-bot-link>${portrait(tpl, 58)}<span><b>${esc(displayName(tpl))}</b><small>${esc(publisher(tpl))} · ${esc(access(t, tpl))}</small><span class="bot-summary">${esc(tpl.description)}</span>${appLogoPills(tpl)}</span></a>${add(t, tpl, true)}</li>`;
 }
 export function market(t, preview) {
   const vi = t.lang === "vi";
-  const entries = templates(t, preview);
+  const entries = prioritizeCatalogBots(templates(t, preview));
   const sections = professions
     .map(([key, v, e, categories]) => ({
       key,
@@ -255,25 +297,6 @@ export function market(t, preview) {
     <p role="status" data-empty hidden>${vi ? "Không tìm thấy bot phù hợp." : "No matching bots."}</p>
     <dialog class="bot-dialog" aria-labelledby="bot-title"></dialog></div>`;
 }
-const logos = new Set([
-  "x",
-  "gmail",
-  "googlecalendar",
-  "googlesheets",
-  "googledrive",
-  "googledocs",
-  "googleslides",
-  "github",
-  "notion",
-  "slack",
-  "telegram",
-  "whatsapp",
-  "facebook",
-  "tiktok",
-  "zalo",
-  "figma",
-  "linear",
-]);
 // Only the public release is available here. Privileged skill bodies never enter the website build.
 function skillPanel(tpl, skills, vi) {
   const entry = catalogV2.templates.find((item) => item.id === tpl.id);

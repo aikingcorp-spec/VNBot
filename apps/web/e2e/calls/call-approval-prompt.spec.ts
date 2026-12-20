@@ -17,7 +17,7 @@ test("a call answers each turn and sends the caller to the screen for an approva
   await expect(call.getByText("Listening", { exact: true })).toBeVisible();
 
   await say(page, "show a fetch approval card");
-  await expect(call.getByText("Allow Web fetch example.test?", { exact: true })).toBeVisible({
+  await expect(call.getByText("Fetch example.test?", { exact: true })).toBeVisible({
     timeout: 60_000,
   });
   await finishClip(page);
@@ -65,10 +65,10 @@ async function startCall(page: Page) {
       finishClip: () => clips.at(-1)?.dispatchEvent(new Event("ended")),
     });
   });
-  const voiceStatus = page.waitForResponse((response) => response.url().includes("/voice/status"));
   await page.reload();
-  await voiceStatus;
-  await page.getByTestId("call-button").click();
+  const callButton = page.getByTestId("call-button");
+  await expect(callButton).toHaveAttribute("data-voice-ready", "");
+  await callButton.click();
   const call = page.getByTestId("call-view");
   await expect(call.getByText("Listening", { exact: true })).toBeVisible();
   return call;

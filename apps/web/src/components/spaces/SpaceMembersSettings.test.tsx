@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import type { SpaceMembers } from "@rakazo/contracts";
+import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { QueryUserProvider } from "../../lib/query/query";
 import { SpaceMembersSettings } from "./SpaceMembersSettings";
 
 const { rpc, toast, bridge, remoteHosts } = vi.hoisted(() => ({
@@ -13,21 +15,20 @@ const { rpc, toast, bridge, remoteHosts } = vi.hoisted(() => ({
   remoteHosts: { list: vi.fn() },
   rpc: {
     spaces: {
-      members: { list: vi.fn(), add: vi.fn(), remove: vi.fn(), leave: vi.fn() },
+      members: {
+        setEnrollment: vi.fn(),
+        list: vi.fn(),
+        add: vi.fn(),
+        remove: vi.fn(),
+        leave: vi.fn(),
+      },
       invites: { create: vi.fn(), cancel: vi.fn() },
     },
   },
-  toast: vi.fn(),
+  toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }));
 
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
-      strings.reduce((text, part, index) => text + part + (values[index] ?? ""), ""),
-  }),
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
-vi.mock("@rakazo/ui-web", () => {
+vi.mock("@rakazo/ui-web", async (importOriginal) => {
   const Plain = ({ children }: { children?: ReactNode }) => <>{children}</>;
   const PlainButton = ({
     variant: _variant,
@@ -37,15 +38,10 @@ vi.mock("@rakazo/ui-web", () => {
     <button type="button" {...props} />
   );
   return {
-    AlertDialog: Plain,
-    AlertDialogAction: PlainButton,
-    AlertDialogCancel: PlainButton,
-    AlertDialogContent: Plain,
-    AlertDialogFooter: Plain,
-    AlertDialogHeader: Plain,
-    AlertDialogTitle: ({ children }: { children?: ReactNode }) => <h2>{children}</h2>,
+    ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
     Badge: Plain,
     Button: PlainButton,
+    SectionHeading: ({ children }: { children?: ReactNode }) => <h3>{children}</h3>,
     DropdownMenu: Plain,
     DropdownMenuContent: Plain,
     DropdownMenuItem: PlainButton,
@@ -95,9 +91,17 @@ const member = {
   role: "member" as const,
 };
 const space = { id: "space-shared", name: "Home" };
+const otherSpace = { id: "space-other", name: "Work" };
+const invitation = {
+  url: "https://rakazo.example/invite/token-6",
+  expiresAt: new Date().toISOString(),
+  emailed: true,
+};
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
+let client: QueryClient;
+let userId: string | null = null;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -105,6 +109,8 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  userId = null;
 });
 
 afterEach(async () => {
@@ -113,7 +119,7 @@ afterEach(async () => {
 });
 
 function buttonNamed(label: string) {
-  return [...host.querySelectorAll("button")].find((button) => button.textContent === label);
+  return [...document.querySelectorAll("button")].find((button) => button.textContent === label);
 }
 
 /** Types into the email field as a person would, so React sees the change. */
@@ -125,20 +131,69 @@ async function type(text: string) {
   });
 }
 
+function settings(
+  shown = space,
+  session = client,
+  onLeft: (activeSpaceId: string | null) => void = vi.fn(),
+) {
+  return (
+    <QueryClientProvider client={session}>
+      <QueryUserProvider value={userId}>
+        <SpaceMembersSettings space={shown} onLeft={onLeft} />
+      </QueryUserProvider>
+    </QueryClientProvider>
+  );
+}
+
 async function renderWith(members: SpaceMembers, onLeft = vi.fn()) {
   rpc.spaces.members.list.mockResolvedValue(members);
-  await act(async () =>
-    root.render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <SpaceMembersSettings space={space} onLeft={onLeft} />
-      </QueryClientProvider>,
-    ),
-  );
+  await act(async () => root.render(settings(space, client, onLeft)));
   await vi.waitFor(() => expect(host.querySelector('ul[aria-label="Members"]')).not.toBeNull());
   return onLeft;
 }
+
+async function reopen(shown = space, session = client) {
+  await act(async () => root.render(null));
+  await act(async () => root.render(settings(shown, session)));
+  await vi.waitFor(() => expect(host.querySelector('ul[aria-label="Members"]')).not.toBeNull());
+}
+
+async function sendEmailInvitation() {
+  const sending = deferred<typeof invitation>();
+  rpc.spaces.invites.create.mockReturnValue(sending.promise);
+  await act(async () => buttonNamed("Invite by email")?.click());
+  await type("dee@example.test");
+  await act(async () => buttonNamed("Invite")?.click());
+  expect(rpc.spaces.invites.create).toHaveBeenCalledWith({
+    spaceId: space.id,
+    email: "dee@example.test",
+  });
+  return sending;
+}
+
+it("requires a fresh confirmation after another owner renames a Space", async () => {
+  const members = {
+    spaceName: "Home",
+    organizationName: "Example",
+    members: [owner],
+    canManage: true,
+    enrollOrganizationMembers: false,
+  };
+  await renderWith(members);
+  const open = () => host.querySelector<HTMLElement>('[role="switch"]')!.click();
+  await act(async () => open());
+  rpc.spaces.members.list.mockResolvedValue({ ...members, spaceName: "Renamed" });
+  rpc.spaces.members.setEnrollment.mockRejectedValueOnce(new Error("Space changed"));
+  await act(async () => buttonNamed("Share Space")!.click());
+  await vi.waitFor(() => {
+    expect(buttonNamed("Share Space")).toBeUndefined();
+    const toggle = host.querySelector<HTMLElement>('[role="switch"]');
+    expect(toggle?.getAttribute("aria-checked")).toBe("false");
+    expect(toggle?.hasAttribute("data-disabled")).toBe(false);
+  });
+  await act(async () => open());
+  expect(document.querySelector("[role=alertdialog] h2")?.textContent).toContain("Renamed");
+});
 
 it("lets the owner invite and remove members but not leave", async () => {
   await renderWith({ spaceName: "Home", members: [owner, member], canManage: true });
@@ -194,7 +249,7 @@ it("a member cannot invite or remove, and leaves after confirming", async () => 
 
   rpc.spaces.members.leave.mockResolvedValue({ ok: true, activeSpaceId: "space-own" });
   await act(async () => buttonNamed("Leave space")?.click());
-  expect(host.querySelector("h2")?.textContent).toBe("Leave Home?");
+  expect(document.querySelector("[role=alertdialog] h2")?.textContent).toBe("Leave Home?");
   expect(rpc.spaces.members.leave).not.toHaveBeenCalled();
   await act(async () => buttonNamed("Leave")?.click());
   expect(rpc.spaces.members.leave).toHaveBeenCalledWith({ spaceId: space.id });
@@ -237,6 +292,165 @@ it("cancels open invite links only when there are some", async () => {
   await vi.waitFor(() => expect(buttonNamed("Cancel open invites")).toBeUndefined());
 });
 
+it("holds Cancel open invites while an email invitation is still sending", async () => {
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  const sending = await sendEmailInvitation();
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(true);
+
+  await act(async () => sending.resolve(invitation));
+  await vi.waitFor(() => expect(toast).toHaveBeenCalledWith("Invitation sent"));
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(false);
+});
+
+it("holds inviting while cancelling open invites is still running", async () => {
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  await act(async () => buttonNamed("Invite by email")?.click());
+  await type("dee@example.test");
+  const running = deferred<{ ok: true }>();
+  rpc.spaces.invites.cancel.mockReturnValue(running.promise);
+
+  await act(async () => buttonNamed("Cancel open invites")?.click());
+  expect(rpc.spaces.invites.cancel).toHaveBeenCalledWith({ spaceId: space.id });
+  // A fresh invite would be deleted by the cancel still in flight.
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(true);
+  expect(buttonNamed("Copy invite link")?.disabled).toBe(true);
+  expect(buttonNamed("Invite by email")?.disabled).toBe(true);
+  expect(buttonNamed("Invite")?.disabled).toBe(true);
+
+  rpc.spaces.members.list.mockResolvedValue({
+    spaceName: "Home",
+    members: [owner],
+    canManage: true,
+    openInvites: 0,
+  });
+  await act(async () => running.resolve({ ok: true }));
+  await vi.waitFor(() => expect(buttonNamed("Copy invite link")?.disabled).toBe(false));
+  expect(buttonNamed("Invite by email")?.disabled).toBe(false);
+  expect(buttonNamed("Invite")?.disabled).toBe(false);
+});
+
+it("sends no email invitation from a form asked to submit while cancelling open invites runs", async () => {
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  await act(async () => buttonNamed("Invite by email")?.click());
+  await type("dee@example.test");
+  const running = deferred<{ ok: true }>();
+  rpc.spaces.invites.cancel.mockReturnValue(running.promise);
+  await act(async () => buttonNamed("Cancel open invites")?.click());
+  expect(buttonNamed("Invite")?.disabled).toBe(true);
+
+  // A held button stops a person, but nothing stops the form itself from being submitted.
+  const form = host.querySelector("form")!;
+  await act(async () =>
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+  );
+  expect(rpc.spaces.invites.create).not.toHaveBeenCalled();
+});
+
+const outcomes = [
+  ["arrives", (sending: Deferred<typeof invitation>) => sending.resolve(invitation)],
+  ["fails", (sending: Deferred<typeof invitation>) => sending.reject(new Error("mailer down"))],
+] as const;
+
+it.each(outcomes)(
+  "keeps Cancel open invites held after the Space is reopened until the email invitation being sent %s",
+  async (_outcome, end) => {
+    await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+    const sending = await sendEmailInvitation();
+
+    await reopen();
+    // The screen that sent it is gone, but its request is not: cancelling now would delete
+    // the invite before its email arrived.
+    expect(buttonNamed("Cancel open invites")?.disabled).toBe(true);
+
+    await act(async () => end(sending));
+    expect(buttonNamed("Cancel open invites")?.disabled).toBe(false);
+  },
+);
+
+it("keeps inviting held after the Space is reopened until cancelling open invites ends", async () => {
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  const running = deferred<{ ok: true }>();
+  rpc.spaces.invites.cancel.mockReturnValue(running.promise);
+  await act(async () => buttonNamed("Cancel open invites")?.click());
+  expect(rpc.spaces.invites.cancel).toHaveBeenCalledWith({ spaceId: space.id });
+
+  await reopen();
+  // A fresh invite would be deleted by the cancel still in flight.
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(true);
+  expect(buttonNamed("Copy invite link")?.disabled).toBe(true);
+  expect(buttonNamed("Invite by email")?.disabled).toBe(true);
+
+  rpc.spaces.members.list.mockResolvedValue({
+    spaceName: "Home",
+    members: [owner],
+    canManage: true,
+    openInvites: 0,
+  });
+  await act(async () => running.resolve({ ok: true }));
+  expect(buttonNamed("Copy invite link")?.disabled).toBe(false);
+  expect(buttonNamed("Invite by email")?.disabled).toBe(false);
+  // With nothing left to cancel, the item goes away.
+  await vi.waitFor(() => expect(buttonNamed("Cancel open invites")).toBeUndefined());
+});
+
+it("keeps Cancel open invites held after the Space is reopened until the last of two invites being created ends", async () => {
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  const linking = deferred<typeof invitation>();
+  const emailing = deferred<typeof invitation>();
+  rpc.spaces.invites.create.mockImplementation((ask: { spaceId: string; email?: string }) =>
+    ask.email ? emailing.promise : linking.promise,
+  );
+  await act(async () => buttonNamed("Copy invite link")?.click());
+  await act(async () => buttonNamed("Invite by email")?.click());
+  await type("dee@example.test");
+  await act(async () => buttonNamed("Invite")?.click());
+  expect(rpc.spaces.invites.create).toHaveBeenCalledTimes(2);
+
+  await reopen();
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(true);
+  await act(async () => linking.resolve(invitation));
+  // The email invitation is still on its way.
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(true);
+  await act(async () => emailing.resolve(invitation));
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(false);
+});
+
+it("holds only the Space whose email invitation is being sent, so another Space's invites stay free", async () => {
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  const sending = await sendEmailInvitation();
+
+  await reopen(otherSpace);
+  rpc.spaces.invites.cancel.mockResolvedValue({ ok: true });
+  expect(buttonNamed("Copy invite link")?.disabled).toBe(false);
+  expect(buttonNamed("Invite by email")?.disabled).toBe(false);
+  await act(async () => buttonNamed("Cancel open invites")?.click());
+  expect(rpc.spaces.invites.cancel).toHaveBeenCalledWith({ spaceId: otherSpace.id });
+
+  // Each Space waits for its own request.
+  await reopen();
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(true);
+  await act(async () => sending.resolve(invitation));
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(false);
+});
+
+it("holds nothing for another user who signs in while an email invitation is being sent", async () => {
+  userId = "user-owner";
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  await sendEmailInvitation();
+
+  userId = "user-member";
+  await reopen();
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(false);
+});
+
+it("keeps the hold in the QueryClient that started the request, so another client's screen is free", async () => {
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  await sendEmailInvitation();
+
+  await reopen(space, new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+  expect(buttonNamed("Cancel open invites")?.disabled).toBe(false);
+});
+
 it("removes a member only after confirming", async () => {
   await renderWith({ spaceName: "Home", members: [owner, member], canManage: true });
   rpc.spaces.members.remove.mockResolvedValue({ ok: true });
@@ -247,10 +461,10 @@ it("removes a member only after confirming", async () => {
   });
 
   await act(async () => buttonNamed("Remove")?.click());
-  expect(host.querySelector("h2")?.textContent).toBe("Remove Bob Stone?");
+  expect(document.querySelector("[role=alertdialog] h2")?.textContent).toBe("Remove Bob Stone?");
   expect(rpc.spaces.members.remove).not.toHaveBeenCalled();
 
-  const confirm = [...host.querySelectorAll("button")].filter(
+  const confirm = [...document.querySelectorAll("button")].filter(
     (button) => button.textContent === "Remove",
   );
   await act(async () => confirm.at(-1)?.click());
@@ -261,7 +475,7 @@ it("removes a member only after confirming", async () => {
   await vi.waitFor(() =>
     expect(host.querySelectorAll('ul[aria-label="Members"] > li')).toHaveLength(1),
   );
-  await vi.waitFor(() => expect(host.querySelector("h2")).toBeNull());
+  await vi.waitFor(() => expect(document.querySelector("[role=alertdialog] h2")).toBeNull());
 });
 
 it("re-reads the people who can be added after removing a member", async () => {
@@ -276,7 +490,7 @@ it("re-reads the people who can be added after removing a member", async () => {
   });
 
   await act(async () => buttonNamed("Remove")?.click());
-  const confirm = [...host.querySelectorAll("button")].filter(
+  const confirm = [...document.querySelectorAll("button")].filter(
     (button) => button.textContent === "Remove",
   );
   await act(async () => confirm.at(-1)?.click());
@@ -412,7 +626,7 @@ it("tags guests, and says before inviting someone by email that they are outside
 it("drops a confirmation asked in one Space once another Space is open", async () => {
   await renderWith({ spaceName: "Home", members: [owner, member], canManage: true });
   await act(async () => buttonNamed("Remove")?.click());
-  expect(host.querySelector("h2")?.textContent).toBe("Remove Bob Stone?");
+  expect(document.querySelector("[role=alertdialog] h2")?.textContent).toBe("Remove Bob Stone?");
 
   await act(async () =>
     root.render(
@@ -421,7 +635,7 @@ it("drops a confirmation asked in one Space once another Space is open", async (
       </QueryClientProvider>,
     ),
   );
-  expect(host.querySelector("h2")).toBeNull();
+  expect(document.querySelector("[role=alertdialog] h2")).toBeNull();
   expect(rpc.spaces.members.remove).not.toHaveBeenCalled();
 });
 
@@ -454,6 +668,18 @@ it("shows the latest failure, not an older one", async () => {
   rpc.spaces.invites.cancel.mockRejectedValueOnce(new Error("cancel failed"));
   await act(async () => buttonNamed("Cancel open invites")?.click());
   await vi.waitFor(() => expect(host.textContent).toContain("cancel failed"));
+  expect(host.textContent).not.toContain("link failed");
+});
+
+it("shows the last failure when link and email invitations overlap", async () => {
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true, openInvites: 1 });
+  const sending = await sendEmailInvitation();
+  rpc.spaces.invites.create.mockRejectedValueOnce(new Error("link failed"));
+  await act(async () => buttonNamed("Copy invite link")?.click());
+  await vi.waitFor(() => expect(host.textContent).toContain("link failed"));
+
+  await act(async () => sending.reject(new Error("mailer down")));
+  await vi.waitFor(() => expect(host.textContent).toContain("mailer down"));
   expect(host.textContent).not.toContain("link failed");
 });
 
@@ -521,6 +747,26 @@ it("shows guidance when this edition has no remote access settings", async () =>
   remoteHosts.list.mockResolvedValue({ kind: "unavailable", edition: "free", devices: [] });
   await renderWith({ spaceName: "Home", members: [owner, member], canManage: true });
   await vi.waitFor(() => expect(host.textContent).toContain("Enable remote access"));
+  expect(host.querySelector('a[href="?settings=connection"]')).toBeNull();
+  expect(buttonNamed("Copy invite link")).toBeUndefined();
+});
+
+it("allows invitations with readiness alone and never needs the owner's device list", async () => {
+  bridge.current = {};
+  remoteHosts.list.mockResolvedValue({ kind: "unavailable", devices: [], inviteHostReady: true });
+  await renderWith({ spaceName: "Home", members: [owner, member], canManage: true });
+  await vi.waitFor(() => expect(buttonNamed("Copy invite link")).toBeDefined());
+});
+
+it("checks the displayed Space and points its manager to the owner when offline", async () => {
+  bridge.current = {};
+  remoteHosts.list.mockResolvedValue({ kind: "unavailable", devices: [], inviteHostReady: false });
+  await renderWith({ spaceName: "Home", members: [owner, member], canManage: true });
+  await vi.waitFor(() => expect(host.textContent).toContain("Nhờ chủ máy"));
+  expect(remoteHosts.list).toHaveBeenCalledWith(
+    undefined,
+    expect.objectContaining({ context: { spaceId: space.id } }),
+  );
   expect(host.querySelector('a[href="?settings=connection"]')).toBeNull();
   expect(buttonNamed("Copy invite link")).toBeUndefined();
 });

@@ -4,14 +4,18 @@ import { describe, expect, it, vi } from "vitest";
 import { installPageBrowserCommand } from "../../../browser/page-browser-install.js";
 import type { RemoteDesktopSdk } from "../../../computers/sandbox/remote-desktop-sandbox.js";
 import { RemoteDesktopSandboxProvider } from "../../../computers/sandbox/remote-desktop-sandbox.js";
-import { isSandboxGoneError } from "../../../computers/sandbox/sandbox-errors.js";
+import {
+  isSandboxGoneError,
+  SandboxPausedError,
+} from "../../../computers/sandbox/sandbox-errors.js";
 import {
   assertSandboxWorkspaceContract,
   MachineRecords,
   settleMachineCleanup,
 } from "../../../computers/sandbox/sandbox-test-support.js";
 import { ComputerBrowserProvider } from "../../../computers/screens/computer-browser.js";
-import { INSTABOX_COMPUTER_TEMPLATE } from "./instabox-sandbox.js";
+import type { InstaboxApi } from "./instabox-sandbox.js";
+import { INSTABOX_COMPUTER_TEMPLATE, instaboxSdk } from "./instabox-sandbox.js";
 import { emulatedInstabox, InstaboxEmulator } from "./instabox-sandbox.test-support.js";
 
 const ctx = {
@@ -49,6 +53,24 @@ async function run(
 }
 
 describe("instabox computer backend", () => {
+  it("retries instaboxSdk lazy loading after a transient load failure", async () => {
+    let attempts = 0;
+    const sdk = instaboxSdk("fake-key", undefined, async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("sdk load failed");
+      return {
+        connect: vi.fn(async () => ({
+          sandboxId: "box-1",
+          getInfo: vi.fn(async () => ({ state: "running" })),
+        })),
+      } as unknown as InstaboxApi;
+    });
+    const options = { apiKey: "fake-key", signal: new AbortController().signal };
+    await expect(sdk.isRunning!("box-1", options)).rejects.toThrow("sdk load failed");
+    await expect(sdk.isRunning!("box-1", options)).resolves.toBe(true);
+    expect(attempts).toBe(2);
+  });
+
   it("starts a desktop computer with its home linked and its gateway published", async () => {
     const { emulator, provider, computer } = await started();
     expect(provider.describe()).toMatchObject({
@@ -102,6 +124,22 @@ describe("instabox computer backend", () => {
     expect(emulator.computers.has(computer.id)).toBe(false);
     await expect(provider.destroy(computer, ctx)).resolves.toBeUndefined();
     await expect(provider.stop(computer, ctx)).resolves.toBeUndefined();
+  });
+
+  it("keeps an idle-paused disk until an explicit start resumes it", async () => {
+    const { emulator, computer } = await started();
+    emulator.computers.get(computer.id)!.state = "suspended";
+    const elsewhere = emulatedInstabox(emulator).provider();
+    await expect(elsewhere.connectScreen(computer, { view: "stream" }, ctx)).rejects.toBeInstanceOf(
+      SandboxPausedError,
+    );
+    expect(await elsewhere.isStopped(computer, ctx)).toBe(true);
+    const resumed = await elsewhere.provision(
+      { ...request, providerRef: computer.id, providerKind: "instabox" },
+      ctx,
+    );
+    expect(resumed).toMatchObject({ id: computer.id, fresh: false });
+    expect(await elsewhere.isStopped(computer, ctx)).toBe(false);
   });
 
   it("replaces a deleted computer, but not one missing a file", async () => {
@@ -328,7 +366,7 @@ describe("instabox page tools", () => {
   };
   const pageFiles = (emulator: InstaboxEmulator, id: string) =>
     [...emulator.computers.get(id)!.files.keys()].filter((path) =>
-      path.startsWith("/tmp/rakazo-page-input-"),
+      path.startsWith("/tmp/vnbot-page-input-"),
     );
 
   it("offers the page tools, which the other remote desktops leave off", async () => {
@@ -357,7 +395,7 @@ describe("instabox page tools", () => {
     const installer = installPageBrowserCommand();
     expect(Buffer.byteLength(installer)).toBeGreaterThan(65_536);
     const script = emulator.requests
-      .find((name) => name.startsWith("write /tmp/rakazo-page-browser-"))
+      .find((name) => name.startsWith("write /tmp/vnbot-page-browser-"))
       ?.slice("write ".length);
     expect(script).toBeDefined();
     expect(written).toBe(installer);
@@ -381,7 +419,7 @@ describe("instabox page tools", () => {
       const { provider, computer } = await started(emulator);
       expect(
         [...emulator.computers.get(computer.id)!.files.keys()].filter((path) =>
-          path.startsWith("/tmp/rakazo-page-browser-"),
+          path.startsWith("/tmp/vnbot-page-browser-"),
         ),
       ).toEqual([]);
       emulator.fails = () => false;
@@ -422,7 +460,7 @@ describe("instabox page tools", () => {
       );
       expect(
         [...emulator.computers.get(computer.id)!.files.keys()].filter((path) =>
-          path.startsWith("/tmp/rakazo-page-browser-"),
+          path.startsWith("/tmp/vnbot-page-browser-"),
         ),
       ).toEqual([]);
     },
@@ -444,7 +482,7 @@ describe("instabox page tools", () => {
       await preparing;
       expect(
         [...emulator.computers.get(computer.id)!.files.keys()].filter((path) =>
-          path.startsWith("/tmp/rakazo-page-browser-"),
+          path.startsWith("/tmp/vnbot-page-browser-"),
         ),
       ).toEqual([]);
     } finally {
@@ -480,7 +518,7 @@ describe("instabox page tools", () => {
     const provider = create();
     const computer = await provider.provision(request, ctx);
     emulator.onWrite = (path) => {
-      if (path.startsWith("/tmp/rakazo-page-browser-")) emulator.computers.delete(computer.id);
+      if (path.startsWith("/tmp/vnbot-page-browser-")) emulator.computers.delete(computer.id);
     };
     const failure = await provider.prepare(computer, ctx).catch((error: unknown) => error);
     expect(isSandboxGoneError(failure)).toBe(true);
@@ -517,7 +555,7 @@ describe("instabox page tools", () => {
     expect(
       emulator.commands.some(
         (command) =>
-          command.startsWith("bash -c 'rm -f --") && command.includes("/tmp/rakazo-page-browser-"),
+          command.startsWith("bash -c 'rm -f --") && command.includes("/tmp/vnbot-page-browser-"),
       ),
     ).toBe(false);
   });
@@ -547,7 +585,7 @@ describe("instabox page tools", () => {
       emulator.writeError = new Error("partial transfer");
       let attempts = 0;
       emulator.fails = (command) => {
-        if (!command.startsWith("rm -f -- '/tmp/rakazo-page-input-")) return false;
+        if (!command.startsWith("rm -f -- '/tmp/vnbot-page-input-")) return false;
         attempts++;
         if (attempts !== 1) return false;
         if (failure === "rejection") throw new Error("temporary transport failure");
@@ -598,9 +636,7 @@ describe("instabox page tools", () => {
     expect(emulator.commands.every((command) => !command.includes("fake-vault-password"))).toBe(
       true,
     );
-    const write = emulator.requests.find((name) =>
-      name.startsWith("write /tmp/rakazo-page-input-"),
-    );
+    const write = emulator.requests.find((name) => name.startsWith("write /tmp/vnbot-page-input-"));
     const folder = write!.slice("write ".length, write!.lastIndexOf("/"));
     expect(emulator.commands).toContainEqual(`mkdir -m 700 -- '${folder}'`);
     expect(pageFiles(emulator, computer.id)).toEqual([]);
@@ -614,7 +650,7 @@ describe("instabox page tools", () => {
       "Could not transfer browser input",
     );
     expect(emulator.commands.some((command) => command.includes("exec 0<"))).toBe(false);
-    expect(emulator.commands.at(-1)).toMatch(/^rm -f -- '\/tmp\/rakazo-page-input-/);
+    expect(emulator.commands.at(-1)).toMatch(/^rm -f -- '\/tmp\/vnbot-page-input-/);
   });
 
   it("falls back to the desktop tools when the helper is missing", async () => {

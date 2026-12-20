@@ -76,6 +76,7 @@ describe("public distribution", () => {
 
   it("defines the bundled pin and portal as strings the desktop build can inline", () => {
     expect(desktopBuildDefines({})).toEqual({
+      "process.env.VNBOT_PREVIEW_REMOTE_NAME_SUFFIX": "undefined",
       "process.env.RAKAZO_IDENTITY_PIN": '""',
       "process.env.RAKAZO_CLOUD_URL": '""',
     });
@@ -85,6 +86,31 @@ describe("public distribution", () => {
     });
     expect(JSON.parse(JSON.parse(defines["process.env.RAKAZO_IDENTITY_PIN"]))).toEqual(pin);
     expect(JSON.parse(defines["process.env.RAKAZO_CLOUD_URL"])).toBe(pin.centralOrigin);
+  });
+
+  it("supplies the remote host suffix only for a pinned VNBot staging build", () => {
+    const preview = "https://stg-example.vnbot.run";
+    function suffix(origin: string, channel = "staging", issuer = origin) {
+      const defines = desktopBuildDefines({
+        VNBOT_CHANNEL: channel,
+        RAKAZO_CLOUD_URL: origin,
+        RAKAZO_IDENTITY_PIN: JSON.stringify({
+          ...pin,
+          issuer,
+          centralOrigin: origin,
+          centralAuthUrl: `${issuer}/api/auth`,
+        }),
+      });
+      return defines["process.env.VNBOT_PREVIEW_REMOTE_NAME_SUFFIX"];
+    }
+    expect(suffix(preview)).toBe('"vnbot.run"');
+    expect(suffix(preview, "production")).toBe("undefined");
+    expect(suffix(preview, "staging", pin.issuer)).toBe("undefined");
+    expect(suffix(PRODUCTION_PORTAL_ORIGIN)).toBe("undefined");
+    expect(suffix(pin.centralOrigin)).toBe("undefined");
+    expect(suffix(`${preview}.example.test`)).toBe("undefined");
+    const unpinned = desktopBuildDefines({ VNBOT_CHANNEL: "staging", RAKAZO_CLOUD_URL: preview });
+    expect(unpinned["process.env.VNBOT_PREVIEW_REMOTE_NAME_SUFFIX"]).toBe("undefined");
   });
 
   it("isolates userData into VNBot-Staging only when pinned or pointed to a non-production host", () => {

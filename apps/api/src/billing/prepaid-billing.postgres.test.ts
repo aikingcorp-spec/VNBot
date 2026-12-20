@@ -11,7 +11,7 @@ import {
   migrateJobQueue,
   SepayBillingProvider,
 } from "@rakazo/adapters";
-import { planExpiryEmail } from "@rakazo/auth";
+import { emailEdition, planExpiryEmail } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
@@ -34,6 +34,7 @@ import {
 } from "../cli/admin/billing-prepaid-command.js";
 import { parseAdminArgs } from "../cli/admin/commands.js";
 import { companyInvoiceIssued, companyInvoiceList } from "../cli/admin/company-invoice.js";
+import { actSignedRemoteHost } from "../remote-registry-server.js";
 import { createBillingService } from "./billing.js";
 import { demoPioneer, simulateDemoOrder } from "./demo-launch.js";
 
@@ -53,7 +54,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     (phoneNumber, code) => sentCodes.push({ phoneNumber, code }),
   );
 
-  const sepay = new SepayBillingProvider({
+  const sepayConfig = {
     apiKey: `sepay-test-key-${stamp}`,
     bankCode: "MB",
     bankName: "MB Bank",
@@ -68,7 +69,8 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         pro: { monthlyAmount: 799_000, annualAmount: 7_990_000 },
       },
     },
-  });
+  };
+  const sepay = new SepayBillingProvider(sepayConfig);
 
   let db: ReturnType<typeof createDb>;
   let prisma: PrismaClient;
@@ -185,7 +187,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     const [first, second] = await Promise.all([pay(), pay()]);
     expect(second.id).toBe(first.id);
     expect(second.payment.qrUrl).toBe(first.payment.qrUrl);
-    expect(await service.getOrder(actor, first.id)).toEqual(first);
+    // Only the time left on the original quote can change between reads.
+    const beforeRead = Date.now();
+    const reopened = await service.getOrder(actor, first.id);
+    const expiry = Date.parse(first.expiresAt);
+    expect(reopened.refreshAfterMs).toBeGreaterThanOrEqual(expiry - Date.now());
+    expect(reopened.refreshAfterMs).toBeLessThanOrEqual(expiry - beforeRead);
+    expect(reopened).toEqual({ ...first, refreshAfterMs: reopened.refreshAfterMs });
   });
 
   it("accepts a previous-release trial insert for a second phone on the same account", async () => {
@@ -563,6 +571,39 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     });
   });
 
+  it("withholds payable instructions after a recipient change without losing the partial payment", async () => {
+    const { actor } = await createTenant("changed-recipient");
+    const paid = await payInFull(actor, "standard", "month");
+    const order = await service.createOrder(actor, { tier: "pro", interval: "month" });
+    const changed = [
+      { accountNumber: "9876543210" },
+      { bankCode: "VCB" },
+      { orderCodePrefix: "VNB" }, // A shorter prefix still starts the old code, but cannot parse it.
+    ].map((config) =>
+      createBillingService({
+        prisma,
+        provider: new SepayBillingProvider({ ...sepayConfig, ...config }),
+        webOrigin: "https://app.example.test",
+      }),
+    );
+    for (const billing of changed) {
+      await expect(billing.getOrder(actor, order.id)).rejects.toMatchObject({ kind: "CONFLICT" });
+    }
+    expect(await sendWebhook(order.code, 100_000)).toMatchObject({ outcome: "underpaid" });
+    for (const billing of changed) {
+      await expect(billing.getOrder(actor, order.id)).rejects.toMatchObject({ kind: "CONFLICT" });
+      expect(await billing.getOrder(actor, paid.id)).toMatchObject({ status: "paid" });
+    }
+    const reopened = await service.getOrder(actor, order.id);
+    expect(reopened.receivedAmount).toBe(100_000);
+    expect(reopened.payment.accountNumber).toBe(order.payment.accountNumber);
+    expect(reopened.payment.transferContent).toBe(order.payment.transferContent);
+    expect(await sendWebhook(order.code, reopened.amount - reopened.receivedAmount)).toMatchObject({
+      outcome: "applied",
+      granted: true,
+    });
+  });
+
   it("allows admins to read billing and refuses members with a domain error", async () => {
     const { actor, organizationId, userId } = await createTenant("roles");
     const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
@@ -630,6 +671,25 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       prepaid: true,
       trialAvailable: false,
     });
+    const provision = vi.fn(async () => ({ objectId: "unused" }));
+    const remote = await actSignedRemoteHost({
+      prisma,
+      provider: { provision, release: vi.fn() },
+      tokens: new Map(),
+      signed: {
+        accountId: first.userId,
+        deviceId: `trial-${stamp}`,
+        request: { action: "set", enabled: true, confirmed: true },
+      },
+      editionFor: () => emailEdition(prisma, first.actor.email, "team-only"),
+    });
+    expect(remote.body).toMatchObject({
+      kind: "conflict",
+      changed: false,
+      portal: { edition: "free", devices: [] },
+    });
+    expect(remote.connectorToken).toBeUndefined();
+    expect(provision).not.toHaveBeenCalled();
     expect(await sandboxAllowancePlan(prisma, first.organizationId)).toMatchObject({
       limitCents: 18,
     });
@@ -781,6 +841,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(order.amount).toBe(299_000);
     expect(order.currency).toBe("vnd");
     expect(order.status).toBe("pending");
+    expect(order.refreshAfterMs).toBeGreaterThan(0);
     expect(order.payment.qrUrl).toContain("https://qr.sepay.vn/img?");
 
     const baseEventId = (Date.now() % 1_000_000) * 100;
@@ -1058,6 +1119,52 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     return prisma.billingAccount.findUniqueOrThrow({ where: { organizationId } });
   }
 
+  it("refreshes the shortfall QR when an upgrade credit shrinks after 24 hours", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-06-01T00:00:00Z"));
+      const { actor, organizationId } = await createTenant("refresh-shortfall");
+      await payInFull(actor, "standard", "month");
+      vi.setSystemTime(new Date("2026-06-02T00:00:00Z"));
+      const upgrade = await service.createOrder(actor, { tier: "pro", interval: "month" });
+      expect(upgrade.credit).toBe(289_000);
+      expect(await sendWebhook(upgrade.code, 100_000)).toMatchObject({
+        outcome: "underpaid",
+        remainingMinor: 410_000,
+      });
+      const first = await service.getOrder(actor, upgrade.id);
+      expect(first.refreshAfterMs).toBe(24 * 60 * 60 * 1000);
+      expect(first.payment.qrUrl).toContain("amount=410000");
+
+      vi.setSystemTime(new Date("2026-06-04T00:00:00Z"));
+      const stored = () => prisma.billingOrder.findUniqueOrThrow({ where: { id: upgrade.id } });
+      const before = await stored();
+      const reopened = await service.getOrder(actor, upgrade.id);
+      expect(reopened).toMatchObject({
+        status: "underpaid",
+        credit: 269_000,
+        amount: 530_000,
+        receivedAmount: 100_000,
+      });
+      expect(reopened.refreshAfterMs).toBe(0);
+      expect(reopened.payment.qrUrl).toContain("amount=430000");
+      const invoices = await service.listInvoices(actor);
+      expect(invoices.find((invoice) => invoice.id === upgrade.id)).toMatchObject({
+        status: "underpaid",
+        amount: reopened.amount,
+        receivedAmount: reopened.receivedAmount,
+      });
+      expect(await stored()).toEqual(before);
+      expect((await account(organizationId)).byokTier).toBe("standard");
+      expect(
+        await sendWebhook(upgrade.code, reopened.amount - reopened.receivedAmount),
+      ).toMatchObject({ outcome: "applied", amountMinor: 530_000, granted: true });
+      expect((await account(organizationId)).byokTier).toBe("pro");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("starts an upgrade now, deducts every paid period still ahead, and drops them", async () => {
     const tenant = await createTenant("up1");
     const first = await payInFull(tenant.actor, "standard", "month");
@@ -1161,6 +1268,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(yearly.credit).toBe(monthly.credit);
     vi.setSystemTime(new Date(endsAt + 3_600_000));
     expect(await sendWebhook(monthly.code, monthly.amount)).toMatchObject({ outcome: "applied" });
+    const reopened = await service.getOrder(tenant.actor, yearly.id);
+    expect(reopened.credit).toBeUndefined();
+    expect(reopened.amount).toBe(yearly.amount + (yearly.credit ?? 0));
+    const invoices = await service.listInvoices(tenant.actor);
+    expect(invoices.find((invoice) => invoice.id === yearly.id)?.amount).toBe(reopened.amount);
+    expect(invoices.find((invoice) => invoice.id === monthly.id)?.amount).toBe(monthly.amount);
+    expect(reopened.payment.qrUrl).toContain(`amount=${reopened.amount}`);
     expect(await sendWebhook(yearly.code, yearly.amount)).toMatchObject({
       outcome: "underpaid",
       amountMinor: yearly.amount + (yearly.credit ?? 0),

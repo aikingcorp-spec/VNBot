@@ -1,4 +1,3 @@
-import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
   access,
@@ -24,10 +23,11 @@ import {
 } from "@rakazo/auth/identity-exchange-config";
 import { createRemoteDeviceKey } from "@rakazo/auth/remote-device-key";
 import type { DesktopLocalStackState } from "@rakazo/contracts";
+import { bestEffort } from "@rakazo/logging";
 import {
-  nativeBundleFiles as contractBundleFiles,
-  nativeBundleManifest as contractBundleManifest,
   isNativePostgresVersion,
+  nativeBundleFiles,
+  nativeBundleManifest,
 } from "../../../scripts/native-bundle-contract.mjs";
 import type { BootStage } from "../diagnostic-report.js";
 import { BOOT_STAGES, bootSystemCode } from "../diagnostic-report.js";
@@ -50,13 +50,16 @@ import { postgresReady } from "../postgres-ready.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import { prepareWindowsNativeBundle } from "../windows-links.js";
 import { allocateLoopbackPort, portFreeOnLoopback } from "./local-stack.js";
-import { childEnvironment, nativeEnvironment } from "./native-environment.js";
+import { runNativeCommand } from "./native-command.js";
+import { childEnvironment, nativeEnvironment, workerEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
 import { startManagedSupervisor } from "./native-supervisor.js";
+import { verifyNativeStackOrigin } from "./stack-identity-request.js";
 
 export { nativeEnvironment } from "./native-environment.js";
 export type { NativeSandboxEnv } from "./native-sandbox-provider.js";
 export { detectNativeSandboxProvider } from "./native-sandbox-provider.js";
+export { nativeBundleFiles, nativeBundleManifest };
 
 const LEGACY_SECRET_KEYS = ["owner", "runtime", "auth", "encryption", "token", "screen"] as const;
 const SECRET_KEYS = [...LEGACY_SECRET_KEYS, "supervisor"] as const;
@@ -69,15 +72,6 @@ export type NativeSecrets = Record<(typeof SECRET_KEYS)[number], string>;
  * `node_modules` at the root of a copied folder, so the copy starts one level up.
  */
 export const NATIVE_BUNDLE_RESOURCE = { from: "build", to: ".", filter: ["native/**/*"] };
-
-export function nativeBundleFiles(platform: NodeJS.Platform = process.platform): string[] {
-  return contractBundleFiles(platform);
-}
-
-/** The manifest `validateNativeBundle` accepts. Postgres major 18 is the only current target. */
-export function nativeBundleManifest(input: { platform: NodeJS.Platform; arch: string }) {
-  return contractBundleManifest(input);
-}
 
 /** Packaged installs never fall back to Docker. Development keeps Docker until a bundle exists. */
 export function selectDesktopStack(input: {
@@ -383,30 +377,11 @@ export async function prepareCurrentNativeLayout(
   return { root, dataDir, webPort, secrets, needsInit };
 }
 
-function run(
-  executable: string,
-  args: string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-  signal: AbortSignal,
-  timeout = 120_000,
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    execFile(
-      executable,
-      args,
-      { cwd, env, signal, timeout, maxBuffer: 1024 * 1024, windowsHide: true },
-      (error, stdout, stderr) => {
-        if (error) {
-          smokeLog(
-            `RAKAZO_DESKTOP_SMOKE command=${path.basename(args[0] ?? executable)} ${String(stderr || stdout || error.message).slice(-8000)}`,
-          );
-          reject(new Error("Native command failed.", { cause: error }));
-        } else resolve(stdout.trim());
-      },
-    );
-  });
-}
+/**
+ * Upstream gives the same command ten minutes. A first start on Windows applies every migration
+ * while antivirus scans each file, and cutting it off leaves a half-applied migration behind.
+ */
+const MIGRATE_TIMEOUT_MS = 10 * 60_000;
 
 async function poll(signal: AbortSignal, check: () => Promise<boolean>) {
   while (!signal.aborted) {
@@ -485,7 +460,7 @@ export async function validateNativeBundle(
   const manifest: unknown = JSON.parse(await readFile(path.join(root, "manifest.json"), "utf8"));
   const files = assertNativeBundleManifest(manifest);
   await assertNativeBundleTree(root, files);
-  const target = await run(
+  const target = await runNativeCommand(
     path.join(root, NODE_NAME),
     ["-p", "process.platform + '/' + process.arch"],
     root,
@@ -539,6 +514,7 @@ export class NativeStackController {
     message: null,
     output: [],
     layerBytes: {},
+    layerTotals: {},
     imageTag: "native",
   };
   private token: string | null = null;
@@ -554,6 +530,7 @@ export class NativeStackController {
       env: NodeJS.ProcessEnv;
       /** Public issuer pin. Absent pin keeps an existing device file and never invents an issuer. */
       issuerPin?: string;
+      verifyAlias?: (url: string, origin: string, token: string) => Promise<boolean>;
       /** Loopback host-computer connection. Absent or non-loopback stays closed. */
       hostComputer?: { url: string; token: string };
       notify?: (message: string) => void;
@@ -633,7 +610,23 @@ export class NativeStackController {
     await this.runtime?.retryWorker();
   }
 
-  async matchesDesiredStack(url = this.url) {
+  async servesAddress(url: string) {
+    if (url === this.url) return this.matchesDesiredStack({ url });
+    // The web listener lives in this process. Never adopt an old or foreign listener
+    // from a saved URL, even if a previous launch used that address.
+    const runtime = this.runtime;
+    const live = () => runtime?.status() === "ready" || runtime?.status() === "degraded";
+    if (!this.token || !this.input.verifyAlias || !live()) return false;
+    const verified = await this.input.verifyAlias(url, this.url, this.token);
+    return verified && runtime === this.runtime && live();
+  }
+
+  async matchesDesiredStack({
+    url = this.url,
+  }: {
+    url?: string;
+    forComputerAccess?: boolean;
+  } = {}) {
     if (
       url !== this.url ||
       this.runtime?.status() !== "ready" ||
@@ -643,16 +636,14 @@ export class NativeStackController {
       return false;
     }
     try {
-      const response = await fetch(`${url}/.well-known/rakazo-desktop-stack`, {
-        headers: { "x-rakazo-desktop-stack-token": this.token },
-        redirect: "error",
-        signal: AbortSignal.timeout(2000),
-      });
-      if (!response.ok) return false;
+      const runtime = this.runtime;
+      if (!(await verifyNativeStackOrigin(url, this.token))) return false;
       if (!(await workerHeartbeatIsFresh(this.workerHealth))) return false;
-      return (
-        await fetch(`${url}/health`, { signal: AbortSignal.timeout(2000), redirect: "error" })
-      ).ok;
+      const health = await fetch(`${url}/health`, {
+        signal: AbortSignal.timeout(2000),
+        redirect: "error",
+      });
+      return health.ok && this.runtime === runtime && runtime.status() === "ready";
     } catch {
       return false;
     }
@@ -685,6 +676,18 @@ export class NativeStackController {
 
   abort() {
     this.cancellation?.abort();
+  }
+
+  private quitStop: Promise<void> | "done" | null = null;
+
+  stopBeforeQuit() {
+    if (this.quitStop === "done") return null;
+    if (this.quitStop !== null) return this.quitStop;
+    if (!this.hasProcesses() && !this.pending) return null;
+    this.quitStop = bestEffort("stop native stack before quitting", this.stop()).then(() => {
+      this.quitStop = "done";
+    });
+    return this.quitStop;
   }
 
   async stop() {
@@ -746,7 +749,13 @@ export class NativeStackController {
     }
     signal.throwIfAborted();
     const probed = childEnvironment(this.input.env, bundle, this.input.profile);
-    const version = await run(executable("postgres"), ["--version"], bundle, probed, signal);
+    const version = await runNativeCommand(
+      executable("postgres"),
+      ["--version"],
+      bundle,
+      probed,
+      signal,
+    );
     if (!isNativePostgresVersion(version)) {
       throw new Error("Native bundle must provide PostgreSQL 18.");
     }
@@ -758,7 +767,7 @@ export class NativeStackController {
       const scratch = path.join(prepared.root, "data.initializing");
       const password = path.join(prepared.root, "owner-password");
       await writePrivateFile(password, prepared.secrets.owner);
-      await run(
+      await runNativeCommand(
         executable("initdb"),
         [
           "-D",
@@ -778,8 +787,8 @@ export class NativeStackController {
       await rename(scratch, prepared.dataDir);
     }
     this.stage = "ports";
-    const pgPort = await allocateLoopbackPort();
-    const apiPort = await allocateLoopbackPort();
+    const pgPort = await allocateLoopbackPort([prepared.webPort]);
+    const apiPort = await allocateLoopbackPort([prepared.webPort, pgPort]);
     this.pgPort = pgPort;
     this.apiPort = apiPort;
     this.url = `http://127.0.0.1:${prepared.webPort}`;
@@ -795,7 +804,8 @@ export class NativeStackController {
     const env = {
       ...base,
       RAKAZO_IDENTITY_EXCHANGE: JSON.stringify(identity),
-      RAKAZO_REMOTE_NAME_SUFFIX: this.input.env.RAKAZO_REMOTE_NAME_SUFFIX,
+      RAKAZO_REMOTE_NAME_SUFFIX:
+        this.input.env.RAKAZO_REMOTE_NAME_SUFFIX ?? process.env.VNBOT_PREVIEW_REMOTE_NAME_SUFFIX,
       RAKAZO_DB_PACKAGE_DIR: path.join(jsBundle, "packages", "db"),
       DATABASE_URL: database("rakazo_app", prepared.secrets.runtime),
       API_HOST: "127.0.0.1",
@@ -817,11 +827,16 @@ export class NativeStackController {
       // 0.3.9 accounts have no identity binding; the first verified sign-in of the same email claims one.
       ...(receipt ? { RAKAZO_LEGACY_ACCOUNTS: "claimable" } : {}),
     };
+    const logsDir = path.join(prepared.root, "logs");
+    // The supervisor writes its sandbox settings into this object after the API and worker
+    // are created, so both must spawn from this same object, never a copy of it.
     const serviceEnv = {
+      NODE_COMPILE_CACHE: path.join(prepared.root, "compile-cache"),
       ...env,
       ...nativeHostComputerEnv(this.input.hostComputer),
     };
     const service = (
+      name: string,
       entry: string,
       ready: (readySignal: AbortSignal) => Promise<void>,
       onUnexpectedExit?: () => void,
@@ -830,12 +845,13 @@ export class NativeStackController {
         executable: node,
         args: [path.join(jsBundle, entry)],
         cwd: prepared.root,
-        env: serviceEnv,
+        env: name === "worker" ? workerEnvironment(serviceEnv) : serviceEnv,
         ready,
         onUnexpectedExit,
+        logFile: path.join(logsDir, `${name}.log`),
         startupTimeoutMs: FIRST_START_TIMEOUT_MS,
       });
-    const api = service("apps/api/dist/index.js", (readySignal) =>
+    const api = service("api", "apps/api/dist/index.js", (readySignal) =>
       poll(
         readySignal,
         async () =>
@@ -856,6 +872,7 @@ export class NativeStackController {
       screenProxySecret: prepared.secrets.screen,
     });
     const worker = service(
+      "worker",
       "apps/worker/dist/index.js",
       (readySignal) => poll(readySignal, () => workerHeartbeatIsFresh(this.workerHealth)),
       () => runtime.workerExited(),
@@ -872,12 +889,18 @@ export class NativeStackController {
       },
       supervisor: {
         start: async (signal) => {
+          if (ownedSupervisor) {
+            await ownedSupervisor.start(signal);
+            return;
+          }
           const managedSupervisor = await startManagedSupervisor({
             openDockerDesktop,
             onOpeningDocker: () => {
               this.update("preparing", "Đang mở Docker…");
             },
             onMemoryWarning: () => this.input.notify?.("Máy bot sắp dùng hết 2 GB RAM."),
+            onUnexpectedExit: () => runtime.supervisorExited(),
+            logFile: path.join(logsDir, "supervisor.log"),
             bundle: jsBundle,
             node,
             cwd: prepared.root,
@@ -913,13 +936,14 @@ export class NativeStackController {
         startupTimeoutMs: FIRST_START_TIMEOUT_MS,
       }),
       migrate: async (readySignal) => {
+        await mkdir(logsDir, { recursive: true });
         const migrationEnv = {
           ...env,
           DATABASE_MIGRATION_URL: database("postgres", prepared.secrets.owner),
           // Keep the verified Windows runtime free of files generated by the config loader.
           ...(process.platform === "win32" ? { JITI_FS_CACHE: "0" } : {}),
         };
-        const output = await run(
+        const output = await runNativeCommand(
           node,
           [
             path.join(jsBundle, "apps", "api", "dist", "cli", "migrate-database.js"),
@@ -928,6 +952,7 @@ export class NativeStackController {
           jsBundle,
           migrationEnv,
           readySignal,
+          { timeoutMs: MIGRATE_TIMEOUT_MS, logFile: path.join(logsDir, "migrate.log") },
         );
         openDockerDesktop = output.split(/\r?\n/).includes("desktop-computer-host=docker");
       },

@@ -12,9 +12,13 @@ import {
   addedMcpEndpoints,
   CONNECTION_CATALOG_PAGE_SIZE,
   catalogItemKey,
+  connectionSharingOrganization,
   customMcpServerInput,
   installedPluginParts,
+  installedPluginSelection,
   managedAppFor,
+  organizationOfSpace,
+  presetsOutsideCatalog,
 } from "@rakazo/core";
 import {
   Button,
@@ -30,7 +34,8 @@ import {
   Input,
   Spinner,
 } from "@rakazo/ui-web";
-import { ChevronDown, ChevronRight, LayoutTemplate, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight, Puzzle, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { IntegrationSetup } from "../../components/integrations/IntegrationSetup";
 import { PersonalComposio } from "../../components/integrations/personal-composio";
@@ -41,8 +46,10 @@ import type {
 import { pluginSelection, serviceIconFor } from "../../components/integrations/plugin-marketplace";
 import { reachesOtherSpaces, useOwnSpaces } from "../../components/integrations/space-availability";
 import { connectMcpOauth } from "../../lib/integrations/mcp-connect";
-import { rpc } from "../../lib/query/rpc";
+import { useSpaceQueries } from "../../lib/query/query";
+import { useBoundSpaceId, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
+import { useOrganizations } from "../../lib/spaces/organizations";
 import { AddMenu } from "./add-menu";
 import { ConnectorDetail } from "./connector-detail";
 import { DomainSearch, useDomainSearch } from "./domain-search";
@@ -65,19 +72,30 @@ export function PluginsOverlay({
   onConnectedAppsChange,
   onClose,
   onOpenMcp,
-  onOpenTemplates,
   onOpenMessaging,
   activeBotId,
 }: {
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
   onClose: () => void;
   onOpenMcp?: () => void;
-  onOpenTemplates?: () => void;
   onOpenMessaging?: () => void;
   activeBotId?: string;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [confirmingSource, setConfirmingSource] = useState<string | null>(null);
+  const client = useSpaceRpc();
+  const boundSpaceId = useBoundSpaceId();
+  const queries = useSpaceQueries();
+  const { organizations, activeOrganizationId } = useOrganizations();
+  const me = useQuery({
+    ...queries.me.queryOptions(),
+    enabled: boundSpaceId === null,
+  }).data;
+  const organization =
+    boundSpaceId === undefined
+      ? organizations.find(({ id }) => id === activeOrganizationId)
+      : organizationOfSpace(organizations, boundSpaceId ?? me?.spaceId);
+  const organizationName = connectionSharingOrganization(organization);
   const spaceCount = useOwnSpaces().length;
   const [sourceError, setSourceError] = useState<string | null>(null);
   const sourceAction = useRef(0);
@@ -192,7 +210,10 @@ export function PluginsOverlay({
   /** A managed app whose brand also has a plugin opens one page with its skills. */
   function openApp(item: ConnectionCatalogItem) {
     const entry = pluginForApp.get(catalogItemKey(item));
-    if (entry) openPlugin(pluginSelection(entry));
+    // If the plugin's own connector is installed, PluginDetail hides the managed app's Manage link.
+    const hasPluginConnector =
+      entry && connectorInstalls.some((install) => install.source === entry.installedSource);
+    if (entry && !hasPluginConnector) openPlugin(pluginSelection(entry));
     else openDetail(item);
   }
 
@@ -202,10 +223,7 @@ export function PluginsOverlay({
   };
 
   function installedSelection(install: CapabilityInstall): PluginSelection {
-    const entry = catalogEntries.find((row) => row.installedSource === install.source);
-    return entry
-      ? pluginSelection(entry)
-      : { source: install.source, installedSource: install.source, name: install.name };
+    return installedPluginSelection(install, catalogEntries);
   }
 
   function managedLink(selection: PluginSelection): ManagedAppLink | undefined {
@@ -216,7 +234,12 @@ export function PluginsOverlay({
       logo: item.logo,
       connected: itemConnected(item),
       connecting: pending === catalogItemKey(item),
-      onConnect: () => void connect(item),
+      onConnect: () => {
+        if (organizationName) {
+          setPlugin(null);
+          openDetail(item);
+        } else connect(item);
+      },
       onManage: () => {
         setPlugin(null);
         openDetail(item);
@@ -229,8 +252,10 @@ export function PluginsOverlay({
     setDetailKey({ connectorId: item.connectorId, slug: item.slug });
   }
 
-  function closeDetail() {
-    setDetailKey(null);
+  function closeDetail(item?: ConnectionCatalogItem) {
+    setDetailKey((open) =>
+      !item || (open?.connectorId === item.connectorId && open.slug === item.slug) ? null : open,
+    );
   }
 
   const tileContext: TileContext = {
@@ -238,6 +263,7 @@ export function PluginsOverlay({
     pluginForApp,
     onOpenApp: openApp,
     onOpenDetail: openDetail,
+    organizationName,
     onOpenChatApp: onOpenMessaging,
   };
 
@@ -272,8 +298,17 @@ export function PluginsOverlay({
   }
 
   async function installSource() {
-    const { sourceKind, sourcePreset, sourceName, sourceUrl, credential, authType, authName } =
-      sourceForm;
+    const {
+      sourceKind,
+      sourcePreset,
+      sourceName,
+      sourceUrl,
+      credential,
+      authType,
+      authName,
+      oauthClientId,
+      oauthClientSecret,
+    } = sourceForm;
     if (!sourceKind) return;
     const name =
       sourceName.trim() ||
@@ -287,7 +322,17 @@ export function PluginsOverlay({
     try {
       // OAuth is the MCP server itself signing in, so it is saved first and then authorized.
       if (sourceKind === "mcp" && authType === "oauth") {
-        const server = await rpc.mcp.servers.create(customMcpServerInput(name, sourceUrl));
+        const trimmedClientId = oauthClientId.trim();
+        const oauthClient = trimmedClientId
+          ? {
+              clientId: trimmedClientId,
+              ...(oauthClientSecret ? { clientSecret: oauthClientSecret } : {}),
+            }
+          : undefined;
+        const server = await client.mcp.servers.create({
+          ...customMcpServerInput(name, sourceUrl),
+          ...(oauthClient ? { oauthClient } : {}),
+        });
         savedForOauth = true;
         if (action !== sourceAction.current) {
           await refresh().catch(() => undefined);
@@ -295,11 +340,14 @@ export function PluginsOverlay({
         }
         setPending(null);
         sourceForm.setCredential("");
+        sourceForm.setOauthClientId("");
+        sourceForm.setOauthClientSecret("");
+        sourceForm.setOauthClientOpen(false);
         sourceForm.setSourceKind(null);
         setView("manage");
         await refresh().catch(() => undefined);
         if (action !== sourceAction.current) return;
-        const result = await connectMcpOauth(server.id);
+        const result = await connectMcpOauth(server.id, boundSpaceId);
         await refresh().catch(() => undefined);
         if (action !== sourceAction.current) return;
         if (result === "cancelled") {
@@ -314,7 +362,7 @@ export function PluginsOverlay({
         authType === "header"
           ? { type: "header" as const, name: authName.trim() }
           : { type: authType === "bearer" ? ("bearer" as const) : ("none" as const) };
-      await rpc.capabilities.install({
+      await client.capabilities.install({
         kind: sourceKind,
         name,
         source: sourceUrl.trim(),
@@ -360,7 +408,7 @@ export function PluginsOverlay({
     setOauthError(null);
     sourceAction.current += 1;
     try {
-      await rpc.capabilities.remove({ id: install.id });
+      await client.capabilities.remove({ id: install.id });
       await updateIntegrations((current) => ({
         ...current,
         sources: current.sources.filter((source) => source.id !== install.id),
@@ -418,8 +466,9 @@ export function PluginsOverlay({
           {browsing || view === "manage" ? (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               {browsing ? (
-                <Button variant="ghost" size="lg" onClick={() => setView("plugins")}>
-                  <Trans>Plugins</Trans>
+                <Button variant="secondary" size="lg" onClick={() => setView("plugins")}>
+                  <Puzzle aria-hidden="true" />
+                  {i18n.locale === "vi" ? "Plugins" : t`Plugins`}
                 </Button>
               ) : null}
               {browsing && appCount > 0 ? (
@@ -457,20 +506,8 @@ export function PluginsOverlay({
                   <ChevronRight />
                 </Button>
               ) : null}
-              {browsing && onOpenTemplates ? (
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="-my-1 gap-2 px-2.5 text-body text-muted-foreground"
-                  data-testid="open-bot-templates"
-                  onClick={onOpenTemplates}
-                >
-                  <LayoutTemplate />
-                  <Trans>Bot catalog</Trans>
-                </Button>
-              ) : null}
               <AddMenu
-                presets={sourcePresets}
+                presets={presetsOutsideCatalog(sourcePresets, catalog)}
                 onGithub={() => openAddView("github")}
                 onSource={beginSource}
                 onBrowseMcp={() => openAddView("browseMcp")}
@@ -593,7 +630,7 @@ export function PluginsOverlay({
 
           {plugin ? (
             <SettingsPluginDetail
-              key={plugin.installedSource}
+              key={plugin.installId ?? plugin.installedSource}
               selection={plugin}
               entry={catalogEntries.find(
                 (entry) => entry.installedSource === plugin.installedSource,
@@ -619,9 +656,11 @@ export function PluginsOverlay({
             />
           ) : detailItem ? (
             <ConnectorDetail
+              key={catalogItemKey(detailItem)}
               item={detailItem}
+              organizationName={organizationName}
               state={state}
-              onBack={closeDetail}
+              onBack={() => closeDetail()}
               onOpenChatApp={onOpenMessaging}
             />
           ) : view === "manage" ? (

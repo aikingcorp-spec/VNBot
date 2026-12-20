@@ -15,6 +15,7 @@ import {
   BOT_TEMPLATE_IMPORT_KEY_PREFIX,
   BotTemplateSchema,
   CreateRoutineInput,
+  SHARED_BOT_TEMPLATE_PREFIX,
 } from "@rakazo/contracts";
 import {
   appConnectCard,
@@ -26,11 +27,13 @@ import {
   renameRoutineSkillMentions,
   renameSkillMd,
 } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
 import {
+  availableInSpace,
   catalogPermissions,
   installedOfficialPackage,
   JsonColumnMismatchError,
+  Prisma,
   readJsonColumn,
   rememberCatalogVersion,
   reportJsonColumnOnce,
@@ -38,7 +41,9 @@ import {
   writeBotInstructions,
 } from "@rakazo/db";
 import type { AgentImportServices, Built } from "./agent-import.js";
-import { requestDigest, savedTimeZone, writeImportedBot } from "./agent-import.js";
+import { savedTimeZone, writeImportedBot } from "./agent-import.js";
+import { requestDigest } from "./agent-import-digest.js";
+import { approvedBotTemplates, findApprovedBotTemplate } from "./bot-template-shares.js";
 import { readPremiumCatalogContent } from "./premium-catalog-content.js";
 import type { ServerCatalogTemplate } from "./template-catalog.js";
 import { readTemplateCatalog } from "./template-catalog.js";
@@ -87,12 +92,15 @@ export async function listBotTemplates(
   actor: Actor,
   permissions: Permissions,
 ): Promise<BotTemplateListing[]> {
-  const templates = await readTemplateCatalog();
+  const [templates, shared] = await Promise.all([
+    readTemplateCatalog(),
+    approvedBotTemplates(services.prisma),
+  ]);
   const made = await services.prisma.agentImport.findMany({
     where: {
       spaceId: actor.spaceId,
       userId: actor.userId,
-      importKey: { in: templates.map((template) => importKey(template.id)) },
+      importKey: { in: [...templates, ...shared].map((template) => importKey(template.id)) },
       source: "template",
       bot: { archivedAt: null },
     },
@@ -110,7 +118,7 @@ export async function listBotTemplates(
     },
   });
   const bots = new Map(made.map((row) => [row.importKey, row.bot]));
-  return Promise.all(
+  const official = await Promise.all(
     templates.map(
       async ({ premiumPlans, collectionIds, packageRequirements: _requirements, ...template }) => {
         const bot = bots.get(importKey(template.id));
@@ -155,6 +163,7 @@ export async function listBotTemplates(
         }
         return {
           ...latest,
+          community: false,
           ...(denied && !update
             ? { instructions: template.summary, skills: [], routines: [] }
             : {}),
@@ -180,6 +189,14 @@ export async function listBotTemplates(
       },
     ),
   );
+  return [
+    ...official,
+    ...shared.map((template) => ({
+      ...template,
+      botId: bots.get(importKey(template.id))?.id ?? null,
+      community: true,
+    })),
+  ];
 }
 
 /** The same plan an agent import writes: instructions, skills, and routines that start paused. */
@@ -242,6 +259,7 @@ export function templatePlan(
     routines,
     apiKeys: [],
     leftovers: [],
+    workspaceFiles: [],
     skipped: [],
   };
   return {
@@ -275,6 +293,8 @@ export async function createBotFromTemplate<PreparedKey>(
   permissions: Permissions,
   signal?: AbortSignal,
 ) {
+  if (input.templateId.startsWith(SHARED_BOT_TEMPLATE_PREFIX))
+    return createCommunityBot(services, appCatalog, actor, input, signal);
   const template = await allowedTemplate(input.templateId, permissions, "install");
   const { color, avatarSet } = catalogBotAvatar(template.id);
   const request: Parameters<typeof writeImportedBot>[2] = {
@@ -297,6 +317,7 @@ export async function createBotFromTemplate<PreparedKey>(
       routines: template.routines.map((_, index) => `routine-${index}`),
       apiKeys: [],
       leftovers: [],
+      workspaceFiles: [],
     },
     build: async () => {
       if (template.version !== input.version) {
@@ -326,6 +347,147 @@ export async function createBotFromTemplate<PreparedKey>(
     },
   };
   return writeImportedBot(services, actor, request, signal);
+}
+
+async function createCommunityBot<PreparedKey>(
+  services: AgentImportServices<PreparedKey>,
+  appCatalog: () => Promise<ConnectionCatalogItem[]>,
+  actor: Actor,
+  input: { templateId: string; version: number; name?: string },
+  signal?: AbortSignal,
+) {
+  const template = await findApprovedBotTemplate(services.prisma, input.templateId);
+  if (!template) throw new ORPCError("NOT_FOUND", { message: "No template has that id." });
+  // Skills the plan reuses instead of adding, checked again when the bot is written.
+  let reusedRows: { id: string; name: string; content: string }[] = [];
+  const request: Parameters<typeof writeImportedBot>[2] = {
+    importKey: importKey(template.id),
+    // The same for every version, so an existing bot is returned whatever changed since.
+    digest: requestDigest({ templateId: template.id }),
+    name: input.name ?? template.name,
+    description: template.description,
+    selection: {
+      instructions: ["instructions"],
+      memory: [],
+      skills: template.skills.map((skill) => skill.name),
+      model: false,
+      mcpServers: [],
+      routines: template.routines.map((_, index) => `routine-${index}`),
+      apiKeys: [],
+      leftovers: [],
+      workspaceFiles: [],
+    },
+    build: async () => {
+      if (template.version !== input.version) {
+        throw new ORPCError("PRECONDITION_FAILED", {
+          message: "This template changed. Look at it again before creating the bot.",
+          data: { reason: BOT_TEMPLATE_CHANGED },
+        });
+      }
+      request.cards = templateAppCards(template, template.apps.length ? await appCatalog() : []);
+      const built = templatePlan(template, await savedTimeZone(services.prisma, actor));
+      // A skill an earlier copy of this bot added, still unchanged (perhaps renamed on a clash),
+      // is reused rather than added again; the routines' mentions are pointed at it.
+      const kept = await services.prisma.agentSkill.findMany({
+        where: {
+          // A plugin can be disabled or uninstalled independently of this bot.
+          source: "user",
+          AND: [
+            availableInSpace(actor),
+            {
+              OR: template.skills.map((skill) => ({
+                name: { startsWith: skill.name, mode: "insensitive" as const },
+              })),
+            },
+          ],
+        },
+        select: { id: true, name: true, content: true },
+        orderBy: { createdAt: "asc" },
+      });
+      const reused = new Map<string, string>();
+      reusedRows = [];
+      for (const skill of template.skills) {
+        const copy = new RegExp(`^${escapeRegExp(skill.name)}(?:-\\d+)?$`, "i");
+        const row = kept.find(
+          (item) =>
+            copy.test(item.name) && item.content === renameSkillMd(buildSkillMd(skill), item.name),
+        );
+        if (row) {
+          reused.set(skill.name, row.name);
+          reusedRows.push(row);
+        }
+      }
+      built.plan.skills = built.plan.skills.filter((skill) => !reused.has(skill.id));
+      request.selection.skills = built.plan.skills.map((skill) => skill.id);
+      // Renamed in the write, in one pass with every other name, so `@garden tools` is never
+      // read as a reused `@garden`.
+      return { ...built, reusedSkills: reused };
+    },
+    // An archived bot no longer counts as the template's bot: its record makes way for the new
+    // one, in the same transaction, so a failed create leaves the archived bot's record in place.
+    beforeWrite: async (tx) => {
+      if (template.id.startsWith(SHARED_BOT_TEMPLATE_PREFIX)) {
+        const stillListed = await runAsSystemInTransaction(
+          tx,
+          "verify shared bot template before creating bot",
+          async () => {
+            // The bot first, then the request, as reviewing and withdrawing take them, so none wait on each other.
+            await tx.$executeRaw`
+              SELECT b.id FROM bots b
+              WHERE b."archivedAt" IS NULL
+                AND b.id IN (
+                  SELECT s."botId" FROM bot_template_shares s
+                  WHERE s."templateId" = ${template.id} AND s.status = 'approved'
+                )
+              FOR SHARE OF b`;
+            return tx.$queryRaw<Array<{ version: number | null }>>`
+              SELECT s.version FROM bot_template_shares s
+              JOIN bots b ON b.id = s."botId"
+              WHERE s."templateId" = ${template.id}
+                AND s.status = 'approved'
+                AND b."archivedAt" IS NULL
+              FOR SHARE OF s`;
+          },
+        );
+        if (stillListed[0]?.version !== input.version) {
+          throw new ORPCError("PRECONDITION_FAILED", {
+            message: "This template changed. Look at it again before creating the bot.",
+            data: { reason: BOT_TEMPLATE_CHANGED },
+          });
+        }
+      }
+      // A reused skill stays as planned until the bot is written: deleting or editing it waits.
+      if (reusedRows.length) {
+        const locked = await tx.$queryRaw<{ id: string; name: string; content: string }[]>`
+          SELECT id, name, content FROM agent_skills
+          WHERE id IN (${Prisma.join(reusedRows.map((row) => row.id))}) FOR SHARE`;
+        const unchanged = reusedRows.every((row) =>
+          locked.some(
+            (item) => item.id === row.id && item.name === row.name && item.content === row.content,
+          ),
+        );
+        if (!unchanged) {
+          throw new ORPCError("CONFLICT", {
+            message: "A skill this bot uses just changed. Try again.",
+            data: { reason: "skill_changed" },
+          });
+        }
+      }
+      await tx.agentImport.deleteMany({
+        where: {
+          spaceId: actor.spaceId,
+          userId: actor.userId,
+          importKey: importKey(template.id),
+          bot: { archivedAt: { not: null } },
+        },
+      });
+    },
+  };
+  return writeImportedBot(services, actor, request, signal);
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export function officialPackageReference(

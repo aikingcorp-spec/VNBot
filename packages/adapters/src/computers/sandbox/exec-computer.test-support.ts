@@ -1,5 +1,6 @@
 import { simpleCommand } from "../screens/linux-desktop.test-support.js";
 import { COMPUTER_IMAGE_WORKSPACE, encodeTarEntry } from "./exec-computer.js";
+import { findEntryRecord } from "./workspace-shell.test-support.js";
 
 export type ExecOutput = { stdout?: string | Buffer; stderr?: string | Buffer; code?: number };
 
@@ -11,7 +12,7 @@ export function execComputerShell() {
   const files = new Map<string, { content: Buffer; executable: boolean }>();
   let exportedNames: string[] = [];
   function run(command: string[], input: Buffer = Buffer.alloc(0)): ExecOutput {
-    const write = command.indexOf("rakazo-write");
+    const write = command.indexOf("vnbot-write");
     if (write >= 0) {
       files.set(command[write + 1]!, { content: input, executable: command[write + 2] === "700" });
       return {};
@@ -43,7 +44,12 @@ export function execComputerShell() {
         const relative = name.slice(directory.length + 1);
         if (!command.includes("-maxdepth")) stdout += `${relative}\0`;
         else if (!relative.includes("/"))
-          stdout += `${relative}\0f\0${file.content.length}\0${file.executable ? "700" : "600"}\0`;
+          stdout += findEntryRecord(
+            "f",
+            file.content.length,
+            file.executable ? "700" : "600",
+            relative,
+          );
       }
       return { stdout };
     }

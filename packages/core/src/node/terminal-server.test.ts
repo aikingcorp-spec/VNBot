@@ -72,6 +72,24 @@ function connect(socket: string) {
 }
 
 describe("terminal server", () => {
+  it("never advertises a socket when the server cannot listen", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "terminal-server-"));
+    cleanup.push(() => rmSync(root, { recursive: true, force: true }));
+    const socket = path.join(root, "pty.sock");
+    const failListen = `import socket
+def fail_listen(self, *args, **kwargs):
+    raise OSError("test listener failed")
+socket.socket.listen = fail_listen
+`;
+    const result = spawnSync(
+      "python3",
+      ["-c", failListen + TERMINAL_SERVER_PROGRAM, socket, root, path.join(root, "state")],
+      { encoding: "utf8", timeout: 10_000 },
+    );
+    expect(result.stderr).toContain("test listener failed");
+    expect(existsSync(socket)).toBe(false);
+  });
+
   it("runs a shell in the workspace and applies resize frames", async () => {
     const { root, socket } = await startServer();
     const { client, waitFor } = connect(socket);

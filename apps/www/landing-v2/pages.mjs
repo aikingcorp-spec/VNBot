@@ -1,7 +1,8 @@
 // Copy for the landing's deeper pages and the shared header and footer, one object per language.
 // Decisions: spec 080 (plan repo), WORDING.md and DELIVERY.md. Items marked `pending` wait on a ticket
 // and only appear in the --preview build with a "Mẫu" tag; Cloud commercial plans toggle via LANDING_CLOUD_COMMERCIAL_ENABLED.
-import { CLOUD_COMMERCIAL_ENABLED, desktopRelease } from "./distribution.mjs";
+import { CLOUD_COMMERCIAL_ENABLED, desktopRelease, serverRelease } from "./distribution.mjs";
+import { enNews, viNews } from "./news.mjs";
 
 export const viPages = {
   nav: [
@@ -9,6 +10,7 @@ export const viPages = {
     { slug: "bang-gia/", label: "Bảng giá" },
     { slug: "doanh-nghiep/", label: "Doanh nghiệp" },
     { slug: "tu-van-hanh/", label: "Tự vận hành" },
+    { slug: "plugins/", label: "Plugin" },
     { slug: "co-gi-moi/", label: "Có gì mới" },
   ],
   footer: {
@@ -17,6 +19,7 @@ export const viPages = {
       links: [
         { slug: "kho-bot/", label: "Kho bot" },
         { slug: "bang-gia/", label: "Bảng giá" },
+        { slug: "plugins/", label: "Plugin" },
         { slug: "co-gi-moi/", label: "Có gì mới" },
         { slug: "support/", label: "Hỗ trợ" },
         { help: true, label: "Hướng dẫn" },
@@ -61,7 +64,7 @@ export const viPages = {
             name: "Free",
             price: "0đ",
             lead: "Dùng ngay trên máy của bạn",
-            points: ["Bot làm việc trên máy tính của bạn", "Dùng tài khoản ChatGPT, Claude bạn đang có", "22 mẫu bot tiếng Việt miễn phí", "Windows (.msi/.exe), macOS, Linux"],
+            points: ["Bot làm việc trên máy tính của bạn", "Dùng tài khoản ChatGPT, Claude bạn đang có", "22 mẫu bot tiếng Việt miễn phí", "Windows (.exe/.msi), macOS, Linux"],
             cta: "download",
           },
           {
@@ -281,56 +284,59 @@ export const viPages = {
             ? "AIKING lo máy bot đám mây. Bot làm cả khi bạn tắt máy."
             : "Sắp ra mắt: AIKING lo máy bot đám mây để bot làm cả khi bạn tắt máy.",
         },
-        { name: "Máy chủ của bạn", text: "Tự vận hành bằng Docker Compose trên VPS Linux hoặc Hostinger Docker Manager, dùng được cả với tài khoản chưa có gói Cloud. Bạn trả phí VPS, quản lý tên miền, cập nhật và sao lưu." },
+        { name: "Máy chủ của bạn", text: "Tự vận hành bằng Docker Compose trên VPS Linux hoặc Hostinger Docker Manager, dùng được cả với tài khoản chưa có gói Cloud. Bạn quản lý tên miền, SMTP, khóa, dữ liệu, sao lưu và cập nhật. Dùng tên miền riêng không cần cổng điều khiển từ xa của AIKING." },
         { name: "Business", text: "AIKING triển khai trên hạ tầng của doanh nghiệp." },
       ],
     },
     docker: {
       eyebrow: "Docker trên VPS Linux",
       title: "Cài VNBot bằng Docker Compose (không cần mã nguồn)",
-      sub: "Bạn không cần tải hay build mã nguồn. Chỉ cần tải đúng 2 tệp phát hành là docker-compose.yml và script tường lửa computer-network.sh.",
-      liveNote: "Lệnh bên dưới đã gắn sẵn đường dẫn bản phát hành VNBot Server đang hoạt động.",
-      fallbackNote: "Lệnh bên dưới sử dụng URL phát hành theo phiên bản hiện hành của VNBot Server. Hãy kiểm tra và điền đủ 4 biến trong tệp .env trước khi khởi chạy.",
+      sub: "Compose tải image VNBot theo mã SHA-256. Dùng hướng dẫn trong README nếu bạn muốn tự build từ mã nguồn. Trước khi cập nhật, sao lưu cấu hình, dữ liệu và toàn bộ volume khóa. Thử phục hồi trên máy riêng. Không hạ phiên bản PostgreSQL trên ổ đang dùng.",
+      liveNote: serverRelease && `VNBot Server ${serverRelease.version}. Dùng hai tệp cùng bản phát hành.`,
+      fallbackNote: "Hiện chưa có bản Docker Compose đã xác minh trên trang này. Hãy chờ trước khi thuê VPS hoặc triển khai. Bạn có thể dùng VNBot Desktop hoặc mở địa chỉ HTTPS do quản trị viên cấp.",
       steps: [
         {
           title: "1. Tạo thư mục và tải tệp phát hành",
-          text: "Tạo thư mục làm việc trên VPS Linux (Ubuntu / Debian đã cài Docker Engine & Docker Compose v2) và tải tệp cấu hình cùng script mạng:",
+          text: "Dùng máy Linux có Docker Engine 26 trở lên, Compose v2 và iptables. Tạo thư mục mới cho lần cài đầu. Nếu tải tệp thất bại, dừng tại đây.",
         },
         {
           title: "2. Tạo tệp .env với 4 biến bắt buộc",
-          text: "Trỏ bản ghi A của tên miền (ví dụ bot.example.com) về IPv4 của VPS, mở cổng 80 và 443, rồi điền đủ 4 giá trị bên dưới:",
+          text: "Trỏ tên miền về VPS và mở cổng 80, 443. Thay các giá trị mẫu bằng thông tin của bạn trong tệp .env. Thiếu SMTP thì dừng ở bước này. Bản Compose này tắt đăng nhập bằng mật khẩu.",
         },
         {
-          title: "3. Chạy script tường lửa và khởi động Docker",
-          text: "Chạy computer-network.sh bằng quyền root (trên Linux Docker Engine dùng iptables) để khóa truy cập mạng nội bộ cho container trình duyệt của bot, sau đó bật hệ thống:",
+          title: "3. Kiểm tra tệp và khởi động VNBot",
+          text: "Lệnh kiểm tra mã SHA-256 của từng tệp trước khi dùng. Nếu mã khớp, máy sẽ yêu cầu quyền quản trị để cấu hình tường lửa cho trình duyệt của bot rồi khởi động VNBot. Nếu kiểm tra thất bại, hãy dừng lại.",
         },
         {
           title: "4. Kiểm tra trạng thái và health check",
-          text: "Đợi các dịch vụ khởi động xong, kiểm tra container và cổng /health trước khi mở địa chỉ HTTPS để đăng nhập bằng email chủ máy:",
+          text: "Đối chiếu image của dịch vụ api với bản Compose đã tải. Khi /health trả về 200, mở tên miền HTTPS và thử đăng nhập bằng email chủ máy.",
         },
       ],
     },
     help: "Cần người cài giúp? Liên hệ AIKING về gói Business.",
   },
-  news: {
-    pending: "19",
-    title: "Có gì mới trong VNBot",
-    description: "Những thay đổi mới nhất của VNBot.",
-    eyebrow: "Có gì mới",
-    h1: "Các bản cập nhật VNBot",
-    releases: [
-      {
-        tag: desktopRelease.version,
-        title: "VNBot Desktop & 22 mẫu bot miễn phí",
-        items: [
-          "Toàn bộ 22 mẫu bot tiếng Việt trong Kho bot đều miễn phí trên VNBot Desktop.",
-          "Bổ sung bộ cài Windows (.msi không cần quyền Admin, .exe), macOS Universal (.dmg) và Linux (.AppImage, .deb).",
-          "Tự vận hành Docker Compose trên VPS Linux với tài khoản chưa có gói Cloud.",
-          "VNBot Cloud đang hoàn thiện hạ tầng và sẽ sớm ra mắt.",
-        ],
-      },
+  plugins: {
+    eyebrow: "Plugin", h1: "Dạy bot cách làm việc của nhóm bạn",
+    title: "Plugin cho VNBot", description: "Đóng gói một quy trình, dùng lại cho nhiều bot.",
+    sub: "Mẫu bot giúp bạn chọn vai trò. Plugin cho bot biết cách hoàn thành một việc cụ thể, từ nhận dữ liệu đến kiểm tra kết quả.",
+    cards: [
+      { title: "Dùng plugin có sẵn", text: "Mở Tích hợp → Plugin trong VNBot, tìm theo công việc rồi xem kỹ năng, kết nối và quyền cần dùng trước khi cài.", cta: "Xem ví dụ", href: "https://github.com/aikingcorp-spec/VNBot/tree/main/examples/plugins", external: true },
+      { title: "Nhờ bot soạn bản nháp", text: "Thử yêu cầu “Tạo plugin tổng hợp đơn từ CSV. Dùng ba đơn giả, báo dòng sai ngày và chờ tôi duyệt trước khi gửi.”", cta: "Cách đóng gói", href: "https://github.com/aikingcorp-spec/VNBot/blob/main/docs/build-a-plugin.md", external: true },
+      { title: "Chia sẻ với cộng đồng", text: "Gửi liên kết kho mã cùng một ví dụ có thể chạy thử. Nhóm VNBot sẽ xem xét trước khi đưa vào danh mục.", cta: "Gửi plugin", slug: "plugins/submit/" },
     ],
+    checklistTitle: "Ví dụ cho nhóm làm video",
+    checklist: ["Chọn tệp đầu vào và tỉ lệ khung hình.", "Dùng công cụ đã kết nối để dựng bản xem trước.", "Cho người phụ trách duyệt trước khi đăng."],
   },
+  submitPlugin: {
+    eyebrow: "Cộng đồng", h1: "Gửi plugin để xét duyệt", title: "Gửi plugin cho VNBot",
+    description: "Chuẩn bị kho mã và gửi liên kết cho nhóm VNBot.",
+    cards: [
+      { title: "Chuẩn bị kho mã", text: "Đặt plugin.json trong thư mục plugin. Thêm skills/<tên>/SKILL.md, mcp.json hoặc cả hai.", cta: "Xem mẫu", href: "https://github.com/aikingcorp-spec/VNBot/tree/main/examples/plugins", external: true },
+      { title: "Gửi liên kết kho", text: "Gửi tên plugin, liên kết GitHub, thư mục cần đọc và cách kiểm thử tới hello@vnbot.run. Bạn tự kiểm tra và gửi trong ứng dụng email.", cta: "Soạn email", href: "mailto:hello@vnbot.run?subject=VNBot%20Plugin" },
+    ],
+    checklistTitle: "Trước khi gửi", checklist: ["Bỏ khóa, thông tin khách hàng và tài liệu nội bộ.", "Ghi rõ quyền cần dùng và kết quả mong đợi với dữ liệu giả.", "Chỉ chia sẻ nội dung bạn có quyền phân phối."],
+  },
+  news: viNews,
   terms: {
     title: "Điều khoản sử dụng VNBot",
     description: "Điều khoản sử dụng phần mềm VNBot Desktop, bản tự vận hành và dịch vụ liên quan do AIKING phát hành.",
@@ -431,7 +437,7 @@ export const viPages = {
       },
       {
         title: "Cài đặt Desktop & xử lý SmartScreen / Gatekeeper",
-        text: "Tải đúng file cho Windows (.msi/.exe), macOS (.dmg) hoặc Linux (.AppImage/.deb) và làm theo hướng dẫn mở ứng dụng an toàn.",
+        text: "Tải đúng file cho Windows (.exe/.msi), macOS (.dmg) hoặc Linux (.AppImage/.deb) và làm theo hướng dẫn mở ứng dụng an toàn.",
         cta: "Tới mục Tải VNBot",
         slug: "#tai-ve",
       },
@@ -466,6 +472,7 @@ export const enPages = {
     { slug: "bang-gia/", label: "Pricing" },
     { slug: "doanh-nghiep/", label: "Business" },
     { slug: "tu-van-hanh/", label: "Self-hosting" },
+    { slug: "plugins/", label: "Plugins" },
     { slug: "co-gi-moi/", label: "What's new" },
   ],
   footer: {
@@ -474,6 +481,7 @@ export const enPages = {
       links: [
         { slug: "kho-bot/", label: "Kho bot" },
         { slug: "bang-gia/", label: "Pricing" },
+        { slug: "plugins/", label: "Plugins" },
         { slug: "co-gi-moi/", label: "What's new" },
         { slug: "support/", label: "Support" },
         { help: true, label: "Help" },
@@ -760,56 +768,58 @@ export const enPages = {
             ? "AIKING runs the cloud bot computer. Bots work while yours is off."
             : "Coming soon: AIKING runs the cloud bot computer so bots keep working while yours is off.",
         },
-        { name: "Your own server", text: "Self-host with Docker Compose on a Linux VPS or Hostinger Docker Manager, even with an account without a Cloud plan. You pay for hosting and manage the domain, updates and backups." },
+        { name: "Your own server", text: "Self-host with Docker Compose on a Linux VPS or Hostinger Docker Manager, even with an account without a Cloud plan. You manage the domain, SMTP, keys, data, backups and updates. Your own domain works independently of AIKING’s remote access portal." },
         { name: "Business", text: "AIKING deploys on your company's infrastructure." },
       ],
     },
     docker: {
       eyebrow: "Docker on Linux VPS",
       title: "Install VNBot with Docker Compose (no source code)",
-      sub: "You do not need to clone or build source code. Download only the two release files: docker-compose.yml and computer-network.sh.",
-      liveNote: "The commands below are prefilled with the active VNBot Server release URL.",
-      fallbackNote: "The commands below use the versioned VNBot Server release URLs. Review and fill in the 4 required variables in .env before starting.",
+      sub: "Compose pulls VNBot images by SHA-256 digest. For a development build from source, see the README. Before upgrading, back up your configuration, data and key volumes. Test recovery on a separate machine. Never downgrade PostgreSQL on an existing data volume.",
+      liveNote: serverRelease && `VNBot Server ${serverRelease.version}. Use both files from this release.`,
+      fallbackNote: "No verified Docker Compose release is available on this page yet. Wait before renting a VPS or deploying. You can use VNBot Desktop or open the HTTPS address provided by your administrator.",
       steps: [
         {
           title: "1. Create a folder and download release files",
-          text: "On a Linux VPS (Ubuntu / Debian with Docker Engine & Docker Compose v2), create a directory and download docker-compose.yml and computer-network.sh:",
+          text: "Use a Linux server with Docker Engine 26 or later, Compose v2 and iptables. Start in a new directory for a fresh install. Stop if either download fails.",
         },
         {
           title: "2. Create .env with the 4 required variables",
-          text: "Point an A record for your hostname (such as bot.example.com) to the VPS IPv4 address, allow ports 80 and 443, and write .env:",
+          text: "Point the hostname to your VPS and allow ports 80 and 443. Replace the sample values in .env. Stop here if you lack SMTP. This Compose release disables password sign-in.",
         },
         {
-          title: "3. Run the firewall script and start Docker",
-          text: "Run computer-network.sh as root (requires Linux Docker Engine with iptables) to isolate the bot computer container network, then start services:",
+          title: "3. Verify the files and start VNBot",
+          text: "The command checks each file against its SHA-256 digest before use. It asks for administrator privileges to set up the bot browser firewall, then starts VNBot. Stop if verification fails.",
         },
         {
           title: "4. Verify containers and health",
-          text: "Confirm the services are running and the internal /health check returns HTTP 200 before signing in at your HTTPS domain:",
+          text: "Compare the api image with the downloaded Compose file. Once /health returns 200, open your HTTPS domain and test sign-in with the owner email.",
         },
       ],
     },
     help: "Want someone to install it? Ask AIKING about Business.",
   },
-  news: {
-    pending: "19",
-    title: "What's new in VNBot",
-    description: "The latest changes in VNBot.",
-    eyebrow: "What's new",
-    h1: "VNBot release notes",
-    releases: [
-      {
-        tag: desktopRelease.version,
-        title: "VNBot Desktop & 22 free bot templates",
-        items: [
-          "All 22 Vietnamese role bots in Kho bot are now free on VNBot Desktop.",
-          "Installers available for Windows (.msi without admin, .exe), macOS Universal (.dmg), and Linux (.AppImage, .deb).",
-          "Self-host with Docker Compose on a Linux VPS even with an account without a Cloud plan.",
-          "VNBot Cloud commercial plans are marked Coming soon.",
-        ],
-      },
+  plugins: {
+    eyebrow: "Plugins", h1: "Teach a bot how your team works", title: "VNBot plugins",
+    description: "Package a repeatable workflow for your bots.",
+    sub: "A template gives a bot a role. A plugin describes a specific job and how to check its results.",
+    cards: [
+      { title: "Use a plugin", text: "In Integrations, find a plugin by task and review its skills, connections and permissions.", cta: "See examples", href: "https://github.com/aikingcorp-spec/VNBot/tree/main/examples/plugins", external: true },
+      { title: "Draft with a bot", text: "Try asking for a CSV order report plugin. Include three sample orders, flag invalid dates and wait for review before sending.", cta: "Packaging guide", href: "https://github.com/aikingcorp-spec/VNBot/blob/main/docs/build-a-plugin.md", external: true },
+      { title: "Share your work", text: "Send a repository link with a repeatable test for review before listing.", cta: "Submit a plugin", slug: "plugins/submit/" },
     ],
+    checklistTitle: "Example video workflow", checklist: ["Select a file and an aspect ratio.", "Render a preview with a connected tool.", "Get approval before publishing."],
   },
+  submitPlugin: {
+    eyebrow: "Community", h1: "Submit a plugin for review", title: "Submit a VNBot plugin",
+    description: "Prepare a repository and send the team a link.",
+    cards: [
+      { title: "Prepare your repository", text: "Include plugin.json and skills/<name>/SKILL.md, mcp.json or both.", cta: "See examples", href: "https://github.com/aikingcorp-spec/VNBot/tree/main/examples/plugins", external: true },
+      { title: "Send a repository link", text: "Send the name, GitHub URL, subdirectory and test instructions to hello@vnbot.run. Review and send the message in your email client.", cta: "Draft email", href: "mailto:hello@vnbot.run?subject=VNBot%20Plugin" },
+    ],
+    checklistTitle: "Before submitting", checklist: ["Remove credentials, customer data and internal documents.", "Describe permissions and expected results using synthetic data.", "Only share content you may distribute."],
+  },
+  news: enNews,
   terms: {
     title: "VNBot Terms of Service",
     description: "Terms of service for VNBot Desktop, self-hosted deployments, and vnbot.run services published by AIKING.",
@@ -910,7 +920,7 @@ export const enPages = {
       },
       {
         title: "Desktop Install & SmartScreen / Gatekeeper",
-        text: "Download Windows (.msi/.exe), macOS (.dmg), or Linux (.AppImage/.deb) and follow the safe opening instructions.",
+        text: "Download Windows (.exe/.msi), macOS (.dmg), or Linux (.AppImage/.deb) and follow the safe opening instructions.",
         cta: "Go to Downloads",
         slug: "#tai-ve",
       },

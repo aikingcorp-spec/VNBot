@@ -9,7 +9,9 @@ const settingsScreens = new Set([
   "billing",
   "benefits",
   "account",
+  "agent-import",
   "ai-data-sharing",
+  "app-icon",
   "approval-rule-add",
   "approvals",
   "archived-bots",
@@ -17,6 +19,7 @@ const settingsScreens = new Set([
   "bot-templates",
   "change-password",
   "computers",
+  "feedback",
   "general",
   "integration-setup",
   "integrations",
@@ -29,7 +32,6 @@ const settingsScreens = new Set([
   "model-settings",
   "models",
   "organization",
-  "organization-members",
   "plugin",
   "profile",
   "signup-survey",
@@ -39,6 +41,8 @@ const settingsScreens = new Set([
   "spaces",
   "spending-limit",
   "team-conversation",
+  "this-phone",
+  "tool-source",
   "vault",
   "voice",
   "wallet",
@@ -78,7 +82,7 @@ export function openFromSettingsSheet(router: { push(href: Href): void }, href: 
   router.push(href);
 }
 
-/** The screen a link (`rakazo:///models`, `rakazo://models` or `/models`) opens. */
+/** The screen a link (`vnbot:///models`, `vnbot://models` or `/models`) opens. */
 export function linkScreen(link: string): string {
   return (
     link

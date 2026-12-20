@@ -31,7 +31,28 @@ it.each([
       const bytes = Buffer.from(identity[field]!, "base64");
       expect(bytes.length).toBeLessThanOrEqual(MAX_AVATAR_BYTES);
       expect(await sharp(bytes).metadata()).toMatchObject({ width, height: width, format: "png" });
+      // The corner outside the drawn body stays clear, not a white square on a dark lock screen.
+      const { data } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      expect(data[3]).toBe(0);
     }
+  },
+);
+
+it.each([
+  { style: "organic", avatarSet: "organic", color: "#FF5EB1" },
+  { style: "shape", avatarSet: null, color: "#8B5CF6::shape_3" },
+  { style: "logo", avatarSet: "rakazo", color: "#14b8a6" },
+])(
+  "shows the same VNBot mascot on light and dark pages for a saved $style avatar",
+  async ({ avatarSet, color }) => {
+    const bot = { id: "agent-page", name: "Ada", color, avatarSet };
+    const push = await notificationIdentity(bot);
+    const watch = await notificationIdentity(bot, "dark");
+    const mascot = await notificationIdentity({ ...bot, avatarSet: "vnbot" });
+    expect(mascot.avatar).toBeTruthy();
+    expect(push).toEqual(mascot);
+    expect(watch).toEqual(mascot);
+    expect(await notificationIdentity(bot)).toEqual(push);
   },
 );
 
