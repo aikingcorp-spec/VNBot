@@ -42,13 +42,11 @@ describe("remote MCP URL policy", () => {
 
   it("blocks private hosts by default", async () => {
     await expect(assertSafeRemoteUrl("https://10.0.0.8/mcp", publicResolver)).rejects.toThrow(
-      "Connector URL targets a private host. Set MCP_ALLOW_PRIVATE_ENDPOINT=true on the API and worker to allow it.",
+      "Không thể kết nối đến máy chủ trong mạng riêng.",
     );
     await expect(
       assertSafeRemoteUrl("http://192.168.1.20:3927/mcp", publicResolver),
-    ).rejects.toThrow(
-      "Connector URL must use HTTPS. Set MCP_ALLOW_PRIVATE_ENDPOINT=true on the API and worker to allow it.",
-    );
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     await expect(
       assertSafeRemoteUrl("https://host.docker.internal/mcp", publicResolver),
     ).rejects.toThrow(/private host/i);
@@ -57,10 +55,10 @@ describe("remote MCP URL policy", () => {
     );
   });
 
-  it("offers the private-endpoint setting only where it decides the outcome before DNS", async () => {
-    const hint = "Set MCP_ALLOW_PRIVATE_ENDPOINT=true on the API and worker to allow it.";
+  it("refuses loopback without exposing deployment settings", async () => {
+    const refusal = /^Không thể kết nối đến máy chủ trong mạng riêng\.$/;
     for (const raw of ["http://localhost:3927/mcp", "http://127.0.0.1:3927/mcp"]) {
-      await expect(assertSafeRemoteUrl(raw, publicResolver)).rejects.toThrow(hint);
+      await expect(assertSafeRemoteUrl(raw, publicResolver)).rejects.toThrow(refusal);
     }
     // A private-looking name can still resolve to a public address, which the setting does not allow over HTTP.
     await expect(assertSafeRemoteUrl("http://mcp.internal/mcp", publicResolver)).rejects.toThrow(
@@ -292,7 +290,7 @@ describe("remote MCP URL policy", () => {
   it("still rejects raw Tailscale CGNAT IP literals", async () => {
     await expect(
       assertSafeRemoteUrl("https://100.64.1.2/openapi.json", publicResolver),
-    ).rejects.toThrow(/private host/i);
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
   });
 
   it("rejects MagicDNS hosts that resolve outside Tailscale CGNAT", async () => {

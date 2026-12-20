@@ -2,7 +2,7 @@ import { createRouterClient } from "@orpc/server";
 import { BillingEmulator } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb } from "@rakazo/db";
+import { asSystem, createDb, withSecurityRequest } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createBillingService } from "../billing/billing.js";
 import type { CreditCode } from "../billing/credit-codes.js";
@@ -57,6 +57,34 @@ dbTests("access grants", () => {
     await prisma.user.deleteMany({ where: { id: { in: users } } });
     await db.prisma.$disconnect();
     await db.pool.end();
+  });
+
+  it("limits guesses across Spaces and addresses before looking up a credit code", async () => {
+    const first = await signUp("guess");
+    const second = await signUp("other");
+    const spaceId = "another-" + stamp;
+    await prisma.space.create({
+      data: { id: spaceId, organizationId: first.spaceId, name: "Second" },
+    });
+    const router = createRouter({ prisma: db.prisma, billing: service, env: {} } as RouterDeps);
+    const guess = (actor: Actor, ip: string) =>
+      withSecurityRequest({ ip }, () =>
+        createRouterClient(router, { context: { actor } }).billing.redeemCreditCode({
+          code: "INVALID",
+        }),
+      );
+    const ip = "2001:db8:" + process.pid.toString(16).slice(-4) + "::1";
+    for (let i = 0; i < 10; i++)
+      await expect(guess(first, ip)).rejects.toMatchObject({ kind: "NOT_FOUND" });
+    for (const attempt of [
+      () => guess({ ...first, spaceId }, "192.0.2.1"),
+      () => guess(second, ip),
+    ])
+      await expect(attempt()).rejects.toMatchObject({
+        kind: "TOO_MANY_REQUESTS",
+        message: expect.stringContaining("thử lại sau"),
+      });
+    await expect(guess(second, "192.0.2.2")).rejects.toMatchObject({ kind: "NOT_FOUND" });
   });
 
   it("reserves grant listing, creation and revocation for deployment admins", async () => {

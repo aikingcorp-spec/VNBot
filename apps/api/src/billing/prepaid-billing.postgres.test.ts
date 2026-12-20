@@ -25,7 +25,9 @@ import {
   sandboxAllowancePlan,
   spaceHasModelAccess,
   speechAllowancePlan,
+  withSecurityRequest,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AdminContext } from "../cli/admin/admin-command.js";
 import {
@@ -158,6 +160,62 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       scheduleLifecycleEmail: async (kind, target, _dueAt, options) => {
         scheduledEmails.push({ kind, userId: target.userId, claimKey: options?.claimKey });
       },
+    });
+  });
+
+  it("shares a send budget across tenants and API instances until midnight in Vietnam", async () => {
+    const owners = await Promise.all(["a", "b", "c"].map((id) => createTenant("budget-" + id)));
+    const send = vi.fn(async () => {});
+    const issue = (i: number) =>
+      withSecurityRequest({ ip: "192.0.2." + (i + 10) }, () =>
+        createBillingService({
+          prisma,
+          provider: sepay,
+          webOrigin: "https://example.test",
+          phoneVerification: { describe: phoneSender.describe, send },
+          phoneVerificationDailyLimit: 1,
+        }).requestTrialCode(owners[i]!.actor, "095000001" + i),
+      );
+    const warn = vi.spyOn(getLogger(), "warn");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2099-03-02T16:59:59Z"));
+      const attempts = await Promise.allSettled([issue(0), issue(1)]);
+      expect(attempts.filter((a) => a.status === "fulfilled")).toHaveLength(1);
+      await expect(issue(2)).rejects.toMatchObject({
+        kind: "TOO_MANY_REQUESTS",
+        message: "Hệ thống tạm hết lượt gửi mã hôm nay, thử lại sau",
+      });
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(
+        warn.mock.calls.filter(([message]) => message === "Daily phone verification limit reached"),
+      ).toEqual([["Daily phone verification limit reached"]]);
+      vi.setSystemTime(new Date("2099-03-02T17:00:00Z"));
+      await issue(2);
+      expect(send).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      warn.mockRestore();
+    }
+  });
+
+  it("limits trial requests by IP across accounts for an hour", async () => {
+    const a = await createTenant("ip-a"),
+      b = await createTenant("ip-b");
+    const limited = createBillingService({
+      prisma,
+      provider: sepay,
+      webOrigin: "https://example.test",
+      phoneVerification: phoneSender,
+      phoneVerificationIpHourlyLimit: 1,
+    });
+    const issue = (actor: Actor, ip: string) =>
+      withSecurityRequest({ ip }, () => limited.requestTrialCode(actor, "invalid"));
+    const ip = "2001:db8:" + process.pid.toString(16).slice(-4) + "::5";
+    await expect(issue(a.actor, ip)).rejects.toMatchObject({ code: "PHONE_NUMBER_INVALID" });
+    await expect(issue(b.actor, ip)).rejects.toMatchObject({ kind: "TOO_MANY_REQUESTS" });
+    await expect(issue(b.actor, "192.0.2.55")).rejects.toMatchObject({
+      code: "PHONE_NUMBER_INVALID",
     });
   });
 

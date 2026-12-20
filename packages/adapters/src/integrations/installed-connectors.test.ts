@@ -2940,8 +2940,7 @@ describe("private installed connectors", () => {
     await expect(execute("member-1")).resolves.toEqual([
       {
         type: "error",
-        message:
-          "Connector URL must use HTTPS. Set MCP_ALLOW_PRIVATE_ENDPOINT=true on the API and worker to allow it.",
+        message: "Không thể kết nối đến máy chủ trong mạng riêng.",
       },
     ]);
     await expect(execute("member-1", true)).resolves.toMatchObject([{ type: "result" }]);
