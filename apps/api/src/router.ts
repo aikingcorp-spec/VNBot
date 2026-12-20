@@ -18,6 +18,7 @@ import type {
   ComputerSignInClient,
   ConnectorRegistry,
   createPageRevisions,
+  DeploymentMessagingSettings,
   EncryptedSecretStore,
   Experiments,
   FaviconResolver,
@@ -34,6 +35,7 @@ import type {
   MessagingInstallations,
   PersonalCliHostCheck,
   PersonalCliProber,
+  PersonalLinqInstallations,
   PhoneCallService,
   PiOAuthLogins,
   PlanLimitsReader,
@@ -205,6 +207,9 @@ export interface RouterDeps {
   artifacts: ArtifactStore;
   dataDir: string;
   messagingInstallations?: MessagingInstallations;
+  deploymentMessagingSettings?: DeploymentMessagingSettings;
+  personalLinq?: PersonalLinqInstallations;
+  messagingWebhookOrigin?: string;
   /** Sends replies to the chat apps people message from; absent without one. */
   messagingDelivery?: MessagingDelivery;
   messaging?: {
@@ -244,6 +249,8 @@ export interface RouterDeps {
     /** Labs features this deployment turns on for every account. */
     deploymentLabs?: LabFeature[];
     phoneCallsEnabled?: boolean;
+    /** Desktop apps can get notifications while closed. */
+    desktopPushEnabled?: boolean;
     phoneCallRingSeconds?: number;
     maxUploadSizeBytes?: number;
     maxAttachmentsPerMessage?: number;
@@ -339,6 +346,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     botApi: env.botApi,
     deploymentVoice: env.deploymentVoice,
     phoneCallsEnabled: env.phoneCallsEnabled,
+    desktopPushEnabled: Boolean(env.apnsVoip),
     phoneCallRingSeconds: env.phoneCallRingSeconds,
     navLinks: env.navLinks,
     adminEmails: env.adminEmails,

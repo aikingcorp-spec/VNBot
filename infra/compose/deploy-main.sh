@@ -111,15 +111,30 @@ use_revision_image() {
     # Official sha- tags are reserved for verified self-host releases. Forks retain their tags.
     local prefix=sha
     if [[ "${RAKAZO_DEPLOY_IMAGE}" == ghcr.io/aikingcorp-spec/vnbot/app ]]; then prefix=build; fi
-    published="${RAKAZO_DEPLOY_IMAGE}:${prefix}-${revision}"
-    if timeout --kill-after=30s "${PULL_TIMEOUT}" sudo docker pull --quiet "${published}" >/dev/null; then
+    local multi="${RAKAZO_DEPLOY_IMAGE}:${prefix}-${revision}"
+    local -a images=("${multi}")
+    # Launcher rollouts and their rollbacks can target commits with only a cloud tag.
+    if [[ "${prefix}" == sha && -n "${RAKAZO_DEPLOY_REVISION:-}" && "$(uname -m)" == x86_64 ]]; then
+      images=("${RAKAZO_DEPLOY_IMAGE}:cloud-amd64-${revision}" "${multi}")
+    fi
+    # The child shell tries both tags under one pull deadline.
+    # shellcheck disable=SC2016
+    if published="$(timeout --kill-after=30s "${PULL_TIMEOUT}" bash -c '
+      for image in "$@"; do
+        if sudo docker pull --quiet "$image" >/dev/null; then
+          echo "$image"
+          exit 0
+        fi
+      done
+      exit 1
+    ' pull "${images[@]}")"; then
       sudo docker tag "${published}" "${app_image}"
-      # Drop the pulled tag; the image stays as the app image, so these tags never pile up.
+      # Drop the commit tag; the image stays as the app image, so these tags never pile up.
       sudo docker rmi "${published}" >/dev/null || true
       echo "Using the published image ${published}."
       return 0
     fi
-    echo "::warning::Could not pull ${published}; building ${revision} on this host instead, with the default email copy." >&2
+    echo "::warning::Could not pull ${images[*]}; building ${revision} on this host instead, with the default email copy." >&2
   fi
   compose "${limit}" build --build-arg "GIT_SHA=${revision}"
 }

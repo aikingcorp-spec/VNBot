@@ -84,3 +84,23 @@ export function writeRightPanelState(key: string, panel: Panel, routineId?: stri
     // Restricted storage must not prevent opening or closing the panel.
   }
 }
+
+export function chatSettingsOpener(
+  userId: string | undefined,
+  currentSpaceId: string | undefined,
+  rightPanel: Pick<import("./use-right-panel").RightPanel, "openPanelInChat">,
+  openSpaceChat: (spaceId: string, path: string) => void,
+  navigate: (path: string) => void,
+) {
+  return function openChatSettings(kind: "bot" | "group", id: string, spaceId = currentSpaceId) {
+    const destKey = userId && spaceId ? rightPanelStorageKey(userId, spaceId, kind, id) : null;
+    const nextPanel = kind === "bot" ? "settings" : "group-settings";
+    const path = kind === "bot" ? `/app/${id}` : `/app/g/${id}`;
+    if (spaceId && spaceId !== currentSpaceId) {
+      if (destKey) writeRightPanelState(destKey, nextPanel);
+      openSpaceChat(spaceId, path);
+      return;
+    }
+    rightPanel.openPanelInChat(destKey, nextPanel, () => navigate(path));
+  };
+}

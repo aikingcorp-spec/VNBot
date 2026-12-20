@@ -376,7 +376,7 @@ export const en = {
       name: "Your computer",
       price: "Free",
       text: "Install the desktop app on a personal computer and use the AI account you already have. Bots work while your machine is on.",
-      points: ["Windows (.msi/.exe), macOS, Linux", "Data stays on your machine", "22 free Vietnamese bot templates"],
+      points: ["Windows (.exe/.msi), macOS, Linux", "Data stays on your machine", "22 free Vietnamese bot templates"],
     },
     cloud: CLOUD_COMMERCIAL_ENABLED
       ? {
@@ -402,12 +402,14 @@ export const en = {
       slug: "tu-van-hanh/",
     },
   },
+  partners: { title: "VNBot partners" },
   news: {
     eyebrow: "Always something new",
     title: "VNBot release notes",
     items: [
-      { tag: desktopRelease.version, text: "All 22 Vietnamese bot templates are free on VNBot Desktop." },
-      { tag: desktopRelease.version, text: "Installers for Windows (.msi, .exe), macOS Universal (.dmg), and Linux (.AppImage, .deb)." },
+      { tag: desktopRelease.version, text: "Install plugins, import plugins from GitHub and give bots their own skills." },
+      { tag: desktopRelease.version, text: "Install and sign in to Antigravity inside the app, no Terminal needed." },
+      { tag: desktopRelease.version, text: "Share pages across Spaces, per-bot API keys and bot files up to 50 MiB." },
     ],
     more: "See everything",
     pending: "19",

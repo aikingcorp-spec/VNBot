@@ -180,6 +180,7 @@ export function desktopScreenFactory(
 }
 
 export type LiveWindowTarget = {
+  windowId?: string;
   appId: string;
   pid: number;
   signal: AbortSignal;
@@ -240,6 +241,7 @@ export function createDesktopHostScreen(options: {
       scope: {
         ...scope,
         pid: target.pid,
+        windowId: target.windowId,
         application: target.application,
         signal: AbortSignal.any([scope.signal, target.signal]),
       },

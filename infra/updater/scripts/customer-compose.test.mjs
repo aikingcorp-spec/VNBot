@@ -136,3 +136,11 @@ test("a candidate needs verified digests for all images before contacting the re
     );
   }
 });
+
+test("every network a customer service joins is declared in the release", () => {
+  const { networks = {} } = parse(release);
+  for (const [name, service] of Object.entries(services)) {
+    const joined = Array.isArray(service.networks) ? service.networks : Object.keys(service.networks ?? {});
+    for (const network of joined) assert.ok(network in networks, `${name} joins undeclared network ${network}`);
+  }
+});

@@ -107,7 +107,7 @@ function clientFor(probe: ProductUpdateProbe | null, owner: boolean, legacyOwner
       productUpdate: probe,
       prisma: {
         space: { findUnique: async () => ({ pausedAt: null }) },
-        user: { findFirst: vi.fn(async () => ({ id: "owner" })) },
+        member: { findFirst: vi.fn(async () => ({ userId: "owner", role: "owner" })) },
       },
     } as unknown as RouterDeps),
     {

@@ -16,7 +16,7 @@ test("renders the real logo in every requested pose in both themes", async ({ pa
   page.on("pageerror", (error) => errors.push(error.message));
   for (const theme of ["dark", "light"]) {
     await page.goto(`/e2e/fixtures/logo-avatars.html?theme=${theme}`);
-    await expect(page.getByRole("img", { name: "Official Rakazo logo" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "VNBot icon" })).toBeVisible();
     const cards = page.getByRole("region", { name: "Requested expressions" });
     for (const label of ["Idle", "Reading", "Writing", "Thinking", "Computer use"]) {
       await expect(cards.getByRole("img", { name: label, exact: true })).toBeVisible();
@@ -34,7 +34,8 @@ test("renders the real logo in every requested pose in both themes", async ({ pa
       );
     expect(smallAnimations).toEqual([]);
     await expect(page.locator(".rakazo-bot-avatar-picture img")).toBeVisible();
-    await expect(page.locator(".rakazo-shape-avatar")).toBeVisible();
+    await expect(page.locator('[data-vnbot-shape="ran"]')).toBeVisible();
+    await expect(page.locator(".rakazo-shape-avatar")).toHaveCount(0);
     await captureScreenshot(page, testInfo, `logo-avatar-study-${theme}`);
   }
   expect(errors).toEqual([]);
@@ -807,11 +808,19 @@ test("seed colours persist through rerenders and reloads at actual avatar sizes"
 }, testInfo) => {
   for (const theme of ["light", "dark"]) {
     await page.goto(`/e2e/fixtures/logo-avatars.html?seeded=1&count=18&theme=${theme}`);
-    const avatars = page.getByTestId("seeded-fleet").locator(".rakazo-logo-avatar");
+    const avatars = page.getByTestId("seeded-fleet").locator("[data-vnbot-avatar]");
     await expect(avatars).toHaveCount(72);
-    const before = await avatars.evaluateAll((nodes) =>
-      nodes.map((node) => node.getAttribute("data-color")),
-    );
+    await expect(page.locator(".rakazo-logo-avatar")).toHaveCount(0);
+    expect(
+      await avatars.evaluateAll((nodes) =>
+        [...new Set(nodes.map((node) => node.getAttribute("data-vnbot-shape")))].sort(),
+      ),
+    ).toEqual(["aodai", "chung", "non", "ran", "sen"]);
+    const colors = () =>
+      avatars.evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).getPropertyValue("--body")),
+      );
+    const before = await colors();
     // Seeds pick from the shared palette, so 18 bots can share colours but never all one.
     for (const color of before) expect(BOT_COLORS).toContain(color);
     expect(new Set(before).size).toBeGreaterThan(1);
@@ -819,14 +828,10 @@ test("seed colours persist through rerenders and reloads at actual avatar sizes"
       expect(new Set(before.slice(index * 4, index * 4 + 4)).size).toBe(1);
     await page.getByRole("button", { name: "Rerender fleet" }).click();
     await expect(page.locator("main")).toHaveAttribute("data-renders", "1");
-    expect(
-      await avatars.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-color"))),
-    ).toEqual(before);
+    expect(await colors()).toEqual(before);
     await page.reload();
     await expect(avatars).toHaveCount(72);
-    expect(
-      await avatars.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-color"))),
-    ).toEqual(before);
+    expect(await colors()).toEqual(before);
     await captureScreenshot(page, testInfo, `seeded-avatar-colours-${theme}`);
   }
 });

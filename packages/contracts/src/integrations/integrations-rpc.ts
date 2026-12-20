@@ -30,14 +30,18 @@ import {
   McpServerConfigInput,
   McpServerSchema,
   McpSourcePresetSchema,
+  McpToolNamesSchema,
 } from "./mcp.js";
 import { McpCapturesLoopbackSchema, McpOAuthClientKindSchema } from "./mcp-oauth-return.js";
 import {
+  DeploymentMessagingProviderSchema,
   MessagingAgentConnectionSchema,
   MessagingChannelMembershipSchema,
   MessagingInstallationsStatusSchema,
   MessagingLinkedIdentitySchema,
   MessagingStatusSchema,
+  PersonalLinqConnectionSchema,
+  PersonalLinqProviderSchema,
 } from "./messaging.js";
 import {
   CapabilityInstallSchema,
@@ -269,6 +273,15 @@ export const integrationsRpc = {
       test: oc.input(z.object({ id: Id })).output(McpServerSchema),
       /** The server's tools, listed as `test` does, to set each one's approval. */
       tools: oc.input(z.object({ id: Id })).output(z.array(AppPermissionToolSchema)),
+      organizationTools: oc
+        .input(
+          z.object({
+            id: Id,
+            expectedRevision: z.number().int().positive(),
+            tools: McpToolNamesSchema.max(10000).nullable(),
+          }),
+        )
+        .output(z.object({ ok: z.literal(true) })),
       /** Which agents can use the server: all of them, or only `botIds`. */
       agents: oc
         .input(z.object({ id: Id }).merge(McpServerAccessInput))
@@ -295,7 +308,7 @@ export const integrationsRpc = {
               z.object({
                 serverId: Id,
                 allowAllTools: z.boolean().default(true),
-                allowedTools: z.array(z.string().min(1).max(200)).max(500).default([]),
+                allowedTools: McpToolNamesSchema.max(500).default([]),
               }),
             ),
           }),
@@ -455,6 +468,60 @@ export const integrationsRpc = {
         .input(z.object({ connectionId: Id, accept: z.boolean() }))
         .output(MessagingAgentConnectionSchema),
       revoke: oc.input(z.object({ connectionId: Id })).output(z.object({ ok: z.literal(true) })),
+    },
+    /** User-owned BYO Linq connections (iMessage/SMS and WhatsApp). */
+    personal: {
+      list: oc.output(
+        z.object({
+          available: z.boolean(),
+          connections: z.array(PersonalLinqConnectionSchema),
+        }),
+      ),
+      prepare: oc
+        .input(z.object({ provider: PersonalLinqProviderSchema }))
+        .output(z.object({ id: z.string(), webhookUrl: z.string() })),
+      save: oc
+        .input(
+          z.object({
+            id: z.string().optional(),
+            provider: PersonalLinqProviderSchema,
+            botId: Id,
+            apiKey: z.string().trim().min(1).max(16_384),
+            signingSecret: z.string().trim().min(1).max(16_384),
+            phoneNumber: z.string().trim().min(1).max(64),
+            allowedMarkets: z.union([z.string(), z.array(z.string())]).optional(),
+          }),
+        )
+        .output(PersonalLinqConnectionSchema),
+      remove: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
+    },
+    /** Server admins and messaging managers: live DB-backed deployment messaging configuration (no .env edits or restarts). */
+    deployment: {
+      list: oc.output(
+        z.object({
+          available: z.boolean(),
+          providers: z.array(DeploymentMessagingProviderSchema),
+        }),
+      ),
+      save: oc
+        .input(
+          z.object({
+            provider: z.string().trim().min(1).max(64),
+            config: z.record(z.string(), z.unknown()),
+          }),
+        )
+        .output(DeploymentMessagingProviderSchema),
+      setEnabled: oc
+        .input(
+          z.object({
+            provider: z.string().trim().min(1).max(64),
+            enabled: z.boolean(),
+          }),
+        )
+        .output(DeploymentMessagingProviderSchema),
+      remove: oc
+        .input(z.object({ provider: z.string().trim().min(1).max(64) }))
+        .output(z.object({ ok: z.literal(true) })),
     },
   },
   approvalRules: {

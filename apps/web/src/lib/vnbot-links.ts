@@ -1,3 +1,7 @@
+import { DESKTOP_INSTALLERS_PAGE } from "@rakazo/contracts";
+
+export { VNBOT_HELP } from "@rakazo/core";
+
 /**
  * External VNBot links shown in the UI. One place, so marketing can move a
  * form without a code search. `VITE_VNBOT_CONTACT_URL` overrides the default
@@ -27,15 +31,14 @@ export const VNBOT_COMMUNITY_URL = httpsUrl(
   "https://zalo.me/g/qd14ki3pghxb5u3enjxh",
 );
 
-export const VNBOT_DOCS_URL = "https://vnbot.run/help/";
 export const VNBOT_SUPPORT_URL = "https://vnbot.run/support/";
 export const VNBOT_DOWNLOAD_URL = httpsUrl(
   import.meta.env.VITE_DOWNLOAD_URL,
-  "https://vnbot.run/#tai-ve",
+  DESKTOP_INSTALLERS_PAGE,
 );
 export const VNBOT_DOWNLOAD_EN_URL = httpsUrl(
   import.meta.env.VITE_DOWNLOAD_URL ?? import.meta.env.VITE_DOWNLOAD_EN_URL,
-  "https://vnbot.run/en/#tai-ve",
+  DESKTOP_INSTALLERS_PAGE,
 );
 
 export function vnbotDownloadUrl(locale?: string): string {

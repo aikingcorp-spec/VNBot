@@ -312,7 +312,7 @@ it("reads and writes only avatars that are on screen, and looks up their parts o
     reads.add(this);
     return box;
   });
-  const lookups = vi.spyOn(SVGSVGElement.prototype, "querySelectorAll");
+  const lookups = vi.spyOn(HTMLDivElement.prototype, "querySelectorAll");
   const [near, away] = render(
     <>
       {eachSet[0]}
@@ -321,7 +321,12 @@ it("reads and writes only avatars that are on screen, and looks up their parts o
   );
   act(() =>
     report(
-      [{ target: away!, isIntersecting: false } as unknown as IntersectionObserverEntry],
+      [
+        {
+          target: away!.closest("[data-logo-layer]")!,
+          isIntersecting: false,
+        } as unknown as IntersectionObserverEntry,
+      ],
       {} as IntersectionObserver,
     ),
   );
@@ -329,14 +334,19 @@ it("reads and writes only avatars that are on screen, and looks up their parts o
   reads.clear();
   movePointer(120, 18);
   movePointer(122, 20);
-  expect(reads.has(near!)).toBe(true);
-  expect(reads.has(away!)).toBe(false);
+  expect(reads.has(near!.closest("[data-logo-layer]")!)).toBe(true);
+  expect(reads.has(away!.closest("[data-logo-layer]")!)).toBe(false);
   expect(turned(away!)).toBe(false);
   expect(lookups.mock.calls.length).toBe(registered);
   // Back on screen, it turns toward the resting pointer at once.
   act(() =>
     report(
-      [{ target: away!, isIntersecting: true } as unknown as IntersectionObserverEntry],
+      [
+        {
+          target: away!.closest("[data-logo-layer]")!,
+          isIntersecting: true,
+        } as unknown as IntersectionObserverEntry,
+      ],
       {} as IntersectionObserver,
     ),
   );

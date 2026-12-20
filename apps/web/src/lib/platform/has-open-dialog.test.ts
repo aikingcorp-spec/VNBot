@@ -21,3 +21,10 @@ it("ignores closed native dialogs and includes menus only when requested", () =>
   expect(hasOpenDialog()).toBe(false);
   expect(hasOpenDialog(document, true)).toBe(true);
 });
+
+it("ignores a closing quote editor while still detecting another open dialog", () => {
+  document.body.innerHTML = '<div role="dialog" data-closed></div>';
+  expect(hasOpenDialog(document, true)).toBe(false);
+  document.body.innerHTML += '<div role="dialog" data-open></div>';
+  expect(hasOpenDialog(document, true)).toBe(true);
+});

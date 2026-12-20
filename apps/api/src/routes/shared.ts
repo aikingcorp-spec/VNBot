@@ -7,7 +7,6 @@ import {
   hasHostedModelCredits,
   hostCredentialSource,
   mcpStdioAvailable,
-  memberHoldsUnspentCreditGrant,
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
@@ -23,8 +22,17 @@ import {
   resolveBotAvatarSet,
   resolveLabs,
 } from "@rakazo/contracts";
+import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@rakazo/core";
+import type { ThreadEvents } from "@rakazo/db";
 import { chatPreferencesSelect, isSpaceOrganizationOwner, machineOwnerUserId } from "@rakazo/db";
-import { isAdmin, isHostedCentralPortal, isLocalMcpAdmin } from "../auth/admins.js";
+import {
+  adminSelect,
+  hasServerAdmin,
+  isHostedCentralPortal,
+  isLocalMcpAdmin,
+  isVerifiedAdmin,
+  serverAdminSetup,
+} from "../auth/admins.js";
 import {
   effectiveSandboxProvider,
   teamComputerConfigured,
@@ -41,18 +49,23 @@ function hostCredentials(active: boolean, provider: string) {
 }
 
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
-  const [user, setup, admin, localMcpAdmin, ownerUserId, guestOnly, meetingsEnabled] =
+  const admins = deps.env.adminEmails ?? [];
+  const [user, setup, localMcpAdmin, ownerUserId, guestOnly, meetingsEnabled, configured] =
     await Promise.all([
       deps.prisma.user.findUniqueOrThrow({
         where: { id: actor.userId },
         select: {
-          email: true,
+          ...adminSelect,
+          createdAt: true,
+          dismissedChangelogIds: true,
+          trialModelPicker: true,
           name: true,
           timezone: true,
           locale: true,
           botAvatarSet: true,
           ...chatPreferencesSelect,
           notificationSounds: true,
+          unifiedInbox: true,
           labs: true,
           signupSurvey: { select: { userId: true } },
           signupSurface: true,
@@ -60,16 +73,17 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
         },
       }),
       modelSetup(deps, actor),
-      isAdmin(deps, actor.userId),
       isLocalMcpAdmin(deps, actor.userId),
-      typeof deps.prisma.user?.findFirst === "function"
+      typeof deps.prisma.member?.findFirst === "function"
         ? machineOwnerUserId(deps.prisma)
         : Promise.resolve(null),
       typeof deps.prisma.member?.findMany === "function"
         ? isGuestOnlyUser(deps.prisma, actor.userId)
         : Promise.resolve(false),
       deps.meetings?.visible(actor),
+      hasServerAdmin(deps.prisma, admins),
     ]);
+  const admin = isVerifiedAdmin(admins, user);
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   const choiceOwner =
@@ -78,7 +92,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     (await isSpaceOrganizationOwner(deps.prisma, actor));
   const nativeHostBridge =
     sandboxProvider === "none" && deps.env.nativeHostBridge === true && choiceOwner;
-  const localHostOwner = ownerUserId === null ? true : ownerUserId === actor.userId;
+  const localHostOwner = !guestOnly && (ownerUserId === null || ownerUserId === actor.userId);
   const isMachineOwner = !isHostedCentralPortal(deps) ? localHostOwner : admin;
   const canCreateSpace = !guestOnly && (!isHostedCentralPortal(deps) ? localHostOwner : true);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
@@ -99,9 +113,13 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     spaceId: actor.spaceId,
     isDeploymentOwner: false,
     isAdmin: admin,
+    serverAdminSetup: deps.billing ? undefined : serverAdminSetup(user, admins, configured),
     isMachineOwner,
     canCreateSpace,
     needsModel: setup.needsModel,
+    starterCredits: setup.starterCredits,
+    classicModelPicker:
+      deps.experiments?.running("trial-model-picker") && user.trialModelPicker === "classic",
     defaultProvider: canonicalPiProviderId(setup.model?.provider ?? deps.env.defaultProvider),
     defaultModel: setup.model?.modelId ?? deps.env.defaultModel,
     defaultCredentialId:
@@ -143,7 +161,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
       : {}),
     computerSettingsEnabled: Boolean(deps.env.computerSettingsEnabled),
     // A shared bot waits for an admin, so a server without admins takes none.
-    templateSharingEnabled: (deps.env.adminEmails ?? []).length > 0,
+    templateSharingEnabled: configured,
     mcpStdioEnabled:
       localMcpAdmin &&
       mcpStdioAvailable({
@@ -158,18 +176,16 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     billingEnabled: Boolean(deps.billing),
     // Only billing deployments ask; self-hosted installs never see the survey.
     needsSignupSurvey: Boolean(deps.billing) && !user.signupSurvey,
-    signupSurveyBeforePayment:
-      Boolean(deps.billing) &&
-      !user.signupSurvey &&
-      !user.billingTrialUsedAt &&
-      (user.signupSurface === "web" || user.signupSurface === "desktop") &&
-      deps.experiments?.variant("signup-survey-order", actor.userId) === "survey-first",
     onboardingWalkthrough:
       Boolean(deps.billing) &&
       deps.experiments?.variant("onboarding-walkthrough", actor.userId) === "walkthrough",
     paymentWalletProvider: deps.paymentWallet
       ? { id: deps.paymentWallet.describe().id, name: deps.paymentWallet.displayName }
       : null,
+    accountCreatedAt: user.createdAt ? user.createdAt.toISOString() : undefined,
+    dismissedChangelogIds: [
+      ...new Set([...(user.dismissedChangelogIds ?? []), ...HIDDEN_PRODUCT_CHANGELOG_IDS]),
+    ],
   };
 }
 
@@ -216,10 +232,12 @@ export async function deploymentModelAccess(
   actor: Actor,
   settings: SavedDeploymentModel | null,
 ) {
+  let starterCredits = false;
   let creditsAvailable = false;
   let creditPurchasesEnabled = false;
   if (deps.billing?.modelFundingAccess) {
     const access = await deps.billing.modelFundingAccess(actor);
+    starterCredits = Boolean(access.starterCredits);
     creditsAvailable = access.creditsAvailable;
     creditPurchasesEnabled = access.creditPurchasesEnabled;
   } else if (deps.billing) {
@@ -228,6 +246,7 @@ export async function deploymentModelAccess(
     creditPurchasesEnabled = Boolean(funding?.creditPurchasesEnabled);
   }
   return {
+    starterCredits,
     creditsAvailable,
     hasDeployment:
       (Boolean(deps.env.deploymentModelConfigured) || Boolean(adminDeploymentModel(settings))) &&
@@ -249,21 +268,20 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
         (await hasHostedModelCredits(deps.prisma, actor, member.provider))))
       ? member
       : null;
-  const deploymentAccess = await deploymentModelAccess(deps, actor, settings);
+  const { starterCredits, ...access } = await deploymentModelAccess(deps, actor, settings);
   return {
+    starterCredits: !main && access.hasDeployment && starterCredits,
     main,
     model:
       main ??
       deploymentModelRole("main", {
         settings,
         deployment: { provider: deps.env.defaultProvider, model: deps.env.defaultModel },
-        unspentCreditGrant:
-          deps.billing?.modelCreditsEnabled === true &&
-          (await memberHoldsUnspentCreditGrant(deps.prisma, actor)),
+        unspentCreditGrant: starterCredits,
       }).primary,
     settings,
-    ...deploymentAccess,
-    needsModel: deps.env.agentRuntime !== "scripted" && !main && !deploymentAccess.hasDeployment,
+    ...access,
+    needsModel: deps.env.agentRuntime !== "scripted" && !main && !access.hasDeployment,
   };
 }
 
@@ -324,8 +342,6 @@ export const SESSION_RECHECK_MS = 10_000;
 
 export const HEARTBEAT = Symbol("heartbeat");
 
-const ENDED = Symbol("ended");
-
 /**
  * Yields each event from `follow`, or HEARTBEAT after HEARTBEAT_MS of silence: a half-open stream
  * looks identical to an idle one, and clients treat any frame as liveness. Auth ran once when the
@@ -347,6 +363,12 @@ export async function* withHeartbeats<T>(
     context.signal ? AbortSignal.any([context.signal, controller.signal]) : controller.signal,
   );
   let pending: Promise<IteratorResult<T>> | undefined;
+  let ready = false;
+  let wake: (() => void) | undefined;
+  function markReady() {
+    ready = true;
+    wake?.();
+  }
   let authorizedAt = Date.now();
   // Unset once a frame is yielded, so the next wait measures a full HEARTBEAT_MS from that pull.
   let heartbeatDueAt: number | undefined;
@@ -354,31 +376,33 @@ export async function* withHeartbeats<T>(
     while (!context.signal?.aborted) {
       heartbeatDueAt ??= Date.now() + HEARTBEAT_MS;
       const waitMs = heartbeatDueAt - Date.now();
-      let next: IteratorResult<T> | typeof HEARTBEAT | typeof ENDED;
+      let next: IteratorResult<T> | typeof HEARTBEAT;
       if (waitMs <= 0) {
         next = HEARTBEAT;
       } else {
-        // A heartbeat keeps `pending`, so the in-flight read stays the next event in order.
-        pending ??= source.next();
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        let onAbort: (() => void) | undefined;
-        next = await Promise.race([
-          pending,
-          // Racing the abort ends a source that ignores it, so its session re-checks can't run after
-          // shutdown has closed the database pool. The waiter is per read so a settled race, and the
-          // event it carried, isn't retained until disconnect.
-          new Promise<typeof HEARTBEAT | typeof ENDED>((resolve) => {
-            timer = setTimeout(() => resolve(HEARTBEAT), waitMs);
-            if (context.signal?.aborted) return resolve(ENDED);
-            onAbort = () => resolve(ENDED);
-            context.signal?.addEventListener("abort", onAbort, { once: true });
-          }),
-        ]).finally(() => {
+        // Racing the same pending read on every heartbeat retains a waiter per beat until
+        // the source speaks. Observe it once, even if it settles between pulls.
+        if (!pending) {
+          ready = false;
+          pending = source.next();
+          void pending.then(markReady, markReady);
+        }
+        const signal = context.signal;
+        if (!ready && !signal?.aborted) {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          await new Promise<void>((resolve) => {
+            wake = () => resolve();
+            timer = setTimeout(resolve, waitMs);
+            signal?.addEventListener("abort", wake, { once: true });
+          });
           clearTimeout(timer);
-          if (onAbort) context.signal?.removeEventListener("abort", onAbort);
-        });
+          if (wake) signal?.removeEventListener("abort", wake);
+          wake = undefined;
+        }
+        if (signal?.aborted) return;
+        next = ready ? await pending : HEARTBEAT;
       }
-      if (next === ENDED || context.signal?.aborted) return;
+      if (context.signal?.aborted) return;
       if (context.stillAuthorized && Date.now() - authorizedAt >= SESSION_RECHECK_MS) {
         if (!(await context.stillAuthorized())) throw new ORPCError("UNAUTHORIZED");
         authorizedAt = Date.now();
@@ -448,5 +472,21 @@ export async function* mergeStreams<T extends unknown[]>(
     remaining = 0;
     ready.length = 0;
     for (const stream of streams) void stream.return(undefined).catch(() => {});
+  }
+}
+
+export const SIGNAL_FAILURE_HOLD_MS = 30_000;
+export async function* userChanges(
+  userId: string,
+  follow: ThreadEvents["followRosterChanges"],
+  change: "roster" | "organizations",
+  signal: AbortSignal,
+) {
+  if (!follow) return;
+  try {
+    for await (const source of follow(userId, signal)) yield source ?? change;
+  } catch (error) {
+    await abortableDelay(SIGNAL_FAILURE_HOLD_MS, signal);
+    throw error;
   }
 }

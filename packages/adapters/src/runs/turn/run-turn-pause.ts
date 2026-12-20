@@ -41,6 +41,12 @@ export function importActionForLocale(savedLocale: unknown) {
   };
 }
 
+/** The resume prompt can use ordinary private labels, but a one-time fix expires with the turn. */
+export function resumeActions(actions: RuntimeEvent<"ask">["actions"], coordinates?: string[]) {
+  if (!coordinates?.length) return actions;
+  return actions?.map(({ id, label }) => ({ id, label: redactSecrets(label, coordinates) }));
+}
+
 export async function pauseForAnswer(ctx: RunContext, event: RuntimeEvent<"ask">) {
   const { deps, run, runId, bot, thread, workerId, fence } = ctx;
   if (!(await renewRunLease(deps, runId, workerId, fence))) return;
@@ -79,8 +85,7 @@ export async function pauseForAnswer(ctx: RunContext, event: RuntimeEvent<"ask">
           : safeActions,
       },
     ],
-    // Keep unredacted labels on the run for resume; message blocks stay redacted.
-    offeredActions: event.actions,
+    offeredActions: resumeActions(event.actions, ctx.state.locationSecrets),
   });
   if (!paused) return;
   await enqueueSteeringContinuation(deps, paused.continuationRunId);

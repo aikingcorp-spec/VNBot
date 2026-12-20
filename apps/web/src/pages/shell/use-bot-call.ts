@@ -1,31 +1,43 @@
 import type { Bot, VoiceStatus } from "@rakazo/contracts";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { setCallMinimized, startCall, useCallSession } from "../../lib/calls/call-session";
 import { useCallVoice } from "../../lib/calls/device-voice";
 
 /** The call in progress, and calling a bot from the chat. */
 export function useBotCall({
+  bot,
+  realtimeVoice,
   phoneCallsEnabled,
   voiceStatus,
-  realtimeVoice,
   openVoiceSettings,
 }: {
+  bot: Bot | undefined;
   phoneCallsEnabled: boolean;
-  voiceStatus: VoiceStatus | null;
   realtimeVoice?: { enabled: boolean; credentialId: string | null } | null;
+  voiceStatus: VoiceStatus | null;
   openVoiceSettings: () => void;
 }) {
   const call = useCallSession();
-  const voice = useCallVoice(phoneCallsEnabled ? voiceStatus : null);
-  const realtime =
-    realtimeVoice?.enabled && realtimeVoice.credentialId
-      ? { credentialId: realtimeVoice.credentialId }
-      : undefined;
-  const outgoingCallsEnabled = Boolean(phoneCallsEnabled || realtime);
-  const voiceReady = Boolean(voice.ready || realtime);
-  function callBot(bot: Bot) {
-    if (!outgoingCallsEnabled) return;
+  const callVoice = useCallVoice(phoneCallsEnabled ? voiceStatus : null);
+  /** How a call talks, whichever side places it. */
+  const voice = {
+    ...callVoice,
+    transcribe: voiceStatus ? Boolean(voiceStatus.transcribe) : undefined,
+    realtime: Boolean(voiceStatus?.realtime && !callVoice.deviceVoice),
+    realtimeOnly: voiceStatus?.realtimeOnly,
+    liveFallbacks: voiceStatus?.liveFallbacks,
+  };
+  const credentialId = realtimeVoice?.enabled ? realtimeVoice.credentialId : null;
+  const outgoingCallsEnabled = Boolean(phoneCallsEnabled || credentialId);
+  const voiceReady = Boolean(voice.ready || credentialId);
+  const settings = useRef(openVoiceSettings);
+  useLayoutEffect(() => {
+    settings.current = openVoiceSettings;
+  }, [openVoiceSettings]);
+  const callBot = useCallback(() => {
+    if (!outgoingCallsEnabled || !bot) return;
     if (!voiceReady) {
-      openVoiceSettings();
+      settings.current();
       return;
     }
     startCall({
@@ -34,19 +46,31 @@ export function useBotCall({
       botColor: bot.color,
       botAvatarSet: bot.avatarSet,
       deviceVoice: voice.deviceVoice,
-      transcribe: Boolean(voiceStatus?.transcribe),
-      realtime: realtime ?? Boolean(voiceStatus?.realtime && !voice.deviceVoice),
+      transcribe: Boolean(voice.transcribe),
+      realtime: credentialId ? { credentialId } : voice.realtime,
+      realtimeOnly: voice.realtimeOnly,
+      liveFallbacks: voice.liveFallbacks,
       threadId: bot.threadId,
     });
-  }
-  function voiceCallFor(bot: Bot | undefined) {
-    if (!outgoingCallsEnabled || !bot) return undefined;
-    const active = call?.botId === bot.id;
-    return {
-      ready: voiceReady,
-      active,
-      open: () => (active ? setCallMinimized(false) : callBot(bot)),
-    };
-  }
-  return { call, callBot, voiceCallFor, voice, voiceReady, outgoingCallsEnabled };
+  }, [
+    bot,
+    outgoingCallsEnabled,
+    credentialId,
+    voiceReady,
+    voice.deviceVoice,
+    voice.transcribe,
+    voice.realtime,
+    voice.realtimeOnly,
+    voice.liveFallbacks,
+  ]);
+  const active = call?.botId === bot?.id;
+  const onCallBack = outgoingCallsEnabled && bot ? callBot : undefined;
+  const voiceCall = onCallBack
+    ? {
+        ready: voiceReady,
+        active,
+        open: active ? () => setCallMinimized(false) : onCallBack,
+      }
+    : undefined;
+  return { call, onCallBack, voiceCall, voice, voiceReady };
 }

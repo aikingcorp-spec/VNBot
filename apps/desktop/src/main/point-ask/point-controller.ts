@@ -138,6 +138,7 @@ export function createPointController(host: PointHost) {
   let owner: string | null = null;
   let phase: RakazoDesktopPointAskState["phase"] | null = null;
   let notice: string | null = null;
+  let firstUseHint = false;
   let noticeTimer: NodeJS.Timeout | undefined;
   let bots: RakazoDesktopPointBot[] = [];
   let botId: string | null = null;
@@ -198,6 +199,7 @@ export function createPointController(host: PointHost) {
 
   function showNotice(message: string | null, forMs?: number) {
     clearTimeout(noticeTimer);
+    firstUseHint = false;
     notice = message;
     render();
     if (message && forMs) noticeTimer = setTimeout(() => showNotice(null), forMs);
@@ -234,6 +236,7 @@ export function createPointController(host: PointHost) {
               (pick): RakazoDesktopPointSource => ({
                 key: pick.key,
                 source: pick.source,
+                windowPercent: pick.windowPercent,
                 icon: iconFor(pick),
                 ...(pick.crop ? { crop: pick.crop } : {}),
               }),
@@ -250,7 +253,7 @@ export function createPointController(host: PointHost) {
   function onHover(outcome: HitOutcome | null) {
     hover = outcome;
     const snap = outcome?.kind === "target" ? JSON.stringify(outcome.target.rect) : null;
-    if (snap && notice) showNotice(null);
+    if (snap && notice && !firstUseHint) showNotice(null);
     if (snap && snap !== lastSnap) backend?.haptic?.();
     lastSnap = snap;
     render();
@@ -302,8 +305,8 @@ export function createPointController(host: PointHost) {
     if (composeNext) compose();
   }
 
-  function activate() {
-    const pending = startPicking();
+  function activate(firstUse = false) {
+    const pending = startPicking(firstUse);
     const id = sessionId;
     void bestEffort(
       "point.start",
@@ -315,7 +318,7 @@ export function createPointController(host: PointHost) {
     return pending;
   }
 
-  async function startPicking() {
+  async function startPicking(firstUse = false) {
     if (host.locked()) return;
     if (phase === "picking") return resumed ? session?.compose() : close("cancelled");
     const url = host.targetUrl();
@@ -352,6 +355,7 @@ export function createPointController(host: PointHost) {
       events: {
         hover: live(onHover),
         picks: live((next) => {
+          if (firstUseHint) showNotice(null);
           picks = next;
           render();
           sendState();
@@ -372,7 +376,11 @@ export function createPointController(host: PointHost) {
     overlays.open(all, lastDisplayId);
     sendState();
     if (pointerAt) session.pointer(pointerAt);
-    showNotice(readiness());
+    const unavailable = readiness();
+    if (!unavailable && firstUse) {
+      showNotice(t("Click something to ask about it, or drag to select an area."), 5000);
+      firstUseHint = true;
+    } else showNotice(unavailable);
   }
 
   function cursor() {
@@ -469,7 +477,10 @@ export function createPointController(host: PointHost) {
       sharing.controller.signal,
       deadlineSignal(1500),
     ]);
-    const rect = await bestEffort("point.highlight", backend.highlight(pid, label, signal, window));
+    const rect = await bestEffort(
+      "point.highlight",
+      backend.highlight(pid, label, signal, window, sharing.target.windowId),
+    );
     if (!rect || signal.aborted || host.locked() || phase !== "composing" || picks[0] !== pick)
       return;
     guide = { ...pick, rect, source: { ...pick.source, label } };
@@ -630,25 +641,25 @@ export function createPointController(host: PointHost) {
       return settled();
     }
     const app = result.app ?? t("Screen");
-    session.pickRegion(
+    const pick =
       target && !result.mixed
-        ? {
-            ...target,
-            rect,
-            crop: result.crop,
-            windowKey: result.liveWindowKey ?? `region:${rect.x},${rect.y}`,
-          }
+        ? target
         : {
             key: randomUUID(),
-            rect,
-            windowKey: result.liveWindowKey ?? `region:${rect.x},${rect.y}`,
             source: {
               app,
-              role: "region",
+              role: "region" as const,
               label: result.app ? t("Region of {app}", { app }) : t("Screen region"),
             },
-            crop: result.crop,
-          },
+          };
+    session.pickRegion(
+      {
+        ...pick,
+        rect,
+        crop: result.crop,
+        windowKey: result.liveWindowKey ?? `region:${rect.x},${rect.y}`,
+        windowPercent: result.windowPercent,
+      },
       add,
     );
     settled();
@@ -692,6 +703,8 @@ export function createPointController(host: PointHost) {
       const pick = picks[0];
       const pid = Number(pick.windowKey.split(":")[0]);
       if (!Number.isSafeInteger(pid) || pid <= 0 || ownPids.has(pid)) return;
+      const windowId = platform === "win32" ? pick.windowKey.split(":")[2] : undefined;
+      if (platform === "win32" && (!windowId || !/^w-[0-9]+$/.test(windowId))) return;
       confirming = true;
       try {
         if (!(await host.confirmLive(pick.source.app))) return;
@@ -715,6 +728,7 @@ export function createPointController(host: PointHost) {
         target: {
           appId: pick.windowKey.split(":")[1]!,
           pid,
+          windowId,
           signal: controller.signal,
           application: backend?.application,
         },

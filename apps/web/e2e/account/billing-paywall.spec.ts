@@ -7,7 +7,7 @@ import {
   SANDBOX_SIZE_HOURLY_COST_MICROS,
   sandboxAllowanceHours,
 } from "@rakazo/contracts";
-import { signupRequiresEmailVerification } from "@rakazo/core";
+import { signupRequiresEmailVerification, VNBOT_HELP } from "@rakazo/core";
 import {
   captureScreenshot,
   completeOnboarding,
@@ -72,56 +72,13 @@ const tiers: NonNullable<BillingStatus["byokTiers"]> = [
   },
 ];
 
-async function enableBilling(
-  route: Route,
-  path: "me" | "bootstrap",
-  account: Record<string, unknown> = {},
-) {
+async function enableBilling(route: Route, path: "me" | "bootstrap") {
   const response = await route.fetch();
   const body = (await response.json()) as { json?: Record<string, unknown> };
   const me = path === "me" ? body.json : (body.json?.me as Record<string, unknown> | undefined);
-  if (me) Object.assign(me, { billingEnabled: true }, account);
+  if (me) Object.assign(me, { billingEnabled: true });
   await route.fulfill({ response, json: body });
 }
-
-test("survey-first signup keeps the trial behind the existing questions", async ({
-  page,
-}, testInfo) => {
-  let surveyed = false;
-  const accountState = () => ({
-    needsSignupSurvey: !surveyed,
-    signupSurveyBeforePayment: !surveyed,
-  });
-  await page.route("**/api/auth/capabilities", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
-  });
-  await page.route("**/rpc/me", (route) => enableBilling(route, "me", accountState()));
-  await page.route("**/rpc/bootstrap", (route) =>
-    enableBilling(route, "bootstrap", accountState()),
-  );
-  await page.route("**/rpc/billing/status", (route) =>
-    route.fulfill({ json: { json: billingStatus({ funding: null }) } }),
-  );
-  await page.route("**/rpc/onboarding/signupSurvey", async (route) => {
-    expect(route.request().postDataJSON().json).toMatchObject({ use: "personal" });
-    surveyed = true;
-    await route.fulfill({ json: { json: { ok: true } } });
-  });
-
-  await signup(page, `survey-first-${Date.now()}@rakazo.test`, "password12", "Demo Customer");
-  await expect(page.getByRole("heading", { name: "Welcome to VNBot" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Choose how to use VNBot" })).toHaveCount(0);
-  await captureScreenshot(page, testInfo, "signup-survey-before-payment");
-
-  await page.getByRole("button", { name: "Personal", exact: true }).click();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Choose how to use VNBot" })).toBeVisible();
-  await expect.poll(() => surveyed).toBe(true);
-
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Choose how to use VNBot" })).toBeVisible();
-});
 
 test("choose your own key or monthly credits, then add a one-time top-up", async ({
   page,
@@ -299,16 +256,19 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
     monthlyAmountCents: null,
   });
   await page.reload();
-  await expect(page.getByText("Free plan ends Jan 15, 2030", { exact: true })).toBeVisible();
-  await captureScreenshot(page, testInfo, "sidebar-free-plan-ends");
-  await page.getByRole("button", { name: "Upgrade", exact: true }).click();
+  await expect(page.getByText("Chief").first()).toBeVisible();
+  await expect(page.getByText("Free plan ends Jan 15, 2030")).toHaveCount(0);
+
+  await page.goto("/app?plans");
+  // The bare route redirects to the first chat and keeps the link's `plans` param.
+  await expect(page).toHaveURL(/\/app\/[^/?]+\?plans$/);
   const plans = page.getByRole("dialog", { name: "Choose how to use VNBot" });
+  await expect(plans).toBeVisible();
   await expect(plans.getByText("$10 / month", { exact: true })).toBeVisible();
   await expect(
     plans.getByRole("button", { name: "Subscribe with your own AI", exact: true }),
   ).toBeVisible();
   await expect(plans.getByRole("button", { name: "Account", exact: true })).toHaveCount(0);
-  await expect(page).toHaveURL(/[?&]plans/);
   await captureScreenshot(page, testInfo, "billing-upgrade-plans");
   await page.keyboard.press("Escape");
   await expect(plans).toHaveCount(0);
@@ -316,7 +276,6 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
   await expect(page.getByText("Chief").first()).toBeVisible();
 
   await page.goto("/app?plans");
-  // The bare route redirects to the first chat and keeps the link's `plans` param.
   await expect(page).toHaveURL(/\/app\/[^/?]+\?plans$/);
   await expect(plans).toBeVisible();
   let selectedFunding = false;
@@ -586,7 +545,7 @@ test("an early user whose free period ended can still self-host", async ({ page 
   await page.reload();
   await expect(page.getByRole("link", { name: "self-host" })).toHaveAttribute(
     "href",
-    "https://vnbot.run/tu-van-hanh/",
+    VNBOT_HELP.selfHost,
   );
   await captureScreenshot(page, testInfo, "billing-free-period-ended");
 });
@@ -1054,7 +1013,13 @@ test("Free members can discover their benefits in Settings", async ({ page }, te
   await expect(settings.getByText("VNBot Cloud is coming soon.", { exact: true })).toBeVisible();
   await expect(settings.getByRole("link", { name: /Khám phá gói Starter/ })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "benefits-desktop");
+  await settings.getByTestId("settings-nav-general").click();
+  await settings.getByTestId("ui-locale-select").click();
+  await page.getByRole("option", { name: "Tiếng Việt", exact: true }).click();
+  await settings.getByTestId("settings-nav-benefits").click();
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(settings.getByRole("heading", { name: "Hệ sinh thái AIKING" })).toBeVisible();
+  await expect(settings.getByRole("heading", { name: "Miễn phí" })).toBeVisible();
+  await expect(settings.getByText("VNBot Cloud sắp ra mắt.")).toBeVisible();
   await captureScreenshot(page, testInfo, "benefits-narrow");
 });

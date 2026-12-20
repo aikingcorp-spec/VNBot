@@ -12,6 +12,22 @@ const base = {
 };
 
 describe("loadEnv", () => {
+  it.each([
+    [{ VNBOT_FIRST_ACCOUNT_SETUP: "true" }, true],
+    [{ RAKAZO_FIRST_ACCOUNT_SETUP: "true" }, true],
+    [{ VNBOT_FIRST_ACCOUNT_SETUP: "false", RAKAZO_FIRST_ACCOUNT_SETUP: "true" }, false],
+  ] as const)("resolves first-account setup for %j", (settings, expected) => {
+    expect(loadEnv({ ...base, ...settings, SIGNUPS_ENABLED: "false" }).firstAccountSetup).toBe(
+      expected,
+    );
+  });
+
+  it("uses the documented setup name for invalid legacy settings", () => {
+    expect(() => loadEnv({ ...base, RAKAZO_FIRST_ACCOUNT_SETUP: "yes" })).toThrow(
+      "VNBOT_FIRST_ACCOUNT_SETUP must be true or false",
+    );
+  });
+
   it("allows first-account setup when signups are disabled with 0", () => {
     expect(
       loadEnv({ ...base, RAKAZO_FIRST_ACCOUNT_SETUP: "true", SIGNUPS_ENABLED: "0" })
@@ -854,6 +870,19 @@ describe("web origin", () => {
 });
 
 describe("directory provisioning environment", () => {
+  it("requires a single explicit enrollment target and a configured identity source", () => {
+    const config = { ...base, SCIM_BEARER_TOKEN: "a".repeat(32) };
+    expect(loadEnv(config).enrollmentOrganizationId).toBeUndefined();
+    expect(
+      loadEnv({ ...config, AUTH_ENROLLMENT_ORGANIZATION_ID: " org-1 " }).enrollmentOrganizationId,
+    ).toBe("org-1");
+    expect(() => loadEnv({ ...base, AUTH_ENROLLMENT_ORGANIZATION_ID: "org-1" })).toThrow(
+      "AUTH_ENROLLMENT_ORGANIZATION_ID",
+    );
+    expect(() => loadEnv({ ...config, AUTH_ENROLLMENT_ORGANIZATION_ID: "one,two" })).toThrow(
+      "AUTH_ENROLLMENT_ORGANIZATION_ID",
+    );
+  });
   it("stays off without a token and keeps a long one", () => {
     expect(loadEnv(base).scimBearerToken).toBeUndefined();
     expect(loadEnv({ ...base, SCIM_BEARER_TOKEN: " " }).scimBearerToken).toBeUndefined();

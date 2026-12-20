@@ -17,6 +17,7 @@ const heavySpecs = ["page-browser", "pages"];
 const prSmokeSpecs = [
   "golden.spec.ts",
   "account/first-account-setup.spec.ts",
+  "account/onboarding-model-required.spec.ts",
   "approvals/consequential-approval.spec.ts",
   "bots/bot-crud.spec.ts",
   "bots/routine-execution.spec.ts",
@@ -33,6 +34,7 @@ const prSmokeSpecs = [
   ...heavySpecs.map((name) => `pages/${name}.spec.ts`),
   "pages/page-web-app.spec.ts",
   "settings/integration-setup.spec.ts",
+  "shell/point-ask.spec.ts",
   "shell/space-switch.spec.ts",
   "spaces/shared-spaces.spec.ts",
   "spaces/spaces.spec.ts",

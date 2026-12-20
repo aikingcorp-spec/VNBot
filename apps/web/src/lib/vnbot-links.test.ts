@@ -16,8 +16,8 @@ it("preserves the public catalog, support, legal, download, and pricing destinat
   expect(VNBOT_SUPPORT_URL).toBe("https://vnbot.run/support/");
   expect(VNBOT_TERMS_URL).toBe("https://vnbot.run/dieu-khoan");
   expect(VNBOT_PRIVACY_URL).toBe("https://vnbot.run/quyen-rieng-tu");
-  expect(VNBOT_DOWNLOAD_URL).toBe("https://vnbot.run/#tai-ve");
-  expect(VNBOT_DOWNLOAD_EN_URL).toBe("https://vnbot.run/en/#tai-ve");
-  expect(vnbotDownloadUrl("vi")).toBe("https://vnbot.run/#tai-ve");
-  expect(vnbotDownloadUrl("en")).toBe("https://vnbot.run/en/#tai-ve");
+  expect(VNBOT_DOWNLOAD_URL).toBe("https://app.vnbot.run/tai-app");
+  expect(VNBOT_DOWNLOAD_EN_URL).toBe("https://app.vnbot.run/tai-app");
+  expect(vnbotDownloadUrl("vi")).toBe("https://app.vnbot.run/tai-app");
+  expect(vnbotDownloadUrl("en")).toBe("https://app.vnbot.run/tai-app");
 });

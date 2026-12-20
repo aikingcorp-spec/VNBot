@@ -57,6 +57,18 @@ export function clipTo(rect: Rect, bounds: Rect): Rect | null {
   return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
 }
 
+export function windowPercent(rect: Rect, frame: Rect): Rect | undefined {
+  const visible = clipTo(rect, frame);
+  if (!visible) return;
+  const percent = (value: number, total: number) => Math.round((value * 10_000) / total) / 100;
+  return {
+    x: percent(visible.x - frame.x, frame.width),
+    y: percent(visible.y - frame.y, frame.height),
+    width: percent(visible.width, frame.width),
+    height: percent(visible.height, frame.height),
+  };
+}
+
 export function union(rects: readonly Rect[]): Rect | null {
   if (!rects.length) return null;
   const x = Math.min(...rects.map((rect) => rect.x));

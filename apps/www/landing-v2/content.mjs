@@ -377,7 +377,7 @@ export const vi = {
       name: "Máy của bạn",
       price: "Miễn phí",
       text: "Cài app desktop trên máy tính cá nhân, dùng tài khoản AI bạn đã có. Bot làm việc khi máy bạn bật.",
-      points: ["Windows (.msi/.exe), macOS, Linux", "Dữ liệu ở ngay máy bạn", "22 mẫu bot tiếng Việt miễn phí"],
+      points: ["Windows (.exe/.msi), macOS, Linux", "Dữ liệu ở ngay máy bạn", "22 mẫu bot tiếng Việt miễn phí"],
     },
     cloud: CLOUD_COMMERCIAL_ENABLED
       ? {
@@ -403,12 +403,14 @@ export const vi = {
       slug: "tu-van-hanh/",
     },
   },
+  partners: { title: "Đối tác của VNBot" },
   news: {
     eyebrow: "Luôn có cái mới",
     title: "Các bản cập nhật VNBot",
     items: [
-      { tag: desktopRelease.version, text: "22 mẫu bot tiếng Việt miễn phí trên VNBot Desktop." },
-      { tag: desktopRelease.version, text: "Hỗ trợ bộ cài Windows (.msi, .exe), macOS Universal (.dmg), Linux (.AppImage, .deb)." },
+      { tag: desktopRelease.version, text: "Cài plugin, nhập plugin từ GitHub và tạo kỹ năng riêng cho bot." },
+      { tag: desktopRelease.version, text: "Cài và đăng nhập Antigravity ngay trong app, không cần Terminal." },
+      { tag: desktopRelease.version, text: "Chia sẻ trang giữa các Space, khóa API theo bot và thành phẩm đến 50 MiB." },
     ],
     more: "Xem tất cả",
     pending: "19",

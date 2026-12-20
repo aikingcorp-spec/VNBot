@@ -267,7 +267,7 @@ export class HostComputerSandbox implements SandboxProvider {
       {
         method: "pageBrowser",
         botId: computer.botId,
-        browserRequest: request as unknown as Record<string, unknown>,
+        browserRequest: request,
       },
       context,
     );
@@ -360,7 +360,7 @@ export class HostComputerSandbox implements SandboxProvider {
       {
         method: "sendInput",
         botId: computer.botId,
-        input: input as unknown as Record<string, unknown>,
+        input: input,
         lease,
       },
       context,
@@ -396,7 +396,7 @@ export class HostComputerSandbox implements SandboxProvider {
         method: "act",
         botId: computer.botId,
         actionRequest: {
-          actions: actions as unknown as Record<string, unknown>[],
+          actions: actions,
           ...(request.observe !== undefined ? { observe: request.observe } : {}),
           ...(request.settleMs !== undefined ? { settleMs: request.settleMs } : {}),
         },

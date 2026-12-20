@@ -4,9 +4,10 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct RakazoWidgets: WidgetBundle {
+struct VNBotWidgets: WidgetBundle {
   var body: some Widget {
     HomeBots()
+    PageWidget()
     VoiceMessageLiveActivity()
     WorkLiveActivity()
   }

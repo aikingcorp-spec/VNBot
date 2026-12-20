@@ -2,7 +2,6 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { CapabilityInstall, PluginMarketplaceEntry } from "@rakazo/contracts";
 import {
-  BUILD_A_PLUGIN_DOCS_URL,
   browseSkillPacks,
   filterSkillDirectoryResults,
   installedPluginSelection,
@@ -10,6 +9,7 @@ import {
   SKILL_DIRECTORY_DEBOUNCE_MS,
   skillDirectoryQuery,
   skillPacks,
+  VNBOT_HELP,
 } from "@rakazo/core";
 import {
   Badge,
@@ -171,7 +171,7 @@ export function SkillsDialog({
                   Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude,
                   or Cursor) or SKILL.md files.{" "}
                   <a
-                    href={BUILD_A_PLUGIN_DOCS_URL}
+                    href={VNBOT_HELP.skillsImport}
                     target="_blank"
                     rel="noreferrer"
                     className="underline"
@@ -193,6 +193,14 @@ export function SkillsDialog({
           <SectionHeading variant="label" className="mb-2">
             <Trans>Your skills</Trans>
           </SectionHeading>
+          <a
+            href={VNBOT_HELP.skillsCreate}
+            target="_blank"
+            rel="noreferrer"
+            className="text-body-sm underline"
+          >
+            <Trans>Setup guide</Trans>
+          </a>
           {skillSets.length ? (
             <div data-testid="plugin-skill-sets">
               {skillSets.map((install) => {

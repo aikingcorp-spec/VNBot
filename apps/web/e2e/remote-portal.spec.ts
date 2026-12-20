@@ -212,7 +212,9 @@ test("the remote entry keeps account switching available while loading, on error
   page,
   context,
 }, testInfo) => {
-  await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "en"));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("rakazo.uiLocale")) localStorage.setItem("rakazo.uiLocale", "en");
+  });
   const baseURL = testInfo.project.use.baseURL;
   if (!baseURL) throw new Error("The portal test needs the existing web server");
   await signInForPortal(page, `portal-exit-${Date.now()}@example.test`);
@@ -268,10 +270,19 @@ test("the remote entry keeps account switching available while loading, on error
     await account.click();
     const logout = page.getByRole("menuitem", { name: "Log out", exact: true });
     await expect(logout).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Delete account" })).toBeVisible();
+    await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "vi");
+    await expect(page.getByTestId("remote-portal-empty")).toBeVisible();
+    await account.click();
+    const signOut = page.getByRole("menuitem", { name: "Đăng xuất", exact: true });
+    await expect(signOut).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Xóa tài khoản", exact: true })).toBeVisible();
     await captureScreenshot(page, testInfo, "remote-portal-empty-account-menu");
-    await logout.click();
+    await signOut.click();
     await expect(page).toHaveURL((url) => url.pathname === "/sign-in");
-    await expect(page.getByRole("textbox", { name: "Email", exact: true })).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "Thư điện tử", exact: true })).toHaveValue("");
   } finally {
     release();
   }

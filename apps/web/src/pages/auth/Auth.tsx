@@ -1,3 +1,4 @@
+import { VNBOT_HELP } from "@rakazo/core";
 import {
   AuthFrame,
   codeErrorStatus,
@@ -39,6 +40,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { EMAIL_CODE_LENGTH, EmailCodeInput } from "../../components/account/EmailCodeInput";
 import { PasskeySignIn, usePasskeySignIn } from "../../components/account/PasskeySignIn";
 import { SocialSignInButtons } from "../../components/account/SocialSignInButtons";
+import { SignupLoading } from "../../components/PageLoading";
 import { cancelAddingAccount } from "../../lib/auth/account-switching";
 import { authClient } from "../../lib/auth/auth";
 import type { AuthCapabilities } from "../../lib/auth/auth-capabilities";
@@ -504,7 +506,13 @@ export function AuthPage({
           }),
         ["/app", "/onboarding", "/integrations/setup", "/sign-in", ...(next ? [next] : [])],
       );
-      if (result.error) setError(authErrorText(result.error, t`Could not continue`));
+      if (result.error?.status === 429) {
+        setError(t`Too many sign-in attempts. Wait a moment before trying again.`);
+      } else if (result.error?.code === "account_not_linked" && useCode) {
+        setError(
+          t`This sign-in method isn’t linked. Continue with email and leave the password blank to get a code.`,
+        );
+      } else if (result.error) setError(authErrorText(result.error, t`Could not continue`));
     } catch {
       setError(t`Could not continue`);
     }
@@ -528,6 +536,7 @@ export function AuthPage({
     ) : null;
 
   if (!sent && !reset && !capabilityError) {
+    if (mode === "up") return <SignupLoading search={nextQuery} />;
     return <div className="h-full bg-background" />;
   }
   if (firstAccountSetup) {
@@ -584,10 +593,7 @@ export function AuthPage({
                 <Trans>Open the setup link from your server.</Trans>
               </p>
             )}
-            <a
-              className="text-body text-muted-foreground underline"
-              href="https://vnbot.run/help/quan-tri/"
-            >
+            <a className="text-body text-muted-foreground underline" href={VNBOT_HELP.firstAccount}>
               <Trans>Get a setup link</Trans>
             </a>
           </>
@@ -674,7 +680,7 @@ export function AuthPage({
             <SocialSignInButtons
               providers={providers}
               disabled={pending}
-              onPress={(providerId) => void signInWithProvider(providerId)}
+              onPress={signInWithProvider}
             />
           ) : null}
           {error && !emailEntry ? (
@@ -690,7 +696,7 @@ export function AuthPage({
               <SocialSignInButtons
                 providers={providers}
                 disabled={pending || passkey.pending}
-                onPress={(providerId) => void signInWithProvider(providerId)}
+                onPress={signInWithProvider}
                 onEmail={() => {
                   setError(null);
                   navigate(`${chooserPath}/email${nextQuery}`, { state: { authChooser: true } });

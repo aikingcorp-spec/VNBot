@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { botTemplateCopy } from "@rakazo/i18n/bot-template-copy";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
@@ -14,7 +15,6 @@ import { LoadFailure } from "../../../components/ui/load-failure";
 import { LoadingIndicator } from "../../../components/ui/loading-indicator";
 import { useSpaceChanges } from "../../../lib/api/roster-signals";
 import { errorText } from "../../../lib/api/user-error";
-import { botTemplateCopy } from "../../../lib/bots/bot-template-copy";
 import { useThemedStyles } from "../../../lib/native/native";
 import { rpcQuery } from "../../../lib/query/query";
 import { useScreenQuery } from "../../../lib/query/screen-query";

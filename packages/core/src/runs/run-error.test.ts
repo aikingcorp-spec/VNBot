@@ -283,6 +283,7 @@ describe("normalizeRunError", () => {
         "Your Anthropic is overloaded right now. Try again in a moment.",
       ],
       ['503: {"message":"Service Unavailable"}', overloaded],
+      ["Model instance is draining, retry against the next instance", overloaded],
       ["502 Bad Gateway", overloaded],
       ["503 provider unavailable", overloaded],
       ["HTTP 503 unavailable", overloaded],
@@ -1293,4 +1294,38 @@ it("reads a reset date after spacing and a separator, and stays fast on long spa
   expectLinearTime(() =>
     normalizeRunError(`429: weekly limit reached, resets${" \t".repeat(100_000)}x`),
   );
+});
+
+describe("missing-model advice saved by earlier versions", () => {
+  const saved = "Connect your own API key in Models or choose Rakazo credits in Billing.";
+
+  it("shows the current advice in both the summary and the details", () => {
+    const error = normalizeRunError(saved);
+    expect(error.summary).toBe(MISSING_MODEL_RUN_ERROR);
+    expect(error.details).toBe(MISSING_MODEL_RUN_ERROR);
+    expect(error.recovery).toBe("connection");
+  });
+
+  it("shows the current advice for the main model when backups were unusable too", () => {
+    const error = normalizeRunError(
+      modelFallbackFailure(saved, [
+        { provider: "example", modelId: "backup", status: "skipped", reason: "Not configured" },
+      ]),
+    );
+    expect(error.details).toBe(`${MISSING_MODEL_RUN_ERROR}\nexample backup: Not configured`);
+    expect(`${error.summary}\n${error.details}`).not.toMatch(/rakazo|billing/i);
+  });
+
+  it("shows the current advice wherever the saved text appears", () => {
+    const backupReason = normalizeRunError(
+      modelFallbackFailure("429: rate limited", [
+        { provider: "example", modelId: "backup", status: "failed", reason: saved },
+      ]),
+    );
+    expect(backupReason.details).toBe(
+      `429: rate limited\nexample backup: ${MISSING_MODEL_RUN_ERROR}`,
+    );
+    const padded = normalizeRunError(modelFallbackFailure(` ${saved} `, []));
+    expect(`${padded.summary}\n${padded.details}`).not.toMatch(/rakazo/i);
+  });
 });

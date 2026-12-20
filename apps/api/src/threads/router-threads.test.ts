@@ -208,6 +208,33 @@ describe("secret request dismissal", () => {
     return { answerRunInput, enqueue, send };
   }
 
+  it("forwards revocation separately from a dismissal, as the signed-in user", async () => {
+    const h = setup(true);
+    expect((await h.send({ answer: "", revoke: true })).status).toBe(200);
+    expect(h.answerRunInput).toHaveBeenCalledWith(
+      expect.objectContaining({
+        runId: "run-1",
+        messageId: "message-1",
+        answeredByUserId: "user-1",
+        revoke: true,
+        answer: "",
+      }),
+    );
+    expect(h.enqueue).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { dismiss: true },
+    { answer: "replacement" },
+    { clientNonce: "call" },
+    { username: "user" },
+  ])("refuses a revocation combined with another action %j", async (extra) => {
+    const h = setup(true);
+    expect((await h.send({ answer: "", revoke: true, ...extra })).status).toBe(400);
+    expect(h.answerRunInput).not.toHaveBeenCalled();
+    expect(h.enqueue).not.toHaveBeenCalled();
+  });
+
   it("passes a dismissal on as the signed-in user and wakes the run", async () => {
     const h = setup(true);
     const response = await h.send({ answer: "", dismiss: true });

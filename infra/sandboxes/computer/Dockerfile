@@ -58,6 +58,7 @@ RUN /tmp/apt-security.sh
 # deployment passes one in (SANDBOX_COMPUTER_GPU); vulkaninfo tells whether that
 # GPU works. Without a node nothing loads them.
 # Debian names fd-find's binary fdfind, so the image links it as fd.
+# ping and ip let a bot check the computer's own network, and work without root.
 ARG BROWSER
 # BROWSER=auto resolves here once; /etc/rakazo-browser records the browser the image holds.
 RUN browser="$BROWSER"; \
@@ -111,6 +112,8 @@ RUN browser="$BROWSER"; \
     file \
     sqlite3 \
     nftables \
+    iputils-ping \
+    iproute2 \
   && rm -rf /var/lib/apt/lists/* \
   && pdftotext -v \
   && pdfinfo -v \
@@ -121,8 +124,10 @@ RUN browser="$BROWSER"; \
   && fd --version \
   && file --version \
   && sqlite3 --version \
-  && groupadd --gid 1000 aiking \
-  && useradd --uid 1000 --gid aiking --create-home --shell /bin/bash aiking \
+  && ip -V \
+  && ping -V \
+  && groupadd --gid 1000 rakazo \
+  && useradd --uid 1000 --gid rakazo --create-home --shell /bin/bash rakazo \
   && mkdir -p /etc/rakazo/fluxbox /etc/chromium/policies/managed /etc/brave/policies/managed /etc/opt/chrome/policies/managed \
   && printf '%s\n' '#!/bin/sh' 'exec xsetroot -solid "#111113" "$@"' > /usr/bin/fbsetbg \
   && chmod +x /usr/bin/fbsetbg \

@@ -28,6 +28,8 @@ describe("model setup gate", () => {
     const prisma = {
       spacePolicy: { findUnique: async () => null },
       user: {
+        findUnique: async () => null,
+        findFirst: async () => null,
         findUniqueOrThrow: vi.fn().mockResolvedValue({
           email: "user@rakazo.test",
           name: "Test User",
@@ -428,6 +430,9 @@ describe("model settings", () => {
       };
       const deps = {
         prisma: {
+          space: {
+            findUniqueOrThrow: async () => ({ organization: { allowPersonalModels: true } }),
+          },
           spacePolicy: { findUnique: async () => null },
           userModelCredential: { findFirst: vi.fn(async () => connection()) },
           secret: { findFirst: readSecret },
@@ -1577,6 +1582,60 @@ describe("bot model auth on save", () => {
       json: expect.objectContaining({ message: "Connect that model provider first" }),
     });
     expect(botUpdate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { connectionOwner: "colleague", status: 409 },
+    { connectionOwner: actor.userId, status: 200 },
+  ])(
+    "checks who owns the displayed connection before clearing it ($status)",
+    async ({ connectionOwner, status }) => {
+      const { botUpdate, handler, credentialFindFirst } = pinnedCompatible({
+        pinReasoning: true,
+        automaticReasoning: false,
+        unavailablePin: connectionOwner !== actor.userId,
+      });
+      credentialFindFirst.mockImplementation(async ({ where }) =>
+        where.id === "pinned" && (!where.userId || where.userId === connectionOwner)
+          ? {
+              ...credentialRow("pinned", "secret-pinned"),
+              userId: connectionOwner,
+              provider: "openai-compatible",
+              userPreferences: [{ modelId: "shared-model", thinkingLevel: null }],
+            }
+          : null,
+      );
+      const response = await call(handler, "bots/update", {
+        botId: "bot-1",
+        modelProvider: null,
+        modelId: null,
+        thinkingLevel: null,
+        expectedSettings: {
+          modelProvider: "openai-compatible",
+          modelId: "shared-model",
+          modelCredentialId: "pinned",
+          thinkingLevel: "low",
+        },
+      });
+      expect(response.status).toBe(status);
+      expect(botUpdate).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
+    },
+  );
+
+  it("rejects a stale clear when a colleague pins the same model", async () => {
+    const { botUpdate, handler } = saveDeps({ modelId: luna, preferences: () => null });
+    const clear = {
+      botId: "bot-1",
+      modelProvider: null,
+      modelId: null,
+      expectedSettings: { modelProvider: "openai-codex", modelId: luna, modelCredentialId: null },
+    };
+    expect((await call(handler, "bots/update", clear)).status).toBe(200);
+    botUpdate.mockRejectedValueOnce(Object.assign(new Error("No record"), { code: "P2025" }));
+    expect((await call(handler, "bots/update", clear)).status).toBe(409);
+    expect(botUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: expect.objectContaining(clear.expectedSettings) }),
+    );
   });
 
   it("undoes a chat-made settings change only while it still holds", async () => {

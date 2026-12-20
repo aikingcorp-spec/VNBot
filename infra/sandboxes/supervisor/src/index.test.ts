@@ -1047,7 +1047,8 @@ describe("sandbox supervisor input containment", () => {
 
   it("stops the released bot's browser without tearing down the primary desktop", () => {
     const primary = stopExtraScreenCommand(0, "writer");
-    expect(primary).toContain(`--user-data-dir=${browserProfilePathForScreen("writer")}`);
+    expect(primary).toContain(`browser_profile='${browserProfilePathForScreen("writer")}'`);
+    expect(primary).toContain('has_arg "$1" "--user-data-dir=$browser_profile"');
     expect(primary).toContain("kill -KILL");
     expect(primary).not.toMatch(/Xvfb :1 /);
     expect(primary).not.toContain("websockify");
@@ -1061,7 +1062,7 @@ describe("sandbox supervisor input containment", () => {
     expect(extra).toContain("[f]luxbox -rc /tmp/fluxbox-home-2/.fluxbox/init");
     expect(extra).toContain("sockets/view-2-");
     expect(extra).not.toContain("websockify");
-    expect(extra).toContain(`--user-data-dir=${browserProfilePathForScreen("researcher")}`);
+    expect(extra).toContain(`browser_profile='${browserProfilePathForScreen("researcher")}'`);
   });
 
   it.each([0, 1])("releases screen %i access without stopping its browser or display", (index) => {
@@ -1127,8 +1128,8 @@ describe("sandbox supervisor input containment", () => {
       cancelRunWork: true,
       screenId: "writer",
     });
-    expect(stop).toContain(`--user-data-dir=${browserProfilePathForScreen("writer")}`);
-    expect(stop).not.toContain(`--user-data-dir=${browserProfilePathForScreen("researcher")}`);
+    expect(stop).toContain(`browser_profile='${browserProfilePathForScreen("writer")}'`);
+    expect(stop).not.toContain(browserProfilePathForScreen("researcher"));
     expect(stop).not.toContain("Xvfb");
     expect(stop).not.toContain("fluxbox");
   });
@@ -1151,7 +1152,9 @@ describe("sandbox supervisor input containment", () => {
       cancelRunWork: true,
       screenId: "writer",
     });
-    expect(orphanCancelStop).toContain(`--user-data-dir=${browserProfilePathForScreen("writer")}`);
+    expect(orphanCancelStop).toContain(
+      `browser_profile='${browserProfilePathForScreen("writer")}'`,
+    );
     expect(orphanCancelStop).not.toContain("Xvfb");
   });
 

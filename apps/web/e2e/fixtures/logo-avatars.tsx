@@ -517,7 +517,7 @@ function SeededFleet() {
       <main className="mx-auto max-w-[1140px] p-6 text-foreground" data-renders={renders}>
         <header className="mb-6 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-heading2 font-semibold">Seeded Rakazo colours</h1>
+            <h1 className="text-heading2 font-semibold">Seeded VNBot colours</h1>
             <p className="mt-1 text-label text-muted-foreground">
               {compact
                 ? "Live status fallback · compact list"

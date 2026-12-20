@@ -2,6 +2,7 @@
 // Decisions: spec 080 (plan repo), WORDING.md and DELIVERY.md. Items marked `pending` wait on a ticket
 // and only appear in the --preview build with a "Mẫu" tag; Cloud commercial plans toggle via LANDING_CLOUD_COMMERCIAL_ENABLED.
 import { CLOUD_COMMERCIAL_ENABLED, desktopRelease, serverRelease } from "./distribution.mjs";
+import { enNews, viNews } from "./news.mjs";
 
 export const viPages = {
   nav: [
@@ -63,7 +64,7 @@ export const viPages = {
             name: "Free",
             price: "0đ",
             lead: "Dùng ngay trên máy của bạn",
-            points: ["Bot làm việc trên máy tính của bạn", "Dùng tài khoản ChatGPT, Claude bạn đang có", "22 mẫu bot tiếng Việt miễn phí", "Windows (.msi/.exe), macOS, Linux"],
+            points: ["Bot làm việc trên máy tính của bạn", "Dùng tài khoản ChatGPT, Claude bạn đang có", "22 mẫu bot tiếng Việt miễn phí", "Windows (.exe/.msi), macOS, Linux"],
             cta: "download",
           },
           {
@@ -335,23 +336,7 @@ export const viPages = {
     ],
     checklistTitle: "Trước khi gửi", checklist: ["Bỏ khóa, thông tin khách hàng và tài liệu nội bộ.", "Ghi rõ quyền cần dùng và kết quả mong đợi với dữ liệu giả.", "Chỉ chia sẻ nội dung bạn có quyền phân phối."],
   },
-  news: {
-    title: "Có gì mới trong VNBot",
-    description: "Những thay đổi mới nhất của VNBot.",
-    eyebrow: "Có gì mới",
-    h1: "Các bản cập nhật VNBot",
-    releases: [
-      {
-        tag: desktopRelease.version,
-        title: "VNBot Desktop & 22 mẫu bot miễn phí",
-        items: [
-          "Toàn bộ 22 mẫu bot tiếng Việt trong Kho bot đều miễn phí trên VNBot Desktop.",
-          "Bổ sung bộ cài Windows (.exe cho cá nhân, .msi cho IT), macOS Universal (.dmg) và Linux (.AppImage, .deb).",
-          "VNBot Cloud đang hoàn thiện hạ tầng và sẽ sớm ra mắt.",
-        ],
-      },
-    ],
-  },
+  news: viNews,
   terms: {
     title: "Điều khoản sử dụng VNBot",
     description: "Điều khoản sử dụng phần mềm VNBot Desktop, bản tự vận hành và dịch vụ liên quan do AIKING phát hành.",
@@ -452,7 +437,7 @@ export const viPages = {
       },
       {
         title: "Cài đặt Desktop & xử lý SmartScreen / Gatekeeper",
-        text: "Tải đúng file cho Windows (.msi/.exe), macOS (.dmg) hoặc Linux (.AppImage/.deb) và làm theo hướng dẫn mở ứng dụng an toàn.",
+        text: "Tải đúng file cho Windows (.exe/.msi), macOS (.dmg) hoặc Linux (.AppImage/.deb) và làm theo hướng dẫn mở ứng dụng an toàn.",
         cta: "Tới mục Tải VNBot",
         slug: "#tai-ve",
       },
@@ -834,23 +819,7 @@ export const enPages = {
     ],
     checklistTitle: "Before submitting", checklist: ["Remove credentials, customer data and internal documents.", "Describe permissions and expected results using synthetic data.", "Only share content you may distribute."],
   },
-  news: {
-    title: "What's new in VNBot",
-    description: "The latest changes in VNBot.",
-    eyebrow: "What's new",
-    h1: "VNBot release notes",
-    releases: [
-      {
-        tag: desktopRelease.version,
-        title: "VNBot Desktop & 22 free bot templates",
-        items: [
-          "All 22 Vietnamese role bots in Kho bot are now free on VNBot Desktop.",
-          "Installers available for Windows (.exe for individuals, .msi for IT), macOS Universal (.dmg), and Linux (.AppImage, .deb).",
-          "VNBot Cloud commercial plans are marked Coming soon.",
-        ],
-      },
-    ],
-  },
+  news: enNews,
   terms: {
     title: "VNBot Terms of Service",
     description: "Terms of service for VNBot Desktop, self-hosted deployments, and vnbot.run services published by AIKING.",
@@ -951,7 +920,7 @@ export const enPages = {
       },
       {
         title: "Desktop Install & SmartScreen / Gatekeeper",
-        text: "Download Windows (.msi/.exe), macOS (.dmg), or Linux (.AppImage/.deb) and follow the safe opening instructions.",
+        text: "Download Windows (.exe/.msi), macOS (.dmg), or Linux (.AppImage/.deb) and follow the safe opening instructions.",
         cta: "Go to Downloads",
         slug: "#tai-ve",
       },

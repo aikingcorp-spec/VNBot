@@ -1,15 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { CollectionField, CollectionRecord } from "@rakazo/contracts";
+import { entryDayKeys, localDateKey, monthGridDays, startOfDayLocal } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import {
-  collectionRecordTitle,
-  entryDayKeys,
-  localDateKey,
-  monthGridDays,
-  startOfDayLocal,
-} from "./record-format";
+import { collectionRecordTitle } from "./record-format";
 
 export function CollectionCalendarView({
   fields,
@@ -35,7 +30,7 @@ export function CollectionCalendarView({
     }
   }
 
-  const monthLabel = anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const monthLabel = i18n.date(anchor, { month: "long", year: "numeric" });
 
   return (
     <div className="flex flex-col gap-3">

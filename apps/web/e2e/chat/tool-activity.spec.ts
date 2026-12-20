@@ -29,7 +29,6 @@ async function setToggle(page: Page, on: boolean) {
   await page.goto(`${fixture}?view=settings`);
   const settings = page.getByTestId("user-settings");
   await expect(settings).toBeVisible();
-  await settings.getByTestId("advanced-settings").getByRole("button").first().click();
   const toggle = settings.getByTestId("tool-activity-toggle");
   await expect(toggle).toBeVisible();
   if (on) await expect(toggle).not.toBeChecked();
@@ -118,7 +117,6 @@ test("the settings toggle hides and restores tool activity", async ({ page }, te
   await page.goto(`${fixture}?view=settings`);
   const settings = page.getByTestId("user-settings");
   await expect(settings).toBeVisible();
-  await settings.getByTestId("advanced-settings").getByRole("button").first().click();
   const initialToggle = settings.getByTestId("tool-activity-toggle");
   await expect(initialToggle).toBeVisible();
   await expect(initialToggle).not.toBeChecked();
@@ -139,8 +137,8 @@ test("the settings toggle hides and restores tool activity", async ({ page }, te
   await expect(page.getByTestId("tool-activity-line")).toHaveCount(0);
   await expect(page.getByTestId("thinking-activity")).toHaveCount(0);
   await expect(page.getByTestId("message-bot-bubble")).toHaveCount(0);
-  await expect(page.getByRole("status")).toContainText("Running a task");
-  await expect(page.locator("body")).not.toContainText("cat /home/aiking/report.txt");
+  await expect(page.getByRole("status").filter({ hasText: /\S/ })).toContainText("Running a task");
+  await expect(page.locator("body")).not.toContainText("cat /home/user/report.txt");
   await captureScreenshot(page, testInfo, "off-live");
 
   await setToggle(page, true);
@@ -154,5 +152,7 @@ test("the settings toggle hides and restores tool activity", async ({ page }, te
   await captureScreenshot(page, testInfo, "on-again-done");
 
   await openThread(page, "live");
-  await expect(page.getByRole("status")).toContainText("cat /home/aiking/report.txt");
+  await expect(page.getByRole("status").filter({ hasText: /\S/ })).toContainText(
+    "cat /home/user/report.txt",
+  );
 });

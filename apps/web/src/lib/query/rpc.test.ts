@@ -1,4 +1,6 @@
+import { WEB_APP_NOT_INCLUDED } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { webAppRefused } from "../web-app-access.js";
 import {
   clearSpaceSelection,
   createSpaceRpc,
@@ -100,19 +102,28 @@ describe("unavailable space", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("recovers from a 401 on the shell's space-bound client", async () => {
-    const { items, reload } = browser("space-gone", ["home"]);
-    const fetch = vi.mocked(globalThis.fetch);
-    const list = fetch.getMockImplementation()!;
-    fetch.mockImplementation(async (request, init) =>
-      new Headers(init?.headers).get("x-rakazo-space-id") === "space-gone"
-        ? Response.json({ json: { code: "UNAUTHORIZED", status: 401 } }, { status: 401 })
-        : list(request, init),
-    );
-    await expect(createSpaceRpc("space-gone").me()).rejects.toMatchObject({ status: 401 });
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
-    expect(items.has("rakazo:space-id")).toBe(false);
-  });
+  it.each(["selected", "implicit"])(
+    "recovers from a 401 on the shell's %s roster",
+    async (mode) => {
+      const { items, reload } = browser("space-gone", ["home"]);
+      if (mode === "implicit") items.delete("rakazo:space-id");
+      const fetch = vi.mocked(globalThis.fetch);
+      const list = fetch.getMockImplementation()!;
+      fetch.mockImplementation(async (request, init) =>
+        new Headers(init?.headers).get("x-rakazo-space-id") === "space-gone"
+          ? Response.json({ json: { code: "UNAUTHORIZED", status: 401 } }, { status: 401 })
+          : list(request, init),
+      );
+      await expect(
+        createSpaceRpc(mode === "implicit" ? null : "space-gone").spaces.list(
+          {},
+          { context: { spaceId: "space-gone" } },
+        ),
+      ).rejects.toMatchObject({ status: 401 });
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+      expect(items.has("rakazo:space-id")).toBe(false);
+    },
+  );
 
   it("keeps a space the user still has, and keeps it when signed out", async () => {
     for (const spaces of [["home", "space-a"], null]) {
@@ -356,4 +367,19 @@ describe("space-bound clients", () => {
     expect(rpcForSpace("space-a")).toBe(rpcForSpace("space-a"));
     expect(rpcForSpace("space-a")).not.toBe(rpcForSpace("space-b"));
   });
+});
+
+it("signals hosted Web exclusion only for the typed refusal, preserving the RPC error", async () => {
+  const reply = (code: string) => Response.json({ json: { status: 403, code } }, { status: 403 });
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(reply("FORBIDDEN"))
+      .mockResolvedValueOnce(reply(WEB_APP_NOT_INCLUDED)),
+  );
+  await expect(rpc.me()).rejects.toMatchObject({ status: 403 });
+  expect(webAppRefused()).toBe(false);
+  await expect(rpc.me()).rejects.toMatchObject({ status: 403 });
+  await vi.waitFor(() => expect(webAppRefused()).toBe(true));
 });

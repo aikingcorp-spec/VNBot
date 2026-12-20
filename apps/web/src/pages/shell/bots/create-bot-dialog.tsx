@@ -8,8 +8,6 @@ import {
   newBotLook,
   newBotLookInput,
   newBotPreviewIdentity,
-  ORGANIC_PREVIEW_IDENTITIES,
-  reseedBotLook,
   seededVnbotBodyColor,
 } from "@rakazo/core";
 import {
@@ -31,6 +29,7 @@ import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { AvatarDownloadMenu } from "./avatar-download-menu";
 import { BotLookPicker } from "./avatar-studio-popover";
 
 export interface CreateBotDialogInput {
@@ -47,7 +46,6 @@ export interface CreateBotDialogInput {
 
 /** Mounted only while open; the parent unmounts it from `onCancel` or after `onCreate`. */
 export function CreateBotDialog({
-  avatarSet: initialAvatarSet,
   bots = [],
   spaces,
   currentSpaceId,
@@ -55,7 +53,6 @@ export function CreateBotDialog({
   onCreate,
   onImport,
 }: {
-  /** The account's default until the user picks another set. */
   avatarSet: BotAvatarSet;
   bots?: readonly ExistingBotLook[];
   spaces: readonly Space[];
@@ -67,7 +64,7 @@ export function CreateBotDialog({
   const { t } = useLingui();
   const spaceSelectId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
-  const [avatarSet, setAvatarSet] = useState(initialAvatarSet);
+  const avatarSet = "vnbot";
   const [name, setName] = useState("");
   const [spaceId, setSpaceId] = useState(() => chooseSpaceId(null, spaces, currentSpaceId));
   useEffect(() => {
@@ -81,23 +78,10 @@ export function CreateBotDialog({
   );
   const [look, setLook] = useState(() => {
     const initial = newBotLook(targetBots);
-    return avatarSet === "vnbot"
-      ? { ...initial, color: defaultVnbotAvatarValue(seededVnbotBodyColor(initial.id)) }
-      : initial;
+    return { ...initial, color: defaultVnbotAvatarValue(seededVnbotBodyColor(initial.id)) };
   });
-  const userPickedLook = useRef(false);
-  const lookSpace = useRef(spaceId);
-  const hadBots = useRef(targetBots.length > 0);
-  useEffect(() => {
-    if (userPickedLook.current || avatarSet === "vnbot") return;
-    const spaceChanged = spaceId !== lookSpace.current;
-    const botsArrived = !hadBots.current && targetBots.length > 0;
-    if (!spaceChanged && !botsArrived) return;
-    lookSpace.current = spaceId;
-    hadBots.current = targetBots.length > 0;
-    setLook((current) => reseedBotLook(current, targetBots));
-  }, [avatarSet, spaceId, targetBots]);
   const identity = newBotPreviewIdentity(avatarSet, look);
+  const appearance = newBotLookInput(avatarSet, look);
   // Creating the bot closes this dialog, so a success keeps it held.
   const save = useSave({ save: onCreate, closesScreen: true });
   const submitting = save.pending;
@@ -142,7 +126,14 @@ export function CreateBotDialog({
             </DialogTitle>
           </DialogHeader>
           <div className="flex justify-center py-2">
-            <BotAvatar color={look.color} identity={identity} size={96} avatarSet={avatarSet} />
+            <AvatarDownloadMenu name={name}>
+              <BotAvatar
+                color={appearance.color}
+                identity={identity}
+                size={96}
+                avatarSet={avatarSet}
+              />
+            </AvatarDownloadMenu>
           </div>
           {spaces.length > 1 ? (
             <Field>
@@ -177,19 +168,10 @@ export function CreateBotDialog({
             </p>
           ) : null}
           <BotLookPicker
-            value={look.color}
-            identity={identity}
-            organicIdentities={ORGANIC_PREVIEW_IDENTITIES}
+            value={appearance.color}
+            creating
             avatarSet={avatarSet}
-            onAvatarSetChange={(set, color) => {
-              userPickedLook.current = true;
-              setAvatarSet(set);
-              setLook((current) => ({ ...current, color }));
-            }}
-            onChange={(color, picked) => {
-              userPickedLook.current = true;
-              setLook((current) => ({ ...current, color, identity: picked ?? current.identity }));
-            }}
+            onChange={(color) => setLook((current) => ({ ...current, color }))}
           />
           <DialogFooter>
             {onImport ? (

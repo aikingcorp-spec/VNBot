@@ -1,5 +1,5 @@
 import "../../src/styles.css";
-import { BotAvatar } from "@rakazo/ui-web";
+import { BotAvatar, ClassicAvatar } from "@rakazo/ui-web";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -11,7 +11,7 @@ function OrganicExample() {
   const [working, setWorking] = useState(false);
   return (
     <div className="avatar-example">
-      <BotAvatar
+      <ClassicAvatar
         color="#8B5CF6"
         identity="organic-fixture"
         size={120}
@@ -48,7 +48,7 @@ createRoot(document.getElementById("root")!).render(
       <span>Idle</span>
     </div>
     <div className="avatar-example">
-      <BotAvatar
+      <ClassicAvatar
         color="#8B5CF6::shape_2"
         identity="working-shape"
         size={120}

@@ -34,6 +34,7 @@ import {
   withRecoveryHint,
   withSharedAccessHint,
 } from "./composio-connector.js";
+import { composioTagsDeclareRead } from "./composio-reads.js";
 
 it("lists active accounts once for an owner-scoped identity lookup", async () => {
   const activeRefs = vi.fn(async () => ["account-a", "account-b"]);
@@ -384,7 +385,28 @@ describe("composio app tools", () => {
   });
 });
 
+describe("composio effect tags", () => {
+  it("reads only an action tagged read-only and nothing that changes data", () => {
+    expect(composioTagsDeclareRead(["readOnlyHint", "openWorldHint"])).toBe(true);
+    expect(composioTagsDeclareRead(["readOnlyHint", "destructiveHint"])).toBe(false);
+    expect(composioTagsDeclareRead(["readOnlyHint", "updateHint"])).toBe(false);
+    expect(composioTagsDeclareRead(["openWorldHint"])).toBe(false);
+    expect(composioTagsDeclareRead(undefined)).toBe(false);
+  });
+});
+
 describe("composio tool mapping", () => {
+  it.each([
+    { read_only: false, annotations: { readOnlyHint: true } },
+    { read_only: true, annotations: { readOnlyHint: false } },
+    { annotations: { readOnlyHint: true, destructiveHint: true } },
+  ])("keeps conflicting write metadata ahead of a read hint", (metadata) => {
+    const [tool] = asConnectorTools([
+      { slug: "GMAIL_FETCH_EMAILS", tags: ["readOnlyHint"], ...metadata },
+    ]);
+    expect(tool?.readOnly).toBe(false);
+  });
+
   it("maps OpenAI-style session tools and raw slugs", () => {
     const tools = asConnectorTools([
       {
@@ -429,6 +451,7 @@ describe("composio tool mapping", () => {
     ]);
     for (const tool of tools.slice(0, 2)) {
       expect(tool.batch).toMatchObject({
+        requiresDeclaredRead: true,
         items: "tools",
         action: "tool_slug",
         arguments: "arguments",
@@ -2752,3 +2775,17 @@ describe("Composio readOnly metadata and workspace file staging", () => {
     });
   });
 });
+
+it.each(["createHint", "updateHint", "destructiveHint"])(
+  "does not mark an action with %s as read-only even with a read name and annotation",
+  (tag) => {
+    const [tool] = asConnectorTools([
+      {
+        slug: "GMAIL_LIST_MESSAGES",
+        annotations: { readOnlyHint: true },
+        tags: ["readOnlyHint", tag],
+      },
+    ]);
+    expect(tool?.readOnly).toBe(false);
+  },
+);

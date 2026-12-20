@@ -26,6 +26,7 @@ export type VnbotHelpPage = {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
+  readonly source?: "site";
 };
 
 export type VnbotHelpSection = {
@@ -97,6 +98,36 @@ export const VNBOT_HELP_SECTIONS = [
         title: "Khi gặp lỗi",
         summary: "Đọc đúng phần bị lỗi. Hết giờ không phải đã xong hay đã sai khóa.",
       },
+      {
+        slug: "plugin-va-ky-nang",
+        title: "Tiện ích mở rộng và kỹ năng",
+        summary: "Tạo hoặc nhập kỹ năng và tiện ích từ GitHub.",
+        source: "site",
+      },
+      {
+        slug: "gui-plugin",
+        title: "Gửi và xét duyệt tiện ích mở rộng",
+        summary: "Đề xuất tiện ích cho kho VNBot và xử lý yêu cầu xét duyệt.",
+        source: "site",
+      },
+      {
+        slug: "cuoc-hop",
+        title: "Cho bot tham gia cuộc họp",
+        summary: "Nối nhà cung cấp, bật cho Space và kết nối lịch.",
+        source: "site",
+      },
+      {
+        slug: "co-gi-moi",
+        title: "Có gì mới trong VNBot",
+        summary: "Các thay đổi của VNBot 0.7.0.",
+        source: "site",
+      },
+      {
+        slug: "may-tinh-docker",
+        title: "Cài Docker cho máy tính của bot",
+        summary: "Chuẩn bị Docker khi máy tính riêng của bot chưa sẵn sàng.",
+        source: "site",
+      },
     ],
   },
   {
@@ -106,6 +137,30 @@ export const VNBOT_HELP_SECTIONS = [
         slug: "quan-tri",
         title: "Dành cho người quản trị",
         summary: "Cài đặt, cập nhật và chỗ dữ liệu trên máy đang chạy VNBot.",
+      },
+      {
+        slug: "tai-khoan-may-chu",
+        title: "Tài khoản trên máy chủ của bạn",
+        summary: "Tạo tài khoản đầu tiên, cấp quyền quản trị và thiết lập email.",
+        source: "site",
+      },
+      {
+        slug: "nang-cap",
+        title: "Nâng cấp VNBot và giữ dữ liệu",
+        summary: "Cập nhật bộ cài .deb hoặc máy chủ chạy Docker Compose.",
+        source: "site",
+      },
+      {
+        slug: "chat-may-chu",
+        title: "Kết nối ứng dụng trò chuyện cho máy chủ",
+        summary: "Bật Telegram hoặc Slack trên máy đặt VNBot.",
+        source: "site",
+      },
+      {
+        slug: "oauth-mcp",
+        title: "Đăng nhập một máy chủ MCP bằng OAuth",
+        summary: "Tạo OAuth client và kiểm tra địa chỉ chuyển hướng.",
+        source: "site",
       },
     ],
   },

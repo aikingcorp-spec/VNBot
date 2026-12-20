@@ -1,7 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { DesktopUpdateState } from "@rakazo/contracts";
-import { CHANGELOG_URL } from "@rakazo/contracts";
+import { DESKTOP_INSTALLERS_PAGE } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import { Button, SectionHeading, toast } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -168,8 +169,10 @@ export function DesktopUpdateSection() {
   const ready = state.phase === "ready";
   const downloading = state.phase === "available" || state.phase === "downloading";
   const debianDownload =
-    "debianDownload" in state && state.debianDownload === "https://vnbot.run/#tai-ve"
-      ? state.debianDownload
+    "debianDownload" in state &&
+    (state.debianDownload === DESKTOP_INSTALLERS_PAGE ||
+      state.debianDownload === "https://vnbot.run/#tai-ve")
+      ? DESKTOP_INSTALLERS_PAGE
       : null;
   return (
     <section
@@ -183,7 +186,7 @@ export function DesktopUpdateSection() {
         <div className="flex items-baseline gap-3 text-body text-muted-foreground">
           <span>v{state.currentVersion}</span>
           <a
-            href={CHANGELOG_URL}
+            href={VNBOT_HELP.whatsNew}
             target="_blank"
             rel="noreferrer"
             className="underline underline-offset-4 hover:text-foreground"

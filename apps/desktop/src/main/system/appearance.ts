@@ -246,8 +246,8 @@ export function clearAppearanceForSender(
   if (activeWindow && activeWindow.sender === sender) {
     activeWindow = null;
   }
-  // Closing a background server can leave the active one with its own native frame.
-  applyEffectiveTheme(theme);
+  // A global theme change would notify the widget still dispatching its closed event.
+  setImmediate(() => applyEffectiveTheme(theme));
 }
 
 /** Whether Setup currently forces dark chrome over the app window's appearance preference. */

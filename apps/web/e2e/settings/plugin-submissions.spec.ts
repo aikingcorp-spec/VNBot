@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { PluginSubmission } from "@rakazo/contracts";
+import { VNBOT_HELP } from "@rakazo/core";
 import { captureScreenshot, completeOnboarding, makeAdmin, signup } from "../helpers/helpers";
 
 test.afterEach(async ({ page }) => {
@@ -109,7 +110,12 @@ test("an admin reviews plugin submissions from the emailed admin link", async ({
   await expect(rows).toHaveCount(3);
   await expect(rows.first()).toContainText("github.com/example/planning-notes");
   const claim = panel.getByRole("listitem", { name: "Planning", exact: true });
-  await expect(claim).toContainText("vnbot.run/integrations/planning");
+  await expect(claim.getByText("planning", { exact: true })).toBeVisible();
+  await expect(claim.getByRole("button", { name: "Reject claim" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Setup guide" })).toHaveAttribute(
+    "href",
+    VNBOT_HELP.pluginReview,
+  );
   await expect(claim).toContainText("github.com/example/planning-notes");
   await expect(rows.first()).toContainText("Page claim awaiting review");
   await expect(claim.getByRole("button", { name: "Reviewer notes" })).toHaveCount(0);

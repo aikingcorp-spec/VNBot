@@ -1600,6 +1600,7 @@ describe("Pi connector tool dispatch", () => {
           scheduleCancelTool,
           archiveBotTool,
           destinationTool,
+          { ...destinationTool, name: "destination_list" },
           builtinAgentTools.find((tool) => tool.name === "remember")!,
           builtinAgentTools.find((tool) => tool.name === "request_secret")!,
           builtinAgentTools.find((tool) => tool.name === "computer_act")!,
@@ -1636,7 +1637,8 @@ describe("Pi connector tool dispatch", () => {
     // Page and desktop actions can change the page a sibling page action would type into.
     expect(modes.get("computer_act")).toBe("sequential");
     expect(modes.get("browser_act")).toBe("sequential");
-    expect(modes.get("destination_write")).toBe("default");
+    expect(modes.get("destination_write")).toBe("sequential");
+    expect(modes.get("destination_list")).toBe("default");
   });
 
   it("does not claim a tool-only turn finished work the model never described", async () => {

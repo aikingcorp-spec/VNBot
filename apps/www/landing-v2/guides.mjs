@@ -3,8 +3,54 @@ import { serverRelease } from "./distribution.mjs";
 import { esc } from "./html.mjs";
 
 export const guidesRoot = "hostinger/";
-const affiliate = "https://www.hostinger.com/vn?REFERRALCODE=SLJAIKINGASO";
+export const hostingerAffiliate = "https://www.hostinger.com/vn?REFERRALCODE=SLJAIKINGASO";
+const affiliate = hostingerAffiliate;
 const terms = "https://www.hostinger.com/vn/legal/referral-program-agreement";
+
+const HOSTINGER_MARK_SVG = `<svg viewBox="0 0 26 28" width="22" height="24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="m17.8175.798004v8.729406l7.0525 4.12459v-9.25917zm-17.81725511.000429v13.698467h22.93675511l-6.9786-3.8357-9.0909-.0044v-6.17182zm17.81725511 25.471867v-6.1186l-9.16098-.0064c.00855.0408-7.09448-3.8969-7.09448-3.8969l23.30786.1101v13.6982zm-17.81725567-8.9516-.00024433 8.9516 6.8675 3.5946v-8.5192z"/></svg>`;
+
+export function hostingerPartnerBadge(compact = false) {
+  return `<span class="hp-badge${compact ? " is-compact" : ""}">${HOSTINGER_MARK_SVG}<span class="hp-badge-text"><strong>HOSTINGER</strong><small>Partner</small></span></span>`;
+}
+
+export function hostingerHeroStrip(t) {
+  const vi = t.lang === "vi";
+  return `<aside class="partner-strip rv" aria-label="${vi ? "Đối tác chính thức Hostinger" : "Official Hostinger Partner"}">
+    <div class="partner-strip-brand">${hostingerPartnerBadge()}</div>
+    <div class="partner-strip-copy">
+      <strong>${vi ? "Cho VNBot chạy trên VPS 24/7" : "Run VNBot on a 24/7 VPS"}</strong>
+      <p>${vi ? "Giảm thêm 20% cho kỳ đầu khi đăng ký VPS đủ điều kiện qua link giới thiệu đối tác của VNBot. Xem mức giảm và điều kiện tại trang thanh toán của Hostinger." : "Get 20% off your first eligible VPS term through VNBot's official partner referral link. Check final pricing and terms at Hostinger checkout."}</p>
+    </div>
+    <div class="partner-strip-cta">
+      <a class="btn btn-primary btn-sm" rel="sponsored noopener" href="${affiliate}">${vi ? "Xem ưu đãi VPS Hostinger" : "See Hostinger VPS offer"} ${lucide("arrow-up-right", 15)}</a>
+      <span class="partner-strip-note">${vi ? "VNBot là đối tác chính thức của Hostinger" : "VNBot is an official Hostinger partner"} · <a href="${t.path}${guidesRoot}">${vi ? "Hướng dẫn cài" : "Install guide"}</a></span>
+    </div>
+  </aside>`;
+}
+
+export function partnersSection(t, isPreview = false) {
+  const vi = t.lang === "vi";
+  return `<section id="doi-tac" class="partners-section"><div class="w">
+    <div class="sec-head rv">
+      <span class="kicker">${vi ? "Đối tác liên kết" : "Official partner"}</span>
+      <h2>${vi ? "Đối tác hạ tầng chính thức của VNBot" : "VNBot's official infrastructure partner"}</h2>
+    </div>
+    ${campaign(t, true, isPreview)}
+    <div class="partner-cards rv">
+      <a class="partner-card is-official" href="${t.path}${guidesRoot}">
+        <div class="partner-card-top">${hostingerPartnerBadge(true)}<span class="partner-card-link">${vi ? "Hướng dẫn & ưu đãi" : "Guide & offer"} ${lucide("arrow-right", 15)}</span></div>
+        <strong>${vi ? "Hostinger — Đối tác VPS chính thức" : "Hostinger — Official VPS Partner"}</strong>
+        <p>${vi ? "Hạ tầng VPS có sẵn Docker Manager để chạy VNBot 24/7, kèm ưu đãi 20% cho kỳ đầu của khách mới đủ điều kiện." : "VPS infrastructure with built-in Docker Manager to run VNBot 24/7, with 20% off the first term for eligible new customers."}</p>
+      </a>
+      <a class="partner-card" href="${t.links.aiking}" rel="noopener">
+        <div class="partner-card-top"><span class="partner-card-mark"><img src="/brand/aiking-group.webp" alt="AIKING" width="32" height="30" loading="lazy"><span>AIKING</span></span><span class="partner-card-link">${vi ? "Tìm hiểu AIKING" : "About AIKING"} ${lucide("arrow-up-right", 15)}</span></div>
+        <strong>${vi ? "AIKING Group — Đơn vị phát triển VNBot" : "AIKING Group — Maker of VNBot"}</strong>
+        <p>${vi ? "Phát triển VNBot, AIKING Store và đồng hành triển khai đội ngũ AI cho cá nhân và doanh nghiệp Việt." : "Developer of VNBot, AIKING Store, and hands-on AI deployment partner for individuals and teams."}</p>
+      </a>
+    </div>
+    <p class="partner-legal-note">${vi ? "Chỉ biểu trưng có nhãn “Partner” thể hiện quan hệ đối tác chính thức. Tên và biểu trưng của các ứng dụng tích hợp khác thuộc quyền sở hữu của chủ sở hữu tương ứng." : "Only artwork explicitly labelled “Partner” represents an official partner relationship. Third-party app names and marks belong to their respective owners."}</p>
+  </div></section>`;
+}
 const support = "https://www.hostinger.com/support/";
 const deploy = support + "deploy-on-hostinger-button/";
 const manager =
@@ -524,11 +570,29 @@ export function campaign(t, showOffer = true, isPreview = false) {
     ? "Liên kết giới thiệu đối tác Hostinger (AIKING có thể nhận hoa hồng khi bạn đăng ký qua liên kết này)"
     : "Hostinger partner referral link (AIKING may earn a commission if you sign up through this link)";
   const badge = isPreview && t.preview?.badge ? ` <span class="tag-sample">${esc(t.preview.badge)}</span>` : "";
+  const highlights = vi
+    ? [
+        "Cài VNBot nhanh qua Docker Manager trên hPanel",
+        "Đội bot làm việc 24/7 cả khi bạn tắt máy cá nhân",
+        "Tên miền riêng, HTTPS tự động và sao lưu snapshot",
+        "Toàn bộ dữ liệu nằm trên VPS bạn tự kiểm soát",
+      ]
+    : [
+        "Fast VNBot setup via Docker Manager in hPanel",
+        "Bots keep working 24/7 while your computer is off",
+        "Custom domain, automatic HTTPS, and VPS snapshots",
+        "All bot data stays on your own VPS",
+      ];
   return `<aside class="partner-campaign" id="aiking-hostinger"><div class="campaign-copy">
-    <div class="campaign-brands"><img src="/brand/aiking-group.webp" alt="AIKING" width="52" height="50"><span aria-hidden="true">×</span><img src="/brand/hostinger-logo.svg" alt="Hostinger" width="123" height="25"></div>
+    <div class="campaign-brands-row">
+      <span class="campaign-aiking"><img src="/brand/aiking-group.webp" alt="AIKING" width="32" height="30"><span>AIKING</span></span>
+      <span class="campaign-x" aria-hidden="true">×</span>
+      ${hostingerPartnerBadge(true)}
+    </div>
     <h2>${vi ? "Giảm " : ""}<strong>20<span>%</span></strong> ${vi ? "khi thuê VPS lần đầu" : "off your first VPS purchase"}${badge}</h2>
-    <p>${vi ? "Dành cho khách mới chọn VPS từ 12 tháng qua liên kết giới thiệu đối tác. Kiểm tra mức giảm và giá gia hạn trên đơn của bạn trước khi thanh toán." : "For eligible new customers on VPS terms of 12 months or more through the partner referral link. Check your total and renewal price at Hostinger."}</p>
-    <div class="campaign-actions"><a class="btn btn-primary" rel="sponsored noopener" href="${affiliate}">${vi ? "Xem ưu đãi tại Hostinger" : "See my VPS offer"} ${lucide("arrow-up-right", 15)}</a><a href="${t.path}${guidesRoot}install/">${vi ? "Xem cách cài VNBot" : "See how to install VNBot"} ${lucide("arrow-right", 15)}</a></div>
+    <p>${vi ? "Dành cho khách mới chọn VPS từ 12 tháng qua liên kết giới thiệu đối tác chính thức của VNBot. Kiểm tra mức giảm và giá gia hạn trên đơn của bạn trước khi thanh toán." : "For eligible new customers on VPS terms of 12 months or more through VNBot's official partner referral link. Check your total and renewal price at Hostinger."}</p>
+    <ul class="campaign-points">${highlights.map((item) => `<li>${lucide("check", 16)}<span>${esc(item)}</span></li>`).join("")}</ul>
+    <div class="campaign-actions"><a class="btn btn-primary" rel="sponsored noopener" href="${affiliate}">${vi ? "Xem ưu đãi VPS Hostinger" : "See Hostinger VPS offer"} ${lucide("arrow-up-right", 15)}</a><a href="${t.path}${guidesRoot}install/">${vi ? "Xem cách cài VNBot" : "See how to install VNBot"} ${lucide("arrow-right", 15)}</a></div>
     <small>${esc(disclosure)} · <a href="${terms}">${vi ? "Điều kiện áp dụng" : "Offer terms"}</a></small></div>
     <img class="server-illustration" src="/img/hostinger/server-studio.webp" width="1050" height="788" decoding="async" alt=""></aside>`;
 }

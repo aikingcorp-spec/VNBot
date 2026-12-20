@@ -326,6 +326,14 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
     name: `Delete ${longUnbrokenName}?`,
   });
   await expect(deleteDialog).toBeVisible();
+  expect(await deleteDialog.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)).toBe(
+    true,
+  );
+  for (const name of ["Cancel", "Delete"]) {
+    await expect(deleteDialog.getByRole("button", { name, exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+  }
   await captureScreenshot(page, testInfo, "30-delete-bot-confirmation");
   await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
 

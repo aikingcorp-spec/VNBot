@@ -10,7 +10,7 @@ import {
 } from "../helpers/helpers";
 
 test(
-  "sign-up stays blank until session and sign-in options are ready",
+  "sign-up offers a way back until session and sign-in options are ready",
   { tag: "@nightly" },
   async ({ page }, testInfo) => {
     let releaseSession = () => {};
@@ -34,14 +34,22 @@ test(
 
     await page.goto("/sign-up");
     await expect(page.locator('[data-rakazo-app-state="session-pending"]')).toBeVisible();
-    await expect(page.locator("#root")).toHaveText("");
+    await expect(page.locator("form, input")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Back to sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
     await captureScreenshot(page, testInfo, "signup-session-pending");
 
     const capabilitiesRequested = page.waitForRequest("**/api/auth/capabilities");
     releaseSession();
     await capabilitiesRequested;
     await expect(page.locator('[data-rakazo-app-state="ready"]')).toBeVisible();
-    await expect(page.locator("#root")).toHaveText("");
+    await expect(page.locator("form, input")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Back to sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
     await captureScreenshot(page, testInfo, "signup-options-pending");
 
     releaseCapabilities();

@@ -27,12 +27,7 @@ import {
   signupPolicyFromEnv,
 } from "@rakazo/core";
 import type { PrismaClient, SecurityEventType } from "@rakazo/db";
-import {
-  bootstrapUserSpace,
-  clearAccountIdentity,
-  recordSecurityEvent,
-  runAsSystem,
-} from "@rakazo/db";
+import { clearAccountIdentity, recordSecurityEvent, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { betterAuth } from "better-auth";
@@ -63,7 +58,8 @@ import { accountSwitching } from "./account-switching.js";
 import { apiKeyMethods, apiKeys, syncApiKeyRateLimit } from "./api-keys.js";
 import { createAppleClientSecretCache } from "./apple-client-secret.js";
 import { breachedPasswordCheck } from "./breached-password.js";
-import { DEACTIVATED_AT_FIELD } from "./directory.js";
+import type { DirectoryEnrollment } from "./directory.js";
+import { DEACTIVATED_AT_FIELD, directoryAdmission } from "./directory.js";
 import type { EmailLocaleOf } from "./email.js";
 import {
   emailLocale,
@@ -91,6 +87,7 @@ import type { OidcConfig } from "./oidc.js";
 import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
+import { signupAdmission } from "./signup/admission.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {
   appleUserInfo,
@@ -188,6 +185,7 @@ export interface AuthEnv extends RemoteDeviceEnrollment {
   emailAllowlist?: boolean | "team";
   /** Require mailbox proof independently of optional signup admission restrictions. */
   requireVerifiedEmail?: boolean;
+  blockDisposableEmails?: boolean;
   /** When set, only a request it accepts may create an account, whatever the signup policy. */
   admitsSignup?: (headers: Headers | undefined) => boolean;
   /** False on desktop `This computer` stacks while phone access is turned off. */
@@ -210,6 +208,8 @@ export interface AuthEnv extends RemoteDeviceEnrollment {
   /** The operator provisions accounts from a directory over SCIM (see `createDirectory`). */
   directoryProvisioning?: boolean;
   /** Setting a per-minute limit enables the bot API key plugin. */
+  enrollMember?: DirectoryEnrollment;
+  /** Requests one API key may make per minute; defaults to `API_KEY_RATE_LIMIT.maxRequests`. */
   apiKeyRequestsPerMinute?: number;
 }
 
@@ -339,36 +339,15 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   const inviteOnly = env.emailAllowlist === true;
   const publicIssuerOtp = env.emailAllowlist === "team" && env.identityExchange?.kind === "issuer";
   const requireVerifiedMailbox = env.requireVerifiedEmail === true || publicIssuerOtp;
-  /** The signup policy as it applies to the request asking. */
-  const admission = (headers: Headers | undefined) => {
-    const policy = signupPolicyFromEnv(env);
-    return env.admitsSignup && !env.admitsSignup(headers) ? { ...policy, enabled: false } : policy;
-  };
+  const { admission, signupEmailAllowed } = signupAdmission(env);
   const otpAdmission = (headers: Headers | undefined) =>
     publicIssuerOtp && (!env.admitsSignup || env.admitsSignup(headers))
       ? { enabled: true, allowlist: [] }
       : admission(headers);
-  /** The directory provisioned this account, so it is admitted whatever the signup policy. */
-  const provisioned = async (userId: string) =>
-    Boolean(env.directoryProvisioning) &&
-    Boolean(
-      await prisma.scimUser.findFirst({ where: { userId, active: true }, select: { id: true } }),
-    );
-  /**
-   * The directory created this account and nobody has signed in to it yet. Every first
-   * sign-in, by any method, gives the account its workspace, so one without a workspace has
-   * never been used. Its first SSO sign-in with the same verified email claims it.
-   */
-  const claimable = async (userId: string) => {
-    if (!env.directoryProvisioning) return false;
-    const [subject, membership, user] = await Promise.all([
-      prisma.scimSubject.findUnique({ where: { userId }, select: { profileSourceId: true } }),
-      prisma.spaceMember.findFirst({ where: { userId }, select: { userId: true } }),
-      prisma.user.findUnique({ where: { id: userId }, select: { deactivatedAt: true } }),
-    ]);
-    // A deactivated account takes no new login, so nothing is linked while it is off.
-    return Boolean(subject?.profileSourceId) && !membership && !user?.deactivatedAt;
-  };
+  const { provisioned, claimable, setupWorkspace } = directoryAdmission(
+    prisma,
+    env.directoryProvisioning,
+  );
   // SSO-only deployments keep every email credential closed, codes included.
   const emailCodeSignIn =
     env.emailCodeOnly === true ||
@@ -557,7 +536,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           const policy = admission(ctx?.headers);
           const bypassAllowlist = providerId === "oidc" && env.oidc?.allowSignupBypass;
           if (!policy.enabled) return { error: "REGISTRATION_CLOSED" };
-          if (!bypassAllowlist && !emailAllowed(email, policy.allowlist))
+          if (!signupEmailAllowed(email, bypassAllowlist ? [] : policy.allowlist))
             return { error: "EMAIL_NOT_ALLOWED" };
           if (
             !verified &&
@@ -848,7 +827,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           }
           if (!invitedOtp && !(await ctx.context.internalAdapter.findUserByEmail(email))) {
             const policy = otpAdmission(ctx.headers);
-            if (!policy.enabled || !emailAllowed(email, policy.allowlist)) {
+            if (!policy.enabled || !signupEmailAllowed(email, policy.allowlist)) {
               if (ctx.path === SEND_SIGN_IN_CODE_PATH) return ctx.json({ success: true });
               throw new APIError("BAD_REQUEST", { code: "INVALID_OTP", message: "Invalid OTP" });
             }
@@ -869,7 +848,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             });
           }
           const email = String(ctx.body?.email ?? "");
-          if (!inviteOnly && policy && !emailAllowed(email, policy.allowlist)) {
+          if (!inviteOnly && policy && !signupEmailAllowed(email, policy.allowlist)) {
             throw new APIError("BAD_REQUEST", {
               code: "EMAIL_NOT_ALLOWED",
               message: "Email is not allowed to register",
@@ -1072,7 +1051,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               if (
                 !inviteOnly &&
                 (!policy.enabled ||
-                  (!bypassAllowlist && !emailAllowed(user.email, policy.allowlist))) &&
+                  (!bypassAllowlist && !signupEmailAllowed(user.email, policy.allowlist))) &&
                 !(await provisioned(user.id))
               ) {
                 throw new APIError("FORBIDDEN", {
@@ -1080,9 +1059,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                   message: "Registration is closed",
                 });
               }
-              await runAsSystem("provision the account's first Space", () =>
-                bootstrapUserSpace(prisma, user),
-              );
+              await setupWorkspace(user, oidcSignIn && Boolean(env.oidc), env.enrollMember);
             }
           },
           after: async (session, ctx) => {

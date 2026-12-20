@@ -7,6 +7,7 @@ import type {
   ConnectorTool,
   SecretStore,
 } from "@rakazo/adapter-kit";
+import { mcpApprovalProvider } from "@rakazo/core";
 import type { McpServer, PrismaClient } from "@rakazo/db";
 import { usableMcpServerIn } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -41,7 +42,7 @@ import {
   unavailableTool,
 } from "./mcp-connector.tool-definition.js";
 import { DEFAULT_MCP_INSTALL_TIMEOUT_MS, defaultMcpPackagesRoot } from "./mcp-package-installer.js";
-import { reportExpiredMcpSignIn } from "./mcp-reconnect-card.js";
+import { needsMcpReauthorization, reportExpiredMcpSignIn } from "./mcp-reconnect-card.js";
 import type { McpServerHealthUpdate } from "./mcp-server-health.js";
 import { withoutDuplicatedStructuredText } from "./mcp-structured-text.js";
 import {
@@ -143,7 +144,15 @@ export class McpConnector implements ConnectorProvider {
   /** Servers whose last discovery failed; runs skip them until `until`, per revision. */
   private readonly discoveryBackoff = new Map<
     string,
-    { revision: number; since: number; until: number; delayMs: number; reason: string }
+    {
+      revision: number;
+      since: number;
+      until: number;
+      delayMs: number;
+      reason: string;
+      expired: boolean;
+      lastReportedRunId?: string;
+    }
   >();
   // Discovery runs more than once per run: once up front, then again on every lazy
   // catalog access. Each attempt needs its own executionId.
@@ -271,8 +280,7 @@ export class McpConnector implements ConnectorProvider {
         const catalogGroup = catalogGroups.get(server.id);
         const key = this.sessions.sessionKey(server, context);
         const live = this.sessions.get(key)?.revision === server.revision;
-        // As an idle connection that is closed and reopened would, a session nobody used for
-        // `idleMs` lists again, so tools added without `list_changed` reach the next conversation.
+        // Relist idle sessions to pick up tools added without a list_changed notification.
         const idleMs = this.options.idleMs ?? DEFAULT_MCP_STDIO_IDLE_MS;
         const lastUsedAt = this.sessions.get(key)?.lastUsedAt;
         const idle = idleMs > 0 && lastUsedAt !== undefined && Date.now() - lastUsedAt >= idleMs;
@@ -294,8 +302,24 @@ export class McpConnector implements ConnectorProvider {
           backoff?.revision === server.revision &&
           Date.now() < backoff.until &&
           !recoveredSince(server, backoff.since)
-        )
+        ) {
+          // Discovery can first fail outside a run or in another bot's chat. Keep the
+          // network backoff, but let each run offer its own assigned server's card.
+          if (
+            backoff.expired &&
+            "botId" in assignment &&
+            context.runId &&
+            context.runId !== backoff.lastReportedRunId
+          ) {
+            backoff.lastReportedRunId = context.runId;
+            await reportExpiredMcpSignIn(
+              { prisma: this.prisma, events: this.options.events },
+              context,
+              server,
+            );
+          }
           return [unavailableTool(server, backoff.reason, catalogGroup)];
+        }
         let entry: SessionEntry | undefined;
         // Past the deadline this run stops waiting for its own tools/list request only;
         // the session and other calls on it carry on.
@@ -330,6 +354,7 @@ export class McpConnector implements ConnectorProvider {
               description: tool.description ?? tool.name,
               ...mcpToolFields(tool, server.transport === "stdio" ? undefined : server.endpoint, {
                 peer,
+                serverName: server.name,
                 approval: {
                   connection: {
                     id: server.id,
@@ -341,11 +366,11 @@ export class McpConnector implements ConnectorProvider {
                     return lookupMcpApprovalActions(
                       this.prisma,
                       server,
-                      tool.name,
+                      { wrapper: tool.name, lookup: name },
                       lookupContext,
-                      (current) =>
+                      (current, recheck) =>
                         this.invokeMcpTool(current, lookupContext, (session) =>
-                          session.callTool(name, args, { signal }),
+                          session.callTool(name, args, { signal, authorize: recheck }),
                         ),
                     );
                   },
@@ -397,6 +422,7 @@ export class McpConnector implements ConnectorProvider {
           const superseded =
             error instanceof McpSecretChangedError &&
             this.sessions.get(key)?.revision === server.revision;
+          const expired = needsMcpReauthorization(error);
           if (!superseded) this.unavailable.set(key, reason);
           // A cancelled run says nothing about the server, and an install that outlived the
           // deadline is still on its way.
@@ -420,6 +446,8 @@ export class McpConnector implements ConnectorProvider {
                 observedAt.getTime() + (expected === "reconnect" ? RECONNECT_BACKOFF_MS : delayMs),
               delayMs,
               reason,
+              expired,
+              lastReportedRunId: context.runId,
             });
           }
           await this.sessions.evictOnFailure(key, error, context.signal);
@@ -431,12 +459,11 @@ export class McpConnector implements ConnectorProvider {
             secrets,
           );
           // Only the bot's own assignment: the card's Authorize re-approves it.
-          if ("botId" in assignment)
+          if (expired && "botId" in assignment)
             await reportExpiredMcpSignIn(
               { prisma: this.prisma, events: this.options.events },
               context,
               server,
-              error,
             );
           return [unavailableTool(server, reason, catalogGroup)];
         }
@@ -532,28 +559,33 @@ export class McpConnector implements ConnectorProvider {
     }
     const { server } = assignment;
     const { toolName, appResourceUri } = call.route;
+    const { askPerson } = context;
+    const requestedBy =
+      server.transport === "stdio" ? undefined : mcpApprovalProvider(server.endpoint);
     const outcome = await this.invokeMcpTool(
       server,
       context,
-      async (session) => {
-        if (call.approvalBinding && server.organizationId) {
-          const current = await currentMcpAssignment(this.prisma, server.id, context);
-          if (
-            !current ||
-            current.server.revision !== server.revision ||
-            !mcpToolAllowed(current, toolName)
-          )
-            throw new McpApprovalConnectionChanged();
-        }
-        return session.callTool(toolName, call.args, {
+      (session) =>
+        session.callTool(toolName, call.args, {
           signal: context.signal,
+          authorize: async () => {
+            const current = await currentMcpAssignment(this.prisma, server.id, context);
+            if (
+              !current ||
+              current.server.revision !== server.revision ||
+              !mcpToolAllowed(current, toolName)
+            )
+              throw new McpApprovalConnectionChanged();
+          },
           asker: {
             owner: context.runId ?? context.operationId,
             source: server.name,
-            ask: context.askPerson,
+            ask:
+              requestedBy && askPerson
+                ? (question, signal) => askPerson({ ...question, requestedBy }, signal)
+                : askPerson,
           },
-        });
-      },
+        }),
       call.approvalBinding,
     );
     if ("error" in outcome) {

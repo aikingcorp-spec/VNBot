@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
+import type { Messages } from "@lingui/core";
+import { i18n } from "@lingui/core";
 import type { BenefitItem, CommerceBenefits } from "@rakazo/contracts";
+import { messages } from "@rakazo/i18n/locales/vi/messages.po";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { BenefitsList, PlanGifts } from "./Benefits";
@@ -76,4 +79,15 @@ it("shows a gift box only on a card with an enabled gift", () => {
   expect(render(<PlanGifts plan="team" offers={offers} />).textContent).toContain(
     "Quà khi tham giaQuà mẫu Mẫu",
   );
+});
+
+it("shows the free plan in Vietnamese", () => {
+  i18n.loadAndActivate({ locale: "vi", messages: messages as Messages });
+  try {
+    const page = render(<BenefitsList benefits={free} billingEnabled={false} />);
+    expect(page.textContent).toContain("Miễn phí");
+    expect(page.textContent).toContain("VNBot Cloud sắp ra mắt.");
+  } finally {
+    i18n.activate("en");
+  }
 });

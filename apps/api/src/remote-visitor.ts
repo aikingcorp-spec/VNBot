@@ -20,7 +20,8 @@ export async function admitRemoteVisitor(
 ): Promise<string | null> {
   const notifyMember = async (userId: string) => {
     if (!input.subject || !input.onAdmit) return;
-    const ownerId = "user" in db && db.user ? await machineOwnerUserId(db).catch(() => null) : null;
+    const ownerId =
+      "member" in db && db.member ? await machineOwnerUserId(db).catch(() => null) : null;
     if (ownerId && ownerId === userId) return;
     await input.onAdmit(input.subject).catch(() => undefined);
   };

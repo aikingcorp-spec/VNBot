@@ -25,6 +25,7 @@ import { clipTo, displayAt, surfaceOrigin } from "./point-geometry.js";
 import type { RawElement, RawHit } from "./point-target.js";
 
 export type CoveredWindow = {
+  windowId?: string;
   pid: number;
   appId: string;
   app: string;
@@ -43,6 +44,7 @@ export type PointBackend = {
     label: string,
     signal: AbortSignal,
     window: string,
+    windowId?: string,
   ): Promise<Rect | undefined>;
   haptic?(): void;
   remember?(): Promise<void>;
@@ -113,6 +115,7 @@ function readHelperHit(reply: Record<string, unknown>, place: (rect: Rect) => Re
     status: "ok",
     window: {
       pid: window.pid,
+      windowId: text(window.windowId, 32),
       appId: text(window.appId, 256) ?? "",
       app: text(window.app, 256) ?? "",
       path: text(window.path, 4096),
@@ -143,6 +146,7 @@ function readWindows(reply: Record<string, unknown>): CoveredWindow[] | null {
     windows.push({
       frame,
       pid: item.pid,
+      windowId: text(item.windowId, 32),
       appId: item.appId,
       app: text(item.app, 256) ?? "",
       title: text(item.title, 4096) ?? "",
@@ -156,8 +160,8 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
   const toDevice = (point: Point) => (scale ? scale.toDevice(point) : point);
   const place = (rect: Rect) => (scale ? scale.fromDeviceRect(rect) : rect);
   return {
-    async highlight(pid, label, signal, window) {
-      const reply = await helper.request({ op: "highlight", pid, label, window }, signal);
+    async highlight(pid, label, signal, window, windowId) {
+      const reply = await helper.request({ op: "highlight", pid, label, window, windowId }, signal);
       const frame = reply.status === "ok" && readRect(reply.frame);
       return frame ? place(frame) : undefined;
     },

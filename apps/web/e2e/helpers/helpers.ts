@@ -286,13 +286,24 @@ export async function openNewGroup(page: Page) {
 
 /** Hosted organization members can create spaces without being the first user on the CI host.
  * Keep all memberships, writes, and subsequent reads on the real API. */
-export async function useHostedSpaceCreation(page: Page) {
+export function useHostedSpaceCreation(page: Page) {
+  return useAccountCapabilities(page, { canCreateSpace: true });
+}
+
+export function useMachineOwner(page: Page) {
+  return useAccountCapabilities(page, { isMachineOwner: true });
+}
+
+async function useAccountCapabilities(
+  page: Page,
+  capabilities: { canCreateSpace: true } | { isMachineOwner: true },
+) {
   for (const path of ["me", "bootstrap"] as const) {
     await page.route(`**/rpc/${path}`, async (route) => {
       const response = await route.fetch();
       const body = await response.json();
       const me = path === "me" ? body.json : body.json?.me;
-      if (me) me.canCreateSpace = true;
+      if (me) Object.assign(me, capabilities);
       await route.fulfill({ response, json: body });
     });
   }

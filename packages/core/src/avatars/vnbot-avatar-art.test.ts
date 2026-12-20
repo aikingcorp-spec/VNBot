@@ -52,7 +52,7 @@ describe("approved VNBot artwork", () => {
     ).toEqual({ shape: vnbotShape("agent-1"), body: "#10B981" });
     expect(
       resolveVnbotPortrait({ identity: "agent-1", color: "#10B981::shape_4", avatarSet: "rakazo" }),
-    ).toBeNull();
+    ).toEqual({ shape: "sen", body: "#10B981" });
     expect(
       resolveVnbotPortrait({
         identity: "agent-1",

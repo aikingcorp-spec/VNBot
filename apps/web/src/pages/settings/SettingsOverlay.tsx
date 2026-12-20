@@ -91,6 +91,7 @@ export function SettingsOverlay({
   onLabToggle,
   billingEnabled = false,
   hasPaidPlan = false,
+  showServerAdmin = false,
   sandboxProvider,
   onSandboxProviderChange,
   computerSettingsEnabled = false,
@@ -132,6 +133,7 @@ export function SettingsOverlay({
   onLabToggle: (feature: LabFeature, enabled: boolean, client: RpcClient) => Promise<void>;
   billingEnabled?: boolean;
   hasPaidPlan?: boolean;
+  showServerAdmin?: boolean;
   sandboxProvider?: string | null;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
   /** Admins choose where new computers run. */
@@ -234,7 +236,13 @@ export function SettingsOverlay({
     (requestedSection === "labs" && labsAvailable.length === 0)
       ? "general"
       : requestedSection;
-  const search = useSettingsSearch(navItems, labsAvailable, Boolean(thisComputer), section);
+  const search = useSettingsSearch(
+    navItems,
+    labsAvailable,
+    Boolean(thisComputer),
+    section,
+    showServerAdmin,
+  );
   const panelBusy = memoryBusy || voiceBusy;
   // Settings are the account's, so they name no Space and the server reads the default one. Only
   // a Space's own page names its Space; billing and the organization follow the one open.
@@ -594,7 +602,7 @@ export function SettingsOverlay({
                   {section === "confirmations" ? <ApprovalRulesSettings scope="account" /> : null}
                   {section === "vault" ? <VaultSettings scope="account" /> : null}
                   {section === "messaging" ? (
-                    <MessagingSettingsPanel isMachineOwner={canCreateSpace} />
+                    <MessagingSettingsPanel isMachineOwner={isMachineOwner} />
                   ) : null}
                   {section === "wallet" && paymentWalletProvider ? (
                     <PaymentWalletSettingsPanel provider={paymentWalletProvider} />

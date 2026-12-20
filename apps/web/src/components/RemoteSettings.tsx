@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { RemotePortal } from "@rakazo/contracts";
-import { Button, Label, Switch } from "@rakazo/ui-web";
+import { Button, Switch } from "@rakazo/ui-web";
 import { useEffect, useState } from "react";
 import { useAppPlace } from "../lib/app-place";
 import { desktopBridge } from "../lib/platform/desktop";
@@ -40,30 +40,34 @@ export function RemoteHostControls({
       {portal.devices.map((device) => (
         <SettingsRow
           key={device.deviceId}
+          labelFor={device.isCurrent ? `remote-${device.deviceId}` : undefined}
           label={
-            <Label htmlFor={`remote-${device.deviceId}`} className="text-body font-normal">
+            <>
               <span className="block break-all">{device.logicalHost}</span>
               <span className="text-muted-foreground">
                 <RemoteStateLabel state={device.state} />
               </span>
-            </Label>
+            </>
           }
+          description={!device.isCurrent && <Trans>Mở VNBot trên máy đó để bật hoặc tắt.</Trans>}
           control={
-            <Switch
-              id={`remote-${device.deviceId}`}
-              data-testid={`remote-toggle-${device.deviceId}`}
-              checked={device.remoteEnabled}
-              disabled={pending}
-              onCheckedChange={(checked) => {
-                void onSet(device.deviceId, checked, false).then((result) => {
-                  setConfirmId(
-                    result?.kind === "needs-confirmation" || result?.kind === "occupied"
-                      ? device.deviceId
-                      : null,
-                  );
-                });
-              }}
-            />
+            device.isCurrent && (
+              <Switch
+                id={`remote-${device.deviceId}`}
+                data-testid={`remote-toggle-${device.deviceId}`}
+                checked={device.remoteEnabled}
+                disabled={pending}
+                onCheckedChange={(checked) => {
+                  void onSet(device.deviceId, checked, false).then((result) => {
+                    setConfirmId(
+                      result?.kind === "needs-confirmation" || result?.kind === "occupied"
+                        ? device.deviceId
+                        : null,
+                    );
+                  });
+                }}
+              />
+            )
           }
         />
       ))}
@@ -132,7 +136,21 @@ export function RemoteSettings() {
             setError(null);
             try {
               const result = await rpc.remoteHosts.set({ deviceId, enabled, confirmed });
-              setPortal(result.portal);
+              if (
+                result.kind === "conflict" ||
+                result.kind === "pilot-full" ||
+                result.kind === "unregistered"
+              ) {
+                setError(t`Không đổi được trạng thái kết nối từ xa.`);
+                return null;
+              }
+              if (
+                result.kind === "enabled" ||
+                result.kind === "disabled" ||
+                result.kind === "moved"
+              ) {
+                setPortal(result.portal);
+              }
               return result;
             } catch (cause) {
               setError(errorText(cause));

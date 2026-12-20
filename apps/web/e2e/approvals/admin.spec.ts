@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, makeAdmin, signup } from "../helpers/helpers";
+import { VNBOT_HELP } from "@rakazo/core";
+import {
+  captureScreenshot,
+  completeOnboarding,
+  makeAdmin,
+  refocus,
+  signup,
+} from "../helpers/helpers";
 
 test.afterEach(async ({ page }) => {
   // A makeAdmin route.fetch can still be in flight when the test finishes.
@@ -19,7 +26,7 @@ test("server admins can open the admin tools from one page", async ({ page }, te
   await expect(page.getByText("This server is 21 days behind v0.18.0.")).toBeVisible();
   await expect(page.getByRole("link", { name: "How to upgrade" })).toHaveAttribute(
     "href",
-    "https://vnbot.run/tu-van-hanh/",
+    VNBOT_HELP.serverUpgrade,
   );
   const freeAccess = page.getByRole("link", { name: "Free access" });
   const pluginSubmissions = page.getByRole("link", { name: "Plugin submissions" });
@@ -36,6 +43,43 @@ test("server admins can open the admin tools from one page", async ({ page }, te
     await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
     await expect(page.getByText("This server is 21 days behind v0.18.0.")).toBeVisible();
     await captureScreenshot(page, testInfo, `admin-home-${theme}`);
+  }
+});
+
+test("admins see why the updater cannot update the server", async ({ page }, testInfo) => {
+  await signup(page, `admin-updater-${Date.now()}@rakazo.test`, "password12", "Demo Admin");
+  await completeOnboarding(page);
+  await page.route("**/rpc/me", (route) => makeAdmin(route, "me"));
+  await page.route("**/rpc/bootstrap", (route) => makeAdmin(route, "bootstrap"));
+  const refusal =
+    "Could not read the deployment environment file at /srv/rakazo/.env: EACCES: permission denied, open '/srv/rakazo/.env'";
+  await page.route("**/rpc/sidecarUpdater/status", (route) =>
+    route.fulfill({
+      status: 400,
+      json: { json: { defined: false, code: "BAD_REQUEST", status: 400, message: refusal } },
+    }),
+  );
+  await page.goto("/admin");
+
+  const section = page.getByTestId("server-update-section");
+  await expect(
+    section.getByText(
+      "VNBot cannot read the update settings. Ask your server administrator to check access.",
+    ),
+  ).toBeVisible();
+  await expect(section.getByText(refusal)).toHaveCount(0);
+  await expect(section.getByRole("button", { name: "Check for updates" })).toHaveCount(0);
+
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((theme) => localStorage.setItem("rakazo.uiAppearance", theme), theme);
+    await page.reload();
+    await expect(
+      section.getByText(
+        "VNBot cannot read the update settings. Ask your server administrator to check access.",
+      ),
+    ).toBeVisible();
+    await expect(section.getByText(refusal)).toHaveCount(0);
+    await captureScreenshot(page, testInfo, `admin-updater-refusal-${theme}`);
   }
 });
 
@@ -77,6 +121,7 @@ test("an admin can trigger a server update when the updater sidecar is enabled",
   await page.route("**/rpc/bootstrap", (route) => makeAdmin(route, "bootstrap"));
   await page.route("**/rpc/releaseFreshness", (route) => route.fulfill({ json: { json: null } }));
 
+  let scheduledFailure = false;
   let phase: "idle" | "running" | "done" = "idle";
   await page.route("**/rpc/sidecarUpdater/status", (route) => {
     const body =
@@ -106,8 +151,10 @@ test("an admin can trigger a server update when the updater sidecar is enabled",
               revision: "2222222222222222222222222222222222222222",
               lastRun: {
                 startedAt: "2026-12-10T20:00:00.000Z",
-                finishedAt: "2026-12-10T20:01:00.000Z",
-                ok: true,
+                finishedAt: scheduledFailure
+                  ? "2026-12-10T20:02:00.000Z"
+                  : "2026-12-10T20:01:00.000Z",
+                ok: !scheduledFailure,
                 fromCommit: "1111111111111111111111111111111111111111",
                 toCommit: "2222222222222222222222222222222222222222",
                 fromTag: "sha-1111111111111111111111111111111111111111",
@@ -116,8 +163,8 @@ test("an admin can trigger a server update when the updater sidecar is enabled",
                 repoUrl: "https://github.com/elie222/rakazo",
                 branch: "main",
                 restart: "recreated",
-                restartAdvice: "Updated.",
-                error: null,
+                restartAdvice: scheduledFailure ? "" : "Updated.",
+                error: scheduledFailure ? "Could not check the next release." : null,
                 steps: [],
               },
             };
@@ -156,6 +203,15 @@ test("an admin can trigger a server update when the updater sidecar is enabled",
   const updateButton = section.getByRole("button", { name: "Update server" });
   await expect(updateButton).toBeEnabled();
 
+  // Another admin updates the server while this tab is in the background.
+  phase = "done";
+  await refocus(page);
+  await expect(section.getByText("Up to date")).toBeVisible();
+  await expect(updateButton).toBeHidden();
+  phase = "idle";
+  await refocus(page);
+  await expect(updateButton).toBeEnabled();
+
   for (const theme of ["dark", "light"]) {
     await page.evaluate((theme) => localStorage.setItem("rakazo.uiAppearance", theme), theme);
     await page.reload();
@@ -169,5 +225,11 @@ test("an admin can trigger a server update when the updater sidecar is enabled",
   await expect(section.getByText("Server updated. Reload to use the new version.")).toBeVisible({
     timeout: 10_000,
   });
-  await expect(section.getByRole("button", { name: "Reload" })).toBeVisible();
+  const reload = section.getByRole("button", { name: "Reload" });
+  await expect(reload).toBeVisible();
+
+  scheduledFailure = true;
+  await refocus(page);
+  await expect(section.getByText("Could not check the next release.")).toBeVisible();
+  await expect(reload).toBeVisible();
 });

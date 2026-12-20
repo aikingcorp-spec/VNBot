@@ -19,6 +19,7 @@ import {
   rakazoBotExportPaths,
   readRakazoBotExport,
 } from "@rakazo/core";
+import { restoredAvatarColor } from "@rakazo/core/illustrated-avatar";
 import type { PrismaClient } from "@rakazo/db";
 import {
   accountDeactivated,
@@ -132,7 +133,7 @@ async function buildBotExport(
       name: bot.name,
       description: bot.description,
       instructions: bot.instructions,
-      color: bot.color,
+      color: restoredAvatarColor(bot),
       avatarSet: resolveBotAvatarSet(bot.avatarSet),
     },
     memory,

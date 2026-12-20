@@ -191,11 +191,13 @@ it("shows the page a claim is for", async () => {
   });
   const row = container.querySelector('[data-testid="plugin-submission"]');
   const links = [...(row?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"));
-  expect(links).toEqual([
-    "https://vnbot.run/integrations/notes/",
-    submission.website,
-    "mailto:owner@notes.example.test",
-  ]);
+  expect(links).toEqual([submission.website, "mailto:owner@notes.example.test"]);
+  expect(
+    Array.from(row?.querySelectorAll("p") ?? [], (paragraph) => paragraph.textContent),
+  ).toContain("notes");
+  expect(
+    container.querySelector('a[href="https://vnbot.run/help/gui-plugin/#xet-duyet"]'),
+  ).not.toBeNull();
   expect(links.join(" ")).not.toContain("rakazo.com");
   expect(row?.textContent).not.toContain("Testing");
 });

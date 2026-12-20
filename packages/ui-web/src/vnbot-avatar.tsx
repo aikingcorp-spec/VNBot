@@ -34,6 +34,7 @@ export function VnbotAvatar({
   // Move the hat and body together, independently of the eyes. The approved artwork
   // and the ID references inside it are shared with mobile and notifications.
   const drawing = VNBOT_AVATAR_SVG[shape]
+    .replace(/>\s+</g, "><")
     .replace("</defs>", '</defs><g data-avatar-gaze="head">')
     .replace('<g id="eyes">', '</g><g id="eyes" data-avatar-gaze="eyes">');
   const html = sized(prefixSvgIds(drawing, uid));

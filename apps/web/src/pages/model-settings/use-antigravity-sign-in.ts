@@ -16,6 +16,7 @@ export function useAntigravitySignIn(enabled: boolean) {
         rpc.models.antigravitySignIn({ action: "cancel", loginId }),
       );
     let current: string | undefined;
+    let abandoned: string | undefined;
     let pending: Window | null = null;
     return async (
       provider: string,
@@ -40,6 +41,8 @@ export function useAntigravitySignIn(enabled: boolean) {
           const result = await rpc.models.antigravitySignIn({ action, loginId, code });
           return result.status === "done" ? "done" : "failed";
         } catch {
+          // A lost submit may have left the host waiting for this exact attempt.
+          if (current === loginId && !(await cancelLogin(loginId))) abandoned = loginId;
           return "failed";
         } finally {
           if (current === loginId) current = undefined;
@@ -55,6 +58,11 @@ export function useAntigravitySignIn(enabled: boolean) {
         } catch {
           pending?.close();
           pending = null;
+        }
+        if (abandoned) {
+          if (!(await cancelLogin(abandoned))) throw new Error("Unable to cancel previous sign-in");
+          abandoned = undefined;
+          if (current !== loginId) return "cancelled";
         }
         const result = await rpc.models.antigravitySignIn({ action: "start", loginId });
         if (current !== loginId) return "cancelled";

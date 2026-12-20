@@ -54,6 +54,7 @@ vi.mock("@rakazo/ui-web", () => ({
       }}
     />
   ),
+  Spinner: () => null,
   InputOTPGroup: () => null,
   InputOTPSlot: () => null,
   Tooltip: ({ children }: { children: ReactNode }) => children,
@@ -134,12 +135,12 @@ async function submit() {
   });
 }
 it.each(["in", "up", "forgot"] as const)(
-  "stays blank while capabilities load on %s",
+  "hides credentials while capabilities load on %s",
   async (mode) => {
     vi.mocked(fetchAuthCapabilities).mockReturnValue(new Promise(() => undefined));
     await render(mode);
     expect(host.querySelector("input")).toBeNull();
-    expect(host.textContent).toBe("");
+    expect(host.textContent).toBe(mode === "up" ? "Back to sign in" : "");
     expect(host.querySelector("form")).toBeNull();
   },
 );
@@ -288,6 +289,8 @@ it("cancels desktop browser sign-in when switching to email in the same window",
   vi.mocked(authClient.signIn.social).mockReturnValue(new Promise(() => undefined));
   await render("in", "/sign-in");
   await act(async () => button("Continue with Example").click());
+  await act(async () => button("Continue with Example").click());
+  expect(authClient.signIn.social).toHaveBeenCalledOnce();
   expect(cancel).not.toHaveBeenCalled();
   await act(async () => button("Continue with email").click());
   expect(cancel).toHaveBeenCalledExactlyOnceWith("attempt");

@@ -25,6 +25,7 @@ export type MinimumClientBuilds = Partial<Record<ClientKind, string>>;
 
 /** Desktop installers and the update feed. Not an app store and not an upstream release feed. */
 export const DESKTOP_DOWNLOAD_URL = "https://dl.vnbot.run/desktop";
+export const DESKTOP_INSTALLERS_PAGE = "https://app.vnbot.run/tai-app";
 
 /** Populate these together only after the VNBot store listings are verified. */
 export const MOBILE_STORE_BUNDLE_ID: string | null = null;

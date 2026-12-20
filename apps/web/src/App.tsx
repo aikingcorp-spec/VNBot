@@ -39,7 +39,7 @@ import { DesktopOnlyPage } from "./components/DesktopOnly";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LocalRemotePresence } from "./components/LocalRemotePresence";
 import { MarkdownLinkPrompt } from "./components/messages/markdown-link-prompt";
-import { PageLoading } from "./components/PageLoading";
+import { PageLoading, SignupLoading } from "./components/PageLoading";
 import { RemoteFrameBridge } from "./components/RemoteFrameBridge";
 import type { AppPlace } from "./lib/app-place";
 import { AppPlaceContext, CHOOSE_PLACE_PATH, useAppPlace } from "./lib/app-place";
@@ -83,6 +83,7 @@ import { useWorkspaceApps } from "./lib/use-lab";
 import { subscribeWebAppRefusal, webAppRefused } from "./lib/web-app-access";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { AppRailLayout } from "./pages/shell/app-rail";
+import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/shell-overlay-url";
 import { AppFailed, SessionUnavailable } from "./SessionFallbacks";
 
 const ShellPage = lazyComponent(() => import("./pages/Shell").then((module) => module.ShellPage));
@@ -514,7 +515,8 @@ function SessionApp() {
   const { pathname, search } = useLocation();
   const appDestination =
     signInNext(pathname + search) ?? (pathname === "/app" ? planDestination(searchParams) : null);
-  const screen = analyticsScreen(pathname);
+  const screen =
+    shellOverlayAnalyticsScreen(readShellOverlay(searchParams)) ?? analyticsScreen(pathname);
   const analyticsUserId = session.data?.user.id;
   const sessionCreatedAt = session.data?.session?.createdAt;
   const lastScreen = useRef<string | undefined>(undefined);
@@ -574,6 +576,9 @@ function SessionApp() {
     return <SessionUnavailable refetch={session.refetch} />;
   }
   if (gate === "loading" && !nextHoldingAnonymous) {
+    if (matchPath("/sign-up", pathname) || matchPath("/sign-up/email", pathname)) {
+      return <SignupLoading search={search} data-rakazo-app-state="session-pending" />;
+    }
     return <PageLoading data-rakazo-app-state="session-pending" />;
   }
 
