@@ -81,7 +81,7 @@ describe("serenity SSRF fetch path", () => {
       },
     );
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/private address/i);
+    if (!result.ok) expect(result.error).toMatch(/mạng riêng/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -160,7 +160,7 @@ describe("serenity SSRF fetch path", () => {
       },
     );
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/private address/i);
+    if (!result.ok) expect(result.error).toMatch(/mạng riêng/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
