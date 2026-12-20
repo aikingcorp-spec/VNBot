@@ -726,7 +726,7 @@ describe("run-scoped remote MCP sessions", () => {
         "do_work",
         {},
       ),
-    ).rejects.toThrow(/private host/i);
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     expect(server.initializations()).toBe(0);
     await pool.close();
   });

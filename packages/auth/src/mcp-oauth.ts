@@ -1,11 +1,10 @@
-import { createHash, randomUUID } from "node:crypto";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { mcp } from "@better-auth/mcp";
 import { createResourceServerChallenge } from "@better-auth/oauth-provider";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { reserveRateLimit, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
@@ -149,24 +148,13 @@ async function mcpRequestRetryAfter(
   { userId, clientId }: Pick<McpOAuthGrant, "userId" | "clientId">,
   maxRequests: number = API_KEY_RATE_LIMIT.maxRequests,
 ) {
-  const { timeWindow } = API_KEY_RATE_LIMIT;
-  const now = Date.now();
-  const windowStart = BigInt(Math.floor(now / timeWindow) * timeWindow);
-  const key = `mcp:${createHash("sha256")
-    .update(JSON.stringify([userId, clientId]))
-    .digest("hex")}`;
-  // A single row per account and client survives token refresh and is shared by all API instances.
-  // Use a fresh primary key per attempt so concurrent first-window inserts conflict only on `key`.
-  const allowed = await prisma.$executeRaw`
-    INSERT INTO "rateLimit" (id, key, count, "lastRequest")
-    VALUES (${randomUUID()}, ${key}, 1, ${windowStart})
-    ON CONFLICT (key) DO UPDATE
-      SET count = CASE WHEN "rateLimit"."lastRequest" < EXCLUDED."lastRequest"
-        THEN 1 ELSE "rateLimit".count + 1 END,
-        "lastRequest" = GREATEST("rateLimit"."lastRequest", EXCLUDED."lastRequest")
-      WHERE "rateLimit"."lastRequest" < EXCLUDED."lastRequest" OR "rateLimit".count < ${maxRequests}
-  `;
-  return allowed ? 0 : Math.ceil((Number(windowStart) + timeWindow - now) / 1000);
+  const result = await reserveRateLimit(prisma, {
+    scope: "mcp",
+    subject: JSON.stringify([userId, clientId]),
+    maxRequests,
+    windowMs: API_KEY_RATE_LIMIT.timeWindow,
+  });
+  return result.retryAfterSeconds;
 }
 
 /** OAuth grants are only presented to the MCP route. API keys use their existing verifier. */

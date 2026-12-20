@@ -2227,7 +2227,7 @@ describe("MCP OAuth", () => {
   it.each([
     ["http://localhost:3100/api/auth/get-session", /HTTPS/],
     ["http://127.0.0.1:3100/mcp", /HTTPS/],
-    ["https://localhost:3100/mcp", /private/],
+    ["https://localhost:3100/mcp", /^Không thể kết nối đến máy chủ trong mạng riêng\.$/],
   ])("refuses loopback %s for a user who is not the deployment owner", async (endpoint, reason) => {
     const fetch = vi.fn(async () => new Response("internal handler body", { status: 405 }));
     const prisma = {
@@ -3336,7 +3336,9 @@ describe("MCP OAuth", () => {
           { oauthClient: { ...stdioClient, authorization_server: "https://127.0.0.1/" } },
           stdio,
         );
-        await expect(broker.begin(begin)).rejects.toThrow(/private|loopback/i);
+        await expect(broker.begin(begin)).rejects.toThrow(
+          "Không thể kết nối đến máy chủ trong mạng riêng.",
+        );
         expect(requested).toEqual([]);
       });
 

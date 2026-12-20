@@ -29,7 +29,7 @@ import type { ResolvedAddress, ResolveHostname } from "../network/network-addres
 import {
   createAddressCheckedLookup,
   egressRefused,
-  privateAddressReason,
+  hasFakeIpAnswer,
   withPinnedDnsLookup,
 } from "../network/network-address.js";
 import { createCheckedProxyDispatcher } from "../network/proxy-dispatcher.js";
@@ -608,6 +608,8 @@ export function assertNoMcpEndpointCredential(endpoint: string): void {
   if (name) throw new ConnectionSetupError(`Put ${name} in a header instead of the server URL`);
 }
 
+const PRIVATE_ENDPOINT_REFUSAL = "Không thể kết nối đến máy chủ trong mạng riêng.";
+
 export async function assertSafeRemoteUrl(
   value: string,
   resolve: ResolveHostname = resolveHostname,
@@ -635,33 +637,18 @@ async function inspectSafeRemoteUrl(
   if (url.hash) throw new ConnectionSetupError("Connector URL must not contain a fragment");
   const hostname = url.hostname.replace(/^\[|\]$/g, "");
   if (isCloudMetadataHost(hostname))
-    throw egressRefused(hostname, new ConnectionSetupError("Connector URL targets a private host"));
+    throw egressRefused(hostname, new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL));
   // Loopback is a private endpoint too: only the private-endpoint escape reaches it.
   const allowPrivate = policy.allowPrivateEndpoint === true;
   const privateHost = isPrivateRemoteMcpHostname(hostname);
   const literal = literalAddresses(hostname);
-  // Name the setting only where it surely lifts the refusal: link-local stays blocked with it on,
-  // and a private-looking name may still resolve to a public address.
-  const settingLifts = literal
-    ? !literal.some((entry) => isAlwaysBlockedAddress(entry.address))
-    : url.protocol === "http:" && isLocalhostOrLoopbackIp(hostname);
-  const settingHint =
-    privateHost && settingLifts
-      ? " Set MCP_ALLOW_PRIVATE_ENDPOINT=true on the API and worker to allow it."
-      : "";
-  if (url.protocol === "http:" && !allowPrivate) {
-    throw new ConnectionSetupError(
-      settingHint ? `Connector URL must use HTTPS.${settingHint}` : "Connector URL must use HTTPS",
-    );
+  if (!allowPrivate && privateHost) {
+    const error = new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL);
+    if (url.protocol === "http:") throw error;
+    throw egressRefused(hostname, error);
   }
-  if (privateHost && !allowPrivate) {
-    throw egressRefused(
-      hostname,
-      new ConnectionSetupError(
-        `Connector URL targets a private host${settingHint ? `.${settingHint}` : ""}`,
-      ),
-    );
-  }
+  if (url.protocol === "http:" && !allowPrivate)
+    throw new ConnectionSetupError("Connector URL must use HTTPS");
   if (url.protocol === "http:" && isLocalhostOrLoopbackIp(hostname)) {
     return { url, addresses: literal ?? [] };
   }
@@ -919,7 +906,7 @@ export function isPrivateRemoteMcpHostname(hostname: string): boolean {
 
 function assertLoopbackAddresses(addresses: ResolvedAddress[]): void {
   if (addresses.length === 0 || addresses.some((entry) => !isLoopbackAddress(entry.address))) {
-    throw new ConnectionSetupError("Connector URL resolves to a private address");
+    throw new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL);
   }
 }
 
@@ -938,29 +925,33 @@ function isAlwaysBlockedAddress(address: string): boolean {
 
 function assertUnmixedAddresses(addresses: ResolvedAddress[]): void {
   if (addresses.length === 0) {
-    throw new ConnectionSetupError("Connector URL resolves to a private address");
+    throw new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL);
   }
   if (addresses.some((entry) => isAlwaysBlockedAddress(entry.address))) {
-    throw new ConnectionSetupError("Connector URL resolves to a private address");
+    throw new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL);
   }
   const hasPrivate = addresses.some((entry) => isNonPublicAddress(entry.address));
   const hasPublic = addresses.some((entry) => !isNonPublicAddress(entry.address));
   if (hasPrivate && hasPublic) {
-    throw new ConnectionSetupError("Connector URL resolves to a private address");
+    throw new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL);
   }
 }
 
 /** Tailnet (*.ts.net) answers are private addresses too, so they need the private-endpoint escape. */
 function assertPublicAddresses(addresses: ResolvedAddress[]): void {
   if (addresses.length === 0) {
-    throw new ConnectionSetupError("Connector URL resolves to a private address");
+    throw new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL);
   }
   if (
     addresses.some(
       (entry) => isCloudMetadataAddress(entry.address) || isNonPublicAddress(entry.address),
     )
   ) {
-    throw new ConnectionSetupError(`Connector URL ${privateAddressReason(addresses)}`);
+    throw new ConnectionSetupError(
+      hasFakeIpAnswer(addresses)
+        ? `${PRIVATE_ENDPOINT_REFUSAL} Nếu proxy dùng Fake-IP DNS, hãy cấu hình để trả về địa chỉ IP thật.`
+        : PRIVATE_ENDPOINT_REFUSAL,
+    );
   }
 }
 

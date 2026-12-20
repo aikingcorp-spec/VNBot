@@ -235,6 +235,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
    * enabled by accident.
    */
   phoneVerificationLogEnabled: boolean;
+  phoneVerificationLimits?: ReturnType<typeof phoneVerificationLimits>;
   phoneDelivery?: ReturnType<typeof phoneDeliveryConfig>;
   /** Reports signups and plan payments to the affiliate program; off when unset. */
   dubApiKey: string | undefined;
@@ -615,6 +616,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     stripeWebhookSecret: optional(source.STRIPE_WEBHOOK_SECRET),
     stripePriceId: optional(source.STRIPE_PRICE_ID),
     ...validatedSepayEnv(source),
+    phoneVerificationLimits: phoneVerificationLimits(source),
     phoneDelivery: phoneDeliveryConfig(source),
     phoneVerificationLogEnabled:
       source.PHONE_VERIFICATION_LOG_ENABLED === "true" &&
@@ -820,6 +822,23 @@ export function pluginEnvironment(source = process.env) {
         optional(source.STRIPE_SECRET_KEY) ||
         optional(source.SEPAY_API_KEY) ||
         optional(source.BILLING_WEBHOOK_SIGNING_SECRET),
+    ),
+  };
+}
+
+function phoneVerificationLimits(source: NodeJS.ProcessEnv) {
+  function limit(name: string, raw: string | undefined) {
+    const value = optional(raw);
+    return value ? positiveIntFromEnv(name, value, 1, 2_147_483_647) : undefined;
+  }
+  return {
+    phoneVerificationDailyLimit: limit(
+      "PHONE_VERIFICATION_DAILY_LIMIT",
+      source.PHONE_VERIFICATION_DAILY_LIMIT,
+    ),
+    phoneVerificationIpHourlyLimit: limit(
+      "PHONE_VERIFICATION_IP_HOURLY_LIMIT",
+      source.PHONE_VERIFICATION_IP_HOURLY_LIMIT,
     ),
   };
 }

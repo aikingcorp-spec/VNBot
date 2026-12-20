@@ -31,6 +31,7 @@ import {
   createRetentionPruner,
   createSecurityEventPruner,
   machineOwnerUserId,
+  pruneRateLimits,
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
@@ -584,6 +585,9 @@ export function createRunReconciler(
       "native_calendar_requests",
       (now) => pruneExpiredNativeCalendarRequests(prisma, now),
       { intervalMs: 60_000 },
+    ),
+    reconcileRateLimitRetention: createRetentionPruner("rate_limit", (now) =>
+      pruneRateLimits(prisma, now),
     ),
     reconcileRoutineItemRetention: createRetentionPruner(
       "routine_items",

@@ -13,6 +13,12 @@ describe("assertMcpRemoteEndpoint", () => {
       },
     }) as never;
 
+  it("explains private endpoint refusals without exposing server configuration", async () => {
+    await expect(
+      assertMcpRemoteEndpoint("https://127.0.0.1/mcp", withLookup("ENOTFOUND")),
+    ).rejects.toThrow(/^Không thể kết nối đến máy chủ trong mạng riêng\.$/);
+  });
+
   it("says when the host does not exist instead of showing the lookup error", async () => {
     await expect(
       assertMcpRemoteEndpoint("https://tools.example.test/mcp", withLookup("ENOTFOUND")),

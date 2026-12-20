@@ -115,6 +115,8 @@ export function createBillingService(deps: {
   provider: BillingProvider;
   /** Optional one-time code sender for phone-verified cardless free trials. */
   phoneVerification?: PhoneVerificationSender;
+  phoneVerificationDailyLimit?: number;
+  phoneVerificationIpHourlyLimit?: number;
   store?: StoreBillingProvider;
   seatBackups?: boolean;
   /** Prices computer time for the monthly allowance; without it none is shown. */
