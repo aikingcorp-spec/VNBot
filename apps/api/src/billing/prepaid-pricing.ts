@@ -1,6 +1,7 @@
 import type { BillingByokCatalog } from "@rakazo/adapter-kit";
 import { BYOK_TIERS } from "@rakazo/contracts";
 import type { PrepaidConfig } from "@rakazo/contracts/commerce";
+import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
@@ -92,10 +93,8 @@ export async function prepaidPricing(
       ? rows[0].periodEndsAt
       : undefined;
   const founding = available || renewalEnd ? campaign : undefined;
-  const vatRatePercent = config.vatRates?.findLast(
-    (rate) => Date.parse(rate.effectiveAt) <= +now,
-  )?.ratePercent;
-  const total = (base: number) => base + Math.round((base * (vatRatePercent ?? 0)) / 100);
+  const vatRatePercent = prepaidVatRate(config, now);
+  const total = (base: number) => prepaidTotal(base, vatRatePercent);
   const amounts = (tier: "standard" | "pro") => {
     const list = config[tier].monthlyVnd;
     return {

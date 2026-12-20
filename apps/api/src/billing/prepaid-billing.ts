@@ -119,6 +119,14 @@ function tierName(tier: ByokTier) {
   return BYOK_TIERS[tier].name;
 }
 
+function needsRepricing(order: DbBillingOrder, now: Date) {
+  return (
+    order.creditMinor > 0 ||
+    Boolean(order.campaign) ||
+    (order.vatRatePercent !== null && order.expiresAt <= now)
+  );
+}
+
 function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
   const tier = orderTier(order.tier);
   const interval = orderInterval(order.interval);
@@ -182,16 +190,16 @@ export function createPrepaidBilling(deps: {
     const interval = orderInterval(order.interval);
     const now = new Date();
     const status = effectiveOrderStatus(order, now);
-    let { amountMinor, creditMinor, campaign } = order;
+    let { amountMinor, creditMinor, campaign, vatRatePercent } = order;
     // What paying now would do, against the plan running now; settlement decides it again.
     let startsAt: string | null = null;
     let endsTrial = false;
     if (status !== "paid") {
       const account = await billingAccountForOrganization(prisma, order.organizationId);
       const change = prepaidPlanChange(runningPrepaidPlan(account, now), { tier, interval });
-      if ((order.creditMinor > 0 || order.campaign) && status !== "expired") {
+      if (status !== "expired" && needsRepricing(order, now)) {
         const priceOrder = createPrepaidOrderPricer(prisma, order.organizationId, now);
-        ({ amountMinor, creditMinor, campaign } = await runAsSystem(
+        ({ amountMinor, creditMinor, campaign, vatRatePercent } = await runAsSystem(
           "read outstanding order balance",
           () => priceOrder(order, change),
         ));
@@ -241,7 +249,7 @@ export function createPrepaidBilling(deps: {
       tierName: tierName(tier),
       interval,
       amount: amountMinor,
-      vatRatePercent: order.vatRatePercent ?? undefined,
+      vatRatePercent: vatRatePercent ?? undefined,
       foundingMonths: campaign ? (order.foundingMonths ?? undefined) : undefined,
       receivedAmount: order.receivedMinor,
       currency: order.currency,
@@ -480,7 +488,7 @@ export function createPrepaidBilling(deps: {
         orders.map(async (order) => {
           const invoice = toInvoiceDto(order, now);
           if (
-            (order.creditMinor > 0 || order.campaign) &&
+            needsRepricing(order, now) &&
             (invoice.status === "pending" || invoice.status === "underpaid")
           ) {
             account ??= billingAccountForOrganization(prisma, organizationId);

@@ -1,6 +1,9 @@
 import { randomInt } from "node:crypto";
 import type { BillingPrepaidPaymentInstruction, BillingPrepaidTransfer } from "@rakazo/adapter-kit";
 import type { ByokInterval, ByokTier } from "@rakazo/contracts";
+import { vatBreakdown } from "@rakazo/contracts";
+import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { BillingOrder, PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
@@ -213,12 +216,28 @@ export function createPrepaidOrderPricer(
   return async (
     order: Pick<
       BillingOrder,
-      "createdAt" | "creditMinor" | "amountMinor" | "campaign" | "expiresAt" | "listAmountMinor"
+      | "createdAt"
+      | "creditMinor"
+      | "amountMinor"
+      | "campaign"
+      | "expiresAt"
+      | "listAmountMinor"
+      | "vatRatePercent"
     >,
     change: ReturnType<typeof prepaidPlanChange>,
   ) => {
-    const released = order.campaign && order.expiresAt <= now && order.listAmountMinor;
-    const planPrice = released || order.amountMinor + order.creditMinor;
+    const expired = order.expiresAt <= now;
+    const released = order.campaign && expired && order.listAmountMinor;
+    const quoted = released || order.amountMinor + order.creditMinor;
+    let planPrice = quoted;
+    let { vatRatePercent } = order;
+    if (expired && vatRatePercent !== null) {
+      const current = prepaidVatRate(prepaidConfig(), now);
+      if (current !== undefined && current !== vatRatePercent) {
+        planPrice = prepaidTotal(vatBreakdown(quoted, vatRatePercent).base, current);
+        vatRatePercent = current;
+      }
+    }
     const campaign = released ? null : order.campaign;
     let lastSpend = 0;
     if (change === "upgrade" || order.creditMinor > 0) {
@@ -235,7 +254,14 @@ export function createPrepaidOrderPricer(
         creditMinor = Math.min(creditMinor, await remaining);
       }
     }
-    return { campaign, planPrice, amountMinor: planPrice - creditMinor, creditMinor, lastSpend };
+    return {
+      campaign,
+      vatRatePercent,
+      planPrice,
+      amountMinor: planPrice - creditMinor,
+      creditMinor,
+      lastSpend,
+    };
   };
 }
 
@@ -587,10 +613,8 @@ export async function recordPrepaidTransfer(
           order.organizationId,
           input.now ?? new Date(),
         );
-        const { campaign, planPrice, amountMinor, creditMinor, lastSpend } = await priceOrder(
-          order,
-          change,
-        );
+        const { campaign, vatRatePercent, planPrice, amountMinor, creditMinor, lastSpend } =
+          await priceOrder(order, change);
 
         const newReceivedMinor = order.receivedMinor + transfer.amountMinor;
         if (newReceivedMinor < amountMinor) {
@@ -599,6 +623,7 @@ export async function recordPrepaidTransfer(
             data: {
               receivedMinor: newReceivedMinor,
               campaign,
+              vatRatePercent,
               status: "underpaid",
               amountMinor,
               creditMinor,
@@ -687,6 +712,7 @@ export async function recordPrepaidTransfer(
           where: { id: order.id },
           data: {
             campaign,
+            vatRatePercent,
             status: "paid",
             amountMinor,
             creditMinor,

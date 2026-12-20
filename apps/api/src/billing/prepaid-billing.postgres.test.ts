@@ -343,6 +343,55 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       expect((await payInFull(actor, "standard", "month")).amount).toBe(429000);
     }));
 
+  it("reprices expired partial payments at the current VAT rate before granting access", () =>
+    withPricing(async () => {
+      for (const [interval, oldTotal, total] of [
+        ["month", 637200, 649000],
+        ["year", 6372000, 6490000],
+      ] as const) {
+        vi.setSystemTime(new Date("2026-12-31T16:59:59Z"));
+        const { actor } = await createTenant(`expired-vat-${interval}`);
+        const order = await service.createOrder(actor, { tier: "standard", interval });
+        expect(await sendWebhook(order.code, 100000)).toMatchObject({ outcome: "underpaid" });
+        vi.setSystemTime(new Date(order.expiresAt));
+        const reopened = await service.getOrder(actor, order.id);
+        expect(reopened).toMatchObject({
+          amount: total,
+          vatRatePercent: 10,
+          receivedAmount: 100000,
+        });
+        expect(reopened.foundingMonths).toBeUndefined();
+        expect(reopened.payment.qrUrl).toContain(`amount=${total - 100000}`);
+        expect((await service.listInvoices(actor))[0]?.amount).toBe(total);
+        expect(await sendWebhook(order.code, oldTotal - 100000)).toMatchObject({
+          outcome: "underpaid",
+          remainingMinor: total - oldTotal,
+        });
+        expect(await sendWebhook(order.code, total - oldTotal)).toMatchObject({
+          outcome: "applied",
+        });
+        expect(await service.getOrder(actor, order.id)).toMatchObject({
+          status: "paid",
+          amount: total,
+          vatRatePercent: 10,
+        });
+      }
+    }));
+
+  it("stores the new rate when the first late transfer pays the entire invoice", () =>
+    withPricing(async () => {
+      vi.setSystemTime(new Date("2026-12-31T16:59:59Z"));
+      const { actor } = await createTenant("late-vat");
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      vi.setSystemTime(new Date(order.expiresAt));
+      expect(await sendWebhook(order.code, 649000)).toMatchObject({ outcome: "applied" });
+      expect(await service.getOrder(actor, order.id)).toMatchObject({
+        status: "paid",
+        amount: 649000,
+        vatRatePercent: 10,
+      });
+    }));
+
   it("charges Founding for three consecutive monthly payments and list for the fourth", () =>
     withPricing(async () => {
       const { actor } = await createTenant("continuous");

@@ -60,6 +60,14 @@ const PrepaidConfigSchema = z.object({
     .optional(),
 });
 export type PrepaidConfig = z.infer<typeof PrepaidConfigSchema>;
+export function prepaidVatRate(config: PrepaidConfig | undefined, now: Date) {
+  return config?.vatRates?.findLast((rate) => Date.parse(rate.effectiveAt) <= +now)?.ratePercent;
+}
+
+export function prepaidTotal(base: number, vatRatePercent: number | undefined) {
+  return base + Math.round((base * (vatRatePercent ?? 0)) / 100);
+}
+
 export const CommerceConfigSchema = z.object({
   prepaid: PrepaidConfigSchema.optional(),
   benefits: z.array(BenefitItemSchema),
