@@ -912,6 +912,7 @@ model OrganizationModelConnection {
 }
 
 model BillingAccount {
+  trialExtendedAt DateTime?
   storeAccountId      String?      @unique
   storePurchaseToken  String?      @unique
   storeCheckoutUntil  DateTime?
@@ -1004,6 +1005,8 @@ model BillingTransferCursor {
 }
 
 model BillingOrder {
+  campaign String?
+  listAmountMinor Int?
   id              String           @id @default(cuid())
   organizationId  String
   organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1042,6 +1045,7 @@ model BillingOrder {
   companyInvoice CompanyInvoiceRequest?
 
   @@index([organizationId, createdAt])
+  @@index([campaign, organizationId])
   @@map("billing_orders")
 }
 

@@ -13,6 +13,7 @@ import {
   SPEECH_ALLOWANCE_PERCENT,
   TRIAL_SANDBOX_ALLOWANCE_CENTS,
 } from "@rakazo/contracts";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
@@ -119,15 +120,19 @@ export async function sandboxAllowancePlan(
       };
     }
   }
+  const config = billing?.prepaid ? prepaidConfig() : undefined;
   const baseCents =
     status === "trialing"
       ? billing?.cancelAtPeriodEnd
         ? 0
         : billing?.prepaid
-          ? PREPAID_TRIAL_COMPUTER_CENTS
+          ? (config?.trial.computerAllowanceCents ?? PREPAID_TRIAL_COMPUTER_CENTS)
           : TRIAL_SANDBOX_ALLOWANCE_CENTS
       : tier
-        ? ((billing?.prepaid && prepaidTierTerms(tier)) || BYOK_TIERS[tier]).computerAllowanceCents
+        ? config && (tier === "standard" || tier === "pro")
+          ? config[tier].computerAllowanceCents
+          : ((billing?.prepaid && prepaidTierTerms(tier)) || BYOK_TIERS[tier])
+              .computerAllowanceCents
         : creditShare(billing?.creditAmountCents ?? 0);
   const extraCents = await grantedAllowanceCents(prisma, organizationId, since);
   const limitCents = baseCents + extraCents;
@@ -379,6 +384,8 @@ export function allowedComputerSizes(
   const tier =
     activeFreeByokTier(organization?.modelCredits, status, now)?.tier ??
     byokTierOf(organization?.modelCredits?.mode, billing, now);
+  if (billing?.prepaid && (tier === "standard" || tier === "pro") && prepaidConfig())
+    return ["standard"];
   return computerSizesUpTo(tier ? BYOK_TIERS[tier].computerSize : "standard");
 }
 

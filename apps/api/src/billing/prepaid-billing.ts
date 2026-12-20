@@ -27,6 +27,7 @@ import {
   PREPAID_PLAN_WORTH_MORE,
   prepaidTierTerms,
 } from "@rakazo/contracts";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError, RetryAfterError } from "@rakazo/core";
 import type {
   BillingAccount,
@@ -52,6 +53,7 @@ import {
   publishOrganizationChange,
   quotePrepaidPlan,
   runAsSystem,
+  runAsSystemInTransaction,
   runningPrepaidPlan,
   verifyPhoneAndGrantTrial,
 } from "@rakazo/db";
@@ -61,6 +63,7 @@ import { catalogTierPrice } from "./byok-terms.js";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { createDemoOrder, demoQuote } from "./demo-launch.js";
 import { schedulePlanExpiryReminder } from "./plan-start-emails.js";
+import { hasFoundingPlace, prepaidPricing } from "./prepaid-pricing.js";
 
 export interface PrepaidBillingMethods {
   createDemoOrder(
@@ -110,6 +113,12 @@ function orderInterval(value: string): ByokInterval {
   return value === "year" ? "year" : "month";
 }
 
+function tierName(tier: ByokTier) {
+  if (prepaidConfig() && (tier === "standard" || tier === "pro"))
+    return tier === "pro" ? "Pro" : "Standard";
+  return BYOK_TIERS[tier].name;
+}
+
 function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
   const tier = orderTier(order.tier);
   const interval = orderInterval(order.interval);
@@ -117,7 +126,7 @@ function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
     id: order.id,
     code: order.orderCode,
     tier,
-    tierName: BYOK_TIERS[tier].name,
+    tierName: tierName(tier),
     interval,
     amount: order.amountMinor,
     receivedAmount: order.receivedMinor,
@@ -228,9 +237,10 @@ export function createPrepaidBilling(deps: {
       id: order.id,
       code: order.orderCode,
       tier,
-      tierName: BYOK_TIERS[tier].name,
+      tierName: tierName(tier),
       interval,
       amount: amountMinor,
+      ...(prepaidConfig() && { vatIncluded: true as const }),
       receivedAmount: order.receivedMinor,
       currency: order.currency,
       status,
@@ -265,15 +275,19 @@ export function createPrepaidBilling(deps: {
     if (!prepaid || !provider.createPrepaidPayment) {
       throw new ClientError("NOT_FOUND", "Prepaid billing is not enabled");
     }
-    const catalog = await deps.loadByokCatalog();
-    if (!catalog) throw new ClientError("NOT_FOUND", "Chưa có bảng giá thanh toán cho gói này.");
-    const amountMinor = catalogTierPrice(tier, interval, catalog);
-    const plan = prepaidTierTerms(tier);
-    if (!plan || amountMinor === null || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
-      throw new ClientError("NOT_FOUND", "Plan option is unavailable");
-    }
-    const orderCurrency = catalog.currency;
+    const providerCatalog = await deps.loadByokCatalog();
+    if (!providerCatalog)
+      throw new ClientError("NOT_FOUND", "Chưa có bảng giá thanh toán cho gói này.");
     const created = await withCheckoutLease(prisma, organizationId, async () => {
+      const pricing = await prepaidPricing(prisma, organizationId, providerCatalog);
+      const { config } = pricing;
+      const catalog = pricing.catalog ?? providerCatalog;
+      const amountMinor = catalogTierPrice(tier, interval, catalog);
+      const plan = prepaidTierTerms(tier);
+      if (!plan || amountMinor === null || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        throw new ClientError("NOT_FOUND", "Plan option is unavailable");
+      }
+      const orderCurrency = catalog.currency;
       if (await deps.organizationBeingDeleted(organizationId)) {
         throw new ClientError("CONFLICT", "Organization is being deleted");
       }
@@ -302,7 +316,17 @@ export function createPrepaidBilling(deps: {
           PREPAID_PLAN_WORTH_MORE,
         );
       }
-      return createPrepaidOrder(prisma, {
+      const listAmountMinor =
+        config && (tier === "pro" || tier === "standard")
+          ? config[tier].monthlyVnd * (interval === "year" ? 10 : 1)
+          : undefined;
+      const campaign =
+        listAmountMinor && amountMinor < listAmountMinor ? config?.founding : undefined;
+      const expiresBy = pricing.foundingEndsAt
+        ? new Date(pricing.foundingEndsAt)
+        : pricing.protectedUntil;
+      const input: Parameters<typeof createPrepaidOrder>[1] = {
+        ...(campaign && { campaign: campaign.id, listAmountMinor, expiresBy }),
         organizationId,
         createdByUserId: actor.userId,
         tier,
@@ -321,14 +345,29 @@ export function createPrepaidBilling(deps: {
             amountMinor: amountMinor - creditMinor,
             currency: orderCurrency,
           }),
-      });
+      };
+      if (!campaign) return createPrepaidOrder(prisma, input);
+      return prisma.$transaction((tx) =>
+        runAsSystemInTransaction(tx, "reserve founding price", async () => {
+          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${campaign.id},0))`;
+          const checkedAt = new Date();
+          if (
+            !expiresBy ||
+            expiresBy <= checkedAt ||
+            !(await hasFoundingPlace(tx, organizationId, campaign, checkedAt))
+          ) {
+            throw new ClientError("CONFLICT", "Ưu đãi đã kết thúc. Vui lòng xem lại bảng giá.");
+          }
+          return createPrepaidOrder(tx, input);
+        }),
+      );
     });
     deps.analytics?.capture(actor.userId, {
       name: "checkout_opened",
       plan: "own_key",
       tier,
       interval,
-      amountCents: amountMinor,
+      amountCents: created.amountMinor + created.creditMinor,
     });
     return toOrderDto(created);
   }
@@ -532,7 +571,9 @@ export function createPrepaidBilling(deps: {
         deps.trialDays(organizationId),
         deps.loadByokCatalog(),
       ]);
-      const standardMonthlyAmount = catalog && catalogTierPrice("standard", "month", catalog);
+      const standardMonthlyAmount =
+        prepaidConfig()?.standard.monthlyVnd ??
+        (catalog && catalogTierPrice("standard", "month", catalog));
       if (standardMonthlyAmount === null) {
         throw new ClientError("NOT_FOUND", "Gói dùng thử hiện chưa khả dụng.");
       }
@@ -586,7 +627,7 @@ export function createPrepaidBilling(deps: {
         organizationId,
         {
           expiresAt: result.trialEndsAt,
-          tierName: BYOK_TIERS.standard.name,
+          tierName: tierName("standard"),
         },
       );
       if (deps.analytics) {

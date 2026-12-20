@@ -257,7 +257,7 @@ export async function quotePrepaidPlan(
 }
 
 export async function createPrepaidOrder(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "billingOrder">,
   input: {
     organizationId: string;
     createdByUserId?: string;
@@ -267,6 +267,9 @@ export async function createPrepaidOrder(
     /** Value of the running plan an upgrade deducts; amountMinor is the price less it. */
     creditMinor?: number;
     currency: string;
+    campaign?: string;
+    listAmountMinor?: number;
+    expiresBy?: Date;
     prefix?: string;
     buildInstruction: (draft: {
       orderId: string;
@@ -276,7 +279,9 @@ export async function createPrepaidOrder(
   },
 ): Promise<BillingOrder> {
   const now = input.now ?? new Date();
-  const expiresAt = new Date(now.getTime() + PREPAID_ORDER_TTL_MS);
+  const expiresAt = new Date(
+    Math.min(now.getTime() + PREPAID_ORDER_TTL_MS, input.expiresBy?.getTime() ?? Infinity),
+  );
   // Checkout holds the organization lease across this lookup and creation.
   const pending = await runAsSystem("reuse payable order", () =>
     prisma.billingOrder.findFirst({
@@ -284,6 +289,7 @@ export async function createPrepaidOrder(
         organizationId: input.organizationId,
         tier: input.tier,
         interval: input.interval,
+        campaign: input.campaign ?? null,
         amountMinor: input.amountMinor,
         creditMinor: input.creditMinor ?? 0,
         currency: input.currency.toLowerCase(),
@@ -307,6 +313,8 @@ export async function createPrepaidOrder(
             orderCode,
             tier: input.tier,
             interval: input.interval,
+            campaign: input.campaign,
+            listAmountMinor: input.listAmountMinor,
             amountMinor: input.amountMinor,
             creditMinor: input.creditMinor ?? 0,
             currency: input.currency.toLowerCase(),
@@ -561,6 +569,14 @@ export async function recordPrepaidTransfer(
         const running = runningPrepaidPlan(account, now);
         const change = prepaidPlanChange(running, { tier, interval });
         const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, now);
+        // A released reservation cannot displace a later buyer. Preserve partial payments.
+        if (order.campaign && order.listAmountMinor && !order.receivedMinor) {
+          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
+          if (order.expiresAt <= (input.now ?? new Date())) {
+            order.amountMinor = order.listAmountMinor - order.creditMinor;
+            order.campaign = null;
+          }
+        }
         const { planPrice, amountMinor, creditMinor, lastSpend } = await priceOrder(order, change);
 
         const newReceivedMinor = order.receivedMinor + transfer.amountMinor;
@@ -569,6 +585,7 @@ export async function recordPrepaidTransfer(
             where: { id: order.id },
             data: {
               receivedMinor: newReceivedMinor,
+              campaign: order.campaign,
               status: "underpaid",
               amountMinor,
               creditMinor,
@@ -656,6 +673,7 @@ export async function recordPrepaidTransfer(
         await tx.billingOrder.update({
           where: { id: order.id },
           data: {
+            campaign: order.campaign,
             status: "paid",
             amountMinor,
             creditMinor,

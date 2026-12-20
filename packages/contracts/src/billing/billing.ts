@@ -304,11 +304,23 @@ export const BillingStatusSchema = z.object({
     .optional(),
   /** Present once the organization has subscribed: its invite link and free months earned. */
   referral: z
-    .object({ url: z.string().url(), rewards: z.number().int().nonnegative() })
+    .object({
+      extensionDays: z.number().int().positive().optional(),
+      url: z.string().url(),
+      rewards: z.number().int().nonnegative(),
+    })
     .nullable()
     .optional(),
   /** True when the deployment uses prepaid bank-transfer billing (no auto-renew). */
   prepaid: z.boolean().optional(),
+  cloudPricing: z
+    .object({
+      trialHours: z.number().positive(),
+      trialStorageGB: z.number().positive(),
+      foundingEndsAt: z.iso.datetime().optional(),
+      listMonthlyVnd: z.object({ standard: z.number().positive(), pro: z.number().positive() }),
+    })
+    .optional(),
   demoPioneer: z
     .object({
       coupon: z.string(),
@@ -358,6 +370,7 @@ export const CompanyInvoiceRequestSchema = z.object({
 });
 export type CompanyInvoiceRequest = z.infer<typeof CompanyInvoiceRequestSchema>;
 export const BillingOrderSchema = z.object({
+  vatIncluded: z.literal(true).optional(),
   id: z.string(),
   code: z.string(),
   tier: ByokTierSchema,

@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import type { BillingProvider } from "@rakazo/adapter-kit";
 import type { BillingStatus } from "@rakazo/contracts";
 import { BYOK_TIERS } from "@rakazo/contracts";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { PrismaClient } from "@rakazo/db";
 import {
   billingAccountForOrganization,
@@ -11,6 +12,7 @@ import {
   isUniqueViolation,
   needsBillingPortal,
   reconcileCreditPurchase,
+  runAsSystemInTransaction,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 
@@ -92,7 +94,12 @@ export function createReferrals(deps: {
           where: { referrerOrganizationId: organizationId, rewardedAt: { not: null } },
         }),
       ]);
-      return { url: `${deps.webOrigin}/sign-up?ref=${code}`, rewards };
+      const extensionDays = prepaid ? prepaidConfig()?.trial.referralDays : undefined;
+      return {
+        ...(extensionDays && { extensionDays }),
+        url: `${deps.webOrigin}/sign-up?ref=${code}`,
+        rewards,
+      };
     },
 
     /** Whether the organization was invited and has not subscribed yet, so its trial is longer. */
@@ -116,6 +123,51 @@ export function createReferrals(deps: {
         where: { organizationId: referrer.organizationId, userId },
       });
       if (self > 0) return;
+      const extensionDays = prepaid ? prepaidConfig()?.trial.referralDays : undefined;
+      if (extensionDays) {
+        const friend = await prisma.user.findUniqueOrThrow({
+          where: { id: userId },
+          select: { createdAt: true },
+        });
+        await prisma.$transaction((tx) =>
+          runAsSystemInTransaction(
+            tx,
+            "extend expired prepaid trial for the inviting organization",
+            async () => {
+              const now = new Date();
+              const claimed = await tx.referral.createMany({
+                data: [
+                  {
+                    organizationId,
+                    referrerOrganizationId: referrer.organizationId,
+                    outcome: "declined",
+                  },
+                ],
+                skipDuplicates: true,
+              });
+              if (!claimed.count) return;
+              const end = new Date(+now + extensionDays * 86400000);
+              const extended = await tx.billingAccount.updateMany({
+                where: {
+                  organizationId: referrer.organizationId,
+                  prepaid: true,
+                  status: "trialing",
+                  paidAt: null,
+                  trialExtendedAt: null,
+                  trialEndsAt: { lte: friend.createdAt },
+                },
+                data: { trialExtendedAt: now, trialEndsAt: end, currentPeriodEndsAt: end },
+              });
+              if (extended.count)
+                await tx.referral.update({
+                  where: { organizationId },
+                  data: { outcome: "trial_extension", rewardedAt: now },
+                });
+            },
+          ),
+        );
+        return;
+      }
       await prisma.referral.createMany({
         data: [{ organizationId, referrerOrganizationId: referrer.organizationId }],
         skipDuplicates: true,
@@ -129,6 +181,7 @@ export function createReferrals(deps: {
      */
     async settle(organizationId: string, cardFingerprint: string | undefined) {
       if (!enabled) return;
+      if (prepaid && prepaidConfig()) return;
       if (!prepaid && !cardFingerprint) return;
       try {
         const referral = await prisma.referral.findUnique({
