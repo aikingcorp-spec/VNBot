@@ -823,13 +823,19 @@ export function pluginEnvironment(source = process.env) {
 }
 
 function phoneVerificationLimits(source: NodeJS.ProcessEnv) {
-  function limit(name: string) {
-    const value = optional(source[name]);
+  function limit(name: string, raw: string | undefined) {
+    const value = optional(raw);
     return value ? positiveIntFromEnv(name, value, 1, 2_147_483_647) : undefined;
   }
   return {
-    phoneVerificationDailyLimit: limit("PHONE_VERIFICATION_DAILY_LIMIT"),
-    phoneVerificationIpHourlyLimit: limit("PHONE_VERIFICATION_IP_HOURLY_LIMIT"),
+    phoneVerificationDailyLimit: limit(
+      "PHONE_VERIFICATION_DAILY_LIMIT",
+      source.PHONE_VERIFICATION_DAILY_LIMIT,
+    ),
+    phoneVerificationIpHourlyLimit: limit(
+      "PHONE_VERIFICATION_IP_HOURLY_LIMIT",
+      source.PHONE_VERIFICATION_IP_HOURLY_LIMIT,
+    ),
   };
 }
 
