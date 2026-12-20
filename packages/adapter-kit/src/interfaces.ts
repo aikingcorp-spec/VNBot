@@ -22,6 +22,7 @@ import type {
   ComputerFileEntry,
   ComputerInput,
   ComputerObservation,
+  ComputerPlan,
   ComputerRef,
   ConfigureBrowserEgress,
   ControlLeaseRef,
@@ -167,6 +168,7 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
        */
       size?: ComputerSize;
       trial?: boolean;
+      plan?: ComputerPlan;
       /**
        * The owner's IANA time zone (`Europe/Warsaw`) and app language (`pl`, `pt-BR`), for the
        * computer's clock and browser. Absent when unknown: the provider keeps its defaults.

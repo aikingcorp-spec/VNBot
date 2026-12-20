@@ -72,6 +72,24 @@ function allowanceDeps(input: {
 }
 
 describe("computer allowance", () => {
+  it.each([
+    ["small", 17000],
+    ["standard", 34000],
+    ["large", 68000],
+    ["xlarge", 136000],
+    [null, 34000],
+  ] as const)(
+    "uses the corrected InstaBox %s provider price for Cloud and self-host",
+    async (size, usedMicros) => {
+      const { deps } = allowanceDeps({
+        billing: true,
+        mode: "byok",
+        hours: [{ kind: "instabox", size, hours: 1 }],
+      });
+      expect(await sandboxAllowance(deps, "organization")).toMatchObject({ usedMicros });
+    },
+  );
+
   it("B01 meters ten small trial hours at eighteen cents", async () => {
     const { deps } = allowanceDeps({
       billing: true,

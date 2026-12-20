@@ -3,7 +3,7 @@ import type { JobPublisher } from "@rakazo/adapter-kit";
 import { memberComputerCleanupJob } from "@rakazo/adapter-kit";
 import type { ComputerMode } from "@rakazo/contracts";
 import { ComputerModeSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ACTIVE_RUN_STATUSES, ClientError, computerUsingRuns } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
@@ -172,6 +172,38 @@ export function runsOnComputer(computer: {
     return { bot: { computerId: computer.id }, NOT: memberChatRuns({ not: null }) };
   if (!computer.memberBotId) return { id: { in: [] } };
   return { botId: computer.memberBotId, ...memberChatRuns(computer.userId) };
+}
+
+export const EXECUTION_LEASE_MS = 5 * 60_000;
+export const BOOT_CLAIM_STALE_MS = EXECUTION_LEASE_MS;
+
+export function computerReplacementRuns(): Prisma.RunWhereInput {
+  return { status: { in: [...ACTIVE_RUN_STATUSES] }, ...computerUsingRuns() };
+}
+
+/**
+ * A live worker lease on another run that uses this computer.
+ *
+ * Dedicated boots never take a computer execution lease, so after BOOT_CLAIM_STALE_MS the
+ * claim stamp alone would look abandoned while provision is still running. A heartbeating
+ * run lease proves the provisioner is alive. exceptRunId lets a recovering continueRun
+ * reclaim its own abandoned boot without treating itself as foreign.
+ */
+export async function hasLiveForeignRunLease(
+  prisma: Prisma.TransactionClient,
+  computer: Parameters<typeof runsOnComputer>[0],
+  exceptRunId?: string,
+): Promise<boolean> {
+  const live = await prisma.run.findFirst({
+    where: {
+      ...computerReplacementRuns(),
+      AND: [runsOnComputer(computer)],
+      leaseExpiresAt: { gt: new Date() },
+      ...(exceptRunId ? { id: { not: exceptRunId } } : {}),
+    },
+    select: { id: true },
+  });
+  return live !== null;
 }
 
 function memberChatRuns(member: string | Prisma.StringNullableFilter): Prisma.RunWhereInput {

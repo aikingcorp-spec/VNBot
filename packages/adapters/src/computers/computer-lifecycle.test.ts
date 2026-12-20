@@ -2785,13 +2785,20 @@ describe("Team Computer wake", () => {
 
   it("starts the computer at the size its plan provides", async () => {
     const harness = wakeHarness("stopped");
-    vi.mocked(planComputerStart).mockResolvedValueOnce({ size: "large", trial: false });
+    vi.mocked(planComputerStart).mockResolvedValueOnce({
+      size: "large",
+      trial: false,
+      plan: "pro",
+    });
 
     await boot(harness);
 
     expect(planComputerStart).toHaveBeenLastCalledWith(harness.prisma, expect.any(String));
     expect(harness.sandbox.provision).toHaveBeenCalledOnce();
-    expect(vi.mocked(harness.sandbox.provision).mock.calls[0]![0].size).toBe("large");
+    expect(vi.mocked(harness.sandbox.provision).mock.calls[0]![0]).toMatchObject({
+      size: "large",
+      plan: "pro",
+    });
   });
 
   it.each(["small", "standard"] as const)(

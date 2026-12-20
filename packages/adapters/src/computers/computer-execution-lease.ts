@@ -1,9 +1,7 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import { COMPUTER_BUSY_ERROR } from "@rakazo/contracts";
 import {
-  ACTIVE_RUN_STATUSES,
   ClientError,
-  computerUsingRuns,
   isRetryableError,
   PERSON_RUN_TRIGGERS,
   pollUntil,
@@ -12,21 +10,22 @@ import {
 import { screenLeaseId } from "@rakazo/core/node/screen-lease";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
+  BOOT_CLAIM_STALE_MS,
   computerLeaseTopic,
   computerServesBot,
+  EXECUTION_LEASE_MS,
   expireComputerExecutionLeases,
   isUniqueViolation,
-  runsOnComputer,
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
-export const EXECUTION_LEASE_MS = 5 * 60_000;
-/**
- * Dedicated / lease-less boots never write an execution-lease row, so this stamp age is the
- * lower bound before reclaim/Reset may treat a lease-less claim as abandoned. Slow dedicated
- * boots past this window stay protected while their run worker lease still heartbeats.
- */
-export const BOOT_CLAIM_STALE_MS = EXECUTION_LEASE_MS;
+
+export {
+  BOOT_CLAIM_STALE_MS,
+  computerReplacementRuns,
+  EXECUTION_LEASE_MS,
+  hasLiveForeignRunLease,
+} from "@rakazo/db";
 
 /**
  * Booting and suspending claims newer than an execution-lease TTL are live.
@@ -86,35 +85,6 @@ export async function hasForeignExecutionLease(
 ): Promise<boolean> {
   const live = await prisma.computerExecutionLease.findFirst({
     where: { computerId, botId: { not: botId }, expiresAt: { gt: new Date() } },
-    select: { id: true },
-  });
-  return live !== null;
-}
-
-export function computerReplacementRuns(): Prisma.RunWhereInput {
-  return { status: { in: [...ACTIVE_RUN_STATUSES] }, ...computerUsingRuns() };
-}
-
-/**
- * A live worker lease on another run that uses this computer.
- *
- * Dedicated boots never take a computer execution lease, so after BOOT_CLAIM_STALE_MS the
- * claim stamp alone would look abandoned while provision is still running. A heartbeating
- * run lease proves the provisioner is alive. exceptRunId lets a recovering continueRun
- * reclaim its own abandoned boot without treating itself as foreign.
- */
-export async function hasLiveForeignRunLease(
-  prisma: PrismaClient,
-  computer: Parameters<typeof runsOnComputer>[0],
-  exceptRunId?: string,
-): Promise<boolean> {
-  const live = await prisma.run.findFirst({
-    where: {
-      ...computerReplacementRuns(),
-      AND: [runsOnComputer(computer)],
-      leaseExpiresAt: { gt: new Date() },
-      ...(exceptRunId ? { id: { not: exceptRunId } } : {}),
-    },
     select: { id: true },
   });
   return live !== null;

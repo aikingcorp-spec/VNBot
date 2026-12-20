@@ -61,6 +61,99 @@ describePostgres("Team Computer takeover recovery (PostgreSQL)", () => {
 
   afterAll(async () => close?.());
 
+  it.each(["start", "reconnect", "abandoned suspend"])(
+    "enforces one running computer across Spaces during %s",
+    async (mode) => {
+      const dataDir = await mkdtemp(path.join(tmpdir(), "slow-boot-"));
+      const sandbox = new FakeSandboxProvider();
+      const deps = {
+        prisma,
+        sandbox,
+        home: new LocalAgentHomeStore(dataDir),
+        jobs: { cancelIn: vi.fn() } as unknown as JobPublisher,
+        events: { append: vi.fn() } as unknown as ThreadEvents,
+        dataDir,
+      };
+      const second = await prisma.space.create({
+        data: { id: randomUUID(), organizationId: identity.spaceId, name: "Second" },
+      });
+      const machines = [identity.spaceId, second.id].map((spaceId) => {
+        const id = randomUUID();
+        return {
+          id,
+          spaceId,
+          userId: identity.userId,
+          scopeKey: id,
+          homeKey: id,
+          kind: "fake",
+          state: "stopped",
+        };
+      });
+      const start = ({ id, spaceId, userId }: (typeof machines)[number]) =>
+        provisionComputer(deps, id, {
+          operationId: id,
+          traceId: id,
+          spaceId,
+          userId,
+          signal: new AbortController().signal,
+        });
+      const gate = deferred();
+      const provision = sandbox.provision.bind(sandbox);
+
+      const ids = machines.map(({ id }) => id);
+      vi.stubEnv("VNBOT_MAX_RUNNING_COMPUTERS_STANDARD", "1");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      let slow: Promise<unknown> | undefined;
+      try {
+        await prisma.computer.createMany({ data: machines });
+        if (mode === "abandoned suspend") {
+          const first = machines[0]!;
+          const secondMachine = machines[1]!;
+          await start(first);
+          // The worker died after claiming the stop but before contacting the provider.
+          await prisma.computer.update({
+            where: { id: first.id },
+            data: { state: "suspending", updatedAt: new Date(0) },
+          });
+          await expect(start(secondMachine)).rejects.toThrow("dừng một máy");
+          expect([...sandbox.boxes.values()].filter((box) => box.running)).toHaveLength(1);
+          await sleepComputerIfIdle(deps, first.id);
+          expect([...sandbox.boxes.values()].some((box) => box.running)).toBe(false);
+          await start(secondMachine);
+          expect([...sandbox.boxes.values()].filter((box) => box.running)).toHaveLength(1);
+          return;
+        }
+        if (mode === "reconnect") {
+          await start(machines[0]!);
+          vi.spyOn(sandbox, "isRunning").mockResolvedValueOnce(false);
+        }
+        const pending = vi.spyOn(sandbox, "provision").mockImplementationOnce(async (...args) => {
+          await gate.promise;
+          return provision(...args);
+        });
+        slow = start(machines[0]!);
+        await vi.waitFor(() => expect(pending).toHaveBeenCalled());
+        await expect(start(machines[1]!)).rejects.toThrow("dừng một máy");
+        vi.setSystemTime(Date.now() + 6 * 60_000);
+        await start(machines[1]!);
+        gate.resolve();
+        await expect(slow).rejects.toThrow("dừng một máy");
+        expect(await prisma.computer.count({ where: { id: { in: ids }, state: "running" } })).toBe(
+          1,
+        );
+        expect([...sandbox.boxes.values()].filter((box) => box.running)).toHaveLength(1);
+      } finally {
+        gate.resolve();
+        await slow?.catch(() => undefined);
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+        await prisma.computer.deleteMany({ where: { id: { in: ids } } });
+        await prisma.space.delete({ where: { id: second.id } });
+        await rm(dataDir, { recursive: true, force: true });
+      }
+    },
+  );
+
   it.each([
     "update",
     "start",

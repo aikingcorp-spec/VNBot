@@ -14,6 +14,8 @@ export const instaboxComputer: ComputerProviderDefinition = {
     serverOwnsStoredTeamHome: true,
     storedHomeIsBackup: false,
     sizedUsage: true,
+    smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 17_000 },
+    hourlyCostMicros: { standard: 34_000, large: 68_000, xlarge: 136_000 },
     remoteDiskMount: "in-guest",
   },
   env: { instaboxApiKey: { name: "INSTABOX_API_KEY", required: true } },

@@ -171,8 +171,9 @@ export interface RemoteDesktopSdk {
   kill(id: string, options: { apiKey: string }): Promise<boolean>;
 }
 
-export function remoteDesktopCreateOptions(botId: string, apiKey: string) {
+export function remoteDesktopCreateOptions(botId: string, apiKey: string, diskGiB?: number) {
   return {
+    ...(diskGiB !== undefined && { diskGiB }),
     apiKey,
     timeoutMs: sandboxIdleMs(),
     metadata: { botId, rakazo: "computer" },
@@ -370,6 +371,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
       providerRef?: string;
       providerKind?: ComputerRef["kind"];
       size?: ComputerSize;
+      diskGiB?: number;
     },
     _context: AdapterContext,
   ): Promise<ComputerRef> {
@@ -405,7 +407,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
       }
     }
     const desktop = await this.createDesktop(
-      remoteDesktopCreateOptions(request.botId, this.config.apiKey),
+      remoteDesktopCreateOptions(request.botId, this.config.apiKey, request.diskGiB),
       request.size,
     );
     this.boxes.set(desktop.sandboxId, desktop);
