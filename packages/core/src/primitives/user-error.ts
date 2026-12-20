@@ -142,7 +142,7 @@ export function userErrorMessage(error: unknown, copy: UserErrorCopy): string {
 
 export type CredentialField = "email" | "password";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
 
 /** Catches empty or malformed credentials before they round-trip to the server. */
 export function credentialIssue(input: {

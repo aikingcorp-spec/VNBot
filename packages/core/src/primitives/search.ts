@@ -182,8 +182,21 @@ const DATA_URI = /(?<![\w])data:[^)\s,]*,[^\s)]*/gi;
 
 /** One plain line for a search row: no markdown syntax, no data: URI text. */
 export function searchHitPreview(snippet: string): string {
-  const cleaned = snippet.replace(/!\[[^\]]*]\(\s*data:[^)]*$/gi, " ").replace(DATA_URI, " ");
-  return plainTextFromMarkdown(cleaned);
+  const lastClose = snippet.lastIndexOf(")");
+  const dataStart = /\(\s*data:/iy;
+  let start = snippet.indexOf("![");
+  while (start !== -1) {
+    // All openers within the same label share its first closing bracket.
+    const end = snippet.indexOf("]", start + 2);
+    if (end === -1) break;
+    dataStart.lastIndex = end + 1;
+    if (end > lastClose && dataStart.test(snippet)) {
+      snippet = snippet.slice(0, start);
+      break;
+    }
+    start = snippet.indexOf("![", end + 1);
+  }
+  return plainTextFromMarkdown(snippet.replace(DATA_URI, " "));
 }
 
 /** The snippet, after the chat it came from unless the row title already names that chat. */
