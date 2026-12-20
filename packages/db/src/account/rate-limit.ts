@@ -38,3 +38,14 @@ export async function reserveRateLimit(
     limitReached: row?.count === maxRequests,
   };
 }
+
+// lastRequest is the window start. Keep a full day for the longest window (Vietnam OTP day).
+export async function pruneRateLimits(prisma: Prisma.TransactionClient, now: Date) {
+  const { count } = await prisma.rateLimit.deleteMany({
+    where: {
+      lastRequest: { lte: BigInt(now.getTime() - 86_400_000) },
+      OR: ["redeem:", "phone-trial:", "mcp:"].map((prefix) => ({ key: { startsWith: prefix } })),
+    },
+  });
+  return count;
+}
