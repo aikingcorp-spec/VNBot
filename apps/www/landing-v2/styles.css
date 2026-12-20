@@ -486,3 +486,11 @@ footer{border-top:var(--rule);background:var(--bg-2)}
   .dl-grid,.support-grid{grid-template-columns:1fr}
 }
 
+
+.partners{padding:28px 0 4px}
+.partners-title{text-align:center;font-weight:700;color:var(--muted);margin:0 0 16px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.partners-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:20px 56px;color:var(--muted)}
+.partner{display:inline-flex;align-items:center;opacity:.72;filter:grayscale(1);transition:opacity .2s}
+.partner:hover{opacity:1}
+.partner svg{height:26px;width:auto;display:block}
+@media (max-width:560px){.partners-row{gap:16px 36px}.partner svg{height:22px}}

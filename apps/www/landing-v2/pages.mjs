@@ -63,7 +63,7 @@ export const viPages = {
             name: "Free",
             price: "0đ",
             lead: "Dùng ngay trên máy của bạn",
-            points: ["Bot làm việc trên máy tính của bạn", "Dùng tài khoản ChatGPT, Claude bạn đang có", "22 mẫu bot tiếng Việt miễn phí", "Windows (.msi/.exe), macOS, Linux"],
+            points: ["Bot làm việc trên máy tính của bạn", "Dùng tài khoản ChatGPT, Claude bạn đang có", "22 mẫu bot tiếng Việt miễn phí", "Windows (.exe/.msi), macOS, Linux"],
             cta: "download",
           },
           {
@@ -465,7 +465,7 @@ export const viPages = {
       },
       {
         title: "Cài đặt Desktop & xử lý SmartScreen / Gatekeeper",
-        text: "Tải đúng file cho Windows (.msi/.exe), macOS (.dmg) hoặc Linux (.AppImage/.deb) và làm theo hướng dẫn mở ứng dụng an toàn.",
+        text: "Tải đúng file cho Windows (.exe/.msi), macOS (.dmg) hoặc Linux (.AppImage/.deb) và làm theo hướng dẫn mở ứng dụng an toàn.",
         cta: "Tới mục Tải VNBot",
         slug: "#tai-ve",
       },
@@ -977,7 +977,7 @@ export const enPages = {
       },
       {
         title: "Desktop Install & SmartScreen / Gatekeeper",
-        text: "Download Windows (.msi/.exe), macOS (.dmg), or Linux (.AppImage/.deb) and follow the safe opening instructions.",
+        text: "Download Windows (.exe/.msi), macOS (.dmg), or Linux (.AppImage/.deb) and follow the safe opening instructions.",
         cta: "Go to Downloads",
         slug: "#tai-ve",
       },

@@ -15,7 +15,17 @@ import {
   botPages,
 } from "./catalog.mjs";
 import { discovery, discoveryFooter } from "./discovery.mjs";
-import { campaign, codeBlock, guidePages, guidesRoot, linuxDockerCommands } from "./guides.mjs";
+import {
+  campaign,
+  codeBlock,
+  guidePages,
+  guidesRoot,
+  hostingerAffiliate,
+  hostingerHeroStrip,
+  hostingerPartnerBadge,
+  linuxDockerCommands,
+  partnersSection,
+} from "./guides.mjs";
 import { productShowcase } from "./product-showcase.mjs";
 import { CLOUD_COMMERCIAL_ENABLED, desktopRelease, downloadOptions, serverRelease } from "./distribution.mjs";
 import { lucide, DEMO_ICON_MAP } from "./icons.mjs";
@@ -321,6 +331,7 @@ ${body}
       <a class="brand" href="${t.path}" aria-label="VNBot"><img class="theme-light-only" src="/brand/wordmark-light.svg" alt="VNBot" width="94" height="28"><img class="theme-dark-only" src="/brand/wordmark-dark.svg" alt="VNBot" width="94" height="28"></a>
       <p class="ft-tagline">${esc(t.footer.tagline)}</p>
       <p class="by">${esc(t.footer.by)} <a href="${t.links.aiking}" rel="noopener">AIKING</a></p>
+      <a class="ft-partner-badge" href="${href(t, guidesRoot)}" aria-label="${t.lang === "vi" ? "Đối tác chính thức Hostinger — ưu đãi 20% VPS" : "Official Hostinger Partner — 20% off VPS"}">${hostingerPartnerBadge(true)}<span>${t.lang === "vi" ? "Đối tác VPS chính thức · Giảm 20%" : "Official VPS Partner · 20% off"}</span></a>
       <div class="socials">
         <a href="${t.links.fanpage}" rel="noopener" aria-label="${esc(t.footer.fanpage)}"><svg viewBox="0 0 24 24" fill="#0866FF" aria-hidden="true"><path d="${logoPath("facebook")}"/></svg></a>
         <a href="${t.links.zaloGroup}" rel="noopener" aria-label="${esc(t.footer.zalo)}"><svg viewBox="0 0 24 24" fill="#0068FF" aria-hidden="true"><path d="${logoPath("zalo")}"/></svg></a>
@@ -330,7 +341,7 @@ ${body}
     <div><h4>${esc(t.pages.footer.business.title)}</h4>${footerLinks(t, t.pages.footer.business)}</div>
     ${discoveryFooter(t)}
     <div><h4>${t.lang === "vi" ? "Tài nguyên" : "Resources"}</h4><a href="${t.links.help}">${esc(t.nav.help)}</a><a href="${href(t,guidesRoot)}">${t.lang === "vi" ? "Hướng dẫn VPS" : "VPS guides"}</a><a href="${href(t,"support/")}">${t.lang === "vi" ? "Hỗ trợ" : "Support"}</a></div>
-    <div><h4>${t.lang==="vi"?"Hệ sinh thái":"Ecosystem"}</h4><a href="${t.links.store}" rel="noopener">${esc(t.footer.store)}</a><a href="${t.links.zaloGroup}" rel="noopener">${esc(t.footer.zalo)}</a><a href="${t.links.fanpage}" rel="noopener">${esc(t.footer.fanpage)}</a></div>
+    <div><h4>${t.lang==="vi"?"Hệ sinh thái":"Ecosystem"}</h4><a href="${hostingerAffiliate}" rel="sponsored noopener">${t.lang==="vi"?"Đối tác Hostinger (Ưu đãi 20% VPS)":"Hostinger Partner (20% off VPS)"}</a><a href="${href(t,guidesRoot)}">${t.lang==="vi"?"Hướng dẫn VPS Hostinger":"Hostinger VPS guides"}</a><a href="${t.links.store}" rel="noopener">${esc(t.footer.store)}</a><a href="${t.links.zaloGroup}" rel="noopener">${esc(t.footer.zalo)}</a><a href="${t.links.fanpage}" rel="noopener">${esc(t.footer.fanpage)}</a></div>
     <div><h4>${esc(t.pages.footer.legal.title)}</h4>${footerLinks(t, t.pages.footer.legal)}<a href="https://www.hostinger.com/vn/legal/referral-program-agreement" rel="noopener">${t.lang==="vi"?"Điều khoản ưu đãi đối tác Hostinger":"Hostinger partner referral terms"}</a></div>
   </div>
   <div class="ft-bottom"><span>${esc(t.footer.rights)}</span><span><a href="${esc(viHref)}">Tiếng Việt</a> · <a href="${esc(enHref)}">English</a></span></div>
@@ -413,6 +424,15 @@ function ecosystem(t) {
   </div></section>`;
 }
 
+const partnerSvg = (file, label) =>
+  readFileSync(join(here, file), "utf8")
+    .replace(/^\s*<svg /, `<svg role="img" aria-label="${label}" `)
+    .replace(/ (?:width|height)="\d+"/g, "")
+    .trim();
+function partnersStrip(t) {
+  return `<section class="partners" aria-label="${esc(t.partners.title)}"><div class="w"><p class="partners-title">${esc(t.partners.title)}</p><div class="partners-row"><span class="partner" title="NVIDIA">${partnerSvg("assets/partners/nvidia.svg", "NVIDIA")}</span><a class="partner" title="Hostinger" href="${href(t, "hostinger/")}">${partnerSvg("assets/hostinger-logo.svg", "Hostinger")}</a></div></div></section>`;
+}
+
 function home(t) {
   const appRows = APP_LOGOS.map((l) => chip(l)).join("") + zaloChip(t);
   const aiRows = AI_LOGOS.map((l) => chip(l)).join("");
@@ -426,6 +446,7 @@ function home(t) {
     ${startButtons(t)}
     <ul class="pillars">${t.hero.pillars.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
   </div>
+  ${hostingerHeroStrip(t)}
   <div class="demo rv">
     <p class="demo-lead">${esc(t.demo.lead)}</p>
     <div class="tabs" role="tablist">${t.demo.tabs.map((name, i) => `<button class="tab" type="button" role="tab" data-tab aria-selected="${i === 0}">${esc(name)}</button>`).join("")}</div>
@@ -434,6 +455,7 @@ function home(t) {
   </div>
 </div></section>
 
+${partnersStrip(t)}
 <section id="integrations" class="logos alt"><div class="w">
   <p class="logos-title rv">${esc(t.integrations.title)}</p>
   <div class="marquee" aria-label="${esc(t.integrations.apps)}"><div class="marquee-track">${appRows}${appRows.replaceAll('<span class="chip">', '<span class="chip" aria-hidden="true">')}</div></div>
@@ -500,7 +522,7 @@ function home(t) {
 ${downloadsBand(t)}
 
 ${ecosystem(t)}
-<div class="w">${campaign(t, true, PREVIEW)}</div>
+${partnersSection(t, PREVIEW)}
 
 <section id="faq" class="alt"><div class="w editorial">
   <div class="sec-head rv"><span class="kicker">${esc(t.faq.eyebrow)}</span><h2>${esc(t.faq.title)}</h2></div>
@@ -555,6 +577,7 @@ function downloadsBand(t) {
     <div class="sec-head rv"><span class="kicker">${esc(d.eyebrow)}</span><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div>
     ${previewNoticeHtml}
     <div class="dl-grid">${cards}</div>
+    ${hostingerHeroStrip(t)}
     <div class="dl-safety rv">
       <div class="dl-panel">
         <h3>${esc(d.unsignedTitle)}</h3>

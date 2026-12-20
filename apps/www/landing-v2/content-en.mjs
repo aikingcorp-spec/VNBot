@@ -376,7 +376,7 @@ export const en = {
       name: "Your computer",
       price: "Free",
       text: "Install the desktop app on a personal computer and use the AI account you already have. Bots work while your machine is on.",
-      points: ["Windows (.msi/.exe), macOS, Linux", "Data stays on your machine", "22 free Vietnamese bot templates"],
+      points: ["Windows (.exe/.msi), macOS, Linux", "Data stays on your machine", "22 free Vietnamese bot templates"],
     },
     cloud: CLOUD_COMMERCIAL_ENABLED
       ? {
@@ -402,6 +402,7 @@ export const en = {
       slug: "tu-van-hanh/",
     },
   },
+  partners: { title: "VNBot partners" },
   news: {
     eyebrow: "Always something new",
     title: "VNBot release notes",

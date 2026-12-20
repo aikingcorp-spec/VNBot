@@ -125,6 +125,8 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
   );
   assert.match(homeVi.text, /id="tai-ve"/);
   assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.6\.\d/);
+  assert.match(homeVi.text, /class="partners"[\s\S]*aria-label="NVIDIA"[\s\S]*aria-label="Hostinger"/, "partner strip shows NVIDIA and Hostinger");
+  assert.doesNotMatch(homeVi.text.slice(homeVi.text.indexOf("class=\"partners\""), homeVi.text.indexOf("id=\"integrations\"")), /rgb\(118,185,0\)/, "partner logos stay grey");
   for (const artifact of [
     `VNBot-${publishedVersion}.msi`,
     `VNBot-Setup-${publishedVersion}.exe`,
@@ -176,6 +178,11 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
 
   assert.match(homeVi.text, /id="aiking-hostinger"/, "Home must always display the AIKING x Hostinger partner section");
   assert.match(homeEn.text, /id="aiking-hostinger"/, "EN home must always display the AIKING x Hostinger partner section");
+  assert.match(homeVi.text, /id="doi-tac"/, "Home must include the dedicated Official Partner section");
+  assert.match(homeVi.text, /class="partner-strip rv"/, "Home must include the Hostinger Partner strip below install CTA");
+  assert.match(homeVi.text, /class="ft-partner-badge"/, "Footer must include the Hostinger Partner badge");
+  assert.match(homeEn.text, /class="partner-strip rv"/, "EN home must include the Hostinger Partner strip below install CTA");
+  assert.match(homeEn.text, /class="ft-partner-badge"/, "EN footer must include the Hostinger Partner badge");
 
   const selfHostEn = await fetchWorkerText(worker, "/en/tu-van-hanh/");
   assert.match(selfHostEn.text, /account without a Cloud plan/);
@@ -213,6 +220,10 @@ test("Public Free Release 03/12 build serves all routes cleanly without 404s or 
   const botRows = khoVi.text.match(/data-market-item/g) ?? [];
   assert.equal(botRows.length, 22, "Production /kho-bot/ must render all 22 free Vietnamese bots");
   assert.match(khoVi.text, /Tải app để cài/);
+  assert.match(khoVi.text, /class="bot-app-pill"/, "/kho-bot/ rows must display real connector app logos");
+  const featuredRail = khoVi.text.match(/data-featured>[\s\S]*?<\/div><\/div>/)?.[0] ?? "";
+  assert.match(featuredRail, /Thiết kế bot theo việc/, "Featured rail must prioritize the 18-bot catalog");
+  assert.doesNotMatch(featuredRail, /Bản tin buổi sáng/, "Featured rail must not lead with legacy base templates");
 
   const packagesJson = JSON.parse(readFileSync(join(distDir, "kho-bot/packages.json"), "utf8"));
   assert.equal(packagesJson.templates.length, 22);
