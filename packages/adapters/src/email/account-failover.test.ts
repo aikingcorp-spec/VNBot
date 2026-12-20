@@ -15,7 +15,7 @@ function setup() {
   vi.spyOn(nodemailer, "createTransport").mockImplementation(
     (url) =>
       ({
-        sendMail: String(url).includes("backup.example.com") ? backup : primary,
+        sendMail: new URL(String(url)).hostname === "backup.example.com" ? backup : primary,
         close: vi.fn(),
       }) as never,
   );
