@@ -27,6 +27,7 @@ export interface SmtpEmailConfig {
   url: string;
   from: string;
   replyTo?: string;
+  failover?: boolean;
 }
 
 interface SmtpEmailDependencies {
@@ -52,7 +53,7 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
     private readonly config: SmtpEmailConfig,
     dependencies: SmtpEmailDependencies = {},
   ) {
-    const secureUrl = secureSmtpUrl(config.url);
+    const secureUrl = secureSmtpUrl(config.url, config.failover);
     const protocol = safeProtocol(secureUrl);
     if (protocol !== "smtp:" && protocol !== "smtps:") {
       throw new Error("SMTP_URL must use smtp:// or smtps://");
@@ -75,9 +76,9 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
     };
   }
 
-  send(message: TransactionalEmail): Promise<void> {
+  send(message: TransactionalEmail, _key?: string, signal?: AbortSignal): Promise<void> {
     if (!this.accepting) return Promise.reject(new Error("SMTP provider is shutting down"));
-    const delivery = this.deliver(message);
+    const delivery = this.deliver(message, signal);
     this.inFlight.add(delivery);
     void delivery.then(
       () => this.inFlight.delete(delivery),
@@ -111,14 +112,17 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
     }
   }
 
-  private async deliver(message: TransactionalEmail): Promise<void> {
-    const { signal } = this.shutdown;
+  private async deliver(message: TransactionalEmail, attempt?: AbortSignal): Promise<void> {
+    const signal = attempt
+      ? AbortSignal.any([this.shutdown.signal, attempt])
+      : this.shutdown.signal;
     const { sleep } = this;
     await retry(
       async () => {
         signal.throwIfAborted();
         try {
           const info = await this.transport.sendMail({
+            ...(attempt ? { signal } : {}),
             from: message.from ?? this.config.from,
             to: message.to,
             ...(message.cc?.length ? { cc: message.cc } : {}),
@@ -128,16 +132,17 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
             replyTo: message.replyTo ?? this.config.replyTo,
             headers: message.headers,
           });
-          getLogger().info("smtp.email.accepted", {
-            ...(info?.messageId ? { "email.message_id": String(info.messageId) } : {}),
-            ...(info?.response ? { "smtp.response": String(info.response) } : {}),
-            ...(Array.isArray(info?.accepted)
-              ? { "smtp.accepted_count": info.accepted.length }
-              : {}),
-            ...(Array.isArray(info?.rejected)
-              ? { "smtp.rejected_count": info.rejected.length }
-              : {}),
-          });
+          if (!this.config.failover)
+            getLogger().info("smtp.email.accepted", {
+              ...(info?.messageId ? { "email.message_id": String(info.messageId) } : {}),
+              ...(info?.response ? { "smtp.response": String(info.response) } : {}),
+              ...(Array.isArray(info?.accepted)
+                ? { "smtp.accepted_count": info.accepted.length }
+                : {}),
+              ...(Array.isArray(info?.rejected)
+                ? { "smtp.rejected_count": info.rejected.length }
+                : {}),
+            });
         } catch (error) {
           const refused = signal.aborted ? undefined : refusedRecipientCode(error);
           if (!refused) throw error;
@@ -155,7 +160,7 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
   }
 }
 
-function secureSmtpUrl(value: string): string {
+function secureSmtpUrl(value: string, failover = false): string {
   let parsed: URL;
   try {
     parsed = new URL(value);
@@ -175,7 +180,8 @@ function secureSmtpUrl(value: string): string {
   }
   if (parsed.protocol === "smtp:") parsed.searchParams.set("requireTLS", "true");
   for (const [key, timeoutMs] of Object.entries(SMTP_TIMEOUTS_MS)) {
-    if (!parsed.searchParams.has(key)) parsed.searchParams.set(key, String(timeoutMs));
+    if (failover) parsed.searchParams.set(key, "3500");
+    else if (!parsed.searchParams.has(key)) parsed.searchParams.set(key, String(timeoutMs));
   }
   return parsed.href;
 }
@@ -194,6 +200,19 @@ function retrySafe(error: unknown): boolean {
     return CONNECT_ERRNOS.has(originalCode ?? "");
   }
   return false;
+}
+
+export function smtpDeliveryFailed(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const { code, responseCode } = error as NodemailerError;
+  return (
+    retrySafe(error) ||
+    CONNECT_ERRNOS.has(code ?? "") ||
+    code === "EAUTH" ||
+    code === "EDNS" ||
+    code === "ETLS" ||
+    (responseCode !== undefined && responseCode >= 500 && responseCode < 600)
+  );
 }
 
 /** The permanent reply code when the server refused a recipient address, before any data. */

@@ -16,7 +16,16 @@ export function verifiedEmailRequired(email: TransactionalEmailProvider | undefi
 }
 
 export function configuredEmailProvider(
-  env: Pick<AppEnv, "emailProvider" | "emailApiKey" | "emailFrom" | "emailReplyTo" | "smtpUrl">,
+  env: Pick<
+    AppEnv,
+    | "emailProvider"
+    | "emailApiKey"
+    | "emailFrom"
+    | "emailReplyTo"
+    | "fallbackSmtpUrl"
+    | "fallbackResendApiKey"
+    | "smtpUrl"
+  >,
 ): TransactionalEmailProvider | undefined {
   return providerFor({
     provider: env.emailProvider,
@@ -24,6 +33,8 @@ export function configuredEmailProvider(
     from: env.emailFrom,
     replyTo: env.emailReplyTo,
     smtpUrl: env.smtpUrl,
+    fallbackResendApiKey: env.fallbackResendApiKey,
+    fallbackSmtpUrl: env.fallbackSmtpUrl,
   });
 }
 

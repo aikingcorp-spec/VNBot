@@ -162,6 +162,8 @@ try {
             NODE_ENV = 'production'
             SIGNUPS_ENABLED = 'true'
             SMTP_URL = ''
+            EMAIL_FALLBACK_RESEND_API_KEY = ''
+            EMAIL_FALLBACK_SMTP_URL = ''
             EMAIL_FROM = ''
             API_URL = $url
             WEB_ORIGIN = $url

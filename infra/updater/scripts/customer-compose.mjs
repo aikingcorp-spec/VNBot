@@ -13,6 +13,10 @@ function required(name) {
   return `\${${name}:?Set ${name} in the project environment}`;
 }
 
+function optional(name) {
+  return `\${${name}:-}`;
+}
+
 export function customerCompose(appImage, computerImage) {
   for (const image of [appImage, computerImage]) {
     if (!/^[a-z0-9.-]+\/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$/.test(image)) {
@@ -44,6 +48,8 @@ export function customerCompose(appImage, computerImage) {
     API_URL: origin,
     WEB_ORIGIN: origin,
     SMTP_URL: required("SMTP_URL"),
+    EMAIL_FALLBACK_RESEND_API_KEY: optional("EMAIL_FALLBACK_RESEND_API_KEY"),
+    EMAIL_FALLBACK_SMTP_URL: optional("EMAIL_FALLBACK_SMTP_URL"),
     EMAIL_FROM: required("EMAIL_FROM"),
   };
   const runtimeDatabase = "postgres://rakazo_app:$$(cat /keys/database/value)@postgres:5432/vnbot";

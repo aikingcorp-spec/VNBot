@@ -773,6 +773,8 @@ async function main() {
       PIPEDREAM_CLIENT_SECRET: "",
       PIPEDREAM_PROJECT_ID: "",
       SMTP_URL: "",
+      EMAIL_FALLBACK_RESEND_API_KEY: "",
+      EMAIL_FALLBACK_SMTP_URL: "",
       BOT_EMAIL_SMTP_URL: "",
       EMAIL_PROVIDER: "none",
       EMAIL_API_KEY: "",

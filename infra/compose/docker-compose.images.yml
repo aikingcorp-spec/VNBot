@@ -82,6 +82,8 @@ x-app-environment: &app-environment # Runtime
   EMAIL_PROVIDER:
   EMAIL_API_KEY:
   SMTP_URL:
+  EMAIL_FALLBACK_RESEND_API_KEY:
+  EMAIL_FALLBACK_SMTP_URL:
   EMAIL_FROM:
   EMAIL_REPLY_TO:
   EMAIL_COPY_DIR: ${EMAIL_COPY_DIR:-/app/email-copy}
