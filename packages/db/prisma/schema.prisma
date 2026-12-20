@@ -1016,6 +1016,8 @@ model BillingCampaignRedemption {
 model BillingOrder {
   campaign String?
   listAmountMinor Int?
+  foundingMonths  Int?
+  vatRatePercent  Int?
   id              String           @id @default(cuid())
   organizationId  String
   organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)

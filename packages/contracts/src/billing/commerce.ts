@@ -34,11 +34,27 @@ const PrepaidConfigSchema = z.object({
   trial: resources.extend({ days: positive, referralDays: positive }),
   standard: paid,
   pro: paid,
+  vatRates: z
+    .array(
+      z.object({
+        ratePercent: positive.max(100),
+        effectiveAt: z.iso.datetime({ offset: true }),
+      }),
+    )
+    .refine(
+      (rates) =>
+        rates.every(
+          (rate, i) => !i || Date.parse(rate.effectiveAt) > Date.parse(rates[i - 1]!.effectiveAt),
+        ),
+      "VAT rates must be in chronological order",
+    )
+    .optional(),
   founding: z
     .object({
       id: z.string().min(1),
       endsAt: z.iso.datetime(),
       redemptionLimit: positive,
+      months: positive,
       monthlyVnd: z.object({ standard: monthlyVnd, pro: monthlyVnd }),
     })
     .optional(),

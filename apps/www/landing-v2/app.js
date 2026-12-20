@@ -103,6 +103,19 @@
   );
 })();
 
+// A static build can stay live across a VAT change.
+for (const price of document.querySelectorAll("[data-vat-from]")) {
+  const from = Number(price.dataset.vatFrom);
+  const until = Number(price.dataset.vatUntil);
+  function update() {
+    const now = Date.now();
+    price.hidden = now < from || now >= until;
+    const next = now < from ? from : until;
+    if (now < next && Number.isFinite(next)) setTimeout(update, Math.min(next - now, 2147483647));
+  }
+  update();
+}
+
 for (const offer of document.querySelectorAll("[data-founding]")) {
   const deadline = Date.parse(offer.dataset.founding);
   function tick() {

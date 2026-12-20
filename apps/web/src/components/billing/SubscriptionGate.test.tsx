@@ -69,7 +69,8 @@ async function renderGate(billing: boolean, initialEntries = ["/"]) {
     );
   });
   await act(async () => {
-    await flush();
+    if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0);
+    else await flush();
   });
   return { container, root };
 }
@@ -110,6 +111,34 @@ it("shows the paywall without access and opens once a recheck finds access", asy
   });
   expect(container.textContent).toBe("app");
   act(() => root.unmount());
+});
+
+it("refreshes the displayed prices when the next VAT rate starts", async () => {
+  vi.useFakeTimers();
+  try {
+    api.me.mockResolvedValue({ billingEnabled: true });
+    api.status
+      .mockResolvedValueOnce({
+        access: false,
+        cloudPricing: { nextVatAt: new Date(Date.now() + 1000).toISOString() },
+      })
+      .mockResolvedValue({ access: true });
+    const { container, root } = await renderGate(true);
+    try {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(999);
+      });
+      expect(container.textContent).toBe("paywall");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(container.textContent).toBe("app");
+    } finally {
+      act(() => root.unmount());
+    }
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("syncs the desktop checkout once when focus and visibility return before the webhook", async () => {

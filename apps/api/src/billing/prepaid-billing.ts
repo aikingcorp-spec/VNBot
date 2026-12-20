@@ -182,17 +182,18 @@ export function createPrepaidBilling(deps: {
     const interval = orderInterval(order.interval);
     const now = new Date();
     const status = effectiveOrderStatus(order, now);
-    let { amountMinor, creditMinor } = order;
+    let { amountMinor, creditMinor, campaign } = order;
     // What paying now would do, against the plan running now; settlement decides it again.
     let startsAt: string | null = null;
     let endsTrial = false;
     if (status !== "paid") {
       const account = await billingAccountForOrganization(prisma, order.organizationId);
       const change = prepaidPlanChange(runningPrepaidPlan(account, now), { tier, interval });
-      if (order.creditMinor > 0 && status !== "expired") {
+      if ((order.creditMinor > 0 || order.campaign) && status !== "expired") {
         const priceOrder = createPrepaidOrderPricer(prisma, order.organizationId, now);
-        ({ amountMinor, creditMinor } = await runAsSystem("read outstanding upgrade balance", () =>
-          priceOrder(order, change),
+        ({ amountMinor, creditMinor, campaign } = await runAsSystem(
+          "read outstanding order balance",
+          () => priceOrder(order, change),
         ));
       }
       if (change !== "start" && change !== "upgrade")
@@ -240,7 +241,8 @@ export function createPrepaidBilling(deps: {
       tierName: tierName(tier),
       interval,
       amount: amountMinor,
-      ...(prepaidConfig() && { vatIncluded: true as const }),
+      vatRatePercent: order.vatRatePercent ?? undefined,
+      foundingMonths: campaign ? (order.foundingMonths ?? undefined) : undefined,
       receivedAmount: order.receivedMinor,
       currency: order.currency,
       status,
@@ -279,15 +281,6 @@ export function createPrepaidBilling(deps: {
     if (!providerCatalog)
       throw new ClientError("NOT_FOUND", "Chưa có bảng giá thanh toán cho gói này.");
     const created = await withCheckoutLease(prisma, organizationId, async () => {
-      const pricing = await prepaidPricing(prisma, organizationId, providerCatalog);
-      const { config } = pricing;
-      const catalog = pricing.catalog ?? providerCatalog;
-      const amountMinor = catalogTierPrice(tier, interval, catalog);
-      const plan = prepaidTierTerms(tier);
-      if (!plan || amountMinor === null || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
-        throw new ClientError("NOT_FOUND", "Plan option is unavailable");
-      }
-      const orderCurrency = catalog.currency;
       if (await deps.organizationBeingDeleted(organizationId)) {
         throw new ClientError("CONFLICT", "Organization is being deleted");
       }
@@ -296,6 +289,15 @@ export function createPrepaidBilling(deps: {
         tier,
         interval,
       });
+      const pricing = await prepaidPricing(prisma, organizationId, providerCatalog, now);
+      const { config } = pricing;
+      const catalog = pricing.catalog ?? providerCatalog;
+      const amountMinor = catalogTierPrice(tier, interval, catalog);
+      const plan = prepaidTierTerms(tier);
+      if (!plan || amountMinor === null || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        throw new ClientError("NOT_FOUND", "Plan option is unavailable");
+      }
+      const orderCurrency = catalog.currency;
       if (change === "downgrade") {
         const excess = (await organizationSeatCount(prisma, organizationId)) - plan.memberLimit;
         if (excess > 0)
@@ -317,16 +319,20 @@ export function createPrepaidBilling(deps: {
         );
       }
       const listAmountMinor =
-        config && (tier === "pro" || tier === "standard")
-          ? config[tier].monthlyVnd * (interval === "year" ? 10 : 1)
+        interval === "month" && (tier === "pro" || tier === "standard")
+          ? pricing.cloudPricing?.listMonthlyVnd[tier]
           : undefined;
       const campaign =
         listAmountMinor && amountMinor < listAmountMinor ? config?.founding : undefined;
-      const expiresBy = pricing.foundingEndsAt
-        ? new Date(pricing.foundingEndsAt)
-        : pricing.protectedUntil;
+      const { expiresBy } = pricing;
       const input: Parameters<typeof createPrepaidOrder>[1] = {
-        ...(campaign && { campaign: campaign.id, listAmountMinor, expiresBy }),
+        ...(campaign && {
+          campaign: campaign.id,
+          foundingMonths: campaign.months,
+          listAmountMinor,
+          expiresBy,
+        }),
+        vatRatePercent: pricing.cloudPricing?.vatRatePercent,
         organizationId,
         createdByUserId: actor.userId,
         tier,
@@ -357,6 +363,32 @@ export function createPrepaidBilling(deps: {
             !(await hasFoundingPlace(tx, organizationId, campaign, checkedAt))
           ) {
             throw new ClientError("CONFLICT", "Ưu đãi đã kết thúc. Vui lòng xem lại bảng giá.");
+          }
+          // Reserve each discounted month once, even when several QR codes span a tax change.
+          const reservations = await tx.billingOrder.findMany({
+            where: {
+              organizationId,
+              campaign: campaign.id,
+              OR: [
+                { status: "paid" },
+                { status: { in: ["pending", "underpaid"] }, expiresAt: { gt: checkedAt } },
+              ],
+            },
+            take: campaign.months,
+          });
+          if (reservations.length >= campaign.months) {
+            const pending = reservations.find(
+              (order) =>
+                order.status !== "paid" &&
+                order.tier === tier &&
+                order.interval === interval &&
+                order.transferContent,
+            );
+            if (pending) return pending;
+            throw new ClientError(
+              "CONFLICT",
+              "Đã hết lượt ưu đãi cho gói này. Vui lòng xem lại đơn thanh toán.",
+            );
           }
           return createPrepaidOrder(tx, input);
         }),
@@ -448,7 +480,7 @@ export function createPrepaidBilling(deps: {
         orders.map(async (order) => {
           const invoice = toInvoiceDto(order, now);
           if (
-            order.creditMinor > 0 &&
+            (order.creditMinor > 0 || order.campaign) &&
             (invoice.status === "pending" || invoice.status === "underpaid")
           ) {
             account ??= billingAccountForOrganization(prisma, organizationId);

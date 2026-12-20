@@ -11,6 +11,7 @@ import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2 } from "lu
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PrepaidCloudTerms } from "../../components/billing/PrepaidCloudTerms";
+import { PrepaidPriceTerms } from "../../components/billing/PrepaidPriceTerms";
 import { VnbotWordmark } from "../../components/VnbotWordmark";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -246,6 +247,11 @@ export function PrepaidPaymentPage() {
                   {formatBillingAmount(order.amount, order.currency, locale)}
                 </span>
               </div>
+              <PrepaidPriceTerms
+                total={order.amount + (order.credit ?? 0)}
+                vatRatePercent={order.vatRatePercent}
+                foundingMonths={order.foundingMonths}
+              />
               {order.overpaidAmount && (
                 <p role="status">{t`Đã nhận thừa ${order.overpaidAmount.toLocaleString("vi-VN")} đ. AIKING sẽ liên hệ để hoàn lại.`}</p>
               )}
@@ -317,7 +323,11 @@ export function PrepaidPaymentPage() {
             <h1 className="text-display font-medium tabular-nums">
               {formatBillingAmount(displayAmount, order.currency, locale)}
             </h1>
-            {order.vatIncluded && <p>Giá đã gồm VAT</p>}
+            <PrepaidPriceTerms
+              total={order.amount + (order.credit ?? 0)}
+              vatRatePercent={order.vatRatePercent}
+              foundingMonths={order.foundingMonths}
+            />
             {order.status === "underpaid" ? (
               <p className="text-body-sm text-muted-foreground">
                 <Trans>Còn thiếu {remainingAmount.toLocaleString("vi-VN")} đ</Trans>

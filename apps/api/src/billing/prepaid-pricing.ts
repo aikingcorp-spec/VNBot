@@ -3,7 +3,7 @@ import { BYOK_TIERS } from "@rakazo/contracts";
 import type { PrepaidConfig } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { addBillingPeriod, prepaidPlanChange, runAsSystem } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
 
 export function billingStorageLimits(prepaid: boolean, enabled: boolean) {
   const limits = prepaid && prepaidStorageLimits();
@@ -68,82 +68,59 @@ export async function prepaidPricing(
   const campaign = config.founding;
   const open = campaign && +now < Date.parse(campaign.endsAt);
   const rows = campaign
-    ? await runAsSystem("read prepaid price protection", () =>
+    ? await runAsSystem("read prepaid payment history", () =>
         prisma.billingOrder.findMany({
           where: { organizationId, status: "paid" },
-          orderBy: { paidAt: "asc" },
-          select: {
-            campaign: true,
-            paidAt: true,
-            periodEndsAt: true,
-            interval: true,
-            tier: true,
-            amountMinor: true,
-            creditMinor: true,
-          },
+          orderBy: [{ paidAt: "desc" }, { periodEndsAt: "desc" }],
+          take: campaign.months,
+          select: { campaign: true, periodEndsAt: true, interval: true },
         }),
       )
     : [];
-  const first = rows[0];
-  const last = rows.at(-1);
-  const until =
-    first?.paidAt &&
-    first.campaign === campaign?.id &&
-    last?.campaign === campaign?.id &&
-    last?.periodEndsAt &&
-    last.periodEndsAt > now
-      ? addBillingPeriod(first.paidAt, "year")
-      : null;
   const available =
     open &&
-    !first &&
+    !rows.length &&
     (await runAsSystem("count prepaid reservations", () =>
       hasFoundingPlace(prisma, organizationId, campaign, now),
     ));
+  const renewalEnd =
+    campaign &&
+    rows.length < campaign.months &&
+    rows.every((row) => row.campaign === campaign.id && row.interval === "month") &&
+    rows[0]?.periodEndsAt &&
+    rows[0].periodEndsAt > now
+      ? rows[0].periodEndsAt
+      : undefined;
+  const founding = available || renewalEnd ? campaign : undefined;
+  const vatRatePercent = config.vatRates?.findLast(
+    (rate) => Date.parse(rate.effectiveAt) <= +now,
+  )?.ratePercent;
+  const total = (base: number) => base + Math.round((base * (vatRatePercent ?? 0)) / 100);
   const amounts = (tier: "standard" | "pro") => {
     const list = config[tier].monthlyVnd;
-    const previous = rows.find((r) => r.tier === tier && r.campaign === campaign?.id);
-    function quote(interval: "month" | "year") {
-      const factor = interval === "year" ? 10 : 1;
-      if (available && campaign) return campaign.monthlyVnd[tier] * factor;
-      if (previous && until && last?.periodEndsAt) {
-        const change = prepaidPlanChange(
-          {
-            tier: last.tier === "pro" ? "pro" : "standard",
-            interval: last.interval === "year" ? "year" : "month",
-          },
-          { tier, interval },
-        );
-        const start = change === "upgrade" ? now : last.periodEndsAt;
-        if (start < until)
-          return (
-            Math.min(
-              list,
-              (previous.amountMinor + previous.creditMinor) /
-                (previous.interval === "year" ? 10 : 1),
-            ) * factor
-          );
-      }
-      return list * factor;
-    }
-    return { monthlyAmount: quote("month"), annualAmount: quote("year") };
+    return {
+      monthlyAmount: total(Math.min(list, founding?.monthlyVnd[tier] ?? list)),
+      annualAmount: total(list * 10),
+    };
   };
   return {
     config,
+    expiresBy: available ? new Date(campaign.endsAt) : renewalEnd,
     cloudPricing: {
       trialHours: config.trial.computerHours,
       trialStorageGB: config.trial.storageGB,
-      foundingEndsAt: available ? campaign?.endsAt : undefined,
-      listMonthlyVnd: { standard: config.standard.monthlyVnd, pro: config.pro.monthlyVnd },
+      foundingEndsAt: available ? campaign.endsAt : undefined,
+      foundingMonths: founding?.months,
+      vatRatePercent,
+      nextVatAt: config.vatRates?.find((rate) => Date.parse(rate.effectiveAt) > +now)?.effectiveAt,
+      listMonthlyVnd: {
+        standard: total(config.standard.monthlyVnd),
+        pro: total(config.pro.monthlyVnd),
+      },
     },
     catalog: {
       currency: "vnd",
       tiers: { standard: amounts("standard"), pro: amounts("pro") },
     } satisfies BillingByokCatalog,
-    foundingEndsAt: available ? campaign?.endsAt : undefined,
-    protectedUntil:
-      until && until > now && last?.periodEndsAt
-        ? new Date(Math.min(+until, +last.periodEndsAt))
-        : undefined,
   };
 }

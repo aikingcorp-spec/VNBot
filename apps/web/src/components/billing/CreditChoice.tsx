@@ -46,6 +46,7 @@ import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
 import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
+import { PrepaidPriceTerms } from "./PrepaidPriceTerms";
 import { planText } from "./plan-text";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
@@ -521,7 +522,10 @@ function TierChoice({
         {base.monthlyPriceCents && base.annualPriceCents ? (
           <ByokIntervalToggle
             prepaid={status.prepaid}
-            monthlyCents={base.monthlyPriceCents}
+            monthlyCents={
+              cloud?.listMonthlyVnd[base.tier === "pro" ? "pro" : "standard"] ??
+              base.monthlyPriceCents
+            }
             annualCents={base.annualPriceCents}
             value={interval}
             onChange={onInterval}
@@ -602,8 +606,7 @@ function TierChoice({
               const team = offer.tier === "pro";
               const sample = commerce.data?.demoMonthlyVnd?.[team ? "team" : "starter"];
               const list =
-                cloud &&
-                cloud.listMonthlyVnd[team ? "pro" : "standard"] * (interval === "year" ? 10 : 1);
+                interval === "month" ? cloud?.listMonthlyVnd[team ? "pro" : "standard"] : undefined;
               const price =
                 deadline && !seconds && list
                   ? list
@@ -646,11 +649,14 @@ function TierChoice({
                       </strong>{" "}
                       {interval === "year" ? t`/ year` : t`/ month`}{" "}
                       {cloud && (
-                        <p className="text-body-sm">
-                          {" "}
-                          {list && price < list && <s>{list.toLocaleString("vi-VN")}đ</s>} Giá đã
-                          gồm VAT
-                        </p>
+                        <div className="text-body-sm">
+                          {list && price < list && <s>{list.toLocaleString("vi-VN")}đ</s>}
+                          <PrepaidPriceTerms
+                            total={price}
+                            vatRatePercent={cloud.vatRatePercent}
+                            foundingMonths={list && price < list ? cloud.foundingMonths : undefined}
+                          />
+                        </div>
                       )}
                       {sample && (
                         <Badge variant="outline">

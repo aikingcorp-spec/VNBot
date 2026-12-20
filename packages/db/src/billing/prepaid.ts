@@ -211,10 +211,15 @@ export function createPrepaidOrderPricer(
   let spent: Promise<number> | undefined;
   let remaining: Promise<number> | undefined;
   return async (
-    order: Pick<BillingOrder, "createdAt" | "creditMinor" | "amountMinor">,
+    order: Pick<
+      BillingOrder,
+      "createdAt" | "creditMinor" | "amountMinor" | "campaign" | "expiresAt" | "listAmountMinor"
+    >,
     change: ReturnType<typeof prepaidPlanChange>,
   ) => {
-    const planPrice = order.amountMinor + order.creditMinor;
+    const released = order.campaign && order.expiresAt <= now && order.listAmountMinor;
+    const planPrice = released || order.amountMinor + order.creditMinor;
+    const campaign = released ? null : order.campaign;
     let lastSpend = 0;
     if (change === "upgrade" || order.creditMinor > 0) {
       spent ??= lastPrepaidSpend(tx, organizationId);
@@ -230,7 +235,7 @@ export function createPrepaidOrderPricer(
         creditMinor = Math.min(creditMinor, await remaining);
       }
     }
-    return { planPrice, amountMinor: planPrice - creditMinor, creditMinor, lastSpend };
+    return { campaign, planPrice, amountMinor: planPrice - creditMinor, creditMinor, lastSpend };
   };
 }
 
@@ -268,6 +273,8 @@ export async function createPrepaidOrder(
     creditMinor?: number;
     currency: string;
     campaign?: string;
+    foundingMonths?: number;
+    vatRatePercent?: number;
     listAmountMinor?: number;
     expiresBy?: Date;
     prefix?: string;
@@ -290,6 +297,7 @@ export async function createPrepaidOrder(
         tier: input.tier,
         interval: input.interval,
         campaign: input.campaign ?? null,
+        vatRatePercent: input.vatRatePercent ?? null,
         amountMinor: input.amountMinor,
         creditMinor: input.creditMinor ?? 0,
         currency: input.currency.toLowerCase(),
@@ -314,6 +322,8 @@ export async function createPrepaidOrder(
             tier: input.tier,
             interval: input.interval,
             campaign: input.campaign,
+            foundingMonths: input.foundingMonths,
+            vatRatePercent: input.vatRatePercent,
             listAmountMinor: input.listAmountMinor,
             amountMinor: input.amountMinor,
             creditMinor: input.creditMinor ?? 0,
@@ -568,16 +578,19 @@ export async function recordPrepaidTransfer(
         const interval = planInterval(order.interval);
         const running = runningPrepaidPlan(account, now);
         const change = prepaidPlanChange(running, { tier, interval });
-        const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, now);
         // A released reservation cannot displace a later buyer. Preserve partial payments.
         if (order.campaign && order.listAmountMinor) {
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
-          if (order.expiresAt <= (input.now ?? new Date())) {
-            order.amountMinor = order.listAmountMinor - order.creditMinor;
-            order.campaign = null;
-          }
         }
-        const { planPrice, amountMinor, creditMinor, lastSpend } = await priceOrder(order, change);
+        const priceOrder = createPrepaidOrderPricer(
+          tx,
+          order.organizationId,
+          input.now ?? new Date(),
+        );
+        const { campaign, planPrice, amountMinor, creditMinor, lastSpend } = await priceOrder(
+          order,
+          change,
+        );
 
         const newReceivedMinor = order.receivedMinor + transfer.amountMinor;
         if (newReceivedMinor < amountMinor) {
@@ -585,7 +598,7 @@ export async function recordPrepaidTransfer(
             where: { id: order.id },
             data: {
               receivedMinor: newReceivedMinor,
-              campaign: order.campaign,
+              campaign,
               status: "underpaid",
               amountMinor,
               creditMinor,
@@ -673,7 +686,7 @@ export async function recordPrepaidTransfer(
         await tx.billingOrder.update({
           where: { id: order.id },
           data: {
-            campaign: order.campaign,
+            campaign,
             status: "paid",
             amountMinor,
             creditMinor,
