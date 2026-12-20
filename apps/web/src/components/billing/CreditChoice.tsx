@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useNow } from "@rakazo/chat-ui/hooks";
 import type { BillingStatus, ByokInterval, ByokTier } from "@rakazo/contracts";
 import {
   billingPortalOffered,
@@ -45,6 +46,7 @@ import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
 import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
+import { PrepaidPriceTerms } from "./PrepaidPriceTerms";
 import { planText } from "./plan-text";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
@@ -435,6 +437,7 @@ export function CreditChoice({
           open={phoneTrialOpen}
           onOpenChange={setPhoneTrialOpen}
           trialDays={trialDays}
+          cloudPricing={status.cloudPricing}
           client={client}
           onGranted={() => {
             if (onTrialStarted) onTrialStarted();
@@ -474,6 +477,10 @@ function TierChoice({
   onStartPhoneTrial: () => void;
 }) {
   const { t, i18n } = useLingui();
+  const cloud = status.cloudPricing;
+  const deadline = cloud?.foundingEndsAt ? Date.parse(cloud.foundingEndsAt) : 0;
+  const now = useNow(deadline > Date.now() ? 1000 : null);
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
   const commerce = useCommerceBenefits(client, Boolean(status.prepaid));
   const offers = commerce.data?.offers ?? [];
   const selectedPlan = new URLSearchParams(window.location.search).get("plan");
@@ -515,13 +522,22 @@ function TierChoice({
         {base.monthlyPriceCents && base.annualPriceCents ? (
           <ByokIntervalToggle
             prepaid={status.prepaid}
-            monthlyCents={base.monthlyPriceCents}
+            monthlyCents={
+              cloud?.listMonthlyVnd[base.tier === "pro" ? "pro" : "standard"] ??
+              base.monthlyPriceCents
+            }
             annualCents={base.annualPriceCents}
             value={interval}
             onChange={onInterval}
           />
         ) : null}
       </div>
+      {seconds > 0 && (
+        <p className="text-body font-medium tabular-nums" role="timer">
+          Founding còn {Math.floor(seconds / 86400)} ngày {Math.floor(seconds / 3600) % 24} giờ{" "}
+          {Math.floor(seconds / 60) % 60} phút {seconds % 60} giây
+        </p>
+      )}
       {commerce.data?.demoPercent && (
         <p>
           <Trans>Launch offer</Trans>{" "}
@@ -547,7 +563,7 @@ function TierChoice({
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3.5"
         >
           <p className="text-body text-foreground">
-            <PhoneTrialTerms trialDays={trialDays} />
+            <PhoneTrialTerms trialDays={trialDays} cloudPricing={status.cloudPricing} />
           </p>
           <Button
             type="button"
@@ -589,11 +605,16 @@ function TierChoice({
             {tiers.map((offer) => {
               const team = offer.tier === "pro";
               const sample = commerce.data?.demoMonthlyVnd?.[team ? "team" : "starter"];
-              const price = sample
-                ? sample * (interval === "year" ? 10 : 1)
-                : interval === "year"
-                  ? offer.annualPriceCents
-                  : offer.monthlyPriceCents;
+              const list =
+                interval === "month" ? cloud?.listMonthlyVnd[team ? "pro" : "standard"] : undefined;
+              const price =
+                deadline && !seconds && list
+                  ? list
+                  : sample
+                    ? sample * (interval === "year" ? 10 : 1)
+                    : interval === "year"
+                      ? offer.annualPriceCents
+                      : offer.monthlyPriceCents;
               if (price === null) return null;
               const daily = Math.round(price / (interval === "year" ? 365 : 30) / 100) * 100;
               const members = offer.memberLimit;
@@ -624,9 +645,19 @@ function TierChoice({
                   price={
                     <div>
                       <strong className="text-heading2" data-plan-price>
-                        {price.toLocaleString(i18n.locale)}đ
+                        {price.toLocaleString(cloud ? "vi-VN" : i18n.locale)}đ
                       </strong>{" "}
                       {interval === "year" ? t`/ year` : t`/ month`}{" "}
+                      {cloud && (
+                        <div className="text-body-sm">
+                          {list && price < list && <s>{list.toLocaleString("vi-VN")}đ</s>}
+                          <PrepaidPriceTerms
+                            total={price}
+                            vatRatePercent={cloud.vatRatePercent}
+                            foundingMonths={list && price < list ? cloud.foundingMonths : undefined}
+                          />
+                        </div>
+                      )}
                       {sample && (
                         <Badge variant="outline">
                           <Trans>Sample</Trans>
@@ -638,19 +669,25 @@ function TierChoice({
                     </div>
                   }
                   features={[
-                    ...(team
-                      ? [
-                          t`Large cloud bot computer`,
-                          t`All premium bot collections`,
-                          t`A separate Space for each department`,
-                        ]
-                      : [
-                          t`Cloud bot computer`,
-                          t`Premium bot collections with official updates`,
-                          t`Share bots with coworkers and students by link`,
-                        ]),
+                    ...(cloud
+                      ? [`${offer.computerHours} giờ máy tính/tháng`, "4 vCPU, 8 GB RAM"]
+                      : team
+                        ? [
+                            t`Large cloud bot computer`,
+                            t`All premium bot collections`,
+                            t`A separate Space for each department`,
+                          ]
+                        : [
+                            t`Cloud bot computer`,
+                            t`Premium bot collections with official updates`,
+                            t`Share bots with coworkers and students by link`,
+                          ]),
                     ...(offer.storageLimitBytes != null
-                      ? [t`${offer.storageLimitBytes / 1e9} GB storage allowance`]
+                      ? [
+                          cloud
+                            ? `${offer.storageLimitBytes / 1e9} GB lưu trữ tệp`
+                            : t`${offer.storageLimitBytes / 1e9} GB storage allowance`,
+                        ]
                       : []),
                     ...(members ? [t`Up to ${members} people`] : []),
                   ]}

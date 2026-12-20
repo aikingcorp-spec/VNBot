@@ -191,6 +191,16 @@ export type BillingCancellationReason = (typeof BILLING_CANCELLATION_REASONS)[nu
 
 export const SELF_HOST_URL = "https://vnbot.run/tu-van-hanh/";
 
+const prepaidPriceTerms = {
+  vatRatePercent: z.number().int().positive().optional(),
+  foundingMonths: z.number().int().positive().optional(),
+};
+
+export function vatBreakdown(total: number, ratePercent: number) {
+  const base = Math.round((total * 100) / (100 + ratePercent));
+  return { base, vatMinor: total - base };
+}
+
 export const BillingStatusSchema = z.object({
   funding: z.enum(["byok", "credits"]).nullable().optional(),
   balanceUsd: z.number().optional(),
@@ -304,11 +314,25 @@ export const BillingStatusSchema = z.object({
     .optional(),
   /** Present once the organization has subscribed: its invite link and free months earned. */
   referral: z
-    .object({ url: z.string().url(), rewards: z.number().int().nonnegative() })
+    .object({
+      extensionDays: z.number().int().positive().optional(),
+      url: z.string().url(),
+      rewards: z.number().int().nonnegative(),
+    })
     .nullable()
     .optional(),
   /** True when the deployment uses prepaid bank-transfer billing (no auto-renew). */
   prepaid: z.boolean().optional(),
+  cloudPricing: z
+    .object({
+      trialHours: z.number().positive(),
+      trialStorageGB: z.number().positive(),
+      ...prepaidPriceTerms,
+      nextVatAt: z.iso.datetime({ offset: true }).optional(),
+      foundingEndsAt: z.iso.datetime().optional(),
+      listMonthlyVnd: z.object({ standard: z.number().positive(), pro: z.number().positive() }),
+    })
+    .optional(),
   demoPioneer: z
     .object({
       coupon: z.string(),
@@ -358,6 +382,7 @@ export const CompanyInvoiceRequestSchema = z.object({
 });
 export type CompanyInvoiceRequest = z.infer<typeof CompanyInvoiceRequestSchema>;
 export const BillingOrderSchema = z.object({
+  ...prepaidPriceTerms,
   id: z.string(),
   code: z.string(),
   tier: ByokTierSchema,

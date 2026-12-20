@@ -12,6 +12,7 @@ import {
   SANDBOX_SIZE_HOURLY_COST_MICROS,
   sandboxAllowanceHours,
 } from "@rakazo/contracts";
+import type { PrepaidConfig } from "@rakazo/contracts/commerce";
 import type { BillingAccount } from "@rakazo/db";
 import { effectiveBillingStatus, hasBillingAccess, needsBillingPortal } from "@rakazo/db";
 
@@ -83,6 +84,7 @@ export function byokTierOffers(
   hourMicros?: number,
   catalog?: BillingByokCatalog | null,
   prepaid = false,
+  config?: PrepaidConfig,
 ) {
   if (prepaid && !catalog) return [];
   return ByokTierSchema.options.flatMap((tier) => {
@@ -91,21 +93,25 @@ export function byokTierOffers(
     const plan = prepaid ? prepaidTierTerms(tier) : null;
     if (prepaid && !plan) return [];
     const terms = plan ?? BYOK_TIERS[tier];
+    const cloud = plan && (tier === "standard" || tier === "pro") ? config?.[tier] : undefined;
     return [
       {
         tier,
-        name: terms.name,
+        name: cloud ? (tier === "standard" ? "Standard" : "Pro") : terms.name,
         monthlyPriceCents,
         annualPriceCents: catalogTierPrice(tier, "year", catalog),
-        computerSize: terms.computerSize,
-        computerHours: sandboxAllowanceHours(terms.computerAllowanceCents, hourMicros),
+        computerSize: cloud ? ("standard" as const) : terms.computerSize,
+        computerHours:
+          cloud?.computerHours ?? sandboxAllowanceHours(terms.computerAllowanceCents, hourMicros),
         ...(plan && {
-          hoursAtPlanSize: sandboxAllowanceHours(
-            plan.computerAllowanceCents,
-            SANDBOX_SIZE_HOURLY_COST_MICROS[plan.computerSize],
-          ),
+          hoursAtPlanSize:
+            cloud?.computerHours ??
+            sandboxAllowanceHours(
+              plan.computerAllowanceCents,
+              SANDBOX_SIZE_HOURLY_COST_MICROS[plan.computerSize],
+            ),
           memberLimit: plan.memberLimit,
-          storageLimitBytes: plan.storageLimitBytes,
+          storageLimitBytes: cloud ? cloud.storageGB * 1e9 : plan.storageLimitBytes,
         }),
         ...(sizeChoice ? { computerSizeChoice: true as const } : {}),
       },

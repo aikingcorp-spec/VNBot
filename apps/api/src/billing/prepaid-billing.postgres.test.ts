@@ -37,6 +37,7 @@ import { companyInvoiceIssued, companyInvoiceList } from "../cli/admin/company-i
 import { actSignedRemoteHost } from "../remote-registry-server.js";
 import { createBillingService } from "./billing.js";
 import { demoPioneer, simulateDemoOrder } from "./demo-launch.js";
+import { hasFoundingPlace, prepaidStorageLimits } from "./prepaid-pricing.js";
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -88,7 +89,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     const email = `prepaid-${suffix}-${stamp}@vnbot.test`;
     const createdAt = new Date();
     await prisma.user.create({
-      data: { id: userId, name: `User ${suffix}`, email, emailVerified: true },
+      data: { id: userId, name: `User ${suffix}`, email, emailVerified: true, createdAt },
     });
     await prisma.organization.create({
       data: { id: organizationId, name: `Org ${suffix}`, slug: organizationId, createdAt },
@@ -170,12 +171,19 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     await prisma.phoneCodeLimit.deleteMany({
       where: {
         phoneNumber: {
-          in: ["+84912345678", "+84987654321", "+84987654320", "+84955555550", "+84955555551"],
+          in: [
+            "+84911122233",
+            "+84912345678",
+            "+84987654321",
+            "+84987654320",
+            "+84955555550",
+            "+84955555551",
+          ],
         },
       },
     });
     await prisma.phoneTrialGrant.deleteMany({
-      where: { phoneNumber: { in: ["+84912345678", "+84987654321"] } },
+      where: { phoneNumber: { in: ["+84911122233", "+84912345678", "+84987654321"] } },
     });
     await db.prisma.$disconnect();
     await db.pool.end();
@@ -195,6 +203,397 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(reopened.refreshAfterMs).toBeLessThanOrEqual(expiry - beforeRead);
     expect(reopened).toEqual({ ...first, refreshAfterMs: reopened.refreshAfterMs });
   });
+
+  async function withPricing(run: () => Promise<void>) {
+    const dir = await mkdtemp(join(tmpdir(), "pricing-"));
+    const path = join(dir, "config.json");
+    await writeFile(
+      path,
+      JSON.stringify({
+        benefits: [],
+        prepaid: {
+          trial: {
+            days: 30,
+            referralDays: 15,
+            computerAllowanceCents: 34,
+            computerHours: 20,
+            storageGB: 10,
+          },
+          standard: {
+            monthlyVnd: 590000,
+            computerAllowanceCents: 511,
+            computerHours: 150,
+            storageGB: 50,
+          },
+          pro: {
+            monthlyVnd: 1290000,
+            computerAllowanceCents: 1021,
+            computerHours: 300,
+            storageGB: 100,
+          },
+          vatRates: [
+            { effectiveAt: "1970-01-01T00:00:00Z", ratePercent: 8 },
+            { effectiveAt: "2027-01-01T00:00:00+07:00", ratePercent: 10 },
+          ],
+          founding: {
+            months: 3,
+            id: dir,
+            endsAt: "2027-01-16T17:00:00Z",
+            redemptionLimit: 50,
+            monthlyVnd: { standard: 390000, pro: 890000 },
+          },
+        },
+      }),
+    );
+    vi.stubEnv("COMMERCE_CONFIG_PATH", path);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-16T16:59:59Z"));
+    try {
+      await run();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("leaves self-host provider quotes untaxed without commerce config", async () => {
+    const { actor } = await createTenant("self-host-vat");
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    expect(order.amount).toBe(299000);
+    expect(order.vatRatePercent).toBeUndefined();
+    expect(order.foundingMonths).toBeUndefined();
+  });
+
+  it("adds VAT at Vietnam midnight and never discounts yearly orders", () =>
+    withPricing(async () => {
+      for (const [tier, interval, before, after, closed] of [
+        ["standard", "month", 421200, 429000, 649000],
+        ["standard", "year", 6372000, 6490000, 6490000],
+        ["pro", "month", 961200, 979000, 1419000],
+        ["pro", "year", 13932000, 14190000, 14190000],
+      ] as const) {
+        for (const [when, expected] of [
+          ["2026-12-31T16:59:59Z", before],
+          ["2026-12-31T17:00:00Z", after],
+          ["2027-01-16T16:59:59Z", after],
+          ["2027-01-16T17:00:00Z", closed],
+        ] as const) {
+          vi.setSystemTime(new Date(when));
+          const { actor } = await createTenant(tier + interval + Date.now());
+          const status = await service.status(actor);
+          expect(status.cloudPricing?.nextVatAt).toBe(
+            expected === before ? "2027-01-01T00:00:00+07:00" : undefined,
+          );
+          const quote = status.byokTiers?.find((t) => t.tier === tier);
+          expect(interval === "month" ? quote?.monthlyPriceCents : quote?.annualPriceCents).toBe(
+            expected,
+          );
+          const order = await service.createOrder(actor, { tier, interval });
+          expect(order.amount).toBe(expected);
+          expect(order.vatRatePercent).toBe(expected === before ? 8 : 10);
+          expect(order.foundingMonths).toBe(
+            interval === "month" && expected !== closed ? 3 : undefined,
+          );
+        }
+      }
+    }));
+
+  it("adds 8% to monthly list prices after all Founding payments are used", () =>
+    withPricing(async () => {
+      const { actor } = await createTenant("list-before-switch");
+      for (const date of ["2026-10-10", "2026-11-09", "2026-12-09"]) {
+        vi.setSystemTime(new Date(`${date}T00:00:00Z`));
+        await payInFull(actor, "standard", "month");
+      }
+      expect((await service.status(actor)).byokTiers?.map((t) => t.monthlyPriceCents)).toEqual([
+        637200, 1393200,
+      ]);
+      expect(
+        (await service.createOrder(actor, { tier: "standard", interval: "month" })).amount,
+      ).toBe(637200);
+    }));
+
+  it("honors the 8% pre-midnight QR and invoice through its TTL before quoting 10%", () =>
+    withPricing(async () => {
+      vi.setSystemTime(new Date("2026-12-31T16:59:59Z"));
+      const { actor } = await createTenant("midnight");
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      expect(order.amount).toBe(421200);
+      expect(Date.parse(order.expiresAt)).toBe(Date.now() + 86400000);
+      vi.setSystemTime(new Date("2026-12-31T17:00:01Z"));
+      expect(await service.getOrder(actor, order.id)).toMatchObject({
+        amount: 421200,
+        vatRatePercent: 8,
+      });
+      await service.requestCompanyInvoice(actor, {
+        orderId: order.id,
+        details: {
+          companyName: "Example",
+          taxId: "0000000000",
+          address: "Test address",
+          email: "vat@example.test",
+        },
+      });
+      expect(await sendWebhook(order.code, 421200)).toMatchObject({ outcome: "applied" });
+      const invoice = await companyInvoiceList.parse([order.code], {})!({ prisma } as AdminContext);
+      expect(invoice.json).toMatchObject({
+        invoice: { amountMinor: 421200, vatRatePercent: 8, vatMinor: 31200 },
+      });
+      expect((await payInFull(actor, "standard", "month")).amount).toBe(429000);
+    }));
+
+  it("reprices expired partial payments at the current VAT rate before granting access", () =>
+    withPricing(async () => {
+      for (const [interval, oldTotal, total] of [
+        ["month", 637200, 649000],
+        ["year", 6372000, 6490000],
+      ] as const) {
+        vi.setSystemTime(new Date("2026-12-31T16:59:59Z"));
+        const { actor } = await createTenant(`expired-vat-${interval}`);
+        const order = await service.createOrder(actor, { tier: "standard", interval });
+        expect(await sendWebhook(order.code, 100000)).toMatchObject({ outcome: "underpaid" });
+        vi.setSystemTime(new Date(order.expiresAt));
+        const reopened = await service.getOrder(actor, order.id);
+        expect(reopened).toMatchObject({
+          amount: total,
+          vatRatePercent: 10,
+          receivedAmount: 100000,
+        });
+        expect(reopened.foundingMonths).toBeUndefined();
+        expect(reopened.payment.qrUrl).toContain(`amount=${total - 100000}`);
+        expect((await service.listInvoices(actor))[0]?.amount).toBe(total);
+        expect(await sendWebhook(order.code, oldTotal - 100000)).toMatchObject({
+          outcome: "underpaid",
+          remainingMinor: total - oldTotal,
+        });
+        expect(await sendWebhook(order.code, total - oldTotal)).toMatchObject({
+          outcome: "applied",
+        });
+        expect(await service.getOrder(actor, order.id)).toMatchObject({
+          status: "paid",
+          amount: total,
+          vatRatePercent: 10,
+        });
+      }
+    }));
+
+  it("stores the new rate when the first late transfer pays the entire invoice", () =>
+    withPricing(async () => {
+      vi.setSystemTime(new Date("2026-12-31T16:59:59Z"));
+      const { actor } = await createTenant("late-vat");
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      vi.setSystemTime(new Date(order.expiresAt));
+      expect(await sendWebhook(order.code, 649000)).toMatchObject({ outcome: "applied" });
+      expect(await service.getOrder(actor, order.id)).toMatchObject({
+        status: "paid",
+        amount: 649000,
+        vatRatePercent: 10,
+      });
+    }));
+
+  it("charges Founding for three consecutive monthly payments and list for the fourth", () =>
+    withPricing(async () => {
+      const { actor } = await createTenant("continuous");
+      for (const [month, amount] of [
+        ["01-10", 429000],
+        ["02-09", 429000],
+        ["03-09", 429000],
+        ["04-09", 649000],
+      ] as const) {
+        vi.setSystemTime(new Date(`2027-${month}T00:00:00Z`));
+        expect((await payInFull(actor, "standard", "month")).amount).toBe(amount);
+      }
+    }));
+
+  it("does not let overlapping quotes grant a fourth Founding month", () =>
+    withPricing(async () => {
+      vi.setSystemTime(new Date("2026-12-30T16:59:59Z"));
+      const { actor } = await createTenant("overlap");
+      await payInFull(actor, "standard", "month");
+      vi.setSystemTime(new Date("2026-12-31T16:59:55Z"));
+      await payInFull(actor, "standard", "month");
+      const third = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      vi.setSystemTime(new Date("2026-12-31T17:00:01Z"));
+      const reopened = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      expect(reopened.id).toBe(third.id);
+      expect(reopened.amount).toBe(421200);
+      expect(await sendWebhook(third.code, third.amount)).toMatchObject({ outcome: "applied" });
+      expect(
+        (await service.createOrder(actor, { tier: "standard", interval: "month" })).amount,
+      ).toBe(649000);
+    }));
+
+  it("loses Founding after a lapse before payment three", () =>
+    withPricing(async () => {
+      const { actor } = await createTenant("lapsed");
+      await payInFull(actor, "pro", "month");
+      vi.setSystemTime(new Date("2027-02-10T00:00:00Z"));
+      await payInFull(actor, "pro", "month");
+      vi.setSystemTime(new Date("2027-03-17T00:00:00Z"));
+      expect((await service.createOrder(actor, { tier: "pro", interval: "month" })).amount).toBe(
+        1419000,
+      );
+    }));
+
+  it("credits partial Founding transfers against list price after expiry", () =>
+    withPricing(async () => {
+      const { actor } = await createTenant("partial-founding");
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      expect(await sendWebhook(order.code, 100000)).toMatchObject({ outcome: "underpaid" });
+      vi.setSystemTime(new Date("2027-02-01T00:00:00Z"));
+      const reopened = await service.getOrder(actor, order.id);
+      expect(reopened).toMatchObject({ amount: 649000, receivedAmount: 100000 });
+      expect(reopened.payment.qrUrl).toContain("amount=549000");
+      expect((await service.listInvoices(actor))[0]?.amount).toBe(649000);
+      expect(await sendWebhook(order.code, 329000)).toMatchObject({
+        outcome: "underpaid",
+        remainingMinor: 220000,
+      });
+      expect(await sendWebhook(order.code, 220000)).toMatchObject({ outcome: "applied" });
+    }));
+
+  it("keeps a redeemed Founding place after organization deletion", () =>
+    withPricing(async () => {
+      const buyer = await createTenant("deleted-founding");
+      const campaign = { ...(await readCommerceConfig()).prepaid!.founding!, redemptionLimit: 1 };
+      const available = () => hasFoundingPlace(prisma, "another-buyer", campaign, new Date());
+      const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+      expect(await sendWebhook(order.code, order.amount)).toMatchObject({ outcome: "applied" });
+      expect(await available()).toBe(false);
+      await prisma.organization.delete({ where: { id: buyer.organizationId } });
+      expect(await available()).toBe(false);
+    }));
+
+  it("keeps late transfer credit after releasing an unpaid Founding place", () =>
+    withPricing(async () => {
+      const { actor } = await createTenant("late-founding");
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      expect(Date.parse(order.expiresAt)).toBe(Date.now() + 1000);
+      vi.setSystemTime(new Date(order.expiresAt));
+      expect(await sendWebhook(order.code, order.amount)).toMatchObject({
+        outcome: "underpaid",
+        remainingMinor: 220000,
+      });
+      expect(await sendWebhook(order.code, 220000)).toMatchObject({ outcome: "applied" });
+      expect((await service.getOrder(actor, order.id)).amount).toBe(649000);
+    }));
+
+  it("reserves the last of 50 places once and quotes list for the next organization", () =>
+    withPricing(async () => {
+      const campaign = (await readCommerceConfig()).prepaid!.founding!.id;
+      const ids = Array.from({ length: 49 }, (_, i) => `${stamp}-paid-${i}`);
+      createdOrgIds.push(...ids);
+      await prisma.organization.createMany({
+        data: ids.map((id) => ({ id, name: id, slug: id, createdAt: new Date() })),
+      });
+      await prisma.billingOrder.createMany({
+        data: ids.map((organizationId) => ({
+          organizationId,
+          campaign,
+          status: "paid",
+          paidAt: new Date(),
+          orderCode: organizationId,
+          tier: "standard",
+          interval: "month",
+          amountMinor: 390000,
+          currency: "vnd",
+          expiresAt: new Date(),
+        })),
+      });
+      const yearly = await createTenant("annual");
+      expect((await payInFull(yearly.actor, "standard", "year")).amount).toBe(6490000);
+      const contenders = [await createTenant("last"), await createTenant("next")];
+      const orders = await Promise.allSettled(
+        contenders.map(({ actor }) =>
+          service.createOrder(actor, { tier: "pro", interval: "month" }),
+        ),
+      );
+      const winners = orders.flatMap((result) =>
+        result.status === "fulfilled" && result.value.amount === 979000 ? [result.value] : [],
+      );
+      expect(winners).toHaveLength(1);
+      for (const result of orders)
+        if (result.status === "rejected") expect(result.reason).toMatchObject({ code: "CONFLICT" });
+      const last = winners[0]!;
+      expect(await sendWebhook(last.code, last.amount)).toMatchObject({ outcome: "applied" });
+      const b = await createTenant("sold-out");
+      expect((await service.status(b.actor)).byokTiers?.map((t) => t.monthlyPriceCents)).toEqual([
+        649000, 1419000,
+      ]);
+      expect((await service.createOrder(b.actor, { tier: "pro", interval: "year" })).amount).toBe(
+        14190000,
+      );
+    }));
+
+  it("enforces configured trial and paid allowances and grants one extension on signup", () =>
+    withPricing(async () => {
+      const storageLimits = prepaidStorageLimits();
+      await prisma.deploymentSettings.upsert({
+        where: { id: "default" },
+        create: { storageLimits },
+        update: { storageLimits },
+      });
+      async function storage(id: string) {
+        const [row] = await prisma.$queryRaw<
+          { bytes: bigint }[]
+        >`SELECT organization_storage_limit(${id}) AS bytes`;
+        return Number(row?.bytes);
+      }
+      const owner = await createTenant("extended");
+      const phone = "0911122233";
+      await service.requestTrialCode(owner.actor, phone);
+      const trial = await service.verifyTrialCode(owner.actor, {
+        phone,
+        code: sentCodes.at(-1)!.code,
+      });
+      expect(await storage(owner.organizationId)).toBe(10_000_000_000);
+      expect(trial.trialDays).toBe(30);
+      expect(Date.parse(trial.trialEndsAt!) - Date.now()).toBe(30 * 86400000);
+      expect((await sandboxAllowancePlan(prisma, owner.organizationId))?.limitCents).toBe(34);
+      const code = new URL(trial.referral!.url).searchParams.get("ref")!;
+      const early = await createTenant("early");
+      await service.claimReferral(early.actor, code);
+      expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
+      vi.setSystemTime(new Date(Date.parse(trial.trialEndsAt!) + 1000));
+      const friend = await createTenant("friend");
+      const other = await createTenant("other");
+      await Promise.all([
+        service.claimReferral(friend.actor, code),
+        service.claimReferral(other.actor, code),
+      ]);
+      expect((await service.status(friend.actor)).trialDays).toBe(30);
+      const extended = await service.status(owner.actor);
+      expect(extended.access).toBe(true);
+      expect(Date.parse(extended.trialEndsAt!) - Date.now()).toBe(15 * 86400000);
+      expect(extended.referral?.rewards).toBe(1);
+      vi.setSystemTime(new Date(Date.parse(extended.trialEndsAt!) + 1000));
+      const late = await createTenant("another");
+      await service.claimReferral(late.actor, code);
+      expect((await service.status(owner.actor)).access).toBe(false);
+      for (const [tier, cents] of [
+        ["standard", 511],
+        ["pro", 1021],
+      ] as const) {
+        const buyer = await createTenant(`limit${tier}`);
+        await payInFull(buyer.actor, tier, "month");
+        expect(await storage(buyer.organizationId)).toBe(
+          tier === "standard" ? 50_000_000_000 : 100_000_000_000,
+        );
+        expect((await sandboxAllowancePlan(prisma, buyer.organizationId))?.limitCents).toBe(cents);
+        const computer = await prisma.computer.create({
+          data: {
+            userId: buyer.userId,
+            spaceId: buyer.spaceId,
+            homeKey: buyer.spaceId,
+            scopeKey: buyer.spaceId,
+            kind: "boat",
+            size: "large",
+          },
+        });
+        expect(await planComputerSize(prisma, computer.id)).toBe("standard");
+      }
+    }));
 
   it("accepts a previous-release trial insert for a second phone on the same account", async () => {
     const tenant = await createTenant("legacy");

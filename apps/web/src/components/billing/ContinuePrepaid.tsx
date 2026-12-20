@@ -3,10 +3,11 @@ import { PREPAID_BOT_EXPORT_DETAIL } from "@rakazo/contracts";
 import { VNBOT_HELP } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { downloadArtifactBytes } from "../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { VNBOT_COMMUNITY_URL } from "../../lib/vnbot-links";
+import { InviteDialog } from "../../pages/shell/organization-dialogs";
 
 export function ContinuePrepaid({
   status,
@@ -15,6 +16,8 @@ export function ContinuePrepaid({
   status: BillingStatus;
   onPlans: () => void;
 }) {
+  const [inviting, setInviting] = useState(false);
+  const { referral } = status;
   const [exporting, setExporting] = useState(false);
   const queries = useSpaceQueries();
   const bots = useQuery({ ...queries.bots.list.queryOptions(), enabled: exporting });
@@ -40,6 +43,21 @@ export function ContinuePrepaid({
         <p>Hạn giữ dữ liệu: {new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}.</p>
       )}
       <div className="flex flex-wrap gap-3">
+        {status.state === "canceled" &&
+          status.trialEndsAt &&
+          referral?.extensionDays &&
+          !referral.rewards && (
+            <>
+              <Button variant="outline" onClick={() => setInviting(true)}>
+                Mời bạn để nhận thêm {referral.extensionDays} ngày
+              </Button>
+              {inviting && (
+                <Suspense>
+                  <InviteDialog referral={referral} onClose={() => setInviting(false)} />
+                </Suspense>
+              )}
+            </>
+          )}
         <Button onClick={onPlans}>Tiếp tục với VNBot Cloud</Button>
         <Button
           variant="outline"

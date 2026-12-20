@@ -37,6 +37,7 @@ import {
   SANDBOX_SIZE_HOURLY_COST_MICROS,
   TRIAL_DAYS,
 } from "@rakazo/contracts";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError, retry } from "@rakazo/core";
 import type { BillingAccount, PrismaClient } from "@rakazo/db";
 import {
@@ -96,6 +97,7 @@ import { changeMonthlyCreditAmount } from "./monthly-credits.js";
 import { createPartnerSales } from "./partner-sales.js";
 import { schedulePlanStartEmails } from "./plan-start-emails.js";
 import { createPrepaidBilling } from "./prepaid-billing.js";
+import { prepaidHourMicros, prepaidPricing } from "./prepaid-pricing.js";
 import { createReferrals } from "./referrals.js";
 import { createSeatReconciliation } from "./seat-count.js";
 import { createStoreBilling, storeCheckoutOpen } from "./store-billing.js";
@@ -363,6 +365,8 @@ export function createBillingService(deps: {
   }
 
   async function trialDays(organizationId: string) {
+    const config = prepaid ? prepaidConfig() : undefined;
+    if (config) return config.trial.days;
     return (await referrals.invited(organizationId)) ? INVITED_TRIAL_DAYS : TRIAL_DAYS;
   }
 
@@ -497,7 +501,7 @@ export function createBillingService(deps: {
       const sized = supportsComputerSizing();
       const media = prepaid ? undefined : deps.mediaGeneration;
       const fits = media && mediaWithinAllowance(media);
-      const [credits, account, computerAllowance, mediaLeft, days, hadTrial, catalog, usage] =
+      const [credits, account, computerAllowance, mediaLeft, days, hadTrial, base, usage] =
         await Promise.all([
           unexpiredCreditAccount(prisma, organizationId),
           billingAccountForOrganization(prisma, organizationId),
@@ -514,6 +518,8 @@ export function createBillingService(deps: {
         ]);
       const retentionDeadline = prepaidRetentionEndsAt(account);
       const now = new Date();
+      const pricing = prepaid ? await prepaidPricing(prisma, organizationId, base, now) : undefined;
+      const catalog = pricing?.catalog ?? base;
       const effectiveStatus = effectiveBillingStatus(account, now);
       const free = activeFreeByokTier(credits, effectiveStatus, now);
       const freeAccessUntil = byokFreeUntil(credits, now);
@@ -530,12 +536,15 @@ export function createBillingService(deps: {
         !needsBillingPortal(effectiveStatus)
           ? freeAccessUntil
           : null;
-      const subscribed = subscribedByokPrice(account);
+      const subscribed =
+        pricing?.config && effectiveStatus === "trialing" ? null : subscribedByokPrice(account);
       const tier = free?.tier ?? subscribed?.tier ?? "standard";
       const hourMicros = prepaid
         ? SANDBOX_SIZE_HOURLY_COST_MICROS.standard
         : deps.sandbox && sandboxDisplayedHourMicros(deps.sandbox);
-      const offers = byokTierOffers(Boolean(sized), hourMicros, catalog, prepaid);
+      const config = pricing?.config;
+      const rate = prepaidHourMicros(config, effectiveStatus === "trialing", tier);
+      const offers = byokTierOffers(Boolean(sized), hourMicros, catalog, prepaid, config);
       const plan = prepaid && prepaidTierTerms(tier);
       const seats = prepaid ? await organizationSeatCount(prisma, organizationId) : 1;
       const member =
@@ -632,6 +641,7 @@ export function createBillingService(deps: {
         seats,
         ...(plan && { memberUsagePercent: Math.round((seats * 100) / plan.memberLimit) }),
         ...(prepaid && {
+          ...(pricing?.cloudPricing && { cloudPricing: pricing.cloudPricing }),
           demoPioneer: await demoPioneer(prisma, organizationId),
           ...(retentionDeadline && {
             retentionEndsAt: retentionDeadline.toISOString(),
@@ -660,7 +670,7 @@ export function createBillingService(deps: {
           computerAllowance &&
           sandboxHoursLeft(
             computerAllowance,
-            sized ? SANDBOX_SIZE_HOURLY_COST_MICROS.standard : hourMicros,
+            rate ?? (sized ? SANDBOX_SIZE_HOURLY_COST_MICROS.standard : hourMicros),
           ),
         ...((prepaid || sized) && { standardComputerHours: true as const }),
         computerHoursResetAt: computerAllowance?.resetsAt?.toISOString() ?? null,

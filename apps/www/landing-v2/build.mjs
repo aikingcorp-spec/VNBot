@@ -11,6 +11,7 @@ import {
   catalogV2,
   packages,
   avatarAssets,
+  prepaid,
   market,
   botPages,
 } from "./catalog.mjs";
@@ -35,6 +36,38 @@ import { enPages, viPages } from "./pages.mjs";
 
 vi.pages = viPages;
 en.pages = enPages;
+
+if (prepaid) {
+  const {trial} = prepaid;
+  for (const t of [vi, en]) {
+    const isVi = t.lang === "vi";
+    const price = amount => amount.toLocaleString(isVi ? "vi-VN" : "en-US") + "đ";
+    const pr = t.pages.pricing;
+    t.hero.startNote = isVi ? `${trial.days} ngày trên VNBot Cloud · Không cần thẻ` : `${trial.days} days on VNBot Cloud · No card needed`;
+    t.closing.sub = t.pages.ctaBand.sub = t.closing.sub.replace("7", trial.days);
+    pr.yearlyNote = isVi ? "tặng 2 tháng" : "2 months free";
+    pr.trial.items[0] = t.hero.startNote;
+    pr.trial.items[2] = isVi
+      ? `${trial.computerHours} giờ máy tính 2 vCPU, 4 GB RAM và ${trial.storageGB} GB lưu trữ tệp`
+      : `${trial.computerHours} hours on a 2 vCPU computer with 4 GB RAM and ${trial.storageGB} GB of file storage`;
+    for (const item of pr.faq) item.a = item.a.replace(/7(?= ngày|-day)/, trial.days);
+    for (const plan of pr.plans) {
+      if (plan.key !== "starter" && plan.key !== "team") continue;
+      const tier = plan.key === "starter" ? "standard" : "pro";
+      const terms = prepaid[tier];
+      plan.name = tier === "standard" ? "Standard" : "Pro";
+      plan.monthlyVnd = terms.monthlyVnd;
+      plan.price = price(terms.monthlyVnd);
+      plan.priceYear = price(terms.monthlyVnd * 10);
+      plan.ctaLabel = (isVi ? "Chọn " : "Choose ") + plan.name;
+      plan.points = [
+        isVi ? `${terms.computerHours} giờ máy tính/tháng` : `${terms.computerHours} computer hours per month`,
+        "4 vCPU · 8 GB RAM",
+        isVi ? `${terms.storageGB} GB lưu trữ tệp` : `${terms.storageGB} GB file storage`,
+      ];
+    }
+  }
+}
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "../../..");
@@ -370,16 +403,35 @@ function planCta(t, p) {
   return `<a data-plan-cta class="btn ${p.highlight ? "btn-primary" : "btn-ghost"}" href="${esc(url.href)}">${esc(p.ctaLabel)} ${lucide("arrow-up-right",18)}</a>`;
 }
 
+function commercialPrice(t, base) {
+  const money = (n) => n.toLocaleString(t.lang === "vi" ? "vi-VN" : "en-US") + "đ";
+  const rates = prepaid.vatRates ?? [];
+  if (!rates.length) return money(base);
+  const now = Date.now();
+  const schedule = [{ effectiveAt: null, ratePercent: 0 }, ...rates];
+  return schedule
+    .map(({ effectiveAt, ratePercent }, i) => {
+      const from = effectiveAt ? Date.parse(effectiveAt) : 0;
+      const until = rates[i] ? Date.parse(rates[i].effectiveAt) : Infinity;
+      const vat = Math.round((base * ratePercent) / 100);
+      const label = ratePercent
+        ? `${money(base)} + VAT ${ratePercent}% (${money(vat)}) = ${money(base + vat)}`
+        : money(base);
+      return `<span data-vat-from="${from}" data-vat-until="${until}"${now < from || now >= until ? " hidden" : ""}>${label}</span>`;
+    })
+    .join("");
+}
+
 function priceCard(t, p, showPrice = true) {
   const pr = t.pages.pricing;
   const gifts = (p.gifts ?? []).filter(visible);
   const amount = showPrice || !p.priceYear ? p.price : t.plans.cloud.priceFallback;
   const price = showPrice && p.priceYear
-    ? `<div class="pc-price"><span data-price-month>${esc(amount)}<small>${esc(pr.per.month)}</small></span><span data-price-year hidden>${esc(p.priceYear)}<small>${esc(pr.per.year)}</small></span></div>`
+    ? `<div class="pc-price"><span data-price-month>${p.monthlyVnd ? commercialPrice(t, p.monthlyVnd) : esc(amount)}<small>${esc(pr.per.month)}</small></span><span data-price-year hidden>${p.monthlyVnd ? commercialPrice(t, p.monthlyVnd * 10) : esc(p.priceYear)}<small>${esc(pr.per.year)}</small></span></div>`
     : `<div class="pc-price">${esc(amount)}</div>`;
   const badge = p.statusBadge ? ` <span class="tag-soon">${esc(p.statusBadge)}</span>` : "";
   return `<div id="plan-${esc(p.key)}" class="pc${p.highlight ? " hl" : ""}${p.comingSoon ? " is-soon" : ""} rv">
-    <h3>${esc(p.name)}${badge}${showPrice && p.priceYear ? tag(t, { pending: "gia" }) : ""}</h3>
+    <h3>${esc(p.name)}${badge}${!prepaid && showPrice && p.priceYear ? tag(t, { pending: "gia" }) : ""}</h3>
     <p class="pc-lead">${esc(p.lead)}</p>
     ${price}
     <ul class="pc-list">${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
@@ -500,6 +552,7 @@ ${partnersStrip(t)}
 
 <section id="plans" class="alt"><div class="w">
   <div class="sec-head rv"><span class="kicker">${esc(t.plans.eyebrow)}</span><h2>${esc(t.plans.title)}</h2></div>
+  ${foundingOffer(t)}
   <div class="plans n${plans.length}">${plans
     .map(([k, hl]) => {
       const p = t.plans[k];
@@ -512,7 +565,7 @@ ${partnersStrip(t)}
               ? `<span class="btn btn-ghost btn-soon" aria-disabled="true">${esc(p.ctaLabel)}</span>`
               : `<a class="btn btn-primary" href="${t.links.start}">${esc(t.hero.start)} ${lucide("arrow-up-right",18)}</a>`
             : `<a class="btn btn-ghost" href="${href(t, p.slug)}">${esc(p.cta)} ${lucide("arrow-right",18)}</a>`;
-      return `<div class="plan${hl ? " cloud" : ""}${p.comingSoon ? " is-soon" : ""} rv"><h3>${esc(p.name)}${tag(t, p)}</h3><div class="price">${esc(price)}${p.pricePending ? tag(t, { pending: p.pricePending }) : ""}</div><p>${esc(p.text)}</p><ul>${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${action}</div>`;
+      return `<div class="plan${hl ? " cloud" : ""}${p.comingSoon ? " is-soon" : ""} rv"><h3>${esc(p.name)}${tag(t, p)}</h3><div class="price">${k === "cloud" && prepaid ? commercialPrice(t, prepaid.standard.monthlyVnd) + (t.lang === "vi" ? "/tháng" : "/month") : esc(price)}${p.pricePending ? tag(t, { pending: p.pricePending }) : ""}</div><p>${esc(p.text)}</p><ul>${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${action}</div>`;
     })
     .join("")}
   </div>
@@ -594,6 +647,15 @@ function downloadsBand(t) {
 }
 
 // ---- Deep pages ----
+function foundingOffer(t) {
+  const offer = prepaid?.founding;
+  if (!offer || Date.parse(offer.endsAt) <= Date.now()) return "";
+  const isVi = t.lang === "vi";
+  const amount = n => commercialPrice(t, n);
+  const label = isVi ? "giá ưu đãi " + offer.months + " tháng đầu, chỉ gói tháng, nếu còn suất" : "first " + offer.months + " months on monthly plans only, subject to availability";
+  return `<p class="center" data-founding="${esc(offer.endsAt)}" hidden>Founding (${label}) · Standard ${amount(offer.monthlyVnd.standard)} · Pro ${amount(offer.monthlyVnd.pro)} · <span role="timer"></span></p>`;
+}
+
 function pricingPage(t, opts = {}) {
   const pr = t.pages.pricing;
   const slug = opts.slug ?? (t.lang === "vi" ? "bang-gia/" : "pricing/");
@@ -604,6 +666,7 @@ function pricingPage(t, opts = {}) {
     : "";
   const body = `${pageHero(pr, toggle)}
 <section class="tight"><div class="w">
+  ${foundingOffer(t)}
   <div class="pc-grid">${pr.plans.map((p) => priceCard(t, p)).join("")}</div>
   <div class="tiers rv"><h2 class="tiers-title">${esc(pr.tiers.title)}</h2><div class="tiers-cols">${pr.tiers.cols.filter(visible).map((c) => `<div><h3>${esc(c.title)}${tag(t, c)}</h3><ul>${c.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div></div>
 </div></section>

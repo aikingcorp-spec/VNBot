@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { BillingStatus, Me } from "@rakazo/contracts";
 import { Dialog, DialogContent } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
@@ -197,6 +198,12 @@ export function SubscriptionGate({
         if (read === latestRead.current) onFailure?.();
       });
   };
+  const nextVatAt = state.kind === "loading" ? undefined : state.status?.cloudPricing?.nextVatAt;
+  useTimeout(
+    () => recheck(),
+    nextVatAt ? Math.min(2147483647, Math.max(0, Date.parse(nextVatAt) - Date.now())) : null,
+    nextVatAt,
+  );
   useEventListener(billed ? window : null, "focus", () => recheck());
   useEventListener(billed ? document : null, "visibilitychange", () => recheck());
   // Another Space can belong to another organization with its own invite link and plan: the

@@ -1,6 +1,22 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { CommerceConfigSchema } from "@rakazo/contracts/commerce";
 import defaults from "./commerce-config.json" with { type: "json" };
+
+let cached:
+  | { path: string; prepaid: ReturnType<typeof CommerceConfigSchema.parse>["prepaid"] }
+  | undefined;
+
+// Size checks run synchronously. Deployment settings change on restart.
+export function prepaidConfig() {
+  const path = process.env.COMMERCE_CONFIG_PATH;
+  if (!path) return undefined;
+  if (cached?.path !== path) {
+    const { prepaid } = CommerceConfigSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+    cached = { path, prepaid };
+  }
+  return cached.prepaid;
+}
 
 export function commerceDemoEnabled() {
   return (
@@ -18,6 +34,7 @@ export async function readCommerceConfig(includeEnded = false) {
   const visible = (item: { enabled: boolean; demo: boolean }) =>
     item.enabled && (!item.demo || demo);
   return {
+    prepaid: config.prepaid,
     benefits: config.benefits.filter(visible),
     launchOffers: config.launchOffers.filter(
       (offer) =>
