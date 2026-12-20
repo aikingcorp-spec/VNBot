@@ -281,10 +281,24 @@ test("documents stay private even with generic names, hidden extensions or a ren
 // already published main and integration branches, including intermediate trees.
 // Commits already in a published release tag are public; only newer commits need review.
 function outgoingCommits(before, run = git) {
-  const range = /^0{40}$/.test(before)
-    ? ["HEAD", "--not", "refs/remotes/origin/main", "--remotes=origin/integration/*"]
-    : [run("rev-parse", "--verify", "--end-of-options", before + "^{commit}").trim() + "..HEAD"];
-  return run("rev-list", ...range, "--not", "--tags=v[0-9]*")
+  const released = "--tags=v[0-9]*";
+  let range = [
+    "HEAD",
+    "--not",
+    "refs/remotes/origin/main",
+    "--remotes=origin/integration/*",
+    released,
+  ];
+  if (!/^0{40}$/.test(before)) {
+    const base = run("rev-parse", "--verify", "--end-of-options", `${before}^{commit}`).trim();
+    // A pull request runs on the merge of its head into the base, so review the head's own commits.
+    const [, first, second, extra] = run("rev-list", "--parents", "-n", "1", "HEAD")
+      .trim()
+      .split(" ");
+    const tip = first === base && second && !extra ? second : "HEAD";
+    range = [`${base}..${tip}`, "--not", released];
+  }
+  return run("rev-list", ...range)
     .split("\n")
     .filter(Boolean);
 }
@@ -316,6 +330,15 @@ test("commits inside a published release tag are not reviewed again", () => {
       outgoingCommits(base, run),
       [fresh, released],
       "preview tags do not exempt commits",
+    );
+    run("tag", "v1.0.0", released);
+    // The pull request merge ref: the base merged with the head, as GitHub checks it out.
+    run("switch", "-q", "--detach", base);
+    run("merge", "-q", "--no-ff", "--no-edit", fresh);
+    assert.deepEqual(
+      outgoingCommits(base, run),
+      [fresh],
+      "the merge ref reviews only the head's commits",
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
