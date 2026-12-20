@@ -49,7 +49,7 @@ import {
   finishStalledOrganizationDeletions,
 } from "../account/account-deletion.js";
 import { accountDeletionHooks } from "../auth/session-hooks.js";
-import { createBillingService } from "../billing/billing.js";
+import { createBillingService, INVITED_TRIAL_DAYS, TRIAL_DAYS } from "../billing/billing.js";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 
@@ -73,7 +73,12 @@ describePostgres("organizations (PostgreSQL)", () => {
   const deps = () =>
     ({
       prisma,
-      env: { defaultProvider: "fake", defaultModel: "test", sandboxProvider: "fake" },
+      env: {
+        defaultProvider: "fake",
+        defaultModel: "test",
+        sandboxProvider: "fake",
+        webOrigin: "https://app.example.test",
+      },
       events: {},
       sandbox: sandbox as unknown as SandboxProvider,
       home,
@@ -101,6 +106,14 @@ describePostgres("organizations (PostgreSQL)", () => {
     emulator.completeCheckout(customerId, "active");
     await billing.sync(customerId);
     return customerId;
+  }
+
+  function useCreditBilling() {
+    billing = createBillingService({
+      prisma: system,
+      provider: new BillingEmulator({ modelCredits: true }),
+      webOrigin: "https://app.example.test",
+    });
   }
 
   async function botWithComputer(spaceId: string, userId: string, providerRef: string) {
@@ -253,6 +266,122 @@ describePostgres("organizations (PostgreSQL)", () => {
     expect((await client(ada).organizations.list()).organizations.map((org) => org.id)).toEqual([
       ada.spaceId,
     ]);
+  });
+
+  it("keeps group conversations and their rosters inside their own Space", async () => {
+    const ada = await signup();
+    const grace = await signup();
+    const adaClient = client(ada);
+    const graceClient = client(grace);
+    const bots = await Promise.all([
+      botWithComputer(ada.spaceId, ada.userId, `scout-${ada.userId}`),
+      botWithComputer(ada.spaceId, ada.userId, `helper-${ada.userId}`),
+      botWithComputer(grace.spaceId, grace.userId, `scout-${grace.userId}`),
+      botWithComputer(grace.spaceId, grace.userId, `helper-${grace.userId}`),
+    ]);
+    const own = await adaClient.groups.create({
+      name: "Ada's group",
+      botIds: bots.slice(0, 2).map(({ id }) => id),
+    });
+    const foreign = await graceClient.groups.create({
+      name: "Grace's group",
+      botIds: bots.slice(2).map(({ id }) => id),
+    });
+    const target = { groupId: foreign.id };
+
+    expect((await adaClient.groups.list()).map(({ id }) => id)).toEqual([own.id]);
+    await expect(adaClient.groups.get(target)).rejects.toBeInstanceOf(IsolationError);
+    await expect(
+      adaClient.groups.update({
+        ...target,
+        name: "Changed",
+        botIds: own.members.map(({ botId }) => botId),
+      }),
+    ).rejects.toBeInstanceOf(IsolationError);
+    await expect(adaClient.groups.remove(target)).rejects.toBeInstanceOf(IsolationError);
+    await expect(graceClient.groups.get(target)).resolves.toMatchObject({
+      id: foreign.id,
+      name: foreign.name,
+      members: foreign.members,
+    });
+  });
+
+  it("keeps roster sections inside their own Space", async () => {
+    const adaClient = client(await signup());
+    const graceClient = client(await signup());
+    const own = await adaClient.botSections.create({ name: "Personal" });
+    const foreign = await graceClient.botSections.create({ name: "Work" });
+    const target = { sectionId: foreign.id };
+
+    expect((await adaClient.botSections.list()).map(({ id }) => id)).toEqual([own.id]);
+    await expect(
+      adaClient.botSections.update({ ...target, name: "Changed" }),
+    ).rejects.toBeInstanceOf(IsolationError);
+    await expect(adaClient.botSections.remove(target)).rejects.toBeInstanceOf(IsolationError);
+    await expect(graceClient.botSections.list()).resolves.toMatchObject([foreign]);
+  });
+
+  it("keeps chat-app channel memberships and bot connections within their linked accounts", async () => {
+    const ada = await signup();
+    const grace = await signup();
+    const adaClient = client(ada);
+    const graceClient = client(grace);
+    const linkBot = async ({ spaceId, userId }: Actor) => {
+      const bot = await system.bot.create({
+        data: { spaceId, userId, name: "Linked bot", color: "blue" },
+      });
+      return system.messagingIdentity.create({
+        data: { spaceId, userId, botId: bot.id, provider: "telegram", address: userId },
+      });
+    };
+    const [, foreign] = await Promise.all([linkBot(ada), linkBot(grace)]);
+    const peer = await system.bot.create({
+      data: { spaceId: grace.spaceId, userId: grace.userId, name: "Peer", color: "blue" },
+    });
+    const channel = await system.messagingChannel.create({
+      data: {
+        provider: foreign.provider,
+        threadId: `group-${grace.userId}`,
+        name: "Grace's channel",
+        members: {
+          create: { address: foreign.address, identityId: foreign.id, status: "invited" },
+        },
+      },
+      include: { members: true },
+    });
+    try {
+      const connection = await system.agentConnection.create({
+        data: { requesterBotId: peer.id, targetBotId: foreign.botId, status: "pending" },
+      });
+      try {
+        const membershipId = channel.members[0]!.id;
+        const notFound = { code: "NOT_FOUND" };
+        await expect(adaClient.messaging.channels.list()).resolves.toEqual([]);
+        await expect(adaClient.messaging.connections.list()).resolves.toEqual([]);
+        await expect(
+          adaClient.messaging.channels.respond({ membershipId, accept: false }),
+        ).rejects.toMatchObject(notFound);
+        await expect(adaClient.messaging.channels.leave({ membershipId })).rejects.toMatchObject(
+          notFound,
+        );
+        await expect(
+          adaClient.messaging.connections.respond({ connectionId: connection.id, accept: false }),
+        ).rejects.toMatchObject(notFound);
+        await expect(
+          adaClient.messaging.connections.revoke({ connectionId: connection.id }),
+        ).rejects.toMatchObject(notFound);
+        await expect(graceClient.messaging.channels.list()).resolves.toMatchObject([
+          { id: membershipId, channelId: channel.id, status: "invited" },
+        ]);
+        await expect(graceClient.messaging.connections.list()).resolves.toMatchObject([
+          { id: connection.id, status: "pending" },
+        ]);
+      } finally {
+        await system.agentConnection.deleteMany({ where: { id: connection.id } });
+      }
+    } finally {
+      await system.messagingChannel.deleteMany({ where: { id: channel.id } });
+    }
   });
 
   it("opens where the user last worked, not where a background helper finished later", async () => {
@@ -1333,6 +1462,240 @@ describePostgres("organizations (PostgreSQL)", () => {
     expect(await system.space.findUnique({ where: { id: work.id } })).toMatchObject({
       deletionClaimId: null,
     });
+  });
+
+  it("lists and dismisses computer updates only in the caller's Space", async () => {
+    const first = await signup();
+    const second = await signup();
+    const updateFor = async (actor: Actor) => {
+      const bot = await botWithComputer(actor.spaceId, actor.userId, randomUUID());
+      return system.computerUpdate.create({
+        data: {
+          computerId: bot.computerId!,
+          botId: bot.id,
+          status: "failed",
+          stage: "preparing",
+        },
+      });
+    };
+    const mine = await updateFor(first);
+    const theirs = await updateFor(second);
+    await expect(client(first).computer.updates()).resolves.toMatchObject([{ id: mine.id }]);
+    await expect(client(second).computer.updates()).resolves.toMatchObject([{ id: theirs.id }]);
+
+    await client(first).computer.dismissUpdate({ id: theirs.id });
+    await expect(client(second).computer.updates()).resolves.toMatchObject([
+      { id: theirs.id, status: "failed" },
+    ]);
+    await client(second).computer.dismissUpdate({ id: theirs.id });
+    await expect(client(second).computer.updates()).resolves.toEqual([]);
+  });
+
+  it("shows a computer's active work only to the account that can see its bot", async () => {
+    const first = await signup();
+    const second = await signup();
+    const bot = await botWithComputer(second.spaceId, second.userId, randomUUID());
+    await system.computerExecutionLease.create({
+      data: {
+        computerId: bot.computerId!,
+        botId: bot.id,
+        runId: randomUUID(),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    await expect(client(first).computer.status({ botId: bot.id })).rejects.toBeInstanceOf(
+      IsolationError,
+    );
+    await expect(client(second).computer.status({ botId: bot.id })).resolves.toMatchObject({
+      busyBotName: bot.name,
+    });
+  });
+
+  it("keeps Space invite creation and cancellation within the owner's membership", async () => {
+    const first = await signup();
+    const second = await signup();
+    const { defaultSpaceId: spaceId } = await client(second).organizations.create({ name: "Team" });
+    await client(second).spaces.invites.create({ spaceId });
+    const before = await client(second).spaces.members.list({ spaceId });
+    expect(before.openInvites).toBe(1);
+
+    const denied = { kind: "NOT_FOUND" };
+    await expect(client(first).spaces.members.list({ spaceId })).rejects.toMatchObject(denied);
+    await expect(
+      client(first).spaces.members.add({ spaceId, userId: first.userId }),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      client(first).spaces.members.remove({ spaceId, userId: second.userId }),
+    ).rejects.toMatchObject(denied);
+    await expect(
+      client(first).spaces.members.setEnrollment({ spaceId, spaceName: "Team", enabled: true }),
+    ).rejects.toMatchObject(denied);
+    await expect(client(first).spaces.invites.create({ spaceId })).rejects.toMatchObject(denied);
+    await expect(client(first).spaces.invites.cancel({ spaceId })).rejects.toMatchObject(denied);
+    expect((await client(second).spaces.members.list({ spaceId })).openInvites).toBe(1);
+    await client(second).spaces.invites.cancel({ spaceId });
+    expect((await client(second).spaces.members.list({ spaceId })).openInvites).toBe(0);
+  });
+
+  it("reads and disconnects only the caller's Space memory configuration", async () => {
+    const first = await signup();
+    const second = await signup();
+    const secret = await system.secret.create({
+      data: {
+        spaceId: second.spaceId,
+        userId: second.userId,
+        kind: "memory-provider",
+        ciphertext: "fixture",
+      },
+    });
+    await system.spaceMemoryConfig.create({
+      data: {
+        spaceId: second.spaceId,
+        userId: second.userId,
+        provider: "supermemory",
+        settings: {},
+        secretId: secret.id,
+      },
+    });
+    const scope = { scope: "space" } as const;
+    await expect(client(first).memory.providerConfig(scope)).resolves.toBeNull();
+    const config = await client(second).memory.providerConfig(scope);
+    expect(config).toMatchObject({ provider: "supermemory" });
+
+    await client(first).memory.disconnectProvider(scope);
+    await expect(client(second).memory.providerConfig(scope)).resolves.toEqual(config);
+    await client(second).memory.disconnectProvider(scope);
+    await expect(client(second).memory.providerConfig(scope)).resolves.toBeNull();
+  });
+
+  it("issues and rotates chat-app link codes only for the caller's bots", async () => {
+    const first = await signup();
+    const second = await signup();
+    const mine = await botWithComputer(first.spaceId, first.userId, randomUUID());
+    const theirs = await botWithComputer(second.spaceId, second.userId, randomUUID());
+    await client(second).messaging.link.start({ botId: theirs.id });
+    const where = { userId: second.userId, botId: theirs.id };
+    const before = await system.messagingLinkCode.findFirstOrThrow({ where, select: { id: true } });
+
+    await client(first).messaging.link.start({ botId: mine.id });
+    await expect(client(first).messaging.link.start({ botId: theirs.id })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(
+      system.messagingLinkCode.findFirst({ where, select: { id: true } }),
+    ).resolves.toEqual({ id: before.id });
+    await client(second).messaging.link.start({ botId: theirs.id });
+    const after = await system.messagingLinkCode.findFirstOrThrow({ where, select: { id: true } });
+    expect(after.id).not.toBe(before.id);
+  });
+
+  it("only counts the caller's Spaces when checking for a previously deleted bot", async () => {
+    const first = await signup();
+    const second = await signup();
+    await system.botDeletion.create({
+      data: {
+        id: randomUUID(),
+        name: "Retired bot",
+        spaceId: second.spaceId,
+        deletedByUserId: second.userId,
+        memoriesPreserved: false,
+      },
+    });
+    await expect(client(first).spaces.list()).resolves.toMatchObject({ firstBotDue: true });
+    await expect(client(second).spaces.list()).resolves.toMatchObject({ firstBotDue: false });
+  });
+
+  it("returns each owner's referral code and credits a referral to the claiming organization", async () => {
+    useCreditBilling();
+    const first = await signup();
+    const second = await signup();
+    const mine = client(first).billing;
+    const theirs = client(second).billing;
+    const firstStatus = await mine.status();
+    const secondStatus = await theirs.status();
+    expect(firstStatus.referral?.url).toEqual(expect.any(String));
+    expect(secondStatus.referral?.url).toEqual(expect.any(String));
+    expect(secondStatus.referral?.url).not.toBe(firstStatus.referral?.url);
+    const code = new URL(secondStatus.referral!.url).searchParams.get("ref")!;
+
+    await mine.claimReferral({ code });
+    await expect(mine.status()).resolves.toMatchObject({ trialDays: INVITED_TRIAL_DAYS });
+    await expect(theirs.status()).resolves.toMatchObject({ trialDays: TRIAL_DAYS });
+    await expect(
+      system.referral.findUnique({ where: { organizationId: first.spaceId } }),
+    ).resolves.toMatchObject({ referrerOrganizationId: second.spaceId });
+    await expect(
+      system.referral.findUnique({ where: { organizationId: second.spaceId } }),
+    ).resolves.toBeNull();
+  });
+
+  it("shows a free tier only in the organization that received it", async () => {
+    useCreditBilling();
+    const first = await signup();
+    const second = await signup();
+    await system.$transaction(async (tx) => {
+      await tx.modelCreditAccount.upsert({
+        where: { organizationId: second.spaceId },
+        create: { organizationId: second.spaceId, mode: "byok" },
+        update: { mode: "byok" },
+      });
+      await extendByokFreePeriod(tx, second.spaceId, 30, "pro");
+    });
+
+    await expect(client(first).billing.status()).resolves.toMatchObject({ byokTier: "standard" });
+    await expect(client(second).billing.status()).resolves.toMatchObject({
+      access: true,
+      byokTier: "pro",
+    });
+  });
+
+  it("keeps each account's signup survey separate when another account submits yours", async () => {
+    const first = await signup();
+    const second = await signup();
+    const survey = { reason: "Plan a team project", use: "work" } as const;
+    await client(second).onboarding.signupSurvey(survey);
+    const otherSubmission = { userId: second.userId, reason: "Organize personal notes" };
+    await client(first).onboarding.signupSurvey(otherSubmission);
+
+    await expect(
+      system.signupSurvey.findUnique({ where: { userId: second.userId } }),
+    ).resolves.toMatchObject(survey);
+    await expect(
+      system.signupSurvey.findUnique({ where: { userId: first.userId } }),
+    ).resolves.toMatchObject({ reason: otherSubmission.reason, use: null });
+  });
+
+  it("keeps pending plugin submissions and review actions private to deployment admins", async () => {
+    const first = await signup();
+    const second = await signup();
+    const admin = await signup();
+    await system.user.update({
+      where: { id: admin.userId },
+      data: { serverAdmin: true, emailVerified: true },
+    });
+    const { id } = await system.pluginSubmission.create({
+      data: { email: second.email, name: "Private plugin", description: "Pending review" },
+    });
+    try {
+      const review = { id, decision: "reject", reason: "Fixture decision", notify: false } as const;
+      for (const customer of [first, second]) {
+        await expect(
+          client(customer).marketplace.submissions({ status: "pending" }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
+        await expect(client(customer).marketplace.review(review)).rejects.toMatchObject({
+          code: "FORBIDDEN",
+        });
+      }
+      expect(await client(admin).marketplace.submissions({ status: "pending" })).toContainEqual(
+        expect.objectContaining({ id, email: second.email }),
+      );
+      await expect(client(admin).marketplace.review(review)).resolves.toMatchObject({
+        id,
+        status: "rejected",
+      });
+    } finally {
+      await system.pluginSubmission.delete({ where: { id } });
+    }
   });
 
   it("shows a team member the owner's trial, not their own", async () => {

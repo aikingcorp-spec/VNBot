@@ -1068,6 +1068,24 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
     expect(
       (await call(outsider.actor, "organizations/members/list", { organizationId })).status,
     ).toBe(404);
+    expect(
+      (
+        await call(outsider.actor, "organizations/members/setRole", {
+          organizationId,
+          userId: member.id,
+          role: "admin",
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await call(outsider.actor, "organizations/members/remove", {
+          organizationId,
+          userId: member.id,
+        })
+      ).status,
+    ).toBe(404);
+    await expect(role(organizationId, member.id)).resolves.toEqual({ role: "member" });
 
     expect(
       (
@@ -1126,6 +1144,25 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
     expect(managed.json).toMatchObject({
       canManage: true,
       invitations: [{ email: outsider.email }],
+    });
+    const pending = await system.invitation.findFirstOrThrow({
+      where: { organizationId, email: outsider.email, status: "pending" },
+    });
+    expect(
+      (await call(outsider.actor, "organizations/members/list", { organizationId })).status,
+    ).toBe(404);
+    expect(
+      (
+        await call(outsider.actor, "organizations/invitations/cancel", {
+          organizationId,
+          invitationId: pending.id,
+        })
+      ).status,
+    ).toBe(404);
+    await expect(
+      system.invitation.findUnique({ where: { id: pending.id } }),
+    ).resolves.toMatchObject({
+      status: "pending",
     });
 
     // Once the admin can no longer invite, what they sent stops working.

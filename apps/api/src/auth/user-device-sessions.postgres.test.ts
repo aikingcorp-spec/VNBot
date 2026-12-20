@@ -9,6 +9,7 @@ import {
   USER_DEVICE_LIMIT,
 } from "@rakazo/adapters";
 import {
+  APP_USAGE_TODAY,
   USER_DEVICE_PAIR_PATH,
   USER_DEVICE_PATH,
   USER_DEVICE_SESSION_PATH,
@@ -53,8 +54,8 @@ describe.skipIf(!databaseUrl)("paired computers end with the sign-in that paired
     await rm(dataDir, { recursive: true, force: true });
   });
 
-  async function auth(path: string, body: object, cookie = "") {
-    const response = await handles.app.request(`/api/auth${path}`, {
+  function postAuth(path: string, body: object, cookie = "") {
+    return handles.app.request(`/api/auth${path}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -63,6 +64,10 @@ describe.skipIf(!databaseUrl)("paired computers end with the sign-in that paired
       },
       body: JSON.stringify(body),
     });
+  }
+
+  async function auth(path: string, body: object, cookie = "") {
+    const response = await postAuth(path, body, cookie);
     expect(response.status, `${path}: ${await response.clone().text()}`).toBe(200);
     return response;
   }
@@ -114,6 +119,7 @@ describe.skipIf(!databaseUrl)("paired computers end with the sign-in that paired
     userId: string,
     kind: "computer" | "mobile",
     sessionId: string | null,
+    platform = "darwin",
   ) {
     const token = createUserDeviceToken();
     const { id } = await runAsSystem("insert a paired device fixture", () =>
@@ -123,7 +129,7 @@ describe.skipIf(!databaseUrl)("paired computers end with the sign-in that paired
           kind,
           sessionId,
           name: "Fixture",
-          platform: "darwin",
+          platform,
           createdAt: new Date("2000-01-01T00:00:00Z"),
           tokenHash: hashUserDeviceToken(token),
         },
@@ -132,6 +138,200 @@ describe.skipIf(!databaseUrl)("paired computers end with the sign-in that paired
     );
     return { id, token };
   }
+
+  it("lists and revokes only the signed-in account's sessions", async () => {
+    const firstCookie = await (await newAccount()).signIn();
+    const secondCookie = await (await newAccount()).signIn();
+    const list = async (cookie: string) => {
+      const response = await handles.app.request("/api/auth/list-sessions", {
+        headers: { cookie },
+      });
+      expect(response.status).toBe(200);
+      return (await response.json()) as Array<{ id: string }>;
+    };
+    const [mine] = await list(firstCookie);
+    const [theirs] = await list(secondCookie);
+    expect(mine?.id).toEqual(expect.any(String));
+    expect(theirs?.id).toEqual(expect.any(String));
+    expect((await list(firstCookie)).map(({ id }) => id)).toEqual([mine!.id]);
+    expect(mine!.id).not.toBe(theirs!.id);
+
+    const { token } = await handles.prisma.session.findUniqueOrThrow({
+      where: { id: theirs!.id },
+      select: { token: true },
+    });
+    await auth("/revoke-session", { token }, firstCookie);
+    expect((await list(secondCookie)).map(({ id }) => id)).toContain(theirs!.id);
+    await auth("/revoke-session", { token }, secondCookie);
+    const ended = await handles.app.request("/api/auth/get-session", {
+      headers: { cookie: secondCookie },
+    });
+    expect(await ended.json()).toBeNull();
+  });
+
+  it("lists and unlinks provider accounts only for their owner", async () => {
+    const first = await newAccount();
+    const second = await newAccount();
+    const firstCookie = await first.signIn();
+    const secondCookie = await second.signIn();
+    const addProvider = async (address: string) => {
+      const { id: userId } = await handles.prisma.user.findUniqueOrThrow({
+        where: { email: address },
+      });
+      return runAsSystem("link a test provider account", () =>
+        handles.prisma.account.create({
+          data: { id: `linked-${userId}`, accountId: userId, userId, providerId: "test-provider" },
+        }),
+      );
+    };
+    const mine = await addProvider(first.address);
+    const theirs = await addProvider(second.address);
+    const linked = async (cookie: string) => {
+      const response = await handles.app.request("/api/auth/list-accounts", {
+        headers: { cookie },
+      });
+      expect(response.status).toBe(200);
+      const accounts = (await response.json()) as Array<{ id: string; providerId: string }>;
+      return accounts
+        .filter(({ providerId }) => providerId === "test-provider")
+        .map(({ id }) => id);
+    };
+    expect(await linked(firstCookie)).toEqual([mine.id]);
+    expect(await linked(secondCookie)).toEqual([theirs.id]);
+
+    const query = new URLSearchParams({ accountId: theirs.id, userId: theirs.userId });
+    const foreignInfo = await handles.app.request(`/api/auth/account-info?${query}`, {
+      headers: { cookie: firstCookie },
+    });
+    expect(foreignInfo.status).toBe(400);
+    expect(await foreignInfo.json()).toMatchObject({ code: "ACCOUNT_NOT_FOUND" });
+    const ownInfo = await handles.app.request(`/api/auth/account-info?${query}`, {
+      headers: { cookie: secondCookie },
+    });
+    expect(await ownInfo.json()).toMatchObject({ code: "PROVIDER_NOT_CONFIGURED" });
+
+    const foreign = await postAuth("/unlink-account", { accountId: theirs.id }, firstCookie);
+    expect(foreign.status).toBe(400);
+    expect(await foreign.json()).toMatchObject({ code: "ACCOUNT_NOT_FOUND" });
+    expect(await linked(secondCookie)).toEqual([theirs.id]);
+    await auth("/unlink-account", { accountId: theirs.id }, secondCookie);
+    expect(await linked(secondCookie)).toEqual([]);
+  });
+
+  it("binds a sign-in verification code to the mailbox that received it", async () => {
+    const first = await newAccount();
+    const second = await newAccount();
+    await auth("/email-otp/send-verification-otp", { email: second.address, type: "sign-in" });
+    const message = email.sent.findLast(({ to }) => to === second.address);
+    const otp = message?.text.match(/\b\d{6}\b/)?.[0];
+    expect(otp).toEqual(expect.any(String));
+
+    const foreign = await postAuth("/sign-in/email-otp", { email: first.address, otp });
+    expect(foreign.status).toBe(400);
+    const owner = await auth("/sign-in/email-otp", { email: second.address, otp });
+    expect(await owner.json()).toMatchObject({ user: { email: second.address } });
+  });
+
+  it("updates and deletes only the signed-in user", async () => {
+    const first = await newAccount();
+    const second = await newAccount();
+    const firstCookie = await first.signIn();
+    const secondCookie = await second.signIn();
+    const { id: userId } = await handles.prisma.user.findUniqueOrThrow({
+      where: { email: second.address },
+    });
+    await auth("/update-user", { userId, name: "First account" }, firstCookie);
+
+    const user = async (cookie: string) => {
+      const response = await handles.app.request("/api/auth/get-session", { headers: { cookie } });
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { user: { email: string; name: string } } | null)?.user;
+    };
+    expect(await user(firstCookie)).toMatchObject({ email: first.address, name: "First account" });
+    expect(await user(secondCookie)).toMatchObject({ email: second.address, name: "Owner" });
+    await auth("/delete-user", { userId, password: first.password }, firstCookie);
+    expect(await user(firstCookie)).toBeUndefined();
+    expect(await user(await second.signIn())).toMatchObject({
+      email: second.address,
+      name: "Owner",
+    });
+  });
+
+  it("lists, renames and deletes passkeys only for their owner", async () => {
+    const first = await newAccount();
+    const second = await newAccount();
+    const firstCookie = await first.signIn();
+    const secondCookie = await second.signIn();
+    const addPasskey = async (address: string) => {
+      const { id: userId } = await handles.prisma.user.findUniqueOrThrow({
+        where: { email: address },
+      });
+      return runAsSystem("register a passkey fixture", () =>
+        handles.prisma.passkey.create({
+          data: {
+            id: `passkey-${userId}`,
+            credentialID: `fixture-${userId}`,
+            publicKey: "test-public-key",
+            userId,
+            name: "Phone",
+            deviceType: "singleDevice",
+            counter: 0,
+            backedUp: false,
+          },
+        }),
+      );
+    };
+    const mine = await addPasskey(first.address);
+    const theirs = await addPasskey(second.address);
+    const list = async (cookie: string) => {
+      const response = await handles.app.request("/api/auth/passkey/list-user-passkeys", {
+        headers: { cookie },
+      });
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    expect(await list(firstCookie)).toMatchObject([{ id: mine.id, name: "Phone" }]);
+    expect(await list(secondCookie)).toMatchObject([{ id: theirs.id, name: "Phone" }]);
+    const rename = { id: theirs.id, name: "Updated" };
+    expect((await postAuth("/passkey/update-passkey", rename, firstCookie)).status).toBe(401);
+    expect((await postAuth("/passkey/delete-passkey", { id: theirs.id }, firstCookie)).status).toBe(
+      401,
+    );
+    expect(await list(secondCookie)).toMatchObject([{ id: theirs.id, name: "Phone" }]);
+    await auth("/passkey/update-passkey", rename, secondCookie);
+    expect(await list(secondCookie)).toMatchObject([{ id: theirs.id, name: "Updated" }]);
+    await auth("/passkey/delete-passkey", { id: theirs.id }, secondCookie);
+    expect(await list(secondCookie)).toEqual([]);
+  });
+
+  it("reads, grants and revokes phone capabilities only for the paired sign-in", async () => {
+    const firstCookie = await (await newAccount()).signIn();
+    const secondCookie = await (await newAccount()).signIn();
+    const { deviceId, userId } = await pair(secondCookie);
+    const { sessionId } = await deviceState(deviceId);
+    expect(sessionId).toEqual(expect.any(String));
+    const { token: deviceToken } = await deviceFixture(userId, "mobile", sessionId, "android");
+    const rpc = async (cookie: string, path: "phone" | "grant", input: object) => {
+      const response = await handles.app.request(`/rpc/devices/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie },
+        body: JSON.stringify({ json: { deviceToken, ...input } }),
+      });
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { json: unknown }).json;
+    };
+    const own = { paired: true, grants: [APP_USAGE_TODAY] };
+    const denied = { paired: false, grants: [] };
+    const grant = { action: APP_USAGE_TODAY, granted: true };
+    expect(await rpc(firstCookie, "grant", grant)).toEqual(denied);
+    expect(await rpc(secondCookie, "phone", {})).toEqual({ paired: true, grants: [] });
+    expect(await rpc(secondCookie, "grant", grant)).toEqual(own);
+    expect(await rpc(firstCookie, "phone", {})).toEqual(denied);
+    const revoke = { ...grant, granted: false };
+    expect(await rpc(firstCookie, "grant", revoke)).toEqual(denied);
+    expect(await rpc(secondCookie, "phone", {})).toEqual(own);
+    expect(await rpc(secondCookie, "grant", revoke)).toEqual({ paired: true, grants: [] });
+  });
 
   it("lists only the owner's computers among same-platform mixed devices", async () => {
     const owner = await newAccount();
@@ -197,6 +397,12 @@ describe.skipIf(!databaseUrl)("paired computers end with the sign-in that paired
     const otherBefore = await deviceState(other.deviceId);
     const mineBefore = await deviceState(mine.deviceId);
     const legacy = await deviceFixture(mine.userId, "computer", mineBefore.sessionId);
+
+    const foreignRemoval = await handles.app.request(`${USER_DEVICE_PATH}/${other.deviceId}`, {
+      method: "DELETE",
+      headers: { cookie },
+    });
+    expect(foreignRemoval.status).toBe(404);
 
     const removed = await handles.app.request(`${USER_DEVICE_PATH}/${legacy.id}`, {
       method: "DELETE",
