@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { env } from "node:process";
 import { test } from "node:test";
 import { checkProductSummary } from "./product-summary.mjs";
@@ -277,11 +279,45 @@ test("documents stay private even with generic names, hidden extensions or a ren
 
 // New staging branches have no previous SHA. Inspect commits beyond the
 // already published main and integration branches, including intermediate trees.
-function outgoingCommits(before) {
+// Commits already in a published release tag are public; only newer commits need review.
+function outgoingCommits(before, run = git) {
   const range = /^0{40}$/.test(before)
     ? ["HEAD", "--not", "refs/remotes/origin/main", "--remotes=origin/integration/*"]
-    : [git("rev-parse", "--verify", "--end-of-options", before + "^{commit}").trim() + "..HEAD"];
-  return git("rev-list", ...range)
+    : [run("rev-parse", "--verify", "--end-of-options", before + "^{commit}").trim() + "..HEAD"];
+  return run("rev-list", ...range, "--not", "--tags=v[0-9]*")
     .split("\n")
     .filter(Boolean);
 }
+
+test("commits inside a published release tag are not reviewed again", () => {
+  const dir = mkdtempSync(join(tmpdir(), "public-content-tags-"));
+  const run = (...args) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", ...args], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+  try {
+    run("init", "-q", "-b", "main");
+    run("commit", "-q", "--allow-empty", "-m", "base");
+    const base = run("rev-parse", "HEAD").trim();
+    writeFileSync(join(dir, "guide.md"), "released\n");
+    run("add", "guide.md");
+    run("commit", "-q", "-m", "released guide");
+    const released = run("rev-parse", "HEAD").trim();
+    run("tag", "v1.0.0");
+    run("tag", "preview-1");
+    writeFileSync(join(dir, "notes.md"), "new\n");
+    run("add", "notes.md");
+    run("commit", "-q", "-m", "new notes");
+    const fresh = run("rev-parse", "HEAD").trim();
+    assert.deepEqual(outgoingCommits(base, run), [fresh]);
+    run("tag", "-d", "v1.0.0");
+    assert.deepEqual(
+      outgoingCommits(base, run),
+      [fresh, released],
+      "preview tags do not exempt commits",
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
