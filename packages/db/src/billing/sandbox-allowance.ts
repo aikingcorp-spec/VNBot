@@ -446,6 +446,8 @@ async function lockComputerSlot(tx: Prisma.TransactionClient, computerId: string
           ...others,
           OR: [
             { state: "running" },
+            // A lost suspend claim can be retried, but the provider may still be running.
+            { state: "suspending", providerRef: { not: null } },
             {
               state: { in: ["booting", "suspending"] },
               OR: [

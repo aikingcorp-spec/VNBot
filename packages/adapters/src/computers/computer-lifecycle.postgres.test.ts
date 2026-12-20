@@ -61,8 +61,8 @@ describePostgres("Team Computer takeover recovery (PostgreSQL)", () => {
 
   afterAll(async () => close?.());
 
-  it.each(["start", "reconnect"])(
-    "rolls back a slow manual boot when another Space took its expired slot (%s)",
+  it.each(["start", "reconnect", "abandoned suspend"])(
+    "enforces one running computer across Spaces during %s",
     async (mode) => {
       const dataDir = await mkdtemp(path.join(tmpdir(), "slow-boot-"));
       const sandbox = new FakeSandboxProvider();
@@ -106,6 +106,23 @@ describePostgres("Team Computer takeover recovery (PostgreSQL)", () => {
       let slow: Promise<unknown> | undefined;
       try {
         await prisma.computer.createMany({ data: machines });
+        if (mode === "abandoned suspend") {
+          const first = machines[0]!;
+          const secondMachine = machines[1]!;
+          await start(first);
+          // The worker died after claiming the stop but before contacting the provider.
+          await prisma.computer.update({
+            where: { id: first.id },
+            data: { state: "suspending", updatedAt: new Date(0) },
+          });
+          await expect(start(secondMachine)).rejects.toThrow("dừng một máy");
+          expect([...sandbox.boxes.values()].filter((box) => box.running)).toHaveLength(1);
+          await sleepComputerIfIdle(deps, first.id);
+          expect([...sandbox.boxes.values()].some((box) => box.running)).toBe(false);
+          await start(secondMachine);
+          expect([...sandbox.boxes.values()].filter((box) => box.running)).toHaveLength(1);
+          return;
+        }
         if (mode === "reconnect") {
           await start(machines[0]!);
           vi.spyOn(sandbox, "isRunning").mockResolvedValueOnce(false);
