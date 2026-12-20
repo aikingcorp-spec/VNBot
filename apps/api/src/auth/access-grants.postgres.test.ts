@@ -3,7 +3,7 @@ import { BillingEmulator } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, withSecurityRequest } from "@rakazo/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createBillingService } from "../billing/billing.js";
 import type { CreditCode } from "../billing/credit-codes.js";
 import type { RouterDeps } from "../router.js";
@@ -62,7 +62,7 @@ dbTests("access grants", () => {
   it("limits guesses across Spaces and addresses before looking up a credit code", async () => {
     const first = await signUp("guess");
     const second = await signUp("other");
-    const spaceId = "another-" + stamp;
+    const spaceId = `another-${stamp}`;
     await prisma.space.create({
       data: { id: spaceId, organizationId: first.spaceId, name: "Second" },
     });
@@ -73,18 +73,27 @@ dbTests("access grants", () => {
           code: "INVALID",
         }),
       );
-    const ip = "2001:db8:" + process.pid.toString(16).slice(-4) + "::1";
-    for (let i = 0; i < 10; i++)
+    const ip = `2001:db8:${process.pid.toString(16).slice(-4)}::1`;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const start = Date.parse("2035-01-01T00:00:00Z");
+      vi.setSystemTime(start);
+      for (let i = 0; i < 10; i++)
+        await expect(guess(first, ip)).rejects.toMatchObject({ kind: "NOT_FOUND" });
+      for (const attempt of [
+        () => guess({ ...first, spaceId }, "192.0.2.1"),
+        () => guess(second, ip),
+      ])
+        await expect(attempt()).rejects.toMatchObject({
+          kind: "TOO_MANY_REQUESTS",
+          message: expect.stringContaining("thử lại sau"),
+        });
+      await expect(guess(second, "192.0.2.2")).rejects.toMatchObject({ kind: "NOT_FOUND" });
+      vi.setSystemTime(start + 15 * 60_000);
       await expect(guess(first, ip)).rejects.toMatchObject({ kind: "NOT_FOUND" });
-    for (const attempt of [
-      () => guess({ ...first, spaceId }, "192.0.2.1"),
-      () => guess(second, ip),
-    ])
-      await expect(attempt()).rejects.toMatchObject({
-        kind: "TOO_MANY_REQUESTS",
-        message: expect.stringContaining("thử lại sau"),
-      });
-    await expect(guess(second, "192.0.2.2")).rejects.toMatchObject({ kind: "NOT_FOUND" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reserves grant listing, creation and revocation for deployment admins", async () => {

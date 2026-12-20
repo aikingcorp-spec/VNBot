@@ -49,7 +49,7 @@ describe("remote MCP URL policy", () => {
     ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     await expect(
       assertSafeRemoteUrl("https://host.docker.internal/mcp", publicResolver),
-    ).rejects.toThrow(/private host/i);
+    ).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     await expect(assertSafeRemoteUrl("http://203.0.113.10/mcp", publicResolver)).rejects.toThrow(
       /^Connector URL must use HTTPS$/,
     );
@@ -60,9 +60,8 @@ describe("remote MCP URL policy", () => {
     for (const raw of ["http://localhost:3927/mcp", "http://127.0.0.1:3927/mcp"]) {
       await expect(assertSafeRemoteUrl(raw, publicResolver)).rejects.toThrow(refusal);
     }
-    // A private-looking name can still resolve to a public address, which the setting does not allow over HTTP.
     await expect(assertSafeRemoteUrl("http://mcp.internal/mcp", publicResolver)).rejects.toThrow(
-      /^Connector URL must use HTTPS$/,
+      refusal,
     );
     await expect(
       assertSafeRemoteUrl("http://mcp.internal/mcp", publicResolver, {
@@ -70,7 +69,7 @@ describe("remote MCP URL policy", () => {
       }),
     ).rejects.toThrow("Connector URL must use HTTPS");
     await expect(assertSafeRemoteUrl("https://mcp.internal/mcp", publicResolver)).rejects.toThrow(
-      /^Connector URL targets a private host$/,
+      refusal,
     );
   });
 
@@ -81,7 +80,7 @@ describe("remote MCP URL policy", () => {
       "http://169.254.10.20/mcp",
     ]) {
       await expect(assertSafeRemoteUrl(raw, publicResolver)).rejects.toThrow(
-        /^Connector URL (targets a private host|must use HTTPS)$/,
+        /^Không thể kết nối đến máy chủ trong mạng riêng\.$/,
       );
       await expect(
         assertSafeRemoteUrl(raw, publicResolver, { allowPrivateEndpoint: true }),
@@ -165,7 +164,9 @@ describe("remote MCP URL policy", () => {
     "http://127.0.0.2:3100/mcp",
   ])("rejects loopback %s without the private-endpoint escape", async (endpoint) => {
     const resolve = vi.fn(async () => [{ address: "127.0.0.1", family: 4 as const }]);
-    await expect(assertSafeRemoteUrl(endpoint, resolve)).rejects.toThrow(/HTTPS|private/);
+    await expect(assertSafeRemoteUrl(endpoint, resolve)).rejects.toThrow(
+      "Không thể kết nối đến máy chủ trong mạng riêng.",
+    );
     expect(resolve).not.toHaveBeenCalled();
   });
 

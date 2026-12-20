@@ -877,7 +877,7 @@ describe("OpenAPI connector import", () => {
 
   it.each([
     ["http://93.184.216.34", "must use HTTPS"],
-    ["https://127.0.0.1", "private"],
+    ["https://127.0.0.1", "mạng riêng"],
     ["https://user:password@93.184.216.34", "credentials"],
   ])(
     "checks expanded server destinations with the existing URL policy: %s",
@@ -2890,7 +2890,7 @@ describe("private installed connectors", () => {
 
   it("installs a loopback API only with the private-endpoint escape", async () => {
     await expect(prepareApiInstall({ source: LOCAL_API, config })).rejects.toThrow(
-      "Connector URL must use HTTPS",
+      "Không thể kết nối đến máy chủ trong mạng riêng.",
     );
     await expect(
       prepareApiInstall({ source: LOCAL_API, config, allowPrivateEndpoint: true }),

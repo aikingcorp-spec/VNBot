@@ -640,28 +640,13 @@ async function inspectSafeRemoteUrl(
   const allowPrivate = policy.allowPrivateEndpoint === true;
   const privateHost = isPrivateRemoteMcpHostname(hostname);
   const literal = literalAddresses(hostname);
-  // Name the setting only where it surely lifts the refusal: link-local stays blocked with it on,
-  // and a private-looking name may still resolve to a public address.
-  const settingLifts = literal
-    ? !literal.some((entry) => isAlwaysBlockedAddress(entry.address))
-    : url.protocol === "http:" && isLocalhostOrLoopbackIp(hostname);
-  const settingHint =
-    privateHost && settingLifts
-      ? " Set MCP_ALLOW_PRIVATE_ENDPOINT=true on the API and worker to allow it."
-      : "";
-  if (url.protocol === "http:" && !allowPrivate) {
-    throw new ConnectionSetupError(
-      settingHint ? `Connector URL must use HTTPS.${settingHint}` : "Connector URL must use HTTPS",
-    );
+  if (!allowPrivate && privateHost) {
+    const error = new ConnectionSetupError("Không thể kết nối đến máy chủ trong mạng riêng.");
+    if (url.protocol === "http:") throw error;
+    throw egressRefused(hostname, error);
   }
-  if (privateHost && !allowPrivate) {
-    throw egressRefused(
-      hostname,
-      new ConnectionSetupError(
-        `Connector URL targets a private host${settingHint ? `.${settingHint}` : ""}`,
-      ),
-    );
-  }
+  if (url.protocol === "http:" && !allowPrivate)
+    throw new ConnectionSetupError("Connector URL must use HTTPS");
   if (url.protocol === "http:" && isLocalhostOrLoopbackIp(hostname)) {
     return { url, addresses: literal ?? [] };
   }

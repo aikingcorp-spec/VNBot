@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { reserveRateLimit } from "../account/rate-limit.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
@@ -73,13 +74,14 @@ export function verifyPhoneVerificationCodeHash(
 export type IssuePhoneChallengeResult =
   | {
       ok: true;
+      dailyLimitReached: boolean;
       challengeId: string;
       phoneNumber: string;
       code: string;
       expiresAt: Date;
       expiresInMinutes: number;
     }
-  | { ok: false; reason: "invalid_phone" }
+  | { ok: false; reason: "invalid_phone" | "daily_limit" }
   | {
       ok: false;
       reason: "too_many_checks" | "cooldown" | "phone_rate_limited" | "account_rate_limited";
@@ -95,6 +97,7 @@ export async function issuePhoneVerificationChallenge(
   input: {
     userId: string;
     organizationId: string;
+    dailyLimit?: number;
     rawPhone: string;
     now?: Date;
   },
@@ -163,6 +166,19 @@ export async function issuePhoneVerificationChallenge(
           reason: "account_rate_limited" as const,
           retryAfterSeconds: retryIn(accountCodes.at(-1)!.createdAt.getTime() + ONE_DAY_MS, now),
         };
+      // Vietnam observes UTC+7 throughout the year. Reserve after all local checks, before delivery.
+      const daily =
+        input.dailyLimit === undefined
+          ? undefined
+          : await reserveRateLimit(tx, {
+              scope: "phone-trial",
+              subject: "deployment",
+              maxRequests: input.dailyLimit,
+              windowMs: ONE_DAY_MS,
+              now: now.getTime(),
+              offsetMs: 7 * ONE_HOUR_MS,
+            });
+      if (daily?.retryAfterSeconds) return { ok: false as const, reason: "daily_limit" as const };
       await tx.phoneCodeLimit.update({
         where: { phoneNumber },
         data: { issuedAt: [...issuedAt, now].sort((a, b) => a.getTime() - b.getTime()) },
@@ -186,6 +202,7 @@ export async function issuePhoneVerificationChallenge(
 
       return {
         ok: true as const,
+        dailyLimitReached: daily?.limitReached ?? false,
         challengeId: challenge.id,
         phoneNumber,
         code,

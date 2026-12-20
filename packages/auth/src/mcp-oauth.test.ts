@@ -7,9 +7,9 @@ describe("mcpOAuthAccess requestRetryAfter", () => {
   it("uses a distinct primary key per attempt so concurrent first-window inserts only conflict on key", async () => {
     const calls: Array<{ sql: string; values: unknown[] }> = [];
     const prisma = {
-      $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
         calls.push({ sql: strings.join("?"), values });
-        return calls.length <= 2 ? 1 : 0;
+        return calls.length <= 2 ? [{ count: calls.length }] : [];
       }),
     } as unknown as PrismaClient;
 
@@ -49,9 +49,9 @@ describe("mcpOAuthAccess requestRetryAfter", () => {
   it("enforces a configured per-minute request cap", async () => {
     const calls: Array<{ values: unknown[] }> = [];
     const prisma = {
-      $executeRaw: vi.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
+      $queryRaw: vi.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
         calls.push({ values });
-        return 1;
+        return [{ count: 1 }];
       }),
     } as unknown as PrismaClient;
     const access = mcpOAuthAccess(

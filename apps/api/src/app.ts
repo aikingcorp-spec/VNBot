@@ -158,7 +158,6 @@ import { mountBotAvatarFiles } from "./bots/bot-avatar-file.js";
 import { createSpeechSummarizer } from "./calls/speech-summary.js";
 import { mountVoiceHttpRoutes } from "./calls/voice.js";
 import { startHomeCleanup } from "./computers/home-cleanup.js";
-import { homeRetentionSweep } from "./computers/home-retention.js";
 import {
   localSignupAdmitter,
   mountLocalComputerHost,
@@ -472,6 +471,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ? createBillingService({
         prisma,
         provider: billingProvider,
+        ...env.phoneVerificationLimits,
         phoneVerification,
         experiments,
         ...(store && { store }),

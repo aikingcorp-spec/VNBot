@@ -23,6 +23,7 @@ import {
   callRequestClientNonce,
   mergeDismissedChangelogIds,
   PRODUCT_CHANGELOG,
+  RetryAfterError,
 } from "@rakazo/core";
 import { urlSite } from "@rakazo/core/egress";
 import {
@@ -43,14 +44,17 @@ import {
   listVoicePreferences,
   machineOwnerUserId,
   newestVoiceCredentialOrder,
+  organizationForMember,
   pageChangesScope,
   personalModelIn,
   readEffectiveApprovalRules,
   removeApprovalRule,
+  reserveRateLimit,
   runAsSystem,
   runAsTenant,
   saveApprovalRule,
   saveAutoReviewPreference,
+  securityRequestCaller,
   spaceStorageUsage,
   vaultChangesScope,
   voicePreferenceTarget,
@@ -91,6 +95,7 @@ import {
   updateVoiceRealtimeModel,
   updateVoiceSpeechModel,
 } from "../calls/voice-models.js";
+import { throttleKey } from "../http/window-counter.js";
 import {
   recordCreditsChoice,
   recordSignInStep,
@@ -329,6 +334,19 @@ export function accountRoutes(ctx: RouterContext) {
       ),
       redeemCreditCode: authed.billing.redeemCreditCode.handler(async ({ context, input }) => {
         const billing = requireBilling(deps);
+        const checkAttempts = async (subject: string) => {
+          const { retryAfterSeconds } = await reserveRateLimit(deps.prisma, {
+            scope: "redeem",
+            subject,
+            maxRequests: 10,
+            windowMs: 15 * 60_000,
+          });
+          if (retryAfterSeconds) throw new RetryAfterError(retryAfterSeconds);
+        };
+        await checkAttempts(throttleKey(securityRequestCaller()?.ip));
+        const org = await organizationForMember(deps.prisma, context.actor);
+        if (!org?.isOwner) throw new ORPCError("FORBIDDEN");
+        await checkAttempts(`org:${org.organizationId}`);
         const code = billing.modelCreditsEnabled
           ? deps.env.creditCodes?.get(input.code.toUpperCase())
           : undefined;

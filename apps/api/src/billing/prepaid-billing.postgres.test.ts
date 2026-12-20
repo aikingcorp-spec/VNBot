@@ -164,17 +164,17 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   });
 
   it("shares a send budget across tenants and API instances until midnight in Vietnam", async () => {
-    const owners = await Promise.all(["a", "b", "c"].map((id) => createTenant("budget-" + id)));
+    const owners = await Promise.all(["a", "b", "c"].map((id) => createTenant(`budget-${id}`)));
     const send = vi.fn(async () => {});
     const issue = (i: number) =>
-      withSecurityRequest({ ip: "192.0.2." + (i + 10) }, () =>
+      withSecurityRequest({ ip: `192.0.2.${i + 10}` }, () =>
         createBillingService({
           prisma,
           provider: sepay,
           webOrigin: "https://example.test",
           phoneVerification: { describe: phoneSender.describe, send },
           phoneVerificationDailyLimit: 1,
-        }).requestTrialCode(owners[i]!.actor, "095000001" + i),
+        }).requestTrialCode(owners[i]!.actor, `095000002${i}`),
       );
     const warn = vi.spyOn(getLogger(), "warn");
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -196,6 +196,17 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     } finally {
       vi.useRealTimers();
       warn.mockRestore();
+      await prisma.rateLimit.deleteMany({
+        where: {
+          key: { startsWith: "phone-trial:" },
+          lastRequest: {
+            in: [
+              BigInt(Date.parse("2099-03-01T17:00:00Z")),
+              BigInt(Date.parse("2099-03-02T17:00:00Z")),
+            ],
+          },
+        },
+      });
     }
   });
 
@@ -211,12 +222,21 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     });
     const issue = (actor: Actor, ip: string) =>
       withSecurityRequest({ ip }, () => limited.requestTrialCode(actor, "invalid"));
-    const ip = "2001:db8:" + process.pid.toString(16).slice(-4) + "::5";
-    await expect(issue(a.actor, ip)).rejects.toMatchObject({ code: "PHONE_NUMBER_INVALID" });
-    await expect(issue(b.actor, ip)).rejects.toMatchObject({ kind: "TOO_MANY_REQUESTS" });
-    await expect(issue(b.actor, "192.0.2.55")).rejects.toMatchObject({
-      code: "PHONE_NUMBER_INVALID",
-    });
+    const ip = `2001:db8:${process.pid.toString(16).slice(-4)}::5`;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const start = Date.parse("2035-01-01T00:00:00Z");
+      vi.setSystemTime(start);
+      await expect(issue(a.actor, ip)).rejects.toMatchObject({ code: "PHONE_NUMBER_INVALID" });
+      await expect(issue(b.actor, ip)).rejects.toMatchObject({ kind: "TOO_MANY_REQUESTS" });
+      await expect(issue(b.actor, "192.0.2.55")).rejects.toMatchObject({
+        code: "PHONE_NUMBER_INVALID",
+      });
+      vi.setSystemTime(start + 60 * 60_000);
+      await expect(issue(b.actor, ip)).rejects.toMatchObject({ code: "PHONE_NUMBER_INVALID" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   afterAll(async () => {
@@ -231,6 +251,9 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         phoneNumber: {
           in: [
             "+84911122233",
+            "+84950000020",
+            "+84950000021",
+            "+84950000022",
             "+84912345678",
             "+84987654321",
             "+84987654320",

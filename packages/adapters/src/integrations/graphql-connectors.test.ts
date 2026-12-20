@@ -258,7 +258,7 @@ describe("GraphQL connector import", () => {
         allowPrivateEndpoint,
       });
 
-    await expect(install(false)).rejects.toThrow("Connector URL must use HTTPS");
+    await expect(install(false)).rejects.toThrow("Không thể kết nối đến máy chủ trong mạng riêng.");
     expect(fetch).not.toHaveBeenCalled();
     await expect(install(true)).resolves.toMatchObject({ operationCount: 3 });
     expect(fetch).toHaveBeenCalledOnce();

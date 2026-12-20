@@ -52,13 +52,16 @@ import {
   prepaidPlanChange,
   publishOrganizationChange,
   quotePrepaidPlan,
+  reserveRateLimit,
   runAsSystem,
   runAsSystemInTransaction,
   runningPrepaidPlan,
+  securityRequestCaller,
   verifyPhoneAndGrantTrial,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { ScheduleLifecycleEmail } from "../email/lifecycle-email.js";
+import { throttleKey } from "../http/window-counter.js";
 import { catalogTierPrice } from "./byok-terms.js";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { createDemoOrder, demoQuote } from "./demo-launch.js";
@@ -150,6 +153,8 @@ function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
 export function createPrepaidBilling(deps: {
   prisma: PrismaClient;
   provider: BillingProvider;
+  phoneVerificationDailyLimit?: number;
+  phoneVerificationIpHourlyLimit?: number;
   phoneVerification?: PhoneVerificationSender;
   realtime?: RealtimeFanout;
   analytics?: ProductAnalytics;
@@ -554,13 +559,29 @@ export function createPrepaidBilling(deps: {
         where: { id: actor.userId },
         select: { locale: true },
       });
+      if (deps.phoneVerificationIpHourlyLimit !== undefined) {
+        const { retryAfterSeconds } = await reserveRateLimit(prisma, {
+          scope: "phone-trial",
+          subject: throttleKey(securityRequestCaller()?.ip),
+          maxRequests: deps.phoneVerificationIpHourlyLimit,
+          windowMs: 60 * 60_000,
+        });
+        if (retryAfterSeconds) throw new RetryAfterError(retryAfterSeconds);
+      }
       const issued = await issuePhoneVerificationChallenge(prisma, {
+        dailyLimit: deps.phoneVerificationDailyLimit,
         userId: actor.userId,
         organizationId,
         rawPhone: phone,
       });
       if (!issued.ok) {
         switch (issued.reason) {
+          case "daily_limit":
+            throw new ClientError(
+              "TOO_MANY_REQUESTS",
+              "Hệ thống tạm hết lượt gửi mã hôm nay, thử lại sau",
+              "PHONE_DAILY_LIMIT",
+            );
           case "invalid_phone":
             throw new ClientError(
               "BAD_REQUEST",
@@ -574,6 +595,7 @@ export function createPrepaidBilling(deps: {
             throw new RetryAfterError(issued.retryAfterSeconds);
         }
       }
+      if (issued.dailyLimitReached) getLogger().warn("Daily phone verification limit reached");
       try {
         await deps.phoneVerification.send({
           phoneNumber: issued.phoneNumber,

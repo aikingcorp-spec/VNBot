@@ -13,15 +13,22 @@ const base = {
 
 describe("loadEnv", () => {
   it("leaves trial caps unset by default and rejects invalid budgets", () => {
-    expect(loadEnv(base).phoneVerificationDailyLimit).toBeUndefined();
-    expect(loadEnv(base).phoneVerificationIpHourlyLimit).toBeUndefined();
+    expect(loadEnv(base).phoneVerificationLimits).toEqual({
+      phoneVerificationDailyLimit: undefined,
+      phoneVerificationIpHourlyLimit: undefined,
+    });
     expect(
       loadEnv({
         ...base,
         PHONE_VERIFICATION_DAILY_LIMIT: "3",
         PHONE_VERIFICATION_IP_HOURLY_LIMIT: "2",
       }),
-    ).toMatchObject({ phoneVerificationDailyLimit: 3, phoneVerificationIpHourlyLimit: 2 });
+    ).toMatchObject({
+      phoneVerificationLimits: {
+        phoneVerificationDailyLimit: 3,
+        phoneVerificationIpHourlyLimit: 2,
+      },
+    });
     expect(() => loadEnv({ ...base, PHONE_VERIFICATION_DAILY_LIMIT: "-1" })).toThrow(
       /PHONE_VERIFICATION_DAILY_LIMIT/,
     );
