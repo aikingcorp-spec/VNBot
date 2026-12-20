@@ -123,12 +123,19 @@ describePostgres("directory provisioning over SCIM (PostgreSQL)", () => {
     if (dataDir) await rm(dataDir, { recursive: true, force: true });
   });
 
-  function scim(method: string, path: string, body?: unknown, bearer: string | null = token) {
+  function scim(
+    method: string,
+    path: string,
+    body?: unknown,
+    bearer: string | null = token,
+    cookie?: string,
+  ) {
     return handles.app.request(`/api/auth/scim/v2${path}`, {
       method,
       headers: {
         "content-type": "application/scim+json",
         ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+        ...(cookie ? { cookie } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
@@ -201,6 +208,31 @@ describePostgres("directory provisioning over SCIM (PostgreSQL)", () => {
       displayName: "Everyone",
     });
     expect(created.status).toBe(403);
+  });
+
+  it("does not give signed-in customers access to directory user records", async () => {
+    const externalId = randomUUID();
+    const address = `${externalId}@example.test`;
+    const created = await scim("POST", "/Users", userResource(address, externalId));
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    const path = `/Users/${id}`;
+    const change = {
+      schemas: [PATCH_SCHEMA],
+      Operations: [{ op: "replace", path: "active", value: false }],
+    };
+    for (const mail of [`other-${externalId}@example.test`, address]) {
+      const session = await signInWithCode(mail);
+      expect(session.status).toBe(200);
+      const cookie = cookieOf(session);
+      expect((await scim("GET", "/Users", undefined, null, cookie)).status).toBe(401);
+      expect((await scim("GET", path, undefined, null, cookie)).status).toBe(401);
+      expect((await scim("PATCH", path, change, null, cookie)).status).toBe(401);
+      expect((await scim("DELETE", path, undefined, null, cookie)).status).toBe(401);
+    }
+    const unchanged = await scim("GET", path);
+    expect(unchanged.status).toBe(200);
+    expect(await unchanged.json()).toMatchObject({ id, active: true });
   });
 
   it.each(["PUT", "PATCH"])(

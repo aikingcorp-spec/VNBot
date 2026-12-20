@@ -168,6 +168,14 @@ describeIntegration("bot templates", () => {
     try {
       const catalog = await rpc<BotTemplateListing[]>(billed.app, cookie, "bots/templates");
       expect(catalog.map((item) => item.locked)).toEqual([true, false]);
+      const viewer = await signup(billed.app, `billing-viewer-${stamp}@example.test`);
+      expect((await raw(billed.app, cookie, "billing/status", undefined)).status).toBe(200);
+      expect((await raw(billed.app, viewer, "billing/status", undefined)).status).toBe(200);
+      for (const procedure of ["billing/status", "billing/portal", "billing/refresh"]) {
+        expect((await raw(billed.app, viewer, procedure, undefined, owner.spaceId)).status).toBe(
+          401,
+        );
+      }
       expect(
         (
           await raw(billed.app, cookie, "bots/createFromTemplate", {
@@ -616,9 +624,17 @@ describeIntegration("bot templates", () => {
         (item) => item.community,
       );
     expect(await listed()).toEqual([]);
-    // Someone else can neither share the bot nor review it.
+    expect((await raw(app, viewer, "bots/templateSharing", { botId: bot.id })).status).toBe(404);
     expect((await raw(app, viewer, "bots/shareTemplate", share)).status).toBe(404);
+    expect((await raw(app, viewer, "bots/unshareTemplate", { botId: bot.id })).status).toBe(404);
     expect((await raw(app, viewer, "bots/templateShares", {})).status).toBe(403);
+    expect(
+      (await raw(app, viewer, "bots/reviewTemplateShare", { id: pending.id, decision: "approve" }))
+        .status,
+    ).toBe(403);
+    expect(
+      await rpc<BotTemplateSharing>(app, cookie, "bots/templateSharing", { botId: bot.id }),
+    ).toMatchObject({ listed: false, latest: { id: pending.id, status: "pending" } });
 
     const admin = await signup(app, adminEmail);
     await db.user.update({ where: { email: adminEmail }, data: { emailVerified: true } });
@@ -877,10 +893,15 @@ async function rpc<T>(app: App, cookie: string, proc: string, body: unknown = {}
   return parsed.json as T;
 }
 
-async function raw(app: App, cookie: string, proc: string, body: unknown) {
+async function raw(app: App, cookie: string, proc: string, body: unknown, spaceId?: string) {
   return app.request(`/rpc/${proc}`, {
     method: "POST",
-    headers: { "content-type": "application/json", cookie, origin: "http://127.0.0.1:5173" },
+    headers: {
+      "content-type": "application/json",
+      cookie,
+      origin: "http://127.0.0.1:5173",
+      ...(spaceId ? { "x-rakazo-space-id": spaceId } : {}),
+    },
     body: JSON.stringify({ json: body }),
   });
 }

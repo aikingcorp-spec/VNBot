@@ -91,6 +91,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
     });
 
   beforeAll(async () => {
+    vi.stubEnv("AGENT_RUNTIME", "scripted");
     dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-bot-access-"));
     const { createApp } = await import("@rakazo/api/app");
     handles = await createApp({
@@ -101,6 +102,10 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
       agentRuntime: "scripted",
       wakeupDriver: "memory",
       signupsEnabled: "true",
+      inboundEmail: {
+        domain: "bots.example.test",
+        secret: "unused-test-inbound-placeholder-secret",
+      },
       webOrigin: origin,
       authUrl: origin,
     });
@@ -111,6 +116,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
 
   afterAll(async () => {
     await handles?.stop();
+    vi.unstubAllEnvs();
     if (dataDir) await rm(dataDir, { recursive: true, force: true });
   });
 
@@ -191,7 +197,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
     });
     expect(registration.status).toBe(201);
     const { client_id: clientId } = (await registration.json()) as { client_id: string };
-    async function authorize({ omitResource = false } = {}) {
+    async function authorize({ omitResource = false, account = owner } = {}) {
       const verifier = "v".repeat(43);
       const request = new URL(endpoints.authorization_endpoint);
       const resourceParameter: Record<string, string> = omitResource ? {} : { resource };
@@ -209,7 +215,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
       expect(authorize.status).toBe(302);
       const consent = new URL(authorize.headers.get("location")!);
       expect(consent.pathname).toBe("/mcp/connect");
-      const approved = await owner.call("mcpConsent", {
+      const approved = await account.call("mcpConsent", {
         accept: true,
         query: consent.search.slice(1),
       });
@@ -301,6 +307,100 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
       }),
     });
     expect(refresh.status).toBe(400);
+  });
+
+  it("lists and disconnects MCP grants only for the signed-in account", async () => {
+    const { clientId, authorize, tokenUrl, resource } = await connectMcpClient();
+    const other = await signUp("other-mcp-account");
+    await authorize();
+    const listed = await other.call("mcpClients/list");
+    expect(listed).toMatchObject({ status: 200, body: [] });
+    expect((await other.call("mcpClients/disconnect", { id: clientId })).status).toBe(404);
+    expect((await owner.call("mcpClients/list")).body).toContainEqual({
+      id: clientId,
+      label: "client.example.test",
+    });
+
+    const grant = await authorize({ account: other });
+    expect((await owner.call("mcpClients/disconnect", { id: clientId })).status).toBe(200);
+    expect((await other.call("mcpClients/list")).body).toEqual([
+      { id: clientId, label: "client.example.test" },
+    ]);
+    expect((await mcp(grant.access_token)).status).toBe(200);
+    const refresh = await handles.app.request(tokenUrl, {
+      method: "POST",
+      body: new URLSearchParams({
+        client_id: clientId,
+        grant_type: "refresh_token",
+        resource,
+        refresh_token: grant.refresh_token,
+      }),
+    });
+    expect(refresh.status).toBe(200);
+  });
+
+  it("only removes a browser profile when its owner removes the bot", async () => {
+    const other = await signUp("other-browser-account");
+    const id = await owner.createBot("Browser profile fixture");
+    const profiles = asSystem(handles.prisma).browserProfile;
+    const where = { botId: id };
+    const profile = await profiles.findUniqueOrThrow({ where });
+
+    expect((await other.call("bots/remove", { botId: id })).status).toBe(404);
+    await expect(profiles.findUnique({ where })).resolves.toEqual(profile);
+    expect((await owner.call("bots/remove", { botId: id })).status).toBe(200);
+    await expect(profiles.findUnique({ where })).resolves.toBeNull();
+  });
+
+  it("keeps claimed bot email addresses in the owner's list", async () => {
+    const other = await signUp("other-bot-email-account");
+    const target = { botId };
+    expect(
+      await owner.call("bots/claimEmailAddress", { ...target, name: "scout-inbox" }),
+    ).toMatchObject({ status: 200, body: { address: "scout-inbox@bots.example.test" } });
+    expect((await other.call("bots/emailAddress", target)).status).toBe(404);
+    expect(
+      (await other.call("bots/claimEmailAddress", { ...target, name: "foreign-inbox" })).status,
+    ).toBe(404);
+    expect(await other.call("bots/emailAddresses")).toMatchObject({
+      status: 200,
+      body: { addresses: [] },
+    });
+    expect(await owner.call("bots/emailAddresses")).toMatchObject({
+      status: 200,
+      body: { addresses: [{ botId, address: "scout-inbox@bots.example.test" }] },
+    });
+  });
+
+  it("sets and removes voice preferences only for the signed-in account", async () => {
+    const first = await signUp("first-voice-account");
+    const second = await signUp("second-voice-account");
+    const provider = "scripted";
+    for (const account of [first, second]) {
+      expect(
+        (await account.call("voice/connect", { provider, apiKey: "fixture-voice-key" })).status,
+      ).toBe(200);
+      expect(
+        (await account.call("spaceSettings/setOverride", { setting: "voice", enabled: true }))
+          .status,
+      ).toBe(200);
+    }
+    const scope = "space";
+    expect(
+      (await second.call("voice/setVoice", { provider, scope, voiceId: "second-voice" })).status,
+    ).toBe(200);
+    expect(
+      (await first.call("voice/setVoice", { provider, scope, voiceId: "first-voice" })).status,
+    ).toBe(200);
+    expect(await first.call("voice/status", { scope })).toMatchObject({
+      status: 200,
+      body: { voiceId: "first-voice" },
+    });
+    expect((await first.call("voice/disconnect", { provider })).status).toBe(200);
+    expect(await second.call("voice/status", { scope })).toMatchObject({
+      status: 200,
+      body: { voiceId: "second-voice" },
+    });
   });
 
   it("revokes an MCP client's refresh token, with and without a token type hint", async () => {
@@ -448,6 +548,58 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
 
   const read = (taskId: string, key: string) =>
     handles.app.request(`/api/v1/tasks/${taskId}`, { headers: { authorization: `Bearer ${key}` } });
+
+  it("only exposes and resolves a pending effect approval in its owner's thread", async () => {
+    const owner = await fixture("approval-owner");
+    const other = await signUp("other-approval-account");
+    const message = await owner.db.message.findFirstOrThrow({
+      where: { threadId: owner.threadId, seq: 99 },
+    });
+    const runId = message.runId!;
+    const effect = await owner.db.externalEffect.create({
+      data: {
+        spaceId: owner.spaceId,
+        runId,
+        kind: "connector_write",
+        idempotencyKey: `approval-${runId}`,
+        status: "intended",
+        request: {},
+      },
+    });
+    await owner.db.message.update({
+      where: { id: message.id },
+      data: {
+        blocks: [
+          {
+            kind: "ask",
+            approvalEffectId: effect.id,
+            status: "pending",
+            text: "Review before writing",
+            actions: [
+              { id: "allow", label: "Allow once" },
+              { id: "deny", label: "Deny" },
+            ],
+          },
+        ],
+      },
+    });
+    const target = { botId: owner.botId };
+    const answer = { ...target, runId, messageId: message.id, answer: "deny" };
+    const page = { ...target, before: 100 };
+    const visible = await owner.call("threads/messages", page);
+    expect(visible.status).toBe(200);
+    expect(JSON.stringify(visible.body)).toContain(effect.id);
+    expect((await other.call("threads/messages", page)).status).toBe(404);
+    expect((await other.call("threads/answer", answer)).status).toBe(404);
+    const where = { id: effect.id };
+    await expect(owner.db.externalEffect.findUnique({ where })).resolves.toMatchObject({
+      status: "intended",
+    });
+    expect((await owner.call("threads/answer", answer)).status).toBe(200);
+    await expect(owner.db.externalEffect.findUnique({ where })).resolves.toMatchObject({
+      status: "denied",
+    });
+  });
 
   it("binds keys after identity confirmation, hides plaintext and rejects an unbound or revoked key", async () => {
     const owner = await fixture("owner");

@@ -1,3 +1,4 @@
+import { createRouterClient } from "@orpc/server";
 import { BillingEmulator } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
@@ -5,6 +6,8 @@ import { asSystem, createDb } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createBillingService } from "../billing/billing.js";
 import type { CreditCode } from "../billing/credit-codes.js";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router.js";
 import { createAccessGrant, listCreditCodes, revokeAccessGrant } from "./access-grants.js";
 
 const DAY_MS = 86_400_000;
@@ -56,6 +59,36 @@ dbTests("access grants", () => {
     await db.pool.end();
   });
 
+  it("reserves grant listing, creation and revocation for deployment admins", async () => {
+    const first = await signUp("customer");
+    const second = await signUp("recipient");
+    const router = createRouter({
+      prisma: db.prisma,
+      billing: service,
+      env: { adminEmails: [admin.email] },
+    } as RouterDeps);
+    const as = (actor: Actor) => createRouterClient(router, { context: { actor } });
+    const input = { email: second.email, creditCents: 5000 };
+    const created = await as(admin).accessGrants.create(input);
+
+    for (const customer of [first, second]) {
+      await expect(as(customer).accessGrants.list()).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(as(customer).accessGrants.create(input)).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+      await expect(as(customer).accessGrants.revoke({ id: created.id })).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+    }
+    expect(
+      (await as(admin).accessGrants.list()).filter(({ email }) => email === second.email),
+    ).toMatchObject([{ id: created.id, status: "pending" }]);
+    await expect(as(admin).accessGrants.revoke({ id: created.id })).resolves.toMatchObject({
+      id: created.id,
+      status: "revoked",
+    });
+  });
+
   it("gives credits made out before signup once, to the owner's organization", async () => {
     const created = await grant(emailFor("later"), { creditCents: 5000 });
     expect(created).toMatchObject({
@@ -72,6 +105,38 @@ dbTests("access grants", () => {
     await expect(service.status(actor)).resolves.toMatchObject({ balanceUsd: 50 });
     const row = await prisma.accessGrant.findUniqueOrThrow({ where: { id: created.id } });
     expect(row).toMatchObject({ organizationId: actor.spaceId, appliedAt: expect.any(Date) });
+  });
+
+  it("credits and reports only the organization of the account redeeming a code", async () => {
+    const first = await signUp("first-credit-account");
+    const second = await signUp("second-credit-account");
+    const firstCode = `FIRST-${stamp}`;
+    const secondCode = `SECOND-${stamp}`;
+    const creditCodes: RouterDeps["env"]["creditCodes"] = new Map([
+      [firstCode, { code: firstCode, creditCents: 1100, maxClaims: 1 }],
+      [secondCode, { code: secondCode, creditCents: 2900, maxClaims: 1 }],
+    ]);
+    const router = createRouter({
+      prisma: db.prisma,
+      billing: service,
+      env: { creditCodes },
+    } as RouterDeps);
+    const mine = createRouterClient(router, { context: { actor: first } });
+    const theirs = createRouterClient(router, { context: { actor: second } });
+
+    await expect(mine.billing.redeemCreditCode({ code: firstCode })).resolves.toEqual({
+      creditCents: 1100,
+    });
+    await expect(theirs.billing.status()).resolves.toMatchObject({ balanceUsd: 0 });
+    await expect(theirs.billing.redeemCreditCode({ code: secondCode })).resolves.toEqual({
+      creditCents: 2900,
+    });
+    await expect(mine.billing.status()).resolves.toMatchObject({ balanceUsd: 11 });
+    await expect(theirs.billing.status()).resolves.toMatchObject({ balanceUsd: 29 });
+    for (const organizationId of [first.spaceId, second.spaceId]) {
+      await expect(prisma.modelCreditEntry.count({ where: { organizationId } })).resolves.toBe(1);
+      await expect(prisma.modelCreditLot.count({ where: { organizationId } })).resolves.toBe(1);
+    }
   });
 
   it("redeems a credit code once per account, up to its limit of accounts", async () => {
