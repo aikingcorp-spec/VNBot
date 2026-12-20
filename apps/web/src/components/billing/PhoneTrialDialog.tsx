@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNow } from "@rakazo/chat-ui/hooks";
+import type { BillingStatus } from "@rakazo/contracts";
 import { isBillingUnavailable } from "@rakazo/i18n/user-error";
 import {
   Button,
@@ -26,7 +27,16 @@ function retryAfterSeconds(error: Error | null) {
     : 0;
 }
 
-export function PhoneTrialTerms({ trialDays }: { trialDays: number }) {
+type TrialTerms = { trialDays: number; cloudPricing?: BillingStatus["cloudPricing"] };
+export function PhoneTrialTerms({ trialDays, cloudPricing }: TrialTerms) {
+  if (cloudPricing)
+    return (
+      <>
+        Dùng thử {trialDays} ngày với {cloudPricing.trialHours} giờ máy tính 2 vCPU, 4 GB RAM và{" "}
+        {cloudPricing.trialStorageGB} GB lưu trữ tệp. Xác minh số điện thoại qua Zalo. Không cần
+        thẻ.
+      </>
+    );
   return (
     <Trans>
       The {trialDays}-day Starter trial includes about 10 hours of bot work on a small bot computer.
@@ -39,11 +49,13 @@ export function PhoneTrialDialog({
   open,
   onOpenChange,
   trialDays,
+  cloudPricing,
   client,
   onGranted,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  cloudPricing?: BillingStatus["cloudPricing"];
   trialDays: number;
   client: RpcClient;
   onGranted: () => void;
@@ -112,7 +124,7 @@ export function PhoneTrialDialog({
           </DialogTitle>
           <DialogDescription>
             {unavailable ? null : step === "phone" ? (
-              <PhoneTrialTerms trialDays={trialDays} />
+              <PhoneTrialTerms trialDays={trialDays} cloudPricing={cloudPricing} />
             ) : (
               <Trans>Enter the 6-digit code sent to {phone.trim()}.</Trans>
             )}

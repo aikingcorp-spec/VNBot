@@ -103,6 +103,23 @@
   );
 })();
 
+for (const offer of document.querySelectorAll("[data-founding]")) {
+  const deadline = Date.parse(offer.dataset.founding);
+  function tick() {
+    const seconds = Math.ceil((deadline - Date.now()) / 1000);
+    offer.hidden = !(seconds > 0);
+    if (offer.hidden) return;
+    const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":");
+    const days = document.documentElement.lang === "vi" ? "ngày" : "days";
+    offer.querySelector("[role=timer]").textContent =
+      `${Math.floor(seconds / 86400)} ${days} ${clock}`;
+    setTimeout(tick, 1000);
+  }
+  tick();
+}
+
 // Pricing: monthly / yearly switch.
 for (const button of document.querySelectorAll("[data-billing]")) {
   button.addEventListener("click", () => {

@@ -42,28 +42,45 @@ export function InviteDialog({ referral, onClose }: { referral: Referral; onClos
         </div>
         <DialogHeader className="items-center text-center">
           <DialogTitle>
-            <Trans>Give a friend {weeks} weeks free</Trans>
+            {referral.extensionDays ? (
+              "Mời bạn dùng VNBot"
+            ) : (
+              <Trans>Give a friend {weeks} weeks free</Trans>
+            )}
           </DialogTitle>
         </DialogHeader>
-        <ul className="flex flex-col gap-3 text-body">
-          <li className="flex items-center gap-3">
-            <Gift aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-            <Trans>They get {weeks} weeks free.</Trans>
-          </li>
-          <li className="flex items-center gap-3">
-            <CalendarPlus aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-            <Trans>You get a free month when they start their trial with a new card.</Trans>
-          </li>
-        </ul>
-        {referral.rewards > 0 ? (
-          <p className="text-center text-body text-muted-foreground">
-            <Plural
-              value={referral.rewards}
-              one="# free month earned"
-              other="# free months earned"
-            />
+        {referral.extensionDays ? (
+          <p>
+            {referral.rewards
+              ? `Bạn đã nhận thêm ${referral.extensionDays} ngày dùng thử.`
+              : `Sau khi hết hạn dùng thử, bạn được thêm ${referral.extensionDays} ngày khi một người bạn đăng ký qua liên kết này. Chỉ áp dụng một lần.`}
           </p>
-        ) : null}
+        ) : (
+          <>
+            <ul className="flex flex-col gap-3 text-body">
+              <li className="flex items-center gap-3">
+                <Gift aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                <Trans>They get {weeks} weeks free.</Trans>
+              </li>
+              <li className="flex items-center gap-3">
+                <CalendarPlus
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-muted-foreground"
+                />
+                <Trans>You get a free month when they start their trial with a new card.</Trans>
+              </li>
+            </ul>
+            {referral.rewards > 0 ? (
+              <p className="text-center text-body text-muted-foreground">
+                <Plural
+                  value={referral.rewards}
+                  one="# free month earned"
+                  other="# free months earned"
+                />
+              </p>
+            ) : null}
+          </>
+        )}
         {/* Shown as well, so the link can be copied by hand where the clipboard is unavailable. */}
         <Input
           size="lg"

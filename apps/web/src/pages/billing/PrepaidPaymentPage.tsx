@@ -317,6 +317,7 @@ export function PrepaidPaymentPage() {
             <h1 className="text-display font-medium tabular-nums">
               {formatBillingAmount(displayAmount, order.currency, locale)}
             </h1>
+            {order.vatIncluded && <p>Giá đã gồm VAT</p>}
             {order.status === "underpaid" ? (
               <p className="text-body-sm text-muted-foreground">
                 <Trans>Còn thiếu {remainingAmount.toLocaleString("vi-VN")} đ</Trans>
