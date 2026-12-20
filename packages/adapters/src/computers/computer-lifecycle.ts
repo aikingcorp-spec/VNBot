@@ -24,6 +24,8 @@ import {
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  ComputerConcurrencyLimitError,
+  checkComputerActivation,
   claimComputerBoot,
   computerServesBot,
   parseComputerMode,
@@ -367,14 +369,9 @@ export async function provisionComputer(
   const reconnecting =
     Boolean(existing.providerRef) &&
     (existing.state === "running" || existing.state === "suspending");
-  // Reconnect can allocate a replacement too. Claim it before any provider call,
-  // and compare the observed reference so a delayed caller cannot replace a winner.
-  // An abandoned "booting" row is claimed only when no other live execution lease remains,
-  // and only when we observed "booting" (never as an OR arm on a running/stopped claim).
+  // A reconnect can allocate a replacement. Fence it with the observed provider reference.
   const previousRef = { providerRef: existing.providerRef, kind: existing.kind };
-  // Reclaim "booting" only when we observed it. Always ORing a booting arm lets a second
-  // caller match after the first claimed running/stopped/… → booting and double-provision.
-  // Stale "suspending" uses the same stamp fence so two recoveries cannot both provision.
+  // Reclaim only the observed stamp without a live lease, or two callers could provision.
   const claimWhere =
     existing.state === "booting" || existing.state === "suspending"
       ? {
@@ -644,9 +641,10 @@ export async function provisionComputer(
       ref.size ?? (sandboxKindCapabilities(ref.kind).sizedUsage ? "standard" : null);
     const sizing =
       !continued && usageSize ? { runningSize: usageSize, runningSizeSince: runningSince } : {};
-    // One write stores the machine and leaves "booting", and the same transaction drops the
-    // record that would delete the machine later: from here the computer answers for it.
+    // Store the running machine and cancel its cleanup job atomically.
     const activated = await deps.prisma.$transaction(async (tx) => {
+      // Another Space may have taken the slot while the provider outlived the boot claim.
+      await checkComputerActivation(tx, computerId, plan);
       const stored = await tx.computer.updateMany({
         where: {
           ...bootClaim,
@@ -730,7 +728,8 @@ export async function provisionComputer(
     });
     // The one automatic recovery was spent or failed, so this machine waits for Recover.
     const damaged = recoverySpent && isSandboxDamagedError(error);
-    const keepLive = reconnecting && !browserSetupPending;
+    const keepLive =
+      reconnecting && !browserSetupPending && !(error instanceof ComputerConcurrencyLimitError);
     // A first start has no previous guest to displace. Park its partial download
     // on disk for the next attempt, keeping the cleanup job until the reference is stored.
     const retainForRetry =

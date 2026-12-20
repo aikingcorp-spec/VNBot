@@ -387,70 +387,95 @@ export async function claimComputerBoot(
   plan: ComputerPlan | undefined,
   claim: Prisma.ComputerUpdateManyArgs & { where: { id: string } },
 ) {
+  const limit = runningComputerLimit(plan);
+  if (!limit) return prisma.computer.updateMany(claim);
+  return prisma.$transaction(async (tx) => {
+    await lockComputerSlot(tx, claim.where.id, limit);
+    return tx.computer.updateMany(claim);
+  });
+}
+
+function runningComputerLimit(plan: ComputerPlan | undefined) {
   const tier = plan ?? "standard";
   const value = {
     trial: process.env.VNBOT_MAX_RUNNING_COMPUTERS_TRIAL,
     standard: process.env.VNBOT_MAX_RUNNING_COMPUTERS_STANDARD,
     pro: process.env.VNBOT_MAX_RUNNING_COMPUTERS_PRO,
   }[tier]?.trim();
-  if (!value || value === "0") return prisma.computer.updateMany(claim);
+  if (!value || value === "0") return undefined;
   const limit = Number(value);
   if (!Number.isSafeInteger(limit) || limit < 1)
     throw new Error(
       `VNBOT_MAX_RUNNING_COMPUTERS_${tier.toUpperCase()} must be a positive integer or 0`,
     );
 
-  return prisma.$transaction(async (tx) => {
-    const computer = await tx.computer.findUniqueOrThrow({
-      where: { id: claim.where.id },
-      select: { space: { select: { organizationId: true } } },
-    });
-    const { organizationId } = computer.space;
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${organizationId}, 2))::text`;
-    const used = await runAsSystemInTransaction(
-      tx,
-      "count running computers across the organization's Spaces",
-      async () => {
-        const now = new Date();
-        const cutoff = new Date(now.getTime() - BOOT_CLAIM_STALE_MS);
-        const others = { id: { not: claim.where.id }, space: { organizationId } };
-        const live = await tx.computer.count({
-          where: {
-            ...others,
-            OR: [
-              { state: "running" },
-              {
-                state: { in: ["booting", "suspending"] },
-                OR: [
-                  { updatedAt: { gt: cutoff } },
-                  { executionLeases: { some: { expiresAt: { gt: now } } } },
-                ],
-              },
-            ],
-          },
-        });
-        if (live >= limit) return live;
-        const stale = await tx.computer.findMany({
-          where: {
-            ...others,
-            state: "booting",
-            scope: { not: "team" },
-            updatedAt: { lte: cutoff },
-            executionLeases: { none: { expiresAt: { gt: now } } },
-          },
-          select: { id: true, userId: true, scope: true, memberBotId: true },
-        });
-        let used = live;
-        for (const computer of stale) {
-          if (await hasLiveForeignRunLease(tx, computer)) used++;
-          if (used >= limit) break;
-        }
-        return used;
-      },
-    );
-    if (used >= limit) throw new SandboxAllowanceUsedError(COMPUTER_CONCURRENCY_LIMIT);
-    return tx.computer.updateMany(claim);
+  return limit;
+}
+
+export class ComputerConcurrencyLimitError extends SandboxAllowanceUsedError {
+  constructor() {
+    super(COMPUTER_CONCURRENCY_LIMIT);
+  }
+}
+
+export async function checkComputerActivation(
+  tx: Prisma.TransactionClient,
+  computerId: string,
+  plan: ComputerPlan | undefined,
+) {
+  const limit = runningComputerLimit(plan);
+  if (limit) await lockComputerSlot(tx, computerId, limit);
+}
+
+async function lockComputerSlot(tx: Prisma.TransactionClient, computerId: string, limit: number) {
+  const computer = await tx.computer.findUniqueOrThrow({
+    where: { id: computerId },
+    select: { space: { select: { organizationId: true } } },
   });
+  const { organizationId } = computer.space;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${organizationId}, 2))::text`;
+  const used = await runAsSystemInTransaction(
+    tx,
+    "count running computers across the organization's Spaces",
+    async () => {
+      const now = new Date();
+      const cutoff = new Date(now.getTime() - BOOT_CLAIM_STALE_MS);
+      const others = { id: { not: computerId }, space: { organizationId } };
+      const live = await tx.computer.count({
+        where: {
+          ...others,
+          OR: [
+            { state: "running" },
+            {
+              state: { in: ["booting", "suspending"] },
+              OR: [
+                { updatedAt: { gt: cutoff } },
+                { executionLeases: { some: { expiresAt: { gt: now } } } },
+              ],
+            },
+          ],
+        },
+      });
+      if (live >= limit) return live;
+      const stale = await tx.computer.findMany({
+        where: {
+          ...others,
+          state: "booting",
+          scope: { not: "team" },
+          updatedAt: { lte: cutoff },
+          executionLeases: { none: { expiresAt: { gt: now } } },
+        },
+        select: { id: true, userId: true, scope: true, memberBotId: true },
+      });
+      let used = live;
+      for (const computer of stale) {
+        if (await hasLiveForeignRunLease(tx, computer)) used++;
+        if (used >= limit) break;
+      }
+      return used;
+    },
+  );
+  if (used >= limit) throw new ComputerConcurrencyLimitError();
 }
 
 /** The sizes an organization's plan lets its computers run at, smallest first. */
