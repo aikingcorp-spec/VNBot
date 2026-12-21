@@ -142,6 +142,25 @@ describe("instabox computer backend", () => {
     expect(await elsewhere.isStopped(computer, ctx)).toBe(false);
   });
 
+  it("resumes only the original disk when the workspace backup is stale", async () => {
+    const { emulator, provider, computer } = await started();
+    const resume = {
+      ...request,
+      providerRef: computer.id,
+      providerKind: "instabox" as const,
+      resumeOnly: true,
+    };
+    await provider.stop(computer, ctx);
+    await expect(
+      emulatedInstabox(emulator).provider().provision(resume, ctx),
+    ).resolves.toMatchObject({ id: computer.id, fresh: false });
+    emulator.computers.delete(computer.id);
+    await expect(
+      emulatedInstabox(emulator).provider().provision(resume, ctx),
+    ).rejects.toMatchObject({ name: "ComputerRecoveryRequiredError" });
+    expect(emulator.computers.size).toBe(0);
+  });
+
   it("replaces a deleted computer, but not one missing a file", async () => {
     const { emulator, provider, computer } = await started();
     await expect(provider.readFile(computer, "missing.txt", ctx)).rejects.toSatisfy(

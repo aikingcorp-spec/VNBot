@@ -84,7 +84,13 @@ export async function revokeScreenControl(
         state: { notIn: ["booting", "suspending"] },
         ...(leaseId != null ? { controlLeaseId: leaseId } : {}),
       },
-      data: stoppedComputer({ machine: "gone", control: "keep" }),
+      data:
+        computer.kind === "instabox"
+          ? {
+              ...stoppedComputer({ machine: "kept", control: "keep" }),
+              homeBackupPendingAt: new Date(),
+            }
+          : stoppedComputer({ machine: "gone", control: "keep" }),
     });
     if (cleared.count === 1) await recordComputerRunEnd(deps.prisma, computer, "gone");
   }

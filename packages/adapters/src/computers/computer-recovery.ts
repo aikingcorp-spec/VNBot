@@ -1,6 +1,39 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { ComputerState } from "@rakazo/contracts";
+import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
 import { RELEASED_CONTROL } from "@rakazo/core";
+
+/**
+ * A stop was not confirmed, or the system stayed damaged after its automatic recovery, so this
+ * computer remains isolated until recovery.
+ */
+export class ComputerRecoveryRequiredError extends Error {
+  constructor() {
+    super(COMPUTER_RECOVERY_REQUIRED_ERROR);
+    this.name = "ComputerRecoveryRequiredError";
+  }
+}
+
+export function needsOriginalDisk(computer: {
+  kind: string;
+  providerRef: string | null;
+  state: string;
+  restorePending: boolean;
+  homeRevision: string;
+  homeBackupPendingAt: Date | null;
+  backupSkippedReason: string | null;
+}) {
+  return (
+    computer.kind === "instabox" &&
+    !!computer.providerRef &&
+    !computer.restorePending &&
+    (computer.state === "running" ||
+      computer.state === "suspending" ||
+      computer.homeRevision === "empty" ||
+      !!computer.homeBackupPendingAt ||
+      !!computer.backupSkippedReason)
+  );
+}
 
 // Only a later save proves the machine worked again and earns another automatic recovery.
 export function damageRecovery(

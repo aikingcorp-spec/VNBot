@@ -26,6 +26,7 @@ import {
   workspaceSaveFindCommand,
 } from "../../storage/workspace-save-policy.js";
 import { sandboxIdleMs } from "../computer-idle.js";
+import { ComputerRecoveryRequiredError } from "../computer-recovery.js";
 import { writePortableFilesInBatches } from "../computer-workspace.js";
 import { PAGE_BROWSER_INTERRUPTED } from "../screens/computer-screens.js";
 import {
@@ -369,6 +370,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
       homePath: string;
       providerRef?: string;
       providerKind?: ComputerRef["kind"];
+      resumeOnly?: boolean;
       size?: ComputerSize;
     },
     _context: AdapterContext,
@@ -405,6 +407,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
         if (!isSandboxGoneError(error)) throw error;
       }
     }
+    if (request.resumeOnly) throw new ComputerRecoveryRequiredError();
     const desktop = await this.createDesktop(
       remoteDesktopCreateOptions(request.botId, this.config.apiKey),
       create.size,

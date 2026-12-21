@@ -11,7 +11,7 @@ import {
   SandboxUnresponsiveError,
 } from "@rakazo/adapter-kit";
 import type { ComputerSize } from "@rakazo/contracts";
-import { COMPUTER_RECOVERY_REQUIRED_ERROR, TRIAL_COMPUTER_OVERLOADED } from "@rakazo/contracts";
+import { TRIAL_COMPUTER_OVERLOADED } from "@rakazo/contracts";
 import {
   abortableDelay,
   anySignal,
@@ -46,8 +46,10 @@ import {
   isLiveSuspending,
 } from "./computer-execution-lease.js";
 import {
+  ComputerRecoveryRequiredError,
   damageRecovery,
   failedProvision,
+  needsOriginalDisk,
   needsWorkspaceRestore,
   provisionRollback,
 } from "./computer-recovery.js";
@@ -107,17 +109,8 @@ const BOOT_WAIT_ATTEMPTS = 40;
 const BOOT_WAIT_MS = 250;
 const SUSPEND_WAIT_MS = 500;
 const RUNNING_CHECK_RETRY_MS = [250, 750];
-/**
- * A stop was not confirmed, or the system stayed damaged after its automatic recovery, so this
- * computer remains isolated until recovery.
- */
-export class ComputerRecoveryRequiredError extends Error {
-  constructor() {
-    super(COMPUTER_RECOVERY_REQUIRED_ERROR);
-    this.name = "ComputerRecoveryRequiredError";
-  }
-}
 
+export { ComputerRecoveryRequiredError } from "./computer-recovery.js";
 export { toComputerRef } from "./screens/computer-support.js";
 
 /**
@@ -332,6 +325,8 @@ export async function provisionComputer(
   if ((existing.state === "booting" && !usesTeamBootLease) || existing.state === "suspending") {
     existing = await waitForComputerReady(deps.prisma, computerId, context);
   }
+  const resumeOnly = needsOriginalDisk(existing);
+  if (resumeOnly && startKind !== existing.kind) throw new ComputerRecoveryRequiredError();
   // Team recovery uses the execution lease fence in the conditional claim below.
   // A waiting run's worker lease alone does not hold the computer.
   const staleSuspending =
@@ -467,6 +462,7 @@ export async function provisionComputer(
               homePath,
               providerRef: existing.providerRef ?? undefined,
               providerKind: existing.kind,
+              ...(resumeOnly && { resumeOnly }),
               // A save from an older release has no time; the provider keeps its own state then.
               savedAt:
                 existing.homeRevision === "empty"
@@ -505,6 +501,11 @@ export async function provisionComputer(
     // restored. Mark it as soon as the provider returns it, so a start that fails or dies after that
     // point leaves the row marked; a failed start records the mark even if this write did not land.
     const markReplacement = async (next: ComputerRef) => {
+      if (resumeOnly) {
+        if (next.fresh || next.providerRef !== existing.providerRef || next.kind !== existing.kind)
+          throw new ComputerRecoveryRequiredError();
+        return;
+      }
       if (
         reclaimStamp === null &&
         (next.fresh !== true ||
@@ -531,7 +532,8 @@ export async function provisionComputer(
         sandboxKindCapabilities(current.kind).serverHomeMount === "always"
       )
         throw new Error("Computer host changed while it was starting");
-      const restores = needsWorkspaceRestore(existing, current, reclaimStamp !== null);
+      const restores =
+        !resumeOnly && needsWorkspaceRestore(existing, current, reclaimStamp !== null);
       if (restores) {
         await onProgress?.("restoring");
         await restoreComputerWorkspace(deps.home, deps.sandbox, existing.homeKey, current, context);
@@ -657,6 +659,7 @@ export async function provisionComputer(
           kind: ref.kind,
           ownConnection: ref.ownConnection === true,
           restorePending: false,
+          ...(ref.kind === "instabox" && { homeBackupPendingAt: runningSince }),
           runningSince,
           ...sizing,
           ...(!reconnecting || pendingRevoke
@@ -727,7 +730,9 @@ export async function provisionComputer(
       error,
     });
     // The one automatic recovery was spent or failed, so this machine waits for Recover.
-    const damaged = recoverySpent && isSandboxDamagedError(error);
+    const damaged =
+      error instanceof ComputerRecoveryRequiredError ||
+      (recoverySpent && isSandboxDamagedError(error));
     const keepLive =
       reconnecting && !browserSetupPending && !(error instanceof ComputerConcurrencyLimitError);
     // A first start has no previous guest to displace. Park its partial download

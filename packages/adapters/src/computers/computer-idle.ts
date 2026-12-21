@@ -629,7 +629,11 @@ export async function sleepComputerIfIdle(
             ),
           }),
     },
-    data: { state: "suspending", updatedAt: checkpointedAt },
+    data: {
+      state: "suspending",
+      updatedAt: checkpointedAt,
+      ...(computer.kind === "instabox" && { homeBackupPendingAt: checkpointedAt }),
+    },
   });
   if (recorded.count !== 1) {
     logHold("suspension_claim_unavailable", "before_checkpoint");
@@ -653,12 +657,12 @@ export async function sleepComputerIfIdle(
     },
   };
 
+  let checkpoint: SuspensionCheckpoint = "unsaved";
   const clearGone = async () => {
-    // Nothing is left to checkpoint or stop. Retrying would fail the same way every idle
-    // window, so clear the dead ref and let the next use boot from the last saved revision.
+    const keepDisk = computer.kind === "instabox" && checkpoint !== "saved";
     const cleared = await deps.prisma.computer.updateMany({
       where: ownClaim,
-      data: stoppedComputer({ machine: "gone", control: "release" }),
+      data: stoppedComputer({ machine: keepDisk ? "kept" : "gone", control: "release" }),
     });
     if (cleared.count === 1) {
       await recordComputerRunEnd(deps.prisma, computer, "gone");
@@ -689,7 +693,6 @@ export async function sleepComputerIfIdle(
     if (!deferSleep(error, computer)) throw error;
     if (error instanceof WorkspaceTooLargeError) await announceUnsavedHome(deps, computer, error);
   };
-  let checkpoint: SuspensionCheckpoint = "unsaved";
   try {
     const revision = await checkpointComputerWorkspace(
       deps.home,
@@ -809,6 +812,7 @@ export async function sleepComputerIfIdle(
     data: {
       ...(await disk),
       state: "suspended",
+      ...(computer.kind === "instabox" && checkpoint === "saved" && { homeBackupPendingAt: null }),
       runningSince: null,
       ...(paused ? controlAfterPause(computer.controlLeaseId) : RELEASED_CONTROL),
     },
