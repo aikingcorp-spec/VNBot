@@ -22491,7 +22491,7 @@ msgstr "Số suất Founding đã đăng ký"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Compare plans"
-msgstr "So sánh gói"
+msgstr "So sánh các gói"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Ends on"
@@ -22515,8 +22515,29 @@ msgstr "Giá chưa gồm VAT (+{vat}%)."
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Pay by QR bank transfer. No automatic charges."
-msgstr "Thanh toán bằng QR chuyển khoản. Không tự động thu phí."
+msgstr "Quét mã QR để chuyển khoản. VNBot không tự động trừ tiền."
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Other ways to use VNBot"
 msgstr "Cách khác để dùng VNBot"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+#: apps/web/src/components/billing/PlanControls.tsx
+msgid "2 months free"
+msgstr "Tặng 2 tháng"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "2 months free + extra {extra}% off"
+msgstr "Tặng 2 tháng, giảm thêm {extra}% trên 10 tháng còn lại"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Yearly offer"
+msgstr "Ưu đãi gói năm"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Save {savings} compared with 12 monthly payments at list price"
+msgstr "Tiết kiệm {savings} so với 12 tháng theo giá niêm yết"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Founding price for the first {months} months"
+msgstr "Giá Founding trong {months} tháng đầu"

@@ -59,9 +59,7 @@ export function PricingBanner({
       </div>
       <header className="pricing-banner">
         <div>
-          {(banner?.lead || hasCountdown) && (
-            <p className="pricing-lead">{banner?.lead ?? t`Founding offer`}</p>
-          )}
+          {hasCountdown && <p className="pricing-lead">{banner?.lead ?? t`Founding offer`}</p>}
           <h1>{banner?.title ?? t`Choose your VNBot plan`}</h1>
           {banner?.subtitle && <p className="pricing-subtitle">{banner.subtitle}</p>}
           {hasCountdown && slots !== undefined && (
@@ -78,7 +76,7 @@ export function PricingBanner({
               </span>
             </div>
           )}
-          {(banner?.cta || hasCountdown) && (
+          {hasCountdown && (
             <Button className="pricing-banner-action" render={<a href="#prepaid-plan-options" />}>
               {banner?.cta ?? t`Compare plans`}
             </Button>
@@ -115,6 +113,7 @@ type ShowcasePaidPlan = {
   members?: number;
   storageGB?: number;
   total: number;
+  yearlyTotal?: number | null;
   badge?: string;
   sample?: boolean;
   action: (discount: ReactNode) => ReactNode;
@@ -146,7 +145,24 @@ export function PricingPlans({
   function values(getValue: (plan: ShowcasePaidPlan) => string | undefined) {
     return Object.fromEntries(plans.map((plan) => [plan.tier, getValue(plan)]));
   }
+  const yearlyOffers = values(({ tier, yearlyTotal }) => {
+    if (!yearlyTotal) return undefined;
+    const tenMonths = beforeTax(cloud.listMonthlyVnd[tier]) * 10;
+    const yearly = beforeTax(yearlyTotal);
+    const extra = Math.round(((tenMonths - yearly) * 100) / tenMonths);
+    if (extra < 0 || Math.round((tenMonths * (100 - extra)) / 100) !== yearly) return undefined;
+    return extra ? t`2 months free + extra ${extra}% off` : t`2 months free`;
+  });
   const rows: Row[] = [
+    ...(yearlyOffers.standard || yearlyOffers.pro
+      ? [
+          {
+            label: t`Yearly offer`,
+            values: yearlyOffers,
+            accent: ["standard", "pro"] as PaidTier[],
+          },
+        ]
+      : []),
     ...(custom?.rows ?? []),
     {
       label: t`Members`,
@@ -207,6 +223,7 @@ export function PricingPlans({
             ("badge" in plan ? plan.badge : undefined) ??
             copy?.badge ??
             (tier === "standard" ? t`Most popular` : undefined);
+          const savings = vnd(list - price);
           const monthly = interval === "year" ? price / 12 : price;
           const perDay = Math.floor(monthly / 30);
           // Round to thousands only where that stays within 10%, so a small price never shows 0đ.
@@ -248,6 +265,12 @@ export function PricingPlans({
                 </p>
                 <p className="pricing-note">
                   {!trial && t`≈ ${daily} per day`}
+                  {!trial && interval === "year" && list > price && (
+                    <span className="block">{t`Save ${savings} compared with 12 monthly payments at list price`}</span>
+                  )}
+                  {!trial && foundActive && months && list > price && (
+                    <span className="block">{t`Founding price for the first ${months} months`}</span>
+                  )}
                   {!trial && copy?.note && " "}
                   {copy?.note}
                 </p>
@@ -261,7 +284,7 @@ export function PricingPlans({
                 </span>
                 <strong>
                   <span className="pricing-meter" aria-hidden>
-                    {[1, 2, 3, 4].map((step) => (
+                    {[1, 2, 3, 4, 5, 6].map((step) => (
                       <i key={step} data-filled={step <= filled} />
                     ))}
                   </span>

@@ -70,7 +70,10 @@ const resources = z.object({
   computerHours: positive,
   storageGB: positive.max(1_000_000),
 });
-const paid = resources.extend({ monthlyVnd });
+const paid = resources.extend({
+  monthlyVnd,
+  annualExtraDiscountPercent: z.number().int().min(0).max(99).optional(),
+});
 const PrepaidConfigSchema = z.object({
   trial: resources.extend({ days: positive, referralDays: positive }),
   standard: paid,

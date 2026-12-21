@@ -156,7 +156,7 @@ export function ByokIntervalToggle({
         ) : null}
         {showcase && savings > 0 && (
           <Badge variant="secondary" className="pricing-save">
-            −{savings}%
+            {annualCents === 10 * monthlyCents ? <Trans>2 months free</Trans> : `−${savings}%`}
           </Badge>
         )}
         {!prepaid && savings > 0 ? <span className="text-success">−{savings}%</span> : null}
