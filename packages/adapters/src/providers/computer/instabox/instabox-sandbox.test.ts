@@ -278,10 +278,10 @@ describe("instabox computer sizes", () => {
   const sizeOf = (emulator: InstaboxEmulator, id: string) => emulator.computers.get(id)!.spec;
 
   it.each([
-    ["trial", 10, 2, 4096],
-    ["standard", 20, 4, 8192],
-    ["pro", 50, 4, 8192],
-  ] as const)("creates a %s computer with its plan disk", async (plan, diskGiB, vcpus, memMiB) => {
+    ["trial", 2, 4096],
+    ["standard", 4, 8192],
+    ["pro", 4, 8192],
+  ] as const)("uses the provider disk for a new %s computer", async (plan, vcpus, memMiB) => {
     const emulator = new InstaboxEmulator();
     const provider = emulatedInstabox(emulator).provider();
     const computer = await provider.provision(
@@ -293,7 +293,7 @@ describe("instabox computer sizes", () => {
       },
       ctx,
     );
-    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus, memMiB, diskGiB });
+    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus, memMiB });
   });
 
   it("starts a new computer at the plan's size, leaving standard to instabox's default", async () => {
@@ -339,7 +339,7 @@ describe("instabox computer sizes", () => {
     expect(emulator.computers.size).toBe(1);
   });
 
-  it("keeps the 20 GiB Standard disk when resuming on Pro with SDK 0.11.0", async () => {
+  it("reuses the existing machine when upgrading from Standard to Pro", async () => {
     const emulator = new InstaboxEmulator();
     const provider = emulatedInstabox(emulator).provider();
     const computer = await provider.provision(
@@ -358,7 +358,7 @@ describe("instabox computer sizes", () => {
       ctx,
     );
     expect(resumed).toMatchObject({ id: computer.id, fresh: false });
-    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus: 8, memMiB: 16384, diskGiB: 20 });
+    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus: 8, memMiB: 16384 });
   });
 
   it("moves a stopped computer to the plan's size when it starts again", async () => {
