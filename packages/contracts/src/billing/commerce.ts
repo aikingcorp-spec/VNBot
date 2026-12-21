@@ -24,6 +24,47 @@ const campaignFields = {
 };
 const positive = z.number().int().positive();
 const monthlyVnd = positive.max(100_000_000);
+const tierCopy = z.object({
+  badge: z.string().optional(),
+  tagline: z.string().optional(),
+  note: z.string().optional(),
+});
+const rowValue = z.union([z.string(), z.boolean()]).optional();
+export const pricingShowcaseSchema = z.object({
+  banner: z
+    .object({
+      lead: z.string().optional(),
+      title: z.string().optional(),
+      subtitle: z.string().optional(),
+      cta: z.string().optional(),
+      endsLabel: z.string().optional(),
+    })
+    .optional(),
+  tiers: z
+    .object({
+      trial: tierCopy.optional(),
+      standard: tierCopy.optional(),
+      pro: tierCopy.optional(),
+    })
+    .optional(),
+  rows: z
+    .array(
+      z.object({
+        group: z.string().optional(),
+        label: z.string(),
+        values: z.object({ trial: rowValue, standard: rowValue, pro: rowValue }),
+        accent: z.array(z.enum(["standard", "pro"])).optional(),
+      }),
+    )
+    .optional(),
+  comparison: z
+    .object({
+      text: z.string().optional(),
+      strike: z.string().optional(),
+      highlight: z.string().optional(),
+    })
+    .optional(),
+});
 const resources = z.object({
   computerAllowanceCents: positive,
   computerHours: positive,
@@ -70,6 +111,7 @@ export function prepaidTotal(base: number, vatRatePercent: number | undefined) {
 
 export const CommerceConfigSchema = z.object({
   prepaid: PrepaidConfigSchema.optional(),
+  showcase: pricingShowcaseSchema.optional(),
   benefits: z.array(BenefitItemSchema),
   launchOffers: z
     .array(
