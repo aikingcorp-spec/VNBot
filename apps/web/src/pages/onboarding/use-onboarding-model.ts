@@ -22,7 +22,7 @@ import type { ModelCatalogEntry } from "../../lib/models/model-auth";
 import { useModelOAuthSignIn } from "../../lib/models/use-model-oauth-signin";
 import { analyticsSurface } from "../../lib/platform/desktop";
 import { useSave } from "../../lib/query/query";
-import { rpc } from "../../lib/query/rpc";
+import { createSpaceRpc, rpc } from "../../lib/query/rpc";
 import { useModelConnectionForm } from "../model-settings/use-model-connection-form";
 
 /** The included-AI plan sits among the providers as the one choice that needs no account of its own. */
@@ -50,9 +50,16 @@ export function useOnboardingModel({
   onConnected: () => void;
 }) {
   const { t } = useLingui();
-  const { showPlans } = useBilling();
+  const { status, spaceId = null, showPlans } = useBilling();
+  const offerCredits = Boolean(
+    billingEnabled &&
+      status?.canManage &&
+      !status.prepaid &&
+      (status.creditPurchasesEnabled || (status.balanceUsd ?? 0) > 0),
+  );
   const [providerAuth, setProviderAuth] = useState<ModelProviderAuth | undefined>();
-  const [credits, setCredits] = useState(false);
+  const [creditSpaceId, setCreditSpaceId] = useState<string | null>();
+  const credits = offerCredits && creditSpaceId === spaceId;
   const [manualModelId, setManualModelId] = useState(false);
   const form = useModelConnectionForm({
     rpc,
@@ -182,7 +189,7 @@ export function useOnboardingModel({
             ),
         }),
       ),
-      ...(billingEnabled ? [{ value: CREDITS_OPTION, label: t`VNBot credits` }] : []),
+      ...(offerCredits ? [{ value: CREDITS_OPTION, label: t`VNBot credits` }] : []),
     ];
     const rest = popularModelProvidersFirst(
       providers
@@ -204,7 +211,7 @@ export function useOnboardingModel({
       (option) => option.label,
     );
     return { main, rest };
-  }, [billingEnabled, providers, t]);
+  }, [offerCredits, providers, t]);
   // Base UI Select.Value only resolves labels when Root gets `items`.
   const providerItems = useMemo(
     () => [...providerOptions.main, ...providerOptions.rest],
@@ -228,11 +235,11 @@ export function useOnboardingModel({
       cancelOAuthAttempt("replaced");
       setProvider("");
       setProviderAuth(undefined);
-      setCredits(true);
+      setCreditSpaceId(spaceId);
       setError(null);
       return;
     }
-    setCredits(false);
+    setCreditSpaceId(undefined);
     if (value.startsWith(ENDPOINT_PRESET_OPTION))
       selectProvider(OPENAI_COMPATIBLE_PROVIDER_ID, value.slice(ENDPOINT_PRESET_OPTION.length));
     else selectProvider(value);
@@ -269,13 +276,15 @@ export function useOnboardingModel({
   }
 
   async function fundWithCredits() {
+    if (!credits) return;
     setError(null);
     try {
-      await rpc.billing.selectFunding({ funding: "credits", surface: analyticsSurface() });
+      const billing = createSpaceRpc(spaceId).billing;
+      await billing.selectFunding({ funding: "credits", surface: analyticsSurface() });
       // With no credits yet, the choice is only made by buying some, and a member who already
       // has a plan never meets the paywall that would offer them. Choosing expires lapsed
       // credits, so only a status read after it says whether any are left.
-      if ((await rpc.billing.status()).funding === "credits") window.location.assign("/onboarding");
+      if ((await billing.status()).funding === "credits") window.location.assign("/onboarding");
       else showPlans();
     } catch {
       setError(t`Could not open billing`);
