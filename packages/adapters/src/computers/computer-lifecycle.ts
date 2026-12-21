@@ -501,18 +501,12 @@ export async function provisionComputer(
     // restored. Mark it as soon as the provider returns it, so a start that fails or dies after that
     // point leaves the row marked; a failed start records the mark even if this write did not land.
     const markReplacement = async (next: ComputerRef) => {
+      const sameDisk = next.providerRef === existing.providerRef && next.kind === existing.kind;
       if (resumeOnly) {
-        if (next.fresh || next.providerRef !== existing.providerRef || next.kind !== existing.kind)
-          throw new ComputerRecoveryRequiredError();
+        if (next.fresh || !sameDisk) throw new ComputerRecoveryRequiredError();
         return;
       }
-      if (
-        reclaimStamp === null &&
-        (next.fresh !== true ||
-          next.providerRef !== existing.providerRef ||
-          next.kind !== existing.kind)
-      )
-        return;
+      if (reclaimStamp === null && !(next.fresh === true && sameDisk)) return;
       incomplete = true;
       const claim = await deps.prisma.computer.updateMany({
         where: bootClaim,
@@ -659,7 +653,9 @@ export async function provisionComputer(
           kind: ref.kind,
           ownConnection: ref.ownConnection === true,
           restorePending: false,
-          ...(ref.kind === "instabox" && { homeBackupPendingAt: runningSince }),
+          ...(sandboxKindCapabilities(ref.kind).tracksHomeBackup && {
+            homeBackupPendingAt: runningSince,
+          }),
           runningSince,
           ...sizing,
           ...(!reconnecting || pendingRevoke

@@ -2,6 +2,7 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { ComputerState } from "@rakazo/contracts";
 import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
 import { RELEASED_CONTROL } from "@rakazo/core";
+import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 
 /**
  * A stop was not confirmed, or the system stayed damaged after its automatic recovery, so this
@@ -24,7 +25,7 @@ export function needsOriginalDisk(computer: {
   backupSkippedReason: string | null;
 }) {
   return (
-    computer.kind === "instabox" &&
+    sandboxKindCapabilities(computer.kind).tracksHomeBackup === true &&
     !!computer.providerRef &&
     !computer.restorePending &&
     (computer.state === "running" ||

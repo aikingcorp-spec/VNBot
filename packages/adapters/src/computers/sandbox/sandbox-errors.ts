@@ -1,4 +1,21 @@
+import {
+  SandboxProviderAccountError,
+  SandboxUnavailableError,
+  SandboxUnresponsiveError,
+} from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
+
+/**
+ * The machine itself does not answer or cannot start, as opposed to a provider rate limit or a
+ * provider account only the operator can fix.
+ */
+export function isUnreachableComputer(error: unknown): boolean {
+  return (
+    (error instanceof SandboxUnresponsiveError &&
+      !(error instanceof SandboxProviderAccountError)) ||
+    error instanceof SandboxUnavailableError
+  );
+}
 
 function hasCause(error: unknown, matches: (current: Error) => boolean): boolean {
   for (let current: unknown = error; current instanceof Error; current = current.cause) {

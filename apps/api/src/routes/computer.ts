@@ -327,6 +327,7 @@ export function computerRoutes(ctx: RouterContext) {
               gone = true;
             }
           }
+          const { tracksHomeBackup } = sandboxKindCapabilities(bot.computer.kind);
           const stopped = await deps.prisma.computer.updateMany({
             where: {
               id: bot.computer.id,
@@ -341,10 +342,10 @@ export function computerRoutes(ctx: RouterContext) {
                     ...controlAfterPause(controlLeaseId),
                   }
                 : stoppedComputer({
-                    machine: gone && (bot.computer.kind !== "instabox" || saved) ? "gone" : "kept",
+                    machine: gone && (!tracksHomeBackup || saved) ? "gone" : "kept",
                     control: "release",
                   })),
-              ...(bot.computer.kind === "instabox" &&
+              ...(tracksHomeBackup &&
                 bot.computer.state === "running" && {
                   homeBackupPendingAt: saved ? null : new Date(),
                 }),

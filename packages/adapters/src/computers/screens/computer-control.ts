@@ -6,6 +6,7 @@ import { recordComputerRunEnd } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { wakeRun } from "../../runs/wakeups/wake-run.js";
 import { isSandboxGoneError } from "../sandbox/sandbox-errors.js";
+import { sandboxKindCapabilities } from "../sandbox/sandbox-kind-capabilities.js";
 import { toComputerRef } from "./computer-support.js";
 
 // Who holds a computer's user control is decided in one place, next to the computer rows.
@@ -84,13 +85,12 @@ export async function revokeScreenControl(
         state: { notIn: ["booting", "suspending"] },
         ...(leaseId != null ? { controlLeaseId: leaseId } : {}),
       },
-      data:
-        computer.kind === "instabox"
-          ? {
-              ...stoppedComputer({ machine: "kept", control: "keep" }),
-              homeBackupPendingAt: new Date(),
-            }
-          : stoppedComputer({ machine: "gone", control: "keep" }),
+      data: sandboxKindCapabilities(computer.kind).tracksHomeBackup
+        ? {
+            ...stoppedComputer({ machine: "kept", control: "keep" }),
+            homeBackupPendingAt: new Date(),
+          }
+        : stoppedComputer({ machine: "gone", control: "keep" }),
     });
     if (cleared.count === 1) await recordComputerRunEnd(deps.prisma, computer, "gone");
   }

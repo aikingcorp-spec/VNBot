@@ -11,7 +11,6 @@ import {
   RetryJobLaterError,
   runJobKey,
   SandboxDiskTooLargeError,
-  SandboxProviderAccountError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
@@ -46,6 +45,7 @@ import {
   isSandboxDamagedError,
   isSandboxGoneError,
   isSandboxPausedError,
+  isUnreachableComputer,
 } from "./sandbox/sandbox-errors.js";
 import { sandboxKindCapabilities, sandboxKindsWhere } from "./sandbox/sandbox-kind-capabilities.js";
 import {
@@ -611,6 +611,7 @@ export async function sleepComputerIfIdle(
     return;
   }
 
+  const { tracksHomeBackup } = sandboxKindCapabilities(computer.kind);
   const checkpointedAt = new Date();
   const recorded = await deps.prisma.computer.updateMany({
     where: {
@@ -632,7 +633,7 @@ export async function sleepComputerIfIdle(
     data: {
       state: "suspending",
       updatedAt: checkpointedAt,
-      ...(computer.kind === "instabox" && { homeBackupPendingAt: checkpointedAt }),
+      ...(tracksHomeBackup && { homeBackupPendingAt: checkpointedAt }),
     },
   });
   if (recorded.count !== 1) {
@@ -659,7 +660,7 @@ export async function sleepComputerIfIdle(
 
   let checkpoint: SuspensionCheckpoint = "unsaved";
   const clearGone = async () => {
-    const keepDisk = computer.kind === "instabox" && checkpoint !== "saved";
+    const keepDisk = tracksHomeBackup && checkpoint !== "saved";
     const cleared = await deps.prisma.computer.updateMany({
       where: ownClaim,
       data: stoppedComputer({ machine: keepDisk ? "kept" : "gone", control: "release" }),
@@ -812,7 +813,7 @@ export async function sleepComputerIfIdle(
     data: {
       ...(await disk),
       state: "suspended",
-      ...(computer.kind === "instabox" && checkpoint === "saved" && { homeBackupPendingAt: null }),
+      ...(tracksHomeBackup && checkpoint === "saved" && { homeBackupPendingAt: null }),
       runningSince: null,
       ...(paused ? controlAfterPause(computer.controlLeaseId) : RELEASED_CONTROL),
     },
@@ -961,18 +962,6 @@ export async function announceUnsavedHome(
     computer,
     `computer-unsaved:${computer.id}:${computer.runningSince?.toISOString() ?? ""}:${computer.homeRevisionAt?.toISOString() ?? ""}:${error.limit}`,
     `${error.message}. It will keep running unsaved. Remove large files or files you no longer need so it can be saved.`,
-  );
-}
-
-/**
- * The machine itself does not answer or cannot start, as opposed to a provider rate limit or a
- * provider account only the operator can fix.
- */
-function isUnreachableComputer(error: unknown): boolean {
-  return (
-    (error instanceof SandboxUnresponsiveError &&
-      !(error instanceof SandboxProviderAccountError)) ||
-    error instanceof SandboxUnavailableError
   );
 }
 
