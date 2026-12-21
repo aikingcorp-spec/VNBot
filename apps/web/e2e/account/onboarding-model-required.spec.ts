@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { BillingStatus } from "@rakazo/contracts";
 import { captureScreenshot, signup } from "../helpers/helpers";
 
 test.afterEach(async ({ page }) => {
@@ -96,14 +97,36 @@ test("hosted compatible providers appear in onboarding and require a key", async
 test("Included AI is chosen like a provider, with nothing else to fill in", async ({
   page,
 }, testInfo) => {
-  await page.route("**/rpc/me", async (route) => {
+  await page.route("**/api/auth/capabilities", async (route) => {
     const response = await route.fetch();
-    const body = (await response.json()) as { json: Record<string, unknown> };
-    await route.fulfill({
-      response,
-      json: { json: { ...body.json, needsModel: true, billingEnabled: true } },
-    });
+    await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
   });
+  for (const path of ["me", "bootstrap"]) {
+    await page.route(`**/rpc/${path}`, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { json?: Record<string, unknown> };
+      const me = path === "me" ? body.json : body.json?.me;
+      if (me) Object.assign(me, { needsModel: true, billingEnabled: true });
+      await route.fulfill({ response, json: body });
+    });
+  }
+  const status: BillingStatus = {
+    access: true,
+    canManage: true,
+    creditPurchasesEnabled: true,
+    funding: null,
+    balanceUsd: 0,
+    trialAvailable: false,
+    trialDays: 0,
+    state: "active",
+    price: null,
+    seats: 1,
+    trialEndsAt: null,
+    currentPeriodEndsAt: null,
+    cancelAtPeriodEnd: false,
+    hasCustomer: true,
+  };
+  await page.route("**/rpc/billing/status", (route) => route.fulfill({ json: { json: status } }));
   let funding: unknown = null;
   await page.route("**/rpc/billing/selectFunding", async (route) => {
     funding = route.request().postDataJSON().json;
