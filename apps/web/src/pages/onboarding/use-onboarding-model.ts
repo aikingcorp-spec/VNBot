@@ -22,7 +22,7 @@ import type { ModelCatalogEntry } from "../../lib/models/model-auth";
 import { useModelOAuthSignIn } from "../../lib/models/use-model-oauth-signin";
 import { analyticsSurface } from "../../lib/platform/desktop";
 import { useSave } from "../../lib/query/query";
-import { createSpaceRpc, rpc } from "../../lib/query/rpc";
+import { rpc } from "../../lib/query/rpc";
 import { useModelConnectionForm } from "../model-settings/use-model-connection-form";
 
 /** The included-AI plan sits among the providers as the one choice that needs no account of its own. */
@@ -275,20 +275,24 @@ export function useOnboardingModel({
     connect.run(undefined);
   }
 
-  async function fundWithCredits() {
+  const funding = useSave({
+    spaceId,
+    save: async (_input: undefined, client) => {
+      await client.billing.selectFunding({ funding: "credits", surface: analyticsSurface() });
+      // Selecting funding expires lapsed credits. Read the resulting mode before opening plans.
+      return (await client.billing.status()).funding;
+    },
+    onSaved: (mode) => {
+      if (mode === "credits") window.location.assign("/onboarding");
+      else showPlans();
+    },
+    onFailed: () => setError(t`Could not open billing`),
+  });
+
+  function fundWithCredits() {
     if (!credits) return;
     setError(null);
-    try {
-      const billing = createSpaceRpc(spaceId).billing;
-      await billing.selectFunding({ funding: "credits", surface: analyticsSurface() });
-      // With no credits yet, the choice is only made by buying some, and a member who already
-      // has a plan never meets the paywall that would offer them. Choosing expires lapsed
-      // credits, so only a status read after it says whether any are left.
-      if ((await billing.status()).funding === "credits") window.location.assign("/onboarding");
-      else showPlans();
-    } catch {
-      setError(t`Could not open billing`);
-    }
+    funding.run(undefined);
   }
 
   function beginSelectedSubscriptionSignIn() {

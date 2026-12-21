@@ -58,9 +58,8 @@ vi.mock("../../lib/query/rpc", () => {
   return {
     selectedSpaceId: () => null,
     rpc,
-    createSpaceRpc: (id: string) =>
-      id === billing.spaceId ? { ...rpc, billing: billing.api } : rpc,
-    rpcForSpace: () => rpc,
+    createSpaceRpc: () => rpc,
+    rpcForSpace: (id: string) => (id === billing.spaceId ? { ...rpc, billing: billing.api } : rpc),
   };
 });
 
@@ -274,6 +273,26 @@ it("requires a new credit choice after switching billing spaces", async () => {
   expect(button("Continue").disabled).toBe(true);
   await act(async () => button("Continue").click());
   expect(billing.api.selectFunding).not.toHaveBeenCalled();
+});
+
+it.each([null, "credits"])("ignores late funding (%s) from the previous space", async (funding) => {
+  const pending = deferred<{ funding: string | null }>();
+  billing.api.status.mockReturnValueOnce(pending.promise);
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  const render = await renderBillingOnboarding();
+  const button = (text: string) =>
+    [...document.querySelectorAll("button")].find((each) => each.textContent === text)!;
+  await act(async () => button("VNBot credits").click());
+  await act(async () => button("Continue").click());
+  await act(async () => button("Continue").click());
+  expect(billing.api.selectFunding).toHaveBeenCalledOnce();
+  expect(billing.api.status).toHaveBeenCalledOnce();
+  billing.spaceId = "another-billing-space";
+  await render();
+  await act(async () => pending.resolve({ funding }));
+  expect(billing.showPlans).not.toHaveBeenCalled();
+  expect(assign).not.toHaveBeenCalled();
 });
 
 it.each([
