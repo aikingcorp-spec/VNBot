@@ -127,6 +127,7 @@ export const hostScreenMethods = {
 export interface HostScreenObservation {
   bundleId?: string;
   canWatch?: boolean;
+  canWatchText?: boolean;
   canFill?: boolean;
   navigateByName?: boolean;
   guideWindow?: string;
@@ -153,6 +154,7 @@ export type HostScreenScope = {
   botId: string;
   signal: AbortSignal;
   live?: boolean;
+  textOnly?: boolean;
   liveGrant?: string;
   pid?: number;
   fill?: (

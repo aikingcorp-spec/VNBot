@@ -39,6 +39,7 @@ import { createPointController } from "./point-controller.js";
 import { createPointOverlays } from "./point-overlays.js";
 import { closePointPermission, dragPointApp, openPointPermission } from "./point-permission.js";
 import { startPointTrigger } from "./point-trigger.js";
+import { windowsFrames } from "./windows-live-frames.js";
 
 if (process.platform === "linux")
   app.commandLine.appendSwitch("enable-features", "GlobalShortcutsPortal");
@@ -180,6 +181,8 @@ function registerPointAsk(deps: {
         noLink: true,
       });
       if (response !== 1 || win.isDestroyed() || !win.isVisible()) return false;
+      // Compile the local capture helper during voice setup, without requesting any pixels.
+      windowsFrames?.warm();
       return checkboxChecked ? "navigate" : true;
     },
     locked: () => powerMonitor.getSystemIdleState(1) === "locked",

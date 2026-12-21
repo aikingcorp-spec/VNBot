@@ -3,7 +3,7 @@ import { createPointBackend } from "../src/main/point-ask/point-backend.js";
 import { capturePointRegion } from "../src/main/point-ask/point-capture.js";
 import { acceptHit } from "../src/main/point-ask/point-target.js";
 
-import { windowsLiveFrames } from "../src/main/point-ask/windows-live-frames.js";
+import { windowsFrames } from "../src/main/point-ask/windows-live-frames.js";
 
 void app.whenReady().then(async () => {
   const ownPids = new Set([process.pid]);
@@ -53,9 +53,9 @@ void app.whenReady().then(async () => {
       console.log(`point-test ${result.ok ? "captured" : result.reason}`);
       if (!result.ok || !result.crop.startsWith("data:image/png")) return false;
       if (process.env.VNBOT_LIVE_WINDOW_FRAMES !== "1") return true;
-      if (!hit.window.windowId) return false;
+      if (!hit.window.windowId || !windowsFrames) return false;
       const start = performance.now();
-      for await (const frame of windowsLiveFrames(
+      for await (const frame of windowsFrames.watch(
         hit.window.pid,
         hit.window.windowId,
         AbortSignal.timeout(8000),

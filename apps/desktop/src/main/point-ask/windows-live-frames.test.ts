@@ -5,7 +5,9 @@ function fixture(title = "Board") {
   const events: string[] = [];
   const stop = vi.fn();
   let index = 0;
-  const watch = createWindowsFrames(() => ({
+  const warm = vi.fn();
+  const source = createWindowsFrames(() => ({
+    warm,
     stop,
     async request(message) {
       events.push(String(message.op));
@@ -19,7 +21,14 @@ function fixture(title = "Board") {
     },
   }));
   const controller = new AbortController();
-  return { events, controller, stop, stream: watch(41, "w-8", controller.signal) };
+  return {
+    events,
+    controller,
+    stop,
+    warm,
+    source,
+    stream: source.watch(41, "w-8", controller.signal),
+  };
 }
 
 it("skips encoding and OCR on an unchanged window and stops capturing on revocation", async () => {
@@ -43,4 +52,19 @@ it("discards a private window before requesting pixels or reading its text", asy
   expect((await stream.next()).done).toBe(true);
   expect(events).toEqual(["frame"]);
   expect(stop).toHaveBeenCalledOnce();
+});
+
+it("prepares OCR without capturing a window and shuts down after idle", async () => {
+  vi.useFakeTimers();
+  try {
+    const { source, events, warm, stop } = fixture();
+    source.warm();
+    expect(warm).toHaveBeenCalledOnce();
+    expect(events).toEqual([]);
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(stop).toHaveBeenCalledOnce();
+    expect(events).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

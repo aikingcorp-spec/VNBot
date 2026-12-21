@@ -499,6 +499,9 @@ export function createLineHelper(
     return started;
   }
   return {
+    warm() {
+      ensure();
+    },
     request(message: Record<string, unknown>, signal: AbortSignal) {
       return new Promise<Record<string, unknown>>((resolve, reject) => {
         if (signal.aborted) return reject(new Error("aborted"));

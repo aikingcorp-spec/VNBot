@@ -36,17 +36,21 @@ it.each([
       userDevices: {
         connected: async () => ({ deviceId: "laptop", platform: "win32", name: "Laptop" }),
         pairedSince: async () => new Date(0),
-        async *request(_: string, request: { method: string }) {
+        async *request(_: string, request: { method: string; textOnly?: boolean }) {
           requests.push(request.method);
           if (request.method === "screenCheck" || request.method === "screenSwitch") yield true;
           else if (request.method === "screenObserve")
             yield {
               tree: navigate ? '- [1] TabItem "Pinterest"' : '- [1] Button "Save"',
               navigateByName: navigate,
+              canWatchText: navigate && !requests.includes("screenSwitch"),
               treeComplete: true,
               snapshot: "test-snapshot",
             };
-          else yield { completed: 1 };
+          else if (request.method === "screenWatch") {
+            expect(request.textOnly).toBe(true);
+            yield "Summer garden";
+          } else yield { completed: 1 };
         },
       },
       realtime: { subscribe: async () => async () => {} },
@@ -108,6 +112,10 @@ it.each([
           type: "screen_context",
           text: expect.stringContaining("Pinterest"),
         });
+        expect(await next()).toMatchObject({
+          type: "screen_context",
+          text: expect.stringContaining("Summer garden"),
+        });
         client.send(
           JSON.stringify({
             type: "screen_tool",
@@ -120,13 +128,17 @@ it.each([
           id: "tab",
           text: JSON.stringify({ completed: 1 }),
         });
-        expect(requests).toEqual(["screenCheck", "screenObserve", "screenAct"]);
+        expect(requests).toEqual(["screenCheck", "screenObserve", "screenWatch", "screenAct"]);
         const switchCommand = JSON.stringify({ type: "switch_app", name: "chrome" });
         client.send(switchCommand);
         client.send(JSON.stringify({ type: "speech_started" }));
         expect(await next()).toMatchObject({ type: "speech_started" });
         expect(requests).not.toContain("screenSwitch");
         expect(await next()).toMatchObject({ type: "screen_context" });
+        expect(await next()).toMatchObject({
+          type: "screen_context",
+          text: expect.stringContaining("Summer garden"),
+        });
         client.send(switchCommand);
         expect(await next()).toEqual({ type: "highlight", label: "" });
         expect(await next()).toMatchObject({ type: "active_app", name: "chrome", changed: true });

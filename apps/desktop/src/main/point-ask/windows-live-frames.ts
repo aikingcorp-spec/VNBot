@@ -7,7 +7,18 @@ export function createWindowsFrames(start: () => LineHelper) {
   let helper: LineHelper | undefined;
   let active: AbortController | undefined;
   let idle: NodeJS.Timeout | undefined;
-  return async function* windowsLiveFrames(pid: number, windowId: string, signal: AbortSignal) {
+  function retire(source: LineHelper) {
+    clearTimeout(idle);
+    idle = setTimeout(() => source.stop(), 15000);
+    idle.unref();
+  }
+  function warm() {
+    if (active) return;
+    helper ??= start();
+    helper.warm();
+    retire(helper);
+  }
+  async function* watch(pid: number, windowId: string, signal: AbortSignal) {
     if (!/^w-[1-9]\d*$/.test(windowId) || signal.aborted) return;
     active?.abort();
     const session = new AbortController();
@@ -59,11 +70,14 @@ export function createWindowsFrames(start: () => LineHelper) {
       if (active === session) {
         active = undefined;
         // Keep the compiled helper warm between utterances. No capture while idle.
-        idle = setTimeout(() => source.stop(), 15000);
-        idle.unref();
+        retire(source);
       }
     }
-  };
+  }
+  return { warm, watch };
 }
 
-export const windowsLiveFrames = createWindowsFrames(windowsFrameHelper);
+export const windowsFrames =
+  process.platform === "win32" && process.env.VNBOT_LIVE_WINDOW_FRAMES === "1"
+    ? createWindowsFrames(windowsFrameHelper)
+    : undefined;

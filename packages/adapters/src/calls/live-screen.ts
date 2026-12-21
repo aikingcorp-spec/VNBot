@@ -122,6 +122,7 @@ const liveView = z.object({
   snapshot: z.string().min(1).max(512),
   treeComplete: z.boolean().optional(),
   canWatch: z.boolean().optional(),
+  canWatchText: z.boolean().optional(),
   canFill: z.boolean().optional(),
   navigateByName: z.boolean().optional(),
   guideWindow: z.string().max(4096).optional(),
@@ -312,7 +313,8 @@ export function liveScreenSession(input: {
     }
     view = { ...observation, rows: controlRows(tree) };
     const remaining = Math.floor(10_000 - (performance.now() - started));
-    if (observation.canWatch && observation.snapshot && input.image && remaining > 0) {
+    const supported = input.image ? observation.canWatch : observation.canWatchText;
+    if (supported && observation.snapshot && remaining > 0) {
       watching = new AbortController();
       const frames = deadlineSignal(remaining, AbortSignal.any([signal, watching.signal]));
       void watch(observation.snapshot, frames, input.image).catch((error: unknown) => {
@@ -326,10 +328,17 @@ export function liveScreenSession(input: {
     return { ...modelView(observation), selection };
   }
 
-  async function watch(snapshot: string, signal: AbortSignal, image: (jpeg: string) => void) {
+  async function watch(snapshot: string, signal: AbortSignal, image?: (jpeg: string) => void) {
     const frames = devices.request<string>(
       actor.userId,
-      { botId, app, method: "screenWatch", snapshot, liveGrant: input.target.liveGrant },
+      {
+        botId,
+        app,
+        method: "screenWatch",
+        snapshot,
+        liveGrant: input.target.liveGrant,
+        ...(!image ? { textOnly: true } : {}),
+      },
       signal,
       deviceId,
     );
@@ -337,15 +346,24 @@ export function liveScreenSession(input: {
       if (
         signal.aborted ||
         typeof frame !== "string" ||
-        frame.length > 700_000 ||
-        !frame.startsWith("/9j/")
+        (image
+          ? frame.length > 700_000 || !frame.startsWith("/9j/")
+          : !frame.trim() ||
+            frame.length > 2000 ||
+            frame.startsWith("/9j/") ||
+            looksLikeCredential(frame))
       )
         return;
       if (!(await input.authorize())) {
         if (!signal.aborted) input.refused(new LiveScreenDenied());
         return;
       }
-      if (!signal.aborted) image(frame);
+      if (signal.aborted) return;
+      if (image) image(frame);
+      else {
+        input.context(JSON.stringify({ app, revision, visibleText: frame }));
+        return;
+      }
     }
   }
 

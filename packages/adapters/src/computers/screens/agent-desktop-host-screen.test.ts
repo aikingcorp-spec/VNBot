@@ -502,3 +502,20 @@ it.each([
     HostScreenError,
   );
 });
+
+it("keeps the JPEG on Windows when Live asks for text from the selected window", async () => {
+  const { run } = cli();
+  const grant = { ...scope, live: true, liveGrant: "grant", pid: 41, windowId: "w-8" };
+  const screen = createAgentDesktopHostScreen({
+    run,
+    selfPid: 99,
+    async *watch() {
+      yield { jpeg: "/9j/local", title: "Notes", recognized: "Summer garden" };
+    },
+  });
+  const { snapshot, canWatchText } = await screen.observe(grant, "notepad");
+  expect(canWatchText).toBe(true);
+  expect(await frames(screen.watch!({ ...grant, snapshot, textOnly: true }, "notepad"))).toEqual([
+    "Summer garden",
+  ]);
+});

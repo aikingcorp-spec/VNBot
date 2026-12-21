@@ -113,7 +113,12 @@ export function createHostComputerRunner(options: {
         break;
       case "screenWatch": {
         const frames = screen().watch?.(
-          { ...scope, snapshot: input.snapshot, liveGrant: input.liveGrant },
+          {
+            ...scope,
+            snapshot: input.snapshot,
+            liveGrant: input.liveGrant,
+            textOnly: input.textOnly,
+          },
           input.app,
         );
         if (frames) yield* frames;

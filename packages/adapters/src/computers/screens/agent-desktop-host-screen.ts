@@ -390,7 +390,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
       tree,
       ...(live
         ? {
-            ...(options.watch && snapshot ? { canWatch: true } : {}),
+            ...(options.watch && snapshot ? { canWatch: true, canWatchText: true } : {}),
             treeComplete: treeComplete && !query,
             guideWindow: found.title ?? "",
             snapshot: screenSnapshot(found.windowId, snapshot),
@@ -509,6 +509,12 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
         checkLiveWindow(app, frame.title);
         if (looksLikeCredential(frame.title) || looksLikeCredential(frame.recognized))
           throw new HostScreenError(SENSITIVE_WINDOW_MESSAGE);
+        if (scope.textOnly) {
+          // A direct voice connection takes a single text supplement per observation.
+          const text = frame.recognized.trim().slice(0, 2000);
+          if (text) yield text;
+          return;
+        }
         yield frame.jpeg;
       }
     },
