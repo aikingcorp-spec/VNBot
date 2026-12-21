@@ -574,7 +574,13 @@ function TierChoice({
   );
   return (
     <>
-      {cloud && <PricingBanner cloud={cloud} seconds={seconds} account={account} />}
+      {cloud && (
+        <PricingBanner
+          cloud={cloud}
+          seconds={interval === "month" ? seconds : 0}
+          account={account}
+        />
+      )}
       <div
         className={cn(
           "flex flex-wrap items-end gap-3",
@@ -667,7 +673,7 @@ function TierChoice({
               cloud={cloud}
               interval={interval}
               foundActive={
-                deadline ? seconds > 0 : Boolean(interval === "month" && cloud.foundingMonths)
+                interval === "month" && (deadline ? seconds > 0 : Boolean(cloud.foundingMonths))
               }
               trialDays={trialDays}
               trialAction={
@@ -693,6 +699,7 @@ function TierChoice({
                     tier,
                     name: offer.name,
                     hours: offer.computerHours,
+                    yearlyTotal: sample ? undefined : offer.annualPriceCents,
                     members: offer.memberLimit,
                     storageGB:
                       offer.storageLimitBytes == null ? undefined : offer.storageLimitBytes / 1e9,

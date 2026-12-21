@@ -107,10 +107,10 @@ export async function prepaidPricing(
   const vatRatePercent = prepaidVatRate(config, now);
   const total = (base: number) => prepaidTotal(base, vatRatePercent);
   const amounts = (tier: "standard" | "pro") => {
-    const list = config[tier].monthlyVnd;
+    const { monthlyVnd: list, annualExtraDiscountPercent = 0 } = config[tier];
     return {
       monthlyAmount: total(Math.min(list, founding?.monthlyVnd[tier] ?? list)),
-      annualAmount: total(list * 10),
+      annualAmount: total(Math.round((list * 10 * (100 - annualExtraDiscountPercent)) / 100)),
     };
   };
   return {

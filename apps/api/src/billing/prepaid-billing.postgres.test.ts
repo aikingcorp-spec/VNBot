@@ -365,7 +365,8 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         prepaid: {
           trial: { ...resources, days: 12, referralDays: 4 },
           standard: { ...resources, monthlyVnd: 318_000 },
-          pro: { ...resources, monthlyVnd: 636_000 },
+          pro: { ...resources, monthlyVnd: 636_000, annualExtraDiscountPercent: 7 },
+          vatRates: [{ effectiveAt: "2000-01-01T00:00:00Z", ratePercent: 5 }],
           founding: {
             id: dir,
             endsAt,
@@ -380,6 +381,17 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     try {
       const buyer = await createTenant("showcase-buyer");
       const visitor = await createTenant("showcase-visitor");
+      for (const [tier, expected] of [
+        ["standard", 3_339_000],
+        ["pro", 6_210_540],
+      ] as const) {
+        const { actor } = await createTenant(`annual-${tier}`);
+        const quote = (await service.status(actor)).byokTiers?.find((t) => t.tier === tier);
+        expect(quote?.annualPriceCents).toBe(expected);
+        const order = await service.createOrder(actor, { tier, interval: "year" });
+        expect(order.amount).toBe(expected);
+        expect(order.foundingMonths).toBeUndefined();
+      }
       const status = async () => BillingStatusSchema.parse(await service.status(visitor.actor));
       expect((await status()).cloudPricing).toMatchObject({
         showcase,

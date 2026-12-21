@@ -579,6 +579,38 @@ it("shows the Founding clock, configured benefits and pre-tax prices", async () 
   container.remove();
 });
 
+it("explains each yearly offer and charges the chosen plan independently of Founding", async () => {
+  const { container, root } = await renderChoice({
+    ...cloudStatus,
+    canManage: true,
+    byokTiers: [
+      cloudStatus.byokTiers[0],
+      { ...cloudStatus.byokTiers[1], annualPriceCents: 6_210_540 },
+    ],
+  });
+  const yearly = [...container.querySelectorAll("button")].find((b) =>
+    b.textContent?.startsWith("Yearly"),
+  )!;
+  expect(yearly.textContent).toContain("2 months free");
+  expect(container.textContent?.match(/extra 7% off/g)).toHaveLength(1);
+  await settle(() => yearly.click());
+  expect([...container.querySelectorAll("[data-plan-price]")].map((e) => e.textContent)).toEqual([
+    "3.180.000đ",
+    "5.914.800đ",
+  ]);
+  expect(container.textContent).toContain("Save 1.717.200đ");
+  expect(container.textContent).not.toContain("Founding price");
+  billing.createOrder.mockResolvedValue({ id: "yearly-pro" });
+  await settle(() =>
+    [...container.querySelectorAll("button")]
+      .find((b) => b.textContent?.startsWith("Choose Pro"))!
+      .click(),
+  );
+  expect(billing.createOrder).toHaveBeenCalledWith({ tier: "pro", interval: "year" });
+  act(() => root.unmount());
+  container.remove();
+});
+
 it("shows trial, plan multipliers and real limits without showcase copy", async () => {
   const { container, root } = await renderChoice(cloudStatus);
   expect(
