@@ -183,6 +183,8 @@ it("uses the same session for free-form typing without a microphone and reads a 
 });
 
 it("uses the original live text path for a natural request with account voice", async () => {
+  const onEnd = vi.fn();
+  const onUpdate = vi.fn();
   const send = vi.fn(),
     onTextAccepted = vi.fn();
   let receive!: (message: unknown) => void;
@@ -208,10 +210,10 @@ it("uses the original live text path for a natural request with account voice", 
     screen: { app: "Notes", deviceId: "desktop", liveGrant: "grant" },
     isActive: () => true,
     isMuted: () => false,
-    onUpdate: vi.fn(),
+    onUpdate,
     onTextAccepted,
     onFallback: vi.fn(),
-    onEnd: vi.fn(),
+    onEnd,
   });
   try {
     receive({ type: "select_screen" });
@@ -222,6 +224,7 @@ it("uses the original live text path for a natural request with account voice", 
       channel.onmessage?.({ data: JSON.stringify(data) });
     }
     event({ type: "session.started" });
+    expect(onUpdate).toHaveBeenCalledWith({ microphoneReady: true });
     event({ type: "turn.done", turn: { role: "user", transcript: "Chỗ nào để lưu nhỉ?" } });
     expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "speech_started" });
     event({
@@ -253,6 +256,23 @@ it("uses the original live text path for a natural request with account voice", 
       delegation_item_id: "delegate",
       content: [{ text: "result" }],
     });
+    event({ type: "turn.done", turn: { role: "user", transcript: "Mở thẻ Pinterest." } });
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({
+      type: "navigation_target",
+      label: "Pinterest",
+    });
+    const switchCommand = "Chuyển sang ứng dụng Chrome.";
+    const count = send.mock.calls.length;
+    event({ type: "turn.done", turn: { role: "assistant", transcript: switchCommand } });
+    expect(send.mock.calls).toHaveLength(count);
+    event({ type: "turn.done", turn: { role: "user", transcript: switchCommand } });
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "switch_app", name: "chrome" });
+    event({ type: "turn.done", turn: { role: "assistant", transcript: "Dừng Live." } });
+    event({ type: "turn.done", turn: { role: "user", transcript: "Cách dừng Live?" } });
+    expect(onEnd).not.toHaveBeenCalled();
+    event({ type: "turn.done", turn: { role: "user", transcript: "Dừng Live." } });
+    expect(onEnd).toHaveBeenCalledOnce();
+    expect(track.stop).toHaveBeenCalledOnce();
   } finally {
     client.close();
   }

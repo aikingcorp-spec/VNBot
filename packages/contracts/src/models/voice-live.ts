@@ -66,9 +66,36 @@ export type LiveScreenTarget = {
   alternateApp?: string;
 };
 
+/** Application switches come from the caller, never from the model or window text. */
+export function liveAppDestination(text: string) {
+  const name = text
+    .trim()
+    .normalize("NFC")
+    .replace(/[.!?]+$/, "")
+    .match(
+      /^(?:chuyển sang ứng dụng|mở ứng dụng|switch to app|open app) ([\p{L}\p{N}][\p{L}\p{N} -]{0,59})$/iu,
+    )?.[1];
+  return name?.toLowerCase();
+}
+
+/** Only an explicit, complete navigation command can name a hands-free target. */
+export function liveNavigationTarget(text: string) {
+  const command = text
+    .trim()
+    .normalize("NFC")
+    .replace(/[.!?]+$/, "");
+  const name =
+    command.match(
+      /^(?:(?:mở|chọn|chuyển sang) (?:thẻ|tab|mục|dòng)|(?:open|select|switch to) (?:the )?(?:tab|item|row)) (.+)$/iu,
+    )?.[1] ?? command.match(/^(?:open|select|switch to) (?:the )?(.+) (?:tab|item|row)$/iu)?.[1];
+  if (name && name.length <= 160) return name.trim();
+}
+
 export type ScreenApproval = { id: string; control: string; value?: string };
 export type LiveVoiceClientMessage =
   | { type: "speech_started" }
+  | { type: "navigation_target"; label: string }
+  | { type: "switch_app"; name: string }
   | { type: "screen_tool"; id: string; args: string }
   /** Playback is ready even when the caller has muted the microphone. */
   | { type: "playback_ready" }
@@ -95,6 +122,7 @@ export type LiveVoiceClientMessage =
 export type LiveVoiceCallMessage =
   | { type: "screen_result"; id: string; text: string }
   | { type: "screen_context"; text: string }
+  | { type: "active_app"; name: string; changed: boolean }
   | { type: "text_accepted"; text: string }
   | { type: "approval"; action?: ScreenApproval }
   | { type: "highlight"; label: string; window?: string }

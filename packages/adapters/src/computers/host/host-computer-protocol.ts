@@ -7,7 +7,7 @@ import {
 } from "@rakazo/contracts";
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { z } from "zod";
-import { hostScreenMethods } from "../screens/host-screen.js";
+import { hostScreenMethods, hostWireActions } from "../screens/host-screen.js";
 
 export const HOST_COMPUTER_MAX_BYTES = 12 * 1024 * 1024;
 export const HOST_COMPUTER_MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -155,6 +155,16 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
     app: hostScreenMethods.screenObserve.app,
     liveGrant: z.string().min(1).max(64),
   }),
+  z.object({
+    ...base,
+    method: z.literal("screenSwitch"),
+    app: hostScreenMethods.screenObserve.app,
+    liveGrant: z.string().min(1).max(64),
+    destination: z
+      .string()
+      .max(60)
+      .regex(/^[\p{L}\p{N}][\p{L}\p{N} -]*$/u),
+  }),
   z.object({ ...base, method: z.literal("screenObserve"), ...hostScreenMethods.screenObserve }),
   z.object({
     ...base,
@@ -163,7 +173,12 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
     app: hostScreenMethods.screenObserve.app,
     snapshot: z.string().min(1).max(512),
   }),
-  z.object({ ...base, method: z.literal("screenAct"), ...hostScreenMethods.screenAct }),
+  z.object({
+    ...base,
+    method: z.literal("screenAct"),
+    ...hostScreenMethods.screenAct,
+    actions: hostWireActions,
+  }),
   z.object({
     ...base,
     method: z.literal("connectScreen"),

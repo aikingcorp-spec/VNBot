@@ -8,7 +8,17 @@ import { PointAskLayout } from "./point-ask-layout";
 import type { PointAsk } from "./use-point-ask";
 
 const startLive = vi.hoisted(() =>
-  vi.fn((_host: { screen: { selection: string } }) => ({ close: vi.fn() })),
+  vi.fn(
+    (_host: {
+      screen: { selection: string };
+      onUpdate: (patch: {
+        connectedAt?: number;
+        microphoneReady?: boolean;
+        caption?: string;
+        heard?: string;
+      }) => void;
+    }) => ({ close: vi.fn(), setMuted: vi.fn() }),
+  ),
 );
 vi.mock("../../../lib/calls/live-voice-client", () => ({ startLiveVoiceSession: startLive }));
 
@@ -187,8 +197,25 @@ it.each(["text", "region"] as const)(
       expect(startLive).toHaveBeenLastCalledWith(
         expect.objectContaining({ account: undefined, botId: "bot" }),
       );
+      const [session] = startLive.mock.calls.at(-1)!;
+      await act(async () => session.onUpdate({ connectedAt: 1, caption: "Previous answer" }));
+      const mic = host.querySelector<HTMLButtonElement>(".point-live-session button")!;
+      expect(mic.disabled).toBe(true);
+      expect(host.querySelector(".point-live-session input")).not.toBeNull();
+      await act(async () => session.onUpdate({ microphoneReady: true, heard: "Next question" }));
+      expect(host.textContent).not.toContain("Previous answer");
+      expect(mic.disabled).toBe(false);
+      await act(async () => mic.click());
+      expect(startLive.mock.results.at(-1)?.value.setMuted).toHaveBeenCalledWith(true);
       await show(false);
       expect(host.querySelector("textarea")?.value).toBe("unsent draft");
+      vi.stubGlobal("rakazoDesktop", { platform: "linux" });
+      await show(true);
+      const calls = shareWindow.mock.calls.length;
+      await clickLive();
+      expect(host.querySelector("[role=status]")?.textContent).toContain("Linux");
+      expect(host.querySelector("textarea")?.value).toBe("unsent draft");
+      expect(shareWindow).toHaveBeenCalledTimes(calls);
     } finally {
       await act(async () => root.unmount());
       host.remove();

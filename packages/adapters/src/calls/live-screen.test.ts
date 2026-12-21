@@ -112,6 +112,8 @@ function fixture(shareImages = false, actionError?: string, selection?: string) 
     snapshot: "private-token",
     treeComplete: true as boolean | undefined,
     canWatch: shareImages,
+    canFill: false,
+    navigateByName: false,
     image: { data: "pixels" },
   };
   const devices: UserDeviceGateway = {
@@ -127,6 +129,7 @@ function fixture(shareImages = false, actionError?: string, selection?: string) 
       expect([owner, id]).toEqual(["owner", "laptop"]);
       requests.push(request);
       if (request.method === "screenCheck") yield false as T;
+      else if (request.method === "screenSwitch") yield true as T;
       else if (request.method === "screenObserve") yield view as T;
       else if (request.method === "screenWatch") {
         yield "/9j/first" as T;
@@ -142,7 +145,8 @@ function fixture(shareImages = false, actionError?: string, selection?: string) 
   };
   const controller = new AbortController();
   const context = deferred<string>();
-  const authorize = vi.fn(async () => true);
+  const switched = vi.fn();
+  const authorize = vi.fn(async (_destination?: string) => true);
   const refused = vi.fn();
   const highlight = vi.fn();
   const session = liveScreenSession({
@@ -153,6 +157,7 @@ function fixture(shareImages = false, actionError?: string, selection?: string) 
     image,
     approval,
     signal: controller.signal,
+    switched,
     authorize,
     refused,
     highlight,
@@ -164,6 +169,7 @@ function fixture(shareImages = false, actionError?: string, selection?: string) 
     approval,
     view,
     highlight,
+    switched,
     session,
     controller,
     requests,
@@ -175,6 +181,49 @@ function fixture(shareImages = false, actionError?: string, selection?: string) 
   };
 }
 
+it("checks both apps and discards the previous selection and pending approval on switch", async () => {
+  const { session, switched, authorize, approval, requests, context } = fixture(
+    false,
+    undefined,
+    "Old selection",
+  );
+  session.begin();
+  await context.promise;
+  const pending = session.tool({ kind: "click", revision: 1, element: 1 });
+  expect(approval).toHaveBeenCalledOnce();
+  const change = session.switchApp("chrome");
+  const ready = deferred<void>();
+  session.begin(ready.resolve);
+  await change;
+  await pending;
+  await ready.promise;
+  expect(authorize).toHaveBeenCalledWith("chrome");
+  expect(switched).toHaveBeenCalledExactlyOnceWith("chrome", true);
+  expect(requests.map((r) => r.method)).toEqual(["screenObserve", "screenSwitch", "screenObserve"]);
+  expect(requests[2]).toMatchObject({ app: "chrome", liveGrant: "grant" });
+  expect(await session.tool({ kind: "click", element: 1, revision: 1 }, true)).not.toContain(
+    "Old selection",
+  );
+});
+
+it("reads the newly approved app without waiting for another utterance", async () => {
+  const { session, requests, context } = fixture(false, undefined, "Old selection");
+  await session.switchApp("chrome");
+  await vi.waitFor(() =>
+    expect(requests.at(-1)).toMatchObject({ method: "screenObserve", app: "chrome" }),
+  );
+  expect(JSON.parse(await context.promise)).toMatchObject({ app: "chrome", revision: 2 });
+  expect(requests).toHaveLength(2);
+});
+
+it("never transfers one app's approval to another", async () => {
+  const { session, switched, authorize, requests } = fixture();
+  authorize.mockImplementation(async (app) => !app);
+  await session.switchApp("chrome");
+  expect(switched).toHaveBeenCalledWith("Notes", false);
+  expect(requests).toHaveLength(0);
+});
+
 it("only guides to a label from the current view without clicking", async () => {
   const { session, context, highlight, requests } = fixture();
   session.begin();
@@ -184,6 +233,20 @@ it("only guides to a label from the current view without clicking", async () => 
   await session.tool({ kind: "highlight", revision: 1, label: "Green" });
   expect(highlight).toHaveBeenCalledExactlyOnceWith("Green", undefined);
   expect(requests).toHaveLength(1);
+});
+
+it.each([
+  ['- [1] Button "Lưu"\n- [2] Image "Lưu"', true],
+  ['- [1] Button "Lưu"', false],
+])("does not guide to an ambiguous or partial screen (%s)", async (tree, complete) => {
+  const { session, context, highlight, view } = fixture();
+  view.tree = tree;
+  view.treeComplete = complete;
+  session.begin();
+  await context.promise;
+  await session.preview("Nút Lưu ở đâu?");
+  await session.tool({ kind: "highlight", revision: 1, label: "Lưu" });
+  expect(highlight).not.toHaveBeenCalled();
 });
 
 it("matches decoded control names including quotes and backslashes", async () => {
@@ -209,6 +272,55 @@ it("rejects an oversized desktop tree before caching it or starting images", asy
 });
 
 const click = { kind: "click", element: 1, revision: 1 };
+
+it.each([
+  ["TabItem", "Mở thẻ Pinterest."],
+  ["ListItem", "Chọn mục Pinterest"],
+  ["AXRow", "Select the Pinterest row"],
+])("navigates once to a named %s after desktop consent", async (role, text) => {
+  const { session, context, requests, approval, view, finish } = fixture();
+  view.navigateByName = true;
+  view.tree = `- [1] ${role} "Pinterest"`;
+  session.begin();
+  session.transcript(text);
+  const shown = JSON.parse(await context.promise);
+  expect(shown).not.toHaveProperty("navigateByName");
+  finish.resolve();
+  await session.tool(click, true);
+  expect(approval).not.toHaveBeenCalled();
+  expect(requests.at(-1)).toMatchObject({
+    method: "screenAct",
+    actions: [{ kind: "click", element: 1 }],
+  });
+  const second = session.tool({ ...click, revision: 2 }, true);
+  expect(approval).toHaveBeenCalledOnce();
+  session.decide(approval.mock.calls[0]![0].id, false);
+  await second;
+  expect(requests).toHaveLength(2);
+});
+
+it.each([
+  ["Tab", false, "Mở thẻ Pinterest"],
+  ["Button", true, "Mở thẻ Pinterest"],
+  ["Link", true, "Mở thẻ Pinterest"],
+  ["Tab", true, "Đừng mở thẻ Pinterest"],
+  ["Tab", true, "Chọn mục Pinterest khác"],
+] as const)(
+  "keeps approval for %s with navigation=%s and request %s",
+  async (role, allowed, text) => {
+    const { session, context, view, approval, requests } = fixture();
+    view.navigateByName = allowed;
+    view.tree = `- [1] ${role} "Pinterest"`;
+    session.begin();
+    await context.promise;
+    session.transcript(text);
+    const action = session.tool(click, true);
+    expect(approval).toHaveBeenCalledOnce();
+    session.decide(approval.mock.calls[0]![0].id, false);
+    await action;
+    expect(requests).toHaveLength(1);
+  },
+);
 
 it("waits for the model and approval to open the earlier of two meetings, then uses the new view", async () => {
   const { session, context, requests, approval, view, finish, dispatch } = fixture();
@@ -577,6 +689,50 @@ it("rejects element numbers embedded in a label and old observations", async () 
   expect(approval).not.toHaveBeenCalled();
   expect(requests).toHaveLength(1);
 });
+
+it("does not accept hands-free permissions or conditional writes from the model", async () => {
+  const { session, view, context, approval, requests } = fixture();
+  view.canFill = true;
+  view.tree = '- [1] AXTextField "City"';
+  session.begin();
+  session.transcript("Nhập Hà Nội vào ô City");
+  await context.promise;
+  await session.tool({ kind: "fill", label: "City", value: "Hà Nội", revision: 1 }, true);
+  await session.tool(
+    { kind: "set", intent: "draft", element: 1, value: "Hà Nội", revision: 1 },
+    true,
+  );
+  expect(approval).not.toHaveBeenCalled();
+  expect(requests).toHaveLength(1);
+});
+
+it.each(["Nhập Hà Nội vào ô City.", "Type Hà Nội in the City field."])(
+  "keeps literal dictation conditional and asks before writing (%s)",
+  async (text) => {
+    const { session, view, context, approval, requests, dispatch, finish } = fixture();
+    view.canFill = true;
+    view.tree = '- [1] AXTextField "City"';
+    session.begin();
+    session.transcript(text);
+    await context.promise;
+    const proposed = { kind: "set", element: 1, revision: 1 };
+    await session.tool({ ...proposed, value: "Different" });
+    expect(approval).not.toHaveBeenCalled();
+    const action = session.tool({ ...proposed, value: "Hà Nội" });
+    const prompt = approval.mock.calls[0]?.[0];
+    expect(prompt).toMatchObject({ control: "City", value: "Hà Nội" });
+    expect(requests).toHaveLength(1);
+    session.decide(prompt.id, true);
+    await dispatch.promise;
+    expect(requests.at(-1)).toMatchObject({
+      snapshot: view.snapshot,
+      liveGrant: "grant",
+      actions: [{ kind: "fill", label: "City", value: "Hà Nội" }],
+    });
+    finish.resolve();
+    await action;
+  },
+);
 
 it("authorizes the proposed field value once and ignores repeated approvals", async () => {
   const { session, approval, requests, context, finish, dispatch } = fixture();

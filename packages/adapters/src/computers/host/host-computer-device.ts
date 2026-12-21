@@ -119,6 +119,7 @@ export function withHostComputerScreen(
       }
       if (
         request.method !== "screenCheck" &&
+        request.method !== "screenSwitch" &&
         request.method !== "screenObserve" &&
         request.method !== "screenAct" &&
         request.method !== "screenWatch"

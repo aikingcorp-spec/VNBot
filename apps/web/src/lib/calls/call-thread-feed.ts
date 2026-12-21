@@ -1,4 +1,4 @@
-import type { ProductEvent, ThreadSnapshot } from "@rakazo/contracts";
+import type { ProductEvent, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import {
   errorStatus,
   isRunTerminalEvent,
@@ -12,10 +12,12 @@ import {
   openLogoAvatarActivityFeed,
   webLogoAvatarActivity,
 } from "../bots/logo-avatar-activity.js";
-import { recheckSessionOnUnauthorized, rpc } from "../query/rpc.js";
+import type { RpcClient } from "../query/rpc.js";
+import { recheckSessionOnUnauthorized } from "../query/rpc.js";
 export function watchCallThread(
   botId: string,
   options: {
+    rpc: RpcClient;
     isCurrent: (controller: AbortController) => boolean;
     snapshot: () => ThreadSnapshot | null;
     commit: (snapshot: ThreadSnapshot | null) => ThreadSnapshot | null;
@@ -24,7 +26,7 @@ export function watchCallThread(
     onEvent: (event: ProductEvent) => void;
   },
 ) {
-  const { commit, endCallSignedOut, finishedRunIds } = options;
+  const { rpc, commit, endCallSignedOut, finishedRunIds } = options;
 
   const controller = new AbortController();
   const avatarSource = newLogoAvatarActivitySource();
@@ -93,4 +95,15 @@ export function runActive(snapshot: ThreadSnapshot | null) {
 /** One sentence after another, with a full stop only where the first has no ending of its own. */
 export function thenSay(first: string, next: string): string {
   return /[.!?…]["'”’)\]]*\s*$/.test(first) ? `${first.trimEnd()} ${next}` : `${first}. ${next}`;
+}
+
+/**
+ * A reply is only whole once its own run stopped. Speaking a message the run is
+ * still streaming clips it, and later updates of the same id never get a turn.
+ */
+export function replyFinished(thread: ThreadSnapshot | null, message: ThreadMessage) {
+  const run = thread?.activeRuns?.find((run) => run.id === message.runId) ?? thread?.run;
+  if (!run) return true;
+  if (message.runId && message.runId !== run.id) return true;
+  return !isRunWorking(run.status);
 }

@@ -42,6 +42,9 @@ const result = await build({
     "process.env.RAKAZO_DESKTOP_RELEASE": JSON.stringify(process.env.RAKAZO_DESKTOP_RELEASE ?? ""),
     // Self-hosted builds associated with their own passkey domain (see src/main/auth/passkeys.ts).
     "process.env.RAKAZO_PASSKEY_RP_ID": JSON.stringify(process.env.RAKAZO_PASSKEY_RP_ID ?? ""),
+    ...(process.env.VNBOT_CHANNEL === "staging" && process.env.VNBOT_LIVE_WINDOW_FRAMES === "1"
+      ? { "process.env.VNBOT_LIVE_WINDOW_FRAMES": '"1"' }
+      : {}),
     ...distribution,
     "process.env.RAKAZO_DESKTOP_PUSH": JSON.stringify(process.env.RAKAZO_DESKTOP_PUSH ?? ""),
   },

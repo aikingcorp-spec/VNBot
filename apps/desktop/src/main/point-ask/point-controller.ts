@@ -74,7 +74,7 @@ export type PointHost = {
   ownFrames(): Rect[];
   pointer(): Point;
   locked(): boolean;
-  confirmLive(app: string): Promise<boolean>;
+  confirmLive(app: string): Promise<boolean | "navigate">;
   enabled(): boolean;
   targetUrl(): string | null;
   backend(): PointBackend;
@@ -468,15 +468,10 @@ export function createPointController(host: PointHost) {
       window.length > 4096
     )
       return;
-    const pid = Number(pick.windowKey.split(":")[0]);
-    if (!Number.isSafeInteger(pid) || pid <= 0 || ownPids.has(pid)) return;
-    if (sharing?.target.pid !== pid || host.locked()) return;
+    if (!sharing || host.locked()) return;
+    const { pid } = sharing.target;
     lookup = new AbortController();
-    const signal = AbortSignal.any([
-      lookup.signal,
-      sharing.controller.signal,
-      deadlineSignal(1500),
-    ]);
+    const signal = AbortSignal.any([lookup.signal, sharing.target.signal, deadlineSignal(1500)]);
     const rect = await bestEffort(
       "point.highlight",
       backend.highlight(pid, label, signal, window, sharing.target.windowId),
@@ -706,8 +701,10 @@ export function createPointController(host: PointHost) {
       const windowId = platform === "win32" ? pick.windowKey.split(":")[2] : undefined;
       if (platform === "win32" && (!windowId || !/^w-[0-9]+$/.test(windowId))) return;
       confirming = true;
+      let permission: boolean | "navigate";
       try {
-        if (!(await host.confirmLive(pick.source.app))) return;
+        permission = await host.confirmLive(pick.source.app);
+        if (!permission) return;
       } finally {
         confirming = false;
       }
@@ -724,14 +721,45 @@ export function createPointController(host: PointHost) {
       )
         return;
       const controller = new AbortController();
+      const target: LiveWindowTarget = {
+        appId: pick.windowKey.split(":")[1]!,
+        pid,
+        windowId,
+        signal: controller.signal,
+        application: backend?.application,
+        fill: backend?.fill,
+        navigateByName: permission === "navigate",
+      };
+      const switchApp = backend?.switchApp;
+      if (platform === "win32" && target.navigateByName && switchApp) {
+        let window = new AbortController();
+        target.signal = AbortSignal.any([controller.signal, window.signal]);
+        target.switchApp = async (name, signal) => {
+          if (host.locked() || target.signal.aborted || signal.aborted) return false;
+          const previous = window;
+          const next = await switchApp(name, AbortSignal.any([signal, target.signal]));
+          if (
+            !next ||
+            previous !== window ||
+            signal.aborted ||
+            target.signal.aborted ||
+            ownPids.has(next.pid) ||
+            host.locked() ||
+            sharing?.target !== target
+          )
+            return false;
+          previous.abort();
+          clearGuide();
+          window = new AbortController();
+          Object.assign(target, next, {
+            signal: AbortSignal.any([controller.signal, window.signal]),
+          });
+          render();
+          return true;
+        };
+      }
       sharing = {
-        target: {
-          appId: pick.windowKey.split(":")[1]!,
-          pid,
-          windowId,
-          signal: controller.signal,
-          application: backend?.application,
-        },
+        target,
         grant: randomUUID(),
         controller,
       };

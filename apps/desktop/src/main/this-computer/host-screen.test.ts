@@ -117,6 +117,11 @@ describe("desktop screen", () => {
     await expect(
       screen.act({ ...expired, snapshot: "old" }, "Notes", [{ kind: "click", element: 1 }]),
     ).rejects.toThrow(HostScreenError);
+    await expect(
+      screen.act({ ...expired, snapshot: "old" }, "Notes", [
+        { kind: "fill", label: "City", value: "Hà Nội" },
+      ]),
+    ).rejects.toThrow(HostScreenError);
     expect(driver).not.toHaveBeenCalled();
   });
 

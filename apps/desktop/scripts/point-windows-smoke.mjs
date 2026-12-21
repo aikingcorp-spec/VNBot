@@ -33,7 +33,9 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: null });
-  await page.setContent("<title>VNBot selection test</title><main>Test page</main>");
+  await page.setContent(
+    "<title>VNBot selection test</title><main style='font: bold 64px Arial'>Pineapple</main>",
+  );
   await page.bringToFront();
   const child = spawn(electron, [entry, `--user-data-dir=${profile}`], {
     cwd: root,
@@ -42,7 +44,7 @@ try {
   });
   child.stdout.setEncoding("utf8").on("data", (chunk) => {
     for (const line of chunk.split(/\r?\n/)) {
-      if (/^point-test [a-z-]+$/.test(line)) console.log(line);
+      if (/^point-test (?:[a-z-]+|first-frame-ms \d+)$/.test(line)) console.log(line);
     }
   });
   const [code] = await once(child, "close");

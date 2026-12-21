@@ -71,6 +71,21 @@ describe("native helper line protocol", () => {
     await expect(pending).resolves.toMatchObject({ name: "€" });
   });
 
+  it("stops an interrupted field write before another app can use the helper", async () => {
+    const { helper, started } = fakeHelper(() => null);
+    const controller = new AbortController();
+    const pending = helperBackend(helper, null).fill!(
+      42,
+      8,
+      "Supplier",
+      "Birch",
+      controller.signal,
+    );
+    controller.abort();
+    await expect(pending).rejects.toThrow();
+    expect(started[0]?.killed).toBe(true);
+  });
+
   it("keeps the helper when an aborted request answers late, and kills one that stays stuck", async () => {
     vi.useFakeTimers();
     const { helper, started } = fakeHelper((request) =>
@@ -251,6 +266,41 @@ describe("helper backend scaling", () => {
     await expect(backend.hit({ x: 0, y: 0 }, new AbortController().signal)).resolves.toEqual({
       status: "error",
     });
+  });
+
+  it("activates only the matched Windows window and refuses private or mismatched results", async () => {
+    const window = {
+      pid: 42,
+      appId: "chrome",
+      app: "Chrome",
+      windowId: "w-18",
+      title: "Pinterest",
+      frame: { x: 0, y: 0, width: 500, height: 400 },
+    };
+    const { helper, started } = fakeHelper(({ op }) =>
+      op === "findApp" ? { status: "ok", window, chain: [] } : { status: "ok" },
+    );
+    const ownPids = new Set<number>();
+    const backend = helperBackend(helper, scaled(1), ownPids);
+    const signal = new AbortController().signal;
+    expect(await backend.switchApp!("chrome", signal)).toEqual({
+      pid: 42,
+      appId: "chrome",
+      windowId: "w-18",
+    });
+    expect(started[0]!.requests.at(-1)).toMatchObject({
+      op: "activateApp",
+      pid: 42,
+      windowId: "w-18",
+    });
+    expect(await backend.switchApp!("notepad", signal)).toBeUndefined();
+    ownPids.add(42);
+    expect(await backend.switchApp!("chrome", signal)).toBeUndefined();
+    ownPids.clear();
+    window.title = "Bank - Google Chrome (Incognito)";
+    expect(await backend.switchApp!("chrome", signal)).toBeUndefined();
+    expect(started[0]!.requests.filter((x) => x.op === "activateApp")).toHaveLength(1);
+    backend.stop();
   });
 
   it("keeps the first Windows pick alive while PowerShell is compiling the helper", async () => {

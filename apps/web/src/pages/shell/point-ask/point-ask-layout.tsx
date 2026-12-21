@@ -83,7 +83,8 @@ export function PointAskLayout({
   const composing = state.phase !== "panel";
   const contentRef = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
-  const inset = pointAskFrameInset(desktopBridge()?.platform ?? "");
+  const platform = desktopBridge()?.platform ?? "";
+  const inset = pointAskFrameInset(platform);
   const framed = inset > 0;
   const edge = framed ? "point-lift" : "point-edge";
 
@@ -155,6 +156,10 @@ export function PointAskLayout({
   if (composing) {
     const vi = i18n.locale === "vi";
     function liveHint() {
+      if (platform === "linux")
+        return vi
+          ? "Linux chưa hỗ trợ điều khiển màn hình qua Live. Bạn vẫn có thể nhập câu hỏi."
+          : "Live screen control isn’t available on Linux yet. You can still type a question.";
       if (!active || state.botId !== active.id)
         return vi ? "Chọn bot để gọi Live." : "Select a bot for Live.";
       if (pointAsk.liveBlock === "disabled")

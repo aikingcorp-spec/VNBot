@@ -85,13 +85,9 @@ vi.mock("./tts.js", () => ({
   },
 }));
 
-vi.mock("../query/rpc.js", () => ({
-  recheckSessionOnUnauthorized: vi.fn(),
-  selectedSpaceId: () => null,
-  createSpaceRpc: () => ({
+vi.mock("../query/rpc.js", () => {
+  const client = {
     aiConsent: { status: vi.fn().mockRejectedValue(new Error("offline")) },
-  }),
-  rpc: {
     voice: {
       realtime: {
         connect: vi.fn(async () => ({ answer: "fixture-answer" })),
@@ -107,8 +103,14 @@ vi.mock("../query/rpc.js", () => ({
       send: vi.fn(),
       subscribe: vi.fn(),
     },
-  },
-}));
+  };
+  return {
+    rpc: client,
+    createSpaceRpc: () => client,
+    selectedSpaceId: () => null,
+    recheckSessionOnUnauthorized: vi.fn(),
+  };
+});
 
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("@rakazo/ui-web", () => ({ toast: { error: toastError } }));
@@ -556,6 +558,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "current-reply",
         callId: expect.any(String),
+        spaceId: null,
       });
       expect(getSnapshot()?.exchanges).toEqual([
         { role: "user", text: "continue the current task" },
@@ -655,6 +658,7 @@ describe("call session", () => {
       botId: "call-bot",
       messageId: "current",
       callId: expect.any(String),
+      spaceId: null,
     });
   });
 
@@ -1795,6 +1799,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "progress:run-1",
         callId: expect.any(String),
+        spaceId: null,
       });
       expect(speak).not.toHaveBeenCalled();
       expect(getSnapshot()?.exchanges.at(-1)).toEqual({ role: "bot", text: "Booked for Friday." });
@@ -1825,6 +1830,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "progress:run-1",
         callId: expect.any(String),
+        spaceId: null,
       });
       expect(getSnapshot()?.exchanges.at(-1)).toEqual({
         role: "bot",
@@ -2616,6 +2622,7 @@ describe("answered incoming call", () => {
     expect(speak).toHaveBeenCalledWith("You missed my reminders, so I'm calling.", {
       botId: "call-bot",
       callId: "bot-call-1",
+      spaceId: null,
     });
     expect(listen).not.toHaveBeenCalled();
     expect(getSnapshot()?.exchanges).toEqual([

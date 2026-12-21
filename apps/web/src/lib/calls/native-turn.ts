@@ -1,4 +1,4 @@
-import type { ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import type { ThreadSnapshot } from "@rakazo/contracts";
 import type { createCallSendTracker } from "@rakazo/core";
 import {
   callClientNonce,
@@ -8,8 +8,9 @@ import {
   speechFromBlocks,
 } from "@rakazo/core";
 import type { NativeVoice } from "../native-voice.js";
-import { rpc } from "../query/rpc.js";
+import type { RpcClient } from "../query/rpc.js";
 import { set } from "./call-state";
+import { replyFinished } from "./call-thread-feed";
 
 export const nativePending = new Map<string, { runId: string | null; seen: Set<string> }>();
 
@@ -17,6 +18,7 @@ export async function delegateNativeTurn(
   id: string,
   text: string,
   {
+    rpc,
     isCurrent,
     load,
     voice,
@@ -24,6 +26,7 @@ export async function delegateNativeTurn(
     activeCallId,
     callSends,
   }: {
+    rpc: RpcClient;
     isCurrent: () => boolean;
     load: () => Promise<ThreadSnapshot | null>;
     voice: NativeVoice;
@@ -90,7 +93,6 @@ export function replyToNativeTurns(
   native: NativeVoice,
   thread: ThreadSnapshot | null,
   finishedRunIds: ReadonlySet<string>,
-  replyFinished: (message: ThreadMessage) => boolean,
 ) {
   for (const [id, pending] of nativePending) {
     if (!pending.runId) continue;
@@ -100,7 +102,7 @@ export function replyToNativeTurns(
         message.runId === pending.runId &&
         !message.id.startsWith("progress:") &&
         !pending.seen.has(message.id) &&
-        replyFinished(message),
+        replyFinished(thread, message),
     );
     if (reply) {
       const text = speechFromBlocks(reply.blocks);

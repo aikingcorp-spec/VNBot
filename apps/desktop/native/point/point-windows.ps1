@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][int]$OwnPid)
+param([Parameter(Mandatory = $true)][int]$OwnPid, [switch]$LiveFrames)
 
 $ErrorActionPreference = "Stop"
 [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -242,6 +242,8 @@ public static class RakazoPoint {
       if (op == "hit") Hit(reply, Convert.ToInt32(request["x"]), Convert.ToInt32(request["y"]), ownPid);
       else if (op == "highlight") Highlight(reply, Convert.ToInt32(request["pid"]), Convert.ToString(request["label"]), Convert.ToString(request["window"]), Convert.ToString(request["windowId"]), ownPid);
       else if (op == "windows") ListWindows(reply, request, ownPid);
+      else if (op == "findApp") FindApp(reply, Convert.ToString(request["name"]), ownPid);
+      else if (op == "activateApp") ActivateApp(reply, Convert.ToString(request["windowId"]), Convert.ToInt32(request["pid"]), ownPid);
       else if (op == "front") Front(reply, ownPid);
       else if (op == "restore") Restore(reply);
       else reply["status"] = "unsupported";
@@ -326,6 +328,42 @@ public static class RakazoPoint {
     }
   }
 
+  // Resolve only a single visible window of an already running executable.
+  static void FindApp(Dictionary<string, object> reply, string name, int ownPid) {
+    reply["status"] = "none";
+    Dictionary<string, object> match = null;
+    foreach (var pair in Windows(ownPid)) {
+      if (ClickThrough(pair.Key)) continue;
+      uint pid;
+      GetWindowThreadProcessId(pair.Key, out pid);
+      if (pid == 0) continue;
+      try {
+        using (var process = Process.GetProcessById((int)pid)) {
+          if (!string.Equals(process.ProcessName, name, StringComparison.OrdinalIgnoreCase)) continue;
+        }
+        if (match != null) return;
+        match = WindowInfo(pair.Key, pid, pair.Value);
+      } catch (ArgumentException) { continue; }
+    }
+    if (match == null || Locked()) return;
+    reply["window"] = match;
+    reply["chain"] = new object[0];
+    reply["status"] = "ok";
+  }
+
+  static void ActivateApp(Dictionary<string, object> reply, string id, int target, int ownPid) {
+    reply["status"] = "none";
+    foreach (var pair in Windows(ownPid)) {
+      if ("w-" + pair.Key.ToInt64() != id || ClickThrough(pair.Key)) continue;
+      uint pid;
+      GetWindowThreadProcessId(pair.Key, out pid);
+      if ((int)pid != target || Locked()) return;
+      if (FocusWindow(pair.Key) && GetForegroundWindow() == pair.Key)
+        reply["status"] = "ok";
+      return;
+    }
+  }
+
   static void Front(Dictionary<string, object> reply, int ownPid) {
     IntPtr front = GetForegroundWindow();
     uint pid;
@@ -338,11 +376,15 @@ public static class RakazoPoint {
     IntPtr target = remembered;
     remembered = IntPtr.Zero;
     if (target == IntPtr.Zero || !IsWindow(target) || IsIconic(target)) { reply["status"] = "none"; return; }
+    reply["status"] = FocusWindow(target) ? "ok" : "error";
+  }
+
+  static bool FocusWindow(IntPtr target) {
     uint pid;
     uint front = GetWindowThreadProcessId(GetForegroundWindow(), out pid);
     uint own = GetCurrentThreadId();
     bool attached = front != 0 && front != own && AttachThreadInput(own, front, true);
-    try { reply["status"] = SetForegroundWindow(target) ? "ok" : "error"; }
+    try { return SetForegroundWindow(target); }
     finally { if (attached) AttachThreadInput(own, front, false); }
   }
 
@@ -355,6 +397,18 @@ public static class RakazoPoint {
       }
     } catch (ElementNotAvailableException) { return true; }
     return false;
+  }
+
+  public static string LiveTitle(long handle, int expected, int own) {
+    IntPtr window = new IntPtr(handle);
+    RECT rect;
+    uint pid;
+    if (expected <= 0 || expected == own || Locked() || !Shown(window, out rect) ||
+        GetWindowThreadProcessId(window, out pid) == 0 || pid != expected || Guarded(window, rect))
+      throw new InvalidOperationException();
+    var title = new StringBuilder(4096);
+    if (GetWindowText(window, title, title.Capacity) >= title.Capacity - 1) throw new InvalidOperationException();
+    return title.ToString();
   }
 
   static void ListWindows(Dictionary<string, object> reply, Dictionary<string, object> request, int ownPid) {
@@ -378,6 +432,120 @@ public static class RakazoPoint {
   }
 }
 "@
+
+# Separate process so a slow window or OCR never holds up picking or stopping Live.
+if ($LiveFrames) {
+  Add-Type -AssemblyName System.Drawing, System.Runtime.WindowsRuntime
+  Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+public static class LiveCapture {
+  [StructLayout(LayoutKind.Sequential)] struct Bounds { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out Bounds rect);
+  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
+  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+  public static Bitmap Capture(long handle) {
+    var window = new IntPtr(handle);
+    Bounds r;
+    if (SetThreadDpiAwarenessContext(new IntPtr(-4)) == IntPtr.Zero || !GetWindowRect(window, out r))
+      throw new InvalidOperationException();
+    int width = r.Right - r.Left, height = r.Bottom - r.Top;
+    if (width <= 0 || height <= 0 || (long)width * height > 16000000) throw new InvalidOperationException();
+    using (var full = new Bitmap(width, height, PixelFormat.Format24bppRgb)) {
+      using (var graphics = Graphics.FromImage(full)) {
+        var dc = graphics.GetHdc();
+        try {
+          // PW_RENDERFULLCONTENT. Never fall back to copying the desktop.
+          if (!PrintWindow(window, dc, 2)) throw new InvalidOperationException();
+        } finally { graphics.ReleaseHdc(dc); }
+      }
+      double scale = Math.Min(1.0, 1280.0 / Math.Max(width, height));
+      return new Bitmap(full, Math.Max(1, (int)(width * scale)), Math.Max(1, (int)(height * scale)));
+    }
+  }
+
+  public static string Preview(Bitmap frame) {
+    using (var small = new Bitmap(frame, 96, 60)) {
+      var gray = new byte[96 * 60];
+      for (int y = 0; y < 60; y++) for (int x = 0; x < 96; x++) {
+        var c = small.GetPixel(x, y);
+        gray[y * 96 + x] = (byte)((299 * c.R + 587 * c.G + 114 * c.B + 500) / 1000);
+      }
+      return Convert.ToBase64String(gray);
+    }
+  }
+
+  public static byte[] Encode(Bitmap frame) {
+    using (var output = new MemoryStream()) {
+      frame.Save(output, ImageFormat.Jpeg);
+      if (output.Length > 525000) throw new InvalidOperationException();
+      return output.ToArray();
+    }
+  }
+}
+"@
+  $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
+  $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType=WindowsRuntime]
+  $null = [Windows.Graphics.Imaging.SoftwareBitmap, Windows.Foundation, ContentType=WindowsRuntime]
+  $null = [Windows.Media.Ocr.OcrResult, Windows.Foundation, ContentType=WindowsRuntime]
+  $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+  if ($null -eq $engine) { exit 0 }
+  $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+    $_.Name -eq "AsTask" -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and
+    $_.GetGenericArguments().Count -eq 1
+  } | Select-Object -First 1
+  function Wait-LiveResult($operation, $type) {
+    $task = $asTask.MakeGenericMethod($type).Invoke($null, @($operation))
+    return $task.GetAwaiter().GetResult()
+  }
+  function Read-LiveText([byte[]]$bytes) {
+    $memory = [System.IO.MemoryStream]::new($bytes)
+    $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($memory)
+    try {
+      $decoder = Wait-LiveResult ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+      $bitmap = Wait-LiveResult ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+      try {
+        $result = Wait-LiveResult ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+        return $result.Text
+      } finally { $bitmap.Dispose() }
+    } finally { $stream.Dispose(); $memory.Dispose() }
+  }
+  while ($null -ne ($line = [Console]::In.ReadLine())) {
+    $request = ConvertFrom-Json -InputObject $line
+    $handle = [long]$request.handle
+    $owner = [int]$request.owner
+    $title = [RakazoPoint]::LiveTitle($handle, $owner, $OwnPid)
+    $frame = [LiveCapture]::Capture($handle)
+    try {
+      $preview = @{id=$request.id; gray=[LiveCapture]::Preview($frame); title=$title}
+      [Console]::Out.WriteLine((ConvertTo-Json -Compress -InputObject $preview))
+      [Console]::Out.Flush()
+      $next = [Console]::In.ReadLine()
+      if ($null -eq $next) { exit 0 }
+      $decision = ConvertFrom-Json -InputObject $next
+      if ($decision.frame -ne $request.id) { exit 0 }
+      $reply = @{id=$decision.id}
+      if ($decision.op -eq "recognize") {
+        $bytes = [LiveCapture]::Encode($frame)
+        $recognized = Read-LiveText $bytes
+        if ($null -eq $recognized -or $recognized.Length -gt 40000 -or
+            [RakazoPoint]::LiveTitle($handle, $owner, $OwnPid) -cne $title) { exit 0 }
+        $reply.recognized = $recognized
+        $reply.jpeg = [Convert]::ToBase64String($bytes)
+      }
+      [Console]::Out.WriteLine((ConvertTo-Json -Compress -InputObject $reply))
+      [Console]::Out.Flush()
+    } finally {
+      $frame.Dispose()
+      $preview = $reply = $bytes = $title = $recognized = $null
+    }
+  }
+  exit 0
+}
 
 while ($null -ne ($line = [Console]::In.ReadLine())) {
   if ($line.Length -gt 4096) { continue }

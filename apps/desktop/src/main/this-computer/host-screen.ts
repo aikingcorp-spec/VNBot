@@ -11,7 +11,11 @@ import {
 } from "@rakazo/adapters/agent-desktop-host-screen";
 import type { CuaHostScreenOptions } from "@rakazo/adapters/cua-host-screen";
 import { createCuaHostScreen, cuaDriverConnector } from "@rakazo/adapters/cua-host-screen";
-import type { HostScreen, HostScreenScope } from "@rakazo/adapters/host-screen";
+import type {
+  HostScreen,
+  HostScreenObservation,
+  HostScreenScope,
+} from "@rakazo/adapters/host-screen";
 import { EXPIRED_LIVE_GRANT_MESSAGE, HostScreenError } from "@rakazo/adapters/host-screen";
 
 export const SCREEN_LOCKED_MESSAGE =
@@ -184,6 +188,9 @@ export type LiveWindowTarget = {
   appId: string;
   pid: number;
   signal: AbortSignal;
+  navigateByName?: boolean;
+  switchApp?: (name: string, signal: AbortSignal) => Promise<boolean>;
+  fill?: HostScreenScope["fill"];
   application?: HostScreenScope["application"];
 };
 
@@ -200,6 +207,7 @@ export function createDesktopHostScreen(options: {
   locked: () => boolean;
   liveTarget?: (grant: string) => LiveWindowTarget | undefined;
   watch?: CuaHostScreenOptions["watch"];
+  windowsFrames?: AgentDesktopHostScreenOptions["watch"];
   fitImage?: AgentDesktopHostScreenOptions["fitImage"];
 }): HostScreen | undefined {
   let screen: HostScreen;
@@ -216,6 +224,7 @@ export function createDesktopHostScreen(options: {
       run: agentDesktopCli({ command: options.driver, home: options.home }),
       selfPid: process.pid,
       fitImage: options.fitImage,
+      watch: options.windowsFrames,
     });
   else return undefined;
   const unlocked = () => {
@@ -237,17 +246,29 @@ export function createDesktopHostScreen(options: {
     const target = scope.liveGrant && liveTarget(scope.liveGrant, app);
     if (!target) throw new HostScreenError(EXPIRED_LIVE_GRANT_MESSAGE);
     return {
+      grant: target,
       app: target.appId,
       scope: {
         ...scope,
         pid: target.pid,
         windowId: target.windowId,
         application: target.application,
+        fill: target.fill,
         signal: AbortSignal.any([scope.signal, target.signal]),
       },
     };
   }
+  function liveView(view: HostScreenObservation, target?: LiveWindowTarget) {
+    if (!target) return view;
+    return { ...view, canFill: !!target.fill, navigateByName: target.navigateByName === true };
+  }
   return {
+    async switchApp(grant, app, destination, signal) {
+      unlocked();
+      const target = liveTarget(grant, app);
+      if (!target?.navigateByName || !target.switchApp || signal.aborted) return false;
+      return target.switchApp(destination, signal);
+    },
     hasLiveGrant(grant, app) {
       return !options.locked() && !!liveTarget(grant, app);
     },
@@ -257,18 +278,28 @@ export function createDesktopHostScreen(options: {
       const target = selected(scope, app);
       for await (const frame of screen.watch(target.scope, target.app)) {
         unlocked();
+        if (
+          target.scope.signal.aborted ||
+          !scope.liveGrant ||
+          liveTarget(scope.liveGrant, app) !== target.grant
+        )
+          return;
         yield frame;
       }
     },
     observe: async (scope, app, observeOptions) => {
       unlocked();
       const target = selected(scope, app);
-      return screen.observe(target.scope, target.app, observeOptions);
+      const view = await screen.observe(target.scope, target.app, observeOptions);
+      return liveView(view, target.grant);
     },
     act: async (scope, app, actions) => {
       unlocked();
       const target = selected(scope, app);
-      return screen.act(target.scope, target.app, actions);
+      const result = await screen.act(target.scope, target.app, actions);
+      if (target.grant && result.observation)
+        return { ...result, observation: liveView(result.observation, target.grant) };
+      return result;
     },
     close: () => screen.close(),
   };

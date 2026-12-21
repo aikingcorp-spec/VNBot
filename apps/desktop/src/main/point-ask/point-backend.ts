@@ -36,6 +36,11 @@ export type CoveredWindow = {
 
 export type PointBackend = {
   available?: boolean;
+  switchApp?(
+    name: string,
+    signal: AbortSignal,
+  ): Promise<{ pid: number; appId: string; windowId: string } | undefined>;
+  fill?: HostScreenScope["fill"];
   application?: HostScreenScope["application"];
   hit(point: Point, signal: AbortSignal): Promise<RawHit>;
   windowsIn(rect: Rect, signal: AbortSignal): Promise<CoveredWindow[] | null>;
@@ -156,7 +161,11 @@ function readWindows(reply: Record<string, unknown>): CoveredWindow[] | null {
   return windows;
 }
 
-export function helperBackend(helper: LineHelper, scale: ScreenScale | null): PointBackend {
+export function helperBackend(
+  helper: LineHelper,
+  scale: ScreenScale | null,
+  ownPids?: ReadonlySet<number>,
+): PointBackend {
   const toDevice = (point: Point) => (scale ? scale.toDevice(point) : point);
   const place = (rect: Rect) => (scale ? scale.fromDeviceRect(rect) : rect);
   return {
@@ -178,8 +187,36 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
       return readWindows(await helper.request({ op: "windows", ...device }, signal));
     },
     ...(scale
-      ? {}
+      ? {
+          async switchApp(name: string, signal: AbortSignal) {
+            const reply = await helper.request({ op: "findApp", name }, signal);
+            const hit = readHelperHit(reply, place);
+            const window = hit.status === "ok" ? hit.window : undefined;
+            if (
+              !window?.windowId ||
+              !/^w-[0-9]+$/.test(window.windowId) ||
+              window.appId.toLowerCase() !== name.toLowerCase() ||
+              ownPids?.has(window.pid) ||
+              isPrivateSurface(window) ||
+              signal.aborted
+            )
+              return;
+            const { pid, appId, windowId } = window;
+            const active = await helper.request({ op: "activateApp", pid, windowId }, signal);
+            if (active.status === "ok" && !signal.aborted) return { pid, appId, windowId };
+          },
+        }
       : {
+          async fill(
+            pid: number,
+            window: number,
+            label: string,
+            value: string,
+            signal: AbortSignal,
+          ) {
+            const reply = await helper.request({ op: "fill", pid, window, label, value }, signal);
+            return reply.status === "ok";
+          },
           async application(pid: number, signal: AbortSignal) {
             const reply = await helper.request({ op: "application", pid }, signal);
             if (
@@ -397,7 +434,10 @@ type Pending = {
   cleanup: () => void;
 };
 
-export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
+export function createLineHelper(
+  start: () => ChildProcessWithoutNullStreams,
+  maxReply = MAX_REPLY,
+) {
   let child: ChildProcessWithoutNullStreams | null = null;
   let nextId = 1;
   const pending = new Map<number, Pending>();
@@ -449,12 +489,12 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
       buffer += chunk;
       let at = buffer.indexOf("\n");
       while (at >= 0) {
-        if (at > MAX_REPLY) return stop();
+        if (at > maxReply) return stop();
         deliver(buffer.slice(0, at));
         buffer = buffer.slice(at + 1);
         at = buffer.indexOf("\n");
       }
-      if (buffer.length > MAX_REPLY) stop();
+      if (buffer.length > maxReply) stop();
     });
     return started;
   }
@@ -467,6 +507,14 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
         const line = JSON.stringify({ ...message, id });
         const onAbort = () => {
           if (!pending.has(id)) return;
+          // Stop queued writes immediately when the grant is revoked.
+          if (
+            message.op === "frame" ||
+            message.frame !== undefined ||
+            message.op === "fill" ||
+            message.op === "activateApp"
+          )
+            return stop();
           reject(new Error("aborted"));
           const stuck = setTimeout(() => {
             if (pending.has(id)) stop();
@@ -562,6 +610,34 @@ function unavailable(): PointBackend {
   };
 }
 
+function windowsHelper(script: string, frames: boolean) {
+  const powershell = path.join(
+    process.env.SystemRoot ?? "C:\\Windows",
+    "System32",
+    "WindowsPowerShell",
+    "v1.0",
+    "powershell.exe",
+  );
+  return createLineHelper(
+    () =>
+      quiet(powershell, [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        script,
+        String(process.pid),
+        ...(frames ? ["-LiveFrames"] : []),
+      ]),
+    frames ? 1_000_000 : MAX_REPLY,
+  );
+}
+
+export function windowsFrameHelper() {
+  return windowsHelper(pointHelperPath("point-windows.ps1"), true);
+}
+
 export function createPointBackend(deps: {
   platform: NodeJS.Platform;
   ownPids: ReadonlySet<number>;
@@ -575,29 +651,16 @@ export function createPointBackend(deps: {
   if (deps.platform === "win32") {
     const script = pointHelperPath("point-windows.ps1");
     if (!existsSync(script)) return unavailable();
-    const powershell = path.join(
-      process.env.SystemRoot ?? "C:\\Windows",
-      "System32",
-      "WindowsPowerShell",
-      "v1.0",
-      "powershell.exe",
+    const helper = windowsHelper(script, false);
+    return helperBackend(
+      helper,
+      {
+        toDevice: (point) => screen.dipToScreenPoint(point),
+        toDeviceRect: (rect) => screen.dipToScreenRect(null, rect),
+        fromDeviceRect: (rect) => screen.screenToDipRect(null, rect),
+      },
+      deps.ownPids,
     );
-    const helper = createLineHelper(() =>
-      quiet(powershell, [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        script,
-        String(process.pid),
-      ]),
-    );
-    return helperBackend(helper, {
-      toDevice: (point) => screen.dipToScreenPoint(point),
-      toDeviceRect: (rect) => screen.dipToScreenRect(null, rect),
-      fromDeviceRect: (rect) => screen.screenToDipRect(null, rect),
-    });
   }
   if (deps.platform === "linux") {
     const desktop = linuxDesktop(process.env);

@@ -77,6 +77,7 @@ import { createClipboardHandler } from "./system/clipboard.js";
 import "./system/desktop-push-install.js";
 import { liveWindowFrames } from "./point-ask/point-backend.js";
 import { liveWindowTarget } from "./point-ask/point-controller.js";
+import { windowsLiveFrames } from "./point-ask/windows-live-frames.js";
 import {
   configureDesktopMonitoring,
   desktopReportsErrors,
@@ -649,6 +650,10 @@ app.whenReady().then(async () => {
   const createScreen = desktopScreenFactory({
     liveTarget: liveWindowTarget,
     watch: liveWindowFrames,
+    windowsFrames:
+      process.platform === "win32" && process.env.VNBOT_LIVE_WINDOW_FRAMES === "1"
+        ? windowsLiveFrames
+        : undefined,
     platform: process.platform,
     dir: path.join(userDataDir, "screen-driver", "bin"),
     fetch: (url) => net.fetch(url),

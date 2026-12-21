@@ -443,3 +443,62 @@ it("uses the live snapshot without capturing images or waiting for the normal re
     await screen.close();
   }
 });
+
+async function frames(stream: AsyncIterable<string>) {
+  const result: string[] = [];
+  for await (const frame of stream) result.push(frame);
+  return result;
+}
+
+it("streams only the exact Windows Live selection and discards a late frame on stop", async () => {
+  const { run } = cli();
+  const controller = new AbortController();
+  const grant = {
+    ...scope,
+    signal: controller.signal,
+    live: true,
+    liveGrant: "grant",
+    pid: 41,
+    windowId: "w-8",
+  };
+  const watch = vi.fn(async function* () {
+    yield { jpeg: "/9j/first", title: "Untitled", recognized: "Hello" };
+    controller.abort();
+    yield { jpeg: "/9j/late", title: "Untitled", recognized: "Hello" };
+  });
+  const screen = createAgentDesktopHostScreen({ run, selfPid: 99, watch });
+  const view = await screen.observe(grant, "notepad");
+  expect(view.canWatch).toBe(true);
+  expect(view.image).toBeUndefined();
+  const selected = { ...grant, snapshot: view.snapshot };
+  for (const invalid of [
+    { snapshot: "old" },
+    { windowId: "w-9" },
+    { liveGrant: undefined },
+    { pid: undefined },
+  ]) {
+    expect(await frames(screen.watch!({ ...selected, ...invalid }, "notepad"))).toEqual([]);
+  }
+  expect(watch).not.toHaveBeenCalled();
+  expect(await frames(screen.watch!(selected, "notepad"))).toEqual(["/9j/first"]);
+  expect(watch).toHaveBeenCalledWith(41, "w-8", expect.any(AbortSignal));
+});
+
+it.each([
+  ["Chrome (Incognito)", "ok"],
+  ["Notes", `ghp_${"a".repeat(36)}`],
+])("blocks private or sensitive Windows frames for %s", async (title, recognized) => {
+  const { run } = cli();
+  const grant = { ...scope, live: true, liveGrant: "grant", pid: 41, windowId: "w-8" };
+  const screen = createAgentDesktopHostScreen({
+    run,
+    selfPid: 99,
+    async *watch() {
+      yield { jpeg: "/9j/private", title, recognized };
+    },
+  });
+  const { snapshot } = await screen.observe(grant, "notepad");
+  await expect(frames(screen.watch!({ ...grant, snapshot }, "notepad"))).rejects.toThrow(
+    HostScreenError,
+  );
+});

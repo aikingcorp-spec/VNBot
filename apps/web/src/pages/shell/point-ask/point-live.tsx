@@ -5,11 +5,11 @@ import { Button, Input } from "@rakazo/ui-web";
 import { AudioLines, Mic, MicOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { LiveVoiceClient } from "../../../lib/calls/live-voice-client";
-import { rpc, selectedSpaceId } from "../../../lib/query/rpc";
+import { createSpaceRpc, selectedSpaceId } from "../../../lib/query/rpc";
 import { approvalText } from "./approval-text";
 
 export function PointLive({
-  app,
+  app: initialApp,
   pointCredentialId: credentialId,
   targetApp,
   alternateApp,
@@ -38,6 +38,8 @@ export function PointLive({
   const [approval, setApproval] = useState<ScreenApproval>();
   const [microphoneError, setMicrophoneError] = useState("");
   const [caption, setCaption] = useState("");
+  const [app, setActiveApp] = useState(initialApp);
+  const [micReady, setMicReady] = useState(false);
   const [muted, setMuted] = useState(false);
   const client = useRef<LiveVoiceClient | null>(null);
   const active = useRef(false);
@@ -58,8 +60,11 @@ export function PointLive({
     setApproval(undefined);
     setMicrophoneError("");
     setCaption("");
+    setActiveApp(initialApp);
+    setMicReady(false);
     setMuted(false);
     const spaceId = selectedSpaceId();
+    const rpc = createSpaceRpc(spaceId);
     function fail(message?: string) {
       if (!active.current) return;
       stop();
@@ -107,7 +112,10 @@ export function PointLive({
         isMuted: () => false,
         onUpdate: (patch) => {
           if (patch.microphoneError) setMicrophoneError(patch.microphoneError);
-          if (patch.caption) setCaption(patch.caption);
+          if (patch.activeApp) setActiveApp(patch.activeApp);
+          if (patch.microphoneReady) setMicReady(true);
+          if (patch.caption !== undefined) setCaption(patch.caption);
+          else if (patch.heard) setCaption("");
           if (patch.connectedAt) setPhase("live");
         },
         onFallback: fail,
@@ -154,7 +162,7 @@ export function PointLive({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                disabled={phase !== "live"}
+                disabled={phase !== "live" || !micReady}
                 aria-label={muted ? t`Unmute` : t`Mute`}
                 onClick={() => {
                   client.current?.setMuted(!muted);

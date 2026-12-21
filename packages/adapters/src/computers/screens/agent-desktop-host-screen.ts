@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { looksLikeCredential } from "@rakazo/core/credentials";
 import { pollUntil } from "@rakazo/core/retry";
 import type {
   HostScreen,
@@ -17,6 +18,7 @@ import {
   HOST_SCREEN_MAX_IMAGE_DIMENSION,
   HostScreenError,
   LIVE_SCREEN_READ_MS,
+  SENSITIVE_WINDOW_MESSAGE,
   screenSnapshot,
   windowsScreenActionError,
 } from "./host-screen.js";
@@ -36,6 +38,11 @@ export type AgentDesktopRun = (
 
 export interface AgentDesktopHostScreenOptions {
   run: AgentDesktopRun;
+  watch?: (
+    pid: number,
+    windowId: string,
+    signal: AbortSignal,
+  ) => AsyncIterable<{ jpeg: string; title: string; recognized: string }>;
   /** This app's own process. Driving it could answer its own approval cards. */
   selfPid: number;
   /** Shrinks a PNG so its long edge is at most `maxDimension`. */
@@ -383,6 +390,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
       tree,
       ...(live
         ? {
+            ...(options.watch && snapshot ? { canWatch: true } : {}),
             treeComplete: treeComplete && !query,
             guideWindow: found.title ?? "",
             snapshot: screenSnapshot(found.windowId, snapshot),
@@ -477,6 +485,8 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
         await run("click", "--", item);
         return;
       }
+      case "fill":
+        throw new HostScreenError("This computer cannot verify an empty field.");
       case "wait":
         await sleep(action.ms, undefined, { signal });
         return;
@@ -484,6 +494,24 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
   }
 
   return {
+    async *watch(scope, app) {
+      const { pid, windowId, snapshot, liveGrant } = scope;
+      if (!options.watch || !pid || pid === options.selfPid || !windowId || !liveGrant || !snapshot)
+        return;
+      const signal = AbortSignal.any([scope.signal, close.signal]);
+      const current = () =>
+        !signal.aborted && screenSnapshot(windowId, snapshots.get(windowId)) === snapshot;
+      if (!current()) return;
+      await target(app, signal, scope);
+      if (!current()) return;
+      for await (const frame of options.watch(pid, windowId, signal)) {
+        if (!current()) return;
+        checkLiveWindow(app, frame.title);
+        if (looksLikeCredential(frame.title) || looksLikeCredential(frame.recognized))
+          throw new HostScreenError(SENSITIVE_WINDOW_MESSAGE);
+        yield frame.jpeg;
+      }
+    },
     async observe(scope, app, observeOptions) {
       return observeTarget(
         await target(app, scope.signal, scope),

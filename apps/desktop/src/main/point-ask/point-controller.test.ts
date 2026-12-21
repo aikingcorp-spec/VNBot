@@ -65,6 +65,7 @@ function setup(options: { enabled?: boolean; wayland?: boolean; mac?: boolean } 
     return win;
   }
   const backend = {
+    switchApp: vi.fn(async () => ({ pid: 43, appId: "chrome", windowId: "w-42" })),
     highlight: vi.fn(async () => ({ x: 450, y: 110, width: 50, height: 18 })),
     hit: vi.fn(async (at: { x: number }) => cell(Math.floor(at.x / 100) * 100)),
     windowsIn: vi.fn(async () => [{ ...cell(0).window!, title: "Budget" }]),
@@ -83,7 +84,7 @@ function setup(options: { enabled?: boolean; wayland?: boolean; mac?: boolean } 
     render: (frame: (on: typeof display) => OverlayFrame) => void frames.push(frame(display)),
     hide: () => restore,
   };
-  const confirmLive = vi.fn(async () => true);
+  const confirmLive = vi.fn(async (): Promise<boolean | "navigate"> => true);
   const host: PointHost = {
     confirmLive,
     platform: options.mac ? "darwin" : "win32",
@@ -208,6 +209,45 @@ describe("Point and Ask controller", () => {
     expect(liveWindowTarget("wrong")).toBeUndefined();
     point.invalidate();
     expect(signal?.aborted).toBe(true);
+  });
+
+  it("limits navigation to the selected Windows window and the current Live grant", async () => {
+    const { point, ask, confirmLive } = setup();
+    const { session } = await ask(150);
+    confirmLive.mockResolvedValueOnce("navigate");
+    const first = await point.shareWindow(session, true);
+    const target = liveWindowTarget(first!);
+    expect(target).toMatchObject({ windowId: "w-18", navigateByName: true });
+    await point.shareWindow(session, false);
+    expect(target?.signal.aborted).toBe(true);
+    expect(liveWindowTarget(first!)).toBeUndefined();
+    const second = await point.shareWindow(session, true);
+    expect(liveWindowTarget(second!)?.navigateByName).toBe(false);
+    point.invalidate();
+  });
+
+  it("retires the first Windows target on switching and stops the second on hangup", async () => {
+    const { point, ask, confirmLive, backend } = setup();
+    const { session } = await ask(150);
+    confirmLive.mockResolvedValueOnce("navigate");
+    const grant = await point.shareWindow(session, true);
+    const target = liveWindowTarget(grant!)!;
+    const first = target.signal;
+    expect(await target.switchApp!("chrome", new AbortController().signal)).toBe(true);
+    expect(first.aborted).toBe(true);
+    expect(target).toMatchObject({ pid: 43, appId: "chrome", windowId: "w-42" });
+    await point.highlight(session, "Pin", "Pinterest");
+    expect(backend.highlight).toHaveBeenCalledWith(
+      43,
+      "Pin",
+      expect.any(AbortSignal),
+      "Pinterest",
+      "w-42",
+    );
+    await point.shareWindow(session, false);
+    expect(target.signal.aborted).toBe(true);
+    expect(await target.switchApp!("chrome", new AbortController().signal)).toBe(false);
+    expect(backend.switchApp).toHaveBeenCalledOnce();
   });
 
   it("guides within a Windows window whose title exceeds 512 characters", async () => {

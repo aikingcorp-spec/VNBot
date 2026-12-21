@@ -12,8 +12,8 @@ import type {
   LiveVoiceResume,
   LiveVoiceServerMessage,
 } from "@rakazo/contracts/voice-live";
-import { VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
-import { ClientError, callClientNonce, newClientId } from "@rakazo/core";
+import { liveAppDestination, VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
+import { ClientError, callClientNonce, isRecord, newClientId } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
@@ -110,18 +110,14 @@ function rejectUpgrade(socket: Duplex, status: number, message: string): void {
 function parseJsonObject(raw: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
+    return isRecord(parsed) ? parsed : null;
   } catch {
     return null;
   }
 }
 
 /**
- * Carries browser/desktop WebSocket connections for in-app live speech-to-speech calls
- * (`/api/voice/live`), bridging 24 kHz PCM16 audio to whichever realtime `VoiceProvider`
- * the user has configured (OpenAI, Google Gemini, or xAI).
+ * Bridges in-app live speech between the device and its configured voice provider.
  */
 export class LiveVoiceBridge {
   private readonly wss = new WebSocketServer({
@@ -689,7 +685,9 @@ export class LiveVoiceBridge {
             const speaker = event.speaker === "party" ? "user" : "bot";
             if (speaker === "user" && (!screen || event.currentFinal)) {
               if (!hasUserSpoken) screen?.begin();
-              screen?.transcript(event.text);
+              const destination = screen && liveAppDestination(event.text);
+              if (destination) void screen?.switchApp(destination);
+              else screen?.transcript(event.text);
               hasUserSpoken = true;
             }
             if (speaker === "user") {
@@ -735,6 +733,7 @@ export class LiveVoiceBridge {
             },
             voiceId: setup.voiceId,
             instructions: setup.instructions,
+            initialHistory: setup.chat || undefined,
             delegation: setup.delegation,
             tools: params.screen
               ? [LIVE_SCREEN_TOOL, ...LIVE_VOICE_TOOLS.filter((tool) => tool.name === "end_call")]
@@ -751,7 +750,8 @@ export class LiveVoiceBridge {
         provider = opened.provider;
         if (closed) return;
         if (model.delegates) delegations = delegated;
-        else if (setup.chat) model.session?.appendText?.(setup.chat, false);
+        else if (setup.chat && !model.session?.historySeeded)
+          model.session?.appendText?.(setup.chat, false);
 
         if (opened.maxDurationSeconds && opened.maxDurationSeconds > 0) {
           durationTimer = setTimeout(() => {
@@ -760,6 +760,7 @@ export class LiveVoiceBridge {
         }
       }
       if (params.screen) {
+        let hearingNavigation = false;
         takeScreenMessage = (parsed) => {
           if (closed) return;
           if (!screen) {
@@ -791,8 +792,8 @@ export class LiveVoiceBridge {
             selecting = true;
             const target = parsed.target;
             // Pin the matching row, never its decision. Recheck revocation without scanning history per frame.
-            let approvalId: string | undefined;
-            const authorize = async () => {
+            const approvals = new Map<string, string>();
+            const authorize = async (app = target.app) => {
               const [thread, grant, preference] = await Promise.all([
                 this.deps.resolveBotThread(actor, setup.bot.id),
                 liveScreenApprovalId(
@@ -800,8 +801,8 @@ export class LiveVoiceBridge {
                   devices,
                   actor,
                   setup.bot.id,
-                  target,
-                  approvalId,
+                  { ...target, app },
+                  approvals.get(app),
                 ),
                 params.accountControl
                   ? this.deps.prisma.userRealtimeVoicePreference.findUnique({
@@ -814,7 +815,7 @@ export class LiveVoiceBridge {
               if (params.accountControl && preference?.credentialId !== parsed.credentialId)
                 return false;
               if (!grant || thread?.threadId !== setup.threadId) return false;
-              approvalId = grant;
+              approvals.set(app, grant);
               return true;
             };
             void runAsTenant(actor, async () => {
@@ -825,6 +826,11 @@ export class LiveVoiceBridge {
                 if (!(await authorize())) throw new LiveScreenDenied();
               }
               if (closed) return;
+              const sendContext = (text: string) => {
+                const context = SCREEN_REPLIES.context(text);
+                if (params.accountControl) device.send({ type: "screen_context", text: context });
+                else session?.appendText?.(context, false);
+              };
               const candidate = liveScreenSession({
                 devices,
                 actor,
@@ -832,14 +838,14 @@ export class LiveVoiceBridge {
                 target,
                 signal: controller.signal,
                 authorize,
+                switched: (name, changed) => {
+                  device.send({ type: "active_app", name, changed });
+                  sendContext(JSON.stringify({ app: name, switched: changed }));
+                },
                 highlight: (label, window) => device.send({ type: "highlight", label, window }),
                 approval: (action) => device.send({ type: "approval", action }),
                 image: session?.appendImage?.bind(session),
-                context: (text) => {
-                  const context = SCREEN_REPLIES.context(text);
-                  if (params.accountControl) device.send({ type: "screen_context", text: context });
-                  else session?.appendText?.(context, false);
-                },
+                context: sendContext,
                 refused: (error) => void cleanup(error.message),
               });
               screenAudio = await candidate.openAudio(this.deps.realtime, (payload) =>
@@ -862,6 +868,19 @@ export class LiveVoiceBridge {
             typeof parsed.allow === "boolean"
           ) {
             screen.decide(parsed.id, parsed.allow);
+            return;
+          }
+          if (
+            params.accountControl &&
+            (parsed.type === "switch_app" || parsed.type === "navigation_target")
+          ) {
+            if (!hearingNavigation) return;
+            hearingNavigation = false;
+            if (parsed.type === "switch_app") {
+              if (typeof parsed.name === "string") void screen.switchApp(parsed.name);
+            } else if (typeof parsed.label === "string" && parsed.label.length <= 160) {
+              screen.navigationTarget(parsed.label);
+            }
             return;
           }
           if (params.accountControl && screen && parsed.type === "screen_tool") {
@@ -894,9 +913,11 @@ export class LiveVoiceBridge {
             return;
           }
           if (params.accountControl && screen && parsed.type === "speech_started") {
+            hearingNavigation = false;
             const now = performance.now();
             if (nextTyped > now + 250) return;
             nextTyped = Math.max(now, nextTyped) + 250;
+            hearingNavigation = true;
             onProviderEvent({ type: "speech_started" });
             return;
           }
@@ -906,12 +927,19 @@ export class LiveVoiceBridge {
             parsed.text.trim() &&
             parsed.text.length <= 2000
           ) {
+            hearingNavigation = false;
             // Allow a quick correction, then limit sustained reads and writes to four per second.
             const now = performance.now();
             if (nextTyped > now + 250) return;
             nextTyped = Math.max(now, nextTyped) + 250;
             hasUserSpoken = true;
             model?.session?.interrupt?.();
+            const destination = liveAppDestination(parsed.text);
+            if (destination) {
+              void screen.switchApp(destination);
+              device.send({ type: "text_accepted", text: parsed.text });
+              return;
+            }
             screen.begin(() => {
               if (params.accountControl) {
                 device.send({ type: "text_accepted", text: parsed.text });

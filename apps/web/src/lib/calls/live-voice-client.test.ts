@@ -62,6 +62,15 @@ it("accepts typed control while microphone permission is pending and releases a 
   expect(onTextAccepted).not.toHaveBeenCalled();
   receive({ type: "text_accepted", text: "Show me the toolbar" });
   expect(onTextAccepted).toHaveBeenCalledExactlyOnceWith("Show me the toolbar");
+  expect(onUpdate).not.toHaveBeenCalledWith({ microphoneReady: true });
+  receive({ type: "approval", action: { id: "current", control: "Save" } });
+  send.mockClear();
+  client.decide?.("old", true);
+  client.decide?.("current", false);
+  client.decide?.("current", true);
+  expect(send).toHaveBeenCalledExactlyOnceWith(
+    JSON.stringify({ type: "decision", id: "current", allow: false }),
+  );
   disconnect();
   expect(onEnd).toHaveBeenCalledWith(expect.any(String));
   const stop = vi.fn();
@@ -125,6 +134,7 @@ it.each([
     });
     client.sendText("Test");
     expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "text", text: "Test" });
+    expect(onUpdate).not.toHaveBeenCalledWith({ microphoneReady: true });
   } finally {
     client.close();
   }

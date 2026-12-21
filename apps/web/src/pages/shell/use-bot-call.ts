@@ -5,12 +5,14 @@ import { useCallVoice } from "../../lib/calls/device-voice";
 
 /** The call in progress, and calling a bot from the chat. */
 export function useBotCall({
+  spaceId,
   bot,
   realtimeVoice,
   phoneCallsEnabled,
   voiceStatus,
   openVoiceSettings,
 }: {
+  spaceId: string | null;
   bot: Bot | undefined;
   phoneCallsEnabled: boolean;
   realtimeVoice?: { enabled: boolean; credentialId: string | null } | null;
@@ -41,6 +43,7 @@ export function useBotCall({
       return;
     }
     startCall({
+      spaceId,
       botId: bot.id,
       botName: bot.name,
       botColor: bot.color,
@@ -53,6 +56,7 @@ export function useBotCall({
       threadId: bot.threadId,
     });
   }, [
+    spaceId,
     bot,
     outgoingCallsEnabled,
     credentialId,

@@ -3,6 +3,8 @@ import { createPointBackend } from "../src/main/point-ask/point-backend.js";
 import { capturePointRegion } from "../src/main/point-ask/point-capture.js";
 import { acceptHit } from "../src/main/point-ask/point-target.js";
 
+import { windowsLiveFrames } from "../src/main/point-ask/windows-live-frames.js";
+
 void app.whenReady().then(async () => {
   const ownPids = new Set([process.pid]);
   const backend = createPointBackend({ platform: process.platform, ownPids });
@@ -49,7 +51,20 @@ void app.whenReady().then(async () => {
         screenAccess: () => "granted",
       });
       console.log(`point-test ${result.ok ? "captured" : result.reason}`);
-      return result.ok && result.crop.startsWith("data:image/png");
+      if (!result.ok || !result.crop.startsWith("data:image/png")) return false;
+      if (process.env.VNBOT_LIVE_WINDOW_FRAMES !== "1") return true;
+      if (!hit.window.windowId) return false;
+      const start = performance.now();
+      for await (const frame of windowsLiveFrames(
+        hit.window.pid,
+        hit.window.windowId,
+        AbortSignal.timeout(8000),
+      )) {
+        if (!frame.recognized.toLowerCase().includes("pineapple")) return false;
+        console.log(`point-test first-frame-ms ${Math.round(performance.now() - start)}`);
+        return true;
+      }
+      return false;
     }
     return false;
   }

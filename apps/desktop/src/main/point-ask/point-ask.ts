@@ -15,7 +15,7 @@ import {
   systemPreferences,
 } from "electron";
 import { appWindowTargets, desktop, pointAskTarget, pointAskWindow } from "../desktop-state.js";
-import { t } from "../i18n.js";
+import { desktopLocale, t } from "../i18n.js";
 import { handleIpc, sentFrom } from "../ipc/ipc.js";
 import { desktopBot, registerDesktopTrayQuickAsk } from "../system/tray-quick-ask.js";
 import type { ScreenPermissionApi } from "../this-computer/host-screen.js";
@@ -159,18 +159,28 @@ function registerPointAsk(deps: {
     async confirmLive(app) {
       const win = panel();
       if (!win || win.isDestroyed() || !win.isVisible()) return false;
-      const { response } = await dialog.showMessageBox(win, {
+      const { response, checkboxChecked } = await dialog.showMessageBox(win, {
         type: "question",
         message: t("Let your voice provider read and control {app} while you talk?", { app }),
         detail: t(
           "It will receive your audio and window text, and may see images of the whole app window.",
         ),
+        checkboxLabel:
+          platform === "win32"
+            ? desktopLocale() === "vi"
+              ? "Cho phép Live chuyển sang ứng dụng đã cấp quyền và chọn thẻ, mục tôi gọi tên trong phiên này"
+              : "Let Live switch to approved apps and select tabs or items I name during this session"
+            : desktopLocale() === "vi"
+              ? "Tự chọn thẻ hoặc mục tôi gọi tên trong cửa sổ này đến khi dừng Live"
+              : "Select tabs or list items I name in this window until Live stops",
+        checkboxChecked: false,
         buttons: [t("Cancel"), t("Start live control")],
         cancelId: 0,
         defaultId: 0,
         noLink: true,
       });
-      return response === 1 && !win.isDestroyed() && win.isVisible();
+      if (response !== 1 || win.isDestroyed() || !win.isVisible()) return false;
+      return checkboxChecked ? "navigate" : true;
     },
     locked: () => powerMonitor.getSystemIdleState(1) === "locked",
     enabled: () => prefs.shortcut,

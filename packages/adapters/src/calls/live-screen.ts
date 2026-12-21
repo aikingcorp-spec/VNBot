@@ -1,6 +1,7 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-live";
+import { liveNavigationTarget } from "@rakazo/contracts/voice-live";
 import type { ActionApprovalRule } from "@rakazo/core";
 import {
   ClientError,
@@ -37,6 +38,7 @@ import {
   hostScreenMethods,
   LIVE_SCREEN_ACTION_MS,
   LIVE_SCREEN_READ_MS,
+  liveFill,
   PRIVATE_WINDOW_MESSAGE,
   SENSITIVE_WINDOW_MESSAGE,
   STALE_WINDOW_MESSAGE,
@@ -103,11 +105,25 @@ function controlRows(tree: string) {
   });
 }
 
+function labelKey(label: string) {
+  return label.normalize("NFC").trim().toLowerCase();
+}
+
+// For literal dictation use the caller's words and a conditional write.
+// Never retry a failed fill as a replacement.
+function dictation(text: string) {
+  const command = text.trim().replace(/[.!?]+$/, "");
+  if (/^type .+ in the .+ field$/iu.test(command)) return command.slice(5, -6).split(/ in the /iu);
+  if (/^nhập .+ vào ô .+$/iu.test(command)) return command.slice(5).split(/ vào ô /iu);
+}
+
 const liveView = z.object({
   tree: z.string().max(HOST_SCREEN_MAX_TREE_CHARS),
   snapshot: z.string().min(1).max(512),
   treeComplete: z.boolean().optional(),
   canWatch: z.boolean().optional(),
+  canFill: z.boolean().optional(),
+  navigateByName: z.boolean().optional(),
   guideWindow: z.string().max(4096).optional(),
 });
 
@@ -176,14 +192,15 @@ export async function liveScreenApprovalId(
   return screenApprovalId(prisma, actor, pairedSince, app.toLowerCase(), { deviceId, approvalId });
 }
 
-/** One app, one caller turn, and one consumable view. Speech invalidates the previous turn. */
+/** One selected window, one caller turn, and one consumable view. Speech invalidates the previous turn. */
 export function liveScreenSession(input: {
   devices: UserDeviceGateway;
   actor: Actor;
   botId: string;
   target: LiveScreenTarget;
   signal: AbortSignal;
-  authorize: () => Promise<boolean>;
+  authorize: (destination?: string) => Promise<boolean>;
+  switched?: (app: string, changed: boolean) => void;
   image?: (jpeg: string) => void;
   context: (text: string) => void;
   highlight: (label: string, window?: string) => void;
@@ -194,16 +211,20 @@ export function liveScreenSession(input: {
     devices,
     actor,
     botId,
-    target: { app, deviceId },
+    target: { deviceId },
   } = input;
+  let app = input.target.app;
+  let switching: Promise<void> | undefined;
   let current: AbortController | undefined;
-  let view: z.infer<typeof liveView> | undefined;
+  let view: (z.infer<typeof liveView> & { rows: ReturnType<typeof controlRows> }) | undefined;
   let revision = 0;
   let busy = false;
   let pending: Promise<string | undefined> | undefined;
   let decision: { id: string; finish: (allow: boolean) => void } | undefined;
   let refreshed = false;
   let requestText = "";
+  let dictated: string[] | undefined;
+  let navigation: string | undefined;
   let watching: AbortController | undefined;
 
   function confirm(control: string, value: string | undefined, turn: AbortSignal) {
@@ -227,7 +248,11 @@ export function liveScreenSession(input: {
   let partial = "";
   let previewed = false;
 
-  type Operation = z.infer<typeof command> | "refresh" | { kind: "highlight"; label: string };
+  type Operation =
+    | z.infer<typeof command>
+    | z.infer<typeof liveFill>
+    | "refresh"
+    | { kind: "highlight"; label: string };
 
   // A partial transcript may change. Only point at a uniquely named control, never act.
   function preview(delta: string) {
@@ -241,7 +266,7 @@ export function liveScreenSession(input: {
         .trim();
     const spoken = ` ${words(partial)} `;
     let match: string | undefined;
-    for (const { role, label } of controlRows(view.tree)) {
+    for (const { role, label } of view.rows) {
       if (
         !label ||
         label.length > 160 ||
@@ -285,7 +310,7 @@ export function liveScreenSession(input: {
     ) {
       throw new ClientError("FORBIDDEN", SENSITIVE_WINDOW_MESSAGE);
     }
-    view = observation;
+    view = { ...observation, rows: controlRows(tree) };
     const remaining = Math.floor(10_000 - (performance.now() - started));
     if (observation.canWatch && observation.snapshot && input.image && remaining > 0) {
       watching = new AbortController();
@@ -361,6 +386,12 @@ export function liveScreenSession(input: {
       await requireAccess(signal);
       if (!cached || cached !== view) return;
       if (action !== "refresh") {
+        const name = labelKey(action.label);
+        if (
+          !cached.treeComplete ||
+          cached.rows.filter((row) => row.label && labelKey(row.label) === name).length !== 1
+        )
+          return SCREEN_REPLIES.ambiguous;
         input.highlight(action.label, cached.guideWindow);
         return SCREEN_REPLIES.highlight;
       }
@@ -430,12 +461,55 @@ export function liveScreenSession(input: {
     });
   }
 
-  async function checkGrant() {
-    const valid = await requestWindow<boolean>(
-      { botId, app, method: "screenCheck", liveGrant: input.target.liveGrant },
-      input.signal,
+  async function changeApp(destination: string) {
+    const signal = input.signal;
+    if (
+      !input.switched ||
+      !/^[\p{L}\p{N}][\p{L}\p{N} -]{0,59}$/u.test(destination) ||
+      looksLikeCredential(destination)
+    )
+      return;
+    await requireAccess(signal);
+    if (!(await input.authorize(destination))) {
+      input.switched(app, false);
+      return;
+    }
+    signal.throwIfAborted();
+    const changed = await requestWindow<boolean>(
+      {
+        method: "screenSwitch",
+        botId,
+        app,
+        destination,
+        liveGrant: input.target.liveGrant,
+      },
+      signal,
     );
-    if (valid !== true) throw new ClientError("FORBIDDEN", EXPIRED_LIVE_GRANT_MESSAGE);
+    signal.throwIfAborted();
+    if (changed === true) {
+      app = destination;
+      input.target.app = destination;
+      input.target.selection = undefined;
+      revision++;
+      await requireAccess(signal);
+    }
+    input.switched(app, changed === true);
+    // A newer utterance already queued its own observation behind this switch.
+    if (changed === true && !current && !signal.aborted) begin();
+  }
+
+  async function checkGrant() {
+    const check = () =>
+      requestWindow<boolean>(
+        { botId, app, method: "screenCheck", liveGrant: input.target.liveGrant },
+        input.signal,
+      );
+    if (switching) await switching;
+    const original = app;
+    if ((await check()) === true) return;
+    if (switching) await switching;
+    if (original !== app && (await check()) === true) return;
+    throw new ClientError("FORBIDDEN", EXPIRED_LIVE_GRANT_MESSAGE);
   }
 
   async function openAudio(
@@ -516,43 +590,74 @@ export function liveScreenSession(input: {
     };
   }
 
+  function begin(afterView?: () => void) {
+    current?.abort();
+    current = new AbortController();
+    const signal = AbortSignal.any([current.signal, input.signal]);
+    view = undefined;
+    busy = false;
+    acted = false;
+    refreshed = false;
+    requestText = "";
+    dictated = undefined;
+    navigation = undefined;
+    partial = "";
+    previewed = false;
+    started = performance.now();
+    pending = switching
+      ? switching.then(() => (signal.aborted ? undefined : run({ kind: "observe" }, signal)))
+      : run({ kind: "observe" }, signal);
+    void pending.then((text) => {
+      if (signal.aborted) return;
+      pending = undefined;
+      if (text === undefined) return;
+      if (view && !busy) {
+        input.context(text);
+        preview("");
+      } else if (!view)
+        input.context(JSON.stringify({ revision, app, error: SCREEN_REPLIES.unavailable }));
+      afterView?.();
+    });
+  }
+
   return {
     openAudio,
     preview,
     decide(id: string, allow: boolean) {
       if (decision?.id === id) decision.finish(allow);
     },
+    switchApp(destination: string) {
+      if (switching || input.signal.aborted) return;
+      current?.abort();
+      current = undefined;
+      watching?.abort();
+      view = undefined;
+      pending = undefined;
+      input.highlight("");
+      switching = runAsTenant(actor, () => changeApp(destination))
+        .catch((error: unknown) => {
+          if (!input.signal.aborted)
+            input.refused(
+              refusal(error) ?? new ClientError("SERVICE_UNAVAILABLE", SCREEN_REPLIES.unavailable),
+            );
+        })
+        .finally(() => {
+          switching = undefined;
+        });
+      return switching;
+    },
+    navigationTarget(label: string) {
+      if (!acted && !busy && !looksLikeCredential(label)) navigation = label;
+    },
     transcript(text: string) {
+      navigation = looksLikeCredential(text) ? undefined : liveNavigationTarget(text);
+      dictated = dictation(text);
       requestText = text
         .trim()
         .replace(/[.!?]+$/, "")
         .toLowerCase();
     },
-    begin(afterView?: () => void) {
-      current?.abort();
-      current = new AbortController();
-      const signal = AbortSignal.any([current.signal, input.signal]);
-      view = undefined;
-      busy = false;
-      acted = false;
-      refreshed = false;
-      requestText = "";
-      partial = "";
-      previewed = false;
-      started = performance.now();
-      pending = run({ kind: "observe" }, signal);
-      void pending.then((text) => {
-        if (signal.aborted) return;
-        pending = undefined;
-        if (text === undefined) return;
-        if (view && !busy) {
-          input.context(text);
-          preview("");
-        } else if (!view)
-          input.context(JSON.stringify({ revision, app, error: SCREEN_REPLIES.unavailable }));
-        afterView?.();
-      });
-    },
+    begin,
     async tool(args: Record<string, unknown>, currentResponse = false, cancellation?: AbortSignal) {
       const turn = current;
       if (!turn || input.signal.aborted || cancellation?.aborted || busy) return;
@@ -587,18 +692,19 @@ export function liveScreenSession(input: {
         typeof raw.label === "string" &&
         raw.label.trim() &&
         raw.label.length <= 160 &&
-        controlRows(view.tree).some((row) => row.label === raw.label)
+        view.rows.some((row) => row.label === raw.label)
       ) {
         return run({ kind: "highlight", label: raw.label }, signal);
       }
       const parsed = command.safeParse(raw);
       if (!parsed.success) return SCREEN_REPLIES.stale;
       const action = parsed.data;
+      let fill: z.infer<typeof liveFill> | undefined;
       busy = true;
       previewed = true;
       try {
         if (action.kind !== "observe") {
-          const rows = controlRows(view.tree);
+          const rows = view.rows;
           const matches = rows.filter((row) => row.element === action.element);
           const control = matches[0];
           if (!control || matches.length !== 1) return SCREEN_REPLIES.stale;
@@ -608,13 +714,27 @@ export function liveScreenSession(input: {
               view.treeComplete !== true ||
               !label?.trim() ||
               rows.some(
-                (row) =>
-                  row !== control && row.label?.trim().toLowerCase() === label.trim().toLowerCase(),
+                (row) => row !== control && row.label && labelKey(row.label) === labelKey(label),
               )
             )
               return SCREEN_REPLIES.ambiguous;
             if (action.kind === "click" && action.label !== undefined && action.label !== label)
               return SCREEN_REPLIES.stale;
+            if (action.kind === "set" && view.canFill && dictated) {
+              const [value, field] = dictated;
+              if (
+                dictated.length !== 2 ||
+                !value ||
+                !field ||
+                control.role !== "TextField" ||
+                labelKey(field) !== labelKey(label) ||
+                looksLikeCredential(value) ||
+                value !== action.value
+              )
+                return SCREEN_REPLIES.stale;
+              fill = liveFill.safeParse({ kind: "fill", label, value }).data;
+              if (!fill || fill.label !== label) return SCREEN_REPLIES.stale;
+            }
             const matchesRequest = (row: typeof control) => {
               const name = row.label?.toLowerCase();
               return (
@@ -622,6 +742,14 @@ export function liveScreenSession(input: {
                 (requestText === `click ${name}` || requestText === `click the ${name} button`)
               );
             };
+            const navigate =
+              action.kind === "click" &&
+              currentResponse &&
+              !acted &&
+              view.navigateByName === true &&
+              navigation &&
+              /^(tab|tabitem|row|listitem)$/i.test(control.role) &&
+              labelKey(navigation) === labelKey(label);
             // A final, explicit command for a unique button is itself authorization for one click.
             const direct =
               action.kind === "click" &&
@@ -630,6 +758,7 @@ export function liveScreenSession(input: {
               matchesRequest(control) &&
               rows.filter(matchesRequest).length === 1;
             if (
+              !navigate &&
               !direct &&
               !(await confirm(label, action.kind === "set" ? action.value : undefined, signal))
             )
@@ -638,7 +767,7 @@ export function liveScreenSession(input: {
           }
         }
         const result = await run(
-          action.kind === "click" ? { kind: "click", element: action.element } : action,
+          action.kind === "click" ? { kind: "click", element: action.element } : (fill ?? action),
           signal,
         );
         return signal.aborted ? undefined : result;

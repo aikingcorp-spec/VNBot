@@ -1,6 +1,6 @@
 import { NativeVoice } from "../native-voice.js";
 import { emit, replaceCallState, ring, set, state, subscribe } from "./call-state";
-import { runActive, thenSay, watchCallThread } from "./call-thread-feed";
+import { replyFinished, runActive, thenSay, watchCallThread } from "./call-thread-feed";
 import { delegateNativeTurn, nativePending, replyToNativeTurns } from "./native-turn";
 
 export {
@@ -41,7 +41,8 @@ import {
 } from "@rakazo/core";
 import { toast } from "@rakazo/ui-web";
 import { reportClientError } from "../platform/monitoring";
-import { rpc, selectedSpaceId } from "../query/rpc.js";
+import type { RpcClient } from "../query/rpc.js";
+import { createSpaceRpc, selectedSpaceId } from "../query/rpc.js";
 import { errorText, runErrorSummary } from "../query/user-error";
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
@@ -67,6 +68,8 @@ let identity: string | null | undefined;
 let leaving = false;
 /** Shared by every message this call sends, so the thread can group one call's exchange. */
 let callId = "";
+let callSpaceId: string | null = null;
+let callRpc: RpcClient;
 /** Cancels the ringing of a call that is hung up before it picks up. */
 let microphone: AbortController | undefined;
 let pickup: AbortController | null = null;
@@ -85,8 +88,8 @@ let autoLanguage = false;
 let chosenAutoLanguage = false;
 let thread: ThreadSnapshot | null = null;
 type CallTurnReceipt =
-  | Awaited<ReturnType<typeof rpc.threads.answer>>
-  | Awaited<ReturnType<typeof rpc.threads.send>>;
+  | Awaited<ReturnType<RpcClient["threads"]["answer"]>>
+  | Awaited<ReturnType<RpcClient["threads"]["send"]>>;
 /** The chat the call began in; a turn is refused once the bot moves this person to another. */
 let callThread = createCallThreadGuard({ onFeedLost: () => undefined });
 let feed: {
@@ -157,6 +160,10 @@ export function startCall(call: StartCallOptions): void {
   endCall();
   if (composerDictation.state.status === "listening") composerDictation.stop("cancel");
   prepareCallAudio();
+  const spaceId = call.spaceId === undefined ? selectedSpaceId() : call.spaceId;
+  const rpc = createSpaceRpc(spaceId, identity ?? undefined);
+  callSpaceId = spaceId;
+  callRpc = rpc;
   callId = call.answered?.callId ?? newClientId();
   const startedCallId = callId;
   settleAnswer = call.answered?.settle ?? null;
@@ -209,6 +216,7 @@ export function startCall(call: StartCallOptions): void {
       },
       delegate: (id, text) =>
         delegateNativeTurn(id, text, {
+          rpc,
           isCurrent,
           voice,
           botId: call.botId,
@@ -319,7 +327,7 @@ export function startCall(call: StartCallOptions): void {
     });
     spokenMemory.remember(opening);
     openingPending = true;
-    void speaker.speak(opening, { botId: call.botId, callId, deviceVoice }).catch(() => {
+    void speaker.speak(opening, { botId: call.botId, callId, spaceId, deviceVoice }).catch(() => {
       if (callId !== startedCallId) return;
       openingPending = false;
       void listen();
@@ -368,7 +376,6 @@ export function startCall(call: StartCallOptions): void {
         subscribeLegacyAudio();
         openTurns(state.connectedAt ?? undefined, reason);
       };
-      const spaceId = selectedSpaceId();
       const connect = () =>
         import("./live-voice-client.js")
           .then(({ startLiveVoiceSession }) => {
@@ -428,6 +435,7 @@ export function endCall(): void {
   if (state && ending.current.kind !== "bot_ended") {
     const { botId, connectedAt } = state;
     const closingCallId = callId;
+    const rpc = callRpc;
     const epoch = sessionEpoch;
     const durationSeconds =
       connectedAt === null ? undefined : Math.max(0, Math.round((Date.now() - connectedAt) / 1000));
@@ -583,6 +591,7 @@ export function toggleMute(): void {
 function watchThread(botId: string) {
   const feedCallId = callId;
   const subscription = watchCallThread(botId, {
+    rpc: callRpc,
     isCurrent: (controller) =>
       feed?.controller === controller && callId === feedCallId && state?.botId === botId,
     snapshot: () => thread,
@@ -633,7 +642,7 @@ function speakFarewell(payload: Record<string, unknown>) {
   awaitingReply = false;
   set({ exchanges: [...state.exchanges, { role: "bot", text: farewell }], heard: "" });
   spokenMemory.remember(farewell);
-  const options = { botId: state.botId, messageId, callId, deviceVoice };
+  const options = { botId: state.botId, messageId, callId, spaceId: callSpaceId, deviceVoice };
   void (afterReply ? speaker.queue(farewell, options) : speaker.speak(farewell, options));
 }
 
@@ -714,6 +723,7 @@ async function openMic() {
       mode: "endpoint",
       deviceLanguage,
       callId,
+      spaceId: callSpaceId,
       transcribe,
       ...(autoLanguage ? { autoLanguage } : {}),
       onFinal: (text) => void handleTranscript(text),
@@ -791,6 +801,7 @@ async function handleTranscript(text: string) {
   let releasePendingSend: () => void = () => undefined;
   try {
     const clientNonce = callClientNonce(turnCallId);
+    const rpc = callRpc;
     const sendRequest = callThread.run<CallTurnReceipt>((expectedThreadId) =>
       turn.kind === "answer"
         ? rpc.threads.answer({
@@ -850,7 +861,7 @@ function reactToThread() {
   if (!state || liveMode || state.phase === "ringing" || openingPending) return;
   if (native) {
     native.mute(state.muted || Boolean(pendingCallSecretAsk(thread)));
-    replyToNativeTurns(native, thread, finishedRunIds, replyFinished);
+    replyToNativeTurns(native, thread, finishedRunIds);
     return;
   }
   // The bot already said goodbye: neither its marker nor the work it files after it is spoken.
@@ -875,10 +886,10 @@ function reactToThread() {
     .findLast(
       (message) =>
         message.role === "bot" &&
-        !(message.id.startsWith("progress:") && replyFinished(message)) &&
+        !(message.id.startsWith("progress:") && replyFinished(thread, message)) &&
         (!replyRunId || message.runId === replyRunId),
     );
-  if (lastBot && !spokenMessageIds.has(lastBot.id) && replyFinished(lastBot)) {
+  if (lastBot && !spokenMessageIds.has(lastBot.id) && replyFinished(thread, lastBot)) {
     const text = speechFromBlocks(lastBot.blocks);
     const ask = lastBot.blocks.find((block) => block.kind === "ask" && block.status !== "answered");
     const secretAsk = ask && isSecretAskBlock(ask);
@@ -909,7 +920,7 @@ function reactToThread() {
             ? t`Say yes or no, or answer in a sentence.`
             : "";
       const said = instruction ? (rest ? thenSay(rest, instruction) : instruction) : rest;
-      const options = { botId, messageId: lastBot.id, callId, deviceVoice };
+      const options = { botId, messageId: lastBot.id, callId, spaceId: callSpaceId, deviceVoice };
       // The rest follows the sentences still playing; with nothing left, the turn ends once
       // they have played.
       if (liveMode) return;
@@ -962,6 +973,7 @@ function speakAsWritten(runId: string | null, messages: readonly ThreadMessage[]
       botId: state.botId,
       messageId: progressMessageId({ runId }),
       callId,
+      spaceId: callSpaceId,
       deviceVoice,
     })
     .then(() => {
@@ -983,15 +995,4 @@ function replyStillWritten() {
 
 function runWorking(runId: string) {
   return !finishedRunIds.has(runId) && isRunWorking(callRunStatus(thread, runId));
-}
-
-/**
- * A reply is only whole once its own run stopped. Speaking a message the run is
- * still streaming clips it, and later updates of the same id never get a turn.
- */
-function replyFinished(message: ThreadMessage) {
-  const run = thread?.activeRuns?.find((run) => run.id === message.runId) ?? thread?.run;
-  if (!run) return true;
-  if (message.runId && message.runId !== run.id) return true;
-  return !isRunWorking(run.status);
 }

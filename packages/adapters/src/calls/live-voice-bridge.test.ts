@@ -6,9 +6,13 @@ import { expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 
-it.each([false, true])(
-  "checks the account again before dispatching an approved action (account changed = %s)",
-  async (changed) => {
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+])(
+  "rechecks the account before acting (account changed = %s, navigation = %s)",
+  async (changed, navigate) => {
     let credentialId = "own";
     const provider = vi.fn();
     const requests: string[] = [];
@@ -22,7 +26,10 @@ it.each([false, true])(
         actionApprovalRule: { findMany: async () => [] },
         userActionApprovalRule: { findMany: async () => [] },
         externalEffect: {
-          findMany: async () => [{ id: "prior-approval", request: { app: "Notes" } }],
+          findMany: async () => [
+            { id: "prior-approval", request: { app: "Notes" } },
+            { id: "browser", request: { app: "chrome" } },
+          ],
         },
         userRealtimeVoicePreference: { findUnique: async () => ({ credentialId }) },
       },
@@ -31,9 +38,14 @@ it.each([false, true])(
         pairedSince: async () => new Date(0),
         async *request(_: string, request: { method: string }) {
           requests.push(request.method);
-          if (request.method === "screenCheck") yield true;
+          if (request.method === "screenCheck" || request.method === "screenSwitch") yield true;
           else if (request.method === "screenObserve")
-            yield { tree: '- [1] Button "Save"', treeComplete: true, snapshot: "test-snapshot" };
+            yield {
+              tree: navigate ? '- [1] TabItem "Pinterest"' : '- [1] Button "Save"',
+              navigateByName: navigate,
+              treeComplete: true,
+              snapshot: "test-snapshot",
+            };
           else yield { completed: 1 };
         },
       },
@@ -88,6 +100,39 @@ it.each([false, true])(
         screen: true,
       });
       expect(provider).not.toHaveBeenCalled();
+      if (navigate) {
+        client.send(JSON.stringify({ type: "speech_started" }));
+        expect(await next()).toMatchObject({ type: "speech_started" });
+        client.send(JSON.stringify({ type: "navigation_target", label: "Pinterest" }));
+        expect(await next()).toMatchObject({
+          type: "screen_context",
+          text: expect.stringContaining("Pinterest"),
+        });
+        client.send(
+          JSON.stringify({
+            type: "screen_tool",
+            id: "tab",
+            args: JSON.stringify({ kind: "click", element: 1, revision: 1 }),
+          }),
+        );
+        expect(await next()).toMatchObject({
+          type: "screen_result",
+          id: "tab",
+          text: JSON.stringify({ completed: 1 }),
+        });
+        expect(requests).toEqual(["screenCheck", "screenObserve", "screenAct"]);
+        const switchCommand = JSON.stringify({ type: "switch_app", name: "chrome" });
+        client.send(switchCommand);
+        client.send(JSON.stringify({ type: "speech_started" }));
+        expect(await next()).toMatchObject({ type: "speech_started" });
+        expect(requests).not.toContain("screenSwitch");
+        expect(await next()).toMatchObject({ type: "screen_context" });
+        client.send(switchCommand);
+        expect(await next()).toEqual({ type: "highlight", label: "" });
+        expect(await next()).toMatchObject({ type: "active_app", name: "chrome", changed: true });
+        expect(requests.filter((method) => method === "screenSwitch")).toHaveLength(1);
+        return;
+      }
       const text = "Em lưu giúp anh tài liệu đang mở nhé";
       client.send(JSON.stringify({ type: "text", text }));
       expect(await next()).toMatchObject({
