@@ -22436,3 +22436,87 @@ msgstr "Không lưu giữ dữ liệu"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Mã bưu chính"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Days"
+msgstr "Ngày"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Hours"
+msgstr "Giờ"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Minutes"
+msgstr "Phút"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Seconds"
+msgstr "Giây"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Founding offer"
+msgstr "Ưu đãi Founding"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Founding offer countdown"
+msgstr "Đếm ngược ưu đãi Founding"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Founding price for the first {months} months on monthly plans."
+msgstr "Áp dụng giá Founding trong {months} tháng đầu khi mua gói tháng."
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Places remaining: {slots}"
+msgstr "Còn {slots} suất"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "≈ {daily} per day"
+msgstr "≈ {daily}/ngày"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Explore"
+msgstr "Trải nghiệm"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Most popular"
+msgstr "Phổ biến nhất"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Light mode"
+msgstr "Chế độ sáng"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Founding places claimed"
+msgstr "Số suất Founding đã đăng ký"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Compare plans"
+msgstr "So sánh gói"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Ends on"
+msgstr "Kết thúc ngày"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Storage"
+msgstr "Lưu trữ"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Usage level"
+msgstr "Mức sử dụng"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "for {trialDays} days"
+msgstr "trong {trialDays} ngày"
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Prices exclude VAT (+{vat}%)."
+msgstr "Giá chưa gồm VAT (+{vat}%)."
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Pay by QR bank transfer. No automatic charges."
+msgstr "Thanh toán bằng QR chuyển khoản. Không tự động thu phí."
+
+#: apps/web/src/components/billing/PricingShowcase.tsx
+msgid "Other ways to use VNBot"
+msgstr "Cách khác để dùng VNBot"

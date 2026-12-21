@@ -1,10 +1,22 @@
+import type { AppBootstrap } from "@rakazo/contracts";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { authClient } from "../lib/auth/auth";
 import { peekBootstrapSeed } from "../lib/bootstrap";
 import { lastChatKey, lastChatOf, queryClient, spaceSeedKey } from "../lib/query/query";
+import type { RpcClient } from "../lib/query/rpc";
 import { createSpaceRpc, selectedSpaceId } from "../lib/query/rpc";
-export function useShellBootstrap() {
+
+export function useShellBootstrap(): {
+  botId: string | undefined;
+  groupId: string | undefined;
+  shellSpaceId: string | null;
+  rpc: RpcClient;
+  session: ReturnType<typeof authClient.useSession>;
+  userId: string | undefined;
+  seed: AppBootstrap | undefined;
+  startChat: ReturnType<typeof lastChatOf>;
+} {
   const { botId, groupId } = useParams();
   const [shellSpaceId] = useState(selectedSpaceId);
   const [rpc] = useState(() => createSpaceRpc(shellSpaceId));
