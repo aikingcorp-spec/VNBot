@@ -94,7 +94,7 @@ export interface InstaboxApi {
   create(
     template: string,
     metadata: Record<string, string>,
-    spec?: InstaboxSpec & { diskGiB?: number },
+    spec?: InstaboxSpec,
   ): Promise<InstaboxMachine>;
   connect(id: string, resume: boolean): Promise<InstaboxMachine>;
   /** `timeoutMs` bounds each request and the wait for the delete to finish. */
@@ -152,15 +152,8 @@ export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
     request: Parameters<SandboxProvider["provision"]>[0],
     context: AdapterContext,
   ) {
-    const plan = request.trial ? "trial" : request.plan;
-    return super.provision(
-      {
-        ...request,
-        size: plan === "trial" ? "small" : request.size,
-        diskGiB: plan && { trial: 10, standard: 20, pro: 50 }[plan],
-      },
-      context,
-    );
+    const trial = request.trial || request.plan === "trial";
+    return super.provision(trial ? { ...request, size: "small" } : request, context);
   }
 
   /** Killing by id never resumes a paused computer; false means it was already gone. */
@@ -217,12 +210,7 @@ export function instaboxSdk(
       let machine: InstaboxMachine;
       try {
         // Standard is instabox's default size, which every plan offers.
-        const spec =
-          options.diskGiB !== undefined
-            ? { ...specOf(size ?? "standard"), diskGiB: options.diskGiB }
-            : size && size !== "standard"
-              ? specOf(size)
-              : undefined;
+        const spec = size && size !== "standard" ? specOf(size) : undefined;
         machine = await (await api()).create(template, options.metadata, spec);
       } catch (error) {
         throw translate(error);

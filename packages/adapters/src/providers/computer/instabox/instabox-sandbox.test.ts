@@ -346,6 +346,8 @@ describe("instabox computer sizes", () => {
       { ...request, plan: "standard", size: "standard" },
       ctx,
     );
+    const content = new TextEncoder().encode("upgrade fixture");
+    await provider.writeFile(computer, { path: "note.txt", content }, ctx);
     await provider.stop(computer, ctx);
     const resumed = await provider.provision(
       {
@@ -358,6 +360,7 @@ describe("instabox computer sizes", () => {
       ctx,
     );
     expect(resumed).toMatchObject({ id: computer.id, fresh: false });
+    expect(await provider.readFile(resumed, "note.txt", ctx)).toEqual(content);
     expect(sizeOf(emulator, computer.id)).toEqual({ vcpus: 8, memMiB: 16384 });
   });
 
