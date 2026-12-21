@@ -7,7 +7,7 @@
   "apps/www/src/styles/global.css": 4509,
   "infra/sandboxes/supervisor/src/routes.ts": 274,
   "packages/adapters/src/bots/child-bots.ts": 47,
-  "packages/adapters/src/computers/computer-idle.ts": 266,
+  "packages/adapters/src/computers/computer-idle.ts": 259,
   "packages/adapters/src/integrations/installed-connectors.ts": 220,
   "packages/adapters/src/models/model-selection.ts": 549,
   "packages/adapters/src/providers/billing/stripe/stripe-billing.ts": 258,
