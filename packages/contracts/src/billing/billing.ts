@@ -2,6 +2,7 @@ import * as z from "zod";
 import type { BotShareSnapshot } from "../bots/bot-share.js";
 import type { ComputerSize, DevSandboxSize, PaidComputerSize } from "../computers/computer.js";
 import { PaidComputerSizeSchema } from "../computers/computer.js";
+import { pricingShowcaseSchema } from "./commerce.js";
 
 export const MODEL_CREDIT_AMOUNTS = [2000, 3000, 5000, 10000, 20000] as const;
 /** Amounts no longer offered that existing purchases and subscriptions may still carry. */
@@ -330,6 +331,9 @@ export const BillingStatusSchema = z.object({
       ...prepaidPriceTerms,
       nextVatAt: z.iso.datetime({ offset: true }).optional(),
       foundingEndsAt: z.iso.datetime().optional(),
+      foundingRemainingSlots: z.number().int().nonnegative().optional(),
+      showcase: pricingShowcaseSchema.optional(),
+      foundingTotalSlots: z.number().int().positive().optional(),
       listMonthlyVnd: z.object({ standard: z.number().positive(), pro: z.number().positive() }),
     })
     .optional(),

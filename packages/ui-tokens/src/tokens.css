@@ -112,3 +112,40 @@
   --primary-disabled: #6d7c3d40;
   --radius: 0.75rem;
 }
+
+.pricing-showcase {
+  --pricing-banner-start: #1a0b14;
+  --pricing-banner-middle: #2a0c1d;
+  --pricing-banner-end: #3a0f12;
+  --pricing-banner-lead: #ffd38a;
+  --pricing-banner-subtitle: #f1e6ea;
+  --pricing-banner-detail: #ffc2d3;
+  --pricing-white: #ffffff;
+  --pricing-near-black: #111111;
+  --pricing-gold: #ffc83d;
+  --pricing-orange: #ff7a1a;
+  --pricing-pink: #ff2d6f;
+  --pricing-pink-start: #ff4f9a;
+  --pricing-pink-button: #c4124f;
+  --pricing-green: #24d172;
+  --pricing-lime: #d8ff5c;
+  --pricing-mint: #7cf29a;
+  --pricing-green-button: #0a1f12;
+  --pricing-background: #08090a;
+  --pricing-ink: #f3f5f2;
+  --pricing-muted: #9aa39e;
+  --pricing-card: #111413;
+  --pricing-surface: #181c1a;
+  --pricing-green-ink: #3be487;
+  --pricing-pink-ink: #ff5c8f;
+}
+
+[data-theme="light"] .pricing-showcase {
+  --pricing-background: #f6f7f4;
+  --pricing-ink: #0f1411;
+  --pricing-muted: #5b6560;
+  --pricing-card: #ffffff;
+  --pricing-surface: #f3f5f1;
+  --pricing-green-ink: #0e783d;
+  --pricing-pink-ink: #c4124f;
+}

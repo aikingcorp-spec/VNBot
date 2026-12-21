@@ -3,19 +3,24 @@ import { readFile } from "node:fs/promises";
 import { CommerceConfigSchema } from "@rakazo/contracts/commerce";
 import defaults from "./commerce-config.json" with { type: "json" };
 
-let cached:
-  | { path: string; prepaid: ReturnType<typeof CommerceConfigSchema.parse>["prepaid"] }
-  | undefined;
+type PricingConfig = Pick<ReturnType<typeof CommerceConfigSchema.parse>, "prepaid" | "showcase">;
+let cached: { path: string; pricing: PricingConfig } | undefined;
 
 // Size checks run synchronously. Deployment settings change on restart.
-export function prepaidConfig() {
+export function prepaidPricingConfig() {
   const path = process.env.COMMERCE_CONFIG_PATH;
   if (!path) return undefined;
   if (cached?.path !== path) {
-    const { prepaid } = CommerceConfigSchema.parse(JSON.parse(readFileSync(path, "utf8")));
-    cached = { path, prepaid };
+    const { prepaid, showcase } = CommerceConfigSchema.parse(
+      JSON.parse(readFileSync(path, "utf8")),
+    );
+    cached = { path, pricing: { prepaid, showcase } };
   }
-  return cached.prepaid;
+  return cached.pricing;
+}
+
+export function prepaidConfig() {
+  return prepaidPricingConfig()?.prepaid;
 }
 
 export function commerceDemoEnabled() {

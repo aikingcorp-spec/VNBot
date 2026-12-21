@@ -944,7 +944,7 @@ test("an expired upgrade offers a new quote without old transfer instructions", 
   }
 });
 
-test("D06 prepaid plan cards at desktop and phone widths", async ({ page }, testInfo) => {
+test("prepaid pricing showcase at desktop and phone widths", async ({ page }, testInfo) => {
   await signup(page, `plan-cards-${Date.now()}@example.test`, "password12", "Demo Customer");
   await completeOnboarding(page);
   await page.route("**/api/auth/capabilities", async (route) => {
@@ -958,42 +958,112 @@ test("D06 prepaid plan cards at desktop and phone widths", async ({ page }, test
     prepaid: true,
     phoneTrialRequired: true,
     creditPurchasesEnabled: false,
+    trialDays: 12,
+    cloudPricing: {
+      trialHours: 17,
+      trialStorageGB: 7,
+      vatRatePercent: 5,
+      foundingEndsAt: new Date(Date.now() + 273_929_000).toISOString(),
+      foundingMonths: 3,
+      foundingRemainingSlots: 17,
+      listMonthlyVnd: { standard: 333_900, pro: 667_800 },
+      foundingTotalSlots: 33,
+      showcase: {
+        banner: {
+          lead: "Ưu đãi thử nghiệm",
+          title: "So sánh các gói minh họa của VNBot Cloud",
+          subtitle: "Ưu đãi minh họa cho kỳ đăng ký đầu tiên",
+          cta: "So sánh các gói",
+        },
+        tiers: {
+          trial: { tagline: "Khám phá với nhóm nhỏ" },
+          standard: { tagline: "Dành cho nhóm đang phát triển" },
+          pro: { tagline: "Thêm dung lượng cho công việc hằng ngày", badge: "Mở rộng" },
+        },
+        rows: [
+          {
+            group: "Tính năng minh họa",
+            label: "Ví dụ: thư viện bot",
+            values: { trial: true, standard: true, pro: true },
+          },
+          {
+            label: "Ví dụ: tùy chọn nâng cao",
+            values: { trial: false, standard: true, pro: true },
+          },
+          {
+            label: "Ví dụ: bộ gợi ý",
+            values: { trial: "Cơ bản", standard: "Mở rộng", pro: "Đầy đủ" },
+            accent: ["standard", "pro"],
+          },
+          {
+            group: "Cộng tác",
+            label: "Ví dụ: mẫu chia sẻ",
+            values: { trial: false, standard: false, pro: true },
+          },
+        ],
+        comparison: { text: "Ví dụ so sánh", strike: "Mức cũ", highlight: "Mức minh họa" },
+      },
+    },
     price: { ...price, currency: "vnd" },
     byokTiers: [
       {
         ...tiers[0]!,
-        name: "Starter",
-        monthlyPriceCents: 199000,
-        annualPriceCents: 1990000,
-        memberLimit: 5,
-        storageLimitBytes: 10e9,
+        name: "Standard",
+        monthlyPriceCents: 222_600,
+        annualPriceCents: 3_339_000,
+        computerHours: 80,
+        memberLimit: 4,
+        storageLimitBytes: 31e9,
       },
       {
         ...tiers[1]!,
-        name: "Team",
-        monthlyPriceCents: 599000,
-        annualPriceCents: 5990000,
-        memberLimit: 20,
-        storageLimitBytes: 30e9,
+        name: "Pro",
+        monthlyPriceCents: 445_200,
+        annualPriceCents: 6_678_000,
+        computerHours: 160,
+        memberLimit: 12,
+        storageLimitBytes: 61e9,
       },
     ],
   });
   await page.route("**/rpc/billing/status", (route) => route.fulfill({ json: { json: status } }));
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Business" })).toBeVisible();
-  await captureScreenshot(page, testInfo, "prepaid-plans-desktop");
-  await page.setViewportSize({ width: 375, height: 812 });
-  const cards = page.getByTestId("billing-paywall").locator('[data-slot="card"]');
-  const positions = await cards.evaluateAll((nodes) =>
-    nodes.map((node) => node.getBoundingClientRect().left),
-  );
-  expect(positions).toHaveLength(4);
-  expect(new Set(positions).size).toBe(1);
-  await captureScreenshot(page, testInfo, "prepaid-plans-narrow");
-  await page.getByRole("button", { name: "Năm tặng 2 tháng", exact: true }).click();
-  await expect(page.getByText("1,990,000đ", { exact: true })).toBeVisible();
-  await expect(page.getByText("≈ 5,500 VND per day", { exact: true })).toBeVisible();
+  const paywall = page.getByTestId("billing-paywall");
+  await expect(
+    paywall.getByRole("heading", { name: "So sánh các gói minh họa của VNBot Cloud" }),
+  ).toBeVisible();
+  await expect(paywall.getByRole("timer").getByText("Ngày", { exact: true })).toBeVisible();
+  await expect(paywall.getByText("Trải nghiệm", { exact: true })).toBeVisible();
+  await expect(paywall.getByText("1X", { exact: true })).toBeVisible();
+  await expect(paywall.getByText("2X", { exact: true })).toBeVisible();
+  await expect(paywall.locator("s").first()).toHaveText("318.000đ");
+  await expect(paywall.getByText("Giá chưa gồm VAT (+5%)")).toBeVisible();
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await paywall.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      const rows = paywall.locator(".pricing-card .pricing-usage");
+      const boxes = await rows.evaluateAll((elements) =>
+        elements.map((element) => {
+          const box = element.getBoundingClientRect();
+          return { x: box.x, y: box.y };
+        }),
+      );
+      expect(boxes).toHaveLength(3);
+      expect(new Set(boxes.map(({ x }) => x)).size).toBe(width === 1280 ? 3 : 1);
+      expect(new Set(boxes.map(({ y }) => y)).size).toBe(width === 1280 ? 1 : 3);
+      await captureScreenshot(page, testInfo, `pricing-${theme}-${width}`);
+    }
+  }
+  await page.setViewportSize({ width: 360, height: 900 });
+  expect(await paywall.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole("button", { name: /^Hằng năm/ }).click();
+  await expect(paywall.getByText("3.180.000đ", { exact: true })).toBeVisible();
+  await expect(paywall.getByText("212.000đ", { exact: true })).toHaveCount(0);
+  await expect(paywall.getByText("≈ 9.000đ/ngày", { exact: true })).toBeVisible();
   status.state = "canceled";
   status.trialAvailable = false;
   status.retentionEndsAt = "2027-01-02T12:00:00Z";

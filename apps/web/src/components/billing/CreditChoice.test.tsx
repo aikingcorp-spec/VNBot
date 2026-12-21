@@ -142,6 +142,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   accountMenuDisabled.length = 0;
@@ -496,46 +497,111 @@ it("disables billing actions while opening the portal and re-enables them on fai
   container.remove();
 });
 
-it("shows the Founding countdown, VAT and Cloud resource limits", async () => {
-  const { container, root } = await renderChoice({
-    prepaid: true,
-    trialAvailable: true,
-    trialDays: 30,
-    phoneTrialRequired: true,
-    creditPurchasesEnabled: false,
-    cloudPricing: {
-      trialHours: 20,
-      trialStorageGB: 10,
-      vatRatePercent: 8,
-      foundingMonths: 3,
-      foundingEndsAt: new Date(Date.now() + 90000000).toISOString(),
-      listMonthlyVnd: { standard: 637200, pro: 1393200 },
+const cloudStatus = {
+  prepaid: true,
+  trialAvailable: true,
+  trialDays: 12,
+  phoneTrialRequired: true,
+  creditPurchasesEnabled: false,
+  price: { amount: 222_600, currency: "vnd", interval: "month", intervalCount: 1 },
+  cloudPricing: {
+    trialHours: 17,
+    trialStorageGB: 7,
+    vatRatePercent: 5,
+    foundingMonths: 3,
+    listMonthlyVnd: { standard: 333_900, pro: 667_800 },
+  },
+  byokTiers: [
+    {
+      tier: "standard",
+      name: "Standard",
+      computerSize: "standard",
+      monthlyPriceCents: 222_600,
+      annualPriceCents: 3_339_000,
+      computerHours: 80,
+      storageLimitBytes: 31e9,
+      memberLimit: 4,
     },
-    byokTiers: [
-      {
-        tier: "standard",
-        name: "Standard",
-        computerSize: "standard",
-        monthlyPriceCents: 421200,
-        annualPriceCents: 6372000,
-        computerHours: 150,
-        storageLimitBytes: 50000000000,
+    {
+      tier: "pro",
+      name: "Pro",
+      computerSize: "standard",
+      monthlyPriceCents: 445_200,
+      annualPriceCents: 6_678_000,
+      computerHours: 200,
+      storageLimitBytes: 61e9,
+      memberLimit: 12,
+    },
+  ],
+} satisfies Partial<BillingStatus>;
+
+it("shows the Founding clock, configured benefits and pre-tax prices", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2031-04-07T09:00:00Z"));
+  const { container, root } = await renderChoice({
+    ...cloudStatus,
+    cloudPricing: {
+      ...cloudStatus.cloudPricing,
+      foundingEndsAt: new Date(Date.now() + 90_000_000).toISOString(),
+      foundingRemainingSlots: 7,
+      foundingTotalSlots: 11,
+      showcase: {
+        banner: { title: "Example campaign" },
+        tiers: { pro: { tagline: "Example tagline" } },
+        rows: [
+          {
+            group: "Example group",
+            label: "Example add-on",
+            values: { trial: false, standard: true, pro: "Advanced" },
+          },
+        ],
       },
-    ],
+    },
   });
+  const timer = container.querySelector('[role="timer"]');
+  expect(timer?.textContent).toContain("01Days01Hours00Minutes00Seconds");
+  expect(container.querySelector("progress")?.value).toBe(4);
+  expect(container.querySelector("s")?.textContent).toBe("318.000đ");
+  expect(container.querySelector("[data-plan-price]")?.textContent).toBe("212.000đ");
   for (const text of [
-    "giá ưu đãi 3 tháng đầu, chỉ gói tháng",
-    "1 ngày",
-    "390.000đ + VAT 8% (31.200đ) = 421.200đ",
-    "390.000đ",
-    "637.200đ",
-    "20 giờ",
-    "10 GB",
-    "150 giờ",
-    "50 GB",
-    "tặng 2 tháng",
-  ])
+    "Example campaign",
+    "Example tagline",
+    "Example add-onExcluded",
+    "Example add-onAdvanced",
+    "Places remaining: 7",
+    "Prices exclude VAT (+5%)",
+    "≈ 7.000đ per day",
+    "−33%",
+  ]) {
     expect(container.textContent).toContain(text);
+  }
+  act(() => root.unmount());
+  container.remove();
+});
+
+it("shows trial, plan multipliers and real limits without showcase copy", async () => {
+  const { container, root } = await renderChoice(cloudStatus);
+  expect(
+    [...container.querySelectorAll(".pricing-name h3")].map((heading) => heading.textContent),
+  ).toEqual(["Free trial", "Standard", "Pro"]);
+  for (const text of ["1X", "2.5X", "Storage7 GB", "Storage61 GB", "Members12", "Most popular"]) {
+    expect(container.textContent).toContain(text);
+  }
+  expect(container.querySelector('[role="timer"]')).toBeNull();
+  act(() => root.unmount());
+  container.remove();
+});
+
+it("never shows a small positive price as free per day or fully discounted", async () => {
+  const { container, root } = await renderChoice({
+    ...cloudStatus,
+    byokTiers: cloudStatus.byokTiers.map((tier) =>
+      tier.tier === "standard" ? { ...tier, monthlyPriceCents: 1_260 } : tier,
+    ),
+  });
+  expect(container.textContent).not.toContain("≈ 0đ");
+  expect(container.textContent).toContain("≈ 40đ per day");
+  expect(container.textContent).not.toContain("−100%");
   act(() => root.unmount());
   container.remove();
 });

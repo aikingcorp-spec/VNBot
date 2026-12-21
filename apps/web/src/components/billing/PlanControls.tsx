@@ -21,6 +21,7 @@ import {
 } from "@rakazo/i18n/billing";
 import { tierComputerSummary } from "@rakazo/i18n/computer-usage";
 import {
+  Badge,
   Select,
   SelectContent,
   SelectGroup,
@@ -117,12 +118,14 @@ export function ByokTierSelect({
 export function ByokIntervalToggle({
   monthlyCents,
   prepaid = false,
+  showcase = false,
   annualCents,
   value,
   onChange,
 }: {
   monthlyCents: number;
   prepaid?: boolean;
+  showcase?: boolean;
   annualCents: number;
   value: ByokInterval;
   onChange: (interval: ByokInterval) => void;
@@ -138,19 +141,24 @@ export function ByokIntervalToggle({
       }}
       spacing={1}
       variant="segmented"
-      size="sm"
-      className="shrink-0 data-[variant=segmented]:bg-foreground/5"
+      size={showcase ? "default" : "sm"}
+      className={showcase ? "pricing-toggle" : "shrink-0 data-[variant=segmented]:bg-foreground/5"}
     >
       <ToggleGroupItem value="month">
-        {prepaid ? <Trans>Tháng</Trans> : <Trans>Monthly</Trans>}
+        {prepaid && !showcase ? <Trans>Tháng</Trans> : <Trans>Monthly</Trans>}
       </ToggleGroupItem>
       <ToggleGroupItem value="year">
-        {prepaid ? <Trans>Năm</Trans> : <Trans>Yearly</Trans>}
-        {prepaid && annualCents === 10 * monthlyCents ? (
+        {prepaid && !showcase ? <Trans>Năm</Trans> : <Trans>Yearly</Trans>}
+        {prepaid && !showcase && annualCents === 10 * monthlyCents ? (
           <span className="text-success">
             <Trans>tặng 2 tháng</Trans>
           </span>
         ) : null}
+        {showcase && savings > 0 && (
+          <Badge variant="secondary" className="pricing-save">
+            −{savings}%
+          </Badge>
+        )}
         {!prepaid && savings > 0 ? <span className="text-success">−{savings}%</span> : null}
       </ToggleGroupItem>
     </ToggleGroup>

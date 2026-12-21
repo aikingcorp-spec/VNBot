@@ -13,6 +13,7 @@ import {
 } from "@rakazo/adapters";
 import { emailEdition, planExpiryEmail } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
+import { BillingStatusSchema } from "@rakazo/contracts";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
@@ -344,6 +345,56 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(order.amount).toBe(299000);
     expect(order.vatRatePercent).toBeUndefined();
     expect(order.foundingMonths).toBeUndefined();
+  });
+
+  it("publishes showcase copy and counts a pending reservation once", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "showcase-"));
+    const path = join(dir, "config.json");
+    const resources = { computerAllowanceCents: 29, computerHours: 47, storageGB: 11 };
+    const showcase = {
+      banner: { title: "Example campaign", cta: "Compare" },
+      tiers: { trial: { tagline: "Example trial" } },
+      rows: [{ label: "Example option", values: { trial: true } }],
+    };
+    const endsAt = new Date(Date.now() + 86_400_000).toISOString();
+    await writeFile(
+      path,
+      JSON.stringify({
+        benefits: [],
+        showcase,
+        prepaid: {
+          trial: { ...resources, days: 12, referralDays: 4 },
+          standard: { ...resources, monthlyVnd: 318_000 },
+          pro: { ...resources, monthlyVnd: 636_000 },
+          founding: {
+            id: dir,
+            endsAt,
+            redemptionLimit: 2,
+            months: 3,
+            monthlyVnd: { standard: 212_000, pro: 424_000 },
+          },
+        },
+      }),
+    );
+    vi.stubEnv("COMMERCE_CONFIG_PATH", path);
+    try {
+      const buyer = await createTenant("showcase-buyer");
+      const visitor = await createTenant("showcase-visitor");
+      const status = async () => BillingStatusSchema.parse(await service.status(visitor.actor));
+      expect((await status()).cloudPricing).toMatchObject({
+        showcase,
+        foundingEndsAt: endsAt,
+        foundingRemainingSlots: 2,
+        foundingTotalSlots: 2,
+      });
+      const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+      expect((await status()).cloudPricing?.foundingRemainingSlots).toBe(1);
+      expect(await sendWebhook(order.code, order.amount)).toMatchObject({ outcome: "applied" });
+      expect((await status()).cloudPricing?.foundingRemainingSlots).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it("adds VAT at Vietnam midnight and never discounts yearly orders", () =>
