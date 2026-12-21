@@ -592,6 +592,20 @@ it("shows trial, plan multipliers and real limits without showcase copy", async 
   container.remove();
 });
 
+it("never shows a small positive price as free per day or fully discounted", async () => {
+  const { container, root } = await renderChoice({
+    ...cloudStatus,
+    byokTiers: cloudStatus.byokTiers.map((tier) =>
+      tier.tier === "standard" ? { ...tier, monthlyPriceCents: 1_260 } : tier,
+    ),
+  });
+  expect(container.textContent).not.toContain("≈ 0đ");
+  expect(container.textContent).toContain("≈ 40đ per day");
+  expect(container.textContent).not.toContain("−100%");
+  act(() => root.unmount());
+  container.remove();
+});
+
 it("offers the one-time invite link when the trial has expired", async () => {
   const { container, root } = await renderChoice({
     prepaid: true,

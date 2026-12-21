@@ -1,4 +1,6 @@
 .pricing-showcase {
+  /* Operator-configured copy may hold long unbroken words; wrap instead of clipping. */
+  overflow-wrap: anywhere;
   --pricing-line: color-mix(in srgb, var(--pricing-ink) 10%, transparent);
   --pricing-dots: color-mix(in srgb, var(--pricing-ink) 6%, transparent);
   --pricing-pink-shadow: color-mix(in srgb, var(--pricing-pink) 55%, transparent);

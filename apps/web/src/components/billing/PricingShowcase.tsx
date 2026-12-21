@@ -191,7 +191,9 @@ export function PricingPlans({
           const list = trial
             ? 0
             : beforeTax(cloud.listMonthlyVnd[tier]) * (interval === "year" ? 12 : 1);
-          const discount = list > price ? Math.round((1 - price / list) * 100) : 0;
+          // A positive price never reads as free: the largest shown discount is 99%.
+          const discount =
+            list > price ? Math.min(price > 0 ? 99 : 100, Math.round((1 - price / list) * 100)) : 0;
           const hours = trial ? cloud.trialHours : "hours" in plan ? plan.hours : undefined;
           const multiple = standard?.hours && hours ? hours / standard.hours : undefined;
           const usage = trial
@@ -206,7 +208,15 @@ export function PricingPlans({
             copy?.badge ??
             (tier === "standard" ? t`Most popular` : undefined);
           const monthly = interval === "year" ? price / 12 : price;
-          const daily = vnd(Math.round(Math.floor(monthly / 30) / 1000) * 1000);
+          const perDay = Math.floor(monthly / 30);
+          // Round to thousands only where that stays within 10%, so a small price never shows 0đ.
+          const daily = vnd(
+            perDay >= 5000
+              ? Math.round(perDay / 1000) * 1000
+              : perDay >= 100
+                ? Math.round(perDay / 100) * 100
+                : perDay,
+          );
           return (
             <Card
               key={tier}
