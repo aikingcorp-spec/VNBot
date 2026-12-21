@@ -278,23 +278,26 @@ describe("instabox computer sizes", () => {
   const sizeOf = (emulator: InstaboxEmulator, id: string) => emulator.computers.get(id)!.spec;
 
   it.each([
-    ["trial", 2, 4096],
-    ["standard", 4, 8192],
-    ["pro", 4, 8192],
-  ] as const)("uses the provider disk for a new %s computer", async (plan, vcpus, memMiB) => {
-    const emulator = new InstaboxEmulator();
-    const provider = emulatedInstabox(emulator).provider();
-    const computer = await provider.provision(
-      {
-        ...request,
-        size: "standard",
-        trial: plan === "trial",
-        plan,
-      },
-      ctx,
-    );
-    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus, memMiB });
-  });
+    ["trial", "standard", 2, 4096],
+    ["standard", "standard", 4, 8192],
+    ["pro", "standard", 4, 8192],
+    ["pro", undefined, 4, 8192],
+    ["pro", "large", 8, 16384],
+  ] as const)(
+    "requests %s compute with size %s and the provider disk",
+    async (plan, size, vcpus, memMiB) => {
+      const emulator = new InstaboxEmulator();
+      emulator.allowedSpecs = ["8/16384", "4/8192", "2/4096"];
+      const create = vi.spyOn(emulator, "create");
+      const provider = emulatedInstabox(emulator).provider();
+      const computer = await provider.provision(
+        { ...request, size, trial: plan === "trial", plan },
+        ctx,
+      );
+      expect(create.mock.calls[0]?.[2]).toStrictEqual({ vcpus, memMiB });
+      expect(sizeOf(emulator, computer.id)).toEqual({ vcpus, memMiB });
+    },
+  );
 
   it("starts a new computer at the plan's size, leaving standard to instabox's default", async () => {
     const emulator = new InstaboxEmulator();
@@ -362,6 +365,18 @@ describe("instabox computer sizes", () => {
     expect(resumed).toMatchObject({ id: computer.id, fresh: false });
     expect(await provider.readFile(resumed, "note.txt", ctx)).toEqual(content);
     expect(sizeOf(emulator, computer.id)).toEqual({ vcpus: 8, memMiB: 16384 });
+  });
+
+  it("resumes a paid computer at its existing size when no size is requested", async () => {
+    const emulator = new InstaboxEmulator();
+    const provider = emulatedInstabox(emulator).provider();
+    const computer = await provider.provision({ ...request, plan: "pro", size: "large" }, ctx);
+    await provider.stop(computer, ctx);
+    const resumed = await provider.provision(
+      { ...request, plan: "pro", providerRef: computer.id, providerKind: "instabox" },
+      ctx,
+    );
+    expect(resumed).toMatchObject({ id: computer.id, fresh: false, size: "large" });
   });
 
   it("moves a stopped computer to the plan's size when it starts again", async () => {

@@ -152,8 +152,12 @@ export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
     request: Parameters<SandboxProvider["provision"]>[0],
     context: AdapterContext,
   ) {
-    const trial = request.trial || request.plan === "trial";
-    return super.provision(trial ? { ...request, size: "small" } : request, context);
+    if (request.trial || request.plan === "trial")
+      return super.provision({ ...request, size: "small" }, context);
+    // A plan pins compute on creation, even when a resumed machine keeps its current size.
+    const { size, plan } = request;
+    const createSize = plan ? (size ?? "standard") : size === "standard" ? undefined : size;
+    return super.provision(request, context, { size: createSize });
   }
 
   /** Killing by id never resumes a paused computer; false means it was already gone. */
@@ -209,8 +213,7 @@ export function instaboxSdk(
     create: async (template, options, size) => {
       let machine: InstaboxMachine;
       try {
-        // Standard is instabox's default size, which every plan offers.
-        const spec = size && size !== "standard" ? specOf(size) : undefined;
+        const spec = size ? specOf(size) : undefined;
         machine = await (await api()).create(template, options.metadata, spec);
       } catch (error) {
         throw translate(error);

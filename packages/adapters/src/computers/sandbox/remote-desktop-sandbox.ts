@@ -372,6 +372,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
       size?: ComputerSize;
     },
     _context: AdapterContext,
+    create: { size?: ComputerSize } = request,
   ): Promise<ComputerRef> {
     if (request.providerRef && request.providerKind === this.config.id) {
       try {
@@ -406,7 +407,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
     }
     const desktop = await this.createDesktop(
       remoteDesktopCreateOptions(request.botId, this.config.apiKey),
-      request.size,
+      create.size,
     );
     this.boxes.set(desktop.sandboxId, desktop);
     this.lastTouchedAt.set(desktop.sandboxId, Date.now());
