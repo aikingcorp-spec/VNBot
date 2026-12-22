@@ -8450,7 +8450,7 @@ msgstr "Xoá mục"
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Delete selected artifacts"
-msgstr "Xóa các tệp đã tạo đã chọn"
+msgstr "Xóa các tệp đã chọn"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Delete shared memory"
