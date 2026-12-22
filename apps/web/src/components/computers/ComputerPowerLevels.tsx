@@ -45,7 +45,8 @@ export function ComputerPowerLevels({
   }
 
   const row = "items-start gap-3 py-2.5";
-  const label = "w-full flex-1 cursor-pointer flex-col items-stretch gap-0 font-normal";
+  const label =
+    "w-full flex-1 cursor-pointer flex-col items-stretch gap-0 font-normal text-foreground";
   return (
     <RadioGroup
       className="mt-1 gap-0 divide-y divide-border"
