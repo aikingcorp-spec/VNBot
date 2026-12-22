@@ -15,7 +15,7 @@ export function importStatusText(status: AgentImportStatus): string {
       return "Contains code to run";
     case "unsupported":
       return status.reason === "not_in_catalog"
-        ? "Not in Rakazo's catalog"
-        : "Not supported in Rakazo";
+        ? "Not in VNBot's catalog"
+        : "Not supported in VNBot";
   }
 }

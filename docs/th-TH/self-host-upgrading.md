@@ -225,7 +225,7 @@ fetch("http://127.0.0.1:7092/rollback", {
 ค่านี้จึงต้องเป็น path ที่ **daemon** เห็น ซึ่งไม่ใช่ path ที่ shell ของคุณเห็นเสมอไป:
 
 - **Linux** daemon ใช้ filesystem ร่วมกับเครื่อง path ของ checkout จึงเป็นคำตอบ: `/srv/rakazo` เป็นค่าเริ่มต้นและโครงสร้าง production ที่รองรับ ตั้ง `RAKAZO_DEPLOY_DIR` อย่างชัดเจนเมื่อ checkout อยู่ที่อื่น
-- **Docker Desktop (Windows/macOS)** daemon รันใน VM ที่ mount drive ของคุณไว้ที่อื่น บน Windows `C:` อยู่ที่ `/run/desktop/mnt/host/c` checkout ที่ `C:\Users\you\rakazo` จึงเป็น `RAKAZO_DEPLOY_DIR=/run/desktop/mnt/host/c/Users/you/rakazo` Git บนเครื่องอาจใช้ `core.autocrlf=true` updater ไม่สน diff ที่ต่างกันแค่ CR จึงไม่ขวาง `/apply` ตรวจ mount ก่อน deploy:
+- **Docker Desktop (Windows/macOS)** daemon รันใน VM ที่ mount drive ของคุณไว้ที่อื่น บน Windows `C:` อยู่ที่ `/run/desktop/mnt/host/c` checkout ที่ `C:\Users\you\vnbot` จึงเป็น `RAKAZO_DEPLOY_DIR=/run/desktop/mnt/host/c/Users/you/vnbot` Git บนเครื่องอาจใช้ `core.autocrlf=true` updater ไม่สน diff ที่ต่างกันแค่ CR จึงไม่ขวาง `/apply` ตรวจ mount ก่อน deploy:
 
 ```bash
 docker compose --env-file .env -f infra/compose/docker-compose.prod.yml \

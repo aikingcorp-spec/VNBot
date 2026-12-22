@@ -1,9 +1,9 @@
-# Self-host Rakazo
+# Self-host VNBot
 
 [English](../self-host.md) | ไทย
 
 รัน API, worker, เว็บแอป, ฐานข้อมูล และ computer ของ bot บนเครื่องที่คุณควบคุม
-ดูการเปรียบเทียบกับ AI agent แบบ self-host ตัวอื่นได้ที่หน้า [self-hosted AI agent](https://rakazo.com/self-hosted-ai-agent/#other-agents)
+ดูการเปรียบเทียบกับ AI agent แบบ self-host ตัวอื่นได้ที่หน้า [self-hosted AI agent](https://vnbot.run/self-hosted-ai-agent/#other-agents)
 
 ผลิตภัณฑ์ส่วนที่ต้องลงชื่อเข้าใช้ประกอบด้วย API ที่รันตลอดเวลา, Graphile Worker, Postgres และ computer provider (Docker supervisor, E2B, Daytona, CreateOS หรือ Boat) ไม่ใช่เว็บไซต์ static ส่วนเว็บไซต์การตลาดใน `apps/www` โฮสต์แยกได้
 
@@ -19,7 +19,7 @@
 ต้องมี Docker Engine 26 ขึ้นไป (API 1.45 ขึ้นไป สำหรับ subpath ของ volume home ของ bot), Compose plugin, curl และ OpenSSL
 
 ```bash
-mkdir -p rakazo && cd rakazo &&
+mkdir -p vnbot && cd vnbot &&
 curl -fsSLO https://raw.githubusercontent.com/aikingcorp-spec/vnbot/main/infra/compose/install-images.sh &&
 bash install-images.sh
 ```
@@ -134,4 +134,4 @@ docker compose -f docker-compose.images.yml exec api node dist/cli/diagnostics.j
 
 จาก checkout ให้ใช้ `-f infra/compose/docker-compose.yml` (หรือไฟล์ production) แทน รายงานแสดง revision ฟีเจอร์ที่เปิดอยู่ สถานะ migration MCP server ของแต่ละ bot พร้อมสถานะ และการรันล่าสุด ไม่พิมพ์ secret ค่าการตั้งค่า ชื่อ ที่อยู่ path หรือเนื้อหาข้อความ เซิร์ฟเวอร์ bot และการรันจะแสดงเป็น hash สั้น ๆ เท่านั้น
 
-เมื่อผู้ใช้ขอให้ bot รายงานบั๊กหรือส่งความคิดเห็น รายงานจะถูกบันทึกบนเซิร์ฟเวอร์ของคุณในตาราง `feedback_reports` พร้อมแชท bot และการรันที่มา ไม่มีอะไรถูกส่งไปยังโปรเจกต์ Rakazo
+เมื่อผู้ใช้ขอให้ bot รายงานบั๊กหรือส่งความคิดเห็น รายงานจะถูกบันทึกบนเซิร์ฟเวอร์ของคุณในตาราง `feedback_reports` พร้อมแชท bot และการรันที่มา ไม่มีอะไรถูกส่งไปยังโปรเจกต์ VNBot

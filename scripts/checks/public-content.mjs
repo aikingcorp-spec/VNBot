@@ -58,11 +58,19 @@ export function checkChangePath(file, status) {
     .replaceAll("\\", "/")
     .normalize("NFKC")
     .replace(/[ .]+$/, "");
+  // Existing public documentation may be corrected in place. New documents and
+  // non-document assets under documentation folders stay out of public changes.
+  const isDocument =
+    /\.(?:md|mdx|markdown|mdown|rst|adoc|asciidoc|tex|txt|text|log|rtf|pdf|html?|mhtml|xhtml|epub|doc[xm]?|dot[xm]?|ppt[xm]?|pps[xm]?|xls[xmb]?|csv|tsv|od[tpfs]|pages|numbers|keynote|ipynb|one|drawio|excalidraw|zip|rar|7z|tar|gz|tgz|bz2|xz|zst)$/i.test(
+      path,
+    ) || /(?:^|\/)(?:README|CHANGELOG|CONTRIBUTING|AUTHORS|TODO|NOTES)$/i.test(path);
   if (
     /(?:^|\/)(?:reports?|docs?|documentation|specs?|plans?|notes?|exports?)\//i.test(path) &&
     !/\.(?:[cm]?[jt]sx?|astro|css|scss|rs|go|py|sh|sql)$/i.test(path)
-  )
+  ) {
+    if (status === "M" && isDocument) return;
     return "Keep documentation and reports outside public changes.";
+  }
   if (/^(?:.*\/)?(?:LICENSE|LICENCE|NOTICE|COPYING|(?:[\w-]+-)?OFL)(?:\.(?:md|txt))?$/i.test(path))
     return;
   if (
@@ -72,11 +80,8 @@ export function checkChangePath(file, status) {
       /^(?:apps|infra|packages)\/.+\.html$/.test(file))
   )
     return;
-  if (
-    /\.(?:md|mdx|markdown|mdown|rst|adoc|asciidoc|tex|txt|text|log|rtf|pdf|html?|mhtml|xhtml|epub|doc[xm]?|dot[xm]?|ppt[xm]?|pps[xm]?|xls[xmb]?|csv|tsv|od[tpfs]|pages|numbers|keynote|ipynb|one|drawio|excalidraw|zip|rar|7z|tar|gz|tgz|bz2|xz|zst)$/i.test(
-      path,
-    ) ||
-    /(?:^|\/)(?:README|CHANGELOG|CONTRIBUTING|AUTHORS|TODO|NOTES)$/i.test(path)
-  )
+  if (isDocument) {
+    if (status === "M") return;
     return "Keep documents, exports and archives outside public changes.";
+  }
 }

@@ -567,7 +567,7 @@ test "AI data sharing allows a service after asking, and withdraws them all" on 
   expect tree has "ai-group-model"
   expect tree has "ai-group-memory"
   expect tree missing "ai-group-voice"
-  // Only web addresses become links: Acme's policy and Rakazo's.
+  // Only web addresses become links: Acme's policy and VNBot's.
   expect tree has "ai-privacy-1"
   expect tree missing "ai-privacy-2"
   tap "ai-model:acme"

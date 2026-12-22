@@ -122,7 +122,7 @@ function Study() {
         <div className="flex items-center gap-4">
           <img src={officialMark} alt="VNBot icon" className="size-14 rounded-xl" />
           <div>
-            <p className="mb-1 text-label text-muted-foreground">RAKAZO · LOGO AVATAR STUDY</p>
+            <p className="mb-1 text-label text-muted-foreground">VNBOT · LOGO AVATAR STUDY</p>
             <h1 className="text-heading2 font-semibold">Different colours. Their own rhythm.</h1>
           </div>
         </div>

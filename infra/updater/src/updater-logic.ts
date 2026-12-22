@@ -204,7 +204,7 @@ export function checkImagePublishers(...images: (string | null | undefined)[]): 
     images.some((image) => image && /^ghcr\.io\/(elie222|rakazobot)\/rakazo\//i.test(image.trim()))
   ) {
     throw new UpdateRefused(
-      "Replace the old Rakazo image repository with ghcr.io/aikingcorp-spec/vnbot in the deployment configuration before updating.",
+      "Replace the legacy image repository with ghcr.io/aikingcorp-spec/vnbot in the deployment configuration before updating.",
     );
   }
 }

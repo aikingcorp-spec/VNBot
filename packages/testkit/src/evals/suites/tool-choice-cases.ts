@@ -356,7 +356,7 @@ export const TOOL_CHOICE_DEFINITIONS: ToolChoiceCase[] = [
     prompt: "I'm flying to Tokyo next month for a conference. Any packing tips?",
     expect: { settingsUnchanged: true },
   },
-  // Questions about Rakazo itself.
+  // Questions about VNBot itself.
   {
     id: "help-connect-slack",
     area: "product-help",

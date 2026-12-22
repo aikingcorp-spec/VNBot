@@ -143,49 +143,49 @@ const EN_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Research prospects and draft follow-ups.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "Sort email and draft replies.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Review applications and shortlist candidates.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Match receipts to payments.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Make code changes on your computer.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Prepare replies and track renewals.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Review ad spend and report changes.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Prepare briefings and coordinate your bots.",
   },
 ];
@@ -194,49 +194,49 @@ const DE_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Recherchiert Kunden und entwirft Follow-ups.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "Sortiert E-Mails und entwirft Antworten.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Prüft Bewerbungen und wählt Kandidaten aus.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Ordnet Belege den Zahlungen zu.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Ändert Code auf deinem Computer.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Bereitet Antworten vor und verfolgt Vertragsverlängerungen.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Prüft Werbeausgaben und meldet Änderungen.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Erstellt Briefings und koordiniert deine Bots.",
   },
 ];
@@ -245,49 +245,49 @@ const KO_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "잠재 고객을 조사하고 후속 메일을 작성합니다.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "메일을 분류하고 답장 초안을 씁니다.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "지원서를 검토하고 후보를 추립니다.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "영수증과 결제 내역을 맞춥니다.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "내 컴퓨터에서 코드를 수정합니다.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "답변을 준비하고 계약 갱신을 챙깁니다.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "광고 지출을 검토하고 변화를 보고합니다.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "브리핑을 준비하고 봇을 조율합니다.",
   },
 ];
@@ -296,49 +296,49 @@ const ZH_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "调研客户，起草跟进邮件。",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "整理邮件，起草回复。",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "审核简历，筛选候选人。",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "核对收据与付款。",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "在你的电脑上修改代码。",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "准备回复，跟进续约。",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "检查广告支出，汇报变化。",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "准备简报，协调 Bot。",
   },
 ];
@@ -347,49 +347,49 @@ const JA_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "見込み客を調べて、フォローアップを下書きします。",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "メールを仕分けて、返信を下書きします。",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "応募書類を確認して、候補者を絞り込みます。",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "領収書と支払いを照合します。",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "あなたのコンピューターでコードを変更します。",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "返信を準備して、契約更新を管理します。",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "広告費を確認して、変化を報告します。",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "ブリーフィングを準備して、ボットたちを取りまとめます。",
   },
 ];
@@ -398,49 +398,49 @@ const ES_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Investiga prospectos y redacta seguimientos.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "Ordena el correo y redacta respuestas.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Revisa solicitudes y preselecciona candidatos.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Concilia recibos con pagos.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Hace cambios en el código en tu computadora.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Prepara respuestas y sigue las renovaciones.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Revisa el gasto en anuncios e informa de los cambios.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Prepara resúmenes y coordina a tus bots.",
   },
 ];
@@ -449,49 +449,49 @@ const FR_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Recherche des prospects et rédige des relances.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "Trie les e-mails et rédige des réponses.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Examine les candidatures et présélectionne les candidats.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Rapproche les reçus des paiements.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Modifie le code sur votre ordinateur.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Prépare des réponses et suit les renouvellements.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Analyse les dépenses publicitaires et signale les changements.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Prépare des briefings et coordonne vos bots.",
   },
 ];
@@ -500,49 +500,49 @@ const PT_BR_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Pesquisa prospects e escreve follow-ups.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "Organiza e-mails e escreve respostas.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Analisa candidaturas e pré-seleciona candidatos.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Concilia recibos com pagamentos.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Faz alterações no código no seu computador.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Prepara respostas e acompanha renovações.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Analisa gastos com anúncios e relata mudanças.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Prepara resumos e coordena seus bots.",
   },
 ];
@@ -551,49 +551,49 @@ const NL_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Onderzoekt prospects en schrijft follow-ups.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "Sorteert e-mail en schrijft conceptantwoorden.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Beoordeelt sollicitaties en maakt een shortlist.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Koppelt bonnetjes aan betalingen.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Past code aan op je computer.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Bereidt antwoorden voor en volgt verlengingen.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Controleert advertentie-uitgaven en meldt wijzigingen.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Maakt briefings en coördineert je bots.",
   },
 ];
@@ -602,49 +602,49 @@ const RU_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Изучает потенциальных клиентов и готовит повторные письма.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "Сортирует почту и готовит черновики ответов.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Разбирает отклики и отбирает кандидатов.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Сопоставляет чеки с платежами.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Вносит изменения в код на вашем компьютере.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Готовит ответы и следит за продлениями.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Проверяет рекламные расходы и сообщает об изменениях.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Готовит сводки и координирует ваших ботов.",
   },
 ];
@@ -653,49 +653,49 @@ const TR_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Potansiyel müşterileri araştırır ve takip e-postaları hazırlar.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "E-postaları düzenler ve yanıt taslakları hazırlar.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Başvuruları inceler ve adayları kısa listeye alır.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Fişleri ödemelerle eşleştirir.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Bilgisayarınızda kod değişiklikleri yapar.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Yanıtları hazırlar ve yenilemeleri takip eder.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Reklam harcamalarını inceler ve değişiklikleri raporlar.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Brifingler hazırlar ve botlarınızı koordine eder.",
   },
 ];
@@ -704,49 +704,49 @@ const HE_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "חוקר לקוחות פוטנציאליים ומנסח הודעות המשך.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "ממיין אימיילים ומנסח תשובות.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "בודק מועמדויות ובוחר מועמדים לשלב הבא.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "מתאים קבלות לתשלומים.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "מבצע שינויים בקוד במחשב שלך.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "מכין תשובות ועוקב אחרי חידושי חוזים.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "בודק הוצאות פרסום ומדווח על שינויים.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "מכין תדריכים ומתאם את הבוטים שלך.",
   },
 ];
@@ -755,49 +755,49 @@ const HI_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "संभावित ग्राहकों पर रिसर्च करता है और फ़ॉलो-अप ड्राफ़्ट करता है।",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "ईमेल छांटता है और जवाब ड्राफ़्ट करता है।",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "आवेदनों की समीक्षा करता है और उम्मीदवारों को शॉर्टलिस्ट करता है।",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "रसीदों का भुगतानों से मिलान करता है।",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "आपके कंप्यूटर पर कोड में बदलाव करता है।",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "जवाब तैयार करता है और रिन्यूअल पर नज़र रखता है।",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "विज्ञापन खर्च की समीक्षा करता है और बदलावों की रिपोर्ट देता है।",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "ब्रीफ़िंग तैयार करता है और आपके बॉट्स के बीच तालमेल बिठाता है।",
   },
 ];
@@ -806,49 +806,49 @@ const ZH_TW_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "研究潛在客戶，草擬跟進信件。",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "整理郵件，草擬回覆。",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "審閱履歷，篩選候選人。",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "比對收據與付款。",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "在你的電腦上修改程式碼。",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "準備回覆，追蹤續約。",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "檢視廣告支出，回報變化。",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "準備簡報，協調你的機器人。",
   },
 ];
@@ -857,49 +857,49 @@ const PL_ROSTER: RosterBot[] = [
   {
     name: "Sales Outbound",
     color: "#F5A03C",
-    slug: "rakazo/sales-outbound",
+    slug: "vnbot/sales-outbound",
     desc: "Sprawdza potencjalnych klientów i przygotowuje kolejne wiadomości.",
   },
   {
     name: "Inbox Manager",
     color: "#6A6BF5",
-    slug: "rakazo/inbox-manager",
+    slug: "vnbot/inbox-manager",
     desc: "Porządkuje pocztę i przygotowuje odpowiedzi.",
   },
   {
     name: "Talent Scout",
     color: "#3B82F6",
-    slug: "rakazo/talent-scout",
+    slug: "vnbot/talent-scout",
     desc: "Przegląda zgłoszenia i wybiera kandydatów.",
   },
   {
     name: "Expense Manager",
     color: "#F2622A",
-    slug: "rakazo/expense-manager",
+    slug: "vnbot/expense-manager",
     desc: "Dopasowuje rachunki do płatności.",
   },
   {
     name: "Coding Agent",
     color: "#5B6EE1",
-    slug: "rakazo/coding-agent",
+    slug: "vnbot/coding-agent",
     desc: "Wprowadza zmiany w kodzie na Twoim komputerze.",
   },
   {
     name: "Account Manager",
     color: "#9B5CF6",
-    slug: "rakazo/account-manager",
+    slug: "vnbot/account-manager",
     desc: "Przygotowuje odpowiedzi i pilnuje odnowień umów.",
   },
   {
     name: "Paid Media",
     color: "#3EC5A8",
-    slug: "rakazo/paid-media",
+    slug: "vnbot/paid-media",
     desc: "Sprawdza wydatki na reklamy i raportuje zmiany.",
   },
   {
     name: "Chief of Staff",
     color: "#8B93A8",
-    slug: "rakazo/chief-of-staff",
+    slug: "vnbot/chief-of-staff",
     desc: "Przygotowuje podsumowania i koordynuje pracę botów.",
   },
 ];
@@ -938,14 +938,14 @@ const TESTIMONIALS: HomeCopy["testimonials"]["items"] = [
 
 const HOME_COPY: Record<Locale, HomeCopy> = {
   pl: {
-    title: "Rakazo | Otwarta alternatywa dla Grok Bot",
+    title: "VNBot | Otwarta alternatywa dla Grok Bot",
     description:
-      "Rakazo to otwarta alternatywa dla Grok Bot. Boty AI z własną pamięcią wykonują zadania na Twoim komputerze, z wybranym przez Ciebie modelem.",
-    ogImageAlt: "Rakazo. Twój zespół AI na Twoim komputerze, z Twoimi kluczami i modelem.",
+      "VNBot to otwarta alternatywa dla Grok Bot. Boty AI z własną pamięcią wykonują zadania na Twoim komputerze, z wybranym przez Ciebie modelem.",
+    ogImageAlt: "VNBot. Twój zespół AI na Twoim komputerze, z Twoimi kluczami i modelem.",
     availableLanguage: "Polish",
     skipToContent: "Przejdź do treści",
     nav: {
-      home: "Strona główna Rakazo",
+      home: "Strona główna VNBot",
       primary: "Nawigacja główna",
       menu: "Menu",
       docs: "Dokumentacja",
@@ -977,7 +977,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     selfHost: {
       heading: "Na własnym serwerze",
-      copy: "Uruchom Rakazo na swoim komputerze i wybierz modele dla swoich botów.",
+      copy: "Uruchom VNBot na swoim komputerze i wybierz modele dla swoich botów.",
       worksWith: "Współpracuje z",
       mock: {
         weekdays: "W dni robocze o 9:00",
@@ -1063,7 +1063,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Czy mogę używać subskrypcji Claude Pro/Max lub ChatGPT Plus/Pro?",
           answer:
-            "Tak. Zaloguj się przez tę subskrypcję albo użyj klucza API, OpenRoutera lub lokalnego serwera zgodnego z OpenAI, np. Ollama lub LM Studio. Rakazo nie pokrywa kosztów modelu.",
+            "Tak. Zaloguj się przez tę subskrypcję albo użyj klucza API, OpenRoutera lub lokalnego serwera zgodnego z OpenAI, np. Ollama lub LM Studio. VNBot nie pokrywa kosztów modelu.",
         },
         {
           question: "Czy potrzebuję klucza API, jeśli już płacę za Claude lub ChatGPT?",
@@ -1084,7 +1084,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Otwarty kod źródłowy",
-      copy: "Licencja Apache-2.0. Uruchom Rakazo i dostosuj kod do swoich potrzeb.",
+      copy: "Licencja AGPL-3.0. Uruchom VNBot i dostosuj kod do swoich potrzeb.",
       starOnGithub: "Dodaj gwiazdkę na GitHubie",
       readTheDocs: "Przeczytaj dokumentację",
       cloudTitle: "Chmura",
@@ -1265,7 +1265,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Open source",
-      copy: "Apache-2.0. Run it, change it, make it yours.",
+      copy: "AGPL-3.0. Run it, change it, make it yours.",
       starOnGithub: "Star on GitHub",
       readTheDocs: "Read the docs",
       cloudTitle: "Cloud",
@@ -1308,15 +1308,15 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   de: {
-    title: "Rakazo | Open-Source-Alternative zu Grok Bot",
+    title: "VNBot | Open-Source-Alternative zu Grok Bot",
     description:
-      "Rakazo ist eine Open-Source-Alternative zu Grok Bot für persistente KI-Teamkollegen, die echte Arbeit erledigen. Deine Keys, dein Modell, deine Maschine.",
+      "VNBot ist eine Open-Source-Alternative zu Grok Bot für persistente KI-Teamkollegen, die echte Arbeit erledigen. Deine Keys, dein Modell, deine Maschine.",
     ogImageAlt:
-      "Rakazo. KI-Teamkollegen, die dir wirklich gehören. Deine Keys, dein Modell, deine Maschine.",
+      "VNBot. KI-Teamkollegen, die dir wirklich gehören. Deine Keys, dein Modell, deine Maschine.",
     availableLanguage: "German",
     skipToContent: "Zum Inhalt springen",
     nav: {
-      home: "Rakazo-Startseite",
+      home: "VNBot-Startseite",
       primary: "Hauptnavigation",
       menu: "Menü",
       docs: "Docs",
@@ -1437,12 +1437,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Kann ich mein Claude Pro/Max- oder ChatGPT Plus/Pro-Abo nutzen?",
           answer:
-            "Ja — melde dich mit diesem Abo an, oder nutze einen API-Key, OpenRouter oder einen lokalen OpenAI-kompatiblen Server (Ollama, LM Studio usw.). Rakazo zahlt die Modellrechnung nicht.",
+            "Ja — melde dich mit diesem Abo an, oder nutze einen API-Key, OpenRouter oder einen lokalen OpenAI-kompatiblen Server (Ollama, LM Studio usw.). VNBot zahlt die Modellrechnung nicht.",
         },
         {
           question: "Brauche ich einen API-Key, wenn ich schon für Claude oder ChatGPT zahle?",
           answer:
-            "Nein. Melde dich mit Claude Pro/Max oder ChatGPT Plus/Pro an. Dieses Abo deckt das Modell ab. Ein API-Key ist der andere Weg, für Anthropic, OpenAI, OpenRouter oder Grok. Rakazo zahlt so oder so nicht.",
+            "Nein. Melde dich mit Claude Pro/Max oder ChatGPT Plus/Pro an. Dieses Abo deckt das Modell ab. Ein API-Key ist der andere Weg, für Anthropic, OpenAI, OpenRouter oder Grok. VNBot zahlt so oder so nicht.",
         },
         {
           question: "Kann ich ein lokales Modell nutzen?",
@@ -1458,7 +1458,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Open Source",
-      copy: "Apache-2.0. Selbst betreiben, ändern und anpassen.",
+      copy: "AGPL-3.0. Selbst betreiben, ändern und anpassen.",
       starOnGithub: "Auf GitHub mit Stern markieren",
       readTheDocs: "Docs lesen",
       cloudTitle: "Cloud",
@@ -1501,14 +1501,14 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   ko: {
-    title: "Rakazo | 오픈소스 Grok Bot 대안",
+    title: "VNBot | 오픈소스 Grok Bot 대안",
     description:
-      "Rakazo는 실제 업무를 수행하는 지속형 AI 팀원을 위한 오픈소스 Grok Bot 대안입니다. 키, 모델, 머신, 모두 당신 것.",
-    ogImageAlt: "Rakazo. 진짜로 내 것인 AI 팀원. 키, 모델, 머신, 모두 당신 것.",
+      "VNBot는 실제 업무를 수행하는 지속형 AI 팀원을 위한 오픈소스 Grok Bot 대안입니다. 키, 모델, 머신, 모두 당신 것.",
+    ogImageAlt: "VNBot. 진짜로 내 것인 AI 팀원. 키, 모델, 머신, 모두 당신 것.",
     availableLanguage: "Korean",
     skipToContent: "본문으로 건너뛰기",
     nav: {
-      home: "Rakazo 홈",
+      home: "VNBot 홈",
       primary: "주 메뉴",
       menu: "메뉴",
       docs: "Docs",
@@ -1612,12 +1612,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Claude Pro/Max 또는 ChatGPT Plus/Pro 구독을 쓸 수 있나요?",
           answer:
-            "네 — 그 구독으로 로그인하거나, API 키, OpenRouter, 로컬 OpenAI 호환 서버(Ollama, LM Studio 등)를 사용하세요. 모델 요금은 Rakazo가 내지 않습니다.",
+            "네 — 그 구독으로 로그인하거나, API 키, OpenRouter, 로컬 OpenAI 호환 서버(Ollama, LM Studio 등)를 사용하세요. 모델 요금은 VNBot가 내지 않습니다.",
         },
         {
           question: "이미 Claude나 ChatGPT를 결제 중이면 API 키가 필요한가요?",
           answer:
-            "아니요. Claude Pro/Max 또는 ChatGPT Plus/Pro로 로그인하면 그 구독이 모델을 부담합니다. API 키는 Anthropic, OpenAI, OpenRouter, Grok을 쓰는 다른 경로입니다. 어느 쪽이든 Rakazo가 요금을 내지 않습니다.",
+            "아니요. Claude Pro/Max 또는 ChatGPT Plus/Pro로 로그인하면 그 구독이 모델을 부담합니다. API 키는 Anthropic, OpenAI, OpenRouter, Grok을 쓰는 다른 경로입니다. 어느 쪽이든 VNBot가 요금을 내지 않습니다.",
         },
         {
           question: "로컬 모델을 쓸 수 있나요?",
@@ -1633,7 +1633,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "오픈소스",
-      copy: "Apache-2.0. 직접 실행하고 원하는 대로 수정하세요.",
+      copy: "AGPL-3.0. 직접 실행하고 원하는 대로 수정하세요.",
       starOnGithub: "GitHub에서 Star",
       readTheDocs: "문서 읽기",
       cloudTitle: "Cloud",
@@ -1676,14 +1676,14 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   zh: {
-    title: "Rakazo | 开源 Grok Bot 替代品",
+    title: "VNBot | 开源 Grok Bot 替代品",
     description:
-      "Rakazo 是一个开源 Grok Bot 替代品，用于运行真正干活的持久化 AI 队友。密钥、模型、机器，都归你所有。",
-    ogImageAlt: "Rakazo：真正属于你的 AI 队友。密钥、模型、机器，都归你所有。",
+      "VNBot 是一个开源 Grok Bot 替代品，用于运行真正干活的持久化 AI 队友。密钥、模型、机器，都归你所有。",
+    ogImageAlt: "VNBot：真正属于你的 AI 队友。密钥、模型、机器，都归你所有。",
     availableLanguage: "Chinese",
     skipToContent: "跳到主要内容",
     nav: {
-      home: "Rakazo 首页",
+      home: "VNBot 首页",
       primary: "主导航",
       menu: "菜单",
       docs: "文档",
@@ -1778,12 +1778,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "可以用我的 Claude Pro/Max 或 ChatGPT Plus/Pro 订阅吗？",
           answer:
-            "可以 — 用该订阅登录，或使用 API 密钥、OpenRouter，或本地的 OpenAI 兼容服务（Ollama、LM Studio 等）。模型费用不由 Rakazo 支付。",
+            "可以 — 用该订阅登录，或使用 API 密钥、OpenRouter，或本地的 OpenAI 兼容服务（Ollama、LM Studio 等）。模型费用不由 VNBot 支付。",
         },
         {
           question: "已经在为 Claude 或 ChatGPT 付费，还需要 API 密钥吗？",
           answer:
-            "不需要。用 Claude Pro/Max 或 ChatGPT Plus/Pro 登录，由该订阅承担模型费用。API 密钥是另一条路，用于 Anthropic、OpenAI、OpenRouter 或 Grok。两种方式都不是 Rakazo 付费。",
+            "不需要。用 Claude Pro/Max 或 ChatGPT Plus/Pro 登录，由该订阅承担模型费用。API 密钥是另一条路，用于 Anthropic、OpenAI、OpenRouter 或 Grok。两种方式都不是 VNBot 付费。",
         },
         {
           question: "可以用本地模型吗？",
@@ -1799,7 +1799,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "开源",
-      copy: "Apache-2.0。自由运行、修改，按需定制。",
+      copy: "AGPL-3.0。自由运行、修改，按需定制。",
       starOnGithub: "在 GitHub 上点星",
       readTheDocs: "阅读文档",
       cloudTitle: "云端",
@@ -1842,15 +1842,15 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   ja: {
-    title: "Rakazo | オープンソースの Grok Bot 代替ツール",
+    title: "VNBot | オープンソースの Grok Bot 代替ツール",
     description:
-      "Rakazo は、実際の仕事をこなす常駐型 AI チームメイトのための、オープンソースの Grok Bot 代替ツールです。キーもモデルもマシンも、すべてあなたのものです。",
+      "VNBot は、実際の仕事をこなす常駐型 AI チームメイトのための、オープンソースの Grok Bot 代替ツールです。キーもモデルもマシンも、すべてあなたのものです。",
     ogImageAlt:
-      "Rakazo。本当に自分のものにできる AI チームメイト。キーもモデルもマシンも、すべてあなたのもの。",
+      "VNBot。本当に自分のものにできる AI チームメイト。キーもモデルもマシンも、すべてあなたのもの。",
     availableLanguage: "Japanese",
     skipToContent: "本文へスキップ",
     nav: {
-      home: "Rakazo ホーム",
+      home: "VNBot ホーム",
       primary: "メインナビゲーション",
       menu: "メニュー",
       docs: "ドキュメント",
@@ -1957,12 +1957,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Claude Pro/Max や ChatGPT Plus/Pro のサブスクリプションを使えますか？",
           answer:
-            "はい。そのサブスクリプションでサインインするか、API キー、OpenRouter、ローカルの OpenAI 互換サーバー（Ollama、LM Studio など）を使えます。モデルの利用料を Rakazo が支払うことはありません。",
+            "はい。そのサブスクリプションでサインインするか、API キー、OpenRouter、ローカルの OpenAI 互換サーバー（Ollama、LM Studio など）を使えます。モデルの利用料を VNBot が支払うことはありません。",
         },
         {
           question: "Claude や ChatGPT にすでに課金している場合、API キーは必要ですか？",
           answer:
-            "いいえ。Claude Pro/Max または ChatGPT Plus/Pro でサインインすれば、そのサブスクリプションでモデルを利用できます。もう一つの方法は API キーで、Anthropic、OpenAI、OpenRouter、Grok に対応しています。どちらの場合も、Rakazo が料金を支払うことはありません。",
+            "いいえ。Claude Pro/Max または ChatGPT Plus/Pro でサインインすれば、そのサブスクリプションでモデルを利用できます。もう一つの方法は API キーで、Anthropic、OpenAI、OpenRouter、Grok に対応しています。どちらの場合も、VNBot が料金を支払うことはありません。",
         },
         {
           question: "ローカルモデルを使えますか？",
@@ -1978,7 +1978,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "オープンソース",
-      copy: "Apache-2.0。自由に実行し、変更して、自分のものに。",
+      copy: "AGPL-3.0。自由に実行し、変更して、自分のものに。",
       starOnGithub: "GitHub で Star する",
       readTheDocs: "ドキュメントを読む",
       cloudTitle: "クラウド",
@@ -2021,15 +2021,15 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   es: {
-    title: "Rakazo | Alternativa de código abierto a Grok Bot",
+    title: "VNBot | Alternativa de código abierto a Grok Bot",
     description:
-      "Rakazo es una alternativa de código abierto a Grok Bot para compañeros de IA persistentes que hacen trabajo real. Tus claves, tu modelo, tu máquina.",
+      "VNBot es una alternativa de código abierto a Grok Bot para compañeros de IA persistentes que hacen trabajo real. Tus claves, tu modelo, tu máquina.",
     ogImageAlt:
-      "Rakazo. Compañeros de IA que de verdad son tuyos. Tus claves, tu modelo, tu máquina.",
+      "VNBot. Compañeros de IA que de verdad son tuyos. Tus claves, tu modelo, tu máquina.",
     availableLanguage: "Spanish",
     skipToContent: "Saltar al contenido",
     nav: {
-      home: "Inicio de Rakazo",
+      home: "Inicio de VNBot",
       primary: "Navegación principal",
       menu: "Menú",
       docs: "Documentación",
@@ -2144,12 +2144,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "¿Puedo usar mi suscripción a Claude Pro/Max o ChatGPT Plus/Pro?",
           answer:
-            "Sí — inicia sesión con esa suscripción, o usa una clave de API, OpenRouter o un servidor local compatible con OpenAI (Ollama, LM Studio, etc.). Rakazo no paga la factura del modelo.",
+            "Sí — inicia sesión con esa suscripción, o usa una clave de API, OpenRouter o un servidor local compatible con OpenAI (Ollama, LM Studio, etc.). VNBot no paga la factura del modelo.",
         },
         {
           question: "¿Necesito una clave de API si ya pago Claude o ChatGPT?",
           answer:
-            "No. Inicia sesión con Claude Pro/Max o ChatGPT Plus/Pro y esa suscripción cubre el modelo. Una clave de API es la otra opción, para Anthropic, OpenAI, OpenRouter o Grok. Rakazo no paga en ningún caso.",
+            "No. Inicia sesión con Claude Pro/Max o ChatGPT Plus/Pro y esa suscripción cubre el modelo. Una clave de API es la otra opción, para Anthropic, OpenAI, OpenRouter o Grok. VNBot no paga en ningún caso.",
         },
         {
           question: "¿Puedo usar un modelo local?",
@@ -2165,7 +2165,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Código abierto",
-      copy: "Apache-2.0. Ejecútalo, modifícalo, hazlo tuyo.",
+      copy: "AGPL-3.0. Ejecútalo, modifícalo, hazlo tuyo.",
       starOnGithub: "Dar una estrella en GitHub",
       readTheDocs: "Leer la documentación",
       cloudTitle: "Cloud",
@@ -2208,15 +2208,15 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   fr: {
-    title: "Rakazo | Alternative open source à Grok Bot",
+    title: "VNBot | Alternative open source à Grok Bot",
     description:
-      "Rakazo est une alternative open source à Grok Bot pour des coéquipiers IA persistants qui font un vrai travail. Vos clés, votre modèle, votre machine.",
+      "VNBot est une alternative open source à Grok Bot pour des coéquipiers IA persistants qui font un vrai travail. Vos clés, votre modèle, votre machine.",
     ogImageAlt:
-      "Rakazo. Des coéquipiers IA qui vous appartiennent vraiment. Vos clés, votre modèle, votre machine.",
+      "VNBot. Des coéquipiers IA qui vous appartiennent vraiment. Vos clés, votre modèle, votre machine.",
     availableLanguage: "French",
     skipToContent: "Aller au contenu",
     nav: {
-      home: "Accueil Rakazo",
+      home: "Accueil VNBot",
       primary: "Navigation principale",
       menu: "Menu",
       docs: "Documentation",
@@ -2337,12 +2337,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Puis-je utiliser mon abonnement Claude Pro/Max ou ChatGPT Plus/Pro ?",
           answer:
-            "Oui — connectez-vous avec cet abonnement, ou utilisez une clé API, OpenRouter ou un serveur local compatible OpenAI (Ollama, LM Studio, etc.). Rakazo ne paie pas la facture du modèle.",
+            "Oui — connectez-vous avec cet abonnement, ou utilisez une clé API, OpenRouter ou un serveur local compatible OpenAI (Ollama, LM Studio, etc.). VNBot ne paie pas la facture du modèle.",
         },
         {
           question: "Ai-je besoin d’une clé API si je paie déjà Claude ou ChatGPT ?",
           answer:
-            "Non. Connectez-vous avec Claude Pro/Max ou ChatGPT Plus/Pro et cet abonnement couvre le modèle. Une clé API est l’autre option, pour Anthropic, OpenAI, OpenRouter ou Grok. Rakazo ne paie dans aucun des cas.",
+            "Non. Connectez-vous avec Claude Pro/Max ou ChatGPT Plus/Pro et cet abonnement couvre le modèle. Une clé API est l’autre option, pour Anthropic, OpenAI, OpenRouter ou Grok. VNBot ne paie dans aucun des cas.",
         },
         {
           question: "Puis-je utiliser un modèle local ?",
@@ -2358,7 +2358,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Open source",
-      copy: "Apache-2.0. Exécutez-le, modifiez-le, appropriez-le-vous.",
+      copy: "AGPL-3.0. Exécutez-le, modifiez-le, appropriez-le-vous.",
       starOnGithub: "Ajouter une étoile sur GitHub",
       readTheDocs: "Lire la documentation",
       cloudTitle: "Cloud",
@@ -2401,15 +2401,15 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   "pt-br": {
-    title: "Rakazo | Alternativa de código aberto ao Grok Bot",
+    title: "VNBot | Alternativa de código aberto ao Grok Bot",
     description:
-      "Rakazo é uma alternativa de código aberto ao Grok Bot para colegas de IA persistentes que fazem trabalho de verdade. Suas chaves, seu modelo, sua máquina.",
+      "VNBot é uma alternativa de código aberto ao Grok Bot para colegas de IA persistentes que fazem trabalho de verdade. Suas chaves, seu modelo, sua máquina.",
     ogImageAlt:
-      "Rakazo. Colegas de IA que são realmente seus. Suas chaves, seu modelo, sua máquina.",
+      "VNBot. Colegas de IA que são realmente seus. Suas chaves, seu modelo, sua máquina.",
     availableLanguage: "Portuguese",
     skipToContent: "Pular para o conteúdo",
     nav: {
-      home: "Página inicial do Rakazo",
+      home: "Página inicial do VNBot",
       primary: "Navegação principal",
       menu: "Menu",
       docs: "Documentação",
@@ -2527,12 +2527,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Posso usar minha assinatura do Claude Pro/Max ou ChatGPT Plus/Pro?",
           answer:
-            "Sim — entre com essa assinatura, ou use uma chave de API, OpenRouter ou um servidor local compatível com OpenAI (Ollama, LM Studio etc.). O Rakazo não paga a conta do modelo.",
+            "Sim — entre com essa assinatura, ou use uma chave de API, OpenRouter ou um servidor local compatível com OpenAI (Ollama, LM Studio etc.). O VNBot não paga a conta do modelo.",
         },
         {
           question: "Preciso de uma chave de API se já pago pelo Claude ou ChatGPT?",
           answer:
-            "Não. Entre com Claude Pro/Max ou ChatGPT Plus/Pro e essa assinatura cobre o modelo. A chave de API é o outro caminho, para Anthropic, OpenAI, OpenRouter ou Grok. O Rakazo não paga em nenhum dos casos.",
+            "Não. Entre com Claude Pro/Max ou ChatGPT Plus/Pro e essa assinatura cobre o modelo. A chave de API é o outro caminho, para Anthropic, OpenAI, OpenRouter ou Grok. O VNBot não paga em nenhum dos casos.",
         },
         {
           question: "Posso usar um modelo local?",
@@ -2548,7 +2548,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Código aberto",
-      copy: "Apache-2.0. Rode, modifique, deixe do seu jeito.",
+      copy: "AGPL-3.0. Rode, modifique, deixe do seu jeito.",
       starOnGithub: "Dar estrela no GitHub",
       readTheDocs: "Ler a documentação",
       cloudTitle: "Cloud",
@@ -2591,15 +2591,14 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   nl: {
-    title: "Rakazo | Open source alternatief voor Grok Bot",
+    title: "VNBot | Open source alternatief voor Grok Bot",
     description:
-      "Rakazo is een open source alternatief voor Grok Bot voor blijvende AI-teamgenoten die echt werk doen. Jouw keys, jouw model, jouw machine.",
-    ogImageAlt:
-      "Rakazo. AI-teamgenoten die echt van jou zijn. Jouw keys, jouw model, jouw machine.",
+      "VNBot is een open source alternatief voor Grok Bot voor blijvende AI-teamgenoten die echt werk doen. Jouw keys, jouw model, jouw machine.",
+    ogImageAlt: "VNBot. AI-teamgenoten die echt van jou zijn. Jouw keys, jouw model, jouw machine.",
     availableLanguage: "Dutch",
     skipToContent: "Naar inhoud springen",
     nav: {
-      home: "Rakazo-startpagina",
+      home: "VNBot-startpagina",
       primary: "Hoofdnavigatie",
       menu: "Menu",
       docs: "Docs",
@@ -2714,12 +2713,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Kan ik mijn Claude Pro/Max- of ChatGPT Plus/Pro-abonnement gebruiken?",
           answer:
-            "Ja — log in met dat abonnement, of gebruik een API-key, OpenRouter of een lokale OpenAI-compatibele server (Ollama, LM Studio enz.). Rakazo betaalt de modelrekening niet.",
+            "Ja — log in met dat abonnement, of gebruik een API-key, OpenRouter of een lokale OpenAI-compatibele server (Ollama, LM Studio enz.). VNBot betaalt de modelrekening niet.",
         },
         {
           question: "Heb ik een API-key nodig als ik al voor Claude of ChatGPT betaal?",
           answer:
-            "Nee. Log in met Claude Pro/Max of ChatGPT Plus/Pro en dat abonnement dekt het model. Een API-key is de andere route, voor Anthropic, OpenAI, OpenRouter of Grok. Rakazo betaalt in geen van beide gevallen.",
+            "Nee. Log in met Claude Pro/Max of ChatGPT Plus/Pro en dat abonnement dekt het model. Een API-key is de andere route, voor Anthropic, OpenAI, OpenRouter of Grok. VNBot betaalt in geen van beide gevallen.",
         },
         {
           question: "Kan ik een lokaal model draaien?",
@@ -2735,7 +2734,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Open source",
-      copy: "Apache-2.0. Draai het, pas het aan, maak het je eigen.",
+      copy: "AGPL-3.0. Draai het, pas het aan, maak het je eigen.",
       starOnGithub: "Ster geven op GitHub",
       readTheDocs: "Lees de docs",
       cloudTitle: "Cloud",
@@ -2778,15 +2777,15 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   ru: {
-    title: "Rakazo | Альтернатива Grok Bot с открытым исходным кодом",
+    title: "VNBot | Альтернатива Grok Bot с открытым исходным кодом",
     description:
-      "Rakazo — альтернатива Grok Bot с открытым исходным кодом: постоянные ИИ-коллеги, которые выполняют реальную работу. Ваши ключи, ваша модель, ваш компьютер.",
+      "VNBot — альтернатива Grok Bot с открытым исходным кодом: постоянные ИИ-коллеги, которые выполняют реальную работу. Ваши ключи, ваша модель, ваш компьютер.",
     ogImageAlt:
-      "Rakazo. ИИ-коллеги, которые действительно принадлежат вам. Ваши ключи, ваша модель, ваш компьютер.",
+      "VNBot. ИИ-коллеги, которые действительно принадлежат вам. Ваши ключи, ваша модель, ваш компьютер.",
     availableLanguage: "Russian",
     skipToContent: "Перейти к содержимому",
     nav: {
-      home: "Главная Rakazo",
+      home: "Главная VNBot",
       primary: "Основная навигация",
       menu: "Меню",
       docs: "Документация",
@@ -2901,12 +2900,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Можно ли использовать подписку Claude Pro/Max или ChatGPT Plus/Pro?",
           answer:
-            "Да — войдите с этой подпиской или используйте API-ключ, OpenRouter или локальный OpenAI-совместимый сервер (Ollama, LM Studio и т. д.). Rakazo не оплачивает счёт за модель.",
+            "Да — войдите с этой подпиской или используйте API-ключ, OpenRouter или локальный OpenAI-совместимый сервер (Ollama, LM Studio и т. д.). VNBot не оплачивает счёт за модель.",
         },
         {
           question: "Нужен ли API-ключ, если я уже плачу за Claude или ChatGPT?",
           answer:
-            "Нет. Войдите с Claude Pro/Max или ChatGPT Plus/Pro, и эта подписка покроет модель. API-ключ — другой путь: для Anthropic, OpenAI, OpenRouter или Grok. В любом случае Rakazo не платит.",
+            "Нет. Войдите с Claude Pro/Max или ChatGPT Plus/Pro, и эта подписка покроет модель. API-ключ — другой путь: для Anthropic, OpenAI, OpenRouter или Grok. В любом случае VNBot не платит.",
         },
         {
           question: "Можно ли запустить локальную модель?",
@@ -2922,7 +2921,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Открытый исходный код",
-      copy: "Apache-2.0. Запускайте, меняйте, настраивайте под себя.",
+      copy: "AGPL-3.0. Запускайте, меняйте, настраивайте под себя.",
       starOnGithub: "Поставить звезду на GitHub",
       readTheDocs: "Читать документацию",
       cloudTitle: "Облако",
@@ -2965,15 +2964,15 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   tr: {
-    title: "Rakazo | Açık kaynaklı Grok Bot alternatifi",
+    title: "VNBot | Açık kaynaklı Grok Bot alternatifi",
     description:
-      "Rakazo, gerçek işler yapan kalıcı yapay zekâ ekip arkadaşları için açık kaynaklı bir Grok Bot alternatifidir. Sizin anahtarlarınız, sizin modeliniz, sizin makineniz.",
+      "VNBot, gerçek işler yapan kalıcı yapay zekâ ekip arkadaşları için açık kaynaklı bir Grok Bot alternatifidir. Sizin anahtarlarınız, sizin modeliniz, sizin makineniz.",
     ogImageAlt:
-      "Rakazo. Gerçekten size ait yapay zekâ ekip arkadaşları. Sizin anahtarlarınız, sizin modeliniz, sizin makineniz.",
+      "VNBot. Gerçekten size ait yapay zekâ ekip arkadaşları. Sizin anahtarlarınız, sizin modeliniz, sizin makineniz.",
     availableLanguage: "Turkish",
     skipToContent: "İçeriğe geç",
     nav: {
-      home: "Rakazo ana sayfa",
+      home: "VNBot ana sayfa",
       primary: "Ana menü",
       menu: "Menü",
       docs: "Belgeler",
@@ -3088,13 +3087,13 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "Claude Pro/Max veya ChatGPT Plus/Pro aboneliğimi kullanabilir miyim?",
           answer:
-            "Evet — bu abonelikle giriş yapın ya da bir API anahtarı, OpenRouter veya yerel bir OpenAI uyumlu sunucu (Ollama, LM Studio vb.) kullanın. Model faturasını Rakazo ödemez.",
+            "Evet — bu abonelikle giriş yapın ya da bir API anahtarı, OpenRouter veya yerel bir OpenAI uyumlu sunucu (Ollama, LM Studio vb.) kullanın. Model faturasını VNBot ödemez.",
         },
         {
           question:
             "Claude veya ChatGPT için zaten ödeme yapıyorsam API anahtarına ihtiyacım var mı?",
           answer:
-            "Hayır. Claude Pro/Max veya ChatGPT Plus/Pro ile giriş yapın; model bu abonelikle karşılanır. Diğer yol Anthropic, OpenAI, OpenRouter veya Grok için bir API anahtarıdır. Her iki durumda da Rakazo ödeme yapmaz.",
+            "Hayır. Claude Pro/Max veya ChatGPT Plus/Pro ile giriş yapın; model bu abonelikle karşılanır. Diğer yol Anthropic, OpenAI, OpenRouter veya Grok için bir API anahtarıdır. Her iki durumda da VNBot ödeme yapmaz.",
         },
         {
           question: "Yerel bir model çalıştırabilir miyim?",
@@ -3110,7 +3109,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "Açık kaynak",
-      copy: "Apache-2.0. Çalıştırın, değiştirin, size göre uyarlayın.",
+      copy: "AGPL-3.0. Çalıştırın, değiştirin, size göre uyarlayın.",
       starOnGithub: "GitHub'da yıldız verin",
       readTheDocs: "Belgeleri okuyun",
       cloudTitle: "Bulut",
@@ -3153,14 +3152,14 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   he: {
-    title: "Rakazo | חלופת קוד פתוח ל-Grok Bot",
+    title: "VNBot | חלופת קוד פתוח ל-Grok Bot",
     description:
-      "Rakazo היא חלופת קוד פתוח ל-Grok Bot לעמיתי AI קבועים שעושים עבודה אמיתית. המפתחות שלך, המודל שלך, המכונה שלך.",
-    ogImageAlt: "Rakazo. עמיתי AI ששייכים לך באמת. המפתחות שלך, המודל שלך, המכונה שלך.",
+      "VNBot היא חלופת קוד פתוח ל-Grok Bot לעמיתי AI קבועים שעושים עבודה אמיתית. המפתחות שלך, המודל שלך, המכונה שלך.",
+    ogImageAlt: "VNBot. עמיתי AI ששייכים לך באמת. המפתחות שלך, המודל שלך, המכונה שלך.",
     availableLanguage: "Hebrew",
     skipToContent: "דילוג לתוכן",
     nav: {
-      home: "דף הבית של Rakazo",
+      home: "דף הבית של VNBot",
       primary: "ניווט ראשי",
       menu: "תפריט",
       docs: "תיעוד",
@@ -3269,12 +3268,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "אפשר להשתמש במנוי Claude Pro/Max או ChatGPT Plus/Pro שלי?",
           answer:
-            "כן — אפשר להתחבר עם המנוי הזה, או להשתמש במפתח API, ב-OpenRouter או בשרת מקומי תואם OpenAI (Ollama, LM Studio וכו'). Rakazo לא משלמת את חשבון המודל.",
+            "כן — אפשר להתחבר עם המנוי הזה, או להשתמש במפתח API, ב-OpenRouter או בשרת מקומי תואם OpenAI (Ollama, LM Studio וכו'). VNBot לא משלמת את חשבון המודל.",
         },
         {
           question: "צריך מפתח API אם כבר יש לי מנוי בתשלום ל-Claude או ל-ChatGPT?",
           answer:
-            "לא. מתחברים עם Claude Pro/Max או ChatGPT Plus/Pro, והמנוי הזה מכסה את המודל. מפתח API הוא הדרך השנייה, עבור Anthropic, OpenAI, OpenRouter או Grok. בכל מקרה, Rakazo לא משלמת.",
+            "לא. מתחברים עם Claude Pro/Max או ChatGPT Plus/Pro, והמנוי הזה מכסה את המודל. מפתח API הוא הדרך השנייה, עבור Anthropic, OpenAI, OpenRouter או Grok. בכל מקרה, VNBot לא משלמת.",
         },
         {
           question: "אפשר להריץ מודל מקומי?",
@@ -3290,7 +3289,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "קוד פתוח",
-      copy: "Apache-2.0. אפשר להריץ, לשנות ולהתאים לעצמך.",
+      copy: "AGPL-3.0. אפשר להריץ, לשנות ולהתאים לעצמך.",
       starOnGithub: "סימון בכוכב ב-GitHub",
       readTheDocs: "לקריאת התיעוד",
       cloudTitle: "ענן",
@@ -3333,14 +3332,14 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   hi: {
-    title: "Rakazo | Grok Bot का ओपन सोर्स विकल्प",
+    title: "VNBot | Grok Bot का ओपन सोर्स विकल्प",
     description:
-      "Rakazo, Grok Bot का ओपन सोर्स विकल्प है, ऐसे स्थायी AI साथियों के लिए जो असली काम करते हैं। आपकी कुंजियाँ, आपका मॉडल, आपकी मशीन।",
-    ogImageAlt: "Rakazo. ऐसे AI साथी जो सच में आपके अपने हैं। आपकी कुंजियाँ, आपका मॉडल, आपकी मशीन।",
+      "VNBot, Grok Bot का ओपन सोर्स विकल्प है, ऐसे स्थायी AI साथियों के लिए जो असली काम करते हैं। आपकी कुंजियाँ, आपका मॉडल, आपकी मशीन।",
+    ogImageAlt: "VNBot. ऐसे AI साथी जो सच में आपके अपने हैं। आपकी कुंजियाँ, आपका मॉडल, आपकी मशीन।",
     availableLanguage: "Hindi",
     skipToContent: "सामग्री पर जाएं",
     nav: {
-      home: "Rakazo होम",
+      home: "VNBot होम",
       primary: "मुख्य नेविगेशन",
       menu: "मेनू",
       docs: "दस्तावेज़",
@@ -3455,12 +3454,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "क्या मेरा Claude Pro/Max या ChatGPT Plus/Pro सब्सक्रिप्शन इस्तेमाल हो सकता है?",
           answer:
-            "हाँ — उसी सब्सक्रिप्शन से साइन इन करें, या API कुंजी, OpenRouter या कोई लोकल OpenAI-संगत सर्वर (Ollama, LM Studio आदि) इस्तेमाल करें। मॉडल का बिल Rakazo नहीं भरता।",
+            "हाँ — उसी सब्सक्रिप्शन से साइन इन करें, या API कुंजी, OpenRouter या कोई लोकल OpenAI-संगत सर्वर (Ollama, LM Studio आदि) इस्तेमाल करें। मॉडल का बिल VNBot नहीं भरता।",
         },
         {
           question: "अगर Claude या ChatGPT का पेड सब्सक्रिप्शन पहले से है, तो क्या API कुंजी चाहिए?",
           answer:
-            "नहीं। Claude Pro/Max या ChatGPT Plus/Pro से साइन इन करें, और वही सब्सक्रिप्शन मॉडल का खर्च उठाता है। API कुंजी दूसरा रास्ता है, Anthropic, OpenAI, OpenRouter या Grok के लिए। दोनों में से किसी भी तरीके में Rakazo भुगतान नहीं करता।",
+            "नहीं। Claude Pro/Max या ChatGPT Plus/Pro से साइन इन करें, और वही सब्सक्रिप्शन मॉडल का खर्च उठाता है। API कुंजी दूसरा रास्ता है, Anthropic, OpenAI, OpenRouter या Grok के लिए। दोनों में से किसी भी तरीके में VNBot भुगतान नहीं करता।",
         },
         {
           question: "क्या लोकल मॉडल चलाया जा सकता है?",
@@ -3476,7 +3475,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "ओपन सोर्स",
-      copy: "Apache-2.0. इसे चलाएं, बदलें, अपने हिसाब से बनाएं।",
+      copy: "AGPL-3.0. इसे चलाएं, बदलें, अपने हिसाब से बनाएं।",
       starOnGithub: "GitHub पर स्टार करें",
       readTheDocs: "दस्तावेज़ पढ़ें",
       cloudTitle: "क्लाउड",
@@ -3519,14 +3518,14 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
   },
   "zh-tw": {
-    title: "Rakazo | 開源 Grok Bot 替代方案",
+    title: "VNBot | 開源 Grok Bot 替代方案",
     description:
-      "Rakazo 是開源的 Grok Bot 替代方案，讓常駐的 AI 隊友幫你完成實際工作。金鑰、模型、機器，全都屬於你。",
-    ogImageAlt: "Rakazo：真正屬於你的 AI 隊友。金鑰、模型、機器，全都屬於你。",
+      "VNBot 是開源的 Grok Bot 替代方案，讓常駐的 AI 隊友幫你完成實際工作。金鑰、模型、機器，全都屬於你。",
+    ogImageAlt: "VNBot：真正屬於你的 AI 隊友。金鑰、模型、機器，全都屬於你。",
     availableLanguage: "Chinese (Traditional)",
     skipToContent: "跳至主要內容",
     nav: {
-      home: "Rakazo 首頁",
+      home: "VNBot 首頁",
       primary: "主要導覽",
       menu: "選單",
       docs: "說明文件",
@@ -3621,12 +3620,12 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           question: "可以用我的 Claude Pro/Max 或 ChatGPT Plus/Pro 訂閱嗎？",
           answer:
-            "可以 — 用該訂閱登入，或使用 API 金鑰、OpenRouter，或本機的 OpenAI 相容伺服器（Ollama、LM Studio 等）。模型費用不由 Rakazo 支付。",
+            "可以 — 用該訂閱登入，或使用 API 金鑰、OpenRouter，或本機的 OpenAI 相容伺服器（Ollama、LM Studio 等）。模型費用不由 VNBot 支付。",
         },
         {
           question: "已經付費使用 Claude 或 ChatGPT，還需要 API 金鑰嗎？",
           answer:
-            "不需要。用 Claude Pro/Max 或 ChatGPT Plus/Pro 登入，模型費用由該訂閱涵蓋。API 金鑰是另一種方式，適用於 Anthropic、OpenAI、OpenRouter 或 Grok。無論哪種方式，Rakazo 都不會付費。",
+            "不需要。用 Claude Pro/Max 或 ChatGPT Plus/Pro 登入，模型費用由該訂閱涵蓋。API 金鑰是另一種方式，適用於 Anthropic、OpenAI、OpenRouter 或 Grok。無論哪種方式，VNBot 都不會付費。",
         },
         {
           question: "可以執行本機模型嗎？",
@@ -3642,7 +3641,7 @@ const HOME_COPY: Record<Locale, HomeCopy> = {
     },
     openSource: {
       heading: "開源",
-      copy: "Apache-2.0。自由執行、修改，打造成你要的樣子。",
+      copy: "AGPL-3.0。自由執行、修改，打造成你要的樣子。",
       starOnGithub: "在 GitHub 上加星號",
       readTheDocs: "閱讀說明文件",
       cloudTitle: "雲端",

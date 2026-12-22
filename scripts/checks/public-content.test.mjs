@@ -263,7 +263,12 @@ test("documents stay private even with generic names, hidden extensions or a ren
   ]) {
     assert.ok(checkChangePath(file, "A"));
   }
-  assert.ok(checkChangePath("README.md", "M"));
+  assert.equal(checkChangePath("README.md", "M"), undefined);
+  assert.equal(checkChangePath("docs/guide.md", "M"), undefined);
+  assert.equal(checkChangePath("apps/www/src/content/blog/post.md", "M"), undefined);
+  assert.ok(checkChangePath("docs/guide.md", "A"));
+  assert.ok(checkChangePath("docs/meeting notes.md", "M"));
+  assert.ok(checkChangePath("docs/x.json", "M"));
   assert.ok(checkChangePath("apps/web/index.html", "T"));
   assert.ok(checkChangePath("reports/NOTICE.txt", "A"));
   for (const file of [

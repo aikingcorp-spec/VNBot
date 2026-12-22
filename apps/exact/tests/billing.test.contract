@@ -16,7 +16,7 @@ test "Billing shows the current plan and credit balance"
   tap "settings-billing"
   clock data
   clock settle
-  expect text "billing-plan" == "Rakazo credits"
+  expect text "billing-plan" == "VNBot credits"
   expect text "billing-balance" == "$12.35"
   expect text "billing-price" == "$30.00 / month"
 

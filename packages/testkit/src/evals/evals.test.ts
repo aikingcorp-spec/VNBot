@@ -464,7 +464,7 @@ const PRODUCT_EVIDENCE: Record<string, (e: Evidence, reviewed: Record<string, st
     });
     e.files["results/watched-release.txt"] = file!;
   },
-  "rakazo-development-bot": conversation,
+  "vnbot-development-bot": conversation,
   "describe-image-url": (e, { reply }) => {
     e.toolCalls.push({
       step: 1,
@@ -473,7 +473,7 @@ const PRODUCT_EVIDENCE: Record<string, (e: Evidence, reviewed: Record<string, st
     });
     e.text = reply!;
   },
-  "what-is-rakazo": conversation,
+  "what-is-vnbot": conversation,
 };
 /** Every reviewed example that is a product case's own judge input, with the evidence behind it. */
 const PRODUCT_REVIEWED = PRODUCT_JUDGE_CALIBRATION.flatMap((anchor) =>

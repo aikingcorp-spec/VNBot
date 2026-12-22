@@ -144,14 +144,14 @@ export const mcpSignInSources: Pick<
         !state ||
         ["state", "code", "error"].some((key) => params.getAll(key).length > 1)
       )
-        throw new Refusal("Start MCP sign-in again in Rakazo.");
+        throw new Refusal("Start MCP sign-in again in VNBot.");
       const tokenHash = await signInHash(token);
       if (!sameSession(store, request)) return;
       const entries = pendingSignIns(store);
       const pending = entries.find(
         (entry) => entry.state === state && entry.base === base && entry.tokenHash === tokenHash,
       );
-      if (!pending) throw new Refusal("Start MCP sign-in again in Rakazo.");
+      if (!pending) throw new Refusal("Start MCP sign-in again in VNBot.");
       saveSignIns(
         store,
         entries.filter((entry) => entry !== pending),

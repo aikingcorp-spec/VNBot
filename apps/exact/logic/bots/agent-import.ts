@@ -104,13 +104,13 @@ function exportError(code: GrokBotExportErrorCode, origin: string): string {
     case "not_export":
       return origin
         ? `That isn't a ${origin} export. Paste its whole reply.`
-        : "That isn't a bot export from Rakazo.";
+        : "That isn't a bot export from VNBot.";
     case "cut_off":
       return "The reply looks cut off. Ask for the rest, then paste both.";
     case "too_large":
       return "This export is too large to import.";
     case "newer_version":
-      return "This export is newer than Rakazo can read. Update Rakazo and try again.";
+      return "This export is newer than VNBot can read. Update VNBot and try again.";
   }
 }
 
@@ -621,7 +621,7 @@ function reviewOf(prepared: Prepared, readId: string, spaceId: string): Review {
               needs: plan.model.status === "needs_key" ? plan.model.provider : "",
               offNote:
                 plan.model.status === "unknown"
-                  ? "Not in Rakazo's catalog"
+                  ? "Not in VNBot's catalog"
                   : need({
                       kind: "api_key",
                       provider: plan.model.providerName ?? plan.model.provider,

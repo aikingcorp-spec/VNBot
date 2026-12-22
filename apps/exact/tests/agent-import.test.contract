@@ -43,7 +43,7 @@ test "an agent document is reviewed and becomes a bot, which opens" on web, maco
   tap "agent-import-item-s1"
   expect text "agent-import-count-skills" == "1"
   tap "agent-import-skipped-toggle"
-  expect text "agent-import-skipped-0" == "BOOTSTRAP.mdNot used by Rakazo"
+  expect text "agent-import-skipped-0" == "BOOTSTRAP.mdNot used by VNBot"
   answer fetch "https://rakazo.test/rpc/bots/importCreate" with 400 {"json": {"code": "BAD_REQUEST", "message": "Too long", "data": {"reason": "instructions_too_long"}}}
   tap "agent-import-create"
   clock data

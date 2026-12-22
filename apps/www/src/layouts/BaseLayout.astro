@@ -12,7 +12,7 @@ import {
   localeHomePath,
   type Locale,
 } from "../i18n/locales";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../site";
+import { SITE_NAME, SITE_URL } from "../site";
 
 type Props = {
   title?: string;
@@ -53,14 +53,10 @@ const locale: Locale = isLocale(Astro.currentLocale)
 
 const canonical = index ? new URL(Astro.url.pathname, SITE_URL).toString() : undefined;
 const robots = index ? "index, follow, max-image-preview:large" : "noindex";
-// Historical comparisons can refer to a different product. Keep their text intact
-// and use the site card rather than relabelling a third party's features as ours.
-const useSiteCard = /\brakazo\b/i.test(title + " " + description);
-const cardImage = useSiteCard ? "/landing/img/og.jpg" : ogImage;
-const socialImage = new URL(cardImage, SITE_URL).toString();
-const cardAlt = ogImageAlt.replace(/\brakazo\b/gi, SITE_NAME);
-const cardTitle = useSiteCard ? SITE_NAME : title;
-const cardDescription = useSiteCard ? SITE_DESCRIPTION : description;
+const socialImage = new URL(ogImage, SITE_URL).toString();
+const cardAlt = ogImageAlt;
+const cardTitle = title;
+const cardDescription = description;
 const structuredDataJson = structuredData
   ? JSON.stringify(structuredData).replaceAll("<", "\\u003c")
   : null;
@@ -96,7 +92,7 @@ const homeUrls = Object.fromEntries(
     <meta property="og:image" content={socialImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:type" content={/\.jpe?g$/i.test(cardImage) ? "image/jpeg" : "image/png"} />
+    <meta property="og:image:type" content={/\.jpe?g$/i.test(ogImage) ? "image/jpeg" : "image/png"} />
     <meta property="og:image:alt" content={cardAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={cardTitle} />

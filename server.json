@@ -1,18 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.rakazo/rakazo",
-  "title": "Rakazo",
-  "description": "Send tasks to your Rakazo bots, read their replies, and answer follow-up questions.",
+  "title": "VNBot",
+  "description": "Send tasks to your VNBot bots, read their replies, and answer follow-up questions.",
   "repository": {
-    "url": "https://github.com/elie222/rakazo",
+    "url": "https://github.com/aikingcorp-spec/VNBot",
     "source": "github"
   },
-  "websiteUrl": "https://rakazo.com/docs/bot-api/#mcp-server",
+  "websiteUrl": "https://vnbot.run/help/",
   "version": "1.0.0",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://app.rakazo.com/api/mcp"
+      "url": "https://app.vnbot.run/api/mcp"
     }
   ]
 }

@@ -17,9 +17,9 @@ GitHub 或容器注册表无法访问时，可以使用自己掌控的镜像源�
 raw GitHub 不可用时，将以下示例地址替换为自己的可信 HTTPS 镜像地址：
 
 ```bash
-export RAKAZO_INSTALLER_URL=https://example.com/mirror/rakazo/infra/compose/install-images.sh
-export RAKAZO_DOWNLOAD_BASE=https://example.com/mirror/rakazo/infra/compose
-mkdir -p rakazo && cd rakazo &&
+export RAKAZO_INSTALLER_URL=https://example.com/mirror/vnbot/infra/compose/install-images.sh
+export RAKAZO_DOWNLOAD_BASE=https://example.com/mirror/vnbot/infra/compose
+mkdir -p vnbot && cd vnbot &&
 curl -fsSL -o install-images.sh "${RAKAZO_INSTALLER_URL}" &&
 bash install-images.sh --prepare-only
 ```
@@ -58,9 +58,9 @@ bash install-images.sh --offline
 完成准备后，在 `.env` 中配置自己的镜像仓库：
 
 ```env
-RAKAZO_IMAGE=registry.example.com/mirror/rakazo/app
+RAKAZO_IMAGE=registry.example.com/mirror/vnbot/app
 RAKAZO_IMAGE_TAG=latest
-RAKAZO_COMPUTER_IMAGE=registry.example.com/mirror/rakazo/computer
+RAKAZO_COMPUTER_IMAGE=registry.example.com/mirror/vnbot/computer
 RAKAZO_COMPUTER_IMAGE_TAG=latest
 POSTGRES_IMAGE=registry.example.com/library/postgres@sha256:<trusted-postgres-digest>
 BUSYBOX_IMAGE=registry.example.com/library/busybox@sha256:<trusted-busybox-digest>

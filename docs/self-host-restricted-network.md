@@ -17,9 +17,9 @@ English | [简体中文](./zh-CN/self-host-restricted-network.md)
 When raw GitHub is unreachable, download the installer from your mirror:
 
 ```bash
-export RAKAZO_INSTALLER_URL=https://example.com/mirror/rakazo/infra/compose/install-images.sh
-export RAKAZO_DOWNLOAD_BASE=https://example.com/mirror/rakazo/infra/compose
-mkdir -p rakazo && cd rakazo &&
+export RAKAZO_INSTALLER_URL=https://example.com/mirror/vnbot/infra/compose/install-images.sh
+export RAKAZO_DOWNLOAD_BASE=https://example.com/mirror/vnbot/infra/compose
+mkdir -p vnbot && cd vnbot &&
 curl -fsSL -o install-images.sh "${RAKAZO_INSTALLER_URL}" &&
 bash install-images.sh --prepare-only
 ```
@@ -33,7 +33,7 @@ To mirror `docker-compose.images.yml` and `.env.images.example`, point the insta
 mirror of `infra/compose`:
 
 ```bash
-export RAKAZO_DOWNLOAD_BASE=https://example.com/mirror/rakazo/infra/compose
+export RAKAZO_DOWNLOAD_BASE=https://example.com/mirror/vnbot/infra/compose
 bash install-images.sh --prepare-only
 ```
 
@@ -76,9 +76,9 @@ After `--prepare-only`, set image overrides in `.env`. For mirrored Postgres or 
 (keep `--local` if using pre-copied Compose files):
 
 ```env
-RAKAZO_IMAGE=registry.example.com/mirror/rakazo/app
+RAKAZO_IMAGE=registry.example.com/mirror/vnbot/app
 RAKAZO_IMAGE_TAG=latest
-RAKAZO_COMPUTER_IMAGE=registry.example.com/mirror/rakazo/computer
+RAKAZO_COMPUTER_IMAGE=registry.example.com/mirror/vnbot/computer
 RAKAZO_COMPUTER_IMAGE_TAG=latest
 POSTGRES_IMAGE=registry.example.com/library/postgres@sha256:<trusted-postgres-digest>
 BUSYBOX_IMAGE=registry.example.com/library/busybox@sha256:<trusted-busybox-digest>

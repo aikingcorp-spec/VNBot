@@ -29,9 +29,9 @@
     }
   },
   "$schema": ".exact/checkout/scripts/app.schema.json",
-  "name": "Rakazo Exact",
+  "name": "VNBot Exact",
   "data": ["op-ignore", "lpignore", "bwignore", "form-type"],
-  "short_name": "Rakazo Exact",
+  "short_name": "VNBot Exact",
   "id": "com.rakazo.exact",
   "start_url": "/",
   "display": "standalone",
@@ -90,7 +90,7 @@
   },
   "app": {
     "id": "com.rakazo.exact",
-    "name": "Rakazo Exact"
+    "name": "VNBot Exact"
   },
   "env": ["RAKAZO_API_URL"]
 }

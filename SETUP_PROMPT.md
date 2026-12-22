@@ -96,7 +96,7 @@ Safety rules:
 
 Before making changes, ask me these concise questions:
 
-1. Should you clone into the current directory, or what parent directory should contain `rakazo`? If you are already inside a VNBot checkout, offer to use it without recloning.
+1. Should you clone into the current directory, or what parent directory should contain `vnbot`? If you are already inside a VNBot checkout, offer to use it without recloning.
 2. How should models be connected?
    - Add a deployment-wide `OPENROUTER_API_KEY` to `.env`.
    - Connect during VNBot onboarding with a provider API key or with ChatGPT Plus/Pro, GitHub Copilot, or SuperGrok / X Premium.

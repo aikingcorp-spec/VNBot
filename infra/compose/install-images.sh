@@ -122,7 +122,7 @@ check_release_sources() {
   while IFS= read -r image; do
     case "$image" in
       ghcr.io/elie222/rakazo/*|ghcr.io/rakazobot/rakazo/*)
-        fail "this configuration still selects Rakazo images. Update the repository prefix to ghcr.io/aikingcorp-spec/vnbot in .env, shell variables or Compose overrides; preserve your keys, volumes and tags."
+        fail "this configuration still selects upstream images. Update the repository prefix to ghcr.io/aikingcorp-spec/vnbot in .env, shell variables or Compose overrides; preserve your keys, volumes and tags."
         ;;
     esac
   done <<< "$images"

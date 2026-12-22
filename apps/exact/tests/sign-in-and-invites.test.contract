@@ -47,7 +47,7 @@ test "a server's sign-in providers come first, with email as one choice" on ios,
   answer fetch "https://rakazo.test/api/auth/capabilities" with 200 {"passwordAuth": true, "passwordReset": false, "resetUrl": null, "demoAccount": null, "providers": [{"id": "acme", "name": "Acme"}, {"id": "oidc", "name": "Company SSO"}]}
   type "server" "rakazo.test"
   clock data
-  expect text "sign-in-title" == "Welcome to Rakazo"
+  expect text "sign-in-title" == "Welcome to VNBot"
   expect text "provider-acme" == "Continue with Acme"
   expect text "provider-oidc" == "Continue with Company SSO"
   tap "continue-with-email"
@@ -192,7 +192,7 @@ test "a new account answers the signup survey before its chats"
   tap "sign-in-submit"
   clock data
   clock settle
-  expect text "welcome-title" == "Welcome to Rakazo"
+  expect text "welcome-title" == "Welcome to VNBot"
   expect tree missing "survey-team"
   type "survey-use" "work"
   expect tree has "survey-team"
@@ -217,7 +217,7 @@ test "a new account with no model connects one, then the server makes its first 
   tap "sign-in-submit"
   clock data
   clock settle
-  expect text "welcome-title" == "Welcome to Rakazo"
+  expect text "welcome-title" == "Welcome to VNBot"
   tap "welcome-connect-acme"
   clock data
   clock settle
