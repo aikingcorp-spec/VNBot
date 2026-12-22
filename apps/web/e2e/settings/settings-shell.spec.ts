@@ -23,7 +23,8 @@ test("phone settings show the full-screen section list and one section at a time
 
   await expect(nav).toBeVisible();
   await expect(content).toBeHidden();
-  expect(await settings.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 700 });
+  // The dialog grows into place, so wait for its final size.
+  await expect.poll(() => settings.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 700 });
   // Every section fits the width and is reached by scrolling down, never sideways.
   expect(await nav.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   await captureScreenshot(page, testInfo, "settings-phone-list");
