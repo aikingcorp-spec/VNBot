@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot, Me } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
+import { skipsOnboarding } from "@rakazo/core/first-bot";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
@@ -422,7 +423,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       archivedGroups.length > 0 ||
       spaces.some((space) => space.hasContent) ||
       // Someone who has chatted before, in a new organization: nothing is on its way to them.
-      !firstBotDue);
+      !firstBotDue ||
+      skipsOnboarding(bootstrapMe, spaces));
   const shellReady =
     initialBotsLoaded &&
     (inGroup
