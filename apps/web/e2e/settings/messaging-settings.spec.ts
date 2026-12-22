@@ -129,6 +129,9 @@ test.afterEach(async ({ page }) => {
 test("messaging settings show linked chat apps, channels, connections, and team conversations", async ({
   page,
 }, testInfo) => {
+  await page.route("**/rpc/messaging/personal/list", (route) =>
+    route.fulfill({ json: { json: { available: false, connections: [] } } }),
+  );
   await page.route("**/rpc/messaging/installations/list", (route) =>
     route.fulfill({
       contentType: "application/json",
