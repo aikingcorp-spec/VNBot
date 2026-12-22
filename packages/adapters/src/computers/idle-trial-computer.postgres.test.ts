@@ -97,6 +97,7 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
   beforeEach(async () => {
     dataDir = await mkdtemp(path.join(tmpdir(), "idle-trial-computer-"));
     vi.stubEnv("VNBOT_HOSTED_ACCOUNT_SERVICES", "1");
+    vi.stubEnv("RAKAZO_DESKTOP_STACK_TOKEN", "");
     await configure(IDLE_DAYS);
     await account({
       prepaid: true,
@@ -185,6 +186,8 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
       if (trial === "ended") {
         const expires = new Date(Date.now() - DAY);
         await account({ trialEndsAt: expires, currentPeriodEndsAt: expires });
+      } else {
+        await update({ state: "stopped" });
       }
       const { homeRevision } = await row();
       await cleanup();
@@ -317,6 +320,11 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     await configure();
     await scheduleIdleTrialComputer(deps(), computerId);
     expect(await runAt(idleKey)).toBeUndefined();
+    await assertKept();
+  });
+
+  it("keeps a machine on the desktop stack even when hosted account services are configured", async () => {
+    vi.stubEnv("RAKAZO_DESKTOP_STACK_TOKEN", "1");
     await assertKept();
   });
 

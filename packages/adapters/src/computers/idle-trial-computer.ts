@@ -57,7 +57,8 @@ async function hasSavedRevision(home: AgentHomeStore, homeKey: string, revision:
 }
 
 function idleDuration() {
-  if (!process.env.VNBOT_HOSTED_ACCOUNT_SERVICES) return undefined;
+  const hosted = process.env.VNBOT_HOSTED_ACCOUNT_SERVICES?.trim();
+  if (!hosted || !/^1+$/.test(hosted) || process.env.RAKAZO_DESKTOP_STACK_TOKEN) return undefined;
   const days = prepaidConfig()?.trial.idleMachineDays;
   return days === undefined ? undefined : days * DAY_MS;
 }
