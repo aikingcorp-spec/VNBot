@@ -1,6 +1,4 @@
 import { DESKTOP_DOWNLOAD_URL } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging";
-import type { Hono } from "hono";
 
 export interface DesktopDownload {
   version: string;
@@ -59,13 +57,4 @@ export function desktopDownloads(
     cached = { at: now(), value };
     return value;
   };
-}
-
-export function mountDesktopDownloads(app: Hono) {
-  const downloads = desktopDownloads();
-  app.get("/api/desktop-downloads", async (c) => {
-    const value = await bestEffort("desktop download feed", downloads());
-    c.header("cache-control", value ? "public, max-age=300" : "no-store");
-    return value ? c.json(value) : c.json({ error: "unavailable" }, 503);
-  });
 }

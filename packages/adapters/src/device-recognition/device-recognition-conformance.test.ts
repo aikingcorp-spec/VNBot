@@ -35,6 +35,10 @@ describe("device recognition conformance", () => {
     await expect(service.recognizer.read("unknown", signal())).rejects.toEqual(
       new DeviceRecognitionError(404),
     );
+    service.failWith(403);
+    await expect(service.recognizer.read("unknown", signal())).rejects.toMatchObject({
+      status: 403,
+    });
     service.failWith(429);
     await expect(service.recognizer.read("unknown", signal())).rejects.toMatchObject({
       status: 429,
@@ -48,7 +52,7 @@ describe("device recognition conformance", () => {
 
   it("sends the secret only to the region's host and keeps an event id inside its path", async () => {
     const fetchImpl = vi.fn(async (_url: unknown, _init?: RequestInit) =>
-      Response.json({ timestamp: 1 }),
+      Response.json({ event_id: "../visitors?x=1", source: "device", timestamp: 1 }),
     );
     const recognizer = createDeviceRecognizer(
       { publicKey: "public", secretKey: "secret", region: "ap" },
@@ -64,10 +68,14 @@ describe("device recognition conformance", () => {
     });
   });
 
-  it("rejects an answer that is not an event", async () => {
+  it.each([
+    { identification: { visitor_id: "device-a" } },
+    { event_id: "different-event", source: "device", timestamp: 1 },
+    { event_id: "event", source: "edge", timestamp: 1 },
+  ])("rejects a response that does not describe the requested browser event", async (result) => {
     const recognizer = createDeviceRecognizer(
       { publicKey: "public", secretKey: "secret", region: "us" },
-      async () => Response.json({ identification: { visitor_id: "device-a" } }),
+      async () => Response.json(result),
     );
     await expect(recognizer.read("event", signal())).rejects.toThrow();
   });

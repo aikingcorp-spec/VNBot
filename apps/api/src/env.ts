@@ -12,7 +12,6 @@ import {
   apnsVoipConfig,
   autoReviewMinConfidence,
   deploymentLabsFromEnv,
-  deviceRecognitionSettings,
   inboundOrigin,
   liveModelCatalogEnabled,
   mcpStdioOptionsFromEnv,
@@ -28,6 +27,7 @@ import {
   webOriginFromEnv,
   workspaceSaveLimits,
 } from "@rakazo/adapters";
+import { deviceRecognitionSettings } from "@rakazo/adapters/device-recognition-settings";
 import type { IdentityExchangeConfig, OidcConfig, SocialAuthConfig } from "@rakazo/auth";
 import {
   API_KEY_RATE_LIMIT,

@@ -1,7 +1,9 @@
-import { randomUUID } from "node:crypto";
+import { withAbort } from "@rakazo/core";
 import { createDeviceRecognizer } from "./recognizer.js";
 import type { DeviceRecognitionSettings } from "./settings.js";
 import { apiOrigin } from "./settings.js";
+
+let nextEvent = 0;
 
 export interface EmulatedDeviceEvent {
   deviceId?: string;
@@ -31,9 +33,7 @@ export function emulatedDeviceRecognition(
     if (!url.startsWith(prefix)) throw new Error("Unexpected emulator endpoint");
     reads.push(url);
     if (failure === "no-answer")
-      return new Promise<Response>((_, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
-      });
+      return withAbort(new Promise<Response>(() => {}), init?.signal ?? undefined);
     const fail = (status: number, code: string) => Response.json({ error: { code } }, { status });
     if (failure) return fail(failure, "failed");
     if (new Headers(init?.headers).get("authorization") !== `Bearer ${settings.secretKey}`)
@@ -45,19 +45,20 @@ export function emulatedDeviceRecognition(
     recognizer: createDeviceRecognizer(settings, transport),
     /** Stands in for the network where the server composes its own recognizer. */
     fetch: transport,
-    /** The addresses read, for asserting what left the server. */
+    /** The synthetic event URLs the API read. */
     reads,
     record(event: EmulatedDeviceEvent) {
-      const eventId = `${Date.now()}.${randomUUID().slice(0, 8)}`;
+      const eventId = `offline-event-${++nextEvent}`;
       events.set(eventId, {
         event_id: eventId,
+        source: "device",
         timestamp: +(event.occurredAt ?? new Date()),
         url: event.pageUrl,
         replayed: event.replayed ?? false,
         ...(event.deviceId && {
           identification: {
             visitor_id: event.deviceId,
-            confidence: { score: event.confidence ?? 1 },
+            confidence: event.confidence === undefined ? undefined : { score: event.confidence },
           },
         }),
       });

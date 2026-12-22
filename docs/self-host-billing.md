@@ -145,33 +145,6 @@ something is paid, not when a trial turns active.
 For local testing, forward Stripe test events to `/api/v1/billing/webhook`. Use the signing secret
 from `stripe listen` and test API credentials; keep them in an ignored environment file.
 
-## Free trial device check
-
-Optional, for deployments that offer a free trial by phone code. It recognizes the physical device
-behind a trial using [Fingerprint](https://fingerprint.com). Set all three, or none:
-
-| Setting | Used by |
-| - | - |
-| `DEVICE_RECOGNITION_PUBLIC_KEY` | API and web |
-| `DEVICE_RECOGNITION_SECRET_KEY` | API only |
-| `DEVICE_RECOGNITION_REGION` (`us`, `eu` or `ap`) | API and web |
-
-Then turn the limit on in the commerce config, under `trial.startLimits`:
-
-```json
-{ "windowDays": 30, "recognized": { "mode": "observe", "limit": 1, "minConfidence": 0.95 } }
-```
-
-`mode` is `off`, `observe` or `enforce`. A device recognized with less than `minConfidence` counts
-as unknown. When the device cannot be recognized the trial continues, and the daily trial counts
-record why as `skipped-…`. `trial exempt recognized <support-reference> <trials> <hours>` allows
-more trials for a refused device.
-
-The service's script loads only at the phone step of the free trial. It sends the service the
-browser and device characteristics it collects, the IP address and the page address, and keeps its
-own identifier in the browser's cookies and local storage. The server sends the service only the
-event id. State this in your privacy notice.
-
 ## Support chat
 
 `CRISP_WEBSITE_ID` on the API shows a [Crisp](https://crisp.chat) support chat on the paywall.

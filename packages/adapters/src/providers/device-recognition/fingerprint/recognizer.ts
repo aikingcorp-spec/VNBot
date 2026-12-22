@@ -6,6 +6,8 @@ import { apiOrigin, SCRIPT_ORIGIN } from "./settings.js";
 
 // docs.fingerprint.com/reference/server-api-get-event (server API v4)
 const EventSchema = z.object({
+  event_id: z.string(),
+  source: z.literal("device"),
   timestamp: z.number().int().nonnegative(),
   url: z.string().optional(),
   replayed: z.boolean().optional(),
@@ -34,6 +36,8 @@ export function createDeviceRecognizer(
   return {
     browserModule: browserModule(settings),
     async read(eventId, signal) {
+      if (!eventId || eventId === "." || eventId === "..")
+        throw new Error("Invalid device recognition event ID");
       const response = await fetchImpl(
         `${apiOrigin(settings.region)}/v4/events/${encodeURIComponent(eventId)}`,
         {
@@ -47,6 +51,8 @@ export function createDeviceRecognizer(
         throw new DeviceRecognitionError(response.status);
       }
       const event = EventSchema.parse(await response.json());
+      if (event.event_id !== eventId)
+        throw new Error("Device recognition returned a different event");
       return {
         deviceId: event.identification?.visitor_id,
         confidence: event.identification?.confidence?.score,

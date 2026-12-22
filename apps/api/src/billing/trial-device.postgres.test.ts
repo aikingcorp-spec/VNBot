@@ -2,12 +2,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspect } from "node:util";
-import {
-  apiOrigin,
-  emulatedDeviceRecognition,
-  emulatedZbsSender,
-  SepayBillingProvider,
-} from "@rakazo/adapters";
+import { emulatedZbsSender, SepayBillingProvider } from "@rakazo/adapters";
+import { apiOrigin } from "@rakazo/adapters/device-recognition-settings";
+import { emulatedDeviceRecognition } from "@rakazo/adapters/device-recognition-test-support";
 import type { Actor } from "@rakazo/contracts";
 import type { TrialStartLimits } from "@rakazo/contracts/commerce";
 import type { PrismaClient } from "@rakazo/db";
@@ -166,7 +163,7 @@ dbTests("free trial device recognition", () => {
   }
 
   const event = (deviceId: string, overrides: Partial<Parameters<typeof device.record>[0]> = {}) =>
-    device.record({ deviceId, pageUrl: PAGE, ...overrides });
+    device.record({ deviceId, confidence: 1, pageUrl: PAGE, ...overrides });
 
   type Where = { ip?: string; browser?: () => TrialBrowser; billing?: typeof service };
 
@@ -639,7 +636,8 @@ dbTests("free trial device recognition through the app", () => {
     expect(source).toContain("offline-public");
     expect(source).not.toContain("offline-secret");
 
-    const event = () => device.record({ deviceId: "app-device", pageUrl: `${webOrigin}/app` });
+    const event = () =>
+      device.record({ deviceId: "app-device", confidence: 1, pageUrl: `${webOrigin}/app` });
     const phone = newPhone();
     const deviceEvent = event();
     expect((await rpc(first, "requestTrialCode", { phone, deviceEvent })).status).toBe(200);

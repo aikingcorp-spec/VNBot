@@ -1,7 +1,6 @@
 import type { DeviceRecognizer } from "@rakazo/adapter-kit";
 import { DeviceRecognitionError } from "@rakazo/adapter-kit";
-import type { DeviceRecognitionSettings } from "@rakazo/adapters";
-import { createDeviceRecognizer } from "@rakazo/adapters";
+import type { DeviceRecognitionSettings } from "@rakazo/adapters/device-recognition-settings";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { deadlineSignal, withAbort } from "@rakazo/core";
 import type { PrismaClient, TrialDevice } from "@rakazo/db";
@@ -61,13 +60,14 @@ export function createTrialDeviceCheck(deps: {
 
   return {
     mount(app: Hono) {
-      app.get(TRIAL_DEVICE_SCRIPT_PATH, (c) =>
-        c.body(deps.recognizer.browserModule, 200, {
-          "cache-control": "no-cache",
+      app.get(TRIAL_DEVICE_SCRIPT_PATH, (c) => {
+        if (!deviceLayer()) return c.notFound();
+        return c.body(deps.recognizer.browserModule, 200, {
+          "cache-control": "no-store",
           "content-type": "text/javascript; charset=utf-8",
           "x-content-type-options": "nosniff",
-        }),
-      );
+        });
+      });
     },
     /** The script the phone step should load, or null while devices are not checked. */
     script: () => (deviceLayer() ? TRIAL_DEVICE_SCRIPT_PATH : null),
@@ -92,7 +92,7 @@ export function createTrialDeviceCheck(deps: {
 export type TrialDeviceCheck = ReturnType<typeof createTrialDeviceCheck>;
 
 /** Absent when the deployment configured no recognition service. */
-export function configuredTrialDeviceCheck(
+export async function configuredTrialDeviceCheck(
   env: {
     deviceRecognition?: DeviceRecognitionSettings;
     webOrigin: string;
@@ -101,6 +101,7 @@ export function configuredTrialDeviceCheck(
   prisma: PrismaClient,
 ) {
   if (!env.deviceRecognition) return;
+  const { createDeviceRecognizer } = await import("@rakazo/adapters/device-recognition");
   return createTrialDeviceCheck({
     prisma,
     recognizer: createDeviceRecognizer(env.deviceRecognition),
