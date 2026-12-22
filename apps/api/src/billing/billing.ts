@@ -687,7 +687,7 @@ export function createBillingService(deps: {
             limitCents: mediaLeft.limitMicros / 10_000,
           },
         }),
-        ...(await referrals.status(organizationId, isOwner, account, now)),
+        ...(await referrals.status(organizationId, isOwner, account)),
         ...(prepaid ? { prepaid: true } : {}),
         ...(phoneTrialRequired ? { phoneTrialRequired: true } : {}),
       };

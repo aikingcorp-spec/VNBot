@@ -11,6 +11,7 @@ import {
   hasBillingAccess,
   isUniqueViolation,
   needsBillingPortal,
+  prepaidTrialReferralCount,
   reconcileCreditPurchase,
   runAsSystemInTransaction,
 } from "@rakazo/db";
@@ -94,7 +95,6 @@ export function createReferrals(deps: {
       organizationId: string,
       isOwner: boolean,
       account: BillingAccount | null,
-      now: Date,
     ): Promise<Pick<BillingStatus, "referral" | "prepaidTrialInvite">> {
       if (!enabled || !isOwner) return { referral: null };
       const trial = prepaid ? prepaidConfig()?.trial : undefined;
@@ -103,16 +103,19 @@ export function createReferrals(deps: {
           !account?.prepaid ||
           account.status !== "trialing" ||
           account.paidAt ||
-          !account.trialEndsAt ||
-          account.trialEndsAt > now
+          !account.trialEndsAt
         ) {
           return { referral: null };
         }
+        const used = prepaidTrialReferralCount(account);
+        const limit = trial.referralLimit ?? 1;
         const extraCents = trial.referralComputerAllowanceCents;
         return {
           referral: null,
           prepaidTrialInvite: {
-            url: await inviteUrl(organizationId),
+            ...(used < limit && { url: await inviteUrl(organizationId) }),
+            used,
+            limit,
             extensionDays: trial.referralDays,
             ...(extraCents && {
               extensionComputerPercent:
@@ -178,8 +181,8 @@ export function createReferrals(deps: {
       now: Date,
       scheduleEnd: (organizationId: string, endsAt: Date) => Promise<void>,
     ): Promise<string | undefined> {
-      const days = prepaid ? prepaidConfig()?.trial.referralDays : undefined;
-      if (!days) return;
+      const trial = prepaid ? prepaidConfig()?.trial : undefined;
+      if (!trial) return;
       const [referral] = await tx.referral.updateManyAndReturn({
         where: { organizationId, outcome: null },
         data: { outcome: "declined" },
@@ -190,23 +193,31 @@ export function createReferrals(deps: {
       await tx.$executeRaw`SAVEPOINT prepaid_referral`;
       let rewarded: string | undefined;
       try {
-        const end = new Date(+now + days * 86_400_000);
-        const extended = await tx.billingAccount.updateMany({
-          where: {
-            organizationId: inviterId,
-            organization: { members: { none: { userId } } },
-            prepaid: true,
-            status: "trialing",
-            paidAt: null,
-            trialEndsAt: { lte: now },
-          },
-          data: {
-            trialEndsAt: end,
-            currentPeriodEndsAt: end,
-            trialExtensionCount: { increment: 1 },
-          },
-        });
-        if (extended.count) {
+        const [account] = await tx.$queryRaw<
+          Pick<BillingAccount, "trialEndsAt" | "trialExtensionCount" | "trialExtendedAt">[]
+        >`SELECT "trialEndsAt", "trialExtensionCount", "trialExtendedAt"
+          FROM billing_accounts
+          WHERE "organizationId" = ${inviterId} AND prepaid AND status = 'trialing'
+            AND "paidAt" IS NULL AND "trialEndsAt" IS NOT NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM member WHERE "organizationId" = ${inviterId} AND "userId" = ${userId}
+            )
+          FOR UPDATE`;
+        if (
+          account?.trialEndsAt &&
+          prepaidTrialReferralCount(account) < (trial.referralLimit ?? 1)
+        ) {
+          const end = new Date(
+            Math.max(+now, +account.trialEndsAt) + trial.referralDays * 86_400_000,
+          );
+          await tx.billingAccount.update({
+            where: { organizationId: inviterId },
+            data: {
+              trialEndsAt: end,
+              currentPeriodEndsAt: end,
+              trialExtensionCount: { increment: 1 },
+            },
+          });
           await tx.referral.update({
             where: { organizationId },
             data: { outcome: "trial_extension", rewardedAt: now },

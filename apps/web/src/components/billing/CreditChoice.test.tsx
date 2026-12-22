@@ -645,6 +645,8 @@ it("offers an invite when a trial round expires", async () => {
     trialEndsAt: "2026-01-01T00:00:00Z",
     creditPurchasesEnabled: false,
     prepaidTrialInvite: {
+      used: 1,
+      limit: 3,
       extensionDays: 15,
       extensionComputerPercent: 25,
       url: "https://example.test/sign-up?ref=test",

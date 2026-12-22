@@ -27,6 +27,7 @@ import {
   FREE_BYOK_ACCOUNT_SELECT,
   hasBillingAccess,
 } from "./billing.js";
+import { prepaidTrialReferralCount } from "./prepaid.js";
 
 /**
  * The own-key tier an organization's computers get: a live own-key subscription's tier, whatever
@@ -131,8 +132,7 @@ export async function sandboxAllowancePlan(
         : billing?.prepaid
           ? (config?.trial.computerAllowanceCents ?? PREPAID_TRIAL_COMPUTER_CENTS) +
             (config?.trial.referralComputerAllowanceCents
-              ? config.trial.referralComputerAllowanceCents *
-                (billing.trialExtensionCount + Number(billing.trialExtendedAt !== null))
+              ? config.trial.referralComputerAllowanceCents * prepaidTrialReferralCount(billing)
               : 0)
           : TRIAL_SANDBOX_ALLOWANCE_CENTS
       : tier

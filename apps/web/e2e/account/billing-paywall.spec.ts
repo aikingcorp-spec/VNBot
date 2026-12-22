@@ -1097,6 +1097,8 @@ test("prepaid trial invites return after an extension ends", async ({ page }, te
   });
   const invite = {
     url: "https://example.test/sign-up?ref=demo",
+    used: 0,
+    limit: 3,
     extensionDays: 5,
     extensionComputerPercent: 25,
   };
@@ -1105,9 +1107,13 @@ test("prepaid trial invites return after an extension ends", async ({ page }, te
   const offer = page.getByRole("button", { name: "Mời bạn để nhận thêm 5 ngày" });
   const dialog = page.getByRole("dialog", { name: "Mời bạn dùng VNBot" });
   for (const round of ["ended-trial", "ended-extension"]) {
-    status.prepaidTrialInvite = invite;
+    status.prepaidTrialInvite = { ...invite, used: round === "ended-trial" ? 0 : 1 };
     await page.reload();
     await expect(offer).toBeVisible();
+    await expect(
+      page.getByText(`Đã dùng ${status.prepaidTrialInvite.used}/3 lượt mời`),
+    ).toBeVisible();
+    await expect(page.getByText("Thêm 25% hạn mức máy Cloud", { exact: true })).toBeVisible();
     if (round === "ended-extension") {
       await offer.click();
       await expect(dialog).toContainText("25% hạn mức máy Cloud");
@@ -1125,16 +1131,20 @@ test("prepaid trial invites return after an extension ends", async ({ page }, te
     if (round === "ended-trial") {
       status.state = "trialing";
       status.access = true;
-      status.prepaidTrialInvite = undefined;
+      status.prepaidTrialInvite = { ...invite, used: 1 };
       status.trialEndsAt = "2026-02-26T12:00:00Z";
       status.retentionEndsAt = "2026-03-28T12:00:00Z";
-      await page.reload();
-      await expect(page.getByTestId("billing-paywall")).toHaveCount(0);
-      await expect(offer).toHaveCount(0);
+      await page.goto("/app?plans");
+      await expect(offer).toBeVisible();
+      await expect(page.getByText("Đã dùng 1/3 lượt mời")).toBeVisible();
       status.state = "canceled";
       status.access = false;
     }
   }
+  status.prepaidTrialInvite = { ...invite, used: 3, url: undefined };
+  await page.reload();
+  await expect(page.getByText("Đã dùng hết 3 lượt mời")).toBeVisible();
+  await expect(offer).toHaveCount(0);
 });
 
 test("Free members can discover their benefits in Settings", async ({ page }, testInfo) => {

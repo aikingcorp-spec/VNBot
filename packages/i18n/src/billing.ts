@@ -110,7 +110,7 @@ type TrialInvite = NonNullable<BillingStatus["prepaidTrialInvite"]>;
 
 export function prepaidTrialInviteCopy(invite: TrialInvite, locale: string) {
   const vietnamese = locale.split("-")[0] === "vi";
-  const { extensionDays: days, extensionComputerPercent } = invite;
+  const { extensionDays: days, extensionComputerPercent, limit, used } = invite;
   const extra = extensionComputerPercent
     ? new Intl.NumberFormat(locale || "en", {
         style: "percent",
@@ -123,14 +123,23 @@ export function prepaidTrialInviteCopy(invite: TrialInvite, locale: string) {
       : `thêm ${days} ngày dùng thử`;
     return {
       title: "Mời bạn dùng VNBot",
+      progress: invite.url ? `Đã dùng ${used}/${limit} lượt mời` : `Đã dùng hết ${limit} lượt mời`,
       action: `Mời bạn để nhận thêm ${days} ngày`,
+      allowance: extra && `Thêm ${extra} hạn mức máy Cloud`,
       detail: `Bạn nhận ${benefit} khi một người bạn dùng liên kết này và xác minh số điện thoại để bắt đầu dùng thử.`,
     };
   }
   const duration = plural(days, { one: "# day", other: "# days" });
   return {
     title: t`Invite a friend to VNBot`,
+    progress: invite.url
+      ? t`${used} of ${limit} invites used`
+      : plural(limit, {
+          one: "Your invite reward has been used",
+          other: "All # invite rewards used",
+        }),
     action: t`Invite a friend for ${duration} of extra trial time`,
+    allowance: extra && t`${extra} more Cloud computer allowance`,
     detail: extra
       ? t`Get ${duration} of extra trial time and an additional ${extra} of the original Cloud computer allowance when a friend uses this link and verifies their phone number to start a trial.`
       : t`Get ${duration} of extra trial time when a friend uses this link and verifies their phone number to start a trial.`,

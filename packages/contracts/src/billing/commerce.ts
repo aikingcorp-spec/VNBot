@@ -78,6 +78,7 @@ const PrepaidConfigSchema = z.object({
   trial: resources.extend({
     days: positive,
     referralDays: positive,
+    referralLimit: positive.optional(),
     referralComputerAllowanceCents: positive.optional(),
     referralComputerHours: positive.optional(),
   }),

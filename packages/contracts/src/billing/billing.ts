@@ -321,10 +321,12 @@ export const BillingStatusSchema = z.object({
     })
     .nullable()
     .optional(),
-  /** Offered to the owner when their unpaid prepaid trial has ended. */
+  /** Progress and an invite link while an unpaid prepaid trial can still earn rewards. */
   prepaidTrialInvite: z
     .object({
-      url: z.string().url(),
+      url: z.string().url().optional(),
+      used: z.number().int().nonnegative(),
+      limit: z.number().int().positive(),
       extensionDays: z.number().int().positive(),
       extensionComputerPercent: z.number().positive().optional(),
     })
@@ -371,6 +373,10 @@ export const PREPAID_BOT_EXPORT_DETAIL =
   [...new Set(Object.values(PREPAID_EXPORT_FIELDS))].join(", ") +
   ". File làm việc, trí nhớ, cuộc trò chuyện và kết nối ứng dụng ở lại trên máy cũ.";
 export function prepaidContinuationAvailable(status: BillingStatus) {
+  return Boolean(status.prepaidTrialInvite) || prepaidRecoveryOptionsAvailable(status);
+}
+
+export function prepaidRecoveryOptionsAvailable(status: BillingStatus) {
   return Boolean(
     status.prepaid && (status.state === "canceled" || (status.computerUsagePercent ?? 0) >= 100),
   );

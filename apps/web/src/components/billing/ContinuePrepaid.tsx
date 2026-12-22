@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus } from "@rakazo/contracts";
-import { PREPAID_BOT_EXPORT_DETAIL } from "@rakazo/contracts";
+import { PREPAID_BOT_EXPORT_DETAIL, prepaidRecoveryOptionsAvailable } from "@rakazo/contracts";
 import { VNBOT_HELP } from "@rakazo/core";
 import { prepaidTrialInviteCopy } from "@rakazo/i18n/billing";
 import { Button } from "@rakazo/ui-web";
@@ -33,6 +33,32 @@ export function ContinuePrepaid({
         new TextEncoder().encode(JSON.stringify(file)),
       ),
   });
+  const inviteCopy = prepaidTrialInvite && prepaidTrialInviteCopy(prepaidTrialInvite, i18n.locale);
+  const inviteUrl = prepaidTrialInvite?.url;
+  const inviteOffer = prepaidTrialInvite && inviteCopy && (
+    <div className="flex flex-wrap items-center gap-2">
+      {inviteUrl && (
+        <>
+          <Button variant="outline" onClick={() => setInviting(true)}>
+            {inviteCopy.action}
+          </Button>
+          {inviteCopy.allowance && (
+            <span className="text-body-sm text-muted-foreground">{inviteCopy.allowance}</span>
+          )}
+          {inviting && (
+            <Suspense>
+              <InviteDialog
+                referral={{ ...prepaidTrialInvite, url: inviteUrl }}
+                onClose={() => setInviting(false)}
+              />
+            </Suspense>
+          )}
+        </>
+      )}
+      <span className="text-body-sm text-muted-foreground">{inviteCopy.progress}</span>
+    </div>
+  );
+  if (!prepaidRecoveryOptionsAvailable(status)) return inviteOffer || null;
   return (
     <section className="space-y-2">
       <h2 className="text-heading3">Cách tiếp tục</h2>
@@ -46,18 +72,7 @@ export function ContinuePrepaid({
         <p>Hạn giữ dữ liệu: {new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}.</p>
       )}
       <div className="flex flex-wrap gap-3">
-        {status.state === "canceled" && prepaidTrialInvite && (
-          <>
-            <Button variant="outline" onClick={() => setInviting(true)}>
-              {prepaidTrialInviteCopy(prepaidTrialInvite, i18n.locale).action}
-            </Button>
-            {inviting && (
-              <Suspense>
-                <InviteDialog referral={prepaidTrialInvite} onClose={() => setInviting(false)} />
-              </Suspense>
-            )}
-          </>
-        )}
+        {inviteOffer}
         <Button onClick={onPlans}>Tiếp tục với VNBot Cloud</Button>
         <Button
           variant="outline"

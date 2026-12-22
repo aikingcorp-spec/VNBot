@@ -15,7 +15,9 @@ import {
 import { CalendarPlus, Check, Copy, Gift } from "lucide-react";
 import { useCopyText } from "../../lib/copy-text";
 
-type Referral = NonNullable<BillingStatus["referral"] | BillingStatus["prepaidTrialInvite"]>;
+type Referral = NonNullable<BillingStatus["referral"] | BillingStatus["prepaidTrialInvite"]> & {
+  url: string;
+};
 // Named for the copy's placeholder.
 const weeks = INVITED_TRIAL_WEEKS;
 
