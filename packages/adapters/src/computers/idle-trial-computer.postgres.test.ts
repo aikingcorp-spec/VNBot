@@ -254,6 +254,11 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     await assertKept();
   });
 
+  it("keeps a computer while its running stretch is still open", async () => {
+    await prisma.computerRun.updateMany({ where: { computerId }, data: { endedAt: null } });
+    await assertKept();
+  });
+
   it.each(["running", "waiting_takeover"])("keeps a computer with a %s run", async (status) => {
     const { spaceId, userId, botId, threadId } = identity;
     const task = await prisma.task.create({
@@ -312,6 +317,25 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     await entered.promise;
     try {
       expect((await start()).providerRef).toBe(oldRef);
+    } finally {
+      resumeCheck.resolve(true);
+      await deleting;
+    }
+    expect(emulator.computers.has(oldRef)).toBe(true);
+    expect((await row()).providerRef).toBe(oldRef);
+  });
+
+  it("rechecks billing after a payment comes in during the provider check", async () => {
+    const entered = deferred<void>();
+    const resumeCheck = deferred<boolean>();
+    vi.spyOn(sandbox, "isStopped").mockImplementationOnce(() => {
+      entered.resolve();
+      return resumeCheck.promise;
+    });
+    const deleting = cleanup();
+    await entered.promise;
+    try {
+      await account({ status: "active", paidAt: new Date() });
     } finally {
       resumeCheck.resolve(true);
       await deleting;
