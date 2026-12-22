@@ -607,18 +607,20 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     await assertRestored(file);
   });
 
-  it("declines an unversioned source and releases maintenance",async()=>{
-    guest().revision=Number.NaN;
+  it("declines an unversioned source and releases maintenance", async () => {
+    guest().revision = Number.NaN;
     await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
     expect((await row()).maintenanceId).toBeNull();
     expect(guest().state).toBe("stopped");
     expect(emulator.snapshots.size).toBe(0);
   });
 
-  it("rejects a replacement when the provider cannot confirm the source disk",async()=>{
+  it("rejects a replacement when the provider cannot confirm the source disk", async () => {
     await cleanup();
-    const create=emulator.create.bind(emulator);
-    vi.spyOn(emulator,"create").mockImplementationOnce(async(_source,metadata,spec)=>create("empty",metadata,spec));
+    const create = emulator.create.bind(emulator);
+    vi.spyOn(emulator, "create").mockImplementationOnce(async (_source, metadata, spec) =>
+      create("empty", metadata, spec),
+    );
     await expect(start()).rejects.toThrow();
     expect((await row()).savedDiskRef).toBe(snapshot().id);
     await assertRestored(file);
@@ -956,7 +958,11 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
 
     await retryDiskCleanup(deps(), { provider: "instabox", homeKey, restoreTag });
 
-    expect(await row()).toMatchObject({ state: "stopped", savedDiskRef: savedId, providerRef: null });
+    expect(await row()).toMatchObject({
+      state: "stopped",
+      savedDiskRef: savedId,
+      providerRef: null,
+    });
     const orphanKey = machineCleanupJobKey("instabox", abandonedId);
     expect(await queued(orphanKey)).toBeDefined();
     await createBackgroundJobHandlers(
@@ -991,9 +997,9 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     expect(await row()).toMatchObject({ restorePending: true, pendingHomeFiles: [] });
 
     const ref = await assertRestored(file);
-    expect(emulator.computers.get(ref.providerRef)?.files.get("/usr/local/bin/program")?.content).toEqual(
-      late.content,
-    );
+    expect(
+      emulator.computers.get(ref.providerRef)?.files.get("/usr/local/bin/program")?.content,
+    ).toEqual(late.content);
   });
 
   it.each(["reset", "recover"] as const)(
@@ -1020,9 +1026,9 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     await update({ savedDiskRef: null });
     const key = `computer.disk-cleanup:instabox:${id}`;
     vi.spyOn(emulator, "deleteSnapshot").mockRejectedValueOnce(new Error("provider unavailable"));
-    await expect(retryDiskCleanup(deps(), { provider: "instabox", snapshotId: id })).rejects.toThrow(
-      "provider unavailable",
-    );
+    await expect(
+      retryDiskCleanup(deps(), { provider: "instabox", snapshotId: id }),
+    ).rejects.toThrow("provider unavailable");
     await db.pool.query(
       `UPDATE graphile_worker._private_jobs
        SET attempts = max_attempts, run_at = now() - interval '8 days',

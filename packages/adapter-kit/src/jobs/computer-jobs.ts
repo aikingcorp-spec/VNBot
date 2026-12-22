@@ -1,7 +1,7 @@
 import type { BackgroundJob, BackgroundJobPayloads } from "../background-jobs.js";
 import type { UnreferencedMachine } from "../computers.js";
 
-export function computerSleepJobKey(computerId: string): string {
+function computerSleepJobKey(computerId: string): string {
   return `computer.sleep:${computerId}`;
 }
 

@@ -916,7 +916,6 @@ export {
   computerControlExpireJob,
   computerControlExpireJobKey,
   computerSleepJob,
-  computerSleepJobKey,
   idleTrialComputerJob,
   MACHINE_CLEANUP_MAX_ATTEMPTS,
   machineCleanupJob,
