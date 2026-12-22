@@ -6,6 +6,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, ComputerSize, ComputerSizeSetting, SettingsScope } from "@rakazo/contracts";
 import { ComputerSizeSchema } from "@rakazo/contracts";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -274,6 +275,9 @@ export function createComputerSizes(deps: {
             );
       if (!setting) return null;
       const backupWarnings = await visibleBackupWarnings(prisma, actor, scope);
+      // Prepaid plans set the size, so only a backup warning is left to show.
+      if (prepaidConfig())
+        return backupWarnings.length ? { ...setting, fixedByPlan: true, backupWarnings } : null;
       return backupWarnings.length ? { ...setting, backupWarnings } : setting;
     },
 
@@ -282,7 +286,7 @@ export function createComputerSizes(deps: {
       scope: SettingsScope,
       size: ComputerSize | null,
     ): Promise<void> {
-      if (!sizable()) throw unavailable();
+      if (!sizable() || prepaidConfig()) throw unavailable();
       if (scope === "account") {
         if (!size) throw new ClientError("BAD_REQUEST", "Choose a computer size");
         // Members share these computers, and their apps show each one's size.

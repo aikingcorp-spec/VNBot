@@ -512,6 +512,18 @@ it("hides connection settings for free edition and shows them for team edition",
   }
 });
 
+it("leaves remote machines out of a hosted plan's settings", async () => {
+  setRemoteEdition(undefined);
+  remoteList.mockResolvedValueOnce({ kind: "unavailable", devices: [] });
+  const view = await render({ section: "connection", billingEnabled: true });
+  try {
+    expect(view.container.querySelector('[data-testid="settings-nav-connection"]')).toBeNull();
+  } finally {
+    await view.cleanup();
+    setRemoteEdition(undefined);
+  }
+});
+
 it("offers Computers once the account has a cloud computer, with its size and paired computers", async () => {
   const none = await render({ section: "computer" });
   try {
