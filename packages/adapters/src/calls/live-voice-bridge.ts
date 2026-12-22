@@ -735,6 +735,7 @@ export class LiveVoiceBridge {
             },
             voiceId: setup.voiceId,
             instructions: setup.instructions,
+            initialHistory: setup.chat || undefined,
             delegation: setup.delegation,
             tools: params.screen
               ? [LIVE_SCREEN_TOOL, ...LIVE_VOICE_TOOLS.filter((tool) => tool.name === "end_call")]
@@ -751,7 +752,8 @@ export class LiveVoiceBridge {
         provider = opened.provider;
         if (closed) return;
         if (model.delegates) delegations = delegated;
-        else if (setup.chat) model.session?.appendText?.(setup.chat, false);
+        else if (setup.chat && !model.session?.historySeeded)
+          model.session?.appendText?.(setup.chat, false);
 
         if (opened.maxDurationSeconds && opened.maxDurationSeconds > 0) {
           durationTimer = setTimeout(() => {
