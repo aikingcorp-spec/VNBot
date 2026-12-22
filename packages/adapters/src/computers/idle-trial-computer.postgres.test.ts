@@ -20,13 +20,18 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { emulatedInstabox } from "../providers/computer/instabox/instabox-sandbox.test-support.js";
 import { createBackgroundJobHandlers } from "../runs/wakeups/background-job-handlers.js";
-import { GraphileJobPublisher, migrateJobQueue } from "../runs/wakeups/wakeup.js";
+import {
+  createDeadJobPruner,
+  GraphileJobPublisher,
+  migrateJobQueue,
+} from "../runs/wakeups/wakeup.js";
 import type { LocalAgentHomeStore } from "../storage/home.js";
 import { ObjectAgentHomeStore, PrismaAgentHomeRecords } from "../storage/home-object-store.js";
+import { restoreHomeVersion } from "../storage/home-versions.js";
 import { MemoryObjectStorage } from "../storage/object-storage.test-support.js";
 import { acquireComputerExecutionLease } from "./computer-execution-lease.js";
-import { provisionComputer } from "./computer-lifecycle.js";
-import { retryDiskCleanup } from "./computer-snapshots.js";
+import { provisionComputer, replaceComputer } from "./computer-lifecycle.js";
+import { IDLE_CLAIM, retryDiskCleanup } from "./computer-snapshots.js";
 import { queueComputerUpdate } from "./computer-update.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
 import { createIdleTrialComputerSweeper } from "./idle-trial-computer.js";
@@ -786,5 +791,253 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
 
     expect(emulator.requests.filter((r) => r.startsWith("save ")).length).toBe(1);
     await assertRestored(file);
+  });
+
+  async function hookStep(
+    step: "resume" | "stop" | "save" | "status",
+    afterStep: () => Promise<void>,
+  ) {
+    const api = await disks();
+    if (step === "resume" || step === "stop") {
+      const perform = api[step].bind(api);
+      vi.spyOn(api, step).mockImplementationOnce(async (id, signal) => {
+        await perform(id, signal);
+        await afterStep();
+      });
+      return;
+    }
+    if (step === "save") {
+      const perform = api.save.bind(api);
+      vi.spyOn(api, "save").mockImplementationOnce(async (...args) => {
+        const id = await perform(...args);
+        await afterStep();
+        return id;
+      });
+      return;
+    }
+    const perform = api.status.bind(api);
+    vi.spyOn(api, "status").mockImplementationOnce(async (...args) => {
+      const status = await perform(...args);
+      await afterStep();
+      return status;
+    });
+  }
+
+  it.each(["stop", "save", "status"] as const)(
+    "retains the original when the machine resumes after %s, even if it stops again",
+    async (step) => {
+      await hookStep(step, async () => {
+        const woken = await emulator.connect(oldRef, true);
+        if (step !== "stop") await woken.stop();
+      });
+
+      await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
+
+      expect(await row()).toMatchObject({
+        providerRef: oldRef,
+        maintenanceId: null,
+        pendingDiskRef: null,
+      });
+      expect(guest().state).toBe("stopped");
+      if (emulator.snapshots.size > 0) await deleteSaved(snapshot().id);
+    },
+  );
+
+  it.each(["resume", "stop", "save", "status"] as const)(
+    "yields to a queued run arriving after %s, even while the save stays pending",
+    async (step) => {
+      const api = await disks();
+      if (step === "status") {
+        vi.spyOn(api, "status").mockImplementationOnce(async () => {
+          await createRun("queued");
+          return "pending";
+        });
+      } else {
+        await hookStep(step, () => createRun("queued"));
+        vi.spyOn(api, "status").mockResolvedValue("pending");
+      }
+
+      await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
+
+      expect(await row()).toMatchObject({
+        providerRef: oldRef,
+        maintenanceId: null,
+        pendingDiskRef: null,
+      });
+      expect(guest().state).toBe("stopped");
+      if (emulator.snapshots.size > 0) await deleteSaved(snapshot().id);
+    },
+  );
+
+  it.each(["resume", "stop", "save", "status"] as const)(
+    "blocks a concurrent start during %s and restores once cleanup finishes",
+    async (step) => {
+      await hookStep(step, async () => {
+        await expect(start()).rejects.toMatchObject({ name: "ComputerBusyError" });
+      });
+
+      await cleanup();
+
+      await assertRestored(file);
+    },
+  );
+
+  it.each(["resume", "stop", "save"] as const)(
+    "captures imports committed after %s without waking the guest",
+    async (step) => {
+      const { homeKey } = await row();
+      await hookStep(step, async () => {
+        await tenant(() => home.writeFile(homeKey, `import-${step}.txt`, step, context()));
+      });
+      emulator.requests.length = 0;
+
+      await cleanup();
+
+      expect(emulator.requests.some((r) => r.startsWith("write "))).toBe(false);
+      await assertRestored(file, { path: `import-${step}.txt`, content: Buffer.from(step) });
+    },
+  );
+
+  it.each(["reserve", "resume", "stop"] as const)(
+    "recovers a worker crash after %s through the sweeper even after disabling cleanup",
+    async (step) => {
+      if (step === "resume") await emulator.connect(oldRef, true);
+      if (step === "stop") {
+        const woken = await emulator.connect(oldRef, true);
+        await woken.stop();
+      }
+      await update({
+        maintenanceId: `${IDLE_CLAIM}${randomUUID()}`,
+        updatedAt: new Date(Date.now() - 10 * 60_000),
+      });
+      await configure();
+
+      await sweep();
+      expect(await queued(recoveryKey())).toBeDefined();
+      await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
+
+      expect(await row()).toMatchObject({ providerRef: oldRef, maintenanceId: null });
+      expect(guest().state).toBe(step === "reserve" ? "suspended" : "stopped");
+    },
+  );
+
+  it("finishes detaching after a worker crash once pendingDiskRef was stored", async () => {
+    guest().state = "stopped";
+    const saveName = randomUUID();
+    const id = await (await disks()).save(oldRef, saveName);
+    await update({
+      maintenanceId: `${IDLE_CLAIM}${saveName}`,
+      pendingDiskRef: id,
+      pendingDiskRevision: String(guest().revision),
+    });
+
+    await cleanup();
+
+    expect(emulator.requests.filter((r) => r.startsWith("save ")).length).toBe(1);
+    await assertRestored(file);
+  });
+
+  it("fences an abandoned booting restore and deletes its unrecorded machine without losing the saved disk", async () => {
+    await cleanup();
+    const savedId = snapshot().id;
+    const { homeKey } = await row();
+    const entered = deferred<void>();
+    const holdBoot = deferred<void>();
+    vi.spyOn(sandbox, "prepare").mockImplementationOnce(async () => {
+      entered.resolve();
+      await holdBoot.promise;
+    });
+    const crashedBoot = start().catch((error: unknown) => error);
+    await entered.promise;
+    const [abandonedId, abandoned] = [...emulator.computers][0]!;
+    const restoreTag = abandoned.metadata.restoreTag!;
+    await prisma.computerExecutionLease.deleteMany({ where: { computerId } });
+    await update({ updatedAt: new Date(Date.now() - 31 * 60_000) });
+
+    await retryDiskCleanup(deps(), { provider: "instabox", homeKey, restoreTag });
+
+    expect(await row()).toMatchObject({ state: "stopped", savedDiskRef: savedId, providerRef: null });
+    const orphanKey = machineCleanupJobKey("instabox", abandonedId);
+    expect(await queued(orphanKey)).toBeDefined();
+    await createBackgroundJobHandlers(
+      deps() as unknown as Parameters<typeof createBackgroundJobHandlers>[0],
+    )["computer.machine-cleanup"]({ provider: "instabox", machineId: abandonedId, homeKey });
+    expect(emulator.computers.has(abandonedId)).toBe(false);
+    await jobs.cancel(orphanKey);
+
+    await assertRestored(file);
+    holdBoot.resolve();
+    await crashedBoot;
+  });
+
+  it("deletes the unreferenced replacement machine immediately when resize fails during restore", async () => {
+    await cleanup();
+    snapshot().spec = { vcpus: 8, memMiB: 16384 };
+    emulator.resizeFails = true;
+
+    await expect(start()).rejects.toThrow();
+
+    expect(emulator.computers.size).toBe(0);
+    expect((await row()).savedDiskRef).toBe(snapshot().id);
+  });
+
+  it("applies a restored home version over a saved disk on the next start", async () => {
+    guest().files.set("/usr/local/bin/program", { content: late.content, mode: 0o755 });
+    const { homeKey, homeStorageId, homeStorageRevision: originalRevision } = await row();
+    await tenant(() => home.writeFile(homeKey, file.path, "overwritten", context()));
+    await cleanup();
+
+    await restoreHomeVersion(db.prisma, homeKey, homeStorageId!, originalRevision!);
+    expect(await row()).toMatchObject({ restorePending: true, pendingHomeFiles: [] });
+
+    const ref = await assertRestored(file);
+    expect(emulator.computers.get(ref.providerRef)?.files.get("/usr/local/bin/program")?.content).toEqual(
+      late.content,
+    );
+  });
+
+  it.each(["reset", "recover"] as const)(
+    "%s replaces a missing saved disk from the stored home and queues snapshot cleanup",
+    async (mode) => {
+      await cleanup();
+      const id = snapshot().id;
+      emulator.snapshots.clear();
+      await expect(start()).rejects.toThrow();
+
+      const fresh = await tenant(() => replaceComputer(deps(), computerId, mode, context()));
+
+      expect((await row()).savedDiskRef).toBeNull();
+      expect(await sandbox.readFile(fresh, file.path, context())).toEqual(
+        new Uint8Array(file.content),
+      );
+      await deleteSaved(id);
+    },
+  );
+
+  it("recovers snapshot deletion after its job exhausts retries past retention", async () => {
+    await cleanup();
+    const id = snapshot().id;
+    await update({ savedDiskRef: null });
+    const key = `computer.disk-cleanup:instabox:${id}`;
+    vi.spyOn(emulator, "deleteSnapshot").mockRejectedValueOnce(new Error("provider unavailable"));
+    await expect(retryDiskCleanup(deps(), { provider: "instabox", snapshotId: id })).rejects.toThrow(
+      "provider unavailable",
+    );
+    await db.pool.query(
+      `UPDATE graphile_worker._private_jobs
+       SET attempts = max_attempts, run_at = now() - interval '8 days',
+           updated_at = now() - interval '8 days'
+       WHERE key = $1`,
+      [key],
+    );
+
+    await createDeadJobPruner(db.pool, { intervalMs: 0 })();
+
+    const recovered = await db.pool.query<{ attempts: number }>(
+      "SELECT attempts FROM graphile_worker._private_jobs WHERE key = $1",
+      [key],
+    );
+    expect(recovered.rows[0]?.attempts).toBe(0);
+    await deleteSaved(id);
   });
 });
