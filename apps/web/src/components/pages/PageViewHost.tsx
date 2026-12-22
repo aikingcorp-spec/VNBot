@@ -283,7 +283,7 @@ function OpenPage({
               >
                 <Pin className={pinned ? "size-4 fill-current" : "size-4"} strokeWidth={1.75} />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={8}>
+              <DropdownMenuContent align="end" sideOffset={8} className="w-48">
                 {data.botId || data.groupId ? (
                   <DropdownMenuCheckboxItem
                     checked={Boolean(data.chatPinned)}
