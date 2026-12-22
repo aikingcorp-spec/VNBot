@@ -851,4 +851,62 @@ dbTests("gifted and bought computer credits", () => {
     vi.setSystemTime(new Date("2031-06-20T08:00:00Z"));
     expect(await balance(id)).toEqual({ plan: 200, gift: 0, bought: 96 });
   });
+
+  const priced = (standard: number, pro = 50) => {
+    const paid = { computerHours: 10, storageGB: 1 };
+    return configure(undefined, {
+      standard: { ...paid, monthlyVnd: 100_000, computerAllowanceCents: standard },
+      pro: { ...paid, monthlyVnd: 200_000, computerAllowanceCents: pro },
+    });
+  };
+
+  it.each([
+    ["standard", "pro", 279, 100],
+    ["pro", "standard", 0, 79],
+  ] as const)(
+    "uses the paid plan from its first moment when the switch from %s to %s is late",
+    async (from, to, plan, bought) => {
+      const { id, actor } = await tenant();
+      const year = await service.createOrder(actor, { tier: from, interval: "year" });
+      await pay(year.code, year.amount);
+      await grant(id, "bought", 100);
+      const next = await service.createOrder(actor, { tier: to, interval: "month" });
+      await pay(next.code, next.amount);
+      const begins = +new Date("2032-03-10T08:00:00Z") - +START;
+      vi.setSystemTime(at(begins + 1_000));
+      await balance(id, true);
+      await applyPrepaidOrderPeriod(prisma, { orderId: next.id });
+      await ran(id, begins / HOUR, begins / HOUR + 13);
+      vi.setSystemTime(at(begins + 13 * HOUR));
+      expect(await balance(id, true)).toEqual({ plan, gift: 0, bought });
+    },
+  );
+
+  it("keeps a yearly plan's allowance in every month when the price list changes", async () => {
+    const { id, actor } = await tenant();
+    const year = await service.createOrder(actor, { tier: "standard", interval: "year" });
+    await pay(year.code, year.amount);
+    await grant(id, "bought", 100);
+    const month = 31 * 24;
+    await ran(id, month - 1, month + 10);
+    vi.setSystemTime(at((month + 10) * HOUR));
+    for (const cents of [15, 20, 40]) {
+      await priced(cents);
+      expect(await balance(id, true)).toEqual({ plan: 30, gift: 0, bought: 100 });
+    }
+  });
+
+  it("keeps the allowance a plan was bought with, credits beyond it or not", async () => {
+    const { id, actor } = await tenant();
+    await buy({ actor }, "standard");
+    await ran(id, 0, 10); // 170
+    vi.setSystemTime(at(10 * HOUR));
+    for (const cents of [15, 40]) {
+      await priced(cents);
+      expect(await balance(id, true)).toEqual({ plan: 30, gift: 0, bought: 0 });
+      expect(await refusal(id)).toBeNull();
+    }
+    await grant(id, "bought", 100);
+    expect(await balance(id, true)).toEqual({ plan: 30, gift: 0, bought: 100 });
+  });
 });

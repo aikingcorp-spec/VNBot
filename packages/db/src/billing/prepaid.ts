@@ -720,8 +720,6 @@ export async function recordPrepaidTransfer(
         );
         const orderPeriodEnd = new Date(regularEnd.getTime() + extraMinutes * 60_000);
 
-        // One that began while its switch was still waiting is about to be replaced.
-        await recordPaidPeriods(tx, order.organizationId, now);
         if (change === "upgrade" || creditMinor > 0) {
           // Their remaining value paid for part of this plan, so they no longer apply. A plan that
           // lapsed after the quote still gave its credit, so it is marked spent as well.
