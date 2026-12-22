@@ -796,7 +796,6 @@ export async function recordPrepaidTransfer(
         const inviterId = await rewardFriendPlan(tx, {
           organizationId: order.organizationId,
           orderId: order.id,
-          tier,
           now,
         });
         await input.schedulePeriodDeadlines?.(tx, {

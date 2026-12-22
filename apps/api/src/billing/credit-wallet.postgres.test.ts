@@ -6,9 +6,8 @@ import type { SandboxProvider } from "@rakazo/adapter-kit";
 import { computerAllowance, SepayBillingProvider, sandboxAllowance } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { creditBalances } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, computerCreditWallet, createDb, grantComputerCredits } from "@rakazo/db";
+import { applyPrepaidOrderPeriod, asSystem, createDb, grantComputerCredits } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminContext } from "../cli/admin/admin-command.js";
 import { billingRefundRecordCommand } from "../cli/admin/billing-prepaid-command.js";
@@ -456,36 +455,81 @@ dbTests("gifted and bought computer credits", () => {
     expect([first.amount, next.amount]).toEqual([86_400, 86_400]);
   });
 
-  it("ignores a slow check from before the plan renewed", async () => {
-    const { id } = await tenant("standard", "year");
+  it("counts an hour once when the switch to a renewed plan runs late", async () => {
+    const { id, actor } = await tenant("standard");
     await grant(id, "bought", 100);
     await balance(id, true);
-    const started = deferred<void>();
-    const release = deferred<void>();
-    const renewed = at(31 * DAY);
-    const check = (since: Date, now: Date, usage: (since: Date) => Promise<number>) =>
-      computerCreditWallet(prisma, {
-        organizationId: id,
-        save: true,
-        now,
-        plan: { since, endsAt: at(365 * DAY), limitMicros: 200 * CREDIT },
-        usage,
-      });
-    const slow = check(START, new Date(+renewed - 1), async () => {
-      started.resolve();
-      await release.promise;
-      return 221 * CREDIT;
+    const end = 31 * 24;
+    vi.setSystemTime(at((end - 24) * HOUR));
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await pay(order.code, order.amount);
+    await ran(id, end - 12, end + 1);
+    vi.setSystemTime(at((end + 1) * HOUR));
+    await balance(id, true);
+    expect(await applyPrepaidOrderPeriod(prisma, { orderId: order.id })).toBe("applied");
+    expect(await balance(id, true)).toEqual({ plan: 183, gift: 0, bought: 96 });
+  });
+
+  it("splits a computer that runs through an upgrade between both plans", async () => {
+    const { id, actor } = await tenant("standard");
+    await grant(id, "bought", 100);
+    const run = await prisma.computerRun.create({
+      data: {
+        computerId: `wallet-${stamp}-${randomUUID()}`,
+        spaceId: id,
+        userId: id,
+        kind: "instabox",
+        size: "small",
+        startedAt: START,
+        lastSeenAt: at(12 * HOUR),
+      },
     });
-    await started.promise;
-    const used = async (since: Date) => (+since === +START ? 221 * CREDIT : 0);
-    expect(await check(renewed, new Date(+renewed + 1), used)).toMatchObject({
-      boughtMicros: 79 * CREDIT,
+    vi.setSystemTime(at(13 * HOUR));
+    await balance(id, true);
+    const order = await service.createOrder(actor, { tier: "pro", interval: "month" });
+    await pay(order.code, order.amount);
+    await balance(id, true);
+    vi.setSystemTime(at(14 * HOUR));
+    await prisma.computerRun.update({ where: { id: run.id }, data: { endedAt: at(14 * HOUR) } });
+    expect(await balance(id, true)).toEqual({ plan: 483, gift: 0, bought: 79 });
+  });
+
+  it("spends each credit only on use from when it was valid", async () => {
+    const early = await tenant("standard");
+    await ran(early.id, 0, 13); // 221, of which 17 after the 12th hour
+    vi.setSystemTime(at(12 * HOUR));
+    await grant(early.id, "bought", 100); // 204 were used by now
+    vi.setSystemTime(at(13 * HOUR));
+    expect(await balance(early.id, true)).toEqual({ plan: 0, gift: 0, bought: 83 });
+
+    vi.setSystemTime(START);
+    const ending = await tenant("standard");
+    await grant(ending.id, "gift", 30, at(13 * HOUR));
+    await grant(ending.id, "bought", 100);
+    await ran(ending.id, 0, 14); // 21 on the gift, then 17 after it ended
+    vi.setSystemTime(at(14 * HOUR));
+    expect(await balance(ending.id, true)).toEqual({ plan: 0, gift: 0, bought: 83 });
+  });
+
+  it("keeps what a deleted Space used spent", async () => {
+    const { id } = await tenant("standard");
+    await grant(id, "bought", 100);
+    const space = `${id}-extra`;
+    await prisma.space.create({ data: { id: space, organizationId: id, name: "Extra" } });
+    await prisma.computerRun.create({
+      data: {
+        computerId: `wallet-${stamp}-${randomUUID()}`,
+        spaceId: space,
+        kind: "instabox",
+        size: "small",
+        startedAt: START,
+        endedAt: at(13 * HOUR),
+      },
     });
-    release.resolve();
-    await slow;
-    expect(await check(renewed, new Date(+renewed + 2), used)).toMatchObject({
-      boughtMicros: 79 * CREDIT,
-    });
+    vi.setSystemTime(at(13 * HOUR));
+    expect(await balance(id, true)).toEqual({ plan: 0, gift: 0, bought: 79 });
+    await prisma.space.delete({ where: { id: space } });
+    expect(await balance(id, true)).toEqual({ plan: 0, gift: 0, bought: 79 });
   });
 
   it("still counts friends whose organization was deleted", async () => {
@@ -513,6 +557,7 @@ dbTests("gifted and bought computer credits", () => {
       { timeout: 20_000 },
     );
     expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
+    vi.setSystemTime(at(HOUR));
     // Worth the first plan, and gone with the first plan's money only.
     const upgrade = await buy(friend, "pro");
     expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
@@ -611,4 +656,43 @@ dbTests("gifted and bought computer credits", () => {
     await refund(payment.id, order.amount - 1_000);
     expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
   });
+
+  it("withdraws a gift when two instalments are refunded at once after deletion", async () => {
+    const inviter = await tenant("standard");
+    const friend = await tenant();
+    await service.claimReferral(friend.actor, await inviteCode(inviter));
+    const order = await service.createOrder(friend.actor, { tier: "standard", interval: "month" });
+    await pay(order.code, 1_000, 61);
+    await pay(order.code, order.amount - 1_000, 62);
+    const payments = await prisma.billingPayment.findMany({ where: { orderId: order.id } });
+    expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
+    await prisma.organization.delete({ where: { id: friend.id } });
+    await Promise.all(payments.map(({ id, amountMinor }) => refund(id, amountMinor)));
+    expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
+  });
+
+  it("gives nothing for a waiting invite whose first plan was refunded, and keeps the place", async () => {
+    const inviter = await tenant("standard");
+    const code = await inviteCode(inviter);
+    const friend = await tenant();
+    await service.claimReferral(friend.actor, code);
+    let first: { id: string; amount: number };
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM referrals WHERE "organizationId" = ${friend.id} FOR UPDATE`;
+        first = await buy(friend, "standard");
+      },
+      { timeout: 20_000 },
+    );
+    vi.setSystemTime(at(HOUR));
+    await refund(first!.id, first!.amount);
+    await buy(friend, "pro");
+    expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
+    for (let i = 0; i < 3; i += 1) {
+      const other = await tenant();
+      await service.claimReferral(other.actor, code);
+      await buy(other, "standard");
+    }
+    expect(await balance(inviter.id)).toMatchObject({ gift: 120 });
+  }, 30_000);
 });

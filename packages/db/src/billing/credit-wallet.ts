@@ -1,223 +1,141 @@
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "../database/client.js";
-import { Prisma } from "../database/client.js";
-import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
+import type { Prisma, PrismaClient } from "../database/client.js";
+import { runAsSystem } from "../database/row-security.js";
 
-/** The plan's own allowance, the moment its period began and the moment the plan ends. */
+/** One period a plan paid for: its own allowance, when it began and when the plan ends. */
 type PlanPeriod = { since: Date; endsAt: Date; limitMicros: number };
-/** What the organization's computers cost between two moments, in micros. */
-type UsageBetween = (since: Date, until: Date) => Promise<number>;
+/** A computer running at one rate, in micros a millisecond. */
+type CreditUse = { from: Date; until: Date; rate: number };
 
-interface Lot {
-  id: string;
+type Lot = {
   kind: string;
-  leftMicros: number;
-  expiresAt: Date | null;
+  amountMicros: number;
   createdAt: Date;
-}
+  expiresAt: Date | null;
+  revokedAt: Date | null;
+};
 
-interface CreditWindow {
-  since: Date;
-  endsAt: Date;
-  limitMicros: number;
-  settledMicros: number;
-  settledAt: Date;
-}
-
-interface CreditWallet {
-  /** This period's use beyond the plan that lots already covered. */
-  settledMicros: number;
+interface CreditBalances {
   giftMicros: number;
   boughtMicros: number;
   /** When the next gifted credits end. */
   giftExpiresAt: Date | null;
 }
 
-type Reader = Pick<PrismaClient, "computerCreditLot" | "computerCreditWindow">;
-
-async function readWallet(db: Reader, organizationId: string) {
-  const [rows, stored] = await Promise.all([
-    db.computerCreditLot.findMany({
-      where: { organizationId, revokedAt: null },
-      select: {
-        id: true,
-        kind: true,
-        amountMicros: true,
-        usedMicros: true,
-        expiresAt: true,
-        createdAt: true,
-      },
-    }),
-    db.computerCreditWindow.findUnique({ where: { organizationId } }),
-  ]);
-  const lots: Lot[] = rows
-    .map(({ amountMicros, usedMicros, ...lot }) => ({
-      ...lot,
-      leftMicros: Number(amountMicros - usedMicros),
+/**
+ * What gifted and bought credits are left, worked out from the start each time: every period
+ * spends its plan first, then the gift ending soonest, then bought credits, each only while it is
+ * valid. Nothing is debited, so a computer whose end becomes known late, a plan switched late or a
+ * refund corrects the balance by itself. Use no credits could cover is let go, never owed.
+ */
+function replayCredits(input: {
+  periods: readonly PlanPeriod[];
+  lots: readonly Lot[];
+  use: readonly CreditUse[];
+  now: Date;
+}): CreditBalances {
+  const now = +input.now;
+  const lots = input.lots
+    .map((lot) => ({
+      gift: lot.kind === "gift",
+      left: lot.amountMicros,
+      from: +lot.createdAt,
+      until: Math.min(lot.expiresAt ? +lot.expiresAt : Infinity, +(lot.revokedAt ?? Infinity)),
     }))
-    .sort(
-      (a, b) =>
-        // Gifts go first, the one ending soonest before the rest; bought credits go last.
-        Number(a.kind !== "gift") - Number(b.kind !== "gift") ||
-        (a.expiresAt?.getTime() ?? Infinity) - (b.expiresAt?.getTime() ?? Infinity) ||
-        +a.createdAt - +b.createdAt,
-    );
-  const window: CreditWindow | null = stored && {
-    since: stored.since,
-    endsAt: stored.endsAt,
-    limitMicros: Number(stored.limitMicros),
-    settledMicros: Number(stored.settledMicros),
-    settledAt: stored.settledAt,
-  };
-  return { lots, window };
-}
-
-type Stored = Awaited<ReturnType<typeof readWallet>>;
-
-/** The use each step of the settlement needs, read before any lock is taken. */
-async function readUsage(
-  { lots, window }: Stored,
-  plan: PlanPeriod,
-  usage: UsageBetween,
-  now: Date,
-) {
-  const current = usage(plan.since, now);
-  if (window) {
-    const rolledOver = window.since < plan.since;
-    return {
-      current: await current,
-      // A computer that stopped late after a plan ended is not the next plan's to pay.
-      earlier: rolledOver
-        ? await usage(window.since, window.endsAt < plan.since ? window.endsAt : plan.since)
-        : 0,
-    };
-  }
-  // Use beyond the plan before the first lot existed was never the lot's to pay.
-  const first = lots.reduce((at, lot) => (lot.createdAt < at ? lot.createdAt : at), now);
-  return {
-    current: await current,
-    earlier: first > plan.since ? await usage(plan.since, first) : 0,
-  };
-}
-
-/** Takes use beyond the plan from the lots. Changes `lots` and returns the period's new window. */
-function settle(
-  { lots, window }: Stored,
-  plan: PlanPeriod,
-  used: { current: number; earlier: number },
-  now: Date,
-): CreditWindow {
-  const draw = (amount: number, since: Date) => {
-    let due = amount;
-    for (const lot of lots) {
-      if (due <= 0) return;
-      // A lot that ended after the last settlement could still pay for use since then.
-      if (lot.expiresAt && lot.expiresAt <= since) continue;
-      const taken = Math.min(due, lot.leftMicros);
-      lot.leftMicros -= taken;
-      due -= taken;
+    .sort((a, b) => Number(b.gift) - Number(a.gift) || a.until - b.until || a.from - b.from);
+  const periods = [...input.periods].sort((a, b) => +a.since - +b.since);
+  for (const [index, period] of periods.entries()) {
+    const start = +period.since;
+    const next = periods[index + 1];
+    const end = Math.min(+period.endsAt, next ? +next.since : Infinity, now);
+    const clip = (at: number) => Math.min(Math.max(at, start), end);
+    // How the combined rate changes, and where a lot starts or stops being valid.
+    const changes = new Map<number, number>([
+      [start, 0],
+      [end, 0],
+    ]);
+    const change = (at: number, by: number) => changes.set(at, (changes.get(at) ?? 0) + by);
+    for (const { from, until, rate } of input.use) {
+      const [a, b] = [clip(+from), clip(+until)];
+      if (a >= b) continue;
+      change(a, rate);
+      change(b, -rate);
     }
-  };
-  let settledMicros: number;
-  let settledAt: Date;
-  if (!window) {
-    settledMicros = Math.max(0, used.earlier - plan.limitMicros);
-    settledAt = plan.since;
-  } else if (window.since < plan.since) {
-    draw(used.earlier - window.limitMicros - window.settledMicros, window.settledAt);
-    settledMicros = 0;
-    settledAt = plan.since;
-  } else {
-    ({ settledMicros, settledAt } = window);
+    for (const lot of lots) for (const at of [lot.from, lot.until]) change(clip(at), 0);
+    const times = [...changes.keys()].sort((a, b) => a - b);
+    let plan = period.limitMicros;
+    let rate = 0;
+    for (const [position, at] of times.entries()) {
+      rate += changes.get(at)!;
+      const upTo = times[position + 1];
+      if (upTo === undefined) break;
+      let due = rate * (upTo - at);
+      const fromPlan = Math.min(due, plan);
+      plan -= fromPlan;
+      due -= fromPlan;
+      for (const lot of lots) {
+        if (due <= 0) break;
+        if (lot.from > at || lot.until <= at) continue;
+        const taken = Math.min(due, lot.left);
+        lot.left -= taken;
+        due -= taken;
+      }
+    }
   }
-  // Use no lot could cover is let go, so later credits are never spent on it.
-  const beyond = Math.max(0, used.current - plan.limitMicros - settledMicros);
-  draw(beyond, settledAt);
+  const live = lots.filter((lot) => Math.round(lot.left) > 0 && lot.from <= now && lot.until > now);
+  const sum = (gift: boolean) =>
+    live.reduce((total, lot) => total + (lot.gift === gift ? lot.left : 0), 0);
+  const ending = live.find((lot) => lot.gift)?.until;
   return {
-    since: plan.since,
-    endsAt: plan.endsAt,
-    limitMicros: plan.limitMicros,
-    settledMicros: settledMicros + beyond,
-    settledAt: now,
-  };
-}
-
-function balances(lots: readonly Lot[], window: CreditWindow, now: Date): CreditWallet {
-  const live = lots.filter((lot) => lot.leftMicros > 0 && (!lot.expiresAt || lot.expiresAt > now));
-  const left = (kind: string) =>
-    live.reduce((sum, lot) => sum + (lot.kind === kind ? lot.leftMicros : 0), 0);
-  return {
-    settledMicros: window.settledMicros,
-    giftMicros: left("gift"),
-    boughtMicros: left("bought"),
-    giftExpiresAt: live.find((lot) => lot.kind === "gift")?.expiresAt ?? null,
+    giftMicros: Math.round(sum(true)),
+    boughtMicros: Math.round(sum(false)),
+    giftExpiresAt: ending !== undefined && ending < Infinity ? new Date(ending) : null,
   };
 }
 
 /**
- * What an organization has beyond its plan, or null when it never had any. Computer use is not
- * debited as it happens, so this compares it with the plan and takes the rest from the lots.
- * With `save` the result is stored, which starts and stops do so that use lands on the credits
- * that were valid at the time.
+ * An organization's gifted and bought credits, or null when it never had any. `use` reads what its
+ * computers ran since a moment. With `record` the period is kept, which every start and check of a
+ * computer does, so later periods can still be told apart.
  */
 export async function computerCreditWallet(
   prisma: PrismaClient,
   input: {
     organizationId: string;
     plan: PlanPeriod;
-    usage: UsageBetween;
-    save?: boolean;
+    use: (since: Date) => Promise<CreditUse[]>;
+    record?: boolean;
     now?: Date;
   },
-): Promise<CreditWallet | null> {
-  const { organizationId, plan, usage } = input;
+): Promise<CreditBalances | null> {
+  const { organizationId, plan } = input;
   const now = input.now ?? new Date();
   return runAsSystem("read an organization's gifted and bought credits", async () => {
-    const stored = await readWallet(prisma, organizationId);
-    if (!stored.window && !stored.lots.length) return null;
-    const used = await readUsage(stored, plan, usage, now);
-    if (!input.save) return balances(stored.lots, settle(stored, plan, used, now), now);
-    return prisma.$transaction((tx) =>
-      runAsSystemInTransaction(tx, "settle computer credits", async () => {
-        await lockWallet(tx, organizationId);
-        const fresh = await readWallet(tx, organizationId);
-        // A slower check from before the plan renewed: the renewal already took that use.
-        if (fresh.window && fresh.window.since > plan.since)
-          return balances(fresh.lots, fresh.window, now);
-        // Another settlement moved the period on; its result already covers this use.
-        const moved = fresh.window?.since.getTime() !== stored.window?.since.getTime();
-        const before = new Map(fresh.lots.map((lot) => [lot.id, lot.leftMicros]));
-        const window = settle(fresh, plan, moved ? { ...used, earlier: 0 } : used, now);
-        for (const lot of fresh.lots) {
-          const taken = before.get(lot.id)! - lot.leftMicros;
-          if (taken > 0)
-            await tx.computerCreditLot.update({
-              where: { id: lot.id },
-              data: { usedMicros: { increment: Math.round(taken) } },
-            });
-        }
-        const data = {
-          since: window.since,
-          endsAt: window.endsAt,
-          limitMicros: Math.round(window.limitMicros),
-          settledMicros: Math.round(window.settledMicros),
-          settledAt: window.settledAt,
-        };
-        await tx.computerCreditWindow.upsert({
-          where: { organizationId },
-          create: { organizationId, ...data },
-          update: data,
-        });
-        return balances(fresh.lots, window, now);
-      }),
-    );
+    const lots = await prisma.computerCreditLot.findMany({ where: { organizationId } });
+    if (!lots.length) return null;
+    const key = { organizationId, since: plan.since };
+    const terms = { endsAt: plan.endsAt, limitMicros: Math.round(plan.limitMicros) };
+    if (input.record)
+      await prisma.computerCreditPeriod.upsert({
+        where: { organizationId_since: key },
+        create: { ...key, ...terms },
+        update: terms,
+      });
+    const recorded = await prisma.computerCreditPeriod.findMany({
+      where: { organizationId, since: { not: plan.since } },
+    });
+    const periods = [
+      plan,
+      ...recorded.map((period) => ({ ...period, limitMicros: Number(period.limitMicros) })),
+    ];
+    const first = periods.reduce((at, { since }) => (since < at ? since : at), plan.since);
+    return replayCredits({
+      periods,
+      lots: lots.map((lot) => ({ ...lot, amountMicros: Number(lot.amountMicros) })),
+      use: await input.use(first),
+      now,
+    });
   });
-}
-
-async function lockWallet(tx: Prisma.TransactionClient, organizationId: string) {
-  await tx.$queryRaw(
-    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${organizationId}, 3))::text`,
-  );
 }
 
 /** Adds credits once per `source`. Call inside a system transaction. */
@@ -243,22 +161,31 @@ export async function grantComputerCredits(
   return count === 1;
 }
 
-/**
- * Withdraws what is left of the credits a refunded order brought, to buyer and inviter alike. An
- * invite this order was still to settle is closed, so a later plan does not pay for it.
- */
+/** What is left of the money an order received, after refunds, in minor units. */
+export async function orderMoneyKept(
+  tx: Prisma.TransactionClient,
+  order: { id: string; code: string | null },
+): Promise<number> {
+  // A deleted organization takes the order along; its payments keep the code they carried.
+  const [kept] = await tx.$queryRaw<{ amount: number }[]>`
+    SELECT COALESCE(sum(p."amountMinor" - COALESCE((
+      SELECT sum(r."amountVnd") FROM billing_refund_records r WHERE r."paymentId" = p.id
+    ), 0)), 0)::int AS amount
+    FROM billing_payments p
+    WHERE (p."orderId" = ${order.id} OR (p."orderId" IS NULL AND p."matchedCode" = ${order.code}))
+      AND p.outcome IN ('applied', 'underpaid')`;
+  return kept?.amount ?? 0;
+}
+
+/** Withdraws the credits a refunded order brought, from buyer and inviter alike. */
 export async function withdrawOrderCredits(
   tx: Prisma.TransactionClient,
   orderId: string,
   now = new Date(),
 ) {
-  await tx.referral.updateMany({
-    where: { purchaseOrderId: orderId, purchaseRewardedAt: null },
-    data: { purchaseRewardedAt: now },
-  });
   return tx.computerCreditLot.updateManyAndReturn({
     where: { orderId, revokedAt: null },
     data: { revokedAt: now },
-    select: { organizationId: true, kind: true, amountMicros: true, usedMicros: true },
+    select: { id: true },
   });
 }
