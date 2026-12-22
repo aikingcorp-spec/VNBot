@@ -24,6 +24,7 @@ import {
 } from "@rakazo/contracts";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
   applyPrepaidOrderPeriod,
@@ -1069,27 +1070,21 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   it("keeps the friend's trial while the inviter's deletion holds the invite", () =>
     withPricing(async () => {
       const { owner, trial, friend, verify } = await invitedFriend("referral-deleting", 17);
-      let release = () => {};
-      const released = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      let hold = () => {};
-      const held = new Promise<void>((resolve) => {
-        hold = resolve;
-      });
+      const released = deferred();
+      const held = deferred();
       const deletion = prisma.$transaction(
         async (tx) => {
           await tx.$queryRaw`SELECT 1 FROM referrals WHERE "organizationId" = ${friend.organizationId} FOR UPDATE`;
-          hold();
-          await released;
+          held.resolve();
+          await released.promise;
         },
         { timeout: 20_000 },
       );
-      await held;
+      await held.promise;
       try {
         await expect(verify()).resolves.toMatchObject({ access: true, state: "trialing" });
       } finally {
-        release();
+        released.resolve();
         await deletion;
       }
       expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
