@@ -2,7 +2,8 @@ import type { AgentHomeStore } from "@rakazo/adapter-kit";
 import { getLogger } from "@rakazo/logging";
 import type { LocalAgentHomeStore } from "./home.js";
 import type { HomeCacheOptions } from "./home-cache-lock.js";
-import { IDLE_CACHE_MS, unwrapObjectAgentHomeStore } from "./home-object-store.js";
+import { unwrapObjectAgentHomeStore } from "./home-cleanup.js";
+import { IDLE_CACHE_MS } from "./home-object-store.js";
 import { RemoteDiskAgentHomeStore } from "./home-remote-disk.js";
 
 const SWEEP_INTERVAL_MS = 60 * 60_000;

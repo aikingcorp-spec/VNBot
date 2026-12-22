@@ -19,7 +19,6 @@ import {
   deadlineSignal,
   isAbortError,
   isRetryableError,
-  pollUntil,
 } from "@rakazo/core";
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
 import type { PrismaClient } from "@rakazo/db";
@@ -35,7 +34,8 @@ import {
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { configureComputerBrowser } from "../browser/computer-browser-install.js";
 import { resolveAgentHomePath } from "../storage/home.js";
-import { ObjectAgentHomeStore, unwrapObjectAgentHomeStore } from "../storage/home-object-store.js";
+import { unwrapObjectAgentHomeStore } from "../storage/home-cleanup.js";
+import { ObjectAgentHomeStore } from "../storage/home-object-store.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
 import {
   BOOT_CLAIM_STALE_MS,
@@ -105,9 +105,8 @@ export {
   rollbackSuspension,
 } from "./computer-replacement.js";
 
-const BOOT_WAIT_ATTEMPTS = 40;
-const BOOT_WAIT_MS = 250;
-const SUSPEND_WAIT_MS = 500;
+import { waitForComputerReady, waitForSuspendToSettle } from "./computer-lifecycle-wait.js";
+
 const RUNNING_CHECK_RETRY_MS = [250, 750];
 
 export { ComputerRecoveryRequiredError } from "./computer-recovery.js";
@@ -421,6 +420,7 @@ async function provisionComputerAttempt(
     if (
       !retriedAfterDetach &&
       existing.providerRef &&
+      sandboxKindCapabilities(existing.kind).tracksHomeBackup &&
       (existing.state === "stopped" || existing.state === "suspended")
     ) {
       const current = await deps.prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
@@ -886,47 +886,6 @@ async function claimAutoRecovery(
     data: { autoRecoveredAt: new Date(), updatedAt: claimStamp },
   });
   return claimed.count === 1;
-}
-
-async function waitForComputerReady(
-  prisma: PrismaClient,
-  computerId: string,
-  context: AdapterContext,
-) {
-  for (let attempt = 0; attempt < BOOT_WAIT_ATTEMPTS; attempt += 1) {
-    if (context.signal.aborted) {
-      throw context.signal.reason ?? new Error("computer boot aborted");
-    }
-    const current = await prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
-    if (current.state === "running" && current.providerRef) return current;
-    if (current.state !== "booting" && current.state !== "suspending") return current;
-    await new Promise((resolve) => setTimeout(resolve, BOOT_WAIT_MS));
-  }
-  return prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
-}
-
-/**
- * The row once a live suspend has finished or turned back, or null when its claim is abandoned
- * first. Writes that leave the claim in place, such as recording a save's revision or renewing
- * control, also move updatedAt, so only a state change ends the wait.
- */
-async function waitForSuspendToSettle(
-  prisma: PrismaClient,
-  suspending: { id: string; updatedAt: Date },
-  context: AdapterContext,
-) {
-  return pollUntil(
-    async () => {
-      const current = await prisma.computer.findUniqueOrThrow({ where: { id: suspending.id } });
-      return current.state === "suspending" ? undefined : current;
-    },
-    {
-      intervalMs: SUSPEND_WAIT_MS,
-      timeoutMs: suspending.updatedAt.getTime() + BOOT_CLAIM_STALE_MS - Date.now(),
-      signal: context.signal,
-      onTimeout: () => null,
-    },
-  );
 }
 
 const ROLLBACK_TIMEOUT_MS = 30_000;

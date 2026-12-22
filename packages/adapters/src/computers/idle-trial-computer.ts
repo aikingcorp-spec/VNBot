@@ -28,6 +28,19 @@ type CleanupDeps = ScheduleDeps & {
   events: ThreadEvents;
 };
 
+async function hasSavedRevision(home: AgentHomeStore, homeKey: string, revision: string) {
+  const objectStore = unwrapObjectAgentHomeStore(home);
+  if (objectStore) return objectStore.hasSavedRevision(homeKey, revision);
+  if (!(home instanceof LocalAgentHomeStore) || home instanceof RemoteDiskAgentHomeStore)
+    return false;
+  if ((await home.localRevision(homeKey)) !== revision) return false;
+  const directory = await lstat(home.pathFor(homeKey)).catch((error) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  return directory?.isDirectory() === true;
+}
+
 function idleDuration() {
   if (!process.env.VNBOT_HOSTED_ACCOUNT_SERVICES) return undefined;
   const days = prepaidConfig()?.trial.idleMachineDays;
@@ -126,14 +139,6 @@ export async function cleanUpIdleTrialComputer(deps: CleanupDeps, id: string): P
       return;
     }
 
-    // Prove the revision still exists outside the provider before locking the computer.
-    const home = unwrapObjectAgentHomeStore(deps.home) ?? deps.home;
-    if (
-      !(home instanceof LocalAgentHomeStore) ||
-      home instanceof RemoteDiskAgentHomeStore ||
-      !(await home.hasSavedRevision(before.homeKey, before.homeRevision))
-    )
-      return;
     if (
       !(await sandbox.isStopped?.(
         toComputerRef(before),
@@ -141,6 +146,8 @@ export async function cleanUpIdleTrialComputer(deps: CleanupDeps, id: string): P
       ))
     )
       return;
+    // Prove the revision still exists outside the provider before locking the computer.
+    if (!(await hasSavedRevision(deps.home, before.homeKey, before.homeRevision))) return;
 
     const machine = {
       provider: before.kind,
@@ -216,3 +223,5 @@ export async function cleanUpIdleTrialComputer(deps: CleanupDeps, id: string): P
     await deps.jobs.cancel(machineCleanupJobKey(machine.provider, machine.machineId));
   });
 }
+
+import { lstat } from "node:fs/promises";

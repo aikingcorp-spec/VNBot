@@ -4,14 +4,13 @@ import { mkdir, stat, statfs } from "node:fs/promises";
 import path from "node:path";
 import type {
   AdapterContext,
-  AgentHomeStore,
   HomeExportOptions,
   ObjectStorage,
   PortableFile,
   WorkspaceExportLimits,
 } from "@rakazo/adapter-kit";
 import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { retry, settleWithTimeout } from "@rakazo/core";
+import { deadlineSignal, retry, settleWithTimeout } from "@rakazo/core";
 import { ContentDecryptionError, LeaseLostError, openArtifact, sealArtifact } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
@@ -28,7 +27,6 @@ import type { HomeCacheOptions, HomeCacheState } from "./home-cache-lock.js";
 import { canDetachHome, sameComputer, withHomeEvictionLock } from "./home-cache-lock.js";
 import { HOMES_PREFIX, objectKey, sealedId } from "./home-object.js";
 import type { AgentHomeRecords, MountedHomeCheckpoint, StoredHome } from "./home-records.js";
-import { RemoteDiskAgentHomeStore } from "./home-remote-disk.js";
 import type { HomeVersion } from "./home-versions.js";
 import {
   cacheProposal,
@@ -124,14 +122,11 @@ export class ObjectAgentHomeStore extends LocalAgentHomeStore {
     return this.reading(botId, () => super.checkout(botId, dest, context));
   }
 
-  override async hasSavedRevision(botId: string, revision: string): Promise<boolean> {
-    const current = await this.records.cacheState(botId);
-    if (!current?.storageId || current.storedRevision !== revision) return false;
-    const key = objectKey(current.storageId, revision);
-    for await (const object of this.storage.list(key, AbortSignal.timeout(15_000))) {
-      if (object.key === key) return true;
-    }
-    return false;
+  async hasSavedRevision(botId: string, revision: string): Promise<boolean> {
+    const stored = await this.records.load(botId);
+    if (stored?.revision !== revision) return false;
+    await checkHomeArchive(this.download(stored, revision, deadlineSignal(120_000)), this.limits);
+    return true;
   }
 
   override async *exportHome(
@@ -991,15 +986,3 @@ export class ObjectAgentHomeStore extends LocalAgentHomeStore {
 }
 
 export { PrismaAgentHomeRecords } from "./home-records.js";
-
-/** Returns the deployment's `ObjectAgentHomeStore`, including when wrapped by remote disks. */
-export function unwrapObjectAgentHomeStore(home: AgentHomeStore): ObjectAgentHomeStore | undefined {
-  if (home instanceof ObjectAgentHomeStore) return home;
-  if (
-    home instanceof RemoteDiskAgentHomeStore &&
-    home.migrationSource instanceof ObjectAgentHomeStore
-  ) {
-    return home.migrationSource;
-  }
-  return undefined;
-}

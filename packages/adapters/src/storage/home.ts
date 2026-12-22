@@ -76,16 +76,6 @@ export class LocalAgentHomeStore implements AgentHomeStore {
     return path.resolve(this.botDir(botId));
   }
 
-  async hasSavedRevision(botId: string, revision: string): Promise<boolean> {
-    if ((await this.localRevision(botId)) !== revision) return false;
-    try {
-      return (await lstat(this.pathFor(botId))).isDirectory();
-    } catch (error) {
-      if (isMissing(error)) return false;
-      throw error;
-    }
-  }
-
   async checkout(botId: string, dest: string, _context: AdapterContext): Promise<string> {
     await this.waitForBotWrite(botId);
     await this.recoverInterruptedCommit(botId);
@@ -491,7 +481,7 @@ export class LocalAgentHomeStore implements AgentHomeStore {
     return revision;
   }
 
-  protected async localRevision(botId: string): Promise<string | undefined> {
+  async localRevision(botId: string): Promise<string | undefined> {
     return readTextFile(this.revisionFile(botId), "utf8").catch((error: unknown) => {
       if (isMissing(error)) return undefined;
       throw error;
