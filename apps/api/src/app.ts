@@ -686,7 +686,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       url: env.sandboxOptions.hostComputerUrl,
       token: env.sandboxOptions.hostComputerToken,
     });
-  const phoneCalls = await apiPhoneCalls({ ...foundation, jobs, notifications, env });
+  // Hosted accounts never register a computer of their own, so phone and live voice see none here.
+  const phoneCalls = await apiPhoneCalls({
+    ...foundation,
+    jobs,
+    notifications,
+    env,
+    userDevices: hostedCentralPortal ? undefined : botUserDevices,
+  });
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions } =
     createRunRuntime(runtimeEnv, connectors, {
       billingEnabled: modelCreditsEnabled,
@@ -1392,12 +1399,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       databaseProbe(prisma),
     ),
   );
-  const phoneHandlers = phoneCalls.serve(
-    app,
-    deviceUpgrade,
-    watch.callActor,
-    hostedCentralPortal ? undefined : botUserDevices,
-  );
+  const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, botUserDevices);
   app.use("*", logRouteMiss);
 
   let stopped: Promise<void> | undefined;
