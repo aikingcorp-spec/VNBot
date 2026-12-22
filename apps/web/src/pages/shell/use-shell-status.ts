@@ -35,9 +35,11 @@ export function useShellStatus(queries: SpaceQueries, signedIn: boolean) {
     agentSkills,
     refreshAgentSkills,
     messagingEnabled: messagingStatus?.enabled ?? false,
-    messagingProviders: messagingStatus?.providers ?? NO_PROVIDERS,
-    messagingIdentities: messagingStatus?.identities,
-    chatConnections,
+    routineMessaging: {
+      messagingProviders: messagingStatus?.providers ?? NO_PROVIDERS,
+      messagingIdentities: messagingStatus?.identities,
+      chatConnections,
+    },
     voiceStatus,
     realtimeVoice,
   };

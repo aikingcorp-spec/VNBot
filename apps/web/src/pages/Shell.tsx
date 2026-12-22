@@ -169,9 +169,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     agentSkills,
     refreshAgentSkills,
     messagingEnabled: messagingSurfaceEnabled,
-    messagingProviders,
-    messagingIdentities,
-    chatConnections,
+    routineMessaging,
     voiceStatus,
     realtimeVoice,
   } = useShellStatus(queries, Boolean(session.data?.user));
@@ -309,9 +307,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     refreshThread,
     openGroup: (id) => navigate(`/app/g/${id}`),
     setPanel,
-    messagingIdentities,
-    chatConnections,
-    messagingProviders,
+    ...routineMessaging,
   });
   // Until this visit's read lands, a bot shows the skills it had last time.
   const activeTaughtSkills = !active
