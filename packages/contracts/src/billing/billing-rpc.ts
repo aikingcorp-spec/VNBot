@@ -35,6 +35,9 @@ import {
   UsageSummarySchema,
 } from "./usage.js";
 
+// A malformed optional device signal should have the same effect as an absent one.
+const TrialDeviceEvent = z.string().max(128).optional().catch(undefined);
+
 export const billingRpc = {
   billing: {
     createDemoOrder: oc
@@ -166,7 +169,7 @@ export const billingRpc = {
         z.object({
           phone: z.string().min(1).max(32),
           /** From the device check's script. */
-          deviceEvent: z.string().max(128).optional(),
+          deviceEvent: TrialDeviceEvent,
         }),
       )
       .output(
@@ -182,7 +185,7 @@ export const billingRpc = {
         z.object({
           phone: z.string().min(1).max(32),
           code: z.string().min(4).max(16),
-          deviceEvent: z.string().max(128).optional(),
+          deviceEvent: TrialDeviceEvent,
         }),
       )
       .output(BillingStatusSchema),

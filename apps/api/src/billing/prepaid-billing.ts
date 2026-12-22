@@ -41,11 +41,14 @@ import {
   createPrepaidOrder,
   createPrepaidOrderPricer,
   discardPhoneVerificationChallenge,
+  effectiveBillingStatus,
   effectiveOrderStatus,
   findPrepaidOrderForOrganization,
+  hasBillingAccess,
   issuePhoneVerificationChallenge,
   listPrepaidOrdersForOrganization,
   matchesPrepaidOrder,
+  organizationOwnerHadTrial,
   organizationRole,
   organizationSeatCount,
   PHONE_CODE_RESEND_COOLDOWN_MS,
@@ -95,7 +98,7 @@ export interface PrepaidBillingMethods {
   /** Idempotently records and settles a verified inbound prepaid transfer webhook. */
   settlePrepaidTransfer(transfer: BillingPrepaidTransfer): Promise<RecordPrepaidTransferResult>;
   /** What the phone step must load so this trial's device can be recognized. */
-  trialDeviceCheck(): Promise<{ script: string | null }>;
+  trialDeviceCheck(actor: Actor): Promise<{ script: string | null }>;
   /** Sends a one-time phone verification code to unlock a cardless free trial. */
   requestTrialCode(
     actor: Actor,
@@ -587,9 +590,18 @@ export function createPrepaidBilling(
       return result;
     },
 
-    async trialDeviceCheck() {
-      const enabled = prepaid && deps.phoneVerification;
-      return { script: (enabled && deps.trialDevice?.script()) || null };
+    async trialDeviceCheck(actor) {
+      const script = prepaid && deps.phoneVerification && deps.trialDevice?.script();
+      if (!script) return { script: null };
+      const { organizationId, isOwner } = await deps.organization(actor);
+      if (!isOwner) return { script: null };
+      const [account, hadTrial] = await Promise.all([
+        billingAccountForOrganization(prisma, organizationId),
+        organizationOwnerHadTrial(prisma, organizationId, "byok"),
+      ]);
+      const eligible =
+        !hadTrial && !account?.subscribedAt && !hasBillingAccess(effectiveBillingStatus(account));
+      return { script: eligible ? script : null };
     },
 
     async requestTrialCode(actor, phone, browser, deviceEvent) {

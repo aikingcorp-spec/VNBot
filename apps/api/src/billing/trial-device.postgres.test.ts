@@ -3,10 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspect } from "node:util";
 import { emulatedZbsSender, SepayBillingProvider } from "@rakazo/adapters";
-import { apiOrigin } from "@rakazo/adapters/device-recognition-settings";
 import { emulatedDeviceRecognition } from "@rakazo/adapters/device-recognition-test-support";
 import type { Actor } from "@rakazo/contracts";
-import type { TrialStartLimits } from "@rakazo/contracts/commerce";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
@@ -17,7 +15,6 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionCookieHeader } from "../../../../packages/testkit/src/index.js";
 import type { AdminContext } from "../cli/admin/admin-command.js";
 import { parseAdminArgs } from "../cli/admin/commands.js";
 import { createBillingService } from "./billing.js";
@@ -30,6 +27,7 @@ const ORIGIN = "https://app.vnbot.test";
 const PAGE = `${ORIGIN}/onboarding`;
 const stamp = `${process.pid}-${Date.now()}`;
 const HOUR = 3_600_000;
+const TEST_PASSWORD = "test-password-123";
 
 const sepay = new SepayBillingProvider({
   apiKey: `sepay-device-${stamp}`,
@@ -40,8 +38,8 @@ const sepay = new SepayBillingProvider({
   catalog: {
     currency: "vnd",
     tiers: {
-      standard: { monthlyAmount: 299_000, annualAmount: 2_990_000 },
-      pro: { monthlyAmount: 799_000, annualAmount: 7_990_000 },
+      standard: { monthlyAmount: 123_000, annualAmount: 1_230_000 },
+      pro: { monthlyAmount: 456_000, annualAmount: 4_560_000 },
     },
   },
 });
@@ -66,8 +64,8 @@ async function useLimits(startLimits: unknown) {
       benefits: [],
       prepaid: {
         trial: { days: 7, referralDays: 14, startLimits, ...resources },
-        standard: { monthlyVnd: 299_000, ...resources },
-        pro: { monthlyVnd: 799_000, ...resources },
+        standard: { monthlyVnd: 123_000, ...resources },
+        pro: { monthlyVnd: 456_000, ...resources },
         vatRates: [{ effectiveAt: "1970-01-01T00:00:00Z", ratePercent: 8 }],
         founding: {
           months: 1,
@@ -85,7 +83,7 @@ async function useLimits(startLimits: unknown) {
 const enforced = {
   windowDays: 30,
   recognized: { mode: "enforce" },
-} satisfies Record<string, unknown> as unknown as TrialStartLimits;
+};
 
 function newBrowser(): () => TrialBrowser {
   let cookie: string | undefined;
@@ -257,10 +255,16 @@ dbTests("free trial device recognition", () => {
       network: { mode: "enforce", ipv6Limit: 5 },
     });
     const ip = "2001:db9:2002::1";
-    for (const name of ["desk-one", "desk-two"]) {
-      const tenant = await newTenant();
-      expect((await start(tenant.actor, event(name), { ip })).access).toBe(true);
-    }
+    const first = await newTenant();
+    const second = await newTenant();
+    expect((await start(first.actor, event("desk-one"), { ip })).access).toBe(true);
+    expect((await start(second.actor, event("desk-two"), { ip })).access).toBe(true);
+    const one = await grant(first.id);
+    const two = await grant(second.id);
+    expect(one.networkKey).toBeTruthy();
+    expect(one.networkKey).toEqual(two.networkKey);
+    expect(one.recognizedKey).toBe(trialKey("recognized", "desk-one"));
+    expect(two.recognizedKey).toBe(trialKey("recognized", "desk-two"));
   });
 
   it("counts a match on either the browser mark or the recognized device", async () => {
@@ -289,7 +293,7 @@ dbTests("free trial device recognition", () => {
     [
       "an event from the future",
       "stale",
-      (id) => event(id, { occurredAt: new Date(Date.now() + HOUR) }),
+      (id) => event(id, { occurredAt: new Date(Date.now() + 60_000) }),
     ],
     ["a replayed payload", "replayed", (id) => event(id, { replayed: true })],
     [
@@ -337,7 +341,7 @@ dbTests("free trial device recognition", () => {
     expect(await outcomes()).toEqual({ [`skipped-${reason}`]: 2 });
   });
 
-  it("takes the confidence threshold and the event age from their settings", async () => {
+  it("applies the configured confidence threshold to a fresh event", async () => {
     const first = await newTenant();
     await start(first.actor, event("threshold-device"));
     const atThreshold = await newTenant();
@@ -350,13 +354,19 @@ dbTests("free trial device recognition", () => {
     ).toBe(true);
   });
 
+  it("keeps an event with no confidence score unknown at any threshold", async () => {
+    await useLimits({ windowDays: 30, recognized: { mode: "enforce", minConfidence: 0 } });
+    const tenant = await newTenant();
+    expect((await start(tenant.actor, event("no-score", { confidence: undefined }))).access).toBe(
+      true,
+    );
+    expect((await grant(tenant.id)).recognizedKey).toBeNull();
+    expect(await outcomes()).toEqual({ "skipped-low-confidence": 2 });
+  });
+
   it("does not take an event another account already used", async () => {
     const earlier = await newTenant();
     await start(earlier.actor, event("shared-event-device"));
-    const owner = await newTenant();
-    const used = event("owners-device");
-    await start(owner.actor, used);
-
     // The other account's event names a device that would be refused if it were believed.
     const holder = await newTenant();
     const held = event("shared-event-device");
@@ -403,25 +413,33 @@ dbTests("free trial device recognition", () => {
     const reads = device.reads.length;
     const tenant = await newTenant();
     expect((await start(tenant.actor, event("untouched-device"))).access).toBe(true);
-    await expect(service.trialDeviceCheck()).resolves.toEqual({ script: null });
+    await expect(service.trialDeviceCheck(tenant.actor)).resolves.toEqual({ script: null });
     expect(device.reads).toHaveLength(reads);
     expect((await grant(tenant.id)).recognizedKey).toBeNull();
     expect(await outcomes()).toEqual({});
   });
 
   it("names the script only when configured, and ignores an event otherwise", async () => {
-    await expect(service.trialDeviceCheck()).resolves.toEqual({
+    const tenant = await newTenant();
+    await expect(service.trialDeviceCheck(tenant.actor)).resolves.toEqual({
       script: TRIAL_DEVICE_SCRIPT_PATH,
     });
-    await expect(unconfigured.trialDeviceCheck()).resolves.toEqual({ script: null });
+    await expect(unconfigured.trialDeviceCheck(tenant.actor)).resolves.toEqual({ script: null });
     const reads = device.reads.length;
-    const tenant = await newTenant();
     expect(
       (await start(tenant.actor, event("unconfigured-device"), { billing: unconfigured })).access,
     ).toBe(true);
     expect(device.reads).toHaveLength(reads);
     expect((await grant(tenant.id)).recognizedKey).toBeNull();
     expect(await outcomes()).toEqual({});
+  });
+
+  it("offers no script to a paying account", async () => {
+    const tenant = await newTenant();
+    await prisma.billingAccount.create({
+      data: { organizationId: tenant.id, customerId: tenant.id, subscribedAt: new Date() },
+    });
+    await expect(service.trialDeviceCheck(tenant.actor)).resolves.toEqual({ script: null });
   });
 
   async function admin(...argv: string[]) {
@@ -537,20 +555,31 @@ dbTests("free trial device recognition", () => {
     await prisma.trialLimitExemption.deleteMany({ where: { subjectKey: id } });
   });
 
-  it("keeps device events out of reach of any login but the system", async () => {
+  it("keeps device events and recognized hashes behind row-level security", async () => {
     const client = await db.pool.connect();
     const role = `trial_device_reader_${process.pid}`;
     try {
       await client.query("BEGIN");
       await client.query(`CREATE ROLE ${role}`);
       await client.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
-      await client.query(`GRANT SELECT ON trial_device_events TO ${role}`);
+      await client.query(
+        `GRANT SELECT ON trial_device_events, phone_trial_grants, trial_limit_cases TO ${role}`,
+      );
       await client.query(
         `INSERT INTO trial_device_events ("eventKey", "userId", "expiresAt") VALUES ('k', 'u', now())`,
       );
+      await client.query(`INSERT INTO phone_trial_grants
+        ("phoneNumber", "userId", "organizationId", "grantedAt", "recognizedKey")
+        VALUES ('test-phone', 'test-user', 'test-org', now(), 'test-device')`);
+      await client.query(`INSERT INTO trial_limit_cases
+        ("reference", "userId", "refusedAt", "expiresAt", "recognizedKey")
+        VALUES ('test-case', 'test-user', now(), now(), 'test-device')`);
       await client.query(`SET LOCAL ROLE ${role}`);
-      const { rows } = await client.query("SELECT count(*)::int AS count FROM trial_device_events");
-      expect(rows[0].count).toBe(0);
+      const { rows } = await client.query(`SELECT
+        (SELECT count(*)::int FROM trial_device_events) AS events,
+        (SELECT count("recognizedKey")::int FROM phone_trial_grants) AS grants,
+        (SELECT count("recognizedKey")::int FROM trial_limit_cases) AS cases`);
+      expect(rows[0]).toEqual({ events: 0, grants: 0, cases: 0 });
     } finally {
       await client.query("ROLLBACK");
       client.release();
@@ -571,13 +600,7 @@ dbTests("free trial device recognition through the app", () => {
     vi.stubEnv("DEVICE_RECOGNITION_PUBLIC_KEY", "offline-public");
     vi.stubEnv("DEVICE_RECOGNITION_SECRET_KEY", "offline-secret");
     vi.stubEnv("DEVICE_RECOGNITION_REGION", "eu");
-    const network = globalThis.fetch;
-    const recognitionApi = `${apiOrigin("eu")}/`;
-    // Installed before the app composes its recognizer, which keeps the function it was given.
-    vi.stubGlobal("fetch", ((input, init) =>
-      String(input).startsWith(recognitionApi)
-        ? device.fetch(input, init)
-        : network(input, init)) satisfies typeof fetch);
+    vi.stubGlobal("fetch", device.fetch);
     const { createApp } = await import("../app.js");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
@@ -603,12 +626,15 @@ dbTests("free trial device recognition through the app", () => {
       headers: { "content-type": "application/json", origin: webOrigin },
       body: JSON.stringify({
         email: `${name}-${stamp}@vnbot.test`,
-        password: "test-password-123",
+        password: TEST_PASSWORD,
         name,
       }),
     });
     expect(response.status).toBeLessThan(400);
-    return sessionCookieHeader(response);
+    return response.headers
+      .getSetCookie()
+      .map((cookie) => cookie.split(";")[0])
+      .join("; ");
   }
 
   async function rpc(cookie: string, procedure: string, input: unknown = {}) {
@@ -632,6 +658,7 @@ dbTests("free trial device recognition through the app", () => {
     const script = await app.request(TRIAL_DEVICE_SCRIPT_PATH);
     expect(script.status).toBe(200);
     expect(script.headers.get("content-type")).toContain("text/javascript");
+    expect(script.headers.get("cache-control")).toBe("no-store");
     const source = await script.text();
     expect(source).toContain("offline-public");
     expect(source).not.toContain("offline-secret");
@@ -656,9 +683,60 @@ dbTests("free trial device recognition through the app", () => {
       }),
     ).resolves.toBe(1);
 
+    await expect(rpc(first, "trialDeviceCheck")).resolves.toMatchObject({
+      status: 200,
+      body: { json: { script: null } },
+    });
+    const deletion = await app.request("/api/auth/delete-user", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: first, origin: webOrigin },
+      body: JSON.stringify({ password: TEST_PASSWORD }),
+    });
+    expect(deletion.status).toBe(200);
+    await expect(
+      asSystem(db.prisma).user.count({ where: { email: `device-app-first-${stamp}@vnbot.test` } }),
+    ).resolves.toBe(0);
+
     const second = await signUp("device-app-second");
     await expect(
       rpc(second, "requestTrialCode", { phone: newPhone(), deviceEvent: event() }),
     ).resolves.toMatchObject({ status: 409, body: { json: { code: "TRIAL_START_LIMIT" } } });
+  }, 60_000);
+
+  it("ignores a foreign event and a browser-supplied visitor id through RPC", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "synthetic-trial-history-key-0123456789");
+    await useLimits(enforced);
+    const cookie = await signUp("device-app-foreign");
+    const phone = newPhone();
+    const deviceEvent = device.record({
+      deviceId: "app-device",
+      confidence: 1,
+      pageUrl: "https://other.example.test/",
+    });
+    expect((await rpc(cookie, "requestTrialCode", { phone, deviceEvent })).status).toBe(200);
+    expect(
+      (
+        await rpc(cookie, "verifyTrialCode", {
+          phone,
+          code: codeFor(phone),
+          deviceEvent: { malformed: true },
+          visitorId: "app-device",
+        })
+      ).status,
+    ).toBe(200);
+    const prisma = asSystem(db.prisma);
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: `device-app-foreign-${stamp}@vnbot.test` },
+    });
+    await expect(
+      prisma.phoneTrialGrant.findFirst({ where: { userId: user.id } }),
+    ).resolves.toMatchObject({ recognizedKey: null });
+    for (const reason of ["origin", "missing"]) {
+      await expect(
+        prisma.trialLimitOutcome.count({
+          where: { layer: "recognized", outcome: `skipped-${reason}`, unknown: true },
+        }),
+      ).resolves.toBeGreaterThan(0);
+    }
   }, 60_000);
 });

@@ -11,6 +11,7 @@ import type { Hono } from "hono";
 export const TRIAL_DEVICE_SCRIPT_PATH = "/api/trial-device.js";
 /** Longer than a verification code lives, so the event sent with the code request still counts. */
 const TRIAL_DEVICE_EVENT_MAX_AGE_MS = 15 * 60_000;
+const EVENT_CLOCK_SKEW_MS = 30_000;
 const READ_TIMEOUT_MS = 3_000;
 const EVENT_ID = /^(?=.*[A-Za-z0-9])[A-Za-z0-9._-]{1,64}$/;
 
@@ -40,7 +41,8 @@ export function createTrialDeviceCheck(deps: {
     const signal = deadlineSignal(deps.timeoutMs ?? READ_TIMEOUT_MS);
     const event = await withAbort(deps.recognizer.read(eventId, signal), signal);
     if (event.replayed) return { skipped: "replayed" };
-    if (Math.abs(Date.now() - +event.occurredAt) > TRIAL_DEVICE_EVENT_MAX_AGE_MS)
+    const age = Date.now() - +event.occurredAt;
+    if (!Number.isFinite(age) || age < -EVENT_CLOCK_SKEW_MS || age >= TRIAL_DEVICE_EVENT_MAX_AGE_MS)
       return { skipped: "stale" };
     if (
       !event.pageUrl ||
@@ -48,7 +50,7 @@ export function createTrialDeviceCheck(deps: {
       !origins.has(new URL(event.pageUrl).origin)
     )
       return { skipped: "origin" };
-    if (!event.deviceId || (event.confidence ?? 0) < minConfidence)
+    if (!event.deviceId || event.confidence === undefined || event.confidence < minConfidence)
       return { skipped: "low-confidence" };
     const claimed = await claimTrialDeviceEvent(deps.prisma, {
       eventKey: trialKey("event", eventId),

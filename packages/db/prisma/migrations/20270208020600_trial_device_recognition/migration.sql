@@ -3,9 +3,9 @@ ALTER TABLE phone_trial_grants ADD COLUMN "recognizedKey" text;
 CREATE INDEX phone_trial_grants_recognized_key ON phone_trial_grants ("recognizedKey");
 ALTER TABLE trial_limit_cases ADD COLUMN "recognizedKey" text;
 
-ALTER TABLE trial_limit_exemptions DROP CONSTRAINT trial_limit_exemptions_layer_check;
-ALTER TABLE trial_limit_exemptions ADD CONSTRAINT trial_limit_exemptions_layer_check
-  CHECK ("layer" IN ('device', 'network', 'recognized'));
+ALTER TABLE trial_limit_exemptions
+  DROP CONSTRAINT trial_limit_exemptions_layer_check,
+  ADD CONSTRAINT trial_limit_exemptions_layer_check CHECK ("layer" IN ('device', 'network', 'recognized'));
 
 -- Which account used each browser event, so one event cannot serve two accounts.
 CREATE TABLE trial_device_events (

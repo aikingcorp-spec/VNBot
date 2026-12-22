@@ -3,6 +3,7 @@ import type { TrialStartLimits } from "@rakazo/contracts/commerce";
 import { getLogger } from "@rakazo/logging";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
+import { boundLockWaits } from "./billing.js";
 
 const DAY_MS = 86_400_000;
 type Layer = "device" | "network" | "recognized";
@@ -193,6 +194,7 @@ export async function claimTrialDeviceEvent(
 ) {
   return prisma.$transaction((tx) =>
     runAsSystemInTransaction(tx, "claim a trial device event", async () => {
+      await boundLockWaits(tx);
       // The no-op update makes the insert answer with the row that is already there.
       const [row] = await tx.$queryRaw<{ userId: string }[]>`
         INSERT INTO trial_device_events ("eventKey", "userId", "expiresAt")
