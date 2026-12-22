@@ -1,4 +1,3 @@
-import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MessageReaction, ThreadMessage } from "@rakazo/contracts";
 import { canReactToThreadMessage, MESSAGE_REACTIONS } from "@rakazo/contracts";
@@ -7,6 +6,7 @@ import {
   canPinMessage,
   copyableMessageText,
   formatTimeSeparator,
+  replyPageBlocks,
   skippableMessageImages,
 } from "@rakazo/core";
 import { imageSkipActionLabel, imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
@@ -24,6 +24,7 @@ import {
 import {
   Check,
   Copy,
+  FilePlus2,
   Hash,
   ImageOff,
   MessageSquareDot,
@@ -36,11 +37,12 @@ import {
   Volume2,
 } from "lucide-react";
 import { useState } from "react";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { MessageHoverMetadata } from "../../../components/messages/MessageHoverMetadata";
 import { isPendingSendMessage } from "../../../lib/composer/pending-send";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
-import { useSave } from "../../../lib/query/query";
-
+import { useOpenPage } from "../../../lib/pages/pages";
+import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useMessagePins } from "./message-pins";
 
 type MessageHoverActionsProps = {
@@ -51,6 +53,7 @@ type MessageHoverActionsProps = {
   onReply: (message: ThreadMessage) => void;
   onMarkUnread: (message: ThreadMessage) => void;
   markedUnread?: boolean;
+  pageTarget?: ArtifactTarget;
   skipImageTarget?: ArtifactTarget;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
   speech?: { speaking: boolean; disabled: boolean; onSpeak: () => void };
@@ -96,7 +99,47 @@ function PinMessageMenuItem({ message }: { message: ThreadMessage }) {
   );
 }
 
+function ReplyPageDialog({
+  message,
+  target,
+  close,
+}: {
+  message: ThreadMessage;
+  target: ArtifactTarget;
+  close: () => void;
+}) {
+  const { t, i18n } = useLingui();
+  const vi = i18n.locale === "vi";
+  const openPage = useOpenPage();
+  const queries = useSpaceQueries();
+  const save = useSave({
+    save: (_, rpc) => rpc.threads.createReplyPage({ ...target, messageId: message.id }),
+    stale: [queries.pages.list.key()],
+    onSaved: ({ pageId }) => {
+      close();
+      openPage(pageId, { share: true });
+    },
+    failed: vi ? "Không thể tạo trang" : t`Could not create page`,
+  });
+  return (
+    <ConfirmDialog
+      title={vi ? "Tạo trang riêng tư?" : t`Create a private page?`}
+      description={
+        vi
+          ? "Trang chỉ sao chép văn bản và nội dung hiển thị trên biểu đồ của câu trả lời này."
+          : t`The page copies only the text and visible chart content from this reply.`
+      }
+      confirmLabel={vi ? "Tạo trang" : t`Create page`}
+      variant="default"
+      busy={save.pending}
+      onCancel={close}
+      onConfirm={() => save.run()}
+    />
+  );
+}
+
 function MessageActions({
+  pageTarget,
   message,
   side,
   speakerName,
@@ -113,11 +156,12 @@ function MessageActions({
     images: ReturnType<typeof skippableMessageImages>;
   };
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [copiedNow, copy, copyFailed, resetCopy, copyFailedText] = useCopyText();
   // The text the last successful copy put on the clipboard: a message that changes during the
   // confirmation no longer shows as copied.
   const [copiedText, setCopiedText] = useState("");
+  const [sharing, setSharing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [reactionsOpen, setReactionsOpen] = useState(false);
 
@@ -246,6 +290,12 @@ function MessageActions({
                       </DropdownMenuItem>
                     ))
                   : null}
+                {pageTarget && replyPageBlocks(message).length > 0 ? (
+                  <DropdownMenuItem onClick={() => setSharing(true)}>
+                    <FilePlus2 size={14} strokeWidth={1.7} />
+                    {i18n.locale === "vi" ? "Chia sẻ dưới dạng trang" : t`Share as page`}
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem onClick={copyMessage}>
                   <Copy size={14} strokeWidth={1.7} />
                   <Trans>Copy</Trans>
@@ -276,6 +326,9 @@ function MessageActions({
           {copied ? t`Copied` : null}
         </span>
       </div>
+      {sharing && pageTarget ? (
+        <ReplyPageDialog message={message} target={pageTarget} close={() => setSharing(false)} />
+      ) : null}
       <CopyTextFallback
         open={copyFailed}
         onOpenChange={resetCopy}
