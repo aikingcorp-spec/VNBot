@@ -171,6 +171,11 @@ msgstr "{0, plural, one {# kỹ năng} other {# kỹ năng}}"
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, one {# không gian} other {# không gian}}"
 
+#. placeholder {0}: pendingBulkDelete.length
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "{0, plural, one {Delete # artifact?} other {Delete # artifacts?}}"
+msgstr "{0, plural, other {Xóa # tệp đã tạo?}}"
+
 #. placeholder {0}: ticked.length
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
 msgid "{0, plural, one {Export # bot} other {Export # bots}}"
@@ -360,6 +365,11 @@ msgstr "Trả lời {0}"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "{0} rollup hours"
 msgstr "{0} giờ tổng hợp"
+
+#. placeholder {0}: selectedShown.length
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "{0} selected"
+msgstr "Đã chọn {0}"
 
 #. placeholder {0}: parts.amount
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
@@ -4457,6 +4467,10 @@ msgstr "Chọn một máy chủ MCP"
 msgid "Choose another file"
 msgstr "Chọn tệp khác"
 
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "Choose at most {ARTIFACT_REMOVE_MANY_MAX} files at a time."
+msgstr "Mỗi lần chỉ chọn tối đa {ARTIFACT_REMOVE_MANY_MAX} tệp."
+
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
 msgid "Choose at most {max} bots at a time."
 msgstr "Chọn tối đa {max} bot mỗi lần."
@@ -6153,6 +6167,10 @@ msgstr "Không thể xóa không gian"
 #: apps/mobile/app/pages.tsx
 msgid "Could not delete the page."
 msgstr "Không thể xóa trang."
+
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "Could not delete these artifacts."
+msgstr "Không thể xóa các tệp đã tạo này."
 
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
@@ -8306,6 +8324,11 @@ msgstr "Xóa \"{0}\"?"
 msgid "Delete \"{name}\"?"
 msgstr "Xóa \"{name}\"?"
 
+#. placeholder {0}: selectedShown.length
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "Delete ({0})"
+msgstr "Xóa ({0})"
+
 #. placeholder {0}: artifact.name
 #. placeholder {0}: key.name
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
@@ -8424,6 +8447,10 @@ msgstr "Xóa quy trình"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Delete section"
 msgstr "Xoá mục"
+
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "Delete selected artifacts"
+msgstr "Xóa các tệp đã tạo đã chọn"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Delete shared memory"
@@ -8562,6 +8589,10 @@ msgstr "Mô tả (không bắt buộc)"
 #: packages/i18n/src/plugin-category-messages.ts
 msgid "Design"
 msgstr "Thiết kế"
+
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "Deselect all"
+msgstr "Bỏ chọn tất cả"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Desktop app"
@@ -9501,6 +9532,10 @@ msgstr "Gói nào cũng có"
 #: packages/i18n/src/approval-action.ts
 msgid "Every site"
 msgstr "Mọi trang"
+
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "Every version of each file is deleted. This can't be undone."
+msgstr "Mọi phiên bản của từng tệp sẽ bị xóa. Không thể hoàn tác."
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -17508,9 +17543,18 @@ msgstr "Xem điều kiện"
 msgid "Select"
 msgstr "Lựa chọn"
 
+#. placeholder {0}: artifact.name
+#: apps/web/src/pages/space/artifact-list.tsx
+msgid "Select {0}"
+msgstr "Chọn {0}"
+
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Select a conversation to read"
 msgstr "Chọn cuộc trò chuyện để đọc"
+
+#: apps/web/src/pages/space/Artifacts.tsx
+msgid "Select all shown"
+msgstr "Chọn tất cả mục đang hiển thị"
 
 #: apps/mobile/components/calls/VoiceChatCard.tsx
 #: apps/mobile/components/thread/message-row.tsx
