@@ -15,12 +15,10 @@ import {
   databaseCapacityBackoffMs,
   databaseOutage,
   isDatabaseUnavailable,
-  routineReplyNonce,
   runAsSystem,
   spacePaused,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
 import {
   applyMessagingOutboundStatus,
@@ -28,6 +26,7 @@ import {
   peekEarlyDeliveryReceipt,
   pruneStaleDeliveryReceipts,
 } from "./messaging-delivery-status.js";
+import { canDeliverRoutineReply } from "./routine-reply.js";
 
 /**
  * Margin under vendor consecutive-outbound caps (sendblue enforces one hard):
@@ -686,33 +685,15 @@ export class MessagingOutboundQueue {
       ) {
         return { kind: "failed" };
       }
-      // A link can move or lose access while a routine reply waits for a retry.
-      if (routineReply) {
-        const sourceMessageId = row.sourceMessageId;
-        if (!sourceMessageId) return { kind: "failed" };
-        const allowed = await this.deps.prisma.$transaction(async (tx) => {
-          const source = await tx.message.findUnique({
-            where: { id: sourceMessageId, role: "bot" },
-            select: { runId: true, threadId: true, clientNonce: true },
-          });
-          if (!source?.runId || source.clientNonce !== routineReplyNonce(source.runId, identity))
-            return false;
-          const run = await tx.run.findFirst({
-            where: {
-              id: source.runId,
-              botId: identity.botId,
-              threadId: source.threadId,
-              trigger: "routine",
-              status: "completed",
-              userId: identity.userId,
-              spaceId: identity.spaceId,
-              OR: [{ routineId: null }, { routine: { sendToMessagingApp: true } }],
-            },
-            select: { id: true },
-          });
-          return run && isLinkedChat(tx, { ...identity, threadId: source.threadId });
-        });
-        if (!allowed) return { kind: "failed" };
+      const sourceMessageId = row.sourceMessageId;
+      if (
+        routineReply &&
+        (!sourceMessageId ||
+          !(await this.deps.prisma.$transaction((tx) =>
+            canDeliverRoutineReply(tx, sourceMessageId, identity),
+          )))
+      ) {
+        return { kind: "failed" };
       }
       // Enforce customer service window at send time (including retries); answers stay in Rakazo.
       if (platform?.outbound?.windowMs !== undefined) {
