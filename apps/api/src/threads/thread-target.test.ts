@@ -1930,7 +1930,7 @@ describe("sendThreadMessage", () => {
       { prisma, events: { notify } as never, jobs: {} as never },
       "thread-1",
       "nonce",
-      { preserveTakeover: false },
+      { transcript: false },
     );
     expect(receipt).toEqual({ seq: 4, runIds: [] });
     expect(notify).toHaveBeenCalledWith("thread-1", 9);
