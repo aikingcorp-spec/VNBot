@@ -7,14 +7,8 @@ import type {
   RakazoDesktopPointAskSettings,
 } from "@rakazo/contracts";
 import { isPointAccelerator } from "@rakazo/contracts";
-import { PRODUCTION_PORTAL_ORIGIN, RAKAZO_CLOUD_URL } from "../public-distribution.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import type { Point } from "./point-geometry.js";
-
-export function liveBlocked(url: string | null | undefined) {
-  const origin = url && URL.parse(url)?.origin;
-  return !origin || origin === RAKAZO_CLOUD_URL || origin === PRODUCTION_PORTAL_ORIGIN;
-}
 
 const FILE_NAME = "point-ask.json";
 

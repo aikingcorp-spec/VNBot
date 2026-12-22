@@ -3,17 +3,9 @@ import {
   defaultPointPrefs,
   launchCommand,
   liveApproval,
-  liveBlocked,
   parsePointPrefs,
   pointShortcut,
 } from "./point-ask-settings.js";
-
-it("never offers desktop control on the hosted portal or without a target", () => {
-  expect(liveBlocked("https://app.vnbot.run/space")).toBe(true);
-  expect(liveBlocked(null)).toBe(true);
-  expect(liveBlocked("http://localhost:3000")).toBe(false);
-  expect(liveBlocked("https://team.example.test")).toBe(false);
-});
 
 describe("parsePointPrefs", () => {
   const fallback = defaultPointPrefs("linux");

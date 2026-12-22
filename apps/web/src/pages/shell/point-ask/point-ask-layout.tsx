@@ -203,7 +203,6 @@ export function PointAskLayout({
             <div className="flex items-center">
               {!state.startLive && <div className="point-composer min-w-0 flex-1">{composer}</div>}
               {state.phase === "composing" &&
-              !state.liveBlocked &&
               !hint &&
               (state.startLive || active) &&
               state.liveDeviceId ? (
@@ -248,7 +247,7 @@ export function PointAskLayout({
                     <X />
                   </Button>
                 </div>
-              ) : state.phase === "composing" && !state.liveBlocked ? (
+              ) : state.phase === "composing" ? (
                 <Button
                   className="me-2 rounded-full"
                   variant="secondary"

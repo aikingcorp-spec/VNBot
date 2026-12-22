@@ -108,17 +108,6 @@ it.each(["text", "region"] as const)(
         ),
       );
     try {
-      await act(async () =>
-        root.render(
-          <PointAskLayout
-            pointAsk={{ ...pointAsk, live: true, state: { ...pointAsk.state, liveBlocked: true } }}
-            transcript={null}
-            composer={<textarea />}
-          />,
-        ),
-      );
-      expect(host.textContent).not.toContain("Live");
-      expect(host.querySelector("textarea")).toBeTruthy();
       await show(false);
       const unavailable = host.querySelector("button")!;
       expect(unavailable?.textContent).toContain("Live");

@@ -30,7 +30,6 @@ import {
   defaultPointPrefs,
   launchCommand,
   liveApproval,
-  liveBlocked,
   loadPointPrefs,
   pointShortcut,
   savePointPrefs,
@@ -106,10 +105,10 @@ function registerPointAsk(deps: {
   }
 
   const supportsLive = platform === "darwin" || platform === "win32";
-  const liveAvailable = () => supportsLive && !liveBlocked(targetUrl());
+  const liveAvailable = () => supportsLive;
 
   function liveDeviceId(url: string | undefined) {
-    if (!url || liveBlocked(url) || !supportsLive) return;
+    if (!url || !supportsLive) return;
     if (desktop.currentSetup?.mode === "new")
       return desktop.hostComputer?.isEnabled() && url === desktop.localStack.webUrl()
         ? "this-computer"
@@ -119,7 +118,6 @@ function registerPointAsk(deps: {
   }
 
   function withLiveDevice(state: RakazoDesktopPointAskState | null) {
-    if (state && liveBlocked(pointAskTarget()?.url)) return { ...state, liveBlocked: true };
     if (state?.phase !== "composing" || (!state.startLive && state.sources.length !== 1))
       return state;
     const deviceId = liveDeviceId(pointAskTarget()?.url);

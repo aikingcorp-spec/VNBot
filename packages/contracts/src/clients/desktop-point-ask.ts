@@ -52,7 +52,6 @@ export interface RakazoDesktopPointAskState {
   sources: RakazoDesktopPointSource[];
   botId: string | null;
   typed?: string;
-  liveBlocked?: boolean;
   startLive?: boolean;
   localSpeech?: boolean;
   liveDeviceId?: string;

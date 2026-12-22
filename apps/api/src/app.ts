@@ -1384,9 +1384,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       databaseProbe(prisma),
     ),
   );
-  // Hosted accounts never register a computer of their own, so phone and live voice see none here.
-  const liveDevices = hostedCentralPortal ? undefined : botUserDevices;
-  const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, liveDevices);
+  const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, botUserDevices);
   app.use("*", logRouteMiss);
 
   let stopped: Promise<void> | undefined;

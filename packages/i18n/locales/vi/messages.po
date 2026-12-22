@@ -2182,6 +2182,10 @@ msgstr "Cho phép truy cập"
 msgid "Allow all current and future tools"
 msgstr "Cho phép mọi công cụ hiện tại và sau này"
 
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Allow clicks and typing."
+msgstr "Cho phép nhấp chuột và gõ phím."
+
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Allow cross-space bot communication"
@@ -2199,6 +2203,10 @@ msgstr "Cho phép mọi trang"
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Allow in this space"
 msgstr "Cho phép trong Space này"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Allow Live to see your screen. Restart the app after granting access."
+msgstr "Cho phép Trực tiếp nhìn thấy màn hình. Cấp quyền xong, hãy mở lại ứng dụng."
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "Allow microphone access in your device or browser settings."
@@ -4279,6 +4287,10 @@ msgstr "Hỏi thăm."
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Check purchase"
 msgstr "Kiểm tra giao dịch mua"
+
+#: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
+msgid "Check that live calls are ready in Voice settings."
+msgstr "Hãy kiểm tra cuộc gọi trực tiếp trong cài đặt Giọng nói."
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Check the MCP event arguments"
@@ -7520,6 +7532,10 @@ msgstr "Chưa hoàn tất: {tool}"
 msgid "Couldn't finish setup. Try again."
 msgstr "Không hoàn tất được thiết lập. Hãy thử lại."
 
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Couldn’t forget Live approval."
+msgstr "Không xóa được quyền điều khiển trực tiếp."
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Couldn't install this app. Try again."
 msgstr "Không cài được ứng dụng này. Thử lại."
@@ -7578,6 +7594,10 @@ msgstr "Không tải được ví"
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Couldn't open {app}. Send the code manually."
 msgstr "Không thể mở {app}. Hãy gửi mã theo cách thủ công."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Couldn’t open System Settings."
+msgstr "Không mở được Cài đặt hệ thống."
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Couldn't prepare webhook URL"
@@ -9225,6 +9245,10 @@ msgstr "Bật"
 msgid "Enable {0}"
 msgstr "Bật {0}"
 
+#: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
+msgid "Enable computer access in Computer settings."
+msgstr "Hãy bật quyền dùng máy tính trong cài đặt Máy tính."
+
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 msgid "Enable remote access and keep this computer online to invite Space members."
 msgstr "Bật Điều khiển từ xa và giữ máy này trực tuyến để mời thành viên vào Space."
@@ -9943,6 +9967,10 @@ msgstr "Theo mô hình chính"
 msgid "For businesses"
 msgstr "Doanh nghiệp"
 
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Forget"
+msgstr "Xóa quyền"
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Forget memory"
 msgstr "Xóa khỏi bộ nhớ"
@@ -9950,6 +9978,10 @@ msgstr "Xóa khỏi bộ nhớ"
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Forget secret"
 msgstr "Quên bí mật"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Forget to stop Live and ask again next time."
+msgstr "Xóa quyền này để dừng Trực tiếp và hỏi lại ở lần sau."
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -11654,6 +11686,10 @@ msgid "Live"
 msgstr "Trực tiếp"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Live approval on this device"
+msgstr "Quyền điều khiển trực tiếp trên thiết bị này"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Live control"
 msgstr "Điều khiển trực tiếp"
@@ -12195,6 +12231,10 @@ msgstr "Máy đã dùng trước không còn để kết nối."
 #: apps/web/src/components/RemotePortal.tsx
 msgid "Máy đám mây"
 msgstr "Máy đám mây"
+
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Mic off"
+msgstr "Micro đang tắt"
 
 #: apps/web/src/components/RemoteSettings.tsx
 msgid "Mở VNBot trên máy đó để bật hoặc tắt."
@@ -13931,6 +13971,10 @@ msgstr "Trên máy tính, mở Cài đặt → Máy tính và điện thoại. B
 msgid "On your Home Screen, touch and hold, then choose Edit → Add Widget → VNBot → Page. Edit the widget to select this page."
 msgstr "Trên Màn hình chính, chạm và giữ, rồi chọn Sửa → Thêm tiện ích → VNBot → Trang. Sửa tiện ích để chọn trang này."
 
+#: apps/web/src/lib/calls/live-voice-client.ts
+msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
+msgstr "Máy Mac này chưa chuyển được giọng nói thành chữ. Hãy kiểm tra ngôn ngữ giọng nói của máy, hoặc tắt chuyển giọng nói trên máy trong Điều khiển trực tiếp."
+
 #: packages/i18n/src/cron.ts
 msgid "One-time"
 msgstr "Một lần"
@@ -14076,6 +14120,10 @@ msgstr "Tạo issue trên GitHub"
 msgid "Open a GitHub issue or email {SUPPORT_EMAIL}."
 msgstr "Tạo issue trên GitHub hoặc gửi email tới {SUPPORT_EMAIL}."
 
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Open Accessibility"
+msgstr "Mở Trợ năng"
+
 #: apps/web/src/pages/settings/ServerAdminRow.tsx
 msgid "Open admin"
 msgstr "Mở trang quản trị"
@@ -14162,6 +14210,10 @@ msgstr "Mở ảnh {0}/{1}"
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 msgid "Open remote access settings"
 msgstr "Mở cài đặt Điều khiển từ xa"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Open Screen Recording"
+msgstr "Mở Ghi màn hình"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open settings"
@@ -18690,6 +18742,10 @@ msgstr "Người gửi cụ thể"
 msgid "Speech model"
 msgstr "Mô hình giọng nói"
 
+#: apps/web/src/lib/calls/live-voice-client.ts
+msgid "Speech recognition fell behind. Restart Live to use the microphone again."
+msgstr "Nhận dạng giọng nói không theo kịp. Hãy bật lại Trực tiếp để dùng micro."
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
 #: apps/mobile/components/settings/spending-limit-row.tsx
@@ -18749,6 +18805,14 @@ msgstr "Khởi chạy agent trên cloud"
 #: apps/mobile/app/paywall.tsx
 msgid "Start free trial"
 msgstr "Bắt đầu dùng thử miễn phí"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Start Live from the VNBot menu or use your shortcut."
+msgstr "Mở Trực tiếp từ menu VNBot hoặc bằng phím tắt."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Start Live with this shortcut"
+msgstr "Dùng phím tắt này để mở Trực tiếp"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -18818,6 +18882,10 @@ msgstr "Đang bắt đầu"
 #: apps/web/src/pages/settings/MessagingRows.tsx
 msgid "Starting"
 msgstr "Đang khởi động"
+
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Starting microphone…"
+msgstr "Đang bật micro…"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -19118,6 +19186,10 @@ msgstr "Đổi mô hình"
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Switch servers, signed in as {0}"
 msgstr "Chuyển máy chủ, đã đăng nhập bằng {0}"
+
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Switch to {0}?"
+msgstr "Chuyển sang {0}?"
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "Switch to {account}"
@@ -20428,6 +20500,10 @@ msgstr "Tổng"
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 msgid "Track contacts, deals, projects, and custom lists your bots keep up to date"
 msgstr "Theo dõi liên hệ, giao dịch, dự án và các danh sách tuỳ chỉnh do bot của bạn cập nhật"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Transcribe Live commands on this Mac"
+msgstr "Chuyển lệnh nói thành chữ ngay trên máy Mac này"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
@@ -21854,6 +21930,10 @@ msgstr "Khi có email mới"
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "When bots check with you before acting."
 msgstr "Khi nào bot hỏi bạn trước khi làm."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "When enabled, audio stays on this Mac. Your voice provider receives text and screen context."
+msgstr "Khi bật, âm thanh không rời máy Mac này. Nhà cung cấp giọng nói chỉ nhận chữ và nội dung trên màn hình."
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "When it finishes or needs input"
