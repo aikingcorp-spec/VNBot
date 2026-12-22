@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type {
   AdapterContext,
+  ComputerRef,
   SandboxProvider,
   UnreferencedMachine,
   UnreferencedMachineRecords,
@@ -363,7 +364,7 @@ async function openDesktop(
   setup: boolean,
   pause: () => Promise<void>,
 ): Promise<RemoteDesktop> {
-  if (setup) await checked(machine, `${LINK_HOME}\n${liftSealCommand()}`, pause);
+  if (setup) await checked(machine, `${LINK_HOME} && ${liftSealCommand()}`, pause);
   let host: string;
   try {
     host = new URL((await machine.ports.publish(SCREEN_PORT)).url).host;

@@ -130,10 +130,9 @@ describe.skipIf(!linux)("instabox workspace seal (real shell)", () => {
     vi.waitFor(() => expect(child.exitCode !== null || child.signalCode !== null).toBe(true));
 
   it("stops every writer, mounts the workspace read-only and fingerprints its files", async () => {
-    const appender = await program(
-      `while :; do echo line >> guest-notes.txt; sleep 0.05; done`,
-      { cwd: workspace },
-    );
+    const appender = await program(`while :; do echo line >> guest-notes.txt; sleep 0.05; done`, {
+      cwd: workspace,
+    });
     const stubborn = await program(`trap '' TERM; while :; do sleep 0.05; done`);
     // Another user's service holding a file open, which no process list by user would name.
     const holder = await program(`exec 7>>${workspace}/held.txt; while :; do sleep 0.05; done`, {

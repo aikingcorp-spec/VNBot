@@ -46,7 +46,8 @@ const MOUNT_CHECKS = [
 /** The files a save keeps, as one hash of their mode, size, change times and path. */
 const FINGERPRINT = [
   'cd "$real"',
-  `${workspaceSaveFindCommand()} -printf '%m %s %T@ %C@ %P\\0' | sort -z | sha256sum | cut -d ' ' -f 1`,
+  // %N quotes a name, so no name can be mistaken for another file's record.
+  `${workspaceSaveFindCommand()} -print0 | sort -z | xargs -0 -r stat -c '%a %s %.9Y %.9Z %N' -- | sha256sum | cut -d ' ' -f 1`,
 ];
 
 const INSPECT = [
@@ -129,7 +130,11 @@ export function inspectSealCommand(guest: SealGuest = GUEST) {
 export function liftSealCommand(guest: SealGuest = GUEST) {
   const lift = asRoot(
     "lift",
-    [...MOUNT_CHECKS, 'if mounted && read_only; then umount -l -- "$real"; fi', 'rm -f -- "$marker"'],
+    [
+      ...MOUNT_CHECKS,
+      'if mounted && read_only; then umount -l -- "$real"; fi',
+      'rm -f -- "$marker"',
+    ],
     guest,
   );
   return `if [ -e ${shellQuote(guest.marker)} ]; then ${lift}; fi`;

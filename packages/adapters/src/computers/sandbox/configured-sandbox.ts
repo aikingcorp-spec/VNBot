@@ -634,7 +634,9 @@ export class ConfiguredSandbox implements SandboxProvider {
   }
 
   async inspectSealedWorkspace(computer: ComputerRef, context: AdapterContext) {
-    return (await this.route(computer, context)).inspectSealedWorkspace?.(computer, context) ?? null;
+    return (
+      (await this.route(computer, context)).inspectSealedWorkspace?.(computer, context) ?? null
+    );
   }
 
   async unsealWorkspace(computer: ComputerRef, context: AdapterContext) {
