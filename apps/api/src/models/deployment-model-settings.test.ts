@@ -176,6 +176,16 @@ describe("the model an admin sets for everyone", () => {
       baseUrl: "https://gateway.example.com/v1",
       modelId: "custom",
     };
+    const keyless = await updateDeploymentModelSettings(deps, admin, endpoint);
+    expect(keyless).toMatchObject({ ...endpoint, keySaved: false });
+    expect(
+      await updateDeploymentModelSettings(deps, admin, { ...endpoint, modelId: "next" }),
+    ).toMatchObject({
+      ...endpoint,
+      modelId: "next",
+      keySaved: false,
+    });
+    expect(secrets.put).toHaveBeenCalledTimes(1);
     const settings = await updateDeploymentModelSettings(deps, admin, {
       ...endpoint,
       apiKey: "fake-gateway-key",
@@ -183,7 +193,7 @@ describe("the model an admin sets for everyone", () => {
     expect(settings).toMatchObject({ ...endpoint, keySaved: true });
     expect(JSON.stringify(settings)).not.toContain("fake-gateway-key");
     await updateDeploymentModelSettings(deps, admin, { ...endpoint, modelId: "other" });
-    expect(secrets.put).toHaveBeenCalledTimes(1);
+    expect(secrets.put).toHaveBeenCalledTimes(2);
     const changed = await updateDeploymentModelSettings(deps, admin, {
       ...endpoint,
       baseUrl: "https://other.example.com/v1",
@@ -192,8 +202,8 @@ describe("the model an admin sets for everyone", () => {
     expect(secrets.put.mock.calls.at(-1)![0]).not.toContain("fake-gateway-key");
     await expect(
       updateDeploymentModelSettings(deps, admin, { ...endpoint, baseUrl: "http://127.0.0.1/v1" }),
-    ).rejects.toThrow();
-    expect(secrets.put).toHaveBeenCalledTimes(2);
+    ).rejects.not.toThrow("[object Object]");
+    expect(secrets.put).toHaveBeenCalledTimes(3);
   });
 
   it("refuses a model the provider does not list and a provider the allowlist leaves out", async () => {

@@ -223,7 +223,7 @@ async function prepareModel(
       }
     } catch (error) {
       if (signal?.aborted) throw error;
-      throw modelConnectionRefusal(error, { apiKey: input.apiKey });
+      throw modelConnectionRefusal(error, "Invalid model connection", { apiKey: input.apiKey });
     }
   } else {
     if (!provider.models.some((model) => model.id === input.modelId))
