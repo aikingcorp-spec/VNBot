@@ -403,11 +403,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   });
   const { activeSnapshot, transcript, composerRunning } = view;
   const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
+    spaceId: openSpaceId,
+    userId,
     rpc,
     queries,
     bots,
     groups,
-    inGroup,
     groupId,
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,

@@ -40,11 +40,14 @@ export const threadTarget = z
   });
 
 const structuredMentionTarget = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("person"), id: Id }),
   z.object({ kind: z.literal("bot"), id: Id }),
   z.object({ kind: z.literal("group"), id: Id }),
   z.object({ kind: z.literal("routine"), id: Id }),
   z.object({ kind: z.literal("connector"), id: Id }),
 ]);
+
+export type MentionTargetInput = string | z.infer<typeof structuredMentionTarget>;
 
 const sendFields = threadTarget.safeExtend({
   imageHandling: z.enum(["confirm", "file"]).optional(),
@@ -164,8 +167,8 @@ export const threadSendInput = threadSendFields
   });
 
 export const threadSendOutput = z.object({
-  taskId: Id,
-  runId: Id,
+  taskId: Id.optional(),
+  runId: Id.optional(),
   seq: z.number().int(),
   runIds: z.array(Id).optional(),
 });

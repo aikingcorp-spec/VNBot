@@ -14779,6 +14779,10 @@ msgstr "Đang thực hiện: {tool}"
 msgid "Permissions"
 msgstr "Quyền"
 
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Person"
+msgstr "Người"
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Persona"
 msgstr "Nhân cách"
