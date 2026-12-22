@@ -155,7 +155,10 @@ test("message hover shows beside-bubble actions; reply links to parent", async (
   await page.getByRole("button", { name: /Day-to-day work/ }).click();
   const botText = transcript.getByText(/Got it\./);
   await expect(botText).toBeVisible({ timeout: 20_000 });
-  const botRow = transcript.locator(`[data-message-id]`).filter({ has: botText }).first();
+  const botRow = transcript
+    .locator(`[data-message-id]`)
+    .filter({ has: page.getByText(/Got it\./) })
+    .first();
   await expect(botRow).toBeVisible();
   await expectRailAtRest(page, botRow);
   await captureScreenshot(page, testInfo, "message-actions-rest-desktop");
