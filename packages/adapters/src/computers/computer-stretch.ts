@@ -46,7 +46,11 @@ export function computerStretch(
     ref.size ??
     creditStartSize ??
     (sandboxKindCapabilities(ref.kind).sizedUsage ? "standard" : null);
-  const sizing =
+  const sizing: {
+    runningSize?: string | null;
+    runningSizeSince?: Date;
+    runningSizeConfirmed?: boolean;
+  } =
     correctedSize || (!continued && usageSize)
       ? {
           runningSize: correctedSize ?? usageSize,
