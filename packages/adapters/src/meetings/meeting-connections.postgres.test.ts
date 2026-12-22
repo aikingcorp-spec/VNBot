@@ -308,7 +308,7 @@ it
       }
       const worker = service();
       response.mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
-      await expect(worker.work({ ...work, action })).rejects.toThrow("503");
+      await expect(worker.work({ ...work, action })).rejects.toMatchObject({ held: true });
       response.mockImplementation(() =>
         Promise.resolve(
           new Response(null, {
@@ -544,7 +544,9 @@ it.skipIf(!databaseUrl)("keeps a meeting whose working key is refused once", () 
     const { response, firstProvider, service, session } = fixture;
     const { work } = await joinedMeeting(fixture);
     response.mockImplementationOnce(() => respond(401));
-    await expect(service().work({ ...work, action: "reconcile" })).rejects.toThrow("working key");
+    await expect(service().work({ ...work, action: "reconcile" })).rejects.toMatchObject({
+      held: true,
+    });
     expect(await session(work.sessionId)).toMatchObject({ status: "joined", closedAt: null });
     await service().work({ ...work, action: "leave" });
     expect(firstProvider.requests.some(({ path }) => path.endsWith("/leave_call/"))).toBe(true);
@@ -565,7 +567,7 @@ it.skipIf(!databaseUrl)("imports the transcript after a download link is refused
       !new Headers(init?.headers).has("authorization") && !refused++ ? respond(401) : undefined,
     );
     const check = () => service().work({ ...work, action: "transcript-check" });
-    await expect(check()).rejects.toThrow("download returned HTTP 401");
+    await expect(check()).rejects.toMatchObject({ held: true });
     expect((await session(work.sessionId)).status).toBe("processing");
     await check();
     expect(await session(work.sessionId)).toMatchObject({ status: "ready", error: null });
@@ -698,8 +700,10 @@ it.skipIf(!databaseUrl)("waits for a transcript first requested long after the m
       firstProvider.botStatus = "done";
       firstProvider.recordingReady = true;
       firstProvider.transcriptStatus = "processing";
-      vi.setSystemTime(Date.now() + 20 * 60_000);
+      vi.setSystemTime(Date.now() + 5 * 60 * 60_000);
       await service().work({ ...work, action: "reconcile" });
+      await service().work({ ...work, action: "transcript-check" });
+      vi.setSystemTime(Date.now() + 40 * 60_000);
       await service().work({ ...work, action: "transcript-check" });
       expect((await session(work.sessionId)).status).toBe("processing");
       firstProvider.transcriptStatus = "done";
@@ -735,5 +739,50 @@ it.skipIf(!databaseUrl)("disconnects once a meeting the provider hides is past i
     await runAsTenant(space.actor, () =>
       meetings.connect(space.actor, keys[0]!.apiKey, keys[0]!.region),
     );
+  }),
+);
+
+it.skipIf(!databaseUrl)("keeps the recording of a bot first told to leave past the deadline", () =>
+  withMeetingConnections(async (fixture) => {
+    const { prisma, response, firstProvider, service, session } = fixture;
+    const { work } = await joinedMeeting(fixture);
+    await runAsSystem("age the meeting past its last deadline", () =>
+      prisma.meetingSession.update({
+        where: { id: work.sessionId },
+        data: { expiresAt: new Date(Date.now() - 11 * 60_000) },
+      }),
+    );
+    response.mockImplementation((input) =>
+      apiPath(input).endsWith("/leave_call/") ? respond(200) : undefined,
+    );
+    await expect(service().work({ ...work, action: "shutdown" })).rejects.toMatchObject({
+      held: true,
+    });
+    firstProvider.botStatus = "done";
+    firstProvider.recordingReady = true;
+    await service().work({ ...work, action: "shutdown" });
+    const seen = await session(work.sessionId);
+    expect(seen).toMatchObject({ error: null, closedAt: expect.any(Date) });
+    expect(["processing", "ready"]).toContain(seen.status);
+  }),
+);
+
+it.skipIf(!databaseUrl)("asks for the transcript again after the account was out of credit", () =>
+  withMeetingConnections(async (fixture) => {
+    const { response, firstProvider, service, session } = fixture;
+    const { work } = await joinedMeeting(fixture);
+    firstProvider.botStatus = "done";
+    firstProvider.recordingReady = true;
+    response.mockImplementation((input) =>
+      apiPath(input).includes("/transcript/") ? respond(402) : undefined,
+    );
+    await expect(service().work({ ...work, action: "reconcile" })).rejects.toMatchObject({
+      held: true,
+    });
+    expect((await session(work.sessionId)).status).toBe("processing");
+    response.mockReset();
+    await service().work({ ...work, action: "transcript" });
+    await service().work({ ...work, action: "transcript-check" });
+    expect(await session(work.sessionId)).toMatchObject({ status: "ready", error: null });
   }),
 );

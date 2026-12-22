@@ -1,5 +1,6 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
+import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import type { MeetingConnections } from "./meeting-connections.js";
 import { isMeetingKeyInvalid } from "./meeting-connections.js";
@@ -10,16 +11,27 @@ const MINUTE = 60_000;
 /** How long after a meeting's limit VNBot first asks the bot to leave for good. */
 export const SHUTDOWN_GRACE = 5 * MINUTE;
 export const TRANSCRIPT_DEADLINE = 15 * MINUTE;
+/** A long meeting can take the provider an hour to transcribe, with VNBot looking in late. */
+export const CUSTOMER_TRANSCRIPT_DEADLINE = 120 * MINUTE;
 const KEY_RECHECK = 5 * MINUTE;
 
 type Session = Awaited<ReturnType<PrismaClient["meetingSession"]["findUniqueOrThrow"]>>;
-type Ending = "meeting_key_invalid" | "meeting_shutdown_unconfirmed" | "disconnected" | undefined;
+type Ending =
+  | "meeting_key_invalid"
+  | "meeting_shutdown_unconfirmed"
+  | "meeting_credit_exhausted"
+  | "disconnected"
+  | undefined;
 
 /** Until this moment every provider fault is retried; after it the meeting closes whatever happens. */
-export function customerDeadline(row: Pick<Session, "closedAt" | "expiresAt">) {
-  return row.closedAt
-    ? row.closedAt.getTime() + TRANSCRIPT_DEADLINE
-    : row.expiresAt.getTime() + 2 * SHUTDOWN_GRACE;
+export function customerDeadline(
+  row: Pick<Session, "closedAt" | "expiresAt">,
+  disconnecting = false,
+) {
+  if (!row.closedAt) return row.expiresAt.getTime() + 2 * SHUTDOWN_GRACE;
+  // Nobody waits for the transcript of a connection being removed.
+  const wait = disconnecting ? TRANSCRIPT_DEADLINE : CUSTOMER_TRANSCRIPT_DEADLINE;
+  return row.closedAt.getTime() + wait;
 }
 
 /** Closes a customer's meeting without the provider and drops its remaining work. */
@@ -64,11 +76,19 @@ export async function closeCustomerMeeting(
  * or closes the meeting once its deadline has passed. Returns whether the meeting was closed.
  */
 export async function settleCustomerFault(
-  deps: { prisma: PrismaClient; jobs: JobPublisher; connections?: MeetingConnections },
+  deps: {
+    prisma: PrismaClient;
+    jobs: JobPublisher;
+    connections?: MeetingConnections;
+    notify: () => Promise<unknown>;
+  },
   row: Session,
   { error, disconnecting, signal }: { error: unknown; disconnecting: boolean; signal: AbortSignal },
 ) {
-  const past = customerDeadline(row) <= Date.now();
+  // The meeting asked for one more look after its bot agreed to leave.
+  if (error instanceof RetryJobLaterError && error.held) throw error;
+  const left = customerDeadline(row, disconnecting) - Date.now();
+  const past = left <= 0;
   const refused = isMeetingKeyInvalid(error);
   const revoked =
     refused && (await deps.connections?.keyRevoked(row.spaceId, row.connectionId ?? "", signal));
@@ -76,7 +96,8 @@ export async function settleCustomerFault(
   if (revoked && (past || disconnecting || !(row.externalId || row.requestedAt)))
     return closeCustomerMeeting(deps, row, "meeting_key_invalid");
   if (past) {
-    const closed = disconnecting ? "disconnected" : undefined;
+    const unpaid = error instanceof ClientError && error.code === "meeting_credit_exhausted";
+    const closed = disconnecting ? "disconnected" : unpaid ? "meeting_credit_exhausted" : undefined;
     return closeCustomerMeeting(deps, row, row.closedAt ? closed : "meeting_shutdown_unconfirmed");
   }
   if (revoked) {
@@ -85,8 +106,9 @@ export async function settleCustomerFault(
       where: { id: row.id, closedAt: null },
       data: { error: "meeting_key_invalid" },
     });
-    throw new RetryJobLaterError(KEY_RECHECK, { held: true, cause: error });
+    await deps.notify();
   }
-  if (refused) throw new Error("Meeting provider refused a working key", { cause: error });
-  throw error;
+  if (error instanceof RetryJobLaterError) throw error;
+  // The queue's own backoff would outgrow the deadline, so the wait is chosen here.
+  throw new RetryJobLaterError(Math.min(KEY_RECHECK, left), { held: true, cause: error });
 }

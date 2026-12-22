@@ -25,6 +25,7 @@ import {
 import type { MeetingConnections } from "./meeting-connections.js";
 import { isMeetingKeyInvalid } from "./meeting-connections.js";
 import {
+  CUSTOMER_TRANSCRIPT_DEADLINE,
   closeCustomerMeeting,
   customerDeadline,
   SHUTDOWN_GRACE,
@@ -506,16 +507,18 @@ export class MeetingService {
             const result = overdue
               ? await this.closeOverdue(row, customer.provider, signal)
               : await this.workSession(row, customer.provider, payload.action, signal);
-            if (row.error === "meeting_key_invalid") {
+            if (row.error === "meeting_key_invalid" && payload.action !== "join") {
               await prisma.meetingSession.updateMany({
                 where: { id: row.id, closedAt: null, error: row.error },
                 data: { error: null },
               });
+              await this.notify(row.spaceId);
             }
             return result;
           } catch (error) {
-            if (await settleCustomerFault(this.deps, row, { error, disconnecting, signal }))
-              await this.notify(row.spaceId);
+            const notify = () => this.notify(row.spaceId);
+            const fault = { error, disconnecting, signal };
+            if (await settleCustomerFault({ ...this.deps, notify }, row, fault)) await notify();
           }
         },
       ),
@@ -558,7 +561,8 @@ export class MeetingService {
     if (!current || current.closedAt) return;
     await this.remove(current, provider, signal);
     // A bot that just agreed to leave still has its recording to finish.
-    if (customerDeadline(row) > Date.now()) throw new RetryJobLaterError(MINUTE, { held: true });
+    if (customerDeadline(row) > Date.now() || row.status !== "leaving")
+      throw new RetryJobLaterError(MINUTE, { held: true });
     await this.closeCustomer(row, "meeting_shutdown_unconfirmed");
   }
 
@@ -759,7 +763,7 @@ export class MeetingService {
           .then((ready) => ({ id: row.transcriptId!, ready }))
       : provider.requestTranscript(row.recordingId, signal)
     ).catch(async (error: unknown) => {
-      if (row.connectionId && isMeetingKeyInvalid(error)) throw error;
+      if (row.connectionId) throw error;
       if (
         !(error instanceof ClientError) ||
         !["meeting_credit_exhausted", "meeting_key_invalid"].includes(error.code)
@@ -774,7 +778,7 @@ export class MeetingService {
       if (
         deadline &&
         (!row.connectionId ||
-          (row.closedAt ?? row.expiresAt).getTime() + TRANSCRIPT_DEADLINE <= Date.now())
+          (row.closedAt ?? row.expiresAt).getTime() + CUSTOMER_TRANSCRIPT_DEADLINE <= Date.now())
       ) {
         await this.finish(row, "failed", meetingErrors.transcript);
         return;
@@ -919,7 +923,13 @@ export class MeetingService {
   private async finish(row: Session, status: "ended" | "failed", error?: string) {
     await this.deps.prisma.meetingSession.updateMany({
       where: { id: row.id, status: row.status, closedAt: row.closedAt },
-      data: { status, error, closedAt: new Date(), activeKey: null, meetingUrl: null },
+      data: {
+        status,
+        error: status === "ended" && row.connectionId ? null : error,
+        closedAt: new Date(),
+        activeKey: null,
+        meetingUrl: null,
+      },
     });
     if (row.connectionId) await this.deps.jobs.cancel(workKey(row.id, "shutdown"));
     await this.notify(row.spaceId);

@@ -46,8 +46,9 @@ export function nextObservation(
   let status = event.status;
   let closedAt = row.closedAt;
   if (event.status === "processing" || event.status === "ended") {
-    // A customer's meeting has no webhook, so what is still to fetch is timed from when it was seen.
-    closedAt ??= row.connectionId ? new Date() : event.occurredAt;
+    // A customer's meeting has no webhook: seen hours late, it still gets time to be transcribed.
+    const seenLate = row.connectionId ? Date.now() - 60 * 60_000 : 0;
+    closedAt ??= new Date(Math.max(event.occurredAt.getTime(), seenLate));
     if (event.status === "ended" && row.recordingId) status = "processing";
     if (event.recordingId) actions.push("transcript");
   } else if (event.status === "failed") {
