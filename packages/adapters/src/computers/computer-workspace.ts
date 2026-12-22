@@ -677,21 +677,24 @@ export async function checkpointAndStopComputer(
   computerRecord: { id: string; homeKey: string; scope: string; spaceId: string },
   computer: ComputerRef,
   context: AdapterContext,
-  onStop?: () => void,
+  onStop?: (saved: boolean) => void,
 ): Promise<"gone" | "stopped"> {
   let paused = false;
+  let saved = false;
   try {
-    await checkpointAndRecordComputerWorkspace(deps, computerRecord, computer, context);
+    saved =
+      (await checkpointAndRecordComputerWorkspace(deps, computerRecord, computer, context)) !==
+      undefined;
   } catch (error) {
     if (isSandboxDamagedError(error)) {
-      onStop?.();
+      onStop?.(saved);
       await deps.sandbox.stop(computer, context, { discardUnsaved: true });
       return "stopped";
     }
     if (!isSandboxPausedError(error)) throw error;
     paused = true;
   }
-  onStop?.();
+  onStop?.(saved);
   const result = await deps.sandbox.stop(computer, context);
   return paused || result === "paused" ? "gone" : "stopped";
 }

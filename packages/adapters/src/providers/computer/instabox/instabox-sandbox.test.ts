@@ -142,6 +142,25 @@ describe("instabox computer backend", () => {
     expect(await elsewhere.isStopped(computer, ctx)).toBe(false);
   });
 
+  it("resumes only the original disk when the workspace backup is stale", async () => {
+    const { emulator, provider, computer } = await started();
+    const resume = {
+      ...request,
+      providerRef: computer.id,
+      providerKind: "instabox" as const,
+      resumeOnly: true,
+    };
+    await provider.stop(computer, ctx);
+    await expect(
+      emulatedInstabox(emulator).provider().provision(resume, ctx),
+    ).resolves.toMatchObject({ id: computer.id, fresh: false });
+    emulator.computers.delete(computer.id);
+    await expect(
+      emulatedInstabox(emulator).provider().provision(resume, ctx),
+    ).rejects.toMatchObject({ name: "ComputerRecoveryRequiredError" });
+    expect(emulator.computers.size).toBe(0);
+  });
+
   it("replaces a deleted computer, but not one missing a file", async () => {
     const { emulator, provider, computer } = await started();
     await expect(provider.readFile(computer, "missing.txt", ctx)).rejects.toSatisfy(
@@ -278,23 +297,26 @@ describe("instabox computer sizes", () => {
   const sizeOf = (emulator: InstaboxEmulator, id: string) => emulator.computers.get(id)!.spec;
 
   it.each([
-    ["trial", 10, 2, 4096],
-    ["standard", 20, 4, 8192],
-    ["pro", 50, 4, 8192],
-  ] as const)("creates a %s computer with its plan disk", async (plan, diskGiB, vcpus, memMiB) => {
-    const emulator = new InstaboxEmulator();
-    const provider = emulatedInstabox(emulator).provider();
-    const computer = await provider.provision(
-      {
-        ...request,
-        size: "standard",
-        trial: plan === "trial",
-        plan,
-      },
-      ctx,
-    );
-    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus, memMiB, diskGiB });
-  });
+    ["trial", "standard", 2, 4096],
+    ["standard", "standard", 4, 8192],
+    ["pro", "standard", 4, 8192],
+    ["pro", undefined, 4, 8192],
+    ["pro", "large", 8, 16384],
+  ] as const)(
+    "requests %s compute with size %s and the provider disk",
+    async (plan, size, vcpus, memMiB) => {
+      const emulator = new InstaboxEmulator();
+      emulator.allowedSpecs = ["8/16384", "4/8192", "2/4096"];
+      const create = vi.spyOn(emulator, "create");
+      const provider = emulatedInstabox(emulator).provider();
+      const computer = await provider.provision(
+        { ...request, size, trial: plan === "trial", plan },
+        ctx,
+      );
+      expect(create.mock.calls[0]?.[2]).toStrictEqual({ vcpus, memMiB });
+      expect(sizeOf(emulator, computer.id)).toEqual({ vcpus, memMiB });
+    },
+  );
 
   it("starts a new computer at the plan's size, leaving standard to instabox's default", async () => {
     const emulator = new InstaboxEmulator();
@@ -339,13 +361,15 @@ describe("instabox computer sizes", () => {
     expect(emulator.computers.size).toBe(1);
   });
 
-  it("keeps the 20 GiB Standard disk when resuming on Pro with SDK 0.11.0", async () => {
+  it("reuses the existing machine when upgrading from Standard to Pro", async () => {
     const emulator = new InstaboxEmulator();
     const provider = emulatedInstabox(emulator).provider();
     const computer = await provider.provision(
       { ...request, plan: "standard", size: "standard" },
       ctx,
     );
+    const content = new TextEncoder().encode("upgrade fixture");
+    await provider.writeFile(computer, { path: "note.txt", content }, ctx);
     await provider.stop(computer, ctx);
     const resumed = await provider.provision(
       {
@@ -358,7 +382,20 @@ describe("instabox computer sizes", () => {
       ctx,
     );
     expect(resumed).toMatchObject({ id: computer.id, fresh: false });
-    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus: 8, memMiB: 16384, diskGiB: 20 });
+    expect(await provider.readFile(resumed, "note.txt", ctx)).toEqual(content);
+    expect(sizeOf(emulator, computer.id)).toEqual({ vcpus: 8, memMiB: 16384 });
+  });
+
+  it("resumes a paid computer at its existing size when no size is requested", async () => {
+    const emulator = new InstaboxEmulator();
+    const provider = emulatedInstabox(emulator).provider();
+    const computer = await provider.provision({ ...request, plan: "pro", size: "large" }, ctx);
+    await provider.stop(computer, ctx);
+    const resumed = await provider.provision(
+      { ...request, plan: "pro", providerRef: computer.id, providerKind: "instabox" },
+      ctx,
+    );
+    expect(resumed).toMatchObject({ id: computer.id, fresh: false, size: "large" });
   });
 
   it("moves a stopped computer to the plan's size when it starts again", async () => {

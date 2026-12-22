@@ -11,7 +11,6 @@ import {
   RetryJobLaterError,
   runJobKey,
   SandboxDiskTooLargeError,
-  SandboxProviderAccountError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
@@ -46,6 +45,7 @@ import {
   isSandboxDamagedError,
   isSandboxGoneError,
   isSandboxPausedError,
+  isUnreachableComputer,
 } from "./sandbox/sandbox-errors.js";
 import { sandboxKindCapabilities, sandboxKindsWhere } from "./sandbox/sandbox-kind-capabilities.js";
 import {
@@ -611,6 +611,7 @@ export async function sleepComputerIfIdle(
     return;
   }
 
+  const { tracksHomeBackup } = sandboxKindCapabilities(computer.kind);
   const checkpointedAt = new Date();
   const recorded = await deps.prisma.computer.updateMany({
     where: {
@@ -629,7 +630,11 @@ export async function sleepComputerIfIdle(
             ),
           }),
     },
-    data: { state: "suspending", updatedAt: checkpointedAt },
+    data: {
+      state: "suspending",
+      updatedAt: checkpointedAt,
+      ...(tracksHomeBackup && { homeBackupPendingAt: checkpointedAt }),
+    },
   });
   if (recorded.count !== 1) {
     logHold("suspension_claim_unavailable", "before_checkpoint");
@@ -653,12 +658,12 @@ export async function sleepComputerIfIdle(
     },
   };
 
+  let checkpoint: SuspensionCheckpoint = "unsaved";
   const clearGone = async () => {
-    // Nothing is left to checkpoint or stop. Retrying would fail the same way every idle
-    // window, so clear the dead ref and let the next use boot from the last saved revision.
+    const keepDisk = tracksHomeBackup && checkpoint !== "saved";
     const cleared = await deps.prisma.computer.updateMany({
       where: ownClaim,
-      data: stoppedComputer({ machine: "gone", control: "release" }),
+      data: stoppedComputer({ machine: keepDisk ? "kept" : "gone", control: "release" }),
     });
     if (cleared.count === 1) {
       await recordComputerRunEnd(deps.prisma, computer, "gone");
@@ -689,7 +694,6 @@ export async function sleepComputerIfIdle(
     if (!deferSleep(error, computer)) throw error;
     if (error instanceof WorkspaceTooLargeError) await announceUnsavedHome(deps, computer, error);
   };
-  let checkpoint: SuspensionCheckpoint = "unsaved";
   try {
     const revision = await checkpointComputerWorkspace(
       deps.home,
@@ -809,6 +813,7 @@ export async function sleepComputerIfIdle(
     data: {
       ...(await disk),
       state: "suspended",
+      ...(tracksHomeBackup && checkpoint === "saved" && { homeBackupPendingAt: null }),
       runningSince: null,
       ...(paused ? controlAfterPause(computer.controlLeaseId) : RELEASED_CONTROL),
     },
@@ -957,18 +962,6 @@ export async function announceUnsavedHome(
     computer,
     `computer-unsaved:${computer.id}:${computer.runningSince?.toISOString() ?? ""}:${computer.homeRevisionAt?.toISOString() ?? ""}:${error.limit}`,
     `${error.message}. It will keep running unsaved. Remove large files or files you no longer need so it can be saved.`,
-  );
-}
-
-/**
- * The machine itself does not answer or cannot start, as opposed to a provider rate limit or a
- * provider account only the operator can fix.
- */
-function isUnreachableComputer(error: unknown): boolean {
-  return (
-    (error instanceof SandboxUnresponsiveError &&
-      !(error instanceof SandboxProviderAccountError)) ||
-    error instanceof SandboxUnavailableError
   );
 }
 

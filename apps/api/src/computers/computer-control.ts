@@ -451,6 +451,7 @@ export async function computerScreenContext(
 export async function recordUnavailableSandbox(
   deps: RouterDeps,
   computer: {
+    kind?: string;
     id: string;
     homeKey: string;
     providerRef: string | null;
@@ -492,9 +493,19 @@ export async function recordUnavailableSandbox(
   }
   if (!isSandboxGoneError(error)) throw error;
   getLogger().warn(`computer ${computer.id} sandbox ${computer.providerRef} is gone`, { error });
+  const { tracksHomeBackup } = sandboxKindCapabilities(computer.kind);
   const cleared = await deps.prisma.computer.updateMany({
-    where: { id: computer.id, providerRef: computer.providerRef },
-    data: stoppedComputer({ machine: "gone", control: "keep" }),
+    where: {
+      id: computer.id,
+      providerRef: computer.providerRef,
+      ...(tracksHomeBackup && { updatedAt: computer.updatedAt }),
+    },
+    data: tracksHomeBackup
+      ? {
+          ...stoppedComputer({ machine: "kept", control: "keep" }),
+          homeBackupPendingAt: new Date(),
+        }
+      : stoppedComputer({ machine: "gone", control: "keep" }),
   });
   if (!cleared.count) return "stale";
   await recordComputerRunEnd(deps.prisma, computer, "gone");

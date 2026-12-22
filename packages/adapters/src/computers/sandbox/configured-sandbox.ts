@@ -30,6 +30,7 @@ import {
   computerProviderDescriptor,
   computerProviderRegistry,
 } from "../computer-provider-registry.js";
+import { ComputerRecoveryRequiredError } from "../computer-recovery.js";
 import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
 import type { ComputerGrant } from "../sign-in/computer-sign-in.js";
 import { SandboxConnectionRequiredError, sandboxNotFoundError } from "./sandbox-errors.js";
@@ -608,6 +609,7 @@ export class ConfiguredSandbox implements SandboxProvider {
       request.providerKind === expectedKind && (created ?? own) === own
         ? request.providerRef
         : undefined;
+    if (request.resumeOnly && !providerRef) throw new ComputerRecoveryRequiredError();
     const ref = await target.provision({ ...request, providerRef }, context);
     this.rememberOwnConnection(`${request.botId}:${ref.kind}:${ref.providerRef}`, own);
     return own ? { ...ref, ownConnection: true } : ref;

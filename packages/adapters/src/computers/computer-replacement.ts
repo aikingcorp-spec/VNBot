@@ -22,7 +22,11 @@ import {
   hasForeignExecutionLease,
   isAbandonedLifecycleClaim,
 } from "./computer-execution-lease.js";
-import { failedReplacementState } from "./computer-recovery.js";
+import {
+  ComputerRecoveryRequiredError,
+  failedReplacementState,
+  needsOriginalDisk,
+} from "./computer-recovery.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
 import { isSandboxGoneError } from "./sandbox/sandbox-errors.js";
 import {
@@ -314,6 +318,8 @@ export async function retireComputer(
           },
         );
       } catch (error) {
+        if (mode === "update" && isSandboxGoneError(error) && needsOriginalDisk(existing))
+          throw new ComputerRecoveryRequiredError();
         // A gone sandbox has nothing left to checkpoint; the replacement restores
         // the last recorded revision instead of failing the whole replacement.
         if (exported || (!isSandboxGoneError(error) && mode !== "recover")) throw error;

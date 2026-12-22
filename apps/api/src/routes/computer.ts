@@ -304,6 +304,7 @@ export function computerRoutes(ctx: RouterContext) {
         try {
           let paused = bot.computer.state === "stopped" || bot.computer.state === "suspended";
           let gone = false;
+          let saved = false;
           if (bot.computer.providerRef) {
             const ctx = computerContext(context.actor, bot.id, "stop");
             const ref = toComputerRef(bot.computer);
@@ -315,7 +316,8 @@ export function computerRoutes(ctx: RouterContext) {
                 await deps.sandbox.stop(ref, ctx);
               } else {
                 paused =
-                  (await checkpointAndStopComputer(deps, bot.computer, ref, ctx, () => {
+                  (await checkpointAndStopComputer(deps, bot.computer, ref, ctx, (checkpointed) => {
+                    saved = checkpointed;
                     stopping = true;
                   })) === "gone";
               }
@@ -325,6 +327,7 @@ export function computerRoutes(ctx: RouterContext) {
               gone = true;
             }
           }
+          const { tracksHomeBackup } = sandboxKindCapabilities(bot.computer.kind);
           const stopped = await deps.prisma.computer.updateMany({
             where: {
               id: bot.computer.id,
@@ -332,13 +335,21 @@ export function computerRoutes(ctx: RouterContext) {
               providerRef: bot.computer.providerRef,
               kind: bot.computer.kind,
             },
-            data:
-              paused && !gone && bot.computer.providerRef
+            data: {
+              ...(paused && !gone && bot.computer.providerRef
                 ? {
                     ...stoppedComputer({ machine: "kept", control: "keep" }),
                     ...controlAfterPause(controlLeaseId),
                   }
-                : stoppedComputer({ machine: gone ? "gone" : "kept", control: "release" }),
+                : stoppedComputer({
+                    machine: gone && (!tracksHomeBackup || saved) ? "gone" : "kept",
+                    control: "release",
+                  })),
+              ...(tracksHomeBackup &&
+                bot.computer.state === "running" && {
+                  homeBackupPendingAt: saved ? null : new Date(),
+                }),
+            },
           });
           if (stopped.count !== 1) return computerStatus(deps, context.actor, input.botId);
           await recordComputerRunEnd(

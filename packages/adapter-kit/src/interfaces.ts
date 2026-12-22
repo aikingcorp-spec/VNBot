@@ -161,6 +161,8 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
        * reports it gone instead, so the newer save wins.
        */
       savedAt?: Date;
+      /** Never create a replacement when the original disk has uncheckpointed work. */
+      resumeOnly?: boolean;
       /**
        * The size to start at. A computer already running keeps its size; without one, a stopped
        * computer resumes at its current size and a new one starts at the standard size. A size
