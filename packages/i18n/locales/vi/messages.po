@@ -10766,6 +10766,10 @@ msgstr "Đang gọi · {clock}"
 msgid "In cart"
 msgstr "Trong giỏ hàng"
 
+#: apps/web/src/components/pages/PageViewHost.tsx
+msgid "In chat"
+msgstr "Trong hội thoại"
+
 #: apps/mobile/lib/board/board.ts
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
@@ -10777,6 +10781,10 @@ msgstr "Đang thực hiện"
 #: apps/web/src/pages/space/ticket-status.ts
 msgid "In review"
 msgstr "Đang xét duyệt"
+
+#: apps/web/src/components/pages/PageViewHost.tsx
+msgid "In sidebar"
+msgstr "Trong thanh bên"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "In stock"
@@ -14913,6 +14921,10 @@ msgstr "Ghim"
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Pin message"
 msgstr "Ghim tin nhắn"
+
+#: apps/web/src/components/pages/PageViewHost.tsx
+msgid "Pin page"
+msgstr "Ghim trang"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx

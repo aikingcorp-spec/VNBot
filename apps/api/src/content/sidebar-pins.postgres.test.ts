@@ -10,7 +10,7 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getPageSummary, pinPage } from "./pages.js";
+import { getPageSummary, listChatPagePins, pinPage } from "./pages.js";
 import {
   listSidebarPins,
   pinSidebarPage,
@@ -90,6 +90,43 @@ describe.skipIf(!enabled)("sidebar pins (PostgreSQL)", () => {
       select: { id: true, title: true },
     });
   }
+
+  it("keeps a page in either destination when the other is toggled", async () => {
+    const actor = actorFor(owner, "owner@rakazo.test");
+    const page = await createPage(owner, "Roadmap");
+    const bot = await system.bot.create({
+      data: { spaceId: owner.spaceId, userId: owner.userId, name: "Planner", color: "blue" },
+    });
+    await system.page.update({ where: { id: page.id }, data: { botId: bot.id } });
+    await runAsTenant({ spaceId: owner.spaceId, userId: owner.userId }, async () => {
+      const chat = () => listChatPagePins(prisma, actor, { botId: bot.id });
+      await pinPage(prisma, actor, page.id, true, undefined, "chat");
+      expect(await chat()).toEqual([page]);
+      expect(await listChatPagePins(prisma, actor, { botId: "another" })).toEqual([]);
+      expect(await listSidebarPins(prisma, actor)).toEqual([]);
+      // A client using the sidebar-only API still writes to the existing list.
+      await pinPage(prisma, actor, page.id, true);
+      const second = await createPage(owner, "Metrics");
+      const secondPin = await pinSidebarPage(prisma, actor, second.id);
+      const pagePin = (await listSidebarPins(prisma, actor)).find(
+        (entry) => entry.page?.id === page.id,
+      )!;
+      await reorderSidebarPins(prisma, actor, [secondPin.id, pagePin.id]);
+      expect(await getPageSummary(prisma, actor, page.id)).toMatchObject({
+        pinned: true,
+        chatPinned: true,
+      });
+      await unpinSidebarPage(prisma, actor, page.id);
+      expect(await chat()).toEqual([page]);
+      await pinPage(prisma, actor, page.id, true);
+      await pinPage(prisma, actor, page.id, false, undefined, "chat");
+      expect(await chat()).toEqual([]);
+      expect((await listSidebarPins(prisma, actor)).map((entry) => entry.page?.title)).toEqual([
+        "Metrics",
+        "Roadmap",
+      ]);
+    });
+  });
 
   it("pins, reorders, unpins, keeps the page summary in step, and signals pins changes", async () => {
     const actor = actorFor(owner, "owner@rakazo.test");

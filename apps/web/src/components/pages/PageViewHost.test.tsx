@@ -38,6 +38,7 @@ vi.mock("../../lib/query/query", () => ({
       state: { queryOptions: () => ({ queryKey: ["state"], queryFn: async () => ({}) }) },
     },
     pages: {
+      chatPins: { key: () => ["chatPins"] },
       list: { key: () => ["pages"] },
       get: {
         queryKey: () => ["page"],
