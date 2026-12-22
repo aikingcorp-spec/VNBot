@@ -66,7 +66,7 @@ export function CompanyInvoiceForm({ order }: { order: BillingOrder }) {
       </summary>
       <form
         key={issued ? "issued" : "draft"}
-        className="mt-3 space-y-3"
+        className="mt-3 space-y-3 text-left"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
