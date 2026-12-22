@@ -226,6 +226,8 @@ export interface AgentRunRequest {
      * wrote it replays the turn from it, so the request starts as the earlier one did.
      */
     transcript?: string;
+    /** Groups a stored reply with its own published progress and settled approval cards. */
+    turn?: { runId: string; kind: "reply" | "progress" | "approval" };
   }>;
   currentTurnImages?: AgentInputImage[];
   /** A confirmed image belongs to this run, including a resumed waiting-input reply. */
