@@ -48,7 +48,7 @@ async function hasSavedRevision(home: AgentHomeStore, homeKey: string, revision:
   if (objectStore) return objectStore.hasSavedRevision(homeKey, revision);
   if (!(home instanceof LocalAgentHomeStore) || home instanceof RemoteDiskAgentHomeStore)
     return false;
-  if ((await home.localRevision(homeKey)) !== revision) return false;
+  if (!(await home.hasLocalRevision(homeKey, revision))) return false;
   const directory = await lstat(home.pathFor(homeKey)).catch((error) => {
     if (error.code === "ENOENT") return undefined;
     throw error;
@@ -73,9 +73,7 @@ function candidate(): Prisma.ComputerWhereInput {
   return {
     state: { in: ["stopped", "suspended"] },
     kind: {
-      in: sandboxKindsWhere(
-        (kind) => kind.tracksHomeBackup === true && !kind.runsOnUserMachine && !kind.perAccount,
-      ),
+      in: sandboxKindsWhere((kind) => kind.tracksHomeBackup === true && !kind.runsOnUserMachine),
     },
     providerRef: { not: null },
     ownConnection: false,

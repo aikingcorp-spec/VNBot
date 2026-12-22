@@ -52,6 +52,7 @@ function handlers(): BackgroundJobHandlers {
     "connection.hosted-sign-in-cleanup": vi.fn(async () => undefined),
     "connection.organization-cleanup": vi.fn(async () => undefined),
     "computer.machine-cleanup": vi.fn(async () => undefined),
+    "computer.idle-trial-cleanup": vi.fn(async () => undefined),
     "computer.member-cleanup": vi.fn(async () => undefined),
     "dev-sandbox.cleanup": vi.fn(async () => undefined),
     "dev-sandbox.machine-delete": vi.fn(async () => undefined),

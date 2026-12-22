@@ -481,7 +481,10 @@ export class LocalAgentHomeStore implements AgentHomeStore {
     return revision;
   }
 
-  async localRevision(botId: string): Promise<string | undefined> {
+  async hasLocalRevision(botId: string, revision: string): Promise<boolean> {
+    return (await this.localRevision(botId)) === revision;
+  }
+  protected async localRevision(botId: string): Promise<string | undefined> {
     return readTextFile(this.revisionFile(botId), "utf8").catch((error: unknown) => {
       if (isMissing(error)) return undefined;
       throw error;
