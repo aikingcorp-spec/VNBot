@@ -141,14 +141,14 @@ describe("CreateBotDialog", () => {
     },
   );
 
-  it.each(["Nón", "Bánh chưng", "Áo dài", "Khăn rằn", "Sen"])(
+  it.each(["Nón", "Bánh chưng", "Áo dài", "Khăn rằn", "Sen", "Sương", "Lồng đèn", "Tre"])(
     "sends the %s mascot and selected colour without an organic family",
     async (label) => {
       const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
       await render(onCreate);
       expect(document.querySelectorAll('[role="tab"]')).toHaveLength(0);
       const choices = [...document.querySelectorAll('[data-testid^="vnbot-shape-"]')];
-      expect(choices).toHaveLength(5);
+      expect(choices).toHaveLength(8);
       const index = choices.indexOf(button(label));
       await click(button(label));
       await click(button("Color #10B981"));

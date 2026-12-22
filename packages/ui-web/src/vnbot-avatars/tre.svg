@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" class="vnbot-icon vnbot-tre">
+  <defs>
+    <symbol id="eye" viewBox="0 0 12 22"><rect width="12" height="22" rx="6" fill="#000"/></symbol>
+  </defs>
+  <ellipse id="shadow" cx="128" cy="216" rx="66" ry="7" fill="#000" fill-opacity=".08"/>
+  <g id="body">
+    <g id="feet" fill="var(--body,#F2B705)"><rect x="86" y="196" width="30" height="20" rx="10"/><rect x="140" y="196" width="30" height="20" rx="10"/>
+      <rect x="86" y="196" width="30" height="20" rx="10" fill="#000" fill-opacity=".14"/><rect x="140" y="196" width="30" height="20" rx="10" fill="#000" fill-opacity=".14"/></g>
+    <path fill="var(--body,#F2B705)" d="M128 68 C164 68 196 120 196 162 C196 194 172 206 128 206 C84 206 60 194 60 162 C60 120 92 68 128 68 Z"/>
+  </g>
+  <g id="acc-tre-shoot" class="vnbot-sway" style="transform-origin:146px 76px">
+    <path d="M140 78 L145 48 L157 50 L152 80 Q145 84 140 78 Z" fill="#7FA650" stroke="#4F7634" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M142 64 L155 66" stroke="#4F7634" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M150 50 C132 46 124 30 128 14 C146 18 156 32 150 50 Z" fill="#6E9B4A" stroke="#4F7634" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M151 50 C156 32 174 22 196 26 C190 46 172 56 151 50 Z" fill="#7FA650" stroke="#4F7634" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+  <g id="eyes"><use href="#eye" xlink:href="#eye" x="104" y="134" width="12" height="22"/><use href="#eye" xlink:href="#eye" x="140" y="134" width="12" height="22"/></g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" class="vnbot-icon vnbot-suong">
+  <defs>
+    <symbol id="eye" viewBox="0 0 12 22"><rect width="12" height="22" rx="6" fill="#000"/></symbol>
+  </defs>
+  <ellipse id="shadow" cx="128" cy="216" rx="70" ry="7" fill="#000" fill-opacity=".08"/>
+  <g id="body">
+    <g id="feet" fill="var(--body,#A9C8EC)"><rect x="84" y="196" width="30" height="20" rx="10"/><rect x="142" y="196" width="30" height="20" rx="10"/>
+      <rect x="84" y="196" width="30" height="20" rx="10" fill="#000" fill-opacity=".14"/><rect x="142" y="196" width="30" height="20" rx="10" fill="#000" fill-opacity=".14"/></g>
+    <path fill="var(--body,#A9C8EC)" d="M128 46 C134 82 200 108 200 158 C200 192 172 206 128 206 C84 206 56 192 56 158 C56 108 122 82 128 46 Z"/>
+  </g>
+  <path d="M85 126 C90 118 97 111 105 105" fill="none" stroke="#FFF" stroke-opacity=".45" stroke-width="9" stroke-linecap="round"/>
+  <g id="acc-suong-leaf" class="vnbot-sway" style="transform-origin:128px 58px">
+    <path d="M127 60 C126 34 150 18 188 24 C184 54 156 70 127 60 Z" fill="#6E9B4A" stroke="#4F7634" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M129 58 C144 50 158 40 174 31" fill="none" stroke="#4F7634" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g id="eyes"><use href="#eye" xlink:href="#eye" x="104" y="140" width="12" height="22"/><use href="#eye" xlink:href="#eye" x="140" y="140" width="12" height="22"/></g>
+</svg>
