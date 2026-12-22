@@ -17,6 +17,7 @@ const selected = vi.hoisted(() => ({
 // The global client follows the space another tab selected last.
 vi.mock("../../lib/query/rpc", () => ({
   rpc: { billing: selected },
+  rpcForSpace: () => client,
   clearSpaceSelection: () => undefined,
 }));
 vi.mock("../../components/account/AccountMenu", () => ({ AccountMenu: () => null }));
@@ -88,7 +89,7 @@ async function renderPaywall(status: Record<string, unknown>) {
   document.body.append(container);
   const root = createRoot(container);
   await act(async () => {
-    root.render(<PaywallPage status={status as never} client={client} />);
+    root.render(<PaywallPage spaceId="space-a" status={status as never} client={client} />);
   });
   return {
     container,

@@ -8,9 +8,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const billing = vi.hoisted(() => ({
+  status: vi.fn(),
+  requestTrialCode: vi.fn(),
+  verifyTrialCode: vi.fn(),
   benefits: vi.fn(async () => ({ offers: [] })),
   demoQuote: vi.fn(),
   createDemoOrder: vi.fn(),
@@ -22,13 +26,20 @@ const billing = vi.hoisted(() => ({
 }));
 const accountMenuDisabled: Array<boolean> = vi.hoisted(() => []);
 
+const space = vi.hoisted(() => ({ selected: null as string | null }));
+vi.mock("../../lib/auth/auth-capabilities", () => ({
+  fetchAuthCapabilities: async () => ({ billing: true }),
+}));
+vi.mock("../../lib/bootstrap", () => ({ peekInitialBootstrap: () => undefined }));
+vi.mock("../../pages/auth/Auth", () => ({ AuthFrame: () => null, submitClass: "" }));
 vi.mock("../../lib/query/rpc", () => {
   const rpc = { billing, bots: { list: async () => [] } };
   return {
-    rpc,
-    rpcForSpace: () => rpc,
-    createSpaceRpc: () => rpc,
-    selectedSpaceId: () => null,
+    rpc: { ...rpc, me: async () => ({ billingEnabled: true, spaceId: "space-a" }) },
+    rpcForSpace: (id: string) => (id === "space-a" ? rpc : { billing: {} }),
+    createSpaceRpc: () => ({ ...rpc }),
+    selectedSpaceId: () => space.selected,
+    SPACE_SELECTED_EVENT: "rakazo:space-selected",
     clearSpaceSelection: () => undefined,
   };
 });
@@ -90,6 +101,7 @@ vi.mock("@rakazo/ui-web", async () => {
 });
 
 import { CreditChoice } from "./CreditChoice";
+import { SubscriptionGate } from "./SubscriptionGate";
 
 i18n.activate("en");
 
@@ -142,11 +154,79 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  space.selected = null;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   accountMenuDisabled.length = 0;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
+});
+
+async function openTrial() {
+  space.selected = "space-a";
+  billing.status.mockResolvedValue({
+    ...status,
+    funding: "byok",
+    access: false,
+    prepaid: true,
+    phoneTrialRequired: true,
+    trialAvailable: true,
+    creditPurchasesEnabled: false,
+    byokTiers: [
+      { tier: "standard", name: "Starter", monthlyPriceCents: 1000, computerSize: "standard" },
+    ],
+  });
+  billing.requestTrialCode.mockResolvedValue({ resendAfterSeconds: 60 });
+  billing.verifyTrialCode.mockResolvedValue({ ok: true });
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  await settle(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SubscriptionGate fallback={null}>app</SubscriptionGate>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  const start = '[data-testid="phone-trial-banner"] button';
+  await vi.waitFor(async () => {
+    await act(flush);
+    expect(container.querySelector(start)).not.toBeNull();
+  });
+  await settle(() => container.querySelector<HTMLButtonElement>(start)!.click());
+  return {
+    async submit(value: string) {
+      const input = container.querySelector("input")!;
+      await settle(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await settle(() => input.form!.requestSubmit());
+    },
+    close() {
+      act(() => root.unmount());
+      container.remove();
+    },
+  };
+}
+
+it("requests and verifies the trial for the displayed Space when another tab changes selection", async () => {
+  const trial = await openTrial();
+  try {
+    space.selected = "space-b";
+    await trial.submit("0912345678");
+    expect(billing.requestTrialCode).toHaveBeenCalledWith({ phone: "0912345678" });
+    space.selected = "space-c";
+    await trial.submit("654321");
+    expect(billing.verifyTrialCode).toHaveBeenCalledWith({ phone: "0912345678", code: "654321" });
+  } finally {
+    trial.close();
+  }
 });
 
 it.each([
