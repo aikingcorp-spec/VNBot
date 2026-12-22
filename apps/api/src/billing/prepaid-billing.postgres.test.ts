@@ -16,6 +16,7 @@ import type { Actor } from "@rakazo/contracts";
 import { BillingStatusSchema } from "@rakazo/contracts";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
   applyPrepaidOrderPeriod,
@@ -40,6 +41,7 @@ import { companyInvoiceIssued, companyInvoiceList } from "../cli/admin/company-i
 import { actSignedRemoteHost } from "../remote-registry-server.js";
 import { createBillingService } from "./billing.js";
 import { demoPioneer, simulateDemoOrder } from "./demo-launch.js";
+import { markInvoiceIssued, saveInvoiceDetails } from "./invoice-details.js";
 import { hasFoundingPlace, prepaidStorageLimits } from "./prepaid-pricing.js";
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
@@ -1045,11 +1047,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
-  it("ties VAT to the paid order and returns only its request status", async () => {
+  it("prefills renewals and lets billing managers edit VAT details until issue", async () => {
     const { actor } = await createTenant("vat-buyer");
     const other = await createTenant("vat-other");
     const order = await service.createOrder(actor, { tier: "pro", interval: "year" });
     const details = {
+      buyerName: "Synthetic Buyer",
+      phone: "0900000000",
       companyName: "Example",
       taxId: "0000000000-123",
       address: "Test address",
@@ -1059,20 +1063,20 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       service.requestCompanyInvoice(other.actor, { orderId: order.id, details }),
     ).rejects.toThrow();
     await service.requestCompanyInvoice(actor, { orderId: order.id, details });
-    await service.requestCompanyInvoice(actor, { orderId: order.id, details });
-    await expect(
-      service.requestCompanyInvoice(actor, {
-        orderId: order.id,
-        details: { ...details, email: "other@example.test" },
-      }),
-    ).rejects.toThrow();
+    const edited = { ...details, email: "other@example.test" };
+    await service.requestCompanyInvoice(actor, { orderId: order.id, details: edited });
+    await expect(service.getOrder(other.actor, order.id)).rejects.toThrow();
     expect(await service.getOrder(actor, order.id)).toMatchObject({
       companyInvoice: "requested",
+      invoiceDetails: edited,
       tier: "pro",
       interval: "year",
     });
-    expect(JSON.stringify(await service.getOrder(actor, order.id))).not.toContain(details.email);
+
     await sendWebhook(order.code, order.amount);
+    const renewal = await service.createOrder(actor, { tier: "pro", interval: "year" });
+    expect(await service.getOrder(actor, renewal.id)).toMatchObject({ invoiceDetails: edited });
+    expect(renewal.companyInvoice).toBeUndefined();
     const context = {
       prisma,
       pool: db.pool,
@@ -1082,11 +1086,66 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(list.text).toContain(order.code);
     expect(list.text).not.toContain(details.taxId);
     await companyInvoiceIssued.parse([order.code], { confirm: true })!(context);
-    expect(await service.getOrder(actor, order.id)).toMatchObject({ companyInvoice: "issued" });
+    await service.requestCompanyInvoice(actor, { orderId: renewal.id, details });
+    expect(await service.getOrder(actor, order.id)).toMatchObject({
+      companyInvoice: "issued",
+      invoiceIssuedAt: expect.any(String),
+      invoiceDetails: edited,
+    });
     await expect(
       service.requestCompanyInvoice(actor, { orderId: order.id, details }),
     ).rejects.toThrow();
     expect((await companyInvoiceList.parse([], {})!(context)).text).not.toContain(order.code);
+  });
+
+  it("preserves previous-release writes and serializes a paid edit with issuing", async () => {
+    const { actor, organizationId } = await createTenant("vat-lock");
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    const oldDetails = {
+      companyName: "Synthetic Organization",
+      address: "Example address",
+      taxId: "0000000000",
+      email: "old@example.test",
+    };
+    await prisma.$executeRaw`
+      INSERT INTO company_invoice_requests ("orderId", "companyName", "taxId", address, email)
+      VALUES (${order.id}, ${oldDetails.companyName}, ${oldDetails.taxId}, ${oldDetails.address}, ${oldDetails.email})`;
+    await sendWebhook(order.code, order.amount);
+    expect(await service.getOrder(actor, order.id)).toMatchObject({ invoiceDetails: oldDetails });
+
+    const locked = deferred<void>();
+    const release = deferred<void>();
+    const details = { ...oldDetails, buyerName: "Synthetic Buyer", phone: "0900000000" };
+    const save = saveInvoiceDetails(prisma, organizationId, order.id, details, async () => {
+      locked.resolve();
+      await release.promise;
+      return undefined;
+    });
+    await locked.promise;
+    const issue = markInvoiceIssued(prisma, order.code);
+    try {
+      await vi.waitFor(async () => {
+        const [waiting] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+          SELECT EXISTS (
+            SELECT 1 FROM pg_stat_activity
+            WHERE wait_event_type = 'Lock' AND query LIKE '%billing_orders%'
+              AND query LIKE '%FOR UPDATE%'
+          ) AS blocked`;
+        expect(waiting?.blocked).toBe(true);
+      });
+    } finally {
+      release.resolve();
+      await Promise.all([save, issue]);
+    }
+    expect(await service.getOrder(actor, order.id)).toMatchObject({
+      companyInvoice: "issued",
+      invoiceDetails: details,
+    });
+    await expect(
+      prisma.$executeRaw`INSERT INTO company_invoice_requests ("orderId", "companyName", "taxId", address, email)
+        VALUES (${order.id}, 'Synthetic Organization', '0000000000', 'Example address', 'old@example.test')
+        ON CONFLICT ("orderId") DO NOTHING`,
+    ).rejects.toThrow("Company invoice is already issued");
   });
 
   it("keeps a transfer with a wrong or missing recipient out of the order balance", async () => {

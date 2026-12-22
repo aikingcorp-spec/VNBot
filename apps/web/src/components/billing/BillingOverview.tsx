@@ -569,7 +569,14 @@ function InvoiceHistory({ invoices }: { invoices: readonly BillingInvoice[] | nu
               <li key={invoice.id} className="flex items-center gap-3 py-3 text-body">
                 <div className="min-w-0 flex-1">
                   <p className="tabular-nums">{date}</p>
-                  {invoice.number ? (
+                  {invoice.number && invoice.status === "paid" && invoice.receivedAmount != null ? (
+                    <a
+                      className="block truncate text-body-sm underline"
+                      href={`/billing/pay/${encodeURIComponent(invoice.id)}`}
+                    >
+                      {invoice.number}
+                    </a>
+                  ) : invoice.number ? (
                     <p className="truncate text-body-sm text-muted-foreground">{invoice.number}</p>
                   ) : null}
                 </div>

@@ -1,5 +1,6 @@
 import { vatBreakdown } from "@rakazo/contracts";
 import { runAsSystem } from "@rakazo/db";
+import { markInvoiceIssued } from "../../billing/invoice-details.js";
 import type { AdminCommand } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
 import { publishAdminBillingChange } from "./billing-provider.js";
@@ -62,15 +63,7 @@ export const companyInvoiceIssued: AdminCommand = {
     !code || rest.length || !flags.confirm
       ? null
       : async (context) => {
-          const [order] = await runAsSystem(
-            "mark company invoice issued",
-            () => context.prisma.$queryRaw<
-              { organizationId: string }[]
-            >`UPDATE company_invoice_requests i SET "issuedAt"=coalesce(i."issuedAt",CURRENT_TIMESTAMP)
-             FROM billing_orders o
-             WHERE o.id=i."orderId" AND o."orderCode"=${code} AND o.status='paid'
-             RETURNING o."organizationId"`,
-          );
+          const order = await markInvoiceIssued(context.prisma, code);
           if (!order)
             throw new AdminCommandError("Không tìm thấy đơn đã thanh toán có yêu cầu hóa đơn.");
           await publishAdminBillingChange(context, order.organizationId);
