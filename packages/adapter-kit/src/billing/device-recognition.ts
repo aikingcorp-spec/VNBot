@@ -1,5 +1,5 @@
 /** What the service says about one event a browser produced. */
-export interface DeviceRecognitionEvent {
+interface DeviceRecognitionEvent {
   /** The service's name for the physical device; absent when it recognized none. */
   deviceId?: string;
   /** From 0 to 1: how sure the service is that no other device shares this name. */
