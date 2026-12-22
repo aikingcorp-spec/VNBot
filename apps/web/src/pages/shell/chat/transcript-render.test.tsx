@@ -160,7 +160,7 @@ it("keeps search context between calls until the next activity or reply", () => 
     /Performing Web search\d+s/,
   );
   expect(container.textContent).not.toContain("private");
-  update({ type: "progress", payload: { activity: true, text: "Reading example.org" } });
+  update({ type: "progress", payload: { thinkingDelta: "Reading example.org" } });
   expect(container.textContent).not.toContain("Reading example.org");
   expect(container.textContent).toContain("Performing Web search");
   update({ type: "progress", payload: { delta: "Here are the results." } });

@@ -148,7 +148,7 @@ describe("current work from structured events", () => {
     ).toBe("failed");
   });
 
-  it("keeps the last recorded step when a private activity note has no tool id", () => {
+  it("does not treat an unstructured note as the current tool", () => {
     expect(
       currentWork(
         live([
@@ -157,7 +157,7 @@ describe("current work from structured events", () => {
         ]),
         false,
       ),
-    ).toEqual({ kind: "finished", label: "Shell" });
+    ).toEqual({ kind: "generic" });
   });
 });
 

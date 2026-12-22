@@ -47,6 +47,7 @@ export function currentWork(
     progress?.activity === true && progress.text.trim() ? progress.text.trim() : undefined;
   if (showDetail && activityText) return { kind: "detail", line: activityText };
   if (pending) return { kind: "tool", toolId: pending };
+  if (activityText) return { kind: "generic" };
   const steps = live.blocks.findLast((block) => block.kind === "steps");
   const step = steps?.kind === "steps" ? steps.steps.at(-1) : undefined;
   if (!step?.label.trim()) return { kind: "generic" };

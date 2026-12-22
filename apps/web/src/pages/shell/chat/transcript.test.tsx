@@ -471,7 +471,7 @@ it("does not turn an unstructured note into a tool status", () => {
     { kind: "progress", text: "Checking the totals.", activity: true },
   ];
   render(baseProps([progressMessage(blocks)]));
-  expect(statusText()).toContain("Finished Task");
+  expect(statusText()).toContain("Working");
   expect(statusText()).not.toContain("Checking the totals");
   expect(statusText()).not.toContain(COMMAND);
   render({ ...baseProps([progressMessage(blocks)]), showToolActivity: true });
