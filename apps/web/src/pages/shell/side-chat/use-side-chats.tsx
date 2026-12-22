@@ -51,7 +51,7 @@ export function useSideChats(
             onClick={() => show({ threadId, sideThreadId: chat.id })}
           >
             <Trans>Side chat</Trans>
-            <span className="truncate">{chat.question}</span>
+            <span className="truncate text-foreground">{chat.question}</span>
             <span aria-hidden>›</span>
           </Button>,
         );
