@@ -17,6 +17,7 @@ import { formatCredits } from "../../lib/billing/credits";
 import { invitedCode } from "../../lib/billing/referral";
 import { useCopyText } from "../../lib/copy-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
+import { SettingsGroup, SettingsRow } from "../settings/SettingsRows";
 
 type Invites = NonNullable<BillingStatus["friendInvites"]>;
 
@@ -27,22 +28,33 @@ export function FriendInvitesSummary({ invites }: { invites: Invites }) {
   const earned = formatCredits(invites.earnedCredits, i18n.locale || "vi");
   const { used, limit } = invites;
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-5">
-      <div className="space-y-1">
-        <h3 className="text-body">
-          <Trans>Mời bạn</Trans>
-        </h3>
-        <p className="text-body-sm text-muted-foreground tabular-nums">
-          <Trans>
-            Đã nhận {earned} credits · {used}/{limit} lượt mời
-          </Trans>
-        </p>
-      </div>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        {invites.url ? <Trans>Mời bạn</Trans> : <Trans>Xem</Trans>}
-      </Button>
+    <SettingsGroup>
+      <SettingsRow
+        label={<Trans>Mời bạn</Trans>}
+        description={<InviteTotals earned={earned} used={used} limit={limit} />}
+        control={
+          <Button variant="outline" onClick={() => setOpen(true)}>
+            {invites.url ? <Trans>Mời bạn</Trans> : <Trans>Xem</Trans>}
+          </Button>
+        }
+      />
       {open ? <FriendInvitesDialog invites={invites} onClose={() => setOpen(false)} /> : null}
-    </section>
+    </SettingsGroup>
+  );
+}
+
+function InviteTotals({ earned, used, limit }: { earned: string; used: number; limit: number }) {
+  return (
+    <span data-testid="friend-invites-total" className="flex flex-col tabular-nums">
+      <span>
+        <Trans>Đã nhận {earned} credits</Trans>
+      </span>
+      <span>
+        <Trans>
+          Đã dùng {used}/{limit} lượt mời
+        </Trans>
+      </span>
+    </span>
   );
 }
 
@@ -101,11 +113,7 @@ export function FriendInvitesDialog({
             </p>
           ) : null}
         </div>
-        <p className="text-body tabular-nums" data-testid="friend-invites-total">
-          <Trans>
-            Đã nhận {earned} credits · {used}/{limit} lượt mời
-          </Trans>
-        </p>
+        <InviteTotals earned={earned} used={used} limit={limit} />
         {url ? (
           <div className="flex gap-2">
             <Input

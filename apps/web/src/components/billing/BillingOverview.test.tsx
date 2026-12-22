@@ -482,7 +482,7 @@ it("sells only amounts on offer and opens the order it made", async () => {
 
 it("shows invite totals and takes a pasted invite link as the code", async () => {
   const { container, unmount } = await render(null, { ...creditStatus, friendInvites });
-  expect(container.textContent).toContain("Đã nhận 130 credits · 2/3 lượt mời");
+  expect(container.textContent).toContain("Đã nhận 130 creditsĐã dùng 2/3 lượt mời");
   await act(async () => button("Mời bạn").click());
   const dialog = document.body.querySelector('[role="dialog"]')!;
   expect(dialog.textContent).toContain("Bạn ấy mua gói Pro90 credits");

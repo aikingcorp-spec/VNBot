@@ -190,7 +190,9 @@ test("computer credits on the plan, power and pricing screens", async ({ page },
   await captureAll(page, testInfo, "credits-top-up");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Mời bạn", exact: true }).click();
-  await expect(page.getByTestId("friend-invites-total")).toContainText("Đã nhận 130 credits");
+  await expect(page.getByRole("dialog").getByTestId("friend-invites-total")).toContainText(
+    "Đã nhận 130 credits",
+  );
   await captureAll(page, testInfo, "credits-invites");
   await page.keyboard.press("Escape");
 
