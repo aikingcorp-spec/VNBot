@@ -3,6 +3,7 @@ import type { BotShareSnapshot } from "../bots/bot-share.js";
 import type { ComputerSize, DevSandboxSize, PaidComputerSize } from "../computers/computer.js";
 import { PaidComputerSizeSchema } from "../computers/computer.js";
 import { pricingShowcaseSchema } from "./commerce.js";
+import { SavedInvoiceDetailsSchema } from "./invoice-details.js";
 
 export const MODEL_CREDIT_AMOUNTS = [2000, 3000, 5000, 10000, 20000] as const;
 /** Amounts no longer offered that existing purchases and subscriptions may still carry. */
@@ -375,16 +376,6 @@ export const PREPAID_PLAN_WORTH_MORE = "PREPAID_PLAN_WORTH_MORE";
 export const BillingOrderStatusSchema = z.enum(["pending", "paid", "underpaid", "expired"]);
 export type BillingOrderStatus = z.infer<typeof BillingOrderStatusSchema>;
 
-export const CompanyInvoiceRequestSchema = z.object({
-  companyName: z.string().trim().min(1).max(200),
-  taxId: z
-    .string()
-    .trim()
-    .regex(/^\d{10}(?:-\d{3})?$/, "Nhập 10 chữ số, hoặc 10 chữ số và đuôi chi nhánh -XXX."),
-  address: z.string().trim().min(1).max(500),
-  email: z.email().max(254),
-});
-export type CompanyInvoiceRequest = z.infer<typeof CompanyInvoiceRequestSchema>;
 export const BillingOrderSchema = z.object({
   ...prepaidPriceTerms,
   id: z.string(),
@@ -411,6 +402,9 @@ export const BillingOrderSchema = z.object({
   /** Paying now ends the free trial that is running. */
   endsTrial: z.boolean().optional(),
   companyInvoice: z.enum(["requested", "issued"]).optional(),
+  /** This order's invoice details, or the organization's saved ones when it has none yet. */
+  invoiceDetails: SavedInvoiceDetailsSchema.optional(),
+  invoiceIssuedAt: z.string().optional(),
   payment: z.object({
     bankCode: z.string(),
     bankName: z.string(),

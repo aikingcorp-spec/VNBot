@@ -1089,13 +1089,48 @@ model DemoLaunchOrder {
 model CompanyInvoiceRequest {
   orderId     String       @id
   order       BillingOrder @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  buyerName   String?
+  /// Empty when the buyer is a person.
   companyName String
   taxId       String
   address     String
+  phone       String?
   email       String
   issuedAt    DateTime?
+  updatedAt   DateTime     @default(now())
 
   @@map("company_invoice_requests")
+}
+
+/// What accounting needs for a paid order. Database triggers fill it, and it has no relation to
+/// the organization, so deleting one keeps it.
+model BillingAccountingRecord {
+  orderId          String    @id
+  organizationId   String
+  orderCode        String
+  tier             String
+  interval         String
+  amountMinor      Int
+  receivedMinor    Int
+  currency         String
+  vatRatePercent   Int?
+  paidAt           DateTime
+  periodStartsAt   DateTime?
+  periodEndsAt     DateTime?
+  buyerName        String?
+  companyName      String?
+  taxId            String?
+  address          String?
+  phone            String?
+  email            String?
+  issuedAt         DateTime?
+  revision         Int       @default(0)
+  notifiedRevision Int?
+  erasedAt         DateTime?
+
+  @@index([orderCode])
+  @@index([issuedAt, paidAt])
+  @@map("billing_accounting_records")
 }
 
 /// Immutable idempotent ledger of verified inbound transfers received from a billing webhook.

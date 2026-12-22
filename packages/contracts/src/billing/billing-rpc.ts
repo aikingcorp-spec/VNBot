@@ -15,11 +15,11 @@ import {
   ByokIntervalSchema,
   ByokPlanQuoteSchema,
   ByokTierSchema,
-  CompanyInvoiceRequestSchema,
   HeldCreditAmountSchema,
   ModelCreditAmountSchema,
 } from "./billing.js";
 import { CommerceBenefitsSchema, DemoQuoteInputSchema, DemoQuoteSchema } from "./commerce.js";
+import { CompanyInvoiceRequestSchema } from "./invoice-details.js";
 import {
   PaymentWalletStatusSchema,
   SpendingLimitSchema,
@@ -151,7 +151,7 @@ export const billingRpc = {
     createOrder: oc
       .input(z.object({ tier: ByokTierSchema, interval: ByokIntervalSchema }))
       .output(BillingOrderSchema),
-    /** Request a company invoice for this organization’s prepaid order. */
+    /** Saves the VAT invoice details of this organization’s prepaid order until it is issued. */
     requestCompanyInvoice: oc
       .input(z.object({ orderId: Id, details: CompanyInvoiceRequestSchema }))
       .output(z.object({ ok: z.literal(true) })),
