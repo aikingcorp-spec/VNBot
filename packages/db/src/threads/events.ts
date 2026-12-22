@@ -61,7 +61,7 @@ import { followSpaceChanges, publishSpaceChange } from "../spaces/space-changes.
 import { SpaceDeletionInProgressError, spaceTakesWork } from "../spaces/spaces.js";
 import type { ChatAlerts } from "./chat-alerts.js";
 import { createChatAlerts } from "./chat-alerts.js";
-import { completedRunBlocks, pinRoutineReply } from "./completed-reply.js";
+import { completedRunBlocks, pinRoutineReplyFromRun } from "./completed-reply.js";
 import {
   followIncomingCallSignals,
   followThreadEvents,
@@ -952,13 +952,7 @@ async function finalizeRunOnce(
           : { clientNonce: partialReplyClientNonce(input.runId) }),
       });
       messageId = message.id;
-      if (
-        input.outcome === "completed" &&
-        writableRun?.trigger === "routine" &&
-        writableRun.routineId
-      ) {
-        await pinRoutineReply(tx, writableRun.routineId, writableRun.userId, input, message.id);
-      }
+      await pinRoutineReplyFromRun(tx, writableRun, input, message.id);
       const response = await appendEventInTransaction(tx, {
         spaceId: input.spaceId,
         threadId: input.threadId,

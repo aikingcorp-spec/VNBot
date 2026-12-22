@@ -42,3 +42,17 @@ export async function pinRoutineReply(
     data: { routineReplyMessageId: messageId, routineReplyIdentityId: identity.id },
   });
 }
+
+/** Pins a routine's own final reply for delivery before one-shot cleanup removes the routine. */
+export async function pinRoutineReplyFromRun(
+  tx: Prisma.TransactionClient,
+  run:
+    | { trigger?: string | undefined; routineId?: string | null | undefined; userId: string }
+    | undefined,
+  input: { outcome: string; spaceId: string; botId: string; runId: string },
+  messageId: string,
+) {
+  if (input.outcome !== "completed" || run?.trigger !== "routine" || !run.routineId) return;
+  // The routine still belongs to the same Space, bot and user when the run finishes.
+  await pinRoutineReply(tx, run.routineId, run.userId, input, messageId);
+}
