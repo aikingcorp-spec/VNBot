@@ -434,15 +434,28 @@ test.describe("touch message actions", () => {
       .filter({ has: botText })
       .first();
     const rail = row.getByTestId("message-hover-rail");
+    // Hidden until the message is tapped, then floating: no message moves.
+    await expect(rail).toHaveCSS("opacity", "0");
+    const gaps = () =>
+      page.getByTestId("transcript").evaluate((node) => {
+        const tops = [...node.querySelectorAll("[data-message-id]")].map(
+          (item) => item.getBoundingClientRect().top,
+        );
+        return tops.map((top) => Math.round(top - tops[0]!));
+      });
+    const before = await gaps();
+    await botText.tap();
     await expect(rail).toHaveCSS("opacity", "1");
+    expect(await gaps()).toEqual(before);
     await expect(rail.getByRole("button", { name: "Reply", exact: true })).toBeVisible();
     const botBubble = row.getByTestId("message-bot-bubble").first();
     const bubbleBox = await botBubble.boundingBox();
     const railBox = await rail.boundingBox();
     expect(bubbleBox).not.toBeNull();
     expect(railBox).not.toBeNull();
-    expect(railBox!.y).toBeGreaterThanOrEqual(bubbleBox!.y + bubbleBox!.height - 1);
-    expect(railBox!.x - bubbleBox!.x).toBeLessThan(8);
+    // Above its own bubble, so nothing in the message is covered.
+    expect(railBox!.y + railBox!.height).toBeLessThanOrEqual(bubbleBox!.y + 9);
+    expect(railBox!.x - bubbleBox!.x).toBeLessThan(12);
     await expectNoTouchSideGutter(row.getByTestId("message-bubble-frame"));
     await captureScreenshot(page, testInfo, "message-actions-touch-row");
     await rail.getByRole("button", { name: "React", exact: true }).tap();
@@ -471,7 +484,8 @@ test.describe("touch message actions", () => {
     // The row shows before the server stores the send and is then replaced; measure the stored one.
     await expectStoredSend(userRow);
     await expectNoTouchSideGutter(userRow.getByTestId("message-bubble-frame"));
-    await rail.scrollIntoViewIfNeeded();
+    await botText.scrollIntoViewIfNeeded();
+    await botText.tap();
     await rail.getByRole("button", { name: "Reply", exact: true }).tap();
     await expect(page.getByRole("button", { name: "Cancel reply" })).toBeVisible();
   });

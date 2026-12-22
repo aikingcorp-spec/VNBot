@@ -812,7 +812,7 @@ export const MessageView = memo(function MessageView({
             return (
               <div
                 key={i}
-                className="relative flex w-fit max-w-full justify-start [@media(hover:none)]:w-full [@media(hover:none)]:flex-wrap"
+                className="relative flex w-fit max-w-full justify-start [@media(hover:none)]:w-full"
               >
                 <div
                   data-testid="message-bot-bubble"

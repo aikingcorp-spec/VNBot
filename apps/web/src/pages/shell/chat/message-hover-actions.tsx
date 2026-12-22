@@ -156,7 +156,8 @@ function MessageActions({
 
   return (
     <MessageHoverMetadata
-      pinned={moreOpen || reactionsOpen || copied || Boolean(speech?.speaking)}
+      pinned={moreOpen || reactionsOpen || copied}
+      speaking={speech?.speaking}
       side={side}
     >
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings form styling the rail does not want */}
