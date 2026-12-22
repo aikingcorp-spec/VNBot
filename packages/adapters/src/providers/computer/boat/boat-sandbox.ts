@@ -270,11 +270,13 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     context: AdapterContext,
   ): Promise<ComputerRef> {
     const type = boatMachineType(request.size, request.trial);
+    // Only a trial runs Standard on the small machine; anything else reports what it runs on.
+    const trialSize = request.trial ? request.size : undefined;
     if (request.providerRef && request.providerKind === "boat") {
       try {
         const running = await this.lifecycle.ensureRunnable(request.providerRef, context.signal, {
           savedAt: request.savedAt,
-          requested: request.size,
+          requested: trialSize,
           type,
         });
         return { ...this.ref(request.providerRef, request.botId, false), ...running };
@@ -316,7 +318,7 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     }
     return {
       ...this.ref(created.sandbox.id, request.botId, true),
-      size: boatComputerSize(created.sandbox.type, request.size),
+      size: boatComputerSize(created.sandbox.type, trialSize),
     };
   }
 
@@ -508,6 +510,7 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
         return;
       }
       if (
+        computer.trial &&
         computer.startSize === "small" &&
         result.exitCode !== 0 &&
         boatResourceFailure(result.stderr) === "memory"

@@ -11,6 +11,7 @@ import {
   MEDIA_ALLOWANCE_CENTS,
   PREPAID_HOSTED_MEDIA,
   PREPAID_TRIAL_COMPUTER_CENTS,
+  prepaidComputerSizes,
   prepaidTierTerms,
   SPEECH_ALLOWANCE_PERCENT,
   TRIAL_SANDBOX_ALLOWANCE_CENTS,
@@ -491,24 +492,32 @@ async function lockComputerSlot(tx: Prisma.TransactionClient, computerId: string
   if (used >= limit) throw new ComputerConcurrencyLimitError();
 }
 
-/** The sizes an organization's plan lets its computers run at, smallest first. */
+/**
+ * The sizes an organization's plan lets its computers run at, smallest first. A computer on its
+ * owner's own provider account spends no prepaid allowance, so a plan's size choice skips it.
+ */
 export function allowedComputerSizes(
   organization: ComputerSizePlan,
   now = new Date(),
+  ownConnection = false,
 ): ComputerSize[] {
   const billing = organization?.billing;
   const status = effectiveBillingStatus(billing, now);
   if (billing?.prepaid && status === "trialing") return ["small"];
   const tier = computerTier(organization, now);
-  if (billing?.prepaid && (tier === "standard" || tier === "pro") && prepaidConfig())
-    return ["standard"];
+  if (billing?.prepaid && (tier === "standard" || tier === "pro")) {
+    const config = prepaidConfig();
+    if (config) return ownConnection ? ["standard"] : prepaidComputerSizes(config, tier);
+  }
   return computerSizesUpTo(tier ? BYOK_TIERS[tier].computerSize : "standard");
 }
 
 /** A stored size the plan no longer allows runs at the largest size it does allow. */
 export function effectiveComputerSize(stored: string, allowed: readonly ComputerSize[]) {
   const size = ComputerSizeSchema.catch("standard").parse(stored);
-  if (size === "small" && allowed.includes("standard")) return "standard";
+  // A small size left from a trial is not a paid plan's choice unless the plan offers it.
+  if (size === "small" && !allowed.includes("small") && allowed.includes("standard"))
+    return "standard";
   return allowed.includes(size) ? size : (allowed.at(-1) ?? "standard");
 }
 
@@ -525,15 +534,20 @@ function chosenComputerSize(computer: {
   return computer.spaceSize ?? computer.ownerSize ?? "standard";
 }
 
-/** The size and trial status the computer starts at next, within its organization's plan. */
+/**
+ * The size and trial status the computer starts at next, within its organization's plan. A start
+ * that knows which connection it will use passes it; otherwise the computer's row says.
+ */
 export async function planComputerStart(
   prisma: Pick<PrismaClient, "computer" | "user">,
   computerId: string,
+  ownConnection?: boolean,
 ): Promise<{ size: ComputerSize; trial: boolean; plan?: ComputerPlan; browser?: ComputerBrowser }> {
   const computer = await prisma.computer.findUnique({
     where: { id: computerId },
     select: {
       size: true,
+      ownConnection: true,
       userId: true,
       space: {
         select: {
@@ -565,7 +579,10 @@ export async function planComputerStart(
   const plan = trial ? "trial" : tier === "standard" || tier === "pro" ? tier : undefined;
   return {
     ...(browser ? { browser: ComputerBrowserSchema.safeParse(browser).data } : {}),
-    size: effectiveComputerSize(chosen, allowedComputerSizes(organization, now)),
+    size: effectiveComputerSize(
+      chosen,
+      allowedComputerSizes(organization, now, ownConnection ?? computer.ownConnection),
+    ),
     trial,
     plan,
   };

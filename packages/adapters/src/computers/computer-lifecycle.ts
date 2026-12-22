@@ -59,6 +59,7 @@ import type {
 } from "./computer-replacement.js";
 import { retireComputer } from "./computer-replacement.js";
 import { announceComputerStatus } from "./computer-status-events.js";
+import { computerStretch } from "./computer-stretch.js";
 import {
   ensureComputerWorkspaceLayout,
   removeDeletedBotWorkspaces,
@@ -219,11 +220,14 @@ export async function provisionComputer(
     }
   }
   const homePath = resolveAgentHomePath(deps.home, existing.homeKey, deps.dataDir ?? "./data");
-  const { size, trial, browser, plan } = await planComputerStart(deps.prisma, computerId);
-
   const startKind =
     (await deps.sandbox.provisionKind?.(existing.homeKey, context)) ?? existing.kind;
   const ownConnection = (await deps.sandbox.ownConnection?.(existing.homeKey, context)) ?? false;
+  const { size, trial, browser, plan } = await planComputerStart(
+    deps.prisma,
+    computerId,
+    existing.state === "running" ? existing.ownConnection : ownConnection,
+  );
   let allowance = await computerAllowance(deps, {
     ownConnection: existing.state === "running" ? existing.ownConnection : ownConnection,
     spaceId: existing.spaceId,
@@ -486,8 +490,7 @@ export async function provisionComputer(
         return await provisionAt(size, trial);
       } catch (error) {
         // A provider that cannot move the computer to the plan's size starts it at the size it has.
-        if (size === "small" || trial || !(error instanceof SandboxSizeUnavailableError))
-          throw error;
+        if (trial || !(error instanceof SandboxSizeUnavailableError)) throw error;
         log.warn("computer.size_unavailable", { size, reason: error.reason });
         return await provisionAt(undefined, false);
       } finally {
@@ -631,16 +634,10 @@ export async function provisionComputer(
       });
     }
     const activeControl = hasActiveComputerControl(existing);
-    // A reconnect to a computer that stayed up continues its stretch; any start begins one.
-    const continued =
-      existing.state === "running" && existing.runningSince && !ref.started && !replacement;
-    const runningSince = continued ? existing.runningSince! : new Date();
-    // Set the rate at the start of a stretch. If the provider cannot confirm size then, use
-    // Standard for that stretch. Reconnects preserve both the rate and the active-lifetime clock.
-    const usageSize =
-      ref.size ?? (sandboxKindCapabilities(ref.kind).sizedUsage ? "standard" : null);
-    const sizing =
-      !continued && usageSize ? { runningSize: usageSize, runningSizeSince: runningSince } : {};
+    const { runningSince, sizing } = computerStretch(existing, ref, {
+      replacement,
+      observedStopped,
+    });
     // Store the running machine and cancel its cleanup job atomically.
     const activated = await deps.prisma.$transaction(async (tx) => {
       // Another Space may have taken the slot while the provider outlived the boot claim.
@@ -786,6 +783,7 @@ export async function provisionComputer(
         endTeachingWithLease(deps, existing.spaceId, existing.controlLeaseId),
       );
     if (
+      trial &&
       size === "small" &&
       ((error instanceof SandboxSizeUnavailableError && error.reason === "too_small") ||
         (error instanceof SandboxUnresponsiveError && error.reason !== undefined))
