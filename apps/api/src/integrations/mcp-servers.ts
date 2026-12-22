@@ -39,14 +39,16 @@ import {
   mcpEndpointRequiresOAuthClient,
   mcpPresetLogo,
 } from "@rakazo/core";
-import type { McpServer as McpServerRow } from "@rakazo/db";
+import type { McpServer as McpServerRow, PrismaClient } from "@rakazo/db";
 import {
   assertMcpConnectionAllowed,
+  assertMcpServerAllowed,
   assertNameFreeWhereAvailable,
   assertPersonalToolAllowed,
   assertToolAllowed,
   lockManagedOrganization,
   managedOrganizationId,
+  mcpServerIn,
   OrganizationAdminRequiredError,
   organizationServerAt,
   Prisma,
@@ -742,4 +744,16 @@ export async function assertNotInOrganization(
 function isHostNotFound(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
   return code === "ENOTFOUND" || code === "ENODATA";
+}
+
+/** Finishing a sign-in. The role can be lost while the sign-in page is open, so it is read again. */
+export async function assertMcpSignInAllowed(prisma: PrismaClient, actor: Actor, serverId: string) {
+  await assertMcpServerAllowed(prisma, actor, serverId);
+  const server = await prisma.mcpServer.findFirst({
+    where: { id: serverId, ...mcpServerIn(actor) },
+    select: { organizationId: true },
+  });
+  if (!server?.organizationId) return;
+  if ((await managedOrganizationId(prisma, actor)) !== server.organizationId)
+    throw new OrganizationAdminRequiredError();
 }

@@ -464,6 +464,36 @@ describePostgres("Space policies (PostgreSQL)", () => {
     expect(saved.json.allowedTools).toEqual([`mcp:${own.id}`]);
   });
 
+  it("never names a shared server kept to other Spaces of the organization", async () => {
+    const { spaceId, organizationId, owner } = await team();
+    const server = (name: string, spaces: { organizationWide: boolean; spaceId?: string }) =>
+      system.mcpServer.create({
+        data: {
+          organizationId,
+          slug: name.toLowerCase(),
+          name,
+          transport: "streamable_http",
+          endpoint: "https://shared.example.test/mcp",
+          organizationWide: spaces.organizationWide,
+          ...(spaces.spaceId
+            ? { organizationSpaces: { create: { spaceId: spaces.spaceId } } }
+            : {}),
+        },
+      });
+    const everywhere = await server("Everywhere", { organizationWide: true });
+    const here = await server("Here", { organizationWide: false, spaceId });
+    const elsewhere = await server("Elsewhere", { organizationWide: false });
+    const { json } = await call(owner, "spacePolicy/get", {});
+    expect(JSON.stringify(json)).toContain("Everywhere");
+    expect(JSON.stringify(json)).toContain("Here");
+    expect(JSON.stringify(json)).not.toContain("Elsewhere");
+    const saved = await call(owner, "spacePolicy/save", {
+      ...strict,
+      allowedTools: [everywhere, here, elsewhere].map(({ id }) => `mcp:${id}`),
+    });
+    expect(saved.json.allowedTools).toEqual([`mcp:${everywhere.id}`, `mcp:${here.id}`]);
+  });
+
   it("restricts existing personal tools in the active organization even for a Space owner", async () => {
     const { spaceId, organizationId, owner, member } = await team();
     const config = {

@@ -261,4 +261,46 @@ describe.skipIf(!enabled)("MCP catalog connect (PostgreSQL, offline providers)",
       ).resolves.toEqual({ ok: true });
     }),
   );
+
+  it(
+    "refuses to finish a shared server sign-in once the person no longer manages it",
+    asActor(async () => {
+      const server = await runAsSystem("shared server fixture", () =>
+        prisma.mcpServer.create({
+          data: {
+            organizationId,
+            slug: "shared-tracker",
+            name: "Shared tracker",
+            transport: "streamable_http",
+            endpoint: "https://mcp.shared.example.test/mcp",
+          },
+        }),
+      );
+      const exchange = vi.fn();
+      vi.spyOn(mcpOAuth, "complete").mockImplementation(async (input) => {
+        await input.checkServer?.(server.id);
+        exchange();
+        return { serverId: server.id, revision: 1 };
+      });
+      const finish = () =>
+        client().mcp.oauth.complete({ sessionId: "session-1", state: "session-1", code: "code" });
+      const setRole = (role: string) =>
+        runAsSystem("change the role during a sign-in", () =>
+          prisma.member.updateMany({
+            where: { organizationId, userId: actor.userId },
+            data: { role },
+          }),
+        );
+
+      await expect(finish()).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(exchange).not.toHaveBeenCalled();
+      await setRole("admin");
+      try {
+        await expect(finish()).resolves.toEqual({ ok: true });
+        expect(exchange).toHaveBeenCalledOnce();
+      } finally {
+        await setRole("member");
+      }
+    }),
+  );
 });

@@ -19,7 +19,6 @@ import {
   assertEditableBotInSpace,
   assertMcpConnectionAllowed,
   assertMcpOrganizationPolicy,
-  assertMcpServerAllowed,
   assertNameFreeWhereAvailable,
   assertOwnsSpacesAllowing,
   assertThreadVisible,
@@ -64,6 +63,7 @@ import {
 import {
   assertMcpOAuthTemplates,
   assertMcpRemoteEndpoint,
+  assertMcpSignInAllowed,
   assertMcpStdioAdmin,
   assertMcpStdioCommand,
   assertNotInOrganization,
@@ -905,7 +905,7 @@ export function mcpRoutes(ctx: RouterContext) {
             ...input,
             spaceId: context.actor.spaceId,
             userId: context.actor.userId,
-            checkServer: (id) => assertMcpServerAllowed(deps.prisma, context.actor, id),
+            checkServer: (id) => assertMcpSignInAllowed(deps.prisma, context.actor, id),
             allowServer: (tx, id) => allowSignedInMcpServer(tx, context.actor, id),
           });
           // A dismissed, deleted or inaccessible card no longer authorizes an assignment.
