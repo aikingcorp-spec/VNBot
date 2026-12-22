@@ -485,7 +485,7 @@ describe("computer provisioning", () => {
     );
   });
 
-  it("reclaims a stale suspending computer after the wait times out", async () => {
+  it("reclaims a stale suspending computer after all 41 looks even with slow reads", async () => {
     const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-stale-suspend-reclaim-"));
     const observed = new Date("2024-01-01T00:00:00.000Z");
     const row = {
@@ -514,9 +514,14 @@ describe("computer provisioning", () => {
         return { count: 1 };
       },
     );
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     const prisma = transactional({
       computer: {
-        findUniqueOrThrow: vi.fn(async () => ({ ...row })),
+        findUniqueOrThrow: vi.fn(async () => {
+          now += 500;
+          return { ...row };
+        }),
         updateMany,
       },
       run: {
@@ -544,10 +549,12 @@ describe("computer provisioning", () => {
       const claim = updateMany.mock.calls[0]?.[0] as {
         where: { state?: string; updatedAt?: Date };
       };
+      expect(prisma.computer.findUniqueOrThrow).toHaveBeenCalledTimes(42);
       expect(claim.where.state).toBe("suspending");
       expect(claim.where.updatedAt).toEqual(observed);
       expect(row.state).toBe("running");
     } finally {
+      clock.mockRestore();
       vi.unstubAllGlobals();
       await rm(dataDir, { recursive: true, force: true });
     }

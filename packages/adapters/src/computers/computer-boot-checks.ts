@@ -83,7 +83,7 @@ export async function waitForComputerReady(
     },
     {
       intervalMs: BOOT_WAIT_MS,
-      timeoutMs: BOOT_WAIT_LOOKS * BOOT_WAIT_MS,
+      timeoutMs: Number.POSITIVE_INFINITY, // Only the look count limits slow database reads.
       signal: context.signal,
       onTimeout: read,
     },
