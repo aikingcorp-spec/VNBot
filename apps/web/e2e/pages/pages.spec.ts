@@ -169,7 +169,12 @@ test("a reader's ticks and notes stay on the page after it reopens", async ({ pa
   await expect(card).toHaveCount(1, { timeout: 30_000 });
   await card.getByRole("button", { name: `Open ${title}` }).click();
   const pageId = new URL(page.url()).searchParams.get("page")!;
-  let frame = pageFrame(page, title);
+  const frame = page
+    .getByTestId("page-view")
+    .locator(`iframe[title="${title}"]`)
+    .contentFrame()
+    .locator("iframe#preview")
+    .contentFrame();
   await frame.getByText("Boarding pass on phone").click();
   await frame.getByLabel("Anything else").fill("Adapter for EU plugs");
   await expect
@@ -177,7 +182,6 @@ test("a reader's ticks and notes stay on the page after it reopens", async ({ pa
     .toEqual({ documents: { "Boarding pass on phone": true }, notes: "Adapter for EU plugs" });
 
   await page.reload();
-  frame = pageFrame(page, title);
   await expect(frame.getByRole("checkbox", { name: "Boarding pass on phone" })).toBeChecked();
   await expect(frame.getByRole("checkbox", { name: "Travel insurance card" })).not.toBeChecked();
   await expect(frame.getByLabel("Anything else")).toHaveValue("Adapter for EU plugs");
