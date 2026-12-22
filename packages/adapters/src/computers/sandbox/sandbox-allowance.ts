@@ -59,7 +59,8 @@ export async function sandboxAllowance(
     0,
   );
   return {
-    limitMicros: (plan.limitCents * MICROS_PER_DOLLAR) / 100,
+    // Configured allowances may carry fractions of a cent; the ledger counts whole micros.
+    limitMicros: Math.round((plan.limitCents * MICROS_PER_DOLLAR) / 100),
     usedMicros: Math.round(usedMicros),
     resetsAt: plan.resetsAt,
     ...(plan.prepaidEndsAt && { prepaidEndsAt: plan.prepaidEndsAt }),

@@ -1,5 +1,5 @@
 import type { BillingByokCatalog } from "@rakazo/adapter-kit";
-import { BYOK_TIERS } from "@rakazo/contracts";
+import { BYOK_TIERS, creditBalance, wholeCredits } from "@rakazo/contracts";
 import type { PrepaidConfig } from "@rakazo/contracts/commerce";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig, prepaidPricingConfig } from "@rakazo/contracts/commerce-config.server";
@@ -36,6 +36,53 @@ export function prepaidStorageLimits() {
         pro: config.pro.storageGB * 1e9,
       }
     : undefined;
+}
+
+/**
+ * What a prepaid plan's status says about computer use: the raw cost for those who may see it,
+ * the share used, and where credits are configured the balance. Prepaid plans do not charge by
+ * themselves, so more credits arrive on their own only on a yearly plan's month or a paid period
+ * that has not started.
+ */
+export async function prepaidComputerUsage(
+  prisma: PrismaClient,
+  account: { organizationId: string; prepaid: boolean } | null,
+  config: PrepaidConfig | undefined,
+  allowance: { limitMicros: number; usedMicros: number; resetsAt: Date | null } | null,
+  showRawUsage: boolean | null,
+) {
+  if (!allowance) return {};
+  const { limitMicros, usedMicros, resetsAt } = allowance;
+  const usage = {
+    ...(showRawUsage && { computerUsageMicros: { used: usedMicros, limit: limitMicros } }),
+    ...(limitMicros > 0 && {
+      computerUsagePercent: Math.floor((usedMicros * 100) / limitMicros),
+    }),
+  };
+  const creditCents = account?.prepaid ? config?.creditCents : undefined;
+  if (!account || !creditCents) return usage;
+  const queued = resetsAt
+    ? null
+    : await runAsSystem("read a paid prepaid period that has not started", () =>
+        prisma.billingOrder.findFirst({
+          where: {
+            organizationId: account.organizationId,
+            status: "paid",
+            supersededAt: null,
+            periodStartsAt: { gt: new Date() },
+          },
+          orderBy: { periodStartsAt: "asc" },
+          select: { periodStartsAt: true },
+        }),
+      );
+  const arrivesAt = resetsAt ?? queued?.periodStartsAt;
+  return {
+    ...usage,
+    computerCredits: {
+      ...creditBalance(allowance, creditCents),
+      ...(arrivesAt && { arrivesAt: arrivesAt.toISOString() }),
+    },
+  };
 }
 
 type Store = Pick<Prisma.TransactionClient, "$queryRaw">;
@@ -119,6 +166,12 @@ export async function prepaidPricing(
     cloudPricing: {
       trialHours: config.trial.computerHours,
       trialStorageGB: config.trial.storageGB,
+      ...(config.creditCents && {
+        trialCredits: wholeCredits(
+          config.trial.computerAllowanceCents * 10_000,
+          config.creditCents,
+        ),
+      }),
       foundingEndsAt: available ? campaign.endsAt : undefined,
       foundingRemainingSlots: available ? places.remaining : undefined,
       foundingMonths: founding?.months,

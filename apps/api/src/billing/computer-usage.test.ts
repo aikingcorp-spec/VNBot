@@ -31,6 +31,7 @@ function sizes(warnings: unknown[]) {
   const organization = async () => ({ organizationId: "org-a", isOwner: true });
   return createComputerSizes({
     prisma,
+    sandbox: undefined,
     realtime: undefined,
     sizable: () => true,
     organization,

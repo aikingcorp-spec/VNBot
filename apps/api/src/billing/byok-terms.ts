@@ -11,6 +11,7 @@ import {
   prepaidTierTerms,
   SANDBOX_SIZE_HOURLY_COST_MICROS,
   sandboxAllowanceHours,
+  wholeCredits,
 } from "@rakazo/contracts";
 import type { PrepaidConfig } from "@rakazo/contracts/commerce";
 import type { BillingAccount } from "@rakazo/db";
@@ -113,6 +114,13 @@ export function byokTierOffers(
           memberLimit: plan.memberLimit,
           storageLimitBytes: cloud ? cloud.storageGB * 1e9 : plan.storageLimitBytes,
         }),
+        ...(cloud &&
+          config?.creditCents && {
+            computerCredits: wholeCredits(
+              cloud.computerAllowanceCents * 10_000,
+              config.creditCents,
+            ),
+          }),
         ...(sizeChoice ? { computerSizeChoice: true as const } : {}),
       },
     ];

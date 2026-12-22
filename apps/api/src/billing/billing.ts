@@ -97,7 +97,7 @@ import { changeMonthlyCreditAmount } from "./monthly-credits.js";
 import { createPartnerSales } from "./partner-sales.js";
 import { schedulePlanStartEmails } from "./plan-start-emails.js";
 import { createPrepaidBilling } from "./prepaid-billing.js";
-import { prepaidHourMicros, prepaidPricing } from "./prepaid-pricing.js";
+import { prepaidComputerUsage, prepaidHourMicros, prepaidPricing } from "./prepaid-pricing.js";
 import { createReferrals } from "./referrals.js";
 import { createSeatReconciliation } from "./seat-count.js";
 import { createStoreBilling, storeCheckoutOpen } from "./store-billing.js";
@@ -651,19 +651,7 @@ export function createBillingService(deps: {
           }),
           contactPlan: { name: "Business" as const, checkout: false as const, price: null },
           hostedMedia: PREPAID_HOSTED_MEDIA,
-          ...(computerAllowance && {
-            ...(showRawUsage && {
-              computerUsageMicros: {
-                used: computerAllowance.usedMicros,
-                limit: computerAllowance.limitMicros,
-              },
-            }),
-            ...(computerAllowance.limitMicros > 0 && {
-              computerUsagePercent: Math.floor(
-                (computerAllowance.usedMicros * 100) / computerAllowance.limitMicros,
-              ),
-            }),
-          }),
+          ...(await prepaidComputerUsage(prisma, account, config, computerAllowance, showRawUsage)),
         }),
         trialEndsAt: account?.trialEndsAt?.toISOString() ?? null,
         currentPeriodEndsAt: account?.currentPeriodEndsAt?.toISOString() ?? null,
@@ -816,6 +804,7 @@ export function createBillingService(deps: {
 
     ...createComputerSizes({
       prisma,
+      sandbox: deps.sandbox,
       realtime: deps.realtime,
       sizable: () => ownKeyPlans && supportsComputerSizing() === true,
       organization,

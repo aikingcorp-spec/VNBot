@@ -313,6 +313,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     run: () => Promise<void>,
     referralComputer: {
       referralComputerAllowanceCents?: number;
+      creditCents?: number;
       referralLimit?: number;
       startLimits?: Omit<TrialStartLimits, "device"> & {
         device?: { mode: "off" | "observe" | "enforce"; limit?: number };
@@ -326,6 +327,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       JSON.stringify({
         benefits: [],
         prepaid: {
+          creditCents: referralComputer.creditCents,
           trial: {
             days: 30,
             referralDays: 15,
@@ -753,7 +755,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     }));
 
   const referralPhones = Array.from(
-    { length: 23 },
+    { length: 25 },
     (_, i) => `+849100007${String(i).padStart(2, "0")}`,
   );
 
@@ -848,6 +850,33 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         expect((await sandboxAllowancePlan(prisma, inviter.organizationId))?.limitCents).toBe(64);
       },
       { referralLimit: 3, referralComputerAllowanceCents: 10 },
+    ));
+
+  it("shows the invite bonus as exactly the configured credits", () =>
+    withPricing(
+      async () => {
+        const owner = await createTenant("referral-credits");
+        const trial = await verifyTrial(owner.actor, referralPhones[23]!);
+        // 34 cents is 200 credits and 8.5 cents is 50.
+        expect(trial.prepaidTrialInvite?.extensionCredits).toBe(50);
+        expect(trial.prepaidTrialInvite?.extensionComputerPercent).toBeUndefined();
+        const code = new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+        const friend = await createTenant("referral-credits-friend");
+        await service.claimReferral(friend.actor, code);
+        await verifyTrial(friend.actor, referralPhones[24]!);
+        const sandbox = Object.assign(new FakeSandboxProvider(), { billsWhileRunning: () => true });
+        const metered = createBillingService({
+          prisma,
+          provider: sepay,
+          sandbox,
+          webOrigin: "https://app.vnbot.test",
+        });
+        expect((await metered.status(owner.actor)).computerCredits).toEqual({
+          left: 250,
+          total: 250,
+        });
+      },
+      { referralComputerAllowanceCents: 8.5, creditCents: 0.17 },
     ));
 
   it("defaults to one invite and adds only time with the old config", () =>

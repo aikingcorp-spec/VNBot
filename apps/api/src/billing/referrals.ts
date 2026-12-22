@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { BillingProvider } from "@rakazo/adapter-kit";
 import type { BillingStatus } from "@rakazo/contracts";
-import { BYOK_TIERS } from "@rakazo/contracts";
+import { BYOK_TIERS, wholeCredits } from "@rakazo/contracts";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { BillingAccount, Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -110,6 +110,9 @@ export function createReferrals(deps: {
         const used = prepaidTrialReferralCount(account);
         const limit = trial.referralLimit ?? 1;
         const extraCents = trial.referralComputerAllowanceCents;
+        const creditCents = prepaidConfig()?.creditCents;
+        const extraCredits =
+          extraCents && creditCents ? wholeCredits(extraCents * 10_000, creditCents) : 0;
         return {
           referral: null,
           prepaidTrialInvite: {
@@ -118,10 +121,12 @@ export function createReferrals(deps: {
             limit,
             extensionDays: trial.referralDays,
             // Rounded down, so the invite never promises more than the allowance it adds.
-            ...(extraCents && {
-              extensionComputerPercent:
-                Math.floor((100 * extraCents) / trial.computerAllowanceCents) || undefined,
-            }),
+            ...(extraCredits
+              ? { extensionCredits: extraCredits }
+              : extraCents && {
+                  extensionComputerPercent:
+                    Math.floor((100 * extraCents) / trial.computerAllowanceCents) || undefined,
+                }),
           },
         };
       }
