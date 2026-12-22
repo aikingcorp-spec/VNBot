@@ -21,10 +21,11 @@ const oversized = {
 
 function sizes(warnings: unknown[]) {
   const findMany = vi.fn(async ({ where }: { where: Record<string, unknown> }) =>
-    "backupSkippedReason" in where ? warnings : [{ size: "standard" }],
+    "AND" in where ? warnings : [{ size: "standard" }],
   );
   const prisma = {
     computer: { findMany },
+    spaceMember: { findUnique: async () => ({ role: "owner" }) },
     organization: { findUnique: async () => ({ billing: null }) },
     space: { findFirst: async () => ({ computerSize: null }) },
   } as unknown as PrismaClient;

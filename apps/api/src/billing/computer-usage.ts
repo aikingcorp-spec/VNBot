@@ -19,11 +19,13 @@ import {
   allowedComputerSizes,
   COMPUTER_SIZE_PLAN_SELECT,
   effectiveComputerSize,
+  isSpaceOwner,
   planComputerSize,
   publishOrganizationChange,
   runAsSystem,
   sandboxAllowancePlan,
   sandboxRunHoursByComputer,
+  visibleBotWhere,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { computerBackupWarning } from "../computers/computer-status.js";
@@ -205,47 +207,54 @@ async function saveSpaceComputerSize(
 }
 
 /** Size choices span Spaces, but the computers named with them stay in the active Space. */
-const visibleSizedComputers = ({ userId, spaceId }: Actor, scope: SettingsScope) => ({
-  spaceId,
-  space: { memberships: { some: { userId } } },
-  ...(scope === "account" && { userId }),
-  kind: { in: sizedKinds() },
-  OR: [
-    { scope: "team" },
-    { scope: "dedicated" },
-    {
-      scope: "member",
-      userId,
-      memberBot: { spaceId, archivedAt: null, conversationMode: "private" },
+async function visibleSizedComputers(prisma: PrismaClient, actor: Actor, scope: SettingsScope) {
+  const { userId, spaceId } = actor;
+  const visible = {
+    spaceId,
+    archivedAt: null,
+    ...visibleBotWhere(userId, await isSpaceOwner(prisma, actor)),
+  };
+  const bot = { id: true, name: true };
+  return prisma.computer.findMany({
+    where: {
+      spaceId,
+      space: { memberships: { some: { userId } } },
+      ...(scope === "account" && { userId }),
+      kind: { in: sizedKinds() },
+      OR: [
+        { scope: { in: ["team", "dedicated"] } },
+        { scope: "member", userId, memberBot: { ...visible, conversationMode: "private" } },
+      ],
+      AND: [
+        {
+          OR: [{ backupSkippedReason: { not: null } }, { state: "running", ownConnection: false }],
+        },
+      ],
     },
-  ],
-});
-
-/** The bot a computer is named and reached by. */
-const computerBots = (spaceId: string) =>
-  ({
-    bots: {
-      where: { spaceId, archivedAt: null, conversationMode: "shared" },
-      orderBy: { createdAt: "asc" },
-      take: 1,
-      select: { id: true, name: true },
-    },
-    memberBot: { select: { id: true, name: true } },
-  }) as const;
-
-async function visibleBackupWarnings(prisma: PrismaClient, actor: Actor, scope: SettingsScope) {
-  const computers = await prisma.computer.findMany({
-    where: { ...visibleSizedComputers(actor, scope), backupSkippedReason: { not: null } },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
       scope: true,
+      state: true,
+      ownConnection: true,
+      runningSize: true,
       backupSkippedReason: true,
       backupSkippedLimit: true,
       backupSkippedSize: true,
-      ...computerBots(actor.spaceId),
+      bots: {
+        where: { ...visible, conversationMode: "shared" },
+        orderBy: { createdAt: "asc" },
+        take: 1,
+        select: bot,
+      },
+      memberBot: { select: bot },
     },
   });
+}
+
+type VisibleComputers = Awaited<ReturnType<typeof visibleSizedComputers>>;
+
+function visibleBackupWarnings(computers: VisibleComputers) {
   return computers.flatMap((computer) => {
     const { backupWarning } = computerBackupWarning(computer);
     if (!backupWarning) return [];
@@ -258,14 +267,10 @@ async function visibleBackupWarnings(prisma: PrismaClient, actor: Actor, scope: 
 }
 
 /** Running computers that will start at another size, so restarting one applies it now. */
-async function pendingRestarts(prisma: PrismaClient, actor: Actor, scope: SettingsScope) {
-  const computers = await prisma.computer.findMany({
-    where: { ...visibleSizedComputers(actor, scope), state: "running", ownConnection: false },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, scope: true, runningSize: true, ...computerBots(actor.spaceId) },
-  });
+async function pendingRestarts(prisma: PrismaClient, computers: VisibleComputers) {
   const restarts = await Promise.all(
     computers.map(async (computer) => {
+      if (computer.state !== "running" || computer.ownConnection) return [];
       const running = ComputerSizeSchema.safeParse(computer.runningSize).data;
       const bot = computer.scope === "member" ? computer.memberBot : computer.bots[0];
       if (!running || !bot) return [];
@@ -292,8 +297,7 @@ async function creditPlan(prisma: PrismaClient, organizationId: string) {
 /** Power levels priced in credits, from the same rates the allowance is charged at. */
 async function creditChoice(
   { prisma, sandbox }: { prisma: PrismaClient; sandbox: SandboxProvider },
-  actor: Actor,
-  scope: SettingsScope,
+  computers: VisibleComputers,
   organizationId: string,
   available: ComputerSize[],
 ): Promise<ComputerSizeSetting["credits"] | null> {
@@ -322,7 +326,7 @@ async function creditChoice(
   return {
     left: creditBalance(allowance, creditCents).left,
     levels,
-    restarts: await pendingRestarts(prisma, actor, scope),
+    restarts: await pendingRestarts(prisma, computers),
   };
 }
 
@@ -357,15 +361,15 @@ export function createComputerSizes(deps: {
               readSpaceComputerSize(prisma, organizationId, actor.spaceId, isOwner),
             );
       if (!setting) return null;
-      const backupWarnings = await visibleBackupWarnings(prisma, actor, scope);
+      const computers = await visibleSizedComputers(prisma, actor, scope);
+      const backupWarnings = visibleBackupWarnings(computers);
       const shown = backupWarnings.length ? { ...setting, backupWarnings } : setting;
       if (!prepaidConfig()) return shown;
       const credits =
         sandbox &&
         (await creditChoice(
           { prisma, sandbox },
-          actor,
-          scope,
+          computers,
           (
             await organization(actor)
           ).organizationId,
