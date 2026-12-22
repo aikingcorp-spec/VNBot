@@ -1,4 +1,5 @@
 import { deviceRecognitionContentSecurity } from "@rakazo/adapters/device-recognition-settings";
+import { APP_CONTENT_SECURITY_POLICY } from "@rakazo/contracts/content-security-policy";
 import { getLogger } from "@rakazo/logging";
 import { describe, expect, it } from "vitest";
 import { webServerSettings } from "./preview-middleware.js";
@@ -19,17 +20,16 @@ describe("device check content security policy", () => {
   };
 
   it("changes nothing for a deployment without the settings", () => {
-    expect(policy({})).not.toContain(allowed.scriptSrc.join(" "));
-    expect(policy({})).not.toContain("worker-src");
+    expect(policy({})).toBe(APP_CONTENT_SECURITY_POLICY);
   });
 
   it("opens only the script host and the region's API beside the operator's own origins", () => {
-    const value = policy(configured);
+    const value = policy(configured).split("; ");
     expect(value).toContain(
-      `script-src 'self' https://cdn.example.com ${allowed.scriptSrc.join(" ")};`,
+      `script-src 'self' https://cdn.example.com ${allowed.scriptSrc.join(" ")}`,
     );
-    expect(value).toContain(`connect-src 'self' ${allowed.connectSrc.join(" ")};`);
-    expect(value).toContain(`worker-src 'self' ${allowed.workerSrc.join(" ")};`);
+    expect(value).toContain(`connect-src 'self' ${allowed.connectSrc.join(" ")}`);
+    expect(value).toContain(`worker-src 'self' ${allowed.workerSrc.join(" ")}`);
   });
 
   it("refuses to start on a partial setting", () => {

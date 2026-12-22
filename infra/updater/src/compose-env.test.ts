@@ -331,11 +331,20 @@ describe("api and worker environment allowlists", () => {
       ]) {
         expect(worker).not.toHaveProperty(key);
       }
-      // The web server needs these two to widen its policy, and never the secret.
+      const api = stackEnvironment(files, "api");
       const web = stackEnvironment(files, "web");
-      expect(web).toHaveProperty("DEVICE_RECOGNITION_PUBLIC_KEY");
-      expect(web).toHaveProperty("DEVICE_RECOGNITION_REGION");
-      expect(web).not.toHaveProperty("DEVICE_RECOGNITION_SECRET_KEY");
+      for (const key of ["DEVICE_RECOGNITION_PUBLIC_KEY", "DEVICE_RECOGNITION_REGION"]) {
+        expect(api).toHaveProperty(key);
+        expect(web).toHaveProperty(key);
+        expect(worker).not.toHaveProperty(key);
+      }
+      expect(api).toHaveProperty("DEVICE_RECOGNITION_SECRET_KEY");
+      for (const file of files) {
+        for (const [service, config] of Object.entries(loadServices(file))) {
+          if (service !== "api")
+            expect(config.environment ?? {}).not.toHaveProperty("DEVICE_RECOGNITION_SECRET_KEY");
+        }
+      }
       expect(stackEnvironment(files, "api").RAKAZO_UPDATER_TOKEN).toBe(
         files.includes("docker-compose.images.yml")
           ? // biome-ignore lint/suspicious/noTemplateCurlyInString: this is the literal Compose expression

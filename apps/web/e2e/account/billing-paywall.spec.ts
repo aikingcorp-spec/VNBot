@@ -1226,6 +1226,21 @@ for (const script of ["blocked", "served"] as const) {
   test(`the device check loads only at the phone step, and a ${script} script lets the trial finish`, async ({
     page,
   }) => {
+    let asked = 0;
+    let loaded = 0;
+    await page.route("**/rpc/billing/trialDeviceCheck", (route) => {
+      asked += 1;
+      return route.fulfill({ json: { json: { script: "/api/trial-device.js" } } });
+    });
+    await page.route("**/api/trial-device.js*", (route) => {
+      loaded += 1;
+      return script === "blocked"
+        ? route.abort("blockedbyclient")
+        : route.fulfill({
+            contentType: "text/javascript",
+            body: 'export default async () => async () => "synthetic-event";',
+          });
+    });
     await signup(page, `trial-device-${script}-${Date.now()}@example.test`, "password12", "Demo");
     await completeOnboarding(page);
     await page.route("**/api/auth/capabilities", async (route) => {
@@ -1242,21 +1257,6 @@ for (const script of ["blocked", "served"] as const) {
       byokTiers: tiers.slice(0, 2),
     });
     await page.route("**/rpc/billing/status", (route) => route.fulfill({ json: { json: status } }));
-    let asked = 0;
-    let loaded = 0;
-    await page.route("**/rpc/billing/trialDeviceCheck", (route) => {
-      asked += 1;
-      return route.fulfill({ json: { json: { script: "/api/trial-device.js" } } });
-    });
-    await page.route("**/api/trial-device.js*", (route) => {
-      loaded += 1;
-      return script === "blocked"
-        ? route.abort("blockedbyclient")
-        : route.fulfill({
-            contentType: "text/javascript",
-            body: 'export default async () => async () => "synthetic-event";',
-          });
-    });
     const sent: unknown[] = [];
     await page.route("**/rpc/billing/requestTrialCode", (route) => {
       sent.push(route.request().postDataJSON().json);
@@ -1282,6 +1282,7 @@ for (const script of ["blocked", "served"] as const) {
     await dialog.getByPlaceholder("000000").fill("123456");
     await dialog.locator("button[type=submit]").click();
     await expect(dialog).toHaveCount(0);
+    expect([asked, loaded]).toEqual([1, 1]);
 
     const event = script === "served" ? { deviceEvent: "synthetic-event" } : {};
     expect(sent).toEqual([

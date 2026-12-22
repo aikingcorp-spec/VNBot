@@ -80,22 +80,22 @@ export function PhoneTrialDialog({
   const secondsLeft = resendAt !== null ? Math.max(0, Math.ceil((resendAt - now) / 1000)) : 0;
 
   const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
-  // Loaded once the phone step is on screen, and nowhere else.
   const deviceCheck = useRef<ReturnType<typeof startTrialDeviceCheck>>(undefined);
   const deviceEvent = useRef<string>(undefined);
   useEffect(() => {
-    if (open && step === "phone") deviceCheck.current ??= startTrialDeviceCheck(client);
-  }, [open, step, client]);
-  const withDevice = <T extends object>(input: T) =>
-    deviceEvent.current ? { ...input, deviceEvent: deviceEvent.current } : input;
+    if (!open) return;
+    const lifetime = new AbortController();
+    deviceCheck.current = startTrialDeviceCheck(client, { open: lifetime.signal });
+    return () => lifetime.abort();
+  }, [open, client]);
   function waitForRetry(error: Error) {
     const seconds = retryAfterSeconds(error);
     if (seconds > 0) setRetryAt(Date.now() + seconds * 1000);
   }
   const verifySave = useSave({
-    save: async (input: { phone: string; code: string }) => {
-      deviceEvent.current ??= await deviceCheck.current?.();
-      return client.billing.verifyTrialCode(withDevice(input));
+    save: (input: { phone: string; code: string }, rpc) => {
+      const event = deviceEvent.current;
+      return rpc.billing.verifyTrialCode(event ? { ...input, deviceEvent: event } : input);
     },
     onFailed: waitForRetry,
     onSaved: () => {
@@ -105,13 +105,17 @@ export function PhoneTrialDialog({
   });
 
   const requestSave = useSave({
-    save: async (targetPhone: string) => {
-      // One event for each message; verifying its code sends the same one.
-      deviceEvent.current = await deviceCheck.current?.();
-      return client.billing.requestTrialCode(withDevice({ phone: targetPhone }));
+    save: async (targetPhone: string, rpc) => {
+      const event = await deviceCheck.current?.();
+      const input = { phone: targetPhone };
+      const result = await rpc.billing.requestTrialCode(
+        event ? { ...input, deviceEvent: event } : input,
+      );
+      return { result, event };
     },
     onFailed: waitForRetry,
-    onSaved: (result) => {
+    onSaved: ({ result, event }) => {
+      deviceEvent.current = event;
       setResendAt(Date.now() + result.resendAfterSeconds * 1000);
       setStep("code");
       setCode("");
