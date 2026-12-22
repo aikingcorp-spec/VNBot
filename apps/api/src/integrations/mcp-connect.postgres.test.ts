@@ -280,7 +280,7 @@ describe.skipIf(!enabled)("MCP catalog connect (PostgreSQL, offline providers)",
       vi.spyOn(mcpOAuth, "complete").mockImplementation(async (input) => {
         await input.checkServer?.(server.id);
         exchange();
-        return { serverId: server.id, revision: 1 };
+        return { serverId: server.id, revision: 1, botId: null };
       });
       const finish = () =>
         client().mcp.oauth.complete({ sessionId: "session-1", state: "session-1", code: "code" });
