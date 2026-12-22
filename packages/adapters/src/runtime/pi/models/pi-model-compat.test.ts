@@ -44,6 +44,13 @@ it.each([
 describe("provider compatibility boundaries", () => {
   it("keeps other providers unchanged", () => {
     const original = builtinModels();
+    const other = original.getProvider("mistral");
+    expect(other).toBeDefined();
+    expect(applyPiModelCompatibility(original).getProvider("mistral")).toBe(other);
+  });
+
+  it("preserves the provider once the catalog includes Opus 5.6", () => {
+    const original = applyPiModelCompatibility(builtinModels());
     const anthropic = original.getProvider("anthropic");
     expect(anthropic).toBeDefined();
     expect(applyPiModelCompatibility(original).getProvider("anthropic")).toBe(anthropic);

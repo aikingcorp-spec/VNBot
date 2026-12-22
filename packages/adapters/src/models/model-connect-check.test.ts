@@ -55,6 +55,23 @@ describe("connect-time model check", () => {
     });
   });
 
+  it("checks access to the selected Opus 5.6 model with a bounded tool request", async () => {
+    const id = "claude-opus-5-6";
+    const fetchImpl = rejection(403, {
+      type: "error",
+      error: { type: "permission_error", message: "You do not have access to this model." },
+    });
+    await expect(
+      verifyModelServesAgents({ provider: "anthropic", id, apiKey }, { fetch: fetchImpl }),
+    ).rejects.toThrow("denied access to this model");
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(requestBody(fetchImpl)).toMatchObject({
+      model: id,
+      max_tokens: 1024,
+      tools: expect.arrayContaining([expect.objectContaining({ name: "noop" })]),
+    });
+  });
+
   it.each([
     {
       name: "a request budget that cannot fit even the connection probe",

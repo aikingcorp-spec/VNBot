@@ -3,6 +3,23 @@ import { canonicalPiProviderId } from "@rakazo/contracts";
 
 /** Apply provider protocol capabilities before catalog and runtime selection. */
 export function applyPiModelCompatibility(models: MutableModels): MutableModels {
+  const anthropic = models.getProvider?.("anthropic");
+  if (anthropic) {
+    const current = anthropic.getModels();
+    const all = anthropic.getAllModels?.() ?? current;
+    const id = "claude-opus-5-6";
+    const base = current.find((model) => model.id === "claude-opus-5-5");
+    // Opus 5.6 shares 5.5's Messages settings, limits and standard rates.
+    // https://platform.claude.com/docs/en/models/overview
+    if (base && !all.some((model) => model.id === id)) {
+      const opus = { ...base, id, name: "Claude Opus 5.6" };
+      models.setProvider({
+        ...anthropic,
+        getModels: () => [...current, opus],
+        getAllModels: () => [...all, opus],
+      });
+    }
+  }
   // Prefer Pi's native entry once it ships. Keep each endpoint's own protocol and limits.
   for (const key of ["openai", "openai-codex"]) {
     const endpoint = models.getProvider?.(key);

@@ -5,6 +5,25 @@ import { modelsForRequest } from "../pi-runtime-models.js";
 import { listPiCatalog } from "./pi-models.js";
 
 describe("current model compatibility", () => {
+  it("offers Claude Opus 5.6 once and resolves its standard API rates and limits", () => {
+    const provider = "anthropic";
+    const id = "claude-opus-5-6";
+    const entries = listPiCatalog().filter(
+      (entry) => entry.provider === provider && entry.id === id,
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ images: true, recommended: false });
+    const models = modelsForRequest({ model: { provider, id } }, provider);
+    expect(models.getModel(provider, id)).toMatchObject({
+      id,
+      name: "Claude Opus 5.6",
+      api: "anthropic-messages",
+      contextWindow: 1_000_000,
+      maxTokens: 128_000,
+      cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+    });
+  });
+
   it.each([
     ["openai", "openai-responses", 1_050_000],
     ["openai-codex", "openai-codex-responses", 272_000],
