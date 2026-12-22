@@ -120,6 +120,8 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
       homeRevision: "empty",
       homeBackupPendingAt: null,
       backupSkippedReason: null,
+      homeDiskId: null,
+      homeDiskMountTokenId: null,
       ownConnection: false,
       maintenanceId: null,
       restorePending: false,
@@ -222,6 +224,9 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     ["backup pending", { homeBackupPendingAt: new Date() }],
     ["backup skipped", { backupSkippedReason: "limit" }],
     ["no revision", { homeRevision: "empty" }],
+    ["unknown checkpoint time", { homeRevisionAt: null }],
+    ["durable disk attached", { homeDiskId: "test-disk" }],
+    ["durable disk still mounted", { homeDiskMountTokenId: "test-mount" }],
     ["restore incomplete", { restorePending: true }],
     ["customer-owned provider", { ownConnection: true }],
     ["unknown use", { lastInteractionAt: null }],
@@ -257,6 +262,15 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
   it("keeps a computer while its running stretch is still open", async () => {
     await prisma.computerRun.updateMany({ where: { computerId }, data: { endedAt: null } });
     await assertKept();
+  });
+
+  it("keeps a computer with an update queued", async () => {
+    await prisma.computerUpdate.create({ data: { computerId, botId: identity.botId } });
+    try {
+      await assertKept();
+    } finally {
+      await prisma.computerUpdate.deleteMany({ where: { computerId } });
+    }
   });
 
   it.each(["running", "waiting_takeover"])("keeps a computer with a %s run", async (status) => {

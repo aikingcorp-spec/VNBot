@@ -15,6 +15,7 @@ export async function waitForComputerReady(
   const load = () => prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
   return pollUntil(
     async () => {
+      context.signal.throwIfAborted();
       const current = await load();
       if (current.state !== "booting" && current.state !== "suspending") return current;
     },
