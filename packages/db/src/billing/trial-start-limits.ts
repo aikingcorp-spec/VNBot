@@ -90,7 +90,7 @@ export async function checkTrialStart(
       const count = await tx.phoneTrialGrant.count({
         where:
           layer === "device"
-            ? { deviceKey: key, grantedAt }
+            ? { deviceKey: key }
             : {
                 networkKey: key,
                 networkExpiresAt: { gt: now },

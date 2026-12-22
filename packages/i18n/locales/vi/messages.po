@@ -22541,3 +22541,7 @@ msgstr "Tiết kiệm {savings} so với 12 tháng theo giá niêm yết"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Founding price for the first {months} months"
 msgstr "Giá Founding trong {months} tháng đầu"
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "A free trial has already been used here. Support reference: {reference}."
+msgstr "Máy hoặc mạng này đã dùng thử VNBot rồi. Bạn chọn gói để dùng tiếp, hoặc gửi mã {reference} cho hỗ trợ."

@@ -1206,7 +1206,7 @@ test("trial refusal shows a support reference and returns to plans", async ({ pa
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox").fill("0912345678");
   await dialog.locator("button[type=submit]").click();
-  await expect(dialog.getByRole("alert")).toContainText("Mã hỗ trợ: a1234567890bcd");
+  await expect(dialog.getByRole("alert")).toContainText("a1234567890bcd");
   await expect(dialog.getByRole("textbox")).toHaveCount(0);
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });

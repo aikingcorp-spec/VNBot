@@ -68,7 +68,7 @@ export function PhoneTrialDialog({
   client: RpcClient;
   onGranted: () => void;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -104,7 +104,6 @@ export function PhoneTrialDialog({
   });
 
   const reference = trialLimitReference(requestSave.error) ?? trialLimitReference(verifySave.error);
-  const vietnamese = i18n.locale === "vi";
   const pending = requestSave.pending || verifySave.pending;
   const unavailable =
     isBillingUnavailable(requestSave.error) || isBillingUnavailable(verifySave.error);
@@ -135,9 +134,7 @@ export function PhoneTrialDialog({
           <DialogDescription>
             {reference ? (
               <span role="alert">
-                {vietnamese
-                  ? `Lượt dùng thử miễn phí ở đây đã hết. Mã hỗ trợ: ${reference}.`
-                  : t`A free trial has already been used here. Support reference: ${reference}.`}
+                {t`A free trial has already been used here. Support reference: ${reference}.`}
               </span>
             ) : unavailable ? null : step === "phone" ? (
               <PhoneTrialTerms trialDays={trialDays} cloudPricing={cloudPricing} />
@@ -153,7 +150,7 @@ export function PhoneTrialDialog({
               variant="outline"
               render={<a href={VNBOT_SUPPORT_URL} target="_blank" rel="noreferrer" />}
             >
-              {vietnamese ? "Liên hệ hỗ trợ" : t`Contact support`}
+              {t`Contact support`}
             </Button>
             <Button
               onClick={() => {
@@ -162,7 +159,7 @@ export function PhoneTrialDialog({
                 onOpenChange(false);
               }}
             >
-              {vietnamese ? "Chọn gói" : t`Choose a plan`}
+              {t`Choose a plan`}
             </Button>
           </div>
         ) : unavailable ? null : step === "phone" ? (

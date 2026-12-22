@@ -1,13 +1,13 @@
 -- The new API can read both grant formats. Keep writing the legacy format during rollout.
 CREATE FUNCTION trial_grant_hashes_enabled() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
 
-CREATE OR REPLACE FUNCTION record_trial_email() RETURNS trigger LANGUAGE plpgsql AS $
+CREATE OR REPLACE FUNCTION record_trial_email() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT trial_grant_hashes_enabled() THEN
     SELECT trial_email_key(email) INTO NEW."normalizedEmail" FROM "user" WHERE id = NEW."userId";
   END IF;
   RETURN NEW;
-END $;
+END $$;
 
 ALTER TABLE phone_trial_grants
   ADD COLUMN "deviceKey" text,

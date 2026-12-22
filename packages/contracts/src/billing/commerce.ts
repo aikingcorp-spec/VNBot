@@ -76,6 +76,7 @@ const paid = resources.extend({
 });
 const trialLimitMode = z.enum(["off", "observe", "enforce"]);
 const TrialStartLimitsSchema = z.object({
+  /** How long a start counts against its network. A device counts for good. */
   windowDays: positive.max(365),
   device: z.object({ mode: trialLimitMode, limit: positive.optional() }).optional(),
   network: z

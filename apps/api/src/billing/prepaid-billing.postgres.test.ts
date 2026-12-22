@@ -1713,9 +1713,12 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
             .access,
         ).toBe(true);
 
-        const later = await createTenant("device-window-expired");
-        vi.setSystemTime(new Date(Date.now() + 2 * 86_400_000));
-        expect((await fixture.start(later.actor, undefined, fixture.browser())).access).toBe(true);
+        // Only a network frees up after the window; the same browser never gets a second trial.
+        const later = await createTenant("device-after-window");
+        vi.setSystemTime(new Date(Date.now() + 3 * 86_400_000));
+        await expect(
+          fixture.start(later.actor, undefined, fixture.browser()),
+        ).rejects.toMatchObject({ code: "TRIAL_START_LIMIT" });
       },
       { startLimits: { windowDays: 2, device: { mode: "enforce", limit: 1 } } },
     ));
