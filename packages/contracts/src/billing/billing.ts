@@ -46,6 +46,34 @@ export const SPEECH_ALLOWANCE_PERCENT = 20;
 /** What a paid plan may spend each month on hosted image and video generation, in cents. */
 export const MEDIA_ALLOWANCE_CENTS = 100;
 
+/**
+ * Prepaid plans show computer use in credits, derived from the cent ledger and never stored.
+ * `creditCents` is the cents behind one credit. Unrounded, for rates.
+ */
+export function creditsFromMicros(micros: number, creditCents: number): number {
+  return micros / Math.round(creditCents * 10_000);
+}
+
+/** Credits in an amount of the ledger, rounded down so no more is shown than is there. */
+export function wholeCredits(micros: number, creditCents: number): number {
+  // The ledger counts whole micros; rounding first keeps float error from costing a credit.
+  return Math.floor(Math.max(0, creditsFromMicros(Math.round(micros), creditCents)));
+}
+
+/**
+ * What is left of an allowance and what there was, in credits. Screens show these as they are, so
+ * a further balance, such as gifted or bought credits, is added here.
+ */
+export function creditBalance(
+  allowance: { limitMicros: number; usedMicros: number },
+  creditCents: number,
+) {
+  return {
+    left: wholeCredits(allowance.limitMicros - allowance.usedMicros, creditCents),
+    total: wholeCredits(allowance.limitMicros, creditCents),
+  };
+}
+
 /** Computer hours an allowance in cents buys. */
 export function sandboxAllowanceHours(
   allowanceCents: number,
@@ -245,6 +273,8 @@ export const BillingStatusSchema = z.object({
         annualPriceCents: z.number().int().positive().nullable(),
         computerSize: PaidComputerSizeSchema,
         computerHours: z.number().nonnegative(),
+        /** Credits each month, where the plan is shown in credits. */
+        computerCredits: z.number().int().nonnegative().optional(),
         hoursAtPlanSize: z.number().nonnegative().optional(),
         memberLimit: z.number().int().positive().optional(),
         storageLimitBytes: z.number().nonnegative().nullable().optional(),
@@ -284,6 +314,15 @@ export const BillingStatusSchema = z.object({
   memberUsagePercent: z.number().nonnegative().optional(),
   computerUsagePercent: z.number().nonnegative().optional(),
   computerUsageMicros: z.object({ used: z.number(), limit: z.number() }).optional(),
+  /** This period's computer use in credits, where the deployment shows credits. */
+  computerCredits: z
+    .object({
+      left: z.number().int().nonnegative(),
+      total: z.number().int().nonnegative(),
+      /** When the next credits arrive without the customer doing anything more. */
+      arrivesAt: z.iso.datetime().optional(),
+    })
+    .optional(),
   hostedMedia: z
     .object({
       status: z.literal("coming_soon"),
@@ -329,6 +368,7 @@ export const BillingStatusSchema = z.object({
       limit: z.number().int().positive(),
       extensionDays: z.number().int().positive(),
       extensionComputerPercent: z.number().positive().optional(),
+      extensionCredits: z.number().int().positive().optional(),
     })
     .optional(),
   /** True when the deployment uses prepaid bank-transfer billing (no auto-renew). */
@@ -337,6 +377,7 @@ export const BillingStatusSchema = z.object({
     .object({
       trialHours: z.number().positive(),
       trialStorageGB: z.number().positive(),
+      trialCredits: z.number().int().nonnegative().optional(),
       ...prepaidPriceTerms,
       nextVatAt: z.iso.datetime({ offset: true }).optional(),
       foundingEndsAt: z.iso.datetime().optional(),
