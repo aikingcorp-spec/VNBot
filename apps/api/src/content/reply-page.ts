@@ -73,18 +73,16 @@ export async function createReplyPage(
     stored.intact && parsed.success
       ? replyPageBlocks({
           ...row,
-          blocks: parsed.data
-            .map(visibleTranscriptBlock)
-            .map((block) =>
-              block.kind === "text"
-                ? {
-                    ...block,
-                    text: redactSensitiveText(
-                      visibleTextFromMarkdown(pageLinksAsTitles(block.text), true),
-                    ),
-                  }
-                : block,
-            ),
+          blocks: parsed.data.map(visibleTranscriptBlock).map((block) =>
+            block.kind === "text"
+              ? {
+                  ...block,
+                  text: redactSensitiveText(
+                    visibleTextFromMarkdown(pageLinksAsTitles(block.text), true),
+                  ),
+                }
+              : block,
+          ),
         })
       : [];
   if (!blocks.length)
