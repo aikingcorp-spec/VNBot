@@ -7,9 +7,9 @@ import {
   continuedSenderMessageIds,
   expandPeerReplies,
   groupVoiceChats,
+  isComposingProgress,
   isPeerReceiptBlocks,
   liveActivityLine,
-  liveMessageComposing,
   peerExchangeLines,
   projectBotMentions,
   projectMessageReactions,
@@ -295,9 +295,11 @@ export const Transcript = memo(function Transcript({
   const shownItems = showTail ? exchangeItems.slice(-FIRST_FRAME_ROWS) : exchangeItems;
   const continuedSenderIds = continuedSenderMessageIds(shownItems, separatorIds, unreadDividerId);
   const work = currentWork(messages, showToolActivity);
-  const retrying = liveActivityLine(messages)?.modelRetry;
-  const workingLabel = retrying
-    ? modelRetryLabel()
+  const activity = liveActivityLine(messages);
+  const retrying = activity?.modelRetry;
+  const retryLabel = modelRetryLabel(activity);
+  const workingLabel = retryLabel
+    ? retryLabel
     : work.kind === "detail"
       ? toolActivityLine(work.line)
       : work.kind === "tool"
@@ -313,7 +315,7 @@ export const Transcript = memo(function Transcript({
                 : workingRoutine
                   ? t`Running ${workingRoutine}…`
                   : t`Working…`;
-  const activityLine = retrying
+  const activityLine = retryLabel
     ? workingLabel
     : work.kind === "detail"
       ? work.line
@@ -896,12 +898,11 @@ export const Transcript = memo(function Transcript({
               </Fragment>
             );
           })}
-          {running &&
-          (retrying ||
-            !messages.some(
-              (message) =>
-                message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
-            )) ? (
+          {running && activity?.quotaRetryAt !== undefined ? (
+            <div role="status" className="px-1 text-body text-muted-foreground">
+              {activityLine}
+            </div>
+          ) : running && (retrying || !messages.some(isComposingProgress)) ? (
             pointPanel ? (
               <pointPanel.Working
                 bots={workingBots}

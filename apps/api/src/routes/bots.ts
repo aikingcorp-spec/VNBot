@@ -12,6 +12,7 @@ import {
   refreshProviderLogins,
   releaseCalendarAutoJoin,
   removeStoredArtifacts,
+  resumeQuotaWait,
   revealBotSecret,
   stopCancelledGroupRuns,
   storeBotWebhookKey,
@@ -365,6 +366,7 @@ export function botsRoutes(ctx: RouterContext) {
           throw error;
         });
         if (!updated) throw new ClientError("CONFLICT", "Avatar changed. Open the editor again.");
+        if (modelPatch) await resumeQuotaWait(deps, context.actor, input.botId);
         for (const setting of changedBotSettings(existing, input)) {
           deps.analytics?.capture(context.actor.userId, { name: "bot_setting_changed", setting });
         }

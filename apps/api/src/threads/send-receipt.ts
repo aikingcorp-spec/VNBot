@@ -19,7 +19,9 @@ export async function enqueueRunsNeedingContinue(
   runs: Array<{ id: string; status: string }>,
 ) {
   await Promise.all(
-    runs.filter((run) => RUNS_NEEDING_CONTINUE.has(run.status)).map((run) => wakeRun(jobs, run.id)),
+    runs
+      .filter((run) => RUNS_NEEDING_CONTINUE.has(run.status))
+      .map((run) => wakeRun(jobs, run.id, { keepExisting: true })),
   );
 }
 
