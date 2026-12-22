@@ -391,7 +391,7 @@ it("faces every avatar front at once when reduced motion turns on, and stays the
 });
 
 it("tracks the eyes on each VNBot drawing when the mascot changes in place", () => {
-  const shapes = ["non", "chung", "aodai", "ran", "sen"];
+  const shapes = ["non", "chung", "aodai", "ran", "sen", "suong", "longden", "tre"];
   for (const [index, shape] of shapes.entries()) {
     const [svg] = render(
       <BotAvatar

@@ -30,7 +30,7 @@ test("bot settings open Avatar Studio on the Bot tab", async ({ page }, testInfo
   await expect(studio.getByTestId("avatar-studio-bot-tab")).toBeVisible();
   await expect(studio.getByRole("tab")).toHaveCount(2);
   const sen = studio.getByTestId("vnbot-shape-sen");
-  await expect(studio.locator('[data-testid^="vnbot-shape-"]')).toHaveCount(5);
+  await expect(studio.locator('[data-testid^="vnbot-shape-"]')).toHaveCount(8);
   await saveAvatar(page, () => sen.click());
   await expect(sen).toHaveAttribute("aria-pressed", "true");
   await saveAvatar(page, () => studio.getByRole("button", { name: "Color #10B981" }).click());

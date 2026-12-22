@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" class="vnbot-icon vnbot-longden">
+  <defs>
+    <symbol id="eye" viewBox="0 0 12 22"><rect width="12" height="22" rx="6" fill="#000"/></symbol>
+  </defs>
+  <ellipse id="shadow" cx="128" cy="226" rx="34" ry="5" fill="#000" fill-opacity=".08"/>
+  <g id="acc-longden-tassel" class="vnbot-sway" style="transform-origin:128px 178px">
+    <path d="M128 178 L128 196" stroke="#C6961A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M118 200 L138 200 L143 222 Q128 227 113 222 Z" fill="#E2B32E" stroke="#C6961A" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M123 204 L121 221 M133 204 L135 221" stroke="#C6961A" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="128" cy="196" r="7" fill="#E2B32E" stroke="#C6961A" stroke-width="2.5"/>
+  </g>
+  <g id="body">
+    <rect x="108" y="30" width="40" height="22" rx="8" fill="var(--body,#C8322B)"/><rect x="108" y="30" width="40" height="22" rx="8" fill="#000" fill-opacity=".14"/>
+    <path fill="var(--body,#C8322B)" d="M128 44 C184 44 218 74 218 108 C218 142 184 172 128 172 C72 172 38 142 38 108 C38 74 72 44 128 44 Z"/>
+  </g>
+  <g id="acc-longden-ribs" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="3" stroke-linecap="round">
+    <path d="M112 45 C78 62 78 154 112 171 M144 45 C178 62 178 154 144 171"/>
+    <path d="M94 49 C46 72 46 144 94 167 M162 49 C210 72 210 144 162 167"/>
+  </g>
+  <rect x="104" y="166" width="48" height="14" rx="6" fill="#E2B32E" stroke="#C6961A" stroke-width="2.5"/>
+  <g id="eyes"><use href="#eye" xlink:href="#eye" x="104" y="96" width="12" height="22"/><use href="#eye" xlink:href="#eye" x="140" y="96" width="12" height="22"/></g>
+</svg>

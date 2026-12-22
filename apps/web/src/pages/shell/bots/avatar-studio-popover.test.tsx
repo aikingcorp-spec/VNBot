@@ -69,13 +69,13 @@ async function render(value: string, avatarSet?: BotAvatarSet, key = "initial") 
 
 describe("selectable bot icon sets", () => {
   it.each(["organic", "rakazo", "graphic", "matte", "birds"] as const)(
-    "shows only the five mascots for %s without saving on open",
+    "shows only the VNBot mascots for %s without saving on open",
     async (set) => {
       await render("#10B981::wear_mail.none.sailor", set);
       const portrait = document.querySelector<HTMLElement>("[data-vnbot-avatar]")!;
       expect(portrait.style.getPropertyValue("--body")).toBe("#10B981");
       await click("Customize bot avatar");
-      expect(document.querySelectorAll('[data-testid^="vnbot-shape-"]')).toHaveLength(5);
+      expect(document.querySelectorAll('[data-testid^="vnbot-shape-"]')).toHaveLength(8);
       expect(
         document.querySelector(".rakazo-logo-avatar,.rakazo-organic-avatar,.rakazo-shape-avatar"),
       ).toBeNull();
@@ -126,13 +126,16 @@ describe("selectable bot icon sets", () => {
     const tiles = [
       ...document.querySelectorAll<HTMLButtonElement>('[data-testid^="vnbot-shape-"]'),
     ];
-    expect(tiles).toHaveLength(5);
+    expect(tiles).toHaveLength(8);
     expect(tiles.map((node) => node.dataset.testid)).toEqual([
       "vnbot-shape-non",
       "vnbot-shape-chung",
       "vnbot-shape-aodai",
       "vnbot-shape-ran",
       "vnbot-shape-sen",
+      "vnbot-shape-suong",
+      "vnbot-shape-longden",
+      "vnbot-shape-tre",
     ]);
     expect(tiles[0]!.getAttribute("aria-label")).toBe("Nón");
     expect(tiles.every((node) => node.querySelector("[data-vnbot-avatar]"))).toBe(true);
