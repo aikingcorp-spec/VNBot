@@ -88,6 +88,15 @@ const TrialStartLimitsSchema = z.object({
   /** How long a start counts against its network. A device counts for good. */
   windowDays: positive.max(365),
   device: z.object({ mode: trialLimitMode, limit: positive.default(1) }).optional(),
+  /** The physical device a recognition service names. It counts for good, like the browser mark. */
+  recognized: z
+    .object({
+      mode: trialLimitMode,
+      limit: positive.default(1),
+      /** Below this certainty (0 to 1) a device counts as unknown. */
+      minConfidence: z.number().min(0).max(1).default(0.95),
+    })
+    .optional(),
   network: z
     .object({
       mode: trialLimitMode,

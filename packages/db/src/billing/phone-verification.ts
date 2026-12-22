@@ -379,6 +379,7 @@ export async function verifyPhoneAndGrantTrial(
             deviceKey: decision.deviceKey,
             networkKey: decision.networkKey,
             networkExpiresAt: decision.networkExpiresAt,
+            recognizedKey: decision.recognizedKey,
           },
         ],
         skipDuplicates: true,

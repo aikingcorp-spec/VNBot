@@ -996,6 +996,8 @@ model PhoneTrialGrant {
   networkExpiresAt  DateTime?
   /// The inviter rewarded for this trial. Kept here because the referral goes with the friend's organization.
   rewardedInviterId String?
+  /// Keyed hash of the physical device a recognition service named. Counts for good.
+  recognizedKey     String?
 
   @@index([userId])
   @@index([organizationId])
@@ -1003,21 +1005,33 @@ model PhoneTrialGrant {
   @@index([deviceKey, grantedAt], map: "phone_trial_grants_device_key")
   @@index([networkKey, grantedAt], map: "phone_trial_grants_network_key")
   @@index([networkExpiresAt], map: "phone_trial_grants_network_expiry")
+  @@index([recognizedKey], map: "phone_trial_grants_recognized_key")
   @@map("phone_trial_grants")
 }
 
 model TrialLimitCase {
-  reference  String   @id
-  userId     String
-  deviceKey  String?
-  networkKey String?
-  refusedAt  DateTime
-  expiresAt  DateTime
-  cleared    Boolean  @default(false)
+  reference     String   @id
+  userId        String
+  deviceKey     String?
+  networkKey    String?
+  refusedAt     DateTime
+  expiresAt     DateTime
+  cleared       Boolean  @default(false)
+  recognizedKey String?
 
   @@index([userId, expiresAt], map: "trial_limit_cases_user")
   @@index([expiresAt], map: "trial_limit_cases_expiry")
   @@map("trial_limit_cases")
+}
+
+/// One browser event of the device check and the only account that may use it.
+model TrialDeviceEvent {
+  eventKey  String   @id
+  userId    String
+  expiresAt DateTime
+
+  @@index([expiresAt], map: "trial_device_events_expiry")
+  @@map("trial_device_events")
 }
 
 model TrialLimitExemption {

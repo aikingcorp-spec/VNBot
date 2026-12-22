@@ -22,7 +22,7 @@ export const clearTrialLimitCommand: AdminCommand = {
 
 export const exemptTrialLimitCommand: AdminCommand = {
   path: ["trial", "exempt"],
-  usage: "<device|network> <support-reference|public-network-address> <trials> <hours>",
+  usage: "<device|recognized|network> <support-reference|public-network-address> <trials> <hours>",
   flags: [],
   parse(args) {
     const [layer, target, trialsArg, hoursArg] = args;
@@ -30,7 +30,7 @@ export const exemptTrialLimitCommand: AdminCommand = {
     const hours = Number(hoursArg);
     if (
       args.length !== 4 ||
-      (layer !== "device" && layer !== "network") ||
+      (layer !== "device" && layer !== "recognized" && layer !== "network") ||
       !target ||
       !Number.isSafeInteger(trials) ||
       trials < 1 ||

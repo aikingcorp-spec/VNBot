@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, TrialDevice } from "@rakazo/db";
 import { runAsSystem, securityRequestCaller, trialKey } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { publicClientIp } from "../http/client-ip.js";
@@ -44,7 +44,7 @@ export function trialNetwork(address: string | undefined) {
   );
 }
 
-export function trialStart(browser?: TrialBrowser) {
+export function trialStart(browser?: TrialBrowser, recognized?: TrialDevice) {
   try {
     const config = prepaidConfig()?.trial.startLimits;
     if (!config) return;
@@ -62,6 +62,7 @@ export function trialStart(browser?: TrialBrowser) {
       deviceKey: mark ? trialKey("device", mark.id) : undefined,
       newDeviceKey: newDevice ? trialKey("device", newDevice) : undefined,
       network,
+      recognized,
       /** A code request marks the browser, so simultaneous grants share one device. Only a grant counts. */
       markDevice: () => {
         if (!browser) return;

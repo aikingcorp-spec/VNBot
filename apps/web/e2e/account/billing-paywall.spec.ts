@@ -1221,3 +1221,73 @@ test("trial refusal shows a support reference and returns to plans", async ({ pa
   await expect(dialog).toHaveCount(0);
   await expect(paywall).toBeVisible();
 });
+
+for (const script of ["blocked", "served"] as const) {
+  test(`the device check loads only at the phone step, and a ${script} script lets the trial finish`, async ({
+    page,
+  }) => {
+    let asked = 0;
+    let loaded = 0;
+    await page.route("**/rpc/billing/trialDeviceCheck", (route) => {
+      asked += 1;
+      return route.fulfill({ json: { json: { script: "/api/trial-device.js" } } });
+    });
+    await page.route("**/api/trial-device.js*", (route) => {
+      loaded += 1;
+      return script === "blocked"
+        ? route.abort("blockedbyclient")
+        : route.fulfill({
+            contentType: "text/javascript",
+            body: 'export default async () => async () => "synthetic-event";',
+          });
+    });
+    await signup(page, `trial-device-${script}-${Date.now()}@example.test`, "password12", "Demo");
+    await completeOnboarding(page);
+    await page.route("**/api/auth/capabilities", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
+    });
+    await page.route("**/rpc/me", (route) => enableBilling(route, "me"));
+    await page.route("**/rpc/bootstrap", (route) => enableBilling(route, "bootstrap"));
+    const status = billingStatus({
+      prepaid: true,
+      funding: null,
+      phoneTrialRequired: true,
+      price: { ...price, currency: "vnd" },
+      byokTiers: tiers.slice(0, 2),
+    });
+    await page.route("**/rpc/billing/status", (route) => route.fulfill({ json: { json: status } }));
+    const sent: unknown[] = [];
+    await page.route("**/rpc/billing/requestTrialCode", (route) => {
+      sent.push(route.request().postDataJSON().json);
+      return route.fulfill({
+        json: { json: { ok: true, expiresInSeconds: 600, resendAfterSeconds: 60 } },
+      });
+    });
+    await page.route("**/rpc/billing/verifyTrialCode", (route) => {
+      sent.push(route.request().postDataJSON().json);
+      return route.fulfill({ json: { json: { ...status, access: true, state: "trialing" } } });
+    });
+
+    await page.reload();
+    const paywall = page.getByTestId("billing-paywall");
+    await expect(paywall.getByTestId("phone-trial-banner")).toBeVisible();
+    expect([asked, loaded]).toEqual([0, 0]);
+
+    await paywall.getByTestId("phone-trial-banner").getByRole("button").click();
+    const dialog = page.getByRole("dialog");
+    await expect.poll(() => loaded).toBe(1);
+    await dialog.getByRole("textbox").fill("0912345678");
+    await dialog.locator("button[type=submit]").click();
+    await dialog.getByPlaceholder("000000").fill("123456");
+    await dialog.locator("button[type=submit]").click();
+    await expect(dialog).toHaveCount(0);
+    expect([asked, loaded]).toEqual([1, 1]);
+
+    const event = script === "served" ? { deviceEvent: "synthetic-event" } : {};
+    expect(sent).toEqual([
+      { phone: "0912345678", ...event },
+      { phone: "0912345678", code: "123456", ...event },
+    ]);
+  });
+}

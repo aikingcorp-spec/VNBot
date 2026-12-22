@@ -388,6 +388,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   company_invoice_requests: { skip: BILLING },
   demo_launch_orders: { skip: BILLING },
   phone_trial_grants: { skip: BILLING },
+  trial_device_events: { skip: BILLING },
   trial_limit_cases: { skip: BILLING },
   trial_limit_exemptions: { skip: BILLING },
   trial_limit_outcomes: { skip: BILLING },

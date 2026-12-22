@@ -329,8 +329,16 @@ export function accountRoutes(ctx: RouterContext) {
       listInvoices: authed.billing.listInvoices.handler(async ({ context }) =>
         requireBilling(deps).listInvoices(context.actor),
       ),
+      trialDeviceCheck: authed.billing.trialDeviceCheck.handler(async ({ context }) =>
+        requireBilling(deps).trialDeviceCheck(context.actor),
+      ),
       requestTrialCode: authed.billing.requestTrialCode.handler(async ({ context, input }) =>
-        requireBilling(deps).requestTrialCode(context.actor, input.phone, trialBrowser(context)),
+        requireBilling(deps).requestTrialCode(
+          context.actor,
+          input.phone,
+          trialBrowser(context),
+          input.deviceEvent,
+        ),
       ),
       verifyTrialCode: authed.billing.verifyTrialCode.handler(async ({ context, input }) =>
         requireBilling(deps).verifyTrialCode(context.actor, input, trialBrowser(context)),

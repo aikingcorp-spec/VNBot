@@ -12,8 +12,9 @@ import {
   Input,
 } from "@rakazo/ui-web";
 import { Phone } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatCredits } from "../../lib/billing/credits";
+import { startTrialDeviceCheck } from "../../lib/billing/trial-device";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
@@ -89,12 +90,23 @@ export function PhoneTrialDialog({
   const secondsLeft = resendAt !== null ? Math.max(0, Math.ceil((resendAt - now) / 1000)) : 0;
 
   const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const deviceCheck = useRef<ReturnType<typeof startTrialDeviceCheck>>(undefined);
+  const deviceEvent = useRef<string>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    const lifetime = new AbortController();
+    deviceCheck.current = startTrialDeviceCheck(client, { open: lifetime.signal });
+    return () => lifetime.abort();
+  }, [open, client]);
   function waitForRetry(error: Error) {
     const seconds = retryAfterSeconds(error);
     if (seconds > 0) setRetryAt(Date.now() + seconds * 1000);
   }
   const verifySave = useSave({
-    save: (input: { phone: string; code: string }) => client.billing.verifyTrialCode(input),
+    save: (input: { phone: string; code: string }, rpc) => {
+      const event = deviceEvent.current;
+      return rpc.billing.verifyTrialCode(event ? { ...input, deviceEvent: event } : input);
+    },
     onFailed: waitForRetry,
     onSaved: () => {
       onOpenChange(false);
@@ -103,9 +115,17 @@ export function PhoneTrialDialog({
   });
 
   const requestSave = useSave({
-    save: (targetPhone: string) => client.billing.requestTrialCode({ phone: targetPhone }),
+    save: async (targetPhone: string, rpc) => {
+      const event = await deviceCheck.current?.();
+      const input = { phone: targetPhone };
+      const result = await rpc.billing.requestTrialCode(
+        event ? { ...input, deviceEvent: event } : input,
+      );
+      return { result, event };
+    },
     onFailed: waitForRetry,
-    onSaved: (result) => {
+    onSaved: ({ result, event }) => {
+      deviceEvent.current = event;
       setResendAt(Date.now() + result.resendAfterSeconds * 1000);
       setStep("code");
       setCode("");

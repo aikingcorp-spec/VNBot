@@ -126,6 +126,9 @@ const DENIED = {
     "ZBS_SECRET_KEY",
     "ZBS_INITIAL_REFRESH_TOKEN",
     "PHONE_TRIAL_HASH_KEY",
+    "DEVICE_RECOGNITION_PUBLIC_KEY",
+    "DEVICE_RECOGNITION_SECRET_KEY",
+    "DEVICE_RECOGNITION_REGION",
     "SEPAY_API_KEY",
     "BILLING_WEBHOOK_SIGNING_SECRET",
     "STRIPE_SECRET_KEY",
@@ -323,9 +326,28 @@ describe("api and worker environment allowlists", () => {
         "RAKAZO_UPDATER_TOKEN",
         "STRIPE_SECRET_KEY",
         "SEPAY_API_KEY",
+        "DEVICE_RECOGNITION_SECRET_KEY",
         "POSTGRES_PASSWORD",
       ]) {
         expect(worker).not.toHaveProperty(key);
+      }
+      const api = stackEnvironment(files, "api");
+      const web = stackEnvironment(files, "web");
+      for (const key of ["DEVICE_RECOGNITION_PUBLIC_KEY", "DEVICE_RECOGNITION_REGION"]) {
+        expect(api).toHaveProperty(key);
+        expect(web).toHaveProperty(key);
+        expect(worker).not.toHaveProperty(key);
+      }
+      expect(api).toHaveProperty("DEVICE_RECOGNITION_SECRET_KEY");
+      expect(web.DEVICE_RECOGNITION_REGION).toBe(
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: this is the literal Compose expression
+        "${DEVICE_RECOGNITION_SECRET_KEY:+${DEVICE_RECOGNITION_REGION:-}}",
+      );
+      for (const file of files) {
+        for (const [service, config] of Object.entries(loadServices(file))) {
+          if (service !== "api")
+            expect(config.environment ?? {}).not.toHaveProperty("DEVICE_RECOGNITION_SECRET_KEY");
+        }
       }
       expect(stackEnvironment(files, "api").RAKAZO_UPDATER_TOKEN).toBe(
         files.includes("docker-compose.images.yml")

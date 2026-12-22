@@ -50,13 +50,11 @@ import {
   createTicketChangeNotifier,
   deliverStorageWarning,
   drainRuns,
-  emulatedZbsSender,
   fetchGitHubRepo,
   GraphileJobPublisher,
   InMemoryJobQueue,
   InMemoryRealtimeFanout,
   isMessagingSurfaceEnabled,
-  LogPhoneVerificationSender,
   MessagingConnectionRuntime,
   machineCleanupRecords,
   managedLoopbackHost,
@@ -76,8 +74,6 @@ import {
   UserDevices,
   verifyModelServesAgents,
   withHostComputerScreen,
-  ZbsSender,
-  zbsTokenSource,
 } from "@rakazo/adapters";
 import type { Edition } from "@rakazo/auth";
 import {
@@ -151,6 +147,7 @@ import { mountWatchCallRoute, watchCallAccess } from "./auth/watch-call-access.j
 import { createBillingService } from "./billing/billing.js";
 import { startBillingSweeps } from "./billing/billing-sweeps.js";
 import { mountBillingRoutes } from "./billing/billing-webhook.js";
+import { configurePhoneTrial } from "./billing/phone-trial.js";
 import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
 import { migratedSeatPool, startSeatWorker } from "./billing/seat-count.js";
@@ -453,26 +450,19 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     singleProcess: Boolean(inMemoryJobs),
   });
   const onEmailError = emailErrorLogger("transactional email delivery failed");
-  const phoneVerification: PhoneVerificationSender | undefined =
-    phoneVerificationOverride ??
-    (env.phoneDelivery?.provider === "zalo-zbs"
-      ? new ZbsSender({
-          ...env.phoneDelivery,
-          token: zbsTokenSource({ ...env.phoneDelivery, prisma, encryptionKey: env.encryptionKey }),
-        })
-      : env.phoneDelivery?.provider === "emulator"
-        ? emulatedZbsSender(env.phoneDelivery)
-        : env.phoneVerificationLogEnabled
-          ? new LogPhoneVerificationSender()
-          : undefined);
+  const phoneTrial = await configurePhoneTrial(
+    env,
+    prisma,
+    billingProvider,
+    phoneVerificationOverride,
+  );
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
   const billing = billingProvider
     ? createBillingService({
         prisma,
         provider: billingProvider,
-        ...env.phoneVerificationLimits,
-        phoneVerification,
+        ...phoneTrial,
         experiments,
         ...(store && { store }),
         seatBackups: Boolean(seatPool),
@@ -798,7 +788,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       })
     : undefined;
   const stopBillingSweeps = startBillingSweeps(prisma, {
-    phoneTrials: Boolean(phoneVerification && billing),
+    phoneTrials: Boolean(phoneTrial.phoneVerification && billing),
     referralEmails:
       email && billing?.referralsEnabled && emailCopyAvailable("referral")
         ? {
@@ -1084,6 +1074,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     c.header("cache-control", value ? "public, max-age=300" : "no-store");
     return value ? c.json(value) : c.json({ error: "unavailable" }, 503);
   });
+  phoneTrial.trialDevice?.mount(app);
   if (issuerIdentity) {
     app.get("/api/remote-entry", (c) => {
       c.header("cache-control", "no-store");

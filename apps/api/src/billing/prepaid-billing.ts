@@ -41,11 +41,14 @@ import {
   createPrepaidOrder,
   createPrepaidOrderPricer,
   discardPhoneVerificationChallenge,
+  effectiveBillingStatus,
   effectiveOrderStatus,
   findPrepaidOrderForOrganization,
+  hasBillingAccess,
   issuePhoneVerificationChallenge,
   listPrepaidOrdersForOrganization,
   matchesPrepaidOrder,
+  organizationOwnerHadTrial,
   organizationRole,
   organizationSeatCount,
   PHONE_CODE_RESEND_COOLDOWN_MS,
@@ -69,6 +72,7 @@ import { createDemoOrder, demoQuote } from "./demo-launch.js";
 import { schedulePlanExpiryReminder } from "./plan-start-emails.js";
 import { hasFoundingPlace, prepaidPricing } from "./prepaid-pricing.js";
 import type { createReferrals } from "./referrals.js";
+import type { TrialDeviceCheck } from "./trial-device.js";
 import type { TrialBrowser } from "./trial-start.js";
 import { trialLimitRefusal, trialStart } from "./trial-start.js";
 
@@ -93,16 +97,19 @@ export interface PrepaidBillingMethods {
   listInvoices(actor: Actor): Promise<BillingInvoice[]>;
   /** Idempotently records and settles a verified inbound prepaid transfer webhook. */
   settlePrepaidTransfer(transfer: BillingPrepaidTransfer): Promise<RecordPrepaidTransferResult>;
+  /** What the phone step must load so this trial's device can be recognized. */
+  trialDeviceCheck(actor: Actor): Promise<{ script: string | null }>;
   /** Sends a one-time phone verification code to unlock a cardless free trial. */
   requestTrialCode(
     actor: Actor,
     phone: string,
     browser?: TrialBrowser,
+    deviceEvent?: string,
   ): Promise<{ ok: true; expiresInSeconds: number; resendAfterSeconds: number }>;
   /** Verifies a one-time phone code and grants the cardless free trial. */
   verifyTrialCode(
     actor: Actor,
-    input: { phone: string; code: string },
+    input: { phone: string; code: string; deviceEvent?: string },
     browser?: TrialBrowser,
   ): Promise<BillingStatus>;
 }
@@ -159,27 +166,36 @@ function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
   };
 }
 
-export function createPrepaidBilling(deps: {
-  prisma: PrismaClient;
-  provider: BillingProvider;
+/** What the phone-verified cardless free trial uses. */
+export type PhoneTrialDeps = {
+  /** Sends the one-time code; without it there is no phone trial. */
+  phoneVerification?: PhoneVerificationSender;
   phoneVerificationDailyLimit?: number;
   phoneVerificationIpHourlyLimit?: number;
-  phoneVerification?: PhoneVerificationSender;
-  realtime?: RealtimeFanout;
-  analytics?: ProductAnalytics;
-  scheduleLifecycleEmail?: ScheduleLifecycleEmail;
-  jobs?: Pick<JobPublisher, "enqueueIn">;
-  prepaid: boolean;
-  loadByokCatalog: () => Promise<BillingByokCatalog | null>;
-  organization: (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
-  managedOrganization: (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
-  organizationBeingDeleted: (organizationId: string) => Promise<boolean>;
-  billingAccountFor: (actor: Actor, organizationId: string) => Promise<BillingAccount>;
-  ownerUserId: (organizationId: string) => Promise<string | undefined>;
-  trialDays: (organizationId: string) => Promise<number>;
-  rewardTrialReferral: ReturnType<typeof createReferrals>["rewardTrial"];
-  readStatus: (actor: Actor) => Promise<BillingStatus>;
-}): PrepaidBillingHandlers {
+  /** Recognizes the physical device behind a trial. */
+  trialDevice?: TrialDeviceCheck;
+};
+
+export function createPrepaidBilling(
+  deps: PhoneTrialDeps & {
+    prisma: PrismaClient;
+    provider: BillingProvider;
+    realtime?: RealtimeFanout;
+    analytics?: ProductAnalytics;
+    scheduleLifecycleEmail?: ScheduleLifecycleEmail;
+    jobs?: Pick<JobPublisher, "enqueueIn">;
+    prepaid: boolean;
+    loadByokCatalog: () => Promise<BillingByokCatalog | null>;
+    organization: (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
+    managedOrganization: (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
+    organizationBeingDeleted: (organizationId: string) => Promise<boolean>;
+    billingAccountFor: (actor: Actor, organizationId: string) => Promise<BillingAccount>;
+    ownerUserId: (organizationId: string) => Promise<string | undefined>;
+    trialDays: (organizationId: string) => Promise<number>;
+    rewardTrialReferral: ReturnType<typeof createReferrals>["rewardTrial"];
+    readStatus: (actor: Actor) => Promise<BillingStatus>;
+  },
+): PrepaidBillingHandlers {
   const { prisma, provider, prepaid } = deps;
 
   async function scheduleTrialEnd(
@@ -574,7 +590,21 @@ export function createPrepaidBilling(deps: {
       return result;
     },
 
-    async requestTrialCode(actor, phone, browser) {
+    async trialDeviceCheck(actor) {
+      const script = prepaid && deps.phoneVerification && deps.trialDevice?.script();
+      if (!script) return { script: null };
+      const { organizationId, isOwner } = await deps.organization(actor);
+      if (!isOwner) return { script: null };
+      const [account, hadTrial] = await Promise.all([
+        billingAccountForOrganization(prisma, organizationId),
+        organizationOwnerHadTrial(prisma, organizationId, "byok"),
+      ]);
+      const eligible =
+        !hadTrial && !account?.subscribedAt && !hasBillingAccess(effectiveBillingStatus(account));
+      return { script: eligible ? script : null };
+    },
+
+    async requestTrialCode(actor, phone, browser, deviceEvent) {
       if (!prepaid || !deps.phoneVerification) {
         throw new ClientError("NOT_FOUND", "Phone verification is not enabled");
       }
@@ -594,7 +624,9 @@ export function createPrepaidBilling(deps: {
         });
         if (retryAfterSeconds) throw new RetryAfterError(retryAfterSeconds);
       }
-      const start = trialStart(browser);
+      // Before the paid message and outside any lock.
+      const recognized = await deps.trialDevice?.recognize(actor.userId, deviceEvent);
+      const start = trialStart(browser, recognized);
       const issued = await issuePhoneVerificationChallenge(prisma, {
         dailyLimit: deps.phoneVerificationDailyLimit,
         userId: actor.userId,
@@ -662,7 +694,8 @@ export function createPrepaidBilling(deps: {
         throw new ClientError("NOT_FOUND", "Phone verification is not enabled");
       }
       const { organizationId } = await deps.managedOrganization(actor);
-      const start = trialStart(browser);
+      const recognized = await deps.trialDevice?.recognize(actor.userId, input.deviceEvent);
+      const start = trialStart(browser, recognized);
       const [days, catalog] = await Promise.all([
         deps.trialDays(organizationId),
         deps.loadByokCatalog(),
