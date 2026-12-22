@@ -66,6 +66,7 @@ import type { PendingAttachment } from "../chat/chat-shared";
 import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
 
+import type { ComposerActions } from "./composer-actions-types";
 import { NO_QUOTES, useComposerReply } from "./use-composer-reply";
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
@@ -132,7 +133,7 @@ export function useComposerActions({
   commitComputer: (next: ComputerStatus | null) => void;
   clearReadBoundary: () => void;
   flushPendingBrowserNotifications: () => void;
-}) {
+}): ComposerActions {
   const { t, i18n } = useLingui();
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   usePendingAttachmentPreviewCleanup(pendingAttachments);
