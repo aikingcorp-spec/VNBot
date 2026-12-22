@@ -26,7 +26,7 @@ export function PointWorking({
   activity: string | undefined;
   retrying?: boolean;
   messages: readonly Pick<ThreadMessage, "id" | "blocks">[];
-  label: string;
+  label?: string;
   startedAt?: string | null;
 }) {
   const { t } = useLingui();
@@ -61,9 +61,7 @@ export function PointWorking({
         ? t`Working on your computer`
         : phrase === "reading"
           ? t`Doing some reading`
-          : worked
-            ? stepLabel
-            : t`Putting it together`;
+          : (stepLabel ?? t`Putting it together`);
   return (
     <div
       role="status"
