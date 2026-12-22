@@ -50,6 +50,7 @@ export async function sandboxAllowance(
   usedMicros: number;
   resetsAt: Date | null;
   prepaidEndsAt?: Date;
+  creditCents?: number;
 } | null> {
   const plan = await sandboxAllowancePlan(deps.prisma, organizationId, now);
   if (plan === null) return null;
@@ -64,6 +65,7 @@ export async function sandboxAllowance(
     usedMicros: Math.round(usedMicros),
     resetsAt: plan.resetsAt,
     ...(plan.prepaidEndsAt && { prepaidEndsAt: plan.prepaidEndsAt }),
+    ...(plan.creditCents !== undefined && { creditCents: plan.creditCents }),
   };
 }
 

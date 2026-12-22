@@ -637,6 +637,9 @@ export async function provisionComputer(
     const { runningSince, sizing } = computerStretch(existing, ref, {
       replacement,
       observedStopped,
+      meterActualSize:
+        allowance?.creditCents !== undefined &&
+        sandboxKindCapabilities(ref.kind).sizedUsage === true,
     });
     // Store the running machine and cancel its cleanup job atomically.
     const activated = await deps.prisma.$transaction(async (tx) => {

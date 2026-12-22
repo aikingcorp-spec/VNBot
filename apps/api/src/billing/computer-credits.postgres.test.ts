@@ -30,6 +30,8 @@ type Plan = "trial" | "standard" | "pro";
 class SizedSandbox extends FakeSandboxProvider {
   readonly machines = new Map<string, ComputerSize>();
   readonly refused = new Set<ComputerSize>();
+  own = false;
+  ignoreRequestedSize = false;
 
   override describe() {
     return { ...super.describe(), id: "instabox" };
@@ -39,6 +41,10 @@ class SizedSandbox extends FakeSandboxProvider {
     return true;
   }
 
+  async ownConnection() {
+    return this.own;
+  }
+
   override async provision(
     request: Parameters<FakeSandboxProvider["provision"]>[0] & { size?: ComputerSize },
     context: AdapterContext,
@@ -46,13 +52,13 @@ class SizedSandbox extends FakeSandboxProvider {
     const id = `fake-${request.botId}`;
     const current = this.machines.get(id);
     const running = this.boxes.get(id)?.running === true;
-    const wanted = running ? undefined : request.size;
+    const wanted = running || this.ignoreRequestedSize ? undefined : request.size;
     if (wanted && wanted !== current && this.refused.has(wanted))
       throw new SandboxSizeUnavailableError("not_offered");
     const ref = await super.provision(request, context);
     const size = wanted ?? current ?? "standard";
     this.machines.set(ref.id, size);
-    return { ...ref, kind: "instabox", size };
+    return { ...ref, kind: "instabox", size, ownConnection: this.own };
   }
 
   /** The provider pausing a machine the app still records as running. */
@@ -398,6 +404,44 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     await t.sleep();
     expect(await t.runs()).toEqual([{ size: "standard" }, { size: "large" }]);
   });
+
+  it.each([
+    { prepaid: true, credits: true, ownConnection: false, split: true },
+    { prepaid: true, credits: false, ownConnection: false, split: false },
+    { prepaid: false, credits: true, ownConnection: false, split: false },
+    { prepaid: true, credits: true, ownConnection: true, split: false },
+  ])(
+    "meters a confirmed resize after a failed probe (prepaid=$prepaid credits=$credits own=$ownConnection)",
+    async ({ prepaid, credits, ownConnection, split }) => {
+      if (!credits) await configure({});
+      const t = await tenant("pro");
+      if (!prepaid) {
+        await prisma.billingAccount.update({
+          where: { organizationId: t.id },
+          data: { prepaid: false },
+        });
+      }
+      t.sandbox.own = ownConnection;
+      if (split) await t.choose("small");
+      const initial = (await t.start()).size;
+      advance(HOUR);
+      await t.start();
+      t.sandbox.pauseBehindOurBack(t.id);
+      t.sandbox.machines.set(`fake-${t.id}`, "large");
+      t.sandbox.ignoreRequestedSize = true;
+      const status = vi
+        .spyOn(t.sandbox, "isRunning")
+        .mockRejectedValue(Object.assign(new Error("status unavailable"), { status: 403 }));
+      await expect(t.start()).resolves.toMatchObject({ size: "large" });
+      status.mockRestore();
+      advance(HOUR);
+      await t.sleep();
+      expect(await t.runs()).toEqual(
+        split ? [{ size: "small" }, { size: "large" }] : [{ size: initial }],
+      );
+      if (split) expect((await t.credits())?.left).toBe(4000 - 10 - 40);
+    },
+  );
 
   it.each(["large", "small"] as const)(
     "meters the size it has when the provider refuses %s",

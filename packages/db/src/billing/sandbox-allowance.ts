@@ -74,10 +74,13 @@ export async function sandboxAllowancePlan(
   since: Date;
   resetsAt: Date | null;
   prepaidEndsAt?: Date;
+  creditCents?: number;
 } | null> {
   const plan = await allowanceInputs(prisma, organizationId, now);
   if (!plan) return null;
   const { billing, status, mode, free, live, periodStart, since } = plan;
+  const config = billing?.prepaid ? prepaidConfig() : undefined;
+  const credits = config?.creditCents === undefined ? {} : { creditCents: config.creditCents };
   const prepaidEndsAt = billing?.prepaid
     ? billing.status === "trialing"
       ? billing.trialEndsAt
@@ -90,6 +93,7 @@ export async function sandboxAllowancePlan(
       since,
       resetsAt: null,
       ...(prepaidEndsAt && { prepaidEndsAt }),
+      ...credits,
     };
 
   const tier = free?.tier ?? byokTierOf(mode, billing, now);
@@ -122,10 +126,10 @@ export async function sandboxAllowancePlan(
         extraCents,
         since,
         resetsAt: null,
+        ...credits,
       };
     }
   }
-  const config = billing?.prepaid ? prepaidConfig() : undefined;
   const baseCents =
     status === "trialing"
       ? billing?.cancelAtPeriodEnd
@@ -169,7 +173,14 @@ export async function sandboxAllowancePlan(
     (live && billing?.cancelAtPeriodEnd)
       ? null
       : reset;
-  return { limitCents, extraCents, since, resetsAt, ...(prepaidEndsAt && { prepaidEndsAt }) };
+  return {
+    limitCents,
+    extraCents,
+    since,
+    resetsAt,
+    ...(prepaidEndsAt && { prepaidEndsAt }),
+    ...credits,
+  };
 }
 
 /** Credit an operator granted the organization, summed, and when the first grant applied. */

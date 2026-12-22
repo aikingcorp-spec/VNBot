@@ -5,19 +5,31 @@ import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js"
 export function computerStretch(
   existing: { state: string; runningSince: Date | null; runningSize: string | null },
   ref: ComputerRef,
-  { replacement, observedStopped }: { replacement: boolean; observedStopped: boolean },
+  {
+    replacement,
+    observedStopped,
+    meterActualSize,
+  }: { replacement: boolean; observedStopped: boolean; meterActualSize: boolean },
 ) {
-  // A reconnect to a computer that stayed up continues its stretch; any start begins one. A
-  // machine seen stopped that answers at another size was started again, and is metered at it.
+  // A confirmed size change proves a credit-metered computer resumed even if its status probe
+  // failed. Legacy metering needs a separate observation that the provider stopped it.
   const resized =
-    observedStopped && ref.size && existing.runningSize && ref.size !== existing.runningSize;
+    ref.size &&
+    ref.size !== existing.runningSize &&
+    (meterActualSize || (observedStopped && existing.runningSize));
   const continued =
     existing.state === "running" &&
     existing.runningSince &&
     !ref.started &&
     !replacement &&
     !resized;
-  const runningSince = continued ? existing.runningSince! : new Date();
+  const runningSince = continued
+    ? existing.runningSince!
+    : new Date(
+        meterActualSize && existing.runningSince
+          ? Math.max(Date.now(), existing.runningSince.getTime() + 1)
+          : Date.now(),
+      );
   // Set the rate at the start of a stretch. If the provider cannot confirm size then, use
   // Standard for that stretch. Reconnects preserve both the rate and the active-lifetime clock.
   const usageSize = ref.size ?? (sandboxKindCapabilities(ref.kind).sizedUsage ? "standard" : null);
