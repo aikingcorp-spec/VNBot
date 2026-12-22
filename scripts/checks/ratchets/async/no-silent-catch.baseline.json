@@ -1,6 +1,6 @@
 {
   "apps/api/src/account/onboarding.ts": 1,
-  "apps/api/src/app.ts": 2,
+  "apps/api/src/app.ts": 1,
   "apps/api/src/calls/voice.ts": 1,
   "apps/api/src/cli/home-storage.ts": 2,
   "apps/api/src/computers/screen-proxy.ts": 1,

@@ -126,6 +126,9 @@ const DENIED = {
     "ZBS_SECRET_KEY",
     "ZBS_INITIAL_REFRESH_TOKEN",
     "PHONE_TRIAL_HASH_KEY",
+    "DEVICE_RECOGNITION_PUBLIC_KEY",
+    "DEVICE_RECOGNITION_SECRET_KEY",
+    "DEVICE_RECOGNITION_REGION",
     "SEPAY_API_KEY",
     "BILLING_WEBHOOK_SIGNING_SECRET",
     "STRIPE_SECRET_KEY",
@@ -323,10 +326,16 @@ describe("api and worker environment allowlists", () => {
         "RAKAZO_UPDATER_TOKEN",
         "STRIPE_SECRET_KEY",
         "SEPAY_API_KEY",
+        "DEVICE_RECOGNITION_SECRET_KEY",
         "POSTGRES_PASSWORD",
       ]) {
         expect(worker).not.toHaveProperty(key);
       }
+      // The web server needs these two to widen its policy, and never the secret.
+      const web = stackEnvironment(files, "web");
+      expect(web).toHaveProperty("DEVICE_RECOGNITION_PUBLIC_KEY");
+      expect(web).toHaveProperty("DEVICE_RECOGNITION_REGION");
+      expect(web).not.toHaveProperty("DEVICE_RECOGNITION_SECRET_KEY");
       expect(stackEnvironment(files, "api").RAKAZO_UPDATER_TOKEN).toBe(
         files.includes("docker-compose.images.yml")
           ? // biome-ignore lint/suspicious/noTemplateCurlyInString: this is the literal Compose expression

@@ -125,6 +125,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "BillingTransferCursor",
   "PhoneDeliveryCredential",
   "PhoneTrialGrant",
+  "TrialDeviceEvent",
   "TrialLimitCase",
   "TrialLimitExemption",
   "TrialLimitOutcome",

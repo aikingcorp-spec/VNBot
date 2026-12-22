@@ -154,6 +154,7 @@ import { mountBillingRoutes } from "./billing/billing-webhook.js";
 import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
 import { migratedSeatPool, startSeatWorker } from "./billing/seat-count.js";
+import { configuredTrialDeviceCheck } from "./billing/trial-device.js";
 import { mountBotAccess, prepareMcpAuthorization } from "./bot-access/public-api-routes.js";
 import { mountBotAvatarFiles } from "./bots/bot-avatar-file.js";
 import { createSpeechSummarizer } from "./calls/speech-summary.js";
@@ -170,7 +171,7 @@ import { mountArtifactHttpRoutes } from "./content/artifact-routes.js";
 import { storeInboundAttachment } from "./content/artifacts.js";
 import { mountPageAppRoutes } from "./content/page-app-routes.js";
 import { mountSharedPages } from "./content/shared-pages.js";
-import { desktopDownloads } from "./desktop-downloads.js";
+import { mountDesktopDownloads } from "./desktop-downloads.js";
 import { appUserDevices } from "./devices/app-user-devices.js";
 import { apiEmail, emailErrorLogger, verifiedEmailRequired } from "./email/email.js";
 import { mountEmailInboundRoute } from "./email/email-inbound.js";
@@ -467,8 +468,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           : undefined);
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
+  const trialDevice = configuredTrialDeviceCheck(env, prisma);
   const billing = billingProvider
     ? createBillingService({
+        trialDevice,
         prisma,
         provider: billingProvider,
         ...env.phoneVerificationLimits,
@@ -1078,12 +1081,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       });
     });
   }
-  const downloads = desktopDownloads();
-  app.get("/api/desktop-downloads", async (c) => {
-    const value = await downloads().catch(() => null);
-    c.header("cache-control", value ? "public, max-age=300" : "no-store");
-    return value ? c.json(value) : c.json({ error: "unavailable" }, 503);
-  });
+  mountDesktopDownloads(app);
+  trialDevice?.mount(app);
   if (issuerIdentity) {
     app.get("/api/remote-entry", (c) => {
       c.header("cache-control", "no-store");

@@ -9,7 +9,10 @@ export function hasTrialHashKey() {
   return Boolean(process.env.PHONE_TRIAL_HASH_KEY);
 }
 
-export function trialKey(scope: "phone" | "email" | "device" | "network" | "mark", value: string) {
+export function trialKey(
+  scope: "phone" | "email" | "device" | "network" | "mark" | "recognized" | "event",
+  value: string,
+) {
   const key = process.env.PHONE_TRIAL_HASH_KEY || resolveAuthSecret();
   return createHmac("sha256", key).update(`trial:${scope}:${value}`).digest("hex");
 }

@@ -1,0 +1,38 @@
+import { deviceRecognitionContentSecurity } from "@rakazo/adapters/device-recognition-settings";
+import { getLogger } from "@rakazo/logging";
+import { describe, expect, it } from "vitest";
+import { webServerSettings } from "./preview-middleware.js";
+
+function policy(env: Record<string, string>) {
+  return webServerSettings((name) => env[name], getLogger()).appPolicy;
+}
+
+describe("device check content security policy", () => {
+  const allowed = deviceRecognitionContentSecurity({
+    DEVICE_RECOGNITION_PUBLIC_KEY: "public-key",
+    DEVICE_RECOGNITION_REGION: "eu",
+  })!;
+  const configured = {
+    DEVICE_RECOGNITION_PUBLIC_KEY: "public-key",
+    DEVICE_RECOGNITION_REGION: "eu",
+    RAKAZO_CSP_SCRIPT_SRC: "https://cdn.example.com",
+  };
+
+  it("changes nothing for a deployment without the settings", () => {
+    expect(policy({})).not.toContain(allowed.scriptSrc.join(" "));
+    expect(policy({})).not.toContain("worker-src");
+  });
+
+  it("opens only the script host and the region's API beside the operator's own origins", () => {
+    const value = policy(configured);
+    expect(value).toContain(
+      `script-src 'self' https://cdn.example.com ${allowed.scriptSrc.join(" ")};`,
+    );
+    expect(value).toContain(`connect-src 'self' ${allowed.connectSrc.join(" ")};`);
+    expect(value).toContain(`worker-src 'self' ${allowed.workerSrc.join(" ")};`);
+  });
+
+  it("refuses to start on a partial setting", () => {
+    expect(() => policy({ DEVICE_RECOGNITION_REGION: "eu" })).toThrow("together");
+  });
+});

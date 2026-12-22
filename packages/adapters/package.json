@@ -10,6 +10,7 @@
     "./antigravity-provider-id": "./src/providers/agent-cli/antigravity/provider-id.ts",
     "./code-mode-runner": "./src/runtime/pi/tools/code-mode/runner.mjs",
     "./cua-host-screen": "./src/computers/screens/cua-host-screen.ts",
+    "./device-recognition-settings": "./src/providers/device-recognition/fingerprint/settings.ts",
     "./host-computer-server": "./src/computers/host/host-computer-server.ts",
     "./host-screen": "./src/computers/screens/host-screen.ts",
     "./meeting-media": "./src/meetings/meeting-media-grant.ts",

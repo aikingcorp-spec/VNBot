@@ -12,6 +12,7 @@ import {
   apnsVoipConfig,
   autoReviewMinConfidence,
   deploymentLabsFromEnv,
+  deviceRecognitionSettings,
   inboundOrigin,
   liveModelCatalogEnabled,
   mcpStdioOptionsFromEnv,
@@ -237,6 +238,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   phoneVerificationLogEnabled: boolean;
   phoneVerificationLimits?: ReturnType<typeof phoneVerificationLimits>;
   phoneDelivery?: ReturnType<typeof phoneDeliveryConfig>;
+  /** Recognizes the physical device behind a free trial; absent unless configured. */
+  deviceRecognition?: ReturnType<typeof deviceRecognitionSettings>;
   /** Reports signups and plan payments to the affiliate program; off when unset. */
   dubApiKey: string | undefined;
   emailEmulator: boolean;
@@ -618,6 +621,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     ...validatedSepayEnv(source),
     phoneVerificationLimits: phoneVerificationLimits(source),
     phoneDelivery: phoneDeliveryConfig(source),
+    deviceRecognition: deviceRecognitionSettings(source),
     phoneVerificationLogEnabled:
       source.PHONE_VERIFICATION_LOG_ENABLED === "true" &&
       (source.NODE_ENV !== "production" ||

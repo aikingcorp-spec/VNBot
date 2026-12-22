@@ -158,17 +158,33 @@ export const billingRpc = {
     getOrder: oc.input(z.object({ orderId: Id })).output(BillingOrderSchema),
     /** Lists prepaid orders/invoices for the caller's organization, newest first. */
     listInvoices: oc.output(z.array(BillingInvoiceSchema)),
+    /** What the free trial's phone step loads to recognize this device; null when it loads nothing. */
+    trialDeviceCheck: oc.output(z.object({ script: z.string().nullable() })),
     /** Owners only: sends a one-time phone verification code to unlock the cardless trial. */
-    requestTrialCode: oc.input(z.object({ phone: z.string().min(1).max(32) })).output(
-      z.object({
-        ok: z.literal(true),
-        expiresInSeconds: z.number().int().positive(),
-        resendAfterSeconds: z.number().int().nonnegative(),
-      }),
-    ),
+    requestTrialCode: oc
+      .input(
+        z.object({
+          phone: z.string().min(1).max(32),
+          /** From the device check's script. */
+          deviceEvent: z.string().max(128).optional(),
+        }),
+      )
+      .output(
+        z.object({
+          ok: z.literal(true),
+          expiresInSeconds: z.number().int().positive(),
+          resendAfterSeconds: z.number().int().nonnegative(),
+        }),
+      ),
     /** Owners only: verifies the one-time phone code and grants the cardless free trial. */
     verifyTrialCode: oc
-      .input(z.object({ phone: z.string().min(1).max(32), code: z.string().min(4).max(16) }))
+      .input(
+        z.object({
+          phone: z.string().min(1).max(32),
+          code: z.string().min(4).max(16),
+          deviceEvent: z.string().max(128).optional(),
+        }),
+      )
       .output(BillingStatusSchema),
     /** Owners only: adds a credit code's credits to the organization, once per account. */
     redeemCreditCode: oc

@@ -62,6 +62,8 @@ export interface ContentSecurityPolicyExtensions {
   scriptSrc?: readonly string[];
   connectSrc?: readonly string[];
   frameSrc?: readonly string[];
+  /** Sources workers may load from, besides this origin. */
+  workerSrc?: readonly string[];
   /** Allows the Crisp chat widget the paywall loads when `CRISP_WEBSITE_ID` is set. */
   crisp?: boolean;
 }
@@ -149,6 +151,7 @@ export function appContentSecurityPolicy(extensions: ContentSecurityPolicyExtens
     "connect-src": ["'self'", ...(extensions.connectSrc ?? [])],
     "frame-src": ["'self'", "blob:", ...(extensions.frameSrc ?? [])],
   };
+  if (extensions.workerSrc) directives["worker-src"] = ["'self'", ...extensions.workerSrc];
   if (extensions.crisp) {
     for (const [name, sources] of Object.entries(CRISP_DIRECTIVES)) {
       directives[name] = [...new Set([...(directives[name] ?? []), ...sources])];

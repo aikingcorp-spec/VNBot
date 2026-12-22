@@ -33,10 +33,15 @@ vi.mock("@rakazo/ui-web", () => {
   };
 });
 
+// The loader has its own tests; here it only has to be asked at the right moment.
+const deviceCheck = vi.hoisted(() => ({ start: vi.fn() }));
+vi.mock("../../lib/billing/trial-device", () => ({ startTrialDeviceCheck: deviceCheck.start }));
+
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 import { PhoneTrialDialog } from "./PhoneTrialDialog";
 
 beforeEach(() => {
+  deviceCheck.start.mockReset().mockReturnValue(async () => undefined);
   i18n.loadAndActivate({ locale: "en", messages: {} });
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
@@ -180,6 +185,62 @@ it("closes the verification form when commercial billing is unavailable", async 
     });
     expect(container.textContent).toBe("Billing is not available yet");
     expect(container.querySelector("form")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+async function submit(container: HTMLElement, selector: string, value: string) {
+  await act(async () => setNativeValue(container.querySelector(selector)!, value));
+  await act(async () => {
+    container
+      .querySelector("form")!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+}
+
+it("checks the device only once the phone step is open, and sends its event with both calls", async () => {
+  let events = 0;
+  const collect = vi.fn(async () => `event-${++events}`);
+  deviceCheck.start.mockReturnValue(collect);
+  const requestTrialCode = vi.fn(async () => ({ ok: true, resendAfterSeconds: 60 }));
+  const verifyTrialCode = vi.fn(async () => ({}));
+  const client = { billing: { requestTrialCode, verifyTrialCode } } as never;
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  const dialog = (open: boolean) => (
+    <PhoneTrialDialog
+      open={open}
+      onOpenChange={vi.fn()}
+      trialDays={7}
+      client={client}
+      onGranted={vi.fn()}
+    />
+  );
+  try {
+    await act(async () => root.render(dialog(false)));
+    expect(deviceCheck.start).not.toHaveBeenCalled();
+    await act(async () => root.render(dialog(true)));
+    expect(deviceCheck.start).toHaveBeenCalledExactlyOnceWith(client);
+    expect(collect).not.toHaveBeenCalled();
+
+    await submit(container, "#trial-phone-input", "0912345678");
+    await vi.waitFor(() =>
+      expect(requestTrialCode).toHaveBeenCalledWith({
+        phone: "0912345678",
+        deviceEvent: "event-1",
+      }),
+    );
+    await vi.waitFor(() => expect(container.querySelector("#trial-code-input")).not.toBeNull());
+    await submit(container, "#trial-code-input", "654321");
+    await vi.waitFor(() =>
+      expect(verifyTrialCode).toHaveBeenCalledWith({
+        phone: "0912345678",
+        code: "654321",
+        deviceEvent: "event-1",
+      }),
+    );
+    expect(collect).toHaveBeenCalledOnce();
   } finally {
     await act(async () => root.unmount());
   }

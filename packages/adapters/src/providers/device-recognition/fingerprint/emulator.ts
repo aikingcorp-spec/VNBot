@@ -1,0 +1,70 @@
+import { randomUUID } from "node:crypto";
+import { createDeviceRecognizer } from "./recognizer.js";
+import type { DeviceRecognitionSettings } from "./settings.js";
+import { apiOrigin } from "./settings.js";
+
+export interface EmulatedDeviceEvent {
+  deviceId?: string;
+  confidence?: number;
+  occurredAt?: Date;
+  pageUrl: string;
+  replayed?: boolean;
+}
+
+/**
+ * In-process substitute for the server API. `record` stands for a browser producing an event, and
+ * `failWith` makes every read answer with that status, or never answer at all.
+ */
+export function emulatedDeviceRecognition(
+  settings: DeviceRecognitionSettings = {
+    publicKey: "offline-public",
+    secretKey: "offline-secret",
+    region: "eu",
+  },
+) {
+  const events = new Map<string, unknown>();
+  const reads: string[] = [];
+  let failure: number | "no-answer" | undefined;
+  const transport: typeof fetch = async (input, init) => {
+    const url = String(input);
+    const prefix = `${apiOrigin(settings.region)}/v4/events/`;
+    if (!url.startsWith(prefix)) throw new Error("Unexpected emulator endpoint");
+    reads.push(url);
+    if (failure === "no-answer")
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+      });
+    const fail = (status: number, code: string) => Response.json({ error: { code } }, { status });
+    if (failure) return fail(failure, "failed");
+    if (new Headers(init?.headers).get("authorization") !== `Bearer ${settings.secretKey}`)
+      return fail(403, "secret_api_key_not_found");
+    const event = events.get(decodeURIComponent(url.slice(prefix.length)));
+    return event ? Response.json(event) : fail(404, "event_not_found");
+  };
+  return {
+    recognizer: createDeviceRecognizer(settings, transport),
+    /** Stands in for the network where the server composes its own recognizer. */
+    fetch: transport,
+    /** The addresses read, for asserting what left the server. */
+    reads,
+    record(event: EmulatedDeviceEvent) {
+      const eventId = `${Date.now()}.${randomUUID().slice(0, 8)}`;
+      events.set(eventId, {
+        event_id: eventId,
+        timestamp: +(event.occurredAt ?? new Date()),
+        url: event.pageUrl,
+        replayed: event.replayed ?? false,
+        ...(event.deviceId && {
+          identification: {
+            visitor_id: event.deviceId,
+            confidence: { score: event.confidence ?? 1 },
+          },
+        }),
+      });
+      return eventId;
+    },
+    failWith(next: typeof failure) {
+      failure = next;
+    },
+  };
+}

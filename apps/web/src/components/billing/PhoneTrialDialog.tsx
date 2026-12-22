@@ -12,7 +12,8 @@ import {
   Input,
 } from "@rakazo/ui-web";
 import { Phone } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { startTrialDeviceCheck } from "../../lib/billing/trial-device";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
@@ -79,12 +80,23 @@ export function PhoneTrialDialog({
   const secondsLeft = resendAt !== null ? Math.max(0, Math.ceil((resendAt - now) / 1000)) : 0;
 
   const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  // Loaded once the phone step is on screen, and nowhere else.
+  const deviceCheck = useRef<ReturnType<typeof startTrialDeviceCheck>>(undefined);
+  const deviceEvent = useRef<string>(undefined);
+  useEffect(() => {
+    if (open && step === "phone") deviceCheck.current ??= startTrialDeviceCheck(client);
+  }, [open, step, client]);
+  const withDevice = <T extends object>(input: T) =>
+    deviceEvent.current ? { ...input, deviceEvent: deviceEvent.current } : input;
   function waitForRetry(error: Error) {
     const seconds = retryAfterSeconds(error);
     if (seconds > 0) setRetryAt(Date.now() + seconds * 1000);
   }
   const verifySave = useSave({
-    save: (input: { phone: string; code: string }) => client.billing.verifyTrialCode(input),
+    save: async (input: { phone: string; code: string }) => {
+      deviceEvent.current ??= await deviceCheck.current?.();
+      return client.billing.verifyTrialCode(withDevice(input));
+    },
     onFailed: waitForRetry,
     onSaved: () => {
       onOpenChange(false);
@@ -93,7 +105,11 @@ export function PhoneTrialDialog({
   });
 
   const requestSave = useSave({
-    save: (targetPhone: string) => client.billing.requestTrialCode({ phone: targetPhone }),
+    save: async (targetPhone: string) => {
+      // One event for each message; verifying its code sends the same one.
+      deviceEvent.current = await deviceCheck.current?.();
+      return client.billing.requestTrialCode(withDevice({ phone: targetPhone }));
+    },
     onFailed: waitForRetry,
     onSaved: (result) => {
       setResendAt(Date.now() + result.resendAfterSeconds * 1000);

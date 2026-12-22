@@ -208,3 +208,15 @@ describe("Crisp chat widget", () => {
     }
   });
 });
+
+describe("extra worker sources", () => {
+  it("names worker-src only when asked, keeping this origin and Crisp's", () => {
+    expect(directives(APP_CONTENT_SECURITY_POLICY).has("worker-src")).toBe(false);
+    expect(
+      directives(appContentSecurityPolicy({ workerSrc: ["blob:"] })).get("worker-src"),
+    ).toEqual(["'self'", "blob:"]);
+    expect(
+      directives(appContentSecurityPolicy({ workerSrc: ["blob:"], crisp: true })).get("worker-src"),
+    ).toEqual(["'self'", "blob:", "https://client.crisp.chat"]);
+  });
+});

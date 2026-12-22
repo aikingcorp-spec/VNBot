@@ -1,0 +1,59 @@
+import type { DeviceRecognizer } from "@rakazo/adapter-kit";
+import { DeviceRecognitionError } from "@rakazo/adapter-kit";
+import { z } from "zod";
+import type { DeviceRecognitionSettings } from "./settings.js";
+import { apiOrigin, SCRIPT_ORIGIN } from "./settings.js";
+
+// docs.fingerprint.com/reference/server-api-get-event (server API v4)
+const EventSchema = z.object({
+  timestamp: z.number().int().nonnegative(),
+  url: z.string().optional(),
+  replayed: z.boolean().optional(),
+  identification: z
+    .object({
+      visitor_id: z.string().min(1),
+      confidence: z.object({ score: z.number().min(0).max(1) }).optional(),
+    })
+    .optional(),
+});
+
+// docs.fingerprint.com/reference/js-agent-start-function
+function browserModule({ publicKey, region }: DeviceRecognitionSettings) {
+  return `export default async function prepare() {
+  const agent = await import(${JSON.stringify(`${SCRIPT_ORIGIN}/v4/${publicKey}`)});
+  const client = agent.start({ region: ${JSON.stringify(region)} });
+  return async () => (await client.get({ timeout: 3000 })).event_id;
+}
+`;
+}
+
+export function createDeviceRecognizer(
+  settings: DeviceRecognitionSettings,
+  fetchImpl: typeof fetch = fetch,
+): DeviceRecognizer {
+  return {
+    browserModule: browserModule(settings),
+    async read(eventId, signal) {
+      const response = await fetchImpl(
+        `${apiOrigin(settings.region)}/v4/events/${encodeURIComponent(eventId)}`,
+        {
+          headers: { accept: "application/json", authorization: `Bearer ${settings.secretKey}` },
+          redirect: "error",
+          signal,
+        },
+      );
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new DeviceRecognitionError(response.status);
+      }
+      const event = EventSchema.parse(await response.json());
+      return {
+        deviceId: event.identification?.visitor_id,
+        confidence: event.identification?.confidence?.score,
+        occurredAt: new Date(event.timestamp),
+        pageUrl: event.url,
+        replayed: event.replayed === true,
+      };
+    },
+  };
+}

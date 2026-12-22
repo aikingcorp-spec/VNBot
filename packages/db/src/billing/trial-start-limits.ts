@@ -5,12 +5,26 @@ import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
 
 const DAY_MS = 86_400_000;
-type Layer = "device" | "network";
+type Layer = "device" | "network" | "recognized";
+/** Why the device check could not name a device. Counted, never a reason to refuse. */
+type TrialDeviceSkip =
+  | "missing"
+  | "unavailable"
+  | "replayed"
+  | "stale"
+  | "origin"
+  | "low-confidence"
+  | "reused";
+export type TrialDevice =
+  | { key: string; skipped?: never }
+  | { key?: never; skipped: TrialDeviceSkip };
 export type TrialStart = {
   config: TrialStartLimits;
   deviceKey?: string;
   newDeviceKey?: string;
   network?: { key: string; family: 4 | 6 };
+  /** Present only when the deployment checks devices. */
+  recognized?: TrialDevice;
 };
 
 type Decision = {
@@ -18,6 +32,7 @@ type Decision = {
   deviceKey?: string;
   networkKey?: string;
   networkExpiresAt?: Date;
+  recognizedKey?: string;
 };
 
 type Outcome = "allowed" | "would-refuse" | "refused";
@@ -26,6 +41,7 @@ type Check = {
   mode: "observe" | "enforce";
   key?: string;
   limit?: number;
+  skipped?: TrialDeviceSkip;
 };
 
 function recordOutcome(check: Check, outcome: Outcome, now: Date, phase: "request" | "grant") {
@@ -46,7 +62,7 @@ export async function checkTrialStart(
   phase: "request" | "grant",
 ): Promise<Decision> {
   if (!start) return {};
-  const { config, network, deviceKey, newDeviceKey } = start;
+  const { config, network, deviceKey, newDeviceKey, recognized } = start;
   const checks: Check[] = [];
   if (config.device && config.device.mode !== "off")
     checks.push({
@@ -61,6 +77,14 @@ export async function checkTrialStart(
       mode: config.network.mode,
       limit: network?.family === 6 ? config.network.ipv6Limit : config.network.ipv4Limit,
       key: network?.key,
+    });
+  if (recognized && config.recognized && config.recognized.mode !== "off")
+    checks.push({
+      layer: "recognized",
+      mode: config.recognized.mode,
+      limit: config.recognized.limit,
+      key: recognized.key,
+      skipped: recognized.skipped,
     });
   if (checks.length === 0) return {};
 
@@ -91,11 +115,13 @@ export async function checkTrialStart(
         where:
           layer === "device"
             ? { deviceKey: key }
-            : {
-                networkKey: key,
-                networkExpiresAt: { gt: now },
-                grantedAt,
-              },
+            : layer === "recognized"
+              ? { recognizedKey: key }
+              : {
+                  networkKey: key,
+                  networkExpiresAt: { gt: now },
+                  grantedAt,
+                },
       });
       outcomes.push({
         check,
@@ -116,6 +142,7 @@ export async function checkTrialStart(
           expiresAt: expiry,
           deviceKey: refused.find(({ check }) => check.layer === "device")?.check.key,
           networkKey: refused.find(({ check }) => check.layer === "network")?.check.key,
+          recognizedKey: refused.find(({ check }) => check.layer === "recognized")?.check.key,
         },
       });
       decision.reference = reference;
@@ -137,11 +164,15 @@ export async function checkTrialStart(
         decision.networkKey = network.key;
         decision.networkExpiresAt = expiry;
       }
+      if (config.recognized && config.recognized.mode !== "off")
+        decision.recognizedKey = recognized?.key;
     }
     for (const { check, outcome } of outcomes) {
-      if (phase !== "grant" && outcome !== "refused") continue;
+      // A skipped check is counted in both phases, so the operator sees how often it did nothing.
+      if (phase !== "grant" && outcome !== "refused" && !check.skipped) continue;
+      const recorded = check.skipped ? `skipped-${check.skipped}` : outcome;
       await tx.$executeRaw`INSERT INTO trial_limit_outcomes ("day", "layer", "outcome", "unknown")
-        VALUES (${now.toISOString().slice(0, 10)}::date, ${check.layer}, ${outcome}, ${!check.key})`;
+        VALUES (${now.toISOString().slice(0, 10)}::date, ${check.layer}, ${recorded}, ${!check.key})`;
     }
     await tx.$executeRaw`RELEASE SAVEPOINT trial_start_limit`;
     return decision;
@@ -153,6 +184,25 @@ export async function checkTrialStart(
     for (const check of checks) recordOutcome(check, "allowed", now, phase);
     return {};
   }
+}
+
+/** True when this account is the only one to have used the event. */
+export async function claimTrialDeviceEvent(
+  prisma: PrismaClient,
+  event: { eventKey: string; userId: string; expiresAt: Date },
+) {
+  return prisma.$transaction((tx) =>
+    runAsSystemInTransaction(tx, "claim a trial device event", async () => {
+      // The no-op update makes the insert answer with the row that is already there.
+      const [row] = await tx.$queryRaw<{ userId: string }[]>`
+        INSERT INTO trial_device_events ("eventKey", "userId", "expiresAt")
+        VALUES (${event.eventKey}, ${event.userId}, ${event.expiresAt})
+        ON CONFLICT ("eventKey") DO UPDATE SET "eventKey" = excluded."eventKey"
+        RETURNING "userId"
+      `;
+      return row?.userId === event.userId;
+    }),
+  );
 }
 
 export async function clearTrialLimitCase(
@@ -182,11 +232,9 @@ export async function exemptTrialStarts(
         input.reference &&
         (await tx.trialLimitCase.findFirst({
           where: { reference: input.reference, expiresAt: { gt: now } },
-          select: { deviceKey: true, networkKey: true },
+          select: { deviceKey: true, networkKey: true, recognizedKey: true },
         }));
-      const subjectKey =
-        input.networkKey ??
-        (refusal && (input.layer === "device" ? refusal.deviceKey : refusal.networkKey));
+      const subjectKey = input.networkKey ?? (refusal ? refusal[`${input.layer}Key`] : undefined);
       if (!subjectKey) return false;
       await tx.trialLimitExemption.create({
         data: {
@@ -219,6 +267,7 @@ export async function expireTrialLimitData(prisma: PrismaClient, now = new Date(
       )`;
       await tx.trialLimitCase.deleteMany({ where: { expiresAt: { lte: now } } });
       await tx.trialLimitExemption.deleteMany({ where: { expiresAt: { lte: now } } });
+      await tx.trialDeviceEvent.deleteMany({ where: { expiresAt: { lte: now } } });
     }),
   );
 }
@@ -230,7 +279,7 @@ export async function reportDailyTrialStarts(prisma: PrismaClient, now = new Dat
       "summarize trial start counts",
       () =>
         tx.$queryRaw<
-          { day: string; layer: Layer; outcome: Outcome; unknown: boolean; count: number }[]
+          { day: string; layer: Layer; outcome: string; unknown: boolean; count: number }[]
         >`
         WITH recorded AS (
           DELETE FROM trial_limit_outcomes WHERE "day" < ${now.toISOString().slice(0, 10)}::date
