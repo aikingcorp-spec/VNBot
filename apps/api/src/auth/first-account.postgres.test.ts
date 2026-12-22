@@ -132,7 +132,13 @@ describe.skipIf(!databaseUrl)("first-account setup", () => {
     const token = await issueToken();
     await runAsSystem("add an existing server admin to the fixture", () =>
       handles.prisma.user.create({
-        data: { name: "Admin", email: otherEmail, emailVerified: true, serverAdmin: true },
+        data: {
+          id: "first-account-admin-fixture",
+          name: "Admin",
+          email: otherEmail,
+          emailVerified: true,
+          serverAdmin: true,
+        },
       }),
     );
     expect(await issueFirstAccountLink(handles.prisma, webOrigin)).toBeNull();
