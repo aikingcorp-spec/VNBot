@@ -393,3 +393,14 @@ it.each([
   expect(container.textContent).toContain(text);
   await unmount();
 });
+
+it("says credits ran out, not a usage allowance", async () => {
+  const { container, unmount } = await render(null, {
+    ...creditStatus,
+    computerUsagePercent: 100,
+    computerCredits: { left: 0, total: 2000 },
+  });
+  expect(container.textContent).toContain("Bạn đã dùng hết credits.");
+  expect(container.textContent).not.toContain("hạn mức máy Cloud");
+  await unmount();
+});
