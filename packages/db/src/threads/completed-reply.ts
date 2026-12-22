@@ -20,7 +20,7 @@ export function completedRunBlocks(
 }
 
 /** One-shot cleanup deletes the routine before delivery. Pin only its owner's own final reply. */
-export async function pinRoutineReply(
+async function pinRoutineReply(
   tx: Prisma.TransactionClient,
   routineId: string,
   userId: string,
