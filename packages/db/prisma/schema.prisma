@@ -1105,6 +1105,7 @@ model CompanyInvoiceRequest {
 /// What accounting needs for a paid order. Database triggers fill it, and it has no relation to
 /// the organization, so deleting one keeps it.
 model BillingAccountingRecord {
+  notices          BillingAccountingNotice[]
   orderId          String    @id
   organizationId   String
   orderCode        String
@@ -1131,6 +1132,20 @@ model BillingAccountingRecord {
   @@index([orderCode])
   @@index([issuedAt, paidAt])
   @@map("billing_accounting_records")
+}
+
+model BillingAccountingNotice {
+  key             String                   @id
+  orderId         String?
+  order           BillingAccountingRecord? @relation(fields: [orderId], references: [orderId], onDelete: Cascade, onUpdate: NoAction)
+  subject         String
+  body            String?
+  recipient       String?
+  firstDeliveryAt DateTime?
+  sentAt          DateTime?
+
+  @@index([orderId])
+  @@map("billing_accounting_notices")
 }
 
 /// Immutable idempotent ledger of verified inbound transfers received from a billing webhook.

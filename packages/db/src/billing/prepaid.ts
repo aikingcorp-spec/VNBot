@@ -485,6 +485,7 @@ export async function recordPrepaidTransfer(
       tx: Prisma.TransactionClient,
       start: { organizationId: string; orderId: string; startsAt: Date },
     ) => Promise<void>;
+    scheduleAccountingNotice?: (tx: Prisma.TransactionClient, orderId: string) => Promise<void>;
     now?: Date;
   },
 ): Promise<RecordPrepaidTransferResult> {
@@ -736,6 +737,7 @@ export async function recordPrepaidTransfer(
           orderId: order.id,
           endsAt: orderPeriodEnd,
         });
+        await input.scheduleAccountingNotice?.(tx, order.id);
         // The plan this order pays for takes over when its period starts.
         if (!startsNow) {
           await input.scheduleOrderStart?.(tx, {

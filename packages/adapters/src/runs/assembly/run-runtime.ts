@@ -343,6 +343,7 @@ export function createRunRuntime(
     isMessagingInstallationActive?: (installationId: string) => Promise<boolean>;
     /** Answers the lifecycle-mail job where account mail is configured. */
     meetingWork?: (job: BackgroundJobPayloads["meeting.work"]) => Promise<unknown>;
+    accountingNotice?: (job: BackgroundJobPayloads["billing.accounting_notice"]) => Promise<void>;
     storageWarning?: (id: string) => Promise<void>;
     lifecycleEmail?: (
       job: BackgroundJobPayloads["email.lifecycle" | "email.plan_expiry"],
@@ -353,6 +354,7 @@ export function createRunRuntime(
     messaging,
     isMessagingInstallationActive,
     lifecycleEmail,
+    accountingNotice,
     meetingWork,
     pageRevisionRuntime,
     ...executorDeps
@@ -499,6 +501,7 @@ export function createRunRuntime(
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     maxBotOutputBytes: env.maxBotOutputBytes,
     lifecycleEmail,
+    accountingNotice,
     meetingWork,
     meetingCalendarSync:
       meetingCalendar && (({ connectionId }) => meetingCalendar.sync(connectionId)),
@@ -533,6 +536,7 @@ export function createRunReconciler(
     | "reconcileHomeCache"
     | "reconcileHomeStorage"
     | "reconcileDeadJobs"
+    | "reconcileAccountingNotices"
   > = {},
   chat: { messagingDelivery?: MessagingDelivery; teamChat?: TeamChat } = {},
 ) {

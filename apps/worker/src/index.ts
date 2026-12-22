@@ -28,6 +28,7 @@ import {
   configuredMessaging,
   configuredPhoneCalls,
   contentKeyProviderFromEnv,
+  createAccountingNotices,
   createAgentHomeStore,
   createArtifactStore,
   createCloudAgentConnection,
@@ -270,6 +271,10 @@ async function main() {
     lifecycleEmailKinds.length > 0
       ? configuredEmailProvider(emailProviderConfigFromEnv(process.env))
       : undefined;
+  const accountingNotices = createAccountingNotices(
+    { prisma, jobs, email: accountEmail },
+    process.env.BILLING_ACCOUNTING_EMAIL,
+  );
   const lifecycleEmail = accountEmail
     ? createLifecycleEmailSender({
         renderExpiry: (user, activity) =>
@@ -311,6 +316,7 @@ async function main() {
     onTicketChange: ticketChanges,
     email,
     lifecycleEmail,
+    accountingNotice: accountingNotices?.deliver,
     messaging,
     isMessagingInstallationActive: messagingInstallations
       ? (id: string) => messagingInstallations.isActive(id)
@@ -347,7 +353,7 @@ async function main() {
     const config = sepayBillingConfigFromEnv(sepayEnv);
     if (config) {
       reconcileTransfers = createTransferReconciliationJob(
-        { prisma, realtime, jobs, provider: new SepayBillingProvider(config) },
+        { prisma, realtime, jobs, accountingNotices, provider: new SepayBillingProvider(config) },
         shutdown.signal,
       );
     } else {
@@ -388,6 +394,7 @@ async function main() {
           ),
       reconcileHomeCache: homeCacheSweeper(home, { pool, sandbox, signal: shutdown.signal }),
       reconcileHomeStorage: homeStorageSweeper(home, shutdown.signal),
+      reconcileAccountingNotices: accountingNotices?.reconcile,
       reconcileDeadJobs: inMemoryJobs ? undefined : createDeadJobPruner(pool),
     },
     { messagingDelivery, teamChat },

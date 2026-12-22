@@ -8,6 +8,7 @@ import type {
   RealtimeFanout,
 } from "@rakazo/adapter-kit";
 import { lifecycleEmailJob } from "@rakazo/adapter-kit";
+import type { AccountingNotices } from "@rakazo/adapters";
 import { settleIncomingTransfer } from "@rakazo/adapters";
 import type {
   Actor,
@@ -160,6 +161,7 @@ export function createPrepaidBilling(deps: {
   realtime?: RealtimeFanout;
   analytics?: ProductAnalytics;
   scheduleLifecycleEmail?: ScheduleLifecycleEmail;
+  accountingNotices?: AccountingNotices;
   jobs?: Pick<JobPublisher, "enqueueIn">;
   prepaid: boolean;
   loadByokCatalog: () => Promise<BillingByokCatalog | null>;
@@ -446,7 +448,14 @@ export function createPrepaidBilling(deps: {
     async requestCompanyInvoice(actor, { orderId, details }) {
       const { organizationId } = await invoiceOrganization(actor);
       if (!prepaid) throw new ClientError("NOT_FOUND", "Thanh toán trả trước chưa bật.");
-      await saveInvoiceDetails(prisma, organizationId, orderId, details);
+      const key = await saveInvoiceDetails(
+        prisma,
+        organizationId,
+        orderId,
+        details,
+        deps.accountingNotices?.queue,
+      );
+      deps.accountingNotices?.kick(key);
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
       return { ok: true };
     },

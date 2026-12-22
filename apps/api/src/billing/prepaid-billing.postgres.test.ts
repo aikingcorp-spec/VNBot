@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BackgroundJob } from "@rakazo/adapter-kit";
 import {
+  createAccountingNotices,
   createLifecycleEmailSender,
   createTransferReconciliationJob,
   EmailEmulator,
@@ -121,7 +122,12 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     };
   }
 
-  async function sendWebhook(orderCode: string, amountMinor: number, eventId?: number) {
+  async function sendWebhook(
+    orderCode: string,
+    amountMinor: number,
+    eventId?: number,
+    billing = service,
+  ) {
     const synthetic = sepay.buildSyntheticPrepaidWebhook({
       orderCode,
       amountMinor,
@@ -131,7 +137,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     if (typeof parsed !== "object" || parsed === null || !("prepaidTransfer" in parsed)) {
       throw new Error("Expected prepaidTransfer from SePay webhook parser");
     }
-    return service.settlePrepaidTransfer(parsed.prepaidTransfer);
+    return billing.settlePrepaidTransfer(parsed.prepaidTransfer);
   }
 
   beforeAll(() => {
@@ -1146,6 +1152,117 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         VALUES (${order.id}, 'Synthetic Organization', '0000000000', 'Example address', 'old@example.test')
         ON CONFLICT ("orderId") DO NOTHING`,
     ).rejects.toThrow("Company invoice is already issued");
+  });
+
+  it("durably sends payment, edit and daily notices without duplicate mail or personal data in logs", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const jobs = new GraphileJobPublisher(db.pool);
+    const email = new EmailEmulator();
+    const send = vi.spyOn(email, "send");
+    const warn = vi.spyOn(getLogger(), "warn");
+    const release = deferred<void>();
+    try {
+      expect(createAccountingNotices({ prisma, jobs, email }, undefined)).toBeUndefined();
+      const { actor } = await createTenant("vat-notices");
+      const recipient = "accounting@example.test";
+      const notices = createAccountingNotices({ prisma, jobs, email }, recipient)!;
+      const worker = createAccountingNotices({ prisma, jobs, email }, recipient)!;
+      const billing = createBillingService({
+        prisma,
+        provider: sepay,
+        webOrigin: "https://example.test",
+        accountingNotices: notices,
+      });
+      const order = await billing.createOrder(actor, { tier: "standard", interval: "month" });
+      const details = {
+        buyerName: "Synthetic Notice Buyer",
+        companyName: "",
+        taxId: "000000000000",
+        address: "Synthetic Notice Address",
+        phone: "0900000000",
+        email: "invoice-notice@example.test",
+      };
+      send.mockRejectedValueOnce(new Error(Object.values(details).join(" ")));
+      const settled = await sendWebhook(order.code, order.amount, 900001, billing);
+      expect(settled).toMatchObject({ outcome: "applied", granted: true });
+      expect(await sendWebhook(order.code, order.amount, 900001, billing)).toMatchObject({
+        outcome: "duplicate_event",
+      });
+      await vi.waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(
+          "best effort failed: send accounting notice after commit",
+          { error: new Error("Accounting email delivery failed") },
+        ),
+      );
+      for (const value of Object.values(details).filter(Boolean)) {
+        expect(
+          warn.mock.calls
+            .flat()
+            .map((part) =>
+              part instanceof Object && "error" in part ? String(part.error) : String(part),
+            )
+            .join(" "),
+        ).not.toContain(value);
+      }
+      const key = `billing-accounting:${order.id}:0`;
+      const queued = await db.pool.query(
+        "SELECT payload FROM graphile_worker._private_jobs WHERE key = $1",
+        [key],
+      );
+      expect(queued.rows).toHaveLength(1);
+      expect(JSON.stringify(queued.rows)).toContain(key);
+      expect(JSON.stringify(queued.rows)).not.toContain(recipient);
+
+      const started = deferred<void>();
+      send.mockImplementationOnce(async (message, deliveryKey) => {
+        started.resolve();
+        await release.promise;
+        await EmailEmulator.prototype.send.call(email, message, deliveryKey);
+      });
+      const attempt = worker.deliver({ key });
+      await started.promise;
+      try {
+        await expect(notices.deliver({ key })).rejects.toMatchObject({ held: true });
+      } finally {
+        release.resolve();
+        await attempt;
+      }
+      await notices.deliver({ key });
+      expect(email.sent).toHaveLength(1);
+      expect(email.sent[0]).toMatchObject({
+        to: recipient,
+        subject: expect.stringContaining(order.code),
+        text: expect.stringContaining("Khách không cung cấp thông tin"),
+      });
+      expect(email.sent[0]?.text).toContain("Trước VAT");
+      expect(email.sent[0]?.text).toContain("Thời gian thanh toán");
+
+      await billing.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await billing.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await vi.waitFor(() => expect(email.sent).toHaveLength(2));
+      expect(email.sent[1]?.text).toContain(details.taxId);
+      expect(email.sent[1]?.text).toContain(details.email);
+
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      tomorrow.setUTCHours(0, 59, 59, 999);
+      await notices.summary(tomorrow);
+      expect(email.sent).toHaveLength(2);
+      tomorrow.setUTCHours(1, 0, 0, 0);
+      await Promise.all([notices.summary(tomorrow), worker.summary(tomorrow)]);
+      await vi.waitFor(() => expect(email.sent).toHaveLength(3));
+      expect(email.sent[2]?.text).toContain(order.code);
+      expect(email.sent[2]?.text).not.toContain(details.taxId);
+      expect(email.sent[2]?.text).not.toContain(details.email);
+      await vi.waitFor(async () => {
+        const [pending] = await prisma.$queryRaw<{ pending: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM billing_accounting_notices WHERE body IS NOT NULL) AS pending`;
+        expect(pending?.pending).toBe(false);
+      });
+    } finally {
+      release.resolve();
+      warn.mockRestore();
+      await jobs.close();
+    }
   });
 
   it("keeps a transfer with a wrong or missing recipient out of the order balance", async () => {

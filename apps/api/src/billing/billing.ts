@@ -12,7 +12,7 @@ import type {
   StoreBillingProvider,
 } from "@rakazo/adapter-kit";
 import { BillingCheckoutCompletedError, BillingCustomerNotFoundError } from "@rakazo/adapter-kit";
-import type { Experiments } from "@rakazo/adapters";
+import type { AccountingNotices, Experiments } from "@rakazo/adapters";
 import {
   mediaBalance,
   mediaWithinAllowance,
@@ -131,6 +131,7 @@ export function createBillingService(deps: {
   experiments?: Experiments;
   partnerProgram?: PartnerProgram;
   scheduleLifecycleEmail?: ScheduleLifecycleEmail;
+  accountingNotices?: AccountingNotices;
   /** Queues a prepaid plan that starts when the running one ends; required to sell plan changes. */
   jobs?: Pick<JobPublisher, "enqueueIn">;
 }): BillingService {
