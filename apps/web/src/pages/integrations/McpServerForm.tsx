@@ -446,7 +446,7 @@ export function McpServerForm({
           summaryClassName="w-full flex items-center justify-between px-3 py-2.5 text-body text-foreground"
         >
           <div className="space-y-4 border-t border-border p-3">
-            {editing || draft.transport === "stdio" || draft.auth !== "bearer" ? tokenField : null}
+            {editing || draft.transport === "stdio" ? tokenField : null}
             {draft.transport === "stdio" ? (
               <Field>
                 <FieldTitle>
@@ -548,7 +548,7 @@ export function McpServerForm({
                   </p>
                 ) : null}
               </Field>
-            ) : editing || draft.auth !== "header" ? (
+            ) : editing ? (
               <McpHeaderFields draft={draft} update={update} />
             ) : null}
             <McpOAuthClientFields
