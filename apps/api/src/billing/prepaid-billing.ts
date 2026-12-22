@@ -594,12 +594,13 @@ export function createPrepaidBilling(deps: {
         });
         if (retryAfterSeconds) throw new RetryAfterError(retryAfterSeconds);
       }
+      const start = trialStart(browser);
       const issued = await issuePhoneVerificationChallenge(prisma, {
         dailyLimit: deps.phoneVerificationDailyLimit,
         userId: actor.userId,
         organizationId,
         rawPhone: phone,
-        start: trialStart(browser),
+        start,
       });
       if (!issued.ok) {
         switch (issued.reason) {
@@ -626,6 +627,7 @@ export function createPrepaidBilling(deps: {
             throw new RetryAfterError(issued.retryAfterSeconds);
         }
       }
+      start?.markDevice();
       if (issued.dailyLimitReached) getLogger().warn("Daily phone verification limit reached");
       try {
         await deps.phoneVerification.send({
@@ -660,7 +662,7 @@ export function createPrepaidBilling(deps: {
         throw new ClientError("NOT_FOUND", "Phone verification is not enabled");
       }
       const { organizationId } = await deps.managedOrganization(actor);
-      const start = trialStart(browser, true);
+      const start = trialStart(browser);
       const [days, catalog] = await Promise.all([
         deps.trialDays(organizationId),
         deps.loadByokCatalog(),
@@ -713,7 +715,7 @@ export function createPrepaidBilling(deps: {
             throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
         }
       }
-      if (result.deviceMarked) start?.markGrantedDevice();
+      if (result.deviceMarked) start?.markDevice();
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
       if (result.referrer) {
         await publishOrganizationChange(prisma, deps.realtime, result.referrer.organizationId);

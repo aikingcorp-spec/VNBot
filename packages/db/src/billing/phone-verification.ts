@@ -21,8 +21,9 @@ const LOCKOUT_MS = 10 * 60_000;
 
 // The insert handles first use. Each issuer and verifier then holds the same lock until commit.
 async function lockPhone(tx: Prisma.TransactionClient, phoneNumber: string) {
-  await tx.$executeRaw`INSERT INTO phone_code_limits ("phoneNumber") VALUES (${phoneNumber}) ON CONFLICT DO NOTHING`;
-  await tx.$queryRaw`SELECT "phoneNumber" FROM phone_code_limits WHERE "phoneNumber" = ${phoneNumber} FOR UPDATE`;
+  // One statement, so the row cannot be cleaned up between inserting and locking it.
+  await tx.$executeRaw`INSERT INTO phone_code_limits ("phoneNumber") VALUES (${phoneNumber})
+    ON CONFLICT ("phoneNumber") DO UPDATE SET "phoneNumber" = excluded."phoneNumber"`;
   return tx.phoneCodeLimit.findUniqueOrThrow({ where: { phoneNumber } });
 }
 
@@ -143,7 +144,9 @@ export async function issuePhoneVerificationChallenge(
             now,
           ),
         };
-      await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${input.userId} FOR UPDATE`;
+      // Another account can have used this phone while this one waited, and a message costs money.
+      if (!(await eligibleTrialIdentity(tx, input, phoneNumber, now, true)))
+        return { ok: false as const, reason: "trial_unavailable" as const };
       const [latestForPair, accountCodes] = await Promise.all([
         tx.phoneVerificationChallenge.findFirst({
           where: { userId: input.userId, phoneNumber },

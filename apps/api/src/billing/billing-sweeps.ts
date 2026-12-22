@@ -1,5 +1,11 @@
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { PrismaClient } from "@rakazo/db";
-import { expireTrialLimitData, reportDailyTrialStarts, scrubLegacyTrialGrants } from "@rakazo/db";
+import {
+  expireTrialLimitData,
+  hasTrialHashKey,
+  reportDailyTrialStarts,
+  scrubLegacyTrialGrants,
+} from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { sendReferralEmails } from "../email/referral-email.js";
 import { startPeriodicSweep } from "../http/periodic-sweep.js";
@@ -13,6 +19,8 @@ export function startBillingSweeps(
   },
 ) {
   const { referralEmails, phoneTrials } = options;
+  if (phoneTrials && prepaidConfig()?.trial.startLimits && !hasTrialHashKey())
+    getLogger().warn("PHONE_TRIAL_HASH_KEY is not set, so trial history keeps readable phones");
   const stops = [
     referralEmails &&
       startPeriodicSweep(sendReferralEmails({ prisma, ...referralEmails }), referralEmails.onError),

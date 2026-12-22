@@ -314,7 +314,9 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     referralComputer: {
       referralComputerAllowanceCents?: number;
       referralLimit?: number;
-      startLimits?: TrialStartLimits;
+      startLimits?: Omit<TrialStartLimits, "device"> & {
+        device?: { mode: "off" | "observe" | "enforce"; limit?: number };
+      };
     } = {},
   ) {
     const dir = await mkdtemp(join(tmpdir(), "pricing-"));
@@ -1597,6 +1599,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   );
 
   it("B01–B03 enforce one trial per normalized Vietnamese phone even after account deletion, and removes access on expiry", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "synthetic-trial-history-key-0123456789");
     const first = await createTenant("trial1");
 
     await expect(service.status(first.actor)).resolves.toMatchObject({
@@ -1819,6 +1822,110 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       { startLimits: { windowDays: 2, device: { mode: "enforce", limit: 1 } } },
     ));
 
+  it("grants one of two simultaneous trials from a browser that had no mark", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const actors = [
+          (await createTenant("device-race-a")).actor,
+          (await createTenant("device-race-b")).actor,
+        ];
+        const inputs: Awaited<ReturnType<typeof fixture.issue>>[] = [];
+        for (const actor of actors)
+          inputs.push(await fixture.issue(actor, undefined, fixture.browser()));
+        const settled = await Promise.allSettled(
+          actors.map((actor, i) => service.verifyTrialCode(actor, inputs[i]!, fixture.browser())),
+        );
+        expect(settled.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+        expect(settled.find(({ status }) => status === "rejected")).toMatchObject({
+          reason: { code: "TRIAL_START_LIMIT" },
+        });
+      },
+      // Leaving the limit out still means one.
+      { startLimits: { windowDays: 2, device: { mode: "enforce" } } },
+    ));
+
+  it("keeps trial history when the sign-in secret changes and no history key is set", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "");
+    vi.stubEnv("BETTER_AUTH_SECRET", "synthetic-first-sign-in-secret-0123456789");
+    const fixture = trialLimitFixture();
+    const first = await createTenant("rotated-first");
+    const phone = fixture.phone();
+    await verifyTrial(first.actor, phone);
+    await prisma.organization.delete({ where: { id: first.organizationId } });
+    await prisma.user.delete({ where: { id: first.userId } });
+    vi.stubEnv("BETTER_AUTH_SECRET", "synthetic-second-sign-in-secret-012345678");
+    const second = await createTenant("rotated-second");
+    await expect(service.requestTrialCode(second.actor, phone)).rejects.toMatchObject({
+      kind: "CONFLICT",
+    });
+    await prisma.user.update({
+      where: { id: second.userId },
+      data: { email: first.actor.email! },
+    });
+    await expect(service.requestTrialCode(second.actor, fixture.phone())).rejects.toMatchObject({
+      kind: "CONFLICT",
+    });
+  });
+
+  it("sends no code to a phone that another account's grant used meanwhile", async () => {
+    const fixture = trialLimitFixture();
+    const first = await createTenant("code-race-first");
+    const second = await createTenant("code-race-second");
+    const { phone, code } = await fixture.issue(first.actor);
+    const sent = sentCodes.length;
+    const granting = deferred();
+    const waited = deferred();
+    const grant = verifyPhoneAndGrantTrial(prisma, {
+      userId: first.userId,
+      organizationId: first.organizationId,
+      rawPhone: phone,
+      code,
+      trialDays: 7,
+      standardMonthlyAmount: 299_000,
+      onTrialStarted: async () => {
+        granting.resolve();
+        await waited.promise;
+        return undefined;
+      },
+    });
+    await granting.promise;
+    const request = service.requestTrialCode(second.actor, phone).catch((error: unknown) => error);
+    try {
+      await vi.waitFor(async () => {
+        const [blocked] = await prisma.$queryRaw<{ count: number }[]>`
+          SELECT count(*)::int AS count FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND query LIKE '%phone_code_limits%'`;
+        expect(blocked?.count).toBe(1);
+      });
+    } finally {
+      waited.resolve();
+    }
+    expect((await grant).ok).toBe(true);
+    expect(await request).toMatchObject({ kind: "CONFLICT" });
+    expect(sentCodes).toHaveLength(sent);
+  });
+
+  it("forgets a phone's code limits only once none of them applies", async () => {
+    const fixture = trialLimitFixture();
+    const now = new Date();
+    const hoursAgo = (hours: number) => new Date(+now - hours * 3_600_000);
+    const [idle, locked, recent] = [fixture.phone(), fixture.phone(), fixture.phone()];
+    await prisma.phoneCodeLimit.createMany({
+      data: [
+        { phoneNumber: idle!, issuedAt: [hoursAgo(26), hoursAgo(25)], failedChecks: 2 },
+        { phoneNumber: locked!, issuedAt: [hoursAgo(25)], lockedUntil: hoursAgo(-1) },
+        { phoneNumber: recent!, issuedAt: [hoursAgo(25), hoursAgo(0.5)] },
+      ],
+    });
+    await expireTrialLimitData(prisma, now);
+    const kept = await prisma.phoneCodeLimit.findMany({
+      where: { phoneNumber: { in: [idle!, locked!, recent!] } },
+      select: { phoneNumber: true },
+    });
+    expect(kept.map(({ phoneNumber }) => phoneNumber).sort()).toEqual([locked, recent].sort());
+  });
+
   it("records and allows starts above an observed network limit", () =>
     withPricing(
       async () => {
@@ -1966,6 +2073,11 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
           expect(
             await prisma.referral.findUnique({ where: { organizationId: friend.organizationId } }),
           ).toMatchObject({ outcome });
+          // The reward stays counted after the friend leaves.
+          if (name === "same-first") {
+            await prisma.organization.delete({ where: { id: friend.organizationId } });
+            await prisma.user.delete({ where: { id: friend.userId } });
+          }
         }
         expect((await service.status(inviter.actor)).prepaidTrialInvite?.used).toBe(2);
       },

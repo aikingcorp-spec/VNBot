@@ -994,6 +994,8 @@ model PhoneTrialGrant {
   deviceKey         String?
   networkKey        String?
   networkExpiresAt  DateTime?
+  /// The inviter rewarded for this trial. Kept here because the referral goes with the friend's organization.
+  rewardedInviterId String?
 
   @@index([userId])
   @@index([organizationId])

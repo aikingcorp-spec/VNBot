@@ -207,8 +207,16 @@ export async function expireTrialLimitData(prisma: PrismaClient, now = new Date(
     runAsSystemInTransaction(tx, "expire trial limit data", async () => {
       await tx.phoneTrialGrant.updateMany({
         where: { networkExpiresAt: { lte: now } },
-        data: { networkKey: null, networkExpiresAt: null },
+        data: { networkKey: null, networkExpiresAt: null, rewardedInviterId: null },
       });
+      // Nothing on these rows limits the phone any more, so its number need not be kept.
+      const idle = new Date(+now - DAY_MS);
+      await tx.$executeRaw`DELETE FROM phone_code_limits WHERE "phoneNumber" IN (
+        SELECT "phoneNumber" FROM phone_code_limits
+        WHERE ("lockedUntil" IS NULL OR "lockedUntil" <= ${idle})
+          AND NOT EXISTS (SELECT 1 FROM unnest("issuedAt") AS issued WHERE issued > ${idle})
+        LIMIT 500 FOR UPDATE SKIP LOCKED
+      )`;
       await tx.trialLimitCase.deleteMany({ where: { expiresAt: { lte: now } } });
       await tx.trialLimitExemption.deleteMany({ where: { expiresAt: { lte: now } } });
     }),

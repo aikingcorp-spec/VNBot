@@ -231,6 +231,10 @@ export function createReferrals(deps: {
             where: { organizationId },
             data: { outcome: "trial_extension", rewardedAt: now },
           });
+          await tx.phoneTrialGrant.updateMany({
+            where: { organizationId },
+            data: { rewardedInviterId: inviterId },
+          });
           await scheduleEnd(inviterId, end);
           rewarded = { organizationId: inviterId, trialEndsAt: end };
         }
@@ -348,10 +352,9 @@ async function sameNetworkReferralCapReached(
           AND "networkKey" = ${networkKey} AND "networkExpiresAt" > ${now}
       ) AS "sameNetwork",
       (
-        SELECT count(*) FROM referrals r
-        JOIN phone_trial_grants g ON g."organizationId" = r."organizationId"
-        WHERE r."referrerOrganizationId" = ${inviterId} AND r.outcome = 'trial_extension'
-          AND g."networkKey" = ${networkKey} AND g."networkExpiresAt" > ${now}
+        SELECT count(*) FROM phone_trial_grants
+        WHERE "rewardedInviterId" = ${inviterId}
+          AND "networkKey" = ${networkKey} AND "networkExpiresAt" > ${now}
       ) AS rewarded
     `;
     capped = Boolean(result?.sameNetwork && result.rewarded >= BigInt(limit));

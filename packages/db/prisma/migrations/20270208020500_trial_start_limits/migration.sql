@@ -12,7 +12,8 @@ END $$;
 ALTER TABLE phone_trial_grants
   ADD COLUMN "deviceKey" text,
   ADD COLUMN "networkKey" text,
-  ADD COLUMN "networkExpiresAt" timestamp(3);
+  ADD COLUMN "networkExpiresAt" timestamp(3),
+  ADD COLUMN "rewardedInviterId" text;
 CREATE INDEX phone_trial_grants_device_key ON phone_trial_grants ("deviceKey", "grantedAt");
 CREATE INDEX phone_trial_grants_network_key ON phone_trial_grants ("networkKey", "grantedAt");
 CREATE INDEX phone_trial_grants_network_expiry ON phone_trial_grants ("networkExpiresAt");

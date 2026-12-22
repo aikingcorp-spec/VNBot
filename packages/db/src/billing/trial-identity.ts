@@ -4,6 +4,11 @@ import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
 import { byokFreeUntil, organizationOwnerHadTrial } from "./billing.js";
 
+/** The key trial history is hashed with. It must outlive every other secret, so nothing stands in. */
+export function hasTrialHashKey() {
+  return Boolean(process.env.PHONE_TRIAL_HASH_KEY);
+}
+
 export function trialKey(scope: "phone" | "email" | "device" | "network" | "mark", value: string) {
   const key = process.env.PHONE_TRIAL_HASH_KEY || resolveAuthSecret();
   return createHmac("sha256", key).update(`trial:${scope}:${value}`).digest("hex");
@@ -58,6 +63,8 @@ export async function eligibleTrialIdentity(
 }
 
 export async function trialGrantHashesEnabled(tx: Prisma.TransactionClient) {
+  // Hashes made with the sign-in secret would stop matching when that secret is rotated.
+  if (!hasTrialHashKey()) return false;
   const [row] = await tx.$queryRaw<
     { enabled: boolean }[]
   >`SELECT trial_grant_hashes_enabled() AS enabled`;

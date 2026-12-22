@@ -8,7 +8,8 @@ import { publicClientIp } from "../http/client-ip.js";
 import { throttleKey } from "../http/window-counter.js";
 
 const COOKIE_NAME = "__Host-vnbot-trial-device";
-const COOKIE_AGE_SECONDS = 365 * 24 * 60 * 60;
+/** The longest browsers keep a cookie. */
+const COOKIE_AGE_SECONDS = 400 * 24 * 60 * 60;
 const COOKIE_REFRESH_MS = 30 * 86_400_000;
 const COOKIE_PATTERN =
   /(?:^|;\s*)__Host-vnbot-trial-device=([a-f0-9]{32})\.(\d{13})\.([a-f0-9]{64})(?:;|$)/;
@@ -28,7 +29,7 @@ function readMark(cookie: string | undefined) {
     return { id, issuedAt: Number(timestamp) };
 }
 
-function markDevice(browser: TrialBrowser, id: string) {
+function setMark(browser: TrialBrowser, id: string) {
   const value = `${id}.${Date.now()}`;
   const signed = `${value}.${trialKey("mark", value)}`;
   browser.setCookie(
@@ -43,13 +44,13 @@ export function trialNetwork(address: string | undefined) {
   );
 }
 
-export function trialStart(browser?: TrialBrowser, grant = false) {
+export function trialStart(browser?: TrialBrowser) {
   try {
     const config = prepaidConfig()?.trial.startLimits;
     if (!config) return;
     const mark = config.device && config.device.mode !== "off" && readMark(browser?.cookie);
     const newDevice =
-      browser && grant && !mark && config.device && config.device.mode !== "off"
+      browser && !mark && config.device && config.device.mode !== "off"
         ? randomBytes(16).toString("hex")
         : undefined;
     const network =
@@ -61,12 +62,13 @@ export function trialStart(browser?: TrialBrowser, grant = false) {
       deviceKey: mark ? trialKey("device", mark.id) : undefined,
       newDeviceKey: newDevice ? trialKey("device", newDevice) : undefined,
       network,
-      markGrantedDevice: () => {
+      /** A code request marks the browser, so simultaneous grants share one device. Only a grant counts. */
+      markDevice: () => {
         if (!browser) return;
         const id = mark ? mark.id : newDevice;
         if (!id) return;
         try {
-          markDevice(browser, id);
+          setMark(browser, id);
         } catch {
           getLogger().warn("trial device mark could not be set");
         }
@@ -93,7 +95,7 @@ export async function refreshTrialMark(
         select: { grantedAt: true },
       }),
     );
-    if (grant) markDevice(browser, mark.id);
+    if (grant) setMark(browser, mark.id);
   } catch {
     getLogger().warn("trial device mark refresh failed");
   }
