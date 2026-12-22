@@ -47,7 +47,9 @@ jobs:
     name: Daily web screenshots
     uses: ./.github/workflows/playwright.yml
     with:
-      publish_report: true
+      # The dashboard needs a storage bucket; without one, keep the report on the run itself.
+      publish_report: ${{ vars.S3_BUCKET != '' }}
+      upload_artifacts: ${{ vars.S3_BUCKET == '' }}
       nightly: true
     secrets:
       S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
