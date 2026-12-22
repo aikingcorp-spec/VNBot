@@ -1,7 +1,31 @@
+import type { LiveScreenTarget, LiveVoiceClientMessage } from "@rakazo/contracts/voice-live";
 import { looksLikeCredential } from "@rakazo/core/credentials";
 import { z } from "zod";
 import { HOST_SCREEN_MAX_TREE_CHARS, liveFill } from "../computers/screens/host-screen.js";
 import { SCREEN_REPLIES } from "./live-voice.prompt.js";
+
+export function selectedScreenTarget(
+  message: LiveVoiceClientMessage,
+  options: { accountControl: boolean; hasSession: boolean },
+): LiveScreenTarget | undefined {
+  if (message.type !== "screen") return;
+  const target = message.target;
+  const valid =
+    typeof target?.liveGrant === "string" &&
+    target.liveGrant.length > 0 &&
+    target.liveGrant.length <= 64 &&
+    (target.alternateApp === undefined || typeof target.alternateApp === "string") &&
+    typeof target.app === "string" &&
+    typeof target.deviceId === "string" &&
+    (target.selection === undefined ||
+      (typeof target.selection === "string" && target.selection.length <= 512)) &&
+    (options.accountControl
+      ? typeof message.credentialId === "string" &&
+        message.credentialId.length > 0 &&
+        message.credentialId.length <= 128
+      : options.hasSession);
+  return valid ? target : undefined;
+}
 
 export function controlRows(tree: string) {
   return tree.split("\n").flatMap((line) => {

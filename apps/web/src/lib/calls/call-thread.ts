@@ -19,6 +19,17 @@ export function pendingApproval(
   }
 }
 
+export function approvalUpdate(
+  current: CallApproval | undefined,
+  next: ThreadSnapshot,
+  identity: string | null | undefined,
+): { approval: CallApproval | undefined } | undefined {
+  const approval = pendingApproval(next, identity);
+  if (current?.block === approval?.block && current?.messageId === approval?.messageId)
+    return undefined;
+  return { approval };
+}
+
 export function latestCallReply(thread: ThreadSnapshot | null, replyRunId: string | null) {
   const messages = thread?.messages ?? [];
   // Only what the bot wrote after the caller's latest turn answers it. A run that stopped on a

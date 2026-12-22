@@ -26,6 +26,7 @@ import { WebSocketServer } from "ws";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { LiveScreenDenied, liveScreenApprovalId, liveScreenSession } from "./live-screen.js";
+import { selectedScreenTarget } from "./live-screen-controls.js";
 import {
   LIVE_VOICE_DELEGATION_REPLIES,
   LIVE_VOICE_TOOL_REPLIES,
@@ -783,31 +784,18 @@ export class LiveVoiceBridge {
           if (!screen) {
             const session = model?.session;
             const devices = this.deps.userDevices;
-            if (
-              selecting ||
-              parsed.type !== "screen" ||
-              typeof parsed.target?.liveGrant !== "string" ||
-              !parsed.target.liveGrant ||
-              parsed.target.liveGrant.length > 64 ||
-              (parsed.target?.alternateApp !== undefined &&
-                typeof parsed.target.alternateApp !== "string") ||
-              !devices ||
-              (params.accountControl
-                ? typeof parsed.credentialId !== "string" ||
-                  !parsed.credentialId ||
-                  parsed.credentialId.length > 128
-                : !session?.appendText) ||
-              typeof parsed.target?.app !== "string" ||
-              typeof parsed.target.deviceId !== "string" ||
-              (parsed.target.selection !== undefined &&
-                (typeof parsed.target.selection !== "string" ||
-                  parsed.target.selection.length > 512))
-            ) {
+            const target =
+              !selecting && devices
+                ? selectedScreenTarget(parsed, {
+                    accountControl: !!params.accountControl,
+                    hasSession: Boolean(session?.appendText),
+                  })
+                : undefined;
+            if (!target) {
               void cleanup("Screen control is unavailable.");
               return;
             }
             selecting = true;
-            const target = parsed.target;
             // Pin the matching row, never its decision. Recheck revocation without scanning history per frame.
             let approvalId: string | undefined;
             const authorize = async () => {

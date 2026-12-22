@@ -47,7 +47,7 @@ import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
 import { replyFinished, thenSay } from "./call-reply.js";
 import type { CallApproval, StartCallOptions } from "./call-state.js";
-import { latestCallReply, pendingApproval } from "./call-thread.js";
+import { approvalUpdate, latestCallReply } from "./call-thread.js";
 import {
   dictation as composerDictation,
   callDictation as dictation,
@@ -655,9 +655,8 @@ export async function answerCallApproval(approval: CallApproval, answer: string)
   try {
     await request.finally(callSends.track(callId, request));
   } catch (error) {
-    if (callId === previous.callId && approvalRunId === runId && awaitingReply) {
+    if (callId === previous.callId && approvalRunId === runId && awaitingReply)
       ({ approvalRunId, awaitingReply } = previous);
-    }
     throw error;
   }
 }
@@ -667,24 +666,16 @@ function commit(next: ThreadSnapshot | null) {
   callThread.recordThreadId(next.threadId);
   const nextRuns = [...(next.activeRuns ?? []), ...(next.run ? [next.run] : [])];
   for (const run of [...(thread?.activeRuns ?? []), ...(thread?.run ? [thread.run] : [])]) {
-    if (
-      isActive(run.status) &&
-      !nextRuns.some((nextRun) => nextRun.id === run.id && isActive(nextRun.status))
-    ) {
-      finishedRunIds.add(run.id);
-    }
+    const stays = nextRuns.some((nextRun) => nextRun.id === run.id && isActive(nextRun.status));
+    if (isActive(run.status) && !stays) finishedRunIds.add(run.id);
   }
   for (const run of nextRuns) {
     if (isActive(run.status)) finishedRunIds.delete(run.id);
     else finishedRunIds.add(run.id);
   }
   thread = next;
-  const approval = pendingApproval(next, identity);
-  if (
-    state?.approval?.block !== approval?.block ||
-    state?.approval?.messageId !== approval?.messageId
-  )
-    set({ approval });
+  const approval = approvalUpdate(state?.approval, next, identity);
+  if (approval) set(approval);
   reactToThread();
   return next;
 }
