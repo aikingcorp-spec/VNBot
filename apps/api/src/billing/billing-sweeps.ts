@@ -28,8 +28,8 @@ export function startBillingSweeps(
       startPeriodicSweep(
         async () => {
           await expireTrialLimitData(prisma);
-          await scrubLegacyTrialGrants(prisma);
           await reportDailyTrialStarts(prisma);
+          await scrubLegacyTrialGrants(prisma);
         },
         (error) => getLogger().error("trial limit data maintenance failed", error),
         60_000,

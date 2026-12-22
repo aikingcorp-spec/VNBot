@@ -38,6 +38,7 @@ import {
   mediaAllowancePlan,
   planComputerSize,
   sandboxAllowancePlan,
+  scrubLegacyTrialGrants,
   spaceHasModelAccess,
   speechAllowancePlan,
   verifyPhoneAndGrantTrial,
@@ -1895,6 +1896,32 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     await expect(service.requestTrialCode(second.actor, fixture.phone())).rejects.toMatchObject({
       kind: "CONFLICT",
     });
+  });
+
+  it("converts a phone kept in both formats without losing either grant", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "synthetic-trial-history-key-0123456789");
+    const fixture = trialLimitFixture();
+    const phone = fixture.phone();
+    const owners = [`both-formats-a-${stamp}`, `both-formats-b-${stamp}`];
+    const rows = () =>
+      prisma.phoneTrialGrant.findMany({
+        where: { userId: { in: owners } },
+        orderBy: { userId: "asc" },
+        select: { phoneNumber: true, deviceKey: true },
+      });
+    try {
+      for (const userId of owners) {
+        await prisma.phoneTrialGrant.create({
+          data: { phoneNumber: phone, userId, organizationId: userId, deviceKey: userId },
+        });
+        await scrubLegacyTrialGrants(prisma);
+      }
+      const converted = await rows();
+      expect(converted.map(({ deviceKey }) => deviceKey)).toEqual(owners);
+      for (const { phoneNumber } of converted) expect(phoneNumber).toMatch(/^h:[a-f0-9]{64}/);
+    } finally {
+      await prisma.phoneTrialGrant.deleteMany({ where: { userId: { in: owners } } });
+    }
   });
 
   it("sends no code to a phone that another account's grant used meanwhile", async () => {
