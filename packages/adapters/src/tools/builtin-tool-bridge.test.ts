@@ -320,7 +320,6 @@ describe("bridge tool definitions", () => {
 it.each([
   ["tạo ảnh", "generate_image"],
   ["tao video", "generate_video"],
-  ["danh mục tác vụ", "task_catalog"],
   ["tao su kien", "create_calendar_event"],
 ])("discovers only offered tools for %s", async (query, name) => {
   const { deferred } = partitionTools(

@@ -817,7 +817,7 @@ describe("Linq WhatsApp outbound sends, 24-hour window & error classification", 
           return row;
         },
       },
-      $queryRaw: async () => [{ now: new Date(0) }],
+      $queryRaw: async () => [],
       $executeRaw: async () => 1,
       $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(prisma),
     };
