@@ -3350,7 +3350,7 @@ msgstr "Bot"
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/search.ts
 msgid "Bot"
-msgstr "Trợ lý"
+msgstr "Bot"
 
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
