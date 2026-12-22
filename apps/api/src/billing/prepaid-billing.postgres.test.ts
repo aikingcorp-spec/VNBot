@@ -1172,6 +1172,31 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     ).rejects.toThrow("Company invoice is already issued");
   });
 
+  it("retries an accounting notice over mail that cannot recognize a repeat", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const email = new EmailEmulator();
+    vi.spyOn(email, "describe").mockReturnValue({
+      ...email.describe(),
+      capabilities: { transactional: true, idempotentSend: false },
+    });
+    const jobs = new GraphileJobPublisher(db.pool);
+    const notices = createAccountingNotices({ prisma, jobs, email }, "accounting@example.test")!;
+    const key = `billing-accounting:daily:${stamp}`;
+    await prisma.$executeRaw`
+      INSERT INTO billing_accounting_notices (key, subject, body, recipient, "firstDeliveryAt")
+      VALUES (${key}, 'Synthetic notice', 'Synthetic body', 'accounting@example.test',
+        CURRENT_TIMESTAMP - interval '2 days')`;
+    try {
+      email.failNextSends();
+      await expect(notices.deliver({ key })).rejects.toThrow("Accounting email delivery failed");
+      await notices.deliver({ key });
+      await notices.deliver({ key });
+      expect(email.sent).toHaveLength(1);
+    } finally {
+      await prisma.$executeRaw`DELETE FROM billing_accounting_notices WHERE key = ${key}`;
+    }
+  });
+
   it("durably sends payment, edit and daily notices without duplicate mail or personal data in logs", async () => {
     await migrateJobQueue(process.env.DATABASE_URL!);
     const jobs = new GraphileJobPublisher(db.pool);

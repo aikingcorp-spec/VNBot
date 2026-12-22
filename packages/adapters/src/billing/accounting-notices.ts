@@ -120,9 +120,11 @@ export function createAccountingNotices(
             SELECT subject, body, recipient, "firstDeliveryAt"
             FROM billing_accounting_notices WHERE key = ${key} AND recipient = ${recipient} AND body IS NOT NULL`;
           if (!notice) return;
-          if (!email?.describe().capabilities.idempotentSend)
-            throw new Error("Accounting email requires an idempotent outbound email provider");
+          if (!email) throw new Error("Accounting email requires an outbound email provider");
+          // SMTP cannot tell a repeat from a new mail. Accounting can ignore a second copy with the
+          // same order code, but not a payment it never heard about, so an unclear send is repeated.
           if (
+            email.describe().capabilities.idempotentSend &&
             notice.firstDeliveryAt &&
             Date.now() - notice.firstDeliveryAt.getTime() > SAFE_REPLAY_MS
           )
