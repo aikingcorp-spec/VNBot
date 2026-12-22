@@ -200,11 +200,7 @@ dbTests("gifted and bought computer credits", () => {
       new Date(),
       save,
     ))!;
-    const { left, gift, bought } = {
-      gift: undefined,
-      bought: undefined,
-      ...creditBalances(allowance, CREDIT_CENTS),
-    };
+    const { left, gift, bought } = creditBalances(allowance, CREDIT_CENTS);
     return { plan: left, gift: gift?.left ?? 0, bought: bought?.left ?? 0 };
   }
 
