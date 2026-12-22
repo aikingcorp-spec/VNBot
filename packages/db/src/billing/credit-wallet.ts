@@ -42,7 +42,8 @@ function spans(periods: readonly PlanPeriod[], now: number) {
     if (monthlyFrom)
       for (let month = 1; ; month += 1) {
         const at = +monthlyAnniversary(monthlyFrom, month);
-        if (at >= end) break;
+        // At the very moment a month begins it already has its allowance.
+        if (at > end || (at === end && (end < now || +endsAt <= now))) break;
         if (at > +since) starts.push(at);
       }
     return starts.map((start, i) => ({ start, end: starts[i + 1] ?? end, limitMicros }));
@@ -133,53 +134,66 @@ function replayCredits(input: {
   };
 }
 
-type PeriodStore = Pick<Prisma.TransactionClient, "billingOrder" | "computerCreditPeriod">;
+/** The computer allowance a plan costs today, or null where plans show no credits. */
+export function planAllowanceMicros(tier: string): number | null {
+  const config = prepaidConfig();
+  return config?.creditCents && (tier === "standard" || tier === "pro")
+    ? Math.round(config[tier].computerAllowanceCents * 10_000)
+    : null;
+}
 
 /**
  * The paid periods that have begun, from the orders that paid for them, whether or not the switch
- * to one has run yet. Each keeps the allowance it was first recorded with, so a later price list
- * never changes it. An upgrade can take an order's value before its period begins; that one is left
- * out.
+ * to one has run yet, each with the allowance it was paid with. An upgrade can take an order's
+ * value before its period begins; that one is left out.
  */
-async function paidPeriods(db: PeriodStore, organizationId: string, now: Date, record: boolean) {
-  const config = prepaidConfig();
-  if (!config?.creditCents) return [];
-  const [orders, stored] = await Promise.all([
-    db.billingOrder.findMany({
-      where: { organizationId, status: "paid", credits: null, periodStartsAt: { lte: now } },
-      orderBy: { paidAt: "asc" },
-      select: {
-        tier: true,
-        interval: true,
-        periodStartsAt: true,
-        periodEndsAt: true,
-        supersededAt: true,
-      },
-    }),
-    db.computerCreditPeriod.findMany({ where: { organizationId } }),
-  ]);
-  const limits = new Map(stored.map(({ since, limitMicros }) => [+since, Number(limitMicros)]));
-  const periods = orders.flatMap(
-    ({ tier, interval, periodStartsAt: since, periodEndsAt: endsAt, supersededAt }) => {
-      if (!since || !endsAt || (tier !== "standard" && tier !== "pro")) return [];
-      if (supersededAt && supersededAt <= since) return [];
-      const limitMicros =
-        limits.get(+since) ?? Math.round(config[tier].computerAllowanceCents * 10_000);
-      return [{ since, endsAt, limitMicros, monthlyFrom: interval === "year" ? since : null }];
+async function paidPeriods(
+  db: Pick<Prisma.TransactionClient, "billingOrder">,
+  organizationId: string,
+  now: Date,
+): Promise<PlanPeriod[]> {
+  if (!prepaidConfig()?.creditCents) return [];
+  const orders = await db.billingOrder.findMany({
+    where: { organizationId, status: "paid", credits: null, periodStartsAt: { lte: now } },
+    orderBy: { paidAt: "asc" },
+    select: {
+      tier: true,
+      interval: true,
+      allowanceMicros: true,
+      periodStartsAt: true,
+      periodEndsAt: true,
+      supersededAt: true,
     },
-  );
-  const unrecorded = periods.filter(({ since }) => !limits.has(+since));
-  if (record && unrecorded.length)
-    await db.computerCreditPeriod.createMany({
-      data: unrecorded.map((period) => ({ organizationId, ...period })),
-      skipDuplicates: true,
-    });
-  return periods;
+  });
+  return orders.flatMap((order) => {
+    const { periodStartsAt: since, periodEndsAt: endsAt, supersededAt } = order;
+    const allowance = order.allowanceMicros ?? planAllowanceMicros(order.tier);
+    if (!since || !endsAt || allowance === null) return [];
+    if (supersededAt && supersededAt <= since) return [];
+    return [
+      {
+        since,
+        endsAt,
+        limitMicros: Number(allowance),
+        monthlyFrom: order.interval === "year" ? since : null,
+      },
+    ];
+  });
 }
 
-/** Fixes the allowance of every paid period that has begun. Call inside a system transaction. */
-export async function recordPaidPeriods(tx: PeriodStore, organizationId: string, now = new Date()) {
-  await paidPeriods(tx, organizationId, now, true);
+/** Fixes the allowance of plans paid before orders kept it. Call inside a system transaction. */
+async function fixPaidAllowances(
+  tx: Pick<Prisma.TransactionClient, "billingOrder">,
+  organizationId: string,
+) {
+  for (const tier of ["standard", "pro"]) {
+    const allowanceMicros = planAllowanceMicros(tier);
+    if (allowanceMicros === null) return;
+    await tx.billingOrder.updateMany({
+      where: { organizationId, tier, status: "paid", credits: null, allowanceMicros: null },
+      data: { allowanceMicros },
+    });
+  }
 }
 
 /** Whether a period is running, so nothing else says what the plan gives now. */
@@ -205,10 +219,11 @@ export async function computerCreditWallet(
   const { organizationId, plan, record = false } = input;
   const now = input.now ?? new Date();
   return runAsSystem("read an organization's credits", async () => {
+    if (record) await fixPaidAllowances(prisma, organizationId);
     const [lots, extras, paid] = await Promise.all([
       prisma.computerCreditLot.findMany({ where: { organizationId } }),
       prisma.computerAllowanceGrant.findMany({ where: { organizationId } }),
-      paidPeriods(prisma, organizationId, now, record),
+      paidPeriods(prisma, organizationId, now),
     ]);
     const running = paid.findLast(covers(now));
     if (!lots.length && !extras.length && !running) return null;
@@ -278,7 +293,7 @@ export async function grantComputerCredits(
   const { now, ...lot } = input;
   const createdAt = now ?? new Date();
   // The first credits may come long after the plan began, before credits were ever counted.
-  await recordPaidPeriods(tx, input.organizationId, createdAt);
+  await fixPaidAllowances(tx, input.organizationId);
   const { count } = await tx.computerCreditLot.createMany({
     data: [{ id: randomUUID(), ...lot, createdAt }],
     skipDuplicates: true,

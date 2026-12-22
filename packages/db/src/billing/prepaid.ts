@@ -9,7 +9,7 @@ import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "./billing.js";
-import { grantComputerCredits, recordPaidPeriods } from "./credit-wallet.js";
+import { grantComputerCredits, planAllowanceMicros } from "./credit-wallet.js";
 import { rewardFriendPlan } from "./referral-credits.js";
 
 /** Suggested window shown on the payment screen; late verified transfers still grant access. */
@@ -776,6 +776,7 @@ export async function recordPrepaidTransfer(
             campaign,
             vatRatePercent,
             status: "paid",
+            allowanceMicros: planAllowanceMicros(tier),
             amountMinor,
             creditMinor,
             receivedMinor: newReceivedMinor,
@@ -785,7 +786,6 @@ export async function recordPrepaidTransfer(
           },
         });
 
-        await recordPaidPeriods(tx, order.organizationId, now);
         await tx.billingPayment.create({
           data: {
             ...paymentBase,
@@ -897,7 +897,6 @@ export async function applyPrepaidOrderPeriod(
           syncedAt: now,
         },
       });
-      await recordPaidPeriods(tx, order.organizationId, now);
       await input.scheduleComputerChecks?.(tx, order.organizationId);
       return "applied" as const;
     }),

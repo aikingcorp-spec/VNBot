@@ -1087,6 +1087,8 @@ model BillingOrder {
   vatRatePercent  Int?
   /// Whole credits a top-up buys; null for a plan.
   credits         Int?
+  /// The computer allowance this plan was paid with; a later price list never changes it.
+  allowanceMicros BigInt?
   id              String           @id @default(cuid())
   organizationId  String
   organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1336,7 +1338,7 @@ model ComputerCreditLot {
   @@map("computer_credit_lots")
 }
 
-/// A plan period of an organization with such credits, and the plan's own allowance in it.
+/// A period without a paid order, such as a trial, and its own allowance.
 model ComputerCreditPeriod {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

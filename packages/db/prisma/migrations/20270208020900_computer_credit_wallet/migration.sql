@@ -1,6 +1,8 @@
 -- Additive: the previous release neither reads nor writes any of these.
 -- Whole credits a top-up order buys; null for a plan.
 ALTER TABLE billing_orders ADD COLUMN credits integer;
+-- The computer allowance a plan was paid with, so a later price list never changes it.
+ALTER TABLE billing_orders ADD COLUMN "allowanceMicros" bigint;
 -- When the gift for the first plan an invited friend bought was decided.
 ALTER TABLE referrals ADD COLUMN "purchaseRewardedAt" timestamp(3);
 
@@ -24,7 +26,7 @@ CREATE UNIQUE INDEX "computer_credit_lots_source_key" ON computer_credit_lots (s
 CREATE INDEX "computer_credit_lots_organizationId_idx" ON computer_credit_lots ("organizationId");
 CREATE INDEX "computer_credit_lots_orderId_idx" ON computer_credit_lots ("orderId");
 
--- Each plan period an organization paid for or was checked in, and the plan's own allowance.
+-- Each period without a paid order, such as a trial, and its own allowance.
 CREATE TABLE computer_credit_periods (
   "organizationId" text NOT NULL REFERENCES organization (id) ON DELETE CASCADE ON UPDATE CASCADE,
   since timestamp(3) NOT NULL,

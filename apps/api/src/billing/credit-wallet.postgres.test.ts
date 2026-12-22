@@ -909,4 +909,32 @@ dbTests("gifted and bought computer credits", () => {
     await grant(id, "bought", 100);
     expect(await balance(id, true)).toEqual({ plan: 30, gift: 0, bought: 100 });
   });
+
+  it("keeps the allowance a renewal was paid with, however late it switches", async () => {
+    const { id, actor } = await tenant();
+    await buy({ actor }, "standard");
+    await grant(id, "bought", 100);
+    const renewal = await service.createOrder(actor, { tier: "standard", interval: "year" });
+    await pay(renewal.code, renewal.amount);
+    const month = 31 * 24;
+    await priced(15);
+    vi.setSystemTime(at(month * HOUR + 60_000));
+    await applyPrepaidOrderPeriod(prisma, { orderId: renewal.id });
+    await ran(id, month, month + 10);
+    vi.setSystemTime(at((month + 10) * HOUR));
+    expect(await balance(id, true)).toEqual({ plan: 30, gift: 0, bought: 100 });
+  });
+
+  it("opens a yearly plan's next month at the very moment it begins", async () => {
+    const { id, actor } = await tenant();
+    const year = await service.createOrder(actor, { tier: "standard", interval: "year" });
+    await pay(year.code, year.amount);
+    await ran(id, 0, 13);
+    const month = 31 * DAY;
+    vi.setSystemTime(at(month - 1));
+    expect(await refusal(id)).toBeTruthy();
+    vi.setSystemTime(at(month));
+    expect(await refusal(id)).toBeNull();
+    expect(await balance(id)).toMatchObject({ plan: 200 });
+  });
 });
