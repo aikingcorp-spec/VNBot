@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatCredits } from "../../lib/billing/credits";
 import { startTrialDeviceCheck } from "../../lib/billing/trial-device";
 import { useSave } from "../../lib/query/query";
-import type { RpcClient } from "../../lib/query/rpc";
+import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
 import { VNBOT_SUPPORT_URL } from "../../lib/vnbot-links";
 
@@ -69,17 +69,16 @@ export function PhoneTrialDialog({
   onOpenChange,
   trialDays,
   cloudPricing,
-  client,
   onGranted,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cloudPricing?: BillingStatus["cloudPricing"];
   trialDays: number;
-  client: RpcClient;
   onGranted: () => void;
 }) {
   const { t } = useLingui();
+  const client = useSpaceRpc();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");

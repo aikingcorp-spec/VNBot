@@ -447,7 +447,6 @@ export function CreditChoice({
           onOpenChange={setPhoneTrialOpen}
           trialDays={trialDays}
           cloudPricing={status.cloudPricing}
-          client={client}
           onGranted={() => {
             if (onTrialStarted) onTrialStarted();
             else go("/onboarding");

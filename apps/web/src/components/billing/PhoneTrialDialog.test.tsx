@@ -88,13 +88,7 @@ it("requests a verification code and verifies it to activate the cardless trial"
   const root = createRoot(container);
   await act(async () => {
     root.render(
-      <PhoneTrialDialog
-        open
-        onOpenChange={onOpenChange}
-        trialDays={7}
-        client={{ billing: { requestTrialCode, verifyTrialCode } } as never}
-        onGranted={onGranted}
-      />,
+      <PhoneTrialDialog open onOpenChange={onOpenChange} trialDays={7} onGranted={onGranted} />,
     );
   });
 
@@ -138,7 +132,7 @@ it("B04 counts down a server refusal and enables sending again at expiry", async
   const refused = Object.assign(new Error("Vui lòng thử lại sau 600 giây."), {
     data: { retryAfterSeconds: 600 },
   });
-  const requestTrialCode = billing.requestTrialCode.mockRejectedValue(refused);
+  billing.requestTrialCode.mockRejectedValue(refused);
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -146,13 +140,7 @@ it("B04 counts down a server refusal and enables sending again at expiry", async
   try {
     await act(async () =>
       root.render(
-        <PhoneTrialDialog
-          open
-          onOpenChange={vi.fn()}
-          trialDays={7}
-          client={{ billing: { requestTrialCode } } as never}
-          onGranted={vi.fn()}
-        />,
+        <PhoneTrialDialog open onOpenChange={vi.fn()} trialDays={7} onGranted={vi.fn()} />,
       ),
     );
     await act(async () => setNativeValue(container.querySelector("input")!, "0912345678"));
@@ -175,21 +163,13 @@ it("B04 counts down a server refusal and enables sending again at expiry", async
 });
 
 it("closes the verification form when commercial billing is unavailable", async () => {
-  const requestTrialCode = billing.requestTrialCode.mockRejectedValue(
-    new Error("Prepaid billing is not enabled"),
-  );
+  billing.requestTrialCode.mockRejectedValue(new Error("Prepaid billing is not enabled"));
   const container = document.body.appendChild(document.createElement("div"));
   const root = createRoot(container);
   try {
     await act(async () =>
       root.render(
-        <PhoneTrialDialog
-          open
-          onOpenChange={vi.fn()}
-          trialDays={7}
-          client={{ billing: { requestTrialCode } } as never}
-          onGranted={vi.fn()}
-        />,
+        <PhoneTrialDialog open onOpenChange={vi.fn()} trialDays={7} onGranted={vi.fn()} />,
       ),
     );
     await act(async () => setNativeValue(container.querySelector("input")!, "0912345678"));
@@ -237,25 +217,21 @@ it("checks the device only once the phone step is open, and sends its event with
     resendAfterSeconds: 60,
   }));
   const verifyTrialCode = billing.verifyTrialCode.mockImplementation(async () => ({}));
-  const client = { billing: { requestTrialCode, verifyTrialCode } } as never;
   const container = document.body.appendChild(document.createElement("div"));
   const root = createRoot(container);
   const dialog = (open: boolean) => (
-    <PhoneTrialDialog
-      open={open}
-      onOpenChange={vi.fn()}
-      trialDays={7}
-      client={client}
-      onGranted={vi.fn()}
-    />
+    <PhoneTrialDialog open={open} onOpenChange={vi.fn()} trialDays={7} onGranted={vi.fn()} />
   );
   try {
     await act(async () => root.render(dialog(false)));
     expect(deviceCheck.start).not.toHaveBeenCalled();
     await act(async () => root.render(dialog(true)));
-    expect(deviceCheck.start).toHaveBeenCalledExactlyOnceWith(client, {
-      open: expect.any(AbortSignal),
-    });
+    expect(deviceCheck.start).toHaveBeenCalledExactlyOnceWith(
+      { billing },
+      {
+        open: expect.any(AbortSignal),
+      },
+    );
     expect(collect).not.toHaveBeenCalled();
 
     await submit(container, "#trial-phone-input", "0912345678");

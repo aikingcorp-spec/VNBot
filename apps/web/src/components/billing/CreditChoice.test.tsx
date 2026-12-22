@@ -13,6 +13,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const billing = vi.hoisted(() => ({
   status: vi.fn(),
+  trialDeviceCheck: vi.fn(async () => ({ script: null as string | null })),
   requestTrialCode: vi.fn(),
   verifyTrialCode: vi.fn(),
   benefits: vi.fn(async () => ({ offers: [] })),
@@ -27,6 +28,17 @@ const billing = vi.hoisted(() => ({
 const accountMenuDisabled: Array<boolean> = vi.hoisted(() => []);
 
 const space = vi.hoisted(() => ({ selected: null as string | null }));
+const collect = vi.hoisted(() => vi.fn<() => Promise<string>>());
+vi.mock(import("../../lib/billing/trial-device"), async (importOriginal) => {
+  const { startTrialDeviceCheck } = await importOriginal();
+  return {
+    startTrialDeviceCheck: (client, options) =>
+      startTrialDeviceCheck(client, {
+        ...options,
+        load: async () => ({ default: async () => collect }),
+      }),
+  };
+});
 vi.mock("../../lib/auth/auth-capabilities", () => ({
   fetchAuthCapabilities: async () => ({ billing: true }),
 }));
@@ -224,6 +236,33 @@ it("requests and verifies the trial for the displayed Space when another tab cha
     space.selected = "space-c";
     await trial.submit("654321");
     expect(billing.verifyTrialCode).toHaveBeenCalledWith({ phone: "0912345678", code: "654321" });
+  } finally {
+    trial.close();
+  }
+});
+
+it("keeps the trial device check running when focus refreshes billing", async () => {
+  const event = deferred<string>();
+  collect.mockReturnValueOnce(event.promise);
+  billing.trialDeviceCheck.mockResolvedValueOnce({ script: "/api/device.js" });
+  const trial = await openTrial();
+  try {
+    await trial.submit("0912345678");
+    expect(collect).toHaveBeenCalledOnce();
+    await settle(() => window.dispatchEvent(new Event("focus")));
+    expect(billing.status).toHaveBeenCalledTimes(2);
+    await settle(() => event.resolve("trial-event"));
+    expect(billing.trialDeviceCheck).toHaveBeenCalledOnce();
+    expect(billing.requestTrialCode).toHaveBeenCalledWith({
+      phone: "0912345678",
+      deviceEvent: "trial-event",
+    });
+    await trial.submit("654321");
+    expect(billing.verifyTrialCode).toHaveBeenCalledWith({
+      phone: "0912345678",
+      code: "654321",
+      deviceEvent: "trial-event",
+    });
   } finally {
     trial.close();
   }
