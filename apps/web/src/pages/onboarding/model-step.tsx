@@ -426,7 +426,11 @@ function CompatibleModelSelection({ model }: { model: OnboardingModel }) {
         </div>
       ) : null}
       {endpointPreset ? null : (
-        <Disclosure className="mt-4 text-body text-muted-foreground" summary={t`Advanced`}>
+        <Disclosure
+          className="mt-4 text-body text-muted-foreground"
+          summary={t`Advanced`}
+          data-testid="model-endpoint-advanced"
+        >
           <ModelHeadersEditor
             rows={headerRows}
             onChange={(rows) => {
