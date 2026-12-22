@@ -5,6 +5,8 @@ import type { AdminCommand } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
 import { publishAdminBillingChange } from "./billing-provider.js";
 
+const orderFields = { orderCode: true, amountMinor: true, currency: true, paidAt: true } as const;
+
 export const companyInvoiceList: AdminCommand = {
   path: ["billing", "company-invoices"],
   usage: "[order-code]",
@@ -13,37 +15,41 @@ export const companyInvoiceList: AdminCommand = {
     rest.length
       ? null
       : async ({ prisma }) =>
-          runAsSystem("read company invoice requests", async () => {
+          runAsSystem("read paid orders awaiting a VAT invoice", async () => {
             if (code) {
-              const [row] = await prisma.$queryRaw<
-                {
-                  vatRatePercent: number | null;
-                  companyName: string;
-                  taxId: string;
-                  address: string;
-                  email: string;
-                  amountMinor: number;
-                  currency: string;
-                  paidAt: Date;
-                }[]
-              >`
- SELECT i."companyName",i."taxId",i.address,i.email,o."vatRatePercent",o."amountMinor",o.currency,o."paidAt"
- FROM company_invoice_requests i JOIN billing_orders o ON o.id=i."orderId"
- WHERE o."orderCode"=${code} AND o.status='paid' AND i."issuedAt" IS NULL`;
+              const row = await prisma.billingAccountingRecord.findFirst({
+                where: { orderCode: code.trim().toUpperCase(), issuedAt: null },
+                select: {
+                  ...orderFields,
+                  tier: true,
+                  interval: true,
+                  periodStartsAt: true,
+                  periodEndsAt: true,
+                  receivedMinor: true,
+                  vatRatePercent: true,
+                  buyerName: true,
+                  companyName: true,
+                  taxId: true,
+                  address: true,
+                  phone: true,
+                  email: true,
+                },
+              });
               if (!row)
                 throw new AdminCommandError(
                   "Không tìm thấy đơn đã thanh toán đang chờ xuất hóa đơn.",
                 );
-              const invoice = row.vatRatePercent
-                ? { ...row, ...vatBreakdown(row.amountMinor, row.vatRatePercent) }
-                : row;
+              const invoice =
+                row.vatRatePercent === null
+                  ? row
+                  : { ...row, ...vatBreakdown(row.amountMinor, row.vatRatePercent) };
               return { text: JSON.stringify(invoice), json: { invoice } };
             }
-            const orders = await prisma.$queryRaw<
-              { orderCode: string; amountMinor: number; currency: string; paidAt: Date }[]
-            >`
- SELECT o."orderCode",o."amountMinor",o.currency,o."paidAt" FROM billing_orders o
- JOIN company_invoice_requests i ON i."orderId"=o.id WHERE o.status='paid' AND i."issuedAt" IS NULL ORDER BY o."paidAt",o.id`;
+            const orders = await prisma.billingAccountingRecord.findMany({
+              where: { issuedAt: null },
+              orderBy: [{ paidAt: "asc" }, { orderId: "asc" }],
+              select: orderFields,
+            });
             return {
               text:
                 orders
@@ -55,6 +61,7 @@ export const companyInvoiceList: AdminCommand = {
             };
           }),
 };
+
 export const companyInvoiceIssued: AdminCommand = {
   path: ["billing", "company-invoice-issued"],
   usage: "<order-code> --confirm",
@@ -63,9 +70,8 @@ export const companyInvoiceIssued: AdminCommand = {
     !code || rest.length || !flags.confirm
       ? null
       : async (context) => {
-          const order = await markInvoiceIssued(context.prisma, code);
-          if (!order)
-            throw new AdminCommandError("Không tìm thấy đơn đã thanh toán có yêu cầu hóa đơn.");
+          const order = await markInvoiceIssued(context.prisma, code.trim().toUpperCase());
+          if (!order) throw new AdminCommandError("Không tìm thấy đơn đã thanh toán.");
           if (order.organizationId) await publishAdminBillingChange(context, order.organizationId);
           return { text: "Đã ghi nhận xuất hóa đơn.", json: { ok: true } };
         },

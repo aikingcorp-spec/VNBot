@@ -1389,6 +1389,57 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     });
   });
 
+  it("lets accounting find and issue paid orders after deletion and without a buyer request", async () => {
+    const { actor, organizationId } = await createTenant("vat-admin");
+    const requested = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    const details = {
+      buyerName: "Synthetic Admin Buyer",
+      companyName: "",
+      taxId: "000000000000",
+      address: "Synthetic Admin Address",
+      phone: "0900000000",
+      email: "admin-invoice@example.test",
+    };
+    await service.requestCompanyInvoice(actor, { orderId: requested.id, details });
+    await sendWebhook(requested.code, requested.amount);
+    const noRequest = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await sendWebhook(noRequest.code, noRequest.amount);
+    await prisma.organization.delete({ where: { id: organizationId } });
+
+    const context = { prisma } as AdminContext;
+    const list = companyInvoiceList.parse([], {})!;
+    const pending = await list(context);
+    expect(pending.text).toContain(requested.code);
+    expect(pending.text).toContain(noRequest.code);
+    expect(pending.text).not.toContain(details.email);
+    expect(
+      await companyInvoiceList.parse([requested.code.toLowerCase()], {})!(context),
+    ).toMatchObject({
+      json: { invoice: { ...details, companyName: null, orderCode: requested.code } },
+    });
+    expect(await companyInvoiceList.parse([noRequest.code], {})!(context)).toMatchObject({
+      json: { invoice: { orderCode: noRequest.code, buyerName: null, email: null } },
+    });
+    expect(companyInvoiceIssued.parse([noRequest.code], {})).toBeNull();
+    for (const order of [requested, noRequest]) {
+      const issue = companyInvoiceIssued.parse([order.code], { confirm: true })!;
+      expect(await issue(context)).toMatchObject({ json: { ok: true } });
+      const firstIssue = await prisma.billingAccountingRecord.findUnique({
+        where: { orderId: order.id },
+        select: { issuedAt: true },
+      });
+      expect(firstIssue?.issuedAt).toBeInstanceOf(Date);
+      await issue(context);
+      expect(
+        await prisma.billingAccountingRecord.findUnique({
+          where: { orderId: order.id },
+          select: { issuedAt: true },
+        }),
+      ).toEqual(firstIssue);
+      expect((await list(context)).text).not.toContain(order.code);
+    }
+  });
+
   it("keeps a transfer with a wrong or missing recipient out of the order balance", async () => {
     const { actor } = await createTenant("recipient");
     const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
