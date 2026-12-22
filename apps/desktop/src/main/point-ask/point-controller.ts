@@ -81,7 +81,7 @@ export type PointHost = {
     standalone: boolean,
     owner: string,
     consent?: LiveConsent,
-  ): Promise<boolean>;
+  ): Promise<boolean | "handsFree">;
   enabled(): boolean;
   targetUrl(): string | null;
   backend(): PointBackend;
@@ -753,10 +753,18 @@ export function createPointController(host: PointHost) {
       if (pick && (!Number.isSafeInteger(pid) || pid <= 0 || ownPids.has(pid))) return;
       const windowId = platform === "win32" ? pick?.windowKey.split(":")[2] : undefined;
       if (pick && platform === "win32" && (!windowId || !/^w-[0-9]+$/.test(windowId))) return;
+      if (!owner) return;
       confirming = true;
+      let handsFree = false;
       try {
-        if (!owner || !(await host.confirmLive(pick?.source.app ?? "", liveLaunch, owner, consent)))
-          return;
+        const permission = await host.confirmLive(
+          pick?.source.app ?? "",
+          liveLaunch,
+          owner,
+          consent,
+        );
+        if (!permission) return;
+        handsFree = permission === "handsFree";
       } finally {
         confirming = false;
       }
@@ -823,7 +831,7 @@ export function createPointController(host: PointHost) {
             target.appId = next.appId;
             activeApp = next.name;
           }
-          return { app: target.appId, name: activeApp };
+          return { app: target.appId, name: activeApp, ...(handsFree ? { handsFree: true } : {}) };
         };
       }
       sharing = { target, grant: randomUUID(), controller };

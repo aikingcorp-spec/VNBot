@@ -359,6 +359,9 @@ export const AR_MESSAGES: Record<string, string> = {
     "هل تريد تثبيت Google Antigravity CLI عند الحاجة وتسجيل الدخول على هذا الكمبيوتر؟",
   "Bots on this server may use your Google account and quota.":
     "قد تستخدم البوتات على هذا الخادم حسابك على Google وحصتك.",
+  "Allow hands-free Live on this device": "السماح باستخدام Live دون استخدام اليدين على هذا الجهاز",
+  "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
+    "يمكن لوضع Live دون استخدام اليدين التبديل بين التطبيقات والنقر وملء الحقول الفارغة دون طلب إذنك. قد تؤدي أصوات قريبة أو معلومات مضللة على الشاشة إلى تنفيذ إجراءات.",
   "Allow and start Live": "السماح وبدء Live",
   "Allow {provider} to control apps when you start Live?":
     "هل تسمح لـ {provider} بالتحكم في التطبيقات عند بدء Live؟",

@@ -30,15 +30,14 @@ import type { UserDeviceGateway } from "../computers/host/user-device-protocol.j
 import type {
   HostScreenActResult,
   HostScreenObservation,
-  liveFill,
   ScreenDestination,
 } from "../computers/screens/host-screen.js";
 import {
   EXPIRED_LIVE_GRANT_MESSAGE,
   HOST_SCREEN_MAX_TREE_CHARS,
-  hostScreenMethods,
   LIVE_SCREEN_ACTION_MS,
   LIVE_SCREEN_READ_MS,
+  liveFill,
   PRIVATE_WINDOW_MESSAGE,
   SENSITIVE_WINDOW_MESSAGE,
   STALE_WINDOW_MESSAGE,
@@ -49,10 +48,17 @@ import {
 } from "../devices/transport/desktop-forwarding.js";
 import { lastDeviceValue, screenApprovalId } from "../runs/tools/run-tools-user-computer.js";
 import {
+  canNavigate,
   controlRows,
   inspectControls,
+  liveDestination,
+  liveView,
+  mentionsName,
+  needsConfirmation,
+  observe,
   requestedControl,
   requestedFill,
+  screenCommand,
   spokenLabel,
 } from "./live-screen-controls.js";
 import { SCREEN_REPLIES } from "./live-voice.prompt.js";
@@ -97,43 +103,6 @@ export class LiveScreenDenied extends ClientError {
     );
   }
 }
-
-// Only a complete caller request can take this path. Screen text never selects a destination.
-export function liveDestination(text: string): ScreenDestination | undefined {
-  const command = text.trim().replace(/[.!?]+$/, "");
-  if (looksLikeCredential(command)) return;
-  const name = command.match(
-    /^(?:open|switch to|go to) ([\p{L}\p{N}][\p{L}\p{N} -]{0,79})$/iu,
-  )?.[1];
-  if (!name || /\b(?:and|then|in|with|from|to)\b/i.test(name)) return;
-  return name;
-}
-
-const liveView = z.object({
-  tree: z.string().max(HOST_SCREEN_MAX_TREE_CHARS),
-  snapshot: z.string().min(1).max(512),
-  treeComplete: z.boolean().optional(),
-  canWatch: z.boolean().optional(),
-  canPressKey: z.boolean().optional(),
-  canFill: z.boolean().optional(),
-  guideWindow: z.string().max(4096).optional(),
-});
-
-const element = z.number().int().min(0).max(100_000);
-const observe = z.strictObject({
-  kind: z.literal("observe"),
-  query: hostScreenMethods.screenObserve.query,
-});
-const command = z.discriminatedUnion("kind", [
-  observe,
-  z.strictObject({ kind: z.literal("click"), element, label: z.string().max(160).optional() }),
-  z.strictObject({ kind: z.literal("set"), element, value: z.string().max(4_000) }),
-  z.strictObject({
-    kind: z.literal("scroll"),
-    element,
-    direction: z.enum(["up", "down", "left", "right"]),
-  }),
-]);
 
 export async function liveScreenApprovalId(
   prisma: PrismaClient,
@@ -235,6 +204,7 @@ export function liveScreenSession(input: {
   let requestText = "";
   let watching: AbortController | undefined;
 
+  let handsFree = false;
   let direct = false;
   let finalText = "";
 
@@ -270,8 +240,9 @@ export function liveScreenSession(input: {
   let previewed = false;
 
   type Operation =
-    | { kind: "inspect"; raw: Record<string, unknown> }
-    | z.infer<typeof command>
+    | { kind: "inspect"; raw: Record<string, unknown>; request?: string }
+    | z.infer<typeof liveFill>
+    | z.infer<typeof screenCommand>
     | "refresh"
     | { kind: "highlight"; label: string };
 
@@ -479,6 +450,7 @@ export function liveScreenSession(input: {
         action.raw,
         signal,
         () => view,
+        action.request,
         (control) => confirm(control, undefined, signal),
         (element) =>
           performAction({ kind: "click", element }, signal).catch((error: unknown) => {
@@ -513,7 +485,7 @@ export function liveScreenSession(input: {
 
   async function performAction(
     action:
-      | Exclude<z.infer<typeof command>, { kind: "observe" }>
+      | Exclude<z.infer<typeof screenCommand>, { kind: "observe" }>
       | { kind: "key"; key: string }
       | z.infer<typeof liveFill>,
     signal: AbortSignal,
@@ -574,8 +546,16 @@ export function liveScreenSession(input: {
     });
   }
 
-  const activeApp = z.object({ app: z.string().min(1).max(200), name: z.string().min(1).max(256) });
-  const waiting = z.object({ app: z.literal(""), name: z.literal("") });
+  const activeApp = z.object({
+    handsFree: z.boolean().optional(),
+    app: z.string().min(1).max(200),
+    name: z.string().min(1).max(256),
+  });
+  const waiting = z.object({
+    handsFree: z.boolean().optional(),
+    app: z.literal(""),
+    name: z.literal(""),
+  });
   async function desktopApp(signal: AbortSignal, switchTo?: ScreenDestination) {
     const result = await requestWindow<unknown>(
       { botId, method: "screenSession", liveGrant: input.target.liveGrant, switchTo },
@@ -596,6 +576,7 @@ export function liveScreenSession(input: {
       const active = await desktopApp(input.signal);
       if (!active || active.app !== app)
         throw new ClientError("FORBIDDEN", EXPIRED_LIVE_GRANT_MESSAGE);
+      handsFree = active.handsFree === true;
       return;
     }
     const valid = await requestWindow<boolean>(
@@ -849,7 +830,10 @@ export function liveScreenSession(input: {
       ]);
       if (input.onApp && remainingCalls-- <= 0)
         return remainingCalls === -1 ? SCREEN_REPLIES.limit : undefined;
-      const { revision: requested, ...raw } = args;
+      const { revision: requested, intent, ...raw } = args;
+      // The desktop grants automation. A model can only narrow that permission.
+      const automatic = handsFree && currentResponse && !!finalText.trim();
+      const navigate = automatic && intent === "navigate";
       if (pending) {
         if (!currentResponse) return;
         const result = await pending;
@@ -868,6 +852,7 @@ export function liveScreenSession(input: {
         const name = raw.app.trim();
         if (lastDestination === name.toLowerCase()) return;
         const matches = () =>
+          intent !== "confirm" &&
           !switched &&
           (requestText === `switch to ${name.toLowerCase()}` ||
             requestText === `open ${name.toLowerCase()}` ||
@@ -880,7 +865,11 @@ export function liveScreenSession(input: {
             lastDestination = name.toLowerCase();
             return await run({ kind: "observe" }, signal);
           }
-          if (!matches() && !(await confirm(name, undefined, signal, matches, true)))
+          if (
+            !(navigate && mentionsName(requestText, name)) &&
+            !matches() &&
+            !(await confirm(name, undefined, signal, matches, true))
+          )
             return signal.aborted ? undefined : SCREEN_REPLIES.declined;
           await runAsTenant(actor, () => requireAccess(signal));
           switched = true;
@@ -932,12 +921,13 @@ export function liveScreenSession(input: {
         if (!currentResponse || !input.onApp) return;
         busy = true;
         try {
-          return await run({ kind: "inspect", raw }, signal);
+          const request = navigate ? requestText : undefined;
+          return await run({ kind: "inspect", raw, request }, signal);
         } finally {
           if (current === turn) busy = false;
         }
       }
-      const parsed = command.safeParse(raw);
+      const parsed = screenCommand.safeParse(raw);
       if (!parsed.success) return SCREEN_REPLIES.stale;
       const action = parsed.data;
       busy = true;
@@ -960,11 +950,26 @@ export function liveScreenSession(input: {
               return SCREEN_REPLIES.ambiguous;
             if (action.kind === "click" && action.label !== undefined && action.label !== label)
               return SCREEN_REPLIES.stale;
+            if (
+              automatic &&
+              intent === "draft" &&
+              action.kind === "set" &&
+              view.canFill &&
+              !needsConfirmation(label) &&
+              control.role === "TextField" &&
+              !looksLikeCredential(action.value)
+            ) {
+              const fill = liveFill.safeParse({ kind: "fill", label, value: action.value });
+              if (fill.success) return await run(fill.data, signal);
+            }
             const direct =
-              action.kind === "click" && !acted
+              action.kind === "click" && !acted && intent !== "confirm"
                 ? () => requestedControl(requestText, rows) === control
                 : undefined;
+            const skipPrompt =
+              navigate && action.kind === "click" && canNavigate(requestText, control.role, label);
             if (
+              !skipPrompt &&
               !direct?.() &&
               !(await confirm(
                 label,

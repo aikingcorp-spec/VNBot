@@ -213,8 +213,16 @@ function DesktopPointAskSettings({
       )}
       {children && saved.liveAvailable && saved.liveRemembered && (
         <SettingsRow
-          label={<Trans>Live approval on this device</Trans>}
-          description={<Trans>Forget to stop Live and ask again next time.</Trans>}
+          label={
+            saved.liveHandsFree ? (
+              <Trans>Hands-free Live on this device</Trans>
+            ) : (
+              <Trans>Live approval on this device</Trans>
+            )
+          }
+          description={
+            <Trans>Forget this approval to choose hands-free or manual control next time.</Trans>
+          }
           control={
             <Button
               size="sm"

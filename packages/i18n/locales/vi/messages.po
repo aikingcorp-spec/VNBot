@@ -9980,6 +9980,10 @@ msgid "Forget secret"
 msgstr "Quên bí mật"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Forget this approval to choose hands-free or manual control next time."
+msgstr "Xóa phê duyệt này để chọn chế độ rảnh tay hoặc điều khiển thủ công vào lần sau."
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget to stop Live and ask again next time."
 msgstr "Xóa quyền này để dừng Trực tiếp và hỏi lại ở lần sau."
 
@@ -10338,6 +10342,10 @@ msgstr "Trả lại quyền điều khiển"
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Hand off to bot"
 msgstr "Chuyển cho bot"
+
+#: apps/web/src/pages/settings/PointAskSettings.tsx
+msgid "Hands-free Live on this device"
+msgstr "Live rảnh tay trên thiết bị này"
 
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/mobile/components/calls/floating-call.ios.tsx

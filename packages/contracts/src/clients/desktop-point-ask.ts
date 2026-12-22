@@ -72,6 +72,7 @@ export interface RakazoDesktopPointAskSettings extends RakazoDesktopPointAskPref
   permissions?: { accessibility: boolean; screen: boolean };
   liveAvailable?: boolean;
   liveRemembered?: boolean;
+  liveHandsFree?: boolean;
   registered: boolean;
   command?: string;
 }
