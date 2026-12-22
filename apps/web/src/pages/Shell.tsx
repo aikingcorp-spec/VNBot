@@ -170,6 +170,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     refreshAgentSkills,
     messagingEnabled: messagingSurfaceEnabled,
     messagingProviders,
+    messagingIdentities,
     chatConnections,
     voiceStatus,
     realtimeVoice,
@@ -294,6 +295,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     restoreRoutine,
     editRoutine,
     startRoutine,
+    runFromList,
     resetRoutineTarget,
     leaveRoutine,
     addSkillRoutine,
@@ -307,6 +309,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     refreshThread,
     openGroup: (id) => navigate(`/app/g/${id}`),
     setPanel,
+    messagingIdentities,
     chatConnections,
     messagingProviders,
   });
@@ -521,6 +524,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     activeBotId,
     refreshThread,
     startRoutine,
+    runFromList,
     stopRun,
     setSendError: composer.setSendError,
   });

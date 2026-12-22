@@ -23,7 +23,7 @@ import {
 } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { SpaceDeletionInProgressError } from "@rakazo/db";
+import { routineReplyNonce, SpaceDeletionInProgressError } from "@rakazo/db";
 import type { Adapter } from "chat";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SlackInstallProvider } from "../providers/messaging/slack/slack-install-provider.js";
@@ -180,6 +180,7 @@ function createWorld() {
       status: string;
       sourceMessageId: string | null;
       messagingMirroredAt: Date | null;
+      routineId?: string | null;
       /** The previous release's marker for a delegated reply it posted itself. */
       teamChatMirroredAt?: Date | null;
     }>,
@@ -318,6 +319,9 @@ function createPrisma(world: World, jobs: ReturnType<typeof createJobs>) {
       }),
     },
     run: {
+      findFirst: vi.fn(async ({ where }: { where: Where }) =>
+        copy(world.runs.find((run) => matches(run, where))),
+      ),
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
         const run = world.runs.find((candidate) => candidate.id === where.id);
         if (!run) return null;
@@ -1377,6 +1381,40 @@ describe("deliverRun to a 1:1 chat", () => {
     expect(unlinked.world.outbound).toEqual([]);
     expect(unlinked.sendToThread).not.toHaveBeenCalled();
   });
+
+  it.each(["delivered", "changed link", "uncertain send"])(
+    "keeps the final routine reply in the app and attempts delivery at most once (%s)",
+    async (scenario) => {
+      const t = setup();
+      const identity = t.world.identities[0]!;
+      const reply = {
+        ...text("final", "The report is ready"),
+        clientNonce: routineReplyNonce("run-1", identity),
+      };
+      addRun(t.world, { trigger: "routine", replies: [text("progress", "Working"), reply] });
+      t.world.runs[0]!.routineId = null;
+      if (scenario === "changed link") identity.address = "+15552222222";
+      if (scenario === "uncertain send")
+        t.sendToThread.mockRejectedValueOnce(new Error("Connection closed before confirmation"));
+
+      await t.delivery.deliverRun("run-1");
+      await t.delivery.deliverRun("run-1");
+
+      expect(requests(t)).toEqual(
+        scenario === "changed link"
+          ? []
+          : [
+              {
+                threadId: "sendblue:dm-1",
+                body: "The report is ready",
+                idempotencyKey: "routine:final",
+              },
+            ],
+      );
+      expect(t.world.runs[0]?.status).toBe("completed");
+      expect(t.world.messages.find(({ id }) => id === "final")?.blocks).toEqual(reply.blocks);
+    },
+  );
 
   it("sends a reply to the bot's own request to its owner's chat", async () => {
     const t = setup();

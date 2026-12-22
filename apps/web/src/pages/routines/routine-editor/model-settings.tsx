@@ -25,11 +25,13 @@ export function RoutineModelSettings({
   draft,
   onChange,
   fieldId,
+  messagingApp,
   computerOffered = false,
 }: {
   draft: RoutineDraftState;
   onChange: (next: RoutineDraftState) => void;
   fieldId: string;
+  messagingApp?: string;
   /** The viewer owns the routine and its bot and has a computer paired. */
   computerOffered?: boolean;
 }) {
@@ -130,6 +132,21 @@ export function RoutineModelSettings({
           </Field>
         ) : null}
 
+        {messagingApp ? (
+          <Field orientation="horizontal">
+            <Switch
+              id={`${fieldId}-messaging-app`}
+              checked={draft.sendToMessagingApp ?? false}
+              onCheckedChange={(sendToMessagingApp) => onChange({ ...draft, sendToMessagingApp })}
+            />
+            <FieldLabel
+              htmlFor={`${fieldId}-messaging-app`}
+              className="font-normal text-muted-foreground"
+            >
+              <Trans>Also send replies to {messagingApp}</Trans>
+            </FieldLabel>
+          </Field>
+        ) : null}
         {draft.watch ? null : (
           <Field orientation="horizontal">
             <Switch

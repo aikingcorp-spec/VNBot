@@ -17,6 +17,7 @@ export type RoutineDraft = {
   /** Whose mail starts the routine; null without an email trigger. */
   emailSenders: RoutineEmailSenders | null;
   active: boolean;
+  sendToMessagingApp?: boolean;
   rememberItems?: boolean;
   /** The zone its schedules run in, kept by a copy; null for a new routine, which takes its creator's. */
   timezone: string | null;
@@ -41,6 +42,7 @@ export function emptyRoutineDraft(): RoutineDraft {
     schedules: [],
     emailSenders: null,
     active: true,
+    sendToMessagingApp: false,
     timezone: null,
     endsOn: "",
   };
@@ -52,6 +54,20 @@ export function routineItemTrackingUpdate(
 ) {
   const rememberItems = draft.rememberItems ?? false;
   return rememberItems === (routine.rememberItems ?? false) ? {} : { rememberItems };
+}
+
+export function routinePreferenceUpdate(
+  draft: RoutineDraft,
+  routine: Pick<Routine, "rememberItems" | "sendToMessagingApp">,
+) {
+  const { sendToMessagingApp } = draft;
+  return {
+    ...routineItemTrackingUpdate(draft, routine),
+    ...(sendToMessagingApp !== undefined &&
+    sendToMessagingApp !== (routine.sendToMessagingApp ?? false)
+      ? { sendToMessagingApp }
+      : {}),
+  };
 }
 
 function endsOnDay(routine: Pick<Routine, "endsAt" | "timezone">): string {
@@ -68,6 +84,7 @@ export function draftFromRoutine(
     | "active"
     | "endsAt"
     | "timezone"
+    | "sendToMessagingApp"
     | "rememberItems"
   >,
 ): RoutineDraft {
@@ -77,6 +94,7 @@ export function draftFromRoutine(
     schedules: routine.crons.map(presetFromCron),
     emailSenders: routine.emailSenders,
     active: routine.active,
+    sendToMessagingApp: routine.sendToMessagingApp ?? false,
     rememberItems: routine.rememberItems ?? false,
     timezone: routine.timezone,
     endsOn: endsOnDay(routine),

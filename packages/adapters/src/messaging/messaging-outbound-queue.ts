@@ -15,10 +15,12 @@ import {
   databaseCapacityBackoffMs,
   databaseOutage,
   isDatabaseUnavailable,
+  routineReplyNonce,
   runAsSystem,
   spacePaused,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
 import {
   applyMessagingOutboundStatus,
@@ -84,6 +86,10 @@ const SEND_ORDER: Prisma.MessagingOutboundOrderByWithRelationInput[] = [
 export type OutboundLane = { identityId: string } | { identityId: null; threadId: string };
 
 export type OutboundRow = Omit<Prisma.MessagingOutboundCreateManyInput, "createdAt">;
+
+// The previous release can drain the same lane. It has no routine permission check, so it must
+// skip these rows instead of treating them as ordinary DMs to the currently linked account.
+export const ROUTINE_REPLY_OUTBOUND_KIND = "routine_dm";
 
 type LaneRow = {
   id: string;
@@ -371,6 +377,12 @@ export class MessagingOutboundQueue {
       // The claim's last moment: past it, the backup job may send the row again.
       const deadline = claimedAt.getTime() + MESSAGING_SEND_STALE_MS - STALE_MARGIN_MS;
       const own = job?.rowId === row.id;
+      const routineReply = row.kind === ROUTINE_REPLY_OUTBOUND_KIND;
+      if (routineReply && row.status === "sent") {
+        // The previous sender may have posted before it lost its claim.
+        await this.settle(row, claimedAt, { kind: "failed" });
+        continue;
+      }
       const outcome = await this.sendRow(row, deadline, (late) =>
         // A call that lands after the deadline is still recorded against its own claim, and the
         // conversation carries on, so the backup job sends nothing more.
@@ -400,7 +412,8 @@ export class MessagingOutboundQueue {
         const failure = outcome.error instanceof MessagingSendError ? outcome.error : null;
         const attempt = own ? job?.attempt : undefined;
         const last = attempt !== undefined && attempt.number >= attempt.max;
-        if (!failure?.permanent && !last) {
+        // A routine reply stays in the app if we cannot confirm the provider's send.
+        if (!failure?.permanent && !last && !routineReply) {
           await this.retryLater(row, claimedAt, failure?.retryAfterMs ?? null, own, outcome.error);
           return;
         }
@@ -656,7 +669,8 @@ export class MessagingOutboundQueue {
       signal: AbortSignal.timeout(MESSAGING_SEND_TIMEOUT_MS),
     };
     const work = (async (): Promise<SendOutcome> => {
-      if (row.kind !== "dm") return this.sendToThread(row, context);
+      const routineReply = row.kind === ROUTINE_REPLY_OUTBOUND_KIND;
+      if (row.kind !== "dm" && !routineReply) return this.sendToThread(row, context);
       const identity = row.identityId
         ? await this.deps.prisma.messagingIdentity.findUnique({ where: { id: row.identityId } })
         : null;
@@ -666,8 +680,39 @@ export class MessagingOutboundQueue {
       const platform = await this.resolvePlatform(identity.provider);
       // Reply-only platforms keep unsolicited notices (connection invites, peer confirmations)
       // in Rakazo, even when an older release or external caller queued one.
-      if (platform?.capabilities.replyOnly && isUnsolicitedDirectKey(row.idempotencyKey)) {
+      if (
+        platform?.capabilities.replyOnly &&
+        (routineReply || isUnsolicitedDirectKey(row.idempotencyKey))
+      ) {
         return { kind: "failed" };
+      }
+      // A link can move or lose access while a routine reply waits for a retry.
+      if (routineReply) {
+        const sourceMessageId = row.sourceMessageId;
+        if (!sourceMessageId) return { kind: "failed" };
+        const allowed = await this.deps.prisma.$transaction(async (tx) => {
+          const source = await tx.message.findUnique({
+            where: { id: sourceMessageId, role: "bot" },
+            select: { runId: true, threadId: true, clientNonce: true },
+          });
+          if (!source?.runId || source.clientNonce !== routineReplyNonce(source.runId, identity))
+            return false;
+          const run = await tx.run.findFirst({
+            where: {
+              id: source.runId,
+              botId: identity.botId,
+              threadId: source.threadId,
+              trigger: "routine",
+              status: "completed",
+              userId: identity.userId,
+              spaceId: identity.spaceId,
+              OR: [{ routineId: null }, { routine: { sendToMessagingApp: true } }],
+            },
+            select: { id: true },
+          });
+          return run && isLinkedChat(tx, { ...identity, threadId: source.threadId });
+        });
+        if (!allowed) return { kind: "failed" };
       }
       // Enforce customer service window at send time (including retries); answers stay in Rakazo.
       if (platform?.outbound?.windowMs !== undefined) {

@@ -9,10 +9,10 @@ import {
   formatCron,
   formatRoutineEnd,
   isOneShotRoutineCrons,
-  ROUTINE_SCHEDULE_TIMES,
   ROUTINE_WATCH_DEFAULT_MINUTES,
   routineCopy,
   routineNeedsOneShotArm,
+  routineScheduleTimes,
   routineScheduleUsesTime,
 } from "@rakazo/core/routine-presets";
 import type { Result, Sources } from "../../app.contract.d.ts";
@@ -138,7 +138,7 @@ function draftOf(routine: Routine): Draft {
         unit,
         cron: schedule.freq === "Advanced" ? schedule.cron : "",
         frequencies: FREQUENCIES,
-        times: [...ROUTINE_SCHEDULE_TIMES],
+        times: routineScheduleTimes(schedule.time),
         amounts: cronIntervalAmounts(unit, schedule.n).map(String),
       };
     }),
