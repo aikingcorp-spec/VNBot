@@ -11,7 +11,7 @@ it("preserves the plotted columns and excludes hidden values from every chart da
       marks: [
         {
           type: "barY",
-          options: { x: "region", y: "units", href: "url" },
+          options: { x: "region", y: "units", href: "url", sort: { x: "-y" } },
         },
         {
           type: "dot",
@@ -28,6 +28,7 @@ it("preserves the plotted columns and excludes hidden values from every chart da
   });
 
   expect(snapshot.data).toEqual([{ region: "North", units: 12 }]);
+  expect(snapshot.spec.marks[0]?.options.sort).toEqual({ x: "-y" });
   expect(snapshot.spec.marks[1]?.data).toEqual([
     { region: "South", units: 4, password: "[Redacted]" },
   ]);

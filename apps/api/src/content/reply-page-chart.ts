@@ -12,6 +12,9 @@ const markOptions = new Set(
     " ",
   ),
 );
+const sortOptions = new Set(
+  "x y fx fy color opacity symbol r length limit reduce reverse".split(" "),
+);
 const plotOptions = new Set(
   "width height marginLeft marginRight marginTop marginBottom grid inset x y fx fy color r opacity symbol length projection".split(
     " ",
@@ -23,7 +26,7 @@ const scaleOptions = new Set(
   ),
 );
 const transformOptions = new Set(
-  "x x1 x2 y y1 y2 z fill stroke r text title basis thresholds interval reduce filter sort reverse".split(
+  "x x1 x2 y y1 y2 z fill stroke r text title basis k anchor strict thresholds interval reduce sort reverse".split(
     " ",
   ),
 );
@@ -96,6 +99,7 @@ export function replyPageChart(block: Extract<MessageBlock, { kind: "chart" }>) 
   const facetColumns = columnNames(facet);
   const pageMarks = marks.map((mark) => {
     const markChannels = options(mark.options, channels);
+    const sort = record(mark.options).sort;
     const columns = new Set([...facetColumns, ...columnNames(markChannels)]);
     const rawTransform = record(mark.transform);
     const transform =
@@ -109,7 +113,11 @@ export function replyPageChart(block: Extract<MessageBlock, { kind: "chart" }>) 
     if (!markData) for (const column of columns) sharedColumns.add(column);
     return {
       type: scalar(mark.type),
-      options: { ...options(mark.options, markOptions), ...markChannels },
+      options: {
+        ...options(mark.options, markOptions),
+        ...markChannels,
+        ...(sort && typeof sort === "object" ? { sort: options(sort, sortOptions) } : {}),
+      },
       ...(transform ? { transform } : {}),
       ...(markData ? { data: markData } : {}),
     };
