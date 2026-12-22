@@ -25,13 +25,13 @@ import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { credentialCacheDigest } from "../../secrets/credential-digest.js";
-import { cancelComputerRunWork, probeBackgroundWork } from "../computer-idle.js";
+import { cancelComputerRunWork, probeBackgroundWork, providerKeepsHome } from "../computer-idle.js";
 import {
   computerProviderDescriptor,
   computerProviderRegistry,
 } from "../computer-provider-registry.js";
 import { ComputerRecoveryRequiredError } from "../computer-recovery.js";
-import { manageComputerWorkspaceDirectories, providerKeepsHome } from "../computer-workspace.js";
+import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
 import type { ComputerGrant } from "../sign-in/computer-sign-in.js";
 import { SandboxConnectionRequiredError, sandboxNotFoundError } from "./sandbox-errors.js";
 import { createSandboxProvider } from "./sandbox-factory.js";

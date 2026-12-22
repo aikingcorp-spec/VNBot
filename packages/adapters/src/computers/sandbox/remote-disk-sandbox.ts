@@ -18,8 +18,8 @@ import type {
 import { quiesceBrowserProfilesCommand, shellQuote } from "@rakazo/core/node/desktop-runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { RemoteDiskAgentHomeStore } from "../../storage/home-remote-disk.js";
-import { cancelComputerRunWork, probeBackgroundWork } from "../computer-idle.js";
-import { manageComputerWorkspaceDirectories, providerKeepsHome } from "../computer-workspace.js";
+import { cancelComputerRunWork, probeBackgroundWork, providerKeepsHome } from "../computer-idle.js";
+import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
 import {
   isSandboxGoneError,
   isSandboxPausedError,

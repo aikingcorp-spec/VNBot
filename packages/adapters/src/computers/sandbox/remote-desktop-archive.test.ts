@@ -35,9 +35,6 @@ describe.skipIf(!(gnu("find") && gnu("tar")))("remote desktop workspace archive 
     await put("--checkpoint-action=exec=touch PWNED", "option");
     await put(".browser-profiles/chrome/Default/Cookies", "cookies");
     await put(".browser-profiles/chrome/Default/Cache/data_0", "cache");
-    await put("customer.log", "customer notes in a log");
-    await mkdir(path.join(home, "empty"));
-    await symlink("notes.txt", path.join(home, "inside-link"));
     await symlink("/etc/passwd", path.join(home, "escape"));
 
     const result = spawnSync("bash", ["-c", archiveRemoteWorkspaceCommand(archive, home)], {

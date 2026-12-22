@@ -151,16 +151,6 @@ async function homeIsMounted(
   );
 }
 
-/** Whether the provider running `computer` keeps its disk when it stops. */
-export function providerKeepsHome(
-  sandbox: SandboxProvider,
-  computer: ComputerRef,
-): Promise<boolean> {
-  return (
-    sandbox.keepsHome?.(computer) ?? Promise.resolve(sandbox.describe().capabilities.persistentHome)
-  );
-}
-
 export async function restoreComputerWorkspace(
   home: AgentHomeStore,
   sandbox: SandboxProvider,

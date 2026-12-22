@@ -33,7 +33,6 @@ import {
   sleepDeferReason,
   toComputerRef,
   touchRunningComputer,
-  trialStopNeedsOriginalDisk,
   unwrapObjectAgentHomeStore,
   WorkspacePathError,
   wakeableComputerRef,
@@ -303,7 +302,6 @@ export function computerRoutes(ctx: RouterContext) {
         });
         let stopping = false;
         try {
-          const keepOriginalDisk = await trialStopNeedsOriginalDisk(deps, bot.computer);
           let paused = bot.computer.state === "stopped" || bot.computer.state === "suspended";
           let gone = false;
           let saved = false;
@@ -330,7 +328,6 @@ export function computerRoutes(ctx: RouterContext) {
             }
           }
           const { tracksHomeBackup } = sandboxKindCapabilities(bot.computer.kind);
-          const backupComplete = saved && !keepOriginalDisk;
           const stopped = await deps.prisma.computer.updateMany({
             where: {
               id: bot.computer.id,
@@ -345,12 +342,12 @@ export function computerRoutes(ctx: RouterContext) {
                     ...controlAfterPause(controlLeaseId),
                   }
                 : stoppedComputer({
-                    machine: gone && (!tracksHomeBackup || backupComplete) ? "gone" : "kept",
+                    machine: gone && (!tracksHomeBackup || saved) ? "gone" : "kept",
                     control: "release",
                   })),
               ...(tracksHomeBackup &&
                 bot.computer.state === "running" && {
-                  homeBackupPendingAt: backupComplete ? null : new Date(),
+                  homeBackupPendingAt: saved ? null : new Date(),
                 }),
             },
           });
