@@ -791,7 +791,7 @@ export class LiveVoiceBridge {
                     hasSession: Boolean(session?.appendText),
                   })
                 : undefined;
-            if (!target) {
+            if (!target || !devices || parsed.type !== "screen") {
               void cleanup("Screen control is unavailable.");
               return;
             }
