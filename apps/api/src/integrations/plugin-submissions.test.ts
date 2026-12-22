@@ -541,12 +541,9 @@ describe("reviewing submissions", () => {
     expect(JSON.stringify(body)).not.toContain(valid.email);
   });
 
-  it.each([
-    ["approved", "https://vnbot.run/integrations/acme-tickets/"],
-    ["pending", "https://vnbot.run/integrations/"],
-  ])(
-    "links to the right integration destination when the linked claim is %s",
-    async (status, url) => {
+  it.each(["approved", "pending"])(
+    "links to the public plugin directory when the linked claim is %s",
+    async (status) => {
       vi.stubEnv("EMAIL_COPY_DIR", writeEmailCopyDir({ "plugin-approved": true }));
       const { deps, email, prisma, rows } = await submitted();
       await routes(prisma).submit(claim);
@@ -563,7 +560,9 @@ describe("reviewing submissions", () => {
       });
       await reviewPluginSubmission(deps, { id: "sub-1", decision: "approve" });
       await vi.waitFor(() =>
-        expect(email.sent[0]?.text).toContain(`Test prompt ${valid.name} ${url}`),
+        expect(email.sent[0]?.text).toContain(
+          `Test prompt ${valid.name} https://vnbot.run/plugins/`,
+        ),
       );
     },
   );

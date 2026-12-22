@@ -1,14 +1,14 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { DESKTOP_DOWNLOAD_URL } from "@rakazo/contracts";
+import { DESKTOP_INSTALLERS_PAGE } from "@rakazo/contracts";
 import { Link, Text } from "react-email";
 import { emailText, greeting, linkStyle, message, withNodes } from "./email.js";
 import { emailCopy } from "./email-copy/deployment-copy.js";
 
 const APPS: Readonly<Record<string, string>> = {
-  Mac: DESKTOP_DOWNLOAD_URL,
-  Windows: DESKTOP_DOWNLOAD_URL,
-  Linux: DESKTOP_DOWNLOAD_URL,
+  Mac: DESKTOP_INSTALLERS_PAGE,
+  Windows: DESKTOP_INSTALLERS_PAGE,
+  Linux: DESKTOP_INSTALLERS_PAGE,
 };
 
 const stepStyle = { margin: "20px 0 4px" };
