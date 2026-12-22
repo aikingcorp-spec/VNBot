@@ -2990,7 +2990,8 @@ model Computer {
   size                    String                   @default("standard")
   runningSize             String?
   runningSizeSince        DateTime?
-  runningSizeConfirmed    Boolean                    @default(true)
+  /// A refused start is still running until the provider accepts its pause.
+  pausePending            Boolean                  @default(false)
   diskUsedBytes           BigInt?
   diskFreeBytes           BigInt?
   /// How full the disk was when the user hid its warning; the warning returns once it is fuller.

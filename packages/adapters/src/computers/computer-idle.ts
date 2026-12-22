@@ -527,8 +527,10 @@ export async function sleepComputerIfIdle(
     if (!computer?.providerRef || !mayNeedSleep(computer)) return;
   }
 
-  const allowance = await computerAllowance(deps, computer);
-  if (allowanceDeadline && !allowance?.refusal) {
+  // A failed pause uses the paid stop job even when the account still has credits.
+  const allowance = computer.pausePending ? null : await computerAllowance(deps, computer);
+  const mustStop = computer.pausePending || Boolean(allowance?.refusal);
+  if (allowanceDeadline && !mustStop) {
     if (allowance?.prepaidEndsAt) await scheduleAllowanceDeadlines(deps, allowance);
     return;
   }
@@ -547,19 +549,13 @@ export async function sleepComputerIfIdle(
   if (status && (await withAbort(status, statusSignal).catch(() => false))) {
     await recordComputerRunSeen(deps.prisma, computer);
   }
-  // Past the lifetime limit only a run executing right now, or a coding agent CLI still writing
-  // its session, holds the computer up. Waiting runs and other background work start it again
-  // when they next need it. Otherwise a run waiting for takeover holds an unbilled computer for
-  // TAKEOVER_IDLE_GRACE_MS. Once its organization has spent this period's allowance, nothing holds
-  // the computer up. A person's control holds an idle computer up, but never past those limits;
-  // stopping the computer then ends the control and any recording under it.
+  // Only a live run or a coding agent still writing can outlast the lifetime limit.
+  // Neither may delay a refused start's pause or a stop for spent allowance.
   const activeControl = hasActiveComputerControl(computer);
   const holder = computer;
-  const allowanceUsed = Boolean(allowance?.refusal);
-  const limitReached =
-    allowanceUsed || activeLimitReached(deps.sandbox, ref, computer.runningSince);
+  const limitReached = mustStop || activeLimitReached(deps.sandbox, ref, computer.runningSince);
   const runHold = async (): Promise<SleepHold | undefined> => {
-    if (allowanceUsed) return;
+    if (mustStop) return;
     const run = await findComputerHoldingRun(deps.prisma, holder, activeControl && !limitReached);
     if (run) return run.status === "waiting_takeover" ? "takeover" : "computer_run";
   };
@@ -569,7 +565,7 @@ export async function sleepComputerIfIdle(
   const backgroundWorkLimited =
     limitReached || (backgroundWorkCap != null && Date.now() >= backgroundWorkCap.getTime());
   const backgroundHold = async (): Promise<SleepHold | undefined> => {
-    if (allowanceUsed) return;
+    if (mustStop) return;
     if (!backgroundWorkLimited) {
       const work = await inspectBackgroundWork(deps.sandbox, ref, ctx, computerId);
       if (work !== "idle") return work === "active" ? "background_work" : "background_work_unknown";
@@ -577,7 +573,7 @@ export async function sleepComputerIfIdle(
     if (await activeCodingAgent(deps.sandbox, ref, ctx, sandboxIdleMs())) return "coding_agent";
   };
   const graceEndsAt = () =>
-    allowanceUsed || activeControl || deps.sandbox.billsWhileRunning?.(ref) === true
+    mustStop || activeControl || deps.sandbox.billsWhileRunning?.(ref) === true
       ? Promise.resolve(null)
       : takeoverGraceEndsAt(deps.prisma, holder);
   const logHold = (reason: SleepHold, phase: "before_checkpoint" | "after_checkpoint") => {
@@ -619,7 +615,7 @@ export async function sleepComputerIfIdle(
       maintenanceId: null,
       providerRef: computer.providerRef,
       updatedAt: computer.updatedAt,
-      ...(allowance?.prepaidEndsAt && allowanceUsed
+      ...(computer.pausePending || (allowance?.prepaidEndsAt && mustStop)
         ? {}
         : {
             executionLeases: await noBlockingExecutionLease(
@@ -809,6 +805,7 @@ export async function sleepComputerIfIdle(
     data: {
       ...(await disk),
       state: "suspended",
+      ...(computer.pausePending && { pausePending: false }),
       runningSince: null,
       ...(paused ? controlAfterPause(computer.controlLeaseId) : RELEASED_CONTROL),
     },
@@ -819,7 +816,8 @@ export async function sleepComputerIfIdle(
     getLogger().warn("computer.suspend_superseded", { "computer.id": computerId });
     return;
   }
-  const reason = allowanceUsed ? "allowance" : limitReached ? "active_limit" : "idle";
+  const stopReason = computer.pausePending ? "stopped" : "allowance";
+  const reason = mustStop ? stopReason : limitReached ? "active_limit" : "idle";
   await recordComputerRunEnd(deps.prisma, computer, paused ? "gone" : reason);
   await endTeachingWithLease(deps, computer.spaceId, computer.controlLeaseId);
   getLogger().info("computer.suspended", {
@@ -829,7 +827,7 @@ export async function sleepComputerIfIdle(
     activeMs: computer.runningSince ? Date.now() - computer.runningSince.getTime() : undefined,
   });
   await announceComputerStatus(deps, computer, "suspended");
-  if (allowanceUsed)
+  if (allowance?.refusal)
     await postComputerNote(
       deps,
       computer,
@@ -880,6 +878,7 @@ async function suspendStoppedComputer(
     },
     data: {
       state: "suspended",
+      ...(computer.pausePending && { pausePending: false }),
       runningSince: null,
       ...controlAfterPause(computer.controlLeaseId),
     },
@@ -1118,6 +1117,7 @@ function loadComputer(prisma: PrismaClient, computerId: string) {
       providerRef: true,
       kind: true,
       ownConnection: true,
+      pausePending: true,
       scope: true,
       state: true,
       spaceId: true,
