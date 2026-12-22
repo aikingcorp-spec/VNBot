@@ -169,6 +169,23 @@ describe.skipIf(!databaseUrl)("host computer allow in this space", () => {
     );
   }
 
+  function recordAllow(createdAt: Date, deviceId: string) {
+    return runAsSystem("record an allow in this space", () =>
+      prisma.externalEffect.create({
+        data: {
+          spaceId: run.spaceId,
+          runId: run.id,
+          kind: "user_computer_observe",
+          idempotencyKey: randomUUID(),
+          status: "completed",
+          request: { app: "Notepad" },
+          result: { deviceId },
+          createdAt,
+        },
+      }),
+    );
+  }
+
   async function allowNotepad() {
     await saveHost("docker");
     await saveHost("this-mac");
@@ -179,19 +196,7 @@ describe.skipIf(!databaseUrl)("host computer allow in this space", () => {
     const approvedAt = new Date(
       Math.max(turnedOn.computerHostEnabledAt.getTime(), turnedOn.updatedAt.getTime()),
     );
-    await runAsSystem("record an allow in this space", () =>
-      prisma.externalEffect.create({
-        data: {
-          spaceId: run.spaceId,
-          runId: run.id,
-          kind: "user_computer_observe",
-          idempotencyKey: randomUUID(),
-          status: "completed",
-          request: { app: "Notepad" },
-          createdAt: approvedAt,
-        },
-      }),
-    );
+    await recordAllow(approvedAt, "this-computer");
     expect(await gate()).toBe("allow");
     return { approvedAt, epoch: turnedOn.computerHostEnabledAt };
   }
@@ -232,6 +237,19 @@ describe.skipIf(!databaseUrl)("host computer allow in this space", () => {
     const after = await readHost();
     expect(after.updatedAt.getTime()).toBeGreaterThan(approvedAt.getTime());
     expect(after.computerHostEnabledAt).toEqual(epoch);
+    expect(await gate()).toBe("allow");
+  });
+
+  it("host-approval-ignores-a-removed-desktop", async () => {
+    await saveHost("this-mac");
+    await runAsSystem("clear earlier allows", () =>
+      prisma.externalEffect.deleteMany({ where: { runId: run.id } }),
+    );
+    await saveHost("docker");
+    await recordAllow(new Date(), "removed-desktop");
+    await saveHost("this-mac");
+    expect(await gate()).toBe("ask");
+    await recordAllow(new Date(), "this-computer");
     expect(await gate()).toBe("allow");
   });
 
