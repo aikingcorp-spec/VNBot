@@ -50,7 +50,7 @@ export class InstaboxEmulator implements InstaboxApi {
   async getSnapshot(id: string) {
     this.request(`snapshot ${id}`);
     const saved = this.snapshots.get(id);
-    if (!saved) throw new Error("Missing snapshot");
+    if (!saved) throw new InstaboxError("snapshot not found", { status: 404, code: "not_found" });
     return saved;
   }
   async listSnapshots() {
@@ -166,7 +166,11 @@ export class InstaboxEmulator implements InstaboxApi {
       getInfo: async () => {
         this.request(`info ${id}`);
         const { state, spec, revision, template } = this.require(id);
-        return { state, snapshotId:template.startsWith("sn_") ? template : undefined, machine: { spec: { ...spec }, revision } };
+        return {
+          state,
+          snapshotId: template.startsWith("sn_") ? template : undefined,
+          machine: { spec: { ...spec }, revision },
+        };
       },
       stop: async () => {
         this.request(`stop ${id}`);

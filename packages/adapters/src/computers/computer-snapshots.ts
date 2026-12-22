@@ -7,6 +7,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { machineCleanupJob } from "@rakazo/adapter-kit";
 import type { ComputerSize } from "@rakazo/contracts";
+import { stoppedComputer } from "@rakazo/core";
 import type { Computer, PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { ComputerRecoveryRequiredError } from "./computer-recovery.js";
@@ -46,7 +47,7 @@ export async function retryDiskCleanup(
           updatedAt: { lte: new Date(Date.now() - CREATION_GRACE_MS) },
           executionLeases: { none: { expiresAt: { gt: new Date() } } },
         },
-        data: { state: "stopped" },
+        data: stoppedComputer({ machine: "gone", control: "keep" }),
       });
       for (const machineId of await disks.findRestores(payload.restoreTag)) {
         const machine = { provider, machineId, homeKey: payload.homeKey };

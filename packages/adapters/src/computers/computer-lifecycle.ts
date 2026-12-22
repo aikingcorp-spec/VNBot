@@ -922,7 +922,7 @@ export async function provisionComputer(
       await deps.prisma.$transaction(async (tx) => {
         const recorded = await tx.computer.updateMany({
           where: bootClaim,
-          data: restoreTag ? { state: "stopped" } : data,
+          data: restoreTag ? stoppedComputer({ machine: "gone", control: "keep" }) : data,
         });
         released = releaseControl && recorded.count === 1;
         // Stored, so its record goes too. One this write did not store keeps its record.

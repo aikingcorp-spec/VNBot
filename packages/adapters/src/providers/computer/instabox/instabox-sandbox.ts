@@ -126,14 +126,15 @@ export async function nativeInstaboxApi(apiKey: string): Promise<InstaboxApi> {
     getSnapshot: (id) => Sandbox.getSnapshot(id, { apiKey }),
     listSnapshots: () => Sandbox.listSnapshots({ apiKey }),
     // The installed SDK only sends the confirmation header for machine deletion.
-    deleteSnapshot: (id) => Sandbox.deleteSnapshot(id, {
-      apiKey,
-      fetch: (url, init) => {
-        const headers = new Headers(init?.headers);
-        headers.set("X-Confirm-Delete", id);
-        return fetch(url, { ...init, headers });
-      },
-    }),
+    deleteSnapshot: (id) =>
+      Sandbox.deleteSnapshot(id, {
+        apiKey,
+        fetch: (url, init) => {
+          const headers = new Headers(init?.headers);
+          headers.set("X-Confirm-Delete", id);
+          return fetch(url, { ...init, headers });
+        },
+      }),
     findRestores: async (tag) =>
       (await Sandbox.list({ apiKey, metadata: { restoreTag: tag } }))
         .filter((m) => m.metadata.restoreTag === tag)
@@ -299,29 +300,44 @@ export function instaboxSdk(
         if (saved.id !== snapshotId || saved.status !== "ready")
           throw new Error("Saved disk unavailable");
         const spec = size && specOf(size);
-        const machine = await (await api()).create(snapshotId, { botId, restoreTag }, spec);
-        const id = machine.sandboxId;
-        await recordUnreferencedMachine(machines, {
-          provider: "instabox",
-          machineId: id,
-          homeKey: botId,
-        });
-        let info = await machine.getInfo();
-        if (spec && !sameSpec(info.machine.spec, spec)) {
-          await machine.stop();
-          await machine.resize(spec);
-          info = await (await reach(id, true)).getInfo();
+        let machine: InstaboxMachine;
+        try {
+          machine = await (await api()).create(snapshotId, { botId, restoreTag }, spec);
+        } catch (error) {
+          throw translate(error);
         }
-        if (info.snapshotId !== snapshotId || info.state !== "running" || (spec && !sameSpec(info.machine.spec, spec)))
-          throw new Error("Restored computer is not ready at the requested size");
-        return {
-          id,
-          botId,
-          kind: "instabox",
-          providerRef: id,
-          fresh: true,
-          size: sizeOfSpec(info.machine.spec),
-        };
+        const id = machine.sandboxId;
+        const created = { provider: "instabox", machineId: id, homeKey: botId };
+        await recordUnreferencedMachine(machines, created);
+        try {
+          let info = await machine.getInfo();
+          if (spec && !sameSpec(info.machine.spec, spec)) {
+            await machine.stop();
+            await machine.resize(spec);
+            info = await (await reach(id, true)).getInfo();
+          }
+          if (
+            info.snapshotId !== snapshotId ||
+            info.state !== "running" ||
+            (spec && !sameSpec(info.machine.spec, spec))
+          )
+            throw new Error("Restored computer is not ready at the requested size");
+          return {
+            id,
+            botId,
+            kind: "instabox",
+            providerRef: id,
+            fresh: true,
+            size: sizeOfSpec(info.machine.spec),
+          };
+        } catch (error) {
+          await deleteUnreferencedMachine(machines, created, async (_signal, timeoutMs) =>
+            (await api()).kill(id, timeoutMs),
+          );
+          if (isFailedOperation(error))
+            throw new SandboxSizeUnavailableError("not_offered", { cause: error });
+          throw translate(error, id);
+        }
       },
     },
     create: async (template, options, size) => {
