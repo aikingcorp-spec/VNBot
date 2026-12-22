@@ -5,7 +5,7 @@ import { apiOrigin } from "./settings.js";
 
 let nextEvent = 0;
 
-export interface EmulatedDeviceEvent {
+interface EmulatedDeviceEvent {
   deviceId?: string;
   confidence?: number;
   occurredAt?: Date;
