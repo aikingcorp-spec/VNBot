@@ -117,12 +117,10 @@ export function createReferrals(deps: {
             used,
             limit,
             extensionDays: trial.referralDays,
+            // Rounded down, so the invite never promises more than the allowance it adds.
             ...(extraCents && {
               extensionComputerPercent:
-                100 *
-                (trial.referralComputerHours
-                  ? trial.referralComputerHours / trial.computerHours
-                  : extraCents / trial.computerAllowanceCents),
+                Math.floor((100 * extraCents) / trial.computerAllowanceCents) || undefined,
             }),
           },
         };
@@ -181,19 +179,22 @@ export function createReferrals(deps: {
       now: Date,
       scheduleEnd: (organizationId: string, endsAt: Date) => Promise<void>,
       networkKey?: string,
-    ): Promise<string | undefined> {
+    ): Promise<{ organizationId: string; trialEndsAt: Date } | undefined> {
       const trial = prepaid ? prepaidConfig()?.trial : undefined;
       if (!trial) return;
-      const [referral] = await tx.referral.updateManyAndReturn({
-        where: { organizationId, outcome: null },
-        data: { outcome: "declined" },
-        select: { referrerOrganizationId: true },
-      });
-      if (!referral) return;
-      const inviterId = referral.referrerOrganizationId;
       await tx.$executeRaw`SAVEPOINT prepaid_referral`;
-      let rewarded: string | undefined;
+      let rewarded: { organizationId: string; trialEndsAt: Date } | undefined;
       try {
+        // Deleting the inviter can hold this row, so waiting for it must not cost the friend's trial.
+        const [referral] = await tx.referral.updateManyAndReturn({
+          where: { organizationId, outcome: null },
+          data: { outcome: "declined" },
+          select: { referrerOrganizationId: true },
+        });
+        if (!referral) return;
+        const inviterId = referral.referrerOrganizationId;
+        // A later failure returns here and keeps the recorded decline.
+        await tx.$executeRaw`SAVEPOINT prepaid_referral`;
         const [account] = await tx.$queryRaw<
           Pick<BillingAccount, "trialEndsAt" | "trialExtensionCount" | "trialExtendedAt">[]
         >`SELECT "trialEndsAt", "trialExtensionCount", "trialExtendedAt"
@@ -231,14 +232,13 @@ export function createReferrals(deps: {
             data: { outcome: "trial_extension", rewardedAt: now },
           });
           await scheduleEnd(inviterId, end);
-          rewarded = inviterId;
+          rewarded = { organizationId: inviterId, trialEndsAt: end };
         }
       } catch (error) {
-        // Keep the friend's trial and the recorded decline if the reward fails.
+        // Keep the friend's trial if the reward fails.
         await tx.$executeRaw`ROLLBACK TO SAVEPOINT prepaid_referral`;
         getLogger().error("prepaid trial referral reward failed", error);
       }
-      await tx.$executeRaw`RELEASE SAVEPOINT prepaid_referral`;
       return rewarded;
     },
 

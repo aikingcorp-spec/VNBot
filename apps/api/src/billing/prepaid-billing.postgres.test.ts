@@ -312,7 +312,6 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     run: () => Promise<void>,
     referralComputer: {
       referralComputerAllowanceCents?: number;
-      referralComputerHours?: number;
       referralLimit?: number;
       startLimits?: TrialStartLimits;
     } = {},
@@ -751,7 +750,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     }));
 
   const referralPhones = Array.from(
-    { length: 17 },
+    { length: 23 },
     (_, i) => `+849100007${String(i).padStart(2, "0")}`,
   );
 
@@ -785,7 +784,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
           used: 0,
           limit: 3,
           extensionDays: 15,
-          extensionComputerPercent: 25,
+          extensionComputerPercent: 29,
         });
         const code = new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
 
@@ -845,7 +844,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         expect(capped.prepaidTrialInvite?.url).toBeUndefined();
         expect((await sandboxAllowancePlan(prisma, inviter.organizationId))?.limitCents).toBe(64);
       },
-      { referralLimit: 3, referralComputerAllowanceCents: 10, referralComputerHours: 5 },
+      { referralLimit: 3, referralComputerAllowanceCents: 10 },
     ));
 
   it("defaults to one invite and adds only time with the old config", () =>
@@ -1060,6 +1059,108 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         outcome: "declined",
         rewardedAt: null,
       });
+    }));
+
+  async function invitedFriend(suffix: string, phone: number) {
+    const owner = await createTenant(suffix);
+    const trial = await verifyTrial(owner.actor, referralPhones[phone]!);
+    const friend = await createTenant(`${suffix}-friend`);
+    await service.claimReferral(
+      friend.actor,
+      new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!,
+    );
+    return {
+      owner,
+      trial,
+      friend,
+      verify: () => verifyTrial(friend.actor, referralPhones[phone + 1]!),
+    };
+  }
+
+  it("keeps the friend's trial while the inviter's deletion holds the invite", () =>
+    withPricing(async () => {
+      const { owner, trial, friend, verify } = await invitedFriend("referral-deleting", 17);
+      let release = () => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let hold = () => {};
+      const held = new Promise<void>((resolve) => {
+        hold = resolve;
+      });
+      const deletion = prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT 1 FROM referrals WHERE "organizationId" = ${friend.organizationId} FOR UPDATE`;
+          hold();
+          await released;
+        },
+        { timeout: 20_000 },
+      );
+      await held;
+      try {
+        await expect(verify()).resolves.toMatchObject({ access: true, state: "trialing" });
+      } finally {
+        release();
+        await deletion;
+      }
+      expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
+    }));
+
+  it("moves the inviter's advance reminder and drops the one naming the old date", () =>
+    withPricing(async () => {
+      const { owner, trial, verify } = await invitedFriend("referral-reminder", 19);
+      await verify();
+      const extended = await service.status(owner.actor);
+      const reminder = (end: string | null) => `plan-expiry:${end!.slice(0, 10)}`;
+      expect(
+        scheduledEmails.filter(({ userId }) => userId === owner.userId).map((e) => e.claimKey),
+      ).toEqual([reminder(trial.trialEndsAt), reminder(extended.trialEndsAt)]);
+      const email = new EmailEmulator();
+      const send = createLifecycleEmailSender({
+        prisma,
+        email,
+        kinds: ["plan-expiry"],
+        jobs: { enqueue: vi.fn() },
+      });
+      vi.setSystemTime(Date.parse(extended.trialEndsAt!) - 86_400_000);
+      for (const [end, sent] of [
+        [trial.trialEndsAt, 0],
+        [extended.trialEndsAt, 1],
+      ] as const) {
+        await send({
+          kind: "plan-expiry",
+          organizationId: owner.organizationId,
+          userId: owner.userId,
+          claimKey: reminder(end),
+          message: { subject: "Reminder", html: "<p>Reminder</p>", text: "Reminder" },
+        });
+        expect(email.sent).toHaveLength(sent);
+      }
+    }));
+
+  it("does not announce an ended trial that an invite extends while the mail renders", () =>
+    withPricing(async () => {
+      const { owner, trial, verify } = await invitedFriend("referral-rendering", 21);
+      vi.setSystemTime(Date.parse(trial.trialEndsAt!) + 1000);
+      const email = new EmailEmulator();
+      const send = createLifecycleEmailSender({
+        prisma,
+        email,
+        kinds: ["plan-expiry"],
+        jobs: { enqueue: vi.fn() },
+        renderExpiry: async (user, activity) => {
+          await verify();
+          return planExpiryEmail(user, { webOrigin: "https://example.test" }, "vi", { activity });
+        },
+      });
+      await send({
+        kind: "plan-expiry",
+        organizationId: owner.organizationId,
+        trialEndsAt: trial.trialEndsAt!,
+        day: 0,
+      });
+      expect((await service.status(owner.actor)).access).toBe(true);
+      expect(email.sent).toHaveLength(0);
     }));
 
   it("accepts a previous-release trial insert for a second phone on the same account", async () => {

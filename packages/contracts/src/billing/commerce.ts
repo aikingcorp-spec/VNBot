@@ -97,7 +97,6 @@ const PrepaidConfigSchema = z.object({
     startLimits: TrialStartLimitsSchema.optional().catch(undefined),
     referralLimit: positive.optional(),
     referralComputerAllowanceCents: positive.optional(),
-    referralComputerHours: positive.optional(),
   }),
   standard: paid,
   pro: paid,

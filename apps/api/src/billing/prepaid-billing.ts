@@ -715,17 +715,19 @@ export function createPrepaidBilling(deps: {
       }
       if (result.deviceMarked) start?.markGrantedDevice();
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
-      if (result.referrerOrganizationId) {
-        await publishOrganizationChange(prisma, deps.realtime, result.referrerOrganizationId);
+      if (result.referrer) {
+        await publishOrganizationChange(prisma, deps.realtime, result.referrer.organizationId);
       }
-      await schedulePlanExpiryReminder(
-        { schedule: deps.scheduleLifecycleEmail, ownerUserId: deps.ownerUserId },
-        organizationId,
-        {
-          expiresAt: result.trialEndsAt,
-          tierName: tierName("standard"),
-        },
-      );
+      for (const trial of [
+        { organizationId, trialEndsAt: result.trialEndsAt },
+        ...(result.referrer ? [result.referrer] : []),
+      ]) {
+        await schedulePlanExpiryReminder(
+          { schedule: deps.scheduleLifecycleEmail, ownerUserId: deps.ownerUserId },
+          trial.organizationId,
+          { expiresAt: trial.trialEndsAt, tierName: tierName("standard") },
+        );
+      }
       if (deps.analytics) {
         const analytics = deps.analytics;
         await bestEffort(

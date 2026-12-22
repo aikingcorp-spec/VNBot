@@ -237,6 +237,8 @@ export async function discardPhoneVerificationChallenge(
   );
 }
 
+type TrialReferrer = { organizationId: string; trialEndsAt: Date };
+
 export type VerifyPhoneTrialResult =
   | TrialLimitRefusal
   | {
@@ -244,7 +246,8 @@ export type VerifyPhoneTrialResult =
       phoneNumber: string;
       trialEndsAt: Date;
       deviceMarked: boolean;
-      referrerOrganizationId?: string;
+      /** The inviter whose trial this one extended, with its new end. */
+      referrer?: TrialReferrer;
     }
   | {
       ok: false;
@@ -277,7 +280,7 @@ export async function verifyPhoneAndGrantTrial(
       tx: Prisma.TransactionClient,
       now: Date,
       networkKey?: string,
-    ) => Promise<string | undefined>;
+    ) => Promise<TrialReferrer | undefined>;
     now?: Date;
   },
 ): Promise<VerifyPhoneTrialResult> {
@@ -442,13 +445,13 @@ export async function verifyPhoneAndGrantTrial(
       await input.scheduleEnd?.(tx, trialEndsAt);
       await markOwnersTrialUsed(tx, { id: input.organizationId });
 
-      const referrerOrganizationId = await input.onTrialStarted?.(tx, now, decision.networkKey);
+      const referrer = await input.onTrialStarted?.(tx, now, decision.networkKey);
       return {
         ok: true as const,
         phoneNumber,
         trialEndsAt,
         deviceMarked: Boolean(decision.deviceKey),
-        referrerOrganizationId,
+        referrer,
       };
     }),
   );
