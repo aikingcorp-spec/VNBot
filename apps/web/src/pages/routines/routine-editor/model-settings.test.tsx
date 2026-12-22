@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -7,9 +8,11 @@ import type { RoutineDraftState } from "../../../lib/routines/routine-draft";
 import { emptyRoutineDraftState, emptyWatchDraft } from "../../../lib/routines/routine-draft";
 import { RoutineModelSettings } from "./model-settings";
 
-vi.mock("../../../lib/query/rpc", () => ({
-  rpc: { models: { credentials: async () => [], list: async () => [] } },
-}));
+const credentials = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock("../../../lib/query/rpc", () => {
+  const rpc = { models: { credentials, list: async () => [] } };
+  return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -21,12 +24,16 @@ async function open(draft: RoutineDraftState, onChange = vi.fn(), computerOffere
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () =>
     root.render(
-      <RoutineModelSettings
-        draft={draft}
-        onChange={onChange}
-        fieldId="routine"
-        computerOffered={computerOffered}
-      />,
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RoutineModelSettings
+          draft={draft}
+          onChange={onChange}
+          fieldId="routine"
+          computerOffered={computerOffered}
+        />
+      </QueryClientProvider>,
     ),
   );
   const trigger = document.querySelector<HTMLButtonElement>('[aria-label="Advanced"]')!;
