@@ -246,6 +246,17 @@ describe("markdownLinkNeedsPrompt", () => {
     ).toBe(false);
   });
 
+  it.each([
+    ["Sign in at example.com", true],
+    ["example.com (verify)", true],
+    ["See https://example.com/login now", true],
+    ["Read the guide", false],
+    ["Report 1.2 for May", false],
+    ["Docs on other.org", false],
+  ])("checks an address named inside the words of %s", (label, asks) => {
+    expect(markdownLinkNeedsPrompt("https://docs.other.org/a", origin, "all", label)).toBe(asks);
+  });
+
   it("leaves links that never ask unchanged", () => {
     expect(markdownLinkNeedsPrompt("https://app.example.test/threads/1", origin, [])).toBe(false);
     expect(markdownLinkNeedsPrompt("mailto:hello@example.test", origin, [])).toBe(false);

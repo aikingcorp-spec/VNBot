@@ -2,7 +2,7 @@
 
 import type { MessageBlock } from "@rakazo/contracts";
 import { httpUrl } from "@rakazo/contracts";
-import { urlSite } from "@rakazo/core/egress";
+import { sitesInText, urlSite } from "@rakazo/core/egress";
 import LinkifyIt from "linkify-it";
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
@@ -377,10 +377,14 @@ export function markdownLinkNeedsPrompt(
     if (!text) return false;
     const advertised =
       httpUrl(text) ?? (/^[^\s/]+\.[^\s/]+/.test(text) ? httpUrl(`https://${text}`) : undefined);
-    return Boolean(
+    if (
       advertised &&
-        advertised.host.replace(/^www\./, "") !== destination.host.replace(/^www\./, ""),
-    );
+      advertised.host.replace(/^www\./, "") !== destination.host.replace(/^www\./, "")
+    )
+      return true;
+    // Words around an address do not make it honest: "Sign in at bank.com" must lead there.
+    const site = markdownLinkSite(destination.href);
+    return [...sitesInText(text)].some((named) => named !== site);
   }
   const site = markdownLinkSite(destination.href);
   return !site || !trustedSites.includes(site);
