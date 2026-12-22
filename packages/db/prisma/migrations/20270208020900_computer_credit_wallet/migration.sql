@@ -24,12 +24,14 @@ CREATE UNIQUE INDEX "computer_credit_lots_source_key" ON computer_credit_lots (s
 CREATE INDEX "computer_credit_lots_organizationId_idx" ON computer_credit_lots ("organizationId");
 CREATE INDEX "computer_credit_lots_orderId_idx" ON computer_credit_lots ("orderId");
 
--- Each plan period an organization with such credits went through, and its own allowance.
+-- Each plan period an organization paid for or was checked in, and the plan's own allowance.
 CREATE TABLE computer_credit_periods (
   "organizationId" text NOT NULL REFERENCES organization (id) ON DELETE CASCADE ON UPDATE CASCADE,
   since timestamp(3) NOT NULL,
   "endsAt" timestamp(3) NOT NULL,
   "limitMicros" bigint NOT NULL,
+  -- A yearly plan's start: its allowance renews on every monthly anniversary of it.
+  "monthlyFrom" timestamp(3),
   PRIMARY KEY ("organizationId", since)
 );
 
@@ -40,13 +42,16 @@ ALTER TABLE computer_credit_periods ENABLE ROW LEVEL SECURITY;
 CREATE POLICY computer_credit_periods_system ON computer_credit_periods USING ((SELECT app_rls_bypass()));
 
 -- Deleting a Space clears the Space of its computers' runs. Their organization stays known, so
--- what they used does not come back as unspent.
+-- what they used does not come back as unspent, and one whose end went unrecorded ends here.
 ALTER TABLE computer_runs ADD COLUMN "organizationId" text;
 CREATE INDEX "computer_runs_organizationId_startedAt_idx" ON computer_runs ("organizationId", "startedAt");
 CREATE FUNCTION keep_run_organization() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM organization WHERE id = OLD."organizationId") THEN
-    UPDATE computer_runs SET "organizationId" = OLD."organizationId" WHERE "spaceId" = OLD.id;
+    UPDATE computer_runs SET "organizationId" = OLD."organizationId",
+      "endReason" = CASE WHEN "endedAt" IS NULL THEN 'deleted' ELSE "endReason" END,
+      "endedAt" = COALESCE("endedAt", GREATEST("startedAt", statement_timestamp() AT TIME ZONE 'UTC'))
+    WHERE "spaceId" = OLD.id;
   END IF;
   RETURN OLD;
 END;

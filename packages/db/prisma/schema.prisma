@@ -1343,6 +1343,8 @@ model ComputerCreditPeriod {
   since          DateTime
   endsAt         DateTime
   limitMicros    BigInt
+  /// A yearly plan's start: its allowance renews on every monthly anniversary of it.
+  monthlyFrom    DateTime?
 
   @@id([organizationId, since])
   @@map("computer_credit_periods")

@@ -67,6 +67,7 @@ export async function sandboxAllowance(
   /** Set once the organization was given or bought credits. The plan's own part is `planMicros`. */
   wallet?: {
     planMicros: number;
+    planLeftMicros: number;
     giftMicros: number;
     boughtMicros: number;
     giftExpiresAt: Date | null;
@@ -85,7 +86,12 @@ export async function sandboxAllowance(
     plan.creditCents !== undefined && plan.prepaidEndsAt && plan.prepaidEndsAt > now
       ? await computerCreditWallet(deps.prisma, {
           organizationId,
-          plan: { since: plan.since, endsAt: plan.prepaidEndsAt, limitMicros: planMicros },
+          plan: {
+            since: plan.since,
+            endsAt: plan.prepaidEndsAt,
+            limitMicros: planMicros - plan.extraCents * 10_000,
+            monthlyFrom: plan.monthlyFrom,
+          },
           use: async (since) =>
             (await sandboxRuns(deps.prisma, organizationId, since, now)).map((run) => ({
               from: run.startedAt,
@@ -99,7 +105,7 @@ export async function sandboxAllowance(
   return {
     // With more credits the limit is what was used and what is left, whoever paid for it.
     limitMicros: wallet
-      ? Math.round(Math.max(planMicros, usedMicros) + wallet.giftMicros + wallet.boughtMicros)
+      ? Math.round(usedMicros + wallet.planLeftMicros + wallet.giftMicros + wallet.boughtMicros)
       : planMicros,
     ...(wallet && { wallet: { planMicros, ...wallet } }),
     usedMicros: Math.round(usedMicros),

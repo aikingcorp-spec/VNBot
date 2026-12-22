@@ -116,6 +116,8 @@ export async function rewardFriendPlan(
     });
     const orderId = first.id;
     if (orderId !== input.orderId) {
+      // A refund holds the same row, so it is either seen here or sees the gifts.
+      await tx.$queryRaw`SELECT id FROM billing_orders WHERE id = ${orderId} FOR UPDATE`;
       const kept = await orderMoneyKept(tx, { id: orderId, code: first.orderCode });
       if (kept <= 0) return undefined;
     }

@@ -695,4 +695,106 @@ dbTests("gifted and bought computer credits", () => {
     }
     expect(await balance(inviter.id)).toMatchObject({ gift: 120 });
   }, 30_000);
+
+  it("never brings spent credits back when a newer purchase is refunded", async () => {
+    const { id, actor } = await tenant("standard");
+    const older = await service.createTopUpOrder(actor, 50);
+    await pay(older.code, older.amount);
+    vi.setSystemTime(at(HOUR));
+    const newer = await service.createTopUpOrder(actor, 100);
+    await pay(newer.code, newer.amount);
+    await ran(id, 0, 16); // 272, so 72 beyond the plan
+    vi.setSystemTime(at(16 * HOUR));
+    expect(await balance(id, true)).toMatchObject({ bought: 78 });
+    await refund(newer.id, newer.amount);
+    expect(await balance(id, true)).toMatchObject({ bought: 0 });
+  });
+
+  it("gives a yearly plan's month its own allowance when nothing was checked in it", async () => {
+    const { id, actor } = await tenant();
+    const order = await service.createOrder(actor, { tier: "standard", interval: "year" });
+    await pay(order.code, order.amount);
+    await grant(id, "bought", 100);
+    const month = 31 * 24;
+    await ran(id, month - 12, month + 1); // 204 before the reset, 17 after it
+    vi.setSystemTime(new Date("2031-05-20T08:00:00Z"));
+    expect(await balance(id, true)).toEqual({ plan: 200, gift: 0, bought: 96 });
+  });
+
+  it("gives a renewed plan its own allowance after a lapse when nothing was checked in it", async () => {
+    const { id, actor } = await tenant();
+    const first = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await pay(first.code, first.amount);
+    await grant(id, "bought", 100);
+    const next = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await pay(next.code, next.amount);
+    const month = 31 * 24;
+    await ran(id, month - 12, month + 1);
+    vi.setSystemTime(at((month + 2) * HOUR));
+    await applyPrepaidOrderPeriod(prisma, { orderId: next.id });
+    vi.setSystemTime(at(90 * DAY));
+    const back = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await pay(back.code, back.amount);
+    expect(await balance(id, true)).toEqual({ plan: 200, gift: 0, bought: 96 });
+  });
+
+  it("counts an operator's extra allowance from when it was added, checked or not", async () => {
+    const both = [await tenant("standard"), await tenant("standard")];
+    for (const { id } of both) {
+      await grant(id, "bought", 100);
+      await balance(id, true);
+      await ran(id, 0, 13); // 21 beyond the plan
+    }
+    vi.setSystemTime(at(13 * HOUR));
+    for (const { id } of both)
+      await prisma.computerAllowanceGrant.create({
+        data: { organizationId: id, amountCents: 3, createdAt: new Date() },
+      });
+    expect(await balance(both[0]!.id, true)).toEqual({ plan: 30, gift: 0, bought: 79 });
+    vi.setSystemTime(at(40 * DAY));
+    for (const { actor } of both) await buy({ actor }, "standard");
+    for (const { id } of both) expect(await balance(id, true)).toMatchObject({ bought: 79 });
+  });
+
+  it("ends an unrecorded run when its Space is deleted", async () => {
+    vi.useRealTimers();
+    const { id } = await tenant("standard");
+    const space = `${id}-extra`;
+    await prisma.space.create({ data: { id: space, organizationId: id, name: "Extra" } });
+    const run = await prisma.computerRun.create({
+      data: {
+        computerId: `wallet-${stamp}-${randomUUID()}`,
+        spaceId: space,
+        kind: "instabox",
+        size: "small",
+        startedAt: new Date(Date.now() - HOUR),
+      },
+    });
+    await prisma.space.delete({ where: { id: space } });
+    const ended = await prisma.computerRun.findUniqueOrThrow({ where: { id: run.id } });
+    expect(ended).toMatchObject({ organizationId: id, endReason: "deleted" });
+    expect(Math.abs(Date.now() - +ended.endedAt!)).toBeLessThan(5_000);
+    await prisma.computerRun.delete({ where: { id: run.id } });
+  });
+
+  it("gives no waiting reward when the first plan is refunded at the same moment", async () => {
+    const inviter = await tenant("standard");
+    const friend = await tenant();
+    await service.claimReferral(friend.actor, await inviteCode(inviter));
+    let first: { id: string; amount: number };
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM referrals WHERE "organizationId" = ${friend.id} FOR UPDATE`;
+        first = await buy(friend, "standard");
+      },
+      { timeout: 20_000 },
+    );
+    vi.setSystemTime(at(HOUR));
+    const renewal = await service.createOrder(friend.actor, {
+      tier: "standard",
+      interval: "month",
+    });
+    await Promise.all([pay(renewal.code, renewal.amount), refund(first!.id, first!.amount)]);
+    expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
+  }, 30_000);
 });
