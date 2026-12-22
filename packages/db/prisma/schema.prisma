@@ -1343,6 +1343,7 @@ model ComputerCreditWindow {
   organizationId String       @id
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   since          DateTime
+  endsAt         DateTime
   limitMicros    BigInt
   settledMicros  BigInt
   settledAt      DateTime

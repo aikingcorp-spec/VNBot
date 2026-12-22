@@ -3,8 +3,8 @@ import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 
-/** The plan's own allowance and the moment its period began. */
-type PlanPeriod = { since: Date; limitMicros: number };
+/** The plan's own allowance, the moment its period began and the moment the plan ends. */
+type PlanPeriod = { since: Date; endsAt: Date; limitMicros: number };
 /** What the organization's computers cost between two moments, in micros. */
 type UsageBetween = (since: Date, until: Date) => Promise<number>;
 
@@ -18,6 +18,7 @@ interface Lot {
 
 interface CreditWindow {
   since: Date;
+  endsAt: Date;
   limitMicros: number;
   settledMicros: number;
   settledAt: Date;
@@ -63,6 +64,7 @@ async function readWallet(db: Reader, organizationId: string) {
     );
   const window: CreditWindow | null = stored && {
     since: stored.since,
+    endsAt: stored.endsAt,
     limitMicros: Number(stored.limitMicros),
     settledMicros: Number(stored.settledMicros),
     settledAt: stored.settledAt,
@@ -84,7 +86,10 @@ async function readUsage(
     const rolledOver = window.since < plan.since;
     return {
       current: await current,
-      earlier: rolledOver ? await usage(window.since, plan.since) : 0,
+      // A computer that stopped late after a plan ended is not the next plan's to pay.
+      earlier: rolledOver
+        ? await usage(window.since, window.endsAt < plan.since ? window.endsAt : plan.since)
+        : 0,
     };
   }
   // Use beyond the plan before the first lot existed was never the lot's to pay.
@@ -130,6 +135,7 @@ function settle(
   draw(beyond, settledAt);
   return {
     since: plan.since,
+    endsAt: plan.endsAt,
     limitMicros: plan.limitMicros,
     settledMicros: settledMicros + beyond,
     settledAt: now,
@@ -192,6 +198,7 @@ export async function computerCreditWallet(
         }
         const data = {
           since: window.since,
+          endsAt: window.endsAt,
           limitMicros: Math.round(window.limitMicros),
           settledMicros: Math.round(window.settledMicros),
           settledAt: window.settledAt,
@@ -236,12 +243,19 @@ export async function grantComputerCredits(
   return count === 1;
 }
 
-/** Withdraws what is left of the credits a refunded payment brought, to buyer and inviter alike. */
+/**
+ * Withdraws what is left of the credits a refunded order brought, to buyer and inviter alike. An
+ * invite this order was still to settle is closed, so a later plan does not pay for it.
+ */
 export async function withdrawOrderCredits(
   tx: Prisma.TransactionClient,
   orderId: string,
   now = new Date(),
 ) {
+  await tx.referral.updateMany({
+    where: { purchaseOrderId: orderId, purchaseRewardedAt: null },
+    data: { purchaseRewardedAt: now },
+  });
   return tx.computerCreditLot.updateManyAndReturn({
     where: { orderId, revokedAt: null },
     data: { revokedAt: now },

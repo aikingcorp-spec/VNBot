@@ -31,6 +31,8 @@ CREATE INDEX "computer_credit_lots_orderId_idx" ON computer_credit_lots ("orderI
 CREATE TABLE computer_credit_windows (
   "organizationId" text PRIMARY KEY REFERENCES organization (id) ON DELETE CASCADE ON UPDATE CASCADE,
   since timestamp(3) NOT NULL,
+  -- When the plan that paid for this period ended, so a later plan never settles use after it.
+  "endsAt" timestamp(3) NOT NULL,
   "limitMicros" bigint NOT NULL,
   "settledMicros" bigint NOT NULL,
   "settledAt" timestamp(3) NOT NULL

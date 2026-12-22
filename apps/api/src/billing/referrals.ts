@@ -117,7 +117,7 @@ export function createReferrals(deps: {
       used,
       limit: terms.limit,
       earnedCredits:
-        extended * terms.trial +
+        (prepaidConfig()?.trial.referralComputerAllowanceCents ? extended * terms.trial : 0) +
         Math.floor(Number(gifts._sum.amountMicros ?? 0n) / terms.creditMicros),
       credits: { trial: terms.trial, standard: terms.standard, pro: terms.pro },
       ...(terms.friend && { friendCredits: terms.friend }),
@@ -319,6 +319,9 @@ export function createReferrals(deps: {
               trialExtensionCount: { increment: 1 },
             },
           });
+          // Where the longer trial brings no allowance of its own, the credits are a gift.
+          if (terms && !trial.referralComputerAllowanceCents)
+            await giftFriendTrial(tx, terms, { inviterId, friendId: organizationId, now });
           await tx.referral.update({
             where: { organizationId },
             data: { outcome: "trial_extension", rewardedAt: now },

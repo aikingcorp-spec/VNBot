@@ -72,8 +72,8 @@ export async function sandboxAllowance(
 } | null> {
   const plan = await sandboxAllowancePlan(deps.prisma, organizationId, now);
   if (plan === null) return null;
-  const usage = async (since: Date, until: Date) =>
-    (await sandboxRunHours(deps.prisma, organizationId, since, until)).reduce(
+  const usage = async (since: Date, until: Date, seen = false) =>
+    (await sandboxRunHours(deps.prisma, organizationId, since, until, seen)).reduce(
       (sum, run) => sum + run.hours * sandboxHourlyCostMicros(deps.sandbox, run),
       0,
     );
@@ -85,8 +85,9 @@ export async function sandboxAllowance(
     plan.creditCents !== undefined && plan.prepaidEndsAt && plan.prepaidEndsAt > now
       ? await computerCreditWallet(deps.prisma, {
           organizationId,
-          plan: { since: plan.since, limitMicros: planMicros },
-          usage,
+          plan: { since: plan.since, endsAt: plan.prepaidEndsAt, limitMicros: planMicros },
+          // What is stored cannot be taken back, so it holds only use that was seen.
+          usage: (since, until) => usage(since, until, saveCredits),
           save: saveCredits,
           now,
         })

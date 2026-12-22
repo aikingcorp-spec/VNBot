@@ -654,19 +654,21 @@ export type SandboxRunHours = {
 
 /**
  * Hours the organization's computers ran between `since` and `now`, by provider kind. A run
- * still open counts up to `now`. Host computers are never recorded.
+ * still open counts up to `now`, or with `seen` only as far as it was last seen running, since one
+ * the provider had stopped is later ended there. Host computers are never recorded.
  */
 export async function sandboxRunHours(
   prisma: Pick<PrismaClient, "$queryRaw">,
   organizationId: string,
   since: Date,
   now = new Date(),
+  seen = false,
 ): Promise<SandboxRunHours[]> {
   // The allowance is per organization, so it counts the computers of all its Spaces.
   return runAsSystem("computer allowance across an organization's Spaces", () =>
     prisma.$queryRaw<SandboxRunHours[]>(Prisma.sql`
       SELECT "kind", "size", "ownConnection", SUM("seconds")::float8 / 3600 AS "hours"
-      FROM (${sandboxRunWindow(organizationId, since, now)}) AS runs
+      FROM (${sandboxRunWindow(organizationId, since, now, seen)}) AS runs
       GROUP BY "kind", "size", "ownConnection"`),
   );
 }
@@ -685,12 +687,15 @@ export function sandboxRunHoursByComputer(
   );
 }
 
-function sandboxRunWindow(organizationId: string, since: Date, now: Date) {
+function sandboxRunWindow(organizationId: string, since: Date, now: Date, seen = false) {
+  const openEnd = seen
+    ? Prisma.sql`COALESCE(r."lastSeenAt", r."startedAt")`
+    : Prisma.sql`${now}::timestamp(3)`;
   return Prisma.sql`
-    SELECT r."computerId", r."kind", r."size", r."ownConnection", EXTRACT(EPOCH FROM (
-        LEAST(COALESCE(r."endedAt", ${now}::timestamp(3)), ${now}::timestamp(3))
+    SELECT r."computerId", r."kind", r."size", r."ownConnection", GREATEST(0, EXTRACT(EPOCH FROM (
+        LEAST(COALESCE(r."endedAt", ${openEnd}), ${now}::timestamp(3))
         - GREATEST(r."startedAt", ${since}::timestamp(3))
-      )) AS "seconds"
+      ))) AS "seconds"
     FROM "computer_runs" AS r
     JOIN "spaces" AS s ON s."id" = r."spaceId"
     WHERE s."organizationId" = ${organizationId}

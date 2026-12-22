@@ -222,13 +222,18 @@ export function createAccountingNotices(
   /** Writes the list for each day whose 08:00 has passed, the ones a stopped worker missed too. */
   async function summary(scheduledAt = new Date()) {
     const due = await runAsSystem("read the last daily prepaid invoice summary", async () => {
-      const [last] = await prisma.$queryRaw<{ date: string | null }[]>`
-        SELECT max(substr(key, ${DAILY.length + 1}::int)) AS date FROM billing_accounting_notices
-        WHERE key LIKE ${`${DAILY}____-__-__`}`;
+      const [known] = await prisma.$queryRaw<{ last: string | null; first: Date | null }[]>`
+        SELECT (
+          SELECT max(substr(key, ${DAILY.length + 1}::int)) FROM billing_accounting_notices
+          WHERE key LIKE ${`${DAILY}____-__-__`}
+        ) AS last, (SELECT min("paidAt") FROM billing_accounting_records) AS first`;
+      // Before any list was written, the first paid order says how far back there is one to write.
+      const missed = (date: string) =>
+        known?.last ? date > known.last : known?.first ? date >= day.format(known.first) : false;
       return Array.from({ length: SUMMARY_DAYS }, (_, back) =>
         day.format(new Date(scheduledAt.getTime() - back * DAY_MS)),
       )
-        .filter((date, back) => back === 0 || (last?.date && date > last.date))
+        .filter((date, back) => back === 0 || missed(date))
         .filter((date) => scheduledAt >= summaryTime(date))
         .reverse();
     });
@@ -255,9 +260,22 @@ export function createAccountingNotices(
     if (queued) kick(key);
   }
 
+  /** Queues again what an outage outlasted; a job that is still waiting keeps its place. */
+  async function requeue() {
+    const waiting = await runAsSystem(
+      "find accounting mail without a delivery",
+      () =>
+        prisma.$queryRaw<{ key: string }[]>`
+        SELECT key FROM billing_accounting_notices WHERE body IS NOT NULL ORDER BY key LIMIT 100`,
+    );
+    for (const { key } of waiting)
+      await jobs.enqueue({ ...noticeJob(key, BACKUP_DELAY_MS), keepExisting: true });
+  }
+
   async function reconcile() {
     await summary();
     await catchUp();
+    await requeue();
   }
 
   return { queue, kick, deliver, summary, reconcile };
