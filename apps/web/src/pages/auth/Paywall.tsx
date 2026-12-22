@@ -9,6 +9,7 @@ import { AccountMenu } from "../../components/account/AccountMenu";
 import { CreditChoice } from "../../components/billing/CreditChoice";
 import { useSignOut } from "../../lib/auth/sign-out";
 import { desktopBridge } from "../../lib/platform/desktop";
+import { useQueryUserId } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { AuthFrame, submitClass } from "./Auth";
@@ -36,13 +37,14 @@ export function PaywallPage({
   initialInterval?: ByokInterval;
   onDesktopCheckout?: () => void;
 }) {
+  const userId = useQueryUserId();
   function openBilling(url: string) {
     if (desktopBridge()) onDesktopCheckout?.();
     window.location.assign(url);
   }
   // A new plan would bill beside the overdue one, so only the billing portal is offered.
   return status.funding !== undefined && !(paymentOverdue(status) && !dismissible) ? (
-    <SpaceRpcProvider spaceId={spaceId}>
+    <SpaceRpcProvider key={JSON.stringify([userId, spaceId])} spaceId={spaceId}>
       <CreditChoice
         key={`${initialTier ?? ""}:${initialInterval ?? ""}`}
         status={status}
