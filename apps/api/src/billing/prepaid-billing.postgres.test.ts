@@ -1619,6 +1619,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     await prisma.organization.delete({ where: { id: first.organizationId } });
     await prisma.user.delete({ where: { id: first.userId } });
 
+    const grant = await prisma.phoneTrialGrant.findFirstOrThrow({
+      where: { userId: first.userId },
+      select: { phoneNumber: true, normalizedEmail: true },
+    });
+    expect(grant.phoneNumber).toMatch(/^h:[a-f0-9]{64}$/);
+    expect(grant.normalizedEmail).toMatch(/^h:[a-f0-9]{64}$/);
+
     const second = await createTenant("trial2");
     async function refused(actor: Actor, phone: string) {
       const sentCount = sentCodes.length;
@@ -1686,9 +1693,14 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         });
         expect(sentCodes).toHaveLength(count);
         expect((await service.status(first.actor)).access).toBe(true);
-        expect(
-          await service.createOrder(other.actor, { tier: "standard", interval: "month" }),
-        ).toHaveProperty("id");
+        const buyer = await createTenant("limited-device-buyer");
+        await expect(
+          fixture.issue(buyer.actor, undefined, fixture.browser()),
+        ).rejects.toMatchObject({
+          code: "TRIAL_START_LIMIT",
+        });
+        await payInFull(buyer.actor, "standard", "month");
+        expect((await service.status(buyer.actor)).access).toBe(true);
 
         if (!(refused instanceof ClientError)) throw new Error("Expected a trial limit refusal");
         expect(await clearTrialLimitCase(prisma, String(refused.details?.reference))).toBe(true);
