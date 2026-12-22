@@ -86,12 +86,9 @@ export function createReferrals(deps: {
   ): Promise<BillingStatus["friendInvites"]> {
     const terms = referralCreditTerms();
     if (!terms) return undefined;
-    const [friends, extended, gifts, claimed] = await runAsSystem("read invite totals", () =>
+    const [friends, gifts, claimed] = await runAsSystem("read invite totals", () =>
       Promise.all([
         rewardedFriends(prisma, organizationId),
-        prisma.referral.count({
-          where: { referrerOrganizationId: organizationId, outcome: "trial_extension" },
-        }),
         prisma.computerCreditLot.aggregate({
           where: {
             organizationId,
@@ -116,9 +113,7 @@ export function createReferrals(deps: {
       ...(used < terms.limit && { url: await inviteUrl(organizationId) }),
       used,
       limit: terms.limit,
-      earnedCredits:
-        (prepaidConfig()?.trial.referralComputerAllowanceCents ? extended * terms.trial : 0) +
-        Math.floor(Number(gifts._sum.amountMicros ?? 0n) / terms.creditMicros),
+      earnedCredits: Math.floor(Number(gifts._sum.amountMicros ?? 0n) / terms.creditMicros),
       credits: { trial: terms.trial, standard: terms.standard, pro: terms.pro },
       ...(terms.friend && { friendCredits: terms.friend }),
       ...(days && { trialDays: days }),
@@ -319,9 +314,7 @@ export function createReferrals(deps: {
               trialExtensionCount: { increment: 1 },
             },
           });
-          // Where the longer trial brings no allowance of its own, the credits are a gift.
-          if (terms && !trial.referralComputerAllowanceCents)
-            await giftFriendTrial(tx, terms, { inviterId, friendId: organizationId, now });
+          if (terms) await giftFriendTrial(tx, terms, { inviterId, friendId: organizationId, now });
           await tx.referral.update({
             where: { organizationId },
             data: { outcome: "trial_extension", rewardedAt: now },

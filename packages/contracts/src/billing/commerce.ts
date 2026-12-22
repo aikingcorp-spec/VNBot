@@ -153,45 +153,50 @@ export function validTopUp(topUp: PrepaidTopUp, credits: number) {
   );
 }
 
-const PrepaidConfigSchema = z.object({
-  trial: resources.extend({
-    days: positive,
-    referralDays: positive,
-    idleMachineDays: positive.max(365_000).optional(),
-    startLimits: TrialStartLimitsSchema.optional().catch(undefined),
-    referralLimit: positive.optional(),
-    referralComputerAllowanceCents: exactCents.optional(),
-  }),
-  standard: paid,
-  pro: paid,
-  /** The cents behind one credit. Without it plans show no credits and offer no size choice. */
-  creditCents: exactCents.optional(),
-  credits: PrepaidCreditsSchema.optional(),
-  vatRates: z
-    .array(
-      z.object({
-        ratePercent: positive.max(100),
-        effectiveAt: z.iso.datetime({ offset: true }),
-      }),
-    )
-    .refine(
-      (rates) =>
-        rates.every(
-          (rate, i) => !i || Date.parse(rate.effectiveAt) > Date.parse(rates[i - 1]!.effectiveAt),
-        ),
-      "VAT rates must be in chronological order",
-    )
-    .optional(),
-  founding: z
-    .object({
-      id: z.string().min(1),
-      endsAt: z.iso.datetime(),
-      redemptionLimit: positive,
-      months: positive,
-      monthlyVnd: z.object({ standard: monthlyVnd, pro: monthlyVnd }),
-    })
-    .optional(),
-});
+const PrepaidConfigSchema = z
+  .object({
+    trial: resources.extend({
+      days: positive,
+      referralDays: positive,
+      idleMachineDays: positive.max(365_000).optional(),
+      startLimits: TrialStartLimitsSchema.optional().catch(undefined),
+      referralLimit: positive.optional(),
+      referralComputerAllowanceCents: exactCents.optional(),
+    }),
+    standard: paid,
+    pro: paid,
+    /** The cents behind one credit. Without it plans show no credits and offer no size choice. */
+    creditCents: exactCents.optional(),
+    credits: PrepaidCreditsSchema.optional(),
+    vatRates: z
+      .array(
+        z.object({
+          ratePercent: positive.max(100),
+          effectiveAt: z.iso.datetime({ offset: true }),
+        }),
+      )
+      .refine(
+        (rates) =>
+          rates.every(
+            (rate, i) => !i || Date.parse(rate.effectiveAt) > Date.parse(rates[i - 1]!.effectiveAt),
+          ),
+        "VAT rates must be in chronological order",
+      )
+      .optional(),
+    founding: z
+      .object({
+        id: z.string().min(1),
+        endsAt: z.iso.datetime(),
+        redemptionLimit: positive,
+        months: positive,
+        monthlyVnd: z.object({ standard: monthlyVnd, pro: monthlyVnd }),
+      })
+      .optional(),
+  })
+  .refine(
+    ({ credits, trial }) => !credits || trial.referralComputerAllowanceCents === undefined,
+    "With credits, a friend's trial is worth credits.referral.trial, not a larger trial allowance",
+  );
 export type PrepaidConfig = z.infer<typeof PrepaidConfigSchema>;
 /** The sizes a paid prepaid plan offers, smallest first. A choice needs credits to show it. */
 export function prepaidComputerSizes(

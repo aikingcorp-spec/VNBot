@@ -9,7 +9,7 @@ import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "./billing.js";
-import { grantComputerCredits, recordCreditPeriod } from "./credit-wallet.js";
+import { grantComputerCredits, recordPaidPeriods } from "./credit-wallet.js";
 import { rewardFriendPlan } from "./referral-credits.js";
 
 /** Suggested window shown on the payment screen; late verified transfers still grant access. */
@@ -720,6 +720,8 @@ export async function recordPrepaidTransfer(
         );
         const orderPeriodEnd = new Date(regularEnd.getTime() + extraMinutes * 60_000);
 
+        // One that began while its switch was still waiting is about to be replaced.
+        await recordPaidPeriods(tx, order.organizationId, now);
         if (change === "upgrade" || creditMinor > 0) {
           // Their remaining value paid for part of this plan, so they no longer apply. A plan that
           // lapsed after the quote still gave its credit, so it is marked spent as well.
@@ -762,8 +764,6 @@ export async function recordPrepaidTransfer(
           },
         });
 
-        if (startsNow)
-          await recordPlanPeriod(tx, order.organizationId, { tier, interval }, now, orderPeriodEnd);
         await tx.modelCreditAccount.upsert({
           where: { organizationId: order.organizationId },
           create: { organizationId: order.organizationId, mode: "byok" },
@@ -787,6 +787,7 @@ export async function recordPrepaidTransfer(
           },
         });
 
+        await recordPaidPeriods(tx, order.organizationId, now);
         await tx.billingPayment.create({
           data: {
             ...paymentBase,
@@ -841,25 +842,6 @@ export async function recordPrepaidTransfer(
     }
     throw error;
   }
-}
-
-/** The allowance is fixed when the plan begins, so a later price list never changes the past. */
-async function recordPlanPeriod(
-  tx: Prisma.TransactionClient,
-  organizationId: string,
-  plan: PrepaidPlan,
-  since: Date,
-  endsAt: Date,
-) {
-  const config = prepaidConfig();
-  if (!config?.creditCents || (plan.tier !== "standard" && plan.tier !== "pro")) return;
-  await recordCreditPeriod(tx, {
-    organizationId,
-    since,
-    endsAt,
-    limitMicros: config[plan.tier].computerAllowanceCents * 10_000,
-    monthlyFrom: plan.interval === "year" ? since : null,
-  });
 }
 
 /**
@@ -917,13 +899,7 @@ export async function applyPrepaidOrderPeriod(
           syncedAt: now,
         },
       });
-      await recordPlanPeriod(
-        tx,
-        order.organizationId,
-        { tier: planTier(order.tier), interval: planInterval(order.interval) },
-        order.periodStartsAt,
-        order.periodEndsAt,
-      );
+      await recordPaidPeriods(tx, order.organizationId, now);
       await input.scheduleComputerChecks?.(tx, order.organizationId);
       return "applied" as const;
     }),

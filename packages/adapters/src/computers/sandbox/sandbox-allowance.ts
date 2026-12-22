@@ -107,7 +107,7 @@ export async function sandboxAllowance(
     limitMicros: wallet
       ? Math.round(usedMicros + wallet.planLeftMicros + wallet.giftMicros + wallet.boughtMicros)
       : planMicros,
-    ...(wallet && { wallet: { planMicros, ...wallet } }),
+    ...(wallet && { wallet }),
     usedMicros: Math.round(usedMicros),
     resetsAt: plan.resetsAt,
     ...(plan.prepaidEndsAt && { prepaidEndsAt: plan.prepaidEndsAt }),

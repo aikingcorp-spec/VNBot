@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { monthlyAnniversary } from "./monthly-anniversary.js";
@@ -23,7 +24,8 @@ type Lot = {
 };
 
 interface CreditBalances {
-  /** What the running period still has of the plan's own allowance, an operator's extra included. */
+  /** The running period's own allowance, an operator's extra included, and what it still has. */
+  planMicros: number;
   planLeftMicros: number;
   giftMicros: number;
   boughtMicros: number;
@@ -75,6 +77,7 @@ function replayCredits(input: {
       };
     })
     .sort((a, b) => Number(b.gift) - Number(a.gift) || a.ends - b.ends || a.from - b.from);
+  let planTotal = 0;
   let planLeft = 0;
   for (const { start, end, limitMicros } of spans(input.periods, now)) {
     if (end < start) continue;
@@ -86,6 +89,7 @@ function replayCredits(input: {
         .filter(({ from }) => from >= start && (from < end || end === now)),
     ];
     const sources = [...plan, ...lots];
+    planTotal = plan.reduce((sum, { left }) => sum + left, 0);
     // How the combined rate changes, and where a source starts or stops being valid.
     const changes = new Map<number, number>([
       [start, 0],
@@ -121,6 +125,7 @@ function replayCredits(input: {
     live.reduce((total, lot) => total + (lot.gift === gift ? lot.left : 0), 0);
   const ending = live.find((lot) => lot.gift)?.ends;
   return {
+    planMicros: Math.round(planTotal),
     planLeftMicros: Math.round(planLeft),
     giftMicros: Math.round(sum(true)),
     boughtMicros: Math.round(sum(false)),
@@ -128,27 +133,63 @@ function replayCredits(input: {
   };
 }
 
-/** Keeps a plan period, so what ran in it is always told apart from the periods around it. */
-export async function recordCreditPeriod(
+/** Keeps a plan period with the allowance it began with; a later price list never changes it. */
+async function recordCreditPeriod(
   db: Pick<Prisma.TransactionClient, "computerCreditPeriod">,
   { organizationId, since, ...period }: PlanPeriod & { organizationId: string },
 ) {
-  const terms = {
-    endsAt: period.endsAt,
-    limitMicros: Math.round(period.limitMicros),
-    monthlyFrom: period.monthlyFrom ?? null,
-  };
   await db.computerCreditPeriod.upsert({
     where: { organizationId_since: { organizationId, since } },
-    create: { organizationId, since, ...terms },
-    update: terms,
+    create: {
+      organizationId,
+      since,
+      endsAt: period.endsAt,
+      limitMicros: Math.round(period.limitMicros),
+      monthlyFrom: period.monthlyFrom ?? null,
+    },
+    update: { endsAt: period.endsAt },
   });
 }
 
 /**
- * An organization's gifted and bought credits, or null when it never had any. `use` reads what its
- * computers ran since a moment. `plan` is the running period without an operator's extra; a paid
- * plan's was recorded when it began, and with `record` this one is too.
+ * Records every paid period that has begun, so what ran in it is told apart from the periods
+ * around it whether or not a computer was ever checked in it. Call inside a system transaction.
+ */
+export async function recordPaidPeriods(
+  tx: Pick<Prisma.TransactionClient, "billingOrder" | "computerCreditPeriod">,
+  organizationId: string,
+  now = new Date(),
+) {
+  const config = prepaidConfig();
+  if (!config?.creditCents) return;
+  const orders = await tx.billingOrder.findMany({
+    where: { organizationId, status: "paid", credits: null, periodStartsAt: { lte: now } },
+    select: {
+      tier: true,
+      interval: true,
+      periodStartsAt: true,
+      periodEndsAt: true,
+      supersededAt: true,
+    },
+  });
+  for (const { tier, interval, periodStartsAt: since, periodEndsAt, supersededAt } of orders) {
+    if (!since || !periodEndsAt || (tier !== "standard" && tier !== "pro")) continue;
+    // An upgrade took this order's value before its period began.
+    if (supersededAt && supersededAt <= since) continue;
+    await recordCreditPeriod(tx, {
+      organizationId,
+      since,
+      endsAt: periodEndsAt,
+      limitMicros: config[tier].computerAllowanceCents * 10_000,
+      monthlyFrom: interval === "year" ? since : null,
+    });
+  }
+}
+
+/**
+ * An organization's gifted and bought credits beside its plan, or null when it only ever had the
+ * plan. `use` reads what its computers ran since a moment. `plan` is the running period without an
+ * operator's extra; with `record` it is kept.
  */
 export async function computerCreditWallet(
   prisma: PrismaClient,
@@ -163,19 +204,17 @@ export async function computerCreditWallet(
   const { organizationId, plan } = input;
   const now = input.now ?? new Date();
   return runAsSystem("read an organization's gifted and bought credits", async () => {
-    const lots = await prisma.computerCreditLot.findMany({ where: { organizationId } });
-    if (!lots.length) return null;
-    if (input.record) await recordCreditPeriod(prisma, { organizationId, ...plan });
-    const [recorded, extras] = await Promise.all([
-      prisma.computerCreditPeriod.findMany({
-        where: { organizationId, since: { not: plan.since } },
-      }),
+    const [lots, extras] = await Promise.all([
+      prisma.computerCreditLot.findMany({ where: { organizationId } }),
       prisma.computerAllowanceGrant.findMany({ where: { organizationId } }),
     ]);
-    const periods = [
-      plan,
-      ...recorded.map((period) => ({ ...period, limitMicros: Number(period.limitMicros) })),
-    ];
+    if (!lots.length && !extras.length) return null;
+    if (input.record) await recordCreditPeriod(prisma, { organizationId, ...plan });
+    const recorded = (
+      await prisma.computerCreditPeriod.findMany({ where: { organizationId } })
+    ).map((period) => ({ ...period, limitMicros: Number(period.limitMicros) }));
+    const running = recorded.some(({ since }) => +since === +plan.since);
+    const periods = running ? recorded : [plan, ...recorded];
     const first = periods.reduce((at, { since }) => (since < at ? since : at), plan.since);
     return replayCredits({
       periods,
@@ -206,8 +245,11 @@ export async function grantComputerCredits(
   if (!Number.isSafeInteger(input.amountMicros) || input.amountMicros <= 0)
     throw new Error("Credits must be a positive amount");
   const { now, ...lot } = input;
+  const createdAt = now ?? new Date();
+  // The first credits may come long after the plan began, before credits were ever counted.
+  await recordPaidPeriods(tx, input.organizationId, createdAt);
   const { count } = await tx.computerCreditLot.createMany({
-    data: [{ id: randomUUID(), ...lot, createdAt: now ?? new Date() }],
+    data: [{ id: randomUUID(), ...lot, createdAt }],
     skipDuplicates: true,
   });
   return count === 1;

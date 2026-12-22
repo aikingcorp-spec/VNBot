@@ -797,4 +797,58 @@ dbTests("gifted and bought computer credits", () => {
     await Promise.all([pay(renewal.code, renewal.amount), refund(first!.id, first!.amount)]);
     expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
   }, 30_000);
+
+  it("keeps a running plan's allowance when the price list changes", async () => {
+    const { id, actor } = await tenant();
+    await buy({ actor }, "standard");
+    await grant(id, "bought", 100);
+    await ran(id, 0, 13); // 221
+    vi.setSystemTime(at(13 * HOUR));
+    for (const computerAllowanceCents of [15, 40]) {
+      const paid = { computerHours: 10, storageGB: 1, monthlyVnd: 100_000 };
+      await configure(undefined, { standard: { ...paid, computerAllowanceCents } });
+      expect(await balance(id, true)).toEqual({ plan: 0, gift: 0, bought: 79 });
+    }
+  });
+
+  it("counts a renewal that began before a late switch and an upgrade", async () => {
+    const { id, actor } = await tenant();
+    await buy({ actor }, "standard");
+    await grant(id, "bought", 100);
+    const renewal = await buy({ actor }, "standard");
+    const month = 31 * 24;
+    await ran(id, month - 12, month + 1); // 204 on the first period, 17 on the renewal
+    vi.setSystemTime(at((month + 1) * HOUR));
+    await buy({ actor }, "pro");
+    expect(await applyPrepaidOrderPeriod(prisma, { orderId: renewal.id })).toBe("skipped");
+    expect(await balance(id, true)).toEqual({ plan: 500, gift: 0, bought: 96 });
+  });
+
+  it("gives an operator's extra in full after a computer stopped late", async () => {
+    const { id } = await tenant("standard");
+    await ran(id, 0, 13); // 21 beyond the plan, with no credits to pay for it
+    vi.setSystemTime(at(13 * HOUR));
+    expect(await refusal(id)).toBeTruthy();
+    await prisma.computerAllowanceGrant.create({
+      data: { organizationId: id, amountCents: 1, createdAt: new Date() },
+    });
+    expect(await refusal(id)).toBeNull();
+    expect(await balance(id)).toMatchObject({ plan: 10 });
+  });
+
+  it("tells a yearly plan's months apart when it was bought before credits existed", async () => {
+    const { id, actor } = await tenant();
+    await configure(undefined, { creditCents: undefined, credits: undefined });
+    const year = await service.createOrder(actor, { tier: "standard", interval: "year" });
+    await pay(year.code, year.amount);
+    await configure();
+    const month = 31 * 24;
+    vi.setSystemTime(at((month - 13) * HOUR));
+    await ran(id, month - 12, month + 1);
+    await grant(id, "bought", 100);
+    vi.setSystemTime(at((month + 2) * HOUR));
+    expect(await balance(id)).toEqual({ plan: 183, gift: 0, bought: 96 });
+    vi.setSystemTime(new Date("2031-06-20T08:00:00Z"));
+    expect(await balance(id)).toEqual({ plan: 200, gift: 0, bought: 96 });
+  });
 });
