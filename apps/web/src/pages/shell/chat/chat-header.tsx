@@ -16,7 +16,7 @@ import { usePreloadRecoveryState } from "../../../lib/platform/preload-recovery"
 import { useSpaceQueries } from "../../../lib/query/query";
 import { AvatarDownloadMenu } from "../bots/avatar-download-menu";
 import { canRecordMeeting } from "../meetings/recording-support";
-import { InviteDialog } from "../organization-dialogs";
+import { FriendInvitesDialog, InviteDialog } from "../organization-dialogs";
 import { ChatCartButton } from "./chat-cart";
 import { MessagePinsMenu } from "./message-pins";
 
@@ -47,7 +47,9 @@ export function ChatHeader({
   onTogglePanel: () => void;
 }) {
   const { t } = useLingui();
-  const referral = useBilling().status?.referral;
+  const billing = useBilling().status;
+  const referral = billing?.referral;
+  const friendInvites = billing?.friendInvites;
   const [inviteOpen, setInviteOpen] = useState(false);
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
   return (
@@ -120,7 +122,7 @@ export function ChatHeader({
             )}
           />
         ) : null}
-        {referral && !inGroup && active ? (
+        {(referral || friendInvites) && !inGroup && active ? (
           <IconTooltip label={t`Invite a friend`}>
             <Button
               variant="floating"
@@ -134,9 +136,13 @@ export function ChatHeader({
           </IconTooltip>
         ) : null}
       </div>
-      {referral && inviteOpen ? (
+      {inviteOpen && (referral || friendInvites) ? (
         <Suspense>
-          <InviteDialog referral={referral} onClose={() => setInviteOpen(false)} />
+          {friendInvites ? (
+            <FriendInvitesDialog invites={friendInvites} onClose={() => setInviteOpen(false)} />
+          ) : referral ? (
+            <InviteDialog referral={referral} onClose={() => setInviteOpen(false)} />
+          ) : null}
         </Suspense>
       ) : null}
     </div>

@@ -217,7 +217,13 @@ export function SubscriptionGate({
       current.kind !== "loading" && current.status
         ? {
             ...current,
-            status: { ...current.status, referral: null, prepaidTrialInvite: undefined },
+            status: {
+              ...current.status,
+              referral: null,
+              prepaidTrialInvite: undefined,
+              friendInvites: undefined,
+              topUp: undefined,
+            },
           }
         : current,
     );

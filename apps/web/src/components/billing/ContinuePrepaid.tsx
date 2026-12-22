@@ -58,7 +58,9 @@ export function ContinuePrepaid({
       <span className="text-body-sm text-muted-foreground">{inviteCopy.progress}</span>
     </div>
   );
-  if (!prepaidRecoveryOptionsAvailable(status)) return inviteOffer || null;
+  // Where friends bring credits, inviting has its own section.
+  if (!prepaidRecoveryOptionsAvailable(status))
+    return status.friendInvites ? null : inviteOffer || null;
   return (
     <section className="space-y-2">
       <h2 className="text-heading3">Cách tiếp tục</h2>

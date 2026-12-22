@@ -416,3 +416,98 @@ it("says credits ran out, not a usage allowance", async () => {
   expect(container.textContent).not.toContain("hạn mức máy Cloud");
   await unmount();
 });
+
+const topUp = {
+  vndPerCredit: 300,
+  minCredits: 50,
+  stepCredits: 50,
+  maxCredits: 1000,
+  vatRatePercent: 8,
+};
+const friendInvites = {
+  url: "https://app.example.test/sign-up?ref=mine2345",
+  used: 2,
+  limit: 3,
+  earnedCredits: 130,
+  credits: { trial: 10, standard: 40, pro: 90 },
+  friendCredits: 7,
+  giftMonths: 2,
+  canClaim: true,
+};
+
+const button = (name: string) =>
+  [...document.body.querySelectorAll("button")].find((el) => el.textContent?.trim() === name)!;
+
+function type(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+it("lists gifted and bought credits apart from the plan's, in the order they are spent", async () => {
+  const { container, unmount } = await render(null, {
+    ...creditStatus,
+    computerCredits: {
+      left: 1350,
+      total: 2000,
+      gift: { left: 130, expiresAt: "2030-03-01T00:00:00.000Z" },
+      bought: { left: 200 },
+    },
+  });
+  const text = container.textContent ?? "";
+  expect(text).toMatch(
+    /Còn 1,350\/2,000 credits.*Được tặng: còn 130 credits.*Đã mua: còn 200 credits/,
+  );
+  expect(text).not.toContain("Nạp thêm credits");
+  await unmount();
+});
+
+it("sells only amounts on offer and opens the order it made", async () => {
+  const { unmount } = await render(null, { ...creditStatus, topUp });
+  await act(async () => button("Nạp thêm credits").click());
+  const amount = document.body.querySelector<HTMLInputElement>('input[type="number"]')!;
+  expect(document.body.textContent).toContain("16.200đ");
+  await act(async () => type(amount, "75"));
+  expect(document.body.textContent).toContain("Nhập từ 50 đến 1,000, mỗi nấc 50 credits.");
+  expect(button("Tiếp tục thanh toán").disabled).toBe(true);
+  await act(async () => type(amount, "200"));
+  expect(document.body.textContent).toContain("64.800đ");
+  await act(async () => button("Tiếp tục thanh toán").click());
+  await vi.waitFor(() =>
+    expect(requests.find(({ url }) => url.endsWith("/billing/createTopUpOrder"))?.body).toContain(
+      '"credits":200',
+    ),
+  );
+  await unmount();
+});
+
+it("shows invite totals and takes a pasted invite link as the code", async () => {
+  const { container, unmount } = await render(null, { ...creditStatus, friendInvites });
+  expect(container.textContent).toContain("Đã nhận 130 credits · 2/3 lượt mời");
+  await act(async () => button("Mời bạn").click());
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain("Bạn ấy mua gói Pro90 credits");
+  expect(dialog.textContent).toContain("Người được mời cũng nhận 7 credits");
+  const [link, code] = dialog.querySelectorAll("input");
+  expect(link!.value).toBe(friendInvites.url);
+  await act(async () => type(code!, " https://app.example.test/sign-up?ref=friend42 "));
+  await act(async () => button("Dùng mã").click());
+  await vi.waitFor(() =>
+    expect(requests.find(({ url }) => url.endsWith("/billing/claimReferral"))?.body).toContain(
+      '"code":"friend42"',
+    ),
+  );
+  await unmount();
+});
+
+it("offers no link once every invite is used and no code field after paying", async () => {
+  const { url: _url, ...spent } = friendInvites;
+  const { unmount } = await render(null, {
+    ...creditStatus,
+    friendInvites: { ...spent, used: 3, canClaim: false },
+  });
+  await act(async () => button("Xem").click());
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain("Bạn đã dùng hết lượt mời.");
+  expect(dialog.querySelectorAll("input")).toHaveLength(0);
+  await unmount();
+});

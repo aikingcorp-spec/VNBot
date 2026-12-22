@@ -40,6 +40,8 @@ import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { useOrganizations } from "../../lib/spaces/organizations";
 import { ContinuePrepaid } from "./ContinuePrepaid";
+import { CreditTopUp } from "./CreditTopUp";
+import { FriendInvitesSummary } from "./FriendInvites";
 import { ByokTierSelect } from "./PlanControls";
 import { useBilling } from "./SubscriptionGate";
 
@@ -87,6 +89,7 @@ export function BillingOverview({
       ) : status.computerHoursLeft != null ? (
         <ComputerAllowance status={status} />
       ) : null}
+      {status.friendInvites ? <FriendInvitesSummary invites={status.friendInvites} /> : null}
       <InvoiceHistory invoices={invoices} />
     </div>
   );
@@ -168,6 +171,7 @@ function ComputerCredits({
           )}
         </ProgressLabel>
       </Progress>
+      <ExtraCredits credits={credits} locale={locale} />
       <p className="text-body-sm text-muted-foreground">
         {arrives ? (
           <Trans>Credits mới về ngày {arrives}.</Trans>
@@ -180,7 +184,42 @@ function ComputerCredits({
       <p className="text-body-sm text-muted-foreground">
         <Trans>Trò chuyện khi máy bot đang tắt không tốn credits.</Trans>
       </p>
+      {status.topUp ? <CreditTopUp offer={status.topUp} /> : null}
     </div>
+  );
+}
+
+/** Credits beyond the plan's, in the order they are spent. */
+function ExtraCredits({
+  credits: { gift, bought },
+  locale,
+}: {
+  credits: NonNullable<BillingStatus["computerCredits"]>;
+  locale: string;
+}) {
+  if (!gift && !bought) return null;
+  const gifted = gift && formatCredits(gift.left, locale);
+  const ends = gift?.expiresAt && formatBillingDate(gift.expiresAt, locale);
+  const owned = bought && formatCredits(bought.left, locale);
+  return (
+    <ul className="space-y-1 text-body-sm tabular-nums">
+      {gifted ? (
+        <li>
+          {ends ? (
+            <Trans>
+              Được tặng: còn {gifted} credits, đợt gần nhất hết hạn {ends}
+            </Trans>
+          ) : (
+            <Trans>Được tặng: còn {gifted} credits</Trans>
+          )}
+        </li>
+      ) : null}
+      {owned ? (
+        <li>
+          <Trans>Đã mua: còn {owned} credits, không hết hạn</Trans>
+        </li>
+      ) : null}
+    </ul>
   );
 }
 

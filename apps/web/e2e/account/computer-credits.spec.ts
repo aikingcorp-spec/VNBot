@@ -50,7 +50,29 @@ const subscribed: BillingStatus = {
   cancelAtPeriodEnd: false,
   hasCustomer: true,
   computerUsagePercent: 32,
-  computerCredits: { left: 1350, total: 2000 },
+  computerCredits: {
+    left: 1350,
+    total: 2000,
+    gift: { left: 130, expiresAt: "2030-03-01T00:00:00.000Z" },
+    bought: { left: 200 },
+  },
+  topUp: {
+    vndPerCredit: 300,
+    minCredits: 50,
+    stepCredits: 50,
+    maxCredits: 1000,
+    vatRatePercent: 8,
+  },
+  friendInvites: {
+    url: "https://app.example.test/sign-up?ref=friend42",
+    used: 2,
+    limit: 3,
+    earnedCredits: 130,
+    credits: { trial: 10, standard: 40, pro: 90 },
+    friendCredits: 7,
+    giftMonths: 2,
+    canClaim: true,
+  },
   cloudPricing: {
     trialHours: 5,
     trialStorageGB: 5,
@@ -66,6 +88,8 @@ const choosing: BillingStatus = {
   trialAvailable: true,
   phoneTrialRequired: true,
   computerCredits: undefined,
+  topUp: undefined,
+  friendInvites: undefined,
   computerUsagePercent: undefined,
   hasCustomer: false,
 };
@@ -161,6 +185,14 @@ test("computer credits on the plan, power and pricing screens", async ({ page },
   await expect(overview).toContainText("Trò chuyện khi máy bot đang tắt không tốn credits.");
   await expect(overview).not.toContainText(/vCPU|GB RAM|32%/);
   await captureAll(page, testInfo, "credits-plan-usage");
+  await page.getByRole("button", { name: "Nạp thêm credits" }).click();
+  await expect(page.getByRole("dialog", { name: "Nạp thêm credits" })).toContainText("16.200đ");
+  await captureAll(page, testInfo, "credits-top-up");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Mời bạn", exact: true }).click();
+  await expect(page.getByTestId("friend-invites-total")).toContainText("Đã nhận 130 credits");
+  await captureAll(page, testInfo, "credits-invites");
+  await page.keyboard.press("Escape");
 
   await page.goto(`${app}?settings=computer`);
   const levels = page.getByRole("radiogroup", { name: "Sức mạnh máy" });

@@ -150,10 +150,12 @@ export function PrepaidPaymentPage() {
 
   const recreateOrder = useSave({
     save: (current: BillingOrder, rpc) =>
-      rpc.billing.createOrder({
-        tier: current.tier,
-        interval: current.interval,
-      }),
+      current.credits
+        ? rpc.billing.createTopUpOrder({ credits: current.credits })
+        : rpc.billing.createOrder({
+            tier: current.tier,
+            interval: current.interval,
+          }),
     stale: [orderOptions.queryKey],
     closesScreen: true,
     onSaved: (next) => {
@@ -169,8 +171,13 @@ export function PrepaidPaymentPage() {
       <CompanyInvoiceForm key={order.id} order={order} />
     ) : null;
   const tierName = order?.tierName ?? "";
-  const intervalLabel =
-    order?.interval === "year" ? t`Yearly` : order?.interval === "month" ? t`Monthly` : "";
+  const intervalLabel = order?.credits
+    ? ""
+    : order?.interval === "year"
+      ? t`Yearly`
+      : order?.interval === "month"
+        ? t`Monthly`
+        : "";
   const remainingAmount = order ? Math.max(0, order.amount - order.receivedAmount) : 0;
   const displayAmount =
     order?.status === "underpaid" && remainingAmount > 0 ? remainingAmount : (order?.amount ?? 0);
@@ -362,7 +369,9 @@ export function PrepaidPaymentPage() {
               </p>
             ) : (
               <p className="text-body-sm">
-                {t`Your plan starts as soon as VNBot confirms full payment.`}
+                {order.credits
+                  ? t`Credits được cộng ngay khi VNBot xác nhận đủ tiền.`
+                  : t`Your plan starts as soon as VNBot confirms full payment.`}
               </p>
             )}
             <p className="text-pretty text-body-sm text-muted-foreground">
