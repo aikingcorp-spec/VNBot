@@ -56,6 +56,7 @@ import { missingCatalogRequirements } from "../assembly/catalog-requirements.js"
 import type { RunContext } from "../assembly/run-context.js";
 import { publishMessage } from "../assembly/run-messages.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
+import { installSkillOnComputer } from "./skill-install.js";
 
 /** A command watch may not run what the desktop guard keeps the bot from running itself. */
 function commandWatchGuardError(ctx: RunContext, watch: unknown): string | undefined {
@@ -356,6 +357,11 @@ export const taskTools: ToolHandlers = {
         await publishMessage(deps, run, "bot", blocks);
         return false;
       },
+      ctx.computer.available &&
+        !ctx.computer.heldForTakeover &&
+        ctx.tools.builtins.some(({ name }) => name === "shell")
+        ? (found) => installSkillOnComputer(ctx, call, found)
+        : undefined,
     );
     if (skill.source !== "builtin" || skill.name !== "VNBot") return skill;
     const kind = ctx.computer.kind;
