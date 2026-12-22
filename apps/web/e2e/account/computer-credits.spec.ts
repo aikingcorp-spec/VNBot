@@ -173,6 +173,7 @@ test("computer credits on the plan, power and pricing screens", async ({ page },
   await captureAll(page, testInfo, "credits-power");
 
   await restart.click();
-  await expect(restart).toBeHidden();
-  expect(restarted).toEqual(["/rpc/computer/stop", "/rpc/computer/boot"]);
+  // The button also changes its label while the restart runs, so wait for both calls.
+  await expect.poll(() => restarted).toEqual(["/rpc/computer/stop", "/rpc/computer/boot"]);
+  await expect(page.getByText("áp dụng khi máy khởi động lại")).toBeHidden();
 });
