@@ -178,6 +178,13 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  async function joinSpace(organizationId: string, userId: string, role: "owner" | "member") {
+    const id = role === "owner" ? userId : `member-${userId}`;
+    const data = { id, organizationId, userId, role, createdAt: new Date() };
+    await prisma.member.create({ data });
+    await prisma.spaceMember.create({ data: { ...data, spaceId: organizationId } });
+  }
+
   /** An organization on `plan` with its owner's Team Computer, never started. */
   async function tenant(plan: Plan, account: { byokInterval?: "year" } = {}) {
     owners += 1;
@@ -189,13 +196,8 @@ dbTests("computer credits and power levels on prepaid plans", () => {
       data: { id, name: "Owner", email: `${id}@example.test`, emailVerified: true },
     });
     await prisma.organization.create({ data: { id, name: "Credits", slug: id, createdAt: now } });
-    await prisma.member.create({
-      data: { id, organizationId: id, userId: id, role: "owner", createdAt: now },
-    });
     await prisma.space.create({ data: { id, organizationId: id, name: "Credits" } });
-    await prisma.spaceMember.create({
-      data: { id, spaceId: id, organizationId: id, userId: id, role: "owner", createdAt: now },
-    });
+    await joinSpace(id, id, "owner");
     await prisma.billingAccount.create({
       data: {
         organizationId: id,
@@ -453,6 +455,25 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     await t.sleep();
     expect(await t.runs()).toEqual([{ size: "standard" }, { size: "large" }]);
     expect((await t.credits())?.left).toBe(4000 - 20 - 40);
+  });
+
+  it("only names visible bots in restarts and backup warnings", async () => {
+    const t = await tenant("pro");
+    await t.start();
+    await t.choose("large");
+    await prisma.computer.update({
+      where: { id: t.id },
+      data: { scope: "dedicated", backupSkippedReason: "bytes", backupSkippedLimit: 5n },
+    });
+    await prisma.bot.update({ where: { id: t.id }, data: { access: "selected" } });
+    const { actor } = await tenant("pro");
+    await joinSpace(t.id, actor.userId, "member");
+    const setting = () => t.service.computerSizeSetting({ ...actor, spaceId: t.id }, "space");
+    expect((await setting())?.credits?.restarts).toEqual([]);
+    expect((await setting())?.backupWarnings).toBeUndefined();
+    await prisma.bot.update({ where: { id: t.id }, data: { access: "space" } });
+    expect((await setting())?.credits?.restarts).toMatchObject([{ botId: t.id, name: "Fixture" }]);
+    expect((await setting())?.backupWarnings).toMatchObject([{ name: "Fixture" }]);
   });
 
   it("offers a restart while a running computer keeps its old size", async () => {
