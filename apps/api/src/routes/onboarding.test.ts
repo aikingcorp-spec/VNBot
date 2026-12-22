@@ -54,8 +54,9 @@ it.each([true, false])("promises credits only where they can be spent (%s)", asy
       },
     },
   );
-  expect(response?.status).toBe(200);
-  const { json } = (await response?.json()) as { json: OnboardingChecklist };
+  if (!response) throw new Error("The checklist route did not answer");
+  expect(response.status).toBe(200);
+  const { json } = (await response.json()) as { json: OnboardingChecklist };
   expect(json.eligible).toBe(true);
   expect(json.totalRewardCents > 0).toBe(enabled);
 });
