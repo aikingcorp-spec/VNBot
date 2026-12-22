@@ -104,11 +104,12 @@ export function spokenLabel(text: string) {
     .replace(/(\p{L}), +(?=\p{L})/gu, "$1 ");
 }
 
-// Explicit commands and navigation shortcuts must still stop at sensitive controls.
+// Someone nearby can say a control's name too, so these always ask on screen.
+const SENSITIVE_CONTROL =
+  /(?:^|[^\p{L}\p{N}])(?:send|buy|purchase|pay|checkout|order|transfer|confirm|delete|remove|erase|share|publish|post|submit|password|passcode|pin|gửi|mua|đặt hàng|thanh toán|chuyển khoản|chuyển tiền|xác nhận|xóa|xoá|chia sẻ|đăng bài|đăng tin|mật khẩu)(?![\p{L}\p{N}])/iu;
+
 export function needsConfirmation(label: string) {
-  return /(?:^|[^\p{L}\p{N}])(?:send|buy|purchase|pay|checkout|delete|remove|erase|share|submit|password|passcode|pin|gửi|mua|thanh toán|xóa|xoá|chia sẻ|mật khẩu)(?![\p{L}\p{N}])/iu.test(
-    label,
-  );
+  return SENSITIVE_CONTROL.test(label);
 }
 
 export function requestedControl(requestText: string, rows: ReturnType<typeof controlRows>) {

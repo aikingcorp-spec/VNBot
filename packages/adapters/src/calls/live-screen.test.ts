@@ -795,6 +795,22 @@ it.each([
   });
 });
 
+it.each(["Send", "Confirm", "Place order", "Delete message", "Gửi", "Xác nhận", "Thanh toán"])(
+  "asks on screen before pressing %s even when its name is spoken exactly",
+  async (label) => {
+    const { session, view, approval, requests, context } = fixture();
+    view.tree = `- [1] AXButton "${label}"`;
+    session.begin();
+    await context.promise;
+    session.transcript(`Click ${label}`);
+    const pending = session.tool(click);
+    expect(approval.mock.calls[0]?.[0].control).toBe(label);
+    session.decide(approval.mock.calls[0]?.[0].id, false);
+    await pending;
+    expect(requests.some((r) => r.method === "screenAct")).toBe(false);
+  },
+);
+
 it("requires a one-use decision for an indirect click and revokes it on interruption", async () => {
   const { session, approval, requests, context } = fixture();
   session.begin();
