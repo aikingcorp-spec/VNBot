@@ -47,6 +47,22 @@ it("sends through Resend once after SMTP authentication fails", async () => {
   expect(backup).not.toHaveBeenCalled();
 });
 
+it("stops when the caller aborts, without trying a backup", async () => {
+  const { email, primary, resend, backup } = setup();
+  const started = deferred<void>();
+  primary.mockImplementation(() => {
+    started.resolve();
+    return new Promise(() => undefined);
+  });
+  const caller = new AbortController();
+  const sending = email.send(message, "job", caller.signal);
+  await started.promise;
+  caller.abort();
+  await expect(sending).rejects.toThrow("could not be confirmed");
+  expect(resend).not.toHaveBeenCalled();
+  expect(backup).not.toHaveBeenCalled();
+});
+
 it("stops at the primary after acceptance", async () => {
   const { email, primary, resend, backup } = setup();
   await email.send(message);

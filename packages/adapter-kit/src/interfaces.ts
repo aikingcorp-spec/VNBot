@@ -719,7 +719,8 @@ export interface NotificationProvider {
 /** Outbound account and security email. Product code owns content; adapters own delivery. */
 export interface TransactionalEmailProvider {
   describe(): AdapterDescriptor<{ transactional: boolean; idempotentSend?: boolean }>;
-  send(message: TransactionalEmail, idempotencyKey?: string): Promise<void>;
+  /** An aborted `signal` stops the delivery; mail the server already accepted may still arrive. */
+  send(message: TransactionalEmail, idempotencyKey?: string, signal?: AbortSignal): Promise<void>;
   /** Wait for accepted in-flight deliveries before a graceful shutdown completes. */
   drain?(): Promise<void>;
 }

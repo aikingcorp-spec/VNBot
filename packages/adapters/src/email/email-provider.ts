@@ -78,13 +78,17 @@ function accountFailover(config: EmailProviderConfig): TransactionalEmailProvide
   if (config.fallbackSmtpUrl) providers.push(smtp(config.fallbackSmtpUrl));
   return {
     describe: () => ({ ...primary.describe(), id: "account-failover" }),
-    async send(message, key) {
+    async send(message, key, signal) {
       // Reserve three seconds of the sign-in relay's 15 seconds for the rest of sign-in.
       const deadline = Date.now() + 12_000;
       for (const [index, provider] of providers.entries()) {
         const remaining = deadline - Date.now();
         if (remaining <= 0) throw new Error("Account email delivery could not be confirmed");
-        const attempt = requestDeadline(Math.min(6_000, remaining), "Account email timed out");
+        const attempt = requestDeadline(
+          Math.min(6_000, remaining),
+          "Account email timed out",
+          signal,
+        );
         try {
           await withAbort(provider.send(message, key, attempt.signal), attempt.signal);
         } catch (error) {
