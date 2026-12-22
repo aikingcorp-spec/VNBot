@@ -7,7 +7,11 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import { devSandboxTemplateDeleteJob } from "@rakazo/adapter-kit";
-import type { MeetingCalendarService, MemoryProviderResolver } from "@rakazo/adapters";
+import type {
+  MeetingCalendarService,
+  MeetingService,
+  MemoryProviderResolver,
+} from "@rakazo/adapters";
 import {
   destroyBot,
   forgetPageShareSecrets,
@@ -57,7 +61,8 @@ export type SpaceDeletionDeps = {
   dataDir: string;
   messagingInstallations?: Parameters<typeof destroyBot>[0]["messagingInstallations"];
   meetings?: Parameters<typeof destroyBot>[0]["meetings"] &
-    Parameters<typeof afterSpaceDeparture>[0]["meetings"];
+    Parameters<typeof afterSpaceDeparture>[0]["meetings"] &
+    Pick<MeetingService, "recordAccountRetirements">;
   meetingCalendar?: Pick<
     MeetingCalendarService,
     "disconnectSpace" | "disconnectOwner" | "disconnectUser" | "prepareCalendarCleanup"

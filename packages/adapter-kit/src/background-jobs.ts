@@ -12,23 +12,7 @@ export const SEAT_LEASE_PREFIX = "billing-seats:";
 
 export const PREPAID_REMINDER_DAYS = [-7, -3, -1, 0, 7, 21, 29] as const;
 
-type MeetingWork = {
-  sessionId: string;
-  action:
-    | "join"
-    | "leave"
-    | "expire"
-    | "reconcile"
-    | "transcript"
-    | "transcript-check"
-    | "cleanup"
-    | "disconnect"
-    | "retire"
-    | "shutdown";
-  connectionId?: string;
-  spaceId?: string;
-  detached?: { provider: string; scheduled?: boolean; externalId?: string; recordingId?: string };
-};
+type MeetingWork = z.infer<typeof meetingWorkPayload>;
 export interface BackgroundJobPayloads {
   "artifact.remove": { spaceId: string; userId: string; botId?: string; key: string };
 

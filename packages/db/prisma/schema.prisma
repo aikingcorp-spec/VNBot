@@ -4429,6 +4429,22 @@ model MeetingConnection {
   @@map("meeting_connections")
 }
 
+/// Credentials for finishing one provider cleanup after its meeting is deleted.
+model MeetingRetirement {
+  sessionId     String   @id
+  connectionId  String
+  spaceId       String
+  provider      String
+  region        String
+  keyCiphertext String   @db.Text
+  externalId    String?
+  recordingId   String?
+  findParticipant Boolean
+  expiresAt     DateTime
+
+  @@map("meeting_retirements")
+}
+
 model MeetingSession {
   id           String    @id @default(cuid())
   spaceId      String

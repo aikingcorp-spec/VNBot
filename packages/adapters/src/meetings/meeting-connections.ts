@@ -3,7 +3,7 @@ import type { MeetingConnectionProvider, MeetingProvider } from "@rakazo/adapter
 import { MeetingJoinRejected, RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import { hasLeftMeeting } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, deadlineSignal } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsSystemInTransaction } from "@rakazo/db";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
@@ -16,6 +16,7 @@ const summary = {
   disconnecting: true,
 } as const;
 
+type Retirement = Awaited<ReturnType<PrismaClient["meetingRetirement"]["findUniqueOrThrow"]>>;
 type Session = Awaited<ReturnType<PrismaClient["meetingSession"]["findUniqueOrThrow"]>>;
 const RETIRE_CHECK_MS = 30_000;
 const RECORDING_GRACE_MS = 15 * 60_000;
@@ -110,6 +111,123 @@ export class MeetingConnections {
       signal,
     });
     return { provider: this.adapter.open(key, row.region), disconnecting: row.disconnecting };
+  }
+
+  async saveRetirements(
+    tx: Prisma.TransactionClient,
+    sessions: Pick<
+      Session,
+      | "id"
+      | "spaceId"
+      | "connectionId"
+      | "provider"
+      | "externalId"
+      | "recordingId"
+      | "closedAt"
+      | "requestedAt"
+      | "status"
+      | "error"
+    >[],
+  ) {
+    const connections = await tx.meetingConnection.findMany({
+      where: { id: { in: sessions.flatMap((row) => row.connectionId ?? []) } },
+      select: { id: true, spaceId: true, provider: true, region: true, keyCiphertext: true },
+    });
+    const byId = new Map(connections.map((row) => [row.id, row]));
+    const retirements = sessions.flatMap((row): Retirement[] => {
+      const connection = row.connectionId && byId.get(row.connectionId);
+      if (
+        !connection ||
+        connection.spaceId !== row.spaceId ||
+        connection.provider !== row.provider
+      ) {
+        return [];
+      }
+      const checkParticipant =
+        !row.closedAt ||
+        row.status === "processing" ||
+        row.error === "meeting_shutdown_unconfirmed";
+      // The deployment key and the sealing record ID survive deletion of the Space.
+      return [
+        {
+          sessionId: row.id,
+          connectionId: connection.id,
+          spaceId: row.spaceId,
+          provider: connection.provider,
+          region: connection.region,
+          keyCiphertext: connection.keyCiphertext,
+          externalId: checkParticipant ? row.externalId : null,
+          recordingId: row.recordingId,
+          findParticipant: checkParticipant && Boolean(row.requestedAt && !row.externalId),
+          expiresAt: new Date(Date.now() + RECORDING_GRACE_MS),
+        },
+      ];
+    });
+    return tx.meetingRetirement.createManyAndReturn({
+      data: retirements,
+      skipDuplicates: true,
+      select: { sessionId: true, spaceId: true, connectionId: true, expiresAt: true },
+    });
+  }
+
+  async retireDeletedSession(row: Retirement, signal: AbortSignal) {
+    const remaining = row.expiresAt.getTime() - Date.now();
+    if (remaining <= 0) return;
+    if (row.provider !== this.adapter.describe().id) {
+      throw new RetryJobLaterError(Math.min(RETIRE_CHECK_MS, remaining), { held: true });
+    }
+    const attemptSignal = deadlineSignal(remaining, signal);
+    try {
+      const key = await this.vault.load(row.keyCiphertext, {
+        recordId: this.recordId(row.spaceId, row.connectionId),
+        signal: attemptSignal,
+      });
+      const provider = this.adapter.open(key, row.region);
+      const current = row.externalId
+        ? await provider.get(row.externalId, attemptSignal)
+        : row.findParticipant
+          ? await provider.find(row.sessionId, attemptSignal)
+          : null;
+      if (row.findParticipant) {
+        // A join with a lost response can become visible once the provider finishes creating it.
+        if (!current) throw new RetryJobLaterError(RETIRE_CHECK_MS);
+        await this.prisma.meetingRetirement.update({
+          where: { sessionId: row.sessionId },
+          data: { externalId: current.externalId, findParticipant: false },
+        });
+      }
+      const alreadyLeft =
+        !current ||
+        current.status === "ended" ||
+        (current.status === "processing" && (current.recordingId || row.recordingId)) ||
+        (current.status === "failed" &&
+          (current.error === "join" || current.error === "admission"));
+      let recordingId = current?.recordingId;
+      if (!alreadyLeft) {
+        if (current.status === "processing") throw new RetryJobLaterError(RETIRE_CHECK_MS);
+        const left = await provider.leave(current.externalId, attemptSignal, {
+          scheduled: !current.status,
+        });
+        if (left?.status !== "ended") throw new RetryJobLaterError(RETIRE_CHECK_MS);
+        recordingId ??= left.recordingId;
+      }
+      if (recordingId && !row.recordingId) {
+        await this.prisma.meetingRetirement.update({
+          where: { sessionId: row.sessionId },
+          data: { recordingId },
+        });
+      }
+      if (row.recordingId) await provider.deleteRecording(row.recordingId, attemptSignal);
+      if (recordingId && recordingId !== row.recordingId) {
+        await provider.deleteRecording(recordingId, attemptSignal);
+      }
+    } catch (error) {
+      if (isMeetingKeyInvalid(error)) return;
+      const retryUntil = row.expiresAt.getTime() - Date.now();
+      if (retryUntil <= 0) return;
+      const delay = error instanceof RetryJobLaterError ? error.delayMs : RETIRE_CHECK_MS;
+      throw new RetryJobLaterError(Math.min(delay, retryUntil), { held: true });
+    }
   }
 
   async remove(spaceId: string, connectionId: string, retire: (id: string) => Promise<void>) {

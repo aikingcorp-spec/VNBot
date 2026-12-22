@@ -345,6 +345,125 @@ it.skipIf(!databaseUrl)("clears a revoked key during disconnect and accepts a ne
   }),
 );
 
+it.skipIf(!databaseUrl).each(["Space", "organization", "account"] as const)(
+  "retires a meeting after a failed stop and %s deletion",
+  (deleted) =>
+    withMeetingConnections(async (fixture) => {
+      const { prisma, pool, response, firstProvider, keys, meetings, service, seed } = fixture;
+      const { space, work } = await joinedMeeting(fixture);
+      const retained = deleted === "account" ? await seed(space) : undefined;
+      const retirements = await runAsSystem("record meeting fixture retirement", () =>
+        prisma.$transaction(async (tx) => {
+          if (retained) {
+            await tx.bot.update({
+              where: { id: space.botId },
+              data: { userId: retained.actor.userId },
+            });
+            return meetings.recordAccountRetirements(tx, space.actor.userId);
+          }
+          const jobs = await meetings.recordBotRetirements(tx, { ...space, id: space.botId });
+          await tx.bot.delete({ where: { id: space.botId } });
+          return jobs;
+        }),
+      );
+      expect(retirements).toHaveLength(1);
+      response.mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
+      await meetings.retireDeletedBotSessions(retirements);
+      await runAsSystem("remove meeting fixture owner or Space", async () => {
+        if (deleted === "Space") await prisma.space.delete({ where: { id: space.spaceId } });
+        else if (deleted === "organization")
+          await prisma.organization.delete({ where: { id: space.organizationId } });
+        else {
+          await prisma.user.delete({ where: { id: space.actor.userId } });
+          expect(await prisma.bot.count({ where: { id: space.botId } })).toBe(1);
+        }
+      });
+      const pending = await pool.query(
+        "SELECT payload FROM graphile_worker._private_jobs WHERE key = $1",
+        [retirements[0]!.replaceKey],
+      );
+      expect(pending.rows).toHaveLength(1);
+      expect(JSON.stringify(pending.rows)).not.toContain(keys[0]!.apiKey);
+      expect(JSON.stringify(pending.rows)).not.toContain("keyCiphertext");
+      const saved = await runAsSystem("read sealed retirement before retry", () =>
+        prisma.meetingRetirement.findUniqueOrThrow({ where: { sessionId: work.sessionId } }),
+      );
+      expect(saved.keyCiphertext).not.toContain(keys[0]!.apiKey);
+      const worker = service();
+      response.mockClear();
+      await worker.work({ ...retirements[0]!.payload, spaceId: randomUUID() });
+      await worker.work({ ...retirements[0]!.payload, connectionId: randomUUID() });
+      expect(response).not.toHaveBeenCalled();
+      response.mockReset();
+      await expect(worker.work(retirements[0]!.payload)).rejects.toMatchObject({ held: true });
+      expect(firstProvider.requests).toContainEqual(
+        expect.objectContaining({
+          method: "POST",
+          path: expect.stringContaining("/leave_call/"),
+        }),
+      );
+
+      firstProvider.botStatus = "done";
+      firstProvider.recordingReady = true;
+      await worker.work(retirements[0]!.payload);
+      expect(firstProvider.requests).toContainEqual(
+        expect.objectContaining({
+          method: "DELETE",
+          path: expect.stringContaining("/recording/"),
+        }),
+      );
+      expect(
+        await runAsSystem("inspect completed meeting fixture retirement", () =>
+          prisma.meetingRetirement.count({ where: { sessionId: work.sessionId } }),
+        ),
+      ).toBe(0);
+    }),
+);
+
+it.skipIf(!databaseUrl)("erases the detached credential when its cleanup deadline passes", () =>
+  withMeetingConnections(async (fixture) => {
+    const { prisma, pool, response, meetings, service } = fixture;
+    const { space, work } = await joinedMeeting(fixture);
+    const [retirement] = await runAsSystem("prepare meeting fixture retirement", () =>
+      prisma.$transaction(async (tx) => {
+        const jobs = await meetings.recordBotRetirements(tx, { ...space, id: space.botId });
+        await tx.bot.delete({ where: { id: space.botId } });
+        await tx.space.delete({ where: { id: space.spaceId } });
+        return jobs;
+      }),
+    );
+    response.mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
+    await expect(service().work(retirement!.payload)).rejects.toMatchObject({ held: true });
+    await runAsSystem("age meeting retirement past its deadline", () =>
+      prisma.meetingRetirement.update({
+        where: { sessionId: work.sessionId },
+        data: { expiresAt: new Date(0) },
+      }),
+    );
+    response.mockClear();
+    const [deadline] = (
+      await pool.query("SELECT key FROM graphile_worker.jobs WHERE key = $1", [
+        `meeting:${work.sessionId}:retire:deadline`,
+      ])
+    ).rows;
+    expect(deadline).toBeDefined();
+    await service().work(retirement!.payload);
+    expect(response).not.toHaveBeenCalled();
+    expect(
+      await runAsSystem("inspect expired meeting fixture retirement", () =>
+        prisma.meetingRetirement.count({ where: { sessionId: work.sessionId } }),
+      ),
+    ).toBe(0);
+    expect(
+      (
+        await pool.query("SELECT key FROM graphile_worker.jobs WHERE key LIKE $1", [
+          `meeting:${work.sessionId}:%`,
+        ])
+      ).rows,
+    ).toEqual([]);
+  }),
+);
+
 it.skipIf(!databaseUrl)("stops retrying when a provider keeps the expired bot in the call", () =>
   withMeetingConnections(async (fixture) => {
     const { prisma, pool, response, firstProvider, service, session } = fixture;

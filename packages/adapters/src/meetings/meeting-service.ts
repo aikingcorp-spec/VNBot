@@ -1,7 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
 import type {
-  BackgroundJob,
-  BackgroundJobPayloads,
   JobPublisher,
   MeetingJoinRequest,
   MeetingObservation,
@@ -22,13 +20,19 @@ import { bestEffort } from "@rakazo/logging";
 import {
   countSpaceMeetingsForDay,
   countSpaceMeetingsInPastDay,
-  keepDeletedBotMeetingsCounted,
   MEETING_DAILY_LIMIT,
 } from "./meeting-allowance.js";
 import type { MeetingConnections } from "./meeting-connections.js";
 import { isMeetingKeyInvalid } from "./meeting-connections.js";
+import type { Job, JobAction, SessionScope, Work } from "./meeting-jobs.js";
+import { BACKUP_AFTER, SESSION_ACTIONS, WORK_TIMEOUT, workJob, workKey } from "./meeting-jobs.js";
 import { parseMeetingUrl } from "./meeting-link.js";
 import { meetingErrors, nextObservation } from "./meeting-observation.js";
+import {
+  recordAccountMeetingRetirements,
+  recordBotMeetingRetirements,
+  retireDeletedMeeting,
+} from "./meeting-retirements.js";
 import {
   meetingTranscriptArtifact,
   readMeetingAttendance,
@@ -36,46 +40,13 @@ import {
 } from "./meeting-transcript.js";
 
 const MINUTE = 60_000;
-const WORK_TIMEOUT = 25_000;
-const BACKUP_AFTER = WORK_TIMEOUT + 5_000;
 /** Well inside WORK_TIMEOUT, so waiting on attendance never costs the transcript. */
 export const ATTENDANCE_DEADLINE = 8_000;
 export const MEETING_SESSION_DURATION = 2 * 60 * MINUTE + 5 * MINUTE;
 const TRANSCRIPT_DEADLINE = 15 * MINUTE;
 const SHUTDOWN_GRACE = 5 * MINUTE;
 
-type Work = BackgroundJobPayloads["meeting.work"];
-type JobAction = Work["action"];
-type Job = Extract<BackgroundJob, { name: "meeting.work" | "meeting.connection-work" }>;
-type SessionScope = { id: string; connectionId?: string | null; spaceId?: string };
 type Session = Awaited<ReturnType<PrismaClient["meetingSession"]["findUniqueOrThrow"]>>;
-
-const SESSION_ACTIONS = [
-  "join",
-  "leave",
-  "expire",
-  "reconcile",
-  "transcript",
-  "transcript-check",
-  "cleanup",
-  "shutdown",
-] as const satisfies readonly JobAction[];
-
-function workJob(scope: SessionScope, action: JobAction, availableAt = new Date()): Job {
-  const { id: sessionId, connectionId, spaceId } = scope;
-  return {
-    // A worker from the previous release only handles deployment meetings.
-    name: connectionId ? "meeting.connection-work" : "meeting.work",
-    payload: { sessionId, action, ...(connectionId && { connectionId, spaceId }) },
-    availableAt,
-    replaceKey: workKey(sessionId, action),
-    queueName: `meeting:${sessionId}`,
-  };
-}
-
-function workKey(sessionId: string, action: JobAction) {
-  return `meeting:${sessionId}:${action}`;
-}
 
 export class MeetingService {
   private readonly providerId: string | undefined;
@@ -437,58 +408,12 @@ export class MeetingService {
     for (const row of ids) void this.attempt(row, "leave");
   }
 
-  async recordBotRetirements(
-    tx: Prisma.TransactionClient,
-    bot: { spaceId: string; id: string },
-  ): Promise<Job[]> {
-    await keepDeletedBotMeetingsCounted(tx, bot);
-    if (!this.providerId && !this.deps.connections) return [];
-    const sessions = await runAsSystemInTransaction(
-      tx,
-      "find provider sessions for deleted bot",
-      () =>
-        tx.meetingSession.findMany({
-          where: {
-            botId: bot.id,
-            spaceId: bot.spaceId,
-            AND: [
-              {
-                OR: [
-                  { connectionId: { not: null } },
-                  ...(this.providerId ? [{ provider: this.providerId, connectionId: null }] : []),
-                ],
-              },
-            ],
-            OR: [
-              { externalId: { not: null }, closedAt: null },
-              { recordingId: { not: null } },
-              { scheduledFor: { not: null }, closedAt: null },
-            ],
-          },
-          select: {
-            id: true,
-            connectionId: true,
-            spaceId: true,
-            provider: true,
-            externalId: true,
-            recordingId: true,
-            closedAt: true,
-            scheduledFor: true,
-          },
-        }),
-    );
-    const retirements = sessions.map((row) => {
-      const job = workJob(row, "expire", new Date(Date.now() + BACKUP_AFTER));
-      job.payload.detached = {
-        scheduled: !!row.scheduledFor && !row.closedAt,
-        provider: row.provider,
-        externalId: row.closedAt ? undefined : (row.externalId ?? undefined),
-        recordingId: row.recordingId ?? undefined,
-      };
-      return job;
-    });
-    if (retirements.length) await this.deps.jobs.enqueueManyIn(tx, retirements);
-    return retirements;
+  recordBotRetirements(tx: Prisma.TransactionClient, bot: { spaceId: string; id: string }) {
+    return recordBotMeetingRetirements(this.deps, tx, bot);
+  }
+
+  recordAccountRetirements(tx: Prisma.TransactionClient, userId: string) {
+    return recordAccountMeetingRetirements(this.deps, tx, userId);
   }
 
   async retireDeletedBotSessions(jobs: readonly Job[]) {
@@ -539,48 +464,7 @@ export class MeetingService {
             },
             omit: { meetingUrl: false },
           });
-          if (!row) {
-            const retired = payload.detached;
-            const provider =
-              payload.connectionId && payload.spaceId && retired
-                ? (
-                    await this.deps.connections?.open(
-                      payload.spaceId,
-                      payload.connectionId,
-                      retired.provider,
-                      signal,
-                    )
-                  )?.provider
-                : !payload.connectionId && retired?.provider === this.providerId
-                  ? this.deps.provider
-                  : undefined;
-            if (retired && provider) {
-              if (retired.externalId || retired.scheduled) {
-                const current = retired.externalId
-                  ? await provider.get(retired.externalId, signal)
-                  : await withLease(
-                      prisma,
-                      `meeting-schedule:${payload.sessionId}`,
-                      { ttlMs: 30_000, signal },
-                      (held) => provider.find(payload.sessionId, held.signal),
-                    );
-                const alreadyLeft =
-                  current?.status === "ended" ||
-                  current?.status === "processing" ||
-                  (current?.status === "failed" &&
-                    (current.error === "join" || current.error === "admission"));
-                if (current && !alreadyLeft) {
-                  await provider.leave(current.externalId, signal, {
-                    scheduled: !!retired.scheduled,
-                  });
-                }
-                if (current?.recordingId)
-                  await provider.deleteRecording(current.recordingId, signal);
-              }
-              if (retired.recordingId) await provider.deleteRecording(retired.recordingId, signal);
-            }
-            return;
-          }
+          if (!row) return retireDeletedMeeting(this.deps, payload, signal);
           if (!row.connectionId) {
             return this.workSession(row, this.provider(), payload.action, signal);
           }
@@ -720,7 +604,7 @@ export class MeetingService {
       const observation = await provider.join(request, signal);
       await this.observe(row.id, observation);
       // The bot record can be deleted while a vendor request is in flight.
-      if (!(await prisma.meetingSession.count({ where: { id: row.id } }))) {
+      if (!row.connectionId && !(await prisma.meetingSession.count({ where: { id: row.id } }))) {
         const cleanup = workJob(row, "expire", new Date(Date.now() + BACKUP_AFTER));
         cleanup.payload.detached = { provider: row.provider, externalId: observation.externalId };
         await jobs.enqueue(cleanup);
