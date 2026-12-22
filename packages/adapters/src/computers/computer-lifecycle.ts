@@ -11,7 +11,12 @@ import {
   SandboxUnresponsiveError,
 } from "@rakazo/adapter-kit";
 import type { ComputerSize } from "@rakazo/contracts";
-import { COMPUTER_RECOVERY_REQUIRED_ERROR, TRIAL_COMPUTER_OVERLOADED } from "@rakazo/contracts";
+import {
+  COMPUTER_PLAN_SIZE_UNAVAILABLE,
+  COMPUTER_RECOVERY_REQUIRED_ERROR,
+  ComputerSizeSchema,
+  TRIAL_COMPUTER_OVERLOADED,
+} from "@rakazo/contracts";
 import {
   abortableDelay,
   anySignal,
@@ -21,6 +26,7 @@ import {
   isRetryableError,
   pollUntil,
   retry,
+  stoppedComputer,
   withAbort,
 } from "@rakazo/core";
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
@@ -32,6 +38,7 @@ import {
   computerServesBot,
   parseComputerMode,
   planComputerStart,
+  recordComputerRunEnd,
   recordComputerRunStart,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -118,6 +125,12 @@ export class ComputerRecoveryRequiredError extends Error {
   constructor() {
     super(COMPUTER_RECOVERY_REQUIRED_ERROR);
     this.name = "ComputerRecoveryRequiredError";
+  }
+}
+
+class ComputerPlanSizeUnavailableError extends ClientError {
+  constructor() {
+    super("SERVICE_UNAVAILABLE", COMPUTER_PLAN_SIZE_UNAVAILABLE, "COMPUTER_PLAN_SIZE_UNAVAILABLE");
   }
 }
 
@@ -247,8 +260,18 @@ export async function provisionComputer(
         current ? scheduleAllowanceDeadlines(deps, current) : undefined,
       ),
     );
+  const exceedsPlanSize = async (ref: ComputerRef, tx: Prisma.TransactionClient = deps.prisma) => {
+    if (!ref.size || !creditStartSize(ref.kind)) return false;
+    const { creditSizeLimit } = await planComputerStart(tx, computerId, ref.ownConnection);
+    return (
+      creditSizeLimit !== undefined &&
+      ComputerSizeSchema.options.indexOf(ref.size) >
+        ComputerSizeSchema.options.indexOf(creditSizeLimit)
+    );
+  };
 
   let observedStopped = false;
+  let oversizedRunning: ComputerRef | undefined;
   // Re-provisioning a live computer enters booting and revokes its screen URLs.
   // A provider-confirmed live reference needs setup, not a new lifecycle claim.
   if (
@@ -273,13 +296,14 @@ export async function provisionComputer(
         true;
       context.signal.throwIfAborted();
     }
-    if (running) {
-      context.signal.throwIfAborted();
-      const requested = creditStartSize(ref.kind);
-      const confirmed = requested
-        ? await readComputerSize(deps.sandbox, ref, context, 1)
-        : undefined;
+    const requested = creditStartSize(ref.kind);
+    if (running && requested) {
+      const confirmed = await readComputerSize(deps.sandbox, ref, context, 1);
       if (confirmed) ref = { ...ref, size: confirmed };
+      if (await exceedsPlanSize(ref)) oversizedRunning = ref;
+    }
+    if (running && !oversizedRunning) {
+      context.signal.throwIfAborted();
       const stretch = requested
         ? computerStretch(existing, ref, {
             replacement: false,
@@ -528,6 +552,11 @@ export async function provisionComputer(
           ),
       );
     const requestMachine = async () => {
+      if (oversizedRunning) {
+        const ref = oversizedRunning;
+        oversizedRunning = undefined;
+        return ref;
+      }
       const start = performance.now();
       try {
         return await provisionAt(size, trial);
@@ -615,6 +644,7 @@ export async function provisionComputer(
         );
         if (confirmed) provisioned = ref = { ...ref, size: confirmed };
       }
+      if (await exceedsPlanSize(ref)) throw new ComputerPlanSizeUnavailableError();
       return ref;
     };
     let ref = await provisionChecked();
@@ -693,6 +723,7 @@ export async function provisionComputer(
     });
     // Store the running machine and cancel its cleanup job atomically.
     const activated = await deps.prisma.$transaction(async (tx) => {
+      if (await exceedsPlanSize(ref, tx)) throw new ComputerPlanSizeUnavailableError();
       // Another Space may have taken the slot while the provider outlived the boot claim.
       await checkComputerActivation(tx, computerId, plan);
       const stored = await tx.computer.updateMany({
@@ -771,6 +802,51 @@ export async function provisionComputer(
       durationMs: Math.round(performance.now() - started),
       error,
     });
+    if (error instanceof ComputerPlanSizeUnavailableError && provisioned) {
+      if (!(await renewBootClaim())) throw error;
+      const ref = provisioned;
+      const pauseError = await rollbackProvisionedComputer(
+        deps.sandbox,
+        ref,
+        context,
+        error,
+        true,
+        renewBootClaim,
+      );
+      const attached = await deps.prisma.$transaction(async (tx) => {
+        const kept = await tx.computer.updateMany({
+          where: bootClaim,
+          data: {
+            ...stoppedComputer({ machine: "kept", control: "release" }),
+            ...(pauseError !== undefined && {
+              state: "error",
+              runningSince: existing.runningSince,
+            }),
+            providerRef: ref.providerRef,
+            kind: ref.kind,
+            ownConnection: ref.ownConnection === true,
+            restorePending: needsWorkspaceRestore(existing, ref, reclaimStamp !== null),
+          },
+        });
+        if (kept.count === 1)
+          await deps.jobs.cancelIn(tx, machineCleanupJobKey(ref.kind, ref.providerRef));
+        return kept.count === 1;
+      });
+      if (pauseError !== undefined) log.error("computer.plan_size_pause_failed", pauseError);
+      if (attached && pauseError === undefined) {
+        await recordComputerRunEnd(deps.prisma, existing, "stopped");
+        await bestEffort(
+          "announce paused computer",
+          announceComputerStatus(deps, existing, "suspended"),
+        );
+      }
+      if (attached)
+        await bestEffort(
+          "end teaching after computer pause",
+          endTeachingWithLease(deps, existing.spaceId, existing.controlLeaseId),
+        );
+      throw error;
+    }
     // The one automatic recovery was spent or failed, so this machine waits for Recover.
     const damaged = recoverySpent && isSandboxDamagedError(error);
     const keepLive =

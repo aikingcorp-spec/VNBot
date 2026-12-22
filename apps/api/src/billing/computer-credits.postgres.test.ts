@@ -534,6 +534,78 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     },
   );
 
+  it.each([
+    { plan: "standard", refusesResize: true },
+    { plan: "standard", refusesResize: false },
+    { plan: "trial", refusesResize: false },
+  ] as const)(
+    "pauses and keeps an oversized computer after a downgrade to $plan (refusal=$refusesResize)",
+    async ({ plan, refusesResize }) => {
+      const t = await tenant("pro");
+      await t.choose("large");
+      const ref = await t.start();
+      const file = new Uint8Array([1, 2, 3]);
+      const machine = t.sandbox.boxes.get(ref.id)!;
+      machine.files.set("work.txt", { content: file, executable: false });
+      advance(HOUR);
+      await t.sleep();
+      await prisma.billingAccount.update({
+        where: { organizationId: t.id },
+        data:
+          plan === "standard"
+            ? { byokTier: "standard" }
+            : { status: "trialing", trialEndsAt: new Date(Date.now() + DAY), paidAt: null },
+      });
+      if (refusesResize) t.sandbox.refused.add("standard");
+      else t.sandbox.ignoreRequestedSize = true;
+      await expect(t.start()).rejects.toMatchObject({ code: "COMPUTER_PLAN_SIZE_UNAVAILABLE" });
+      expect(machine.running).toBe(false);
+      expect(await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).toMatchObject({
+        providerRef: ref.providerRef,
+        state: "stopped",
+      });
+      expect(machine.files.get("work.txt")?.content).toEqual(file);
+      expect(await t.runs()).toEqual([{ size: "large" }]);
+      t.sandbox.refused.clear();
+      t.sandbox.ignoreRequestedSize = false;
+      await expect(t.start()).resolves.toMatchObject({
+        providerRef: ref.providerRef,
+        size: plan === "trial" ? "small" : "standard",
+      });
+    },
+  );
+
+  it("checks the current plan before reusing a running computer", async () => {
+    const t = await tenant("pro");
+    await t.choose("large");
+    const ref = await t.start();
+    await prisma.billingAccount.update({
+      where: { organizationId: t.id },
+      data: { byokTier: "standard" },
+    });
+    await expect(t.start()).rejects.toMatchObject({ code: "COMPUTER_PLAN_SIZE_UNAVAILABLE" });
+    expect(t.sandbox.boxes.get(ref.id)?.running).toBe(false);
+  });
+
+  it.each(["no credits", "non-prepaid", "own account", "unmetered"] as const)(
+    "preserves the provider's fallback for %s",
+    async (mode) => {
+      if (mode === "no credits") await configure({});
+      const t = await tenant("standard");
+      if (mode === "non-prepaid") {
+        await prisma.billingAccount.update({
+          where: { organizationId: t.id },
+          data: { prepaid: false },
+        });
+      }
+      t.sandbox.own = mode === "own account";
+      t.sandbox.metered = mode !== "unmetered";
+      t.sandbox.machines.set(`fake-${t.id}`, "large");
+      t.sandbox.ignoreRequestedSize = true;
+      await expect(t.start()).resolves.toMatchObject({ size: "large" });
+    },
+  );
+
   it.each(["large", "small"] as const)(
     "meters the size it has when the provider refuses %s",
     async (refused) => {

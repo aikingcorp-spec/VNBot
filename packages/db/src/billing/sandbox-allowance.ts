@@ -553,7 +553,13 @@ export async function planComputerStart(
   prisma: Pick<PrismaClient, "computer" | "user">,
   computerId: string,
   ownConnection?: boolean,
-): Promise<{ size: ComputerSize; trial: boolean; plan?: ComputerPlan; browser?: ComputerBrowser }> {
+): Promise<{
+  size: ComputerSize;
+  trial: boolean;
+  plan?: ComputerPlan;
+  browser?: ComputerBrowser;
+  creditSizeLimit?: ComputerSize;
+}> {
   const computer = await prisma.computer.findUnique({
     where: { id: computerId },
     select: {
@@ -588,12 +594,18 @@ export async function planComputerStart(
   const trial = effectiveBillingStatus(organization?.billing, now) === "trialing";
   const tier = computerTier(organization, now);
   const plan = trial ? "trial" : tier === "standard" || tier === "pro" ? tier : undefined;
+  const usingOwnConnection = ownConnection ?? computer.ownConnection;
+  const allowedSizes = allowedComputerSizes(organization, now, usingOwnConnection);
+  const creditSizeLimit =
+    !usingOwnConnection &&
+    organization?.billing?.prepaid &&
+    prepaidConfig()?.creditCents !== undefined
+      ? allowedSizes.at(-1)
+      : undefined;
   return {
     ...(browser ? { browser: ComputerBrowserSchema.safeParse(browser).data } : {}),
-    size: effectiveComputerSize(
-      chosen,
-      allowedComputerSizes(organization, now, ownConnection ?? computer.ownConnection),
-    ),
+    ...(creditSizeLimit && { creditSizeLimit }),
+    size: effectiveComputerSize(chosen, allowedSizes),
     trial,
     plan,
   };
