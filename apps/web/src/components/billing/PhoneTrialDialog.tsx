@@ -15,7 +15,7 @@ import { Phone } from "lucide-react";
 import { useState } from "react";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
-import { errorText } from "../../lib/query/user-error";
+import { errorCode, errorText } from "../../lib/query/user-error";
 
 function retryAfterSeconds(error: Error | null) {
   const data = error && "data" in error && error.data;
@@ -25,6 +25,13 @@ function retryAfterSeconds(error: Error | null) {
     typeof data.retryAfterSeconds === "number"
     ? data.retryAfterSeconds
     : 0;
+}
+
+function trialLimitReference(error: Error | null) {
+  if (errorCode(error) !== "TRIAL_START_LIMIT") return;
+  const data = error && "data" in error && error.data;
+  if (data && typeof data === "object" && "reference" in data && typeof data.reference === "string")
+    return data.reference;
 }
 
 type TrialTerms = { trialDays: number; cloudPricing?: BillingStatus["cloudPricing"] };
@@ -60,7 +67,7 @@ export function PhoneTrialDialog({
   client: RpcClient;
   onGranted: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -95,6 +102,8 @@ export function PhoneTrialDialog({
     },
   });
 
+  const reference = trialLimitReference(requestSave.error) ?? trialLimitReference(verifySave.error);
+  const vietnamese = i18n.locale === "vi";
   const pending = requestSave.pending || verifySave.pending;
   const unavailable =
     isBillingUnavailable(requestSave.error) || isBillingUnavailable(verifySave.error);
@@ -123,7 +132,13 @@ export function PhoneTrialDialog({
             )}
           </DialogTitle>
           <DialogDescription>
-            {unavailable ? null : step === "phone" ? (
+            {reference ? (
+              <span role="alert">
+                {vietnamese
+                  ? `Lượt dùng thử đã được sử dụng tại đây. Bạn có thể chọn gói hoặc liên hệ hỗ trợ. Mã hỗ trợ: ${reference}.`
+                  : t`A free trial has already been used here. Choose a plan or contact support. Support reference: ${reference}.`}
+              </span>
+            ) : unavailable ? null : step === "phone" ? (
               <PhoneTrialTerms trialDays={trialDays} cloudPricing={cloudPricing} />
             ) : (
               <Trans>Enter the 6-digit code sent to {phone.trim()}.</Trans>
@@ -131,7 +146,19 @@ export function PhoneTrialDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {unavailable ? null : step === "phone" ? (
+        {reference ? (
+          <div className="flex justify-end">
+            <Button
+              onClick={() => {
+                requestSave.reset();
+                verifySave.reset();
+                onOpenChange(false);
+              }}
+            >
+              {vietnamese ? "Chọn gói" : t`Choose a plan`}
+            </Button>
+          </div>
+        ) : unavailable ? null : step === "phone" ? (
           <form
             className="space-y-4"
             onSubmit={(event) => {

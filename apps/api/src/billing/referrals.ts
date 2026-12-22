@@ -180,6 +180,7 @@ export function createReferrals(deps: {
       userId: string,
       now: Date,
       scheduleEnd: (organizationId: string, endsAt: Date) => Promise<void>,
+      networkKey?: string,
     ): Promise<string | undefined> {
       const trial = prepaid ? prepaidConfig()?.trial : undefined;
       if (!trial) return;
@@ -205,7 +206,14 @@ export function createReferrals(deps: {
           FOR UPDATE`;
         if (
           account?.trialEndsAt &&
-          prepaidTrialReferralCount(account) < (trial.referralLimit ?? 1)
+          prepaidTrialReferralCount(account) < (trial.referralLimit ?? 1) &&
+          !(await sameNetworkReferralCapReached(
+            tx,
+            inviterId,
+            networkKey,
+            now,
+            trial.startLimits?.network?.sameNetworkReferralLimit,
+          ))
         ) {
           const end = new Date(
             Math.max(+now, +account.trialEndsAt) + trial.referralDays * 86_400_000,
@@ -319,4 +327,38 @@ function newCode() {
     { length: CODE_LENGTH },
     () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
   ).join("");
+}
+
+async function sameNetworkReferralCapReached(
+  tx: Prisma.TransactionClient,
+  inviterId: string,
+  networkKey: string | undefined,
+  now: Date,
+  limit: number | undefined,
+) {
+  if (!networkKey || limit === undefined) return false;
+  await tx.$executeRaw`SAVEPOINT trial_referral_network`;
+  let capped = false;
+  try {
+    // The inviter's billing row is already locked, including when friends grant concurrently.
+    const [result] = await tx.$queryRaw<{ sameNetwork: boolean; rewarded: bigint }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM phone_trial_grants
+        WHERE "organizationId" = ${inviterId}
+          AND "networkKey" = ${networkKey} AND "networkExpiresAt" > ${now}
+      ) AS "sameNetwork",
+      (
+        SELECT count(*) FROM referrals r
+        JOIN phone_trial_grants g ON g."organizationId" = r."organizationId"
+        WHERE r."referrerOrganizationId" = ${inviterId} AND r.outcome = 'trial_extension'
+          AND g."networkKey" = ${networkKey} AND g."networkExpiresAt" > ${now}
+      ) AS rewarded
+    `;
+    capped = Boolean(result?.sameNetwork && result.rewarded >= BigInt(limit));
+  } catch {
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT trial_referral_network`;
+    getLogger().warn("trial referral network cap failed open");
+  }
+  await tx.$executeRaw`RELEASE SAVEPOINT trial_referral_network`;
+  return capped;
 }

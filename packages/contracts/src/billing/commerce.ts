@@ -74,10 +74,26 @@ const paid = resources.extend({
   monthlyVnd,
   annualExtraDiscountPercent: z.number().int().min(0).max(99).optional(),
 });
+const trialLimitMode = z.enum(["off", "observe", "enforce"]);
+const TrialStartLimitsSchema = z.object({
+  windowDays: positive.max(365),
+  device: z.object({ mode: trialLimitMode, limit: positive.optional() }).optional(),
+  network: z
+    .object({
+      mode: trialLimitMode,
+      ipv4Limit: positive.optional(),
+      ipv6Limit: positive.optional(),
+      sameNetworkReferralLimit: z.number().int().nonnegative().optional(),
+    })
+    .optional(),
+});
+export type TrialStartLimits = z.infer<typeof TrialStartLimitsSchema>;
+
 const PrepaidConfigSchema = z.object({
   trial: resources.extend({
     days: positive,
     referralDays: positive,
+    startLimits: TrialStartLimitsSchema.optional().catch(undefined),
     referralLimit: positive.optional(),
     referralComputerAllowanceCents: positive.optional(),
     referralComputerHours: positive.optional(),

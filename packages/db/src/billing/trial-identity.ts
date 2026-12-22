@@ -1,0 +1,86 @@
+import { createHmac } from "node:crypto";
+import { resolveAuthSecret } from "@rakazo/core/node/secrets-guard";
+import type { Prisma, PrismaClient } from "../database/client.js";
+import { runAsSystemInTransaction } from "../database/row-security.js";
+import { byokFreeUntil, organizationOwnerHadTrial } from "./billing.js";
+
+export function trialKey(scope: "phone" | "email" | "device" | "network" | "mark", value: string) {
+  const key = process.env.PHONE_TRIAL_HASH_KEY || resolveAuthSecret();
+  return createHmac("sha256", key).update(`trial:${scope}:${value}`).digest("hex");
+}
+
+const identityKey = (scope: "phone" | "email", value: string) => `h:${trialKey(scope, value)}`;
+
+export async function eligibleTrialIdentity(
+  tx: Prisma.TransactionClient,
+  input: { userId: string; organizationId: string },
+  phone: string,
+  now: Date,
+  lock: boolean,
+) {
+  const { userId, organizationId } = input;
+  const [identity] = lock
+    ? await tx.$queryRaw<
+        { email: string }[]
+      >`SELECT trial_email_key(email) AS email FROM "user" WHERE id=${userId} FOR UPDATE`
+    : await tx.$queryRaw<
+        { email: string }[]
+      >`SELECT trial_email_key(email) AS email FROM "user" WHERE id=${userId}`;
+  if (!identity) return null;
+  const { email } = identity;
+  const hashedEmail = identityKey("email", email);
+  const hashedPhone = identityKey("phone", phone);
+  if (lock) {
+    // The previous API takes this same lock when it writes in the legacy format.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`trial-email:${email}`}, 0))`;
+  }
+  const [account, credits, ownerHadTrial, grant] = await Promise.all([
+    tx.billingAccount.findUnique({ where: { organizationId }, select: { subscribedAt: true } }),
+    tx.modelCreditAccount.findUnique({
+      where: { organizationId },
+      select: { byokFreeUntil: true },
+    }),
+    organizationOwnerHadTrial(tx, organizationId, "byok"),
+    tx.phoneTrialGrant.findFirst({
+      where: {
+        OR: [
+          { normalizedEmail: { in: [email, hashedEmail] } },
+          { phoneNumber: { in: [phone, hashedPhone] } },
+          { organizationId },
+        ],
+      },
+      select: { grantedAt: true },
+    }),
+  ]);
+  if (ownerHadTrial || account?.subscribedAt || (credits && byokFreeUntil(credits, now)) || grant)
+    return null;
+  return { email, hashedEmail, hashedPhone };
+}
+
+export async function trialGrantHashesEnabled(tx: Prisma.TransactionClient) {
+  const [row] = await tx.$queryRaw<
+    { enabled: boolean }[]
+  >`SELECT trial_grant_hashes_enabled() AS enabled`;
+  return row?.enabled === true;
+}
+
+export async function scrubLegacyTrialGrants(prisma: PrismaClient) {
+  await prisma.$transaction((tx) =>
+    runAsSystemInTransaction(tx, "convert legacy trial grants", async () => {
+      if (!(await trialGrantHashesEnabled(tx))) return;
+      const rows = await tx.$queryRaw<{ phoneNumber: string; normalizedEmail: string | null }[]>`
+        SELECT "phoneNumber", "normalizedEmail" FROM phone_trial_grants
+        WHERE "phoneNumber" LIKE '+%' ORDER BY "phoneNumber" LIMIT 200 FOR UPDATE SKIP LOCKED
+      `;
+      for (const { phoneNumber, normalizedEmail } of rows) {
+        await tx.phoneTrialGrant.update({
+          where: { phoneNumber },
+          data: {
+            phoneNumber: identityKey("phone", phoneNumber),
+            normalizedEmail: normalizedEmail && identityKey("email", normalizedEmail),
+          },
+        });
+      }
+    }),
+  );
+}

@@ -26,6 +26,8 @@ export * from "./billing/provider-transactions.js";
 export * from "./billing/sandbox-allowance.js";
 export * from "./billing/spending.js";
 export { checkArtifactCapacity, spaceStorageUsage } from "./billing/storage-allowance.js";
+export * from "./billing/trial-identity.js";
+export * from "./billing/trial-start-limits.js";
 export * from "./billing/usage.js";
 export * from "./billing/usage-breakdown.js";
 export * from "./bots/approval-settings.js";

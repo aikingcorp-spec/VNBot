@@ -112,12 +112,15 @@ import {
   createPool,
   databaseOutage,
   enrollRemoteDeviceKey,
+  expireTrialLimitData,
   LeaseHeldError,
   listRemoteHosts,
   parsePositiveInteger,
   remoteDeviceKeyFor,
   remoteHostEntrance,
+  reportDailyTrialStarts,
   runAsSystem,
+  scrubLegacyTrialGrants,
   setRemoteHost,
 } from "@rakazo/db";
 import type { Logger } from "@rakazo/logging";
@@ -825,6 +828,18 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       : undefined,
   );
 
+  const stopTrialLimitMaintenance =
+    phoneVerification && billing
+      ? startPeriodicSweep(
+          async () => {
+            await expireTrialLimitData(prisma);
+            await scrubLegacyTrialGrants(prisma);
+            await reportDailyTrialStarts(prisma);
+          },
+          () => getLogger().warn("trial limit data maintenance failed"),
+          60_000,
+        )
+      : undefined;
   const stopOrganizationDeletions = startPeriodicSweep(
     finishStalledOrganizationDeletions({
       ...spaceDeletionDeps,
@@ -1434,6 +1449,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         await stopReferralEmails?.();
         const cacheCleanup = await stoppingHomeCleanup;
         await stopOrganizationDeletions();
+        await stopTrialLimitMaintenance?.();
         remoteConnector?.stop();
         await localPresence?.stop();
         await reconciler?.stop();

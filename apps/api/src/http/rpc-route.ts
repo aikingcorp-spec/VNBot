@@ -98,6 +98,7 @@ export function mountRpcRoute(
         sessionId: session?.sessionId,
         browserSessionCookie: c.req.header("authorization") ? undefined : c.req.header("cookie"),
         request: c.req.raw,
+        appendCookie: (cookie) => c.header("Set-Cookie", cookie, { append: true }),
         desktopDevice: desktopDeviceRequest(c.req.raw),
         nativeSessionId: nativeDeviceRequest(c.req.raw) ? session?.sessionId : undefined,
         signal: c.req.raw.signal,

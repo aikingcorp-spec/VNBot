@@ -1167,3 +1167,57 @@ test("Free members can discover their benefits in Settings", async ({ page }, te
   await expect(settings.getByText("VNBot Cloud sắp ra mắt.")).toBeVisible();
   await captureScreenshot(page, testInfo, "benefits-narrow");
 });
+
+test("trial refusal shows a support reference and returns to plans", async ({ page }, testInfo) => {
+  await signup(page, `trial-limit-${Date.now()}@example.test`, "password12", "Demo Customer");
+  await completeOnboarding(page);
+  await page.route("**/api/auth/capabilities", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
+  });
+  await page.route("**/rpc/me", (route) => enableBilling(route, "me"));
+  await page.route("**/rpc/bootstrap", (route) => enableBilling(route, "bootstrap"));
+  const status = billingStatus({
+    prepaid: true,
+    funding: null,
+    phoneTrialRequired: true,
+    price: { ...price, currency: "vnd" },
+    byokTiers: tiers.slice(0, 2),
+  });
+  await page.route("**/rpc/billing/status", (route) => route.fulfill({ json: { json: status } }));
+  await page.route("**/rpc/billing/requestTrialCode", (route) =>
+    route.fulfill({
+      status: 409,
+      json: {
+        json: {
+          defined: false,
+          status: 409,
+          code: "TRIAL_START_LIMIT",
+          message: "A free trial has already been used here. Choose a plan or contact support.",
+          data: { reference: "a1234567890bcd" },
+        },
+      },
+    }),
+  );
+  await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+  await page.reload();
+  const paywall = page.getByTestId("billing-paywall");
+  await paywall.getByTestId("phone-trial-banner").getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("0912345678");
+  await dialog.locator("button[type=submit]").click();
+  await expect(dialog.getByRole("alert")).toContainText("Mã hỗ trợ: a1234567890bcd");
+  await expect(dialog.getByRole("textbox")).toHaveCount(0);
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await captureScreenshot(page, testInfo, `trial-refusal-${theme}-${width}`);
+    }
+  }
+  await dialog.getByRole("button", { name: "Chọn gói" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(paywall).toBeVisible();
+});
