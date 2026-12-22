@@ -1,6 +1,7 @@
 import type { ProductEvent, ThreadSnapshot } from "@rakazo/contracts";
 import {
   errorStatus,
+  isActive,
   isRunTerminalEvent,
   isRunWorking,
   isThreadSnapshotEvent,
@@ -12,10 +13,12 @@ import {
   openLogoAvatarActivityFeed,
   webLogoAvatarActivity,
 } from "../bots/logo-avatar-activity.js";
-import { recheckSessionOnUnauthorized, rpc } from "../query/rpc.js";
+import type { RpcClient } from "../query/rpc.js";
+import { recheckSessionOnUnauthorized } from "../query/rpc.js";
 export function watchCallThread(
   botId: string,
   options: {
+    client: RpcClient;
     isCurrent: (controller: AbortController) => boolean;
     snapshot: () => ThreadSnapshot | null;
     commit: (snapshot: ThreadSnapshot | null) => ThreadSnapshot | null;
@@ -24,7 +27,7 @@ export function watchCallThread(
     onEvent: (event: ProductEvent) => void;
   },
 ) {
-  const { commit, endCallSignedOut, finishedRunIds } = options;
+  const { client, commit, endCallSignedOut, finishedRunIds } = options;
 
   const controller = new AbortController();
   const avatarSource = newLogoAvatarActivitySource();
@@ -34,7 +37,7 @@ export function watchCallThread(
   const load = async () => {
     if (!isCurrent()) return null;
     const request = ++requestEpoch;
-    const next = await rpc.threads.get({ botId }, { signal: controller.signal });
+    const next = await client.threads.get({ botId }, { signal: controller.signal });
     if (!isCurrent()) return null;
     const thread = options.snapshot();
     if (request < acceptedEpoch) return thread;
@@ -67,13 +70,13 @@ export function watchCallThread(
       signal: controller.signal,
       loadInitial: loadOrEnd,
       loadHead: () =>
-        rpc.threads.head({ botId }, { signal: controller.signal }).catch(endOnUnauthorized),
+        client.threads.head({ botId }, { signal: controller.signal }).catch(endOnUnauthorized),
       refresh: loadOrEnd,
       currentSnapshot: options.snapshot,
       subscribe: async (cursor, signal) =>
         endOnUnauthorizedEvents(
           await openLogoAvatarActivityFeed(avatarSource, options.snapshot(), cursor, signal, () =>
-            rpc.threads.subscribe({ botId, cursor }, { signal }),
+            client.threads.subscribe({ botId, cursor }, { signal }),
           ).catch(endOnUnauthorized),
         ),
       beforeEvent: (event) => webLogoAvatarActivity.apply(avatarSource, event),
@@ -93,4 +96,24 @@ export function runActive(snapshot: ThreadSnapshot | null) {
 /** One sentence after another, with a full stop only where the first has no ending of its own. */
 export function thenSay(first: string, next: string): string {
   return /[.!?…]["'”’)\]]*\s*$/.test(first) ? `${first.trimEnd()} ${next}` : `${first}. ${next}`;
+}
+
+export function recordFinishedRuns(
+  previous: ThreadSnapshot | null,
+  next: ThreadSnapshot,
+  finishedRunIds: Set<string>,
+) {
+  const nextRuns = [...(next.activeRuns ?? []), ...(next.run ? [next.run] : [])];
+  for (const run of [...(previous?.activeRuns ?? []), ...(previous?.run ? [previous.run] : [])]) {
+    if (
+      isActive(run.status) &&
+      !nextRuns.some((nextRun) => nextRun.id === run.id && isActive(nextRun.status))
+    ) {
+      finishedRunIds.add(run.id);
+    }
+  }
+  for (const run of nextRuns) {
+    if (isActive(run.status)) finishedRunIds.delete(run.id);
+    else finishedRunIds.add(run.id);
+  }
 }

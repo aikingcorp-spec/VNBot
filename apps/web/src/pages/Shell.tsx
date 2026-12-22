@@ -202,6 +202,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     voiceStatus,
     realtimeVoice,
     openVoiceSettings: () => openSettings("voice"),
+    spaceId: openSpaceId,
   });
   const selectBot = useCallback(
     (id: string) => {

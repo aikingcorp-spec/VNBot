@@ -405,6 +405,7 @@ export async function* withHeartbeats<T>(
       if (context.signal?.aborted) return;
       if (context.stillAuthorized && Date.now() - authorizedAt >= SESSION_RECHECK_MS) {
         if (!(await context.stillAuthorized())) throw new ORPCError("UNAUTHORIZED");
+        if (context.signal?.aborted) return;
         authorizedAt = Date.now();
       }
       if (next === HEARTBEAT) {
@@ -416,6 +417,7 @@ export async function* withHeartbeats<T>(
       if (next.done) return;
       // A dropped event leaves `heartbeatDueAt` in place, including time spent deciding.
       if (forward && !(await forward(next.value))) continue;
+      if (context.signal?.aborted) return;
       heartbeatDueAt = undefined;
       yield next.value;
     }

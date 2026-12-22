@@ -8,7 +8,7 @@ import {
   speechFromBlocks,
 } from "@rakazo/core";
 import type { NativeVoice } from "../native-voice.js";
-import { rpc } from "../query/rpc.js";
+import type { RpcClient } from "../query/rpc.js";
 import { set } from "./call-state";
 
 export const nativePending = new Map<string, { runId: string | null; seen: Set<string> }>();
@@ -23,12 +23,14 @@ export async function delegateNativeTurn(
     botId,
     activeCallId,
     callSends,
+    client,
   }: {
     isCurrent: () => boolean;
     load: () => Promise<ThreadSnapshot | null>;
     voice: NativeVoice;
     botId: string;
     activeCallId: string;
+    client: RpcClient;
     callSends: ReturnType<typeof createCallSendTracker>;
   },
 ) {
@@ -59,7 +61,7 @@ export async function delegateNativeTurn(
   const clientNonce = callClientNonce(activeCallId);
   const send =
     turn.kind === "answer"
-      ? rpc.threads.answer({
+      ? client.threads.answer({
           botId,
           runId: turn.runId,
           messageId: turn.messageId,
@@ -67,8 +69,8 @@ export async function delegateNativeTurn(
           clientNonce,
         })
       : turn.kind === "follow_up"
-        ? rpc.threads.followUp({ botId, text, clientNonce })
-        : rpc.threads.send({ botId, text, clientNonce });
+        ? client.threads.followUp({ botId, text, clientNonce })
+        : client.threads.send({ botId, text, clientNonce });
   const release = callSends.track(activeCallId, send);
   try {
     const receipt = await send;

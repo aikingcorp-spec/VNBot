@@ -10,12 +10,15 @@ export function useBotCall({
   phoneCallsEnabled,
   voiceStatus,
   openVoiceSettings,
+  spaceId,
 }: {
   bot: Bot | undefined;
   phoneCallsEnabled: boolean;
   realtimeVoice?: { enabled: boolean; credentialId: string | null } | null;
   voiceStatus: VoiceStatus | null;
   openVoiceSettings: () => void;
+  /** The shell's Space, where its calls run. */
+  spaceId: string | null;
 }) {
   const call = useCallSession();
   const callVoice = useCallVoice(phoneCallsEnabled ? voiceStatus : null);
@@ -51,6 +54,7 @@ export function useBotCall({
       realtimeOnly: voice.realtimeOnly,
       liveFallbacks: voice.liveFallbacks,
       threadId: bot.threadId,
+      spaceId,
     });
   }, [
     bot,
@@ -62,6 +66,7 @@ export function useBotCall({
     voice.realtime,
     voice.realtimeOnly,
     voice.liveFallbacks,
+    spaceId,
   ]);
   const active = call?.botId === bot?.id;
   const onCallBack = outgoingCallsEnabled && bot ? callBot : undefined;
