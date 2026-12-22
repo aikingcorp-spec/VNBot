@@ -235,6 +235,7 @@ export function SubscriptionGate({
         <PaywallPage
           onDesktopCheckout={onDesktopCheckout}
           status={state.status}
+          spaceId={state.spaceId ?? null}
           client={state.client}
           onTrialStarted={() => recheck()}
           {...selection}
@@ -262,6 +263,7 @@ export function SubscriptionGate({
               <PaywallPage
                 onDesktopCheckout={onDesktopCheckout}
                 status={state.status}
+                spaceId={state.spaceId ?? null}
                 client={state.client}
                 dismissible
                 onTrialStarted={() => {
