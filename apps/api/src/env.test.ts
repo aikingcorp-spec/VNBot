@@ -793,6 +793,21 @@ describe("social sign-in environment", () => {
     });
   });
 
+  it("keeps configured Google and Apple sign-in available when password sign-in is off", () => {
+    const env = loadEnv({
+      ...base,
+      ...apple,
+      OIDC_ISSUER: "https://identity.example.test",
+      OIDC_CLIENT_ID: "client",
+      OIDC_CLIENT_SECRET: "secret",
+      AUTH_PASSWORD_ENABLED: "false",
+      GOOGLE_CLIENT_ID: "google-client",
+      GOOGLE_CLIENT_SECRET: "google-secret",
+    });
+    expect(env.passwordAuth).toBe(false);
+    expect(env.social?.providers.map(({ id }) => id)).toEqual(["google", "apple"]);
+  });
+
   it("reads the Apple private key from a file", () => {
     const dir = mkdtempSync(join(tmpdir(), "rakazo-apple-"));
     const file = join(dir, "key.p8");
