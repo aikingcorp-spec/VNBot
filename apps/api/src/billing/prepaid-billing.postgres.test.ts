@@ -1700,6 +1700,10 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
           (await fixture.start(third.actor, undefined, { cookie: mark, setCookie: vi.fn() }))
             .access,
         ).toBe(true);
+
+        const later = await createTenant("device-window-expired");
+        vi.setSystemTime(new Date(Date.now() + 2 * 86_400_000));
+        expect((await fixture.start(later.actor, undefined, fixture.browser())).access).toBe(true);
       },
       { startLimits: { windowDays: 2, device: { mode: "enforce", limit: 1 } } },
     ));

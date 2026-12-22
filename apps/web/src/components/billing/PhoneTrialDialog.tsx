@@ -135,7 +135,7 @@ export function PhoneTrialDialog({
             {reference ? (
               <span role="alert">
                 {vietnamese
-                  ? `Lượt dùng thử đã được sử dụng tại đây. Bạn có thể chọn gói hoặc liên hệ hỗ trợ. Mã hỗ trợ: ${reference}.`
+                  ? `Lượt dùng thử miễn phí ở đây đã hết. Bạn có thể chọn gói hoặc liên hệ hỗ trợ. Mã hỗ trợ: ${reference}.`
                   : t`A free trial has already been used here. Choose a plan or contact support. Support reference: ${reference}.`}
               </span>
             ) : unavailable ? null : step === "phone" ? (

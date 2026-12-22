@@ -998,7 +998,7 @@ model PhoneTrialGrant {
   @@index([userId])
   @@index([organizationId])
   @@index([normalizedEmail])
-  @@index([deviceKey], map: "phone_trial_grants_device_key")
+  @@index([deviceKey, grantedAt], map: "phone_trial_grants_device_key")
   @@index([networkKey, grantedAt], map: "phone_trial_grants_network_key")
   @@index([networkExpiresAt], map: "phone_trial_grants_network_expiry")
   @@map("phone_trial_grants")

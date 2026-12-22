@@ -66,7 +66,9 @@ export async function checkTrialStart(
 
   try {
     await tx.$executeRaw`SAVEPOINT trial_start_limit`;
-    const expiry = new Date(+now + config.windowDays * DAY_MS);
+    const windowMs = config.windowDays * DAY_MS;
+    const expiry = new Date(+now + windowMs);
+    const grantedAt = { gt: new Date(+now - windowMs) };
     const cleared = await tx.trialLimitCase.findFirst({
       where: { userId, cleared: true, expiresAt: { gt: now } },
       select: { reference: true },
@@ -88,11 +90,11 @@ export async function checkTrialStart(
       const count = await tx.phoneTrialGrant.count({
         where:
           layer === "device"
-            ? { deviceKey: key }
+            ? { deviceKey: key, grantedAt }
             : {
                 networkKey: key,
                 networkExpiresAt: { gt: now },
-                grantedAt: { gt: new Date(+now - config.windowDays * DAY_MS) },
+                grantedAt,
               },
       });
       outcomes.push({
