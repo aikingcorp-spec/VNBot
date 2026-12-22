@@ -276,6 +276,22 @@ async function exported(store: LocalAgentHomeStore, homeKey: string) {
 }
 
 describe("ObjectAgentHomeStore", () => {
+  it("verifies the saved home independently of the local cache", async () => {
+    const { store, storage, otherHost } = await setup();
+    const revision = await store.commit("bot-1", await staged({ "notes.txt": "saved" }), context);
+    const restarted = await otherHost();
+    expect(await restarted.hasSavedRevision("bot-1", revision)).toBe(true);
+    expect(await restarted.hasSavedRevision("bot-1", "other-revision")).toBe(false);
+
+    const [key, object] = [...storage.objects][0]!;
+    object.bytes[object.bytes.length - 20]! ^= 1;
+    await expect(restarted.hasSavedRevision("bot-1", revision)).rejects.toThrow(
+      ContentDecryptionError,
+    );
+    await storage.delete([key]);
+    await expect(restarted.hasSavedRevision("bot-1", revision)).rejects.toThrow("No object");
+  });
+
   it("closes a cancelled export download and preserves the prior cache", async () => {
     const { store, storage, otherHost } = await setup();
     await store.commit("bot-1", await staged({ "notes.txt": "previous" }), context);
