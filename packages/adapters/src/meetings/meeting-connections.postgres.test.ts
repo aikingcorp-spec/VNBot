@@ -268,6 +268,10 @@ it.skipIf(!databaseUrl)("isolates Space keys and follows meetings across service
   ),
 );
 
+const apiPath = (input: RequestInfo | URL) =>
+  new URL(input instanceof Request ? input.url : input).pathname;
+const respond = (status: number) => Promise.resolve(new Response(null, { status }));
+
 async function joinedMeeting(fixture: ReturnType<typeof meetingFixture>) {
   const { meetings, keys, firstProvider, seed, start, session } = fixture;
   const space = await seed();
@@ -447,8 +451,9 @@ it.skipIf(!databaseUrl)("erases the detached credential when its cleanup deadlin
       ])
     ).rows;
     expect(deadline).toBeDefined();
+    // One last attempt, and the key goes whether or not it works.
     await service().work(retirement!.payload);
-    expect(response).not.toHaveBeenCalled();
+    expect(response).toHaveBeenCalledOnce();
     expect(
       await runAsSystem("inspect expired meeting fixture retirement", () =>
         prisma.meetingRetirement.count({ where: { sessionId: work.sessionId } }),
@@ -469,9 +474,7 @@ it.skipIf(!databaseUrl)("stops retrying when a provider keeps the expired bot in
     const { prisma, pool, response, firstProvider, service, session } = fixture;
     const { work } = await joinedMeeting(fixture);
     response.mockImplementation((input) =>
-      new URL(input instanceof Request ? input.url : input).pathname.endsWith("/leave_call/")
-        ? Promise.resolve(new Response(null, { status: 200 }))
-        : undefined,
+      apiPath(input).endsWith("/leave_call/") ? respond(200) : undefined,
     );
     const worker = service();
     const ageExpiry = (age: number) =>
@@ -521,6 +524,142 @@ it.skipIf(!databaseUrl)("stores a stable code when a meeting bot fails to join",
     expect(await session(sessionId)).toMatchObject({
       status: "failed",
       error: "meeting_join_failed",
+    });
+  }),
+);
+
+it.skipIf(!databaseUrl)("keeps a meeting whose working key is refused once", () =>
+  withMeetingConnections(async (fixture) => {
+    const { response, firstProvider, service, session } = fixture;
+    const { work } = await joinedMeeting(fixture);
+    response.mockImplementationOnce(() => respond(401));
+    await expect(service().work({ ...work, action: "reconcile" })).rejects.toThrow("working key");
+    expect(await session(work.sessionId)).toMatchObject({ status: "joined", closedAt: null });
+    await service().work({ ...work, action: "leave" });
+    expect(firstProvider.requests.some(({ path }) => path.endsWith("/leave_call/"))).toBe(true);
+  }),
+);
+
+it.skipIf(!databaseUrl)("imports the transcript after a download link is refused", () =>
+  withMeetingConnections(async (fixture) => {
+    const { response, firstProvider, service, session } = fixture;
+    const { work } = await joinedMeeting(fixture);
+    firstProvider.botStatus = "done";
+    firstProvider.recordingReady = true;
+    firstProvider.transcriptStatus = "processing";
+    await service().work({ ...work, action: "reconcile" });
+    firstProvider.transcriptStatus = "done";
+    let refused = 0;
+    response.mockImplementation((_input, init) =>
+      !new Headers(init?.headers).has("authorization") && !refused++ ? respond(401) : undefined,
+    );
+    const check = () => service().work({ ...work, action: "transcript-check" });
+    await expect(check()).rejects.toThrow("download returned HTTP 401");
+    expect((await session(work.sessionId)).status).toBe("processing");
+    await check();
+    expect(await session(work.sessionId)).toMatchObject({ status: "ready", error: null });
+  }),
+);
+
+it.skipIf(!databaseUrl).each(["a refused request", "a long outage"] as const)(
+  "still stops the bot of a deleted Space after %s",
+  (fault) =>
+    withMeetingConnections(async (fixture) => {
+      const { prisma, response, firstProvider, meetings, service, session } = fixture;
+      const { space, work } = await joinedMeeting(fixture);
+      const { expiresAt } = await session(work.sessionId);
+      const [retirement] = await runAsSystem("delete the Space of a running meeting", () =>
+        prisma.$transaction(async (tx) => {
+          const jobs = await meetings.recordBotRetirements(tx, { ...space, id: space.botId });
+          await tx.bot.delete({ where: { id: space.botId } });
+          await tx.space.delete({ where: { id: space.spaceId } });
+          return jobs;
+        }),
+      );
+      const saved = () =>
+        runAsSystem("read the kept meeting key", () =>
+          prisma.meetingRetirement.findUnique({ where: { sessionId: work.sessionId } }),
+        );
+      expect((await saved())!.expiresAt.getTime()).toBe(expiresAt.getTime() + 15 * 60_000);
+      if (fault === "a refused request") {
+        response.mockImplementationOnce(() => respond(401));
+        await expect(service().work(retirement!.payload)).rejects.toMatchObject({ held: true });
+        expect(await saved()).not.toBeNull();
+      } else {
+        await runAsSystem("bring the worker back after the deadline", () =>
+          prisma.meetingRetirement.update({
+            where: { sessionId: work.sessionId },
+            data: { expiresAt: new Date(0) },
+          }),
+        );
+      }
+      await service()
+        .work(retirement!.payload)
+        .catch(() => undefined);
+      expect(firstProvider.requests.some(({ path }) => path.endsWith("/leave_call/"))).toBe(true);
+      if (fault === "a long outage") expect(await saved()).toBeNull();
+    }),
+);
+
+it.skipIf(!databaseUrl)("imports an overdue meeting that ended while nothing could look", () =>
+  withMeetingConnections(async (fixture) => {
+    const { prisma, firstProvider, service, session } = fixture;
+    const { work } = await joinedMeeting(fixture);
+    firstProvider.botStatus = "done";
+    firstProvider.recordingReady = true;
+    firstProvider.transcriptStatus = "done";
+    await runAsSystem("age the meeting past its shutdown deadline", () =>
+      prisma.meetingSession.update({
+        where: { id: work.sessionId },
+        data: { expiresAt: new Date(Date.now() - 6 * 60_000) },
+      }),
+    );
+    await service().work({ ...work, action: "shutdown" });
+    const seen = await session(work.sessionId);
+    expect(seen).toMatchObject({ error: null, closedAt: expect.any(Date) });
+    expect(seen.recordingId).not.toBeNull();
+    await service().work({ ...work, action: "transcript-check" });
+    expect(await session(work.sessionId)).toMatchObject({ status: "ready", error: null });
+  }),
+);
+
+it.skipIf(!databaseUrl)("disconnects when the account may no longer delete a recording", () =>
+  withMeetingConnections(async (fixture) => {
+    const { prisma, response, keys, meetings } = fixture;
+    const { space, work } = await joinedMeeting(fixture);
+    await runAsSystem("leave a recording to delete", () =>
+      prisma.meetingSession.update({
+        where: { id: work.sessionId },
+        data: { status: "ready", closedAt: new Date(), activeKey: null, recordingId: randomUUID() },
+      }),
+    );
+    response.mockImplementation((_input, init) =>
+      init?.method === "DELETE" ? respond(403) : undefined,
+    );
+    await runAsTenant(space.actor, () => meetings.disconnect(space.actor));
+    await runAsTenant(space.actor, () =>
+      meetings.connect(space.actor, keys[0]!.apiKey, keys[0]!.region),
+    );
+  }),
+);
+
+it.skipIf(!databaseUrl)("frees the meeting link after a bot refused recording has left", () =>
+  withMeetingConnections(async (fixture) => {
+    const { prisma, firstProvider, service, session } = fixture;
+    const { work } = await joinedMeeting(fixture);
+    await runAsSystem("record a refused capture", () =>
+      prisma.meetingSession.update({
+        where: { id: work.sessionId },
+        data: { status: "failed", error: "meeting_capture_failed" },
+      }),
+    );
+    firstProvider.botStatus = "done";
+    await service().work({ ...work, action: "reconcile" });
+    expect(await session(work.sessionId)).toMatchObject({
+      status: "failed",
+      error: "meeting_capture_failed",
+      closedAt: expect.any(Date),
+      activeKey: null,
     });
   }),
 );

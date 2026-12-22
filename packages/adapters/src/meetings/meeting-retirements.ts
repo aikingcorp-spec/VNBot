@@ -84,6 +84,7 @@ async function recordCustomerRetirements(
       recordingId: true,
       closedAt: true,
       requestedAt: true,
+      expiresAt: true,
       status: true,
       error: true,
     },
@@ -200,10 +201,9 @@ async function retireDeletedCustomerMeeting(
   const where = { sessionId, spaceId, connectionId };
   const row = await prisma.meetingRetirement.findFirst({ where });
   if (!row) return;
-  if (row.expiresAt.getTime() > Date.now()) {
-    if (!connections) throw new RetryJobLaterError(60_000, { held: true });
-    await connections.retireDeletedSession(row, signal);
-  }
+  if (connections) await connections.retireDeletedSession(row, signal);
+  else if (row.expiresAt.getTime() > Date.now())
+    throw new RetryJobLaterError(60_000, { held: true });
   await prisma.$transaction(async (tx) => {
     await tx.meetingRetirement.deleteMany({ where });
     await jobs.cancelIn(tx, workKey(sessionId, "retire"));

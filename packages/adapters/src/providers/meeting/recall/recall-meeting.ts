@@ -354,6 +354,9 @@ export class RecallMeetingProvider implements MeetingProvider {
     const response = await this.call(`recording/${id.parse(recordingId)}/`, signal, "DELETE");
     cancelResponseBody(response);
     this.checkCustomerCommand(response);
+    // A customer's account can lose this right while VNBot disconnects. The provider still
+    // deletes the recording itself when the retention set at join ends.
+    if (!this.config.verification && [402, 403].includes(response.status)) return;
     if (!response.ok && response.status !== 404) {
       throw new Error(`Meeting provider could not remove recording (HTTP ${response.status})`);
     }
@@ -449,6 +452,11 @@ export class RecallMeetingProvider implements MeetingProvider {
       throw new Error("Meeting download origin is invalid");
     }
     const response = await (this.config.fetch ?? fetch)(url, { signal, redirect: "error" });
+    if (!response.ok) {
+      // The link never carries the account's key, so a refusal says nothing about that key.
+      cancelResponseBody(response);
+      throw new Error(`Meeting download returned HTTP ${response.status}`);
+    }
     return this.read(response, schema, signal, MAX_DOWNLOAD_BYTES);
   }
 

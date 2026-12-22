@@ -113,6 +113,31 @@ export class MeetingConnections {
     return { provider: this.adapter.open(key, row.region), disconnecting: row.disconnecting };
   }
 
+  /** Asks the provider about the key itself, since one refused request can be a passing fault. */
+  private async refuses(
+    row: Pick<Retirement, "keyCiphertext" | "region" | "spaceId" | "connectionId">,
+    signal: AbortSignal,
+  ) {
+    const key = await this.vault.load(row.keyCiphertext, {
+      recordId: this.recordId(row.spaceId, row.connectionId),
+      signal,
+    });
+    try {
+      await this.adapter.validate(key, row.region, signal);
+      return false;
+    } catch (error) {
+      return isMeetingKeyInvalid(error);
+    }
+  }
+
+  async keyRevoked(spaceId: string, connectionId: string, signal: AbortSignal) {
+    const row = await this.prisma.meetingConnection.findFirst({
+      where: { id: connectionId, spaceId },
+      select: { keyCiphertext: true, region: true },
+    });
+    return !row || this.refuses({ ...row, spaceId, connectionId }, signal);
+  }
+
   async saveRetirements(
     tx: Prisma.TransactionClient,
     sessions: Pick<
@@ -125,6 +150,7 @@ export class MeetingConnections {
       | "recordingId"
       | "closedAt"
       | "requestedAt"
+      | "expiresAt"
       | "status"
       | "error"
     >[],
@@ -159,7 +185,11 @@ export class MeetingConnections {
           externalId: checkParticipant ? row.externalId : null,
           recordingId: row.recordingId,
           findParticipant: checkParticipant && Boolean(row.requestedAt && !row.externalId),
-          expiresAt: new Date(Date.now() + RECORDING_GRACE_MS),
+          // A bot that may still be in the call needs its key until the meeting must be over.
+          expiresAt: new Date(
+            Math.max(Date.now(), checkParticipant ? row.expiresAt.getTime() : 0) +
+              RECORDING_GRACE_MS,
+          ),
         },
       ];
     });
@@ -170,13 +200,14 @@ export class MeetingConnections {
     });
   }
 
+  /** Returning lets the caller erase the key. Past the deadline this is the one last attempt. */
   async retireDeletedSession(row: Retirement, signal: AbortSignal) {
     const remaining = row.expiresAt.getTime() - Date.now();
-    if (remaining <= 0) return;
     if (row.provider !== this.adapter.describe().id) {
+      if (remaining <= 0) return;
       throw new RetryJobLaterError(Math.min(RETIRE_CHECK_MS, remaining), { held: true });
     }
-    const attemptSignal = deadlineSignal(remaining, signal);
+    const attemptSignal = remaining > 0 ? deadlineSignal(remaining, signal) : signal;
     try {
       const key = await this.vault.load(row.keyCiphertext, {
         recordId: this.recordId(row.spaceId, row.connectionId),
@@ -222,7 +253,7 @@ export class MeetingConnections {
         await provider.deleteRecording(recordingId, attemptSignal);
       }
     } catch (error) {
-      if (isMeetingKeyInvalid(error)) return;
+      if (isMeetingKeyInvalid(error) && (await this.refuses(row, attemptSignal))) return;
       const retryUntil = row.expiresAt.getTime() - Date.now();
       if (retryUntil <= 0) return;
       const delay = error instanceof RetryJobLaterError ? error.delayMs : RETIRE_CHECK_MS;

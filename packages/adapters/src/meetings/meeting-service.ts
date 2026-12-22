@@ -474,11 +474,8 @@ export class MeetingService {
           )
             return;
           const untilShutdown = row.expiresAt.getTime() + SHUTDOWN_GRACE - Date.now();
-          if (!row.closedAt && untilShutdown <= 0) {
-            await this.finishCustomerWork(row, "meeting_shutdown_unconfirmed");
-            return;
-          }
-          if (payload.action === "shutdown") {
+          const overdue = !row.closedAt && untilShutdown <= 0;
+          if (payload.action === "shutdown" && !overdue) {
             if (!row.closedAt) throw new RetryJobLaterError(untilShutdown, { held: true });
             return;
           }
@@ -489,17 +486,33 @@ export class MeetingService {
               row.provider,
               signal,
             );
-            if (!customer) return;
+            if (!customer) {
+              if (overdue) await this.finishCustomerWork(row, "meeting_shutdown_unconfirmed");
+              return;
+            }
             if (customer.disconnecting || payload.action === "retire") {
               await connections?.retire(row, customer.provider, signal);
               await this.deps.jobs.cancel(workKey(row.id, "shutdown"));
               await this.notify(row.spaceId);
               return;
             }
-            return await this.workSession(row, customer.provider, payload.action, signal);
+            if (!overdue)
+              return await this.workSession(row, customer.provider, payload.action, signal);
+            await this.closeOverdue(row, customer.provider, signal);
           } catch (error) {
-            if (!isMeetingKeyInvalid(error)) throw error;
-            await this.finishCustomerWork(row, "meeting_key_invalid");
+            const refused = isMeetingKeyInvalid(error);
+            if (refused && (await connections?.keyRevoked(row.spaceId, row.connectionId, signal))) {
+              await this.finishCustomerWork(row, "meeting_key_invalid");
+              return;
+            }
+            if (overdue) {
+              await this.finishCustomerWork(row, "meeting_shutdown_unconfirmed");
+              return;
+            }
+            // The key works, so this is retried like any other provider fault.
+            if (refused)
+              throw new Error("Meeting provider refused a working key", { cause: error });
+            throw error;
           }
         },
       ),
@@ -532,6 +545,18 @@ export class MeetingService {
     }
   }
 
+  /** The meeting may have ended while nothing could look, so ask once before giving up on it. */
+  private async closeOverdue(row: Session, provider: MeetingProvider, signal: AbortSignal) {
+    await this.reconcile(row, provider, signal);
+    const current = await this.deps.prisma.meetingSession.findUnique({
+      where: { id: row.id },
+      omit: { meetingUrl: false },
+    });
+    if (!current || current.closedAt) return;
+    await this.remove(current, provider, signal);
+    await this.finishCustomerWork(row, "meeting_shutdown_unconfirmed");
+  }
+
   private async finishCustomerWork(
     row: Session,
     error: "meeting_key_invalid" | "meeting_shutdown_unconfirmed",
@@ -544,7 +569,7 @@ export class MeetingService {
         where: { id: row.id, spaceId: row.spaceId, connectionId: row.connectionId },
         select: { status: true, closedAt: true },
       });
-      if (!current) return false;
+      if (!current || (error === "meeting_shutdown_unconfirmed" && current.closedAt)) return false;
       const { count } = await tx.meetingSession.updateMany({
         where: { id: row.id, spaceId: row.spaceId, connectionId: row.connectionId },
         data: {
@@ -616,6 +641,12 @@ export class MeetingService {
         !(error instanceof MeetingJoinRejected) ||
         (row.connectionId && isMeetingKeyInvalid(error))
       ) {
+        // A refused key created no bot, so a retry may send the request again.
+        if (error instanceof MeetingJoinRejected)
+          await prisma.meetingSession.updateMany({
+            where: { id: row.id, externalId: null, status: "joining" },
+            data: { requestedAt: null },
+          });
         throw error;
       }
       if (error.retryAfterMs === undefined) {
@@ -692,7 +723,7 @@ export class MeetingService {
 
   private async reconcile(row: Session, provider: MeetingProvider, signal: AbortSignal) {
     if (!row.externalId || ["ready", "ended"].includes(row.status)) return;
-    if (row.connectionId && row.status === "failed") return;
+    if (row.connectionId && row.status === "failed" && row.closedAt) return;
     if (!row.connectionId && row.status === "joined") return;
     const current = await provider.get(row.externalId, signal);
     if (!current) {
