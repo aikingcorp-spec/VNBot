@@ -269,6 +269,7 @@ x-app-environment: &app-environment # Runtime
   # Computers and cloud agents
   COMPUTER_SETTINGS_ENABLED:
   VNBOT_ACCOUNT_COMPUTERS_WITHOUT_DEFAULT:
+  VNBOT_HOSTED_PREPAID: ${VNBOT_HOSTED_PREPAID:-}
   # Pass presence only. Workers never receive the credentials used by the API.
   VNBOT_HOSTED_ACCOUNT_SERVICES: ${STRIPE_SECRET_KEY:+1}${SEPAY_API_KEY:+1}${BILLING_WEBHOOK_SIGNING_SECRET:+1}${RAKAZO_IDENTITY_EXCHANGE:+1}${RAKAZO_REMOTE_ACCESS:+1}
   SANDBOX_PROVIDER: docker
