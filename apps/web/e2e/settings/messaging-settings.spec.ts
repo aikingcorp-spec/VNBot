@@ -76,6 +76,8 @@ test("the owner can save, replace, and remove a messaging credential", async ({
   await page.goto("/app");
   await expect(page.locator("main").getByRole("button", { name: "Bot mới" })).toBeVisible();
   await captureScreenshot(page, testInfo, "app-without-bot-offers-one");
+  // The rows for apps this server has not set up are for its owner.
+  await useMachineOwner(page);
   await page.goto("/onboarding");
   await expect(page.getByTestId("bot-settings-trigger")).toBeVisible({ timeout: 20_000 });
   const appUrl = page.url();
@@ -129,6 +131,9 @@ test.afterEach(async ({ page }) => {
 test("messaging settings show linked chat apps, channels, connections, and team conversations", async ({
   page,
 }, testInfo) => {
+  await page.route("**/rpc/messaging/personal/list", (route) =>
+    route.fulfill({ json: { json: { available: false, connections: [] } } }),
+  );
   await page.route("**/rpc/messaging/installations/list", (route) =>
     route.fulfill({
       contentType: "application/json",
@@ -346,8 +351,9 @@ test("messaging settings show linked chat apps, channels, connections, and team 
   await expect(conversationSettings.getByText("GitHub")).toBeVisible();
   await captureScreenshot(page, testInfo, "messaging-team-conversation-settings");
   await settings.getByTestId("settings-nav-general").click();
-  await settings.getByTestId("ui-locale-select").click();
-  await page.getByRole("option", { name: "한국어", exact: true }).click();
+  // Korean is no longer offered to new people, but a saved choice still applies.
+  await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "ko"));
+  await page.reload();
   await expect(settings.getByTestId("settings-nav-messaging")).toHaveText("메시징");
   await settings.getByTestId("settings-nav-messaging").click();
 

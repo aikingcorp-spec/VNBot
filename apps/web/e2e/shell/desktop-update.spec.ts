@@ -4,6 +4,7 @@ import {
   completeOnboarding,
   openUserSettings,
   signup,
+  useMachineOwner,
 } from "../helpers/helpers";
 
 test("desktop update can be checked, deferred, and installed from settings", async ({
@@ -64,6 +65,7 @@ test("desktop update can be checked, deferred, and installed from settings", asy
   });
   await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "en"));
   const stamp = Date.now();
+  await useMachineOwner(page);
   await signup(page, `desktop-update-${stamp}@rakazo.test`, "password12", "Update Tester");
   await completeOnboarding(page);
   await expect(page.getByRole("complementary", { name: "Desktop update" })).toHaveCount(0);
@@ -157,6 +159,7 @@ test("a browser installation shows its update state without a desktop bridge", a
     return route.fulfill({ status: 403, json: { code: "FORBIDDEN" } });
   });
   const stamp = Date.now();
+  await useMachineOwner(page);
   await signup(page, `server-update-${stamp}@rakazo.test`, "password12", "Update Tester");
   await completeOnboarding(page);
   const settings = await openUserSettings(page, "updates");

@@ -281,6 +281,8 @@ async function prepareAccount(bench: Bench, sizes: number[]): Promise<Account> {
       headers: { origin: bench.webOrigin },
     });
     if (!response.ok()) throw new Error(`sign-up ${response.status()}: ${await response.text()}`);
+    // The app opens in Vietnamese unless a language was saved; the labels below are English.
+    await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "en"));
     await page.goto("/onboarding");
     const skip = page.getByRole("button", { name: "Skip", exact: true });
     const composer = page.getByRole("combobox", { name: "Message Chief" });
