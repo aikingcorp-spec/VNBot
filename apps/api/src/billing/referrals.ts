@@ -97,7 +97,7 @@ export function createReferrals(deps: {
       account: BillingAccount | null,
     ): Promise<Pick<BillingStatus, "referral" | "prepaidTrialInvite">> {
       if (!enabled || !isOwner) return { referral: null };
-      const trial = prepaid ? prepaidConfig()?.trial : undefined;
+      const { trial, creditCents } = (prepaid ? prepaidConfig() : undefined) ?? {};
       if (trial) {
         if (
           !account?.prepaid ||
@@ -110,7 +110,6 @@ export function createReferrals(deps: {
         const used = prepaidTrialReferralCount(account);
         const limit = trial.referralLimit ?? 1;
         const extraCents = trial.referralComputerAllowanceCents;
-        const creditCents = prepaidConfig()?.creditCents;
         const extraCredits =
           extraCents && creditCents ? wholeCredits(extraCents * 10_000, creditCents) : 0;
         return {
@@ -123,7 +122,8 @@ export function createReferrals(deps: {
             // Rounded down, so the invite never promises more than the allowance it adds.
             ...(extraCredits
               ? { extensionCredits: extraCredits }
-              : extraCents && {
+              : creditCents === undefined &&
+                extraCents && {
                   extensionComputerPercent:
                     Math.floor((100 * extraCents) / trial.computerAllowanceCents) || undefined,
                 }),

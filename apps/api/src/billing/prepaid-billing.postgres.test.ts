@@ -756,7 +756,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     }));
 
   const referralPhones = Array.from(
-    { length: 25 },
+    { length: 26 },
     (_, i) => `+849100007${String(i).padStart(2, "0")}`,
   );
 
@@ -878,6 +878,18 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         });
       },
       { referralComputerAllowanceCents: 8.5, creditCents: 0.17 },
+    ));
+
+  it("offers only extra trial time when the invite bonus is below one credit", () =>
+    withPricing(
+      async () => {
+        const owner = await createTenant("referral-fractional-credit");
+        const trial = await verifyTrial(owner.actor, referralPhones[25]!);
+        expect(trial.prepaidTrialInvite).toMatchObject({ extensionDays: 15 });
+        expect(trial.prepaidTrialInvite).not.toHaveProperty("extensionCredits");
+        expect(trial.prepaidTrialInvite).not.toHaveProperty("extensionComputerPercent");
+      },
+      { referralComputerAllowanceCents: 1, creditCents: 2 },
     ));
 
   it("defaults to one invite and adds only time with the old config", () =>
