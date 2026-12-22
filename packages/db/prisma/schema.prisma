@@ -913,6 +913,8 @@ model OrganizationModelConnection {
 
 model BillingAccount {
   trialExtendedAt DateTime?
+  /// Counts phone-verified extensions. trialExtendedAt records the separate legacy grant.
+  trialExtensionCount Int @default(0)
   storeAccountId      String?      @unique
   storePurchaseToken  String?      @unique
   storeCheckoutUntil  DateTime?

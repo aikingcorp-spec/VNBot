@@ -129,7 +129,11 @@ export async function sandboxAllowancePlan(
       ? billing?.cancelAtPeriodEnd
         ? 0
         : billing?.prepaid
-          ? (config?.trial.computerAllowanceCents ?? PREPAID_TRIAL_COMPUTER_CENTS)
+          ? (config?.trial.computerAllowanceCents ?? PREPAID_TRIAL_COMPUTER_CENTS) +
+            (config?.trial.referralComputerAllowanceCents
+              ? config.trial.referralComputerAllowanceCents *
+                (billing.trialExtensionCount + Number(billing.trialExtendedAt !== null))
+              : 0)
           : TRIAL_SANDBOX_ALLOWANCE_CENTS
       : tier
         ? config && (tier === "standard" || tier === "pro")
@@ -202,6 +206,8 @@ async function allowanceInputs(
             status: true,
             prepaid: true,
             trialEndsAt: true,
+            trialExtendedAt: true,
+            trialExtensionCount: true,
             cancelAtPeriodEnd: true,
             currentPeriodStartsAt: true,
             currentPeriodEndsAt: true,

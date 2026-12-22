@@ -3,9 +3,9 @@ import type { BillingProvider } from "@rakazo/adapter-kit";
 import type { BillingStatus } from "@rakazo/contracts";
 import { BYOK_TIERS } from "@rakazo/contracts";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
-import type { PrismaClient } from "@rakazo/db";
+import type { BillingAccount, Prisma, PrismaClient } from "@rakazo/db";
 import {
-  billingAccountForOrganization,
+  boundLockWaits,
   extendByokFreePeriod,
   FREE_MONTH_DAYS,
   hasBillingAccess,
@@ -51,6 +51,10 @@ export function createReferrals(deps: {
     }
   }
 
+  async function inviteUrl(organizationId: string) {
+    return `${deps.webOrigin}/sign-up?ref=${await codeFor(organizationId)}`;
+  }
+
   /** Saves the outcome once and returns the stored one, which a concurrent settle may have set. */
   async function decide(organizationId: string, outcome: Outcome, cardFingerprint: string | null) {
     const undecided = { organizationId, outcome: null };
@@ -86,20 +90,47 @@ export function createReferrals(deps: {
 
   return {
     enabled,
-    async status(organizationId: string, isOwner: boolean): Promise<BillingStatus["referral"]> {
-      if (!enabled || !isOwner) return null;
-      const [code, rewards] = await Promise.all([
-        codeFor(organizationId),
+    async status(
+      organizationId: string,
+      isOwner: boolean,
+      account: BillingAccount | null,
+      now: Date,
+    ): Promise<Pick<BillingStatus, "referral" | "prepaidTrialInvite">> {
+      if (!enabled || !isOwner) return { referral: null };
+      const trial = prepaid ? prepaidConfig()?.trial : undefined;
+      if (trial) {
+        if (
+          !account?.prepaid ||
+          account.status !== "trialing" ||
+          account.paidAt ||
+          !account.trialEndsAt ||
+          account.trialEndsAt > now
+        ) {
+          return { referral: null };
+        }
+        const extraCents = trial.referralComputerAllowanceCents;
+        return {
+          referral: null,
+          prepaidTrialInvite: {
+            url: await inviteUrl(organizationId),
+            extensionDays: trial.referralDays,
+            ...(extraCents && {
+              extensionComputerPercent:
+                100 *
+                (trial.referralComputerHours
+                  ? trial.referralComputerHours / trial.computerHours
+                  : extraCents / trial.computerAllowanceCents),
+            }),
+          },
+        };
+      }
+      const [url, rewards] = await Promise.all([
+        inviteUrl(organizationId),
         prisma.referral.count({
           where: { referrerOrganizationId: organizationId, rewardedAt: { not: null } },
         }),
       ]);
-      const extensionDays = prepaid ? prepaidConfig()?.trial.referralDays : undefined;
-      return {
-        ...(extensionDays && { extensionDays }),
-        url: `${deps.webOrigin}/sign-up?ref=${code}`,
-        rewards,
-      };
+      return { referral: { url, rewards } };
     },
 
     /** Whether the organization was invited and has not subscribed yet, so its trial is longer. */
@@ -112,66 +143,84 @@ export function createReferrals(deps: {
     /** Only before the organization's first subscription, so nobody claims after paying. */
     async claim(organizationId: string, code: string, userId: string) {
       if (!enabled) return;
-      const [referrer, account] = await Promise.all([
-        prisma.referralCode.findUnique({ where: { code } }),
-        billingAccountForOrganization(prisma, organizationId),
-      ]);
-      if (!referrer || referrer.organizationId === organizationId || account?.subscribedAt) return;
-      // The friend's longer trial is a gift between people, so a code from an organization the
-      // claiming owner also belongs to earns nothing. Teammates two companies share do not count.
-      const self = await prisma.member.count({
-        where: { organizationId: referrer.organizationId, userId },
+      const referrer = await prisma.referralCode.findUnique({ where: { code } });
+      if (!referrer || referrer.organizationId === organizationId) return;
+      await prisma.$transaction((tx) =>
+        runAsSystemInTransaction(
+          tx,
+          "record an invite before the friend's first trial",
+          async () => {
+            await boundLockWaits(tx);
+            // Phone verification holds the same user lock before granting the trial.
+            await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
+            const [account, self] = await Promise.all([
+              tx.billingAccount.findUnique({
+                where: { organizationId },
+                select: { subscribedAt: true },
+              }),
+              tx.member.count({ where: { organizationId: referrer.organizationId, userId } }),
+            ]);
+            if (account?.subscribedAt || self) return;
+            await tx.referral.createMany({
+              data: [{ organizationId, referrerOrganizationId: referrer.organizationId }],
+              skipDuplicates: true,
+            });
+          },
+        ),
+      );
+    },
+
+    /** Decides a prepaid invite as part of the friend's first successful phone trial. */
+    async rewardTrial(
+      tx: Prisma.TransactionClient,
+      organizationId: string,
+      userId: string,
+      now: Date,
+      scheduleEnd: (organizationId: string, endsAt: Date) => Promise<void>,
+    ): Promise<string | undefined> {
+      const days = prepaid ? prepaidConfig()?.trial.referralDays : undefined;
+      if (!days) return;
+      const [referral] = await tx.referral.updateManyAndReturn({
+        where: { organizationId, outcome: null },
+        data: { outcome: "declined" },
+        select: { referrerOrganizationId: true },
       });
-      if (self > 0) return;
-      const extensionDays = prepaid ? prepaidConfig()?.trial.referralDays : undefined;
-      if (extensionDays) {
-        const friend = await prisma.user.findUniqueOrThrow({
-          where: { id: userId },
-          select: { createdAt: true },
+      if (!referral) return;
+      const inviterId = referral.referrerOrganizationId;
+      await tx.$executeRaw`SAVEPOINT prepaid_referral`;
+      let rewarded: string | undefined;
+      try {
+        const end = new Date(+now + days * 86_400_000);
+        const extended = await tx.billingAccount.updateMany({
+          where: {
+            organizationId: inviterId,
+            organization: { members: { none: { userId } } },
+            prepaid: true,
+            status: "trialing",
+            paidAt: null,
+            trialEndsAt: { lte: now },
+          },
+          data: {
+            trialEndsAt: end,
+            currentPeriodEndsAt: end,
+            trialExtensionCount: { increment: 1 },
+          },
         });
-        await prisma.$transaction((tx) =>
-          runAsSystemInTransaction(
-            tx,
-            "extend expired prepaid trial for the inviting organization",
-            async () => {
-              const now = new Date();
-              const claimed = await tx.referral.createMany({
-                data: [
-                  {
-                    organizationId,
-                    referrerOrganizationId: referrer.organizationId,
-                    outcome: "declined",
-                  },
-                ],
-                skipDuplicates: true,
-              });
-              if (!claimed.count) return;
-              const end = new Date(+now + extensionDays * 86400000);
-              const extended = await tx.billingAccount.updateMany({
-                where: {
-                  organizationId: referrer.organizationId,
-                  prepaid: true,
-                  status: "trialing",
-                  paidAt: null,
-                  trialExtendedAt: null,
-                  trialEndsAt: { lte: friend.createdAt },
-                },
-                data: { trialExtendedAt: now, trialEndsAt: end, currentPeriodEndsAt: end },
-              });
-              if (extended.count)
-                await tx.referral.update({
-                  where: { organizationId },
-                  data: { outcome: "trial_extension", rewardedAt: now },
-                });
-            },
-          ),
-        );
-        return;
+        if (extended.count) {
+          await tx.referral.update({
+            where: { organizationId },
+            data: { outcome: "trial_extension", rewardedAt: now },
+          });
+          await scheduleEnd(inviterId, end);
+          rewarded = inviterId;
+        }
+      } catch (error) {
+        // Keep the friend's trial and the recorded decline if the reward fails.
+        await tx.$executeRaw`ROLLBACK TO SAVEPOINT prepaid_referral`;
+        getLogger().error("prepaid trial referral reward failed", error);
       }
-      await prisma.referral.createMany({
-        data: [{ organizationId, referrerOrganizationId: referrer.organizationId }],
-        skipDuplicates: true,
-      });
+      await tx.$executeRaw`RELEASE SAVEPOINT prepaid_referral`;
+      return rewarded;
     },
 
     /**

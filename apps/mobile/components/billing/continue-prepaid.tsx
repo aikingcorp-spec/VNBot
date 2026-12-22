@@ -1,7 +1,10 @@
+import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus } from "@rakazo/contracts";
 import { PREPAID_BOT_EXPORT_DETAIL } from "@rakazo/contracts";
+import { prepaidTrialInviteCopy } from "@rakazo/i18n/billing";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { useState } from "react";
-import { ActivityIndicator, Alert } from "react-native";
+import { ActivityIndicator, Alert, Share } from "react-native";
 import { openExternalUrl } from "../../lib/platform/open-url";
 import { rpcQuery, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
@@ -15,6 +18,9 @@ export function ContinuePrepaid({
   onPlans?: () => void;
   space?: string;
 }) {
+  const { i18n } = useLingui();
+  const invite = status.state === "canceled" ? status.prepaidTrialInvite : undefined;
+  const copy = invite && prepaidTrialInviteCopy(invite, i18n.locale);
   const [exporting, setExporting] = useState(false);
   const bots = useScreenQuery(rpcQuery("bots/list", undefined, space), { enabled: exporting });
   const save = useSave({
@@ -41,6 +47,15 @@ export function ContinuePrepaid({
         <SettingsRow
           title="Hạn giữ dữ liệu"
           value={new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}
+        />
+      )}
+      {invite && copy && (
+        <SettingsRow
+          title={copy.action}
+          detail={copy.detail}
+          onPress={() =>
+            void bestEffort("share a prepaid trial invite", Share.share({ message: invite.url }))
+          }
         />
       )}
       {onPlans && (

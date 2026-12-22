@@ -392,6 +392,7 @@ export function createBillingService(deps: {
     billingAccountFor,
     ownerUserId,
     trialDays,
+    rewardTrialReferral: referrals.rewardTrial,
     readStatus,
   });
 
@@ -686,7 +687,7 @@ export function createBillingService(deps: {
             limitCents: mediaLeft.limitMicros / 10_000,
           },
         }),
-        referral: await referrals.status(organizationId, isOwner),
+        ...(await referrals.status(organizationId, isOwner, account, now)),
         ...(prepaid ? { prepaid: true } : {}),
         ...(phoneTrialRequired ? { phoneTrialRequired: true } : {}),
       };

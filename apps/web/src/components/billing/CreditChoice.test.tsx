@@ -638,13 +638,17 @@ it("never shows a small positive price as free per day or fully discounted", asy
   container.remove();
 });
 
-it("offers the one-time invite link when the trial has expired", async () => {
+it("offers an invite when a trial round expires", async () => {
   const { container, root } = await renderChoice({
     prepaid: true,
     state: "canceled",
     trialEndsAt: "2026-01-01T00:00:00Z",
     creditPurchasesEnabled: false,
-    referral: { extensionDays: 15, rewards: 0, url: "https://example.test/sign-up?ref=test" },
+    prepaidTrialInvite: {
+      extensionDays: 15,
+      extensionComputerPercent: 25,
+      url: "https://example.test/sign-up?ref=test",
+    },
     byokTiers: [
       {
         tier: "standard",
@@ -655,7 +659,7 @@ it("offers the one-time invite link when the trial has expired", async () => {
       },
     ],
   });
-  expect(container.textContent).toContain("Mời bạn để nhận thêm 15 ngày");
+  expect(container.textContent).toContain("Invite a friend for 15 days of extra trial time");
   act(() => root.unmount());
   container.remove();
 });

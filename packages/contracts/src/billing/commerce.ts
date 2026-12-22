@@ -75,7 +75,12 @@ const paid = resources.extend({
   annualExtraDiscountPercent: z.number().int().min(0).max(99).optional(),
 });
 const PrepaidConfigSchema = z.object({
-  trial: resources.extend({ days: positive, referralDays: positive }),
+  trial: resources.extend({
+    days: positive,
+    referralDays: positive,
+    referralComputerAllowanceCents: positive.optional(),
+    referralComputerHours: positive.optional(),
+  }),
   standard: paid,
   pro: paid,
   vatRates: z

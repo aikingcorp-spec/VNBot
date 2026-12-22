@@ -1,6 +1,8 @@
+import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus } from "@rakazo/contracts";
 import { PREPAID_BOT_EXPORT_DETAIL } from "@rakazo/contracts";
 import { VNBOT_HELP } from "@rakazo/core";
+import { prepaidTrialInviteCopy } from "@rakazo/i18n/billing";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
@@ -17,7 +19,8 @@ export function ContinuePrepaid({
   onPlans: () => void;
 }) {
   const [inviting, setInviting] = useState(false);
-  const { referral } = status;
+  const { i18n } = useLingui();
+  const { prepaidTrialInvite } = status;
   const [exporting, setExporting] = useState(false);
   const queries = useSpaceQueries();
   const bots = useQuery({ ...queries.bots.list.queryOptions(), enabled: exporting });
@@ -43,21 +46,18 @@ export function ContinuePrepaid({
         <p>Hạn giữ dữ liệu: {new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}.</p>
       )}
       <div className="flex flex-wrap gap-3">
-        {status.state === "canceled" &&
-          status.trialEndsAt &&
-          referral?.extensionDays &&
-          !referral.rewards && (
-            <>
-              <Button variant="outline" onClick={() => setInviting(true)}>
-                Mời bạn để nhận thêm {referral.extensionDays} ngày
-              </Button>
-              {inviting && (
-                <Suspense>
-                  <InviteDialog referral={referral} onClose={() => setInviting(false)} />
-                </Suspense>
-              )}
-            </>
-          )}
+        {status.state === "canceled" && prepaidTrialInvite && (
+          <>
+            <Button variant="outline" onClick={() => setInviting(true)}>
+              {prepaidTrialInviteCopy(prepaidTrialInvite, i18n.locale).action}
+            </Button>
+            {inviting && (
+              <Suspense>
+                <InviteDialog referral={prepaidTrialInvite} onClose={() => setInviting(false)} />
+              </Suspense>
+            )}
+          </>
+        )}
         <Button onClick={onPlans}>Tiếp tục với VNBot Cloud</Button>
         <Button
           variant="outline"

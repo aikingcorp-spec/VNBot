@@ -215,7 +215,10 @@ export function SubscriptionGate({
     tabSpaceId.current = selectedSpaceId();
     setState((current) =>
       current.kind !== "loading" && current.status
-        ? { ...current, status: { ...current.status, referral: null } }
+        ? {
+            ...current,
+            status: { ...current.status, referral: null, prepaidTrialInvite: undefined },
+          }
         : current,
     );
     recheck(() => setState({ kind: "open" }));

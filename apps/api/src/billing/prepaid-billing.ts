@@ -32,6 +32,7 @@ import { ClientError, RetryAfterError } from "@rakazo/core";
 import type {
   BillingAccount,
   BillingOrder as DbBillingOrder,
+  Prisma,
   PrismaClient,
   RecordPrepaidTransferResult,
 } from "@rakazo/db";
@@ -67,6 +68,7 @@ import { withCheckoutLease } from "./checkout-lease.js";
 import { createDemoOrder, demoQuote } from "./demo-launch.js";
 import { schedulePlanExpiryReminder } from "./plan-start-emails.js";
 import { hasFoundingPlace, prepaidPricing } from "./prepaid-pricing.js";
+import type { createReferrals } from "./referrals.js";
 
 export interface PrepaidBillingMethods {
   createDemoOrder(
@@ -168,9 +170,24 @@ export function createPrepaidBilling(deps: {
   billingAccountFor: (actor: Actor, organizationId: string) => Promise<BillingAccount>;
   ownerUserId: (organizationId: string) => Promise<string | undefined>;
   trialDays: (organizationId: string) => Promise<number>;
+  rewardTrialReferral: ReturnType<typeof createReferrals>["rewardTrial"];
   readStatus: (actor: Actor) => Promise<BillingStatus>;
 }): PrepaidBillingHandlers {
   const { prisma, provider, prepaid } = deps;
+
+  async function scheduleTrialEnd(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    endsAt: Date,
+  ) {
+    await deps.jobs?.enqueueIn(
+      tx,
+      lifecycleEmailJob(
+        { kind: "plan-expiry", organizationId, trialEndsAt: endsAt.toISOString(), day: 0 },
+        endsAt,
+      ),
+    );
+  }
 
   async function invoiceOrganization(actor: Actor) {
     const org = await deps.organization(actor);
@@ -650,21 +667,11 @@ export function createPrepaidBilling(deps: {
           code: input.code,
           trialDays: days,
           standardMonthlyAmount,
-          scheduleEnd: deps.jobs
-            ? (tx, endsAt) =>
-                deps.jobs!.enqueueIn(
-                  tx,
-                  lifecycleEmailJob(
-                    {
-                      kind: "plan-expiry",
-                      organizationId,
-                      trialEndsAt: endsAt.toISOString(),
-                      day: 0,
-                    },
-                    endsAt,
-                  ),
-                )
-            : undefined,
+          scheduleEnd: (tx, endsAt) => scheduleTrialEnd(tx, organizationId, endsAt),
+          onTrialStarted: (tx, now) =>
+            deps.rewardTrialReferral(tx, organizationId, actor.userId, now, (inviterId, endsAt) =>
+              scheduleTrialEnd(tx, inviterId, endsAt),
+            ),
         });
       });
       if (!result.ok) {
@@ -684,6 +691,9 @@ export function createPrepaidBilling(deps: {
         }
       }
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
+      if (result.referrerOrganizationId) {
+        await publishOrganizationChange(prisma, deps.realtime, result.referrerOrganizationId);
+      }
       await schedulePlanExpiryReminder(
         { schedule: deps.scheduleLifecycleEmail, ownerUserId: deps.ownerUserId },
         organizationId,

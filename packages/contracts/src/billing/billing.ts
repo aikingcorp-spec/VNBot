@@ -313,14 +313,21 @@ export const BillingStatusSchema = z.object({
   media: z
     .object({ leftCents: z.number().int().nonnegative(), limitCents: z.number().int().positive() })
     .optional(),
-  /** Present once the organization has subscribed: its invite link and free months earned. */
+  /** Invite link and free months earned for subscription referrals. */
   referral: z
     .object({
-      extensionDays: z.number().int().positive().optional(),
       url: z.string().url(),
       rewards: z.number().int().nonnegative(),
     })
     .nullable()
+    .optional(),
+  /** Offered to the owner when their unpaid prepaid trial has ended. */
+  prepaidTrialInvite: z
+    .object({
+      url: z.string().url(),
+      extensionDays: z.number().int().positive(),
+      extensionComputerPercent: z.number().positive().optional(),
+    })
     .optional(),
   /** True when the deployment uses prepaid bank-transfer billing (no auto-renew). */
   prepaid: z.boolean().optional(),

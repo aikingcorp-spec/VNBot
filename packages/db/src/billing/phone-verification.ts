@@ -230,6 +230,7 @@ export type VerifyPhoneTrialResult =
       ok: true;
       phoneNumber: string;
       trialEndsAt: Date;
+      referrerOrganizationId?: string;
     }
   | {
       ok: false;
@@ -257,6 +258,7 @@ export async function verifyPhoneAndGrantTrial(
     trialDays: number;
     standardMonthlyAmount: number;
     scheduleEnd?: (tx: Prisma.TransactionClient, endsAt: Date) => Promise<void>;
+    onTrialStarted?: (tx: Prisma.TransactionClient, now: Date) => Promise<string | undefined>;
     now?: Date;
   },
 ): Promise<VerifyPhoneTrialResult> {
@@ -433,10 +435,12 @@ export async function verifyPhoneAndGrantTrial(
       await input.scheduleEnd?.(tx, trialEndsAt);
       await markOwnersTrialUsed(tx, { id: input.organizationId });
 
+      const referrerOrganizationId = await input.onTrialStarted?.(tx, now);
       return {
         ok: true as const,
         phoneNumber,
         trialEndsAt,
+        referrerOrganizationId,
       };
     }),
   );

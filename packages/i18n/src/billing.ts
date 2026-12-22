@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { plural } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import type { BillingStatus } from "@rakazo/contracts";
 import { planUsageMultiple } from "@rakazo/contracts";
 import { billingDate, formatMinorAmount, futureTimeUntilParts } from "@rakazo/core";
@@ -104,4 +104,35 @@ export function demoPlanStartLabel(startsAt: string | null | undefined): string 
   if (startsAt === undefined) return "Đơn mẫu chưa có thông tin về thời điểm áp dụng.";
   if (startsAt === null) return "Gói mẫu bắt đầu ngay khi xác nhận thanh toán mô phỏng.";
   return `Gói mẫu bắt đầu ngày ${new Date(startsAt).toLocaleDateString("vi-VN")}.`;
+}
+
+type TrialInvite = NonNullable<BillingStatus["prepaidTrialInvite"]>;
+
+export function prepaidTrialInviteCopy(invite: TrialInvite, locale: string) {
+  const vietnamese = locale.split("-")[0] === "vi";
+  const { extensionDays: days, extensionComputerPercent } = invite;
+  const extra = extensionComputerPercent
+    ? new Intl.NumberFormat(locale || "en", {
+        style: "percent",
+        maximumSignificantDigits: 3,
+      }).format(extensionComputerPercent / 100)
+    : null;
+  if (vietnamese) {
+    const benefit = extra
+      ? `thêm ${days} ngày dùng thử và ${extra} hạn mức máy Cloud ban đầu`
+      : `thêm ${days} ngày dùng thử`;
+    return {
+      title: "Mời bạn dùng VNBot",
+      action: `Mời bạn để nhận thêm ${days} ngày`,
+      detail: `Bạn nhận ${benefit} khi một người bạn dùng liên kết này và xác minh số điện thoại để bắt đầu dùng thử.`,
+    };
+  }
+  const duration = plural(days, { one: "# day", other: "# days" });
+  return {
+    title: t`Invite a friend to VNBot`,
+    action: t`Invite a friend for ${duration} of extra trial time`,
+    detail: extra
+      ? t`Get ${duration} of extra trial time and an additional ${extra} of the original Cloud computer allowance when a friend uses this link and verifies their phone number to start a trial.`
+      : t`Get ${duration} of extra trial time when a friend uses this link and verifies their phone number to start a trial.`,
+  };
 }
