@@ -93,14 +93,14 @@ export function ComputerSizeRow({
 
   const row = (
     <SettingsRow
-      title={t`Computer size`}
-      value={shown ? computerSizeLabel(shown) : sameAsYours}
+      title={setting.fixedByPlan ? t`Computers` : t`Computer size`}
+      value={setting.fixedByPlan ? undefined : shown ? computerSizeLabel(shown) : sameAsYours}
       detail={detail || undefined}
-      chevron={setting.canManage ? "down" : undefined}
+      chevron={setting.canManage && !setting.fixedByPlan ? "down" : undefined}
       disabled={resize.pending}
     />
   );
-  if (!setting.canManage) return row;
+  if (!setting.canManage || setting.fixedByPlan) return row;
   const options = computerSizeOptions(target.scope, setting.available).map((id) => ({
     id,
     title: id === SAME_AS_ACCOUNT_SIZE ? sameAsYours : computerSizeLabel(id),

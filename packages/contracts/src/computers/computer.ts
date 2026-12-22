@@ -205,6 +205,8 @@ export const ComputerSizeSettingSchema = z.object({
    */
   size: ComputerSizeSchema.nullable(),
   available: z.array(ComputerSizeSchema),
+  /** The plan sets the size, so there is nothing to choose. */
+  fixedByPlan: z.literal(true).optional(),
   canManage: z.boolean(),
   /** Only visible computers in the current Space. A team computer has no single bot name. */
   backupWarnings: z

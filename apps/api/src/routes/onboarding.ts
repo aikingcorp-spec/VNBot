@@ -66,7 +66,8 @@ export function onboardingRoutes(ctx: RouterContext) {
         getOnboardingChecklist(
           {
             prisma: deps.prisma,
-            billingEnabled: Boolean(deps.billing),
+            // The reward is model credit, so it only means something where credits can be spent.
+            billingEnabled: Boolean(deps.billing?.modelCreditsEnabled),
             analytics: deps.analytics,
           },
           context.actor,

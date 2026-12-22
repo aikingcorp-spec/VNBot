@@ -88,13 +88,17 @@ export function ComputerSizeRow({
   const shown = overPlan ?? (change.pending ? (change.input ?? null) : setting.size);
   const sameAsAccount = t`Same as yours`;
   // Beside the provider the account row needs no more; a Space's settings name the computer.
-  const label = scope === "account" ? t`Size` : t`Computer size`;
+  const label = setting.fixedByPlan
+    ? t`Computers`
+    : scope === "account"
+      ? t`Size`
+      : t`Computer size`;
 
   return (
     <SettingsRow
       label={<p>{label}</p>}
       control={
-        setting.canManage ? (
+        setting.fixedByPlan ? undefined : setting.canManage ? (
           <OptionSelect
             className="w-56 max-w-full"
             aria-label={label}

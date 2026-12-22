@@ -199,3 +199,23 @@ it("shows the measured backup size on the affected computer in settings", async 
   expect(host.textContent).toContain("Team");
   expect(host.textContent).toContain("Máy bot chưa được sao lưu (6,2 GiB / giới hạn 5 GiB).");
 });
+
+it("keeps a backup warning but offers no size when the plan sets it", async () => {
+  cloudComputers.size.get.mockResolvedValue({
+    ...account,
+    available: ["small"],
+    size: "small",
+    fixedByPlan: true,
+    backupWarnings: [
+      {
+        id: "computer-1",
+        name: "Example bot",
+        backupWarning: { reason: "bytes", limit: 5e9, size: 9e9 },
+      },
+    ],
+  });
+  await render(<CloudComputerSizes />);
+  await vi.waitFor(() => expect(host.textContent).toContain("Example bot"));
+  expect(host.querySelector("select")).toBeNull();
+  expect(host.textContent).not.toMatch(/small|large/i);
+});

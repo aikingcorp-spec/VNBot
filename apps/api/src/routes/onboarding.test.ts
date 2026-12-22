@@ -1,0 +1,61 @@
+import { RPCHandler } from "@orpc/server/fetch";
+import type { OnboardingChecklist } from "@rakazo/contracts";
+import { expect, it } from "vitest";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router-test-support.js";
+
+const none = async () => null;
+const prisma = {
+  user: { findUnique: async () => ({ createdAt: new Date() }) },
+  space: {
+    findUnique: async () => ({
+      isDefault: true,
+      createdByUserId: "user-a",
+      organizationId: "org-a",
+      organization: { billing: { status: "active", cancelAtPeriodEnd: false } },
+    }),
+  },
+  message: { findFirst: none },
+  connection: { findFirst: none },
+  capabilityInstall: { findFirst: none },
+  mcpServer: { findFirst: none },
+  messagingIdentity: { findFirst: none },
+  messagingInstallation: { findFirst: none },
+  routine: { findFirst: none },
+  bot: { count: async () => 0 },
+  modelCreditEntry: { findMany: async () => [] },
+};
+
+it.each([true, false])("promises credits only where they can be spent (%s)", async (enabled) => {
+  const handler = new RPCHandler(
+    createRouter({
+      billing: { modelCreditsEnabled: enabled },
+      prisma,
+      dataDir: "/tmp/onboarding-test",
+      env: { webOrigin: "http://example.test", screenProxySecret: "test-only" },
+      jobs: {},
+    } as unknown as RouterDeps),
+  );
+  const { response } = await handler.handle(
+    new Request("http://example.com/rpc/onboarding/checklist", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: {} }),
+    }),
+    {
+      prefix: "/rpc",
+      context: {
+        actor: {
+          spaceId: "space-a",
+          userId: "user-a",
+          email: "test@example.com",
+          isDeploymentOwner: false,
+        },
+      },
+    },
+  );
+  expect(response?.status).toBe(200);
+  const { json } = (await response?.json()) as { json: OnboardingChecklist };
+  expect(json.eligible).toBe(true);
+  expect(json.totalRewardCents > 0).toBe(enabled);
+});
