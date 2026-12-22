@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
+import { VNBOT_SUPPORT_URL } from "../../lib/vnbot-links";
 
 function retryAfterSeconds(error: Error | null) {
   const data = error && "data" in error && error.data;
@@ -135,8 +136,8 @@ export function PhoneTrialDialog({
             {reference ? (
               <span role="alert">
                 {vietnamese
-                  ? `Lượt dùng thử miễn phí ở đây đã hết. Bạn có thể chọn gói hoặc liên hệ hỗ trợ. Mã hỗ trợ: ${reference}.`
-                  : t`A free trial has already been used here. Choose a plan or contact support. Support reference: ${reference}.`}
+                  ? `Lượt dùng thử miễn phí ở đây đã hết. Mã hỗ trợ: ${reference}.`
+                  : t`A free trial has already been used here. Support reference: ${reference}.`}
               </span>
             ) : unavailable ? null : step === "phone" ? (
               <PhoneTrialTerms trialDays={trialDays} cloudPricing={cloudPricing} />
@@ -147,7 +148,13 @@ export function PhoneTrialDialog({
         </DialogHeader>
 
         {reference ? (
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              render={<a href={VNBOT_SUPPORT_URL} target="_blank" rel="noreferrer" />}
+            >
+              {vietnamese ? "Liên hệ hỗ trợ" : t`Contact support`}
+            </Button>
             <Button
               onClick={() => {
                 requestSave.reset();
