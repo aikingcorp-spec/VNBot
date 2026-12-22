@@ -1,6 +1,6 @@
 import { NativeVoice } from "../native-voice.js";
 import { emit, replaceCallState, ring, set, state, subscribe } from "./call-state";
-import { runActive, thenSay, watchCallThread } from "./call-thread-feed";
+import { runActive, watchCallThread } from "./call-thread-feed";
 import { delegateNativeTurn, nativePending, replyToNativeTurns } from "./native-turn";
 
 export {
@@ -45,7 +45,9 @@ import { rpc, selectedSpaceId } from "../query/rpc.js";
 import { errorText, runErrorSummary } from "../query/user-error";
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
-import type { StartCallOptions } from "./call-state.js";
+import { replyFinished, thenSay } from "./call-reply.js";
+import type { CallApproval, StartCallOptions } from "./call-state.js";
+import { latestCallReply, pendingApproval } from "./call-thread.js";
 import {
   dictation as composerDictation,
   callDictation as dictation,
@@ -637,6 +639,29 @@ function speakFarewell(payload: Record<string, unknown>) {
   void (afterReply ? speaker.queue(farewell, options) : speaker.speak(farewell, options));
 }
 
+export async function answerCallApproval(approval: CallApproval, answer: string) {
+  if (!identity || state?.approval !== approval) throw new Error(t`Could not submit this answer`);
+  const { botId } = state;
+  const { runId, messageId } = approval;
+  const { approvalEffectId } = approval.block;
+  const previous = { callId, approvalRunId, awaitingReply };
+  // The feed can deliver the reply before the tap returns, even before the caller speaks.
+  spokenMessageIds.add(messageId);
+  approvalRunId = runId;
+  awaitingReply = true;
+  const request = callThread.run((expectedThreadId) =>
+    rpc.threads.answer({ botId, expectedThreadId, runId, messageId, approvalEffectId, answer }),
+  );
+  try {
+    await request.finally(callSends.track(callId, request));
+  } catch (error) {
+    if (callId === previous.callId && approvalRunId === runId && awaitingReply) {
+      ({ approvalRunId, awaitingReply } = previous);
+    }
+    throw error;
+  }
+}
+
 function commit(next: ThreadSnapshot | null) {
   if (!next) return null;
   callThread.recordThreadId(next.threadId);
@@ -654,6 +679,12 @@ function commit(next: ThreadSnapshot | null) {
     else finishedRunIds.add(run.id);
   }
   thread = next;
+  const approval = pendingApproval(next, identity);
+  if (
+    state?.approval?.block !== approval?.block ||
+    state?.approval?.messageId !== approval?.messageId
+  )
+    set({ approval });
   reactToThread();
   return next;
 }
@@ -779,7 +810,7 @@ async function handleTranscript(text: string) {
     approvalRunId = turn.runId;
     awaitingReply = true;
     if (closing) ending.callerSaidGoodbye(false);
-    set({ heard: "", caption: t`Approve or deny it on screen.` });
+    set({ heard: "", caption: state.approval ? "" : t`Approve or deny it on screen.` });
     void listen();
     return;
   }
@@ -850,7 +881,7 @@ function reactToThread() {
   if (!state || liveMode || state.phase === "ringing" || openingPending) return;
   if (native) {
     native.mute(state.muted || Boolean(pendingCallSecretAsk(thread)));
-    replyToNativeTurns(native, thread, finishedRunIds, replyFinished);
+    replyToNativeTurns(native, thread, finishedRunIds, (message) => replyFinished(thread, message));
     return;
   }
   // The bot already said goodbye: neither its marker nor the work it files after it is spoken.
@@ -864,21 +895,10 @@ function reactToThread() {
   // A turn sent back to listening mid-flight must not drop the reply it is waiting for.
   if (state.phase === "listening" && !awaitingReply) return;
   const { botId } = state;
-  const messages = thread?.messages ?? [];
-  // Only what the bot wrote after the caller's latest turn answers it. A run that stopped on a
-  // card keeps its live progress message after the card; that is not a reply.
-  const turnIndex = messages.findLastIndex((message) => message.role === "user");
   const replyRunId = approvalRunId ?? awaitedRunId;
-  speakAsWritten(replyRunId, messages);
-  const lastBot = messages
-    .slice(turnIndex + 1)
-    .findLast(
-      (message) =>
-        message.role === "bot" &&
-        !(message.id.startsWith("progress:") && replyFinished(message)) &&
-        (!replyRunId || message.runId === replyRunId),
-    );
-  if (lastBot && !spokenMessageIds.has(lastBot.id) && replyFinished(lastBot)) {
+  speakAsWritten(replyRunId, thread?.messages ?? []);
+  const lastBot = latestCallReply(thread, replyRunId);
+  if (lastBot && !spokenMessageIds.has(lastBot.id) && replyFinished(thread, lastBot)) {
     const text = speechFromBlocks(lastBot.blocks);
     const ask = lastBot.blocks.find((block) => block.kind === "ask" && block.status !== "answered");
     const secretAsk = ask && isSecretAskBlock(ask);
@@ -983,15 +1003,4 @@ function replyStillWritten() {
 
 function runWorking(runId: string) {
   return !finishedRunIds.has(runId) && isRunWorking(callRunStatus(thread, runId));
-}
-
-/**
- * A reply is only whole once its own run stopped. Speaking a message the run is
- * still streaming clips it, and later updates of the same id never get a turn.
- */
-function replyFinished(message: ThreadMessage) {
-  const run = thread?.activeRuns?.find((run) => run.id === message.runId) ?? thread?.run;
-  if (!run) return true;
-  if (message.runId && message.runId !== run.id) return true;
-  return !isRunWorking(run.status);
 }

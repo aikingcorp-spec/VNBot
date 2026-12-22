@@ -15,6 +15,7 @@ import type { RakazoDesktop } from "../../lib/platform/desktop";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 
+import { useEventListener } from "../../lib/use-event-listener";
 import { keyLabels, POINT_SETTINGS_KEY, PointShortcut } from "./PointShortcut";
 
 function luaString(text: string) {
@@ -73,10 +74,7 @@ function LiveSetup({ open }: { open: NonNullable<SetupProps["onSectionChange"]> 
         ) : needsVoice ? (
           <Trans>Choose a voice provider that supports live calls.</Trans>
         ) : (
-          <Trans>
-            First ask your bot to read the app in a private chat. Then pick one control and choose
-            Live.
-          </Trans>
+          <Trans>Start Live from the VNBot menu or use your shortcut.</Trans>
         )
       }
       control={
@@ -106,7 +104,28 @@ function DesktopPointAskSettings({
   const { t } = useLingui();
   const queryClient = useQueryClient();
 
-  const { data: saved } = useQuery({ queryKey: POINT_SETTINGS_KEY, queryFn: () => bridge.get() });
+  const { data: saved, refetch } = useQuery({
+    queryKey: POINT_SETTINGS_KEY,
+    queryFn: () => bridge.get(),
+    refetchOnMount: "always",
+  });
+  useEventListener(apple ? window : null, "focus", () => void refetch());
+  const permission = useSave({
+    save: async (kind: "accessibility" | "screen") => {
+      const next = await bridge.setup?.(kind);
+      if (!next) throw new Error("Permission setup unavailable");
+    },
+    onFailed: () => toast.error(t`Couldn’t open System Settings.`),
+  });
+  const forget = useSave({
+    save: async () => {
+      const next = await bridge.setup?.("forgetLive");
+      if (!next) throw new Error("Live approval unavailable");
+      return next;
+    },
+    onSaved: (next) => queryClient.setQueryData(POINT_SETTINGS_KEY, next),
+    onFailed: () => toast.error(t`Couldn’t forget Live approval.`),
+  });
   const change = useSave({
     save: async (prefs: RakazoDesktopPointAskPrefs) => {
       const next = await bridge.set(prefs);
@@ -119,8 +138,8 @@ function DesktopPointAskSettings({
   if (!saved) return null;
   const shown = change.pending && change.input ? { ...saved, ...change.input } : saved;
   const save = (patch: Partial<RakazoDesktopPointAskPrefs>) => {
-    const { shortcut, accelerator, tray } = { ...shown, ...patch };
-    change.run({ shortcut, accelerator, tray });
+    const { shortcut, accelerator, tray, liveShortcut, localSpeech } = { ...shown, ...patch };
+    change.run({ shortcut, accelerator, tray, liveShortcut, localSpeech });
   };
   const keys = keyLabels(shown.accelerator, apple);
 
@@ -169,7 +188,87 @@ function DesktopPointAskSettings({
           }
         />
       )}
-      {children}
+      {saved.liveAvailable !== false && children}
+      {children && saved.liveAvailable && shown.shortcut && (
+        <SettingsSwitchRow
+          label={<Trans>Start Live with this shortcut</Trans>}
+          checked={!!shown.liveShortcut}
+          disabled={change.pending}
+          onCheckedChange={(liveShortcut) => save({ liveShortcut })}
+        />
+      )}
+      {children && saved.liveAvailable && saved.localSpeech !== undefined && (
+        <SettingsSwitchRow
+          label={<Trans>Transcribe Live commands on this Mac</Trans>}
+          description={
+            <Trans>
+              When enabled, audio stays on this Mac. Your voice provider receives text and screen
+              context.
+            </Trans>
+          }
+          checked={!!shown.localSpeech}
+          disabled={change.pending}
+          onCheckedChange={(localSpeech) => save({ localSpeech })}
+        />
+      )}
+      {children && saved.liveAvailable && saved.liveRemembered && (
+        <SettingsRow
+          label={<Trans>Live approval on this device</Trans>}
+          description={<Trans>Forget to stop Live and ask again next time.</Trans>}
+          control={
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={forget.pending}
+              onClick={() => forget.run(undefined)}
+            >
+              <Trans>Forget</Trans>
+            </Button>
+          }
+        />
+      )}
+      {children &&
+        saved.liveAvailable &&
+        saved.permissions &&
+        bridge.setup &&
+        (["accessibility", "screen"] as const).map((kind) =>
+          saved.permissions?.[kind] ? null : (
+            <SettingsRow
+              key={kind}
+              label={
+                kind === "accessibility" ? (
+                  <Trans>Accessibility</Trans>
+                ) : (
+                  <Trans>Screen Recording</Trans>
+                )
+              }
+              description={
+                kind === "accessibility" ? (
+                  <Trans>Allow clicks and typing.</Trans>
+                ) : (
+                  <Trans>
+                    Allow Live to see your screen. Restart the app after granting access.
+                  </Trans>
+                )
+              }
+              control={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={permission.pending}
+                  onClick={() => permission.run(kind)}
+                >
+                  {kind === "accessibility" ? (
+                    <Trans>Open Accessibility</Trans>
+                  ) : (
+                    <Trans>Open Screen Recording</Trans>
+                  )}
+                </Button>
+              }
+            />
+          ),
+        )}
+
       {saved.command ? (
         <SettingsRow
           label={<Trans>Bind it in your desktop</Trans>}

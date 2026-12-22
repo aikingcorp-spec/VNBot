@@ -152,9 +152,13 @@ export function PointAskLayout({
     }
   });
 
+  // The first render precedes the desktop session and can have an empty bot roster.
+  if (state.phase === "picking") return null;
+
   if (composing) {
     const vi = i18n.locale === "vi";
     function liveHint() {
+      if (state.startLive) return pointAsk.live && state.liveDeviceId && owner ? null : true;
       if (!active || state.botId !== active.id)
         return vi ? "Chọn bot để gọi Live." : "Select a bot for Live.";
       if (pointAsk.liveBlock === "disabled")
@@ -195,33 +199,56 @@ export function PointAskLayout({
             "point-muted",
           )}
         >
-          {bots.length ? (
+          {state.startLive || bots.length ? (
             <div className="flex items-center">
-              <div className="point-composer min-w-0 flex-1">{composer}</div>
-              {state.phase === "composing" && !hint && active && state.liveDeviceId ? (
+              {!state.startLive && <div className="point-composer min-w-0 flex-1">{composer}</div>}
+              {state.phase === "composing" &&
+              !state.liveBlocked &&
+              !hint &&
+              (state.startLive || active) &&
+              state.liveDeviceId ? (
                 <PointLive
                   key={JSON.stringify([
                     state.session,
-                    active.id,
+                    state.botId,
                     state.liveDeviceId,
                     picked,
                     pointAsk.pointCredentialId,
                     pointAsk.owner,
                   ])}
                   pointCredentialId={pointAsk.pointCredentialId}
+                  autoStart={state.startLive}
+                  localSpeech={state.localSpeech}
                   alternateApp={state.liveAlternate}
-                  shareWindow={(enabled) => bridge.shareWindow?.(state.session, enabled)}
+                  shareWindow={(enabled, consent) =>
+                    consent
+                      ? bridge.shareWindow?.(state.session, enabled, consent)
+                      : bridge.shareWindow?.(state.session, enabled)
+                  }
                   onHighlight={(label, window) =>
                     void bridge.highlight?.(state.session, label, window)
                   }
-                  selection={liveSelection(state.sources[0]!)}
-                  targetApp={state.liveApp ?? state.sources[0]!.source.app}
-                  app={state.sources[0]!.source.app}
+                  selection={state.sources[0] ? liveSelection(state.sources[0]) : undefined}
+                  targetApp={state.liveApp ?? state.sources[0]?.source.app ?? ""}
+                  app={state.sources[0]?.source.app ?? ""}
                   deviceId={state.liveDeviceId}
-                  botId={active.id}
+                  botId={state.startLive ? undefined : active?.id}
                   close={close}
                 />
-              ) : state.phase === "composing" ? (
+              ) : state.startLive ? (
+                <div className="flex w-full items-center gap-2 py-2 ps-4 pe-2 text-body-sm">
+                  <span className="flex-1">
+                    {!state.liveDeviceId
+                      ? t`Enable computer access in Computer settings.`
+                      : !pointAsk.live
+                        ? t`Check that live calls are ready in Voice settings.`
+                        : t`Connecting…`}
+                  </span>
+                  <Button variant="ghost" size="icon" aria-label={t`Close`} onClick={close}>
+                    <X />
+                  </Button>
+                </div>
+              ) : state.phase === "composing" && !state.liveBlocked ? (
                 <Button
                   className="me-2 rounded-full"
                   variant="secondary"

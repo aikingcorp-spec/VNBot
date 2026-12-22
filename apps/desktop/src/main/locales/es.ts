@@ -381,4 +381,19 @@ export const ES_MESSAGES: Record<string, string> = {
     "¿Instalar Google Antigravity CLI si hace falta e iniciar sesión en este ordenador?",
   "Bots on this server may use your Google account and quota.":
     "Los bots de este servidor pueden usar tu cuenta de Google y tu cuota.",
+  "your voice provider": "tu proveedor de voz",
+  "Allow {provider} to control apps when you start Live?":
+    "¿Permitir que {provider} controle aplicaciones al iniciar el control en vivo?",
+  "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
+    "{provider} recibe tus comandos como texto y puede leer el contenido de las aplicaciones, controlarlas y ver imágenes de sus ventanas. El audio se queda en esta Mac a menos que desactives la transcripción local. Puedes revocar este permiso en la configuración de Control en vivo.",
+  "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
+    "{provider} recibe tu audio y puede leer el contenido de las aplicaciones que le pidas al control en vivo que abra, controlarlas y ver imágenes de sus ventanas. Puedes revocar este permiso en la configuración de Control en vivo.",
+  "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
+    "El control en vivo empieza en {app} y puede cambiar de aplicación. {provider} recibe tu audio, el texto de las ventanas e imágenes de las ventanas de las aplicaciones. Esto también se aplica a las futuras sesiones de control en vivo en este dispositivo. Puedes revocar este permiso en la configuración de Control en vivo.",
+  "Allow and start Live": "Permitir e iniciar el control en vivo",
+  "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":
+    "¿Permitir que tu proveedor de voz lea y controle las aplicaciones a las que cambies en esta sesión, empezando por {app}?",
+  "Live control": "Control en vivo",
+  "Click the app you want to control by voice.":
+    "Haz clic en la aplicación que quieras controlar con la voz.",
 };

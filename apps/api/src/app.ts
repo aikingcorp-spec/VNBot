@@ -1392,7 +1392,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       databaseProbe(prisma),
     ),
   );
-  const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, botUserDevices);
+  const phoneHandlers = phoneCalls.serve(
+    app,
+    deviceUpgrade,
+    watch.callActor,
+    hostedCentralPortal ? undefined : botUserDevices,
+  );
   app.use("*", logRouteMiss);
 
   let stopped: Promise<void> | undefined;
