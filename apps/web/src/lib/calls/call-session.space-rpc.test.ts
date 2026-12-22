@@ -4,14 +4,8 @@ import type * as CoreModule from "@rakazo/core";
 import { runThreadSubscription } from "@rakazo/core";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  answerCallApproval,
-  endCall,
-  forgetSignedInUser,
-  getSnapshot,
-  startCall,
-  syncCallIdentity,
-} from "./call-session";
+import type { NativeVoice } from "../native-voice.js";
+import { endCall, forgetSignedInUser, startCall } from "./call-session";
 import { callDictation } from "./dictation.js";
 import { startLiveVoiceSession } from "./live-voice-client.js";
 import { speaker } from "./tts.js";
@@ -47,6 +41,21 @@ vi.mock("./tts.js", () => ({
     isSpeaking: vi.fn(() => false),
     subscribe: vi.fn(() => () => undefined),
     state: { status: "idle" },
+  },
+}));
+
+type NativeVoiceHooks = ConstructorParameters<typeof NativeVoice>[0];
+const nativeVoiceHooks = vi.fn<(hooks: NativeVoiceHooks) => void>();
+
+vi.mock("../native-voice.js", () => ({
+  NativeVoice: class {
+    constructor(hooks: NativeVoiceHooks) {
+      nativeVoiceHooks(hooks);
+    }
+    start = vi.fn(async () => undefined);
+    close = vi.fn();
+    mute = vi.fn();
+    reply = vi.fn();
   },
 }));
 
@@ -86,6 +95,7 @@ function stubRpcFetch(overrides: Partial<Record<string, () => Promise<Response> 
           "threads/followUp": { runId: "run-2", taskId: "task-2" },
           "threads/answer": { ok: true },
           "threads/endCall": { ok: true },
+          "voice/realtime/connect": { answer: "fixture-answer" },
         }[procedure],
       });
     }),
@@ -233,40 +243,24 @@ it.each([
   );
 });
 
-it("answers an approval card in the call's Space after another tab switches", async () => {
-  syncCallIdentity("user-1");
-  currentSnapshot = {
-    ...baseSnapshot,
-    run: { id: "run-1", status: "waiting_input", userId: "user-1" },
-    messages: [
-      {
-        id: "msg-1",
-        role: "bot",
-        runId: "run-1",
-        createdAt: "2026-12-19T00:00:00.000Z",
-        blocks: [
-          {
-            kind: "ask",
-            text: "Request example.test?",
-            approvalEffectId: "effect-1",
-            status: "pending",
-            actions: [
-              { id: "allow", label: "Allow once" },
-              { id: "deny", label: "Deny" },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-  startCall({ botId: "bot", botName: "Ada", transcribe: false, spaceId: "space-x" });
-  await flush();
+it("keeps native voice and its delegated chat turns in the same Space", async () => {
+  startCall({
+    botId: "bot",
+    botName: "Ada",
+    realtime: { credentialId: "fixture-credential" },
+    spaceId: "space-x",
+  });
+  const [hooks] = nativeVoiceHooks.mock.lastCall!;
   localStorage.setItem("rakazo:space-id", "space-y");
-  await vi.mocked(runThreadSubscription).mock.calls.at(-1)![0].loadInitial();
-  const approval = getSnapshot()?.approval;
-  expect(approval).toBeDefined();
-  await answerCallApproval(approval!, "deny");
-  expect(sent).toContainEqual(["threads/answer", "space-x"]);
+
+  await expect(hooks.connect("fixture-offer", new AbortController().signal)).resolves.toBe(
+    "fixture-answer",
+  );
+  await hooks.delegate("delegate-1", "Summarize today's notes");
+
+  expect(sent).toContainEqual(["voice/realtime/connect", "space-x"]);
+  expect(sent).toContainEqual(["threads/send", "space-x"]);
+  expect(sent.every(([, spaceId]) => spaceId === "space-x")).toBe(true);
 });
 
 it.each([
