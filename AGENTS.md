@@ -11,15 +11,20 @@ VNBot is one product across web, desktop, mobile and self-host, built on an upst
 
 ## Checks
 
-- One test file: `pnpm exec vitest run <path>` from the repository root (a package-level run skips the root config).
-- `*.postgres.test.ts` need a disposable PostgreSQL with migrations applied; without one they skip, which is not a pass.
-- Before pushing: `pnpm exec biome check <files>`, `pnpm checks`, and typecheck for the packages you changed.
-- Leave the full Playwright suites to CI. For a UI change, look at the real screen in light and dark, desktop and phone width.
-- Report what you ran and what it printed. Say plainly what you did not verify.
+CI is where checks run. Several agents share one development machine, and suites running there at once starve each other and the services on it.
+
+- On the machine, run only the test files for the behavior you are changing, once per change that needs it: `pnpm exec vitest run --maxWorkers=1 <file>...` from the repository root (a package-level run skips the root config). Format only the files you touched: `pnpm exec biome check --write <files>`.
+- Never run these there: `pnpm check`, `pnpm checks`, `pnpm lint`, `pnpm test`, `pnpm build`, a whole package's or folder's tests, or Playwright suites. They belong to CI.
+- Finish the work, push once, open a draft pull request and end your turn. Do not repeat locally what CI is running, and do not poll it. Fix everything a run reports in one push.
+- Pull request CI runs only part of the browser suite. For a visible or risky change, run the full one on your branch: `gh workflow run nightly-verification.yml --ref <branch>`.
+- Reproduce a CI failure on the machine only when its log is not enough, and then only that test.
+- `*.postgres.test.ts` need a disposable PostgreSQL with migrations applied; without one they skip, which is not a pass. Leave them to CI unless you are changing one.
+- Green CI is not a finished review. For a UI change, look at the real screen in light and dark, desktop and phone width.
+- Say what ran, where, and what it printed. Say plainly what you did not verify.
 
 ## Conventions
 
-`pnpm checks` enforces most conventions and names the primitive to use. These it cannot fully see:
+The repository checks in CI enforce most conventions and name the primitive to use. These it cannot fully see:
 
 - Migrations run while the previous release still serves traffic. Add first, backfill, and drop later in a migration whose first line is `-- deferred`.
 - Clients read once and re-read on a signal from `notifications.subscribe`; the server starts work directly after commit and keeps a queue job only as the backup.
