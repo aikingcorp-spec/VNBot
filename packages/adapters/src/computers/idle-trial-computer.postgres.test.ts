@@ -1,17 +1,26 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createAdapterContext, machineCleanupJobKey } from "@rakazo/adapter-kit";
 import type { Prisma, ThreadEvents } from "@rakazo/db";
-import { asSystem, createDb, provisionMessagingIdentity, runAsTenant } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  LocalKeyProvider,
+  provisionMessagingIdentity,
+  runAsTenant,
+} from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { emulatedInstabox } from "../providers/computer/instabox/instabox-sandbox.test-support.js";
 import { createBackgroundJobHandlers } from "../runs/wakeups/background-job-handlers.js";
 import { GraphileJobPublisher, migrateJobQueue } from "../runs/wakeups/wakeup.js";
 import { LocalAgentHomeStore } from "../storage/home.js";
+import { ObjectAgentHomeStore, PrismaAgentHomeRecords } from "../storage/home-object-store.js";
+import { MemoryObjectStorage } from "../storage/object-storage.test-support.js";
 import { sleepComputerIfIdle } from "./computer-idle.js";
 import { provisionComputer } from "./computer-lifecycle.js";
+import { performComputerUpdate, queueComputerUpdate } from "./computer-update.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
 import { machineCleanupRecords } from "./machine-cleanup.js";
 import { toComputerRef } from "./screens/computer-support.js";
@@ -77,7 +86,9 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
 
   beforeAll(async () => {
     await migrateJobQueue(process.env.DATABASE_MIGRATION_URL ?? url!);
-    db = createDb(url!);
+    db = createDb(url!, {
+      keyProvider: new LocalKeyProvider([{ id: "trial-test", key: randomBytes(32) }]),
+    });
     prisma = asSystem(db.prisma);
     jobs = new GraphileJobPublisher(db.pool, db.prisma);
     identity = await provisionMessagingIdentity(prisma, { provider: "email", address });
@@ -253,5 +264,61 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     vi.spyOn(sandbox, "isStopped").mockResolvedValueOnce(checkedStopped);
     await assertKept();
     expect(await sandbox.isRunning(ref, context())).toBe(true);
+  });
+
+  it("preserves an ordinary file written by the resumed guest after the saved revision is verified", async () => {
+    const storage = new MemoryObjectStorage();
+    const records = new PrismaAgentHomeRecords(db.prisma, db.contentKeys);
+    const reader = new ObjectAgentHomeStore(path.join(dataDir, "other-host"), storage, records);
+    home = new ObjectAgentHomeStore(dataDir, storage, records);
+    const stopped = await row();
+    const queued = await tenant(() => queueComputerUpdate(deps(), computerId, identity.botId));
+    const maintenance = createAdapterContext(identity, identity.botId, queued.id);
+    const lateFile = { path: "guest-notes.txt", content: new Uint8Array([19, 21]) };
+    const destroy = sandbox.destroy.bind(sandbox);
+    try {
+      expect((await row()).maintenanceId).toBe(queued.id);
+      const resumed = await sandbox.provision(
+        {
+          botId: stopped.homeKey,
+          homePath: home.pathFor(stopped.homeKey),
+          providerKind: stopped.kind,
+          providerRef: oldRef,
+          resumeOnly: true,
+        },
+        maintenance,
+      );
+      expect(resumed.providerRef).toBe(oldRef);
+      vi.spyOn(sandbox, "destroy").mockImplementationOnce(async (ref, ctx) => {
+        const saving = await row();
+        expect(saving).toMatchObject({
+          maintenanceId: queued.id,
+          providerRef: oldRef,
+          state: "suspending",
+        });
+        expect(saving.homeRevision).not.toBe(stopped.homeRevision);
+        expect(await reader.hasSavedRevision(saving.homeKey, saving.homeRevision)).toBe(true);
+        const guest = emulator.computers.get(oldRef)!;
+        expect(guest.state).toBe("running");
+        // A resumed guest process writes to its own disk without going through an app admission.
+        guest.files.set(`/home/user/rakazo-home/${lateFile.path}`, {
+          content: lateFile.content,
+          mode: 0o644,
+        });
+        return destroy(ref, ctx);
+      });
+      await tenant(() => performComputerUpdate(deps(), queued.id));
+      expect(await row()).toMatchObject({ maintenanceId: null, providerRef: expect.any(String) });
+      expect(emulator.computers.has(oldRef)).toBe(false);
+      home = reader;
+      const replacement = toComputerRef(await row());
+      expect(replacement.providerRef).not.toBe(oldRef);
+      expect(await sandbox.readFile(replacement, file.path, context())).toEqual(file.content);
+      expect(await sandbox.listFiles(replacement, ".", context())).toContainEqual(
+        expect.objectContaining({ path: lateFile.path }),
+      );
+    } finally {
+      await jobs.cancel(`computer.update:${queued.id}`);
+    }
   });
 });
