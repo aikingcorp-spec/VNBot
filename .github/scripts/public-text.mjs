@@ -11,24 +11,27 @@ export function namesAnotherProject(texts) {
     .map(([label]) => label);
 }
 
-function read(path) {
-  const pages = execFileSync("gh", ["api", "--paginate", "--slurp", path], {
+/** Every page of an API listing, one JSON value per line of `jq` output. */
+function read(path, jq) {
+  const lines = execFileSync("gh", ["api", "--paginate", path, "--jq", jq], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
-  return JSON.parse(pages).flat();
+  return lines
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Usage: public-text.mjs <owner/repo> <number>. Read live, so a corrected title passes on a re-run.
   const pull = `repos/${process.argv[2]}/pulls/${process.argv[3]}`;
-  const [{ title, body, head }] = read(pull);
-  const commits = read(`${pull}/commits`).map(({ sha, commit }) => [
-    `commit ${sha.slice(0, 9)}`,
-    commit.message,
-  ]);
+  const [{ title, body, branch }] = read(pull, "{title, body, branch: .head.ref} | tojson");
+  const commits = read(`${pull}/commits`, ".[] | {sha, message: .commit.message} | tojson").map(
+    ({ sha, message }) => [`commit ${sha.slice(0, 9)}`, message],
+  );
   const found = namesAnotherProject({
-    "the branch name": head.ref,
+    "the branch name": branch,
     "the title": title,
     "the description": body,
     ...Object.fromEntries(commits),
