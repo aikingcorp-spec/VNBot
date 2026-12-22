@@ -42,7 +42,6 @@ import { rpc, selectedSpaceId } from "../../lib/query/rpc";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { setRemoteEdition, useRemoteEdition } from "../../lib/remote-edition";
 import { useOrganizations } from "../../lib/spaces/organizations";
-import { useEventListener } from "../../lib/use-event-listener";
 import { ModelSettingsOverlay } from "../model-settings/ModelSettingsOverlay";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import type { SettingsSection } from "../shell/shell-overlay-url";
@@ -153,11 +152,11 @@ export function SettingsOverlay({
   /** Pinned to the space this window shows; billing acts on it. */
   shellRpc: RpcClient;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const panelRef = useRef<HTMLDivElement>(null);
-  // State, not a ref: the overflow watcher must follow the nav when it remounts.
-  const [nav, setNav] = useState<HTMLElement | null>(null);
-  const [navOverflow, setNavOverflow] = useState({ previous: false, next: false });
+  const navRef = useRef<HTMLElement>(null);
+  // Phones show the section list and one section in turn; wider windows show both.
+  const [listOpen, setListOpen] = useState(requestedSection === "general");
   const usageRef = useRef<HTMLDivElement>(null);
   const [memoryBusy, setMemoryBusy] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -265,48 +264,6 @@ export function SettingsOverlay({
     if (section === "usage") usageRef.current?.focus();
   }, [section]);
 
-  const measureNav = () => {
-    if (!nav) return;
-    const offset = Math.abs(nav.scrollLeft);
-    setNavOverflow({
-      previous: offset > 1,
-      next: nav.scrollWidth - nav.clientWidth - offset > 1,
-    });
-  };
-  useEventListener(nav, "scroll", measureNav);
-  useEffect(() => {
-    if (!nav) return;
-    const revealSection = () => {
-      if (nav.scrollWidth > nav.clientWidth) {
-        nav.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({
-          block: "nearest",
-          inline: "nearest",
-        });
-      }
-      measureNav();
-    };
-    revealSection();
-    const observer =
-      typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(revealSection);
-    observer?.observe(nav);
-    return () => observer?.disconnect();
-  }, [
-    nav,
-    section,
-    computerTab?.label,
-    search.query,
-    billingEnabled,
-    messagingEnabled,
-    paymentWalletProvider,
-    i18n.locale,
-  ]);
-
-  function scrollSections(direction: number) {
-    if (!nav) return;
-    const rtl = getComputedStyle(nav).direction === "rtl";
-    nav.scrollBy({ left: nav.clientWidth * 0.75 * direction * (rtl ? -1 : 1), behavior: "smooth" });
-  }
-
   const sectionTitle =
     section === "space"
       ? (space?.name ?? t`Space`)
@@ -339,6 +296,8 @@ export function SettingsOverlay({
   function requestClose() {
     leaveSettings(onClose);
   }
+
+  const showList = listOpen || search.active;
 
   return (
     <Dialog
@@ -377,7 +336,7 @@ export function SettingsOverlay({
             (event.key === "Enter" || event.key === "ArrowDown")
           ) {
             event.preventDefault();
-            const first = nav?.querySelector<HTMLButtonElement>("button");
+            const first = navRef.current?.querySelector<HTMLButtonElement>("button");
             if (event.key === "Enter") first?.click();
             else first?.focus();
           }
@@ -388,11 +347,25 @@ export function SettingsOverlay({
         initialFocus={() =>
           section === "usage" ? (usageRef.current ?? panelRef.current) : panelRef.current
         }
-        className="flex h-[min(760px,calc(100%-2rem))] max-h-[calc(100%-2rem)] w-[min(936px,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 pointer-fine:max-h-[calc(100%-5rem)] sm:max-w-[936px]"
+        className="flex h-[min(760px,calc(100%-2rem))] max-h-[calc(100%-2rem)] w-[min(936px,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 pointer-fine:max-h-[calc(100%-5rem)] sm:max-w-[936px] max-md:h-full max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <div className="flex min-h-0 shrink-0 flex-col border-b border-border px-3 md:w-[216px] md:border-e md:border-b-0 md:bg-sidebar">
-            <div className="pt-3">
+          <div
+            className={`min-h-0 flex-1 flex-col px-3 md:flex md:w-[216px] md:flex-none md:border-e md:border-border md:bg-sidebar ${
+              showList ? "flex" : "hidden"
+            }`}
+          >
+            <div className="flex shrink-0 items-center justify-between ps-2.5 pt-3 md:hidden">
+              <p className="text-heading2 font-medium text-foreground">{t`Settings`}</p>
+              <DialogClose
+                aria-label={t`Close`}
+                disabled={panelBusy}
+                render={<Button variant="ghost" size="icon-lg" />}
+              >
+                <XIcon />
+              </DialogClose>
+            </div>
+            <div className="shrink-0 pt-3">
               <ListSearchInput
                 type="search"
                 inputRef={search.searchInput}
@@ -402,94 +375,84 @@ export function SettingsOverlay({
                 placeholder={t`Search settings`}
               />
             </div>
-            <div className="flex min-h-0 items-center gap-1 md:contents">
-              {/* Reserve arrow space so showing controls does not change the overflow measurement. */}
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className={`shrink-0 md:hidden ${navOverflow.previous || navOverflow.next ? "" : "invisible"}`}
-                aria-label={t`Previous settings sections`}
-                disabled={!navOverflow.previous || panelBusy}
-                onClick={() => scrollSections(-1)}
-              >
-                <ChevronLeft className="rtl:rotate-180" />
-              </Button>
-              <nav
-                ref={setNav}
-                data-testid="settings-nav"
-                aria-label={t`Settings`}
-                className="flex min-w-0 flex-1 flex-row gap-1 overflow-x-auto py-3 md:flex-col md:overflow-y-auto"
-              >
-                {search.active && !search.visible.length ? (
-                  <span
-                    role="status"
-                    className="px-2 py-2 text-body-sm text-muted-foreground"
-                  >{t`No settings found`}</span>
-                ) : null}
-                {search.visible.map(({ item, label }, index) => {
-                  const Icon = item.icon;
-                  // A space's page is reached from Spaces, so Spaces stays marked.
-                  const active =
-                    !search.active && item.id === (section === "space" ? "spaces" : section);
-                  return (
-                    <Fragment key={JSON.stringify([item.id, label])}>
-                      {!search.active && search.visible[index - 1]?.item.group !== item.group && (
-                        <SectionHeading
-                          variant="label"
-                          className="hidden shrink-0 px-2.5 md:mt-2 md:block md:self-start"
-                        >
-                          {item.group}
-                        </SectionHeading>
-                      )}
-                      <button
-                        type="button"
-                        data-testid={label ? undefined : `settings-nav-${item.id}`}
-                        aria-current={active ? "page" : undefined}
-                        disabled={panelBusy}
-                        onClick={() => {
-                          if (item.id === "organization") setOrganizationPage("main");
-                          search.select(item.id, label);
-                          onSectionChange(item.id);
-                        }}
-                        className={`flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-body transition-colors disabled:pointer-events-none disabled:opacity-50 ${
-                          active
-                            ? "bg-accent text-accent-foreground"
-                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                        }`}
-                      >
-                        <Icon className="size-4 shrink-0" strokeWidth={1.75} />
-                        <span className="min-w-0 whitespace-nowrap md:whitespace-normal">
-                          {label ?? item.label}
-                          {label ? (
-                            <span className="block text-caption text-muted-foreground">
-                              {item.label}
-                            </span>
-                          ) : null}
-                        </span>
-                      </button>
-                    </Fragment>
-                  );
-                })}
-              </nav>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className={`shrink-0 md:hidden ${navOverflow.previous || navOverflow.next ? "" : "invisible"}`}
-                aria-label={t`Next settings sections`}
-                disabled={!navOverflow.next || panelBusy}
-                onClick={() => scrollSections(1)}
-              >
-                <ChevronRight className="rtl:rotate-180" />
-              </Button>
-            </div>
+            <nav
+              ref={navRef}
+              data-testid="settings-nav"
+              aria-label={t`Settings`}
+              className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain py-3"
+            >
+              {search.active && !search.visible.length ? (
+                <span
+                  role="status"
+                  className="px-2 py-2 text-body-sm text-muted-foreground"
+                >{t`No settings found`}</span>
+              ) : null}
+              {search.visible.map(({ item, label }, index) => {
+                const Icon = item.icon;
+                // A space's page is reached from Spaces, so Spaces stays marked.
+                const active =
+                  !search.active && item.id === (section === "space" ? "spaces" : section);
+                return (
+                  <Fragment key={JSON.stringify([item.id, label])}>
+                    {!search.active && search.visible[index - 1]?.item.group !== item.group && (
+                      <SectionHeading variant="label" className="mt-2 shrink-0 self-start px-2.5">
+                        {item.group}
+                      </SectionHeading>
+                    )}
+                    <button
+                      type="button"
+                      data-testid={label ? undefined : `settings-nav-${item.id}`}
+                      aria-current={active ? "page" : undefined}
+                      disabled={panelBusy}
+                      onClick={() => {
+                        if (item.id === "organization") setOrganizationPage("main");
+                        search.select(item.id, label);
+                        setListOpen(false);
+                        onSectionChange(item.id);
+                      }}
+                      className={`flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-body text-foreground transition-colors disabled:pointer-events-none disabled:opacity-50 max-md:min-h-12 ${
+                        active
+                          ? "md:bg-accent md:text-accent-foreground"
+                          : "hover:bg-accent md:text-muted-foreground md:hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="size-4 shrink-0" strokeWidth={1.75} />
+                      <span className="min-w-0 flex-1">
+                        {label ?? item.label}
+                        {label ? (
+                          <span className="block text-caption text-muted-foreground">
+                            {item.label}
+                          </span>
+                        ) : null}
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground md:hidden rtl:rotate-180" />
+                    </button>
+                  </Fragment>
+                );
+              })}
+            </nav>
           </div>
 
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div
+            className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${showList ? "hidden" : "flex"}`}
+          >
             <div
               data-testid="settings-header"
-              className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 pb-5 pt-6 sm:px-8 sm:pt-7"
+              className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 pb-5 pt-6 max-md:px-4 max-md:py-3 sm:px-8 sm:pt-7"
             >
               <div className="flex min-w-0 items-center gap-2">
+                {section === "space" ? null : (
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    className="-ms-2 shrink-0 md:hidden"
+                    aria-label={t`Back`}
+                    disabled={panelBusy}
+                    onClick={() => setListOpen(true)}
+                  >
+                    <ChevronLeft className="rtl:rotate-180" />
+                  </Button>
+                )}
                 {section === "space" ? (
                   <Button
                     variant="ghost"
@@ -535,7 +498,7 @@ export function SettingsOverlay({
                 className={`min-h-0 flex-1 ${
                   section === "memory"
                     ? "flex flex-col overflow-hidden"
-                    : "rk-scroll overflow-y-auto overscroll-contain px-6 pb-6 pt-6 sm:px-8 sm:pb-8"
+                    : "rk-scroll overflow-y-auto overscroll-contain px-6 pb-6 pt-6 max-md:px-4 sm:px-8 sm:pb-8"
                 }`}
               >
                 {/* Memory scrolls its own body and applies the same width there; Usage's table needs the room. */}
