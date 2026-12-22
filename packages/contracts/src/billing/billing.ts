@@ -89,20 +89,25 @@ export function creditBalances(
     };
   },
   creditCents: number,
-) {
+): {
+  left: number;
+  total: number;
+  gift?: { left: number; expiresAt?: string };
+  bought?: { left: number };
+} {
   const { wallet, usedMicros } = allowance;
   if (!wallet) return creditBalance(allowance, creditCents);
   const gift = wholeCredits(wallet.giftMicros, creditCents);
   const bought = wholeCredits(wallet.boughtMicros, creditCents);
   return {
     ...creditBalance({ limitMicros: wallet.planMicros, usedMicros }, creditCents),
-    ...(gift && {
+    ...(gift > 0 && {
       gift: {
         left: gift,
         ...(wallet.giftExpiresAt && { expiresAt: wallet.giftExpiresAt.toISOString() }),
       },
     }),
-    ...(bought && { bought: { left: bought } }),
+    ...(bought > 0 && { bought: { left: bought } }),
   };
 }
 

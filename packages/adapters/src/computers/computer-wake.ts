@@ -16,6 +16,8 @@ export async function wakeableComputerRef(
   deps: ComputerLifecycleDeps,
   computer: { id: string; homeKey: string; kind: string; providerRef: string | null },
   context: AdapterContext,
+  /** A start asked for by hand also reads the size the machine really runs at. */
+  { start = false } = {},
 ): Promise<ComputerRef> {
   const { size, trial, creditSizeLimit } = await planComputerStart(deps.prisma, computer.id);
   // Screens are read every few seconds, so this looks only at what is recorded. A machine the plan
@@ -32,6 +34,7 @@ export async function wakeableComputerRef(
     const sizes = ComputerSizeSchema.options;
     const running = ComputerSizeSchema.safeParse(recorded.runningSize).data;
     if (
+      start ||
       recorded.pausePending ||
       !running ||
       sizes.indexOf(running) > sizes.indexOf(creditSizeLimit)

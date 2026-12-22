@@ -175,6 +175,9 @@ export async function computerCreditWallet(
       runAsSystemInTransaction(tx, "settle computer credits", async () => {
         await lockWallet(tx, organizationId);
         const fresh = await readWallet(tx, organizationId);
+        // A slower check from before the plan renewed: the renewal already took that use.
+        if (fresh.window && fresh.window.since > plan.since)
+          return balances(fresh.lots, fresh.window, now);
         // Another settlement moved the period on; its result already covers this use.
         const moved = fresh.window?.since.getTime() !== stored.window?.since.getTime();
         const before = new Map(fresh.lots.map((lot) => [lot.id, lot.leftMicros]));

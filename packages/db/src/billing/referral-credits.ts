@@ -49,19 +49,27 @@ export async function lockReferrer(tx: Prisma.TransactionClient, inviterId: stri
   await tx.$queryRaw`SELECT code FROM referral_codes WHERE "organizationId" = ${inviterId} FOR UPDATE`;
 }
 
-/** Friends who already brought this inviter something, whether by a trial or by a plan. */
-export function rewardedFriends(
-  db: Pick<Prisma.TransactionClient, "referral">,
+/**
+ * Friends who already brought this inviter something, whether by a trial or by a plan. The gifts
+ * are counted too, since a friend who deletes the organization takes the invite's record along.
+ */
+export async function rewardedFriends(
+  db: Pick<Prisma.TransactionClient, "$queryRaw">,
   inviterId: string,
-  except?: string,
+  except = "",
 ) {
-  return db.referral.count({
-    where: {
-      referrerOrganizationId: inviterId,
-      ...(except && { organizationId: { not: except } }),
-      OR: [{ rewardedAt: { not: null } }, { purchaseRewardedAt: { not: null } }],
-    },
-  });
+  const [friends] = await db.$queryRaw<{ count: number }[]>`
+    SELECT count(*)::int AS count FROM (
+      SELECT "organizationId" AS friend FROM referrals
+      WHERE "referrerOrganizationId" = ${inviterId}
+        AND ("rewardedAt" IS NOT NULL OR "purchaseRewardedAt" IS NOT NULL)
+      UNION
+      SELECT split_part(source, ':', 2) FROM computer_credit_lots
+      WHERE "organizationId" = ${inviterId}
+        AND (source LIKE 'friend-trial:%' OR source LIKE 'friend-plan:%')
+    ) AS friends
+    WHERE friend <> ${except}`;
+  return friends?.count ?? 0;
 }
 
 /** Gives an inviter on a paid plan credits for a friend's trial; days would mean nothing to it. */
@@ -81,8 +89,8 @@ export async function giftFriendTrial(
 /**
  * Settles an invite with the friend's first plan payment: the friend gets a welcome gift, and the
  * inviter is brought up to what a friend on that plan is worth in all. Part of the payment's
- * transaction, but a failure here never costs the payment. Returns the inviter when it was given
- * credits.
+ * transaction, but a failure here never costs the payment: the invite stays open, and the next
+ * plan payment settles it. Returns the inviter when it was given credits.
  */
 export async function rewardFriendPlan(
   tx: Prisma.TransactionClient,

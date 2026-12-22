@@ -36,6 +36,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { useState } from "react";
 import { formatCredits } from "../../lib/billing/credits";
+import { usePaymentPath } from "../../lib/billing/payment-link";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { useOrganizations } from "../../lib/spaces/organizations";
@@ -270,6 +271,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
   const { i18n } = useLingui();
   const locale = i18n.locale || "en";
   const { showPlans } = useBilling();
+  const payAt = usePaymentPath();
   const expiry = status.state === "trialing" ? status.trialEndsAt : status.currentPeriodEndsAt;
   const days = expiry ? Math.max(0, Math.ceil((Date.parse(expiry) - Date.now()) / 86400000)) : null;
   const tiers = status.byokTiers ?? [];
@@ -356,7 +358,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                     tier: tier.tier,
                     interval,
                   });
-                  window.location.assign(`/billing/pay/${encodeURIComponent(order.id)}`);
+                  window.location.assign(payAt(order.id));
                 })
               }
             >
@@ -398,7 +400,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                           tier: checkoutTier,
                           interval: "month",
                         });
-                        window.location.assign(`/billing/pay/${encodeURIComponent(order.id)}`);
+                        window.location.assign(payAt(order.id));
                         return;
                       }
                       const { url } = await client.billing.checkout({
@@ -471,7 +473,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                       tier: next,
                       interval,
                     });
-                    window.location.assign(`/billing/pay/${encodeURIComponent(order.id)}`);
+                    window.location.assign(payAt(order.id));
                     return;
                   }
                   await client.billing.changeTier({ tier: next });
@@ -514,7 +516,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                       tier: tier.tier,
                       interval: "year",
                     });
-                    window.location.assign(`/billing/pay/${encodeURIComponent(order.id)}`);
+                    window.location.assign(payAt(order.id));
                     return;
                   }
                   await client.billing.switchToYearly();
@@ -643,6 +645,7 @@ function InvoiceStatus({ status }: { status: BillingInvoice["status"] }) {
 
 function InvoiceHistory({ invoices }: { invoices: readonly BillingInvoice[] | null }) {
   const { i18n } = useLingui();
+  const payAt = usePaymentPath();
   const locale = i18n.locale || "en";
   return (
     <section
@@ -667,10 +670,7 @@ function InvoiceHistory({ invoices }: { invoices: readonly BillingInvoice[] | nu
                 <div className="min-w-0 flex-1">
                   <p className="tabular-nums">{date}</p>
                   {invoice.number && invoice.status === "paid" && invoice.receivedAmount != null ? (
-                    <a
-                      className="block truncate text-body-sm underline"
-                      href={`/billing/pay/${encodeURIComponent(invoice.id)}`}
-                    >
+                    <a className="block truncate text-body-sm underline" href={payAt(invoice.id)}>
                       {invoice.number}
                     </a>
                   ) : invoice.number ? (
@@ -680,10 +680,7 @@ function InvoiceHistory({ invoices }: { invoices: readonly BillingInvoice[] | nu
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <p className="tabular-nums">{amount}</p>
                   {invoice.status === "underpaid" && invoice.receivedAmount != null ? (
-                    <a
-                      className="text-warning underline"
-                      href={`/billing/pay/${encodeURIComponent(invoice.id)}`}
-                    >
+                    <a className="text-warning underline" href={payAt(invoice.id)}>
                       <Trans>
                         Còn thiếu{" "}
                         {(invoice.amountMinor - invoice.receivedAmount).toLocaleString("vi-VN")} đ

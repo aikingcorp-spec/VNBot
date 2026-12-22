@@ -14,8 +14,9 @@ import { PrepaidCloudTerms } from "../../components/billing/PrepaidCloudTerms";
 import { PrepaidPriceTerms } from "../../components/billing/PrepaidPriceTerms";
 import { VnbotWordmark } from "../../components/VnbotWordmark";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
+import { paymentPath, paymentSpaceId } from "../../lib/billing/payment-link";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
-import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
 import { useEventListener } from "../../lib/use-event-listener";
 
@@ -70,7 +71,21 @@ function TransferRow({
   );
 }
 
+/**
+ * A payment link names the Space that created the order, so an order opened here is read and
+ * saved in that Space whatever another tab selected since. Without one it follows this browser.
+ */
 export function PrepaidPaymentPage() {
+  const [params] = useSearchParams();
+  const spaceId = paymentSpaceId(params);
+  return (
+    <SpaceRpcProvider spaceId={spaceId}>
+      <PaymentOrder />
+    </SpaceRpcProvider>
+  );
+}
+
+function PaymentOrder() {
   const { orderId = "" } = useParams();
   const [params] = useSearchParams();
   const next = botShareDestination(params.get("next"));
@@ -159,10 +174,7 @@ export function PrepaidPaymentPage() {
     stale: [orderOptions.queryKey],
     closesScreen: true,
     onSaved: (next) => {
-      navigate(
-        `/billing/pay/${encodeURIComponent(next.id)}${params.toString() ? `?${params}` : ""}`,
-        { replace: true },
-      );
+      navigate(paymentPath(next.id, paymentSpaceId(params), params.get("next")), { replace: true });
     },
   });
 

@@ -278,7 +278,9 @@ it("shows Expires and a Renew button that creates a prepaid order when prepaid i
     expect(renew).toBeDefined();
     expect(container.textContent).toContain("Switch to yearly");
     await act(async () => renew.click());
-    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/billing/pay/ord_renew_1"));
+    await vi.waitFor(() =>
+      expect(assign).toHaveBeenCalledWith("/billing/pay/ord_renew_1?space=space-a"),
+    );
     const createCall = requests.find((request) => request.url.endsWith("/billing/createOrder"));
     expect(createCall?.body).toContain('"tier":"pro"');
   } finally {
@@ -333,12 +335,12 @@ it("B09 opens the order for an underpaid or paid prepaid invoice", async () => {
     ],
     { ...status, prepaid: true },
   );
-  expect(container.querySelector('a[href="/billing/pay/order-short"]')?.textContent).toContain(
-    "Còn thiếu 99.000 đ",
-  );
-  expect(container.querySelector('a[href="/billing/pay/order-paid"]')?.textContent).toBe(
-    "VNBEXAMPLE",
-  );
+  expect(
+    container.querySelector('a[href="/billing/pay/order-short?space=space-a"]')?.textContent,
+  ).toContain("Còn thiếu 99.000 đ");
+  expect(
+    container.querySelector('a[href="/billing/pay/order-paid?space=space-a"]')?.textContent,
+  ).toBe("VNBEXAMPLE");
   await unmount();
 });
 

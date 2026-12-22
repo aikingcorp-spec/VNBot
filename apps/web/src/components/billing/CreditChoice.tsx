@@ -31,6 +31,7 @@ import type { ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
 import { useSignOut } from "../../lib/auth/sign-out";
+import { usePaymentPath } from "../../lib/billing/payment-link";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc } from "../../lib/query/rpc";
@@ -212,6 +213,7 @@ export function CreditChoice({
       ),
     );
   }, []);
+  const payAt = usePaymentPath();
   async function choose(ownKey: boolean, tier?: ByokTier) {
     if (unavailable) return;
     setPending(true);
@@ -222,9 +224,7 @@ export function CreditChoice({
       if (ownKey && status.prepaid && tier) {
         const order = await client.billing.createOrder({ tier, interval });
         const next = botShareDestination(new URLSearchParams(window.location.search).get("next"));
-        go(
-          `/billing/pay/${encodeURIComponent(order.id)}${next ? `?next=${encodeURIComponent(next)}` : ""}`,
-        );
+        go(payAt(order.id, next));
         return;
       }
       if (ownKey && status.byokFreeUntil) {
