@@ -4,7 +4,8 @@ import {
   completeOnboarding,
   rpc,
   signup,
-  useMachineOwner, useMachineOwner } from "../helpers/helpers";
+  useMachineOwner,
+} from "../helpers/helpers";
 
 test("the owner can save, replace, and remove a messaging credential", async ({
   page,
