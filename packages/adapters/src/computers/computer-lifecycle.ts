@@ -144,6 +144,17 @@ export async function provisionComputer(
   controlHolder: "bot" | "none" = "none",
   onProgress?: ComputerUpdateProgress,
 ): Promise<ComputerRef> {
+  return provisionComputerAttempt(deps, computerId, context, controlHolder, onProgress, false);
+}
+
+async function provisionComputerAttempt(
+  deps: ComputerLifecycleDeps,
+  computerId: string,
+  context: AdapterContext,
+  controlHolder: "bot" | "none",
+  onProgress: ComputerUpdateProgress | undefined,
+  retriedAfterDetach: boolean,
+): Promise<ComputerRef> {
   const started = performance.now();
   let providerReadyMs = 0;
   let preparationMs = 0;
@@ -260,7 +271,11 @@ export async function provisionComputer(
           ...(context.botId ? { AND: [computerServesBot(context.botId)] } : {}),
         },
         // A row activated by an older release has no clock yet; start it now.
-        data: { updatedAt: new Date(), runningSince },
+        data: {
+          updatedAt: new Date(),
+          runningSince,
+          ...(!existing.maintenanceId && { lastInteractionAt: new Date() }),
+        },
       });
       if (retained.count !== 1) throw busy("running_claim_lost");
       await recordComputerRunStart(deps.prisma, existing, runningSince);
@@ -402,7 +417,18 @@ export async function provisionComputer(
       ...(browser ? { hasOptionalBrowser: true } : {}),
     },
   });
-  if (claimed.count !== 1) throw busy("claim_lost");
+  if (claimed.count !== 1) {
+    if (
+      !retriedAfterDetach &&
+      existing.providerRef &&
+      (existing.state === "stopped" || existing.state === "suspended")
+    ) {
+      const current = await deps.prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
+      if (current.state === "stopped" && !current.providerRef && !current.maintenanceId)
+        return provisionComputerAttempt(deps, computerId, context, controlHolder, onProgress, true);
+    }
+    throw busy("claim_lost");
+  }
   let bootClaim = {
     id: computerId,
     state: "booting" as const,
@@ -653,6 +679,7 @@ export async function provisionComputer(
           kind: ref.kind,
           ownConnection: ref.ownConnection === true,
           restorePending: false,
+          ...(!existing.maintenanceId && { lastInteractionAt: new Date() }),
           ...(sandboxKindCapabilities(ref.kind).tracksHomeBackup && {
             homeBackupPendingAt: runningSince,
           }),

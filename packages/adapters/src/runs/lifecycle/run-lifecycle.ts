@@ -37,6 +37,7 @@ import {
   ComputerBusyError,
   releaseComputerExecutionLease,
 } from "../../computers/computer-lifecycle.js";
+import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import { withComputerScreenAvailability } from "../../computers/screens/computer-screens.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
@@ -669,6 +670,21 @@ export async function finishRunAttempt(
   }
   if (!lease.retainComputer) {
     if (computerUse.screenRelease) {
+      const { computer } = computerUse.screenRelease;
+      if (sandboxKindCapabilities(computer.kind).tracksHomeBackup) {
+        await bestEffort(
+          "record the end of a bot's computer use",
+          deps.prisma.computer.updateMany({
+            where: {
+              homeKey: computer.botId,
+              kind: computer.kind,
+              providerRef: computer.providerRef,
+              state: "running",
+            },
+            data: { lastInteractionAt: new Date() },
+          }),
+        );
+      }
       const releaseContext = computerUse.screenRelease.keepWarm
         ? { ...computerUse.screenRelease.context, keepScreenWarm: true }
         : computerUse.screenRelease.context;

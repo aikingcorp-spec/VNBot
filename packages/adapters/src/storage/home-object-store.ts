@@ -124,6 +124,16 @@ export class ObjectAgentHomeStore extends LocalAgentHomeStore {
     return this.reading(botId, () => super.checkout(botId, dest, context));
   }
 
+  override async hasSavedRevision(botId: string, revision: string): Promise<boolean> {
+    const current = await this.records.cacheState(botId);
+    if (!current?.storageId || current.storedRevision !== revision) return false;
+    const key = objectKey(current.storageId, revision);
+    for await (const object of this.storage.list(key, AbortSignal.timeout(15_000))) {
+      if (object.key === key) return true;
+    }
+    return false;
+  }
+
   override async *exportHome(
     botId: string,
     context: AdapterContext,

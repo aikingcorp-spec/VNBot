@@ -2906,6 +2906,8 @@ model Computer {
   homeRevisionAt          DateTime?
   /// A sleep attempt newer than the saved workspace needs its original provider disk.
   homeBackupPendingAt     DateTime?
+  /// The last observed use by a person or bot. Background maintenance does not advance this.
+  lastInteractionAt       DateTime?
   backupSkippedReason     String?
   backupSkippedLimit      BigInt?
   backupSkippedSize       BigInt?

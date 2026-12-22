@@ -31,6 +31,7 @@ export interface BackgroundJobPayloads {
   /** Run a failed routine run once more; the payload names the failed run. */
   "routine.retry": { runId: string };
   "computer.sleep": { computerId: string; allowanceDeadline?: boolean };
+  "computer.idle-trial-cleanup": { computerId: string };
   /** Tell an API caller's callback address that its task settled; rechecks until it does. */
   "task.callback": { taskId: string };
   "computer.update": { updateId: string };
@@ -322,6 +323,7 @@ const payloadSchemas = {
     computerId: z.string().min(1),
     allowanceDeadline: z.boolean().optional(),
   }),
+  "computer.idle-trial-cleanup": z.object({ computerId: z.string().min(1) }),
   "task.callback": z.object({ taskId: z.string().min(1) }),
   "computer.control-expire": z.object({
     computerId: z.string().min(1),
@@ -643,6 +645,15 @@ export function computerSleepJob(computerId: string, availableAt: Date): Backgro
     payload: { computerId },
     availableAt,
     replaceKey: computerSleepJobKey(computerId),
+  };
+}
+
+export function idleTrialComputerJob(computerId: string, availableAt: Date): BackgroundJob {
+  return {
+    name: "computer.idle-trial-cleanup",
+    payload: { computerId },
+    availableAt,
+    replaceKey: `computer.idle-trial-cleanup:${computerId}`,
   };
 }
 

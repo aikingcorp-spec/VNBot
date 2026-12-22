@@ -29,6 +29,7 @@ import {
   SandboxPausedError,
   sandboxKindCapabilities,
   scheduleComputerSleep,
+  scheduleIdleTrialComputer,
   screenLeaseIdForRun,
   sleepDeferReason,
   toComputerRef,
@@ -374,6 +375,10 @@ export function computerRoutes(ctx: RouterContext) {
         }
         await deps.jobs.cancel(
           computerControlExpireJobKey(bot.computer.id, controlLeaseId ?? undefined),
+        );
+        await bestEffort(
+          "schedule idle trial computer cleanup",
+          scheduleIdleTrialComputer(deps, bot.computer.id),
         );
         return computerStatus(deps, context.actor, input.botId);
       }),
