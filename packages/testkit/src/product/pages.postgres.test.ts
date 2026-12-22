@@ -209,7 +209,7 @@ describePages("pages", () => {
     expect(page.code).toContain("barY");
     expect(page.code).toContain("Q1");
     expect(page.code).not.toMatch(
-      /private prompt|private-file|private.csv|hidden-chart-value|hidden-note|hidden-tool-output|<script>/,
+      /private prompt|private-file|private.csv|hidden-chart-value|hidden-note|hidden-tool-output|<script/i,
     );
     const { shareUrl } = await rpc<{ shareUrl: string }>(app, owner, "pages/setVisibility", {
       pageId,
