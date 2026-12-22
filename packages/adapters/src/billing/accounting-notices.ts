@@ -2,15 +2,23 @@ import type { BackgroundJob, JobPublisher, TransactionalEmailProvider } from "@r
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import { prepaidTierTerms, vatBreakdown } from "@rakazo/contracts";
 import { deadlineSignal } from "@rakazo/core";
-import type { BillingAccountingRecord, Prisma, PrismaClient } from "@rakazo/db";
+import type { BillingAccountingRecord, HeldLease, Prisma, PrismaClient } from "@rakazo/db";
 import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
+import { emailNeverSent } from "../email/email-provider.js";
 
 const SEND_TIMEOUT_MS = 12_000;
 const BACKUP_DELAY_MS = 20_000;
 // The supported delivery service holds an idempotency key for 24 hours after acceptance.
 const SAFE_REPLAY_MS = 23 * 60 * 60_000;
+const REPEAT_LINE = "Có thể trùng với email trước.";
+const DAILY = "billing-accounting:daily:";
+const DAY_MS = 86_400_000;
+/** Today and the days before it a stopped worker may have missed. */
+const SUMMARY_DAYS = 7;
+/** 08:00 in Vietnam. */
+const summaryTime = (date: string) => new Date(`${date}T01:00:00Z`);
 const VIETNAM = "Asia/Ho_Chi_Minh";
 const dateTime = new Intl.DateTimeFormat("vi-VN", {
   dateStyle: "short",
@@ -40,6 +48,7 @@ function orderNotice(row: BillingAccountingRecord) {
         : `VNBot cập nhật thông tin hóa đơn — ${row.orderCode}`,
     text: [
       `Mã đơn: ${row.orderCode}`,
+      ...(row.revision ? [`Lần cập nhật: ${row.revision}`] : []),
       `Gói: ${prepaidTierTerms(row.tier)?.name ?? row.tier} (${row.interval === "year" ? "năm" : "tháng"})`,
       ...(row.periodStartsAt && row.periodEndsAt
         ? [
@@ -56,6 +65,9 @@ function orderNotice(row: BillingAccountingRecord) {
     ].join("\n"),
   };
 }
+
+/** An order notice's key ends in the revision of the buyer's details it reports. */
+const revisionOf = (key: string) => Number(key.slice(key.lastIndexOf(":") + 1));
 
 function noticeJob(key: string, delay = 0): BackgroundJob {
   return {
@@ -107,55 +119,71 @@ export function createAccountingNotices(
 
   async function deliver({ key }: { key: string }) {
     await runAsSystem("deliver accounting email", async () => {
+      // One mail of an order at a time, so an older revision never lands after a newer one.
+      const lease = key.startsWith(DAILY) ? key : key.slice(0, key.lastIndexOf(":"));
       try {
-        await withLease(prisma, key, { ttlMs: 60_000 }, async (lease) => {
-          const [notice] = await prisma.$queryRaw<
-            {
-              subject: string;
-              body: string;
-              recipient: string;
-              firstDeliveryAt: Date | null;
-            }[]
-          >`
-            SELECT subject, body, recipient, "firstDeliveryAt"
-            FROM billing_accounting_notices WHERE key = ${key} AND recipient = ${recipient} AND body IS NOT NULL`;
-          if (!notice) return;
-          if (!email) throw new Error("Accounting email requires an outbound email provider");
-          // SMTP cannot tell a repeat from a new mail. Accounting can ignore a second copy with the
-          // same order code, but not a payment it never heard about, so an unclear send is repeated.
-          if (
-            email.describe().capabilities.idempotentSend &&
-            notice.firstDeliveryAt &&
-            Date.now() - notice.firstDeliveryAt.getTime() > SAFE_REPLAY_MS
-          )
-            throw new Error(
-              "Accounting email delivery could not be confirmed within the replay window",
-            );
-          await prisma.$executeRaw`
-            UPDATE billing_accounting_notices
-            SET "firstDeliveryAt" = COALESCE("firstDeliveryAt", statement_timestamp())
-            WHERE key = ${key} AND body IS NOT NULL`;
-          try {
-            await email.send(
-              { to: notice.recipient, subject: notice.subject, text: notice.body },
-              key,
-              deadlineSignal(SEND_TIMEOUT_MS, lease.signal),
-            );
-          } catch {
-            // A transport error can quote a recipient or message text.
-            throw new Error("Accounting email delivery failed");
-          }
-          await prisma.$transaction(async (tx) => {
-            await assertLeaseHeld(tx, lease);
-            await tx.$executeRaw`
-              UPDATE billing_accounting_notices SET "sentAt" = statement_timestamp(),
-                body = NULL, recipient = NULL WHERE key = ${key}`;
-          });
-        });
+        await withLease(prisma, lease, { ttlMs: 60_000 }, (held) => send(key, held));
       } catch (error) {
-        if (!(error instanceof LeaseHeldError && error.key === key)) throw error;
+        if (!(error instanceof LeaseHeldError && error.key === lease)) throw error;
         throw new RetryJobLaterError(BACKUP_DELAY_MS, { held: true });
       }
+    });
+  }
+
+  async function send(key: string, lease: HeldLease) {
+    const [notice] = await prisma.$queryRaw<
+      {
+        subject: string;
+        body: string;
+        firstDeliveryAt: Date | null;
+        siblings: string[];
+      }[]
+    >`
+      SELECT subject, body, "firstDeliveryAt", ARRAY(
+        SELECT key FROM billing_accounting_notices WHERE "orderId" = n."orderId"
+      ) AS siblings
+      FROM billing_accounting_notices n WHERE key = ${key} AND body IS NOT NULL`;
+    if (!notice) return;
+    if (notice.siblings.some((sibling) => revisionOf(sibling) > revisionOf(key))) {
+      // The newer mail says everything this one would.
+      await prisma.$executeRaw`
+        UPDATE billing_accounting_notices SET body = NULL, recipient = NULL WHERE key = ${key}`;
+      return;
+    }
+    if (!email) throw new Error("Accounting email requires an outbound email provider");
+    // Past this age the provider no longer recognizes a repeat, and SMTP never does. Accounting
+    // can ignore a second copy with the same order code, but not a payment it never heard about.
+    const mayRepeat =
+      notice.firstDeliveryAt !== null &&
+      (!email.describe().capabilities.idempotentSend ||
+        Date.now() - notice.firstDeliveryAt.getTime() > SAFE_REPLAY_MS);
+    await prisma.$executeRaw`
+      UPDATE billing_accounting_notices
+      SET "firstDeliveryAt" = COALESCE("firstDeliveryAt", statement_timestamp())
+      WHERE key = ${key} AND body IS NOT NULL`;
+    try {
+      await email.send(
+        {
+          to: recipient!,
+          subject: notice.subject,
+          text: mayRepeat ? `${notice.body}\n\n${REPEAT_LINE}` : notice.body,
+        },
+        mayRepeat ? `${key}:repeat` : key,
+        deadlineSignal(SEND_TIMEOUT_MS, lease.signal),
+      );
+    } catch (error) {
+      // Mail that certainly never left was no delivery, so it does not age this notice.
+      if (!notice.firstDeliveryAt && emailNeverSent(error))
+        await prisma.$executeRaw`
+          UPDATE billing_accounting_notices SET "firstDeliveryAt" = NULL WHERE key = ${key}`;
+      // A transport error can quote a recipient or message text.
+      throw new Error("Accounting email delivery failed");
+    }
+    await prisma.$transaction(async (tx) => {
+      await assertLeaseHeld(tx, lease);
+      await tx.$executeRaw`
+        UPDATE billing_accounting_notices SET "sentAt" = statement_timestamp(),
+          body = NULL, recipient = NULL WHERE key = ${key}`;
     });
   }
 
@@ -189,11 +217,25 @@ export function createAccountingNotices(
     );
   }
 
+  /** Writes the list for each day whose 08:00 has passed, the ones a stopped worker missed too. */
   async function summary(scheduledAt = new Date()) {
-    const date = day.format(scheduledAt);
-    const key = `billing-accounting:daily:${date}`;
-    const summaryAt = new Date(`${date}T01:00:00Z`);
-    if (scheduledAt < summaryAt) return;
+    const due = await runAsSystem("read the last daily prepaid invoice summary", async () => {
+      const [last] = await prisma.$queryRaw<{ date: string | null }[]>`
+        SELECT max(substr(key, ${DAILY.length + 1}::int)) AS date FROM billing_accounting_notices
+        WHERE key LIKE ${`${DAILY}____-__-__`}`;
+      return Array.from({ length: SUMMARY_DAYS }, (_, back) =>
+        day.format(new Date(scheduledAt.getTime() - back * DAY_MS)),
+      )
+        .filter((date, back) => back === 0 || (last?.date && date > last.date))
+        .filter((date) => scheduledAt >= summaryTime(date))
+        .reverse();
+    });
+    for (const date of due) await summarize(date);
+  }
+
+  async function summarize(date: string) {
+    const key = `${DAILY}${date}`;
+    const summaryAt = summaryTime(date);
     const queued = await runAsSystem("schedule the daily prepaid invoice summary", () =>
       prisma.$transaction(async (tx) => {
         const inserted = await tx.$executeRaw`

@@ -8,6 +8,18 @@ import {
 } from "../providers/email/resend/resend-email.js";
 import { SmtpEmailProvider, smtpDeliveryFailed } from "../providers/email/smtp/smtp-email.js";
 
+const ALL_FAILED = "All configured account email providers failed";
+
+/** Whether a failed send certainly never handed the mail over, rather than ending unconfirmed. */
+export function emailNeverSent(error: unknown): boolean {
+  return (
+    error instanceof ResendDeliveryFailed ||
+    error instanceof EmailRecipientRejectedError ||
+    smtpDeliveryFailed(error) ||
+    (error instanceof Error && error.message === ALL_FAILED)
+  );
+}
+
 export type EmailProviderConfig = {
   provider?: string;
   apiKey?: string;
@@ -110,7 +122,7 @@ function accountFailover(config: EmailProviderConfig): TransactionalEmailProvide
         });
         return;
       }
-      throw new Error("All configured account email providers failed");
+      throw new Error(ALL_FAILED);
     },
     async drain() {
       // Keep the next provider open until the previous one finishes handing off mail.
