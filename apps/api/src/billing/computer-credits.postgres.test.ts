@@ -753,4 +753,30 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     await monthly.service.settlePrepaidTransfer(parsed.prepaidTransfer);
     expect((await monthly.credits())?.arrivesAt).toBe("2030-04-09T08:00:00.000Z");
   });
+
+  it("reads the real size when someone starts a running computer by hand", async () => {
+    const t = await tenant("standard");
+    await t.choose("small");
+    const ref = await t.start();
+    t.sandbox.machines.set(ref.id, "large");
+    await expect(t.rpc().boot({ botId: t.id })).rejects.toMatchObject({
+      code: "COMPUTER_PLAN_SIZE_UNAVAILABLE",
+    });
+    expect(t.sandbox.boxes.get(ref.id)?.running).toBe(false);
+  });
+
+  it("charges no time after the provider stopped a computer whose next start is refused", async () => {
+    const t = await tenant("pro");
+    await t.choose("large");
+    await t.start();
+    vi.setSystemTime(new Date(Date.now() + HOUR));
+    await t.start();
+    const before = (await t.credits())!.left;
+    t.sandbox.pauseBehindOurBack(t.id);
+    vi.setSystemTime(new Date(Date.now() + 2 * HOUR));
+    t.sandbox.reportSizeOnProvision = false;
+    vi.spyOn(t.sandbox, "readComputerSize").mockResolvedValue(undefined);
+    await expect(t.start()).rejects.toThrow();
+    expect((await t.credits())!.left).toBe(before);
+  });
 });

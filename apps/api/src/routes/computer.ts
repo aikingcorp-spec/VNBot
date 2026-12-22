@@ -202,7 +202,7 @@ export function computerRoutes(ctx: RouterContext) {
         if (!bot.computer) throw new IsolationError();
         const ctx = computerContext(context.actor, bot.id, "boot");
         if (bot.computer.state === "running" && bot.computer.providerRef) {
-          const ref = await wakeableComputerRef(deps, bot.computer, ctx);
+          const ref = await wakeableComputerRef(deps, bot.computer, ctx, { start: true });
           try {
             const mode = parseComputerMode(bot.computer.scope);
             // Dedicated computers skip the team directory check, so nothing contacts the guest.

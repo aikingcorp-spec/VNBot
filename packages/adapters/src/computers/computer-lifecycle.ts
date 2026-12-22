@@ -840,7 +840,9 @@ export async function provisionComputer(
       });
       if (pending) log.error("computer.plan_size_pause_failed", pauseError);
       if (attached && !pending) {
-        await recordComputerRunEnd(deps.prisma, existing, "stopped");
+        // A machine the provider had already stopped was not used until this refusal.
+        const wasStopped = observedStopped || ref.started === true;
+        await recordComputerRunEnd(deps.prisma, existing, wasStopped ? "gone" : "stopped");
         await bestEffort(
           "announce paused computer",
           announceComputerStatus(deps, existing, "suspended"),
