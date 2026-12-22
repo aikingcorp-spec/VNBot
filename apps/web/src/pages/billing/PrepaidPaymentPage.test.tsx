@@ -388,8 +388,13 @@ it("submits VAT from the current order and shows the server acknowledgment", asy
   const { container, unmount } = await renderPage();
   await vi.waitFor(() => expect(container.querySelector("form")).not.toBeNull());
   const form = container.querySelector("form")!;
+  await act(async () => form.requestSubmit());
+  expect(form.querySelectorAll('[aria-invalid="true"]')).toHaveLength(5);
+  expect(mocks.requestCompanyInvoice).not.toHaveBeenCalled();
   const details = {
-    companyName: "Example",
+    buyerName: "Test Buyer",
+    companyName: "",
+    phone: "0900000000",
     address: "Test address",
     taxId: "0000000000-001",
     email: "vat@example.test",
@@ -400,9 +405,7 @@ it("submits VAT from the current order and shows the server acknowledgment", asy
   await vi.waitFor(() =>
     expect(mocks.requestCompanyInvoice).toHaveBeenCalledWith({ orderId: pendingOrder.id, details }),
   );
-  await vi.waitFor(() =>
-    expect(container.textContent).toContain("Đã nhận yêu cầu hóa đơn công ty."),
-  );
+  await vi.waitFor(() => expect(container.textContent).toContain("VAT invoice details saved"));
   await unmount();
 });
 

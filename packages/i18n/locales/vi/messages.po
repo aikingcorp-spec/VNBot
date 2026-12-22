@@ -22541,3 +22541,55 @@ msgstr "Tiết kiệm {savings} so với 12 tháng theo giá niêm yết"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Founding price for the first {months} months"
 msgstr "Giá Founding trong {months} tháng đầu"
+
+msgid "Buyer name"
+msgstr "Tên người mua"
+
+msgid "Enter the buyer name."
+msgstr "Nhập tên người mua."
+
+msgid "Organization name"
+msgstr "Tên đơn vị"
+
+msgid "Leave blank if buying as an individual"
+msgstr "Bỏ trống nếu mua cho cá nhân"
+
+msgid "Check the organization name."
+msgstr "Kiểm tra tên đơn vị."
+
+msgid "Tax code or citizen ID"
+msgstr "Mã số thuế hoặc CCCD"
+
+msgid "Enter a 10-digit tax code, a 10-digit tax code with a -XXX branch suffix, or a 12-digit citizen ID."
+msgstr "Nhập mã số thuế 10 chữ số, mã số thuế 10 chữ số kèm đuôi chi nhánh -XXX hoặc số CCCD 12 chữ số."
+
+msgid "Enter the billing address."
+msgstr "Nhập địa chỉ."
+
+msgid "Enter a Vietnamese phone number."
+msgstr "Nhập số điện thoại Việt Nam."
+
+msgid "Enter a valid email address to receive the invoice."
+msgstr "Nhập email hợp lệ để nhận hóa đơn."
+
+msgid "Invoice issued on {issueDate}"
+msgstr "Đã xuất hóa đơn ngày {issueDate}"
+
+msgid "Invoice issued"
+msgstr "Đã xuất hóa đơn"
+
+msgid "VAT invoice details saved"
+msgstr "Đã lưu thông tin hóa đơn VAT"
+
+msgid "I need a VAT invoice"
+msgstr "Tôi cần hóa đơn VAT"
+
+msgid "Could not save the VAT invoice details. Please try again."
+msgstr "Chưa lưu được thông tin hóa đơn VAT. Hãy thử lại."
+
+msgid "Save invoice details"
+msgstr "Lưu thông tin hóa đơn"
+
+msgctxt "VAT invoice field"
+msgid "Email"
+msgstr "Email"
