@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-export const INVOICE_TAX_ID_MESSAGE =
+const INVOICE_TAX_ID_MESSAGE =
   "Nhập mã số thuế 10 chữ số, 10 chữ số kèm đuôi chi nhánh -XXX, hoặc số CCCD 12 chữ số.";
-export const INVOICE_PHONE_MESSAGE = "Nhập số điện thoại Việt Nam, ví dụ 0912 345 678.";
+const INVOICE_PHONE_MESSAGE = "Nhập số điện thoại Việt Nam, ví dụ 0912 345 678.";
 
 /** One line of an invoice: a line break would let a value pose as another line of the mail. */
 const line = (max: number) =>
@@ -41,7 +41,7 @@ export const InvoiceDetailsSchema = z.object({
 });
 export type InvoiceDetails = z.output<typeof InvoiceDetailsSchema>;
 
-// compat-shim(after v0.16.0): the previous release's form sends only these four fields.
+// compat-shim(after v0.31.0): the previous release's form sends only these four fields.
 const FourFieldInvoiceSchema = z.strictObject({
   companyName: requiredLine(200),
   taxId,
