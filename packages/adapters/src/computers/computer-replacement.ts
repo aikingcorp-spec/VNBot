@@ -373,6 +373,7 @@ export async function retireComputer(
       },
       data: {
         ...stoppedComputer({ machine: "gone", control: "release" }),
+        ...(mode !== "update" && { savedDiskRef: null, pendingHomeFiles: [] }),
         // The replacement is a new machine; damage to the old one is no reason to hold it back.
         autoRecoveredAt: null,
         diskUsedBytes: null,

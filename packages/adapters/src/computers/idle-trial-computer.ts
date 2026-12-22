@@ -132,6 +132,22 @@ async function lockWithBilling(tx: Prisma.TransactionClient, id: string) {
   return locked.length > 0;
 }
 
+async function hasActiveWork(
+  db: Pick<Prisma.TransactionClient, "run" | "computerRun">,
+  computer: Pick<Computer, "id" | "scope" | "userId" | "memberBotId">,
+) {
+  return Boolean(
+    (await db.run.findFirst({
+      where: { ...computerReplacementRuns(), AND: [runsOnComputer(computer)] },
+      select: { id: true },
+    })) ||
+      (await db.computerRun.findFirst({
+        where: { computerId: computer.id, endedAt: null },
+        select: { id: true },
+      })),
+  );
+}
+
 export async function scheduleIdleTrialComputer(deps: ScheduleDeps, id: string): Promise<void> {
   const idleMs = idleDuration(deps.jobs);
   if (!idleMs) return;
@@ -215,16 +231,7 @@ async function reserve(deps: CleanupDeps, id: string, idleMs: number) {
     const computer = await tx.computer.findFirst({
       where: { id, ...eligible(), maintenanceId: null, AND: [dueAndUnused(now, idleMs)] },
     });
-    if (!computer) return undefined;
-    const activeRun = await tx.run.findFirst({
-      where: { ...computerReplacementRuns(), AND: [runsOnComputer(computer)] },
-      select: { id: true },
-    });
-    const openStretch = await tx.computerRun.findFirst({
-      where: { computerId: id, endedAt: null },
-      select: { id: true },
-    });
-    if (activeRun || openStretch) return undefined;
+    if (!computer || (await hasActiveWork(tx, computer))) return undefined;
     await tx.computer.update({ where: { id }, data: { maintenanceId: claim } });
     await deps.jobs.enqueueIn(tx, recoveryJob(id, new Date(+now + ABANDONED_CLAIM_MS)));
     return { ...computer, maintenanceId: claim };
@@ -291,17 +298,7 @@ async function detach(deps: CleanupDeps, c: Computer, lease: HeldLease) {
     const idleMs = idleDuration(deps.jobs);
     if (!idleMs || !(await lockWithBilling(tx, c.id))) return false;
     const now = new Date();
-    if (
-      (await tx.run.findFirst({
-        where: { ...computerReplacementRuns(), AND: [runsOnComputer(c)] },
-        select: { id: true },
-      })) ||
-      (await tx.computerRun.findFirst({
-        where: { computerId: c.id, endedAt: null },
-        select: { id: true },
-      }))
-    )
-      return false;
+    if (await hasActiveWork(tx, c)) return false;
     const detached = await tx.computer.updateMany({
       where: {
         id: c.id,
@@ -372,6 +369,7 @@ async function processSave(
         },
         select: { id: true },
       })) &&
+      !(await hasActiveWork(deps.prisma, c)) &&
       Date.now() - saved.updatedAt.getTime() < 6 * 60 * 60_000
     ) {
       await held(deps, c, lease);
