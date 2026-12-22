@@ -517,7 +517,7 @@ export async function skillReadFromTool(
     return { ...result, folder };
   } catch (error) {
     getLogger().warn("Skill files could not be copied to the bot computer", { error });
-    return { ...result, folderError: "Không thể chép tệp kỹ năng vào máy bot." };
+    return { ...result, folderError: "Could not copy the skill files to the bot computer." };
   }
 }
 
