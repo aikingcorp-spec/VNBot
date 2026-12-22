@@ -206,6 +206,8 @@ export async function issuePhoneVerificationChallenge(
       const challenge = await tx.phoneVerificationChallenge.create({
         data: {
           userId: input.userId,
+          organizationId: input.organizationId,
+          recognizedKey: input.start?.recognized?.key,
           phoneNumber,
           codeSalt,
           codeHash,
@@ -321,7 +323,11 @@ export async function verifyPhoneAndGrantTrial(
       const challenge = await tx.phoneVerificationChallenge.findUnique({
         where: { id: challengeId },
       });
-      if (!challenge || challenge.verifiedAt) {
+      if (
+        !challenge ||
+        challenge.verifiedAt ||
+        (challenge.organizationId !== null && challenge.organizationId !== input.organizationId)
+      ) {
         return { ok: false as const, reason: "challenge_missing" as const };
       }
       if (challenge.expiresAt <= now) {
@@ -359,7 +365,14 @@ export async function verifyPhoneAndGrantTrial(
         });
       const identity = await eligibleTrialIdentity(tx, input, phoneNumber, now, true);
       if (!identity) return { ok: false as const, reason: "trial_unavailable" as const };
-      const decision = await checkTrialStart(tx, input.userId, now, input.start, "grant");
+      const start =
+        input.start &&
+        !input.start.recognized?.key &&
+        challenge.recognizedKey &&
+        challenge.organizationId === input.organizationId
+          ? { ...input.start, recognized: { key: challenge.recognizedKey } }
+          : input.start;
+      const decision = await checkTrialStart(tx, input.userId, now, start, "grant");
       if (decision.reference)
         return {
           ok: false as const,
@@ -392,7 +405,7 @@ export async function verifyPhoneAndGrantTrial(
 
       await tx.phoneVerificationChallenge.update({
         where: { id: challenge.id },
-        data: { verifiedAt: now },
+        data: { verifiedAt: now, recognizedKey: null },
       });
 
       await tx.user.update({

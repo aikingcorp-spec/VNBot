@@ -269,6 +269,10 @@ export async function expireTrialLimitData(prisma: PrismaClient, now = new Date(
       )`;
       await tx.trialLimitCase.deleteMany({ where: { expiresAt: { lte: now } } });
       await tx.trialLimitExemption.deleteMany({ where: { expiresAt: { lte: now } } });
+      await tx.phoneVerificationChallenge.updateMany({
+        where: { expiresAt: { lte: now }, recognizedKey: { not: null } },
+        data: { recognizedKey: null },
+      });
       await tx.trialDeviceEvent.deleteMany({ where: { expiresAt: { lte: now } } });
     }),
   );

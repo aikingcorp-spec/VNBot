@@ -967,6 +967,10 @@ model PhoneVerificationChallenge {
   id           String    @id @default(cuid())
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Absent on challenges issued before organization binding.
+  organizationId String?
+  /// Keyed device hash for this challenge only, cleared on verification or expiry.
+  recognizedKey String?
   /// Canonical E.164 phone number, e.g. "+84901234567".
   phoneNumber  String
   /// Random salt paired with codeHash.
