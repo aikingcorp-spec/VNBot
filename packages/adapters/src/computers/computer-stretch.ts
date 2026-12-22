@@ -1,5 +1,6 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { ComputerSize } from "@rakazo/contracts";
+import type { Prisma } from "@rakazo/db";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 
 /** When the stretch a computer is now in began, and the size to meter it at if it is new. */
@@ -61,4 +62,36 @@ export function computerStretch(
         }
       : {};
   return { runningSince, sizing, correctedSize };
+}
+
+/** Records the confirmed size on the open usage entry of this boot. */
+export async function correctOpenComputerRunSize(
+  tx: Prisma.TransactionClient,
+  computer: {
+    id: string;
+    spaceId: string;
+    userId: string;
+    kind: string;
+    providerRef: string | null;
+  },
+  startedAt: Date,
+  size: ComputerSize,
+) {
+  // The first usage write may have failed or still be in flight when this boot is reused.
+  await tx.computerRun.createMany({
+    data: {
+      computerId: computer.id,
+      spaceId: computer.spaceId,
+      userId: computer.userId,
+      kind: computer.kind,
+      providerRef: computer.providerRef,
+      size,
+      startedAt,
+    },
+    skipDuplicates: true,
+  });
+  await tx.computerRun.updateMany({
+    where: { computerId: computer.id, startedAt, endedAt: null },
+    data: { size },
+  });
 }

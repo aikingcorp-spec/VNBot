@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
 import {
   computerAllowanceCheckJob,
   computerControlExpireJobKey,
@@ -17,18 +17,7 @@ import {
   ComputerSizeSchema,
   TRIAL_COMPUTER_OVERLOADED,
 } from "@rakazo/contracts";
-import {
-  abortableDelay,
-  anySignal,
-  ClientError,
-  deadlineSignal,
-  isAbortError,
-  isRetryableError,
-  pollUntil,
-  retry,
-  stoppedComputer,
-  withAbort,
-} from "@rakazo/core";
+import { ClientError, isAbortError, stoppedComputer } from "@rakazo/core";
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -46,6 +35,13 @@ import { configureComputerBrowser } from "../browser/computer-browser-install.js
 import { resolveAgentHomePath } from "../storage/home.js";
 import { ObjectAgentHomeStore, unwrapObjectAgentHomeStore } from "../storage/home-object-store.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
+import {
+  confirmedRunning,
+  readComputerSize,
+  waitForComputerReady,
+  waitForSuspendToSettle,
+} from "./computer-boot-checks.js";
+import { rollbackProvisionedComputer } from "./computer-boot-rollback.js";
 import {
   BOOT_CLAIM_STALE_MS,
   ComputerBusyError,
@@ -68,7 +64,7 @@ import type {
 } from "./computer-replacement.js";
 import { retireComputer } from "./computer-replacement.js";
 import { announceComputerStatus } from "./computer-status-events.js";
-import { computerStretch } from "./computer-stretch.js";
+import { computerStretch, correctOpenComputerRunSize } from "./computer-stretch.js";
 import {
   ensureComputerWorkspaceLayout,
   removeDeletedBotWorkspaces,
@@ -113,10 +109,6 @@ export {
   rollbackSuspension,
 } from "./computer-replacement.js";
 
-const BOOT_WAIT_ATTEMPTS = 40;
-const BOOT_WAIT_MS = 250;
-const SUSPEND_WAIT_MS = 500;
-const RUNNING_CHECK_RETRY_MS = [250, 750];
 /**
  * A stop was not confirmed, or the system stayed damaged after its automatic recovery, so this
  * computer remains isolated until recovery.
@@ -939,91 +931,6 @@ export async function provisionComputer(
 }
 
 /**
- * Whether the provider confirms this reference is running. A status it still cannot read after
- * short retries is not a confirmation, so the caller reconnects as it did before the check.
- */
-async function confirmedRunning(
-  sandbox: SandboxProvider,
-  ref: ComputerRef,
-  context: AdapterContext,
-): Promise<boolean | undefined> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const running = await sandbox.isRunning?.(ref, context);
-      // Some status reads ignore the signal and answer after the run was cancelled.
-      context.signal.throwIfAborted();
-      return running;
-    } catch (error) {
-      context.signal.throwIfAborted();
-      const wait = RUNNING_CHECK_RETRY_MS[attempt];
-      if (wait === undefined || !isRetryableError(error)) {
-        getLogger().warn("computer.running_check", { provider: ref.kind, error });
-        return undefined;
-      }
-      await abortableDelay(wait, context.signal);
-    }
-  }
-}
-
-async function readComputerSize(
-  sandbox: SandboxProvider,
-  ref: ComputerRef,
-  context: AdapterContext,
-  attempts: number,
-) {
-  if (!sandbox.readComputerSize) return undefined;
-  const size = await bestEffort(
-    "confirm running computer size",
-    retry(
-      async () => {
-        context.signal.throwIfAborted();
-        const signal = deadlineSignal(2_000, context.signal);
-        const actual = await withAbort(
-          sandbox.readComputerSize!(ref, { ...context, signal }),
-          signal,
-        );
-        if (!actual) throw new Error("Provider did not report the running computer size");
-        return actual;
-      },
-      { attempts, delayMs: 100, signal: context.signal },
-    ),
-  );
-  context.signal.throwIfAborted();
-  return size;
-}
-
-async function correctOpenComputerRunSize(
-  tx: Prisma.TransactionClient,
-  computer: {
-    id: string;
-    spaceId: string;
-    userId: string;
-    kind: string;
-    providerRef: string | null;
-  },
-  startedAt: Date,
-  size: ComputerSize,
-) {
-  // The first usage write may have failed or still be in flight when this boot is reused.
-  await tx.computerRun.createMany({
-    data: {
-      computerId: computer.id,
-      spaceId: computer.spaceId,
-      userId: computer.userId,
-      kind: computer.kind,
-      providerRef: computer.providerRef,
-      size,
-      startedAt,
-    },
-    skipDuplicates: true,
-  });
-  await tx.computerRun.updateMany({
-    where: { computerId: computer.id, startedAt, endedAt: null },
-    data: { size },
-  });
-}
-
-/**
  * Takes the one automatic recovery a damaged computer gets until a later save shows it works
  * again, so one that comes back damaged is not stopped and started on every use.
  */
@@ -1038,123 +945,6 @@ async function claimAutoRecovery(
     data: { autoRecoveredAt: new Date(), updatedAt: claimStamp },
   });
   return claimed.count === 1;
-}
-
-async function waitForComputerReady(
-  prisma: PrismaClient,
-  computerId: string,
-  context: AdapterContext,
-) {
-  for (let attempt = 0; attempt < BOOT_WAIT_ATTEMPTS; attempt += 1) {
-    if (context.signal.aborted) {
-      throw context.signal.reason ?? new Error("computer boot aborted");
-    }
-    const current = await prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
-    if (current.state === "running" && current.providerRef) return current;
-    if (current.state !== "booting" && current.state !== "suspending") return current;
-    await new Promise((resolve) => setTimeout(resolve, BOOT_WAIT_MS));
-  }
-  return prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
-}
-
-/**
- * The row once a live suspend has finished or turned back, or null when its claim is abandoned
- * first. Writes that leave the claim in place, such as recording a save's revision or renewing
- * control, also move updatedAt, so only a state change ends the wait.
- */
-async function waitForSuspendToSettle(
-  prisma: PrismaClient,
-  suspending: { id: string; updatedAt: Date },
-  context: AdapterContext,
-) {
-  return pollUntil(
-    async () => {
-      const current = await prisma.computer.findUniqueOrThrow({ where: { id: suspending.id } });
-      return current.state === "suspending" ? undefined : current;
-    },
-    {
-      intervalMs: SUSPEND_WAIT_MS,
-      timeoutMs: suspending.updatedAt.getTime() + BOOT_CLAIM_STALE_MS - Date.now(),
-      signal: context.signal,
-      onTimeout: () => null,
-    },
-  );
-}
-
-const ROLLBACK_TIMEOUT_MS = 30_000;
-
-async function rollbackProvisionedComputer(
-  sandbox: SandboxProvider,
-  computer: ComputerRef,
-  context: AdapterContext,
-  cause: unknown,
-  retainForRetry: boolean,
-  renew: () => Promise<boolean>,
-): Promise<unknown | undefined> {
-  // Cancellation during provision must still allow cleanup.
-  const finished = new AbortController();
-  const lost = new AbortController();
-  const signal = context.signal.aborted
-    ? deadlineSignal(ROLLBACK_TIMEOUT_MS, lost.signal)
-    : anySignal([context.signal, lost.signal]);
-  const cleanupContext = { ...context, signal };
-  const renewing = keepRollbackClaim(renew, finished.signal, lost);
-  try {
-    await sandbox.releaseScreen?.(computer, cleanupContext).catch(() => undefined);
-    signal.throwIfAborted();
-    if (computer.fresh && !retainForRetry) {
-      if (isSandboxDamagedError(cause)) {
-        await sandbox.destroy(computer, cleanupContext, { discardUnsaved: true });
-      } else {
-        await sandbox.destroy(computer, cleanupContext);
-      }
-    } else if (cause instanceof ComputerBusyError) {
-      try {
-        await sandbox.stop(computer, cleanupContext);
-      } catch {
-        signal.throwIfAborted();
-        await sandbox.destroy(computer, cleanupContext);
-      }
-    } else {
-      // Nothing on a damaged computer can be read, so only the provider's last good copy is left.
-      if (isSandboxDamagedError(cause)) {
-        await sandbox.stop(computer, cleanupContext, { discardUnsaved: true });
-      } else {
-        await sandbox.stop(computer, cleanupContext);
-      }
-    }
-    return undefined;
-  } catch (error) {
-    return error;
-  } finally {
-    // Join an in-flight renewal before recording failure against the final stamp.
-    finished.abort();
-    await renewing;
-  }
-}
-
-async function keepRollbackClaim(
-  renew: () => Promise<boolean>,
-  finished: AbortSignal,
-  lost: AbortController,
-) {
-  try {
-    while (!finished.aborted) {
-      await abortableDelay(BOOT_CLAIM_STALE_MS / 5, finished);
-      if (finished.aborted) return;
-      // A stalled database must not leave provider calls running on an expired stamp.
-      const expire = () => lost.abort(new ComputerBusyError());
-      const timer = setTimeout(expire, BOOT_CLAIM_STALE_MS / 4);
-      try {
-        if (!(await renew())) expire();
-      } finally {
-        clearTimeout(timer);
-      }
-      if (lost.signal.aborted) return;
-    }
-  } catch (error) {
-    lost.abort(error);
-  }
 }
 
 export async function replaceComputer(
