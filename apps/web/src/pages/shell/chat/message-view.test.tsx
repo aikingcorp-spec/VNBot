@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
 import type { ThreadMessage } from "@rakazo/contracts";
+import { contrastRatio } from "@rakazo/core";
+import { webTokensForAppearance } from "@rakazo/ui-tokens";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -148,6 +150,21 @@ it("names a new bot inline in the reply, in its color", () => {
   expect(mention.tagName).toBe("BUTTON");
   expect(mention.querySelector("span[dir]")?.getAttribute("style")).toContain("color");
   expect(onOpenBot).toHaveBeenCalledWith("child");
+});
+
+it("writes a pale bot's name in a color that reads on the bubble", () => {
+  document.documentElement.dataset.theme = "light";
+  const { mention } = renderMessage(
+    [{ kind: "text", text: "Planner is ready." }],
+    () => ({ color: "#F3E1C9" }),
+    [planner()],
+  );
+  const [r, g, b] = mention
+    .querySelector<HTMLElement>("span[dir]")!
+    .style.color.match(/\d+/g)!
+    .map(Number);
+  const hex = `#${[r!, g!, b!].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+  expect(contrastRatio(hex, webTokensForAppearance("light").muted)).toBeGreaterThanOrEqual(4.5);
 });
 
 it("puts the bot first when the reply does not name it", () => {
