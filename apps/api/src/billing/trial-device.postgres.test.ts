@@ -680,25 +680,28 @@ dbTests("free trial device recognition", () => {
   it("keeps device events and recognized hashes behind row-level security", async () => {
     const tenant = await newTenant();
     await request(tenant.actor, event("private-challenge"));
+    await prisma.$executeRaw`INSERT INTO phone_trial_grants
+      ("phoneNumber", "userId", "organizationId", "grantedAt", "recognizedKey")
+      VALUES (${tenant.id}, 'test-user', ${tenant.id}, now(), 'test-device')`;
+    await prisma.$executeRaw`INSERT INTO trial_limit_cases
+      ("reference", "userId", "refusedAt", "expiresAt", "recognizedKey")
+      VALUES (${tenant.id}, 'test-user', now(), now(), 'test-device')`;
     const client = await db.pool.connect();
-    const role = `trial_device_reader_${process.pid}`;
     try {
       await client.query("BEGIN");
-      await client.query(`CREATE ROLE ${role}`);
-      await client.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
-      await client.query(
-        `GRANT SELECT ON trial_device_events, phone_verification_challenges, phone_trial_grants, trial_limit_cases TO ${role}`,
+      const guarded = await client.query<{ active: boolean }>(
+        "SELECT row_security_active('trial_device_events') AS active",
       );
-      await client.query(
-        `INSERT INTO trial_device_events ("eventKey", "userId", "expiresAt") VALUES ('k', 'u', now())`,
-      );
-      await client.query(`INSERT INTO phone_trial_grants
-        ("phoneNumber", "userId", "organizationId", "grantedAt", "recognizedKey")
-        VALUES ('test-phone', 'test-user', 'test-org', now(), 'test-device')`);
-      await client.query(`INSERT INTO trial_limit_cases
-        ("reference", "userId", "refusedAt", "expiresAt", "recognizedKey")
-        VALUES ('test-case', 'test-user', now(), now(), 'test-device')`);
-      await client.query(`SET LOCAL ROLE ${role}`);
+      // The restricted login the app uses is guarded itself; an owner login needs a plain role.
+      if (!guarded.rows[0]?.active) {
+        const role = `trial_device_reader_${process.pid}`;
+        await client.query(`CREATE ROLE ${role}`);
+        await client.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
+        await client.query(
+          `GRANT SELECT ON trial_device_events, phone_verification_challenges, phone_trial_grants, trial_limit_cases TO ${role}`,
+        );
+        await client.query(`SET LOCAL ROLE ${role}`);
+      }
       const { rows } = await client.query(`SELECT
         (SELECT count(*)::int FROM trial_device_events) AS events,
         (SELECT count("recognizedKey")::int FROM phone_verification_challenges) AS challenges,
@@ -708,6 +711,8 @@ dbTests("free trial device recognition", () => {
     } finally {
       await client.query("ROLLBACK");
       client.release();
+      await prisma.$executeRaw`DELETE FROM phone_trial_grants WHERE "organizationId" = ${tenant.id}`;
+      await prisma.$executeRaw`DELETE FROM trial_limit_cases WHERE reference = ${tenant.id}`;
     }
   });
 });
