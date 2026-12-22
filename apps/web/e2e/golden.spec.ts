@@ -365,12 +365,17 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
 
   // Executor signs in on its hosted address (editable for a self-hosted one); no token to paste.
   await addSource("Executor");
-  await expect(form.getByLabel("Name", { exact: true })).toHaveValue("Executor");
-  await expect(form.getByLabel("URL", { exact: true })).toHaveValue("https://mcp.executor.sh/mcp");
-  await expect(form.getByLabel("Bearer token", { exact: true })).toHaveCount(0);
-  await expect(form.getByRole("button", { name: "Save and sign in", exact: true })).toBeVisible();
+  const executorDialog = page.getByRole("dialog", { name: "MCP servers", exact: true });
+  await expect(executorDialog.getByLabel("Server name", { exact: true })).toHaveValue("Executor");
+  await expect(executorDialog.getByLabel("Server URL", { exact: true })).toHaveValue(
+    "https://mcp.executor.sh/mcp",
+  );
+  await expect(executorDialog.getByLabel("Bearer token", { exact: true })).toHaveCount(0);
+  await expect(
+    executorDialog.getByRole("button", { name: "Save and sign in", exact: true }),
+  ).toBeVisible();
   await captureScreenshot(page, testInfo, "11c-executor-sign-in");
-  await form.getByRole("button", { name: "Back", exact: true }).click();
+  await executorDialog.getByRole("button", { name: "Back", exact: true }).click();
 
   // An Executor access token still connects as an ordinary MCP server.
   await addRemoteServer(
