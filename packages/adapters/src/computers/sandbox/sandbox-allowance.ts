@@ -3,6 +3,7 @@ import { computerAllowanceCheckJob } from "@rakazo/adapter-kit";
 import {
   COMPUTER_ALLOWANCE_USED_ERROR,
   ComputerSizeSchema,
+  computerCreditMicros,
   PREPAID_COMPUTER_EXHAUSTED,
   PREPAID_COMPUTER_EXPIRED,
   SANDBOX_HOURLY_COST_MICROS,
@@ -78,6 +79,17 @@ export function sandboxHoursLeft(
   return hours >= 1 ? Math.floor(hours) : Math.floor(hours * 10) / 10;
 }
 
+function remainingBeforeExhausted(allowance: {
+  limitMicros: number;
+  usedMicros: number;
+  creditCents?: number;
+}) {
+  // A full credit can still be used. The first whole micro below it exhausts the allowance.
+  const minimum =
+    allowance.creditCents === undefined ? 1 : computerCreditMicros(allowance.creditCents);
+  return Math.max(0, allowance.limitMicros - allowance.usedMicros - (minimum - 1));
+}
+
 /** The budget and start refusal for this computer, or null when it is unmetered. */
 export async function computerAllowance(
   deps: AllowanceDeps,
@@ -92,7 +104,7 @@ export async function computerAllowance(
   const allowance = await sandboxAllowance(deps, space.organizationId);
   if (!allowance) return null;
   const refusal =
-    allowance.usedMicros < allowance.limitMicros
+    remainingBeforeExhausted(allowance) > 0
       ? null
       : !allowance.prepaidEndsAt
         ? COMPUTER_ALLOWANCE_USED_ERROR
@@ -130,7 +142,7 @@ export async function scheduleAllowanceDeadlines(
     .filter((c) => c.rate > 0);
   const hourly = billed.reduce((sum, c) => sum + c.rate, 0);
   if (!hourly) return;
-  const remaining = Math.max(0, allowance.limitMicros - allowance.usedMicros);
+  const remaining = remainingBeforeExhausted(allowance);
   const at = new Date(
     Math.min(
       allowance.prepaidEndsAt.getTime(),

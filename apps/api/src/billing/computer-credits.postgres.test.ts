@@ -2,7 +2,11 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AdapterContext, JobPublisher } from "@rakazo/adapter-kit";
-import { createAdapterContext, SandboxSizeUnavailableError } from "@rakazo/adapter-kit";
+import {
+  computerAllowanceCheckJob,
+  createAdapterContext,
+  SandboxSizeUnavailableError,
+} from "@rakazo/adapter-kit";
 import {
   FakeSandboxProvider,
   LocalAgentHomeStore,
@@ -11,7 +15,11 @@ import {
   sleepComputerIfIdle,
 } from "@rakazo/adapters";
 import type { ComputerSize } from "@rakazo/contracts";
-import { BillingStatusSchema, PREPAID_COMPUTER_EXHAUSTED } from "@rakazo/contracts";
+import {
+  BillingStatusSchema,
+  PREPAID_COMPUTER_EXHAUSTED,
+  TRIAL_SANDBOX_ALLOWANCE_CENTS,
+} from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createThreadEvents, planComputerSize } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -251,6 +259,7 @@ dbTests("computer credits and power levels on prepaid plans", () => {
       next: () => planComputerSize(prisma, id),
       start: () => provisionComputer(deps, id, createAdapterContext(actor, id, "credits-test")),
       sleep: () => sleepComputerIfIdle(deps, id, false),
+      allowanceDeadline: () => sleepComputerIfIdle(deps, id, true),
       ran: (size: ComputerSize, hours: number) =>
         prisma.computerRun.create({
           data: {
@@ -322,6 +331,64 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     expect(await t.credits()).toEqual({ left: 0, total: 500 });
     await expect(t.start()).rejects.toThrow(PREPAID_COMPUTER_EXHAUSTED);
   });
+
+  it("refuses to start when a trial has half a credit left", async () => {
+    const t = await tenant("trial");
+    await t.ran("small", 49.95);
+    advance(3 * DAY);
+    expect(await t.credits()).toEqual({ left: 0, total: 500 });
+    await expect(t.start()).rejects.toThrow(PREPAID_COMPUTER_EXHAUSTED);
+  });
+
+  it.each([
+    { credits: true, state: "suspended" },
+    { credits: false, state: "running" },
+  ])(
+    "checks the last fraction at the stop deadline (credits=$credits)",
+    async ({ credits, state }) => {
+      if (!credits) await configure({});
+      const t = await tenant("trial");
+      await t.ran("small", 49);
+      advance(3 * DAY);
+      await t.start();
+      const duration = credits ? Math.ceil((15_301 * HOUR) / 17_000) : HOUR;
+      expect(jobs.enqueue).toHaveBeenCalledWith(
+        computerAllowanceCheckJob(t.id, new Date(Date.now() + duration)),
+      );
+      advance(0.9 * HOUR);
+      await t.allowanceDeadline();
+      expect((await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).state).toBe(
+        "running",
+      );
+      advance(0.05 * HOUR);
+      await t.allowanceDeadline();
+      expect((await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).state).toBe(state);
+    },
+  );
+
+  it.each(["no credits", "non-prepaid", "own account", "unmetered"] as const)(
+    "keeps fractional allowance behavior for %s",
+    async (mode) => {
+      if (mode === "no credits") await configure({});
+      const t = await tenant("trial");
+      if (mode === "non-prepaid") {
+        await prisma.billingAccount.update({
+          where: { organizationId: t.id },
+          data: { prepaid: false },
+        });
+      }
+      t.sandbox.own = mode === "own account";
+      t.sandbox.metered = mode !== "unmetered";
+      const allowanceHours = mode === "non-prepaid" ? TRIAL_SANDBOX_ALLOWANCE_CENTS / 1.7 : 50;
+      await t.ran("small", allowanceHours - 0.05);
+      advance(8 * DAY);
+      await t.start();
+      await t.allowanceDeadline();
+      expect((await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).state).toBe(
+        "running",
+      );
+    },
+  );
 
   it("holds a trial to the small computer through the API", async () => {
     const t = await tenant("trial");

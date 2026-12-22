@@ -51,7 +51,11 @@ export const MEDIA_ALLOWANCE_CENTS = 100;
  * `creditCents` is the cents behind one credit. Unrounded, for rates.
  */
 export function creditsFromMicros(micros: number, creditCents: number): number {
-  return micros / Math.round(creditCents * 10_000);
+  return micros / computerCreditMicros(creditCents);
+}
+
+export function computerCreditMicros(creditCents: number): number {
+  return Math.round(creditCents * 10_000);
 }
 
 /** Credits in an amount of the ledger, rounded down so no more is shown than is there. */
