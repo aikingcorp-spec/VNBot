@@ -982,6 +982,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ],
       ["billing/getOrder", { orderId: "00000000-0000-4000-8000-000000000000" }],
       ["billing/listInvoices"],
+      ["billing/trialDeviceCheck"],
       ["billing/requestTrialCode", { phone: "0912345678" }],
       ["billing/verifyTrialCode", { phone: "0912345678", code: "123456" }],
       ["billing/status"],
