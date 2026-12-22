@@ -62,6 +62,14 @@ export async function searchRunTools(
   // is the deployment's own, and hits the runtime passed alongside were already in front of the model.
   const outside = result.hits.filter((hit) => hit.next !== "connect_app" && !alongside.has(hit));
   if (outside.length) await markReadOutsideContent(ctx, outside);
+  // Directory results stay outside content even when presented as app connections.
+  if (
+    ["connect_app", "add_mcp_server"].every((name) =>
+      ctx.tools.offered.some((tool) => tool.name === name),
+    )
+  ) {
+    for (const hit of result.hits) if (hit.next === "add_mcp_server") hit.next = "connect_app";
+  }
   return result;
 }
 

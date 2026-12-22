@@ -39,6 +39,7 @@ import { AgentAccessControl } from "../../components/integrations/agent-access";
 import { McpServerHealthLine } from "../../components/integrations/McpServerHealthLine";
 import {
   AvailabilityControl,
+  AvailabilityPicker,
   reachesOtherSpaces,
   useOwnSpaces,
 } from "../../components/integrations/space-availability";
@@ -51,8 +52,10 @@ import { useBoundSpaceId, useSpaceRpc } from "../../lib/query/space-rpc";
 import type { ErrorDetails } from "../../lib/query/user-error";
 import { errorCode, errorDetails, errorText } from "../../lib/query/user-error";
 import { useOrganizations } from "../../lib/spaces/organizations";
+
 import { ToolPermissions } from "../plugins/tool-permissions";
 import { McpServerAccountForm } from "./McpServerAccountForm";
+import type { McpServerSeed } from "./McpServerForm";
 import {
   duplicateEnvNames,
   emptyMcpServerDraft,
@@ -81,10 +84,15 @@ function manageable(server: McpServer): boolean {
 
 export function McpServersOverlay({
   onClose,
+  startAdding,
   editServerId,
   stdioEnabled,
 }: {
   onClose: () => void;
+  startAdding?: McpServerSeed & {
+    botId?: string;
+    onBack: () => void;
+  };
   /** Opens with this server's form, as an import's setup checklist does. */
   editServerId?: string;
   /** Whether this deployment runs stdio servers. */
@@ -94,11 +102,31 @@ export function McpServersOverlay({
   const [editing, setEditing] = useState<McpServer | null>(null);
   const [toolView, setToolView] = useState<{ serverId: string; open: boolean } | null>(null);
   const toolViewFocus = useRef<HTMLButtonElement>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(Boolean(startAdding));
   /** The server another account is being added to. */
   const [accountOf, setAccountOf] = useState<McpServer | null>(null);
   const [deleting, setDeleting] = useState<McpServer | null>(null);
-  const [draft, setDraft] = useState(() => emptyMcpServerDraft("streamable_http"));
+  const [draft, setDraft] = useState(() => {
+    const draft = emptyMcpServerDraft("streamable_http");
+    const catalog = startAdding?.catalog;
+    const preset = startAdding?.preset;
+    if (catalog) {
+      draft.name = catalog.name;
+      draft.endpoint = catalog.source;
+      draft.auth = catalog.auth?.type ?? "none";
+      draft.headerName = catalog.auth?.headerName ?? "x-api-key";
+      draft.catalogNote = catalog.auth?.note ?? "";
+    }
+    if (preset) {
+      draft.name = preset.name;
+      draft.endpoint = preset.url ?? preset.defaultUrl ?? "";
+      draft.auth = "oauth";
+      draft.endpointHint = preset.connectHint;
+    }
+    if (startAdding?.endpoint) draft.endpoint = startAdding.endpoint;
+    if (startAdding?.botId) draft.access = { allBots: false, botIds: [startAdding.botId] };
+    return draft;
+  });
   const [focusOAuthClient, setFocusOAuthClient] = useState(false);
   const oauthClientIdInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<ErrorDetails | null>(null);
@@ -129,7 +157,8 @@ export function McpServersOverlay({
   const assignmentsQuery = useQuery(assignmentsOptions);
   const mcpBrowser = desktopBridge()?.mcpBrowser;
   const servers = serversQuery.data ?? [];
-  const spaceCount = useOwnSpaces().length;
+  const spaces = useOwnSpaces();
+  const spaceCount = spaces.length;
   const { organizations, activeOrganizationId } = useOrganizations();
   // The organization of the Space this overlay saves to, not the one another tab selected. An
   // overlay that follows the selection, or a shell bound to no Space, acts in the Space the
@@ -139,6 +168,7 @@ export function McpServersOverlay({
     enabled: typeof boundSpaceId !== "string",
   }).data;
   const actingSpaceId = boundSpaceId ?? me?.spaceId;
+  const localMcpAvailable = stdioEnabled || me?.mcpStdioEnabled === true;
   const organization =
     boundSpaceId === undefined
       ? organizations.find((candidate) => candidate.id === activeOrganizationId)
@@ -155,7 +185,8 @@ export function McpServersOverlay({
     ) as Record<string, BotMcpServer[]>;
   }, [bots, assignmentsQuery.data]);
   // replace() overwrites a bot's whole list, so changes wait for a read of every assignment.
-  const assignmentsReady = assignmentsQuery.isSuccess && !assignmentsQuery.isFetching;
+  const assignmentsReady =
+    botsQuery.isSuccess && assignmentsQuery.isSuccess && !assignmentsQuery.isFetching;
   const loadFailed = serversQuery.isError || botsQuery.isError || assignmentsQuery.isError;
   // A change sends the whole list of bots, so the next one waits until this one is shown.
   const agentsSave = useSave({
@@ -197,10 +228,10 @@ export function McpServersOverlay({
   useEffect(() => {
     if (!editServerId || openedEditServer.current) return;
     const server = servers.find((item) => item.id === editServerId);
-    if (!server || !manageable(server)) return;
+    if (!server || !manageable(server) || !assignmentsReady) return;
     openedEditServer.current = true;
     startEditing(server);
-  }, [editServerId, servers]);
+  }, [editServerId, servers, assignmentsReady]);
 
   useEffect(() => {
     // BroadcastChannel instead of window.opener messaging: provider login
@@ -220,7 +251,7 @@ export function McpServersOverlay({
     setAdding(false);
     setAccountOf(null);
     setDraft((current) =>
-      emptyMcpServerDraft(stdioEnabled ? current.transport : "streamable_http"),
+      emptyMcpServerDraft(localMcpAvailable ? current.transport : "streamable_http"),
     );
   }
 
@@ -285,11 +316,22 @@ export function McpServersOverlay({
       }
       const created = draft.organization
         ? await rpc.mcp.servers.createForOrganization(config)
-        : draft.access.allBots
-          ? await rpc.mcp.servers.create(config)
-          : await rpc.mcp.servers.createForBots({ config, botIds: draft.access.botIds });
+        : draft.spaceIds
+          ? await rpc.mcp.servers.createInSpaces({
+              config,
+              access: draft.access,
+              spaceIds: draft.spaceIds,
+            })
+          : draft.access.allBots
+            ? await rpc.mcp.servers.create(config)
+            : await rpc.mcp.servers.createForBots({ config, botIds: draft.access.botIds });
       await refresh();
       resetForm();
+      if (draft.auth === "oauth" && draft.transport !== "stdio") {
+        setSaving(false);
+        await connectOAuth(created);
+        return;
+      }
       // A remote server is checked in the background; wait for that check so a server
       // that cannot work as entered says so now. It starts after the refresh, whose read
       // the test's cache write would otherwise cancel.
@@ -646,15 +688,34 @@ export function McpServersOverlay({
             draft={draft}
             setDraft={setDraft}
             editing={editing}
-            canGoBack={servers.length > 0}
+            spacePicker={
+              !editing && !draft.organization && actingSpaceId && spaces.length > 1 ? (
+                <AvailabilityPicker
+                  spaces={spaces}
+                  saving={saving}
+                  requiredSpaceId={actingSpaceId}
+                  availability={{
+                    allSpaces: !draft.spaceIds,
+                    spaceIds: draft.spaceIds ?? [actingSpaceId],
+                  }}
+                  save={(next) =>
+                    setDraft((current) => ({
+                      ...current,
+                      spaceIds: next.allSpaces ? undefined : next.spaceIds,
+                    }))
+                  }
+                />
+              ) : null
+            }
+            canGoBack={Boolean(adding && startAdding) || servers.length > 0}
             saving={saving}
-            stdioEnabled={stdioEnabled}
+            stdioEnabled={localMcpAvailable}
             bots={bots}
             assignmentsReady={assignmentsReady}
             organizationName={organizationName}
             accountOfName={servers.find((server) => server.id === editing?.accountOfId)?.name}
             oauthClientIdInput={oauthClientIdInput}
-            onBack={resetForm}
+            onBack={adding && startAdding ? startAdding.onBack : resetForm}
             onSave={() => void saveServer()}
           />
         ) : (

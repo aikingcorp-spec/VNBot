@@ -7,9 +7,8 @@ import { IntegrationSetup } from "./IntegrationSetup";
 const api = vi.hoisted(() => ({ capabilities: { catalogSearch: vi.fn() } }));
 
 vi.mock("../../lib/query/rpc", () => ({ rpc: api }));
-const connectMcpEndpoint = vi.hoisted(() => vi.fn());
-
-vi.mock("../../lib/integrations/mcp-connect", () => ({ connectMcpEndpoint }));
+const onPick = vi.fn();
+const onEndpoint = vi.fn();
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -17,7 +16,8 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api.capabilities.catalogSearch.mockReset().mockResolvedValue({ enabled: true, results: [] });
-  connectMcpEndpoint.mockReset();
+  onPick.mockReset();
+  onEndpoint.mockReset();
   host = document.createElement("div");
   root = createRoot(host);
 });
@@ -31,7 +31,7 @@ it("does not search on open without a query", async () => {
   await act(async () =>
     root.render(
       <StrictMode>
-        <IntegrationSetup />
+        <IntegrationSetup onPick={onPick} onEndpoint={onEndpoint} />
       </StrictMode>,
     ),
   );
@@ -53,7 +53,7 @@ async function searchCatalog(query: string) {
   );
 }
 
-async function connectTracker() {
+async function selectTracker(type: "oauth" | "none" | "bearer") {
   api.capabilities.catalogSearch.mockResolvedValue({
     enabled: true,
     results: [
@@ -67,13 +67,13 @@ async function connectTracker() {
             slug: "tracker-mcp",
             kind: "mcp",
             source: "https://mcp.tracker.example/mcp",
-            auth: { type: "oauth", headerName: null, note: null },
+            auth: { type, headerName: null, note: null },
           },
         ],
       },
     ],
   });
-  await act(async () => root.render(<IntegrationSetup botId="bot-1" />));
+  await act(async () => root.render(<IntegrationSetup onPick={onPick} onEndpoint={onEndpoint} />));
   await searchCatalog("tracker");
   await vi.waitFor(() => expect(host.textContent).toContain("Tracker"));
   const connect = [...host.querySelectorAll("button")].find(
@@ -82,50 +82,31 @@ async function connectTracker() {
   await act(async () => connect?.click());
 }
 
-it("signs in to a catalog server for the bot", async () => {
-  connectMcpEndpoint.mockResolvedValue("connected");
-  await connectTracker();
-  expect(connectMcpEndpoint).toHaveBeenCalledWith({
-    name: "Tracker",
-    endpoint: "https://mcp.tracker.example/mcp",
-    botId: "bot-1",
+it.each(["oauth", "none", "bearer"] as const)(
+  "opens the common form with %s authentication",
+  async (type) => {
+    await selectTracker(type);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith({
+      name: "Tracker",
+      source: "https://mcp.tracker.example/mcp",
+      auth: { type, headerName: null, note: null },
+    });
+  },
+);
+
+it("opens the common form for a manually entered URL", async () => {
+  await act(async () => root.render(<IntegrationSetup onPick={onPick} onEndpoint={onEndpoint} />));
+  const input = host.querySelector<HTMLInputElement>('input[aria-label="Server URL"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      input,
+      "https://mcp.example.test/mcp",
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  expect(host.textContent).toContain("Connected");
-});
-
-it("connects a catalog server that needs no sign-in", async () => {
-  connectMcpEndpoint.mockResolvedValue("authorization_not_requested");
-  await connectTracker();
-  expect(host.textContent).toContain("Connected");
-});
-
-it("leaves a catalog server unconnected when sign-in is cancelled", async () => {
-  connectMcpEndpoint.mockResolvedValue("cancelled");
-  await connectTracker();
-  expect(host.textContent).not.toContain("Connected");
-});
-
-it("does not offer a catalog server that needs a key", async () => {
-  api.capabilities.catalogSearch.mockResolvedValue({
-    enabled: true,
-    results: [
-      {
-        domain: "keyed.example",
-        name: "Keyed",
-        description: "",
-        pageUrl: null,
-        surfaces: [
-          {
-            slug: "keyed-mcp",
-            kind: "mcp",
-            source: "https://mcp.keyed.example/mcp",
-            auth: { type: "bearer", headerName: null, note: null },
-          },
-        ],
-      },
-    ],
-  });
-  await act(async () => root.render(<IntegrationSetup />));
-  await searchCatalog("keyed");
-  await vi.waitFor(() => expect(host.textContent).toContain("No remote MCP servers found"));
+  const connect = [...host.querySelectorAll("button")].find(
+    (button) => button.textContent === "Connect",
+  );
+  await act(async () => connect?.click());
+  expect(onEndpoint).toHaveBeenCalledExactlyOnceWith("https://mcp.example.test/mcp");
 });

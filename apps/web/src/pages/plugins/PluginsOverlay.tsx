@@ -6,14 +6,13 @@ import type {
   IntegrationCatalogSurface,
   McpSourcePreset,
 } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED, mcpServerConnection } from "@rakazo/contracts";
-import type { connectedAppMarks } from "@rakazo/core";
+import { mcpServerConnection } from "@rakazo/contracts";
+import type { CatalogMcpServer, connectedAppMarks } from "@rakazo/core";
 import {
   addedMcpEndpoints,
   CONNECTION_CATALOG_PAGE_SIZE,
   catalogItemKey,
   connectionSharingOrganization,
-  customMcpServerInput,
   installedPluginParts,
   installedPluginSelection,
   managedAppFor,
@@ -45,11 +44,11 @@ import type {
 } from "../../components/integrations/plugin-marketplace";
 import { pluginSelection, serviceIconFor } from "../../components/integrations/plugin-marketplace";
 import { reachesOtherSpaces, useOwnSpaces } from "../../components/integrations/space-availability";
-import { connectMcpOauth } from "../../lib/integrations/mcp-connect";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useBoundSpaceId, useSpaceRpc } from "../../lib/query/space-rpc";
-import { errorCode, errorText } from "../../lib/query/user-error";
+import { errorText } from "../../lib/query/user-error";
 import { useOrganizations } from "../../lib/spaces/organizations";
+import type { McpServerSeed } from "../integrations/McpServerForm";
 import { AddMenu } from "./add-menu";
 import { ConnectorDetail } from "./connector-detail";
 import { DomainSearch, useDomainSearch } from "./domain-search";
@@ -72,16 +71,19 @@ export function PluginsOverlay({
   onConnectedAppsChange,
   onClose,
   onOpenMcp,
+  renderMcpForm,
   onOpenMessaging,
   activeBotId,
 }: {
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
   onClose: () => void;
   onOpenMcp?: () => void;
+  renderMcpForm?: (draft: McpServerSeed, onBack: () => void) => React.ReactNode;
   onOpenMessaging?: () => void;
   activeBotId?: string;
 }) {
   const { t, i18n } = useLingui();
+  const [addingMcp, setAddingMcp] = useState<McpServerSeed>();
   const [confirmingSource, setConfirmingSource] = useState<string | null>(null);
   const client = useSpaceRpc();
   const boundSpaceId = useBoundSpaceId();
@@ -99,7 +101,6 @@ export function PluginsOverlay({
   const spaceCount = useOwnSpaces().length;
   const [sourceError, setSourceError] = useState<string | null>(null);
   const sourceAction = useRef(0);
-  const [oauthError, setOauthError] = useState<string | null>(null);
   const [view, setView] = useState<OverlayView>("browse");
   const [publicTerm, setPublicTerm] = useState("");
   // Where a source form returns: the domain search that prefilled it, or browse.
@@ -272,15 +273,23 @@ export function PluginsOverlay({
       openAddView("manage");
       return;
     }
+    if (preset?.signIn) {
+      setAddingMcp({ preset });
+      return;
+    }
     setPlugin(null);
     setDetailKey(null);
     setSourceBack("browse");
     setView("source");
     sourceForm.start(kind, preset);
     setSourceError(null);
-    setOauthError(null);
     sourceAction.current += 1;
     if (pending === "install-source") setPending(null);
+  }
+
+  function openCatalogServer(server: CatalogMcpServer) {
+    if (addedMcpEndpoints(sources, mcpServers).has(server.source)) openAddView("manage");
+    else setAddingMcp({ catalog: server });
   }
 
   function beginCatalogSurface(
@@ -288,76 +297,30 @@ export function PluginsOverlay({
     surface: IntegrationCatalogSurface,
   ) {
     if (!surface.source || (surface.kind !== "mcp" && surface.kind !== "openapi")) return;
+    if (surface.kind === "mcp") {
+      openCatalogServer({ name: result.name, source: surface.source, auth: surface.auth });
+      return;
+    }
     setSourceBack("domain");
     setView("source");
-    sourceForm.startFromCatalog(surface.kind, result.name, surface.source, surface.auth);
+    sourceForm.startFromCatalog(result.name, surface.source, surface.auth);
     setSourceError(null);
-    setOauthError(null);
     sourceAction.current += 1;
     if (pending === "install-source") setPending(null);
   }
 
   async function installSource() {
-    const {
-      sourceKind,
-      sourcePreset,
-      sourceName,
-      sourceUrl,
-      credential,
-      authType,
-      authName,
-      oauthClientId,
-      oauthClientSecret,
-    } = sourceForm;
+    const { sourceKind, sourcePreset, sourceName, sourceUrl, credential, authType, authName } =
+      sourceForm;
     if (!sourceKind) return;
     const name =
       sourceName.trim() ||
       (sourcePreset?.name ?? (sourceKind === "graphql" ? "GraphQL" : "Custom connector"));
     setSourceError(null);
-    setOauthError(null);
     sourceAction.current += 1;
     setPending("install-source");
     const action = sourceAction.current;
-    let savedForOauth = false;
     try {
-      // OAuth is the MCP server itself signing in, so it is saved first and then authorized.
-      if (sourceKind === "mcp" && authType === "oauth") {
-        const trimmedClientId = oauthClientId.trim();
-        const oauthClient = trimmedClientId
-          ? {
-              clientId: trimmedClientId,
-              ...(oauthClientSecret ? { clientSecret: oauthClientSecret } : {}),
-            }
-          : undefined;
-        const server = await client.mcp.servers.create({
-          ...customMcpServerInput(name, sourceUrl),
-          ...(oauthClient ? { oauthClient } : {}),
-        });
-        savedForOauth = true;
-        if (action !== sourceAction.current) {
-          await refresh().catch(() => undefined);
-          return;
-        }
-        setPending(null);
-        sourceForm.setCredential("");
-        sourceForm.setOauthClientId("");
-        sourceForm.setOauthClientSecret("");
-        sourceForm.setOauthClientOpen(false);
-        sourceForm.setSourceKind(null);
-        setView("manage");
-        await refresh().catch(() => undefined);
-        if (action !== sourceAction.current) return;
-        const result = await connectMcpOauth(server.id, boundSpaceId);
-        await refresh().catch(() => undefined);
-        if (action !== sourceAction.current) return;
-        if (result === "cancelled") {
-          setOauthError(t`Sign-in cancelled. Retry in Manage MCP servers.`);
-          return;
-        }
-        if (result === "authorization_not_requested")
-          setOauthError(t`This server did not request browser authorization.`);
-        return;
-      }
       const auth =
         authType === "header"
           ? { type: "header" as const, name: authName.trim() }
@@ -380,20 +343,10 @@ export function PluginsOverlay({
       setView("manage");
       await refresh();
     } catch (err) {
-      if (savedForOauth) {
-        await refresh().catch(() => undefined);
-        if (action !== sourceAction.current) return;
-        setOauthError(
-          errorCode(err) === MCP_OAUTH_CLIENT_REQUIRED
-            ? t`This server needs an OAuth client ID. Add one in Manage MCP servers.`
-            : errorText(err, t`Could not complete OAuth`),
-        );
-        return;
-      }
       if (action === sourceAction.current)
         setSourceError(errorText(err, t`Could not install connector`));
     } finally {
-      if (!savedForOauth && action === sourceAction.current) setPending(null);
+      if (action === sourceAction.current) setPending(null);
     }
   }
 
@@ -405,7 +358,6 @@ export function PluginsOverlay({
     setConfirmingSource(null);
     setPending(install.id);
     setSourceError(null);
-    setOauthError(null);
     sourceAction.current += 1;
     try {
       await client.capabilities.remove({ id: install.id });
@@ -424,7 +376,6 @@ export function PluginsOverlay({
     setPlugin(null);
     setDetailKey(null);
     setSourceError(null);
-    setOauthError(null);
     sourceAction.current += 1;
     if (pending === "install-source") setPending(null);
     setView(next);
@@ -433,12 +384,12 @@ export function PluginsOverlay({
   function leaveSource() {
     sourceForm.close();
     setSourceError(null);
-    setOauthError(null);
     sourceAction.current += 1;
     if (pending === "install-source") setPending(null);
     setView(sourceBack);
   }
 
+  if (addingMcp && renderMcpForm) return renderMcpForm(addingMcp, () => setAddingMcp(undefined));
   return (
     <Dialog
       open
@@ -512,6 +463,7 @@ export function PluginsOverlay({
                 onSource={beginSource}
                 onBrowseMcp={() => openAddView("browseMcp")}
                 onDomainSearch={catalogFeedEnabled ? () => openAddView("domain") : undefined}
+                onAddMcp={() => setAddingMcp({})}
                 onOpenMcp={onOpenMcp}
               />
             </div>
@@ -671,7 +623,7 @@ export function PluginsOverlay({
               connectorInstalls={connectorInstalls}
               standaloneServers={standaloneServers}
               appCount={appCount}
-              sourceError={sourceError ?? oauthError}
+              sourceError={sourceError}
               confirmingSource={confirmingSource}
               onRemoveSource={(install) => void removeSource(install)}
               onOpenMcp={onOpenMcp}
@@ -708,7 +660,8 @@ export function PluginsOverlay({
                 onBack={() => setView("browse")}
               />
               <IntegrationSetup
-                botId={activeBotId}
+                onPick={openCatalogServer}
+                onEndpoint={(endpoint) => setAddingMcp({ endpoint })}
                 onDone={() => {
                   setView("manage");
                   void refresh().catch((err: unknown) =>
@@ -726,14 +679,7 @@ export function PluginsOverlay({
               publicTerm={publicTerm}
               onSearchPublic={setPublicTerm}
               onOpenPreset={(preset) => beginSource("mcp", preset)}
-              onOpenMcp={(server) => {
-                if (addedMcpEndpoints(sources, mcpServers).has(server.source)) {
-                  openAddView("manage");
-                  return;
-                }
-                beginSource("mcp");
-                sourceForm.startFromCatalog("mcp", server.name, server.source, server.auth);
-              }}
+              onOpenMcp={openCatalogServer}
             />
           )}
         </div>

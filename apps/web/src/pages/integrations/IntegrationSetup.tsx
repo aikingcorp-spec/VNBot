@@ -6,12 +6,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { IntegrationSetup } from "../../components/integrations/IntegrationSetup";
 import { PageAccountMenu } from "../../components/PageAccountMenu";
 import { rpc } from "../../lib/query/rpc";
+import type { McpServerSeed } from "./McpServerForm";
+import { McpServersOverlay } from "./McpServersOverlay";
 
 export function IntegrationSetupPage() {
   const navigate = useNavigate();
   const { t } = useLingui();
   const [bots, setBots] = useState<Bot[]>([]);
   const [botId, setBotId] = useState("");
+  const [draft, setDraft] = useState<McpServerSeed>();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -55,7 +58,8 @@ export function IntegrationSetupPage() {
         ) : null}
         {ready ? (
           <IntegrationSetup
-            botId={botId || undefined}
+            onPick={(catalog) => setDraft({ catalog })}
+            onEndpoint={(endpoint) => setDraft({ endpoint })}
             onDone={() => navigate(bots.length ? "/app" : "/onboarding")}
           />
         ) : (
@@ -68,6 +72,13 @@ export function IntegrationSetupPage() {
           </p>
         )}
       </div>
+      {draft ? (
+        <McpServersOverlay
+          stdioEnabled={false}
+          onClose={() => setDraft(undefined)}
+          startAdding={{ ...draft, botId: botId || undefined, onBack: () => setDraft(undefined) }}
+        />
+      ) : null}
     </div>
   );
 }

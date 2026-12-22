@@ -1,5 +1,6 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
+import { buildApprovalContinuation } from "../runs/lifecycle/run-effects.js";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   selectBuiltinToolsForRun,
@@ -33,8 +34,27 @@ const definitionBytes = (tools: typeof ownerChat) =>
   );
 
 describe("built-in tool bridge", () => {
+  it("resumes a remote server approval through the visible connection tool without exposing credentials", () => {
+    const request = {
+      endpoint: "https://mcp.example.test/events",
+      name: "Notes",
+      transport: "sse",
+      headers: { Authorization: "private-header" },
+      secret: "private-token",
+    };
+    const continuation = buildApprovalContinuation(
+      [{ kind: "add_mcp_server", request }],
+      JSON.stringify,
+      { exposedTools: partitionTools(ownerChat).listed },
+    );
+    expect(continuation?.split("\n").at(-1)).toBe(
+      'connect_app: {"app":"https://mcp.example.test/events","name":"Notes","transport":"sse"}',
+    );
+  });
+
   it("lists a pinned tool set within a byte budget on an owner chat run", () => {
     const { listed, deferred } = partitionTools(ownerChat);
+    expect(deferred.some((tool) => tool.name === "add_mcp_server")).toBe(false);
     expect(listed.map((tool) => tool.name).sort()).toEqual([
       "ask_user",
       "attach_file",
@@ -90,7 +110,6 @@ describe("built-in tool bridge", () => {
     for (const name of [
       "list_secrets",
       "spawn_bot",
-      "add_mcp_server",
       "skill_create",
       "schedule_update",
       "schedule_cancel",

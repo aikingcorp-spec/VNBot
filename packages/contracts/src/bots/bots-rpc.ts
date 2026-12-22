@@ -31,7 +31,6 @@ import {
   ListedBotSchema,
   ReorderBotsInput,
   SetBotAccessInput,
-  UpdateBotInput,
 } from "./bot.js";
 import { BotEmailAddressesSchema, BotEmailAddressSchema, BotEmailNameSchema } from "./bot-email.js";
 import {
@@ -80,6 +79,7 @@ import {
   ScratchpadItemStatusSchema,
   ScratchpadItemTitle,
 } from "./scratchpad.js";
+import { UpdateBotInput } from "./update-bot.js";
 
 const memoryConnectionVersion = z.string().regex(/^[a-f0-9]{64}$/);
 

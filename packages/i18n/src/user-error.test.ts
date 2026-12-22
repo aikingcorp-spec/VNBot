@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import {
   COMPUTER_RECOVERY_REQUIRED_ERROR,
   CONNECTOR_AUTH_UNAVAILABLE,
+  MCP_CURRENT_SPACE_REQUIRED,
   MCP_OAUTH_CLIENT_REQUIRED,
 } from "@rakazo/contracts";
 import { MODEL_IMAGE_INPUT_ERROR } from "@rakazo/core";
@@ -108,6 +109,12 @@ it("asks for an OAuth client ID when the server cannot register one", () => {
     code: MCP_OAUTH_CLIENT_REQUIRED,
   });
   expect(errorText(error, "Could not sign in")).toBe("Needs an OAuth client ID");
+});
+
+it("asks for the current space in Vietnamese when it is missing from an MCP connection", () => {
+  i18n.load("vi", vi);
+  i18n.activate("vi");
+  expect(errorText({ code: MCP_CURRENT_SPACE_REQUIRED })).toBe("Hãy chọn cả không gian hiện tại.");
 });
 
 it("keeps a recovery conflict separate from a model or key problem", () => {

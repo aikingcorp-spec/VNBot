@@ -10,6 +10,7 @@ import {
   IDENTITY_EXCHANGE_REJECTED,
   IDENTITY_EXCHANGE_UNAVAILABLE,
   isVoiceAccountErrorCode,
+  MCP_CURRENT_SPACE_REQUIRED,
   MCP_OAUTH_CLIENT_REQUIRED,
   REMOTE_DEVICE_CONFLICT,
   REMOTE_DEVICE_REVOKED,
@@ -68,6 +69,7 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
   if (errorCode(error) === CONNECTOR_AUTH_UNAVAILABLE)
     return t`This app needs its own sign-in setup to connect.`;
   if (errorCode(error) === MCP_OAUTH_CLIENT_REQUIRED) return t`Needs an OAuth client ID`;
+  if (code === MCP_CURRENT_SPACE_REQUIRED) return t`Include the current space.`;
   if (errorCode(error) === COMPUTER_RUNNING_ERROR) return t`Stop the computer first.`;
   const data = error && typeof error === "object" && "data" in error ? error.data : undefined;
   const kind =

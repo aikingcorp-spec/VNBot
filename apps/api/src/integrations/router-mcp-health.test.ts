@@ -219,6 +219,12 @@ describe("MCP server health", () => {
     expect((await h.client.me()).mcpStdioEnabled).toBe(false);
   });
 
+  it("does not advertise stdio on VNBot Cloud even for a deployment admin", async () => {
+    const h = harness();
+    Object.assign(h.deps, { billing: { status: async () => null } });
+    expect((await h.client.me()).mcpStdioEnabled).toBe(false);
+  });
+
   it("lets only admins add or change stdio servers", async () => {
     const h = harness();
     Object.assign(h.deps.env, { adminEmails: ["someone-else@rakazo.test"] });

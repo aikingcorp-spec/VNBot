@@ -10835,6 +10835,10 @@ msgstr "Gồm cả khóa API"
 msgid "Include status field"
 msgstr "Thêm trường trạng thái"
 
+#: packages/i18n/src/user-error.ts
+msgid "Include the current space."
+msgstr "Hãy chọn cả không gian hiện tại."
+
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx

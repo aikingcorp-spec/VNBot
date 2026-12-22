@@ -1034,6 +1034,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["mcp/servers/list"],
       ["mcp/servers/create"],
       ["mcp/servers/createForBots"],
+      ["mcp/servers/createInSpaces"],
       ["mcp/servers/createForOrganization"],
       ["mcp/servers/connect"],
       ["mcp/servers/addAccount"],

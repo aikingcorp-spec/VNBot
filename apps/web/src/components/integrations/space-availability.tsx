@@ -61,10 +61,37 @@ export function AvailabilityControl({
       await onChanged();
     },
   });
-  const saving = change.pending;
   if (spaces.length < 2 || !availability) return null;
-  const save = change.run;
+  return (
+    <>
+      <AvailabilityPicker
+        spaces={spaces}
+        availability={availability}
+        saving={change.pending}
+        save={change.run}
+      />
+      {change.error ? (
+        <span role="alert" className="text-body-sm text-destructive">
+          {errorText(change.error, t`Could not change where this is available`)}
+        </span>
+      ) : null}
+    </>
+  );
+}
 
+export function AvailabilityPicker({
+  spaces,
+  availability,
+  saving,
+  save,
+  requiredSpaceId,
+}: {
+  spaces: Array<{ id: string; name: string }>;
+  availability: SpaceAvailability;
+  saving: boolean;
+  save: (next: SpaceAvailability) => void;
+  requiredSpaceId?: string;
+}) {
   const chosen = availability.allSpaces ? spaces.map((space) => space.id) : availability.spaceIds;
   const summary = availability.allSpaces ? (
     <Trans>All spaces</Trans>
@@ -118,6 +145,7 @@ export function AvailabilityControl({
           {spaces.map((space) => (
             <DropdownMenuCheckboxItem
               key={space.id}
+              disabled={space.id === requiredSpaceId}
               checked={chosen.includes(space.id)}
               onCheckedChange={() => toggle(space.id)}
             >
@@ -126,11 +154,6 @@ export function AvailabilityControl({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      {change.error ? (
-        <span role="alert" className="text-body-sm text-destructive">
-          {errorText(change.error, t`Could not change where this is available`)}
-        </span>
-      ) : null}
     </div>
   );
 }

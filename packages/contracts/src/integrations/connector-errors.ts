@@ -7,6 +7,8 @@ export const MCP_OAUTH_CLIENT_REQUIRED = "MCP_OAUTH_CLIENT_REQUIRED";
 
 export const MCP_OAUTH_REDIRECT_MISMATCH = "MCP_OAUTH_REDIRECT_MISMATCH";
 
+export const MCP_CURRENT_SPACE_REQUIRED = "MCP_CURRENT_SPACE_REQUIRED";
+
 /** The organization already shares an MCP server at this address, so adding it again is refused. */
 export const MCP_SERVER_IN_ORGANIZATION = "MCP_SERVER_IN_ORGANIZATION";
 
