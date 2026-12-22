@@ -1384,39 +1384,66 @@ describe("deliverRun to a 1:1 chat", () => {
     expect(unlinked.sendToThread).not.toHaveBeenCalled();
   });
 
-  it.each(["delivered", "changed link", "uncertain send"])(
-    "keeps the final routine reply in the app and attempts delivery at most once (%s)",
-    async (scenario) => {
-      const t = setup();
-      const identity = t.world.identities[0]!;
-      const reply = text("final", "The report is ready");
-      addRun(t.world, { trigger: "routine", replies: [text("progress", "Working"), reply] });
-      const run = t.world.runs[0]!;
-      run.routineId = null;
-      run.routineReplyMessageId = reply.id;
-      run.routineReplyIdentityId = identity.id;
-      if (scenario === "changed link") identity.id = "replacement-link";
-      if (scenario === "uncertain send")
-        t.sendToThread.mockRejectedValueOnce(new Error("Connection closed before confirmation"));
+  it("leaves a routine reply a temporary failure rejected to its backup job, which sends it once", async () => {
+    const t = setup();
+    const identity = t.world.identities[0]!;
+    const reply = text("final", "The report is ready");
+    addRun(t.world, { trigger: "routine", replies: [text("progress", "Working"), reply] });
+    const run = t.world.runs[0]!;
+    run.routineId = null;
+    run.routineReplyMessageId = reply.id;
+    run.routineReplyIdentityId = identity.id;
+    t.sendToThread.mockRejectedValueOnce(
+      new MessagingSendError(new Error("temporary"), { permanent: false, retryAfterMs: null }),
+    );
 
-      await t.delivery.deliverRun("run-1");
-      await t.delivery.deliverRun("run-1");
+    await t.delivery.deliverRun("run-1");
 
-      expect(requests(t)).toEqual(
-        scenario === "changed link"
-          ? []
-          : [
-              {
-                threadId: "sendblue:dm-1",
-                body: "The report is ready",
-                idempotencyKey: "routine:final",
-              },
-            ],
-      );
-      expect(t.world.runs[0]?.status).toBe("completed");
-      expect(t.world.messages.find(({ id }) => id === "final")?.blocks).toEqual(reply.blocks);
-    },
-  );
+    expect(statuses(t)).toEqual(["retry"]);
+    const id = t.world.outbound[0]!.id;
+    expect(backupJob(t, id)).toBeDefined();
+    t.sendToThread.mockClear();
+
+    await t.delivery.sendJob(id, attempt(1));
+
+    expect(requests(t)).toEqual([
+      {
+        threadId: "sendblue:dm-1",
+        body: "The report is ready",
+        idempotencyKey: "routine:final",
+      },
+    ]);
+    expect(statuses(t)).toEqual(["sent"]);
+    await t.delivery.sendJob(id, attempt(2));
+    expect(requests(t)).toHaveLength(1);
+    expect(t.world.runs[0]?.status).toBe("completed");
+    expect(t.world.messages.find(({ id }) => id === "final")?.blocks).toEqual(reply.blocks);
+  });
+
+  it("settles a routine reply the messaging app permanently rejects as failed on the first try", async () => {
+    const t = setup();
+    const identity = t.world.identities[0]!;
+    const reply = text("final", "The report is ready");
+    addRun(t.world, { trigger: "routine", replies: [text("progress", "Working"), reply] });
+    const run = t.world.runs[0]!;
+    run.routineId = null;
+    run.routineReplyMessageId = reply.id;
+    run.routineReplyIdentityId = identity.id;
+    t.sendToThread.mockRejectedValueOnce(
+      new MessagingSendError(new Error("channel_not_found"), {
+        permanent: true,
+        retryAfterMs: null,
+      }),
+    );
+
+    await t.delivery.deliverRun("run-1");
+
+    expect(t.sendToThread).toHaveBeenCalledOnce();
+    expect(statuses(t)).toEqual(["failed"]);
+    expect(sendJobs(t)).toEqual([]);
+    expect(t.world.runs[0]?.status).toBe("completed");
+    expect(t.world.messages.find(({ id }) => id === "final")?.blocks).toEqual(reply.blocks);
+  });
 
   it("sends a reply to the bot's own request to its owner's chat", async () => {
     const t = setup();

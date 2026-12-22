@@ -372,12 +372,6 @@ export class MessagingOutboundQueue {
       // The claim's last moment: past it, the backup job may send the row again.
       const deadline = claimedAt.getTime() + MESSAGING_SEND_STALE_MS - STALE_MARGIN_MS;
       const own = job?.rowId === row.id;
-      const routineReply = row.idempotencyKey.startsWith("routine:");
-      if (routineReply && row.status === "sent") {
-        // The previous sender may have posted before it lost its claim.
-        await this.settle(row, claimedAt, { kind: "failed" });
-        continue;
-      }
       const outcome = await this.sendRow(row, deadline, (late) =>
         // A call that lands after the deadline is still recorded against its own claim, and the
         // conversation carries on, so the backup job sends nothing more.
@@ -407,7 +401,7 @@ export class MessagingOutboundQueue {
         const failure = outcome.error instanceof MessagingSendError ? outcome.error : null;
         const attempt = own ? job?.attempt : undefined;
         const last = attempt !== undefined && attempt.number >= attempt.max;
-        if (!routineReply && !failure?.permanent && !last) {
+        if (!failure?.permanent && !last) {
           await this.retryLater(row, claimedAt, failure?.retryAfterMs ?? null, own, outcome.error);
           return;
         }
