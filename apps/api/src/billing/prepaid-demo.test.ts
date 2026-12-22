@@ -54,7 +54,9 @@ it.each([
     expect(DemoQuoteSchema.parse(quote)).toMatchObject({ startsAt: null });
     expect(quote.qr.path).toMatch(/^M/);
     expect(quote.gifts).toHaveLength(1);
-    expect(count).toHaveBeenCalledWith({ where: { organizationId: "buyer", status: "paid" } });
+    expect(count).toHaveBeenCalledWith({
+      where: { organizationId: "buyer", status: "paid", credits: null },
+    });
     expect(createPrepaidPayment).not.toHaveBeenCalled();
   },
 );
