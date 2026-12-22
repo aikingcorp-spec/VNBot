@@ -110,7 +110,7 @@ function asOwner<Key, P extends Key>(
 const OWNER = { spaceId: true, userId: true } as const;
 const CONTROL_EXPIRE_RETRY_MS = 30_000;
 const PAUSED_SPACE_RECHECK_MS = 10 * 60_000;
-const MEETING_EXITS = new Set(["leave", "expire", "cleanup"]);
+const MEETING_EXITS = new Set(["leave", "expire", "cleanup", "disconnect", "retire"]);
 /**
  * How long to wait before asking again whether the memory provider stored a turn: 5 s, doubling
  * up to 10 min. 150 checks wait about 24 h in all, long enough for a backed-up provider.
@@ -223,6 +223,19 @@ export function createBackgroundJobHandlers(deps: {
   const phoneCalls = () => {
     if (!deps.phoneCalls) throw new Error("Phone calls are not configured in this process");
     return deps.phoneCalls;
+  };
+
+  const meetingWork = async (payload: BackgroundJobPayloads["meeting.work"]) => {
+    // Leaving a call still runs, so a paused Space's bot does not sit in someone's meeting.
+    if (!MEETING_EXITS.has(payload.action))
+      await holdForSpaceOf(() =>
+        deps.prisma.meetingSession.findUnique({
+          where: { id: payload.sessionId },
+          select: { spaceId: true },
+        }),
+      );
+    if (!deps.meetingWork) throw new RetryJobLaterError(60_000);
+    await deps.meetingWork(payload);
   };
 
   return {
@@ -524,29 +537,8 @@ export function createBackgroundJobHandlers(deps: {
       if (!deps.meetingCalendarSync) throw new RetryJobLaterError(60_000, { held: true });
       await deps.meetingCalendarSync(payload);
     },
-    "meeting.work": async (payload) => {
-      // Leaving a call still runs, so a paused Space's bot does not sit in someone's meeting.
-      if (!MEETING_EXITS.has(payload.action))
-        await holdForSpaceOf(() =>
-          deps.prisma.meetingSession.findUnique({
-            where: { id: payload.sessionId },
-            select: { spaceId: true },
-          }),
-        );
-      if (!deps.meetingWork) throw new RetryJobLaterError(60_000);
-      await deps.meetingWork(payload);
-    },
-    "meeting.connection-work": async (payload) => {
-      if (payload.action === "join")
-        await holdForSpaceOf(() =>
-          deps.prisma.meetingSession.findUnique({
-            where: { id: payload.sessionId },
-            select: { spaceId: true },
-          }),
-        );
-      if (!deps.meetingWork) throw new RetryJobLaterError(60_000);
-      await deps.meetingWork(payload);
-    },
+    "meeting.work": meetingWork,
+    "meeting.connection-work": meetingWork,
     "purchase.poll": spaceWork(purchase, async (payload) => {
       await pollPurchase(
         {

@@ -272,6 +272,7 @@ describe("createBackgroundJobHandlers", () => {
     const wakeRoutine = vi.fn(async () => undefined);
     const continueRun = vi.fn(async () => undefined);
     const sendJob = vi.fn(async () => undefined);
+    const meetingWork = vi.fn(async () => undefined);
     const handlers = createBackgroundJobHandlers({
       executor: { wakeRoutine, continueRun } as unknown as ReturnType<typeof createRunExecutor>,
       prisma: {
@@ -286,6 +287,7 @@ describe("createBackgroundJobHandlers", () => {
         routine: owned(),
         run: owned(),
         thread: owned(),
+        meetingSession: owned(),
         messagingOutbound: {
           findUnique: vi.fn(async () => ({ threadId: "thread-1", identityId: null })),
         },
@@ -294,6 +296,7 @@ describe("createBackgroundJobHandlers", () => {
       events: { publishSpaceChange: vi.fn(async () => undefined) } as unknown as ThreadEvents,
       workerId: "worker-1",
       messagingDelivery: { sendJob, deliverRun: vi.fn(async () => undefined) },
+      meetingWork,
     } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
 
     const held = expect.objectContaining({ name: "RetryJobLaterError", held: true });
@@ -308,6 +311,17 @@ describe("createBackgroundJobHandlers", () => {
 
     // Idle sleep still runs for a paused Space so its VM does not stay billed indefinitely.
     await expect(handlers["computer.sleep"]({ computerId: "computer-1" })).resolves.toBeUndefined();
+
+    const meeting = {
+      sessionId: "meeting-1",
+      connectionId: "connection-1",
+      spaceId: owner.spaceId,
+    };
+    await expect(
+      handlers["meeting.connection-work"]({ ...meeting, action: "transcript" }),
+    ).rejects.toEqual(held);
+    await handlers["meeting.connection-work"]({ ...meeting, action: "leave" });
+    expect(meetingWork).toHaveBeenCalledExactlyOnceWith({ ...meeting, action: "leave" });
   });
 
   it("tries a control release again later when the computer provider is unreachable", async () => {

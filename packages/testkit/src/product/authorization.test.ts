@@ -556,6 +556,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["phoneCalls/end", { callId: "00000000-0000-4000-8000-000000000000" }],
       ["phoneCalls/say", { callId: "00000000-0000-4000-8000-000000000000", text: "hi" }],
       ["meetings/list", { botId: "missing-bot" }],
+      ["meetings/connect", { apiKey: "test-meeting-key", region: "test-region" }],
+      ["meetings/disconnect"],
       ["meetings/join", { botId: "missing-bot", url: "https://meet.google.com/abc-defg-hij" }],
       ["meetings/leave", { id: "missing-meeting" }],
       ["meetings/transcript", { id: "missing-meeting" }],
