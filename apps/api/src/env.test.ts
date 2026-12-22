@@ -611,8 +611,8 @@ describe("OIDC environment", () => {
     );
     expect(() => loadEnv({ ...codes, ...oidc })).toThrow(/AUTH_EMAIL_CODE_ONLY/);
   });
-  it("reads a discovery document outside the issuer's standard path", () => {
-    const discoveryUrl = "https://identity.example.test/client/.well-known/openid-configuration";
+  it("accepts an explicitly configured discovery host", () => {
+    const discoveryUrl = "https://metadata.example.test/client/.well-known/openid-configuration";
     expect(loadEnv({ ...base, ...oidc, OIDC_DISCOVERY_URL: discoveryUrl }).oidc?.discoveryUrl).toBe(
       discoveryUrl,
     );
