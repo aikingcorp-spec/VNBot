@@ -788,7 +788,13 @@ export const Transcript = memo(function Transcript({
                 ) : null}
                 <div
                   data-message-id={message.id}
-                  className={peerReceipt ? "relative" : "group/message relative hover:z-[1]"}
+                  // Focusable by a tap, never by Tab: on touch, focus is what shows its actions.
+                  tabIndex={peerReceipt ? undefined : -1}
+                  className={
+                    peerReceipt
+                      ? "relative"
+                      : "group/message relative outline-none focus-within:z-[1] hover:z-[1]"
+                  }
                 >
                   <div
                     className={
