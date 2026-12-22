@@ -125,7 +125,9 @@ export function ComposerError({
   const recovery = sendError ? undefined : normalizedRunError?.recovery;
   const hoursOut = recovery === "plan" && billing ? computerHoursOut(billing) : null;
   const hoursOutSummary =
-    hoursOut === "trial"
+    hoursOut && billing?.computerCredits
+      ? t`Bạn đã dùng hết credits.`
+      : hoursOut === "trial"
       ? t`Your trial's computer hours are used up.`
       : hoursOut === "cancelled_trial"
         ? t`Cancelled trials have no computer hours.`

@@ -11,13 +11,19 @@ import { spaceQueries } from "../../lib/query/query";
 import { CloudComputerSizes, ComputerSizeRow, useCloudComputers } from "./CloudComputerSizes";
 
 const cloudComputers = vi.hoisted(() => ({ size: { get: vi.fn(), set: vi.fn() } }));
+const computer = vi.hoisted(() => ({ stop: vi.fn(), boot: vi.fn() }));
 vi.mock("../../lib/query/rpc", () => {
-  const rpc = { cloudComputers };
+  const rpc = { cloudComputers, computer };
   return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };
 });
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("@rakazo/ui-web", () => ({
   toast: { error: toastError },
+  Field: ({
+    orientation: _orientation,
+    ...props
+  }: ComponentProps<"div"> & { orientation?: string }) => <div {...props} />,
+  FieldLabel: ({ htmlFor: _htmlFor, ...props }: ComponentProps<"label">) => <span {...props} />,
   Button: ({
     size: _size,
     variant: _variant,
@@ -26,6 +32,30 @@ vi.mock("@rakazo/ui-web", () => ({
     size?: string;
     variant?: string;
   }) => <button {...props} />,
+  RadioGroup: ({
+    value,
+    disabled,
+    onValueChange,
+    children,
+  }: {
+    value: string;
+    disabled: boolean;
+    onValueChange: (value: string) => void;
+    children: ReactNode;
+  }) => (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: a test double; the items are real buttons.
+    <fieldset
+      data-value={value}
+      disabled={disabled}
+      onClick={(event) => {
+        const next = (event.target as HTMLElement).dataset.level;
+        if (next && next !== value) onValueChange(next);
+      }}
+    >
+      {children}
+    </fieldset>
+  ),
+  RadioGroupItem: ({ value }: { value: string }) => <button type="button" data-level={value} />,
   OptionSelect: ({
     value,
     options,
@@ -218,4 +248,114 @@ it("keeps a backup warning but offers no size when the plan sets it", async () =
   await vi.waitFor(() => expect(host.textContent).toContain("Example bot"));
   expect(host.querySelector("select")).toBeNull();
   expect(host.textContent).not.toMatch(/small|large/i);
+});
+
+const prepaid: ComputerSizeSetting = {
+  savedSize: null,
+  size: "standard",
+  available: ["small", "standard"],
+  canManage: true,
+  credits: {
+    left: 1350,
+    levels: [
+      { size: "small", creditsPerHour: 10 },
+      { size: "standard", creditsPerHour: 20 },
+      { size: "large", creditsPerHour: 40, plan: "pro" },
+    ],
+    restarts: [],
+  },
+};
+const level = (size: string) =>
+  host.querySelector<HTMLElement>(`[data-testid="computer-power-${size}"]`);
+const click = async (target: Element | null | undefined) => {
+  if (!target) throw new Error("Missing control");
+  await act(async () => (target as HTMLElement).click());
+  await act(flush);
+};
+const button = (label: string) =>
+  [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+
+it("shows each power level's rate and how long the credits left last at it", async () => {
+  cloudComputers.size.get.mockResolvedValue(prepaid);
+  await render();
+
+  expect(host.textContent).toContain("Sức mạnh máy");
+  expect(host.textContent).toContain("Còn 1,350 credits");
+  expect(level("small")?.textContent).toBe("Nhẹ10 credits mỗi giờDùng được khoảng 135 giờ");
+  expect(level("standard")?.textContent).toBe("Thường20 credits mỗi giờDùng được khoảng 67 giờ");
+  expect(level("large")?.textContent).toBe("Mạnh40 credits mỗi giờCó trên gói Pro");
+  expect(host.querySelector("select")).toBeNull();
+  expect(host.textContent).not.toMatch(/vCPU|GB|×/);
+});
+
+it("never rounds the time left up", async () => {
+  cloudComputers.size.get.mockResolvedValue({
+    ...prepaid,
+    credits: { ...prepaid.credits!, left: 39 },
+  });
+  await render();
+
+  expect(level("small")?.textContent).toContain("Dùng được khoảng 3 giờ 54 phút");
+  expect(level("large")?.textContent).not.toContain("Dùng được");
+  expect(level("standard")?.textContent).toContain("Dùng được khoảng 1 giờ 57 phút");
+});
+
+it("saves a chosen level, and asks for an upgrade instead of saving a locked one", async () => {
+  cloudComputers.size.get.mockResolvedValue(prepaid);
+  cloudComputers.size.set.mockResolvedValue({ ok: true });
+  const onUpgrade = vi.fn();
+  await render(<CloudComputerSizes onUpgrade={onUpgrade} />);
+
+  await click(level("large")?.querySelector("button"));
+  expect(cloudComputers.size.set).not.toHaveBeenCalled();
+  await click(button("Upgrade"));
+  expect(onUpgrade).toHaveBeenCalledOnce();
+
+  await click(level("small")?.querySelector("button"));
+  expect(cloudComputers.size.set).toHaveBeenCalledWith({ scope: "account", size: "small" });
+});
+
+it("says a running computer must restart for the new level, and restarts it", async () => {
+  const restarting: ComputerSizeSetting = {
+    ...prepaid,
+    credits: {
+      ...prepaid.credits!,
+      restarts: [{ botId: "bot-a", name: null, runningSize: "standard", nextSize: "small" }],
+    },
+  };
+  cloudComputers.size.get.mockResolvedValueOnce(restarting).mockResolvedValue(prepaid);
+  computer.stop.mockResolvedValue({});
+  computer.boot.mockResolvedValue({});
+  await render();
+
+  expect(host.textContent).toContain("đang chạy ở mức Thường. Mức Nhẹ áp dụng");
+  expect(host.textContent).toContain("File vẫn giữ nguyên, chương trình đang chạy sẽ dừng.");
+  expect(computer.stop).not.toHaveBeenCalled();
+  await click(button("Khởi động lại ngay"));
+
+  expect(computer.stop).toHaveBeenCalledWith({ botId: "bot-a" });
+  expect(computer.boot).toHaveBeenCalledWith({ botId: "bot-a" });
+  expect(computer.stop.mock.invocationCallOrder[0]).toBeLessThan(
+    computer.boot.mock.invocationCallOrder[0]!,
+  );
+  expect(host.textContent).not.toContain("đang chạy ở mức");
+});
+
+it("reads the computers again when a restart fails", async () => {
+  cloudComputers.size.get.mockResolvedValue({
+    ...prepaid,
+    credits: {
+      ...prepaid.credits!,
+      restarts: [
+        { botId: "bot-a", name: "Researcher", runningSize: "standard", nextSize: "small" },
+      ],
+    },
+  });
+  computer.stop.mockResolvedValue({});
+  computer.boot.mockRejectedValue(new Error("unavailable"));
+  await render();
+  await click(button("Khởi động lại ngay"));
+
+  expect(cloudComputers.size.get).toHaveBeenCalledTimes(2);
+  expect(toastError).toHaveBeenCalled();
 });

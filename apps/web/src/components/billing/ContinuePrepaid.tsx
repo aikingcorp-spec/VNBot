@@ -64,8 +64,9 @@ export function ContinuePrepaid({
       <h2 className="text-heading3">Cách tiếp tục</h2>
       {status.state === "active" && (
         <p className="text-body">
-          Bạn đã hết hạn mức máy Cloud. Gia hạn cùng gói và kỳ chỉ áp dụng từ kỳ sau. Nếu đổi gói
-          hoặc kỳ, hãy xem thời điểm áp dụng trên đơn trước khi quét QR.
+          {status.computerCredits ? "Bạn đã dùng hết credits." : "Bạn đã hết hạn mức máy Cloud."}{" "}
+          Gia hạn cùng gói và kỳ chỉ áp dụng từ kỳ sau. Nếu đổi gói hoặc kỳ, hãy xem thời điểm áp
+          dụng trên đơn trước khi quét QR.
         </p>
       )}
       {status.retentionEndsAt && status.state === "canceled" && (

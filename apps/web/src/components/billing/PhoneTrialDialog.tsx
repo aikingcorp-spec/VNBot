@@ -13,6 +13,7 @@ import {
 } from "@rakazo/ui-web";
 import { Phone } from "lucide-react";
 import { useState } from "react";
+import { formatCredits } from "../../lib/billing/credits";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
@@ -37,6 +38,15 @@ function trialLimitReference(error: Error | null) {
 
 type TrialTerms = { trialDays: number; cloudPricing?: BillingStatus["cloudPricing"] };
 export function PhoneTrialTerms({ trialDays, cloudPricing }: TrialTerms) {
+  const { i18n } = useLingui();
+  if (cloudPricing?.trialCredits !== undefined)
+    return (
+      <>
+        Dùng thử {trialDays} ngày với {formatCredits(cloudPricing.trialCredits, i18n.locale)}{" "}
+        credits cho máy bot và {cloudPricing.trialStorageGB} GB lưu trữ tệp. Xác minh số điện thoại
+        qua Zalo. Không cần thẻ.
+      </>
+    );
   if (cloudPricing)
     return (
       <>

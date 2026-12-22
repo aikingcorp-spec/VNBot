@@ -3,6 +3,7 @@ import type { BenefitItem, CommerceBenefits } from "@rakazo/contracts";
 import { Badge, SectionHeading, Skeleton } from "@rakazo/ui-web";
 import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
 import { useQuery } from "@tanstack/react-query";
+import { formatCredits } from "../../lib/billing/credits";
 import { useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { VNBOT_PRICING_URL } from "../../lib/vnbot-links";
@@ -38,7 +39,10 @@ export function BenefitsList({
 }) {
   const { t } = useLingui();
   const labels = { free: t`Free`, starter: "gói Starter", team: "gói Team", business: "Business" };
-  const { plan, items, teamPreview, renewal, usagePercent, resetAt } = benefits;
+  const { plan, items, teamPreview, renewal, usagePercent, computerCredits, resetAt } = benefits;
+  const usage = computerCredits
+    ? `Còn ${formatCredits(computerCredits.left, "vi-VN")}/${formatCredits(computerCredits.total, "vi-VN")} credits`
+    : usagePercent != null && `Đã dùng ${usagePercent}%`;
   function group(title: string, rows: BenefitItem[]) {
     if (!rows.length) return null;
     return (
@@ -49,7 +53,7 @@ export function BenefitsList({
             const status =
               item.id === "computer"
                 ? [
-                    usagePercent != null && `Đã dùng ${usagePercent}%`,
+                    usage,
                     resetAt &&
                       `Làm mới ngày ${new Date(resetAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}`,
                   ].filter((value): value is string => Boolean(value))

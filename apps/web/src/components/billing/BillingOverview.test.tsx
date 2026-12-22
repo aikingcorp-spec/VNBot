@@ -354,3 +354,42 @@ it("does not name the organization when the account has only one", async () => {
   expect(container.querySelector("[data-testid=billing-organization]")).toBeNull();
   await unmount();
 });
+
+const creditStatus: BillingStatus = {
+  ...status,
+  prepaid: true,
+  byokTiers: status.byokTiers.map((offer) => ({
+    ...offer,
+    computerCredits: offer.tier === "pro" ? 4000 : 2000,
+  })),
+  computerUsagePercent: 32,
+  computerCredits: { left: 1350, total: 2000 },
+};
+
+it("shows credits left, when more come, and that chat spends none", async () => {
+  const { container, unmount } = await render(null, creditStatus);
+  const text = container.textContent ?? "";
+  expect(text).toContain("Còn 1,350/2,000 credits");
+  expect(text).toContain("Gia hạn để có credits mới từ ngày");
+  expect(text).toContain("Trò chuyện khi máy bot đang tắt không tốn credits.");
+  expect(text).toContain("4,000 credits mỗi tháng");
+  expect(text).not.toMatch(/32%|vCPU|RAM|Hạn mức bot làm việc/);
+  await unmount();
+});
+
+it.each([
+  [
+    "a date new credits arrive by themselves",
+    { computerCredits: { left: 5, total: 2000, arrivesAt: "2030-02-15T00:00:00.000Z" } },
+    "Credits mới về ngày",
+  ],
+  [
+    "a trial",
+    { state: "trialing" as const, computerCredits: { left: 0, total: 500 } },
+    "Chọn gói để có thêm credits.",
+  ],
+])("says where the next credits come from for %s", async (_case, change, text) => {
+  const { container, unmount } = await render(null, { ...creditStatus, ...change });
+  expect(container.textContent).toContain(text);
+  await unmount();
+});

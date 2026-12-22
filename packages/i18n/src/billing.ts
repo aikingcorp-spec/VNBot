@@ -117,15 +117,17 @@ export function prepaidTrialInviteCopy(invite: TrialInvite, locale: string) {
         maximumSignificantDigits: 3,
       }).format(extensionComputerPercent / 100)
     : null;
+  const credits = invite.extensionCredits
+    ? new Intl.NumberFormat(locale || "en").format(invite.extensionCredits)
+    : null;
   if (vietnamese) {
-    const benefit = extra
-      ? `thêm ${days} ngày dùng thử và ${extra} hạn mức máy Cloud ban đầu`
-      : `thêm ${days} ngày dùng thử`;
+    const bonus = credits ? `${credits} credits` : extra && `${extra} hạn mức máy Cloud ban đầu`;
+    const benefit = bonus ? `thêm ${days} ngày dùng thử và ${bonus}` : `thêm ${days} ngày dùng thử`;
     return {
       title: "Mời bạn dùng VNBot",
       progress: invite.url ? `Đã dùng ${used}/${limit} lượt mời` : `Đã dùng hết ${limit} lượt mời`,
       action: `Mời bạn để nhận thêm ${days} ngày`,
-      allowance: extra && `Thêm ${extra} hạn mức máy Cloud`,
+      allowance: credits ? `Thêm ${credits} credits` : extra && `Thêm ${extra} hạn mức máy Cloud`,
       detail: `Bạn nhận ${benefit} khi một người bạn dùng liên kết này và xác minh số điện thoại để bắt đầu dùng thử.`,
     };
   }
@@ -139,9 +141,13 @@ export function prepaidTrialInviteCopy(invite: TrialInvite, locale: string) {
           other: "All # invite rewards used",
         }),
     action: t`Invite a friend for ${duration} of extra trial time`,
-    allowance: extra && t`${extra} more Cloud computer allowance`,
-    detail: extra
-      ? t`Get ${duration} of extra trial time and an additional ${extra} of the original Cloud computer allowance when a friend uses this link and verifies their phone number to start a trial.`
-      : t`Get ${duration} of extra trial time when a friend uses this link and verifies their phone number to start a trial.`,
+    allowance: credits
+      ? t`${credits} more credits`
+      : extra && t`${extra} more Cloud computer allowance`,
+    detail: credits
+      ? t`Get ${duration} of extra trial time and ${credits} more credits when a friend uses this link and verifies their phone number to start a trial.`
+      : extra
+        ? t`Get ${duration} of extra trial time and an additional ${extra} of the original Cloud computer allowance when a friend uses this link and verifies their phone number to start a trial.`
+        : t`Get ${duration} of extra trial time when a friend uses this link and verifies their phone number to start a trial.`,
   };
 }

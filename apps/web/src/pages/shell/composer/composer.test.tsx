@@ -345,6 +345,21 @@ it.each([
   },
 );
 
+it("says credits ran out, not computer hours, on a plan shown in credits", () => {
+  billing.status = {
+    state: "active",
+    canManage: true,
+    computerCredits: { left: 0, total: 2000 },
+  } as BillingStatus;
+  renderComposer(async () => true, {
+    runError: "No computer hours left.",
+    runErrorId: "failed-run",
+  });
+  const error = container?.querySelector('[data-testid="composer-error"]');
+  expect(error?.textContent).toContain("Bạn đã dùng hết credits.");
+  expect(error?.textContent).not.toContain("computer hours");
+});
+
 it("offers no billing action to a member who cannot manage the plan", () => {
   billing.status = { state: "active", cancelAtPeriodEnd: false, canManage: false } as BillingStatus;
   renderComposer(async () => true, {

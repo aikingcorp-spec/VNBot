@@ -3,6 +3,7 @@
 import { i18n } from "@lingui/core";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@lingui/react/macro", () => {
@@ -34,7 +35,7 @@ vi.mock("@rakazo/ui-web", () => {
 });
 
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
-import { PhoneTrialDialog } from "./PhoneTrialDialog";
+import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
 
 beforeEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -183,4 +184,18 @@ it("closes the verification form when commercial billing is unavailable", async 
   } finally {
     await act(async () => root.unmount());
   }
+});
+
+it("states the trial in credits, without hours or machine sizes", () => {
+  const cloudPricing = {
+    trialHours: 17,
+    trialStorageGB: 7,
+    trialCredits: 500,
+    listMonthlyVnd: { standard: 1, pro: 2 },
+  };
+  const text = renderToStaticMarkup(
+    <PhoneTrialTerms trialDays={12} cloudPricing={cloudPricing} />,
+  ).replaceAll("<!-- -->", "");
+  expect(text).toContain("Dùng thử 12 ngày với 500 credits cho máy bot và 7 GB lưu trữ tệp.");
+  expect(text).not.toMatch(/giờ máy tính|vCPU/);
 });

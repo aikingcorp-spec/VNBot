@@ -624,6 +624,23 @@ it("shows trial, plan multipliers and real limits without showcase copy", async 
   container.remove();
 });
 
+it("shows each plan's credits in place of the usage multiple", async () => {
+  const { container, root } = await renderChoice({
+    ...cloudStatus,
+    cloudPricing: { ...cloudStatus.cloudPricing, trialCredits: 500 },
+    byokTiers: [
+      { ...cloudStatus.byokTiers[0], computerCredits: 2000 },
+      { ...cloudStatus.byokTiers[1], computerCredits: 4000 },
+    ],
+  });
+  expect(
+    [...container.querySelectorAll("[data-testid=plan-credits]")].map((cell) => cell.textContent),
+  ).toEqual(["500", "2,000 mỗi tháng", "4,000 mỗi tháng"]);
+  expect(container.textContent).not.toMatch(/Usage level|2\.5X|vCPU|RAM/);
+  act(() => root.unmount());
+  container.remove();
+});
+
 it("never shows a small positive price as free per day or fully discounted", async () => {
   const { container, root } = await renderChoice({
     ...cloudStatus,

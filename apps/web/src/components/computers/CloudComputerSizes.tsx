@@ -11,10 +11,12 @@ import { computerSizeLabel } from "@rakazo/i18n/computer-usage";
 import { Button, OptionSelect } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { formatCredits } from "../../lib/billing/credits";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { Notice } from "../Notice";
 import { SettingsRow } from "../settings/SettingsRows";
 import { BackupWarning } from "./BackupWarning";
+import { ComputerPowerLevels, ComputerRestart, usePowerName } from "./ComputerPowerLevels";
 
 export function useCloudComputers(scope: SettingsScope = "account") {
   return useQuery(useSpaceQueries().cloudComputers.size.get.queryOptions({ input: { scope } }));
@@ -61,7 +63,7 @@ export function ComputerSizeRow({
   setting: ComputerSizeSetting;
   onUpgrade?: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   // A size above the plan is chosen only to see that it needs an upgrade; nothing is saved.
@@ -81,24 +83,58 @@ export function ComputerSizeRow({
     onSaved: () => setChanged(true),
     failed: t`Could not change computer size`,
   });
-  const { available } = setting;
+  // A start is what applies a size, so restarting is the existing stop and start.
+  const restart = useSave({
+    stale: [queries.cloudComputers.size.key()],
+    save: async (botId: string, rpc) => {
+      await rpc.computer.stop({ botId });
+      await rpc.computer.boot({ botId });
+    },
+    // A failed start can leave the computer stopped, so what is shown is read again.
+    onFailed: () => queryClient.invalidateQueries({ queryKey: queries.cloudComputers.size.key() }),
+    failed: t`Không khởi động lại được máy. Thử lại sau khi bot làm xong việc.`,
+  });
+  const powerName = usePowerName();
+  const { available, credits } = setting;
   // A plan that grew to include the size chosen above it no longer needs the upgrade prompt.
   const overPlan = beyondPlan && !available.includes(beyondPlan) ? beyondPlan : null;
   // A pending return to "Same as yours" saves null, which shows as that choice right away.
   const shown = overPlan ?? (change.pending ? (change.input ?? null) : setting.size);
-  const sameAsAccount = t`Same as yours`;
+  const sameAsAccount = credits ? t`Theo mức của từng người` : t`Same as yours`;
+  const sizeName = credits ? powerName : computerSizeLabel;
   // Beside the provider the account row needs no more; a Space's settings name the computer.
   const label = setting.fixedByPlan
     ? t`Computers`
-    : scope === "account"
-      ? t`Size`
-      : t`Computer size`;
+    : credits
+      ? t`Sức mạnh máy`
+      : scope === "account"
+        ? t`Size`
+        : t`Computer size`;
+  const creditsLeft = credits && formatCredits(credits.left, i18n.locale);
+
+  function choose(value: string) {
+    change.reset();
+    setChanged(false);
+    const locked = credits?.levels.find((level) => level.size === value && level.plan);
+    if (locked) return setBeyondPlan(locked.size);
+    const pick = pickComputerSize(value, setting);
+    setBeyondPlan(pick.kind === "upgrade" ? pick.size : null);
+    if (pick.kind === "save") change.run(pick.size);
+  }
 
   return (
     <SettingsRow
       label={<p>{label}</p>}
       control={
-        setting.fixedByPlan ? undefined : setting.canManage ? (
+        setting.fixedByPlan ? undefined : !setting.canManage ? (
+          <span className="text-body text-muted-foreground">
+            {setting.size ? sizeName(setting.size) : sameAsAccount}
+          </span>
+        ) : credits ? (
+          <span className="text-body text-muted-foreground tabular-nums">
+            <Trans>Còn {creditsLeft} credits</Trans>
+          </span>
+        ) : (
           <OptionSelect
             className="w-56 max-w-full"
             aria-label={label}
@@ -109,21 +145,20 @@ export function ComputerSizeRow({
               label: value === SAME_AS_ACCOUNT_SIZE ? sameAsAccount : computerSizeLabel(value),
             }))}
             disabled={change.pending}
-            onValueChange={(value) => {
-              change.reset();
-              setChanged(false);
-              const pick = pickComputerSize(value, setting);
-              setBeyondPlan(pick.kind === "upgrade" ? pick.size : null);
-              if (pick.kind === "save") change.run(pick.size);
-            }}
+            onValueChange={choose}
           />
-        ) : (
-          <span className="text-body text-muted-foreground">
-            {setting.size ? computerSizeLabel(setting.size) : sameAsAccount}
-          </span>
         )
       }
     >
+      {credits && setting.canManage ? (
+        <ComputerPowerLevels
+          credits={credits}
+          value={shown ?? SAME_AS_ACCOUNT_SIZE}
+          followsMembers={scope === "space"}
+          disabled={change.pending}
+          onChange={choose}
+        />
+      ) : null}
       {setting.backupWarnings?.map(({ id, name, backupWarning }) => (
         <div className="mt-2" key={id}>
           <b>{name ?? t`Team Computer`}</b>
@@ -142,7 +177,17 @@ export function ComputerSizeRow({
           ) : null}
         </div>
       ) : null}
-      {changed ? (
+      {credits?.restarts.map((pending) => (
+        <ComputerRestart
+          key={pending.botId}
+          restart={pending}
+          canRestart={setting.canManage}
+          pending={restart.pending && restart.input === pending.botId}
+          disabled={restart.pending || change.pending}
+          onRestart={() => restart.run(pending.botId)}
+        />
+      ))}
+      {changed && !credits?.restarts.length ? (
         <p className="mt-2 text-body-sm text-muted-foreground" role="status">
           <Trans>Applies on next start.</Trans>
         </p>
