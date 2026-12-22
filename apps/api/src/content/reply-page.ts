@@ -3,6 +3,7 @@ import { MessageBlock, PageTitleSchema } from "@rakazo/contracts";
 import {
   ClientError,
   pageLinksAsTitles,
+  plainTextFromMarkdown,
   replyPageBlocks,
   visibleTranscriptBlock,
 } from "@rakazo/core";
@@ -12,7 +13,6 @@ import { readMessageBlocks, signalPageUsers } from "@rakazo/db";
 import { bestEffort, redactSensitiveText } from "@rakazo/logging";
 import { checkPageSource } from "@rakazo/page-kit/validate";
 import { canReadThreadBlocks, withoutPeerRunMessages } from "../threads/thread-message-pages.js";
-import { replyPageChart } from "./reply-page-chart.js";
 
 // Keep message content inside a string literal even when the viewer is inlined in HTML.
 function literal(value: unknown) {
@@ -28,7 +28,7 @@ function replyPageSource(blocks: ReturnType<typeof replyPageBlocks>) {
   const label = typeof chart?.spec.title === "string" ? chart.spec.title : firstLine;
   const title =
     PageTitleSchema.safeParse(
-      Array.from(redactSensitiveText(label ?? ""))
+      Array.from(redactSensitiveText(plainTextFromMarkdown(pageLinksAsTitles(label ?? ""))))
         .slice(0, 80)
         .join(""),
     ).data ?? "Reply";
@@ -36,7 +36,7 @@ function replyPageSource(blocks: ReturnType<typeof replyPageBlocks>) {
     .map((block) => {
       if (block.kind === "text")
         return `<div style={{whiteSpace:"pre-wrap"}}><Text>{${literal(block.text)}}</Text></div>`;
-      const plot = JSON.stringify(replyPageChart(block));
+      const plot = JSON.stringify({ spec: block.spec, data: block.data });
       return `<Plot {...JSON.parse(${literal(plot)})} />`;
     })
     .join("\n");

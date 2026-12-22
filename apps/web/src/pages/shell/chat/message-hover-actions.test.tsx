@@ -79,6 +79,7 @@ it("lets a chart-only reply open and cancel page creation from More", async () =
   await click(menuItem("Share as page"));
   const dialog = document.querySelector('[role="alertdialog"]');
   expect(dialog).not.toBeNull();
+  expect(dialog?.textContent).toContain("including hidden columns");
   await click(
     [...dialog!.querySelectorAll("button")].find((button) => button.textContent === "Cancel"),
   );

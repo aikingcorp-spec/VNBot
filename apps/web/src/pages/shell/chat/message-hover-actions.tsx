@@ -10,6 +10,7 @@ import {
   skippableMessageImages,
 } from "@rakazo/core";
 import { imageSkipActionLabel, imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
+import { replyPageDescription } from "@rakazo/i18n/page-review";
 import {
   CopyTextFallback,
   DropdownMenu,
@@ -108,8 +109,7 @@ function ReplyPageDialog({
   target: ArtifactTarget;
   close: () => void;
 }) {
-  const { t, i18n } = useLingui();
-  const vi = i18n.locale === "vi";
+  const { t } = useLingui();
   const openPage = useOpenPage();
   const queries = useSpaceQueries();
   const save = useSave({
@@ -119,17 +119,15 @@ function ReplyPageDialog({
       close();
       openPage(pageId, { share: true });
     },
-    failed: vi ? "Không thể tạo trang" : t`Could not create page`,
+    failed: t`Could not create page`,
   });
   return (
     <ConfirmDialog
-      title={vi ? "Tạo trang riêng tư?" : t`Create a private page?`}
-      description={
-        vi
-          ? "Trang chỉ sao chép văn bản và nội dung hiển thị trên biểu đồ của câu trả lời này."
-          : t`The page copies only the text and visible chart content from this reply.`
-      }
-      confirmLabel={vi ? "Tạo trang" : t`Create page`}
+      title={t`Create a private page?`}
+      description={replyPageDescription(
+        replyPageBlocks(message).some((block) => block.kind === "chart"),
+      )}
+      confirmLabel={t`Create page`}
       variant="default"
       busy={save.pending}
       onCancel={close}
@@ -293,7 +291,7 @@ function MessageActions({
                 {pageTarget && replyPageBlocks(message).length > 0 ? (
                   <DropdownMenuItem onClick={() => setSharing(true)}>
                     <FilePlus2 size={14} strokeWidth={1.7} />
-                    {i18n.locale === "vi" ? "Chia sẻ dưới dạng trang" : t`Share as page`}
+                    {t`Share as page`}
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem onClick={copyMessage}>

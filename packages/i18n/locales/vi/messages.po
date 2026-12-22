@@ -6054,6 +6054,10 @@ msgstr "Không tạo được link mời"
 msgid "Could not create list"
 msgstr "Không tạo được danh sách"
 
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Could not create page"
+msgstr "Không thể tạo trang"
+
 #: apps/mobile/app/new-section.tsx
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
@@ -7737,6 +7741,10 @@ msgstr "Tạo bộ sưu tập cho "
 msgid "Create a personal access token"
 msgstr "Tạo mã truy cập cá nhân"
 
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Create a private page?"
+msgstr "Tạo trang riêng tư?"
+
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Create a routine"
@@ -7808,6 +7816,10 @@ msgstr "Tạo ghi chú"
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 msgid "Create organization"
 msgstr "Tạo tổ chức"
+
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Create page"
+msgstr "Tạo trang"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Create reminder"
@@ -14009,6 +14021,14 @@ msgstr "Chỉ các trang này (không bắt buộc)"
 msgid "Only this bot"
 msgstr "Chỉ bot này"
 
+#: packages/i18n/src/page-review.ts
+msgid "Only this reply’s text and charts will be copied. Anyone you share the page with can inspect all chart data, including hidden columns."
+msgstr "Chỉ văn bản và biểu đồ của câu trả lời này được sao chép. Ai được bạn chia sẻ trang đều có thể xem toàn bộ dữ liệu biểu đồ, kể cả các cột ẩn."
+
+#: packages/i18n/src/page-review.ts
+msgid "Only this reply’s text will be copied. Files and other messages stay in the chat."
+msgstr "Chỉ văn bản của câu trả lời này được sao chép. Tệp và các tin nhắn khác vẫn ở trong cuộc trò chuyện."
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Only when it contains"
 msgstr "Chỉ khi có chứa"
@@ -17954,6 +17974,10 @@ msgstr "Chia sẻ {name}"
 #: packages/i18n/src/space-sharing.ts
 msgid "Share {spaceName} with {organizationName}?"
 msgstr "Chia sẻ {spaceName} với {organizationName}?"
+
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Share as page"
+msgstr "Chia sẻ dưới dạng trang"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/bots/bot-profile-menu.tsx
