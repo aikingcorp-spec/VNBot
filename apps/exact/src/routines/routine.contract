@@ -267,7 +267,7 @@ component RoutineForm
         back()
   action save
     if canSave
-      send saved = saveRoutine(botId, savedId, d, zone.timezone, scheduling)
+      send saved = saveRoutine(botId, savedId, d, zone.timezone, scheduling, copying)
   action afterSave
     if saveError == ""
       changed()

@@ -23,7 +23,7 @@ import {
 } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { routineReplyNonce, SpaceDeletionInProgressError } from "@rakazo/db";
+import { SpaceDeletionInProgressError } from "@rakazo/db";
 import type { Adapter } from "chat";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SlackInstallProvider } from "../providers/messaging/slack/slack-install-provider.js";
@@ -181,6 +181,8 @@ function createWorld() {
       sourceMessageId: string | null;
       messagingMirroredAt: Date | null;
       routineId?: string | null;
+      routineReplyMessageId?: string;
+      routineReplyIdentityId?: string;
       /** The previous release's marker for a delegated reply it posted itself. */
       teamChatMirroredAt?: Date | null;
     }>,
@@ -1387,13 +1389,13 @@ describe("deliverRun to a 1:1 chat", () => {
     async (scenario) => {
       const t = setup();
       const identity = t.world.identities[0]!;
-      const reply = {
-        ...text("final", "The report is ready"),
-        clientNonce: routineReplyNonce("run-1", identity),
-      };
+      const reply = text("final", "The report is ready");
       addRun(t.world, { trigger: "routine", replies: [text("progress", "Working"), reply] });
-      t.world.runs[0]!.routineId = null;
-      if (scenario === "changed link") identity.address = "+15552222222";
+      const run = t.world.runs[0]!;
+      run.routineId = null;
+      run.routineReplyMessageId = reply.id;
+      run.routineReplyIdentityId = identity.id;
+      if (scenario === "changed link") identity.id = "replacement-link";
       if (scenario === "uncertain send")
         t.sendToThread.mockRejectedValueOnce(new Error("Connection closed before confirmation"));
 

@@ -118,7 +118,6 @@ export * from "./spaces/spaces.js";
 export * from "./speech/costs.js";
 export * from "./threads/approval-locks.js";
 export * from "./threads/chat-alerts.js";
-export { ROUTINE_REPLY_NONCE_PREFIX, routineReplyNonce } from "./threads/completed-reply.js";
 export {
   eventsAfter,
   followThreadEvents,

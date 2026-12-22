@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { MessageBlock } from "@rakazo/contracts";
 import type { Prisma } from "../database/client.js";
 
@@ -20,46 +19,26 @@ export function completedRunBlocks(
   );
 }
 
-type RoutineReplyIdentity = {
-  id: string;
-  provider: string;
-  address: string;
-  installationId?: string | null;
-};
-
-export const ROUTINE_REPLY_NONCE_PREFIX = "routine-reply:";
-
-/** Bind a final message to the linked address without exposing it in the message nonce. */
-export function routineReplyNonce(runId: string, identity: RoutineReplyIdentity): string {
-  const digest = createHash("sha256")
-    .update(
-      JSON.stringify([
-        runId,
-        identity.id,
-        identity.provider,
-        identity.address,
-        identity.installationId ?? null,
-      ]),
-    )
-    .digest("hex");
-  return `${ROUTINE_REPLY_NONCE_PREFIX}${digest}`;
-}
-
-/** One-shot cleanup can delete the routine before delivery. Capture the owner's link at completion. */
-export async function linkedRoutineReplyNonce(
+/** One-shot cleanup deletes the routine before delivery. Pin only its owner's own final reply. */
+export async function pinRoutineReply(
   tx: Prisma.TransactionClient,
   routineId: string,
   userId: string,
   { spaceId, botId, runId }: { spaceId: string; botId: string; runId: string },
+  messageId: string,
 ) {
   const enabled = await tx.routine.findFirst({
     where: { id: routineId, spaceId, botId, userId, sendToMessagingApp: true },
     select: { id: true },
   });
-  if (!enabled) return undefined;
+  if (!enabled) return;
   const identity = await tx.messagingIdentity.findUnique({
     where: { botId_userId: { botId, userId }, spaceId },
-    select: { id: true, provider: true, address: true, installationId: true },
+    select: { id: true },
   });
-  return identity ? routineReplyNonce(runId, identity) : undefined;
+  if (!identity) return;
+  await tx.run.update({
+    where: { id: runId },
+    data: { routineReplyMessageId: messageId, routineReplyIdentityId: identity.id },
+  });
 }

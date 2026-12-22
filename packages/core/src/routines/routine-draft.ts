@@ -42,7 +42,6 @@ export function emptyRoutineDraft(): RoutineDraft {
     schedules: [],
     emailSenders: null,
     active: true,
-    sendToMessagingApp: false,
     timezone: null,
     endsOn: "",
   };

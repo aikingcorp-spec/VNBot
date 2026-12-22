@@ -307,7 +307,7 @@ export const routineSources: Pick<
     };
   },
 
-  saveRoutine: ([botId, routineId, draft, timezone, scheduling], store) =>
+  saveRoutine: ([botId, routineId, draft, timezone, scheduling, copying], store) =>
     reply(async () => {
       if (
         draft.schedules.some((schedule) => schedule.freq === "Advanced" && !schedule.cron.trim())
@@ -342,6 +342,7 @@ export const routineSources: Pick<
         timezone: zone,
         active: draft.active,
         notify: true,
+        ...(copying ? { sendToMessagingApp: false } : {}),
         webhookEnabled: draft.webhook,
         githubEnabled: draft.github,
         messageProvider: draft.message || null,

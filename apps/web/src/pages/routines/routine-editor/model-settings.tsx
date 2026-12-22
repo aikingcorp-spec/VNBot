@@ -136,7 +136,7 @@ export function RoutineModelSettings({
           <Field orientation="horizontal">
             <Switch
               id={`${fieldId}-messaging-app`}
-              checked={draft.sendToMessagingApp ?? false}
+              checked={draft.sendToMessagingApp ?? true}
               onCheckedChange={(sendToMessagingApp) => onChange({ ...draft, sendToMessagingApp })}
             />
             <FieldLabel

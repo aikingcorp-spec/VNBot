@@ -28,7 +28,7 @@ function routineApprovalValue(
 ): string {
   if (value === null || value === "") return t`None`;
   if (typeof value === "string") return value;
-  if (field === "sendToMessagingApp") return value ? t`On` : t`Off`;
+  if (field === "sendToMessagingApp") return value ? t`Enabled` : t`Off`;
   if (field === "inChat") return value ? t`In this chat` : t`Separately from this chat`;
   return value ? t`Active` : t`Paused`;
 }

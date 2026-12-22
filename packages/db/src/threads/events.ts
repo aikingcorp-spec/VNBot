@@ -61,7 +61,7 @@ import { followSpaceChanges, publishSpaceChange } from "../spaces/space-changes.
 import { SpaceDeletionInProgressError, spaceTakesWork } from "../spaces/spaces.js";
 import type { ChatAlerts } from "./chat-alerts.js";
 import { createChatAlerts } from "./chat-alerts.js";
-import { completedRunBlocks, linkedRoutineReplyNonce } from "./completed-reply.js";
+import { completedRunBlocks, pinRoutineReply } from "./completed-reply.js";
 import {
   followIncomingCallSignals,
   followThreadEvents,
@@ -940,10 +940,6 @@ async function finalizeRunOnce(
         : steps;
     let messageId: string | undefined;
     if (replyBlocks.length > 0) {
-      const routineNonce =
-        input.outcome === "completed" && writableRun?.trigger === "routine" && writableRun.routineId
-          ? await linkedRoutineReplyNonce(tx, writableRun.routineId, writableRun.userId, input)
-          : undefined;
       const message = await createThreadMessageInTransaction(tx, {
         threadId: input.threadId,
         role: "bot",
@@ -952,10 +948,17 @@ async function finalizeRunOnce(
         botId: input.botId,
         runId: input.runId,
         ...(input.outcome === "completed"
-          ? { markUnread: input.markUnread, ...(routineNonce ? { clientNonce: routineNonce } : {}) }
+          ? { markUnread: input.markUnread }
           : { clientNonce: partialReplyClientNonce(input.runId) }),
       });
       messageId = message.id;
+      if (
+        input.outcome === "completed" &&
+        writableRun?.trigger === "routine" &&
+        writableRun.routineId
+      ) {
+        await pinRoutineReply(tx, writableRun.routineId, writableRun.userId, input, message.id);
+      }
       const response = await appendEventInTransaction(tx, {
         spaceId: input.spaceId,
         threadId: input.threadId,

@@ -108,8 +108,8 @@ it("keeps edits made while a save is in flight", async () => {
   expect(editor.editorProps!.draft.prompt).toBe("Check in.");
 });
 
-it("saves a copy in the zone of the routine it copies", async () => {
-  const newYork = { ...routine, timezone: "America/New_York" };
+it("keeps the original time zone and turns off messaging for a copy", async () => {
+  const newYork = { ...routine, timezone: "America/New_York", sendToMessagingApp: true };
   create.mockResolvedValue({ ...newYork, id: "routine-2", active: false });
   act(() => editor.editRoutine(newYork));
   act(() => editor.editorProps!.onCopy());
@@ -118,7 +118,11 @@ it("saves a copy in the zone of the routine it copies", async () => {
     await editor.editorProps!.onSave();
   });
   expect(create).toHaveBeenCalledWith(
-    expect.objectContaining({ timezone: "America/New_York", active: false }),
+    expect.objectContaining({
+      timezone: "America/New_York",
+      active: false,
+      sendToMessagingApp: false,
+    }),
   );
 });
 

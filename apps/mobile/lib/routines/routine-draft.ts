@@ -188,6 +188,7 @@ export function routineSaveRequest(
         timezone: zone,
         active: draft.active,
         rememberItems: draft.rememberItems,
+        ...(copyOf ? { sendToMessagingApp: false } : {}),
         ...(endsAt ? { endsAt } : {}),
         notify: kept?.notify ?? true,
         ...(draft.emailSenders ? { emailSenders: draft.emailSenders } : {}),

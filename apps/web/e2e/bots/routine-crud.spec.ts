@@ -275,7 +275,7 @@ test("a routine owner can change delivery and item tracking", async ({ page }, t
   await page.getByRole("button", { name: "Advanced", exact: true }).click();
 
   const delivery = page.getByRole("switch", { name: "Also send replies to Telegram" });
-  await expect(delivery).not.toBeChecked();
+  await expect(delivery).toBeChecked();
   await delivery.click();
   const setting = page.getByRole("checkbox", { name: "Remember reported and skipped items" });
   await expect(setting).not.toBeChecked();
@@ -289,13 +289,13 @@ test("a routine owner can change delivery and item tracking", async ({ page }, t
   await page.keyboard.press("Escape");
   expect(await saveAndReturn(page, "routines/update")).toMatchObject({
     routineId: routine.id,
-    sendToMessagingApp: true,
+    sendToMessagingApp: false,
     rememberItems: true,
   });
   const saved = await rpc<Routine[]>(page, "routines/list", { botId });
   expect(saved.find(({ id }) => id === routine.id)).toMatchObject({
     rememberItems: true,
-    sendToMessagingApp: true,
+    sendToMessagingApp: false,
   });
 });
 

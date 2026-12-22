@@ -22,7 +22,7 @@ const scheduleCreateProperties = {
   timezone: { type: "string", description: "IANA timezone (default: the user's timezone)." },
   sendToMessagingApp: {
     type: "boolean",
-    description: "Also send final replies to the owner's linked messaging app (default off).",
+    description: "Also send final replies to the owner's linked messaging app (default on).",
   },
   inChat: {
     type: "boolean",

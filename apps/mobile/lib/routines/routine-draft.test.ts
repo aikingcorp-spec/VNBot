@@ -140,6 +140,7 @@ describe("routineSaveRequest", () => {
       eventFilters: { webhook: { contains: ["invoice"] } },
       inChat: true,
       notify: false,
+      sendToMessagingApp: true,
       modelProvider: "openai-compatible",
       modelId: "model-1",
     };
@@ -153,6 +154,7 @@ describe("routineSaveRequest", () => {
         eventFilters: { webhook: { contains: ["invoice"] } },
         inChat: true,
         notify: false,
+        sendToMessagingApp: false,
       }),
     });
     expect(

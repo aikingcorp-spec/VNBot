@@ -19,6 +19,7 @@ import {
   spacePaused,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
 import {
   applyMessagingOutboundStatus,
@@ -26,7 +27,6 @@ import {
   peekEarlyDeliveryReceipt,
   pruneStaleDeliveryReceipts,
 } from "./messaging-delivery-status.js";
-import { canDeliverRoutineReply } from "./routine-reply.js";
 
 /**
  * Margin under vendor consecutive-outbound caps (sendblue enforces one hard):
@@ -85,10 +85,6 @@ const SEND_ORDER: Prisma.MessagingOutboundOrderByWithRelationInput[] = [
 export type OutboundLane = { identityId: string } | { identityId: null; threadId: string };
 
 export type OutboundRow = Omit<Prisma.MessagingOutboundCreateManyInput, "createdAt">;
-
-// The previous release can drain the same lane. It has no routine permission check, so it must
-// skip these rows instead of treating them as ordinary DMs to the currently linked account.
-export const ROUTINE_REPLY_OUTBOUND_KIND = "routine_dm";
 
 type LaneRow = {
   id: string;
@@ -376,7 +372,7 @@ export class MessagingOutboundQueue {
       // The claim's last moment: past it, the backup job may send the row again.
       const deadline = claimedAt.getTime() + MESSAGING_SEND_STALE_MS - STALE_MARGIN_MS;
       const own = job?.rowId === row.id;
-      const routineReply = row.kind === ROUTINE_REPLY_OUTBOUND_KIND;
+      const routineReply = row.idempotencyKey.startsWith("routine:");
       if (routineReply && row.status === "sent") {
         // The previous sender may have posted before it lost its claim.
         await this.settle(row, claimedAt, { kind: "failed" });
@@ -411,8 +407,7 @@ export class MessagingOutboundQueue {
         const failure = outcome.error instanceof MessagingSendError ? outcome.error : null;
         const attempt = own ? job?.attempt : undefined;
         const last = attempt !== undefined && attempt.number >= attempt.max;
-        // A routine reply stays in the app if we cannot confirm the provider's send.
-        if (!failure?.permanent && !last && !routineReply) {
+        if (!routineReply && !failure?.permanent && !last) {
           await this.retryLater(row, claimedAt, failure?.retryAfterMs ?? null, own, outcome.error);
           return;
         }
@@ -668,8 +663,7 @@ export class MessagingOutboundQueue {
       signal: AbortSignal.timeout(MESSAGING_SEND_TIMEOUT_MS),
     };
     const work = (async (): Promise<SendOutcome> => {
-      const routineReply = row.kind === ROUTINE_REPLY_OUTBOUND_KIND;
-      if (row.kind !== "dm" && !routineReply) return this.sendToThread(row, context);
+      if (row.kind !== "dm") return this.sendToThread(row, context);
       const identity = row.identityId
         ? await this.deps.prisma.messagingIdentity.findUnique({ where: { id: row.identityId } })
         : null;
@@ -679,21 +673,33 @@ export class MessagingOutboundQueue {
       const platform = await this.resolvePlatform(identity.provider);
       // Reply-only platforms keep unsolicited notices (connection invites, peer confirmations)
       // in Rakazo, even when an older release or external caller queued one.
-      if (
-        platform?.capabilities.replyOnly &&
-        (routineReply || isUnsolicitedDirectKey(row.idempotencyKey))
-      ) {
+      if (platform?.capabilities.replyOnly && isUnsolicitedDirectKey(row.idempotencyKey)) {
         return { kind: "failed" };
       }
-      const sourceMessageId = row.sourceMessageId;
-      if (
-        routineReply &&
-        (!sourceMessageId ||
-          !(await this.deps.prisma.$transaction((tx) =>
-            canDeliverRoutineReply(tx, sourceMessageId, identity),
-          )))
-      ) {
-        return { kind: "failed" };
+      // A link can move or lose access while a routine reply waits for a retry.
+      if (row.idempotencyKey.startsWith("routine:")) {
+        if (!row.sourceMessageId) return { kind: "failed" };
+        const allowed = await this.deps.prisma.$transaction(async (tx) => {
+          const source = await tx.message.findUnique({
+            where: { id: row.sourceMessageId! },
+            select: { runId: true, threadId: true },
+          });
+          if (!source?.runId) return false;
+          const run = await tx.run.findFirst({
+            where: {
+              id: source.runId,
+              botId: identity.botId,
+              routineReplyMessageId: row.sourceMessageId,
+              routineReplyIdentityId: identity.id,
+              userId: identity.userId,
+              spaceId: identity.spaceId,
+              OR: [{ routineId: null }, { routine: { sendToMessagingApp: true } }],
+            },
+            select: { id: true },
+          });
+          return run && isLinkedChat(tx, { ...identity, threadId: source.threadId });
+        });
+        if (!allowed) return { kind: "failed" };
       }
       // Enforce customer service window at send time (including retries); answers stay in Rakazo.
       if (platform?.outbound?.windowMs !== undefined) {
@@ -972,6 +978,7 @@ function connectInvitePair(
 /** Outbox keys for unsolicited DMs that reply-only platforms keep inside Rakazo. */
 function isUnsolicitedDirectKey(idempotencyKey: string): boolean {
   return (
+    idempotencyKey.startsWith("routine:") ||
     idempotencyKey.startsWith("connect:") ||
     idempotencyKey.startsWith("command:connected:") ||
     idempotencyKey.startsWith("invite:")
