@@ -6,8 +6,9 @@ import type { SandboxProvider } from "@rakazo/adapter-kit";
 import { computerAllowance, SepayBillingProvider, sandboxAllowance } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { creditBalances } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, grantComputerCredits } from "@rakazo/db";
+import { asSystem, computerCreditWallet, createDb, grantComputerCredits } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminContext } from "../cli/admin/admin-command.js";
 import { billingRefundRecordCommand } from "../cli/admin/billing-prepaid-command.js";
@@ -53,7 +54,10 @@ dbTests("gifted and bought computer credits", () => {
   let dir: string;
   let tenants = 0;
 
-  async function configure(credits: object | undefined = { topUp: TOP_UP, referral: REFERRAL }) {
+  async function configure(
+    credits: object | undefined = { topUp: TOP_UP, referral: REFERRAL },
+    prepaid: object = {},
+  ) {
     const paid = { computerHours: 10, storageGB: 1 };
     const path = join(dir, `config-${Math.random()}.json`);
     await writeFile(
@@ -74,6 +78,7 @@ dbTests("gifted and bought computer credits", () => {
           },
           standard: { ...paid, monthlyVnd: 100_000, computerAllowanceCents: 20 },
           pro: { ...paid, monthlyVnd: 200_000, computerAllowanceCents: 50 },
+          ...prepaid,
         },
       }),
     );
@@ -435,4 +440,84 @@ dbTests("gifted and bought computer credits", () => {
     await refund(topUp.id, topUp.amount);
     expect(await balance(friend.id)).toMatchObject({ bought: 0 });
   });
+
+  it("keeps the founding price for the months left after a top-up", async () => {
+    await configure(undefined, {
+      founding: {
+        id: `early-${stamp}`,
+        months: 3,
+        endsAt: at(20 * DAY).toISOString(),
+        redemptionLimit: 5,
+        monthlyVnd: { standard: 80_000, pro: 160_000 },
+      },
+    });
+    const buyer = await tenant("trial");
+    const first = await buy(buyer, "standard");
+    const topUp = await service.createTopUpOrder(buyer.actor, 50);
+    await pay(topUp.code, topUp.amount);
+    const next = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    expect([first.amount, next.amount]).toEqual([86_400, 86_400]);
+  });
+
+  it("ignores a slow check from before the plan renewed", async () => {
+    const { id } = await tenant("standard", "year");
+    await grant(id, "bought", 100);
+    await balance(id, true);
+    const started = deferred<void>();
+    const release = deferred<void>();
+    const renewed = at(31 * DAY);
+    const check = (since: Date, now: Date, usage: (since: Date) => Promise<number>) =>
+      computerCreditWallet(prisma, {
+        organizationId: id,
+        save: true,
+        now,
+        plan: { since, limitMicros: 200 * CREDIT },
+        usage,
+      });
+    const slow = check(START, new Date(+renewed - 1), async () => {
+      started.resolve();
+      await release.promise;
+      return 221 * CREDIT;
+    });
+    await started.promise;
+    const used = async (since: Date) => (+since === +START ? 221 * CREDIT : 0);
+    expect(await check(renewed, new Date(+renewed + 1), used)).toMatchObject({
+      boughtMicros: 79 * CREDIT,
+    });
+    release.resolve();
+    await slow;
+    expect(await check(renewed, new Date(+renewed + 2), used)).toMatchObject({
+      boughtMicros: 79 * CREDIT,
+    });
+  });
+
+  it("still counts friends whose organization was deleted", async () => {
+    const inviter = await tenant("standard");
+    const code = await inviteCode(inviter);
+    for (let i = 0; i < 4; i += 1) {
+      const friend = await tenant();
+      await service.claimReferral(friend.actor, code);
+      await buy(friend, "standard");
+      await prisma.organization.delete({ where: { id: friend.id } });
+    }
+    expect(await balance(inviter.id)).toMatchObject({ gift: 120 });
+    expect((await service.status(inviter.actor)).friendInvites).toMatchObject({ used: 3 });
+  });
+
+  it("settles an invite with the next payment when the first could not", async () => {
+    const inviter = await tenant("standard");
+    const friend = await tenant();
+    await service.claimReferral(friend.actor, await inviteCode(inviter));
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT code FROM referral_codes WHERE "organizationId" = ${inviter.id} FOR UPDATE`;
+        await buy(friend, "standard");
+      },
+      { timeout: 20_000 },
+    );
+    expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
+    await buy(friend, "standard");
+    expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
+    expect(await balance(friend.id)).toMatchObject({ gift: 7 });
+  }, 30_000);
 });

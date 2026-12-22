@@ -135,7 +135,8 @@ export async function prepaidPricing(
   const rows = campaign
     ? await runAsSystem("read prepaid payment history", () =>
         prisma.billingOrder.findMany({
-          where: { organizationId, status: "paid" },
+          // A top-up is no plan month: it neither uses nor breaks the founding price.
+          where: { organizationId, status: "paid", credits: null },
           orderBy: [{ paidAt: "desc" }, { periodEndsAt: "desc" }],
           take: campaign.months,
           select: { campaign: true, periodEndsAt: true, interval: true },

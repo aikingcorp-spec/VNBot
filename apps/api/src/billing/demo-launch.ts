@@ -129,7 +129,10 @@ async function draft(db: Store, org: string, input: DemoQuoteInput) {
       : listed;
   const renewalVnd = Math.min(listed, locked);
   const firstPayment =
-    !first && !(await db.billingOrder.count({ where: { organizationId: org, status: "paid" } }));
+    !first &&
+    !(await db.billingOrder.count({
+      where: { organizationId: org, status: "paid", credits: null },
+    }));
   const discountVnd =
     active && firstPayment ? Math.floor((renewalVnd * offer.firstPaymentDiscountPercent) / 100) : 0;
   if (active && !first && offer.redemptionLimit !== null) {
