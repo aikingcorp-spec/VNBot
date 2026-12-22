@@ -242,7 +242,8 @@ export async function discardPhoneVerificationChallenge(
   );
 }
 
-type TrialReferrer = { organizationId: string; trialEndsAt: Date };
+/** The inviter this trial rewarded, with its longer trial's end when it got days. */
+type TrialReferrer = { organizationId: string; trialEndsAt?: Date };
 
 export type VerifyPhoneTrialResult =
   | TrialLimitRefusal

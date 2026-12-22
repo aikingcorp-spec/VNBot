@@ -314,11 +314,14 @@ export function accountRoutes(ctx: RouterContext) {
         return billing.status(context.actor);
       }),
       claimReferral: authed.billing.claimReferral.handler(async ({ context, input }) => {
-        await requireBilling(deps).claimReferral(context.actor, input.code);
-        return { ok: true as const };
+        const claimed = await requireBilling(deps).claimReferral(context.actor, input.code);
+        return { ok: true as const, claimed };
       }),
       createOrder: authed.billing.createOrder.handler(async ({ context, input }) =>
         requireBilling(deps).createOrder(context.actor, input),
+      ),
+      createTopUpOrder: authed.billing.createTopUpOrder.handler(({ context, input }) =>
+        requireBilling(deps).createTopUpOrder(context.actor, input.credits),
       ),
       requestCompanyInvoice: authed.billing.requestCompanyInvoice.handler(({ context, input }) =>
         requireBilling(deps).requestCompanyInvoice(context.actor, input),

@@ -10,7 +10,13 @@ import {
   SANDBOX_SIZE_HOURLY_COST_MICROS,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { MICROS_PER_DOLLAR, runAsSystem, sandboxAllowancePlan, sandboxRunHours } from "@rakazo/db";
+import {
+  computerCreditWallet,
+  MICROS_PER_DOLLAR,
+  runAsSystem,
+  sandboxAllowancePlan,
+  sandboxRunHours,
+} from "@rakazo/db";
 import { sandboxKindCapabilities } from "./sandbox-kind-capabilities.js";
 
 type AllowanceDeps = { prisma: PrismaClient; sandbox: SandboxProvider };
@@ -41,28 +47,62 @@ export function sandboxDisplayedHourMicros(sandbox: SandboxProvider): number {
     : SANDBOX_HOURLY_COST_MICROS;
 }
 
-/** This period's computer allowance and spend, in micro-dollars; null when it has no limit. */
+/**
+ * This period's computer allowance and spend, in micro-dollars; null when it has no limit. Gifted
+ * and bought credits raise the limit; `saveCredits` also records what they already paid for.
+ */
 export async function sandboxAllowance(
   deps: AllowanceDeps,
   organizationId: string,
   now = new Date(),
+  saveCredits = false,
 ): Promise<{
   limitMicros: number;
   usedMicros: number;
   resetsAt: Date | null;
   prepaidEndsAt?: Date;
   creditCents?: number;
+  /** Set once the organization was given or bought credits. The plan's own part is `planMicros`. */
+  wallet?: {
+    planMicros: number;
+    giftMicros: number;
+    boughtMicros: number;
+    giftExpiresAt: Date | null;
+  };
 } | null> {
   const plan = await sandboxAllowancePlan(deps.prisma, organizationId, now);
   if (plan === null) return null;
-  const runs = await sandboxRunHours(deps.prisma, organizationId, plan.since, now);
-  const usedMicros = runs.reduce(
-    (sum, run) => sum + run.hours * sandboxHourlyCostMicros(deps.sandbox, run),
-    0,
-  );
+  const usage = async (since: Date, until: Date) =>
+    (await sandboxRunHours(deps.prisma, organizationId, since, until)).reduce(
+      (sum, run) => sum + run.hours * sandboxHourlyCostMicros(deps.sandbox, run),
+      0,
+    );
+  const usedMicros = await usage(plan.since, now);
+  // Configured allowances may carry fractions of a cent; the ledger counts whole micros.
+  const planMicros = Math.round((plan.limitCents * MICROS_PER_DOLLAR) / 100);
+  // Credits beyond the plan wait while no plan is running.
+  const wallet =
+    plan.creditCents !== undefined && plan.prepaidEndsAt && plan.prepaidEndsAt > now
+      ? await computerCreditWallet(deps.prisma, {
+          organizationId,
+          plan: { since: plan.since, limitMicros: planMicros },
+          usage,
+          save: saveCredits,
+          now,
+        })
+      : null;
   return {
-    // Configured allowances may carry fractions of a cent; the ledger counts whole micros.
-    limitMicros: Math.round((plan.limitCents * MICROS_PER_DOLLAR) / 100),
+    limitMicros: Math.round(
+      planMicros + (wallet ? wallet.settledMicros + wallet.giftMicros + wallet.boughtMicros : 0),
+    ),
+    ...(wallet && {
+      wallet: {
+        planMicros,
+        giftMicros: wallet.giftMicros,
+        boughtMicros: wallet.boughtMicros,
+        giftExpiresAt: wallet.giftExpiresAt,
+      },
+    }),
     usedMicros: Math.round(usedMicros),
     resetsAt: plan.resetsAt,
     ...(plan.prepaidEndsAt && { prepaidEndsAt: plan.prepaidEndsAt }),
@@ -101,7 +141,7 @@ export async function computerAllowance(
     select: { organizationId: true },
   });
   if (!space) return null;
-  const allowance = await sandboxAllowance(deps, space.organizationId);
+  const allowance = await sandboxAllowance(deps, space.organizationId, new Date(), true);
   if (!allowance) return null;
   const refusal =
     remainingBeforeExhausted(allowance) > 0

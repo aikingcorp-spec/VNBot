@@ -1,0 +1,129 @@
+import type { ByokTier } from "@rakazo/contracts";
+import { computerCreditMicros } from "@rakazo/contracts";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
+import { getLogger } from "@rakazo/logging";
+import type { Prisma } from "../database/client.js";
+import { grantComputerCredits } from "./credit-wallet.js";
+
+/** Referral outcomes that already gave the inviter what a friend's trial is worth. */
+const TRIAL_REWARDS = ["trial_extension", "trial_credits"];
+
+/** What invites give in credits, or undefined where they give none. */
+export function referralCreditTerms() {
+  const config = prepaidConfig();
+  const referral = config?.credits?.referral;
+  if (!config?.creditCents || !config.credits || !referral) return undefined;
+  return {
+    ...referral,
+    limit: config.trial.referralLimit ?? 1,
+    giftMonths: config.credits.giftMonths,
+    creditMicros: computerCreditMicros(config.creditCents),
+  };
+}
+
+type ReferralCreditTerms = NonNullable<ReturnType<typeof referralCreditTerms>>;
+
+function giftEnd(terms: ReferralCreditTerms, now: Date) {
+  const end = new Date(now);
+  end.setUTCMonth(end.getUTCMonth() + terms.giftMonths);
+  return end;
+}
+
+async function gift(
+  tx: Prisma.TransactionClient,
+  terms: ReferralCreditTerms,
+  input: { organizationId: string; credits: number; source: string; orderId?: string; now: Date },
+) {
+  const { credits, ...lot } = input;
+  if (credits <= 0) return;
+  await grantComputerCredits(tx, {
+    ...lot,
+    kind: "gift",
+    amountMicros: credits * terms.creditMicros,
+    expiresAt: giftEnd(terms, input.now),
+  });
+}
+
+/** Holds the inviter's place while one friend is counted, so two friends cannot share the last. */
+export async function lockReferrer(tx: Prisma.TransactionClient, inviterId: string) {
+  await tx.$queryRaw`SELECT code FROM referral_codes WHERE "organizationId" = ${inviterId} FOR UPDATE`;
+}
+
+/** Friends who already brought this inviter something, whether by a trial or by a plan. */
+export function rewardedFriends(
+  db: Pick<Prisma.TransactionClient, "referral">,
+  inviterId: string,
+  except?: string,
+) {
+  return db.referral.count({
+    where: {
+      referrerOrganizationId: inviterId,
+      ...(except && { organizationId: { not: except } }),
+      OR: [{ rewardedAt: { not: null } }, { purchaseRewardedAt: { not: null } }],
+    },
+  });
+}
+
+/** Gives an inviter on a paid plan credits for a friend's trial; days would mean nothing to it. */
+export async function giftFriendTrial(
+  tx: Prisma.TransactionClient,
+  terms: ReferralCreditTerms,
+  input: { inviterId: string; friendId: string; now: Date },
+) {
+  await gift(tx, terms, {
+    organizationId: input.inviterId,
+    credits: terms.trial,
+    source: `friend-trial:${input.friendId}`,
+    now: input.now,
+  });
+}
+
+/**
+ * Settles an invite with the friend's first plan payment: the friend gets a welcome gift, and the
+ * inviter is brought up to what a friend on that plan is worth in all. Part of the payment's
+ * transaction, but a failure here never costs the payment. Returns the inviter when it was given
+ * credits.
+ */
+export async function rewardFriendPlan(
+  tx: Prisma.TransactionClient,
+  input: { organizationId: string; orderId: string; tier: ByokTier; now: Date },
+): Promise<string | undefined> {
+  const terms = referralCreditTerms();
+  if (!terms) return undefined;
+  const { organizationId, orderId, now } = input;
+  await tx.$executeRaw`SAVEPOINT friend_plan_reward`;
+  try {
+    const [referral] = await tx.referral.updateManyAndReturn({
+      where: { organizationId, purchaseRewardedAt: null },
+      data: { purchaseRewardedAt: now, purchaseOrderId: orderId },
+      select: { referrerOrganizationId: true, outcome: true },
+    });
+    if (!referral) return undefined;
+    await gift(tx, terms, {
+      organizationId,
+      credits: terms.friend ?? 0,
+      source: `friend-welcome:${organizationId}`,
+      orderId,
+      now,
+    });
+    const inviterId = referral.referrerOrganizationId;
+    const counted = TRIAL_REWARDS.includes(referral.outcome ?? "");
+    await lockReferrer(tx, inviterId);
+    if (!counted && (await rewardedFriends(tx, inviterId, organizationId)) >= terms.limit)
+      return undefined;
+    const worth = input.tier === "standard" ? terms.standard : terms.pro;
+    const credits = worth - (counted ? terms.trial : 0);
+    await gift(tx, terms, {
+      organizationId: inviterId,
+      credits,
+      source: `friend-plan:${organizationId}`,
+      orderId,
+      now,
+    });
+    return credits > 0 ? inviterId : undefined;
+  } catch (error) {
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT friend_plan_reward`;
+    getLogger().error("referral plan reward failed", error, { "billing.order_id": orderId });
+    return undefined;
+  }
+}

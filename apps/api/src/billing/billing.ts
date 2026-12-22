@@ -97,7 +97,12 @@ import { createPartnerSales } from "./partner-sales.js";
 import { schedulePlanStartEmails } from "./plan-start-emails.js";
 import type { PhoneTrialDeps } from "./prepaid-billing.js";
 import { createPrepaidBilling } from "./prepaid-billing.js";
-import { prepaidComputerUsage, prepaidHourMicros, prepaidPricing } from "./prepaid-pricing.js";
+import {
+  prepaidComputerUsage,
+  prepaidHourMicros,
+  prepaidPricing,
+  topUpOffer,
+} from "./prepaid-pricing.js";
 import { createReferrals } from "./referrals.js";
 import { createSeatReconciliation } from "./seat-count.js";
 import { createStoreBilling, storeCheckoutOpen } from "./store-billing.js";
@@ -651,6 +656,7 @@ export function createBillingService(
           contactPlan: { name: "Business" as const, checkout: false as const, price: null },
           hostedMedia: PREPAID_HOSTED_MEDIA,
           ...(await prepaidComputerUsage(prisma, account, config, computerAllowance, showRawUsage)),
+          ...(showRawUsage && access && topUpOffer(config, now)),
         }),
         trialEndsAt: account?.trialEndsAt?.toISOString() ?? null,
         currentPeriodEndsAt: account?.currentPeriodEndsAt?.toISOString() ?? null,
@@ -833,6 +839,7 @@ export function createBillingService(
 
     status: readStatus,
     createOrder: prepaidBilling.createOrder,
+    createTopUpOrder: prepaidBilling.createTopUpOrder,
     requestCompanyInvoice: prepaidBilling.requestCompanyInvoice,
     getOrder: prepaidBilling.getOrder,
     createDemoOrder: prepaidBilling.createDemoOrder,
@@ -961,7 +968,7 @@ export function createBillingService(
 
     async claimReferral(actor, code) {
       const { organizationId, isOwner } = await organization(actor);
-      if (isOwner) await referrals.claim(organizationId, code, actor.userId);
+      return isOwner && referrals.claim(organizationId, code, actor.userId);
     },
 
     async redeemCreditCode(actor, code) {

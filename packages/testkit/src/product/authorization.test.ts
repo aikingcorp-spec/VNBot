@@ -966,6 +966,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["aiConsent/revoke"],
       ["dismissComputerModeNotice"],
       ["billing/createOrder", { tier: "standard", interval: "month" }],
+      ["billing/createTopUpOrder", { credits: 100 }],
       [
         "billing/createDemoOrder",
         { plan: "starter", interval: "month", coupon: "DEMO", expectedTotalVnd: 159200 },

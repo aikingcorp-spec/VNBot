@@ -6,6 +6,7 @@ import {
   prepaidRetentionEndsAt,
   recordAuditEvent,
   runAsSystem,
+  withdrawOrderCredits,
 } from "@rakazo/db";
 import { createBillingService } from "../../billing/billing.js";
 import { simulateDemoOrder } from "../../billing/demo-launch.js";
@@ -315,9 +316,9 @@ export const billingRefundRecordCommand: AdminCommand = {
       runAsSystem("record a manual prepaid refund", () =>
         prisma.$transaction(async (tx) => {
           const payments = await tx.$queryRaw<
-            { id: string; amountMinor: number; outcome: string }[]
+            { id: string; amountMinor: number; outcome: string; orderId: string | null }[]
           >`
-            SELECT id, "amountMinor", outcome FROM billing_payments
+            SELECT id, "amountMinor", outcome, "orderId" FROM billing_payments
             WHERE (id=${id} OR "orderId"=${id}) AND direction='in' AND lower(currency)='vnd'
             ORDER BY id FOR UPDATE`;
           const candidates =
@@ -336,9 +337,15 @@ export const billingRefundRecordCommand: AdminCommand = {
           const record = await tx.billingRefundRecord.create({
             data: { paymentId: payment.id, amountVnd, reason, operator: userInfo().username },
           });
+          // A payment refunded whole takes back the credits it brought, gifts included.
+          const whole = amountVnd + (refunded._sum.amountVnd ?? 0) === payment.amountMinor;
+          const withdrawn =
+            whole && payment.outcome === "applied" && payment.orderId
+              ? await withdrawOrderCredits(tx, payment.orderId)
+              : [];
           return {
-            text: `Đã ghi nhận hoàn ${amountVnd} đ cho giao dịch ${payment.id}.`,
-            json: record,
+            text: `Đã ghi nhận hoàn ${amountVnd} đ cho giao dịch ${payment.id}.${withdrawn.length ? ` Đã thu hồi credits của ${withdrawn.length} lượt cộng.` : ""}`,
+            json: { ...record, withdrawnCredits: withdrawn.length },
           };
         }),
       );

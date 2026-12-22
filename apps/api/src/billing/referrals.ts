@@ -8,12 +8,18 @@ import {
   boundLockWaits,
   extendByokFreePeriod,
   FREE_MONTH_DAYS,
+  giftFriendTrial,
   hasBillingAccess,
   isUniqueViolation,
+  lockReferrer,
   needsBillingPortal,
   prepaidTrialReferralCount,
   reconcileCreditPurchase,
+  referralCreditTerms,
+  rewardedFriends,
+  runAsSystem,
   runAsSystemInTransaction,
+  runningPrepaidPlan,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 
@@ -73,6 +79,54 @@ export function createReferrals(deps: {
     return stored.outcome;
   }
 
+  /** The invite screen's totals, on prepaid deployments that give credits for friends. */
+  async function friendInvites(
+    organizationId: string,
+    account: BillingAccount | null,
+  ): Promise<BillingStatus["friendInvites"]> {
+    const terms = referralCreditTerms();
+    if (!terms) return undefined;
+    const [friends, extended, gifts, claimed] = await runAsSystem("read invite totals", () =>
+      Promise.all([
+        rewardedFriends(prisma, organizationId),
+        prisma.referral.count({
+          where: { referrerOrganizationId: organizationId, outcome: "trial_extension" },
+        }),
+        prisma.computerCreditLot.aggregate({
+          where: {
+            organizationId,
+            revokedAt: null,
+            OR: [
+              { source: { startsWith: "friend-trial:" } },
+              { source: { startsWith: "friend-plan:" } },
+            ],
+          },
+          _sum: { amountMicros: true },
+        }),
+        prisma.referral.count({ where: { organizationId } }),
+      ]),
+    );
+    const used = Math.min(
+      terms.limit,
+      Math.max(friends, account ? prepaidTrialReferralCount(account) : 0),
+    );
+    const trialing = account?.status === "trialing" && !account.paidAt;
+    const days = trialing ? prepaidConfig()?.trial.referralDays : undefined;
+    return {
+      ...(used < terms.limit && { url: await inviteUrl(organizationId) }),
+      used,
+      limit: terms.limit,
+      earnedCredits:
+        extended * terms.trial +
+        Math.floor(Number(gifts._sum.amountMicros ?? 0n) / terms.creditMicros),
+      credits: { trial: terms.trial, standard: terms.standard, pro: terms.pro },
+      ...(terms.friend && { friendCredits: terms.friend }),
+      ...(days && { trialDays: days }),
+      giftMonths: terms.giftMonths,
+      canClaim: !account?.paidAt && !claimed,
+    };
+  }
+
   async function extendFreePeriod(organizationId: string, referrerOrganizationId: string) {
     await prisma.$transaction(async (tx) => {
       const marked = await tx.referral.updateMany({
@@ -95,17 +149,19 @@ export function createReferrals(deps: {
       organizationId: string,
       isOwner: boolean,
       account: BillingAccount | null,
-    ): Promise<Pick<BillingStatus, "referral" | "prepaidTrialInvite">> {
+    ): Promise<Pick<BillingStatus, "referral" | "prepaidTrialInvite" | "friendInvites">> {
       if (!enabled || !isOwner) return { referral: null };
       const { trial, creditCents } = (prepaid ? prepaidConfig() : undefined) ?? {};
       if (trial) {
+        const invites = await friendInvites(organizationId, account);
+        const friends = invites && { friendInvites: invites };
         if (
           !account?.prepaid ||
           account.status !== "trialing" ||
           account.paidAt ||
           !account.trialEndsAt
         ) {
-          return { referral: null };
+          return { referral: null, ...friends };
         }
         const used = prepaidTrialReferralCount(account);
         const limit = trial.referralLimit ?? 1;
@@ -114,6 +170,7 @@ export function createReferrals(deps: {
           extraCents && creditCents ? wholeCredits(extraCents * 10_000, creditCents) : 0;
         return {
           referral: null,
+          ...friends,
           prepaidTrialInvite: {
             ...(used < limit && { url: await inviteUrl(organizationId) }),
             used,
@@ -146,12 +203,17 @@ export function createReferrals(deps: {
       return count > 0;
     },
 
-    /** Only before the organization's first subscription, so nobody claims after paying. */
-    async claim(organizationId: string, code: string, userId: string) {
-      if (!enabled) return;
+    /**
+     * Only before the organization's first subscription, so nobody claims after paying; where
+     * friends bring credits, a running trial can still name its inviter. Returns whether the code's
+     * owner is now the recorded inviter.
+     */
+    async claim(organizationId: string, code: string, userId: string): Promise<boolean> {
+      if (!enabled) return false;
       const referrer = await prisma.referralCode.findUnique({ where: { code } });
-      if (!referrer || referrer.organizationId === organizationId) return;
-      await prisma.$transaction((tx) =>
+      if (!referrer || referrer.organizationId === organizationId) return false;
+      const duringTrial = prepaid && Boolean(referralCreditTerms());
+      return prisma.$transaction((tx) =>
         runAsSystemInTransaction(
           tx,
           "record an invite before the friend's first trial",
@@ -162,15 +224,20 @@ export function createReferrals(deps: {
             const [account, self] = await Promise.all([
               tx.billingAccount.findUnique({
                 where: { organizationId },
-                select: { subscribedAt: true },
+                select: { subscribedAt: true, paidAt: true },
               }),
               tx.member.count({ where: { organizationId: referrer.organizationId, userId } }),
             ]);
-            if (account?.subscribedAt || self) return;
+            if ((duringTrial ? account?.paidAt : account?.subscribedAt) || self) return false;
             await tx.referral.createMany({
               data: [{ organizationId, referrerOrganizationId: referrer.organizationId }],
               skipDuplicates: true,
             });
+            const recorded = await tx.referral.findUnique({
+              where: { organizationId },
+              select: { referrerOrganizationId: true },
+            });
+            return recorded?.referrerOrganizationId === referrer.organizationId;
           },
         ),
       );
@@ -184,11 +251,11 @@ export function createReferrals(deps: {
       now: Date,
       scheduleEnd: (organizationId: string, endsAt: Date) => Promise<void>,
       networkKey?: string,
-    ): Promise<{ organizationId: string; trialEndsAt: Date } | undefined> {
+    ): Promise<{ organizationId: string; trialEndsAt?: Date } | undefined> {
       const trial = prepaid ? prepaidConfig()?.trial : undefined;
       if (!trial) return;
       await tx.$executeRaw`SAVEPOINT prepaid_referral`;
-      let rewarded: { organizationId: string; trialEndsAt: Date } | undefined;
+      let rewarded: { organizationId: string; trialEndsAt?: Date } | undefined;
       try {
         // Deleting the inviter can hold this row, so waiting for it must not cost the friend's trial.
         const [referral] = await tx.referral.updateManyAndReturn({
@@ -210,17 +277,37 @@ export function createReferrals(deps: {
               SELECT 1 FROM member WHERE "organizationId" = ${inviterId} AND "userId" = ${userId}
             )
           FOR UPDATE`;
+        const terms = referralCreditTerms();
+        const paying = !account && terms && (await payingInviter(tx, inviterId, userId, now));
+        if (!account?.trialEndsAt && !paying) return;
+        await lockReferrer(tx, inviterId);
+        const friends = Math.max(
+          account ? prepaidTrialReferralCount(account) : 0,
+          terms ? await rewardedFriends(tx, inviterId) : 0,
+        );
         if (
-          account?.trialEndsAt &&
-          prepaidTrialReferralCount(account) < (trial.referralLimit ?? 1) &&
-          !(await sameNetworkReferralCapReached(
+          friends >= (trial.referralLimit ?? 1) ||
+          (await sameNetworkReferralCapReached(
             tx,
             inviterId,
             networkKey,
             now,
             trial.startLimits?.network?.sameNetworkReferralLimit,
           ))
-        ) {
+        )
+          return;
+        if (paying) {
+          await giftFriendTrial(tx, terms, { inviterId, friendId: organizationId, now });
+          await tx.referral.update({
+            where: { organizationId },
+            data: { outcome: "trial_credits", rewardedAt: now },
+          });
+          await tx.phoneTrialGrant.updateMany({
+            where: { organizationId },
+            data: { rewardedInviterId: inviterId },
+          });
+          rewarded = { organizationId: inviterId };
+        } else if (account?.trialEndsAt) {
           const end = new Date(
             Math.max(+now, +account.trialEndsAt) + trial.referralDays * 86_400_000,
           );
@@ -329,6 +416,19 @@ export function createReferrals(deps: {
       }
     },
   };
+}
+
+async function payingInviter(
+  tx: Prisma.TransactionClient,
+  inviterId: string,
+  friendUserId: string,
+  now: Date,
+) {
+  const [account, self] = await Promise.all([
+    tx.billingAccount.findUnique({ where: { organizationId: inviterId } }),
+    tx.member.count({ where: { organizationId: inviterId, userId: friendUserId } }),
+  ]);
+  return !self && runningPrepaidPlan(account, now) !== null;
 }
 
 function newCode() {

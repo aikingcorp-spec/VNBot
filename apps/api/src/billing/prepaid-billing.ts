@@ -28,6 +28,7 @@ import {
   PREPAID_PLAN_WORTH_MORE,
   prepaidTierTerms,
 } from "@rakazo/contracts";
+import { prepaidTotal, prepaidVatRate, validTopUp } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError, RetryAfterError } from "@rakazo/core";
 import type {
@@ -89,6 +90,8 @@ export interface PrepaidBillingMethods {
     actor: Actor,
     input: { tier: ByokTier; interval: ByokInterval },
   ): Promise<BillingOrder>;
+  /** Creates a bank-transfer order for credits beside the running plan. */
+  createTopUpOrder(actor: Actor, credits: number): Promise<BillingOrder>;
   requestCompanyInvoice(
     actor: Actor,
     input: { orderId: string; details: CompanyInvoiceRequest },
@@ -140,6 +143,23 @@ function tierName(tier: ByokTier) {
   return BYOK_TIERS[tier].name;
 }
 
+/** What a top-up shows where a plan shows its name. */
+function topUpTerms(order: DbBillingOrder) {
+  return order.credits === null
+    ? {}
+    : { credits: order.credits, tierName: `${order.credits.toLocaleString("vi-VN")} credits` };
+}
+
+function orderChange(order: DbBillingOrder, account: BillingAccount | null, now: Date) {
+  // A top-up leaves the plan alone and is priced on its own.
+  return order.credits === null
+    ? prepaidPlanChange(runningPrepaidPlan(account, now), {
+        tier: orderTier(order.tier),
+        interval: orderInterval(order.interval),
+      })
+    : "renew";
+}
+
 function needsRepricing(order: DbBillingOrder, now: Date) {
   return (
     order.creditMinor > 0 ||
@@ -156,6 +176,7 @@ function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
     code: order.orderCode,
     tier,
     tierName: tierName(tier),
+    ...topUpTerms(order),
     interval,
     amount: order.amountMinor,
     receivedAmount: order.receivedMinor,
@@ -244,7 +265,7 @@ export function createPrepaidBilling(
     let endsTrial = false;
     if (status !== "paid") {
       const account = await billingAccountForOrganization(prisma, order.organizationId);
-      const change = prepaidPlanChange(runningPrepaidPlan(account, now), { tier, interval });
+      const change = orderChange(order, account, now);
       if (status !== "expired" && needsRepricing(order, now)) {
         const priceOrder = createPrepaidOrderPricer(prisma, order.organizationId, now);
         ({ amountMinor, creditMinor, campaign, vatRatePercent } = await runAsSystem(
@@ -252,7 +273,7 @@ export function createPrepaidBilling(
           () => priceOrder(order, change),
         ));
       }
-      if (change !== "start" && change !== "upgrade")
+      if (order.credits === null && change !== "start" && change !== "upgrade")
         startsAt = account?.currentPeriodEndsAt?.toISOString() ?? null;
       endsTrial =
         change === "start" &&
@@ -295,6 +316,7 @@ export function createPrepaidBilling(
       code: order.orderCode,
       tier,
       tierName: tierName(tier),
+      ...topUpTerms(order),
       interval,
       amount: amountMinor,
       vatRatePercent: vatRatePercent ?? undefined,
@@ -485,6 +507,52 @@ export function createPrepaidBilling(
       return { ...order, ...(await readOrderInvoice(prisma, organizationId, order.id)) };
     },
 
+    async createTopUpOrder(actor, credits) {
+      const { organizationId } = await invoiceOrganization(actor);
+      const config = prepaid ? prepaidConfig() : undefined;
+      const topUp = config?.credits?.topUp;
+      const catalog = await deps.loadByokCatalog();
+      if (!topUp || !config?.creditCents || !provider.createPrepaidPayment || !catalog)
+        throw new ClientError("NOT_FOUND", "Chưa mở bán thêm credits.");
+      if (!validTopUp(topUp, credits))
+        throw new ClientError("BAD_REQUEST", "Số credits không hợp lệ.");
+      const order = await withCheckoutLease(prisma, organizationId, async () => {
+        if (await deps.organizationBeingDeleted(organizationId))
+          throw new ClientError("CONFLICT", "Organization is being deleted");
+        const account = await deps.billingAccountFor(actor, organizationId);
+        const now = new Date();
+        // Credits are spent only while a plan or trial runs, so nobody pays for ones they cannot use.
+        if (!hasBillingAccess(effectiveBillingStatus(account, now)))
+          throw new ClientError("CONFLICT", "Hãy chọn gói trước khi nạp thêm credits.");
+        const vatRatePercent = prepaidVatRate(config, now);
+        const amountMinor = prepaidTotal(credits * topUp.vndPerCredit, vatRatePercent);
+        const plan = { tier: "standard", interval: "month" } as const;
+        return createPrepaidOrder(prisma, {
+          organizationId,
+          createdByUserId: actor.userId,
+          ...plan,
+          credits,
+          amountMinor,
+          vatRatePercent,
+          currency: catalog.currency,
+          now,
+          ...(provider.prepaidOrderCodePrefix ? { prefix: provider.prepaidOrderCodePrefix } : {}),
+          buildInstruction: ({ orderId, orderCode }) =>
+            provider.createPrepaidPayment!({
+              orderId,
+              orderCode,
+              ...plan,
+              amountMinor,
+              currency: catalog.currency,
+            }),
+        });
+      });
+      return {
+        ...(await toOrderDto(order)),
+        ...(await readOrderInvoice(prisma, organizationId, order.id)),
+      };
+    },
+
     async requestCompanyInvoice(actor, { orderId, details }) {
       const { organizationId } = await invoiceOrganization(actor);
       if (!prepaid) throw new ClientError("NOT_FOUND", "Thanh toán trả trước chưa bật.");
@@ -529,7 +597,7 @@ export function createPrepaidBilling(
             (invoice.status === "pending" || invoice.status === "underpaid")
           ) {
             account ??= billingAccountForOrganization(prisma, organizationId);
-            const change = prepaidPlanChange(runningPrepaidPlan(await account, now), invoice);
+            const change = orderChange(order, await account, now);
             const { amountMinor } = await runAsSystem("read outstanding invoice balance", () =>
               priceOrder(order, change),
             );
@@ -746,9 +814,11 @@ export function createPrepaidBilling(
         await publishOrganizationChange(prisma, deps.realtime, result.referrer.organizationId);
       }
       for (const trial of [
-        { organizationId, trialEndsAt: result.trialEndsAt },
+        { organizationId, trialEndsAt: result.trialEndsAt as Date | undefined },
         ...(result.referrer ? [result.referrer] : []),
       ]) {
+        // An inviter on a paid plan was given credits, not days.
+        if (!trial.trialEndsAt) continue;
         await schedulePlanExpiryReminder(
           { schedule: deps.scheduleLifecycleEmail, ownerUserId: deps.ownerUserId },
           trial.organizationId,

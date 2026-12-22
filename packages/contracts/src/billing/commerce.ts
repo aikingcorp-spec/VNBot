@@ -108,6 +108,51 @@ const TrialStartLimitsSchema = z.object({
 });
 export type TrialStartLimits = z.infer<typeof TrialStartLimitsSchema>;
 
+/** Credits beyond a plan. Each part is sold or given only when it is configured. */
+const PrepaidCreditsSchema = z.object({
+  /** How long gifted credits last. */
+  giftMonths: positive.max(120),
+  /** What an inviter gets in all for one friend, by the furthest the friend went. */
+  referral: z
+    .object({
+      trial: positive,
+      standard: positive,
+      pro: positive,
+      /** What the friend gets with a first plan. */
+      friend: positive.optional(),
+    })
+    .refine(
+      ({ trial, standard, pro }) => trial <= standard && standard <= pro,
+      "A friend who buys more must not bring less",
+    )
+    .optional(),
+  topUp: z
+    .object({
+      /** Before VAT. */
+      vndPerCredit: positive.max(1_000_000),
+      minCredits: positive,
+      stepCredits: positive,
+      maxCredits: positive.max(1_000_000),
+    })
+    .refine(
+      ({ minCredits, stepCredits, maxCredits }) =>
+        minCredits <= maxCredits && !(minCredits % stepCredits) && !(maxCredits % stepCredits),
+      "The smallest and largest top-up must be whole steps",
+    )
+    .optional(),
+});
+type PrepaidTopUp = NonNullable<z.infer<typeof PrepaidCreditsSchema>["topUp"]>;
+
+/** Whether an amount of credits can be bought in one top-up. */
+export function validTopUp(topUp: PrepaidTopUp, credits: number) {
+  return (
+    Number.isInteger(credits) &&
+    credits >= topUp.minCredits &&
+    credits <= topUp.maxCredits &&
+    credits % topUp.stepCredits === 0
+  );
+}
+
 const PrepaidConfigSchema = z.object({
   trial: resources.extend({
     days: positive,
@@ -120,6 +165,7 @@ const PrepaidConfigSchema = z.object({
   pro: paid,
   /** The cents behind one credit. Without it plans show no credits and offer no size choice. */
   creditCents: exactCents.optional(),
+  credits: PrepaidCreditsSchema.optional(),
   vatRates: z
     .array(
       z.object({

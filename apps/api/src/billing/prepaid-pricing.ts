@@ -1,5 +1,5 @@
 import type { BillingByokCatalog } from "@rakazo/adapter-kit";
-import { BYOK_TIERS, creditBalance, wholeCredits } from "@rakazo/contracts";
+import { BYOK_TIERS, creditBalances, wholeCredits } from "@rakazo/contracts";
 import type { PrepaidConfig } from "@rakazo/contracts/commerce";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig, prepaidPricingConfig } from "@rakazo/contracts/commerce-config.server";
@@ -27,6 +27,13 @@ export function prepaidHourMicros(config: PrepaidConfig | undefined, trial: bool
     : undefined;
 }
 
+/** What buying credits beside the plan costs, or nothing where it is not on sale. */
+export function topUpOffer(config: PrepaidConfig | undefined, now: Date) {
+  if (!config?.creditCents || !config.credits?.topUp) return {};
+  const vatRatePercent = prepaidVatRate(config, now);
+  return { topUp: { ...config.credits.topUp, ...(vatRatePercent && { vatRatePercent }) } };
+}
+
 export function prepaidStorageLimits() {
   const config = prepaidConfig();
   return config
@@ -48,7 +55,7 @@ export async function prepaidComputerUsage(
   prisma: PrismaClient,
   account: { organizationId: string; prepaid: boolean } | null,
   config: PrepaidConfig | undefined,
-  allowance: { limitMicros: number; usedMicros: number; resetsAt: Date | null } | null,
+  allowance: (Parameters<typeof creditBalances>[0] & { resetsAt: Date | null }) | null,
   showRawUsage: boolean | null,
 ) {
   if (!allowance) return {};
@@ -79,7 +86,7 @@ export async function prepaidComputerUsage(
   return {
     ...usage,
     computerCredits: {
-      ...creditBalance(allowance, creditCents),
+      ...creditBalances(allowance, creditCents),
       ...(arrivesAt && { arrivesAt: arrivesAt.toISOString() }),
     },
   };

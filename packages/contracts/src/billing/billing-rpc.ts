@@ -147,12 +147,20 @@ export const billingRpc = {
       )
       .output(BillingStatusSchema),
     /** Records who invited this organization; ignored once it has subscribed. */
-    claimReferral: oc
-      .input(z.object({ code: z.string().min(1).max(64) }))
-      .output(z.object({ ok: z.literal(true) })),
+    claimReferral: oc.input(z.object({ code: z.string().min(1).max(64) })).output(
+      z.object({
+        ok: z.literal(true),
+        /** Whether this organization's invite is now the one the code belongs to. */
+        claimed: z.boolean().optional(),
+      }),
+    ),
     /** Owners and admins can create a prepaid bank-transfer order and returns payment instructions. */
     createOrder: oc
       .input(z.object({ tier: ByokTierSchema, interval: ByokIntervalSchema }))
+      .output(BillingOrderSchema),
+    /** Owners and admins buy computer credits on their own, beside the running plan. */
+    createTopUpOrder: oc
+      .input(z.object({ credits: z.number().int().positive() }))
       .output(BillingOrderSchema),
     /** Saves the VAT invoice details of this organization’s prepaid order until it is issued. */
     requestCompanyInvoice: oc

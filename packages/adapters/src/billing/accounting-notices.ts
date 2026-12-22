@@ -40,7 +40,9 @@ function orderNotice(row: BillingAccountingRecord) {
         : `VNBot cập nhật thông tin hóa đơn — ${row.orderCode}`,
     text: [
       `Mã đơn: ${row.orderCode}`,
-      `Gói: ${prepaidTierTerms(row.tier)?.name ?? row.tier} (${row.interval === "year" ? "năm" : "tháng"})`,
+      row.periodStartsAt
+        ? `Gói: ${prepaidTierTerms(row.tier)?.name ?? row.tier} (${row.interval === "year" ? "năm" : "tháng"})`
+        : "Nạp thêm credits",
       ...(row.periodStartsAt && row.periodEndsAt
         ? [
             `Thời hạn: ${dateTime.format(row.periodStartsAt)} – ${dateTime.format(row.periodEndsAt)}`,

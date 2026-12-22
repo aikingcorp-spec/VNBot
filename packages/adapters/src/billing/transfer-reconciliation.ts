@@ -81,14 +81,14 @@ export async function settleIncomingTransfer(
         }
       : {}),
   });
-  if (result.outcome === "applied") accountingNotices?.kick(noticeKey);
+  if (result.granted) accountingNotices?.kick(noticeKey);
   if (
     result.organizationId &&
-    (result.outcome === "applied" ||
-      result.outcome === "underpaid" ||
-      result.outcome === "duplicate_order")
+    (result.granted || result.outcome === "underpaid" || result.outcome === "duplicate_order")
   )
     await publishOrganizationChange(prisma, realtime, result.organizationId);
+  if (result.outcome === "applied" && result.inviterId)
+    await publishOrganizationChange(prisma, realtime, result.inviterId);
   return result;
 }
 

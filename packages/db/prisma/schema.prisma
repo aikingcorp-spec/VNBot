@@ -877,6 +877,8 @@ model Organization {
   modelCredits ModelCreditAccount?
   modelConnections OrganizationModelConnection[]
   computerAllowanceGrants ComputerAllowanceGrant[]
+  computerCreditLots ComputerCreditLot[]
+  computerCreditWindow ComputerCreditWindow?
   mediaCharges MediaCharge[]
   referralCode ReferralCode?
   referredBy   Referral?           @relation("ReferredOrganization")
@@ -1083,6 +1085,8 @@ model BillingOrder {
   listAmountMinor Int?
   foundingMonths  Int?
   vatRatePercent  Int?
+  /// Whole credits a top-up buys; null for a plan.
+  credits         Int?
   id              String           @id @default(cuid())
   organizationId  String
   organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1256,6 +1260,9 @@ model Referral {
   cardFingerprint        String?      @unique
   outcome                String?
   rewardedAt             DateTime?
+  /// The friend's first plan payment, and when its gift was decided.
+  purchaseOrderId        String?
+  purchaseRewardedAt     DateTime?
 
   @@index([referrerOrganizationId])
   @@map("referrals")
@@ -1308,6 +1315,39 @@ model ComputerAllowanceGrant {
 
   @@index([organizationId, createdAt])
   @@map("computer_allowance_grants")
+}
+
+/// Gifted or bought computer credits, spent after the plan's own. See credit-wallet.ts.
+model ComputerCreditLot {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// "gift" or "bought".
+  kind           String
+  amountMicros   BigInt
+  usedMicros     BigInt       @default(0)
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  source         String       @unique
+  /// The payment behind it, so a refund can withdraw it.
+  orderId        String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([orderId])
+  @@map("computer_credit_lots")
+}
+
+/// How much of this plan period's use beyond the plan lots already covered.
+model ComputerCreditWindow {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  since          DateTime
+  limitMicros    BigInt
+  settledMicros  BigInt
+  settledAt      DateTime
+
+  @@map("computer_credit_windows")
 }
 
 /// Hosted image and video generation an organization spent its monthly media balance on. Kept

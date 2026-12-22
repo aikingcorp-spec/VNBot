@@ -411,6 +411,8 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   partner_sales: { skip: BILLING },
   access_grants: { skip: BILLING },
   computer_allowance_grants: { skip: BILLING },
+  computer_credit_lots: { skip: BILLING },
+  computer_credit_windows: { skip: BILLING },
   media_charges: { skip: BILLING },
   model_credit_accounts: { skip: BILLING },
   free_byok_tiers: { skip: BILLING },
