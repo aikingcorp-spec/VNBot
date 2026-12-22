@@ -34,6 +34,29 @@ export function applyPiModelCompatibility(models: MutableModels): MutableModels 
       getAllModels: () => [...(endpoint.getAllModels?.() ?? current), astra],
     });
   }
+  // Pi's catalog predates Claude Opus 5.6 and Sonnet 5.6, which keep their 5.5 model's limits,
+  // prices and request rules; prefer its native entries once it ships them.
+  // https://platform.claude.com/docs/en/models/overview
+  const anthropic = models.getProvider?.("anthropic");
+  if (anthropic) {
+    const current = anthropic.getModels();
+    const added = (
+      [
+        ["claude-opus-5-6", "Claude Opus 5.6", "claude-opus-5-5"],
+        ["claude-sonnet-5-6", "Claude Sonnet 5.6", "claude-sonnet-5-5"],
+      ] as const
+    ).flatMap(([id, name, baseId]): Model<Api>[] => {
+      const base = current.find((model) => model.id === baseId);
+      return base && !current.some((model) => model.id === id) ? [{ ...base, id, name }] : [];
+    });
+    if (added.length > 0) {
+      models.setProvider({
+        ...anthropic,
+        getModels: () => [...current, ...added],
+        getAllModels: () => [...(anthropic.getAllModels?.() ?? current), ...added],
+      });
+    }
+  }
   // Pi's catalog maps some Gemini levels to efforts its Google request builder rejects
   // ("Unsupported Google thinking level mapping"), so those levels clamp to a supported one.
   for (const provider of models.getProviders?.() ?? []) {
