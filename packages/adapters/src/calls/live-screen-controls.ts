@@ -108,7 +108,7 @@ export function spokenLabel(text: string) {
 const SENSITIVE_CONTROL =
   /(?:^|[^\p{L}\p{N}])(?:send|buy|purchase|pay|checkout|order|transfer|confirm|delete|remove|erase|share|publish|post|submit|password|passcode|pin|gửi|mua|đặt hàng|thanh toán|chuyển khoản|chuyển tiền|xác nhận|xóa|xoá|chia sẻ|đăng bài|đăng tin|mật khẩu)(?![\p{L}\p{N}])/iu;
 
-export function needsConfirmation(label: string) {
+function needsConfirmation(label: string) {
   return SENSITIVE_CONTROL.test(label);
 }
 
