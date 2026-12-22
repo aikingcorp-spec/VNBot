@@ -15,6 +15,7 @@ import {
 } from "@rakazo/ui-web";
 import { useId, useState } from "react";
 import { formatCredits } from "../../lib/billing/credits";
+import { usePaymentPath } from "../../lib/billing/payment-link";
 import { useSave } from "../../lib/query/query";
 import { PrepaidPriceTerms } from "./PrepaidPriceTerms";
 
@@ -43,10 +44,11 @@ function TopUpDialog({ offer, onClose }: { offer: Offer; onClose: () => void }) 
   const credits = Number(text);
   const valid = validTopUp(offer, credits);
   const total = valid ? prepaidTotal(credits * vndPerCredit, vatRatePercent) : 0;
+  const payAt = usePaymentPath();
   const order = useSave({
     save: async (amount: number, rpc) => {
       const { id: orderId } = await rpc.billing.createTopUpOrder({ credits: amount });
-      window.location.assign(`/billing/pay/${encodeURIComponent(orderId)}`);
+      window.location.assign(payAt(orderId));
     },
     failed: t`Chưa tạo được đơn nạp credits. Thử lại sau.`,
   });

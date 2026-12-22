@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getOrder: vi.fn(),
   createOrder: vi.fn(),
   requestCompanyInvoice: vi.fn(),
+  spaces: [] as string[],
   emitFrame: null as ((frame: { type: string }) => void) | null,
 }));
 
@@ -51,7 +52,10 @@ vi.mock("../../lib/query/rpc", () => {
     rpc,
     selectedSpaceId: () => "space-1",
     createSpaceRpc: () => rpc,
-    rpcForSpace: () => rpc,
+    rpcForSpace: (spaceId: string) => {
+      mocks.spaces.push(spaceId);
+      return rpc;
+    },
   };
 });
 
@@ -88,6 +92,7 @@ beforeEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
   vi.resetAllMocks();
   mocks.emitFrame = null;
+  mocks.spaces.length = 0;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
@@ -551,5 +556,25 @@ it.each(["initial", "background"])(
       await unmount();
       vi.useRealTimers();
     }
+  },
+);
+
+it("reads the order in the Space its address names, not the one another tab selected", async () => {
+  mocks.getOrder.mockResolvedValue(pendingOrder);
+  const { container, unmount } = await renderPage("/billing/pay/ord_1?space=space-2");
+  await vi.waitFor(() => expect(container.textContent).toContain("VNBABC12345"));
+  expect(new Set(mocks.spaces)).toEqual(new Set(["space-2"]));
+  await unmount();
+});
+
+it.each(["", "?space=../other"])(
+  "follows the selected Space for an address with %j",
+  async (query) => {
+    mocks.getOrder.mockResolvedValue(pendingOrder);
+    const { container, unmount } = await renderPage(`/billing/pay/ord_1${query}`);
+    await vi.waitFor(() => expect(container.textContent).toContain("VNBABC12345"));
+    expect(mocks.spaces).not.toContain("space-2");
+    expect(mocks.spaces.every((space) => space === "space-1")).toBe(true);
+    await unmount();
   },
 );
