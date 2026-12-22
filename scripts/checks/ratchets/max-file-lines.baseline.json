@@ -2,7 +2,6 @@
   "apps/api/src/app.ts": 461,
   "apps/desktop/scripts/build-native.mjs": 110,
   "apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt": 111,
-  "apps/web/src/pages/space/Artifacts.tsx": 150,
   "apps/www/src/components/ProductDemo.tsx": 402,
   "apps/www/src/styles/global.css": 4509,
   "infra/sandboxes/supervisor/src/routes.ts": 274,

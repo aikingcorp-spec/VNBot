@@ -15,6 +15,7 @@ import {
   memberVisibleWhere,
   readUsageBreakdown,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import { exportBotManifest } from "../bots/bot-export.js";
 import { markUpArtifact } from "../content/artifact-markup.js";
@@ -132,6 +133,21 @@ export function contentRoutes(ctx: RouterContext) {
       }),
       remove: authed.artifacts.remove.handler(async ({ context, input }) => {
         return deleteArtifactFamily(deps, context.actor, { familyId: input.artifactId });
+      }),
+      removeMany: authed.artifacts.removeMany.handler(async ({ context, input }) => {
+        const failedIds: string[] = [];
+        for (const familyId of new Set(input.artifactIds)) {
+          try {
+            await deleteArtifactFamily(deps, context.actor, { familyId });
+          } catch (error) {
+            failedIds.push(familyId);
+            if (!(error instanceof IsolationError) && !(error instanceof ClientError)) {
+              getLogger().error("Artifact batch deletion failed", error);
+            }
+          }
+        }
+        // Every failure has the same shape, including missing and inaccessible files.
+        return { failedIds };
       }),
     },
     usage: {
