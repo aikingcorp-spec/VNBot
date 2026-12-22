@@ -22541,3 +22541,58 @@ msgstr "Tiết kiệm {savings} so với 12 tháng theo giá niêm yết"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Founding price for the first {months} months"
 msgstr "Giá Founding trong {months} tháng đầu"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Open VNBot on the web to connect meetings for this Space."
+msgstr "Mở VNBot trên web để kết nối tính năng họp cho Không gian này."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Ask a Space owner to connect meetings."
+msgstr "Hãy nhờ chủ Không gian kết nối tính năng họp."
+
+msgid "Check your API key."
+msgstr "Hãy kiểm tra lại khóa API."
+
+msgid "Choose the region shown in your account."
+msgstr "Hãy chọn đúng khu vực hiển thị trong tài khoản của bạn."
+
+msgid "Top up your meeting account and try again."
+msgstr "Tài khoản họp đã hết số dư. Hãy nạp thêm tiền rồi thử lại."
+
+msgid "Too many requests. Try again shortly."
+msgstr "Có quá nhiều yêu cầu. Hãy đợi một chút rồi thử lại."
+
+msgid "Could not check the connection. Try again shortly."
+msgstr "Chưa kiểm tra được kết nối. Hãy thử lại sau ít phút."
+
+msgid "Disconnecting meetings…"
+msgstr "Đang ngắt kết nối…"
+
+msgid "{providerName} connected"
+msgstr "Đã kết nối {providerName}"
+
+msgid "Connect {providerName} to send your bot to meetings."
+msgstr "Kết nối {providerName} để bot có thể tham gia cuộc họp."
+
+msgid "Get an API key"
+msgstr "Lấy khóa API"
+
+msgid "Disconnect meetings?"
+msgstr "Ngắt kết nối tính năng họp?"
+
+msgid "Active bots will leave their meetings. Saved transcripts will stay."
+msgstr "Bot đang tham gia sẽ rời cuộc họp. Bản ghi lời thoại đã lưu vẫn được giữ."
+
+msgid "Asia (Tokyo)"
+msgstr "Châu Á (Tokyo)"
+
+msgid "US East"
+msgstr "Miền Đông Hoa Kỳ"
+
+msgid "US West"
+msgstr "Miền Tây Hoa Kỳ"
+
+msgid "Europe (Frankfurt)"
+msgstr "Châu Âu (Frankfurt)"

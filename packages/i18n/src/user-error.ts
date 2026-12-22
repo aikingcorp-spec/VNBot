@@ -73,6 +73,16 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
   const kind =
     code === "BAD_REQUEST" && data && typeof data === "object" && "kind" in data ? data.kind : code;
   switch (kind) {
+    case "meeting_key_invalid":
+      return t`Check your API key.`;
+    case "meeting_region":
+      return t`Choose the region shown in your account.`;
+    case "meeting_credit_exhausted":
+      return t`Top up your meeting account and try again.`;
+    case "meeting_rate_limited":
+      return t`Too many requests. Try again shortly.`;
+    case "meeting_check_unavailable":
+      return t`Could not check the connection. Try again shortly.`;
     case "credit":
       return t`The service has run out of credit.`;
     case "rate":

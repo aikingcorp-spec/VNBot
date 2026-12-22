@@ -536,6 +536,17 @@ export function createBackgroundJobHandlers(deps: {
       if (!deps.meetingWork) throw new RetryJobLaterError(60_000);
       await deps.meetingWork(payload);
     },
+    "meeting.connection-work": async (payload) => {
+      if (payload.action === "join")
+        await holdForSpaceOf(() =>
+          deps.prisma.meetingSession.findUnique({
+            where: { id: payload.sessionId },
+            select: { spaceId: true },
+          }),
+        );
+      if (!deps.meetingWork) throw new RetryJobLaterError(60_000);
+      await deps.meetingWork(payload);
+    },
     "purchase.poll": spaceWork(purchase, async (payload) => {
       await pollPurchase(
         {

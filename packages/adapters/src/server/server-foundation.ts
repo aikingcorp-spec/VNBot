@@ -34,10 +34,12 @@ import type { IntegrationProviderSettings } from "../integrations/integration-pr
 import { PrismaMeetingCalendarAccounts } from "../meetings/calendar/calendar-accounts.js";
 import { meetingCalendarScope } from "../meetings/calendar/calendar-notifications.js";
 import { MeetingCalendarService } from "../meetings/calendar/calendar-service.js";
+import { MeetingConnections } from "../meetings/meeting-connections.js";
 import { configuredMeetingMedia } from "../meetings/meeting-media-grant.js";
 import {
   configuredMeetingProviders,
   configuredMeetingSpaces,
+  customerMeetingProvider,
 } from "../meetings/meeting-provider.js";
 import { MeetingService } from "../meetings/meeting-service.js";
 import { ChatSdkMessagingSurface } from "../messaging/chat-sdk-surface.js";
@@ -289,11 +291,18 @@ export async function createMeetingServices(input: {
     accounts,
   );
   const media = provider && configuredMeetingMedia();
+  const connections = new MeetingConnections(
+    prisma,
+    env.encryptionKey,
+    await customerMeetingProvider(),
+  );
   const meetings = new MeetingService({
     prisma,
     jobs,
     events,
     provider,
+    connections,
+    calendarAvailable: Boolean(calendarProvider),
     spaceIds: provider && configuredMeetingSpaces(provider),
     buildJoin: media?.buildJoin,
   });

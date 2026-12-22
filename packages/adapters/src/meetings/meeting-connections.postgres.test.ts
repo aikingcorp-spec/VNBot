@@ -1,0 +1,221 @@
+import { randomUUID } from "node:crypto";
+import type { Actor } from "@rakazo/contracts";
+import { createDb, createThreadEvents, runAsSystem, runAsTenant } from "@rakazo/db";
+import { expect, it, vi } from "vitest";
+import { MeetingEmulator } from "../providers/meeting/emulator/meeting-emulator.js";
+import { recallCustomerConnection } from "../providers/meeting/recall/customer-connection.js";
+import { RecallMeetingEmulator } from "../providers/meeting/recall/recall-meeting-emulator.test-support.js";
+import { GraphileJobPublisher } from "../runs/wakeups/wakeup.js";
+import { MeetingConnections } from "./meeting-connections.js";
+import { MeetingService } from "./meeting-service.js";
+
+const databaseUrl = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : undefined;
+
+it.skipIf(!databaseUrl)(
+  "isolates Space keys and follows meetings across service restarts",
+  async () => {
+    const { prisma, pool } = createDb(databaseUrl!);
+    const jobs = new GraphileJobPublisher(pool);
+    const keys = [
+      { apiKey: "fake-first-space", region: "us-east-1", botId: randomUUID() },
+      { apiKey: "fake-second-space", region: "eu-central-1", botId: randomUUID() },
+    ];
+    const [firstProvider, secondProvider] = keys.map(
+      (credential) => new RecallMeetingEmulator(credential),
+    ) as [RecallMeetingEmulator, RecallMeetingEmulator];
+    const fetcher: typeof fetch = (input, init) => {
+      const key = new Headers(init?.headers).get("authorization");
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.hostname.endsWith(".amazonaws.com") || url.pathname.startsWith("/api/v1/download/")) {
+        return firstProvider.fetch(input, init);
+      }
+      if (key === `Token ${keys[0]!.apiKey}` && url.hostname === `${keys[0]!.region}.recall.ai`) {
+        return firstProvider.fetch(input, init);
+      }
+      if (key === `Token ${keys[1]!.apiKey}` && url.hostname === `${keys[1]!.region}.recall.ai`) {
+        return secondProvider.fetch(input, init);
+      }
+      return Promise.resolve(new Response(null, { status: 401 }));
+    };
+    const deployment = new MeetingEmulator();
+    const deploymentJoin = vi.spyOn(deployment, "join");
+    const service = () =>
+      new MeetingService({
+        prisma,
+        jobs,
+        events: createThreadEvents(prisma),
+        provider: deployment,
+        connections: new MeetingConnections(
+          prisma,
+          "synthetic-test-encryption-key",
+          recallCustomerConnection(fetcher),
+        ),
+      });
+    const meetings = service();
+    const orgs: string[] = [];
+    const users: string[] = [];
+    const meetingUrl = "https://meet.google.com/abc-defg-hij";
+    const seed = async (space?: { organizationId: string; spaceId: string }) => {
+      const organizationId = space?.organizationId ?? randomUUID();
+      const spaceId = space?.spaceId ?? randomUUID();
+      const userId = randomUUID();
+      const botId = randomUUID();
+      const email = `${userId}@meeting.example.test`;
+      const actor: Actor = { userId, spaceId, email, isDeploymentOwner: false };
+      users.push(userId);
+      if (!space) orgs.push(organizationId);
+      await runAsSystem("seed meeting connections", async () => {
+        const createdAt = new Date();
+        const role = space ? "member" : "owner";
+        await prisma.user.create({ data: { id: userId, email, name: "Test" } });
+        if (!space) {
+          await prisma.organization.create({
+            data: { id: organizationId, name: "Test", slug: organizationId, createdAt },
+          });
+          await prisma.space.create({ data: { id: spaceId, organizationId, name: "Test" } });
+        }
+        await prisma.member.create({
+          data: { id: randomUUID(), organizationId, userId, role, createdAt },
+        });
+        await prisma.spaceMember.create({
+          data: { id: randomUUID(), organizationId, spaceId, userId, role, createdAt },
+        });
+        await prisma.bot.create({
+          data: { id: botId, userId, spaceId, color: "ink", name: "Notes" },
+        });
+      });
+      return { actor, organizationId, spaceId, botId };
+    };
+    const session = (id: string) =>
+      runAsSystem("inspect meeting session", () =>
+        prisma.meetingSession.findUniqueOrThrow({ where: { id } }),
+      );
+    try {
+      const [first, second] = await Promise.all([seed(), seed()]);
+      const member = await seed(first);
+      await runAsTenant(member.actor, async () => {
+        await expect(
+          meetings.connect(member.actor, keys[0]!.apiKey, keys[0]!.region),
+        ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+        await expect(meetings.disconnect(member.actor)).rejects.toMatchObject({
+          kind: "FORBIDDEN",
+        });
+      });
+      const outsider = { ...second.actor, spaceId: first.spaceId };
+      await runAsTenant(outsider, async () => {
+        await expect(
+          meetings.connect(outsider, keys[0]!.apiKey, keys[0]!.region),
+        ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+        await expect(meetings.disconnect(outsider)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      });
+
+      await runAsTenant(first.actor, async () => {
+        await meetings.join(first.actor, first.botId, meetingUrl);
+        expect(deploymentJoin).toHaveBeenCalledOnce();
+        const [row] = (await meetings.list(first.actor, first.botId)).meetings;
+        await meetings.leave(first.actor, row!.id);
+        await meetings.connect(first.actor, keys[0]!.apiKey, keys[0]!.region);
+      });
+      await runAsTenant(second.actor, () =>
+        meetings.connect(second.actor, keys[1]!.apiKey, keys[1]!.region),
+      );
+      const status = await runAsTenant(member.actor, () =>
+        meetings.list(member.actor, member.botId),
+      );
+      expect(status.connection).toMatchObject({
+        canManage: false,
+        current: { region: keys[0]!.region, checkedAt: expect.any(Number) },
+      });
+      expect(JSON.stringify(status)).not.toContain(keys[0]!.apiKey);
+      const stored = await runAsSystem("inspect sealed meeting key", () =>
+        prisma.meetingConnection.findUniqueOrThrow({ where: { spaceId: first.spaceId } }),
+      );
+      expect(stored.keyCiphertext).not.toContain(keys[0]!.apiKey);
+
+      const start = ({ actor, botId }: typeof first, url: string) =>
+        runAsTenant(actor, async () => {
+          await meetings.join(actor, botId, url, true);
+          const list = await meetings.list(actor, botId);
+          return list.meetings[0]!.id;
+        });
+      const firstId = await start(member, meetingUrl);
+      const secondId = await start(second, meetingUrl);
+      expect(deploymentJoin).toHaveBeenCalledOnce();
+      expect((await session(firstId)).externalId).toBe(keys[0]!.botId);
+      expect((await session(secondId)).externalId).toBe(keys[1]!.botId);
+
+      const firstWork = { sessionId: firstId, connectionId: stored.id, spaceId: first.spaceId };
+      const secondWork = {
+        sessionId: secondId,
+        connectionId: (await session(secondId)).connectionId!,
+        spaceId: second.spaceId,
+      };
+      const worker = service();
+      const scheduled = await pool.query(
+        "SELECT task_identifier FROM graphile_worker.jobs WHERE key = $1",
+        [`meeting:${firstId}:reconcile`],
+      );
+      expect(scheduled.rows).toEqual([{ task_identifier: "meeting.connection-work" }]);
+      firstProvider.botStatus = "in_call_recording";
+      await worker.work({ ...firstWork, action: "reconcile" });
+      expect((await session(firstId)).status).toBe("joined");
+      await runAsSystem("age the unstarted meeting", () =>
+        prisma.meetingSession.update({
+          where: { id: secondId },
+          data: { createdAt: new Date(Date.now() - 6 * 60_000) },
+        }),
+      );
+      await worker.work({ ...secondWork, action: "reconcile" });
+      expect((await session(secondId)).status).toBe("failed");
+
+      firstProvider.botStatus = "done";
+      firstProvider.recordingReady = true;
+      firstProvider.transcriptStatus = "processing";
+      await worker.work({ ...firstWork, action: "reconcile" });
+      await worker.work({ ...firstWork, action: "reconcile" });
+      await worker.work({ ...firstWork, action: "transcript" });
+      expect(
+        firstProvider.requests.filter(({ path }) => path.endsWith("/create_transcript/")),
+      ).toHaveLength(1);
+      expect((await session(firstId)).status).toBe("processing");
+      firstProvider.transcriptStatus = "done";
+      await worker.work({ ...firstWork, action: "transcript-check" });
+      await worker.work({ ...firstWork, action: "transcript-check" });
+      expect((await session(firstId)).status).toBe("ready");
+      expect(
+        await runAsSystem("verify one shared transcript", () =>
+          prisma.artifact.count({
+            where: { meetingSessionId: firstId },
+          }),
+        ),
+      ).toBe(1);
+
+      secondProvider.botStatus = "in_call_recording";
+      const activeId = await start(second, "https://meet.google.com/xyz-abcd-efg");
+      await worker.work({ ...secondWork, sessionId: activeId, action: "reconcile" });
+      await runAsTenant(second.actor, () => meetings.disconnect(second.actor));
+      expect(secondProvider.requests.some(({ path }) => path.endsWith("/leave_call/"))).toBe(true);
+      secondProvider.botStatus = "done";
+      await worker.work({
+        ...secondWork,
+        sessionId: secondWork.connectionId,
+        action: "disconnect",
+      });
+      expect((await session(activeId)).status).toBe("ended");
+      await expect(
+        runAsTenant(second.actor, () => meetings.list(second.actor, second.botId)),
+      ).resolves.toMatchObject({
+        enabled: true,
+        connection: { disconnecting: false, current: undefined },
+      });
+      expect((await session(firstId)).status).toBe("ready");
+    } finally {
+      await runAsSystem("remove meeting connection fixtures", async () => {
+        await prisma.organization.deleteMany({ where: { id: { in: orgs } } });
+        await prisma.user.deleteMany({ where: { id: { in: users } } });
+      });
+      await prisma.$disconnect();
+      await pool.end();
+    }
+  },
+);

@@ -18,6 +18,16 @@ export function meetingLinkNotice() {
   });
 }
 
+export function meetingConnectionPrompt(audience: "owner" | "member") {
+  return audience === "owner"
+    ? i18n._({ id: "Open VNBot on the web to connect meetings for this Space." })
+    : i18n._({ id: "Ask a Space owner to connect meetings." });
+}
+
+export function meetingSessionError(error: string) {
+  return errorText({ code: error, message: error }, error);
+}
+
 export function meetingSetup(reason: "provider" | "space" | "calendar" | undefined) {
   if (reason === "calendar") {
     return {

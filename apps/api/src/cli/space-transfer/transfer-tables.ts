@@ -289,7 +289,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   messaging_channel_members: {
     space: `"channelId" IN (SELECT mc.id FROM messaging_channels mc WHERE mc."threadId" IN (${SPACE_THREADS}))`,
   },
-  meeting_sessions: bySpace,
+  meeting_sessions: {
+    space: `${IN_SPACES} AND ("connectionId" IS NULL OR "status" IN ('ready', 'failed', 'ended'))`,
+    leaves: IN_SPACES,
+  },
   meeting_allowance_uses: bySpace,
   meeting_calendar_connections: {
     ...bySpace,
@@ -303,6 +306,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
 
   // Left behind
+  meeting_connections: {
+    skip: "connect a meeting key again on the destination",
+    ...leftWith(IN_SPACES),
+  },
   auth_email_allowlist: { skip: INSTALL },
   remote_device_keys: { skip: DEVICE, count: `"accountId" = ANY($2)` },
   remote_hosts: { skip: DEVICE, count: `"accountId" = ANY($2)` },
