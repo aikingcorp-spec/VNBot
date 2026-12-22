@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { resolveAuthSecret } from "@rakazo/core/node/secrets-guard";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
@@ -80,10 +80,14 @@ export async function scrubLegacyTrialGrants(prisma: PrismaClient) {
         WHERE "phoneNumber" LIKE '+%' ORDER BY "phoneNumber" LIMIT 200 FOR UPDATE SKIP LOCKED
       `;
       for (const { phoneNumber, normalizedEmail } of rows) {
+        const hashed = identityKey("phone", phoneNumber);
+        // Without its key for a while, a deployment can hold one phone in both formats. The second
+        // row still counts its device and reward, so it stays under a key of its own.
+        const taken = await tx.phoneTrialGrant.count({ where: { phoneNumber: hashed } });
         await tx.phoneTrialGrant.update({
           where: { phoneNumber },
           data: {
-            phoneNumber: identityKey("phone", phoneNumber),
+            phoneNumber: taken ? `${hashed}:${randomUUID()}` : hashed,
             normalizedEmail: normalizedEmail && identityKey("email", normalizedEmail),
           },
         });
