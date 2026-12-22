@@ -1,4 +1,10 @@
 -- Only additions: the previous API neither reads nor writes any of them.
+ALTER TABLE phone_verification_challenges
+  ADD COLUMN "organizationId" text,
+  ADD COLUMN "recognizedKey" text;
+CREATE INDEX phone_verification_challenges_device_expiry ON phone_verification_challenges ("expiresAt")
+  WHERE "recognizedKey" IS NOT NULL;
+
 ALTER TABLE phone_trial_grants ADD COLUMN "recognizedKey" text;
 CREATE INDEX phone_trial_grants_recognized_key ON phone_trial_grants ("recognizedKey");
 ALTER TABLE trial_limit_cases ADD COLUMN "recognizedKey" text;

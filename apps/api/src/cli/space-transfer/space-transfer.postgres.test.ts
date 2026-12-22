@@ -224,6 +224,17 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     ).id;
     const { organizationId } = await old.space.findUniqueOrThrow({ where: { id: seeded.team } });
     seeded.organization = organizationId;
+    await old.phoneVerificationChallenge.create({
+      data: {
+        organizationId,
+        userId: ids.a,
+        phoneNumber: "test-phone",
+        codeSalt: "test-salt",
+        codeHash: "test-hash",
+        recognizedKey: "test-device-hash",
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
     await old.member.create({
       data: {
         id: randomUUID(),
@@ -859,6 +870,7 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     const account = await prisma.account.findFirstOrThrow({ where: { userId: ids.a } });
     expect(account).toMatchObject({ password: "salt:hash", accessToken: null });
     expect(await prisma.session.count({ where: { userId: ids.a } })).toBe(0);
+    expect(await prisma.phoneVerificationChallenge.count({ where: { userId: ids.a } })).toBe(0);
   });
 
   it("brings people the Spaces name, with sign-in only for members", async () => {

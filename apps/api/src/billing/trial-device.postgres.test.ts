@@ -248,6 +248,121 @@ dbTests("free trial device recognition", () => {
     expect((await service.status(first.actor)).access).toBe(true);
   });
 
+  it.each([
+    ["timeout", "no-answer"],
+    ["quota response", 429],
+    // A success status carrying the emulator's error body is not a valid event.
+    ["malformed answer", 200],
+  ] as const)("keeps the verified device through a %s at confirmation", async (reason, failure) => {
+    const first = await newTenant();
+    const deviceId = `confirmed-${reason}`;
+    const sent = event(deviceId);
+    const input = await request(first.actor, sent);
+    device.failWith(failure);
+    expect((await verify(first.actor, input, sent)).access).toBe(true);
+    device.failWith(undefined);
+    expect((await grant(first.id)).recognizedKey).toBe(trialKey("recognized", deviceId));
+    expect(await outcomes()).toEqual({ allowed: 1 });
+    const second = await newTenant();
+    await refusal(request(second.actor, event(deviceId)));
+  });
+
+  it("checks the device again at grant even when only the request identified it", async () => {
+    const first = await newTenant();
+    const second = await newTenant();
+    const sent = event("pending-device");
+    const input = await request(first.actor, sent);
+    await start(second.actor, event("pending-device"));
+    device.failWith(429);
+    await refusal(verify(first.actor, input, sent));
+    expect(await prisma.phoneTrialGrant.count({ where: { userId: first.id } })).toBe(0);
+  });
+
+  it("prefers a fresh device identification at verification", async () => {
+    const tenant = await newTenant();
+    const input = await request(tenant.actor, event("initial-device"));
+    await verify(tenant.actor, input, event("confirmed-device"));
+    expect((await grant(tenant.id)).recognizedKey).toBe(trialKey("recognized", "confirmed-device"));
+  });
+
+  it("keeps a challenge and its device with the user who requested it", async () => {
+    const owner = await newTenant();
+    const other = await newTenant();
+    await prisma.member.create({
+      data: {
+        id: `member-${other.id}`,
+        organizationId: owner.id,
+        userId: other.id,
+        role: "owner",
+        createdAt: new Date(),
+      },
+    });
+    const actor = { ...other.actor, spaceId: owner.id };
+    const input = await request(owner.actor, event("owner-device"));
+    await expect(
+      prisma.phoneVerificationChallenge.findFirstOrThrow({
+        where: { userId: owner.id, phoneNumber: input.phone },
+      }),
+    ).resolves.toMatchObject({
+      organizationId: owner.id,
+      recognizedKey: trialKey("recognized", "owner-device"),
+    });
+    await expect(verify(actor, input, undefined)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await service.requestTrialCode(actor, input.phone);
+    await verify(actor, { phone: input.phone, code: codeFor(input.phone) }, undefined);
+    expect((await grant(other.id)).recognizedKey).toBeNull();
+  });
+
+  it("keeps the challenge on the organization that issued it", async () => {
+    const owner = await newTenant();
+    const other = await newTenant();
+    await prisma.member.create({
+      data: {
+        id: `member-${owner.id}`,
+        organizationId: other.id,
+        userId: owner.id,
+        role: "owner",
+        createdAt: new Date(),
+      },
+    });
+    const input = await request(owner.actor, event("organization-device"));
+    await expect(
+      verify({ ...owner.actor, spaceId: other.id }, input, undefined),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect((await verify(owner.actor, input, undefined)).access).toBe(true);
+    expect((await grant(owner.id)).recognizedKey).toBe(
+      trialKey("recognized", "organization-device"),
+    );
+  });
+
+  it("clears the temporary device hash on verification and expiry", async () => {
+    const tenant = await newTenant();
+    const pending = await request(tenant.actor, event("expiring-device"));
+    const confirmed = await request(tenant.actor, event("temporary-device"));
+    const challenge = (phoneNumber: string) =>
+      prisma.phoneVerificationChallenge.findFirstOrThrow({
+        where: { userId: tenant.id, phoneNumber },
+      });
+    await verify(tenant.actor, confirmed, undefined);
+    expect((await challenge(confirmed.phone)).recognizedKey).toBeNull();
+    expect((await challenge(pending.phone)).recognizedKey).toBe(
+      trialKey("recognized", "expiring-device"),
+    );
+    await expireTrialLimitData(prisma, new Date(Date.now() + HOUR));
+    expect((await challenge(pending.phone)).recognizedKey).toBeNull();
+  });
+
+  it("removes pending device hashes when the account is deleted", async () => {
+    const tenant = await newTenant();
+    await request(tenant.actor, event("pending-deletion"));
+    const challenges = () =>
+      prisma.phoneVerificationChallenge.count({ where: { userId: tenant.id } });
+    expect(await challenges()).toBe(1);
+    await prisma.organization.delete({ where: { id: tenant.id } });
+    await prisma.user.delete({ where: { id: tenant.id } });
+    expect(await challenges()).toBe(0);
+  });
+
   it("starts two devices on one network", async () => {
     await useLimits({
       windowDays: 30,
@@ -541,6 +656,13 @@ dbTests("free trial device recognition", () => {
   it("accepts the rows the previous release writes beside the migration", async () => {
     const id = `previous-${stamp}`;
     const expiresAt = new Date(Date.now() + HOUR);
+    const tenant = await newTenant();
+    await prisma.$executeRaw`INSERT INTO phone_verification_challenges
+      ("id", "userId", "phoneNumber", "codeSalt", "codeHash", "expiresAt")
+      VALUES (${id}, ${tenant.id}, ${newPhone()}, 'salt', 'hash', ${expiresAt})`;
+    await expect(
+      prisma.phoneVerificationChallenge.findUniqueOrThrow({ where: { id } }),
+    ).resolves.toMatchObject({ organizationId: null, recognizedKey: null });
     await prisma.$executeRaw`INSERT INTO phone_trial_grants
       ("phoneNumber", "userId", "organizationId", "grantedAt") VALUES (${id}, ${id}, ${id}, now())`;
     await prisma.$executeRaw`INSERT INTO trial_limit_cases
@@ -556,6 +678,8 @@ dbTests("free trial device recognition", () => {
   });
 
   it("keeps device events and recognized hashes behind row-level security", async () => {
+    const tenant = await newTenant();
+    await request(tenant.actor, event("private-challenge"));
     const client = await db.pool.connect();
     const role = `trial_device_reader_${process.pid}`;
     try {
@@ -563,7 +687,7 @@ dbTests("free trial device recognition", () => {
       await client.query(`CREATE ROLE ${role}`);
       await client.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
       await client.query(
-        `GRANT SELECT ON trial_device_events, phone_trial_grants, trial_limit_cases TO ${role}`,
+        `GRANT SELECT ON trial_device_events, phone_verification_challenges, phone_trial_grants, trial_limit_cases TO ${role}`,
       );
       await client.query(
         `INSERT INTO trial_device_events ("eventKey", "userId", "expiresAt") VALUES ('k', 'u', now())`,
@@ -577,9 +701,10 @@ dbTests("free trial device recognition", () => {
       await client.query(`SET LOCAL ROLE ${role}`);
       const { rows } = await client.query(`SELECT
         (SELECT count(*)::int FROM trial_device_events) AS events,
+        (SELECT count("recognizedKey")::int FROM phone_verification_challenges) AS challenges,
         (SELECT count("recognizedKey")::int FROM phone_trial_grants) AS grants,
         (SELECT count("recognizedKey")::int FROM trial_limit_cases) AS cases`);
-      expect(rows[0]).toEqual({ events: 0, grants: 0, cases: 0 });
+      expect(rows[0]).toEqual({ events: 0, challenges: 0, grants: 0, cases: 0 });
     } finally {
       await client.query("ROLLBACK");
       client.release();
