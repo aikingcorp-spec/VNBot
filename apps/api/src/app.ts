@@ -31,6 +31,7 @@ import {
   closeServerFoundation,
   configuredMessaging,
   contentKeyProviderFromEnv,
+  createAccountingNotices,
   createAgentHomeStore,
   createArtifactStore,
   createCloudAgentConnection,
@@ -458,6 +459,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
+  const accountingNotices = createAccountingNotices(
+    { prisma, jobs, email: email === localEmailEmulator ? undefined : email },
+    env.billingAccountingEmail,
+  );
   const billing = billingProvider
     ? createBillingService({
         prisma,
@@ -474,6 +479,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         analytics,
         partnerProgram,
         jobs,
+        accountingNotices,
         scheduleLifecycleEmail:
           lifecycleEmailKinds.length > 0
             ? lifecycleEmailScheduler({
@@ -705,6 +711,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       onTicketChange: ticketChanges,
       email: botEmail,
       // Single-process mode answers the job here; otherwise the worker does.
+      accountingNotice: accountingNotices?.deliver,
       lifecycleEmail:
         email && lifecycleEmailKinds.length > 0
           ? createLifecycleEmailSender({
@@ -751,7 +758,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           mediaGeneration,
           billingEnabled: modelCreditsEnabled || prepaidPlansEnabled,
         },
-        { reconcileDeadJobs: seatPool ? createDeadJobPruner(seatPool) : undefined },
+        {
+          reconcileAccountingNotices: accountingNotices?.reconcile,
+          reconcileDeadJobs: seatPool ? createDeadJobPruner(seatPool) : undefined,
+        },
         { messagingDelivery, teamChat },
       )
     : undefined;

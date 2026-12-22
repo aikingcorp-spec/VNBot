@@ -20,11 +20,14 @@ import {
   withLease,
 } from "@rakazo/db";
 
+import type { AccountingNotices } from "./accounting-notices.js";
+
 interface TransferSettlement {
   prisma: PrismaClient;
   provider: BillingProvider;
   jobs?: Pick<JobPublisher, "enqueueIn">;
   realtime?: RealtimeFanout;
+  accountingNotices?: AccountingNotices;
 }
 
 export async function queuePrepaidComputerChecks(
@@ -43,10 +46,16 @@ export async function settleIncomingTransfer(
   deps: TransferSettlement,
   transfer: BillingPrepaidTransfer,
 ) {
-  const { prisma, provider, jobs, realtime } = deps;
+  const { prisma, provider, jobs, realtime, accountingNotices } = deps;
+  let noticeKey: string | undefined;
   const result = await recordPrepaidTransfer(prisma, {
     provider: provider.describe().id,
     transfer,
+    ...(accountingNotices && {
+      async scheduleAccountingNotice(tx, orderId) {
+        noticeKey = await accountingNotices.queue(tx, orderId);
+      },
+    }),
     ...(jobs
       ? {
           async schedulePeriodDeadlines(tx, { organizationId, orderId, endsAt }) {
@@ -72,6 +81,7 @@ export async function settleIncomingTransfer(
         }
       : {}),
   });
+  if (result.outcome === "applied") accountingNotices?.kick(noticeKey);
   if (
     result.organizationId &&
     (result.outcome === "applied" ||

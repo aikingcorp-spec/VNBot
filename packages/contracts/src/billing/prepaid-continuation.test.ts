@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BotShareSnapshotSchema } from "../bots/bot-share.js";
 import type { BillingStatus } from "./billing.js";
-import {
-  CompanyInvoiceRequestSchema,
-  PREPAID_EXPORT_FIELDS,
-  prepaidContinuationAvailable,
-} from "./billing.js";
+import { PREPAID_EXPORT_FIELDS, prepaidContinuationAvailable } from "./billing.js";
+import { CompanyInvoiceRequestSchema } from "./invoice-details.js";
 
 describe("prepaid checkout and continuation", () => {
   it("describes every portable content field and excludes private work", () => {
@@ -32,6 +29,7 @@ describe("prepaid checkout and continuation", () => {
   it.each([
     ["0000000000", true],
     ["0000000000-001", true],
+    ["000 000 000 000", true],
     ["123", false],
     ["0000000000-12", false],
   ])("validates tax number %s", (taxId, valid) => {

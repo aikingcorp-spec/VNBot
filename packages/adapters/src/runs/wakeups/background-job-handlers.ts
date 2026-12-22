@@ -150,6 +150,7 @@ export function createBackgroundJobHandlers(deps: {
   meetingCalendarSync?: (job: BackgroundJobPayloads["meeting.calendar-sync"]) => Promise<void>;
   pageRevisionWork?: (requestId: string, attempt?: BackgroundJobAttempt) => Promise<void>;
   meetingWork?: (job: BackgroundJobPayloads["meeting.work"]) => Promise<unknown>;
+  accountingNotice?: (job: BackgroundJobPayloads["billing.accounting_notice"]) => Promise<void>;
   storageWarning?: (id: string) => Promise<void>;
   lifecycleEmail?: (
     job: BackgroundJobPayloads["email.lifecycle" | "email.plan_expiry"],
@@ -564,6 +565,7 @@ export function createBackgroundJobHandlers(deps: {
     "email.lifecycle": async (payload) => {
       await runAsSystem("send a lifecycle email", async () => deps.lifecycleEmail?.(payload));
     },
+    ...(deps.accountingNotice && { "billing.accounting_notice": deps.accountingNotice }),
     // A plan belongs to an organization, not to a Space.
     "billing.prepaid_period": async (payload) => {
       const outcome = await applyPrepaidOrderPeriod(deps.prisma, {

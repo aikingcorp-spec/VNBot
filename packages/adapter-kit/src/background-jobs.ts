@@ -21,6 +21,7 @@ export interface BackgroundJobPayloads {
     | { orderId: string; trialEndsAt?: never; day: (typeof PREPAID_REMINDER_DAYS)[number] }
     | { trialEndsAt: string; orderId?: never; day: 0 }
   );
+  "billing.accounting_notice": { key: string };
   "billing.prepaid_period": { organizationId: string; orderId: string };
 
   [SEAT_SYNC_TASK]: { organizationId: string };
@@ -269,8 +270,11 @@ type JobHandlers = {
 };
 
 // Only the API has billing credentials. General workers must not claim seat updates.
-export type BackgroundJobHandlers = Omit<JobHandlers, "billing.sync-seats"> &
-  Partial<Pick<JobHandlers, "billing.sync-seats">>;
+export type BackgroundJobHandlers = Omit<
+  JobHandlers,
+  "billing.sync-seats" | "billing.accounting_notice"
+> &
+  Partial<Pick<JobHandlers, "billing.sync-seats" | "billing.accounting_notice">>;
 
 /**
  * Files one direct message's backup settle lists by name, those past the attachment cap
@@ -325,6 +329,7 @@ const payloadSchemas = {
     botId: z.string().min(1).optional(),
     key: z.string().min(1),
   }),
+  "billing.accounting_notice": z.object({ key: z.string().min(1) }),
   [SEAT_SYNC_TASK]: z.object({ organizationId: z.string().min(1) }),
   "page.revise": z.object({ requestId: z.string().min(1) }),
   "page.app-unused": z.object({ appId: z.string().min(1) }),

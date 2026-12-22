@@ -26,7 +26,9 @@ import {
 import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  accountingInvoiceRetentionDays,
   chatHistoryRetentionDays,
+  createAccountingInvoicePruner,
   createChatHistoryPruner,
   createRetentionPruner,
   createSecurityEventPruner,
@@ -343,6 +345,7 @@ export function createRunRuntime(
     isMessagingInstallationActive?: (installationId: string) => Promise<boolean>;
     /** Answers the lifecycle-mail job where account mail is configured. */
     meetingWork?: (job: BackgroundJobPayloads["meeting.work"]) => Promise<unknown>;
+    accountingNotice?: (job: BackgroundJobPayloads["billing.accounting_notice"]) => Promise<void>;
     storageWarning?: (id: string) => Promise<void>;
     lifecycleEmail?: (
       job: BackgroundJobPayloads["email.lifecycle" | "email.plan_expiry"],
@@ -353,6 +356,7 @@ export function createRunRuntime(
     messaging,
     isMessagingInstallationActive,
     lifecycleEmail,
+    accountingNotice,
     meetingWork,
     pageRevisionRuntime,
     ...executorDeps
@@ -499,6 +503,7 @@ export function createRunRuntime(
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     maxBotOutputBytes: env.maxBotOutputBytes,
     lifecycleEmail,
+    accountingNotice,
     meetingWork,
     meetingCalendarSync:
       meetingCalendar && (({ connectionId }) => meetingCalendar.sync(connectionId)),
@@ -533,18 +538,24 @@ export function createRunReconciler(
     | "reconcileHomeCache"
     | "reconcileHomeStorage"
     | "reconcileDeadJobs"
+    | "reconcileAccountingNotices"
   > = {},
   chat: { messagingDelivery?: MessagingDelivery; teamChat?: TeamChat } = {},
 ) {
   const { prisma, jobs, cloudAgent, paymentWallet, mediaGeneration } = deps;
   const { messagingDelivery, teamChat } = chat;
   const chatHistoryDays = chatHistoryRetentionDays();
+  const reconcileInvoiceRetention = createAccountingInvoicePruner(
+    prisma,
+    accountingInvoiceRetentionDays(),
+  );
   return createJobReconciler({
     prisma,
     jobs,
     events: deps.events,
     notifications: deps.notifications,
     ...workerOnly,
+    reconcileInvoiceRetention,
     reconcilePhoneCallWakes: deps.phoneCalls
       ? createPhoneCallWakeReconciler(prisma, jobs)
       : undefined,

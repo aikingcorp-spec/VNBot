@@ -1291,3 +1291,90 @@ for (const script of ["blocked", "served"] as const) {
     ]);
   });
 }
+
+test("VAT invoice details are optional and remain available after payment", async ({
+  page,
+}, testInfo) => {
+  await signup(page, `vat-invoice-${Date.now()}@example.test`, "password12", "Demo Buyer");
+  await completeOnboarding(page);
+  await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+  const details = {
+    buyerName: "Người mua mẫu",
+    companyName: "",
+    taxId: "000000000000",
+    address: "Địa chỉ mẫu",
+    phone: "0900000000",
+    email: "vat@example.test",
+  };
+  let order: BillingOrder = {
+    id: "vat-form-example",
+    code: "VNBEXAMPLE",
+    tier: "standard",
+    tierName: "Standard",
+    interval: "month",
+    amount: 100,
+    receivedAmount: 0,
+    currency: "vnd",
+    status: "pending",
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    paidAt: null,
+    periodStartsAt: null,
+    periodEndsAt: null,
+    payment: {
+      bankCode: "TEST",
+      bankName: "Ngân hàng mẫu",
+      accountNumber: "0000000000",
+      accountHolder: "VNBot",
+      transferContent: "VNBEXAMPLE",
+      qrUrl: "/icon-192.png",
+    },
+  };
+  await page.route("**/rpc/billing/getOrder", (route) => route.fulfill({ json: { json: order } }));
+  await page.route("**/rpc/billing/requestCompanyInvoice", async (route) => {
+    expect(route.request().postDataJSON().json).toEqual({ orderId: order.id, details });
+    order = { ...order, companyInvoice: "requested", invoiceDetails: details };
+    await route.fulfill({ json: { json: { ok: true } } });
+  });
+  await page.goto(`/billing/pay/${order.id}`);
+  await page.getByText("Tôi cần hóa đơn VAT", { exact: true }).click();
+  const fields = page.locator("form").getByRole("textbox");
+  await expect(fields).toHaveCount(6);
+  await page.getByRole("button", { name: "Lưu thông tin hóa đơn" }).click();
+  await expect(page.getByLabel("Mã số thuế hoặc CCCD")).toHaveAttribute("aria-invalid", "true");
+  for (const [label, value] of [
+    ["Tên người mua", details.buyerName],
+    ["Mã số thuế hoặc CCCD", "0000 0000 0000"],
+    ["Địa chỉ", details.address],
+    ["Số điện thoại", details.phone],
+    ["Email", details.email],
+  ]) {
+    await page.getByLabel(label, { exact: true }).fill(value);
+  }
+  await page.getByRole("button", { name: "Lưu thông tin hóa đơn" }).click();
+  await expect(page.getByText("Đã lưu thông tin hóa đơn VAT")).toBeVisible();
+  order = {
+    ...order,
+    status: "paid",
+    paidAt: new Date().toISOString(),
+    receivedAmount: order.amount,
+  };
+  await page.reload();
+  await page.getByText("Đã lưu thông tin hóa đơn VAT").click();
+  await expect(page.getByLabel("Tên người mua")).toHaveValue(details.buyerName);
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const form = page.locator("form");
+      expect(await form.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await captureScreenshot(page, testInfo, `vat-invoice-${theme}-${width}`);
+    }
+  }
+  order = { ...order, companyInvoice: "issued", invoiceIssuedAt: new Date().toISOString() };
+  await page.reload();
+  await page.getByText(/^Đã xuất hóa đơn ngày/).click();
+  await expect(page.getByLabel("Tên người mua")).not.toBeEditable();
+  await expect(page.getByRole("button", { name: "Lưu thông tin hóa đơn" })).toHaveCount(0);
+});

@@ -8,6 +8,7 @@ import type {
   RealtimeFanout,
 } from "@rakazo/adapter-kit";
 import { lifecycleEmailJob } from "@rakazo/adapter-kit";
+import type { AccountingNotices } from "@rakazo/adapters";
 import { settleIncomingTransfer } from "@rakazo/adapters";
 import type {
   Actor,
@@ -69,6 +70,7 @@ import { throttleKey } from "../http/window-counter.js";
 import { catalogTierPrice } from "./byok-terms.js";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { createDemoOrder, demoQuote } from "./demo-launch.js";
+import { readOrderInvoice, saveInvoiceDetails } from "./invoice-details.js";
 import { schedulePlanExpiryReminder } from "./plan-start-emails.js";
 import { hasFoundingPlace, prepaidPricing } from "./prepaid-pricing.js";
 import type { createReferrals } from "./referrals.js";
@@ -183,6 +185,7 @@ export function createPrepaidBilling(
     realtime?: RealtimeFanout;
     analytics?: ProductAnalytics;
     scheduleLifecycleEmail?: ScheduleLifecycleEmail;
+    accountingNotices?: AccountingNotices;
     jobs?: Pick<JobPublisher, "enqueueIn">;
     prepaid: boolean;
     loadByokCatalog: () => Promise<BillingByokCatalog | null>;
@@ -473,28 +476,26 @@ export function createPrepaidBilling(
     },
     async createOrder(actor, input) {
       const { organizationId } = await invoiceOrganization(actor);
-      return createPrepaidOrderForOrganization(actor, organizationId, input.tier, input.interval);
+      const order = await createPrepaidOrderForOrganization(
+        actor,
+        organizationId,
+        input.tier,
+        input.interval,
+      );
+      return { ...order, ...(await readOrderInvoice(prisma, organizationId, order.id)) };
     },
 
     async requestCompanyInvoice(actor, { orderId, details }) {
       const { organizationId } = await invoiceOrganization(actor);
       if (!prepaid) throw new ClientError("NOT_FOUND", "Thanh toán trả trước chưa bật.");
-      const { companyName, taxId, address, email } = details;
-      // Only a payable or settled order in this organization may receive a request.
-      // Replaying the same request is safe. Keep the details stable while accounting prepares it.
-      const changed = await runAsSystem(
-        "request a company invoice",
-        () => prisma.$executeRaw`
-        INSERT INTO company_invoice_requests ("orderId","companyName","taxId",address,email)
-        SELECT id,${companyName},${taxId},${address},${email} FROM billing_orders
-        WHERE id=${orderId} AND "organizationId"=${organizationId}
-        AND (status IN ('paid','underpaid') OR (status='pending' AND "expiresAt">CURRENT_TIMESTAMP))
-        ON CONFLICT ("orderId") DO UPDATE SET "orderId"=excluded."orderId"
-        WHERE company_invoice_requests."issuedAt" IS NULL
-          AND (company_invoice_requests."companyName", company_invoice_requests."taxId", company_invoice_requests.address, company_invoice_requests.email)
-            = (excluded."companyName", excluded."taxId", excluded.address, excluded.email)`,
+      const key = await saveInvoiceDetails(
+        prisma,
+        organizationId,
+        orderId,
+        details,
+        deps.accountingNotices?.queue,
       );
-      if (!changed) throw new ClientError("CONFLICT", "Đơn không còn nhận yêu cầu hóa đơn.");
+      deps.accountingNotices?.kick(key);
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
       return { ok: true };
     },
@@ -507,18 +508,9 @@ export function createPrepaidBilling(
       const order = await findPrepaidOrderForOrganization(prisma, { organizationId, orderId });
       if (!order) throw new ClientError("NOT_FOUND", "Order not found");
       const overpaidAmount = order.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
-      const [invoice] = await runAsSystem(
-        "read order invoice status",
-        () =>
-          prisma.$queryRaw<
-            { issuedAt: Date | null }[]
-          >`SELECT "issuedAt" FROM company_invoice_requests WHERE "orderId"=${order.id}`,
-      );
       return {
         ...(await toOrderDto(order)),
-        ...(invoice && {
-          companyInvoice: invoice.issuedAt ? ("issued" as const) : ("requested" as const),
-        }),
+        ...(await readOrderInvoice(prisma, organizationId, orderId)),
         ...(overpaidAmount ? { overpaidAmount } : {}),
       };
     },

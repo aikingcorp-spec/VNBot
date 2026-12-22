@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { BackgroundJob, JobPublisher } from "@rakazo/adapter-kit";
 import { createAdapterContext } from "@rakazo/adapter-kit";
 import {
+  createAccountingNotices,
   createLifecycleEmailSender,
   createTransferReconciliationJob,
   EmailEmulator,
@@ -28,6 +29,7 @@ import { ClientError } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  accountingInvoiceRetentionDays,
   applyPrepaidOrderPeriod,
   asSystem,
   clearTrialLimitCase,
@@ -37,6 +39,7 @@ import {
   expireTrialLimitData,
   mediaAllowancePlan,
   planComputerSize,
+  pruneAccountingInvoiceDetails,
   sandboxAllowancePlan,
   scrubLegacyTrialGrants,
   spaceHasModelAccess,
@@ -56,6 +59,7 @@ import { companyInvoiceIssued, companyInvoiceList } from "../cli/admin/company-i
 import { actSignedRemoteHost } from "../remote-registry-server.js";
 import { createBillingService } from "./billing.js";
 import { demoPioneer, simulateDemoOrder } from "./demo-launch.js";
+import { markInvoiceIssued, saveInvoiceDetails } from "./invoice-details.js";
 import { hasFoundingPlace, prepaidStorageLimits } from "./prepaid-pricing.js";
 import type { TrialBrowser } from "./trial-start.js";
 import { trialNetwork } from "./trial-start.js";
@@ -139,7 +143,12 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     };
   }
 
-  async function sendWebhook(orderCode: string, amountMinor: number, eventId?: number) {
+  async function sendWebhook(
+    orderCode: string,
+    amountMinor: number,
+    eventId?: number,
+    billing = service,
+  ) {
     const synthetic = sepay.buildSyntheticPrepaidWebhook({
       orderCode,
       amountMinor,
@@ -149,7 +158,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     if (typeof parsed !== "object" || parsed === null || !("prepaidTransfer" in parsed)) {
       throw new Error("Expected prepaidTransfer from SePay webhook parser");
     }
-    return service.settlePrepaidTransfer(parsed.prepaidTransfer);
+    return billing.settlePrepaidTransfer(parsed.prepaidTransfer);
   }
 
   beforeAll(() => {
@@ -1508,11 +1517,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
-  it("ties VAT to the paid order and returns only its request status", async () => {
-    const { actor } = await createTenant("vat-buyer");
+  it("prefills renewals and lets billing managers edit VAT details until issue", async () => {
+    const { actor, organizationId } = await createTenant("vat-buyer");
     const other = await createTenant("vat-other");
     const order = await service.createOrder(actor, { tier: "pro", interval: "year" });
     const details = {
+      buyerName: "Synthetic Buyer",
+      phone: "0900000000",
       companyName: "Example",
       taxId: "0000000000-123",
       address: "Test address",
@@ -1522,20 +1533,36 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       service.requestCompanyInvoice(other.actor, { orderId: order.id, details }),
     ).rejects.toThrow();
     await service.requestCompanyInvoice(actor, { orderId: order.id, details });
-    await service.requestCompanyInvoice(actor, { orderId: order.id, details });
+    const edited = { ...details, email: "other@example.test" };
+    await service.requestCompanyInvoice(actor, { orderId: order.id, details: edited });
+    await expect(service.getOrder(other.actor, order.id)).rejects.toThrow();
+    await prisma.member.create({
+      data: {
+        id: `vat-member-${stamp}`,
+        organizationId,
+        userId: other.actor.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    const ordinaryMember = { ...other.actor, spaceId: actor.spaceId };
+    await expect(service.getOrder(ordinaryMember, order.id)).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+    });
     await expect(
-      service.requestCompanyInvoice(actor, {
-        orderId: order.id,
-        details: { ...details, email: "other@example.test" },
-      }),
-    ).rejects.toThrow();
+      service.requestCompanyInvoice(ordinaryMember, { orderId: order.id, details }),
+    ).rejects.toMatchObject({ kind: "FORBIDDEN" });
     expect(await service.getOrder(actor, order.id)).toMatchObject({
       companyInvoice: "requested",
+      invoiceDetails: edited,
       tier: "pro",
       interval: "year",
     });
-    expect(JSON.stringify(await service.getOrder(actor, order.id))).not.toContain(details.email);
+
     await sendWebhook(order.code, order.amount);
+    const renewal = await service.createOrder(actor, { tier: "pro", interval: "year" });
+    expect(await service.getOrder(actor, renewal.id)).toMatchObject({ invoiceDetails: edited });
+    expect(renewal.companyInvoice).toBeUndefined();
     const context = {
       prisma,
       pool: db.pool,
@@ -1545,11 +1572,359 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(list.text).toContain(order.code);
     expect(list.text).not.toContain(details.taxId);
     await companyInvoiceIssued.parse([order.code], { confirm: true })!(context);
-    expect(await service.getOrder(actor, order.id)).toMatchObject({ companyInvoice: "issued" });
+    await service.requestCompanyInvoice(actor, { orderId: renewal.id, details });
+    expect(await service.getOrder(actor, order.id)).toMatchObject({
+      companyInvoice: "issued",
+      invoiceIssuedAt: expect.any(String),
+      invoiceDetails: edited,
+    });
     await expect(
       service.requestCompanyInvoice(actor, { orderId: order.id, details }),
     ).rejects.toThrow();
     expect((await companyInvoiceList.parse([], {})!(context)).text).not.toContain(order.code);
+  });
+
+  it("preserves previous-release writes and serializes a paid edit with issuing", async () => {
+    const { actor, organizationId } = await createTenant("vat-lock");
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    const oldDetails = {
+      companyName: "Synthetic Organization",
+      address: "Example address",
+      taxId: "0000000000",
+      email: "old@example.test",
+    };
+    await prisma.$executeRaw`
+      INSERT INTO company_invoice_requests ("orderId", "companyName", "taxId", address, email)
+      VALUES (${order.id}, ${oldDetails.companyName}, ${oldDetails.taxId}, ${oldDetails.address}, ${oldDetails.email})`;
+    await sendWebhook(order.code, order.amount);
+    expect(await service.getOrder(actor, order.id)).toMatchObject({ invoiceDetails: oldDetails });
+
+    const locked = deferred<void>();
+    const release = deferred<void>();
+    const details = { ...oldDetails, buyerName: "Synthetic Buyer", phone: "0900000000" };
+    const save = saveInvoiceDetails(prisma, organizationId, order.id, details, async () => {
+      locked.resolve();
+      await release.promise;
+      return undefined;
+    });
+    await locked.promise;
+    const issue = markInvoiceIssued(prisma, order.code);
+    try {
+      await vi.waitFor(async () => {
+        const [waiting] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+          SELECT EXISTS (
+            SELECT 1 FROM pg_stat_activity
+            WHERE wait_event_type = 'Lock' AND query LIKE '%billing_orders%'
+              AND query LIKE '%FOR UPDATE%'
+          ) AS blocked`;
+        expect(waiting?.blocked).toBe(true);
+      });
+    } finally {
+      release.resolve();
+      await Promise.all([save, issue]);
+    }
+    expect(await service.getOrder(actor, order.id)).toMatchObject({
+      companyInvoice: "issued",
+      invoiceDetails: details,
+    });
+    await expect(
+      prisma.$executeRaw`INSERT INTO company_invoice_requests ("orderId", "companyName", "taxId", address, email)
+        VALUES (${order.id}, 'Synthetic Organization', '0000000000', 'Example address', 'old@example.test')
+        ON CONFLICT ("orderId") DO NOTHING`,
+    ).rejects.toThrow("Company invoice is already issued");
+  });
+
+  it("retries an accounting notice over mail that cannot recognize a repeat", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const email = new EmailEmulator();
+    vi.spyOn(email, "describe").mockReturnValue({
+      ...email.describe(),
+      capabilities: { transactional: true, idempotentSend: false },
+    });
+    const jobs = new GraphileJobPublisher(db.pool);
+    const notices = createAccountingNotices({ prisma, jobs, email }, "accounting@example.test")!;
+    const key = `billing-accounting:daily:${stamp}`;
+    await prisma.$executeRaw`
+      INSERT INTO billing_accounting_notices (key, subject, body, recipient, "firstDeliveryAt")
+      VALUES (${key}, 'Synthetic notice', 'Synthetic body', 'accounting@example.test',
+        CURRENT_TIMESTAMP - interval '2 days')`;
+    try {
+      email.failNextSends();
+      await expect(notices.deliver({ key })).rejects.toThrow("Accounting email delivery failed");
+      await notices.deliver({ key });
+      await notices.deliver({ key });
+      expect(email.sent).toHaveLength(1);
+    } finally {
+      await prisma.$executeRaw`DELETE FROM billing_accounting_notices WHERE key = ${key}`;
+    }
+  });
+
+  it("durably sends payment, edit and daily notices without duplicate mail or personal data in logs", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const jobs = new GraphileJobPublisher(db.pool);
+    const email = new EmailEmulator();
+    const send = vi.spyOn(email, "send");
+    const warn = vi.spyOn(getLogger(), "warn");
+    const release = deferred<void>();
+    try {
+      expect(createAccountingNotices({ prisma, jobs, email }, undefined)).toBeUndefined();
+      const { actor } = await createTenant("vat-notices");
+      const recipient = "accounting@example.test";
+      const notices = createAccountingNotices({ prisma, jobs, email }, recipient)!;
+      const worker = createAccountingNotices({ prisma, jobs, email }, recipient)!;
+      const billing = createBillingService({
+        prisma,
+        provider: sepay,
+        webOrigin: "https://example.test",
+        accountingNotices: notices,
+      });
+      const order = await billing.createOrder(actor, { tier: "standard", interval: "month" });
+      const details = {
+        buyerName: "Synthetic Notice Buyer",
+        companyName: "",
+        taxId: "000000000000",
+        address: "Synthetic Notice Address",
+        phone: "0900000000",
+        email: "invoice-notice@example.test",
+      };
+      send.mockRejectedValueOnce(new Error(Object.values(details).join(" ")));
+      const settled = await sendWebhook(order.code, order.amount, 900001, billing);
+      expect(settled).toMatchObject({ outcome: "applied", granted: true });
+      expect(await sendWebhook(order.code, order.amount, 900001, billing)).toMatchObject({
+        outcome: "duplicate_event",
+      });
+      await vi.waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(
+          "best effort failed: send accounting notice after commit",
+          { error: new Error("Accounting email delivery failed") },
+        ),
+      );
+      for (const value of Object.values(details).filter(Boolean)) {
+        expect(
+          warn.mock.calls
+            .flat()
+            .map((part) =>
+              part instanceof Object && "error" in part ? String(part.error) : String(part),
+            )
+            .join(" "),
+        ).not.toContain(value);
+      }
+      const key = `billing-accounting:${order.id}:0`;
+      const queued = await db.pool.query(
+        "SELECT payload FROM graphile_worker._private_jobs WHERE key = $1",
+        [key],
+      );
+      expect(queued.rows).toHaveLength(1);
+      expect(JSON.stringify(queued.rows)).toContain(key);
+      expect(JSON.stringify(queued.rows)).not.toContain(recipient);
+
+      const started = deferred<void>();
+      send.mockImplementationOnce(async (message, deliveryKey) => {
+        started.resolve();
+        await release.promise;
+        await EmailEmulator.prototype.send.call(email, message, deliveryKey);
+      });
+      const attempt = worker.deliver({ key });
+      await started.promise;
+      try {
+        await expect(notices.deliver({ key })).rejects.toMatchObject({ held: true });
+      } finally {
+        release.resolve();
+        await attempt;
+      }
+      await notices.deliver({ key });
+      expect(email.sent).toHaveLength(1);
+      expect(email.sent[0]).toMatchObject({
+        to: recipient,
+        subject: expect.stringContaining(order.code),
+        text: expect.stringContaining("Khách không cung cấp thông tin"),
+      });
+      expect(email.sent[0]?.text).toContain("Trước VAT");
+      expect(email.sent[0]?.text).toContain("Thời gian thanh toán");
+
+      await billing.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await billing.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await vi.waitFor(() => expect(email.sent).toHaveLength(2));
+      expect(email.sent[1]?.text).toContain(details.taxId);
+      expect(email.sent[1]?.text).toContain(details.email);
+
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      tomorrow.setUTCHours(0, 59, 59, 999);
+      await notices.summary(tomorrow);
+      expect(email.sent).toHaveLength(2);
+      tomorrow.setUTCHours(1, 0, 0, 0);
+      await Promise.all([notices.summary(tomorrow), worker.summary(tomorrow)]);
+      await vi.waitFor(() => expect(email.sent).toHaveLength(3));
+      expect(email.sent[2]?.text).toContain(order.code);
+      expect(email.sent[2]?.text).not.toContain(details.taxId);
+      expect(email.sent[2]?.text).not.toContain(details.email);
+      await vi.waitFor(async () => {
+        const [pending] = await prisma.$queryRaw<{ pending: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM billing_accounting_notices WHERE body IS NOT NULL) AS pending`;
+        expect(pending?.pending).toBe(false);
+      });
+    } finally {
+      release.resolve();
+      warn.mockRestore();
+      await jobs.close();
+    }
+  });
+
+  it("keeps paid accounting records after deletion and erases only issued buyer details", async () => {
+    const removed = await createTenant("vat-deleted");
+    const active = await createTenant("vat-active");
+    const details = {
+      buyerName: "Synthetic Retention Buyer",
+      companyName: "",
+      taxId: "000000000000",
+      address: "Synthetic Retention Address",
+      phone: "0900000000",
+      email: "retention@example.test",
+    };
+    async function settleWithDetails(actor: Actor) {
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      await service.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await sendWebhook(order.code, order.amount);
+      return order;
+    }
+    const issued = await settleWithDetails(removed.actor);
+    const unissued = await settleWithDetails(removed.actor);
+    const live = await settleWithDetails(active.actor);
+    expect(await markInvoiceIssued(prisma, issued.code)).toBeDefined();
+    expect(await markInvoiceIssued(prisma, live.code)).toBeDefined();
+
+    const record = async (orderId: string) => {
+      const [row] = await prisma.$queryRaw<{ issuedAt: Date | null }[]>`
+        SELECT * FROM billing_accounting_records WHERE "orderId" = ${orderId}`;
+      return row!;
+    };
+    expect(await record(unissued.id)).toMatchObject({ ...details, companyName: null });
+    await prisma.organization.delete({ where: { id: removed.organizationId } });
+    await prisma.user.delete({ where: { id: removed.userId } });
+    expect(await prisma.billingOrder.findUnique({ where: { id: issued.id } })).toBeNull();
+    await expect(
+      prisma.billingOrder.update({
+        where: { id: live.id },
+        data: { orderCode: issued.code },
+      }),
+    ).rejects.toThrow();
+    expect(await record(issued.id)).toMatchObject({
+      orderCode: issued.code,
+      amountMinor: issued.amount,
+      ...details,
+      companyName: null,
+    });
+
+    const connection = await db.pool.connect();
+    try {
+      await connection.query("BEGIN");
+      const status = await connection.query<{ active: boolean }>(
+        "SELECT row_security_active('billing_accounting_records') AS active",
+      );
+      if (!status.rows[0]?.active) {
+        await connection.query("CREATE ROLE vnbot_vat_tenant NOLOGIN NOBYPASSRLS");
+        await connection.query("GRANT SELECT ON billing_accounting_records TO vnbot_vat_tenant");
+        await connection.query("SET LOCAL ROLE vnbot_vat_tenant");
+      }
+      const result = await connection.query(
+        'SELECT "orderCode" FROM billing_accounting_records WHERE "orderId" = $1',
+        [issued.id],
+      );
+      expect(result.rows).toEqual([]);
+    } finally {
+      await connection.query("ROLLBACK");
+      connection.release();
+    }
+
+    const key = "synthetic-expired-notice";
+    await prisma.$executeRaw`
+      INSERT INTO billing_accounting_notices (key, "orderId", subject, body, recipient)
+      VALUES (${key}, ${issued.id}, 'Example', ${details.address}, 'accounting@example.test')`;
+    const defaultDays = accountingInvoiceRetentionDays({});
+    expect(defaultDays).toBe(7);
+    const firstIssue = (await record(issued.id)).issuedAt!.getTime();
+    const cutoff = firstIssue + defaultDays * 86_400_000;
+    await pruneAccountingInvoiceDetails(prisma, defaultDays, new Date(cutoff - 1));
+    expect(await record(issued.id)).toMatchObject({ email: details.email, erasedAt: null });
+    await pruneAccountingInvoiceDetails(prisma, defaultDays, new Date(cutoff));
+    expect(await record(issued.id)).toMatchObject({
+      orderCode: issued.code,
+      amountMinor: issued.amount,
+      paidAt: expect.any(Date),
+      issuedAt: expect.any(Date),
+      erasedAt: expect.any(Date),
+      buyerName: null,
+      companyName: null,
+      taxId: null,
+      address: null,
+      phone: null,
+      email: null,
+    });
+    const [notice] = await prisma.$queryRaw<
+      { body: string | null; recipient: string | null }[]
+    >`SELECT body, recipient FROM billing_accounting_notices WHERE key = ${key}`;
+    expect(notice).toEqual({ body: null, recipient: null });
+    expect(await record(unissued.id)).toMatchObject({ email: details.email, erasedAt: null });
+
+    const customDays = accountingInvoiceRetentionDays({ BILLING_INVOICE_RETENTION_DAYS: "3" });
+    expect(customDays).toBe(3);
+    const liveCutoff = (await record(live.id)).issuedAt!.getTime() + customDays * 86_400_000;
+    await pruneAccountingInvoiceDetails(prisma, customDays, new Date(liveCutoff));
+    expect(await record(live.id)).toMatchObject({ email: null });
+    expect(await service.getOrder(active.actor, live.id)).toMatchObject({
+      invoiceDetails: details,
+    });
+  });
+
+  it("lets accounting find and issue paid orders after deletion and without a buyer request", async () => {
+    const { actor, organizationId } = await createTenant("vat-admin");
+    const requested = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    const details = {
+      buyerName: "Synthetic Admin Buyer",
+      companyName: "",
+      taxId: "000000000000",
+      address: "Synthetic Admin Address",
+      phone: "0900000000",
+      email: "admin-invoice@example.test",
+    };
+    await service.requestCompanyInvoice(actor, { orderId: requested.id, details });
+    await sendWebhook(requested.code, requested.amount);
+    const noRequest = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await sendWebhook(noRequest.code, noRequest.amount);
+    await prisma.organization.delete({ where: { id: organizationId } });
+
+    const context = { prisma } as AdminContext;
+    const list = companyInvoiceList.parse([], {})!;
+    const pending = await list(context);
+    expect(pending.text).toContain(requested.code);
+    expect(pending.text).toContain(noRequest.code);
+    expect(pending.text).not.toContain(details.email);
+    expect(
+      await companyInvoiceList.parse([requested.code.toLowerCase()], {})!(context),
+    ).toMatchObject({
+      json: { invoice: { ...details, companyName: null, orderCode: requested.code } },
+    });
+    expect(await companyInvoiceList.parse([noRequest.code], {})!(context)).toMatchObject({
+      json: { invoice: { orderCode: noRequest.code, buyerName: null, email: null } },
+    });
+    expect(companyInvoiceIssued.parse([noRequest.code], {})).toBeNull();
+    for (const order of [requested, noRequest]) {
+      const issue = companyInvoiceIssued.parse([order.code], { confirm: true })!;
+      expect(await issue(context)).toMatchObject({ json: { ok: true } });
+      const firstIssue = await prisma.billingAccountingRecord.findUnique({
+        where: { orderId: order.id },
+        select: { issuedAt: true },
+      });
+      expect(firstIssue?.issuedAt).toBeInstanceOf(Date);
+      await issue(context);
+      expect(
+        await prisma.billingAccountingRecord.findUnique({
+          where: { orderId: order.id },
+          select: { issuedAt: true },
+        }),
+      ).toEqual(firstIssue);
+      expect((await list(context)).text).not.toContain(order.code);
+    }
   });
 
   it("keeps a transfer with a wrong or missing recipient out of the order balance", async () => {

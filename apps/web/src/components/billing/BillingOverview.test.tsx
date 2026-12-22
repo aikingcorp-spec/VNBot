@@ -309,7 +309,7 @@ it.each([2, 8, 10])("B16 shows storage at %i GB out of 10", async (gb) => {
   ).toBe("40");
   await unmount();
 });
-it("B09 opens the shortfall QR from an underpaid invoice", async () => {
+it("B09 opens the order for an underpaid or paid prepaid invoice", async () => {
   const { container, unmount } = await render(
     [
       {
@@ -321,11 +321,23 @@ it("B09 opens the shortfall QR from an underpaid invoice", async () => {
         receivedAmount: 100000,
         status: "underpaid",
       },
+      {
+        id: "order-paid",
+        issuedAt: "2030-01-01",
+        number: "VNBEXAMPLE",
+        currency: "vnd",
+        amountMinor: 100,
+        receivedAmount: 100,
+        status: "paid",
+      },
     ],
     { ...status, prepaid: true },
   );
   expect(container.querySelector('a[href="/billing/pay/order-short"]')?.textContent).toContain(
     "Còn thiếu 99.000 đ",
+  );
+  expect(container.querySelector('a[href="/billing/pay/order-paid"]')?.textContent).toBe(
+    "VNBEXAMPLE",
   );
   await unmount();
 });

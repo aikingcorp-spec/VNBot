@@ -244,6 +244,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   dubApiKey: string | undefined;
   emailEmulator: boolean;
   billingEmulator: boolean;
+  billingAccountingEmail?: string;
   /** A/B tests this deployment runs, by key; none by default. */
   experiments: string | undefined;
   slackClientId?: string;
@@ -629,6 +630,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     dubApiKey: optional(source.DUB_API_KEY),
     emailEmulator: source.EMAIL_EMULATOR === "true" && source.NODE_ENV !== "production",
     experiments: optional(source.EXPERIMENTS),
+    billingAccountingEmail: optional(source.BILLING_ACCOUNTING_EMAIL),
     billingEmulator: source.BILLING_EMULATOR === "true" && source.NODE_ENV !== "production",
     slackClientId: optional(source.SLACK_CLIENT_ID),
     slackClientSecret: optional(source.SLACK_CLIENT_SECRET),
