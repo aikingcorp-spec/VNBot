@@ -59,7 +59,7 @@ import {
 const DISPLAY_START = 20;
 /** The page tools are optional, so a stalled download gives up as Boat's and Daytona's do. */
 const PAGE_BROWSER_INSTALL_MS = 120_000;
-const REMOTE_WORKSPACE = "/home/user/rakazo-home";
+export const REMOTE_WORKSPACE = "/home/user/rakazo-home";
 const REMOTE_BROWSER_PROFILES = `${REMOTE_WORKSPACE}/.browser-profiles`;
 const REMOTE_ARCHIVE_PREFIX = "/tmp/rakazo-workspace-export-";
 /** Each part is one read, held in memory until the archive reader has consumed it. */
@@ -283,7 +283,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
     };
   }
 
-  private async box(computer: ComputerRef, resume = false): Promise<RemoteDesktop> {
+  protected async box(computer: ComputerRef, resume = false): Promise<RemoteDesktop> {
     const id = sandboxId(computer);
     const existing = this.boxes.get(id);
     if (existing) {
@@ -815,7 +815,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
     }
   }
 
-  private forget(id: string): void {
+  protected forget(id: string): void {
     this.boxes.delete(id);
     this.connections.delete(id);
     this.lastTouchedAt.delete(id);

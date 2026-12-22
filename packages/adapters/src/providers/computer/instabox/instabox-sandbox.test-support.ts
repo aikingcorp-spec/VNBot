@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { CommandExitError, InstaboxError, InstaboxQuotaError } from "@insforge/instabox-sdk";
 import type { UnreferencedMachineRecords } from "@rakazo/adapter-kit";
 import { parse } from "shell-quote";
@@ -7,6 +8,7 @@ import {
   desktopCommandResponder,
   simpleCommand,
 } from "../../../computers/screens/linux-desktop.test-support.js";
+import { shouldSkipPortableWorkspaceFile } from "../../../storage/workspace-save-policy.js";
 import type {
   InstaboxApi,
   InstaboxCommandResult,
@@ -17,8 +19,12 @@ import type {
 } from "./instabox-sandbox.js";
 import { InstaboxSandboxProvider, instaboxSdk } from "./instabox-sandbox.js";
 
-interface EmulatedComputer {
-  state: "running" | "suspended";
+const WORKSPACE = "/home/user/rakazo-home/";
+
+export interface EmulatedComputer {
+  state: "running" | "suspended" | "stopped";
+  /** The workspace is mounted read-only; a pause keeps it, a stop restarts without it. */
+  sealed: boolean;
   spec: InstaboxSpec;
   template: string;
   metadata: Record<string, string>;
@@ -36,6 +42,10 @@ interface EmulatedComputer {
  */
 export class InstaboxEmulator implements InstaboxApi {
   readonly computers = new Map<string, EmulatedComputer>();
+  /** Runs as the guest seals a workspace, before the mount takes effect. */
+  onSeal: (computer: EmulatedComputer) => void = () => {};
+  /** Runs before the guest inspects a sealed workspace. */
+  onInspect: (computer: EmulatedComputer) => void = () => {};
   /** Every request the adapter made, in order. */
   readonly requests: string[] = [];
   /** Every command the adapter ran, in order. */
@@ -75,6 +85,7 @@ export class InstaboxEmulator implements InstaboxApi {
     const id = `m_test${++this.sequence}`;
     this.computers.set(id, {
       state: "running",
+      sealed: false,
       spec: spec ?? { vcpus: vcpus!, memMiB: memMiB! },
       template,
       metadata,
@@ -90,6 +101,15 @@ export class InstaboxEmulator implements InstaboxApi {
     const computer = this.require(id);
     if (resume) computer.state = "running";
     return this.machine(id);
+  }
+
+  /** A write by a program inside the guest, which the app cannot refuse; false when it failed. */
+  guestWrite(id: string, path: string, content: Uint8Array): boolean {
+    const computer = this.computers.get(id);
+    const target = WORKSPACE + path;
+    if (computer?.state !== "running" || computer.sealed) return false;
+    computer.files.set(target, { content, mode: 0o644 });
+    return true;
   }
 
   async kill(id: string): Promise<boolean> {
@@ -138,6 +158,12 @@ export class InstaboxEmulator implements InstaboxApi {
         this.request(`pause ${id}`);
         this.require(id).state = "suspended";
       },
+      stop: async () => {
+        this.request(`stop ${id}`);
+        const computer = this.require(id);
+        computer.state = "stopped";
+        computer.sealed = false;
+      },
       // The server stops, resizes and starts the computer; a failed start goes back to the old size.
       resize: async (spec) => {
         this.request(`resize ${id} ${spec.vcpus}/${spec.memMiB}`);
@@ -167,6 +193,8 @@ export class InstaboxEmulator implements InstaboxApi {
           const computer = this.awake(id);
           const failure = this.writeError;
           this.writeError = undefined;
+          if (computer.sealed && path.startsWith(WORKSPACE))
+            throw new InstaboxError("read-only file system", { status: 500, code: "io_error" });
           computer.files.set(path, { content: new Uint8Array(data), mode: 0o644 });
           await this.onWrite(path, data, options.signal);
           if (failure) throw failure;
@@ -245,6 +273,19 @@ export class InstaboxEmulator implements InstaboxApi {
   ): { exitCode: number; stdout: string; stderr: string } {
     const ok = (stdout = "") => ({ exitCode: 0, stdout, stderr: "" });
     if (this.fails(command)) return { exitCode: 1, stdout: "", stderr: "permission denied\n" };
+    if (command.includes("# vnbot-workspace-seal:inspect")) {
+      this.onInspect(computer);
+      return computer.sealed
+        ? ok(`${fingerprint(computer)}\n`)
+        : { exitCode: 75, stdout: "", stderr: "" };
+    }
+    if (command.includes("# vnbot-workspace-seal:seal")) {
+      this.onSeal(computer);
+      computer.sealed = true;
+      return ok(`${fingerprint(computer)}\n`);
+    }
+    // Sent along with the home link on every resume.
+    if (command.includes("# vnbot-workspace-seal:lift")) computer.sealed = false;
     // A page request: stdin from a private file the command removes before the helper starts.
     const input = command.match(/exec 0< \S*?(\/tmp\/vnbot-page-input-[^'"\s;]+)/)?.[1];
     if (input) {
@@ -289,6 +330,17 @@ export class InstaboxEmulator implements InstaboxApi {
     const { exitCode = 0, stdout = "" } = simpleCommand(argv, envs);
     return { exitCode, stdout, stderr: "" };
   }
+}
+
+/** Stands in for the guest's hash of each saved file's metadata. */
+function fingerprint(computer: EmulatedComputer): string {
+  const hash = createHash("sha256");
+  for (const [path, file] of [...computer.files].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (!path.startsWith(WORKSPACE)) continue;
+    if (shouldSkipPortableWorkspaceFile(path.slice(WORKSPACE.length))) continue;
+    hash.update(JSON.stringify([path, file.mode, Buffer.from(file.content).toString("base64")]));
+  }
+  return hash.digest("hex");
 }
 
 /** `find -printf FIND_ENTRY_FORMAT` over the emulated files, directories implied by their paths. */

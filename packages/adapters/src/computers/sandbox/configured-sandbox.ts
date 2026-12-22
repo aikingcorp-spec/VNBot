@@ -627,6 +627,20 @@ export class ConfiguredSandbox implements SandboxProvider {
     return (await this.route(computer, context)).isStopped?.(computer, context) ?? false;
   }
 
+  async sealWorkspace(computer: ComputerRef, context: AdapterContext) {
+    const provider = await this.route(computer, context);
+    if (!provider.sealWorkspace) throw new Error("This computer provider cannot seal a workspace");
+    return provider.sealWorkspace(computer, context);
+  }
+
+  async inspectSealedWorkspace(computer: ComputerRef, context: AdapterContext) {
+    return (await this.route(computer, context)).inspectSealedWorkspace?.(computer, context) ?? null;
+  }
+
+  async unsealWorkspace(computer: ComputerRef, context: AdapterContext) {
+    await (await this.route(computer, context)).unsealWorkspace?.(computer, context);
+  }
+
   async hasMountedHome(computer: ComputerRef, context: AdapterContext) {
     return (await this.route(computer, context)).hasMountedHome?.(computer, context) ?? false;
   }

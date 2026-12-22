@@ -399,6 +399,20 @@ export class HostAwareSandbox implements SandboxProvider {
     return this.route(computer).isStopped?.(computer, context) ?? false;
   }
 
+  async sealWorkspace(computer: ComputerRef, context: AdapterContext) {
+    const provider = await this.open(computer, context);
+    if (!provider.sealWorkspace) throw new Error("This computer provider cannot seal a workspace");
+    return provider.sealWorkspace(computer, context);
+  }
+
+  async inspectSealedWorkspace(computer: ComputerRef, context: AdapterContext) {
+    return (await this.open(computer, context)).inspectSealedWorkspace?.(computer, context) ?? null;
+  }
+
+  async unsealWorkspace(computer: ComputerRef, context: AdapterContext) {
+    await (await this.open(computer, context)).unsealWorkspace?.(computer, context);
+  }
+
   async environment(computer: ComputerRef, context: AdapterContext) {
     const provider = await this.open(computer, context);
     return provider.environment?.(computer, context);

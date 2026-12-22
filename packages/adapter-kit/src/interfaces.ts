@@ -215,6 +215,16 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
    * disk kept, so it resumes as it was without anything running now.
    */
   isStopped?(computer: ComputerRef, context: AdapterContext): Promise<boolean>;
+  /**
+   * Starts the machine if needed, stops everything that could write its saved workspace and makes
+   * the workspace read-only. Resolves with a fingerprint of the saved files. Only the cleanup that
+   * then deletes the machine asks for this.
+   */
+  sealWorkspace?(computer: ComputerRef, context: AdapterContext): Promise<string>;
+  /** The fingerprint now, or null once the workspace could have been written again. */
+  inspectSealedWorkspace?(computer: ComputerRef, context: AdapterContext): Promise<string | null>;
+  /** Gives up a seal: the machine stops with its disk, and its next start is an ordinary one. */
+  unsealWorkspace?(computer: ComputerRef, context: AdapterContext): Promise<void>;
   /** True only when this computer currently mounts the server's home directory. */
   hasMountedHome?(computer: ComputerRef, context: AdapterContext): Promise<boolean>;
   /** Undefined when this computer has no cap of its own. */

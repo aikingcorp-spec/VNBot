@@ -9,6 +9,7 @@ import { SandboxRateLimitError, SandboxSizeUnavailableError } from "@rakazo/adap
 import type { ComputerSize } from "@rakazo/contracts";
 import { COMPUTER_SIZE_SPECS, ComputerSizeSchema } from "@rakazo/contracts";
 import { withAbort } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
 import type {
   CommandResult,
   CommandStartOpts,
@@ -33,6 +34,13 @@ import {
   sandboxNotFoundError,
 } from "../../../computers/sandbox/sandbox-errors.js";
 import { shellQuote } from "../../../computers/screens/computer-support.js";
+import {
+  inspectSealCommand,
+  liftSealCommand,
+  SEAL_BROKEN_EXIT,
+  SEAL_TIMEOUT_MS,
+  sealCommand,
+} from "./instabox-seal.js";
 
 /** instabox's stock desktop image; the shared prepare step installs the rest. */
 export const INSTABOX_COMPUTER_TEMPLATE = "agent-browser";
@@ -78,6 +86,8 @@ export interface InstaboxMachine {
   readonly sandboxId: string;
   getInfo(): Promise<{ state: string; machine: { spec: InstaboxSpec } }>;
   pause(): Promise<void>;
+  /** Ends every process and keeps the disks; the next start boots fresh. */
+  stop(): Promise<void>;
   resize(spec: InstaboxSpec): Promise<void>;
   commands: {
     run(command: string, options: InstaboxRunOptions): Promise<InstaboxCommandResult | InstaboxJob>;
@@ -120,9 +130,14 @@ export async function nativeInstaboxApi(apiKey: string): Promise<InstaboxApi> {
   };
 }
 
+interface InstaboxSdk extends RemoteDesktopSdk {
+  shutDown(id: string): Promise<void>;
+}
+
 /** instabox owns the VM lifecycle; the shared Linux runtime owns each bot's desktop. */
 export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
   private readonly kill: (id: string) => Promise<boolean>;
+  private readonly shutDown: (id: string) => Promise<void>;
 
   constructor(
     options: {
@@ -130,7 +145,7 @@ export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
       onUnsafeStop?: (providerRef: string) => Promise<void>;
       unreferencedMachines?: UnreferencedMachineRecords;
     },
-    sdk?: RemoteDesktopSdk,
+    sdk?: InstaboxSdk,
   ) {
     const instabox =
       sdk ??
@@ -146,6 +161,41 @@ export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
       pageBrowser: true,
     });
     this.kill = (id) => instabox.kill(id, { apiKey: options.apiKey });
+    this.shutDown = (id) => instabox.shutDown(id);
+  }
+
+  async sealWorkspace(computer: ComputerRef, context: AdapterContext): Promise<string> {
+    context.signal.throwIfAborted();
+    const desktop = await this.box(computer, true);
+    // A browser that exits cleanly writes its cookies while the workspace still takes writes.
+    await bestEffort(
+      "close browsers before sealing the workspace",
+      this.desktops.stopBrowsers(computer, context),
+    );
+    context.signal.throwIfAborted();
+    const result = await desktop.commands.run(sealCommand(), { timeoutMs: SEAL_TIMEOUT_MS });
+    if (result.exitCode !== 0)
+      throw new Error(result.stderr.trim() || "could not seal the computer workspace");
+    return result.stdout.trim();
+  }
+
+  async inspectSealedWorkspace(
+    computer: ComputerRef,
+    context: AdapterContext,
+  ): Promise<string | null> {
+    context.signal.throwIfAborted();
+    const desktop = await this.box(computer);
+    const result = await desktop.commands.run(inspectSealCommand(), { timeoutMs: SEAL_TIMEOUT_MS });
+    if (result.exitCode === SEAL_BROKEN_EXIT) return null;
+    if (result.exitCode !== 0)
+      throw new Error(result.stderr.trim() || "could not inspect the sealed workspace");
+    return result.stdout.trim();
+  }
+
+  async unsealWorkspace(computer: ComputerRef, _context: AdapterContext): Promise<void> {
+    const id = computer.providerRef || computer.id;
+    this.forget(id);
+    await this.shutDown(id);
   }
 
   override provision(
@@ -171,7 +221,7 @@ export function instaboxSdk(
   onUnsafeStop?: (providerRef: string) => Promise<void>,
   load: () => Promise<InstaboxApi> = () => nativeInstaboxApi(apiKey),
   machines?: UnreferencedMachineRecords,
-): RemoteDesktopSdk {
+): InstaboxSdk {
   let loaded: Promise<InstaboxApi> | undefined;
   const api = () =>
     (loaded ??= load().catch((error: unknown) => {
@@ -286,6 +336,17 @@ export function instaboxSdk(
         throw translate(error, id);
       }
     },
+    shutDown: async (id) => {
+      const machine = await reach(id, false);
+      if ((await state(machine)) === "stopped") return;
+      try {
+        await machine.stop();
+      } catch (error) {
+        // Paused, it stops billing and the next start lifts any seal.
+        await bestEffort("pause a computer that would not stop", machine.pause());
+        throw translate(error, id);
+      }
+    },
     kill: async (id) => {
       try {
         return await (await api()).kill(id);
@@ -302,7 +363,7 @@ async function openDesktop(
   setup: boolean,
   pause: () => Promise<void>,
 ): Promise<RemoteDesktop> {
-  if (setup) await checked(machine, LINK_HOME, pause);
+  if (setup) await checked(machine, `${LINK_HOME}\n${liftSealCommand()}`, pause);
   let host: string;
   try {
     host = new URL((await machine.ports.publish(SCREEN_PORT)).url).host;

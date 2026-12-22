@@ -127,7 +127,7 @@ describe("sandbox kind capabilities", () => {
   it.each(knownSandboxKinds)("%s declares the pinned values", (kind) => {
     expect(sandboxKindCapabilities(kind)).toEqual({
       ...capabilities(EXPECTED[kind]),
-      ...(kind === "instabox" ? { tracksHomeBackup: true } : {}),
+      ...(kind === "instabox" ? { tracksHomeBackup: true, sealsWorkspace: true } : {}),
       ...(kind === "boat"
         ? { smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 18_000 } }
         : {}),
