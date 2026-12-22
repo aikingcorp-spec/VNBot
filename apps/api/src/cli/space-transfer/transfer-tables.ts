@@ -376,6 +376,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
   messaging_link_codes: { skip: TRANSIENT, ...leftWith(IN_SPACES) },
   meeting_calendar_authorizations: { skip: TRANSIENT, ...leftWith(IN_SPACES) },
+  meeting_retirements: { skip: TRANSIENT, ...leftWith(IN_SPACES) },
   messaging_outbound: { skip: QUEUED, ...leftWith(`"threadId" IN (${SPACE_THREADS})`) },
   messaging_delivery_receipts: { skip: TRANSIENT },
   computer_execution_leases: {
