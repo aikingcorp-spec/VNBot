@@ -4787,6 +4787,10 @@ msgstr "Đóng bảng điều khiển"
 msgid "Close preview"
 msgstr "Đóng bản xem trước"
 
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Close side chat"
+msgstr "Đóng hội thoại phụ"
+
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Close skills"
 msgstr "Đóng mục kỹ năng"
@@ -7551,6 +7555,10 @@ msgstr "Không thể tải hộp thư"
 msgid "Couldn't load messaging settings"
 msgstr "Không thể tải cài đặt nhắn tin"
 
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Couldn’t load older messages."
+msgstr "Không thể tải tin nhắn cũ hơn."
+
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "Không tải được danh sách trang."
@@ -7566,6 +7574,10 @@ msgstr "Không tải được bot đã chia sẻ"
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
 msgstr "Không tải được các mục đã gửi"
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Couldn’t load the side chat."
+msgstr "Không thể tải hội thoại phụ."
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Couldn't load this page. Try again."
@@ -7615,6 +7627,10 @@ msgstr "Không thể bắt đầu điều khiển trực tiếp. Hãy kiểm tra
 #: apps/mobile/app/computer.tsx
 msgid "Couldn't start the computer"
 msgstr "Không thể khởi động máy bot"
+
+#: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
+msgid "Couldn’t start the side chat."
+msgstr "Không thể bắt đầu hội thoại phụ."
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -14167,6 +14183,10 @@ msgstr "Mở cài đặt Điều khiển từ xa"
 msgid "Open settings"
 msgstr "Mở cài đặt"
 
+#: apps/web/src/pages/shell/composer/chat-composer-area.tsx
+msgid "Open Side chat first to attach files or reply."
+msgstr "Hãy mở hội thoại phụ trước khi đính kèm tệp hoặc trả lời."
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Open System Settings"
 msgstr "Mở Cài đặt hệ thống"
@@ -14179,6 +14199,10 @@ msgstr "Phiếu việc đang mở"
 #: packages/i18n/src/products/cart-checkout.ts
 msgid "Open the chat composer before checking out."
 msgstr "Hãy mở khung soạn tin nhắn trước khi thanh toán."
+
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Open the main chat to send to a group or run a routine."
+msgstr "Hãy mở hội thoại chính để nhắn cho nhóm hoặc chạy việc tự động."
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Open the setup link from your server."
@@ -17595,6 +17619,10 @@ msgstr "Gửi <0>{code}</0> từ {app} trong vòng 10 phút."
 msgid "Send <0>{code}</0> to <1>{address}</1> from {app} within 10 minutes."
 msgstr "Gửi <0>{code}</0> đến <1>{address}</1> từ {app} trong vòng 10 phút."
 
+#: apps/web/src/pages/shell/composer/chat-composer-area.tsx
+msgid "Send a message before starting a side chat."
+msgstr "Hãy gửi một tin nhắn trước khi bắt đầu hội thoại phụ."
+
 #: apps/web/src/pages/auth/Redeem.tsx
 msgid "Send a new code"
 msgstr "Gửi mã mới"
@@ -18228,6 +18256,10 @@ msgstr "Đang hiển thị các tin nhắn đã tải gần nhất."
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Shown only once."
 msgstr "Chỉ hiện một lần."
+
+#: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
+msgid "Side chat"
+msgstr "Hội thoại phụ"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts

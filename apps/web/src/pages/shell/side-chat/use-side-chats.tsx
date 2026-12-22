@@ -8,6 +8,8 @@ import { errorText } from "../../../lib/query/user-error";
 import type { useTranscriptView } from "../chat/use-transcript-view";
 import type { Panel } from "../right-panel-state";
 
+import type { SideChatProps } from "./side-chat-panel";
+
 type SideChatSelection = {
   threadId: string;
   sideThreadId: string;
@@ -61,10 +63,7 @@ export function useSideChats(
   return {
     receipts: receiptsByMessage,
     panel: (
-      options: Pick<
-        import("./side-chat-panel").SideChatProps,
-        "composerOptions" | "composerProps" | "transcriptProps"
-      >,
+      options: Pick<SideChatProps, "composerOptions" | "composerProps" | "transcriptProps">,
     ) =>
       botId && selection && selection.threadId === threadId
         ? { ...options, sideThreadId: selection.sideThreadId, onSaved: refetch }

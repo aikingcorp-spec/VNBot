@@ -631,6 +631,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   });
   if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
+    focusComposer,
     startSideChat: sideChats.start,
     composer,
     inGroup,
@@ -674,12 +675,10 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userBubble,
     onCallBack,
     onOpenBot: openBot,
-    onAnswer: composer.answerMessage,
     onReply: replyToMessage,
     onMarkUnread: markMessageUnread,
     onQuote: quoteMessage,
     onQuoteShortcutChange: registerQuoteShortcut,
-    onReact: composer.reactToMessage,
     onJumpToMessage: jumpToReplyMessage,
     onOpenPeerMessages: setPeerConversation,
     onRefresh: refreshActiveThread,
@@ -694,7 +693,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     onOpenImportSetup: openImportSetup,
     onOpenAgentImport: openAgentImport,
     onOpenApprovalSettings: openApprovalSettings,
-    rpc,
   };
   const shell = (
     <BotsSidebarLayout

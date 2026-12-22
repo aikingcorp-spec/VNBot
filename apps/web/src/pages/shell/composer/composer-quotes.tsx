@@ -6,7 +6,7 @@ import { Textarea } from "@rakazo/ui-web/components/ui/textarea";
 import { Pencil, TextQuote, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useDismissOnEscape } from "../chat/chat-context";
-import type { ArmedQuote } from "./use-composer-actions";
+import type { ArmedQuote } from "./use-composer-reply";
 
 export type QuoteActions = {
   authorOf: (message: ThreadMessage) => string;

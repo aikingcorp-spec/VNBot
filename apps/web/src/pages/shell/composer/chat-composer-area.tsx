@@ -134,6 +134,7 @@ export function ChatComposerArea({
     <div className={point ? "relative" : "pointer-events-none relative z-30 -mt-7"}>
       {!point &&
         active?.fromTemplate &&
+        !composer.sideThreadId &&
         !inGroup &&
         activeSnapshot &&
         !activeSnapshot.messages.some((message) => message.role === "user") && (
