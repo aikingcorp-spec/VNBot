@@ -9,7 +9,6 @@ ALTER TABLE company_invoice_requests
 -- What accounting needs for each paid order. No foreign key: it outlives the organization.
 CREATE TABLE billing_accounting_records (
   "orderId" text PRIMARY KEY,
-  "organizationId" text NOT NULL,
   "orderCode" text NOT NULL,
   tier text NOT NULL,
   "interval" text NOT NULL,
@@ -32,7 +31,7 @@ CREATE TABLE billing_accounting_records (
   "notifiedRevision" integer,
   "erasedAt" timestamp(3)
 );
-CREATE INDEX "billing_accounting_records_orderCode_idx" ON billing_accounting_records ("orderCode");
+CREATE UNIQUE INDEX "billing_accounting_records_orderCode_key" ON billing_accounting_records ("orderCode");
 CREATE INDEX "billing_accounting_records_issuedAt_paidAt_idx" ON billing_accounting_records ("issuedAt", "paidAt");
 
 ALTER TABLE billing_accounting_records ENABLE ROW LEVEL SECURITY;
@@ -43,10 +42,10 @@ CREATE POLICY billing_accounting_records_system ON billing_accounting_records
 CREATE FUNCTION record_accounting_order() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO billing_accounting_records (
-    "orderId", "organizationId", "orderCode", tier, "interval", "amountMinor", "receivedMinor",
+    "orderId", "orderCode", tier, "interval", "amountMinor", "receivedMinor",
     currency, "vatRatePercent", "paidAt", "periodStartsAt", "periodEndsAt",
     "buyerName", "companyName", "taxId", address, phone, email, "issuedAt")
-  SELECT NEW.id, NEW."organizationId", NEW."orderCode", NEW.tier, NEW."interval",
+  SELECT NEW.id, NEW."orderCode", NEW.tier, NEW."interval",
     NEW."amountMinor", NEW."receivedMinor", NEW.currency, NEW."vatRatePercent",
     COALESCE(NEW."paidAt", CURRENT_TIMESTAMP AT TIME ZONE 'UTC'),
     NEW."periodStartsAt", NEW."periodEndsAt",
@@ -110,10 +109,10 @@ FOR EACH ROW EXECUTE FUNCTION record_accounting_invoice();
 
 -- Orders paid before this release count as already told, so none is mailed one by one.
 INSERT INTO billing_accounting_records (
-  "orderId", "organizationId", "orderCode", tier, "interval", "amountMinor", "receivedMinor",
+  "orderId", "orderCode", tier, "interval", "amountMinor", "receivedMinor",
   currency, "vatRatePercent", "paidAt", "periodStartsAt", "periodEndsAt",
   "buyerName", "companyName", "taxId", address, phone, email, "issuedAt", "notifiedRevision")
-SELECT o.id, o."organizationId", o."orderCode", o.tier, o."interval", o."amountMinor",
+SELECT o.id, o."orderCode", o.tier, o."interval", o."amountMinor",
   o."receivedMinor", o.currency, o."vatRatePercent", COALESCE(o."paidAt", o."updatedAt"),
   o."periodStartsAt", o."periodEndsAt",
   i."buyerName", NULLIF(i."companyName", ''), i."taxId", i.address, i.phone, i.email, i."issuedAt", 0

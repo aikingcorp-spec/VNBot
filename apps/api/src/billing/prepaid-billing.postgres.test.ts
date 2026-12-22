@@ -20,11 +20,13 @@ import { ClientError } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  accountingInvoiceRetentionDays,
   applyPrepaidOrderPeriod,
   asSystem,
   createDb,
   mediaAllowancePlan,
   planComputerSize,
+  pruneAccountingInvoiceDetails,
   sandboxAllowancePlan,
   spaceHasModelAccess,
   speechAllowancePlan,
@@ -1054,7 +1056,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     }
   });
   it("prefills renewals and lets billing managers edit VAT details until issue", async () => {
-    const { actor } = await createTenant("vat-buyer");
+    const { actor, organizationId } = await createTenant("vat-buyer");
     const other = await createTenant("vat-other");
     const order = await service.createOrder(actor, { tier: "pro", interval: "year" });
     const details = {
@@ -1072,6 +1074,22 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     const edited = { ...details, email: "other@example.test" };
     await service.requestCompanyInvoice(actor, { orderId: order.id, details: edited });
     await expect(service.getOrder(other.actor, order.id)).rejects.toThrow();
+    await prisma.member.create({
+      data: {
+        id: `vat-member-${stamp}`,
+        organizationId,
+        userId: other.actor.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    const ordinaryMember = { ...other.actor, spaceId: actor.spaceId };
+    await expect(service.getOrder(ordinaryMember, order.id)).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+    });
+    await expect(
+      service.requestCompanyInvoice(ordinaryMember, { orderId: order.id, details }),
+    ).rejects.toMatchObject({ kind: "FORBIDDEN" });
     expect(await service.getOrder(actor, order.id)).toMatchObject({
       companyInvoice: "requested",
       invoiceDetails: edited,
@@ -1263,6 +1281,112 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       warn.mockRestore();
       await jobs.close();
     }
+  });
+
+  it("keeps paid accounting records after deletion and erases only issued buyer details", async () => {
+    const removed = await createTenant("vat-deleted");
+    const active = await createTenant("vat-active");
+    const details = {
+      buyerName: "Synthetic Retention Buyer",
+      companyName: "",
+      taxId: "000000000000",
+      address: "Synthetic Retention Address",
+      phone: "0900000000",
+      email: "retention@example.test",
+    };
+    async function settleWithDetails(actor: Actor) {
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      await service.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await sendWebhook(order.code, order.amount);
+      return order;
+    }
+    const issued = await settleWithDetails(removed.actor);
+    const unissued = await settleWithDetails(removed.actor);
+    const live = await settleWithDetails(active.actor);
+    expect(await markInvoiceIssued(prisma, issued.code)).toBeDefined();
+    expect(await markInvoiceIssued(prisma, live.code)).toBeDefined();
+
+    const record = async (orderId: string) => {
+      const [row] = await prisma.$queryRaw<{ issuedAt: Date | null }[]>`
+        SELECT * FROM billing_accounting_records WHERE "orderId" = ${orderId}`;
+      return row!;
+    };
+    expect(await record(unissued.id)).toMatchObject({ ...details, companyName: null });
+    await prisma.organization.delete({ where: { id: removed.organizationId } });
+    await prisma.user.delete({ where: { id: removed.userId } });
+    expect(await prisma.billingOrder.findUnique({ where: { id: issued.id } })).toBeNull();
+    await expect(
+      prisma.billingOrder.update({
+        where: { id: live.id },
+        data: { orderCode: issued.code },
+      }),
+    ).rejects.toThrow();
+    expect(await record(issued.id)).toMatchObject({
+      orderCode: issued.code,
+      amountMinor: issued.amount,
+      ...details,
+      companyName: null,
+    });
+
+    const connection = await db.pool.connect();
+    try {
+      await connection.query("BEGIN");
+      const status = await connection.query<{ active: boolean }>(
+        "SELECT row_security_active('billing_accounting_records') AS active",
+      );
+      if (!status.rows[0]?.active) {
+        await connection.query("CREATE ROLE vnbot_vat_tenant NOLOGIN NOBYPASSRLS");
+        await connection.query("GRANT SELECT ON billing_accounting_records TO vnbot_vat_tenant");
+        await connection.query("SET LOCAL ROLE vnbot_vat_tenant");
+      }
+      const result = await connection.query(
+        'SELECT "orderCode" FROM billing_accounting_records WHERE "orderId" = $1',
+        [issued.id],
+      );
+      expect(result.rows).toEqual([]);
+    } finally {
+      await connection.query("ROLLBACK");
+      connection.release();
+    }
+
+    const key = "synthetic-expired-notice";
+    await prisma.$executeRaw`
+      INSERT INTO billing_accounting_notices (key, "orderId", subject, body, recipient)
+      VALUES (${key}, ${issued.id}, 'Example', ${details.address}, 'accounting@example.test')`;
+    const defaultDays = accountingInvoiceRetentionDays({});
+    expect(defaultDays).toBe(7);
+    const firstIssue = (await record(issued.id)).issuedAt!.getTime();
+    const cutoff = firstIssue + defaultDays * 86_400_000;
+    await pruneAccountingInvoiceDetails(prisma, defaultDays, new Date(cutoff - 1));
+    expect(await record(issued.id)).toMatchObject({ email: details.email, erasedAt: null });
+    await pruneAccountingInvoiceDetails(prisma, defaultDays, new Date(cutoff));
+    expect(await record(issued.id)).toMatchObject({
+      orderCode: issued.code,
+      amountMinor: issued.amount,
+      paidAt: expect.any(Date),
+      issuedAt: expect.any(Date),
+      erasedAt: expect.any(Date),
+      buyerName: null,
+      companyName: null,
+      taxId: null,
+      address: null,
+      phone: null,
+      email: null,
+    });
+    const [notice] = await prisma.$queryRaw<
+      { body: string | null; recipient: string | null }[]
+    >`SELECT body, recipient FROM billing_accounting_notices WHERE key = ${key}`;
+    expect(notice).toEqual({ body: null, recipient: null });
+    expect(await record(unissued.id)).toMatchObject({ email: details.email, erasedAt: null });
+
+    const customDays = accountingInvoiceRetentionDays({ BILLING_INVOICE_RETENTION_DAYS: "3" });
+    expect(customDays).toBe(3);
+    const liveCutoff = (await record(live.id)).issuedAt!.getTime() + customDays * 86_400_000;
+    await pruneAccountingInvoiceDetails(prisma, customDays, new Date(liveCutoff));
+    expect(await record(live.id)).toMatchObject({ email: null });
+    expect(await service.getOrder(active.actor, live.id)).toMatchObject({
+      invoiceDetails: details,
+    });
   });
 
   it("keeps a transfer with a wrong or missing recipient out of the order balance", async () => {

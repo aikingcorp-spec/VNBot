@@ -48,8 +48,8 @@ export async function saveInvoiceDetails(
 export function markInvoiceIssued(prisma: PrismaClient, orderCode: string) {
   return runAsSystem("mark a paid invoice issued", () =>
     prisma.$transaction(async (tx) => {
-      const [live] = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM billing_orders
+      const [live] = await tx.$queryRaw<{ id: string; organizationId: string }[]>`
+        SELECT id, "organizationId" FROM billing_orders
         WHERE "orderCode" = ${orderCode} AND status = 'paid'
         FOR UPDATE`;
       if (live) {
@@ -57,10 +57,10 @@ export function markInvoiceIssued(prisma: PrismaClient, orderCode: string) {
           UPDATE company_invoice_requests SET "issuedAt" = statement_timestamp()
           WHERE "orderId" = ${live.id} AND "issuedAt" IS NULL`;
       }
-      const [record] = await tx.$queryRaw<{ organizationId: string }[]>`
+      const [record] = await tx.$queryRaw<{ orderId: string }[]>`
         UPDATE billing_accounting_records SET "issuedAt" = COALESCE("issuedAt", statement_timestamp())
-        WHERE "orderCode" = ${orderCode} RETURNING "organizationId"`;
-      return record;
+        WHERE "orderCode" = ${orderCode} RETURNING "orderId"`;
+      return record && { organizationId: live?.organizationId };
     }),
   );
 }

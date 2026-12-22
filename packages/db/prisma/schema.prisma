@@ -1107,8 +1107,7 @@ model CompanyInvoiceRequest {
 model BillingAccountingRecord {
   notices          BillingAccountingNotice[]
   orderId          String    @id
-  organizationId   String
-  orderCode        String
+  orderCode        String    @unique
   tier             String
   interval         String
   amountMinor      Int
@@ -1129,7 +1128,6 @@ model BillingAccountingRecord {
   notifiedRevision Int?
   erasedAt         DateTime?
 
-  @@index([orderCode])
   @@index([issuedAt, paidAt])
   @@map("billing_accounting_records")
 }

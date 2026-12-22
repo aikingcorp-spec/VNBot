@@ -146,6 +146,7 @@ export function createJobReconciler(
     reconcileHomeStorage?: () => Promise<void>;
     reconcileIdleComputers?: () => Promise<void>;
     reconcilePhoneCallWakes?: () => Promise<void>;
+    reconcileInvoiceRetention?: () => Promise<void>;
     reconcileAccountingNotices?: () => Promise<void>;
     reconcileDeadJobs?: () => Promise<void>;
     /** Gives chat messages whose backup job was lost a new one. */
@@ -198,6 +199,7 @@ export function createJobReconciler(
     deps.reconcileHomeStorage,
     deps.reconcileIdleComputers,
     deps.reconcilePhoneCallWakes,
+    deps.reconcileInvoiceRetention,
     deps.reconcileAccountingNotices,
     deps.reconcileDeadJobs,
     deps.reconcileChatDelivery,

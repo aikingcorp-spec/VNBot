@@ -81,6 +81,7 @@ x-app-environment: &app-environment # Runtime
   # Account mail: the API sends sign-in and account messages, the worker the ones queued for later.
   EMAIL_PROVIDER:
   BILLING_ACCOUNTING_EMAIL:
+  BILLING_INVOICE_RETENTION_DAYS:
   EMAIL_API_KEY:
   SMTP_URL:
   EMAIL_FALLBACK_RESEND_API_KEY:

@@ -66,7 +66,7 @@ export const companyInvoiceIssued: AdminCommand = {
           const order = await markInvoiceIssued(context.prisma, code);
           if (!order)
             throw new AdminCommandError("Không tìm thấy đơn đã thanh toán có yêu cầu hóa đơn.");
-          await publishAdminBillingChange(context, order.organizationId);
+          if (order.organizationId) await publishAdminBillingChange(context, order.organizationId);
           return { text: "Đã ghi nhận xuất hóa đơn.", json: { ok: true } };
         },
 };

@@ -26,7 +26,9 @@ import {
 import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  accountingInvoiceRetentionDays,
   chatHistoryRetentionDays,
+  createAccountingInvoicePruner,
   createChatHistoryPruner,
   createRetentionPruner,
   createSecurityEventPruner,
@@ -543,12 +545,17 @@ export function createRunReconciler(
   const { prisma, jobs, cloudAgent, paymentWallet, mediaGeneration } = deps;
   const { messagingDelivery, teamChat } = chat;
   const chatHistoryDays = chatHistoryRetentionDays();
+  const reconcileInvoiceRetention = createAccountingInvoicePruner(
+    prisma,
+    accountingInvoiceRetentionDays(),
+  );
   return createJobReconciler({
     prisma,
     jobs,
     events: deps.events,
     notifications: deps.notifications,
     ...workerOnly,
+    reconcileInvoiceRetention,
     reconcilePhoneCallWakes: deps.phoneCalls
       ? createPhoneCallWakeReconciler(prisma, jobs)
       : undefined,
