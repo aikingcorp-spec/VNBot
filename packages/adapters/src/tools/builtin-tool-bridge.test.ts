@@ -56,6 +56,7 @@ describe("built-in tool bridge", () => {
       "shell",
       "skill_read",
       "stop_subagent",
+      "task_catalog",
       "update_bot",
       "update_preferences",
       "use_tool",
