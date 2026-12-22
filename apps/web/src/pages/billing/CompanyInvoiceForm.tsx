@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BillingOrder, InvoiceDetails } from "@rakazo/contracts";
 import { InvoiceDetailsSchema } from "@rakazo/contracts";
-import { Button, Input, Label } from "@rakazo/ui-web";
+import { Button, FieldError, Input, Label } from "@rakazo/ui-web";
 import { useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 
@@ -119,9 +119,7 @@ export function CompanyInvoiceForm({ order }: { order: BillingOrder }) {
                 </p>
               )}
               {!issued && errors[name] && (
-                <p id={`${id}-error`} role="alert" className="text-destructive">
-                  {errors[name]}
-                </p>
+                <FieldError id={`${id}-error`}>{errors[name]}</FieldError>
               )}
             </div>
           );
