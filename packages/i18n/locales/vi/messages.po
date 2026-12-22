@@ -9247,7 +9247,7 @@ msgstr "Bật {0}"
 
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Enable computer access in Computer settings."
-msgstr "Hãy bật quyền dùng máy tính trong cài đặt Máy tính."
+msgstr "Hãy bật quyền dùng máy tính trong cài đặt Máy tính và điện thoại."
 
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 msgid "Enable remote access and keep this computer online to invite Space members."
