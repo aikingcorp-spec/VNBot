@@ -1150,7 +1150,7 @@ test("VAT invoice details are optional and remain available after payment", asyn
     ["Địa chỉ", details.address],
     ["Số điện thoại", details.phone],
     ["Email", details.email],
-  ]) {
+  ] as const) {
     await page.getByLabel(label, { exact: true }).fill(value);
   }
   await page.getByRole("button", { name: "Lưu thông tin hóa đơn" }).click();
