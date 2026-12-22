@@ -273,7 +273,10 @@ async function provisionComputerAttempt(
         data: {
           updatedAt: new Date(),
           runningSince,
-          ...(!existing.maintenanceId && { lastInteractionAt: new Date() }),
+          ...(!existing.maintenanceId &&
+            sandboxKindCapabilities(existing.kind).tracksHomeBackup && {
+              lastInteractionAt: new Date(),
+            }),
         },
       });
       if (retained.count !== 1) throw busy("running_claim_lost");
@@ -679,9 +682,9 @@ async function provisionComputerAttempt(
           kind: ref.kind,
           ownConnection: ref.ownConnection === true,
           restorePending: false,
-          ...(!existing.maintenanceId && { lastInteractionAt: new Date() }),
           ...(sandboxKindCapabilities(ref.kind).tracksHomeBackup && {
             homeBackupPendingAt: runningSince,
+            ...(!existing.maintenanceId && { lastInteractionAt: runningSince }),
           }),
           runningSince,
           ...sizing,
