@@ -746,7 +746,8 @@ describe("createDeadJobPruner", () => {
     vi.spyOn(Date, "now").mockImplementation(() => now);
     const query = vi
       .fn()
-      // No abandoned seat updates or last attempts.
+      // No abandoned seat updates, last attempts, or exhausted machine cleanups.
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({
@@ -768,13 +769,15 @@ describe("createDeadJobPruner", () => {
     await prune();
 
     // The second pass, within the hour, only looks for abandoned jobs.
-    expect(query).toHaveBeenCalledTimes(6);
-    const [sql, params] = query.mock.calls[2]!;
+    expect(query).toHaveBeenCalledTimes(7);
+    expect(query.mock.calls[2]?.[1]).toEqual(["computer.machine-cleanup", 1_000]);
+    const [sql, params] = query.mock.calls[3]!;
     expect(params).toEqual([
       DEAD_JOB_RETENTION_DAYS,
       1_000,
       "billing.sync-seats",
       "billing.sync-seats:",
+      "computer.machine-cleanup",
     ]);
     // Only exhausted, unlocked rows, rechecked by the delete itself, and never retry notices.
     expect(sql).toContain("dead.attempts >= dead.max_attempts and dead.locked_at is null");
@@ -790,7 +793,7 @@ describe("createDeadJobPruner", () => {
 
     now += 60 * 60 * 1000;
     await prune();
-    expect(query).toHaveBeenCalledTimes(9);
+    expect(query).toHaveBeenCalledTimes(11);
     expect(sink.events.filter((event) => event.message === "jobs.dead_pruned")).toHaveLength(1);
   });
 });
@@ -803,8 +806,8 @@ describe("createDeadJobPruner when the abandoned-attempt scan fails", () => {
       .mockRejectedValueOnce(new Error("connection reset"))
       .mockResolvedValue({ rows: [] });
     await createDeadJobPruner({ query } as never)();
-    expect(query).toHaveBeenCalledTimes(3);
-    expect(String(query.mock.calls[2]![0])).toContain("delete from graphile_worker._private_jobs");
+    expect(query).toHaveBeenCalledTimes(4);
+    expect(String(query.mock.calls[3]![0])).toContain("delete from graphile_worker._private_jobs");
   });
 });
 
