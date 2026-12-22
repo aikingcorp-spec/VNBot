@@ -56,9 +56,15 @@ async function hasSavedRevision(home: AgentHomeStore, homeKey: string, revision:
   return directory?.isDirectory() === true;
 }
 
-function idleDuration() {
+function idleDuration(jobs: JobPublisher) {
   const hosted = process.env.VNBOT_HOSTED_ACCOUNT_SERVICES?.trim();
-  if (!hosted || !/^1+$/.test(hosted) || process.env.RAKAZO_DESKTOP_STACK_TOKEN) return undefined;
+  if (
+    !jobs.durableTransactions ||
+    !hosted ||
+    !/^1+$/.test(hosted) ||
+    process.env.RAKAZO_DESKTOP_STACK_TOKEN
+  )
+    return undefined;
   const days = prepaidConfig()?.trial.idleMachineDays;
   return days === undefined ? undefined : days * DAY_MS;
 }
@@ -94,7 +100,7 @@ function candidate(): Prisma.ComputerWhereInput {
 }
 
 export async function scheduleIdleTrialComputer(deps: ScheduleDeps, id: string): Promise<void> {
-  const idleMs = idleDuration();
+  const idleMs = idleDuration(deps.jobs);
   if (!idleMs) return;
   await runAsSystem("schedule cleanup of an idle trial computer", async () => {
     const computer = await deps.prisma.computer.findFirst({
@@ -113,7 +119,7 @@ export async function scheduleIdleTrialComputer(deps: ScheduleDeps, id: string):
 export function createIdleTrialComputerSweeper(deps: ScheduleDeps): () => Promise<void> {
   let nextSweep = 0;
   return async () => {
-    const idleMs = idleDuration();
+    const idleMs = idleDuration(deps.jobs);
     const now = Date.now();
     if (!idleMs || now < nextSweep) return;
     nextSweep = now + SWEEP_MS;
@@ -142,7 +148,7 @@ export function createIdleTrialComputerSweeper(deps: ScheduleDeps): () => Promis
 }
 
 export async function cleanUpIdleTrialComputer(deps: CleanupDeps, id: string): Promise<void> {
-  const idleMs = idleDuration();
+  const idleMs = idleDuration(deps.jobs);
   const { sandbox } = deps;
   if (!idleMs || !sandbox.deleteMachine || !sandbox.isStopped) return;
   await runAsSystem("detach a backed-up idle trial computer", async () => {

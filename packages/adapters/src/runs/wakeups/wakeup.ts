@@ -56,6 +56,7 @@ async function isInteractiveRun(prisma: RunLookup, runId: string): Promise<boole
 // (Prisma + publisher + runner) triples the connection footprint against Postgres'
 // max_connections for no benefit, since they never need isolation from each other.
 export class GraphileJobPublisher implements JobPublisher, JobQueueOrder {
+  readonly durableTransactions = true;
   private utils: Promise<WorkerUtils> | undefined;
   private closed = false;
 

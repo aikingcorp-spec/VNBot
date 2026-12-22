@@ -481,6 +481,8 @@ export interface JobTransaction {
 }
 
 export interface JobPublisher {
+  /** True when transactional jobs are committed with the write and survive process loss. */
+  readonly durableTransactions?: boolean;
   enqueue(job: BackgroundJob): Promise<void>;
   /** Adds the job, or replaces the one with its key, as part of the caller's transaction. */
   enqueueIn(tx: JobTransaction, job: BackgroundJob): Promise<void>;

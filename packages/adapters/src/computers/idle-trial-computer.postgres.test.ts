@@ -12,6 +12,7 @@ import type { Prisma, ThreadEvents } from "@rakazo/db";
 import { asSystem, createDb, provisionMessagingIdentity, runAsTenant } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { emulatedInstabox } from "../providers/computer/instabox/instabox-sandbox.test-support.js";
+import { InMemoryJobQueue } from "../runs/wakeups/in-memory-job-queue.js";
 import { GraphileJobPublisher, migrateJobQueue } from "../runs/wakeups/wakeup.js";
 import { LocalAgentHomeStore } from "../storage/home.js";
 import { provisionComputer } from "./computer-lifecycle.js";
@@ -326,6 +327,17 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
   it("keeps a machine on the desktop stack even when hosted account services are configured", async () => {
     vi.stubEnv("RAKAZO_DESKTOP_STACK_TOKEN", "1");
     await assertKept();
+  });
+
+  it("does not detach a machine when the job queue cannot persist the deletion intent", async () => {
+    const memory = new InMemoryJobQueue();
+    try {
+      await cleanUpIdleTrialComputer({ ...deps(), jobs: memory }, computerId);
+      expect((await row()).providerRef).toBe(oldRef);
+      expect(emulator.computers.has(oldRef)).toBe(true);
+    } finally {
+      await memory.close();
+    }
   });
 
   it("keeps a machine if a start resumes it during the provider check", async () => {
