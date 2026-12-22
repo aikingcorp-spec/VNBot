@@ -80,7 +80,6 @@ const PrepaidConfigSchema = z.object({
     referralDays: positive,
     referralLimit: positive.optional(),
     referralComputerAllowanceCents: positive.optional(),
-    referralComputerHours: positive.optional(),
   }),
   standard: paid,
   pro: paid,
