@@ -105,4 +105,50 @@ describe("createAgentImportServices mcpCredentialValues", () => {
     );
     expect(sandboxWriteFile).not.toHaveBeenCalled();
   });
+
+  it("writeWorkspaceFiles waits out an idle cleanup that is saving the home", async () => {
+    const homeWriteFile = vi.fn().mockResolvedValue(undefined);
+    const computer = {
+      id: "comp-1",
+      homeKey: "team-home",
+      scope: "team",
+      state: "suspended",
+      providerRef: "machine-1",
+      maintenanceId: "idle-trial:claim",
+    };
+    const findUnique = vi
+      .fn()
+      .mockResolvedValueOnce({ maintenanceId: computer.maintenanceId })
+      .mockImplementationOnce(async () => {
+        expect(homeWriteFile).not.toHaveBeenCalled();
+        return { maintenanceId: null };
+      });
+    const services = createAgentImportServices({
+      deps: {
+        prisma: { computer: { findUnique } },
+        home: { writeFile: homeWriteFile },
+        sandbox: {},
+      } as unknown as Parameters<typeof createAgentImportServices>[0]["deps"],
+      repos: {
+        getBot: vi.fn().mockResolvedValue({ id: "bot-42", computer }),
+      } as unknown as Parameters<typeof createAgentImportServices>[0]["repos"],
+      codexCatalog: {} as Parameters<typeof createAgentImportServices>[0]["codexCatalog"],
+      verifyModelConnection: vi.fn(),
+      botModelValidation: vi.fn(),
+      prepareMcpServer: vi.fn(),
+      insertMcpServer: vi.fn(),
+      announceRoutine: {} as Parameters<typeof createAgentImportServices>[0]["announceRoutine"],
+    });
+    const actor: Actor = {
+      userId: "user-1",
+      spaceId: "space-1",
+      email: "user@example.test",
+      isDeploymentOwner: false,
+    };
+
+    await services.writeWorkspaceFiles?.(actor, "bot-42", [{ path: "notes.md", content: "kept" }]);
+
+    expect(findUnique).toHaveBeenCalledTimes(2);
+    expect(homeWriteFile).toHaveBeenCalledOnce();
+  });
 });

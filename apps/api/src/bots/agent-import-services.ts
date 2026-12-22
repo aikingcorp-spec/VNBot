@@ -4,6 +4,7 @@ import {
   providerCatalogCache,
   teamBotWorkspaceDirectory,
   validateBotModelChange,
+  waitForIdleTrialCleanup,
   wakeableComputerRef,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
@@ -156,6 +157,7 @@ export function createAgentImportServices({
     writeWorkspaceFiles: async (actor, botId, files) => {
       const bot = await repos.getBot(actor, botId);
       if (!bot.computer) throw new IsolationError();
+      await waitForIdleTrialCleanup(deps.prisma, bot.computer);
       const computerMode = parseComputerMode(bot.computer.scope);
       const ctx = computerContext(actor, bot.id, "import");
       const runningRef =
