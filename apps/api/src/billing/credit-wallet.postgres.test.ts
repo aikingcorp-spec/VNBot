@@ -346,6 +346,11 @@ dbTests("gifted and bought computer credits", () => {
   const inviteCode = async (inviter: { actor: Actor }) =>
     new URL((await service.status(inviter.actor)).friendInvites!.url!).searchParams.get("ref")!;
 
+  const refund = (id: string, amount: number) =>
+    billingRefundRecordCommand.parse([id, String(amount)], { reason: "Synthetic" })!({
+      prisma,
+    } as AdminContext);
+
   const buy = async ({ actor }: { actor: Actor }, tier: "standard" | "pro") => {
     const order = await service.createOrder(actor, { tier, interval: "month" });
     await pay(order.code, order.amount);
@@ -424,10 +429,6 @@ dbTests("gifted and bought computer credits", () => {
     await pay(topUp.code, topUp.amount);
     expect(await balance(friend.id)).toMatchObject({ gift: 7, bought: 50 });
 
-    const refund = (orderId: string, amount: number) =>
-      billingRefundRecordCommand.parse([orderId, String(amount)], { reason: "Synthetic" })!({
-        prisma,
-      } as AdminContext);
     await refund(plan.id, 1_000);
     expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
     await refund(plan.id, plan.amount - 1_000);
@@ -467,7 +468,7 @@ dbTests("gifted and bought computer credits", () => {
         organizationId: id,
         save: true,
         now,
-        plan: { since, limitMicros: 200 * CREDIT },
+        plan: { since, endsAt: at(365 * DAY), limitMicros: 200 * CREDIT },
         usage,
       });
     const slow = check(START, new Date(+renewed - 1), async () => {
@@ -512,8 +513,102 @@ dbTests("gifted and bought computer credits", () => {
       { timeout: 20_000 },
     );
     expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
-    await buy(friend, "standard");
+    // Worth the first plan, and gone with the first plan's money only.
+    const upgrade = await buy(friend, "pro");
+    expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
+    await refund(upgrade.id, upgrade.amount);
     expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
     expect(await balance(friend.id)).toMatchObject({ gift: 7 });
   }, 30_000);
+
+  it("asks again for money returned before a top-up was paid", async () => {
+    const { id, actor } = await tenant("standard");
+    const order = await service.createTopUpOrder(actor, 100);
+    await pay(order.code, 32_000, 51);
+    const payments = () =>
+      prisma.billingPayment.findMany({
+        where: { orderId: order.id },
+        orderBy: { amountMinor: "asc" },
+      });
+    await refund((await payments())[0]!.id, 32_000);
+    expect(await pay(order.code, 400, 52)).toMatchObject({ outcome: "underpaid" });
+    expect(await balance(id)).toMatchObject({ bought: 0 });
+    expect(await pay(order.code, 32_000, 53)).toMatchObject({ outcome: "credits", credits: 100 });
+    // One instalment back is not the whole order.
+    await refund((await payments())[0]!.id, 400);
+    expect(await balance(id)).toMatchObject({ bought: 100 });
+    const last = (await payments()).find((payment) => payment.outcome === "applied")!;
+    await refund(last.id, 32_000);
+    expect(await balance(id)).toMatchObject({ bought: 0 });
+  });
+
+  it("never charges the next plan for a computer that stopped late after the last one", async () => {
+    const { id, actor } = await tenant("standard");
+    await grant(id, "bought", 100);
+    await balance(id, true);
+    const end = 31 * 24;
+    await ran(id, end - 12, end + 1); // 204 before the plan ended, 221 with the hour after it
+    vi.setSystemTime(at((end + 48) * HOUR));
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await pay(order.code, order.amount);
+    expect(await balance(id, true)).toEqual({ plan: 200, gift: 0, bought: 96 });
+  });
+
+  it("takes no credits for time a computer turns out not to have run", async () => {
+    const { id } = await tenant("standard");
+    await grant(id, "bought", 100);
+    await balance(id, true);
+    const run = await prisma.computerRun.create({
+      data: {
+        computerId: `wallet-${stamp}-${randomUUID()}`,
+        spaceId: id,
+        userId: id,
+        kind: "instabox",
+        size: "small",
+        startedAt: START,
+        lastSeenAt: at(12 * HOUR),
+      },
+    });
+    vi.setSystemTime(at(14 * HOUR));
+    // Shown as if it still ran, but not taken yet.
+    expect(await balance(id, true)).toMatchObject({ plan: 0 });
+    await prisma.computerRun.update({
+      where: { id: run.id },
+      data: { endedAt: at(12 * HOUR), endReason: "gone" },
+    });
+    expect(await balance(id, true)).toEqual({ plan: 0, gift: 0, bought: 96 });
+  });
+
+  it("counts a rewarded trial friend whose organization was deleted", async () => {
+    const inviter = await tenant("standard");
+    const code = await inviteCode(inviter);
+    await prisma.phoneTrialGrant.create({
+      data: {
+        phoneNumber: `+849${Date.now()}`,
+        userId: `deleted-${stamp}`,
+        organizationId: `deleted-${stamp}`,
+        rewardedInviterId: inviter.id,
+      },
+    });
+    for (let i = 0; i < 3; i += 1) {
+      const friend = await tenant();
+      await service.claimReferral(friend.actor, code);
+      await buy(friend, "standard");
+    }
+    expect(await balance(inviter.id)).toMatchObject({ gift: 80 });
+    await prisma.phoneTrialGrant.deleteMany({ where: { rewardedInviterId: inviter.id } });
+  });
+
+  it("withdraws the inviter's gift for a refunded friend who deleted the organization", async () => {
+    const inviter = await tenant("standard");
+    const friend = await tenant();
+    await service.claimReferral(friend.actor, await inviteCode(inviter));
+    const order = await buy(friend, "standard");
+    const payment = await prisma.billingPayment.findFirstOrThrow({ where: { orderId: order.id } });
+    await prisma.organization.delete({ where: { id: friend.id } });
+    await refund(payment.id, 1_000);
+    expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
+    await refund(payment.id, order.amount - 1_000);
+    expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
+  });
 });

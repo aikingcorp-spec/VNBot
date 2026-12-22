@@ -64,6 +64,8 @@ export async function rewardedFriends(
       WHERE "referrerOrganizationId" = ${inviterId}
         AND ("rewardedAt" IS NOT NULL OR "purchaseRewardedAt" IS NOT NULL)
       UNION
+      SELECT "organizationId" FROM phone_trial_grants WHERE "rewardedInviterId" = ${inviterId}
+      UNION
       SELECT split_part(source, ':', 2) FROM computer_credit_lots
       WHERE "organizationId" = ${inviterId}
         AND (source LIKE 'friend-trial:%' OR source LIKE 'friend-plan:%')
@@ -89,8 +91,9 @@ export async function giftFriendTrial(
 /**
  * Settles an invite with the friend's first plan payment: the friend gets a welcome gift, and the
  * inviter is brought up to what a friend on that plan is worth in all. Part of the payment's
- * transaction, but a failure here never costs the payment: the invite stays open, and the next
- * plan payment settles it. Returns the inviter when it was given credits.
+ * transaction, but a failure here never costs the payment: the first plan stays
+ * recorded, and the next plan payment settles the invite by it. Returns the inviter when it was
+ * given credits.
  */
 export async function rewardFriendPlan(
   tx: Prisma.TransactionClient,
@@ -98,15 +101,26 @@ export async function rewardFriendPlan(
 ): Promise<string | undefined> {
   const terms = referralCreditTerms();
   if (!terms) return undefined;
-  const { organizationId, orderId, now } = input;
+  const { organizationId, now } = input;
   await tx.$executeRaw`SAVEPOINT friend_plan_reward`;
   try {
+    await tx.referral.updateMany({
+      where: { organizationId, purchaseOrderId: null, purchaseRewardedAt: null },
+      data: { purchaseOrderId: input.orderId },
+    });
+    // A later failure returns here and keeps the recorded plan.
+    await tx.$executeRaw`SAVEPOINT friend_plan_reward`;
     const [referral] = await tx.referral.updateManyAndReturn({
       where: { organizationId, purchaseRewardedAt: null },
-      data: { purchaseRewardedAt: now, purchaseOrderId: orderId },
-      select: { referrerOrganizationId: true, outcome: true },
+      data: { purchaseRewardedAt: now },
+      select: { referrerOrganizationId: true, outcome: true, purchaseOrderId: true },
     });
     if (!referral) return undefined;
+    const orderId = referral.purchaseOrderId ?? input.orderId;
+    const first =
+      orderId === input.orderId
+        ? input
+        : await tx.billingOrder.findUnique({ where: { id: orderId }, select: { tier: true } });
     await gift(tx, terms, {
       organizationId,
       credits: terms.friend ?? 0,
@@ -119,7 +133,7 @@ export async function rewardFriendPlan(
     await lockReferrer(tx, inviterId);
     if (!counted && (await rewardedFriends(tx, inviterId, organizationId)) >= terms.limit)
       return undefined;
-    const worth = input.tier === "standard" ? terms.standard : terms.pro;
+    const worth = (first ?? input).tier === "standard" ? terms.standard : terms.pro;
     const credits = worth - (counted ? terms.trial : 0);
     await gift(tx, terms, {
       organizationId: inviterId,
@@ -131,7 +145,7 @@ export async function rewardFriendPlan(
     return credits > 0 ? inviterId : undefined;
   } catch (error) {
     await tx.$executeRaw`ROLLBACK TO SAVEPOINT friend_plan_reward`;
-    getLogger().error("referral plan reward failed", error, { "billing.order_id": orderId });
+    getLogger().error("referral plan reward failed", error, { "billing.order_id": input.orderId });
     return undefined;
   }
 }

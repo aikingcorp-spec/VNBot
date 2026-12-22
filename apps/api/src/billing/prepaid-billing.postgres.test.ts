@@ -1762,6 +1762,24 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       await t.jobs.close();
     });
 
+    it("queues waiting mail again after its job gave up", async () => {
+      const t = await paidOrder("vat-requeue");
+      const key = await t.queue();
+      const jobs = () =>
+        db.pool.query("SELECT 1 FROM graphile_worker._private_jobs WHERE key = $1", [key]);
+      await db.pool.query("DELETE FROM graphile_worker._private_jobs WHERE key = $1", [key]);
+      await t.notices.reconcile();
+      expect((await jobs()).rows).toHaveLength(1);
+      await vi.waitFor(async () => {
+        const [left] = await prisma.$queryRaw<{ count: number }[]>`
+          SELECT count(*)::int AS count FROM billing_accounting_notices
+          WHERE body IS NOT NULL AND key <> ${key}`;
+        expect(left?.count).toBe(0);
+      });
+      await t.notices.deliver({ key });
+      await t.jobs.close();
+    });
+
     it("writes the daily lists a stopped worker missed, once each", async () => {
       const t = await paidOrder("vat-days");
       const at = (date: string) => new Date(`${date}Z`);
@@ -1775,12 +1793,14 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         await t.notices.summary(at("2098-05-01T02:00:00"));
         // Down from before 08:00 on the 2nd until 00:01 Vietnam time on the 4th.
         await t.notices.summary(at("2098-05-03T17:01:00"));
-        expect(await listed()).toEqual(["05-01", "05-02", "05-03"]);
+        // The first list ever also covers the days since the first paid order, a week at most.
+        expect((await listed()).slice(-4)).toEqual(["04-30", "05-01", "05-02", "05-03"]);
+        expect(await listed()).toHaveLength(9);
         await t.notices.summary(at("2098-05-04T01:00:00"));
         await t.notices.summary(at("2098-05-04T09:00:00"));
-        expect(await listed()).toEqual(["05-01", "05-02", "05-03", "05-04"]);
+        expect((await listed()).slice(9)).toEqual(["05-04"]);
         await t.notices.summary(at("2098-06-20T09:00:00"));
-        expect((await listed()).slice(4)).toHaveLength(7);
+        expect((await listed()).slice(10)).toHaveLength(7);
       } finally {
         await prisma.$executeRaw`
           DELETE FROM billing_accounting_notices WHERE key LIKE 'billing-accounting:daily:2098-%'`;
