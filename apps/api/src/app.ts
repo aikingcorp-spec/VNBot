@@ -459,10 +459,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
-  const accountingNotices = createAccountingNotices(
-    { prisma, jobs, email: email === localEmailEmulator ? undefined : email },
-    env.billingAccountingEmail,
-  );
+  const outbox = { prisma, jobs, email: email === localEmailEmulator ? undefined : email };
+  const accountingNotices = createAccountingNotices(outbox, env.billingAccountingEmail);
   const billing = billingProvider
     ? createBillingService({
         prisma,
