@@ -147,6 +147,8 @@ test("a covered run error is not remembered until it is presented", async ({ pag
   await page.reload();
   await expect(page.getByTestId("shell-root")).toHaveAttribute("data-ready", "true");
   await expect(error).toBeHidden();
+  // The reload's account request can still be in flight here.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("an operator usage cap explains the pause without offering a billing upgrade", async ({
