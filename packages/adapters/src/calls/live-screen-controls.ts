@@ -62,11 +62,19 @@ export function spokenLabel(text: string) {
     .replace(/(\p{L}), +(?=\p{L})/gu, "$1 ");
 }
 
+// Someone nearby can say a control's name too, so these always ask on screen.
+const SENSITIVE_CONTROL =
+  /(?:^|[^\p{L}\p{N}])(?:send|buy|purchase|pay|checkout|order|transfer|confirm|delete|remove|erase|share|publish|post|submit|password|passcode|pin|gửi|mua|đặt hàng|thanh toán|chuyển khoản|chuyển tiền|xác nhận|xóa|xoá|chia sẻ|đăng bài|đăng tin|mật khẩu)(?![\p{L}\p{N}])/iu;
+
+export function needsConfirmation(label: string) {
+  return SENSITIVE_CONTROL.test(label);
+}
+
 export function requestedControl(requestText: string, rows: ReturnType<typeof controlRows>) {
   const spoken = spokenLabel(requestText);
   const matches = rows.filter(({ label, role }) => {
     const name = label && spokenLabel(label);
-    if (!name?.trim()) return false;
+    if (!name?.trim() || needsConfirmation(name)) return false;
     return (
       spoken === `click ${name}` ||
       spoken === `click the ${name} ${role.toLowerCase()}` ||
@@ -97,7 +105,13 @@ export function requestedFill(text: string, rows: ReturnType<typeof controlRows>
   const name = spokenLabel(parts[1]!);
   const matches = rows.filter((row) => row.label && spokenLabel(row.label) === name);
   const field = matches[0];
-  if (matches.length !== 1 || field?.role !== "TextField" || !field.label) return;
+  if (
+    matches.length !== 1 ||
+    field?.role !== "TextField" ||
+    !field.label ||
+    needsConfirmation(field.label)
+  )
+    return;
   return liveFill.safeParse({ kind: "fill", label: field.label, value: parts[0]!.trim() }).data;
 }
 
