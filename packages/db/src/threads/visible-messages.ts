@@ -5,7 +5,7 @@ import {
   isPeerReplyBlock,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "../database/client.js";
-import { storedMessageBlocks } from "./message-blocks.js";
+import { readMessageBlocks, storedMessageBlocks } from "./message-blocks.js";
 
 export async function withoutPeerRunMessages<
   T extends {
@@ -65,6 +65,7 @@ export async function hasVisibleMessageAfter(
       take,
     });
     if ((await withoutPeerRunMessages(tx, rows)).length) return true;
+    if (rows.some((row) => !readMessageBlocks(row).intact)) return true;
     if (rows.length < take) return false;
     cursor = rows[rows.length - 1]!.seq;
   }
