@@ -221,10 +221,10 @@ function AccountMeetings() {
                 key={meeting.id}
                 title={meetingPlatformLabel(meeting.platform)}
                 detail={
-                  canRead
-                    ? time
-                    : meeting.error
-                      ? meetingSessionError(meeting.error)
+                  meeting.error
+                    ? meetingSessionError(meeting.error)
+                    : canRead
+                      ? time
                       : meetingStatusLabel(meeting.status)
                 }
                 value={canRead ? undefined : time}

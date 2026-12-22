@@ -5,10 +5,10 @@ type Session = Awaited<ReturnType<PrismaClient["meetingSession"]["findUniqueOrTh
 type ObservationAction = "leave" | "transcript";
 
 export const meetingErrors = {
-  admission: "The bot wasn’t admitted to the meeting.",
-  capture: "The bot didn’t receive permission to capture the meeting.",
-  transcript: "The meeting transcript couldn’t be created.",
-  join: "The bot couldn’t join the meeting.",
+  admission: "meeting_admission_failed",
+  capture: "meeting_capture_failed",
+  transcript: "meeting_transcript_failed",
+  join: "meeting_join_failed",
 };
 
 export function nextObservation(
