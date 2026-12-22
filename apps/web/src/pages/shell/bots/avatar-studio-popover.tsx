@@ -140,11 +140,6 @@ export function AvatarStudioPopover({
     setDialogOpen(next);
   }
 
-  function generatePortrait() {
-    setOpen(false);
-    onGenerate?.();
-  }
-
   function restoreDefaultAvatar() {
     upload.cancel();
     const next = defaultVnbotAvatarValue(value);
