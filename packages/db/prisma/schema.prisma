@@ -2990,6 +2990,7 @@ model Computer {
   size                    String                   @default("standard")
   runningSize             String?
   runningSizeSince        DateTime?
+  runningSizeConfirmed    Boolean                    @default(true)
   diskUsedBytes           BigInt?
   diskFreeBytes           BigInt?
   /// How full the disk was when the user hid its warning; the warning returns once it is fuller.

@@ -686,6 +686,15 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     }
   }
 
+  async readComputerSize(computer: ComputerRef, context: AdapterContext) {
+    const { sandbox } = await this.client.get(
+      { sandboxId: this.id(computer) },
+      { signal: context.signal },
+    );
+    if (!RUNNABLE_STATES.has(sandbox.state)) return undefined;
+    return boatComputerSize(sandbox.type, computer.trial ? computer.startSize : undefined);
+  }
+
   /**
    * Boat saves the disk before it archives, and refuses the stop while that save keeps failing,
    * leaving the sandbox running. With `discardUnsaved` such a stop is forced, which keeps Boat's

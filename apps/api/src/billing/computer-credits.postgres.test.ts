@@ -32,17 +32,23 @@ class SizedSandbox extends FakeSandboxProvider {
   readonly refused = new Set<ComputerSize>();
   own = false;
   ignoreRequestedSize = false;
+  reportSizeOnProvision = true;
+  metered = true;
 
   override describe() {
     return { ...super.describe(), id: "instabox" };
   }
 
   billsWhileRunning() {
-    return true;
+    return this.metered;
   }
 
   async ownConnection() {
     return this.own;
+  }
+
+  async readComputerSize(ref: { id: string }) {
+    return this.machines.get(ref.id);
   }
 
   override async provision(
@@ -58,7 +64,12 @@ class SizedSandbox extends FakeSandboxProvider {
     const ref = await super.provision(request, context);
     const size = wanted ?? current ?? "standard";
     this.machines.set(ref.id, size);
-    return { ...ref, kind: "instabox", size, ownConnection: this.own };
+    return {
+      ...ref,
+      kind: "instabox",
+      ownConnection: this.own,
+      ...(this.reportSizeOnProvision && { size }),
+    };
   }
 
   /** The provider pausing a machine the app still records as running. */
@@ -440,6 +451,86 @@ dbTests("computer credits and power levels on prepaid plans", () => {
         split ? [{ size: "small" }, { size: "large" }] : [{ size: initial }],
       );
       if (split) expect((await t.credits())?.left).toBe(4000 - 10 - 40);
+    },
+  );
+
+  it("checks again after a start that did not report its size", async () => {
+    const t = await tenant("pro");
+    await t.choose("large");
+    t.sandbox.ignoreRequestedSize = true;
+    t.sandbox.reportSizeOnProvision = false;
+    const readSize = vi.spyOn(t.sandbox, "readComputerSize").mockResolvedValueOnce(undefined);
+    await expect(t.start()).resolves.toMatchObject({ size: "standard" });
+    expect(readSize).toHaveBeenCalledTimes(2);
+    advance(HOUR);
+    expect((await t.credits())?.left).toBe(4000 - 20);
+  });
+
+  it.each([
+    ["small", 10],
+    ["large", 40],
+  ] as const)(
+    "meters the requested %s while unknown and corrects the same interval on a live status read",
+    async (requested, credits) => {
+      const t = await tenant("pro");
+      await t.choose(requested);
+      t.sandbox.ignoreRequestedSize = true;
+      t.sandbox.reportSizeOnProvision = false;
+      const readSize = vi
+        .spyOn(t.sandbox, "readComputerSize")
+        .mockRejectedValueOnce(new Error("status unavailable"))
+        .mockResolvedValue(undefined);
+      await t.start();
+      advance(HOUR);
+      expect((await t.credits())?.left).toBe(4000 - credits);
+      expect(await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).toMatchObject({
+        runningSize: requested,
+        runningSizeConfirmed: false,
+      });
+      expect(readSize).toHaveBeenCalledTimes(2);
+      readSize.mockRestore();
+      await expect(t.start()).resolves.toMatchObject({ size: "standard" });
+      expect((await t.credits())?.left).toBe(4000 - 20);
+      expect(await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).toMatchObject({
+        runningSize: "standard",
+        runningSizeConfirmed: true,
+      });
+      expect(await t.runs()).toEqual([{ size: "standard" }]);
+    },
+  );
+
+  it("splits the interval when a live status read confirms a different size", async () => {
+    const t = await tenant("pro");
+    await t.choose("small");
+    await t.start();
+    advance(HOUR);
+    await t.start();
+    t.sandbox.machines.set(`fake-${t.id}`, "large");
+    await expect(t.start()).resolves.toMatchObject({ size: "large" });
+    advance(HOUR);
+    expect((await t.credits())?.left).toBe(4000 - 10 - 40);
+    expect(await t.runs()).toEqual([{ size: "small" }, { size: "large" }]);
+  });
+
+  it.each(["no credits", "non-prepaid", "own account", "unmetered"] as const)(
+    "keeps the legacy size fallback for %s",
+    async (mode) => {
+      if (mode === "no credits") await configure({});
+      const t = await tenant("pro");
+      if (mode === "non-prepaid") {
+        await prisma.billingAccount.update({
+          where: { organizationId: t.id },
+          data: { prepaid: false },
+        });
+      }
+      t.sandbox.own = mode === "own account";
+      t.sandbox.metered = mode !== "unmetered";
+      t.sandbox.reportSizeOnProvision = false;
+      const readSize = vi.spyOn(t.sandbox, "readComputerSize");
+      await t.start();
+      await t.start();
+      expect(readSize).not.toHaveBeenCalled();
+      expect(await t.runs()).toEqual([{ size: "standard" }]);
     },
   );
 
