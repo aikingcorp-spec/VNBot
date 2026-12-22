@@ -2,6 +2,7 @@ import type { CodexLiveCatalog } from "@rakazo/adapters";
 import {
   mcpStdioRefusal,
   providerCatalogCache,
+  sandboxKindCapabilities,
   teamBotWorkspaceDirectory,
   validateBotModelChange,
   wakeableComputerRef,
@@ -179,6 +180,23 @@ export function createAgentImportServices({
           );
         }
         await deps.home.writeFile(bot.computer.homeKey, storedPath, file.content, ctx);
+        if (!runningRef && sandboxKindCapabilities(bot.computer.kind).diskSnapshots) {
+          // Object storage publishes the path with its revision. A local store needs
+          // the same marker. Preserve the boot stamp so the boot can detect this edit.
+          await deps.prisma.$executeRaw`
+            UPDATE computers SET "pendingHomeFiles" = array_append("pendingHomeFiles", ${storedPath})
+            WHERE id = ${bot.computer.id} AND state <> 'running'
+              AND NOT (${storedPath} = ANY("pendingHomeFiles"))`;
+          // A start may have activated before the home write committed.
+          const current = (await repos.getBot(actor, botId)).computer;
+          if (current?.id === bot.computer.id && current.state === "running" && current.providerRef) {
+            await deps.sandbox.writeFile(
+              await wakeableComputerRef(deps, current, ctx),
+              {path:storedPath,content:Buffer.from(file.content,"utf8")},
+              ctx,
+            );
+          }
+        }
       }
     },
     ...(groupRepos

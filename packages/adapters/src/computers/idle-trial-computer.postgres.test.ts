@@ -461,6 +461,33 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     await deleteSaved(snapshot().id);
   });
 
+  it.each(["resume","stop","save","status"] as const)("preserves an in-flight upload arriving after %s",async step=>{
+    const api=await disks();
+    const upload=async()=>{
+      const source=await emulator.connect(oldRef,true);
+      await source.files.write("/data/upload",late.content,{});
+    };
+    if(step==="resume" || step==="stop"){
+      const perform=api[step].bind(api);
+      vi.spyOn(api,step).mockImplementationOnce(async(id,signal)=>{await perform(id,signal);await upload();});
+    }else if(step==="save"){
+      const perform=api.save.bind(api);
+      vi.spyOn(api,"save").mockImplementationOnce(async(...args)=>{
+        const id=await perform(...args);await upload();return id;
+      });
+    }else {
+      vi.spyOn(api,"status").mockImplementationOnce(async()=>{await upload();return "ready";});
+    }
+    if(step==="resume"){
+      await cleanup();
+      expect(snapshot().files.get("/data/upload")?.content).toEqual(late.content);
+    }else {
+      await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
+      expect((await row()).providerRef).toBe(oldRef);
+      expect(guest().files.get("/data/upload")?.content).toEqual(late.content);
+    }
+  });
+
   it("captures imports committed while saving, without a guest file transfer",async()=>{
     const {homeKey}=await row();
     vi.spyOn(await disks(),"status").mockImplementationOnce(async()=>{

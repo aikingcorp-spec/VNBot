@@ -1,6 +1,7 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { ComputerState } from "@rakazo/contracts";
 import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
 import { RELEASED_CONTROL } from "@rakazo/core";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 
@@ -145,4 +146,21 @@ export function failedReplacementState(
   if (previous === "quarantined") return previous;
   if (previous === "running" && phase === "saving") return previous;
   return "error";
+}
+
+/**
+ * Takes the one automatic recovery a damaged computer gets until a later save shows it works
+ * again, so one that comes back damaged is not stopped and started on every use.
+ */
+export async function claimAutoRecovery(
+  prisma: PrismaClient,
+  computer: { id: string; autoRecoveredAt: Date | null },
+  claimStamp: Date,
+): Promise<boolean> {
+  const last = computer.autoRecoveredAt;
+  const claimed = await prisma.computer.updateMany({
+    where: { id: computer.id, state: "booting", updatedAt: claimStamp, autoRecoveredAt: last },
+    data: { autoRecoveredAt: new Date(), updatedAt: claimStamp },
+  });
+  return claimed.count === 1;
 }

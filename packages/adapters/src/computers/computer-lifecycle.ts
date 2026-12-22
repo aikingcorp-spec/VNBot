@@ -19,7 +19,7 @@ import {
 } from "@rakazo/contracts";
 import { ClientError, isAbortError, stoppedComputer } from "@rakazo/core";
 import { parseScreenLeaseId } from "@rakazo/core/node/screen-lease";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { Prisma } from "@rakazo/db";
 import {
   ComputerConcurrencyLimitError,
   checkComputerActivation,
@@ -53,6 +53,7 @@ import {
 } from "./computer-execution-lease.js";
 import {
   ComputerRecoveryRequiredError,
+  claimAutoRecovery,
   damageRecovery,
   failedProvision,
   needsOriginalDisk,
@@ -935,23 +936,6 @@ export async function provisionComputer(
     }
     throw error;
   }
-}
-
-/**
- * Takes the one automatic recovery a damaged computer gets until a later save shows it works
- * again, so one that comes back damaged is not stopped and started on every use.
- */
-async function claimAutoRecovery(
-  prisma: PrismaClient,
-  computer: { id: string; autoRecoveredAt: Date | null },
-  claimStamp: Date,
-): Promise<boolean> {
-  const last = computer.autoRecoveredAt;
-  const claimed = await prisma.computer.updateMany({
-    where: { id: computer.id, state: "booting", updatedAt: claimStamp, autoRecoveredAt: last },
-    data: { autoRecoveredAt: new Date(), updatedAt: claimStamp },
-  });
-  return claimed.count === 1;
 }
 
 export async function replaceComputer(
