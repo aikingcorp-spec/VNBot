@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsFirstBot } from "./first-bot.js";
+import { needsFirstBot, skipsOnboarding } from "./first-bot.js";
 
 const navigation = (
   options: { bots?: number; groups?: number; spaces?: boolean[] } = {},
@@ -31,5 +31,19 @@ describe("needsFirstBot", () => {
 
   it("does not ask before the Spaces are known", () => {
     expect(needsFirstBot(navigation({ spaces: [] }))).toBe(false);
+  });
+});
+
+describe("skipsOnboarding", () => {
+  const spaces = [{ id: "home", canRename: true }];
+  it("skips people who are not the server's owner and guests of a ready Space", () => {
+    expect(skipsOnboarding({ spaceId: "home", canCreateSpace: false }, spaces)).toBe(true);
+    expect(
+      skipsOnboarding({ spaceId: "home", needsModel: false }, [{ id: "home", canRename: false }]),
+    ).toBe(true);
+  });
+  it("keeps the owner, and anyone not loaded yet, on the normal path", () => {
+    expect(skipsOnboarding({ spaceId: "home", canCreateSpace: true }, spaces)).toBe(false);
+    expect(skipsOnboarding(undefined, spaces)).toBe(false);
   });
 });

@@ -44,7 +44,7 @@ test("a failed run is visible once without returning after reload", async ({ pag
 
   const error = page.getByTestId("composer-error");
   await expect(error).toBeVisible({ timeout: 30_000 });
-  await expect(error).toContainText("The model provider returned an error.");
+  await expect(error).toContainText("Something went wrong. Try again.");
   const details = error.getByRole("button", { name: "Details" });
   await details.focus();
   await expect(details).toBeFocused();

@@ -20,3 +20,17 @@ export function needsFirstBot(navigation: FirstBotNavigation): boolean {
     navigation.firstBotDue !== false
   );
 }
+
+/**
+ * People on someone else's server do not go through onboarding, which sets up the server's models.
+ * The app offers them a new bot instead when they have none.
+ */
+export function skipsOnboarding(
+  me: { spaceId: string; canCreateSpace?: boolean; needsModel?: boolean } | null | undefined,
+  spaces: readonly { id: string; canRename?: boolean }[],
+): boolean {
+  if (!me) return false;
+  if (me.canCreateSpace === false) return true;
+  const current = spaces.find((space) => space.id === me.spaceId);
+  return me.needsModel === false && current?.canRename === false;
+}

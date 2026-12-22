@@ -232,7 +232,11 @@ export function CompatibleModelFields({
         </Notice>
       ) : null}
       {!endpointPreset || credential ? (
-        <Disclosure className="mt-4 text-body text-muted-foreground" summary={t`Advanced`}>
+        <Disclosure
+          className="mt-4 text-body text-muted-foreground"
+          summary={t`Advanced`}
+          data-testid="model-endpoint-advanced"
+        >
           <Field className="mt-4">
             <FieldLabel htmlFor="model-protocol" className="font-normal text-muted-foreground">
               <Trans>Protocol</Trans>

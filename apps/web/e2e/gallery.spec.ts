@@ -55,6 +55,8 @@ test("gallery renders every chat scenario in both themes", async ({ page }, test
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/e2e/fixtures/gallery.html?theme=light");
   const nav = page.getByRole("navigation");
+  // The list is read once, so wait until the page has drawn it.
+  await expect(nav.locator("button:not([aria-pressed])").first()).toBeVisible();
   const scenarios = await nav.locator("button:not([aria-pressed])").all();
   expect(scenarios.length).toBeGreaterThan(5);
 

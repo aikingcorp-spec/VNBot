@@ -6,6 +6,7 @@ import {
   createBotFromPicker,
   rpc,
   signup,
+  useHostedSpaceCreation,
 } from "../helpers/helpers";
 
 test("a stale roster refresh started before creation keeps the new bot selected", async ({
@@ -74,6 +75,7 @@ test("a stale roster refresh started before creation keeps the new bot selected"
 });
 
 test("creation actions stay visible above a long bot list", async ({ page }, testInfo) => {
+  await useHostedSpaceCreation(page);
   await signup(page, `create-menu-${Date.now()}@rakazo.test`, "password12", "Create menu");
   await completeOnboarding(page);
   await page.goto("/app");
@@ -121,7 +123,7 @@ test("a new bot starts with VNBot mascots and keeps its selected mascot after re
   await page.getByTestId("create-new-bot").click();
   const dialog = page.getByTestId("create-bot-dialog");
   await expect(dialog.getByRole("tab")).toHaveCount(0);
-  await expect(dialog.locator('[data-testid^="vnbot-shape-"]')).toHaveCount(5);
+  await expect(dialog.locator('[data-testid^="vnbot-shape-"]')).toHaveCount(8);
   await expect(dialog.getByTestId("vnbot-shape-non")).toBeVisible();
   await expect(dialog.locator("[data-vnbot-avatar]").first()).toHaveAttribute(
     "data-vnbot-shape",

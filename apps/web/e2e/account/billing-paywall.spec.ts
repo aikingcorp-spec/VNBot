@@ -1063,7 +1063,7 @@ test("prepaid pricing showcase at desktop and phone widths", async ({ page }, te
   await page.getByRole("button", { name: /^Hằng năm/ }).click();
   await expect(paywall.getByText("3.180.000đ", { exact: true })).toBeVisible();
   await expect(paywall.getByText("212.000đ", { exact: true })).toHaveCount(0);
-  await expect(paywall.getByText("≈ 9.000đ/ngày", { exact: true })).toBeVisible();
+  await expect(paywall.getByText(/^≈ 9\.000đ\/ngày/)).toBeVisible();
   status.state = "canceled";
   status.trialAvailable = false;
   status.retentionEndsAt = "2027-01-02T12:00:00Z";

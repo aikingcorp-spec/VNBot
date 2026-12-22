@@ -33,10 +33,9 @@ import {
   ApprovedPluginActionSchema,
   INTEGRATION_CLAIM_CONFIRM_PATH,
   INTEGRATION_CLAIMS_PATH,
-  INTEGRATIONS_DIRECTORY_URL,
   IntegrationClaimInputSchema,
-  integrationPageUrl,
   McpRemoteEndpointSchema,
+  PLUGIN_DIRECTORY_URL,
   PLUGIN_SUBMISSION_PREVIEW_PATH,
   PLUGIN_SUBMISSIONS_PATH,
   PluginCategorySchema,
@@ -594,7 +593,7 @@ export function pluginSubmissionRoutes(
     const title = escapeHtml(`${plugin.name} is now on VNBot`);
     const url = escapeHtml(new URL(pluginSharePath(plugin.id), deps.env.webOrigin).href);
     const image = escapeHtml(new URL(pluginShareImagePath(plugin.id), deps.env.webOrigin).href);
-    const directory = escapeHtml(INTEGRATIONS_DIRECTORY_URL);
+    const directory = escapeHtml(PLUGIN_DIRECTORY_URL);
     return c.html(
       `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>` +
         `<meta property="og:type" content="website"><meta property="og:url" content="${url}">` +
@@ -744,12 +743,9 @@ type DecisionEmailDeps = Pick<RouterDeps, "prisma"> & {
 /** The author's decision email; an approved plugin's also offers its card to share and site badges. */
 async function decisionEmail(
   deps: DecisionEmailDeps,
-  row: Prisma.PluginSubmissionGetPayload<{
-    include: { integrationClaim: typeof submissionRelations.integrationClaim };
-  }>,
+  row: PluginSubmissionRow,
 ): Promise<TransactionalEmail> {
   const approved = row.status === "approved";
-  const claim = row.integrationClaim;
   const cardsUrl = deps.env.pluginShareCardsUrl;
   // A deployment's cards that fail to load leave the email without them rather than unsent.
   const badges =
@@ -767,10 +763,7 @@ async function decisionEmail(
       status: approved ? "approved" : "rejected",
       reason: row.reason,
       claim: row.claim !== null,
-      integrationUrl:
-        claim?.status === "approved" && claim.claim
-          ? integrationPageUrl(claim.claim)
-          : INTEGRATIONS_DIRECTORY_URL,
+      integrationUrl: PLUGIN_DIRECTORY_URL,
       share: badges
         ? {
             page: new URL(pluginSharePath(row.id), deps.env.webOrigin).href,
@@ -790,7 +783,6 @@ export async function resendPluginApprovalEmail(
 ): Promise<string> {
   const row = await deps.prisma.pluginSubmission.findFirst({
     where: { id, status: "approved", pinnedSource: { not: null } },
-    include: { integrationClaim: submissionRelations.integrationClaim },
   });
   if (!row) throw new ClientError("NOT_FOUND", "No approved plugin submission has that id");
   if (!deps.email) throw new ClientError("BAD_REQUEST", "This deployment sends no email");

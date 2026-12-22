@@ -15,6 +15,7 @@ import { WORKSPACE_APPS } from "@rakazo/contracts";
 import { reorderBotTo } from "@rakazo/core";
 import type { RosterDropTarget } from "@rakazo/core/bot-sections";
 import { resolveRosterDrop } from "@rakazo/core/bot-sections";
+import { skipsOnboarding } from "@rakazo/core/first-bot";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { replaceEqualDeep } from "@tanstack/react-query";
 import type { RefObject } from "react";
@@ -262,15 +263,9 @@ export function useSpaceRoster({
       botsRefreshApplied.current = request;
       pendingRouteDecisionRef.current = null;
       const decideRoute = (route: ChatRoute) => {
-        const currentSpace = navigation.spaces.find(
-          (space) => space.id === bootstrapMeRef.current?.spaceId,
-        );
-        const skipOnboardingForGuest =
-          bootstrapMeRef.current?.canCreateSpace === false ||
-          (bootstrapMeRef.current?.needsModel === false && currentSpace?.canRename === false);
         if (
           includeArchived &&
-          !skipOnboardingForGuest &&
+          !skipsOnboarding(bootstrapMeRef.current, navigation.spaces) &&
           list.length === 0 &&
           archived?.length === 0 &&
           groupList.length === 0 &&
@@ -683,12 +678,8 @@ export function useSpaceBootstrap({
         if (!applyBotLists) return;
         // The shell moves only if the chat its route names is gone.
         if (routeChatListed(route, bootstrap.bots, groupList)) return;
-        const currentSpace = bootstrap.spaces.find((space) => space.id === bootstrap.me.spaceId);
-        const skipOnboardingForGuest =
-          bootstrap.me.canCreateSpace === false ||
-          (bootstrap.me.needsModel === false && currentSpace?.canRename === false);
         if (
-          !skipOnboardingForGuest &&
+          !skipsOnboarding(bootstrap.me, bootstrap.spaces) &&
           bootstrap.bots.length === 0 &&
           bootstrap.archivedBots.length === 0 &&
           groupList.length === 0 &&

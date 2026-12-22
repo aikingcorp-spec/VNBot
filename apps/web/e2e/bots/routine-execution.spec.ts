@@ -14,16 +14,12 @@ test(
   { tag: "@nightly" },
   async ({ page }, testInfo) => {
     const stamp = Date.now();
-    const userName = `Korean Routine ${stamp}`;
-    await signup(page, `routine-ko-${stamp}@rakazo.test`, "password12", userName);
+    await signup(page, `routine-ko-${stamp}@rakazo.test`, "password12", "Korean Routine");
     await completeOnboarding(page);
 
-    await page.getByRole("button", { name: new RegExp(userName) }).click();
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
-    const settings = page.getByTestId("user-settings");
-    await settings.getByTestId("ui-locale-select").click();
-    await page.getByRole("option", { name: "한국어", exact: true }).click();
-    await page.getByRole("button", { name: "계정 설정 닫기" }).click();
+    // Korean is no longer offered to new people, but a saved choice still applies.
+    await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "ko"));
+    await page.reload();
 
     await openBotPanel(page);
     await page.getByTestId("routine-create-button").click();
