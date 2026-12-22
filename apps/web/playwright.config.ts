@@ -34,6 +34,7 @@ const prSmokeSpecs = [
   ...heavySpecs.map((name) => `pages/${name}.spec.ts`),
   "pages/page-web-app.spec.ts",
   "settings/integration-setup.spec.ts",
+  "settings/trusted-link-sites-settings.spec.ts",
   "shell/point-ask.spec.ts",
   "shell/space-switch.spec.ts",
   "spaces/shared-spaces.spec.ts",

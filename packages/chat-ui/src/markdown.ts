@@ -359,14 +359,29 @@ export function markdownLinkSite(url: string): string | undefined {
   return urlSite(url);
 }
 
+/** Sites a reader opens without the prompt, or "all" once they turned the prompt off. */
+export type TrustedLinkSites = readonly string[] | "all";
+
 /** Whether a link shows the external-link prompt: it leaves the app to a site not trusted. */
 export function markdownLinkNeedsPrompt(
   url: string,
   appOrigin?: string | null,
-  trustedSites: readonly string[] = [],
+  trustedSites: TrustedLinkSites = [],
+  label?: string,
 ): boolean {
   const destination = externalMarkdownLink(url, appOrigin);
   if (!destination) return false;
+  if (trustedSites === "all") {
+    if (destination.username || destination.password) return true;
+    const text = label?.trim();
+    if (!text) return false;
+    const advertised =
+      httpUrl(text) ?? (/^[^\s/]+\.[^\s/]+/.test(text) ? httpUrl(`https://${text}`) : undefined);
+    return Boolean(
+      advertised &&
+        advertised.host.replace(/^www\./, "") !== destination.host.replace(/^www\./, ""),
+    );
+  }
   const site = markdownLinkSite(destination.href);
   return !site || !trustedSites.includes(site);
 }
