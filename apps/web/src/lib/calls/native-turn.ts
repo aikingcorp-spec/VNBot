@@ -73,7 +73,7 @@ export async function delegateNativeTurn(
   try {
     const receipt = await send;
     if (!isCurrent()) return;
-    if ("runId" in receipt) pending.runId = receipt.runId;
+    if ("runId" in receipt) pending.runId = receipt.runId ?? null;
     await load();
   } catch (error) {
     if (isCurrent()) {
