@@ -301,7 +301,8 @@ export function restoreHomeVersion(
           homeRestoreId: randomUUID(),
           homeRevision: revision,
           // A machine that kept its disk gets the restored files on its next start.
-          restorePending: computer.restorePending || computer.providerRef !== null || !!computer.savedDiskRef,
+          restorePending:
+            computer.restorePending || computer.providerRef !== null || !!computer.savedDiskRef,
           pendingHomeFiles: [],
         },
       });

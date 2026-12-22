@@ -189,10 +189,14 @@ export function createAgentImportServices({
               AND NOT (${storedPath} = ANY("pendingHomeFiles"))`;
           // A start may have activated before the home write committed.
           const current = (await repos.getBot(actor, botId)).computer;
-          if (current?.id === bot.computer.id && current.state === "running" && current.providerRef) {
+          if (
+            current?.id === bot.computer.id &&
+            current.state === "running" &&
+            current.providerRef
+          ) {
             await deps.sandbox.writeFile(
               await wakeableComputerRef(deps, current, ctx),
-              {path:storedPath,content:Buffer.from(file.content,"utf8")},
+              { path: storedPath, content: Buffer.from(file.content, "utf8") },
               ctx,
             );
           }

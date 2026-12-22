@@ -71,7 +71,11 @@ function planIsLive({ billing, modelCredits }: Account, now: Date) {
 }
 
 const candidate = {
-  OR: [{ savedDiskRef: { not: null } }, { homeStorageId: { not: null } }, { homeDiskId: { not: null } }],
+  OR: [
+    { savedDiskRef: { not: null } },
+    { homeStorageId: { not: null } },
+    { homeDiskId: { not: null } },
+  ],
   // These work in a copy on a host the user or the server runs; the stored home only backs it up.
   kind: { notIn: sandboxKindsWhere((capabilities) => capabilities.storedHomeIsBackup) },
 } satisfies Prisma.ComputerWhereInput;

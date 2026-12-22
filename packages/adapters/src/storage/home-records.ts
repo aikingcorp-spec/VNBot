@@ -168,10 +168,14 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
               }
               const { count } = await tx.computer.updateMany({
                 where: { ...where, id: row.id, updatedAt: row.updatedAt },
-                data: { ...data, updatedAt: row.updatedAt,
-                  ...(importedPath && row.state !== "running" && sandboxKindCapabilities(row.kind).diskSnapshots && {
-                    pendingHomeFiles: {push: importedPath},
-                  }),
+                data: {
+                  ...data,
+                  updatedAt: row.updatedAt,
+                  ...(importedPath &&
+                    row.state !== "running" &&
+                    sandboxKindCapabilities(row.kind).diskSnapshots && {
+                      pendingHomeFiles: { push: importedPath },
+                    }),
                 },
               });
               if (count === 1) await alsoWrite?.(tx, row);

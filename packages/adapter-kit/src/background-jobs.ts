@@ -326,7 +326,11 @@ const lifecycleEmailPayload = z.object({
 const diskCleanup = z.union([
   z.object({ provider: z.string().min(1), snapshotId: z.string().min(1) }),
   z.object({ provider: z.string().min(1), source: z.string().min(1), saveName: z.string().uuid() }),
-  z.object({ provider: z.string().min(1), homeKey: z.string().min(1), restoreTag: z.string().uuid() }),
+  z.object({
+    provider: z.string().min(1),
+    homeKey: z.string().min(1),
+    restoreTag: z.string().uuid(),
+  }),
 ]);
 
 const payloadSchemas = {

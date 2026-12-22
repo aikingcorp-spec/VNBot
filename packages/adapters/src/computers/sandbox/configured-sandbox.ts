@@ -889,7 +889,11 @@ export class ConfiguredSandbox implements SandboxProvider {
     throw new SandboxConnectionRequiredError();
   }
   async diskSnapshots(kind: string) {
-    const provider = await this.routeDevSandbox({ kind, ownConnection: false, connectionUserId: null });
+    const provider = await this.routeDevSandbox({
+      kind,
+      ownConnection: false,
+      connectionUserId: null,
+    });
     return provider.diskSnapshots?.(kind);
   }
 

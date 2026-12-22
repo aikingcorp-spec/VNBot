@@ -1,14 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type {
-  DiskSnapshots,
   AgentHomeStore,
   BackgroundJobAttempt,
+  DiskSnapshots,
   JobPublisher,
   SandboxProvider,
   UnreferencedMachine,
 } from "@rakazo/adapter-kit";
 import {
-
   idleTrialComputerJob,
   machineCleanupJob,
   machineCleanupJobKey,
@@ -17,9 +16,16 @@ import {
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { stoppedComputer } from "@rakazo/core";
 import type { Computer, HeldLease, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { assertLeaseHeld, withLease, LeaseHeldError, computerReplacementRuns, runAsSystem, runsOnComputer } from "@rakazo/db";
+import {
+  assertLeaseHeld,
+  computerReplacementRuns,
+  LeaseHeldError,
+  runAsSystem,
+  runsOnComputer,
+  withLease,
+} from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import {IDLE_CLAIM, diskBackup} from "./computer-snapshots.js";
+import { diskBackup, IDLE_CLAIM } from "./computer-snapshots.js";
 import { retryMachineCleanup } from "./machine-cleanup.js";
 import { sandboxKindCapabilities, sandboxKindsWhere } from "./sandbox/sandbox-kind-capabilities.js";
 
@@ -54,11 +60,7 @@ export async function recordTrialComputerInteraction(
 
 function idleDuration(jobs: JobPublisher) {
   const hosted = process.env.VNBOT_HOSTED_PREPAID?.trim();
-  if (
-    !jobs.durableTransactions ||
-    hosted !== "1" ||
-    process.env.RAKAZO_DESKTOP_STACK_TOKEN
-  )
+  if (!jobs.durableTransactions || hosted !== "1" || process.env.RAKAZO_DESKTOP_STACK_TOKEN)
     return undefined;
   const days = prepaidConfig()?.trial.idleMachineDays;
   return days === undefined ? undefined : days * DAY_MS;
@@ -69,14 +71,12 @@ function eligible(): Prisma.ComputerWhereInput {
   return {
     state: { in: ["stopped", "suspended"] },
     kind: {
-      in: sandboxKindsWhere(
-        (kind) =>
-          kind.diskSnapshots === true && !kind.runsOnUserMachine,
-      ),
+      in: sandboxKindsWhere((kind) => kind.diskSnapshots === true && !kind.runsOnUserMachine),
     },
     providerRef: { not: null },
     ownConnection: false,
-    savedDiskRef:null, pausePending:false,
+    savedDiskRef: null,
+    pausePending: false,
     lastInteractionAt: { not: null },
     homeDiskId: null,
     homeDiskMountTokenId: null,
@@ -86,7 +86,11 @@ function eligible(): Prisma.ComputerWhereInput {
       deletingAt: null,
       organization: {
         billing: { prepaid: true, paidAt: null, status: "trialing", trialEndsAt: { not: null } },
-        billingOrders: { none: { OR: [{ paidAt: { not: null } }, { status: "paid" }, {receivedMinor:{gt:0}}] } },
+        billingOrders: {
+          none: {
+            OR: [{ paidAt: { not: null } }, { status: "paid" }, { receivedMinor: { gt: 0 } }],
+          },
+        },
       },
     },
   };
@@ -95,7 +99,8 @@ function eligible(): Prisma.ComputerWhereInput {
 function dueAndUnused(now: Date, idleMs: number): Prisma.ComputerWhereInput {
   return {
     lastInteractionAt: { lte: new Date(+now - idleMs) },
-    controlHolder: "none", controlLeaseId:null,
+    controlHolder: "none",
+    controlLeaseId: null,
     OR: [{ controlLeaseExpiresAt: null }, { controlLeaseExpiresAt: { lte: now } }],
     executionLeases: { none: { expiresAt: { gt: now } } },
     updates: { none: { status: { in: ["queued", "running"] } } },
@@ -222,143 +227,207 @@ async function reserve(deps: CleanupDeps, id: string, idleMs: number) {
     if (activeRun || openStretch) return undefined;
     await tx.computer.update({ where: { id }, data: { maintenanceId: claim } });
     await deps.jobs.enqueueIn(tx, recoveryJob(id, new Date(+now + ABANDONED_CLAIM_MS)));
-    return {...computer,maintenanceId:claim};
+    return { ...computer, maintenanceId: claim };
   });
 }
 
 async function held(deps: CleanupDeps, c: Computer, lease: HeldLease) {
   lease.signal.throwIfAborted();
   const row = await deps.prisma.computer.findFirst({
-    where: {id:c.id, kind:c.kind, providerRef:c.providerRef, maintenanceId:c.maintenanceId, ownConnection:false},
-    select:{id:true},
+    where: {
+      id: c.id,
+      kind: c.kind,
+      providerRef: c.providerRef,
+      maintenanceId: c.maintenanceId,
+      ownConnection: false,
+    },
+    select: { id: true },
   });
   if (!row) throw new Error("Maintenance ended");
   lease.signal.throwIfAborted();
 }
 
-async function stopRunning(deps:CleanupDeps, c:Computer, disks:DiskSnapshots, lease:HeldLease) {
+async function stopRunning(deps: CleanupDeps, c: Computer, disks: DiskSnapshots, lease: HeldLease) {
   const id = c.providerRef!;
   const current = await disks.inspect(id);
   if (current.state !== "running") return current;
-  await held(deps,c,lease);
-  await disks.stop(id,lease.signal);
+  await held(deps, c, lease);
+  await disks.stop(id, lease.signal);
   const stopped = await disks.inspect(id);
   if (stopped.state !== "stopped") throw new Error("Stop not confirmed");
   return stopped;
 }
 
-async function save(deps:CleanupDeps,c:Computer, disks:DiskSnapshots, lease:HeldLease) {
+async function save(deps: CleanupDeps, c: Computer, disks: DiskSnapshots, lease: HeldLease) {
   const source = c.providerRef!;
   const before = await disks.inspect(source);
   if (before.state === "running") throw new Error("Unexpected running machine");
   if (before.state === "paused") {
-    await held(deps,c,lease);
-    await disks.resume(source,lease.signal);
+    await held(deps, c, lease);
+    await disks.resume(source, lease.signal);
   }
-  const stopped = before.state === "paused" ? await stopRunning(deps,c,disks,lease) : before;
+  const stopped = before.state === "paused" ? await stopRunning(deps, c, disks, lease) : before;
   if (stopped.state !== "stopped" || !stopped.revision) throw new Error("No stopped disk revision");
   const saveName = c.maintenanceId!.slice(IDLE_CLAIM.length);
-  const backup = diskBackup({provider:c.kind,source,saveName});
+  const backup = diskBackup({ provider: c.kind, source, saveName });
   await deps.jobs.enqueue(backup);
-  await held(deps,c,lease);
-  const pendingDiskRef = await disks.save(source,saveName,lease.signal);
-  return deps.prisma.$transaction(async tx=>{
-    await assertLeaseHeld(tx,lease);
+  await held(deps, c, lease);
+  const pendingDiskRef = await disks.save(source, saveName, lease.signal);
+  return deps.prisma.$transaction(async (tx) => {
+    await assertLeaseHeld(tx, lease);
     const saved = await tx.computer.update({
-      where:{id:c.id,maintenanceId:c.maintenanceId,providerRef:source},
-      data:{pendingDiskRef,pendingDiskRevision:stopped.revision},
+      where: { id: c.id, maintenanceId: c.maintenanceId, providerRef: source },
+      data: { pendingDiskRef, pendingDiskRevision: stopped.revision },
     });
-    await deps.jobs.cancelIn(tx,backup.replaceKey);
+    await deps.jobs.cancelIn(tx, backup.replaceKey);
     return saved;
   });
 }
 
-async function detach(deps:CleanupDeps,c:Computer,lease:HeldLease) {
-  const machine:UnreferencedMachine = {provider:c.kind,machineId:c.providerRef!};
-  return deps.prisma.$transaction(async tx=>{
-    await assertLeaseHeld(tx,lease);
+async function detach(deps: CleanupDeps, c: Computer, lease: HeldLease) {
+  const machine: UnreferencedMachine = { provider: c.kind, machineId: c.providerRef! };
+  return deps.prisma.$transaction(async (tx) => {
+    await assertLeaseHeld(tx, lease);
     const idleMs = idleDuration(deps.jobs);
-    if (!idleMs || !await lockWithBilling(tx,c.id)) return false;
+    if (!idleMs || !(await lockWithBilling(tx, c.id))) return false;
     const now = new Date();
-    if (await tx.run.findFirst({where:{...computerReplacementRuns(),AND:[runsOnComputer(c)]},select:{id:true}}) ||
-        await tx.computerRun.findFirst({where:{computerId:c.id,endedAt:null},select:{id:true}})) return false;
+    if (
+      (await tx.run.findFirst({
+        where: { ...computerReplacementRuns(), AND: [runsOnComputer(c)] },
+        select: { id: true },
+      })) ||
+      (await tx.computerRun.findFirst({
+        where: { computerId: c.id, endedAt: null },
+        select: { id: true },
+      }))
+    )
+      return false;
     const detached = await tx.computer.updateMany({
-      where:{id:c.id,...eligible(),kind:c.kind,providerRef:c.providerRef,maintenanceId:c.maintenanceId,
-        pendingDiskRef:c.pendingDiskRef,pendingDiskRevision:c.pendingDiskRevision,
-        AND:[dueAndUnused(now,idleMs)]},
-      data:{...stoppedComputer({machine:"gone",control:"release"}),screenUrl:null, screenGeneration:{increment:1},
-        savedDiskRef:c.pendingDiskRef,pendingDiskRef:null,pendingDiskRevision:null,maintenanceId:null},
+      where: {
+        id: c.id,
+        ...eligible(),
+        kind: c.kind,
+        providerRef: c.providerRef,
+        maintenanceId: c.maintenanceId,
+        pendingDiskRef: c.pendingDiskRef,
+        pendingDiskRevision: c.pendingDiskRevision,
+        AND: [dueAndUnused(now, idleMs)],
+      },
+      data: {
+        ...stoppedComputer({ machine: "gone", control: "release" }),
+        screenUrl: null,
+        screenGeneration: { increment: 1 },
+        savedDiskRef: c.pendingDiskRef,
+        pendingDiskRef: null,
+        pendingDiskRevision: null,
+        maintenanceId: null,
+      },
     });
     if (!detached.count) return false;
-    await deps.jobs.enqueueIn(tx,machineCleanupJob(machine,new Date(+now+CLEANUP_BACKUP_MS)));
-    await deps.jobs.cancelIn(tx,recoveryKey(c.id));
+    await deps.jobs.enqueueIn(tx, machineCleanupJob(machine, new Date(+now + CLEANUP_BACKUP_MS)));
+    await deps.jobs.cancelIn(tx, recoveryKey(c.id));
     return machine;
   });
 }
 
-async function processSave(deps:CleanupDeps, id:string, lease:HeldLease, attempt?:BackgroundJobAttempt) {
-  const prior = await deps.prisma.computer.findFirst({where:{id,...ownClaim}});
+async function processSave(
+  deps: CleanupDeps,
+  id: string,
+  lease: HeldLease,
+  attempt?: BackgroundJobAttempt,
+) {
+  const prior = await deps.prisma.computer.findFirst({ where: { id, ...ownClaim } });
   const idleMs = idleDuration(deps.jobs);
   if (!prior && (!idleMs || !deps.sandbox.deleteMachine || !deps.sandbox.diskSnapshots)) return;
-  const c = prior ?? await reserve(deps,id,idleMs!);
+  const c = prior ?? (await reserve(deps, id, idleMs!));
   if (!c) return;
   const disks = await deps.sandbox.diskSnapshots?.(c.kind);
   if (!disks || !c.providerRef || c.ownConnection) {
     if (prior) throw new Error("Cannot recover the original computer connection");
-    await deps.prisma.computer.updateMany({where:{id,maintenanceId:c.maintenanceId},data:{maintenanceId:null}});
+    await deps.prisma.computer.updateMany({
+      where: { id, maintenanceId: c.maintenanceId },
+      data: { maintenanceId: null },
+    });
     return;
   }
 
-  let machine:UnreferencedMachine | false = false;
+  let machine: UnreferencedMachine | false = false;
   try {
     // A worker that vanished before storing the snapshot may have left a resumed machine.
     // Recover that machine first, even when payment or policy now forbids another save.
     if (!idleMs || (prior && !prior.pendingDiskRef)) throw new Error("Interrupted disk save");
-    const saved = prior ?? await save(deps,c,disks,lease);
-    const status = await disks.status(saved.pendingDiskRef!,c.providerRef);
+    const saved = prior ?? (await save(deps, c, disks, lease));
+    const status = await disks.status(saved.pendingDiskRef!, c.providerRef);
     const current = await disks.inspect(c.providerRef);
     if (current.state !== "stopped" || current.revision !== saved.pendingDiskRevision)
       throw new Error("Source changed after stop");
-    if (status === "pending" && await deps.prisma.computer.findFirst({where:{id,...eligible(),maintenanceId:c.maintenanceId,AND:[dueAndUnused(new Date(),idleMs)]},select:{id:true}}) && Date.now()-saved.updatedAt.getTime() < 6 * 60 * 60_000) {
-      await held(deps,c,lease);
-      await deps.jobs.enqueue(recoveryJob(id,new Date(Date.now()+60_000)));
+    if (
+      status === "pending" &&
+      (await deps.prisma.computer.findFirst({
+        where: {
+          id,
+          ...eligible(),
+          maintenanceId: c.maintenanceId,
+          AND: [dueAndUnused(new Date(), idleMs)],
+        },
+        select: { id: true },
+      })) &&
+      Date.now() - saved.updatedAt.getTime() < 6 * 60 * 60_000
+    ) {
+      await held(deps, c, lease);
+      await deps.jobs.enqueue(recoveryJob(id, new Date(Date.now() + 60_000)));
       return;
     }
     if (status !== "ready") throw new Error("Disk save unavailable");
-    machine = await detach(deps,saved,lease);
+    machine = await detach(deps, saved, lease);
     if (!machine) throw new Error("Computer no longer eligible");
   } catch (error) {
-    getLogger().warn("computer.idle_trial_kept",{"computer.id":id,error});
-    await held(deps,c,lease);
-    await stopRunning(deps,c,disks,lease);
-    await deps.prisma.$transaction(async tx=>{
-      await assertLeaseHeld(tx,lease);
+    getLogger().warn("computer.idle_trial_kept", { "computer.id": id, error });
+    await held(deps, c, lease);
+    await stopRunning(deps, c, disks, lease);
+    await deps.prisma.$transaction(async (tx) => {
+      await assertLeaseHeld(tx, lease);
       const freed = await tx.computer.updateMany({
-        where:{id,maintenanceId:c.maintenanceId,providerRef:c.providerRef},
-        data:{maintenanceId:null,pendingDiskRef:null,pendingDiskRevision:null},
+        where: { id, maintenanceId: c.maintenanceId, providerRef: c.providerRef },
+        data: { maintenanceId: null, pendingDiskRef: null, pendingDiskRevision: null },
       });
-      if (freed.count) await deps.jobs.cancelIn(tx,recoveryKey(id));
+      if (freed.count) await deps.jobs.cancelIn(tx, recoveryKey(id));
     });
-    await notify(deps,c.spaceId);
-    const delay = Math.min(RETRY_MS * 2 ** ((attempt?.number ?? 1) - 1),MAX_RETRY_MS);
-    throw new RetryJobLaterError(delay,{cause:error});
+    await notify(deps, c.spaceId);
+    const delay = Math.min(RETRY_MS * 2 ** ((attempt?.number ?? 1) - 1), MAX_RETRY_MS);
+    throw new RetryJobLaterError(delay, { cause: error });
   }
-  await notify(deps,c.spaceId);
-  await retryMachineCleanup(deps,machine);
-  await deps.jobs.cancel(machineCleanupJobKey(machine.provider,machine.machineId));
+  await notify(deps, c.spaceId);
+  await retryMachineCleanup(deps, machine);
+  await deps.jobs.cancel(machineCleanupJobKey(machine.provider, machine.machineId));
 }
 
-function notify(deps:CleanupDeps,spaceId:string) {
-  return bestEffort("notify waiting computer users",deps.events.publishSpaceChange?.(spaceId,"computerUpdates"));
+function notify(deps: CleanupDeps, spaceId: string) {
+  return bestEffort(
+    "notify waiting computer users",
+    deps.events.publishSpaceChange?.(spaceId, "computerUpdates"),
+  );
 }
 
-export async function cleanUpIdleTrialComputer(deps: CleanupDeps,id:string,attempt?:BackgroundJobAttempt) {
-  await runAsSystem("save idle trial computer",async () => {
-    if (!idleDuration(deps.jobs) && !await deps.prisma.computer.findFirst({where:{id,...ownClaim},select:{id:true}})) return;
+export async function cleanUpIdleTrialComputer(
+  deps: CleanupDeps,
+  id: string,
+  attempt?: BackgroundJobAttempt,
+) {
+  await runAsSystem("save idle trial computer", async () => {
+    if (
+      !idleDuration(deps.jobs) &&
+      !(await deps.prisma.computer.findFirst({ where: { id, ...ownClaim }, select: { id: true } }))
+    )
+      return;
     try {
-      await withLease(deps.prisma,IDLE_CLAIM + id,{ttlMs:120_000, signal:AbortSignal.timeout(4 * 60_000)},
-        lease=>processSave(deps,id,lease,attempt));
-    } catch(error) {
+      await withLease(
+        deps.prisma,
+        IDLE_CLAIM + id,
+        { ttlMs: 120_000, signal: AbortSignal.timeout(4 * 60_000) },
+        (lease) => processSave(deps, id, lease, attempt),
+      );
+    } catch (error) {
       if (!(error instanceof LeaseHeldError)) throw error;
     }
   });

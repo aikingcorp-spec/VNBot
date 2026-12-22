@@ -111,13 +111,7 @@ export function createDeadJobPruner(
          from removed
          join graphile_worker._private_tasks as tasks on tasks.id = removed.task_id
          group by tasks.identifier`,
-        [
-          retentionDays,
-          DEAD_JOB_PRUNE_BATCH,
-          SEAT_SYNC_TASK,
-          SEAT_JOB_PREFIX,
-          CLEANUP_TASKS,
-        ],
+        [retentionDays, DEAD_JOB_PRUNE_BATCH, SEAT_SYNC_TASK, SEAT_JOB_PREFIX, CLEANUP_TASKS],
       );
       let removed = 0;
       for (const row of rows) {

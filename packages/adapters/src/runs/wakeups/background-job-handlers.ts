@@ -45,6 +45,7 @@ import {
   scheduleComputerSleep,
   sleepComputerIfIdle,
 } from "../../computers/computer-idle.js";
+import { retryDiskCleanup } from "../../computers/computer-snapshots.js";
 import { performComputerUpdate } from "../../computers/computer-update.js";
 import {
   cleanupDevSandbox,
@@ -55,7 +56,6 @@ import {
   cleanUpIdleTrialComputer,
   scheduleIdleTrialComputer,
 } from "../../computers/idle-trial-computer.js";
-import {retryDiskCleanup} from "../../computers/computer-snapshots.js";
 import { retryMachineCleanup } from "../../computers/machine-cleanup.js";
 import { deleteRetiredMemberComputer } from "../../computers/member-computers.js";
 import {
@@ -371,7 +371,7 @@ export function createBackgroundJobHandlers(deps: {
     "computer.machine-cleanup": async (machine, _execution, attempt) => {
       await retryMachineCleanup(deps, machine, attempt);
     },
-    "computer.disk-cleanup": async (payload) => retryDiskCleanup(deps,payload),
+    "computer.disk-cleanup": async (payload) => retryDiskCleanup(deps, payload),
     "computer.idle-trial-cleanup": async ({ computerId }, _execution, attempt) => {
       await cleanUpIdleTrialComputer(deps, computerId, attempt);
     },

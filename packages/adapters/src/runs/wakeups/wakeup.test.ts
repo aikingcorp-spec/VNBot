@@ -772,7 +772,10 @@ describe("createDeadJobPruner", () => {
 
     // The second pass, within the hour, only looks for abandoned jobs.
     expect(query).toHaveBeenCalledTimes(7);
-    expect(query.mock.calls[2]?.[1]).toEqual([["computer.machine-cleanup", "computer.disk-cleanup"], 1_000]);
+    expect(query.mock.calls[2]?.[1]).toEqual([
+      ["computer.machine-cleanup", "computer.disk-cleanup"],
+      1_000,
+    ]);
     const [sql, params] = query.mock.calls[3]!;
     expect(params).toEqual([
       DEAD_JOB_RETENTION_DAYS,

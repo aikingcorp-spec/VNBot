@@ -122,15 +122,22 @@ import type {
 } from "./web.js";
 
 export interface DiskSnapshots {
-  inspect(machineId: string): Promise<{ state: "running" | "paused" | "stopped"; revision: string }>;
-  resume(machineId: string, signal:AbortSignal): Promise<void>;
-  stop(machineId: string, signal:AbortSignal): Promise<void>;
-  save(machineId: string, name: string, signal?:AbortSignal): Promise<string>;
+  inspect(
+    machineId: string,
+  ): Promise<{ state: "running" | "paused" | "stopped"; revision: string }>;
+  resume(machineId: string, signal: AbortSignal): Promise<void>;
+  stop(machineId: string, signal: AbortSignal): Promise<void>;
+  save(machineId: string, name: string, signal?: AbortSignal): Promise<string>;
   status(snapshotId: string, machineId: string): Promise<"pending" | "ready" | "failed">;
   remove(snapshotId: string): Promise<void>;
   findSaves(machineId: string, name: string): Promise<string[]>;
   findRestores(tag: string): Promise<string[]>;
-  restore(snapshotId: string, tag: string, homeKey: string, size?: ComputerSize): Promise<ComputerRef>;
+  restore(
+    snapshotId: string,
+    tag: string,
+    homeKey: string,
+    size?: ComputerSize,
+  ): Promise<ComputerRef>;
 }
 
 export interface SandboxProvider extends DevSandboxProviderMethods {

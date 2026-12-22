@@ -25,13 +25,12 @@ import type { LocalAgentHomeStore } from "../storage/home.js";
 import { ObjectAgentHomeStore, PrismaAgentHomeRecords } from "../storage/home-object-store.js";
 import { MemoryObjectStorage } from "../storage/object-storage.test-support.js";
 import { acquireComputerExecutionLease } from "./computer-execution-lease.js";
-import {retryDiskCleanup} from "./computer-snapshots.js";
 import { provisionComputer } from "./computer-lifecycle.js";
+import { retryDiskCleanup } from "./computer-snapshots.js";
 import { queueComputerUpdate } from "./computer-update.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
 import { createIdleTrialComputerSweeper } from "./idle-trial-computer.js";
 import { machineCleanupRecords } from "./machine-cleanup.js";
-
 
 const url = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
@@ -82,13 +81,13 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
   const jobKey = () => `computer.idle-trial-cleanup:${computerId}`;
 
   const guest = () => emulator.computers.get(oldRef)!;
-  const recoveryKey = () => "computer.idle-trial-recovery:" + computerId;
+  const recoveryKey = () => `computer.idle-trial-recovery:${computerId}`;
   const snapshot = () => [...emulator.snapshots.values()][0]!;
   const disks = async () => (await sandbox.diskSnapshots!("instabox"))!;
-  const deleteSaved = async (snapshotId:string) => {
-    const key = "computer.disk-cleanup:instabox:" + snapshotId;
+  const deleteSaved = async (snapshotId: string) => {
+    const key = `computer.disk-cleanup:instabox:${snapshotId}`;
     expect(await queued(key)).toBeDefined();
-    await retryDiskCleanup(deps(), {provider:"instabox",snapshotId});
+    await retryDiskCleanup(deps(), { provider: "instabox", snapshotId });
     expect(emulator.snapshots.has(snapshotId)).toBe(false);
     await jobs.cancel(key);
   };
@@ -157,7 +156,12 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     sandbox = provider.provider();
     await update({
       kind: "instabox",
-      providerRef: null, savedDiskRef:null,pendingDiskRef:null,pendingDiskRevision:null,pendingHomeFiles:[],pausePending:false,
+      providerRef: null,
+      savedDiskRef: null,
+      pendingDiskRef: null,
+      pendingDiskRevision: null,
+      pendingHomeFiles: [],
+      pausePending: false,
       state: "stopped",
       homeRevision: "empty",
       // Each test has its own object storage, so the earlier one's saved home goes too.
@@ -243,276 +247,375 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     expect(emulator.snapshots.size).toBe(0);
     expect(await queued(cleanupKey)).toBeUndefined();
   }
-  async function assertRestored(...files:Array<typeof file>) {
-    const {savedDiskRef,providerRef}=await row();
+  async function assertRestored(...files: Array<typeof file>) {
+    const { savedDiskRef, providerRef } = await row();
     expect(savedDiskRef).toBeTruthy();
     expect(providerRef).toBeNull();
     expect(emulator.computers.has(oldRef)).toBe(false);
-    home=objectHome(path.join(dataDir,"other-host"));
-    const replacement=await start();
+    home = objectHome(path.join(dataDir, "other-host"));
+    const replacement = await start();
     expect(replacement.providerRef).not.toBe(oldRef);
-    for(const saved of files) expect(await sandbox.readFile(replacement,saved.path,context())).toEqual(saved.content);
+    for (const saved of files)
+      expect(await sandbox.readFile(replacement, saved.path, context())).toEqual(
+        new Uint8Array(saved.content),
+      );
     expect((await row()).savedDiskRef).toBeNull();
     await deleteSaved(savedDiskRef!);
     return replacement;
   }
 
-  it.each(["suspended","stopped"] as const)("restores both disks from a %s machine with no allowance or activity",async state=>{
-    guest().state=state;
-    guest().files.set("/usr/local/bin/program",{content:late.content,mode:0o755});
-    guest().files.set("/data/.logs/hidden",{content:file.content,mode:0o600});
-    guest().files.set("/data/link",{content:file.content,mode:0o120777});
-    const before=structuredClone(guest().files);
-    const usage=()=>prisma.computerRun.findMany({where:{computerId}});
-    const runs=await usage();
-    emulator.requests.length=0;
-    await cleanup();
-    expect((await row()).lastInteractionAt).toEqual(dueFrom);
-    expect(await usage()).toEqual(runs);
-    expect(events.append).not.toHaveBeenCalled();
-    expect(emulator.commands).toEqual([]);
-    expect(emulator.requests.includes("connect "+oldRef+" resume")).toBe(state==="suspended");
-    const ref=await assertRestored(file);
-    expect(emulator.computers.get(ref.providerRef)?.files).toEqual(before);
-  });
+  it.each(["suspended", "stopped"] as const)(
+    "restores both disks from a %s machine with no allowance or activity",
+    async (state) => {
+      guest().state = state;
+      guest().files.set("/usr/local/bin/program", { content: late.content, mode: 0o755 });
+      guest().files.set("/data/.logs/hidden", { content: file.content, mode: 0o600 });
+      guest().files.set("/data/link", { content: file.content, mode: 0o120777 });
+      const before = structuredClone(guest().files);
+      const usage = () => prisma.computerRun.findMany({ where: { computerId } });
+      const runs = await usage();
+      emulator.requests.length = 0;
+      await cleanup();
+      expect((await row()).lastInteractionAt).toEqual(dueFrom);
+      expect(await usage()).toEqual(runs);
+      expect(events.append).not.toHaveBeenCalled();
+      expect(emulator.commands).toEqual([]);
+      expect(emulator.requests.includes(`connect ${oldRef} resume`)).toBe(state === "suspended");
+      const ref = await assertRestored(file);
+      expect(emulator.computers.get(ref.providerRef)?.files).toEqual(before);
+    },
+  );
 
-  it("saves an ended never-paid trial even without a workspace checkpoint",async()=>{
-    await account({trialEndsAt:new Date(Date.now()-DAY), currentPeriodEndsAt:new Date(Date.now()-DAY)});
-    await update({homeRevision:"empty",homeBackupPendingAt:new Date()});
+  it("saves an ended never-paid trial even without a workspace checkpoint", async () => {
+    await account({
+      trialEndsAt: new Date(Date.now() - DAY),
+      currentPeriodEndsAt: new Date(Date.now() - DAY),
+    });
+    await update({ homeRevision: "empty", homeBackupPendingAt: new Date() });
     await cleanup();
     expect((await row()).savedDiskRef).toBe(snapshot().id);
   });
 
-  it("overlays only imported files, leaving newer guest changes intact",async()=>{
-    const machine=guest();
-    const entry=[...machine.files.values()].find(f=>f.content.length===file.content.length)!;
-    entry.content=late.content;
-    const {homeKey}=await row();
-    await tenant(()=>home.writeFile(homeKey,"before.txt","before",context()));
+  it("overlays only imported files, leaving newer guest changes intact", async () => {
+    const machine = guest();
+    const entry = [...machine.files.values()].find(
+      (f) => f.content.length === file.content.length,
+    )!;
+    entry.content = late.content;
+    const { homeKey } = await row();
+    await tenant(() => home.writeFile(homeKey, "before.txt", "before", context()));
     await cleanup();
-    await tenant(()=>home.writeFile(homeKey,"after.txt","after",context()));
-    await assertRestored({...file,content:late.content},{path:"before.txt",content:Buffer.from("before")},{path:"after.txt",content:Buffer.from("after")});
+    await tenant(() => home.writeFile(homeKey, "after.txt", "after", context()));
+    await assertRestored(
+      { ...file, content: late.content },
+      { path: "before.txt", content: Buffer.from("before") },
+      { path: "after.txt", content: Buffer.from("after") },
+    );
   });
 
-  it("rechecks a pending save by job and blocks starts, runs and updates while waiting",async()=>{
-    const api=await disks();
-    vi.spyOn(api,"status").mockResolvedValueOnce("pending");
+  it("rechecks a pending save by job and blocks starts, runs and updates while waiting", async () => {
+    const api = await disks();
+    vi.spyOn(api, "status").mockResolvedValueOnce("pending");
     await cleanup();
     expect(await queued(recoveryKey())).toBeDefined();
-    const busy={name:"ComputerBusyError"};
+    const busy = { name: "ComputerBusyError" };
     await expect(start()).rejects.toMatchObject(busy);
-    await expect(tenant(()=>acquireComputerExecutionLease(db.prisma,{computerId,botId:identity.botId,runId:"other"}))).rejects.toMatchObject(busy);
-    await expect(tenant(()=>queueComputerUpdate(deps(),computerId,identity.botId))).rejects.toMatchObject(busy);
+    await expect(
+      tenant(() =>
+        acquireComputerExecutionLease(db.prisma, {
+          computerId,
+          botId: identity.botId,
+          runId: "other",
+        }),
+      ),
+    ).rejects.toMatchObject(busy);
+    await expect(
+      tenant(() => queueComputerUpdate(deps(), computerId, identity.botId)),
+    ).rejects.toMatchObject(busy);
     await cleanup();
     await assertRestored(file);
   });
 
-  it.each(["failed","lost","expired","resumed","changed","payment","run","control","disabled"])("retains the original after %s during a pending save",async reason=>{
-    vi.spyOn(await disks(),"status").mockResolvedValueOnce("pending");
+  it.each([
+    "failed",
+    "lost",
+    "expired",
+    "resumed",
+    "changed",
+    "payment",
+    "run",
+    "control",
+    "disabled",
+  ])("retains the original after %s during a pending save", async (reason) => {
+    vi.spyOn(await disks(), "status").mockResolvedValueOnce("pending");
     await cleanup();
-    const id=snapshot().id;
-    if(reason==="failed") snapshot().status="failed";
-    if(reason==="lost") emulator.snapshots.clear();
-    if(reason==="expired"){snapshot().status="pending";await update({updatedAt:new Date(Date.now()-DAY)});}
-    if(reason==="resumed") await emulator.connect(oldRef,true);
-    if(reason==="changed") guest().revision++;
-    if(reason==="payment") await account({paidAt:new Date()});
-    if(reason==="run") await createRun("running");
-    if(reason==="control") await update({controlHolder:"user"});
-    if(reason==="disabled") await configure();
+    const id = snapshot().id;
+    if (reason === "failed") snapshot().status = "failed";
+    if (reason === "lost") emulator.snapshots.clear();
+    if (reason === "expired") {
+      snapshot().status = "pending";
+      await update({ updatedAt: new Date(Date.now() - DAY) });
+    }
+    if (reason === "resumed") await emulator.connect(oldRef, true);
+    if (reason === "changed") guest().revision++;
+    if (reason === "payment") await account({ paidAt: new Date() });
+    if (reason === "run") await createRun("running");
+    if (reason === "control") await update({ controlHolder: "user" });
+    if (reason === "disabled") await configure();
     await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
-    expect(await row()).toMatchObject({providerRef:oldRef,maintenanceId:null,pendingDiskRef:null});
+    expect(await row()).toMatchObject({
+      providerRef: oldRef,
+      maintenanceId: null,
+      pendingDiskRef: null,
+    });
     expect(guest().state).toBe("stopped");
     await deleteSaved(id);
   });
 
-  it("recovers a running machine despite a failed stop, a payment and disabling cleanup",async()=>{
-    vi.spyOn(await disks(),"stop").mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
+  it("recovers a running machine despite a failed stop, a payment and disabling cleanup", async () => {
+    vi.spyOn(await disks(), "stop")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"));
     await expect(cleanup()).rejects.toThrow("offline");
     expect(guest().state).toBe("running");
     expect(await queued(recoveryKey())).toBeDefined();
-    await account({paidAt:new Date()});
+    await account({ paidAt: new Date() });
     await configure();
     await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
     expect(guest().state).toBe("stopped");
     expect((await row()).maintenanceId).toBeNull();
   });
 
-  it("keeps the disk through failed setup and never falls back to an empty machine",async()=>{
+  it("keeps the disk through failed setup and never falls back to an empty machine", async () => {
     await cleanup();
-    const id=snapshot().id;
-    vi.spyOn(sandbox,"prepare").mockRejectedValueOnce(new Error("setup failed"));
+    const id = snapshot().id;
+    vi.spyOn(sandbox, "prepare").mockRejectedValueOnce(new Error("setup failed"));
     await expect(start()).rejects.toThrow("setup failed");
     expect((await row()).savedDiskRef).toBe(id);
     expect(emulator.snapshots.has(id)).toBe(true);
     await assertRestored(file);
   });
 
-  it.each(["account","organization","Space","bot","retention"])("queues removal on %s deletion",async reason=>{
-    const other = await provisionMessagingIdentity(prisma,{provider:"email", address:randomUUID()+"@example.test"});
-    const bot=await prisma.bot.findUniqueOrThrow({where:{id:other.botId}});
-    guest().state="stopped";
-    const disk=await (await disks()).save(oldRef,randomUUID());
-    const id=bot.computerId!;
-    await prisma.computer.update({where:{id},data:{kind:"instabox",savedDiskRef:disk}});
-    try {
-      if(reason==="account") await prisma.$transaction(tx=>clearAccountIdentity(tx,other.userId));
-      if(reason==="organization") await prisma.organization.delete({where:{id:other.spaceId}});
-      if(reason==="Space") await prisma.space.delete({where:{id:other.spaceId}});
-      if(reason==="bot") {
-        await prisma.bot.delete({where:{id:bot.id}});
-        await prisma.computer.delete({where:{id}});
+  it.each(["account", "organization", "Space", "bot", "retention"])(
+    "queues removal on %s deletion",
+    async (reason) => {
+      const other = await provisionMessagingIdentity(prisma, {
+        provider: "email",
+        address: `${randomUUID()}@example.test`,
+      });
+      const bot = await prisma.bot.findUniqueOrThrow({ where: { id: other.botId } });
+      guest().state = "stopped";
+      const disk = await (await disks()).save(oldRef, randomUUID());
+      const id = bot.computerId!;
+      await prisma.computer.update({
+        where: { id },
+        data: { kind: "instabox", savedDiskRef: disk },
+      });
+      try {
+        if (reason === "account")
+          await prisma.$transaction((tx) => clearAccountIdentity(tx, other.userId));
+        if (reason === "organization")
+          await prisma.organization.delete({ where: { id: other.spaceId } });
+        if (reason === "Space") await prisma.space.delete({ where: { id: other.spaceId } });
+        if (reason === "bot") {
+          await prisma.bot.delete({ where: { id: bot.id } });
+          await prisma.computer.delete({ where: { id } });
+        }
+        if (reason === "retention")
+          await prisma.computer.update({ where: { id }, data: { savedDiskRef: null } });
+        await deleteSaved(disk);
+      } finally {
+        await prisma.messagingIdentity.deleteMany({ where: { userId: other.userId } });
+        await prisma.organization.deleteMany({ where: { id: other.spaceId } });
+        await prisma.user.deleteMany({ where: { id: other.userId } });
       }
-      if(reason==="retention") await prisma.computer.update({where:{id},data:{savedDiskRef:null}});
-      await deleteSaved(disk);
-    } finally {
-      await prisma.messagingIdentity.deleteMany({where:{userId:other.userId}});
-      await prisma.organization.deleteMany({where:{id:other.spaceId}});
-      await prisma.user.deleteMany({where:{id:other.userId}});
-    }
-  });
+    },
+  );
 
-  it("recovers a save whose reply was lost without touching the source",async()=>{
-    const api=await disks();
-    const save=api.save.bind(api);
-    vi.spyOn(api,"save").mockImplementationOnce(async(id,name)=>{
-      await save(id,name);
+  it("recovers a save whose reply was lost without touching the source", async () => {
+    const api = await disks();
+    const save = api.save.bind(api);
+    vi.spyOn(api, "save").mockImplementationOnce(async (id, name) => {
+      await save(id, name);
       throw new Error("lost response");
     });
     await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
-    const {name}=snapshot();
-    expect(await queued("computer.disk-backup:"+name)).toBeDefined();
-    await retryDiskCleanup(deps(),{provider:"instabox",source:oldRef,saveName:name});
+    const { name } = snapshot();
+    expect(await queued(`computer.disk-backup:${name}`)).toBeDefined();
+    await retryDiskCleanup(deps(), { provider: "instabox", source: oldRef, saveName: name });
     expect(emulator.snapshots.size).toBe(0);
     expect((await row()).providerRef).toBe(oldRef);
   });
 
-  it("prevents a late resume answer from stopping a machine returned to the customer",async()=>{
-    const api=await disks();
-    const resume=api.resume.bind(api);
-    vi.spyOn(api,"resume").mockImplementationOnce(async (id,signal)=>{
-      await resume(id,signal);
-      await update({maintenanceId:null,state:"running"});
+  it("prevents a late resume answer from stopping a machine returned to the customer", async () => {
+    const api = await disks();
+    const resume = api.resume.bind(api);
+    vi.spyOn(api, "resume").mockImplementationOnce(async (id, signal) => {
+      await resume(id, signal);
+      await update({ maintenanceId: null, state: "running" });
     });
     await expect(cleanup()).rejects.toThrow("Maintenance ended");
     expect(guest().state).toBe("running");
     expect(emulator.snapshots.size).toBe(0);
   });
 
-  it("recovers a machine created before the restore reply was lost",async()=>{
+  it("recovers a machine created before the restore reply was lost", async () => {
     await cleanup();
-    const create=emulator.create.bind(emulator);
-    vi.spyOn(emulator,"create").mockImplementationOnce(async(...args)=>{
+    const create = emulator.create.bind(emulator);
+    vi.spyOn(emulator, "create").mockImplementationOnce(async (...args) => {
       await create(...args);
       throw new Error("lost response");
     });
     await expect(start()).rejects.toThrow("lost response");
-    const [id, abandoned]=[...emulator.computers][0]!;
-    const restoreTag=abandoned.metadata.restoreTag!;
-    expect(await queued("computer.disk-backup:"+restoreTag)).toBeDefined();
-    await retryDiskCleanup(deps(),{provider:"instabox",homeKey:(await row()).homeKey,restoreTag});
-    expect(await queued(machineCleanupJobKey("instabox",id))).toBeDefined();
+    const [id, abandoned] = [...emulator.computers][0]!;
+    const restoreTag = abandoned.metadata.restoreTag!;
+    expect(await queued(`computer.disk-backup:${restoreTag}`)).toBeDefined();
+    await retryDiskCleanup(deps(), {
+      provider: "instabox",
+      homeKey: (await row()).homeKey,
+      restoreTag,
+    });
+    expect(await queued(machineCleanupJobKey("instabox", id))).toBeDefined();
     await assertRestored(file);
   });
 
-  it("retries imports that commit in the middle of boot",async()=>{
+  it("retries imports that commit in the middle of boot", async () => {
     await cleanup();
-    const {homeKey}=await row();
-    vi.spyOn(sandbox,"prepare").mockImplementationOnce(async()=>{
-      await home.writeFile(homeKey,"during.txt","during",context());
+    const { homeKey } = await row();
+    vi.spyOn(sandbox, "prepare").mockImplementationOnce(async () => {
+      await home.writeFile(homeKey, "during.txt", "during", context());
     });
-    await expect(start()).rejects.toMatchObject({name:"ComputerBusyError"});
-    await assertRestored(file,{path:"during.txt",content:Buffer.from("during")});
+    await expect(start()).rejects.toMatchObject({ name: "ComputerBusyError" });
+    await assertRestored(file, { path: "during.txt", content: Buffer.from("during") });
   });
 
-  it("keeps a missing saved disk reference instead of starting from a blank image",async()=>{
+  it("keeps a missing saved disk reference instead of starting from a blank image", async () => {
     await cleanup();
-    const id=snapshot().id;
+    const id = snapshot().id;
     emulator.snapshots.clear();
     await expect(start()).rejects.toThrow();
     expect((await row()).savedDiskRef).toBe(id);
     expect(emulator.computers.size).toBe(0);
   });
 
-  it("reconciles a running machine with no open usage before releasing maintenance",async()=>{
-    guest().state="running";
+  it("reconciles a running machine with no open usage before releasing maintenance", async () => {
+    guest().state = "running";
     await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
     expect(guest().state).toBe("stopped");
     expect((await row()).maintenanceId).toBeNull();
   });
 
-  it.each(["resume","stop","save","status"] as const)("rechecks payment after %s",async step=>{
-    const api=await disks();
-    const paid = () => account({paidAt:new Date()});
-    if(step==="resume" || step==="stop"){
-      const perform=api[step].bind(api);
-      vi.spyOn(api,step).mockImplementationOnce(async(id,signal)=>{await perform(id,signal);await paid();});
-    }else if(step==="save"){
-      const perform=api.save.bind(api);
-      vi.spyOn(api,"save").mockImplementationOnce(async(...args)=>{
-        const id=await perform(...args);await paid();return id;
-      });
-    }else {
-      vi.spyOn(api,"status").mockImplementationOnce(async()=>{await paid();return "ready";});
-    }
-    await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
-    expect(await row()).toMatchObject({providerRef:oldRef,maintenanceId:null});
-    expect(guest().state).toBe("stopped");
-    await deleteSaved(snapshot().id);
-  });
-
-  it.each(["resume","stop","save","status"] as const)("preserves an in-flight upload arriving after %s",async step=>{
-    const api=await disks();
-    const upload=async()=>{
-      const source=await emulator.connect(oldRef,true);
-      await source.files.write("/data/upload",late.content,{});
-    };
-    if(step==="resume" || step==="stop"){
-      const perform=api[step].bind(api);
-      vi.spyOn(api,step).mockImplementationOnce(async(id,signal)=>{await perform(id,signal);await upload();});
-    }else if(step==="save"){
-      const perform=api.save.bind(api);
-      vi.spyOn(api,"save").mockImplementationOnce(async(...args)=>{
-        const id=await perform(...args);await upload();return id;
-      });
-    }else {
-      vi.spyOn(api,"status").mockImplementationOnce(async()=>{await upload();return "ready";});
-    }
-    if(step==="resume"){
-      await cleanup();
-      expect(snapshot().files.get("/data/upload")?.content).toEqual(late.content);
-    }else {
+  it.each(["resume", "stop", "save", "status"] as const)(
+    "rechecks payment after %s",
+    async (step) => {
+      const api = await disks();
+      const paid = () => account({ paidAt: new Date() });
+      if (step === "resume" || step === "stop") {
+        const perform = api[step].bind(api);
+        vi.spyOn(api, step).mockImplementationOnce(async (id, signal) => {
+          await perform(id, signal);
+          await paid();
+        });
+      } else if (step === "save") {
+        const perform = api.save.bind(api);
+        vi.spyOn(api, "save").mockImplementationOnce(async (...args) => {
+          const id = await perform(...args);
+          await paid();
+          return id;
+        });
+      } else {
+        vi.spyOn(api, "status").mockImplementationOnce(async () => {
+          await paid();
+          return "ready";
+        });
+      }
       await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
-      expect((await row()).providerRef).toBe(oldRef);
-      expect(guest().files.get("/data/upload")?.content).toEqual(late.content);
-    }
-  });
+      expect(await row()).toMatchObject({ providerRef: oldRef, maintenanceId: null });
+      expect(guest().state).toBe("stopped");
+      await deleteSaved(snapshot().id);
+    },
+  );
 
-  it("captures imports committed while saving, without a guest file transfer",async()=>{
-    const {homeKey}=await row();
-    vi.spyOn(await disks(),"status").mockImplementationOnce(async()=>{
-      await tenant(()=>home.writeFile(homeKey,"incoming.txt","incoming",context()));
+  it.each(["resume", "stop", "save", "status"] as const)(
+    "preserves an in-flight upload arriving after %s",
+    async (step) => {
+      const api = await disks();
+      const upload = async () => {
+        const source = await emulator.connect(oldRef, true);
+        await source.files.write("/data/upload", late.content, {});
+      };
+      if (step === "resume" || step === "stop") {
+        const perform = api[step].bind(api);
+        vi.spyOn(api, step).mockImplementationOnce(async (id, signal) => {
+          await perform(id, signal);
+          await upload();
+        });
+      } else if (step === "save") {
+        const perform = api.save.bind(api);
+        vi.spyOn(api, "save").mockImplementationOnce(async (...args) => {
+          const id = await perform(...args);
+          await upload();
+          return id;
+        });
+      } else {
+        vi.spyOn(api, "status").mockImplementationOnce(async () => {
+          await upload();
+          return "ready";
+        });
+      }
+      if (step === "resume") {
+        await cleanup();
+        expect(snapshot().files.get("/data/upload")?.content).toEqual(late.content);
+      } else {
+        await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
+        expect((await row()).providerRef).toBe(oldRef);
+        expect(guest().files.get("/data/upload")?.content).toEqual(late.content);
+      }
+    },
+  );
+
+  it("captures imports committed while saving, without a guest file transfer", async () => {
+    const { homeKey } = await row();
+    vi.spyOn(await disks(), "status").mockImplementationOnce(async () => {
+      await tenant(() => home.writeFile(homeKey, "incoming.txt", "incoming", context()));
       return "ready";
     });
     await cleanup();
-    await assertRestored(file,{path:"incoming.txt",content:Buffer.from("incoming")});
+    await assertRestored(file, { path: "incoming.txt", content: Buffer.from("incoming") });
   });
 
-  it("applies a changed plan size before setup and retains the disk if resize fails",async()=>{
+  it("applies a changed plan size before setup and retains the disk if resize fails", async () => {
     await cleanup();
-    snapshot().spec={vcpus:8,memMiB:16384};
-    emulator.resizeFails=true;
+    snapshot().spec = { vcpus: 8, memMiB: 16384 };
+    emulator.resizeFails = true;
     await expect(start()).rejects.toThrow();
     expect((await row()).savedDiskRef).toBe(snapshot().id);
-    emulator.resizeFails=false;
-    const restored=await assertRestored(file);
+    emulator.resizeFails = false;
+    const restored = await assertRestored(file);
     expect(restored.size).toBe("small");
   });
 
-  it("keeps a disk owned by a computer when an old cleanup request arrives",async()=>{
+  it("keeps a disk owned by a computer when an old cleanup request arrives", async () => {
     await cleanup();
-    await retryDiskCleanup(deps(),{provider:"instabox",snapshotId:snapshot().id});
+    await retryDiskCleanup(deps(), { provider: "instabox", snapshotId: snapshot().id });
     expect(emulator.snapshots.size).toBe(1);
+    await assertRestored(file);
+  });
+
+  it("declines an unversioned source and releases maintenance",async()=>{
+    guest().revision=Number.NaN;
+    await expect(cleanup()).rejects.toBeInstanceOf(RetryJobLaterError);
+    expect((await row()).maintenanceId).toBeNull();
+    expect(guest().state).toBe("stopped");
+    expect(emulator.snapshots.size).toBe(0);
+  });
+
+  it("rejects a replacement when the provider cannot confirm the source disk",async()=>{
+    await cleanup();
+    const create=emulator.create.bind(emulator);
+    vi.spyOn(emulator,"create").mockImplementationOnce(async(_source,metadata,spec)=>create("empty",metadata,spec));
+    await expect(start()).rejects.toThrow();
+    expect((await row()).savedDiskRef).toBe(snapshot().id);
     await assertRestored(file);
   });
 
@@ -567,13 +670,20 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     ["has a paid order", paidOrder],
     ["is not prepaid", () => account({ prepaid: false })],
     ["never had a trial", () => account({ trialEndsAt: null })],
-    ["only enables Remote",()=>{vi.stubEnv("VNBOT_HOSTED_PREPAID","");vi.stubEnv("VNBOT_HOSTED_ACCOUNT_SERVICES","1");vi.stubEnv("RAKAZO_REMOTE_ACCESS","1");}],
+    [
+      "only enables Remote",
+      () => {
+        vi.stubEnv("VNBOT_HOSTED_PREPAID", "");
+        vi.stubEnv("VNBOT_HOSTED_ACCOUNT_SERVICES", "1");
+        vi.stubEnv("RAKAZO_REMOTE_ACCESS", "1");
+      },
+    ],
     ["is self-hosted", () => vi.stubEnv("VNBOT_HOSTED_PREPAID", "")],
     ["is a desktop install", () => vi.stubEnv("RAKAZO_DESKTOP_STACK_TOKEN", "test")],
     ["uses its own provider account", () => update({ ownConnection: true })],
     ["has a provider that cannot snapshot", () => update({ kind: "boat" })],
     ["has no configured days", () => configure()],
-    ["has a pending pause",()=>update({pausePending:true})],
+    ["has a pending pause", () => update({ pausePending: true })],
     ["is running", () => update({ state: "running" })],
     ["is booting", () => update({ state: "booting" })],
     ["is still accruing time", () => update({ runningSince: new Date() })],
@@ -674,8 +784,7 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     await Promise.all([cleanup(), cleanup()]);
     await cleanup();
 
-    expect(emulator.requests.filter(r=> r.startsWith("save ")).length).toBe(1);
+    expect(emulator.requests.filter((r) => r.startsWith("save ")).length).toBe(1);
     await assertRestored(file);
   });
-
 });
