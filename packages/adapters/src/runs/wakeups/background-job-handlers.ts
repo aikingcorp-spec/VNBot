@@ -30,7 +30,7 @@ import {
   SpacePausedError,
   spacePaused,
 } from "@rakazo/db";
-import { bestEffort, enrichLogContext, getLogger } from "@rakazo/logging";
+import { enrichLogContext, getLogger } from "@rakazo/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import { queuePrepaidComputerChecks } from "../../billing/transfer-reconciliation.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
@@ -51,10 +51,6 @@ import {
   deleteDevSandboxMachine,
   deleteDevSandboxTemplateSnapshot,
 } from "../../computers/dev-sandboxes/dev-sandbox-cleanup.js";
-import {
-  cleanUpIdleTrialComputer,
-  scheduleIdleTrialComputer,
-} from "../../computers/idle-trial-computer.js";
 import { retryMachineCleanup } from "../../computers/machine-cleanup.js";
 import { deleteRetiredMemberComputer } from "../../computers/member-computers.js";
 import {
@@ -356,9 +352,9 @@ export function createBackgroundJobHandlers(deps: {
     "computer.machine-cleanup": async (machine, _execution, attempt) => {
       await retryMachineCleanup(deps, machine, attempt);
     },
-    "computer.idle-trial-cleanup": async ({ computerId }) => {
-      await cleanUpIdleTrialComputer(deps, computerId);
-    },
+    // compat-shim(after v0.31.0): Drain queued idle cleanups safely. A state read and a
+    // separate delete cannot prevent a provider-side resume between them.
+    "computer.idle-trial-cleanup": async () => undefined,
     "dev-sandbox.cleanup": async ({ sandboxId }) => {
       await cleanupDevSandbox(deps, sandboxId);
     },
@@ -449,10 +445,6 @@ export function createBackgroundJobHandlers(deps: {
     }),
     "computer.sleep": asOwner(computer, async (payload) => {
       await sleepComputerIfIdle(deps, payload.computerId, payload.allowanceDeadline);
-      await bestEffort(
-        "schedule idle trial computer cleanup",
-        scheduleIdleTrialComputer(deps, payload.computerId),
-      );
     }),
     "computer.control-expire": asOwner(computer, async ({ computerId, leaseId }) => {
       try {

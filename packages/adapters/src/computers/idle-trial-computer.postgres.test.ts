@@ -2,27 +2,19 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import {
-  createAdapterContext,
-  idleTrialComputerJob,
-  machineCleanupJobKey,
-} from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import { createAdapterContext, machineCleanupJobKey } from "@rakazo/adapter-kit";
 import type { Prisma, ThreadEvents } from "@rakazo/db";
 import { asSystem, createDb, provisionMessagingIdentity, runAsTenant } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { emulatedInstabox } from "../providers/computer/instabox/instabox-sandbox.test-support.js";
-import { InMemoryJobQueue } from "../runs/wakeups/in-memory-job-queue.js";
+import { createBackgroundJobHandlers } from "../runs/wakeups/background-job-handlers.js";
 import { GraphileJobPublisher, migrateJobQueue } from "../runs/wakeups/wakeup.js";
 import { LocalAgentHomeStore } from "../storage/home.js";
+import { sleepComputerIfIdle } from "./computer-idle.js";
 import { provisionComputer } from "./computer-lifecycle.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
-import {
-  cleanUpIdleTrialComputer,
-  createIdleTrialComputerSweeper,
-  scheduleIdleTrialComputer,
-} from "./idle-trial-computer.js";
-import { machineCleanupRecords, retryMachineCleanup } from "./machine-cleanup.js";
+import { machineCleanupRecords } from "./machine-cleanup.js";
+import { toComputerRef } from "./screens/computer-support.js";
 
 const url = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE === "1" && url ? describe : describe.skip;
@@ -44,7 +36,6 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
   let oldRef: string;
   let dueFrom: Date;
   let cleanupKey: string;
-  let idleKey: string;
   const events = { append: vi.fn(), publishSpaceChange: vi.fn() } as unknown as ThreadEvents;
 
   const row = () => prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
@@ -56,7 +47,10 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
   const context = () => createAdapterContext(identity, identity.botId, "trial-test");
   const tenant = <T>(work: () => Promise<T>) => runAsTenant(identity, work);
   const start = () => tenant(() => provisionComputer(deps(), computerId, context()));
-  const cleanup = () => cleanUpIdleTrialComputer(deps(), computerId);
+  const cleanup = () =>
+    createBackgroundJobHandlers(
+      deps() as unknown as Parameters<typeof createBackgroundJobHandlers>[0],
+    )["computer.idle-trial-cleanup"]({ computerId });
   const runAt = async (key: string) =>
     (
       await db.pool.query<{ run_at: Date }>(
@@ -89,7 +83,6 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     identity = await provisionMessagingIdentity(prisma, { provider: "email", address });
     const bot = await prisma.bot.findUniqueOrThrow({ where: { id: identity.botId } });
     computerId = bot.computerId!;
-    idleKey = idleTrialComputerJob(computerId, new Date()).replaceKey!;
     await prisma.billingAccount.create({
       data: { organizationId: identity.spaceId, customerId: "trial-cleanup", prepaid: true },
     });
@@ -157,7 +150,6 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
   afterEach(async () => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
-    if (idleKey) await jobs.cancel(idleKey);
     if (cleanupKey) await jobs.cancel(cleanupKey);
     if (dataDir) await rm(dataDir, { recursive: true, force: true });
   });
@@ -181,266 +173,85 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     expect(await runAt(cleanupKey)).toBeUndefined();
   }
 
-  it.each(["running", "ended"])(
-    "deletes a due %s trial and restores identical bytes",
-    async (trial) => {
-      if (trial === "ended") {
-        const expires = new Date(Date.now() - DAY);
-        await account({ trialEndsAt: expires, currentPeriodEndsAt: expires });
-      } else {
-        await update({ state: "stopped" });
-      }
-      const { homeRevision } = await row();
-      await cleanup();
-      expect(await row()).toMatchObject({ state: "stopped", providerRef: null, homeRevision });
-      expect(emulator.computers.has(oldRef)).toBe(false);
-      expect(await runAt(cleanupKey)).toBeUndefined();
-      if (trial === "ended") {
-        const extended = new Date(Date.now() + DAY);
-        await account({ trialEndsAt: extended, currentPeriodEndsAt: extended });
-      }
-      const replacement = await start();
-      expect(replacement.providerRef).not.toBe(oldRef);
-      expect(await sandbox.readFile(replacement, file.path, context())).toEqual(file.content);
-    },
-  );
+  it.each(["running", "ended"])("preserves the original files in a due %s trial", async (trial) => {
+    if (trial === "ended") {
+      const expires = new Date(Date.now() - DAY);
+      await account({ trialEndsAt: expires, currentPeriodEndsAt: expires });
+    }
+    await assertKept();
+    if (trial === "ended") {
+      const extended = new Date(Date.now() + DAY);
+      await account({ trialEndsAt: extended, currentPeriodEndsAt: extended });
+    }
+    const resumed = await start();
+    expect(resumed.providerRef).toBe(oldRef);
+    expect(await sandbox.readFile(resumed, file.path, context())).toEqual(file.content);
+  });
 
-  it("schedules from customer use and keeps a machine one day short", async () => {
-    const lastUse = new Date(+dueFrom + DAY);
-    await update({ lastInteractionAt: lastUse });
-    await scheduleIdleTrialComputer(deps(), computerId);
-    expect(await runAt(idleKey)).toEqual(new Date(+lastUse + IDLE_DAYS * DAY));
+  it("keeps the backup pending after the automatic stop saves a portable checkpoint", async () => {
+    await start();
+    await update({ updatedAt: dueFrom, controlHolder: "none" });
+    Object.assign(sandbox, { inspectBackgroundWork: async () => "idle" });
+    const lateFile = { path: "late-background.txt", content: new Uint8Array([19, 21]) };
+    const stop = sandbox.stop.bind(sandbox);
+    vi.spyOn(sandbox, "stop").mockImplementationOnce(async (ref, ctx) => {
+      await sandbox.writeFile(ref, lateFile, ctx);
+      return stop(ref, ctx);
+    });
+    await tenant(() => sleepComputerIfIdle(deps(), computerId));
+    expect(await row()).toMatchObject({
+      state: "suspended",
+      providerRef: oldRef,
+      homeBackupPendingAt: expect.any(Date),
+      homeRevisionAt: expect.any(Date),
+    });
+    const { homeKey } = await row();
+    await expect(home.readFile(homeKey, lateFile.path, context())).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+    await assertKept();
+    const resumed = await start();
+    expect(await sandbox.readFile(resumed, lateFile.path, context())).toEqual(lateFile.content);
+  });
+
+  it("keeps a computer if its local revision marker outlived a deleted file", async () => {
+    const { homeKey, homeRevision } = await row();
+    await rm(path.join(home.pathFor(homeKey), file.path));
+    expect(await home.hasLocalRevision(homeKey, homeRevision)).toBe(true);
     await assertKept();
   });
 
-  it("recovers a missing due job without treating a checkpoint as activity", async () => {
-    await createIdleTrialComputerSweeper(deps())();
-    expect(await runAt(idleKey)).toEqual(new Date(+dueFrom + IDLE_DAYS * DAY));
-    await cleanup();
-    expect(emulator.computers.has(oldRef)).toBe(false);
-  });
-
-  it.each<[string, Prisma.ComputerUpdateInput]>([
-    ["running", { state: "running" }],
-    ["booting", { state: "booting" }],
-    ["stopping", { state: "suspending" }],
-    ["maintained", { maintenanceId: "update" }],
-    ["backup pending", { homeBackupPendingAt: new Date() }],
-    ["backup skipped", { backupSkippedReason: "limit" }],
-    ["no revision", { homeRevision: "empty" }],
-    ["unknown checkpoint time", { homeRevisionAt: null }],
-    ["durable disk attached", { homeDiskId: "test-disk" }],
-    ["durable disk still mounted", { homeDiskMountTokenId: "test-mount" }],
-    ["restore incomplete", { restorePending: true }],
-    ["customer-owned provider", { ownConnection: true }],
-    ["unknown use", { lastInteractionAt: null }],
-    ["user in control", { controlHolder: "user" }],
-    ["control lease active", { controlLeaseExpiresAt: new Date(Date.now() + DAY) }],
-  ])("keeps a computer when %s", async (_reason, data) => {
-    await update(data);
+  it("keeps a computer when a customer log was left out of the checkpoint", async () => {
+    const ref = await start();
+    const log = { path: "customer.log", content: new Uint8Array([12, 34]) };
+    await sandbox.writeFile(ref, log, context());
+    const { homeKey } = await row();
+    const revision = await checkpointComputerWorkspace(home, sandbox, homeKey, ref, context());
+    expect(await home.list(homeKey, ".", context())).not.toContainEqual(
+      expect.objectContaining({ path: log.path }),
+    );
+    await sandbox.stop(ref, context());
+    await update({
+      state: "suspended",
+      homeRevision: revision,
+      homeRevisionAt: new Date(),
+      homeBackupPendingAt: null,
+      runningSince: null,
+      lastInteractionAt: dueFrom,
+    });
+    await prisma.computerRun.updateMany({ where: { computerId }, data: { endedAt: new Date() } });
     await assertKept();
+    const resumed = await start();
+    expect(await sandbox.readFile(resumed, log.path, context())).toEqual(log.content);
   });
 
-  it("keeps a computer if the saved revision is missing from storage", async () => {
-    await rm(home.pathFor((await row()).homeKey), { recursive: true });
-    await assertKept();
-  });
-
-  it("keeps a computer if the provider still reports it running", async () => {
+  it("keeps a machine resumed at the provider after a stopped status read", async () => {
+    const ref = toComputerRef(await row());
+    const checkedStopped = await sandbox.isStopped(ref, context());
+    expect(checkedStopped).toBe(true);
     await emulator.connect(oldRef, true);
+    vi.spyOn(sandbox, "isStopped").mockResolvedValueOnce(checkedStopped);
     await assertKept();
-  });
-
-  it("keeps a stopped computer with an active execution lease", async () => {
-    await prisma.computerExecutionLease.create({
-      data: {
-        computerId,
-        botId: identity.botId,
-        runId: "test",
-        expiresAt: new Date(Date.now() + DAY),
-      },
-    });
-    await assertKept();
-  });
-
-  it("keeps a computer while its running stretch is still open", async () => {
-    await prisma.computerRun.updateMany({ where: { computerId }, data: { endedAt: null } });
-    await assertKept();
-  });
-
-  it("keeps a computer with an update queued", async () => {
-    await prisma.computerUpdate.create({ data: { computerId, botId: identity.botId } });
-    try {
-      await assertKept();
-    } finally {
-      await prisma.computerUpdate.deleteMany({ where: { computerId } });
-    }
-  });
-
-  it.each(["running", "waiting_takeover"])("keeps a computer with a %s run", async (status) => {
-    const { spaceId, userId, botId, threadId } = identity;
-    const task = await prisma.task.create({
-      data: { spaceId, userId, botId, threadId, prompt: "Test work", status: "running" },
-    });
-    await prisma.run.create({
-      data: { spaceId, userId, botId, threadId, taskId: task.id, status, trigger: "user" },
-    });
-    await assertKept();
-  });
-
-  it.each<[string, Prisma.BillingAccountUpdateInput]>([
-    ["paid", { status: "active" }],
-    ["previously paid", { paidAt: new Date() }],
-    ["not prepaid", { prepaid: false }],
-    ["never a trial", { trialEndsAt: null }],
-  ])("keeps a computer when the account is %s", async (_reason, data) => {
-    await account(data);
-    await assertKept();
-  });
-
-  it("keeps a computer with a paid order even if the billing account lacks the payment date", async () => {
-    await prisma.billingOrder.create({
-      data: {
-        organizationId: identity.spaceId,
-        orderCode: "TEST1234",
-        status: "paid",
-        amountMinor: 100,
-        currency: "vnd",
-        tier: "standard",
-        interval: "month",
-        expiresAt: new Date(),
-      },
-    });
-    await assertKept();
-  });
-
-  it("does nothing on self-hosted installations or with the option absent", async () => {
-    vi.stubEnv("VNBOT_HOSTED_ACCOUNT_SERVICES", "");
-    await assertKept();
-    vi.stubEnv("VNBOT_HOSTED_ACCOUNT_SERVICES", "1");
-    await configure();
-    await scheduleIdleTrialComputer(deps(), computerId);
-    expect(await runAt(idleKey)).toBeUndefined();
-    await assertKept();
-  });
-
-  it("keeps a machine on the desktop stack even when hosted account services are configured", async () => {
-    vi.stubEnv("RAKAZO_DESKTOP_STACK_TOKEN", "1");
-    await assertKept();
-  });
-
-  it("does not detach a machine when the job queue cannot persist the deletion intent", async () => {
-    const memory = new InMemoryJobQueue();
-    try {
-      await cleanUpIdleTrialComputer({ ...deps(), jobs: memory }, computerId);
-      expect((await row()).providerRef).toBe(oldRef);
-      expect(emulator.computers.has(oldRef)).toBe(true);
-    } finally {
-      await memory.close();
-    }
-  });
-
-  it("keeps a machine if a start resumes it during the provider check", async () => {
-    const entered = deferred<void>();
-    const resumeCheck = deferred<boolean>();
-    vi.spyOn(sandbox, "isStopped").mockImplementationOnce(() => {
-      entered.resolve();
-      return resumeCheck.promise;
-    });
-    const deleting = cleanup();
-    await entered.promise;
-    try {
-      expect((await start()).providerRef).toBe(oldRef);
-    } finally {
-      resumeCheck.resolve(true);
-      await deleting;
-    }
-    expect(emulator.computers.has(oldRef)).toBe(true);
-    expect((await row()).providerRef).toBe(oldRef);
-  });
-
-  it("rechecks billing after a payment comes in during the provider check", async () => {
-    const entered = deferred<void>();
-    const resumeCheck = deferred<boolean>();
-    vi.spyOn(sandbox, "isStopped").mockImplementationOnce(() => {
-      entered.resolve();
-      return resumeCheck.promise;
-    });
-    const deleting = cleanup();
-    await entered.promise;
-    try {
-      await account({ status: "active", paidAt: new Date() });
-    } finally {
-      resumeCheck.resolve(true);
-      await deleting;
-    }
-    expect(emulator.computers.has(oldRef)).toBe(true);
-    expect((await row()).providerRef).toBe(oldRef);
-  });
-
-  it("restores to a new machine while deletion of the old one is still in progress", async () => {
-    const entered = deferred<void>();
-    const release = deferred<void>();
-    const kill = emulator.kill.bind(emulator);
-    vi.spyOn(emulator, "kill").mockImplementationOnce(async (id) => {
-      entered.resolve();
-      await release.promise;
-      return kill(id);
-    });
-    const deleting = cleanup();
-    await entered.promise;
-    try {
-      expect(await row()).toMatchObject({ state: "stopped", providerRef: null });
-      expect(await runAt(cleanupKey)).toBeInstanceOf(Date);
-      const replacement = await start();
-      expect(replacement.providerRef).not.toBe(oldRef);
-      expect(await sandbox.readFile(replacement, file.path, context())).toEqual(file.content);
-    } finally {
-      release.resolve();
-      await deleting;
-    }
-    expect(emulator.computers.has(oldRef)).toBe(false);
-    expect(await runAt(cleanupKey)).toBeUndefined();
-  });
-
-  it("retries a start that read the old reference before it was detached", async () => {
-    const entered = deferred<void>();
-    const release = deferred<boolean>();
-    Object.assign(sandbox, {
-      ownConnection: vi
-        .fn()
-        .mockImplementationOnce(() => {
-          entered.resolve();
-          return release.promise;
-        })
-        .mockResolvedValue(false),
-    });
-    const starting = start();
-    await entered.promise;
-    try {
-      await cleanup();
-      expect(emulator.computers.has(oldRef)).toBe(false);
-    } finally {
-      release.resolve(false);
-    }
-    const replacement = await starting;
-    expect(replacement.providerRef).not.toBe(oldRef);
-    expect(await sandbox.readFile(replacement, file.path, context())).toEqual(file.content);
-  });
-
-  it("keeps a retry record on provider failure and tolerates a crash after provider deletion", async () => {
-    vi.spyOn(emulator, "kill").mockRejectedValueOnce(new Error("provider unavailable"));
-    await expect(cleanup()).rejects.toThrow("provider unavailable");
-    expect(await row()).toMatchObject({ state: "stopped", providerRef: null });
-    expect(emulator.computers.has(oldRef)).toBe(true);
-    expect(await runAt(cleanupKey)).toBeInstanceOf(Date);
-    const machine = { provider: "instabox", machineId: oldRef, homeKey: (await row()).homeKey };
-    await retryMachineCleanup(deps(), machine);
-    // Simulate the worker dying before acknowledging the durable job.
-    expect(emulator.computers.has(oldRef)).toBe(false);
-    expect(await runAt(cleanupKey)).toBeInstanceOf(Date);
-    await retryMachineCleanup(deps(), machine);
-    expect(emulator.computers.has(oldRef)).toBe(false);
-    expect((await row()).providerRef).toBeNull();
+    expect(await sandbox.isRunning(ref, context())).toBe(true);
   });
 });

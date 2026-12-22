@@ -78,7 +78,7 @@ export * from "./computers/host/user-device-gateway.js";
 export * from "./computers/host/user-device-protocol.js";
 export {
   recordTrialComputerInteraction,
-  scheduleIdleTrialComputer,
+  trialStopNeedsOriginalDisk,
 } from "./computers/idle-trial-computer.js";
 export * from "./computers/machine-cleanup.js";
 export * from "./computers/member-computers.js";

@@ -35,9 +35,9 @@ import {
   DesktopSandboxProvider,
 } from "../../providers/computer/desktop/desktop-sandbox.js";
 import type { RemoteDiskAgentHomeStore } from "../../storage/home-remote-disk.js";
-import { cancelComputerRunWork, providerKeepsHome } from "../computer-idle.js";
+import { cancelComputerRunWork } from "../computer-idle.js";
 import { computerProviderDescriptor } from "../computer-provider-registry.js";
-import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
+import { manageComputerWorkspaceDirectories, providerKeepsHome } from "../computer-workspace.js";
 import { managedLoopbackHost } from "../host/host-computer-protocol.js";
 import { HostComputerSandbox } from "../host/host-computer-sandbox.js";
 import { computerSignInClient } from "../sign-in/computer-sign-in.js";

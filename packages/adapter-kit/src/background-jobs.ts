@@ -648,15 +648,6 @@ export function computerSleepJob(computerId: string, availableAt: Date): Backgro
   };
 }
 
-export function idleTrialComputerJob(computerId: string, availableAt: Date): BackgroundJob {
-  return {
-    name: "computer.idle-trial-cleanup",
-    payload: { computerId },
-    availableAt,
-    replaceKey: `computer.idle-trial-cleanup:${computerId}`,
-  };
-}
-
 /** Independent of idle checks, so activity cannot postpone a paid deadline. */
 export function computerAllowanceCheckJob(computerId: string, availableAt?: Date): BackgroundJob {
   return {

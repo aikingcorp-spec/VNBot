@@ -39,7 +39,8 @@ import {
 } from "./computer-lifecycle.js";
 import { postComputerNote, reportStuckComputer } from "./computer-notes.js";
 import { announceComputerStatus } from "./computer-status-events.js";
-import { checkpointComputerWorkspace } from "./computer-workspace.js";
+import { checkpointComputerWorkspace, providerKeepsHome } from "./computer-workspace.js";
+import { trialStopNeedsOriginalDisk } from "./idle-trial-computer.js";
 import { computerAllowance, scheduleAllowanceDeadlines } from "./sandbox/sandbox-allowance.js";
 import {
   isSandboxDamagedError,
@@ -612,6 +613,7 @@ export async function sleepComputerIfIdle(
   }
 
   const { tracksHomeBackup } = sandboxKindCapabilities(computer.kind);
+  const keepOriginalDisk = await trialStopNeedsOriginalDisk(deps, computer);
   const checkpointedAt = new Date();
   const recorded = await deps.prisma.computer.updateMany({
     where: {
@@ -660,7 +662,7 @@ export async function sleepComputerIfIdle(
 
   let checkpoint: SuspensionCheckpoint = "unsaved";
   const clearGone = async () => {
-    const keepDisk = tracksHomeBackup && checkpoint !== "saved";
+    const keepDisk = tracksHomeBackup && (checkpoint !== "saved" || keepOriginalDisk);
     const cleared = await deps.prisma.computer.updateMany({
       where: ownClaim,
       data: stoppedComputer({ machine: keepDisk ? "kept" : "gone", control: "release" }),
@@ -813,7 +815,11 @@ export async function sleepComputerIfIdle(
     data: {
       ...(await disk),
       state: "suspended",
-      ...(tracksHomeBackup && checkpoint === "saved" && { homeBackupPendingAt: null }),
+      ...(tracksHomeBackup &&
+        checkpoint === "saved" &&
+        !keepOriginalDisk && {
+          homeBackupPendingAt: null,
+        }),
       runningSince: null,
       ...(paused ? controlAfterPause(computer.controlLeaseId) : RELEASED_CONTROL),
     },
@@ -991,16 +997,6 @@ async function stopAfterCheckpoint(
  */
 function cannotStop(error: unknown): boolean {
   return isUnreachableComputer(error) || !sleepDeferReason(error);
-}
-
-/** Whether the provider running `computer` keeps its disk when it stops. */
-export function providerKeepsHome(
-  sandbox: SandboxProvider,
-  computer: ComputerRef,
-): Promise<boolean> {
-  return (
-    sandbox.keepsHome?.(computer) ?? Promise.resolve(sandbox.describe().capabilities.persistentHome)
-  );
 }
 
 /**

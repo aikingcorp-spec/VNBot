@@ -1,16 +1,25 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { AdapterContext, ComputerRef, JobPublisher, PortableFile } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  ComputerRef,
+  JobPublisher,
+  PortableFile,
+  SandboxProvider,
+} from "@rakazo/adapter-kit";
 import { SandboxDamagedError, SandboxRateLimitError } from "@rakazo/adapter-kit";
 import {
   createIdleComputerSweeper,
   FakeSandboxProvider,
   LocalAgentHomeStore,
   provisionComputer,
+  resolveBotUploadPath,
 } from "@rakazo/adapters";
+import { emulatedInstabox } from "@rakazo/adapters/instabox-test-support";
 import type { Actor } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
@@ -80,7 +89,7 @@ describePostgres("computer stop (PostgreSQL)", () => {
     if (dataDir) await rm(dataDir, { recursive: true, force: true });
   });
 
-  async function runningComputer() {
+  async function runningComputer(trialProvider?: ReturnType<typeof emulatedInstabox>) {
     const id = randomUUID();
     organizations.push(id);
     await system.user.create({
@@ -91,15 +100,23 @@ describePostgres("computer stop (PostgreSQL)", () => {
     });
     await system.space.create({ data: { id, organizationId: id, name: "Fixture" } });
     const computer = await system.computer.create({
-      data: { spaceId: id, userId: id, scopeKey: id, homeKey: id, kind: "fake" },
+      data: {
+        spaceId: id,
+        userId: id,
+        scopeKey: id,
+        homeKey: id,
+        kind: trialProvider ? "instabox" : "fake",
+      },
     });
     const bot = await system.bot.create({
       data: { spaceId: id, userId: id, name: "Fixture", color: "test", computerId: computer.id },
     });
     await system.thread.create({ data: { spaceId: id, userId: id, botId: bot.id } });
     const sandbox = new FailingSandbox();
+    const provider: SandboxProvider = trialProvider?.provider() ?? sandbox;
     const enqueue = vi.fn<JobPublisher["enqueue"]>(async () => undefined);
     const jobs: JobPublisher = {
+      ...(trialProvider && { durableTransactions: true }),
       enqueue,
       enqueueIn: vi.fn(),
       enqueueManyIn: vi.fn(),
@@ -117,7 +134,7 @@ describePostgres("computer stop (PostgreSQL)", () => {
     };
     const boot = () =>
       runAsTenant(actor, () =>
-        provisionComputer({ prisma, sandbox, home, jobs, events, dataDir }, computer.id, {
+        provisionComputer({ prisma, sandbox: provider, home, jobs, events, dataDir }, computer.id, {
           ...actor,
           botId: bot.id,
           operationId: "fixture",
@@ -152,27 +169,158 @@ describePostgres("computer stop (PostgreSQL)", () => {
       prisma: reading,
       events,
       jobs,
-      sandbox,
+      sandbox: provider,
       home,
       dataDir,
       env: {},
     } as unknown as RouterDeps);
-    const stop = async () => {
+    const call = async (action: string, input: Record<string, unknown> = {}) => {
       const { response } = await new RPCHandler(router).handle(
-        new Request("https://api.example.test/rpc/computer/stop", {
+        new Request(`https://api.example.test/rpc/computer/${action}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ json: { botId: bot.id } }),
+          body: JSON.stringify({ json: { botId: bot.id, ...input } }),
         }),
         { prefix: "/rpc", context: { actor } },
       );
-      return response?.status;
+      return response;
     };
     const staleRead = (change: () => Promise<unknown>) => {
       afterRead = change;
     };
-    return { id, computer, sandbox, enqueue, jobs, stop, boot, staleRead };
+    const stop = async () => (await call("stop"))?.status;
+    return {
+      id,
+      bot,
+      computer,
+      sandbox,
+      provider,
+      home,
+      enqueue,
+      jobs,
+      stop,
+      call,
+      boot,
+      staleRead,
+    };
   }
+
+  it.each([
+    { cohort: "a hosted unpaid trial", pending: true },
+    { cohort: "a paid account", status: "active", pending: false },
+    { cohort: "an account that previously paid", previouslyPaid: true, pending: false },
+    { cohort: "a paid order with a stale account", paidOrder: true, pending: false },
+    { cohort: "a self-hosted account", selfHosted: true, pending: false },
+    { cohort: "a customer-owned provider", ownConnection: true, pending: false },
+  ])("stops $cohort while an upload finishes after the checkpoint", async (scenario) => {
+    const commerce = join(dataDir, "trial-stop-commerce.json");
+    const resources = { computerAllowanceCents: 100, computerHours: 10, storageGB: 1 };
+    await writeFile(
+      commerce,
+      JSON.stringify({
+        benefits: [],
+        prepaid: {
+          trial: { ...resources, days: 10, referralDays: 1, idleMachineDays: 4 },
+          standard: { ...resources, monthlyVnd: 200 },
+          pro: { ...resources, monthlyVnd: 400 },
+        },
+      }),
+    );
+    vi.stubEnv("COMMERCE_CONFIG_PATH", commerce);
+    vi.stubEnv("VNBOT_HOSTED_ACCOUNT_SERVICES", scenario.selfHosted ? "" : "1");
+    vi.stubEnv("RAKAZO_DESKTOP_STACK_TOKEN", "");
+    try {
+      const { id, bot, computer, provider, home, call, stop, boot } = await runningComputer(
+        emulatedInstabox(),
+      );
+      const endsAt = new Date(Date.now() + DAY_MS);
+      await system.billingAccount.create({
+        data: {
+          organizationId: id,
+          customerId: `trial-stop-${id}`,
+          prepaid: true,
+          status: scenario.status ?? "trialing",
+          paidAt: scenario.previouslyPaid ? new Date() : null,
+          trialEndsAt: endsAt,
+          currentPeriodEndsAt: endsAt,
+        },
+      });
+      if (scenario.paidOrder) {
+        await system.billingOrder.create({
+          data: {
+            organizationId: id,
+            orderCode: id,
+            status: "paid",
+            amountMinor: 100,
+            currency: "vnd",
+            tier: "standard",
+            interval: "month",
+            expiresAt: endsAt,
+          },
+        });
+      }
+      await system.computer.update({
+        where: { id: computer.id },
+        data: {
+          ownConnection: scenario.ownConnection ?? false,
+          controlHolder: "user",
+          controlBotId: bot.id,
+          controlUserId: id,
+          controlLeaseId: randomUUID(),
+          controlLeaseExpiresAt: endsAt,
+        },
+      });
+      const entered = deferred<void>();
+      const release = deferred<void>();
+      const write = provider.writeFile.bind(provider);
+      vi.spyOn(provider, "writeFile").mockImplementationOnce(async (ref, file, context) => {
+        entered.resolve();
+        await release.promise;
+        return write(ref, file, context);
+      });
+      const path = "late.txt";
+      const upload = call("uploadFile", { path, contentBase64: "dGVzdA==" });
+      const providerStop = provider.stop.bind(provider);
+      vi.spyOn(provider, "stop").mockImplementationOnce(async (ref, context, options) => {
+        release.resolve();
+        expect(await (await upload)?.json()).toEqual({ json: { ok: true } });
+        return providerStop(ref, context, options);
+      });
+      try {
+        await Promise.race([entered.promise, upload]);
+        expect(await stop()).toBe(200);
+        const row = await system.computer.findUniqueOrThrow({ where: { id: computer.id } });
+        expect(row).toMatchObject({
+          state: "stopped",
+          providerRef: expect.any(String),
+          homeBackupPendingAt: scenario.pending ? expect.any(Date) : null,
+        });
+        const context = {
+          spaceId: id,
+          userId: id,
+          operationId: "fixture",
+          traceId: "fixture",
+          signal: new AbortController().signal,
+        };
+        const storedPath = resolveBotUploadPath("team", bot.id, path);
+        await expect(home.readFile(row.homeKey, storedPath, context)).rejects.toMatchObject({
+          code: "ENOENT",
+        });
+        if (scenario.pending) {
+          const resumed = await boot();
+          expect(resumed.providerRef).toBe(row.providerRef);
+          expect(await provider.readFile(resumed, storedPath, context)).toEqual(
+            new Uint8Array([116, 101, 115, 116]),
+          );
+        }
+      } finally {
+        release.resolve();
+        await upload;
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 
   it.each([
     { when: "its save fails", saveError: new Error("export failed"), stops: false },
