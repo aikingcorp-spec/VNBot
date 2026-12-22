@@ -7,6 +7,7 @@ import {
   ArrowUp,
   AudioLines,
   Box,
+  MessagesSquare,
   Paperclip,
   Plus,
   Settings,
@@ -319,7 +320,15 @@ export function SlashPicker({
               index === activeIndex ? "bg-accent" : ""
             }`}
           >
-            <Settings size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />
+            {action.id === "side-chat" ? (
+              <MessagesSquare
+                size={16}
+                strokeWidth={1.7}
+                className="shrink-0 text-muted-foreground"
+              />
+            ) : (
+              <Settings size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />
+            )}
             <span className="text-body text-foreground">{label}</span>
           </button>
         );
