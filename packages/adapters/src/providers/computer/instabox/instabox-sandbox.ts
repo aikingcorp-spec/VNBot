@@ -270,6 +270,15 @@ export function instaboxSdk(
       return current === "suspended" || current === "stopped";
     },
     isRunning: async (id) => (await state(await reach(id, false))) === "running",
+    readComputerSize: async (id) => {
+      const machine = await reach(id, false);
+      try {
+        const info = await machine.getInfo();
+        return info.state === "running" ? sizeOfSpec(info.machine?.spec) : undefined;
+      } catch (error) {
+        throw translate(error, id);
+      }
+    },
     pause: async (id) => {
       let machine: InstaboxMachine;
       try {
@@ -320,8 +329,7 @@ export function instaboxDesktop(
   return {
     sandboxId: machine.sandboxId,
     readSize: async () => {
-      const { spec } = (await machine.getInfo()).machine;
-      return ComputerSizeSchema.options.find((size) => sameSpec(spec, specOf(size)));
+      return sizeOfSpec((await machine.getInfo()).machine?.spec);
     },
     getHost: (port) => {
       if (port !== SCREEN_PORT)
@@ -538,6 +546,10 @@ function isFailedOperation(error: unknown): boolean {
   return (
     status === 0 && typeof operationId === "string" && errorCode(error) !== "operation_timeout"
   );
+}
+
+function sizeOfSpec(spec: InstaboxSpec | undefined): ComputerSize | undefined {
+  return spec && ComputerSizeSchema.options.find((size) => sameSpec(spec, specOf(size)));
 }
 
 function specOf(size: ComputerSize): InstaboxSpec {

@@ -81,6 +81,13 @@ export function prepaidPlanChange(
   return next.interval === "year" ? "upgrade" : "downgrade";
 }
 
+export function prepaidTrialReferralCount(account: {
+  trialExtensionCount: number;
+  trialExtendedAt: Date | null;
+}): number {
+  return account.trialExtensionCount + Number(account.trialExtendedAt !== null);
+}
+
 export const PREPAID_RETENTION_MS = 30 * 86_400_000;
 export function prepaidRetentionEndsAt(
   account: {

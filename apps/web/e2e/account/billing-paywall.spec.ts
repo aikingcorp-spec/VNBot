@@ -1073,6 +1073,80 @@ test("prepaid pricing showcase at desktop and phone widths", async ({ page }, te
   await captureScreenshot(page, testInfo, "prepaid-continuation");
 });
 
+test("prepaid trial invites return after an extension ends", async ({ page }, testInfo) => {
+  await signup(page, `trial-invite-${Date.now()}@example.test`, "password12", "Demo Customer");
+  await completeOnboarding(page);
+  await page.route("**/api/auth/capabilities", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
+  });
+  await page.route("**/rpc/me", (route) => enableBilling(route, "me"));
+  await page.route("**/rpc/bootstrap", (route) => enableBilling(route, "bootstrap"));
+  const status = billingStatus({
+    access: false,
+    prepaid: true,
+    funding: "byok",
+    phoneTrialRequired: true,
+    trialAvailable: false,
+    state: "canceled",
+    hasCustomer: true,
+    trialEndsAt: "2026-02-21T12:00:00Z",
+    retentionEndsAt: "2026-03-23T12:00:00Z",
+    price: { ...price, currency: "vnd" },
+    byokTiers: tiers.slice(0, 2),
+  });
+  const invite = {
+    url: "https://example.test/sign-up?ref=demo",
+    used: 0,
+    limit: 3,
+    extensionDays: 5,
+    extensionComputerPercent: 25,
+  };
+  await page.route("**/rpc/billing/status", (route) => route.fulfill({ json: { json: status } }));
+  await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+  const offer = page.getByRole("button", { name: "Mời bạn để nhận thêm 5 ngày" });
+  const dialog = page.getByRole("dialog", { name: "Mời bạn dùng VNBot" });
+  for (const round of ["ended-trial", "ended-extension"]) {
+    status.prepaidTrialInvite = { ...invite, used: round === "ended-trial" ? 0 : 1 };
+    await page.reload();
+    await expect(offer).toBeVisible();
+    await expect(
+      page.getByText(`Đã dùng ${status.prepaidTrialInvite.used}/3 lượt mời`),
+    ).toBeVisible();
+    await expect(page.getByText("Thêm 25% hạn mức máy Cloud", { exact: true })).toBeVisible();
+    if (round === "ended-extension") {
+      await offer.click();
+      await expect(dialog).toContainText("25% hạn mức máy Cloud");
+      await expect(dialog.getByRole("textbox", { name: "Link mời" })).toHaveValue(invite.url);
+    }
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        if (round === "ended-trial") await offer.scrollIntoViewIfNeeded();
+        await captureScreenshot(page, testInfo, `trial-invite-${round}-${theme}-${width}`);
+      }
+    }
+    if (round === "ended-trial") {
+      status.state = "trialing";
+      status.access = true;
+      status.prepaidTrialInvite = { ...invite, used: 1 };
+      status.trialEndsAt = "2026-02-26T12:00:00Z";
+      status.retentionEndsAt = "2026-03-28T12:00:00Z";
+      await page.goto("/app?plans");
+      await expect(offer).toBeVisible();
+      await expect(page.getByText("Đã dùng 1/3 lượt mời")).toBeVisible();
+      status.state = "canceled";
+      status.access = false;
+    }
+  }
+  status.prepaidTrialInvite = { ...invite, used: 3, url: undefined };
+  await page.reload();
+  await expect(page.getByText("Đã dùng hết 3 lượt mời")).toBeVisible();
+  await expect(offer).toHaveCount(0);
+});
+
 test("Free members can discover their benefits in Settings", async ({ page }, testInfo) => {
   await signup(page, `free-benefits-${Date.now()}@example.test`, "password12", "Free Member");
   await completeOnboarding(page);
@@ -1092,4 +1166,58 @@ test("Free members can discover their benefits in Settings", async ({ page }, te
   await expect(settings.getByRole("heading", { name: "Miễn phí" })).toBeVisible();
   await expect(settings.getByText("VNBot Cloud sắp ra mắt.")).toBeVisible();
   await captureScreenshot(page, testInfo, "benefits-narrow");
+});
+
+test("trial refusal shows a support reference and returns to plans", async ({ page }, testInfo) => {
+  await signup(page, `trial-limit-${Date.now()}@example.test`, "password12", "Demo Customer");
+  await completeOnboarding(page);
+  await page.route("**/api/auth/capabilities", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
+  });
+  await page.route("**/rpc/me", (route) => enableBilling(route, "me"));
+  await page.route("**/rpc/bootstrap", (route) => enableBilling(route, "bootstrap"));
+  const status = billingStatus({
+    prepaid: true,
+    funding: null,
+    phoneTrialRequired: true,
+    price: { ...price, currency: "vnd" },
+    byokTiers: tiers.slice(0, 2),
+  });
+  await page.route("**/rpc/billing/status", (route) => route.fulfill({ json: { json: status } }));
+  await page.route("**/rpc/billing/requestTrialCode", (route) =>
+    route.fulfill({
+      status: 409,
+      json: {
+        json: {
+          defined: false,
+          status: 409,
+          code: "TRIAL_START_LIMIT",
+          message: "A free trial has already been used here. Choose a plan or contact support.",
+          data: { reference: "a1234567890bcd" },
+        },
+      },
+    }),
+  );
+  await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+  await page.reload();
+  const paywall = page.getByTestId("billing-paywall");
+  await paywall.getByTestId("phone-trial-banner").getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("0912345678");
+  await dialog.locator("button[type=submit]").click();
+  await expect(dialog.getByRole("alert")).toContainText("a1234567890bcd");
+  await expect(dialog.getByRole("textbox")).toHaveCount(0);
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await captureScreenshot(page, testInfo, `trial-refusal-${theme}-${width}`);
+    }
+  }
+  await dialog.getByRole("button", { name: "Chọn gói" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(paywall).toBeVisible();
 });

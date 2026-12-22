@@ -90,17 +90,20 @@ export function ComputerSizeRow({
     return `${name ?? t`Team Computer`}\n${message} ${t`Xóa bớt file trong máy bot để sao lưu lại.`}`;
   });
   const detail = [...(warnings ?? []), ...(changed ? [t`Applies on next start.`] : [])].join("\n");
+  // Credit plans choose a power level on the web; here, as on other prepaid plans, there is none.
+  const fixed = setting.fixedByPlan || Boolean(setting.credits);
+  if (setting.credits && !warnings?.length) return null;
 
   const row = (
     <SettingsRow
-      title={t`Computer size`}
-      value={shown ? computerSizeLabel(shown) : sameAsYours}
+      title={fixed ? t`Computers` : t`Computer size`}
+      value={fixed ? undefined : shown ? computerSizeLabel(shown) : sameAsYours}
       detail={detail || undefined}
-      chevron={setting.canManage ? "down" : undefined}
+      chevron={setting.canManage && !fixed ? "down" : undefined}
       disabled={resize.pending}
     />
   );
-  if (!setting.canManage) return row;
+  if (!setting.canManage || fixed) return row;
   const options = computerSizeOptions(target.scope, setting.available).map((id) => ({
     id,
     title: id === SAME_AS_ACCOUNT_SIZE ? sameAsYours : computerSizeLabel(id),

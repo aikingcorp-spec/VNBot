@@ -3,12 +3,10 @@ import { reserveRateLimit } from "../account/rate-limit.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
-import {
-  boundLockWaits,
-  byokFreeUntil,
-  markOwnersTrialUsed,
-  organizationOwnerHadTrial,
-} from "./billing.js";
+import { boundLockWaits, markOwnersTrialUsed } from "./billing.js";
+import { eligibleTrialIdentity, trialGrantHashesEnabled } from "./trial-identity.js";
+import type { TrialStart } from "./trial-start-limits.js";
+import { checkTrialStart } from "./trial-start-limits.js";
 
 export const PHONE_CODE_LENGTH = 6;
 export const PHONE_CODE_TTL_MS = 10 * 60 * 1000;
@@ -23,8 +21,9 @@ const LOCKOUT_MS = 10 * 60_000;
 
 // The insert handles first use. Each issuer and verifier then holds the same lock until commit.
 async function lockPhone(tx: Prisma.TransactionClient, phoneNumber: string) {
-  await tx.$executeRaw`INSERT INTO phone_code_limits ("phoneNumber") VALUES (${phoneNumber}) ON CONFLICT DO NOTHING`;
-  await tx.$queryRaw`SELECT "phoneNumber" FROM phone_code_limits WHERE "phoneNumber" = ${phoneNumber} FOR UPDATE`;
+  // One statement, so the row cannot be cleaned up between inserting and locking it.
+  await tx.$executeRaw`INSERT INTO phone_code_limits ("phoneNumber") VALUES (${phoneNumber})
+    ON CONFLICT ("phoneNumber") DO UPDATE SET "phoneNumber" = excluded."phoneNumber"`;
   return tx.phoneCodeLimit.findUniqueOrThrow({ where: { phoneNumber } });
 }
 
@@ -71,7 +70,10 @@ export function verifyPhoneVerificationCodeHash(
   return timingSafeEqual(actual, expected);
 }
 
+type TrialLimitRefusal = { ok: false; reason: "trial_limited"; reference: string };
+
 export type IssuePhoneChallengeResult =
+  | TrialLimitRefusal
   | {
       ok: true;
       dailyLimitReached: boolean;
@@ -81,7 +83,7 @@ export type IssuePhoneChallengeResult =
       expiresAt: Date;
       expiresInMinutes: number;
     }
-  | { ok: false; reason: "invalid_phone" | "daily_limit" }
+  | { ok: false; reason: "invalid_phone" | "daily_limit" | "trial_unavailable" }
   | {
       ok: false;
       reason: "too_many_checks" | "cooldown" | "phone_rate_limited" | "account_rate_limited";
@@ -89,7 +91,7 @@ export type IssuePhoneChallengeResult =
     };
 
 /**
- * Enforces rate limits without checking eligibility, then persists a new salted/hashed one-time verification
+ * Checks trial eligibility and rate limits, then persists a new salted/hashed one-time verification
  * code challenge. The caller delivers `code` via `PhoneVerificationSender` after commit.
  */
 export async function issuePhoneVerificationChallenge(
@@ -99,6 +101,7 @@ export async function issuePhoneVerificationChallenge(
     organizationId: string;
     dailyLimit?: number;
     rawPhone: string;
+    start?: TrialStart;
     now?: Date;
   },
 ): Promise<IssuePhoneChallengeResult> {
@@ -111,6 +114,16 @@ export async function issuePhoneVerificationChallenge(
   return prisma.$transaction((tx) =>
     runAsSystemInTransaction(tx, "issue phone verification challenge", async () => {
       await boundLockWaits(tx);
+
+      if (!(await eligibleTrialIdentity(tx, input, phoneNumber, now, false)))
+        return { ok: false as const, reason: "trial_unavailable" as const };
+      const decision = await checkTrialStart(tx, input.userId, now, input.start, "request");
+      if (decision.reference)
+        return {
+          ok: false as const,
+          reason: "trial_limited" as const,
+          reference: decision.reference,
+        };
 
       const limit = await lockPhone(tx, phoneNumber);
       if (limit.lockedUntil && limit.lockedUntil > now)
@@ -131,7 +144,9 @@ export async function issuePhoneVerificationChallenge(
             now,
           ),
         };
-      await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${input.userId} FOR UPDATE`;
+      // Another account can have used this phone while this one waited, and a message costs money.
+      if (!(await eligibleTrialIdentity(tx, input, phoneNumber, now, true)))
+        return { ok: false as const, reason: "trial_unavailable" as const };
       const [latestForPair, accountCodes] = await Promise.all([
         tx.phoneVerificationChallenge.findFirst({
           where: { userId: input.userId, phoneNumber },
@@ -225,11 +240,17 @@ export async function discardPhoneVerificationChallenge(
   );
 }
 
+type TrialReferrer = { organizationId: string; trialEndsAt: Date };
+
 export type VerifyPhoneTrialResult =
+  | TrialLimitRefusal
   | {
       ok: true;
       phoneNumber: string;
       trialEndsAt: Date;
+      deviceMarked: boolean;
+      /** The inviter whose trial this one extended, with its new end. */
+      referrer?: TrialReferrer;
     }
   | {
       ok: false;
@@ -257,6 +278,12 @@ export async function verifyPhoneAndGrantTrial(
     trialDays: number;
     standardMonthlyAmount: number;
     scheduleEnd?: (tx: Prisma.TransactionClient, endsAt: Date) => Promise<void>;
+    start?: TrialStart;
+    onTrialStarted?: (
+      tx: Prisma.TransactionClient,
+      now: Date,
+      networkKey?: string,
+    ) => Promise<TrialReferrer | undefined>;
     now?: Date;
   },
 ): Promise<VerifyPhoneTrialResult> {
@@ -330,45 +357,33 @@ export async function verifyPhoneAndGrantTrial(
           where: { phoneNumber },
           data: { failedChecks: 0, lockedUntil: null },
         });
-      const [account, credits, ownerHadTrial] = await Promise.all([
-        tx.billingAccount.findUnique({
-          where: { organizationId: input.organizationId },
-          select: { subscribedAt: true },
-        }),
-        tx.modelCreditAccount.findUnique({
-          where: { organizationId: input.organizationId },
-          select: { byokFreeUntil: true },
-        }),
-        organizationOwnerHadTrial(tx, input.organizationId, "byok"),
-      ]);
-      if (
-        ownerHadTrial ||
-        account?.subscribedAt ||
-        (credits && byokFreeUntil(credits, now) !== null)
-      ) {
-        return { ok: false as const, reason: "trial_unavailable" as const };
-      }
-
-      const [identity] = await tx.$queryRaw<{ email: string }[]>`
-        SELECT trial_email_key(email) AS email FROM "user" WHERE id=${input.userId} FOR UPDATE
-      `;
+      const identity = await eligibleTrialIdentity(tx, input, phoneNumber, now, true);
       if (!identity) return { ok: false as const, reason: "trial_unavailable" as const };
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"trial-email:" + identity.email}, 0))`;
-      if (
-        await tx.phoneTrialGrant.findFirst({
-          where: { normalizedEmail: identity.email },
-          select: { phoneNumber: true },
-        })
-      )
-        return { ok: false as const, reason: "trial_unavailable" as const };
+      const decision = await checkTrialStart(tx, input.userId, now, input.start, "grant");
+      if (decision.reference)
+        return {
+          ok: false as const,
+          reason: "trial_limited" as const,
+          reference: decision.reference,
+        };
 
-      const inserted = await tx.$queryRaw<Array<{ phoneNumber: string }>>(Prisma.sql`
-        INSERT INTO phone_trial_grants ("phoneNumber", "userId", "organizationId", "grantedAt")
-        VALUES (${phoneNumber}, ${input.userId}, ${input.organizationId}, ${now})
-        ON CONFLICT DO NOTHING
-        RETURNING "phoneNumber"
-      `);
-      if (inserted.length === 0) {
+      const hashed = await trialGrantHashesEnabled(tx);
+      const inserted = await tx.phoneTrialGrant.createMany({
+        data: [
+          {
+            phoneNumber: hashed ? identity.hashedPhone : phoneNumber,
+            normalizedEmail: hashed ? identity.hashedEmail : identity.email,
+            userId: input.userId,
+            organizationId: input.organizationId,
+            grantedAt: now,
+            deviceKey: decision.deviceKey,
+            networkKey: decision.networkKey,
+            networkExpiresAt: decision.networkExpiresAt,
+          },
+        ],
+        skipDuplicates: true,
+      });
+      if (inserted.count === 0) {
         return { ok: false as const, reason: "trial_unavailable" as const };
       }
 
@@ -433,10 +448,13 @@ export async function verifyPhoneAndGrantTrial(
       await input.scheduleEnd?.(tx, trialEndsAt);
       await markOwnersTrialUsed(tx, { id: input.organizationId });
 
+      const referrer = await input.onTrialStarted?.(tx, now, decision.networkKey);
       return {
         ok: true as const,
         phoneNumber,
         trialEndsAt,
+        deviceMarked: Boolean(decision.deviceKey),
+        referrer,
       };
     }),
   );

@@ -2793,7 +2793,7 @@ describe("Team Computer wake", () => {
 
     await boot(harness);
 
-    expect(planComputerStart).toHaveBeenLastCalledWith(harness.prisma, expect.any(String));
+    expect(planComputerStart).toHaveBeenLastCalledWith(harness.prisma, expect.any(String), false);
     expect(harness.sandbox.provision).toHaveBeenCalledOnce();
     expect(vi.mocked(harness.sandbox.provision).mock.calls[0]![0]).toMatchObject({
       size: "large",
@@ -2815,6 +2815,41 @@ describe("Team Computer wake", () => {
       expect(activation(harness)).toBeUndefined();
     },
   );
+
+  it("sizes a first start by the connection it will use", async () => {
+    const harness = wakeHarness("stopped");
+    Object.assign(harness.sandbox, { ownConnection: vi.fn().mockResolvedValue(true) });
+
+    await boot(harness);
+
+    expect(planComputerStart).toHaveBeenLastCalledWith(harness.prisma, expect.any(String), true);
+  });
+
+  it("starts a paid computer at the size it has when small is unavailable", async () => {
+    const harness = wakeHarness("stopped");
+    vi.mocked(planComputerStart).mockResolvedValueOnce({ size: "small", trial: false });
+    vi.mocked(harness.sandbox.provision).mockRejectedValueOnce(
+      new SandboxSizeUnavailableError("not_offered"),
+    );
+
+    await expect(boot(harness)).resolves.toMatchObject({ providerRef: "sandbox-1" });
+
+    const sizes = vi.mocked(harness.sandbox.provision).mock.calls.map(([request]) => request.size);
+    expect(sizes).toEqual(["small", undefined]);
+  });
+
+  it.each([
+    [true, "TRIAL_COMPUTER_OVERLOADED"],
+    [false, "SANDBOX_SIZE_UNAVAILABLE"],
+  ])("names a small computer as a trial's only for a trial (%s)", async (trial, code) => {
+    const harness = wakeHarness("stopped");
+    vi.mocked(planComputerStart).mockResolvedValueOnce({ size: "small", trial });
+    vi.mocked(harness.sandbox.provision).mockRejectedValue(
+      new SandboxSizeUnavailableError("too_small"),
+    );
+
+    await expect(boot(harness)).rejects.toMatchObject({ code });
+  });
 
   it("starts the computer at the size it has when the provider cannot move it", async () => {
     const harness = wakeHarness("stopped");

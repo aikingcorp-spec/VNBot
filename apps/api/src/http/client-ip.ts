@@ -170,3 +170,44 @@ export function withClientIp(request: Request, ip: string | undefined): Request 
   if (ip) headers.set(CLIENT_IP_HEADER, ip);
   return new Request(request, { headers });
 }
+
+const nonPublicV4 = new BlockList();
+for (const [address, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 3],
+] as const)
+  nonPublicV4.addSubnet(address, prefix);
+
+const globalV6 = new BlockList();
+globalV6.addSubnet("2000::", 3, "ipv6");
+const nonPublicV6 = new BlockList();
+nonPublicV6.addSubnet("2001:db8::", 32, "ipv6");
+nonPublicV6.addSubnet("3fff::", 20, "ipv6");
+
+/** Unknown and non-public addresses never share a trial bucket. */
+export function publicClientIp(ip: string | undefined): { ip: string; family: 4 | 6 } | undefined {
+  if (!ip) return;
+  const family = isIP(ip);
+  if (family === 4 && !nonPublicV4.check(ip)) return { ip, family };
+  if (family !== 6) return;
+  const address = new URL(`http://[${ip.split("%")[0]}]/`).hostname.slice(1, -1);
+  const mapped = /^::ffff:([\da-f]+):([\da-f]+)$/.exec(address);
+  if (mapped?.[1] && mapped[2]) {
+    const high = Number.parseInt(mapped[1], 16);
+    const low = Number.parseInt(mapped[2], 16);
+    return publicClientIp([high >> 8, high & 255, low >> 8, low & 255].join("."));
+  }
+  if (globalV6.check(address, "ipv6") && !nonPublicV6.check(address, "ipv6"))
+    return { ip: address, family };
+}

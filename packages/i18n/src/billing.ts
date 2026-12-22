@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { plural } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import type { BillingStatus } from "@rakazo/contracts";
 import { planUsageMultiple } from "@rakazo/contracts";
 import { billingDate, formatMinorAmount, futureTimeUntilParts } from "@rakazo/core";
@@ -104,4 +104,50 @@ export function demoPlanStartLabel(startsAt: string | null | undefined): string 
   if (startsAt === undefined) return "Đơn mẫu chưa có thông tin về thời điểm áp dụng.";
   if (startsAt === null) return "Gói mẫu bắt đầu ngay khi xác nhận thanh toán mô phỏng.";
   return `Gói mẫu bắt đầu ngày ${new Date(startsAt).toLocaleDateString("vi-VN")}.`;
+}
+
+type TrialInvite = NonNullable<BillingStatus["prepaidTrialInvite"]>;
+
+export function prepaidTrialInviteCopy(invite: TrialInvite, locale: string) {
+  const vietnamese = locale.split("-")[0] === "vi";
+  const { extensionDays: days, extensionComputerPercent, limit, used } = invite;
+  const extra = extensionComputerPercent
+    ? new Intl.NumberFormat(locale || "en", {
+        style: "percent",
+        maximumSignificantDigits: 3,
+      }).format(extensionComputerPercent / 100)
+    : null;
+  const credits = invite.extensionCredits
+    ? new Intl.NumberFormat(locale || "en").format(invite.extensionCredits)
+    : null;
+  if (vietnamese) {
+    const bonus = credits ? `${credits} credits` : extra && `${extra} hạn mức máy Cloud ban đầu`;
+    const benefit = bonus ? `thêm ${days} ngày dùng thử và ${bonus}` : `thêm ${days} ngày dùng thử`;
+    return {
+      title: "Mời bạn dùng VNBot",
+      progress: invite.url ? `Đã dùng ${used}/${limit} lượt mời` : `Đã dùng hết ${limit} lượt mời`,
+      action: `Mời bạn để nhận thêm ${days} ngày`,
+      allowance: credits ? `Thêm ${credits} credits` : extra && `Thêm ${extra} hạn mức máy Cloud`,
+      detail: `Bạn nhận ${benefit} khi một người bạn dùng liên kết này và xác minh số điện thoại để bắt đầu dùng thử.`,
+    };
+  }
+  const duration = plural(days, { one: "# day", other: "# days" });
+  return {
+    title: t`Invite a friend to VNBot`,
+    progress: invite.url
+      ? t`${used} of ${limit} invites used`
+      : plural(limit, {
+          one: "Your invite reward has been used",
+          other: "All # invite rewards used",
+        }),
+    action: t`Invite a friend for ${duration} of extra trial time`,
+    allowance: credits
+      ? t`${credits} more credits`
+      : extra && t`${extra} more Cloud computer allowance`,
+    detail: credits
+      ? t`Get ${duration} of extra trial time and ${credits} more credits when a friend uses this link and verifies their phone number to start a trial.`
+      : extra
+        ? t`Get ${duration} of extra trial time and an additional ${extra} of the original Cloud computer allowance when a friend uses this link and verifies their phone number to start a trial.`
+        : t`Get ${duration} of extra trial time when a friend uses this link and verifies their phone number to start a trial.`,
+  };
 }

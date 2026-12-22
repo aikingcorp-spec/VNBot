@@ -13,9 +13,11 @@ import {
 } from "@rakazo/ui-web";
 import { Phone } from "lucide-react";
 import { useState } from "react";
+import { formatCredits } from "../../lib/billing/credits";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
-import { errorText } from "../../lib/query/user-error";
+import { errorCode, errorText } from "../../lib/query/user-error";
+import { VNBOT_SUPPORT_URL } from "../../lib/vnbot-links";
 
 function retryAfterSeconds(error: Error | null) {
   const data = error && "data" in error && error.data;
@@ -27,8 +29,24 @@ function retryAfterSeconds(error: Error | null) {
     : 0;
 }
 
+function trialLimitReference(error: Error | null) {
+  if (errorCode(error) !== "TRIAL_START_LIMIT") return;
+  const data = error && "data" in error && error.data;
+  if (data && typeof data === "object" && "reference" in data && typeof data.reference === "string")
+    return data.reference;
+}
+
 type TrialTerms = { trialDays: number; cloudPricing?: BillingStatus["cloudPricing"] };
 export function PhoneTrialTerms({ trialDays, cloudPricing }: TrialTerms) {
+  const { i18n } = useLingui();
+  if (cloudPricing?.trialCredits !== undefined)
+    return (
+      <>
+        Dùng thử {trialDays} ngày với {formatCredits(cloudPricing.trialCredits, i18n.locale)}{" "}
+        credits cho máy bot và {cloudPricing.trialStorageGB} GB lưu trữ tệp. Xác minh số điện thoại
+        qua Zalo. Không cần thẻ.
+      </>
+    );
   if (cloudPricing)
     return (
       <>
@@ -95,6 +113,7 @@ export function PhoneTrialDialog({
     },
   });
 
+  const reference = trialLimitReference(requestSave.error) ?? trialLimitReference(verifySave.error);
   const pending = requestSave.pending || verifySave.pending;
   const unavailable =
     isBillingUnavailable(requestSave.error) || isBillingUnavailable(verifySave.error);
@@ -123,7 +142,11 @@ export function PhoneTrialDialog({
             )}
           </DialogTitle>
           <DialogDescription>
-            {unavailable ? null : step === "phone" ? (
+            {reference ? (
+              <span role="alert">
+                {t`A free trial has already been used here. Support reference: ${reference}.`}
+              </span>
+            ) : unavailable ? null : step === "phone" ? (
               <PhoneTrialTerms trialDays={trialDays} cloudPricing={cloudPricing} />
             ) : (
               <Trans>Enter the 6-digit code sent to {phone.trim()}.</Trans>
@@ -131,7 +154,25 @@ export function PhoneTrialDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {unavailable ? null : step === "phone" ? (
+        {reference ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              render={<a href={VNBOT_SUPPORT_URL} target="_blank" rel="noreferrer" />}
+            >
+              {t`Contact support`}
+            </Button>
+            <Button
+              onClick={() => {
+                requestSave.reset();
+                verifySave.reset();
+                onOpenChange(false);
+              }}
+            >
+              {t`Choose a plan`}
+            </Button>
+          </div>
+        ) : unavailable ? null : step === "phone" ? (
           <form
             className="space-y-4"
             onSubmit={(event) => {

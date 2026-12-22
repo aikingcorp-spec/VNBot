@@ -1,17 +1,25 @@
 import type { RealtimeFanout, SandboxProvider } from "@rakazo/adapter-kit";
 import {
+  sandboxAllowance,
   sandboxDisplayedHourMicros,
   sandboxHourlyCostMicros,
   sandboxKindsWhere,
 } from "@rakazo/adapters";
 import type { Actor, ComputerSize, ComputerSizeSetting, SettingsScope } from "@rakazo/contracts";
-import { ComputerSizeSchema } from "@rakazo/contracts";
+import {
+  ComputerSizeSchema,
+  creditBalance,
+  creditsFromMicros,
+  prepaidComputerSizes,
+} from "@rakazo/contracts";
+import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   allowedComputerSizes,
   COMPUTER_SIZE_PLAN_SELECT,
   effectiveComputerSize,
+  planComputerSize,
   publishOrganizationChange,
   runAsSystem,
   sandboxAllowancePlan,
@@ -108,11 +116,10 @@ async function readAccountComputerSize(
   if (!organizations.length) return null;
   // Trials only offer Small. A paid computer can use the account's wider choice,
   // while trial computers still start at Small.
-  const available = organizations
-    .map((organization) => allowedComputerSizes(organization))
-    .reduce((widest, sizes) =>
-      widest[0] === "small" || sizes.length > widest.length ? sizes : widest,
-    );
+  const plans = organizations.map((organization) => allowedComputerSizes(organization));
+  const paid = plans.filter((sizes) => sizes.length > 1 || sizes[0] !== "small");
+  const offered = new Set((paid.length ? paid : plans).flat());
+  const available = ComputerSizeSchema.options.filter((size) => offered.has(size));
   const setting = sizeSetting(
     storedChoice(user.computerSize, "user.computerSize"),
     largestKept(computers.filter(({ space }) => space.computerSize === null)),
@@ -197,26 +204,38 @@ async function saveSpaceComputerSize(
   });
 }
 
-/** Size choices span Spaces, but names and backup details stay in the active Space. */
-async function visibleBackupWarnings(prisma: PrismaClient, actor: Actor, scope: SettingsScope) {
-  const { userId, spaceId } = actor;
-  const computers = await prisma.computer.findMany({
-    where: {
-      spaceId,
-      space: { memberships: { some: { userId } } },
-      ...(scope === "account" && { userId }),
-      kind: { in: sizedKinds() },
-      backupSkippedReason: { not: null },
-      OR: [
-        { scope: "team" },
-        { scope: "dedicated" },
-        {
-          scope: "member",
-          userId,
-          memberBot: { spaceId, archivedAt: null, conversationMode: "private" },
-        },
-      ],
+/** Size choices span Spaces, but the computers named with them stay in the active Space. */
+const visibleSizedComputers = ({ userId, spaceId }: Actor, scope: SettingsScope) => ({
+  spaceId,
+  space: { memberships: { some: { userId } } },
+  ...(scope === "account" && { userId }),
+  kind: { in: sizedKinds() },
+  OR: [
+    { scope: "team" },
+    { scope: "dedicated" },
+    {
+      scope: "member",
+      userId,
+      memberBot: { spaceId, archivedAt: null, conversationMode: "private" },
     },
+  ],
+});
+
+/** The bot a computer is named and reached by. */
+const computerBots = (spaceId: string) =>
+  ({
+    bots: {
+      where: { spaceId, archivedAt: null, conversationMode: "shared" },
+      orderBy: { createdAt: "asc" },
+      take: 1,
+      select: { id: true, name: true },
+    },
+    memberBot: { select: { id: true, name: true } },
+  }) as const;
+
+async function visibleBackupWarnings(prisma: PrismaClient, actor: Actor, scope: SettingsScope) {
+  const computers = await prisma.computer.findMany({
+    where: { ...visibleSizedComputers(actor, scope), backupSkippedReason: { not: null } },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -224,13 +243,7 @@ async function visibleBackupWarnings(prisma: PrismaClient, actor: Actor, scope: 
       backupSkippedReason: true,
       backupSkippedLimit: true,
       backupSkippedSize: true,
-      bots: {
-        where: { spaceId, archivedAt: null, conversationMode: "shared" },
-        orderBy: { createdAt: "asc" },
-        take: 1,
-        select: { name: true },
-      },
-      memberBot: { select: { name: true } },
+      ...computerBots(actor.spaceId),
     },
   });
   return computers.flatMap((computer) => {
@@ -244,6 +257,75 @@ async function visibleBackupWarnings(prisma: PrismaClient, actor: Actor, scope: 
   });
 }
 
+/** Running computers that will start at another size, so restarting one applies it now. */
+async function pendingRestarts(prisma: PrismaClient, actor: Actor, scope: SettingsScope) {
+  const computers = await prisma.computer.findMany({
+    where: { ...visibleSizedComputers(actor, scope), state: "running", ownConnection: false },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, scope: true, runningSize: true, ...computerBots(actor.spaceId) },
+  });
+  const restarts = await Promise.all(
+    computers.map(async (computer) => {
+      const running = ComputerSizeSchema.safeParse(computer.runningSize).data;
+      const bot = computer.scope === "member" ? computer.memberBot : computer.bots[0];
+      if (!running || !bot) return [];
+      const nextSize = await planComputerSize(prisma, computer.id);
+      if (nextSize === running) return [];
+      const name = computer.scope === "team" ? null : bot.name;
+      return [{ botId: bot.id, name, runningSize: running, nextSize }];
+    }),
+  );
+  return restarts.flat();
+}
+
+/** The config of an organization whose prepaid plan shows computer use in credits, else null. */
+async function creditPlan(prisma: PrismaClient, organizationId: string) {
+  const config = prepaidConfig();
+  if (!config?.creditCents) return null;
+  const organization = await prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: { billing: { select: { prepaid: true } } },
+  });
+  return organization?.billing?.prepaid ? { config, creditCents: config.creditCents } : null;
+}
+
+/** Power levels priced in credits, from the same rates the allowance is charged at. */
+async function creditChoice(
+  { prisma, sandbox }: { prisma: PrismaClient; sandbox: SandboxProvider },
+  actor: Actor,
+  scope: SettingsScope,
+  organizationId: string,
+  available: ComputerSize[],
+): Promise<ComputerSizeSetting["credits"] | null> {
+  const plan = await creditPlan(prisma, organizationId);
+  if (!plan) return null;
+  const allowance = await sandboxAllowance({ prisma, sandbox }, organizationId);
+  if (!allowance) return null;
+  const { config, creditCents } = plan;
+  const kind = sandbox.describe().id;
+  const standard = prepaidComputerSizes(config, "standard");
+  const offered = new Set([...standard, ...prepaidComputerSizes(config, "pro"), ...available]);
+  const levels = ComputerSizeSchema.options
+    .filter((size) => offered.has(size))
+    .map((size) => ({
+      size,
+      creditsPerHour: creditsFromMicros(
+        sandboxHourlyCostMicros(sandbox, { kind, size }),
+        creditCents,
+      ),
+      ...(!available.includes(size) && {
+        plan: standard.includes(size) ? ("standard" as const) : ("pro" as const),
+      }),
+    }));
+  // A provider that does not bill by the hour has nothing to price.
+  if (levels.some((level) => level.creditsPerHour <= 0)) return null;
+  return {
+    left: creditBalance(allowance, creditCents).left,
+    levels,
+    restarts: await pendingRestarts(prisma, actor, scope),
+  };
+}
+
 type MemberOrganization = (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
 
 export type ComputerSizes = ReturnType<typeof createComputerSizes>;
@@ -251,13 +333,15 @@ export type ComputerSizes = ReturnType<typeof createComputerSizes>;
 /** Size choices, where a plan prices sizes and the computer provider offers more than one. */
 export function createComputerSizes(deps: {
   prisma: PrismaClient;
+  /** Prices the power levels in credits. */
+  sandbox: SandboxProvider | undefined;
   realtime: RealtimeFanout | undefined;
   sizable: () => boolean;
   organization: MemberOrganization;
   /** The actor's organization, refused unless they manage its billing. */
   managedOrganization: MemberOrganization;
 }) {
-  const { prisma, realtime, sizable, organization, managedOrganization } = deps;
+  const { prisma, sandbox, realtime, sizable, organization, managedOrganization } = deps;
   const unavailable = () => new ClientError("NOT_FOUND", "Computer size settings are unavailable");
   return {
     /** Null where sizes cannot be chosen, or nothing the scope covers can be sized. */
@@ -274,7 +358,22 @@ export function createComputerSizes(deps: {
             );
       if (!setting) return null;
       const backupWarnings = await visibleBackupWarnings(prisma, actor, scope);
-      return backupWarnings.length ? { ...setting, backupWarnings } : setting;
+      const shown = backupWarnings.length ? { ...setting, backupWarnings } : setting;
+      if (!prepaidConfig()) return shown;
+      const credits =
+        sandbox &&
+        (await creditChoice(
+          { prisma, sandbox },
+          actor,
+          scope,
+          (
+            await organization(actor)
+          ).organizationId,
+          setting.available,
+        ));
+      if (credits) return { ...shown, credits };
+      // A prepaid plan without credits sets the size, so only a backup warning is left to show.
+      return backupWarnings.length ? { ...shown, fixedByPlan: true } : null;
     },
 
     async saveComputerSizeSetting(
@@ -283,6 +382,11 @@ export function createComputerSizes(deps: {
       size: ComputerSize | null,
     ): Promise<void> {
       if (!sizable()) throw unavailable();
+      if (
+        prepaidConfig() &&
+        !(await creditPlan(prisma, (await organization(actor)).organizationId))
+      )
+        throw unavailable();
       if (scope === "account") {
         if (!size) throw new ClientError("BAD_REQUEST", "Choose a computer size");
         // Members share these computers, and their apps show each one's size.

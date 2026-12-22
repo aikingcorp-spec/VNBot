@@ -210,6 +210,11 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
    * throws when it cannot tell.
    */
   isRunning?(computer: ComputerRef, context: AdapterContext): Promise<boolean>;
+  /** Reads the actual size of a running machine without waking it. */
+  readComputerSize?(
+    computer: ComputerRef,
+    context: AdapterContext,
+  ): Promise<ComputerSize | undefined>;
   /**
    * Read-only probe: true only when the provider already holds this reference stopped with its
    * disk kept, so it resumes as it was without anything running now.

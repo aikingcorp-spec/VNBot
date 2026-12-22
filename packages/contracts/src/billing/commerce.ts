@@ -1,4 +1,6 @@
 import * as z from "zod";
+import type { ComputerSize } from "../computers/computer.js";
+import { ComputerSizeSchema } from "../computers/computer.js";
 
 export const CommercePlanSchema = z.enum(["free", "starter", "team", "business"]);
 export const BenefitItemSchema = z.object({
@@ -65,19 +67,50 @@ export const pricingShowcaseSchema = z.object({
     })
     .optional(),
 });
+/** Cents down to one micro-dollar, so an allowance can be an exact number of credits. */
+const exactCents = z.number().positive().multipleOf(0.0001);
 const resources = z.object({
-  computerAllowanceCents: positive,
+  computerAllowanceCents: exactCents,
   computerHours: positive,
   storageGB: positive.max(1_000_000),
 });
+/** The power levels a paid plan offers. Standard is the default, so it is always one of them. */
+const planComputerSizes = z
+  .array(z.enum(["small", "standard", "large"]))
+  .refine((sizes) => sizes.includes("standard"), "A plan offers the standard computer size");
 const paid = resources.extend({
+  computerSizes: planComputerSizes.optional(),
   monthlyVnd,
   annualExtraDiscountPercent: z.number().int().min(0).max(99).optional(),
 });
+const trialLimitMode = z.enum(["off", "observe", "enforce"]);
+const TrialStartLimitsSchema = z.object({
+  /** How long a start counts against its network. A device counts for good. */
+  windowDays: positive.max(365),
+  device: z.object({ mode: trialLimitMode, limit: positive.default(1) }).optional(),
+  network: z
+    .object({
+      mode: trialLimitMode,
+      ipv4Limit: positive.optional(),
+      ipv6Limit: positive.optional(),
+      sameNetworkReferralLimit: z.number().int().nonnegative().optional(),
+    })
+    .optional(),
+});
+export type TrialStartLimits = z.infer<typeof TrialStartLimitsSchema>;
+
 const PrepaidConfigSchema = z.object({
-  trial: resources.extend({ days: positive, referralDays: positive }),
+  trial: resources.extend({
+    days: positive,
+    referralDays: positive,
+    startLimits: TrialStartLimitsSchema.optional().catch(undefined),
+    referralLimit: positive.optional(),
+    referralComputerAllowanceCents: exactCents.optional(),
+  }),
   standard: paid,
   pro: paid,
+  /** The cents behind one credit. Without it plans show no credits and offer no size choice. */
+  creditCents: exactCents.optional(),
   vatRates: z
     .array(
       z.object({
@@ -104,6 +137,17 @@ const PrepaidConfigSchema = z.object({
     .optional(),
 });
 export type PrepaidConfig = z.infer<typeof PrepaidConfigSchema>;
+/** The sizes a paid prepaid plan offers, smallest first. A choice needs credits to show it. */
+export function prepaidComputerSizes(
+  config: PrepaidConfig,
+  tier: "standard" | "pro",
+): ComputerSize[] {
+  const sizes: readonly ComputerSize[] = (config.creditCents && config[tier].computerSizes) || [
+    "standard",
+  ];
+  return ComputerSizeSchema.options.filter((size) => sizes.includes(size));
+}
+
 export function prepaidVatRate(config: PrepaidConfig | undefined, now: Date) {
   return config?.vatRates?.findLast((rate) => Date.parse(rate.effectiveAt) <= +now)?.ratePercent;
 }
@@ -171,6 +215,10 @@ export const CommerceBenefitsSchema = z.object({
   demoCoupon: z.string().optional(),
   renewal: z.string().nullable(),
   usagePercent: z.number().nullable(),
+  /** Shown in place of the percentage where the deployment shows credits. */
+  computerCredits: z
+    .object({ left: z.number().int().nonnegative(), total: z.number().int().nonnegative() })
+    .optional(),
   resetAt: z.string().nullable(),
   items: z.array(BenefitItemSchema),
   teamPreview: z.array(

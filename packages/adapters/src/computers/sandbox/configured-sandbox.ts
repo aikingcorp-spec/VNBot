@@ -623,6 +623,10 @@ export class ConfiguredSandbox implements SandboxProvider {
     return (await this.route(computer, context)).isRunning?.(computer, context) ?? false;
   }
 
+  async readComputerSize(computer: ComputerRef, context: AdapterContext) {
+    return (await this.route(computer, context)).readComputerSize?.(computer, context);
+  }
+
   async isStopped(computer: ComputerRef, context: AdapterContext) {
     return (await this.route(computer, context)).isStopped?.(computer, context) ?? false;
   }

@@ -168,6 +168,10 @@ export interface RemoteDesktopSdk {
   /** Reads the sandbox's status without resuming it. */
   isStopped?(id: string, options: { apiKey: string; signal: AbortSignal }): Promise<boolean>;
   isRunning?(id: string, options: { apiKey: string; signal: AbortSignal }): Promise<boolean>;
+  readComputerSize?(
+    id: string,
+    options: { apiKey: string; signal: AbortSignal },
+  ): Promise<ComputerSize | undefined>;
   pause(id: string, options: { apiKey: string }): Promise<unknown>;
   kill(id: string, options: { apiKey: string }): Promise<boolean>;
 }
@@ -431,6 +435,14 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
 
   async isStopped(computer: ComputerRef, context: AdapterContext): Promise<boolean> {
     return this.checkState(computer, context, "isStopped");
+  }
+
+  async readComputerSize(computer: ComputerRef, context: AdapterContext) {
+    if (computer.kind !== this.config.id) return undefined;
+    return this.config.sdk.readComputerSize?.(sandboxId(computer), {
+      apiKey: this.config.apiKey,
+      signal: context.signal,
+    });
   }
 
   private async checkState(

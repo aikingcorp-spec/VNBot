@@ -1,31 +1,47 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { BackgroundJob } from "@rakazo/adapter-kit";
+import type { BackgroundJob, JobPublisher } from "@rakazo/adapter-kit";
+import { createAdapterContext } from "@rakazo/adapter-kit";
 import {
   createLifecycleEmailSender,
   createTransferReconciliationJob,
   EmailEmulator,
   emulatedZbsSender,
+  FakeSandboxProvider,
   GraphileJobPublisher,
+  LocalAgentHomeStore,
   migrateJobQueue,
+  provisionComputer,
   SepayBillingProvider,
 } from "@rakazo/adapters";
 import { emailEdition, planExpiryEmail } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
-import { BillingStatusSchema } from "@rakazo/contracts";
+import {
+  BillingStatusSchema,
+  PREPAID_COMPUTER_EXPIRED,
+  SANDBOX_HOURLY_COST_MICROS,
+} from "@rakazo/contracts";
+import type { TrialStartLimits } from "@rakazo/contracts/commerce";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
   applyPrepaidOrderPeriod,
   asSystem,
+  clearTrialLimitCase,
   createDb,
+  createThreadEvents,
+  exemptTrialStarts,
+  expireTrialLimitData,
   mediaAllowancePlan,
   planComputerSize,
   sandboxAllowancePlan,
+  scrubLegacyTrialGrants,
   spaceHasModelAccess,
   speechAllowancePlan,
+  verifyPhoneAndGrantTrial,
   withSecurityRequest,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -41,6 +57,8 @@ import { actSignedRemoteHost } from "../remote-registry-server.js";
 import { createBillingService } from "./billing.js";
 import { demoPioneer, simulateDemoOrder } from "./demo-launch.js";
 import { hasFoundingPlace, prepaidStorageLimits } from "./prepaid-pricing.js";
+import type { TrialBrowser } from "./trial-start.js";
+import { trialNetwork } from "./trial-start.js";
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -48,6 +66,8 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   const stamp = `${process.pid}-${Date.now()}`;
   const createdOrgIds: string[] = [];
   const createdUserIds: string[] = [];
+  const limitTestPhones: string[] = [];
+  const exemptedNetworkKeys: string[] = [];
   const sentCodes: { phoneNumber: string; code: string }[] = [];
   const scheduledEmails: Array<{ kind: string; userId: string; claimKey?: string }> = [];
   const realtimePublished: Array<{ channel: string; event: unknown }> = [];
@@ -251,6 +271,8 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       where: {
         phoneNumber: {
           in: [
+            ...referralPhones,
+            ...limitTestPhones,
             "+84911122233",
             "+84950000020",
             "+84950000021",
@@ -264,8 +286,10 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         },
       },
     });
-    await prisma.phoneTrialGrant.deleteMany({
-      where: { phoneNumber: { in: ["+84911122233", "+84912345678", "+84987654321"] } },
+    await prisma.phoneTrialGrant.deleteMany({ where: { userId: { in: createdUserIds } } });
+    await prisma.trialLimitCase.deleteMany({ where: { userId: { in: createdUserIds } } });
+    await prisma.trialLimitExemption.deleteMany({
+      where: { subjectKey: { in: exemptedNetworkKeys } },
     });
     await db.prisma.$disconnect();
     await db.pool.end();
@@ -286,7 +310,17 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(reopened).toEqual({ ...first, refreshAfterMs: reopened.refreshAfterMs });
   });
 
-  async function withPricing(run: () => Promise<void>) {
+  async function withPricing(
+    run: () => Promise<void>,
+    referralComputer: {
+      referralComputerAllowanceCents?: number;
+      creditCents?: number;
+      referralLimit?: number;
+      startLimits?: Omit<TrialStartLimits, "device"> & {
+        device?: { mode: "off" | "observe" | "enforce"; limit?: number };
+      };
+    } = {},
+  ) {
     const dir = await mkdtemp(join(tmpdir(), "pricing-"));
     const path = join(dir, "config.json");
     await writeFile(
@@ -294,9 +328,11 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       JSON.stringify({
         benefits: [],
         prepaid: {
+          creditCents: referralComputer.creditCents,
           trial: {
             days: 30,
             referralDays: 15,
+            ...referralComputer,
             computerAllowanceCents: 34,
             computerHours: 20,
             storageGB: 10,
@@ -670,7 +706,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       );
     }));
 
-  it("enforces configured trial and paid allowances and grants one extension on signup", () =>
+  it("enforces configured trial and paid allowances", () =>
     withPricing(async () => {
       const storageLimits = prepaidStorageLimits();
       await prisma.deploymentSettings.upsert({
@@ -695,26 +731,6 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       expect(trial.trialDays).toBe(30);
       expect(Date.parse(trial.trialEndsAt!) - Date.now()).toBe(30 * 86400000);
       expect((await sandboxAllowancePlan(prisma, owner.organizationId))?.limitCents).toBe(34);
-      const code = new URL(trial.referral!.url).searchParams.get("ref")!;
-      const early = await createTenant("early");
-      await service.claimReferral(early.actor, code);
-      expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
-      vi.setSystemTime(new Date(Date.parse(trial.trialEndsAt!) + 1000));
-      const friend = await createTenant("friend");
-      const other = await createTenant("other");
-      await Promise.all([
-        service.claimReferral(friend.actor, code),
-        service.claimReferral(other.actor, code),
-      ]);
-      expect((await service.status(friend.actor)).trialDays).toBe(30);
-      const extended = await service.status(owner.actor);
-      expect(extended.access).toBe(true);
-      expect(Date.parse(extended.trialEndsAt!) - Date.now()).toBe(15 * 86400000);
-      expect(extended.referral?.rewards).toBe(1);
-      vi.setSystemTime(new Date(Date.parse(extended.trialEndsAt!) + 1000));
-      const late = await createTenant("another");
-      await service.claimReferral(late.actor, code);
-      expect((await service.status(owner.actor)).access).toBe(false);
       for (const [tier, cents] of [
         ["standard", 511],
         ["pro", 1021],
@@ -739,13 +755,460 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       }
     }));
 
+  const referralPhones = Array.from(
+    { length: 26 },
+    (_, i) => `+849100007${String(i).padStart(2, "0")}`,
+  );
+
+  async function verifyTrial(actor: Actor, phone: string) {
+    await service.requestTrialCode(actor, phone);
+    const code = sentCodes.findLast((sent) => sent.phoneNumber === phone)!.code;
+    return service.verifyTrialCode(actor, { phone, code });
+  }
+
+  async function seedInvite(organizationId: string) {
+    const code = `test-${organizationId}`;
+    const referral = await prisma.referralCode.upsert({
+      where: { organizationId },
+      create: { code, organizationId },
+      update: {},
+    });
+    return referral.code;
+  }
+
+  function expireTrial(trial: { trialEndsAt: string | null }) {
+    vi.setSystemTime(Date.parse(trial.trialEndsAt!) + 1000);
+  }
+
+  it("stacks verified invites from the trial end or now and counts only the first three", () =>
+    withPricing(
+      async () => {
+        const inviter = await createTenant("rounds");
+        const trial = await verifyTrial(inviter.actor, referralPhones[0]!);
+        const originalEnd = Date.parse(trial.trialEndsAt!);
+        expect(trial.prepaidTrialInvite).toMatchObject({
+          used: 0,
+          limit: 3,
+          extensionDays: 15,
+          extensionComputerPercent: 29,
+        });
+        const code = new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+
+        const first = await createTenant("rounds-first");
+        await service.claimReferral(first.actor, code);
+        expect(
+          await prisma.referral.findUnique({ where: { organizationId: first.organizationId } }),
+        ).toMatchObject({
+          outcome: null,
+        });
+        expect((await service.status(inviter.actor)).trialEndsAt).toBe(trial.trialEndsAt);
+        await verifyTrial(first.actor, referralPhones[1]!);
+        const once = await service.status(inviter.actor);
+        expect(Date.parse(once.trialEndsAt!)).toBe(originalEnd + 15 * 86_400_000);
+        expect(once.prepaidTrialInvite).toMatchObject({ used: 1, limit: 3 });
+
+        const reused = await createTenant("rounds-reused");
+        await service.claimReferral(reused.actor, code);
+        await expect(verifyTrial(reused.actor, referralPhones[1]!)).rejects.toMatchObject({
+          kind: "CONFLICT",
+        });
+        expect((await service.status(inviter.actor)).trialEndsAt).toBe(once.trialEndsAt);
+
+        const second = await createTenant("rounds-second");
+        await service.claimReferral(second.actor, code);
+        await verifyTrial(second.actor, referralPhones[2]!);
+        const twice = await service.status(inviter.actor);
+        expect(Date.parse(twice.trialEndsAt!)).toBe(originalEnd + 30 * 86_400_000);
+        expect((await sandboxAllowancePlan(prisma, inviter.organizationId))?.limitCents).toBe(54);
+        expireTrial(twice);
+        expect((await service.status(inviter.actor)).prepaidTrialInvite).toMatchObject({
+          url: trial.prepaidTrialInvite!.url,
+          used: 2,
+          limit: 3,
+        });
+
+        const friends = await Promise.all(["a", "b"].map((id) => createTenant(`rounds-${id}`)));
+        await Promise.all(friends.map(({ actor }) => service.claimReferral(actor, code)));
+        const friendTrials = await Promise.all(
+          friends.map(({ actor }, i) => verifyTrial(actor, referralPhones[3 + i]!)),
+        );
+        for (const friendTrial of friendTrials) expect(friendTrial.access).toBe(true);
+        expect(
+          await prisma.referral.count({
+            where: { referrerOrganizationId: inviter.organizationId, outcome: "trial_extension" },
+          }),
+        ).toBe(3);
+        expect(
+          await prisma.referral.count({
+            where: { referrerOrganizationId: inviter.organizationId, outcome: "declined" },
+          }),
+        ).toBe(1);
+        const capped = await service.status(inviter.actor);
+        expect(capped.access).toBe(true);
+        expect(Date.parse(capped.trialEndsAt!) - Date.now()).toBe(15 * 86_400_000);
+        expect(capped.prepaidTrialInvite).toMatchObject({ used: 3, limit: 3 });
+        expect(capped.prepaidTrialInvite?.url).toBeUndefined();
+        expect((await sandboxAllowancePlan(prisma, inviter.organizationId))?.limitCents).toBe(64);
+      },
+      { referralLimit: 3, referralComputerAllowanceCents: 10 },
+    ));
+
+  it("shows the invite bonus as exactly the configured credits", () =>
+    withPricing(
+      async () => {
+        const owner = await createTenant("referral-credits");
+        const trial = await verifyTrial(owner.actor, referralPhones[23]!);
+        // 34 cents is 200 credits and 8.5 cents is 50.
+        expect(trial.prepaidTrialInvite?.extensionCredits).toBe(50);
+        expect(trial.prepaidTrialInvite?.extensionComputerPercent).toBeUndefined();
+        const code = new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+        const friend = await createTenant("referral-credits-friend");
+        await service.claimReferral(friend.actor, code);
+        await verifyTrial(friend.actor, referralPhones[24]!);
+        const sandbox = Object.assign(new FakeSandboxProvider(), { billsWhileRunning: () => true });
+        const metered = createBillingService({
+          prisma,
+          provider: sepay,
+          sandbox,
+          webOrigin: "https://app.vnbot.test",
+        });
+        expect((await metered.status(owner.actor)).computerCredits).toEqual({
+          left: 250,
+          total: 250,
+        });
+      },
+      { referralComputerAllowanceCents: 8.5, creditCents: 0.17 },
+    ));
+
+  it("offers only extra trial time when the invite bonus is below one credit", () =>
+    withPricing(
+      async () => {
+        const owner = await createTenant("referral-fractional-credit");
+        const trial = await verifyTrial(owner.actor, referralPhones[25]!);
+        expect(trial.prepaidTrialInvite).toMatchObject({ extensionDays: 15 });
+        expect(trial.prepaidTrialInvite).not.toHaveProperty("extensionCredits");
+        expect(trial.prepaidTrialInvite).not.toHaveProperty("extensionComputerPercent");
+      },
+      { referralComputerAllowanceCents: 1, creditCents: 2 },
+    ));
+
+  it("defaults to one invite and adds only time with the old config", () =>
+    withPricing(async () => {
+      const owner = await createTenant("referral-default");
+      const trial = await verifyTrial(owner.actor, referralPhones[5]!);
+      expect(trial.prepaidTrialInvite).toMatchObject({ used: 0, limit: 1 });
+      expect(trial.prepaidTrialInvite?.extensionComputerPercent).toBeUndefined();
+      const code = new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+      const friend = await createTenant("referral-default-friend");
+      await service.claimReferral(friend.actor, code);
+      await verifyTrial(friend.actor, referralPhones[15]!);
+      const extended = await service.status(owner.actor);
+      expect(Date.parse(extended.trialEndsAt!) - Date.parse(trial.trialEndsAt!)).toBe(
+        15 * 86_400_000,
+      );
+      expect((await sandboxAllowancePlan(prisma, owner.organizationId))?.limitCents).toBe(34);
+      expireTrial(extended);
+      const extra = await createTenant("referral-default-extra");
+      await service.claimReferral(extra.actor, code);
+      expect((await verifyTrial(extra.actor, referralPhones[16]!)).access).toBe(true);
+      const expired = await service.status(owner.actor);
+      expect(expired.trialEndsAt).toBe(extended.trialEndsAt);
+      expect(expired.prepaidTrialInvite).toMatchObject({ used: 1, limit: 1 });
+      expect(expired.prepaidTrialInvite?.url).toBeUndefined();
+    }));
+
+  it("lets a computer that spent the original allowance start again after an extension", () =>
+    withPricing(
+      async () => {
+        const owner = await createTenant("referral-computer");
+        const trial = await verifyTrial(owner.actor, referralPhones[6]!);
+        const computer = await prisma.computer.create({
+          data: {
+            spaceId: owner.spaceId,
+            userId: owner.userId,
+            scopeKey: owner.spaceId,
+            homeKey: owner.spaceId,
+            kind: "fake",
+          },
+        });
+        const bot = await prisma.bot.create({
+          data: {
+            spaceId: owner.spaceId,
+            userId: owner.userId,
+            name: "Fixture",
+            color: "test",
+            computerId: computer.id,
+          },
+        });
+        await prisma.thread.create({
+          data: { spaceId: owner.spaceId, userId: owner.userId, botId: bot.id },
+        });
+        const startedAt = new Date();
+        await prisma.computerRun.create({
+          data: {
+            computerId: computer.id,
+            spaceId: owner.spaceId,
+            userId: owner.userId,
+            kind: "fake",
+            startedAt,
+            endedAt: new Date(+startedAt + (34 * 10_000 * 3_600_000) / SANDBOX_HOURLY_COST_MICROS),
+          },
+        });
+        const sandbox = Object.assign(new FakeSandboxProvider(), { billsWhileRunning: () => true });
+        const dir = await mkdtemp(join(tmpdir(), "referral-computer-"));
+        const jobs: JobPublisher = {
+          enqueue: vi.fn(),
+          enqueueIn: vi.fn(),
+          enqueueManyIn: vi.fn(),
+          cancel: vi.fn(),
+          cancelIn: vi.fn(),
+          close: vi.fn(),
+        };
+        const start = () =>
+          provisionComputer(
+            {
+              prisma,
+              sandbox,
+              home: new LocalAgentHomeStore(dir),
+              jobs,
+              events: createThreadEvents(prisma),
+              dataDir: dir,
+            },
+            computer.id,
+            createAdapterContext(owner.actor, bot.id, "referral-test"),
+          );
+        try {
+          expireTrial(trial);
+          await expect(start()).rejects.toThrow(PREPAID_COMPUTER_EXPIRED);
+          const code = await seedInvite(owner.organizationId);
+          const friend = await createTenant("referral-computer-friend");
+          await service.claimReferral(friend.actor, code);
+          await verifyTrial(friend.actor, referralPhones[7]!);
+          const plan = await sandboxAllowancePlan(prisma, owner.organizationId);
+          expect(plan).toMatchObject({ limitCents: 44, since: startedAt });
+          await expect(start()).resolves.toMatchObject({ kind: "fake" });
+        } finally {
+          await prisma.computerRun.deleteMany({ where: { computerId: computer.id } });
+          await rm(dir, { recursive: true, force: true });
+        }
+      },
+      { referralComputerAllowanceCents: 10 },
+    ));
+
+  it("counts a previous-release extension against the lifetime limit", () =>
+    withPricing(async () => {
+      const owner = await createTenant("legacy-referral");
+      const trial = await verifyTrial(owner.actor, referralPhones[8]!);
+      expireTrial(trial);
+      const legacyEnd = new Date(Date.now() + 86_400_000);
+      await prisma.billingAccount.update({
+        where: { organizationId: owner.organizationId },
+        data: {
+          trialExtendedAt: new Date(),
+          trialEndsAt: legacyEnd,
+          currentPeriodEndsAt: legacyEnd,
+        },
+      });
+      const legacy = await service.status(owner.actor);
+      expect(legacy.access).toBe(true);
+      expect(legacy.prepaidTrialInvite).toMatchObject({ used: 1, limit: 1 });
+      expect(legacy.prepaidTrialInvite?.url).toBeUndefined();
+      expireTrial(legacy);
+      const code = await seedInvite(owner.organizationId);
+      const friend = await createTenant("legacy-referral-friend");
+      await service.claimReferral(friend.actor, code);
+      expect((await verifyTrial(friend.actor, referralPhones[9]!)).access).toBe(true);
+      expect((await service.status(owner.actor)).trialEndsAt).toBe(legacy.trialEndsAt);
+    }));
+
+  it("declines self-invites, shared organizations and inviters who already paid", () =>
+    withPricing(async () => {
+      const owner = await createTenant("referral-paid");
+      const trial = await verifyTrial(owner.actor, referralPhones[10]!);
+      expireTrial(trial);
+      const invite = (await service.status(owner.actor)).prepaidTrialInvite!;
+      const code = new URL(invite.url!).searchParams.get("ref")!;
+      await service.claimReferral(owner.actor, code);
+      expect(
+        await prisma.referral.findUnique({ where: { organizationId: owner.organizationId } }),
+      ).toBeNull();
+
+      const member = await createTenant("referral-member");
+      await prisma.member.create({
+        data: {
+          id: member.userId,
+          organizationId: owner.organizationId,
+          userId: member.userId,
+          role: "member",
+          createdAt: new Date(),
+        },
+      });
+      await service.claimReferral(member.actor, code);
+      await verifyTrial(member.actor, referralPhones[11]!);
+      expect(
+        await prisma.referral.findUnique({ where: { organizationId: member.organizationId } }),
+      ).toBeNull();
+      expect((await service.status(owner.actor)).access).toBe(false);
+
+      const friend = await createTenant("referral-paid-friend");
+      await service.claimReferral(friend.actor, code);
+      await payInFull(owner.actor, "standard", "month");
+      const paid = await service.status(owner.actor);
+      vi.setSystemTime(Date.parse(paid.currentPeriodEndsAt!) + 1000);
+      await verifyTrial(friend.actor, referralPhones[12]!);
+      expect(
+        await prisma.referral.findUnique({ where: { organizationId: friend.organizationId } }),
+      ).toMatchObject({
+        outcome: "declined",
+      });
+      const ended = await service.status(owner.actor);
+      expect(ended.access).toBe(false);
+      expect(ended.prepaidTrialInvite).toBeUndefined();
+    }));
+
+  it("keeps the friend's trial when writing the inviter's extension fails", () =>
+    withPricing(async () => {
+      const owner = await createTenant("referral-rollback");
+      const trial = await verifyTrial(owner.actor, referralPhones[13]!);
+      expireTrial(trial);
+      const invite = (await service.status(owner.actor)).prepaidTrialInvite!;
+      const friend = await createTenant("referral-rollback-friend");
+      await service.claimReferral(friend.actor, new URL(invite.url!).searchParams.get("ref")!);
+      const phone = referralPhones[14]!;
+      await service.requestTrialCode(friend.actor, phone);
+      const failing = createBillingService({
+        prisma,
+        provider: sepay,
+        phoneVerification: phoneSender,
+        webOrigin: "https://example.test",
+        jobs: {
+          enqueueIn: async (tx, job) => {
+            if (
+              job.name === "email.plan_expiry" &&
+              job.payload.organizationId === owner.organizationId
+            ) {
+              await tx.$executeRawUnsafe("SELECT 1 / $1::integer", 0);
+            }
+          },
+        },
+      });
+      const code = sentCodes.findLast((sent) => sent.phoneNumber === phone)!.code;
+      await expect(failing.verifyTrialCode(friend.actor, { phone, code })).resolves.toMatchObject({
+        access: true,
+        state: "trialing",
+      });
+      expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
+      expect(
+        await prisma.referral.findUnique({ where: { organizationId: friend.organizationId } }),
+      ).toMatchObject({
+        outcome: "declined",
+        rewardedAt: null,
+      });
+    }));
+
+  async function invitedFriend(suffix: string, phone: number) {
+    const owner = await createTenant(suffix);
+    const trial = await verifyTrial(owner.actor, referralPhones[phone]!);
+    const friend = await createTenant(`${suffix}-friend`);
+    await service.claimReferral(
+      friend.actor,
+      new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!,
+    );
+    return {
+      owner,
+      trial,
+      friend,
+      verify: () => verifyTrial(friend.actor, referralPhones[phone + 1]!),
+    };
+  }
+
+  it("keeps the friend's trial while the inviter's deletion holds the invite", () =>
+    withPricing(async () => {
+      const { owner, trial, friend, verify } = await invitedFriend("referral-deleting", 17);
+      const released = deferred();
+      const held = deferred();
+      const deletion = prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT 1 FROM referrals WHERE "organizationId" = ${friend.organizationId} FOR UPDATE`;
+          held.resolve();
+          await released.promise;
+        },
+        { timeout: 20_000 },
+      );
+      await held.promise;
+      try {
+        await expect(verify()).resolves.toMatchObject({ access: true, state: "trialing" });
+      } finally {
+        released.resolve();
+        await deletion;
+      }
+      expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
+    }));
+
+  it("moves the inviter's advance reminder and drops the one naming the old date", () =>
+    withPricing(async () => {
+      const { owner, trial, verify } = await invitedFriend("referral-reminder", 19);
+      await verify();
+      const extended = await service.status(owner.actor);
+      const reminder = (end: string | null) => `plan-expiry:${end!.slice(0, 10)}`;
+      expect(
+        scheduledEmails.filter(({ userId }) => userId === owner.userId).map((e) => e.claimKey),
+      ).toEqual([reminder(trial.trialEndsAt), reminder(extended.trialEndsAt)]);
+      const email = new EmailEmulator();
+      const send = createLifecycleEmailSender({
+        prisma,
+        email,
+        kinds: ["plan-expiry"],
+        jobs: { enqueue: vi.fn() },
+      });
+      vi.setSystemTime(Date.parse(extended.trialEndsAt!) - 86_400_000);
+      for (const [end, sent] of [
+        [trial.trialEndsAt, 0],
+        [extended.trialEndsAt, 1],
+      ] as const) {
+        await send({
+          kind: "plan-expiry",
+          organizationId: owner.organizationId,
+          userId: owner.userId,
+          claimKey: reminder(end),
+          message: { subject: "Reminder", html: "<p>Reminder</p>", text: "Reminder" },
+        });
+        expect(email.sent).toHaveLength(sent);
+      }
+    }));
+
+  it("does not announce an ended trial that an invite extends while the mail renders", () =>
+    withPricing(async () => {
+      const { owner, trial, verify } = await invitedFriend("referral-rendering", 21);
+      vi.setSystemTime(Date.parse(trial.trialEndsAt!) + 1000);
+      const email = new EmailEmulator();
+      const send = createLifecycleEmailSender({
+        prisma,
+        email,
+        kinds: ["plan-expiry"],
+        jobs: { enqueue: vi.fn() },
+        renderExpiry: async (user, activity) => {
+          await verify();
+          return planExpiryEmail(user, { webOrigin: "https://example.test" }, "vi", { activity });
+        },
+      });
+      await send({
+        kind: "plan-expiry",
+        organizationId: owner.organizationId,
+        trialEndsAt: trial.trialEndsAt!,
+        day: 0,
+      });
+      expect((await service.status(owner.actor)).access).toBe(true);
+      expect(email.sent).toHaveLength(0);
+    }));
+
   it("accepts a previous-release trial insert for a second phone on the same account", async () => {
     const tenant = await createTenant("legacy");
     const insert = (phone: string) =>
       prisma.$executeRaw`INSERT INTO phone_trial_grants ("phoneNumber","userId","organizationId","grantedAt") VALUES (${phone},${tenant.userId},${tenant.organizationId},now()) ON CONFLICT ("phoneNumber") DO NOTHING`;
     try {
-      await insert("legacy-one-" + stamp);
-      expect(await insert("legacy-two-" + stamp)).toBe(1);
+      await insert(`legacy-one-${stamp}`);
+      expect(await insert(`legacy-two-${stamp}`)).toBe(1);
     } finally {
       await prisma.phoneTrialGrant.deleteMany({ where: { userId: tenant.userId } });
     }
@@ -1178,6 +1641,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   );
 
   it("B01–B03 enforce one trial per normalized Vietnamese phone even after account deletion, and removes access on expiry", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "synthetic-trial-history-key-0123456789");
     const first = await createTenant("trial1");
 
     await expect(service.status(first.actor)).resolves.toMatchObject({
@@ -1296,12 +1760,20 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     await prisma.organization.delete({ where: { id: first.organizationId } });
     await prisma.user.delete({ where: { id: first.userId } });
 
+    const grant = await prisma.phoneTrialGrant.findFirstOrThrow({
+      where: { userId: first.userId },
+      select: { phoneNumber: true, normalizedEmail: true },
+    });
+    expect(grant.phoneNumber).toMatch(/^h:[a-f0-9]{64}$/);
+    expect(grant.normalizedEmail).toMatch(/^h:[a-f0-9]{64}$/);
+
     const second = await createTenant("trial2");
     async function refused(actor: Actor, phone: string) {
-      await service.requestTrialCode(actor, phone);
-      await expect(
-        service.verifyTrialCode(actor, { phone, code: sentCodes.at(-1)!.code }),
-      ).rejects.toThrow("Không thể mở gói dùng thử.");
+      const sentCount = sentCodes.length;
+      await expect(service.requestTrialCode(actor, phone)).rejects.toThrow(
+        "Không thể mở gói dùng thử.",
+      );
+      expect(sentCodes).toHaveLength(sentCount);
     }
     await refused(second.actor, "+84912345678");
     await prisma.user.update({
@@ -1310,6 +1782,378 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     });
     await refused(second.actor, "+84987654321");
   });
+
+  function trialLimitFixture() {
+    let cookie: string | undefined;
+    const setCookie = vi.fn((value: string) => {
+      cookie = value.split(";")[0];
+    });
+    const browser = () => ({ cookie, setCookie });
+    function phone() {
+      const value = `+84950100${String(limitTestPhones.length).padStart(3, "0")}`;
+      limitTestPhones.push(value);
+      return value;
+    }
+    async function issue(actor: Actor, address?: string, browser?: TrialBrowser) {
+      const number = phone();
+      await withSecurityRequest({ ip: address }, () =>
+        service.requestTrialCode(actor, number, browser),
+      );
+      const code = sentCodes.findLast((sent) => sent.phoneNumber === number)!.code;
+      return { phone: number, code };
+    }
+    async function start(actor: Actor, address?: string, browser?: TrialBrowser) {
+      const input = await issue(actor, address, browser);
+      return withSecurityRequest({ ip: address }, () =>
+        service.verifyTrialCode(actor, input, browser),
+      );
+    }
+    return { browser, setCookie, phone, issue, start };
+  }
+
+  it("enforces known device marks, treats forged marks as unknown and clears a single account", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const first = await createTenant("device-start");
+        expect((await fixture.start(first.actor, undefined, fixture.browser())).access).toBe(true);
+        expect(fixture.setCookie).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /^__Host-vnbot-trial-device=.*; Path=\/; HttpOnly; Secure; SameSite=Lax$/,
+          ),
+        );
+
+        const other = await createTenant("same-device");
+        const count = sentCodes.length;
+        const refused = await service
+          .requestTrialCode(other.actor, fixture.phone(), fixture.browser())
+          .catch((error: unknown) => error);
+        expect(refused).toMatchObject({
+          code: "TRIAL_START_LIMIT",
+          details: { reference: expect.any(String) },
+        });
+        expect(sentCodes).toHaveLength(count);
+        expect((await service.status(first.actor)).access).toBe(true);
+        const buyer = await createTenant("limited-device-buyer");
+        await expect(
+          fixture.issue(buyer.actor, undefined, fixture.browser()),
+        ).rejects.toMatchObject({
+          code: "TRIAL_START_LIMIT",
+        });
+        await payInFull(buyer.actor, "standard", "month");
+        expect((await service.status(buyer.actor)).access).toBe(true);
+
+        if (!(refused instanceof ClientError)) throw new Error("Expected a trial limit refusal");
+        expect(await clearTrialLimitCase(prisma, String(refused.details?.reference))).toBe(true);
+        expect((await fixture.start(other.actor, undefined, fixture.browser())).access).toBe(true);
+
+        const third = await createTenant("forged-device");
+        const mark = fixture.browser().cookie!.replace(/\.[a-f0-9]{64}$/, `.${"0".repeat(64)}`);
+        expect(
+          (await fixture.start(third.actor, undefined, { cookie: mark, setCookie: vi.fn() }))
+            .access,
+        ).toBe(true);
+
+        // Only a network frees up after the window; the same browser never gets a second trial.
+        const later = await createTenant("device-after-window");
+        vi.setSystemTime(new Date(Date.now() + 3 * 86_400_000));
+        await expect(
+          fixture.start(later.actor, undefined, fixture.browser()),
+        ).rejects.toMatchObject({ code: "TRIAL_START_LIMIT" });
+      },
+      { startLimits: { windowDays: 2, device: { mode: "enforce", limit: 1 } } },
+    ));
+
+  it("grants one of two simultaneous trials from a browser that had no mark", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const actors = [
+          (await createTenant("device-race-a")).actor,
+          (await createTenant("device-race-b")).actor,
+        ];
+        const inputs: Awaited<ReturnType<typeof fixture.issue>>[] = [];
+        for (const actor of actors)
+          inputs.push(await fixture.issue(actor, undefined, fixture.browser()));
+        const settled = await Promise.allSettled(
+          actors.map((actor, i) => service.verifyTrialCode(actor, inputs[i]!, fixture.browser())),
+        );
+        expect(settled.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+        expect(settled.find(({ status }) => status === "rejected")).toMatchObject({
+          reason: { code: "TRIAL_START_LIMIT" },
+        });
+      },
+      // Leaving the limit out still means one.
+      { startLimits: { windowDays: 2, device: { mode: "enforce" } } },
+    ));
+
+  it("keeps trial history when the sign-in secret changes and no history key is set", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "");
+    vi.stubEnv("BETTER_AUTH_SECRET", "synthetic-first-sign-in-secret-0123456789");
+    const fixture = trialLimitFixture();
+    const first = await createTenant("rotated-first");
+    const phone = fixture.phone();
+    await verifyTrial(first.actor, phone);
+    await prisma.organization.delete({ where: { id: first.organizationId } });
+    await prisma.user.delete({ where: { id: first.userId } });
+    vi.stubEnv("BETTER_AUTH_SECRET", "synthetic-second-sign-in-secret-012345678");
+    const second = await createTenant("rotated-second");
+    await expect(service.requestTrialCode(second.actor, phone)).rejects.toMatchObject({
+      kind: "CONFLICT",
+    });
+    await prisma.user.update({
+      where: { id: second.userId },
+      data: { email: first.actor.email! },
+    });
+    await expect(service.requestTrialCode(second.actor, fixture.phone())).rejects.toMatchObject({
+      kind: "CONFLICT",
+    });
+  });
+
+  it("converts a phone kept in both formats without losing either grant", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "synthetic-trial-history-key-0123456789");
+    const fixture = trialLimitFixture();
+    const phone = fixture.phone();
+    const owners = [`both-formats-a-${stamp}`, `both-formats-b-${stamp}`];
+    const rows = () =>
+      prisma.phoneTrialGrant.findMany({
+        where: { userId: { in: owners } },
+        orderBy: { userId: "asc" },
+        select: { phoneNumber: true, deviceKey: true },
+      });
+    try {
+      for (const userId of owners) {
+        await prisma.phoneTrialGrant.create({
+          data: { phoneNumber: phone, userId, organizationId: userId, deviceKey: userId },
+        });
+        await scrubLegacyTrialGrants(prisma);
+      }
+      const converted = await rows();
+      expect(converted.map(({ deviceKey }) => deviceKey)).toEqual(owners);
+      for (const { phoneNumber } of converted) expect(phoneNumber).toMatch(/^h:[a-f0-9]{64}/);
+    } finally {
+      await prisma.phoneTrialGrant.deleteMany({ where: { userId: { in: owners } } });
+    }
+  });
+
+  it("sends no code to a phone that another account's grant used meanwhile", async () => {
+    const fixture = trialLimitFixture();
+    const first = await createTenant("code-race-first");
+    const second = await createTenant("code-race-second");
+    const { phone, code } = await fixture.issue(first.actor);
+    const sent = sentCodes.length;
+    const granting = deferred();
+    const waited = deferred();
+    const grant = verifyPhoneAndGrantTrial(prisma, {
+      userId: first.userId,
+      organizationId: first.organizationId,
+      rawPhone: phone,
+      code,
+      trialDays: 7,
+      standardMonthlyAmount: 299_000,
+      onTrialStarted: async () => {
+        granting.resolve();
+        await waited.promise;
+        return undefined;
+      },
+    });
+    await granting.promise;
+    const request = service.requestTrialCode(second.actor, phone).catch((error: unknown) => error);
+    try {
+      await vi.waitFor(async () => {
+        const [blocked] = await prisma.$queryRaw<{ count: number }[]>`
+          SELECT count(*)::int AS count FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND query LIKE '%phone_code_limits%'`;
+        expect(blocked?.count).toBe(1);
+      });
+    } finally {
+      waited.resolve();
+    }
+    expect((await grant).ok).toBe(true);
+    expect(await request).toMatchObject({ kind: "CONFLICT" });
+    expect(sentCodes).toHaveLength(sent);
+  });
+
+  it("forgets a phone's code limits only once none of them applies", async () => {
+    const fixture = trialLimitFixture();
+    const now = new Date();
+    const hoursAgo = (hours: number) => new Date(+now - hours * 3_600_000);
+    const [idle, locked, recent] = [fixture.phone(), fixture.phone(), fixture.phone()];
+    await prisma.phoneCodeLimit.createMany({
+      data: [
+        { phoneNumber: idle!, issuedAt: [hoursAgo(26), hoursAgo(25)], failedChecks: 2 },
+        { phoneNumber: locked!, issuedAt: [hoursAgo(25)], lockedUntil: hoursAgo(-1) },
+        { phoneNumber: recent!, issuedAt: [hoursAgo(25), hoursAgo(0.5)] },
+      ],
+    });
+    await expireTrialLimitData(prisma, now);
+    const kept = await prisma.phoneCodeLimit.findMany({
+      where: { phoneNumber: { in: [idle!, locked!, recent!] } },
+      select: { phoneNumber: true },
+    });
+    expect(kept.map(({ phoneNumber }) => phoneNumber).sort()).toEqual([locked, recent].sort());
+  });
+
+  it("records and allows starts above an observed network limit", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const address = "2001:db9:1001::1";
+        const before = await prisma.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM trial_limit_outcomes WHERE outcome = 'would-refuse'
+      `;
+        for (const name of ["observe-first", "observe-second"]) {
+          const tenant = await createTenant(name);
+          expect((await fixture.start(tenant.actor, address, { setCookie: vi.fn() })).access).toBe(
+            true,
+          );
+        }
+        const after = await prisma.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM trial_limit_outcomes WHERE outcome = 'would-refuse'
+      `;
+        expect(after[0]?.count).toBe((before[0]?.count ?? 0) + 1);
+      },
+      { startLimits: { windowDays: 1, network: { mode: "observe", ipv6Limit: 1 } } },
+    ));
+
+  it("serializes simultaneous starts and counts an IPv6 /64 across new browsers until expiry", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const a = await createTenant("network-first");
+        const b = await createTenant("network-second");
+        const c = await createTenant("network-third");
+        const d = await createTenant("network-neighbour");
+        const e = await createTenant("network-unknown");
+        const addresses = ["2001:db9:1002:9::1", "2001:0db9:1002:0009::2"];
+        const actors = [a.actor, b.actor];
+        const inputs = await Promise.all(
+          actors.map((actor, i) => fixture.issue(actor, addresses[i])),
+        );
+        const settled = await Promise.allSettled(
+          actors.map((actor, i) =>
+            withSecurityRequest({ ip: addresses[i] }, () =>
+              service.verifyTrialCode(actor, inputs[i]!),
+            ),
+          ),
+        );
+        expect(settled.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+        expect(settled.find((result) => result.status === "rejected")).toMatchObject({
+          reason: { code: "TRIAL_START_LIMIT" },
+        });
+        const count = sentCodes.length;
+        await expect(
+          withSecurityRequest({ ip: addresses[0] }, () =>
+            service.requestTrialCode(c.actor, fixture.phone(), { setCookie: vi.fn() }),
+          ),
+        ).rejects.toMatchObject({ code: "TRIAL_START_LIMIT" });
+        expect(sentCodes).toHaveLength(count);
+        expect((await fixture.start(d.actor, "2001:db9:1002:a::1")).access).toBe(true);
+        expect((await fixture.start(e.actor, "10.1.2.3")).access).toBe(true);
+        vi.setSystemTime(new Date(Date.now() + 86_400_000));
+        await expireTrialLimitData(prisma);
+        const key = trialNetwork(addresses[0])!.key;
+        expect(await prisma.phoneTrialGrant.count({ where: { networkKey: key } })).toBe(0);
+        expect((await fixture.start(c.actor, addresses[0])).access).toBe(true);
+      },
+      { startLimits: { windowDays: 1, network: { mode: "enforce", ipv6Limit: 1 } } },
+    ));
+
+  it(
+    "grants a bounded 40-person workshop exemption that expires automatically",
+    () =>
+      withPricing(
+        async () => {
+          const fixture = trialLimitFixture();
+          const address = "2001:db9:1003::1";
+          const networkKey = trialNetwork(address)!.key;
+          exemptedNetworkKeys.push(networkKey);
+          const first = await createTenant("workshop-baseline");
+          await fixture.start(first.actor, address);
+          const expiresAt = new Date(Date.now() + 3_600_000);
+          expect(
+            await exemptTrialStarts(prisma, {
+              layer: "network",
+              networkKey,
+              trials: 40,
+              expiresAt,
+            }),
+          ).toBe(true);
+          for (let i = 0; i < 40; i++) {
+            const tenant = await createTenant(`workshop-${i}`);
+            expect((await fixture.start(tenant.actor, address)).access).toBe(true);
+          }
+          const last = await createTenant("workshop-over");
+          await expect(fixture.issue(last.actor, address)).rejects.toMatchObject({
+            code: "TRIAL_START_LIMIT",
+          });
+
+          expect(
+            await exemptTrialStarts(prisma, { layer: "network", networkKey, trials: 1, expiresAt }),
+          ).toBe(true);
+          vi.setSystemTime(expiresAt);
+          await expect(fixture.issue(last.actor, address)).rejects.toMatchObject({
+            code: "TRIAL_START_LIMIT",
+          });
+        },
+        { startLimits: { windowDays: 2, network: { mode: "enforce", ipv6Limit: 1 } } },
+      ),
+    60_000,
+  );
+
+  it("still grants the trial when a check fails inside the transaction", async () => {
+    const fixture = trialLimitFixture();
+    const tenant = await createTenant("limit-check-fails");
+    const input = await fixture.issue(tenant.actor);
+    const result = await verifyPhoneAndGrantTrial(prisma, {
+      userId: tenant.userId,
+      organizationId: tenant.organizationId,
+      rawPhone: input.phone,
+      code: input.code,
+      trialDays: 7,
+      standardMonthlyAmount: 299000,
+      // An invalid Date causes the network count to fail after taking its transactional savepoint.
+      start: {
+        config: { windowDays: NaN, network: { mode: "enforce", ipv6Limit: 1 } },
+        network: trialNetwork("2001:db9:1004::1"),
+      },
+    });
+    expect(result.ok).toBe(true);
+    expect((await service.status(tenant.actor)).access).toBe(true);
+  });
+
+  it("caps same-network inviter rewards while granting the friends' trials", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const inviter = await createTenant("network-inviter");
+        const address = "2001:db9:1005::1";
+        const initial = await fixture.start(inviter.actor, address);
+        const code = new URL(initial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+        for (const [name, ip, outcome] of [
+          ["same-first", address, "trial_extension"],
+          ["same-next", address, "declined"],
+          ["other-network", "2001:db9:1006::1", "trial_extension"],
+        ] as const) {
+          const friend = await createTenant(name);
+          await service.claimReferral(friend.actor, code);
+          expect((await fixture.start(friend.actor, ip)).access).toBe(true);
+          expect(
+            await prisma.referral.findUnique({ where: { organizationId: friend.organizationId } }),
+          ).toMatchObject({ outcome });
+          // The reward stays counted after the friend leaves.
+          if (name === "same-first") {
+            await prisma.organization.delete({ where: { id: friend.organizationId } });
+            await prisma.user.delete({ where: { id: friend.userId } });
+          }
+        }
+        expect((await service.status(inviter.actor)).prepaidTrialInvite?.used).toBe(2);
+      },
+      {
+        referralLimit: 3,
+        startLimits: { windowDays: 2, network: { mode: "observe", sameNetworkReferralLimit: 1 } },
+      },
+    ));
 
   it("B05 reports a missing account or invalid number and discards the undelivered challenge", async () => {
     const { actor, userId } = await createTenant("phone-recipient");

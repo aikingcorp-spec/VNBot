@@ -624,6 +624,23 @@ it("shows trial, plan multipliers and real limits without showcase copy", async 
   container.remove();
 });
 
+it("shows each plan's credits in place of the usage multiple", async () => {
+  const { container, root } = await renderChoice({
+    ...cloudStatus,
+    cloudPricing: { ...cloudStatus.cloudPricing, trialCredits: 500 },
+    byokTiers: [
+      { ...cloudStatus.byokTiers[0], computerCredits: 2000 },
+      { ...cloudStatus.byokTiers[1], computerCredits: 4000 },
+    ],
+  });
+  expect(
+    [...container.querySelectorAll("[data-testid=plan-credits]")].map((cell) => cell.textContent),
+  ).toEqual(["500", "2,000 mỗi tháng", "4,000 mỗi tháng"]);
+  expect(container.textContent).not.toMatch(/Usage level|2\.5X|vCPU|RAM/);
+  act(() => root.unmount());
+  container.remove();
+});
+
 it("never shows a small positive price as free per day or fully discounted", async () => {
   const { container, root } = await renderChoice({
     ...cloudStatus,
@@ -638,13 +655,19 @@ it("never shows a small positive price as free per day or fully discounted", asy
   container.remove();
 });
 
-it("offers the one-time invite link when the trial has expired", async () => {
+it("offers an invite when a trial round expires", async () => {
   const { container, root } = await renderChoice({
     prepaid: true,
     state: "canceled",
     trialEndsAt: "2026-01-01T00:00:00Z",
     creditPurchasesEnabled: false,
-    referral: { extensionDays: 15, rewards: 0, url: "https://example.test/sign-up?ref=test" },
+    prepaidTrialInvite: {
+      used: 1,
+      limit: 3,
+      extensionDays: 15,
+      extensionComputerPercent: 25,
+      url: "https://example.test/sign-up?ref=test",
+    },
     byokTiers: [
       {
         tier: "standard",
@@ -655,7 +678,7 @@ it("offers the one-time invite link when the trial has expired", async () => {
       },
     ],
   });
-  expect(container.textContent).toContain("Mời bạn để nhận thêm 15 ngày");
+  expect(container.textContent).toContain("Invite a friend for 15 days of extra trial time");
   act(() => root.unmount());
   container.remove();
 });

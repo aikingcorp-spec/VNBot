@@ -913,6 +913,8 @@ model OrganizationModelConnection {
 
 model BillingAccount {
   trialExtendedAt DateTime?
+  /// Counts phone-verified extensions. trialExtendedAt records the separate legacy grant.
+  trialExtensionCount Int @default(0)
   storeAccountId      String?      @unique
   storePurchaseToken  String?      @unique
   storeCheckoutUntil  DateTime?
@@ -984,16 +986,61 @@ model PhoneVerificationChallenge {
 
 /// Durable anti-abuse ledger enforcing one free trial per canonical phone number, surviving account deletion.
 model PhoneTrialGrant {
-  normalizedEmail String?
-  phoneNumber    String   @id
-  userId         String
-  organizationId String
-  grantedAt      DateTime @default(now())
+  normalizedEmail   String?
+  phoneNumber       String   @id
+  userId            String
+  organizationId    String
+  grantedAt         DateTime @default(now())
+  deviceKey         String?
+  networkKey        String?
+  networkExpiresAt  DateTime?
+  /// The inviter rewarded for this trial. Kept here because the referral goes with the friend's organization.
+  rewardedInviterId String?
 
   @@index([userId])
   @@index([organizationId])
   @@index([normalizedEmail])
+  @@index([deviceKey, grantedAt], map: "phone_trial_grants_device_key")
+  @@index([networkKey, grantedAt], map: "phone_trial_grants_network_key")
+  @@index([networkExpiresAt], map: "phone_trial_grants_network_expiry")
   @@map("phone_trial_grants")
+}
+
+model TrialLimitCase {
+  reference  String   @id
+  userId     String
+  deviceKey  String?
+  networkKey String?
+  refusedAt  DateTime
+  expiresAt  DateTime
+  cleared    Boolean  @default(false)
+
+  @@index([userId, expiresAt], map: "trial_limit_cases_user")
+  @@index([expiresAt], map: "trial_limit_cases_expiry")
+  @@map("trial_limit_cases")
+}
+
+model TrialLimitExemption {
+  id         String   @id
+  layer      String
+  subjectKey String
+  expiresAt  DateTime
+  remaining  Int
+
+  @@index([layer, subjectKey, expiresAt], map: "trial_limit_exemptions_subject")
+  @@index([expiresAt], map: "trial_limit_exemptions_expiry")
+  @@map("trial_limit_exemptions")
+}
+
+model TrialLimitOutcome {
+  id      BigInt   @id @default(autoincrement())
+  day     DateTime @db.Date
+  layer   String
+  outcome String
+  unknown Boolean
+
+  @@index([day], map: "trial_limit_outcomes_day")
+  @@map("trial_limit_outcomes")
 }
 
 /// Provider-neutral prepaid plan order (bank transfer or manual invoice).
@@ -2945,6 +2992,7 @@ model Computer {
   size                    String                   @default("standard")
   runningSize             String?
   runningSizeSince        DateTime?
+  runningSizeConfirmed    Boolean                    @default(true)
   diskUsedBytes           BigInt?
   diskFreeBytes           BigInt?
   /// How full the disk was when the user hid its warning; the warning returns once it is fuller.

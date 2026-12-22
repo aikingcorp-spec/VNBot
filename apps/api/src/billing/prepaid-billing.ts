@@ -32,6 +32,7 @@ import { ClientError, RetryAfterError } from "@rakazo/core";
 import type {
   BillingAccount,
   BillingOrder as DbBillingOrder,
+  Prisma,
   PrismaClient,
   RecordPrepaidTransferResult,
 } from "@rakazo/db";
@@ -67,6 +68,9 @@ import { withCheckoutLease } from "./checkout-lease.js";
 import { createDemoOrder, demoQuote } from "./demo-launch.js";
 import { schedulePlanExpiryReminder } from "./plan-start-emails.js";
 import { hasFoundingPlace, prepaidPricing } from "./prepaid-pricing.js";
+import type { createReferrals } from "./referrals.js";
+import type { TrialBrowser } from "./trial-start.js";
+import { trialLimitRefusal, trialStart } from "./trial-start.js";
 
 export interface PrepaidBillingMethods {
   createDemoOrder(
@@ -93,9 +97,14 @@ export interface PrepaidBillingMethods {
   requestTrialCode(
     actor: Actor,
     phone: string,
+    browser?: TrialBrowser,
   ): Promise<{ ok: true; expiresInSeconds: number; resendAfterSeconds: number }>;
   /** Verifies a one-time phone code and grants the cardless free trial. */
-  verifyTrialCode(actor: Actor, input: { phone: string; code: string }): Promise<BillingStatus>;
+  verifyTrialCode(
+    actor: Actor,
+    input: { phone: string; code: string },
+    browser?: TrialBrowser,
+  ): Promise<BillingStatus>;
 }
 
 export interface PrepaidBillingHandlers extends PrepaidBillingMethods {
@@ -168,9 +177,24 @@ export function createPrepaidBilling(deps: {
   billingAccountFor: (actor: Actor, organizationId: string) => Promise<BillingAccount>;
   ownerUserId: (organizationId: string) => Promise<string | undefined>;
   trialDays: (organizationId: string) => Promise<number>;
+  rewardTrialReferral: ReturnType<typeof createReferrals>["rewardTrial"];
   readStatus: (actor: Actor) => Promise<BillingStatus>;
 }): PrepaidBillingHandlers {
   const { prisma, provider, prepaid } = deps;
+
+  async function scheduleTrialEnd(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    endsAt: Date,
+  ) {
+    await deps.jobs?.enqueueIn(
+      tx,
+      lifecycleEmailJob(
+        { kind: "plan-expiry", organizationId, trialEndsAt: endsAt.toISOString(), day: 0 },
+        endsAt,
+      ),
+    );
+  }
 
   async function invoiceOrganization(actor: Actor) {
     const org = await deps.organization(actor);
@@ -550,11 +574,13 @@ export function createPrepaidBilling(deps: {
       return result;
     },
 
-    async requestTrialCode(actor, phone) {
+    async requestTrialCode(actor, phone, browser) {
       if (!prepaid || !deps.phoneVerification) {
         throw new ClientError("NOT_FOUND", "Phone verification is not enabled");
       }
       const { organizationId } = await deps.managedOrganization(actor);
+      if (await deps.organizationBeingDeleted(organizationId))
+        throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
       const user = await prisma.user.findUnique({
         where: { id: actor.userId },
         select: { locale: true },
@@ -568,14 +594,20 @@ export function createPrepaidBilling(deps: {
         });
         if (retryAfterSeconds) throw new RetryAfterError(retryAfterSeconds);
       }
+      const start = trialStart(browser);
       const issued = await issuePhoneVerificationChallenge(prisma, {
         dailyLimit: deps.phoneVerificationDailyLimit,
         userId: actor.userId,
         organizationId,
         rawPhone: phone,
+        start,
       });
       if (!issued.ok) {
         switch (issued.reason) {
+          case "trial_limited":
+            throw trialLimitRefusal(issued.reference);
+          case "trial_unavailable":
+            throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
           case "daily_limit":
             throw new ClientError(
               "TOO_MANY_REQUESTS",
@@ -595,6 +627,7 @@ export function createPrepaidBilling(deps: {
             throw new RetryAfterError(issued.retryAfterSeconds);
         }
       }
+      start?.markDevice();
       if (issued.dailyLimitReached) getLogger().warn("Daily phone verification limit reached");
       try {
         await deps.phoneVerification.send({
@@ -624,11 +657,12 @@ export function createPrepaidBilling(deps: {
       };
     },
 
-    async verifyTrialCode(actor, input) {
+    async verifyTrialCode(actor, input, browser) {
       if (!prepaid || !deps.phoneVerification) {
         throw new ClientError("NOT_FOUND", "Phone verification is not enabled");
       }
       const { organizationId } = await deps.managedOrganization(actor);
+      const start = trialStart(browser);
       const [days, catalog] = await Promise.all([
         deps.trialDays(organizationId),
         deps.loadByokCatalog(),
@@ -647,28 +681,26 @@ export function createPrepaidBilling(deps: {
           userId: actor.userId,
           organizationId,
           rawPhone: input.phone,
+          start,
           code: input.code,
           trialDays: days,
           standardMonthlyAmount,
-          scheduleEnd: deps.jobs
-            ? (tx, endsAt) =>
-                deps.jobs!.enqueueIn(
-                  tx,
-                  lifecycleEmailJob(
-                    {
-                      kind: "plan-expiry",
-                      organizationId,
-                      trialEndsAt: endsAt.toISOString(),
-                      day: 0,
-                    },
-                    endsAt,
-                  ),
-                )
-            : undefined,
+          scheduleEnd: (tx, endsAt) => scheduleTrialEnd(tx, organizationId, endsAt),
+          onTrialStarted: (tx, now, networkKey) =>
+            deps.rewardTrialReferral(
+              tx,
+              organizationId,
+              actor.userId,
+              now,
+              (inviterId, endsAt) => scheduleTrialEnd(tx, inviterId, endsAt),
+              networkKey,
+            ),
         });
       });
       if (!result.ok) {
         switch (result.reason) {
+          case "trial_limited":
+            throw trialLimitRefusal(result.reference);
           case "invalid_phone":
             throw new ClientError("BAD_REQUEST", "Số điện thoại không hợp lệ.");
           case "challenge_missing":
@@ -683,15 +715,21 @@ export function createPrepaidBilling(deps: {
             throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
         }
       }
+      if (result.deviceMarked) start?.markDevice();
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
-      await schedulePlanExpiryReminder(
-        { schedule: deps.scheduleLifecycleEmail, ownerUserId: deps.ownerUserId },
-        organizationId,
-        {
-          expiresAt: result.trialEndsAt,
-          tierName: tierName("standard"),
-        },
-      );
+      if (result.referrer) {
+        await publishOrganizationChange(prisma, deps.realtime, result.referrer.organizationId);
+      }
+      for (const trial of [
+        { organizationId, trialEndsAt: result.trialEndsAt },
+        ...(result.referrer ? [result.referrer] : []),
+      ]) {
+        await schedulePlanExpiryReminder(
+          { schedule: deps.scheduleLifecycleEmail, ownerUserId: deps.ownerUserId },
+          trial.organizationId,
+          { expiresAt: trial.trialEndsAt, tierName: tierName("standard") },
+        );
+      }
       if (deps.analytics) {
         const analytics = deps.analytics;
         await bestEffort(

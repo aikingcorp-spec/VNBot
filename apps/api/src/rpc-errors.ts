@@ -91,6 +91,7 @@ export function handleRpcError(
   if (error instanceof ClientError) {
     const answer = new ORPCError(error.code, {
       status: clientErrorStatus(error.kind),
+      ...(error.code === "TRIAL_START_LIMIT" && { data: error.details }),
       ...(error instanceof RetryAfterError && {
         data: { retryAfterSeconds: error.retryAfterSeconds },
       }),

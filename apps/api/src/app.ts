@@ -149,6 +149,7 @@ import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
 import { mountUserDeviceRoutes } from "./auth/user-devices.js";
 import { mountWatchCallRoute, watchCallAccess } from "./auth/watch-call-access.js";
 import { createBillingService } from "./billing/billing.js";
+import { startBillingSweeps } from "./billing/billing-sweeps.js";
 import { mountBillingRoutes } from "./billing/billing-webhook.js";
 import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
@@ -175,7 +176,6 @@ import { apiEmail, emailErrorLogger, verifiedEmailRequired } from "./email/email
 import { mountEmailInboundRoute } from "./email/email-inbound.js";
 import { lifecycleEmailScheduler } from "./email/lifecycle-email.js";
 import { marketingEmailRoutes, sendWelcomeEmail } from "./email/marketing-email.js";
-import { sendReferralEmails } from "./email/referral-email.js";
 import type { AppEnv } from "./env.js";
 import { loadEnv, pluginEnvironment, withEnvOverrides } from "./env.js";
 import { mountAppAssociation } from "./http/app-association.js";
@@ -797,20 +797,19 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           );
       })
     : undefined;
-  const stopReferralEmails =
-    email && billing?.referralsEnabled && emailCopyAvailable("referral")
-      ? startPeriodicSweep(
-          sendReferralEmails({
-            prisma,
+  const stopBillingSweeps = startBillingSweeps(prisma, {
+    phoneTrials: Boolean(phoneVerification && billing),
+    referralEmails:
+      email && billing?.referralsEnabled && emailCopyAvailable("referral")
+        ? {
             email,
             appUrl: new URL("/app", env.webOrigin).href,
             origin: env.authUrl,
             secret: env.authSecret,
             onError: onEmailError,
-          }),
-          onEmailError,
-        )
-      : undefined;
+          }
+        : undefined,
+  });
 
   const stopHomeCleanup = startHomeCleanup(
     home,
@@ -1431,7 +1430,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         await userDeviceHub?.close();
         await oauthLogins.abortAll();
         await stopStorageWarnings?.();
-        await stopReferralEmails?.();
+        await stopBillingSweeps();
         const cacheCleanup = await stoppingHomeCleanup;
         await stopOrganizationDeletions();
         remoteConnector?.stop();
