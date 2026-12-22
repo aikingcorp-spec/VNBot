@@ -8,6 +8,7 @@ import type {
   PageState,
 } from "@rakazo/contracts";
 import { pageSourceErrorOf } from "@rakazo/contracts";
+import type { PageCitation, PageSelection } from "@rakazo/core";
 import {
   createPageSourceFollower,
   ensureAiDataConsent,
@@ -173,7 +174,7 @@ export function usePageDocument(
   reply = false,
   /** Pixels a composer docked over the page's bottom covers. */
   bottomInset = 0,
-  review = false,
+  review: boolean | "readonly" = false,
   reviewAnchor?: PageSectionAnchor,
   state?: PageState,
   /** The page's chat can take its questions. */
@@ -191,6 +192,7 @@ export function usePageDocument(
   // Fetched again on every mount; the browser revalidates the server's no-cache runtime.
   const runtime = useQuery({ queryKey: ["page-runtime"], queryFn: fetchPageRuntime });
   const errorTitle = t`This page couldn't be shown.`;
+  const commentLabel = review === true ? (reply ? t`Cite` : t`Comment`) : undefined;
   const savedState = useRef(state);
   savedState.current = state;
   const code = content?.code;
@@ -212,7 +214,8 @@ export function usePageDocument(
             runRoutine,
             live,
             bottomInset,
-            review,
+            review: Boolean(review),
+            commentLabel,
             reviewAnchor: reviewAnchor?.section,
             reviewAnchorOccurrence: reviewAnchor?.sectionOccurrence,
             lang: i18n.locale,
@@ -233,6 +236,7 @@ export function usePageDocument(
       live,
       bottomInset,
       review,
+      commentLabel,
       reviewAnchor,
       i18n.locale,
     ],
@@ -372,6 +376,7 @@ export function createPageSession() {
   let shareRequest: string | null = null;
   let dock: Dock = { node: null, page: null };
   const dockListeners = new Set<() => void>();
+  let cite: ((citation: PageCitation) => void) | undefined;
   const replyListeners = new Set<(text: string) => void>();
   return {
     rememberOpener() {
@@ -414,7 +419,17 @@ export function createPageSession() {
       },
       get: () => dock,
     },
-    /** A page's reply button hands its text to the chat's composer; the user still sends it. */
+    subscribeCitations(listener: (citation: PageCitation) => void) {
+      cite = listener;
+      return () => {
+        if (cite === listener) cite = undefined;
+      };
+    },
+    offerCitation(selection: PageSelection) {
+      if (!dock.page || !cite) return false;
+      cite({ ...selection, page: dock.page });
+      return true;
+    },
     offerReply(text: unknown) {
       const clean = pageReplyText(text);
       if (!clean || !dock.page) return;

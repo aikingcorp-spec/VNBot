@@ -550,6 +550,24 @@ test("a page shows the pictures kept with it to its owner and on its shared link
   await expect(pageFrame(page, title).getByRole("img", { name: "Quay Hotel" })).toBeVisible();
   await captureScreenshot(page, testInfo, "page-pictures");
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  const grid = pageFrame(page, title).getByRole("list", { name: "Where to stay" });
+  await expect(grid.getByRole("listitem")).toHaveCount(2);
+  await expect
+    .poll(() =>
+      grid.evaluate((list) => {
+        const [first, second] = Array.from(list.children, (card) => card.getBoundingClientRect());
+        if (!first || !second) return false;
+        const bounds = list.getBoundingClientRect();
+        return (
+          first.right <= bounds.right && second.right <= bounds.right && second.top >= first.bottom
+        );
+      }),
+    )
+    .toBe(true);
+  await captureScreenshot(page, testInfo, "page-pictures-phone");
+  await page.setViewportSize({ width: 1280, height: 860 });
+
   await page.getByTestId("page-view").getByRole("button", { name: "Share" }).click();
   const share = page.getByTestId("page-share");
   await share.getByRole("radio", { name: /Anyone with the link/ }).click();
@@ -1518,6 +1536,19 @@ test("specific people review a version and lose access when removed", async ({
     await expect(
       pageFrame(reviewer, title).getByRole("heading", { name: "Release readiness", exact: true }),
     ).toHaveCount(2);
+    const report = pageFrame(reviewer, title);
+    const passage = "The rollout date is still open.";
+    await report.getByText(passage, { exact: true }).click({ clickCount: 3 });
+    const comment = report.getByRole("button", { name: "Comment", exact: true });
+    await expect(comment).toBeVisible();
+    await captureScreenshot(reviewer, testInfo, "page-select-text");
+    await comment.click();
+    await expect(reviewer.getByRole("blockquote")).toHaveText(passage);
+    await expect(reviewer.getByRole("button", { name: "Post comment" })).toBeDisabled();
+    await captureScreenshot(reviewer, testInfo, "page-comment-on-selection");
+    await reviewer.keyboard.press("Escape");
+    await expect(reviewer.getByRole("blockquote")).toBeHidden();
+
     await reviewer.getByRole("button", { name: "Comments", exact: true }).click();
     await reviewer.getByRole("combobox", { name: "Section", exact: true }).click();
     await reviewer.getByRole("option", { name: "Release readiness (2)", exact: true }).click();
