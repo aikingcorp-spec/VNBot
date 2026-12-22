@@ -320,7 +320,7 @@ describe("email languages", () => {
     expect(english.subject).toBe("Test subject");
     expect(english.text).toContain("Hi Ana,");
     expect(english.text).toContain("Test apps Mac");
-    expect(english.html).toContain('href="https://dl.vnbot.run/desktop"');
+    expect(english.html).toContain('href="https://app.vnbot.run/tai-app"');
     expect(english.html).not.toContain("rakazo.com");
   });
 
