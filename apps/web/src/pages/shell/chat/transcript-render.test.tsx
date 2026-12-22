@@ -73,11 +73,13 @@ function Host({
   onReply,
   running = false,
   showToolActivity = false,
+  workingStartedAt,
 }: {
   messages: ThreadMessage[];
   onReply?: (message: ThreadMessage) => void;
   running?: boolean;
   showToolActivity?: boolean;
+  workingStartedAt?: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const artifactTarget = useMemo(() => ({ botId: "bot" }), []);
@@ -111,7 +113,7 @@ function Host({
       dismissableAskIds={none}
       running={running}
       workingBots={[]}
-      workingStartedAt={running ? new Date(Date.now() - 12_000).toISOString() : undefined}
+      workingStartedAt={workingStartedAt}
       onLoadOlder={reply}
       onOpenBot={reply}
       onAnswer={answer}
@@ -137,10 +139,17 @@ function Host({
 
 it("keeps search context between calls until the next activity or reply", () => {
   let blocks: MessageBlock[] = [];
+  const startedAt = new Date(Date.now() - 12_000).toISOString();
   const update = (event: Parameters<typeof reduceLiveMessageBlocks>[1]) => {
     blocks = reduceLiveMessageBlocks(blocks, event);
     act(() =>
-      root.render(<Host running messages={[{ ...message("progress:run", ""), blocks }]} />),
+      root.render(
+        <Host
+          running
+          workingStartedAt={startedAt}
+          messages={[{ ...message("progress:run", ""), blocks }]}
+        />,
+      ),
     );
   };
   update({ type: "tool", name: "web_search" });
