@@ -320,7 +320,18 @@ it
       await expect(worker.work({ ...work, action })).rejects.toMatchObject({ delayMs: 20_000 });
       expect((await session(work.sessionId)).closedAt).toBeNull();
 
-      response.mockImplementation(() => Promise.resolve(new Response(null, { status: 401 })));
+      response.mockImplementation(() => respond(401));
+      await expect(worker.work({ ...work, action })).rejects.toMatchObject({ held: true });
+      expect(await session(work.sessionId)).toMatchObject({
+        error: "meeting_key_invalid",
+        closedAt: null,
+      });
+      await runAsSystem("age the meeting past its deadline", () =>
+        prisma.meetingSession.update({
+          where: { id: work.sessionId },
+          data: { expiresAt: new Date(Date.now() - 60 * 60_000) },
+        }),
+      );
       await worker.work({ ...work, action });
       expect(await session(work.sessionId)).toMatchObject({
         status: "failed",
@@ -661,5 +672,68 @@ it.skipIf(!databaseUrl)("frees the meeting link after a bot refused recording ha
       closedAt: expect.any(Date),
       activeKey: null,
     });
+  }),
+);
+
+it.skipIf(!databaseUrl)("recovers a running meeting after its key was refused for a while", () =>
+  withMeetingConnections(async (fixture) => {
+    const { response, service, session } = fixture;
+    const { work } = await joinedMeeting(fixture);
+    response.mockImplementation(() => respond(401));
+    await expect(service().work({ ...work, action: "reconcile" })).rejects.toMatchObject({
+      held: true,
+    });
+    response.mockReset();
+    await service().work({ ...work, action: "reconcile" });
+    expect(await session(work.sessionId)).toMatchObject({ status: "joined", error: null });
+  }),
+);
+
+it.skipIf(!databaseUrl)("waits for a transcript first requested long after the meeting ended", () =>
+  withMeetingConnections(async (fixture) => {
+    const { firstProvider, service, session } = fixture;
+    const { work } = await joinedMeeting(fixture);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      firstProvider.botStatus = "done";
+      firstProvider.recordingReady = true;
+      firstProvider.transcriptStatus = "processing";
+      vi.setSystemTime(Date.now() + 20 * 60_000);
+      await service().work({ ...work, action: "reconcile" });
+      await service().work({ ...work, action: "transcript-check" });
+      expect((await session(work.sessionId)).status).toBe("processing");
+      firstProvider.transcriptStatus = "done";
+      await service().work({ ...work, action: "transcript-check" });
+      expect((await session(work.sessionId)).status).toBe("ready");
+    } finally {
+      vi.useRealTimers();
+    }
+  }),
+);
+
+it.skipIf(!databaseUrl)("disconnects once a meeting the provider hides is past its deadline", () =>
+  withMeetingConnections(async (fixture) => {
+    const { prisma, response, keys, meetings, service, session } = fixture;
+    const { space, work } = await joinedMeeting(fixture);
+    await runAsSystem("leave a meeting whose recording never came", () =>
+      prisma.meetingSession.update({
+        where: { id: work.sessionId },
+        data: {
+          status: "processing",
+          closedAt: new Date(Date.now() - 16 * 60_000),
+          activeKey: null,
+        },
+      }),
+    );
+    response.mockImplementation((input) =>
+      apiPath(input).includes("/bot/") ? respond(403) : undefined,
+    );
+    await runAsTenant(space.actor, () => meetings.disconnect(space.actor));
+    await service().work({ ...work, sessionId: work.connectionId, action: "disconnect" });
+    expect(await session(work.sessionId)).toMatchObject({ status: "ended", error: null });
+    response.mockReset();
+    await runAsTenant(space.actor, () =>
+      meetings.connect(space.actor, keys[0]!.apiKey, keys[0]!.region),
+    );
   }),
 );

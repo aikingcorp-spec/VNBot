@@ -4,6 +4,9 @@ import type { Prisma, PrismaClient } from "@rakazo/db";
 type Session = Awaited<ReturnType<PrismaClient["meetingSession"]["findUniqueOrThrow"]>>;
 type ObservationAction = "leave" | "transcript";
 
+/** Shown while VNBot keeps trying, and cleared by the next answer. */
+const passingErrors = ["meeting_rate_limited", "meeting_key_invalid"];
+
 export const meetingErrors = {
   admission: "meeting_admission_failed",
   capture: "meeting_capture_failed",
@@ -43,7 +46,8 @@ export function nextObservation(
   let status = event.status;
   let closedAt = row.closedAt;
   if (event.status === "processing" || event.status === "ended") {
-    closedAt ??= event.occurredAt;
+    // A customer's meeting has no webhook, so what is still to fetch is timed from when it was seen.
+    closedAt ??= row.connectionId ? new Date() : event.occurredAt;
     if (event.status === "ended" && row.recordingId) status = "processing";
     if (event.recordingId) actions.push("transcript");
   } else if (event.status === "failed") {
@@ -58,7 +62,8 @@ export function nextObservation(
     if (row.status === "joined" || (row.status === "waiting" && event.status === "joining"))
       return { actions };
   }
-  if (row.error && row.error !== "meeting_rate_limited" && status === "ended") status = "failed";
+  const passing = passingErrors.includes(row.error ?? "");
+  if (row.error && !passing && status === "ended") status = "failed";
   return {
     data: {
       status,
@@ -68,11 +73,7 @@ export function nextObservation(
       ...(closedAt ? { activeKey: null } : {}),
       recordingId: event.recordingId ?? row.recordingId,
       transcriptId: event.transcriptId ?? row.transcriptId,
-      ...(event.error
-        ? { error: meetingErrors[event.error] }
-        : row.error === "meeting_rate_limited"
-          ? { error: null }
-          : {}),
+      ...(event.error ? { error: meetingErrors[event.error] } : passing ? { error: null } : {}),
     },
     actions,
   };

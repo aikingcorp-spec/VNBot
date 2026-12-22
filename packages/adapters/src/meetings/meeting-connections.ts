@@ -3,7 +3,7 @@ import type { MeetingConnectionProvider, MeetingProvider } from "@rakazo/adapter
 import { MeetingJoinRejected, RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import { hasLeftMeeting } from "@rakazo/contracts";
-import { ClientError, deadlineSignal } from "@rakazo/core";
+import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsSystemInTransaction } from "@rakazo/db";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
@@ -114,28 +114,20 @@ export class MeetingConnections {
   }
 
   /** Asks the provider about the key itself, since one refused request can be a passing fault. */
-  private async refuses(
-    row: Pick<Retirement, "keyCiphertext" | "region" | "spaceId" | "connectionId">,
-    signal: AbortSignal,
-  ) {
-    const key = await this.vault.load(row.keyCiphertext, {
-      recordId: this.recordId(row.spaceId, row.connectionId),
-      signal,
+  async keyRevoked(spaceId: string, connectionId: string, signal: AbortSignal) {
+    const row = await this.prisma.meetingConnection.findFirst({
+      where: { id: connectionId, spaceId },
+      select: { keyCiphertext: true, region: true },
     });
+    if (!row) return true;
+    const recordId = this.recordId(spaceId, connectionId);
+    const key = await this.vault.load(row.keyCiphertext, { recordId, signal });
     try {
       await this.adapter.validate(key, row.region, signal);
       return false;
     } catch (error) {
       return isMeetingKeyInvalid(error);
     }
-  }
-
-  async keyRevoked(spaceId: string, connectionId: string, signal: AbortSignal) {
-    const row = await this.prisma.meetingConnection.findFirst({
-      where: { id: connectionId, spaceId },
-      select: { keyCiphertext: true, region: true },
-    });
-    return !row || this.refuses({ ...row, spaceId, connectionId }, signal);
   }
 
   async saveRetirements(
@@ -207,17 +199,16 @@ export class MeetingConnections {
       if (remaining <= 0) return;
       throw new RetryJobLaterError(Math.min(RETIRE_CHECK_MS, remaining), { held: true });
     }
-    const attemptSignal = remaining > 0 ? deadlineSignal(remaining, signal) : signal;
     try {
       const key = await this.vault.load(row.keyCiphertext, {
         recordId: this.recordId(row.spaceId, row.connectionId),
-        signal: attemptSignal,
+        signal: signal,
       });
       const provider = this.adapter.open(key, row.region);
       const current = row.externalId
-        ? await provider.get(row.externalId, attemptSignal)
+        ? await provider.get(row.externalId, signal)
         : row.findParticipant
-          ? await provider.find(row.sessionId, attemptSignal)
+          ? await provider.find(row.sessionId, signal)
           : null;
       if (row.findParticipant) {
         // A join with a lost response can become visible once the provider finishes creating it.
@@ -236,7 +227,7 @@ export class MeetingConnections {
       let recordingId = current?.recordingId;
       if (!alreadyLeft) {
         if (current.status === "processing") throw new RetryJobLaterError(RETIRE_CHECK_MS);
-        const left = await provider.leave(current.externalId, attemptSignal, {
+        const left = await provider.leave(current.externalId, signal, {
           scheduled: !current.status,
         });
         if (left?.status !== "ended") throw new RetryJobLaterError(RETIRE_CHECK_MS);
@@ -248,16 +239,15 @@ export class MeetingConnections {
           data: { recordingId },
         });
       }
-      if (row.recordingId) await provider.deleteRecording(row.recordingId, attemptSignal);
+      if (row.recordingId) await provider.deleteRecording(row.recordingId, signal);
       if (recordingId && recordingId !== row.recordingId) {
-        await provider.deleteRecording(recordingId, attemptSignal);
+        await provider.deleteRecording(recordingId, signal);
       }
     } catch (error) {
-      if (isMeetingKeyInvalid(error) && (await this.refuses(row, attemptSignal))) return;
-      const retryUntil = row.expiresAt.getTime() - Date.now();
-      if (retryUntil <= 0) return;
+      if (remaining <= 0) return;
       const delay = error instanceof RetryJobLaterError ? error.delayMs : RETIRE_CHECK_MS;
-      throw new RetryJobLaterError(Math.min(delay, retryUntil), { held: true });
+      const left = Math.max(row.expiresAt.getTime() - Date.now(), 1_000);
+      throw new RetryJobLaterError(Math.min(delay, left), { held: true });
     }
   }
 
