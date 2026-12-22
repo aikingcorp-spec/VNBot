@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createRouterClient } from "@orpc/server";
 import type { AdapterContext, JobPublisher } from "@rakazo/adapter-kit";
 import {
   computerAllowanceCheckJob,
@@ -17,12 +18,21 @@ import {
 import type { ComputerSize } from "@rakazo/contracts";
 import {
   BillingStatusSchema,
+  COMPUTER_PLAN_SIZE_UNAVAILABLE,
   PREPAID_COMPUTER_EXHAUSTED,
   TRIAL_SANDBOX_ALLOWANCE_CENTS,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createThreadEvents, planComputerSize } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  createThreadEvents,
+  planComputerSize,
+  reconcileComputerRuns,
+} from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router.js";
 import { createBillingService } from "./billing.js";
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
@@ -32,6 +42,7 @@ const DAY = 24 * HOUR;
 /** 10 credits are an hour of the small computer at the provider's 1.7 cents. */
 const CREDIT_CENTS = 0.17;
 
+const legacyModes = ["no credits", "non-prepaid", "own account", "unmetered"] as const;
 type Plan = "trial" | "standard" | "pro";
 
 /** A sized provider: a stopped machine takes the size it is started at, a running one keeps its. */
@@ -186,7 +197,12 @@ dbTests("computer credits and power levels on prepaid plans", () => {
   }
 
   /** An organization on `plan` with its owner's Team Computer, never started. */
-  async function tenant(plan: Plan, account: { byokInterval?: "year" } = {}) {
+  async function tenant(
+    plan: Plan,
+    options: { byokInterval?: "year"; mode?: (typeof legacyModes)[number] | "credits" } = {},
+  ) {
+    const { mode, ...account } = options;
+    if (mode === "no credits") await configure({});
     owners += 1;
     const id = `cr-${stamp}-${owners}`;
     const now = new Date();
@@ -202,7 +218,7 @@ dbTests("computer credits and power levels on prepaid plans", () => {
       data: {
         organizationId: id,
         customerId: id,
-        prepaid: true,
+        prepaid: mode !== "non-prepaid",
         status: plan === "trial" ? "trialing" : "active",
         ...(plan === "trial"
           ? { trialEndsAt: ends }
@@ -212,35 +228,25 @@ dbTests("computer credits and power levels on prepaid plans", () => {
         currentPeriodEndsAt: ends,
       },
     });
+    const owner = { spaceId: id, userId: id };
     await prisma.computer.create({
-      data: { id, spaceId: id, userId: id, scopeKey: id, homeKey: id, kind: "instabox" },
+      data: { id, ...owner, scopeKey: id, homeKey: id, kind: "instabox" },
     });
     await prisma.bot.create({
       data: {
         id,
-        spaceId: id,
-        userId: id,
+        ...owner,
         name: "Fixture",
         color: "test",
         computerId: id,
-        thread: { create: { spaceId: id, userId: id } },
+        thread: { create: owner },
       },
     });
 
-    const actor = {
-      userId: id,
-      spaceId: id,
-      email: `${id}@example.test`,
-      isDeploymentOwner: false,
-    };
+    const actor = { ...owner, email: `${id}@example.test`, isDeploymentOwner: false };
     const sandbox = new SizedSandbox();
-    const service = createBillingService({
-      prisma,
-      provider: sepay,
-      sandbox,
-      jobs,
-      webOrigin: "https://app.vnbot.test",
-    });
+    sandbox.own = mode === "own account";
+    sandbox.metered = mode !== "unmetered";
     const deps = {
       prisma,
       sandbox,
@@ -249,6 +255,11 @@ dbTests("computer credits and power levels on prepaid plans", () => {
       events: createThreadEvents(prisma),
       dataDir: dir,
     };
+    const service = createBillingService({
+      ...deps,
+      provider: sepay,
+      webOrigin: "https://app.vnbot.test",
+    });
     return {
       id,
       actor,
@@ -259,6 +270,16 @@ dbTests("computer credits and power levels on prepaid plans", () => {
       setting: () => service.computerSizeSetting(actor, "account"),
       choose: (size: ComputerSize) => service.saveComputerSizeSetting(actor, "account", size),
       next: () => planComputerSize(prisma, id),
+      downgrade: () =>
+        prisma.billingAccount.update({
+          where: { organizationId: id },
+          data: { byokTier: "standard" },
+        }),
+      row: () => prisma.computer.findUniqueOrThrow({ where: { id } }),
+      rpc: () =>
+        createRouterClient(createRouter({ ...deps, env: {} } as unknown as RouterDeps), {
+          context: { actor },
+        }).computer,
       start: () => provisionComputer(deps, id, createAdapterContext(actor, id, "credits-test")),
       sleep: () => sleepComputerIfIdle(deps, id, false),
       allowanceDeadline: () => sleepComputerIfIdle(deps, id, true),
@@ -266,19 +287,18 @@ dbTests("computer credits and power levels on prepaid plans", () => {
         prisma.computerRun.create({
           data: {
             computerId: id,
-            spaceId: id,
-            userId: id,
+            ...owner,
             kind: "instabox",
             size,
             startedAt: new Date(),
             endedAt: new Date(Date.now() + hours * HOUR),
           },
         }),
-      runs: () =>
+      runs: (withEnd = false) =>
         prisma.computerRun.findMany({
           where: { computerId: id },
           orderBy: { startedAt: "asc" },
-          select: { size: true },
+          select: { size: true, endedAt: withEnd },
         }),
     };
   }
@@ -326,17 +346,9 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     expect((await t.credits())?.left).toBe(1988);
   });
 
-  it("stops the computer at zero credits", async () => {
+  it.each([50, 49.95])("refuses a start without a full credit after %s hours", async (hours) => {
     const t = await tenant("trial");
-    await t.ran("small", 50);
-    advance(3 * DAY);
-    expect(await t.credits()).toEqual({ left: 0, total: 500 });
-    await expect(t.start()).rejects.toThrow(PREPAID_COMPUTER_EXHAUSTED);
-  });
-
-  it("refuses to start when a trial has half a credit left", async () => {
-    const t = await tenant("trial");
-    await t.ran("small", 49.95);
+    await t.ran("small", hours);
     advance(3 * DAY);
     expect(await t.credits()).toEqual({ left: 0, total: 500 });
     await expect(t.start()).rejects.toThrow(PREPAID_COMPUTER_EXHAUSTED);
@@ -359,38 +371,22 @@ dbTests("computer credits and power levels on prepaid plans", () => {
       );
       advance(0.9 * HOUR);
       await t.allowanceDeadline();
-      expect((await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).state).toBe(
-        "running",
-      );
+      expect((await t.row()).state).toBe("running");
       advance(0.05 * HOUR);
       await t.allowanceDeadline();
-      expect((await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).state).toBe(state);
+      expect((await t.row()).state).toBe(state);
     },
   );
 
-  it.each(["no credits", "non-prepaid", "own account", "unmetered"] as const)(
-    "keeps fractional allowance behavior for %s",
-    async (mode) => {
-      if (mode === "no credits") await configure({});
-      const t = await tenant("trial");
-      if (mode === "non-prepaid") {
-        await prisma.billingAccount.update({
-          where: { organizationId: t.id },
-          data: { prepaid: false },
-        });
-      }
-      t.sandbox.own = mode === "own account";
-      t.sandbox.metered = mode !== "unmetered";
-      const allowanceHours = mode === "non-prepaid" ? TRIAL_SANDBOX_ALLOWANCE_CENTS / 1.7 : 50;
-      await t.ran("small", allowanceHours - 0.05);
-      advance(8 * DAY);
-      await t.start();
-      await t.allowanceDeadline();
-      expect((await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).state).toBe(
-        "running",
-      );
-    },
-  );
+  it.each(legacyModes)("keeps fractional allowance behavior for %s", async (mode) => {
+    const t = await tenant("trial", { mode });
+    const allowanceHours = mode === "non-prepaid" ? TRIAL_SANDBOX_ALLOWANCE_CENTS / 1.7 : 50;
+    await t.ran("small", allowanceHours - 0.05);
+    advance(8 * DAY);
+    await t.start();
+    await t.allowanceDeadline();
+    expect((await t.row()).state).toBe("running");
+  });
 
   it("holds a trial to the small computer through the API", async () => {
     const t = await tenant("trial");
@@ -436,10 +432,7 @@ dbTests("computer credits and power levels on prepaid plans", () => {
       await t.choose(size);
       await expect(t.next()).resolves.toBe(size);
     }
-    await prisma.billingAccount.update({
-      where: { organizationId: t.id },
-      data: { byokTier: "standard" },
-    });
+    await t.downgrade();
     await expect(t.next()).resolves.toBe("standard");
     expect(await t.setting()).toMatchObject({ size: "standard", savedSize: "large" });
   });
@@ -455,25 +448,6 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     await t.sleep();
     expect(await t.runs()).toEqual([{ size: "standard" }, { size: "large" }]);
     expect((await t.credits())?.left).toBe(4000 - 20 - 40);
-  });
-
-  it("only names visible bots in restarts and backup warnings", async () => {
-    const t = await tenant("pro");
-    await t.start();
-    await t.choose("large");
-    await prisma.computer.update({
-      where: { id: t.id },
-      data: { scope: "dedicated", backupSkippedReason: "bytes", backupSkippedLimit: 5n },
-    });
-    await prisma.bot.update({ where: { id: t.id }, data: { access: "selected" } });
-    const { actor } = await tenant("pro");
-    await joinSpace(t.id, actor.userId, "member");
-    const setting = () => t.service.computerSizeSetting({ ...actor, spaceId: t.id }, "space");
-    expect((await setting())?.credits?.restarts).toEqual([]);
-    expect((await setting())?.backupWarnings).toBeUndefined();
-    await prisma.bot.update({ where: { id: t.id }, data: { access: "space" } });
-    expect((await setting())?.credits?.restarts).toMatchObject([{ botId: t.id, name: "Fixture" }]);
-    expect((await setting())?.backupWarnings).toMatchObject([{ name: "Fixture" }]);
   });
 
   it("offers a restart while a running computer keeps its old size", async () => {
@@ -504,23 +478,11 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     expect(await t.runs()).toEqual([{ size: "standard" }, { size: "large" }]);
   });
 
-  it.each([
-    { prepaid: true, credits: true, ownConnection: false, split: true },
-    { prepaid: true, credits: false, ownConnection: false, split: false },
-    { prepaid: false, credits: true, ownConnection: false, split: false },
-    { prepaid: true, credits: true, ownConnection: true, split: false },
-  ])(
-    "meters a confirmed resize after a failed probe (prepaid=$prepaid credits=$credits own=$ownConnection)",
-    async ({ prepaid, credits, ownConnection, split }) => {
-      if (!credits) await configure({});
-      const t = await tenant("pro");
-      if (!prepaid) {
-        await prisma.billingAccount.update({
-          where: { organizationId: t.id },
-          data: { prepaid: false },
-        });
-      }
-      t.sandbox.own = ownConnection;
+  it.each(["credits", ...legacyModes] as const)(
+    "meters a confirmed resize after a failed probe for %s",
+    async (mode) => {
+      const split = mode === "credits";
+      const t = await tenant("pro", { mode });
       if (split) await t.choose("small");
       const initial = (await t.start()).size;
       advance(HOUR);
@@ -554,45 +516,49 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     expect((await t.credits())?.left).toBe(4000 - 20);
   });
 
-  it.each([
-    ["small", 10],
-    ["large", 40],
-  ] as const)(
-    "meters the requested %s while unknown and corrects the same interval on a live status read",
-    async (requested, credits) => {
+  it.each(["create", "resume"])(
+    "pauses an unread size on %s and keeps the guest for retry",
+    async (operation) => {
       const t = await tenant("pro");
-      await t.choose(requested);
-      t.sandbox.ignoreRequestedSize = true;
+      if (operation === "resume") {
+        await t.start();
+        advance(HOUR);
+        await t.sleep();
+      }
+      const before = await t.credits();
+      const runs = await t.runs(true);
       t.sandbox.reportSizeOnProvision = false;
-      const readSize = vi
-        .spyOn(t.sandbox, "readComputerSize")
-        .mockRejectedValueOnce(new Error("status unavailable"))
-        .mockResolvedValue(undefined);
-      await t.start();
+      const read = vi.spyOn(t.sandbox, "readComputerSize").mockResolvedValue(undefined);
+      await expect(t.start()).rejects.toMatchObject({ code: "SANDBOX_UNAVAILABLE" });
+      expect(read).toHaveBeenCalledTimes(2);
+      const id = `fake-${t.id}`;
+      expect(await t.row()).toMatchObject({
+        state: "stopped",
+        providerRef: id,
+        runningSince: null,
+      });
+      const machine = t.sandbox.boxes.get(id)!;
+      expect(machine.running).toBe(false);
       advance(HOUR);
-      expect((await t.credits())?.left).toBe(4000 - credits);
-      expect(await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).toMatchObject({
-        runningSize: requested,
-        runningSizeConfirmed: false,
-      });
-      expect(readSize).toHaveBeenCalledTimes(2);
-      readSize.mockRestore();
-      await expect(t.start()).resolves.toMatchObject({ size: "standard" });
-      expect((await t.credits())?.left).toBe(4000 - 20);
-      expect(await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).toMatchObject({
-        runningSize: "standard",
-        runningSizeConfirmed: true,
-      });
-      expect(await t.runs()).toEqual([{ size: "standard" }]);
+      expect(await t.credits()).toEqual(before);
+      expect(await t.runs(true)).toEqual(runs);
+      read.mockRestore();
+      await expect(t.start()).resolves.toMatchObject({ providerRef: id, size: "standard" });
+      expect(t.sandbox.boxes.get(id)).toBe(machine);
     },
   );
 
-  it("splits the interval when a live status read confirms a different size", async () => {
+  it("keeps the interval on a missed read and starts another on a confirmed resize", async () => {
     const t = await tenant("pro");
     await t.choose("small");
     await t.start();
+    const { runningSince } = await t.row();
+    await t.choose("large");
     advance(HOUR);
-    await t.start();
+    vi.spyOn(t.sandbox, "readComputerSize").mockResolvedValueOnce(undefined);
+    await expect(t.start()).resolves.toMatchObject({ size: "small" });
+    expect(await t.row()).toMatchObject({ runningSince, runningSize: "small" });
+    expect((await t.credits())?.left).toBe(3990);
     t.sandbox.machines.set(`fake-${t.id}`, "large");
     await expect(t.start()).resolves.toMatchObject({ size: "large" });
     advance(HOUR);
@@ -600,27 +566,15 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     expect(await t.runs()).toEqual([{ size: "small" }, { size: "large" }]);
   });
 
-  it.each(["no credits", "non-prepaid", "own account", "unmetered"] as const)(
-    "keeps the legacy size fallback for %s",
-    async (mode) => {
-      if (mode === "no credits") await configure({});
-      const t = await tenant("pro");
-      if (mode === "non-prepaid") {
-        await prisma.billingAccount.update({
-          where: { organizationId: t.id },
-          data: { prepaid: false },
-        });
-      }
-      t.sandbox.own = mode === "own account";
-      t.sandbox.metered = mode !== "unmetered";
-      t.sandbox.reportSizeOnProvision = false;
-      const readSize = vi.spyOn(t.sandbox, "readComputerSize");
-      await t.start();
-      await t.start();
-      expect(readSize).not.toHaveBeenCalled();
-      expect(await t.runs()).toEqual([{ size: "standard" }]);
-    },
-  );
+  it.each(legacyModes)("keeps the legacy size fallback for %s", async (mode) => {
+    const t = await tenant("pro", { mode });
+    t.sandbox.reportSizeOnProvision = false;
+    const readSize = vi.spyOn(t.sandbox, "readComputerSize");
+    await t.start();
+    await t.start();
+    expect(readSize).not.toHaveBeenCalled();
+    expect(await t.runs()).toEqual([{ size: "standard" }]);
+  });
 
   it.each([
     { plan: "standard", refusesResize: true },
@@ -648,7 +602,7 @@ dbTests("computer credits and power levels on prepaid plans", () => {
       else t.sandbox.ignoreRequestedSize = true;
       await expect(t.start()).rejects.toMatchObject({ code: "COMPUTER_PLAN_SIZE_UNAVAILABLE" });
       expect(machine.running).toBe(false);
-      expect(await prisma.computer.findUniqueOrThrow({ where: { id: t.id } })).toMatchObject({
+      expect(await t.row()).toMatchObject({
         providerRef: ref.providerRef,
         state: "stopped",
       });
@@ -663,36 +617,82 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     },
   );
 
-  it("checks the current plan before reusing a running computer", async () => {
-    const t = await tenant("pro");
-    await t.choose("large");
-    const ref = await t.start();
-    await prisma.billingAccount.update({
-      where: { organizationId: t.id },
-      data: { byokTier: "standard" },
-    });
-    await expect(t.start()).rejects.toMatchObject({ code: "COMPUTER_PLAN_SIZE_UNAVAILABLE" });
-    expect(t.sandbox.boxes.get(ref.id)?.running).toBe(false);
-  });
-
-  it.each(["no credits", "non-prepaid", "own account", "unmetered"] as const)(
-    "preserves the provider's fallback for %s",
-    async (mode) => {
-      if (mode === "no credits") await configure({});
-      const t = await tenant("standard");
-      if (mode === "non-prepaid") {
-        await prisma.billingAccount.update({
-          where: { organizationId: t.id },
-          data: { prepaid: false },
-        });
-      }
-      t.sandbox.own = mode === "own account";
-      t.sandbox.metered = mode !== "unmetered";
-      t.sandbox.machines.set(`fake-${t.id}`, "large");
-      t.sandbox.ignoreRequestedSize = true;
-      await expect(t.start()).resolves.toMatchObject({ size: "large" });
+  it.each(["reuse", "boot", "files"])(
+    "checks a downgraded plan on %s even without a size read",
+    async (path) => {
+      const t = await tenant("pro");
+      await t.choose("large");
+      const ref = await t.start();
+      await t.downgrade();
+      vi.spyOn(t.sandbox, "readComputerSize").mockResolvedValue(undefined);
+      const use =
+        path === "reuse"
+          ? t.start()
+          : path === "boot"
+            ? t.rpc().boot({ botId: t.id })
+            : t.rpc().files({ botId: t.id, path: "/" });
+      await expect(use).rejects.toThrow(COMPUTER_PLAN_SIZE_UNAVAILABLE);
+      expect(t.sandbox.boxes.get(ref.id)?.running).toBe(false);
     },
   );
+
+  it.each([true, false])(
+    "retries a failed pause and keeps metering until it succeeds (size known=%s)",
+    async (known) => {
+      const t = await tenant("standard");
+      const id = `fake-${t.id}`;
+      t.sandbox.machines.set(id, "large");
+      t.sandbox.ignoreRequestedSize = true;
+      if (!known) {
+        t.sandbox.reportSizeOnProvision = false;
+        vi.spyOn(t.sandbox, "readComputerSize").mockResolvedValue(undefined);
+      }
+      const stop = vi.spyOn(t.sandbox, "stop").mockRejectedValueOnce(new Error("busy"));
+      const code = known ? "COMPUTER_PLAN_SIZE_UNAVAILABLE" : "SANDBOX_UNAVAILABLE";
+      await expect(t.start()).rejects.toMatchObject({ code });
+      const size = known ? "large" : "standard";
+      expect(await t.row()).toMatchObject({ state: "running", providerRef: id, runningSize: size });
+      expect(jobs.enqueueIn).toHaveBeenCalledWith(
+        expect.anything(),
+        computerAllowanceCheckJob(t.id),
+      );
+      expect(await t.runs(true)).toEqual([{ size, endedAt: null }]);
+      advance(HOUR);
+      await reconcileComputerRuns(prisma);
+      expect(await t.runs(true)).toEqual([{ size, endedAt: null }]);
+      await expect(t.start()).rejects.toMatchObject({ code });
+      await t.allowanceDeadline();
+      expect(stop).toHaveBeenCalledTimes(2);
+      expect(t.sandbox.boxes.get(id)?.running).toBe(false);
+      expect(await t.runs(true)).toEqual([{ size, endedAt: new Date() }]);
+    },
+  );
+
+  it("only names visible bots in restarts and backup warnings", async () => {
+    const t = await tenant("pro");
+    await t.start();
+    await t.choose("large");
+    await prisma.computer.update({
+      where: { id: t.id },
+      data: { scope: "dedicated", backupSkippedReason: "bytes", backupSkippedLimit: 5n },
+    });
+    await prisma.bot.update({ where: { id: t.id }, data: { access: "selected" } });
+    const { actor } = await tenant("pro");
+    await joinSpace(t.id, actor.userId, "member");
+    const setting = () => t.service.computerSizeSetting({ ...actor, spaceId: t.id }, "space");
+    expect((await setting())?.credits?.restarts).toEqual([]);
+    expect((await setting())?.backupWarnings).toBeUndefined();
+    await prisma.bot.update({ where: { id: t.id }, data: { access: "space" } });
+    expect((await setting())?.credits?.restarts).toMatchObject([{ botId: t.id, name: "Fixture" }]);
+    expect((await setting())?.backupWarnings).toMatchObject([{ name: "Fixture" }]);
+  });
+
+  it.each(legacyModes)("preserves the provider's fallback for %s", async (mode) => {
+    const t = await tenant("standard", { mode });
+    t.sandbox.machines.set(`fake-${t.id}`, "large");
+    t.sandbox.ignoreRequestedSize = true;
+    await expect(t.start()).resolves.toMatchObject({ size: "large" });
+  });
 
   it.each(["large", "small"] as const)(
     "meters the size it has when the provider refuses %s",

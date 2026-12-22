@@ -1,6 +1,10 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
+import { ComputerSizeSchema } from "@rakazo/contracts";
 import { planComputerStart } from "@rakazo/db";
+import { provisionComputer } from "./computer-lifecycle.js";
+import type { ComputerLifecycleDeps } from "./computer-replacement.js";
+import { sandboxHourlyCostMicros } from "./sandbox/sandbox-allowance.js";
+import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 import { toComputerRef } from "./screens/computer-support.js";
 
 /**
@@ -9,9 +13,30 @@ import { toComputerRef } from "./screens/computer-support.js";
  * the database.
  */
 export async function wakeableComputerRef(
-  prisma: Pick<PrismaClient, "computer" | "user">,
+  deps: ComputerLifecycleDeps,
   computer: { id: string; homeKey: string; kind: string; providerRef: string | null },
+  context: AdapterContext,
 ): Promise<ComputerRef> {
-  const { size, trial } = await planComputerStart(prisma, computer.id);
+  const { size, trial, creditSizeLimit } = await planComputerStart(deps.prisma, computer.id);
+  // Screens are read every few seconds, so this looks only at what is recorded. A machine the plan
+  // no longer covers goes through the start checks, which pause and refuse it.
+  if (
+    creditSizeLimit &&
+    sandboxKindCapabilities(computer.kind).sizedUsage &&
+    sandboxHourlyCostMicros(deps.sandbox, computer) > 0
+  ) {
+    const recorded = await deps.prisma.computer.findUniqueOrThrow({
+      where: { id: computer.id },
+      select: { pausePending: true, runningSize: true },
+    });
+    const sizes = ComputerSizeSchema.options;
+    const running = ComputerSizeSchema.safeParse(recorded.runningSize).data;
+    if (
+      recorded.pausePending ||
+      !running ||
+      sizes.indexOf(running) > sizes.indexOf(creditSizeLimit)
+    )
+      return provisionComputer(deps, computer, context);
+  }
   return { ...toComputerRef(computer), startSize: size, ...(trial ? { trial: true } : {}) };
 }

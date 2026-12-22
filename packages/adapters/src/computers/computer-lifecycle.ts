@@ -65,7 +65,7 @@ import type {
 } from "./computer-replacement.js";
 import { retireComputer } from "./computer-replacement.js";
 import { announceComputerStatus } from "./computer-status-events.js";
-import { computerStretch, correctOpenComputerRunSize } from "./computer-stretch.js";
+import { computerStretch } from "./computer-stretch.js";
 import {
   ensureComputerWorkspaceLayout,
   removeDeletedBotWorkspaces,
@@ -110,6 +110,8 @@ export {
   rollbackSuspension,
 } from "./computer-replacement.js";
 
+class ComputerSizeUnknownError extends SandboxUnavailableError {}
+
 class ComputerPlanSizeUnavailableError extends ClientError {
   constructor() {
     super("SERVICE_UNAVAILABLE", COMPUTER_PLAN_SIZE_UNAVAILABLE, "COMPUTER_PLAN_SIZE_UNAVAILABLE");
@@ -144,11 +146,12 @@ async function computerOwnerLocale(
 
 export async function provisionComputer(
   deps: ComputerLifecycleDeps,
-  computerId: string,
+  target: string | { id: string; kind: string; providerRef: string | null },
   context: AdapterContext,
   controlHolder: "bot" | "none" = "none",
   onProgress?: ComputerUpdateProgress,
 ): Promise<ComputerRef> {
+  const computerId = typeof target === "string" ? target : target.id;
   const started = performance.now();
   let providerReadyMs = 0;
   let preparationMs = 0;
@@ -216,6 +219,14 @@ export async function provisionComputer(
       throw new Error("computer control revocation is still in progress");
     }
   }
+  // A request authorized for a live screen or file must not cross over to another guest.
+  if (
+    typeof target !== "string" &&
+    (existing.state !== "running" ||
+      target.kind !== existing.kind ||
+      target.providerRef !== existing.providerRef)
+  )
+    throw busy("running_claim_lost");
   const homePath = resolveAgentHomePath(deps.home, existing.homeKey, deps.dataDir ?? "./data");
   const startKind =
     (await deps.sandbox.provisionKind?.(existing.homeKey, context)) ?? existing.kind;
@@ -231,10 +242,14 @@ export async function provisionComputer(
     kind: existing.state === "running" ? existing.kind : startKind,
   });
   if (allowance?.refusal) throw new SandboxAllowanceUsedError(allowance.refusal);
-  const creditStartSize = (kind: string) =>
-    allowance?.creditCents !== undefined && sandboxKindCapabilities(kind).sizedUsage
-      ? size
-      : undefined;
+  const metered = (kind: string) =>
+    allowance?.creditCents !== undefined && sandboxKindCapabilities(kind).sizedUsage === true;
+  if (existing.state === "running" && existing.pausePending) {
+    const recorded = ComputerSizeSchema.safeParse(existing.runningSize).data;
+    if (await exceedsPlanSize({ ...toComputerRef(existing), size: recorded }))
+      throw new ComputerPlanSizeUnavailableError();
+    throw new ComputerSizeUnknownError();
+  }
   const refreshAllowanceDeadlines = (ref: ComputerRef) =>
     bestEffort(
       "schedule prepaid computer deadlines",
@@ -242,18 +257,18 @@ export async function provisionComputer(
         current ? scheduleAllowanceDeadlines(deps, current) : undefined,
       ),
     );
-  const exceedsPlanSize = async (ref: ComputerRef, tx: Prisma.TransactionClient = deps.prisma) => {
-    if (!ref.size || !creditStartSize(ref.kind)) return false;
+  async function exceedsPlanSize(ref: ComputerRef, tx: Prisma.TransactionClient = deps.prisma) {
+    if (!ref.size || !metered(ref.kind)) return false;
     const { creditSizeLimit } = await planComputerStart(tx, computerId, ref.ownConnection);
     return (
       creditSizeLimit !== undefined &&
       ComputerSizeSchema.options.indexOf(ref.size) >
         ComputerSizeSchema.options.indexOf(creditSizeLimit)
     );
-  };
+  }
 
   let observedStopped = false;
-  let oversizedRunning: ComputerRef | undefined;
+  let refusedRunning: ComputerRef | undefined;
   // Re-provisioning a live computer enters booting and revokes its screen URLs.
   // A provider-confirmed live reference needs setup, not a new lifecycle claim.
   if (
@@ -268,63 +283,46 @@ export async function provisionComputer(
     const running = await confirmedRunning(deps.sandbox, ref, context);
     providerReadyMs += performance.now() - checking;
     observedStopped = running === false;
-    if (
-      running === undefined &&
-      (creditStartSize(ref.kind) || browser || existing.hasOptionalBrowser)
-    ) {
+    if (running === undefined && (metered(ref.kind) || browser || existing.hasOptionalBrowser)) {
       // Check before connect can wake the guest. A failed probe alone cannot authorize closing live tabs.
       observedStopped =
         (await bestEffort("check stopped computer", deps.sandbox.isStopped?.(ref, context))) ===
         true;
       context.signal.throwIfAborted();
     }
-    const requested = creditStartSize(ref.kind);
-    if (running && requested) {
+    const checkSize = metered(ref.kind);
+    if (running && checkSize) {
       const confirmed = await readComputerSize(deps.sandbox, ref, context, 1);
-      if (confirmed) ref = { ...ref, size: confirmed };
-      if (await exceedsPlanSize(ref)) oversizedRunning = ref;
+      ref = { ...ref, size: confirmed ?? ComputerSizeSchema.safeParse(existing.runningSize).data };
+      if (!ref.size || (await exceedsPlanSize(ref))) refusedRunning = ref;
     }
-    if (running && !oversizedRunning) {
+    if (running && !refusedRunning) {
       context.signal.throwIfAborted();
-      const stretch = requested
-        ? computerStretch(existing, ref, {
-            replacement: false,
-            observedStopped: false,
-            creditStartSize: requested,
-          })
-        : undefined;
-      const { sizing, correctedSize } = stretch ?? {};
-      // A row activated by an older release has no clock yet; start it now.
-      const runningSince = stretch?.runningSince ?? existing.runningSince ?? new Date();
-      const retain = async (tx: Prisma.TransactionClient) => {
-        const retained = await tx.computer.updateMany({
-          where: {
-            id: computerId,
-            state: "running",
-            providerRef: existing.providerRef,
-            kind: existing.kind,
-            screenGeneration: existing.screenGeneration,
-            maintenanceId: existing.maintenanceId ?? null,
-            ...(requested && {
-              runningSince: existing.runningSince,
-              runningSize: existing.runningSize,
-              runningSizeConfirmed: existing.runningSizeConfirmed,
-            }),
-            ...(context.botId ? { AND: [computerServesBot(context.botId)] } : {}),
-          },
-          data: { updatedAt: new Date(), runningSince, ...sizing },
-        });
-        if (retained.count === 1 && correctedSize)
-          await correctOpenComputerRunSize(tx, existing, runningSince, correctedSize);
-        return retained;
-      };
-      const retained = correctedSize
-        ? await deps.prisma.$transaction(retain)
-        : await retain(deps.prisma);
+      const { runningSince, sizing } = checkSize
+        ? computerStretch(existing, ref, true)
+        : { runningSince: existing.runningSince ?? new Date(), sizing: {} };
+      const retained = await deps.prisma.computer.updateMany({
+        where: {
+          id: computerId,
+          state: "running",
+          providerRef: existing.providerRef,
+          kind: existing.kind,
+          screenGeneration: existing.screenGeneration,
+          maintenanceId: existing.maintenanceId ?? null,
+          ...(checkSize && {
+            runningSince: existing.runningSince,
+            runningSize: existing.runningSize,
+            pausePending: false,
+          }),
+          ...(context.botId ? { AND: [computerServesBot(context.botId)] } : {}),
+        },
+        data: { updatedAt: new Date(), runningSince, ...sizing },
+      });
       if (retained.count !== 1) throw busy("running_claim_lost");
       await recordComputerRunStart(deps.prisma, { ...existing, ...sizing }, runningSince);
-      if (sizing?.runningSize && allowance?.prepaidEndsAt) await refreshAllowanceDeadlines(ref);
-      const damaged = await (async () => {
+      if ("runningSize" in sizing && allowance?.prepaidEndsAt) await refreshAllowanceDeadlines(ref);
+      if (typeof target !== "string") return ref;
+      try {
         await prepare(ref);
         await ensureComputerWorkspaceLayout(
           deps.sandbox,
@@ -333,23 +331,17 @@ export async function provisionComputer(
           context.botId,
           context,
         );
-      })().then(
-        () => false,
-        (error: unknown) => {
-          // Only the reconnect claim below can stop a damaged system back to its last good copy.
-          if (!isSandboxDamagedError(error)) throw error;
-          return true;
-        },
-      );
-      if (!damaged) {
         logProvisioned(ref, "reuse");
         return ref;
+      } catch (error) {
+        // Only the reconnect claim below can stop a damaged system back to its last good copy.
+        if (!isSandboxDamagedError(error)) throw error;
+        context.signal.throwIfAborted();
       }
-      context.signal.throwIfAborted();
     }
   }
 
-  if (existing.state === "running") {
+  if (existing.state === "running" && !refusedRunning) {
     allowance = await computerAllowance(deps, {
       spaceId: existing.spaceId,
       kind: startKind,
@@ -438,6 +430,7 @@ export async function provisionComputer(
       : {
           state: existing.state,
           ...previousRef,
+          ...(existing.state === "running" && { pausePending: false }),
         };
   // Choose the claim stamp before writing so a concurrent reclaim cannot make us adopt its
   // updatedAt on a follow-up read (which would let our activation overwrite the newer owner).
@@ -485,6 +478,12 @@ export async function provisionComputer(
   let incomplete = false;
   let browserSetupPending = false;
   try {
+    if (refusedRunning) {
+      provisioned = refusedRunning;
+      throw refusedRunning.size
+        ? new ComputerPlanSizeUnavailableError()
+        : new ComputerSizeUnknownError();
+    }
     // A computer that mounts the server's home boots on the object store's cached copy, so that
     // copy must hold the stored revision before provision. The kind is the one provision will
     // produce; any other computer downloads the revision only if a replacement restores it below.
@@ -537,11 +536,6 @@ export async function provisionComputer(
           ),
       );
     const requestMachine = async () => {
-      if (oversizedRunning) {
-        const ref = oversizedRunning;
-        oversizedRunning = undefined;
-        return ref;
-      }
       const start = performance.now();
       try {
         return await provisionAt(size, trial);
@@ -620,14 +614,15 @@ export async function provisionComputer(
         if (allowance?.refusal) throw new SandboxAllowanceUsedError(allowance.refusal);
       }
       await markReplacement(ref);
-      if (creditStartSize(ref.kind) && !ref.size) {
+      if (metered(ref.kind) && !ref.size) {
         const confirmed = await readComputerSize(
           deps.sandbox,
           { ...ref, startSize: size, trial },
           context,
           2,
         );
-        if (confirmed) provisioned = ref = { ...ref, size: confirmed };
+        if (!confirmed) throw new ComputerSizeUnknownError();
+        provisioned = ref = { ...ref, size: confirmed };
       }
       if (await exceedsPlanSize(ref)) throw new ComputerPlanSizeUnavailableError();
       return ref;
@@ -701,11 +696,13 @@ export async function provisionComputer(
       });
     }
     const activeControl = hasActiveComputerControl(existing);
-    const { runningSince, sizing, correctedSize } = computerStretch(existing, ref, {
-      replacement,
-      observedStopped,
-      creditStartSize: creditStartSize(ref.kind),
-    });
+    const checkSize = metered(ref.kind);
+    const { runningSince, sizing } = computerStretch(
+      existing,
+      ref,
+      checkSize,
+      replacement || (checkSize && observedStopped),
+    );
     // Store the running machine and cancel its cleanup job atomically.
     const activated = await deps.prisma.$transaction(async (tx) => {
       if (await exceedsPlanSize(ref, tx)) throw new ComputerPlanSizeUnavailableError();
@@ -726,6 +723,7 @@ export async function provisionComputer(
           ...(sandboxKindCapabilities(ref.kind).tracksHomeBackup && {
             homeBackupPendingAt: runningSince,
           }),
+          ...(existing.pausePending && { pausePending: false }),
           runningSince,
           ...sizing,
           ...(!reconnecting || pendingRevoke
@@ -746,8 +744,6 @@ export async function provisionComputer(
       if (stored.count === 1 && allowance?.prepaidEndsAt)
         await deps.jobs.enqueueIn(tx, computerAllowanceCheckJob(computerId));
       if (stored.count === 1) {
-        if (correctedSize)
-          await correctOpenComputerRunSize(tx, existing, runningSince, correctedSize);
         await deps.jobs.cancelIn(tx, machineCleanupJobKey(ref.kind, ref.providerRef));
         if (pendingRevoke)
           await deps.jobs.cancelIn(tx, computerControlExpireJobKey(computerId, pendingRevoke));
@@ -790,7 +786,11 @@ export async function provisionComputer(
       durationMs: Math.round(performance.now() - started),
       error,
     });
-    if (error instanceof ComputerPlanSizeUnavailableError && provisioned) {
+    if (
+      provisioned &&
+      (error instanceof ComputerPlanSizeUnavailableError ||
+        error instanceof ComputerSizeUnknownError)
+    ) {
       if (!(await renewBootClaim())) throw error;
       const ref = provisioned;
       const pauseError = await rollbackProvisionedComputer(
@@ -801,27 +801,41 @@ export async function provisionComputer(
         true,
         renewBootClaim,
       );
+      const pending = pauseError !== undefined;
+      const machine = {
+        providerRef: ref.providerRef,
+        kind: ref.kind,
+        ownConnection: ref.ownConnection === true,
+        restorePending: needsWorkspaceRestore(existing, ref, reclaimStamp !== null),
+      };
       const attached = await deps.prisma.$transaction(async (tx) => {
+        const { runningSince, sizing } = computerStretch(
+          existing,
+          pending && !ref.size
+            ? { ...ref, size: (await planComputerStart(tx, computerId, false)).size }
+            : ref,
+          true,
+          observedStopped || machine.restorePending,
+        );
         const kept = await tx.computer.updateMany({
           where: bootClaim,
           data: {
             ...stoppedComputer({ machine: "kept", control: "release" }),
-            ...(pauseError !== undefined && {
-              state: "error",
-              runningSince: existing.runningSince,
-            }),
-            providerRef: ref.providerRef,
-            kind: ref.kind,
-            ownConnection: ref.ownConnection === true,
-            restorePending: needsWorkspaceRestore(existing, ref, reclaimStamp !== null),
+            ...machine,
+            pausePending: pending,
+            ...(pending && { state: "running", runningSince, ...sizing }),
           },
         });
-        if (kept.count === 1)
-          await deps.jobs.cancelIn(tx, machineCleanupJobKey(ref.kind, ref.providerRef));
-        return kept.count === 1;
+        if (!kept.count) return false;
+        await deps.jobs.cancelIn(tx, machineCleanupJobKey(ref.kind, ref.providerRef));
+        if (pending) {
+          await recordComputerRunStart(tx, { ...existing, ...machine, ...sizing }, runningSince);
+          await deps.jobs.enqueueIn(tx, computerAllowanceCheckJob(computerId));
+        }
+        return true;
       });
-      if (pauseError !== undefined) log.error("computer.plan_size_pause_failed", pauseError);
-      if (attached && pauseError === undefined) {
+      if (pending) log.error("computer.plan_size_pause_failed", pauseError);
+      if (attached && !pending) {
         await recordComputerRunEnd(deps.prisma, existing, "stopped");
         await bestEffort(
           "announce paused computer",

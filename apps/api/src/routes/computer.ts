@@ -158,6 +158,8 @@ export function computerRoutes(ctx: RouterContext) {
   // Routes that start or change the computer make a member's own on first use; reads do not.
   const computerBot = (actor: Actor, botId: string) =>
     getComputerBot(deps, actor, botId, { create: true });
+  const screenContext = (actor: Actor, computerId: string, botId: string, operation = "screen") =>
+    computerScreenContext(deps.prisma, actor, computerId, botId, operation);
   async function checkPause(ref: ComputerRef, context: AdapterContext) {
     if (!deps.sandbox.isStopped) return false;
     // Include provider routing and clients that ignore cancellation in the Start budget.
@@ -186,7 +188,7 @@ export function computerRoutes(ctx: RouterContext) {
       current.kind !== computer.kind
     )
       return "stale";
-    const ref = await wakeableComputerRef(deps.prisma, current);
+    const ref = toComputerRef(current);
     const paused = await checkPause(ref, computerContext(actor, botId, "boot"));
     return paused ? recordUnavailableSandbox(deps, current, error) : "stale";
   }
@@ -200,7 +202,7 @@ export function computerRoutes(ctx: RouterContext) {
         if (!bot.computer) throw new IsolationError();
         const ctx = computerContext(context.actor, bot.id, "boot");
         if (bot.computer.state === "running" && bot.computer.providerRef) {
-          const ref = await wakeableComputerRef(deps.prisma, bot.computer);
+          const ref = await wakeableComputerRef(deps, bot.computer, ctx);
           try {
             const mode = parseComputerMode(bot.computer.scope);
             // Dedicated computers skip the team directory check, so nothing contacts the guest.
@@ -622,7 +624,7 @@ export function computerRoutes(ctx: RouterContext) {
             data: { updatedAt: new Date() },
           });
           scheduleComputerSleep(deps.jobs, computer.id);
-          const ref = await wakeableComputerRef(deps.prisma, computer);
+          const ref = await wakeableComputerRef(deps, computer, ctx);
           await ensureComputerWorkspaceLayout(deps.sandbox, ref, computerMode, bot.id, ctx);
           entries = await deps.sandbox.listFiles(ref, storedPath, ctx);
         } else {
@@ -649,7 +651,7 @@ export function computerRoutes(ctx: RouterContext) {
           });
           scheduleComputerSleep(deps.jobs, bot.computer.id);
           const bytes = await deps.sandbox
-            .readFile(await wakeableComputerRef(deps.prisma, bot.computer), storedPath, ctx, {
+            .readFile(await wakeableComputerRef(deps, bot.computer, ctx), storedPath, ctx, {
               maxBytes: MAX_COMPUTER_TEXT_FILE_BYTES,
             })
             .catch((error: unknown) => {
@@ -697,13 +699,11 @@ export function computerRoutes(ctx: RouterContext) {
         const storedPath = callerWorkspacePath(() =>
           resolveBotWorkspacePath(parseComputerMode(computer.scope), bot.id, input.path),
         );
+        const ctx = computerContext(context.actor, bot.id, "download");
         const bytes = await deps.sandbox
-          .readFile(
-            await wakeableComputerRef(deps.prisma, computer),
-            storedPath,
-            computerContext(context.actor, bot.id, "download"),
-            { maxBytes: transferMaxBytes(deps, computer.kind) },
-          )
+          .readFile(await wakeableComputerRef(deps, computer, ctx), storedPath, ctx, {
+            maxBytes: transferMaxBytes(deps, computer.kind),
+          })
           .catch((error: unknown) => {
             if (error instanceof SandboxFileTooLargeError) {
               throw new ClientError(
@@ -744,10 +744,11 @@ export function computerRoutes(ctx: RouterContext) {
         const storedPath = callerWorkspacePath(() =>
           resolveBotUploadPath(parseComputerMode(computer.scope), bot.id, input.path),
         );
+        const ctx = computerContext(context.actor, bot.id, "upload");
         await deps.sandbox.writeFile(
-          await wakeableComputerRef(deps.prisma, computer),
+          await wakeableComputerRef(deps, computer, ctx),
           { path: storedPath, content },
-          computerContext(context.actor, bot.id, "upload"),
+          ctx,
         );
         return { ok: true as const };
       }),
@@ -792,20 +793,15 @@ export function computerRoutes(ctx: RouterContext) {
         if (!holdsComputerControl(computer, bot.id, context.actor) || !computer.controlLeaseId) {
           throw new ORPCError("FORBIDDEN", { message: "Take control first." });
         }
+        const ctx = await screenContext(context.actor, computer.id, bot.id, "terminal");
         const session = await deps.sandbox
           .connectTerminal(
-            await wakeableComputerRef(deps.prisma, computer),
+            await wakeableComputerRef(deps, computer, ctx),
             {
               controlToken: computer.controlLeaseId,
               cwd: resolveBotWorkspaceCwd(parseComputerMode(computer.scope), bot.id, undefined),
             },
-            await computerScreenContext(
-              deps.prisma,
-              context.actor,
-              computer.id,
-              bot.id,
-              "terminal",
-            ),
+            ctx,
           )
           .catch(async (error: unknown) => {
             await recordFailure(context.actor, bot.id, computer, error);
@@ -851,15 +847,16 @@ export function computerRoutes(ctx: RouterContext) {
           input.controlLeaseId,
         );
         const interactive = holder && !input.viewOnly;
+        const ctx = await screenContext(context.actor, computer.id, bot.id);
         const session = await deps.sandbox
           .connectScreen(
-            await wakeableComputerRef(deps.prisma, computer),
+            await wakeableComputerRef(deps, computer, ctx),
             {
               view: "stream",
               interactive,
               controlToken: interactive ? (computer.controlLeaseId ?? undefined) : undefined,
             },
-            await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
+            ctx,
           )
           .catch(async (error: unknown) => {
             if (error instanceof ComputerScreenUnavailableError) {
@@ -921,11 +918,9 @@ export function computerRoutes(ctx: RouterContext) {
             await waitingTakeoverRun(deps, context.actor.spaceId, bot.id, computer, input.runId),
           );
         if (!(await stillWaiting())) return { image: null };
+        const ctx = await screenContext(context.actor, computer.id, bot.id);
         const observation = await deps.sandbox
-          .observe(
-            await wakeableComputerRef(deps.prisma, computer),
-            await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
-          )
+          .observe(await wakeableComputerRef(deps, computer, ctx), ctx)
           .catch(async (error: unknown) => {
             if (isSandboxGoneError(error) || isSandboxPausedError(error))
               await recordFailure(context.actor, bot.id, computer, error);

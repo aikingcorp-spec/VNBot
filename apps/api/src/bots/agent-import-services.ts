@@ -25,7 +25,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { managedAppCatalog } from "../account/onboarding.js";
-import { isAdmin, isLocalMcpAdmin } from "../auth/admins.js";
+import { isLocalMcpAdmin } from "../auth/admins.js";
 import type { createMcpServers } from "../integrations/mcp-servers.js";
 import { mcpCredentialRecords, mcpStdioPolicy } from "../integrations/mcp-servers.js";
 import type { createModelConnector } from "../models/model-credentials.js";
@@ -160,7 +160,7 @@ export function createAgentImportServices({
       const ctx = computerContext(actor, bot.id, "import");
       const runningRef =
         bot.computer.state === "running" && bot.computer.providerRef
-          ? await wakeableComputerRef(deps.prisma, bot.computer)
+          ? await wakeableComputerRef(deps, bot.computer, ctx)
           : null;
       for (const file of files) {
         const safe = isSafeWorkspaceImportPath(file.path);
