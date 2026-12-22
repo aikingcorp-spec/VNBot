@@ -28,6 +28,11 @@ import {
   FREE_BYOK_ACCOUNT_SELECT,
   hasBillingAccess,
 } from "./billing.js";
+import {
+  latestMonthlyAnniversary,
+  monthlyAnniversary,
+  monthsBetween,
+} from "./monthly-anniversary.js";
 import { prepaidTrialReferralCount } from "./prepaid.js";
 
 /**
@@ -75,6 +80,8 @@ export async function sandboxAllowancePlan(
   resetsAt: Date | null;
   prepaidEndsAt?: Date;
   creditCents?: number;
+  /** A yearly plan's start; the allowance renews on its monthly anniversaries. */
+  monthlyFrom?: Date;
 } | null> {
   const plan = await allowanceInputs(prisma, organizationId, now);
   if (!plan) return null;
@@ -179,6 +186,7 @@ export async function sandboxAllowancePlan(
     since,
     resetsAt,
     ...(prepaidEndsAt && { prepaidEndsAt }),
+    ...(periodStart && billing?.byokInterval === "year" && { monthlyFrom: periodStart }),
     ...credits,
   };
 }
@@ -617,32 +625,6 @@ export async function planComputerSize(
   computerId: string,
 ): Promise<ComputerSize> {
   return (await planComputerStart(prisma, computerId)).size;
-}
-
-/** Months between two UTC calendar months, without rounding partial months. */
-function monthsBetween(start: Date, end: Date): number {
-  return (
-    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth()
-  );
-}
-
-/** Always shift from the original anchor, so February does not move a January 31 renewal. */
-function monthlyAnniversary(start: Date, months: number): Date {
-  const shifted = new Date(start);
-  shifted.setUTCDate(1);
-  shifted.setUTCMonth(start.getUTCMonth() + months);
-  const lastDay = new Date(
-    Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  shifted.setUTCDate(Math.min(start.getUTCDate(), lastDay));
-  return shifted;
-}
-
-/** The latest monthly anniversary of start at or before now. */
-function latestMonthlyAnniversary(start: Date, now: Date): Date {
-  const months = monthsBetween(start, now);
-  const anniversary = monthlyAnniversary(start, months);
-  return anniversary <= now ? anniversary : monthlyAnniversary(start, months - 1);
 }
 
 export type SandboxRunHours = {

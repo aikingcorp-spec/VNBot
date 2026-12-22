@@ -9,7 +9,7 @@ import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "./billing.js";
-import { grantComputerCredits } from "./credit-wallet.js";
+import { grantComputerCredits, recordCreditPeriod } from "./credit-wallet.js";
 import { rewardFriendPlan } from "./referral-credits.js";
 
 /** Suggested window shown on the payment screen; late verified transfers still grant access. */
@@ -762,6 +762,8 @@ export async function recordPrepaidTransfer(
           },
         });
 
+        if (startsNow)
+          await recordPlanPeriod(tx, order.organizationId, { tier, interval }, now, orderPeriodEnd);
         await tx.modelCreditAccount.upsert({
           where: { organizationId: order.organizationId },
           create: { organizationId: order.organizationId, mode: "byok" },
@@ -841,6 +843,25 @@ export async function recordPrepaidTransfer(
   }
 }
 
+/** The allowance is fixed when the plan begins, so a later price list never changes the past. */
+async function recordPlanPeriod(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  plan: PrepaidPlan,
+  since: Date,
+  endsAt: Date,
+) {
+  const config = prepaidConfig();
+  if (!config?.creditCents || (plan.tier !== "standard" && plan.tier !== "pro")) return;
+  await recordCreditPeriod(tx, {
+    organizationId,
+    since,
+    endsAt,
+    limitMicros: config[plan.tier].computerAllowanceCents * 10_000,
+    monthlyFrom: plan.interval === "year" ? since : null,
+  });
+}
+
 /**
  * Switches the organization to the plan a paid order bought once that order's period has started.
  * A renewal or downgrade starts when the running plan ends, so until then the account keeps the
@@ -896,6 +917,13 @@ export async function applyPrepaidOrderPeriod(
           syncedAt: now,
         },
       });
+      await recordPlanPeriod(
+        tx,
+        order.organizationId,
+        { tier: planTier(order.tier), interval: planInterval(order.interval) },
+        order.periodStartsAt,
+        order.periodEndsAt,
+      );
       await input.scheduleComputerChecks?.(tx, order.organizationId);
       return "applied" as const;
     }),
