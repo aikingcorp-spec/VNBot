@@ -33,6 +33,7 @@ const prSmokeSpecs = [
   "computers/computer-boot-leave.spec.ts",
   ...heavySpecs.map((name) => `pages/${name}.spec.ts`),
   "pages/page-web-app.spec.ts",
+  "settings/chat-images.spec.ts",
   "settings/integration-setup.spec.ts",
   "shell/point-ask.spec.ts",
   "shell/space-switch.spec.ts",
