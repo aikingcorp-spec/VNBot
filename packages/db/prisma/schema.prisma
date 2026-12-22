@@ -1361,6 +1361,7 @@ model Member {
 model Space {
   incomingPageGrants PageSpaceGrant[]
   meetingSessions MeetingSession[]
+  meetingConnection MeetingConnection?
   meetingAllowanceUses MeetingAllowanceUse[]
   aiDataConsents              AiDataConsent[]
   aiDataDeclines              AiDataDecline[]
@@ -4479,6 +4480,35 @@ model SpeechCost {
   @@map("speech_costs")
 }
 
+model MeetingConnection {
+  id            String   @id
+  spaceId       String   @unique
+  space         Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  provider      String
+  region        String
+  keyCiphertext String   @db.Text
+  checkedAt     DateTime
+  disconnecting Boolean  @default(false)
+
+  @@map("meeting_connections")
+}
+
+/// Credentials for finishing one provider cleanup after its meeting is deleted.
+model MeetingRetirement {
+  sessionId     String   @id
+  connectionId  String
+  spaceId       String
+  provider      String
+  region        String
+  keyCiphertext String   @db.Text
+  externalId    String?
+  recordingId   String?
+  findParticipant Boolean
+  expiresAt     DateTime
+
+  @@map("meeting_retirements")
+}
+
 model MeetingSession {
   id           String    @id @default(cuid())
   spaceId      String
@@ -4488,6 +4518,8 @@ model MeetingSession {
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   provider     String
+  /// Remains set after credential removal so old sessions never use the deployment key.
+  connectionId String?
   platform     String
   status       String
   meetingUrl   String?   @db.Text
@@ -4513,6 +4545,7 @@ model MeetingSession {
   @@index([userId])
   @@unique([provider, externalId])
   @@index([spaceId, scheduledFor])
+  @@index([connectionId])
   @@map("meeting_sessions")
 }
 

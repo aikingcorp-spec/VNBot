@@ -12,6 +12,7 @@ export const SEAT_LEASE_PREFIX = "billing-seats:";
 
 export const PREPAID_REMINDER_DAYS = [-7, -3, -1, 0, 7, 21, 29] as const;
 
+type MeetingWork = z.infer<typeof meetingWorkPayload>;
 export interface BackgroundJobPayloads {
   "artifact.remove": { spaceId: string; userId: string; botId?: string; key: string };
 
@@ -185,18 +186,8 @@ export interface BackgroundJobPayloads {
   /** Reconcile durable remote-agent intent; scope is loaded from the database. */
   "cloud_agent.poll": { agentId: string };
   "meeting.calendar-sync": { connectionId: string };
-  "meeting.work": {
-    sessionId: string;
-    action:
-      | "join"
-      | "leave"
-      | "expire"
-      | "reconcile"
-      | "transcript"
-      | "transcript-check"
-      | "cleanup";
-    detached?: { provider: string; scheduled?: boolean; externalId?: string; recordingId?: string };
-  };
+  "meeting.work": MeetingWork;
+  "meeting.connection-work": MeetingWork;
   "purchase.poll": { purchaseId: string };
   /** Check a submitted video and post it when ready; the ID is the bot-visible job ID. */
   "media.poll": { jobId: string };
@@ -286,6 +277,32 @@ export type BackgroundJobHandlers = Omit<JobHandlers, "billing.sync-seats"> &
  * included, so its message and the sender's notice account for each; more are left out.
  */
 export const MESSAGING_INBOUND_SETTLE_MAX_ATTACHMENTS = 20;
+
+const meetingWorkPayload = z.object({
+  sessionId: z.string().min(1),
+  action: z.enum([
+    "join",
+    "leave",
+    "expire",
+    "reconcile",
+    "transcript",
+    "transcript-check",
+    "cleanup",
+    "disconnect",
+    "retire",
+    "shutdown",
+  ]),
+  connectionId: z.string().min(1).optional(),
+  spaceId: z.string().min(1).optional(),
+  detached: z
+    .object({
+      scheduled: z.boolean().optional(),
+      provider: z.string().min(1),
+      externalId: z.string().min(1).optional(),
+      recordingId: z.string().min(1).optional(),
+    })
+    .optional(),
+});
 
 const lifecycleEmailPayload = z.object({
   kind: LifecycleEmailKind,
@@ -470,26 +487,8 @@ const payloadSchemas = {
   "meeting.calendar-sync": z.object({
     connectionId: z.string().min(1),
   }),
-  "meeting.work": z.object({
-    sessionId: z.string().min(1),
-    action: z.enum([
-      "join",
-      "leave",
-      "expire",
-      "reconcile",
-      "transcript",
-      "transcript-check",
-      "cleanup",
-    ]),
-    detached: z
-      .object({
-        scheduled: z.boolean().optional(),
-        provider: z.string().min(1),
-        externalId: z.string().min(1).optional(),
-        recordingId: z.string().min(1).optional(),
-      })
-      .optional(),
-  }),
+  "meeting.work": meetingWorkPayload,
+  "meeting.connection-work": meetingWorkPayload,
   "purchase.poll": z.object({ purchaseId: z.string().min(1) }),
   "media.poll": z.object({ jobId: z.string().min(1) }),
   "push.receipt": z.object({

@@ -685,7 +685,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       experiments,
       mediaGeneration,
       storageWarning: (id) => deliverStorageWarning({ prisma, email, events }, id),
-      meetingWork: meetingProvider && meetings.work.bind(meetings),
+      meetingWork: meetings.work.bind(meetings),
       meetingCalendar,
       contextStrategy,
       prisma,

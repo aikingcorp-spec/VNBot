@@ -281,11 +281,12 @@ async function main() {
         analytics,
       })
     : undefined;
-  const {
-    provider: meetingProvider,
-    meetings,
-    calendar: meetingCalendar,
-  } = await createMeetingServices({ prisma, jobs, events, env });
+  const { meetings, calendar: meetingCalendar } = await createMeetingServices({
+    prisma,
+    jobs,
+    events,
+    env,
+  });
   const phoneCalls = await configuredPhoneCalls({ prisma, events, jobs, realtime, notifications });
   const { executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(env, connectors, {
     analytics,
@@ -293,7 +294,7 @@ async function main() {
     phoneCalls,
     pageRevisionRuntime: new PiAgentRuntime(),
     mediaGeneration,
-    meetingWork: meetingProvider && meetings.work.bind(meetings),
+    meetingWork: meetings.work.bind(meetings),
     meetingCalendar,
     prisma,
     runtime,
