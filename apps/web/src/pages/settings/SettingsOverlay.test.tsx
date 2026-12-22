@@ -233,6 +233,44 @@ function button(container: HTMLElement, label: string) {
   return match;
 }
 
+it("shows a phone the section list or one section, and names the dialog after it", async () => {
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  const onSectionChange = vi.fn();
+  const { container, rerender, cleanup } = await render({ onSectionChange });
+  const title = () => container.querySelector("h2")?.textContent;
+  const backs = () =>
+    [...container.querySelectorAll("button")].filter(
+      (item) => item.getAttribute("aria-label") === "Back",
+    ).length;
+  try {
+    expect(title()).toBe("Settings");
+    await act(async () =>
+      container.querySelector<HTMLElement>('[data-testid="settings-nav-spaces"]')!.click(),
+    );
+    expect(onSectionChange).toHaveBeenCalledWith("spaces");
+    await rerender({ onSectionChange, section: "spaces" });
+    expect(title()).toBe("Spaces");
+    expect(backs()).toBe(1);
+    await act(async () => button(container, "Back").click());
+    expect(title()).toBe("Settings");
+    // A space's page leads back to Spaces, not to the list.
+    await rerender({ onSectionChange, spaces, space: acme, section: "space" });
+    onSectionChange.mockClear();
+    await act(async () =>
+      container.querySelector<HTMLElement>('[data-testid="settings-nav-spaces"]')!.click(),
+    );
+    await act(async () => button(container, "Back").click());
+    expect(onSectionChange).toHaveBeenLastCalledWith("spaces");
+  } finally {
+    await cleanup();
+  }
+});
+
 it("lists the spaces under Spaces and opens the one picked", async () => {
   const onOpenSpace = vi.fn();
   const { container, cleanup } = await render({ spaces, onOpenSpace, section: "spaces" });

@@ -13,9 +13,11 @@ import {
   ListSearchInput,
   SectionHeading,
 } from "@rakazo/ui-web";
+import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AuditLog } from "../../components/audit/AuditLog";
 import { BenefitsPanel } from "../../components/billing/Benefits";
 import { PlanUsage } from "../../components/billing/PlanUsage";
@@ -297,7 +299,14 @@ export function SettingsOverlay({
     leaveSettings(onClose);
   }
 
-  const showList = listOpen || search.active;
+  const phone = useIsMobile();
+  const listShown = phone && (listOpen || search.active);
+  const goBack =
+    section === "space"
+      ? () => onSectionChange("spaces")
+      : phone && !(section === "organization" && organizationPage !== "main")
+        ? () => setListOpen(true)
+        : undefined;
 
   return (
     <Dialog
@@ -322,6 +331,8 @@ export function SettingsOverlay({
             !(event.target as HTMLElement).closest("input,textarea,select,[contenteditable=true]")
           ) {
             event.preventDefault();
+            // The input must be on screen before it can take focus.
+            flushSync(() => setListOpen(true));
             search.searchInput.current?.focus();
           }
           if (event.target !== search.searchInput.current) return;
@@ -347,24 +358,28 @@ export function SettingsOverlay({
         initialFocus={() =>
           section === "usage" ? (usageRef.current ?? panelRef.current) : panelRef.current
         }
-        className="flex h-[min(760px,calc(100%-2rem))] max-h-[calc(100%-2rem)] w-[min(936px,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 pointer-fine:max-h-[calc(100%-5rem)] sm:max-w-[936px] max-md:h-full max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]"
+        className="flex h-[min(760px,calc(100%-2rem))] max-h-[calc(100%-2rem)] w-[min(936px,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 md:pointer-fine:max-h-[calc(100%-5rem)] sm:max-w-[936px] max-md:h-full max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <div
-            className={`min-h-0 flex-1 flex-col px-3 md:flex md:w-[216px] md:flex-none md:border-e md:border-border md:bg-sidebar ${
-              showList ? "flex" : "hidden"
+            className={`min-h-0 flex-1 flex-col px-3 md:w-[216px] md:flex-none md:border-e md:border-border md:bg-sidebar ${
+              phone && !listShown ? "hidden" : "flex"
             }`}
           >
-            <div className="flex shrink-0 items-center justify-between ps-2.5 pt-3 md:hidden">
-              <p className="text-heading2 font-medium text-foreground">{t`Settings`}</p>
-              <DialogClose
-                aria-label={t`Close`}
-                disabled={panelBusy}
-                render={<Button variant="ghost" size="icon-lg" />}
-              >
-                <XIcon />
-              </DialogClose>
-            </div>
+            {listShown ? (
+              <div className="flex shrink-0 items-center justify-between ps-2.5 pt-3">
+                <DialogTitle className="text-heading2 font-medium text-foreground">
+                  {t`Settings`}
+                </DialogTitle>
+                <DialogClose
+                  aria-label={closeLabel}
+                  disabled={panelBusy}
+                  render={<Button variant="ghost" size="icon-lg" />}
+                >
+                  <XIcon />
+                </DialogClose>
+              </div>
+            ) : null}
             <div className="shrink-0 pt-3">
               <ListSearchInput
                 type="search"
@@ -433,42 +448,31 @@ export function SettingsOverlay({
             </nav>
           </div>
 
-          <div
-            className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${showList ? "hidden" : "flex"}`}
-          >
+          <div className={`min-h-0 min-w-0 flex-1 flex-col ${listShown ? "hidden" : "flex"}`}>
             <div
               data-testid="settings-header"
-              className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 pb-5 pt-6 max-md:px-4 max-md:py-3 sm:px-8 sm:pt-7"
+              className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-3 sm:px-8 sm:pb-5 sm:pt-7"
             >
               <div className="flex min-w-0 items-center gap-2">
-                {section === "space" ? null : (
+                {goBack ? (
                   <Button
                     variant="ghost"
-                    size="icon-lg"
-                    className="-ms-2 shrink-0 md:hidden"
-                    aria-label={t`Back`}
-                    disabled={panelBusy}
-                    onClick={() => setListOpen(true)}
-                  >
-                    <ChevronLeft className="rtl:rotate-180" />
-                  </Button>
-                )}
-                {section === "space" ? (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
+                    size={phone ? "icon-lg" : "icon-sm"}
                     className="-ms-2 shrink-0"
                     aria-label={t`Back`}
                     disabled={panelBusy}
-                    onClick={() => onSectionChange("spaces")}
+                    onClick={goBack}
                   >
                     <ChevronLeft className="rtl:rotate-180" />
                   </Button>
                 ) : null}
                 <div className="min-w-0">
-                  <DialogTitle className="break-words text-heading2 font-medium text-foreground">
-                    {sectionTitle}
-                  </DialogTitle>
+                  {/* The list names the dialog while it is the pane on screen. */}
+                  {listShown ? null : (
+                    <DialogTitle className="break-words text-heading2 font-medium text-foreground">
+                      {sectionTitle}
+                    </DialogTitle>
+                  )}
                   {sectionDescription ? (
                     <DialogDescription className="mt-1 text-body text-muted-foreground">
                       {sectionDescription}
@@ -498,7 +502,7 @@ export function SettingsOverlay({
                 className={`min-h-0 flex-1 ${
                   section === "memory"
                     ? "flex flex-col overflow-hidden"
-                    : "rk-scroll overflow-y-auto overscroll-contain px-6 pb-6 pt-6 max-md:px-4 sm:px-8 sm:pb-8"
+                    : "rk-scroll overflow-y-auto overscroll-contain px-4 pb-6 pt-6 sm:px-8 sm:pb-8"
                 }`}
               >
                 {/* Memory scrolls its own body and applies the same width there; Usage's table needs the room. */}
