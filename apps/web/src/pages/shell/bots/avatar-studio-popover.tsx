@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { BotAvatarSet } from "@rakazo/contracts";
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import { botLookState, botLookWithColor, botLookWithShape } from "@rakazo/core";
+import { botLookState, botLookWithColor, botLookWithShape, vnbotShapeAt } from "@rakazo/core";
 import {
   BotAvatar,
   Dialog,
@@ -47,11 +47,14 @@ export function BotLookPicker({
     aodai: t`Áo dài`,
     ran: t`Khăn rằn`,
     sen: t`Sen`,
+    suong: t`Sương`,
+    longden: t`Lồng đèn`,
+    tre: t`Tre`,
   };
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-5 place-items-center gap-2">
+      <div className="grid grid-cols-4 place-items-center gap-2">
         {VNBOT_SHAPES.map((shape, index) => (
           <button
             key={shape}
@@ -59,7 +62,7 @@ export function BotLookPicker({
             aria-label={shapeNames[shape]}
             data-testid={`vnbot-shape-${shape}`}
             aria-pressed={
-              !photo && shapeIndex !== null && shapeIndex % VNBOT_SHAPES.length === index
+              !photo && shapeIndex !== null && vnbotShapeAt(shapeIndex, avatarSet) === shape
             }
             onClick={() => pick(botLookWithShape(currentColor, index))}
             className="flex size-11 items-center justify-center rounded-xl hover:bg-accent aria-pressed:ring-2 aria-pressed:ring-primary focus-visible:ring-2 focus-visible:ring-ring"
