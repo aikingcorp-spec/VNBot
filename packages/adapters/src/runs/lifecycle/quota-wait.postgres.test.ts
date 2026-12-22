@@ -94,7 +94,7 @@ describePostgres("quota wait (PostgreSQL)", () => {
       expect(
         await requeueInterruptedRun(deps, run.id, "worker", first!.fence, due, { ...run, bot }),
       ).toBe(true);
-      await wakeRun(jobs, run.id, { keepExisting: true });
+      await wakeRun(jobs, run.id);
       await resumeQuotaWait(deps, { ...identity, userId: randomUUID() }, run.botId);
       expect((await read()).wakeAt).toEqual(due);
       expect(await claimRun(deps, await read(), "early")).toBeUndefined();
