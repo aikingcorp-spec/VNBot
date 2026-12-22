@@ -32,7 +32,10 @@ describe("device check content security policy", () => {
     expect(value).toContain(`worker-src 'self' ${allowed.workerSrc.join(" ")}`);
   });
 
-  it("refuses to start on a partial setting", () => {
-    expect(() => policy({ DEVICE_RECOGNITION_REGION: "eu" })).toThrow("together");
+  it.each([
+    { DEVICE_RECOGNITION_PUBLIC_KEY: "public-key" },
+    { DEVICE_RECOGNITION_REGION: "eu" },
+  ] as Record<string, string>[])("keeps the default policy with only one web setting", (env) => {
+    expect(policy(env)).toBe(APP_CONTENT_SECURITY_POLICY);
   });
 });

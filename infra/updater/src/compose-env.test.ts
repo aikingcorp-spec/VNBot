@@ -339,6 +339,10 @@ describe("api and worker environment allowlists", () => {
         expect(worker).not.toHaveProperty(key);
       }
       expect(api).toHaveProperty("DEVICE_RECOGNITION_SECRET_KEY");
+      expect(web.DEVICE_RECOGNITION_REGION).toBe(
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: this is the literal Compose expression
+        "${DEVICE_RECOGNITION_SECRET_KEY:+${DEVICE_RECOGNITION_REGION:-}}",
+      );
       for (const file of files) {
         for (const [service, config] of Object.entries(loadServices(file))) {
           if (service !== "api")
