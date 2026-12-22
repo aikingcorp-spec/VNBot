@@ -271,6 +271,8 @@ function nativeHostEnabled(prisma: PrismaClient) {
 }
 
 export class HostAwareSandbox implements SandboxProvider {
+  readonly diskSnapshots?: SandboxProvider["diskSnapshots"];
+  readonly deleteMachine?: SandboxProvider["deleteMachine"];
   readonly pageBrowser?: SandboxProvider["pageBrowser"];
   readonly configureBrowserEgress: NonNullable<SandboxProvider["configureBrowserEgress"]> = async (
     computer,
@@ -290,6 +292,8 @@ export class HostAwareSandbox implements SandboxProvider {
       purpose: "preview" | "provision",
     ) => Promise<boolean>,
   ) {
+    this.diskSnapshots = isolated.diskSnapshots?.bind(isolated);
+    this.deleteMachine = isolated.deleteMachine?.bind(isolated);
     if (isolated.pageBrowser || host.pageBrowser) {
       this.pageBrowser = async (computer, request, context) => {
         const provider = this.route(computer);

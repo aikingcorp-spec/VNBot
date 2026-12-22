@@ -888,6 +888,11 @@ export class ConfiguredSandbox implements SandboxProvider {
     if (this.primary.describe().id === binding.kind) return this.primary;
     throw new SandboxConnectionRequiredError();
   }
+  async diskSnapshots(kind: string) {
+    const provider = await this.routeDevSandbox({ kind, ownConnection: false, connectionUserId: null });
+    return provider.diskSnapshots?.(kind);
+  }
+
   async deleteMachine(machine: UnreferencedMachine, signal: AbortSignal) {
     const provider = await this.route(
       {

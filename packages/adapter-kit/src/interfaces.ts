@@ -121,7 +121,21 @@ import type {
   WebSearchRequest,
 } from "./web.js";
 
+export interface DiskSnapshots {
+  inspect(machineId: string): Promise<{ state: "running" | "paused" | "stopped"; revision: string }>;
+  resume(machineId: string, signal:AbortSignal): Promise<void>;
+  stop(machineId: string, signal:AbortSignal): Promise<void>;
+  save(machineId: string, name: string, signal?:AbortSignal): Promise<string>;
+  status(snapshotId: string, machineId: string): Promise<"pending" | "ready" | "failed">;
+  remove(snapshotId: string): Promise<void>;
+  findSaves(machineId: string, name: string): Promise<string[]>;
+  findRestores(tag: string): Promise<string[]>;
+  restore(snapshotId: string, tag: string, homeKey: string, size?: ComputerSize): Promise<ComputerRef>;
+}
+
 export interface SandboxProvider extends DevSandboxProviderMethods {
+  /** Deployment connection only. Never route a saved disk through a personal account. */
+  diskSnapshots?(kind: string): Promise<DiskSnapshots | undefined>;
   /** Check the machine owner’s mode before changing any runtime or workspace state. */
   assertProvisionAllowed?(homeKey: string, context: AdapterContext): Promise<void>;
   /** Providers tied to one external desktop reject references belonging to another connection. */
@@ -486,6 +500,7 @@ export interface JobTransaction {
 }
 
 export interface JobPublisher {
+  readonly durableTransactions?: boolean;
   enqueue(job: BackgroundJob): Promise<void>;
   /** Adds the job, or replaces the one with its key, as part of the caller's transaction. */
   enqueueIn(tx: JobTransaction, job: BackgroundJob): Promise<void>;

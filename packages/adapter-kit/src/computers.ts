@@ -249,6 +249,7 @@ export interface SandboxKindCapabilities {
   storedHomeIsBackup: boolean;
   /** Keep the original disk until a successful checkpoint confirms the latest writes are safe. */
   tracksHomeBackup?: boolean;
+  diskSnapshots?: boolean;
   /** The provider can read the disk of a stopped sandbox without starting it. */
   readStoppedFiles?: boolean;
   /** Largest file one transfer can carry, when the provider's transport is tighter than the server's limit. */

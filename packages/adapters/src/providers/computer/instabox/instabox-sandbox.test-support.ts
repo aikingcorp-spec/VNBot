@@ -18,7 +18,8 @@ import type {
 import { InstaboxSandboxProvider, instaboxSdk } from "./instabox-sandbox.js";
 
 interface EmulatedComputer {
-  state: "running" | "suspended";
+  state: "running" | "suspended" | "stopped";
+  revision: number;
   spec: InstaboxSpec;
   template: string;
   metadata: Record<string, string>;
@@ -35,6 +36,16 @@ interface EmulatedComputer {
  * refuses a command longer than 64 KiB.
  */
 export class InstaboxEmulator implements InstaboxApi {
+  readonly snapshots = new Map<string, {id:string; name:string; sourceMachineId:string; status:string; files:EmulatedComputer["files"]; spec: InstaboxSpec}>();
+  async getSnapshot(id:string) {
+    this.request("snapshot " + id);
+    const saved = this.snapshots.get(id);
+    if (!saved) throw new Error("Missing snapshot");
+    return saved;
+  }
+  async listSnapshots() { return [...this.snapshots.values()]; }
+  async deleteSnapshot(id:string) { this.request("delete snapshot " + id); return this.snapshots.delete(id); }
+  async findRestores(tag:string) { return [...this.computers].filter(([,m]) => m.metadata.restoreTag === tag).map(([id])=>id); }
   readonly computers = new Map<string, EmulatedComputer>();
   /** Every request the adapter made, in order. */
   readonly requests: string[] = [];
@@ -73,12 +84,14 @@ export class InstaboxEmulator implements InstaboxApi {
     if (spec) this.offered(spec);
     const [vcpus, memMiB] = this.allowedSpecs[0]!.split("/").map(Number);
     const id = `m_test${++this.sequence}`;
+    const saved = this.snapshots.get(template);
     this.computers.set(id, {
+      revision: 1,
       state: "running",
-      spec: spec ?? { vcpus: vcpus!, memMiB: memMiB! },
+      spec: saved?.spec ?? spec ?? { vcpus: vcpus!, memMiB: memMiB! },
       template,
       metadata,
-      files: new Map(),
+      files: saved ? structuredClone(saved.files) : new Map(),
       published: new Set(),
       respond: desktopCommandResponder(),
     });
@@ -88,7 +101,7 @@ export class InstaboxEmulator implements InstaboxApi {
   async connect(id: string, resume: boolean): Promise<InstaboxMachine> {
     this.request(`connect ${id}${resume ? " resume" : ""}`);
     const computer = this.require(id);
-    if (resume) computer.state = "running";
+    if (resume && computer.state !== "running") { computer.revision++; computer.state = "running"; }
     return this.machine(id);
   }
 
@@ -122,6 +135,7 @@ export class InstaboxEmulator implements InstaboxApi {
   /** instabox wakes a paused computer for a command or a file request. */
   private awake(id: string): EmulatedComputer {
     const computer = this.require(id);
+    if (computer.state !== "running") computer.revision++;
     computer.state = "running";
     return computer;
   }
@@ -132,7 +146,22 @@ export class InstaboxEmulator implements InstaboxApi {
       getInfo: async () => {
         this.request(`info ${id}`);
         const { state, spec } = this.require(id);
-        return { state, machine: { spec: { ...spec } } };
+        return { state, machine: { spec: { ...spec }, revision: this.require(id).revision } };
+      },
+      stop: async () => {
+        this.request("stop " + id);
+        const machine = this.require(id);
+        if (machine.state !== "running") throw new Error("Cannot stop");
+        machine.state = "stopped";
+        machine.revision++;
+      },
+      createSnapshot: async ({name}) => {
+        this.request("save " + id);
+        const machine = this.require(id);
+        if(machine.state !== "stopped") throw new Error("Expected stopped machine");
+        const saved = {id:"sn_" + ++this.sequence, sourceMachineId:id, name, status:"ready", files:structuredClone(machine.files), spec:machine.spec};
+        this.snapshots.set(saved.id, saved);
+        return saved;
       },
       pause: async () => {
         this.request(`pause ${id}`);
