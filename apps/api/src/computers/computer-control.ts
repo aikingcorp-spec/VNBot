@@ -19,6 +19,7 @@ import {
   isSandboxPausedError,
   memberComputerFor,
   RemoteDiskAgentHomeStore,
+  recordTrialComputerInteraction,
   releaseComputerControlLease,
   releaseComputerExecutionLease,
   replaceComputer,
@@ -46,7 +47,7 @@ import {
   runsOnComputer,
   spaceIsShared,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
 import { resolveComputerWork, toComputerStatus } from "./computer-status.js";
@@ -250,7 +251,13 @@ export async function releaseComputerControl(
     computerContext(actor, botId, "screen.release"),
     reason,
   );
-  if (released) scheduleComputerSleep(deps.jobs, computer.id);
+  if (released) {
+    await bestEffort(
+      "record the end of a person's computer use",
+      recordTrialComputerInteraction(deps.prisma, computer),
+    );
+    scheduleComputerSleep(deps.jobs, computer.id);
+  }
   return released;
 }
 
@@ -513,9 +520,10 @@ export async function recordUnavailableSandbox(
 }
 
 export async function keepComputerAwake(deps: RouterDeps, computerId: string) {
+  const now = new Date();
   await deps.prisma.computer.updateMany({
     where: { id: computerId, state: "running" },
-    data: { updatedAt: new Date() },
+    data: { updatedAt: now, lastInteractionAt: now },
   });
   scheduleComputerSleep(deps.jobs, computerId);
 }
@@ -600,6 +608,7 @@ export async function takeComputerControl(
       controlBotId: bot.id,
       controlUserId: actor.userId,
       controlFence: { increment: 1 },
+      lastInteractionAt: new Date(),
     },
   });
   if (granted.count !== 1) {

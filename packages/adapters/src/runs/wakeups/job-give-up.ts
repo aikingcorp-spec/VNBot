@@ -40,7 +40,7 @@ export const DEAD_JOB_RETENTION_DAYS = 7;
 const DEAD_JOB_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 const DEAD_JOB_PRUNE_BATCH = 1_000;
 const DEAD_JOB_PRUNE_MAX_BATCHES = 50;
-const MACHINE_CLEANUP_TASK = "computer.machine-cleanup";
+const CLEANUP_TASKS = ["computer.machine-cleanup", "computer.disk-cleanup"];
 
 /**
  * A worker that dies during a job's last attempt leaves it locked and never fails it, so nothing is
@@ -97,7 +97,7 @@ export function createDeadJobPruner(
                and dead.updated_at < now() - make_interval(days => $1::int)
                and dead.run_at < now() - make_interval(days => $1::int)
                and tasks.identifier <> 'routine.retry'
-               and (tasks.identifier <> $5::text or dead.key is null)
+               and (tasks.identifier <> ALL($5::text[]) or dead.key is null)
                and (tasks.identifier <> $3::text or dead.payload->>'seatRecovery' = 'true' or dead.key is distinct from
                  ($4::text || (dead.payload->>'organizationId')))
              order by dead.id
@@ -116,7 +116,7 @@ export function createDeadJobPruner(
           DEAD_JOB_PRUNE_BATCH,
           SEAT_SYNC_TASK,
           SEAT_JOB_PREFIX,
-          MACHINE_CLEANUP_TASK,
+          CLEANUP_TASKS,
         ],
       );
       let removed = 0;
@@ -145,7 +145,7 @@ async function recoverMachineCleanupJobs(pool: Pick<Pool, "query">) {
       SELECT tasks.identifier, jobs.payload, jobs.key, jobs.max_attempts
       FROM graphile_worker._private_jobs AS jobs
       JOIN graphile_worker._private_tasks AS tasks ON tasks.id = jobs.task_id
-      WHERE tasks.identifier = $1::text AND jobs.key IS NOT NULL
+      WHERE tasks.identifier = ANY($1::text[]) AND jobs.key IS NOT NULL
         AND jobs.locked_at IS NULL AND jobs.attempts >= jobs.max_attempts AND jobs.run_at <= now()
       ORDER BY jobs.run_at, jobs.id
       LIMIT $2 FOR UPDATE OF jobs SKIP LOCKED
@@ -154,7 +154,7 @@ async function recoverMachineCleanupJobs(pool: Pick<Pool, "query">) {
       max_attempts => max_attempts::int)
     FROM exhausted
     `,
-    [MACHINE_CLEANUP_TASK, DEAD_JOB_PRUNE_BATCH],
+    [CLEANUP_TASKS, DEAD_JOB_PRUNE_BATCH],
   );
 }
 

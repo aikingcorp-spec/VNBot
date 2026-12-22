@@ -180,6 +180,10 @@ export class RunJobPublisher implements JobPublisher, JobQueueOrder {
     private readonly starter: RunStarter,
   ) {}
 
+  get durableTransactions(): boolean {
+    return this.background.durableTransactions === true;
+  }
+
   async enqueue(job: BackgroundJob): Promise<void> {
     if (job.name !== "run.continue") return this.background.enqueue(job);
     // Only stamp wakeAt on queued runs; unanswered waiting_input / waiting_takeover rows must

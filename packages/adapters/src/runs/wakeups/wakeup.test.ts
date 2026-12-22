@@ -51,6 +51,8 @@ function handlers(): BackgroundJobHandlers {
     "connection.cleanup": vi.fn(async () => undefined),
     "connection.hosted-sign-in-cleanup": vi.fn(async () => undefined),
     "connection.organization-cleanup": vi.fn(async () => undefined),
+    "computer.idle-trial-cleanup": vi.fn(async () => undefined),
+    "computer.disk-cleanup": vi.fn(async () => undefined),
     "computer.machine-cleanup": vi.fn(async () => undefined),
     "computer.member-cleanup": vi.fn(async () => undefined),
     "dev-sandbox.cleanup": vi.fn(async () => undefined),
@@ -770,14 +772,14 @@ describe("createDeadJobPruner", () => {
 
     // The second pass, within the hour, only looks for abandoned jobs.
     expect(query).toHaveBeenCalledTimes(7);
-    expect(query.mock.calls[2]?.[1]).toEqual(["computer.machine-cleanup", 1_000]);
+    expect(query.mock.calls[2]?.[1]).toEqual([["computer.machine-cleanup", "computer.disk-cleanup"], 1_000]);
     const [sql, params] = query.mock.calls[3]!;
     expect(params).toEqual([
       DEAD_JOB_RETENTION_DAYS,
       1_000,
       "billing.sync-seats",
       "billing.sync-seats:",
-      "computer.machine-cleanup",
+      ["computer.machine-cleanup", "computer.disk-cleanup"],
     ]);
     // Only exhausted, unlocked rows, rechecked by the delete itself, and never retry notices.
     expect(sql).toContain("dead.attempts >= dead.max_attempts and dead.locked_at is null");

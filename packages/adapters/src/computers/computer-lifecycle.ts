@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
 import {
@@ -35,6 +36,7 @@ import { resolveAgentHomePath } from "../storage/home.js";
 import { ObjectAgentHomeStore, unwrapObjectAgentHomeStore } from "../storage/home-object-store.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
 import {
+  computerOwnerLocale,
   confirmedRunning,
   readComputerSize,
   waitForComputerReady,
@@ -65,6 +67,7 @@ import type {
 } from "./computer-replacement.js";
 import { retireComputer } from "./computer-replacement.js";
 import { announceComputerStatus } from "./computer-status-events.js";
+import {applyHomeImports,restoreDisk} from "./computer-snapshots.js";
 import { computerStretch } from "./computer-stretch.js";
 import {
   ensureComputerWorkspaceLayout,
@@ -119,30 +122,6 @@ class ComputerPlanSizeUnavailableError extends ClientError {
 }
 
 export { toComputerRef } from "./screens/computer-support.js";
-
-/**
- * The owner's time zone and app language for the computer's clock and browser, so pages see the
- * account's instead of the server's. Unknown, or unreadable, leaves the provider's defaults: a
- * computer still starts without them.
- */
-async function computerOwnerLocale(
-  prisma: PrismaClient,
-  userId: string,
-): Promise<{ timezone?: string; language?: string }> {
-  try {
-    const owner = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { timezone: true, locale: true },
-    });
-    return {
-      ...(owner?.timezone ? { timezone: owner.timezone } : {}),
-      ...(owner?.locale ? { language: owner.locale } : {}),
-    };
-  } catch (error) {
-    getLogger().warn("computer.owner_locale_unavailable", { error });
-    return {};
-  }
-}
 
 export async function provisionComputer(
   deps: ComputerLifecycleDeps,
@@ -231,6 +210,8 @@ export async function provisionComputer(
   const startKind =
     (await deps.sandbox.provisionKind?.(existing.homeKey, context)) ?? existing.kind;
   const ownConnection = (await deps.sandbox.ownConnection?.(existing.homeKey, context)) ?? false;
+  if(existing.savedDiskRef && (existing.providerRef || ownConnection || existing.kind !== startKind))
+    throw new ComputerRecoveryRequiredError();
   const { size, trial, browser, plan } = await planComputerStart(
     deps.prisma,
     computerId,
@@ -316,7 +297,7 @@ export async function provisionComputer(
           }),
           ...(context.botId ? { AND: [computerServesBot(context.botId)] } : {}),
         },
-        data: { updatedAt: new Date(), runningSince, ...sizing },
+        data: { updatedAt: new Date(), runningSince, ...sizing, ...(!existing.maintenanceId && sandboxKindCapabilities(existing.kind).diskSnapshots && {lastInteractionAt:new Date()}) },
       });
       if (retained.count !== 1) throw busy("running_claim_lost");
       await recordComputerRunStart(deps.prisma, { ...existing, ...sizing }, runningSince);
@@ -417,7 +398,7 @@ export async function provisionComputer(
     Boolean(existing.providerRef) &&
     (existing.state === "running" || existing.state === "suspending");
   // A reconnect can allocate a replacement. Fence it with the observed provider reference.
-  const previousRef = { providerRef: existing.providerRef, kind: existing.kind };
+  const previousRef = { providerRef: existing.providerRef, kind: existing.kind, savedDiskRef: existing.savedDiskRef };
   // Reclaim only the observed stamp without a live lease, or two callers could provision.
   const claimWhere =
     existing.state === "booting" || existing.state === "suspending"
@@ -455,7 +436,13 @@ export async function provisionComputer(
       ...(browser ? { hasOptionalBrowser: true } : {}),
     },
   });
-  if (claimed.count !== 1) throw busy("claim_lost");
+  if (claimed.count !== 1) {
+    if(existing.providerRef && typeof target === "string" && sandboxKindCapabilities(existing.kind).diskSnapshots &&
+      (await deps.prisma.computer.findUnique({where:{id:computerId},select:{savedDiskRef:true}}))?.savedDiskRef)
+      return provisionComputer(deps,target,context,controlHolder,onProgress);
+    throw busy("claim_lost");
+  }
+  const restoreTag = existing.savedDiskRef ? randomUUID() : undefined;
   let bootClaim = {
     id: computerId,
     state: "booting" as const,
@@ -538,10 +525,11 @@ export async function provisionComputer(
     const requestMachine = async () => {
       const start = performance.now();
       try {
+        if(restoreTag) return await restoreDisk(deps,existing,trial ? "small" : size,restoreTag);
         return await provisionAt(size, trial);
       } catch (error) {
         // A provider that cannot move the computer to the plan's size starts it at the size it has.
-        if (trial || !(error instanceof SandboxSizeUnavailableError)) throw error;
+        if (restoreTag || trial || !(error instanceof SandboxSizeUnavailableError)) throw error;
         log.warn("computer.size_unavailable", { size, reason: error.reason });
         return await provisionAt(undefined, false);
       } finally {
@@ -564,6 +552,7 @@ export async function provisionComputer(
         if (next.fresh || !sameDisk) throw new ComputerRecoveryRequiredError();
         return;
       }
+      if (restoreTag) return;
       if (reclaimStamp === null && !(next.fresh === true && sameDisk)) return;
       incomplete = true;
       const claim = await deps.prisma.computer.updateMany({
@@ -585,11 +574,12 @@ export async function provisionComputer(
       )
         throw new Error("Computer host changed while it was starting");
       const restores =
-        !resumeOnly && needsWorkspaceRestore(existing, current, reclaimStamp !== null);
+        !resumeOnly && (restoreTag ? existing.restorePending : needsWorkspaceRestore(existing, current, reclaimStamp !== null));
       if (restores) {
         await onProgress?.("restoring");
         await restoreComputerWorkspace(deps.home, deps.sandbox, existing.homeKey, current, context);
       }
+      if(!restores && existing.pendingHomeFiles?.length) await applyHomeImports(deps,existing,current,context);
       await onProgress?.("reconnecting");
       await ensureComputerWorkspaceLayout(
         deps.sandbox,
@@ -642,7 +632,7 @@ export async function provisionComputer(
     try {
       replacement = await setUp(ref);
     } catch (error) {
-      if (!isSandboxDamagedError(error)) throw error;
+      if (restoreTag || !isSandboxDamagedError(error)) throw error;
       const recovery = damageRecovery(existing, ref);
       if (
         recovery === "quarantine" ||
@@ -711,6 +701,7 @@ export async function provisionComputer(
       const stored = await tx.computer.updateMany({
         where: {
           ...bootClaim,
+          ...(sandboxKindCapabilities(existing.kind).diskSnapshots && {pendingHomeFiles:{equals:existing.pendingHomeFiles},homeStorageRevision:existing.homeStorageRevision}),
           ...(context.botId ? { AND: [computerServesBot(context.botId)] } : {}),
         },
         data: {
@@ -720,8 +711,11 @@ export async function provisionComputer(
           kind: ref.kind,
           ownConnection: ref.ownConnection === true,
           restorePending: false,
+          ...(existing.pendingHomeFiles?.length && {pendingHomeFiles:[]}),
+          ...(restoreTag && {savedDiskRef:null}),
           ...(sandboxKindCapabilities(ref.kind).tracksHomeBackup && {
             homeBackupPendingAt: runningSince,
+            ...(!existing.maintenanceId && {lastInteractionAt:runningSince}),
           }),
           ...(existing.pausePending && { pausePending: false }),
           runningSince,
@@ -745,6 +739,7 @@ export async function provisionComputer(
         await deps.jobs.enqueueIn(tx, computerAllowanceCheckJob(computerId));
       if (stored.count === 1) {
         await deps.jobs.cancelIn(tx, machineCleanupJobKey(ref.kind, ref.providerRef));
+        if(restoreTag) await deps.jobs.cancelIn(tx,"computer.disk-backup:" + restoreTag);
         if (pendingRevoke)
           await deps.jobs.cancelIn(tx, computerControlExpireJobKey(computerId, pendingRevoke));
       }
@@ -787,7 +782,7 @@ export async function provisionComputer(
       error,
     });
     if (
-      provisioned &&
+      !restoreTag && provisioned &&
       (error instanceof ComputerPlanSizeUnavailableError ||
         error instanceof ComputerSizeUnknownError)
     ) {
@@ -858,7 +853,7 @@ export async function provisionComputer(
     // A first start has no previous guest to displace. Park its partial download
     // on disk for the next attempt, keeping the cleanup job until the reference is stored.
     const retainForRetry =
-      browserSetupPending &&
+      !restoreTag && browserSetupPending &&
       !existing.providerRef &&
       provisioned?.fresh === true &&
       !isSandboxDamagedError(error);
@@ -892,11 +887,11 @@ export async function provisionComputer(
       await deps.prisma.$transaction(async (tx) => {
         const recorded = await tx.computer.updateMany({
           where: bootClaim,
-          data,
+          data:restoreTag ? {state:"stopped"} : data,
         });
         released = releaseControl && recorded.count === 1;
         // Stored, so its record goes too. One this write did not store keeps its record.
-        if (kept && recorded.count === 1)
+        if (!restoreTag && kept && recorded.count === 1)
           await deps.jobs.cancelIn(tx, machineCleanupJobKey(kept.kind, kept.providerRef));
       });
     } catch (recordError) {

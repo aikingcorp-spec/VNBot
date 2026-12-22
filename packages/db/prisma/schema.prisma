@@ -3060,6 +3060,13 @@ model Computer {
   homeRevisionAt          DateTime?
   /// A sleep attempt newer than the saved workspace needs its original provider disk.
   homeBackupPendingAt     DateTime?
+  /// Last use by a person or bot, independent of maintenance and storage writes.
+  lastInteractionAt       DateTime?
+  /// Full provider disk in place of a machine. A pending save never authorizes a restore.
+  savedDiskRef            String?
+  pendingDiskRef          String?
+  pendingDiskRevision     String?
+  pendingHomeFiles        String[] @default([])
   backupSkippedReason     String?
   backupSkippedLimit      BigInt?
   backupSkippedSize       BigInt?

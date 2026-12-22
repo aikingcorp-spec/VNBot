@@ -71,7 +71,7 @@ function planIsLive({ billing, modelCredits }: Account, now: Date) {
 }
 
 const candidate = {
-  OR: [{ homeStorageId: { not: null } }, { homeDiskId: { not: null } }],
+  OR: [{ savedDiskRef: { not: null } }, { homeStorageId: { not: null } }, { homeDiskId: { not: null } }],
   // These work in a copy on a host the user or the server runs; the stored home only backs it up.
   kind: { notIn: sandboxKindsWhere((capabilities) => capabilities.storedHomeIsBackup) },
 } satisfies Prisma.ComputerWhereInput;
@@ -223,7 +223,7 @@ async function lastUsed(db: Db, ids: string[]) {
   if (!ids.length) return new Map<string, Date>();
   const rows = await db.$queryRaw<Array<{ id: string; at: Date }>>`
     SELECT c.id, GREATEST(
-      c."createdAt",
+      c."createdAt", c."lastInteractionAt",
       c."homeRevisionAt",
       (SELECT max((SELECT max(r."createdAt") FROM runs r WHERE r."botId" = b.id))
         FROM bots b WHERE b."computerId" = c.id),
@@ -484,6 +484,8 @@ async function removeHome(deps: HomeRetentionDeps, computerId: string, signal: A
     await tx.computer.update({
       where: { id: computerId },
       data: {
+        savedDiskRef: null,
+        pendingHomeFiles: [],
         homeStorageId: null,
         homeStorageKey: null,
         homeStorageRevision: null,
