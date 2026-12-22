@@ -887,6 +887,26 @@ describe("MCP OAuth", () => {
     expect(await broker.statusFor(shared.server, shared.context)).toBe("none");
   });
 
+  it("stops before exchanging a code when the Space loses server access during sign-in", async () => {
+    const flow = {
+      oauth: { codeVerifier: "verifier", redirectUri: "http://127.0.0.1:5173/mcp/oauth/callback" },
+    };
+    const shared = sharedCredentials(flow);
+    const network = vi.fn<typeof fetch>();
+    const { broker } = await shared.startProcess(network);
+    const session = await shared.beginSession(flow);
+    shared.tables.mcpServer.findFirst = async () => null as never;
+    await expect(
+      broker.complete({
+        sessionId: session.id,
+        state: session.id,
+        code: "code",
+        ...shared.context,
+      }),
+    ).rejects.toThrow("session is invalid");
+    expect(network).not.toHaveBeenCalled();
+  });
+
   it("rejects a sign-in session the disconnect ended", async () => {
     const shared = sharedCredentials({
       oauth: { codeVerifier: "verifier", redirectUri: "http://127.0.0.1:5173/mcp/oauth/callback" },
