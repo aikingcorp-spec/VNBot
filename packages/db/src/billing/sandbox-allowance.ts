@@ -654,22 +654,40 @@ export type SandboxRunHours = {
 
 /**
  * Hours the organization's computers ran between `since` and `now`, by provider kind. A run
- * still open counts up to `now`, or with `seen` only as far as it was last seen running, since one
- * the provider had stopped is later ended there. Host computers are never recorded.
+ * still open counts up to `now`. Host computers are never recorded.
  */
 export async function sandboxRunHours(
   prisma: Pick<PrismaClient, "$queryRaw">,
   organizationId: string,
   since: Date,
   now = new Date(),
-  seen = false,
 ): Promise<SandboxRunHours[]> {
   // The allowance is per organization, so it counts the computers of all its Spaces.
   return runAsSystem("computer allowance across an organization's Spaces", () =>
     prisma.$queryRaw<SandboxRunHours[]>(Prisma.sql`
       SELECT "kind", "size", "ownConnection", SUM("seconds")::float8 / 3600 AS "hours"
-      FROM (${sandboxRunWindow(organizationId, since, now, seen)}) AS runs
+      FROM (${sandboxRunWindow(organizationId, since, now)}) AS runs
       GROUP BY "kind", "size", "ownConnection"`),
+  );
+}
+
+/** Each run since a moment, for what must know when computers ran and not only how long. */
+export function sandboxRuns(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  organizationId: string,
+  since: Date,
+  now: Date,
+) {
+  return runAsSystem("computer runs across an organization's Spaces", () =>
+    prisma.$queryRaw<
+      Array<Omit<SandboxRunHours, "hours"> & { startedAt: Date; endedAt: Date | null }>
+    >(Prisma.sql`
+      SELECT r."kind", r."size", r."ownConnection", r."startedAt", r."endedAt"
+      FROM "computer_runs" AS r
+      LEFT JOIN "spaces" AS s ON s."id" = r."spaceId"
+      WHERE (s."organizationId" = ${organizationId} OR r."organizationId" = ${organizationId})
+        AND r."startedAt" < ${now}::timestamp(3)
+        AND (r."endedAt" IS NULL OR r."endedAt" > ${since}::timestamp(3))`),
   );
 }
 
@@ -687,18 +705,15 @@ export function sandboxRunHoursByComputer(
   );
 }
 
-function sandboxRunWindow(organizationId: string, since: Date, now: Date, seen = false) {
-  const openEnd = seen
-    ? Prisma.sql`COALESCE(r."lastSeenAt", r."startedAt")`
-    : Prisma.sql`${now}::timestamp(3)`;
+function sandboxRunWindow(organizationId: string, since: Date, now: Date) {
   return Prisma.sql`
-    SELECT r."computerId", r."kind", r."size", r."ownConnection", GREATEST(0, EXTRACT(EPOCH FROM (
-        LEAST(COALESCE(r."endedAt", ${openEnd}), ${now}::timestamp(3))
+    SELECT r."computerId", r."kind", r."size", r."ownConnection", EXTRACT(EPOCH FROM (
+        LEAST(COALESCE(r."endedAt", ${now}::timestamp(3)), ${now}::timestamp(3))
         - GREATEST(r."startedAt", ${since}::timestamp(3))
-      ))) AS "seconds"
+      )) AS "seconds"
     FROM "computer_runs" AS r
-    JOIN "spaces" AS s ON s."id" = r."spaceId"
-    WHERE s."organizationId" = ${organizationId}
+    LEFT JOIN "spaces" AS s ON s."id" = r."spaceId"
+    WHERE (s."organizationId" = ${organizationId} OR r."organizationId" = ${organizationId})
       AND r."startedAt" < ${now}::timestamp(3)
       AND (r."endedAt" IS NULL OR r."endedAt" > ${since}::timestamp(3))`;
 }

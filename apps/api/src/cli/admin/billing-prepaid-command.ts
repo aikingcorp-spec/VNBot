@@ -3,6 +3,7 @@ import { GraphileJobPublisher, PostgresRealtimeFanout } from "@rakazo/adapters";
 import type { Prisma } from "@rakazo/db";
 import {
   findPrepaidOrderByCode,
+  orderMoneyKept,
   PREPAID_RETENTION_MS,
   prepaidRetentionEndsAt,
   recordAuditEvent,
@@ -334,14 +335,12 @@ async function returnOrderMoney(
         })
       )?.orderId);
   if (!orderId) return [];
-  const [kept] = await tx.$queryRaw<{ amount: number }[]>`
-    SELECT COALESCE(sum(p."amountMinor" - COALESCE((
-      SELECT sum(r."amountVnd") FROM billing_refund_records r WHERE r."paymentId" = p.id
-    ), 0)), 0)::int AS amount
-    FROM billing_payments p
-    WHERE (p."orderId" = ${orderId} OR (p."orderId" IS NULL AND p."matchedCode" = ${code}))
-      AND p.outcome IN ('applied', 'underpaid')`;
-  return kept && kept.amount <= 0 ? withdrawOrderCredits(tx, orderId) : [];
+  // Without an order row to hold, two refunds of one order take turns on its accounting record.
+  await tx.$queryRaw`
+    SELECT "orderId" FROM billing_accounting_records WHERE "orderId" = ${orderId} FOR UPDATE`;
+  return (await orderMoneyKept(tx, { id: orderId, code })) <= 0
+    ? withdrawOrderCredits(tx, orderId)
+    : [];
 }
 
 export const billingRefundRecordCommand: AdminCommand = {

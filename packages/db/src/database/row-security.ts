@@ -135,7 +135,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "PhoneVerificationChallenge",
   "ComputerAllowanceGrant",
   "ComputerCreditLot",
-  "ComputerCreditWindow",
+  "ComputerCreditPeriod",
   "MediaCharge",
   "PushRegistration",
   "CallPushDevice",

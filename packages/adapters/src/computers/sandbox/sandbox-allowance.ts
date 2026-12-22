@@ -16,6 +16,7 @@ import {
   runAsSystem,
   sandboxAllowancePlan,
   sandboxRunHours,
+  sandboxRuns,
 } from "@rakazo/db";
 import { sandboxKindCapabilities } from "./sandbox-kind-capabilities.js";
 
@@ -49,13 +50,14 @@ export function sandboxDisplayedHourMicros(sandbox: SandboxProvider): number {
 
 /**
  * This period's computer allowance and spend, in micro-dollars; null when it has no limit. Gifted
- * and bought credits raise the limit; `saveCredits` also records what they already paid for.
+ * and bought credits raise the limit; `recordPeriod` keeps the plan period
+ * they are counted in.
  */
 export async function sandboxAllowance(
   deps: AllowanceDeps,
   organizationId: string,
   now = new Date(),
-  saveCredits = false,
+  recordPeriod = false,
 ): Promise<{
   limitMicros: number;
   usedMicros: number;
@@ -72,12 +74,10 @@ export async function sandboxAllowance(
 } | null> {
   const plan = await sandboxAllowancePlan(deps.prisma, organizationId, now);
   if (plan === null) return null;
-  const usage = async (since: Date, until: Date, seen = false) =>
-    (await sandboxRunHours(deps.prisma, organizationId, since, until, seen)).reduce(
-      (sum, run) => sum + run.hours * sandboxHourlyCostMicros(deps.sandbox, run),
-      0,
-    );
-  const usedMicros = await usage(plan.since, now);
+  const usedMicros = (await sandboxRunHours(deps.prisma, organizationId, plan.since, now)).reduce(
+    (sum, run) => sum + run.hours * sandboxHourlyCostMicros(deps.sandbox, run),
+    0,
+  );
   // Configured allowances may carry fractions of a cent; the ledger counts whole micros.
   const planMicros = Math.round((plan.limitCents * MICROS_PER_DOLLAR) / 100);
   // Credits beyond the plan wait while no plan is running.
@@ -86,24 +86,22 @@ export async function sandboxAllowance(
       ? await computerCreditWallet(deps.prisma, {
           organizationId,
           plan: { since: plan.since, endsAt: plan.prepaidEndsAt, limitMicros: planMicros },
-          // What is stored cannot be taken back, so it holds only use that was seen.
-          usage: (since, until) => usage(since, until, saveCredits),
-          save: saveCredits,
+          use: async (since) =>
+            (await sandboxRuns(deps.prisma, organizationId, since, now)).map((run) => ({
+              from: run.startedAt,
+              until: run.endedAt ?? now,
+              rate: sandboxHourlyCostMicros(deps.sandbox, run) / 3_600_000,
+            })),
+          record: recordPeriod,
           now,
         })
       : null;
   return {
-    limitMicros: Math.round(
-      planMicros + (wallet ? wallet.settledMicros + wallet.giftMicros + wallet.boughtMicros : 0),
-    ),
-    ...(wallet && {
-      wallet: {
-        planMicros,
-        giftMicros: wallet.giftMicros,
-        boughtMicros: wallet.boughtMicros,
-        giftExpiresAt: wallet.giftExpiresAt,
-      },
-    }),
+    // With more credits the limit is what was used and what is left, whoever paid for it.
+    limitMicros: wallet
+      ? Math.round(Math.max(planMicros, usedMicros) + wallet.giftMicros + wallet.boughtMicros)
+      : planMicros,
+    ...(wallet && { wallet: { planMicros, ...wallet } }),
     usedMicros: Math.round(usedMicros),
     resetsAt: plan.resetsAt,
     ...(plan.prepaidEndsAt && { prepaidEndsAt: plan.prepaidEndsAt }),

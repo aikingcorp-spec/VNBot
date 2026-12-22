@@ -878,7 +878,7 @@ model Organization {
   modelConnections OrganizationModelConnection[]
   computerAllowanceGrants ComputerAllowanceGrant[]
   computerCreditLots ComputerCreditLot[]
-  computerCreditWindow ComputerCreditWindow?
+  computerCreditPeriods ComputerCreditPeriod[]
   mediaCharges MediaCharge[]
   referralCode ReferralCode?
   referredBy   Referral?           @relation("ReferredOrganization")
@@ -1260,8 +1260,7 @@ model Referral {
   cardFingerprint        String?      @unique
   outcome                String?
   rewardedAt             DateTime?
-  /// The friend's first plan payment, and when its gift was decided.
-  purchaseOrderId        String?
+  /// When the gift for the friend's first plan was decided.
   purchaseRewardedAt     DateTime?
 
   @@index([referrerOrganizationId])
@@ -1325,7 +1324,6 @@ model ComputerCreditLot {
   /// "gift" or "bought".
   kind           String
   amountMicros   BigInt
-  usedMicros     BigInt       @default(0)
   expiresAt      DateTime?
   revokedAt      DateTime?
   source         String       @unique
@@ -1338,17 +1336,16 @@ model ComputerCreditLot {
   @@map("computer_credit_lots")
 }
 
-/// How much of this plan period's use beyond the plan lots already covered.
-model ComputerCreditWindow {
-  organizationId String       @id
+/// A plan period of an organization with such credits, and the plan's own allowance in it.
+model ComputerCreditPeriod {
+  organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   since          DateTime
   endsAt         DateTime
   limitMicros    BigInt
-  settledMicros  BigInt
-  settledAt      DateTime
 
-  @@map("computer_credit_windows")
+  @@id([organizationId, since])
+  @@map("computer_credit_periods")
 }
 
 /// Hosted image and video generation an organization spent its monthly media balance on. Kept
@@ -3185,8 +3182,11 @@ model ComputerRun {
   endedAt    DateTime?
   endReason  String?
   lastSeenAt DateTime?
+  /// Set by a trigger when the Space is deleted, so the use still counts.
+  organizationId String?
 
   @@unique([computerId, startedAt])
+  @@index([organizationId, startedAt])
   @@index([spaceId, userId, startedAt])
   // computer_runs_open_idx (open runs by computer) is raw SQL: Prisma cannot express partial indexes.
   @@map("computer_runs")

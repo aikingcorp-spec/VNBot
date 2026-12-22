@@ -1,9 +1,8 @@
-import type { ByokTier } from "@rakazo/contracts";
 import { computerCreditMicros } from "@rakazo/contracts";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { getLogger } from "@rakazo/logging";
 import type { Prisma } from "../database/client.js";
-import { grantComputerCredits } from "./credit-wallet.js";
+import { grantComputerCredits, orderMoneyKept } from "./credit-wallet.js";
 
 /** Referral outcomes that already gave the inviter what a friend's trial is worth. */
 const TRIAL_REWARDS = ["trial_extension", "trial_credits"];
@@ -62,7 +61,7 @@ export async function rewardedFriends(
     SELECT count(*)::int AS count FROM (
       SELECT "organizationId" AS friend FROM referrals
       WHERE "referrerOrganizationId" = ${inviterId}
-        AND ("rewardedAt" IS NOT NULL OR "purchaseRewardedAt" IS NOT NULL)
+        AND "rewardedAt" IS NOT NULL
       UNION
       SELECT "organizationId" FROM phone_trial_grants WHERE "rewardedInviterId" = ${inviterId}
       UNION
@@ -91,36 +90,35 @@ export async function giftFriendTrial(
 /**
  * Settles an invite with the friend's first plan payment: the friend gets a welcome gift, and the
  * inviter is brought up to what a friend on that plan is worth in all. Part of the payment's
- * transaction, but a failure here never costs the payment: the first plan stays
- * recorded, and the next plan payment settles the invite by it. Returns the inviter when it was
- * given credits.
+ * transaction, but a failure here never costs the payment: the next plan payment settles the
+ * invite, still by the first plan. Returns the inviter when it was given credits.
  */
 export async function rewardFriendPlan(
   tx: Prisma.TransactionClient,
-  input: { organizationId: string; orderId: string; tier: ByokTier; now: Date },
+  input: { organizationId: string; orderId: string; now: Date },
 ): Promise<string | undefined> {
   const terms = referralCreditTerms();
   if (!terms) return undefined;
   const { organizationId, now } = input;
   await tx.$executeRaw`SAVEPOINT friend_plan_reward`;
   try {
-    await tx.referral.updateMany({
-      where: { organizationId, purchaseOrderId: null, purchaseRewardedAt: null },
-      data: { purchaseOrderId: input.orderId },
-    });
-    // A later failure returns here and keeps the recorded plan.
-    await tx.$executeRaw`SAVEPOINT friend_plan_reward`;
     const [referral] = await tx.referral.updateManyAndReturn({
       where: { organizationId, purchaseRewardedAt: null },
       data: { purchaseRewardedAt: now },
-      select: { referrerOrganizationId: true, outcome: true, purchaseOrderId: true },
+      select: { referrerOrganizationId: true, outcome: true },
     });
     if (!referral) return undefined;
-    const orderId = referral.purchaseOrderId ?? input.orderId;
-    const first =
-      orderId === input.orderId
-        ? input
-        : await tx.billingOrder.findUnique({ where: { id: orderId }, select: { tier: true } });
+    // An earlier payment whose reward had to wait is still the one that counts.
+    const first = await tx.billingOrder.findFirstOrThrow({
+      where: { organizationId, status: "paid", credits: null },
+      orderBy: [{ paidAt: "asc" }, { createdAt: "asc" }],
+      select: { id: true, orderCode: true, tier: true },
+    });
+    const orderId = first.id;
+    if (orderId !== input.orderId) {
+      const kept = await orderMoneyKept(tx, { id: orderId, code: first.orderCode });
+      if (kept <= 0) return undefined;
+    }
     await gift(tx, terms, {
       organizationId,
       credits: terms.friend ?? 0,
@@ -133,7 +131,7 @@ export async function rewardFriendPlan(
     await lockReferrer(tx, inviterId);
     if (!counted && (await rewardedFriends(tx, inviterId, organizationId)) >= terms.limit)
       return undefined;
-    const worth = (first ?? input).tier === "standard" ? terms.standard : terms.pro;
+    const worth = first.tier === "standard" ? terms.standard : terms.pro;
     const credits = worth - (counted ? terms.trial : 0);
     await gift(tx, terms, {
       organizationId: inviterId,
