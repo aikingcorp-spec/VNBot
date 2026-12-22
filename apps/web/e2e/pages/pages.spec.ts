@@ -977,6 +977,19 @@ test("in the macOS app a page's top row sits below the window controls and its c
     ).not.toBe("drag");
   }
   await captureScreenshot(page, testInfo, "page-full-screen-macos");
+
+  await page.setViewportSize({ width: 1280, height: 540 });
+  const heading = pageFrame(page, title).getByRole("heading", { name: "Test dashboard", level: 1 });
+  const drawing = view.locator(`iframe[title="${title}"]`);
+  const toolbarBottom = box!.y + box!.height;
+  expect((await drawing.boundingBox())!.y).toBeLessThan(box!.y);
+  expect((await heading.boundingBox())!.y).toBeGreaterThan(toolbarBottom);
+  await heading.evaluate((element) => element.ownerDocument.defaultView?.scrollTo(0, 72));
+  await expect
+    .poll(async () => (await heading.boundingBox())?.y ?? Number.POSITIVE_INFINITY)
+    .toBeLessThan(toolbarBottom);
+  await captureScreenshot(page, testInfo, "page-scrolled-behind-toolbar-macos");
+
   await close.click();
   await expect(view).toBeHidden();
 
