@@ -51,7 +51,6 @@ import {
 } from "../../../lib/chat/transcript-scroll";
 import { projectPageCards } from "../../../lib/pages/page-cards";
 import {
-  builtinToolOfStepLabel,
   failedRecordedStep,
   finishedRecordedStep,
   stoppedRecordedStep,
@@ -100,7 +99,6 @@ export const Transcript = memo(function Transcript({
   running,
   workingBots,
   workingRoutine,
-  workingStartedAt,
   userBubble,
   onCallBack,
   onLoadOlder,
@@ -910,17 +908,9 @@ export const Transcript = memo(function Transcript({
                 activity={activityLine}
                 retrying={retrying}
                 messages={messages}
-                label={
-                  "label" in work && builtinToolOfStepLabel(work.label) ? workingLabel : undefined
-                }
-                startedAt={workingStartedAt}
               />
             ) : (
-              <ActiveBotGlyph
-                bots={workingBots}
-                label={workingLabel}
-                startedAt={workingStartedAt}
-              />
+              <ActiveBotGlyph bots={workingBots} label={workingLabel} />
             )
           ) : null}
         </div>

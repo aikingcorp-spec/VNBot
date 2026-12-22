@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Bot, MessageBlock, ThreadMessage } from "@rakazo/contracts";
-import { MODEL_RETRY_ACTIVITY, reduceLiveMessageBlocks } from "@rakazo/core";
+import { MODEL_RETRY_ACTIVITY } from "@rakazo/core";
 import { act, useCallback, useMemo, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
@@ -73,13 +73,11 @@ function Host({
   onReply,
   running = false,
   showToolActivity = false,
-  workingStartedAt,
 }: {
   messages: ThreadMessage[];
   onReply?: (message: ThreadMessage) => void;
   running?: boolean;
   showToolActivity?: boolean;
-  workingStartedAt?: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const artifactTarget = useMemo(() => ({ botId: "bot" }), []);
@@ -113,7 +111,6 @@ function Host({
       dismissableAskIds={none}
       running={running}
       workingBots={[]}
-      workingStartedAt={workingStartedAt}
       onLoadOlder={reply}
       onOpenBot={reply}
       onAnswer={answer}
@@ -136,37 +133,6 @@ function Host({
     />
   );
 }
-
-it("keeps search context between calls until the next activity or reply", () => {
-  let blocks: MessageBlock[] = [];
-  const startedAt = new Date(Date.now() - 12_000).toISOString();
-  const update = (event: Parameters<typeof reduceLiveMessageBlocks>[1]) => {
-    blocks = reduceLiveMessageBlocks(blocks, event);
-    act(() =>
-      root.render(
-        <Host
-          running
-          workingStartedAt={startedAt}
-          messages={[{ ...message("progress:run", ""), blocks }]}
-        />,
-      ),
-    );
-  };
-  update({ type: "tool", name: "web_search" });
-  update({ type: "tool", name: "web_search" });
-  update({ type: "progress", payload: { activity: true, text: "" } });
-  update({ type: "progress", payload: { thinkingDelta: "private" } });
-  expect(container.querySelector('[role="status"]')?.textContent).toMatch(
-    /Performing Web search\d+s/,
-  );
-  expect(container.textContent).not.toContain("private");
-  update({ type: "progress", payload: { thinkingDelta: "Reading example.org" } });
-  expect(container.textContent).not.toContain("Reading example.org");
-  expect(container.textContent).toContain("Performing Web search");
-  update({ type: "progress", payload: { delta: "Here are the results." } });
-  expect(container.textContent).not.toContain("Reading example.org");
-  expect(container.textContent).not.toContain("Performing Web search");
-});
 
 it("keeps an active retry visible while another bot writes and hides it once cleared", () => {
   const retry: ThreadMessage = {

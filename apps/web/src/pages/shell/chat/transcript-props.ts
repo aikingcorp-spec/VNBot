@@ -30,7 +30,6 @@ export type TranscriptProps = {
   running: boolean;
   workingBots: GroupAvatarMember[];
   workingRoutine?: string;
-  workingStartedAt?: string | null;
   /** Your bubbles take the bot's color in its own chat. */
   userBubble?: { background: string; foreground: string };
   /** Calls the bot back from a missed call in the transcript. */
