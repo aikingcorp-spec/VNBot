@@ -1,10 +1,11 @@
 import { t } from "@lingui/core/macro";
 import type { ComposerMention, ComposerMentionBinding, SlashActionId } from "@rakazo/core";
 import { composerMentionSegments, mentionChipKey } from "@rakazo/core";
-import { BotAvatar, resolvePersonaColorDef } from "@rakazo/ui-web";
+import { BotAvatar } from "@rakazo/ui-web";
 import { Clock, Puzzle, X } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { Fragment, useState } from "react";
+import { useBotNameColor } from "../../../lib/bots/use-bot-name-color";
 import { FALLBACK_BOT_COLOR } from "../chat/chat-shared";
 
 export function slashActionLabel(id: SlashActionId) {
@@ -126,6 +127,7 @@ export function ComposerMentionHighlights({
   targets: readonly ComposerMention[];
   className: string;
 }) {
+  const nameColor = useBotNameColor();
   const current = new Map(targets.map((target) => [mentionChipKey(target), target]));
   return (
     <div ref={ref} inert aria-hidden className={className}>
@@ -141,7 +143,7 @@ export function ComposerMentionHighlights({
             className="rounded-full bg-accent ring-1 ring-accent box-decoration-clone"
             style={
               mention.kind === "bot" && mention.color
-                ? { color: resolvePersonaColorDef(mention.id, mention.color).hex }
+                ? { color: nameColor(mention.id, mention.color) }
                 : undefined
             }
           >

@@ -23,7 +23,7 @@ import {
 } from "@rakazo/core";
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
 import { restockNotifyText } from "@rakazo/i18n/restock-notify";
-import { BotAvatar, buttonVariants, cn, resolvePersonaColorDef } from "@rakazo/ui-web";
+import { BotAvatar, buttonVariants, cn } from "@rakazo/ui-web";
 import { UserRound } from "lucide-react";
 import { memo, Suspense, use, useCallback, useMemo } from "react";
 import { CollaborationMarker } from "../../../components/ai/CollaborationMarker";
@@ -46,6 +46,7 @@ import {
 } from "../../../components/messages/ToolActivityDisclosure";
 import { PageBlockCard } from "../../../components/pages/PageBlockCard";
 import { SkillDraftCard } from "../../../components/teach/SkillDraftCard";
+import { useBotNameColor } from "../../../lib/bots/use-bot-name-color";
 import {
   isToolOnlyNarration,
   renderableMessageBlocks,
@@ -254,10 +255,7 @@ export const MessageView = memo(function MessageView({
   const firstTextIndex = blocks.findIndex((block) => block.kind === "text");
   const pointMark = pointPanel ? <pointPanel.Mark blocks={blocks} /> : null;
   const quotesOnly = Boolean(quoteWells) && firstTextIndex === -1;
-  const speakerColorDef = useMemo(
-    () => resolvePersonaColorDef(message.botId ?? "bot", speakerBot?.color),
-    [message.botId, speakerBot?.color],
-  );
+  const nameColor = useBotNameColor();
   // Anchored below the speaker and reply line so the rail centers on the bubble itself.
   // A message with text and attachments anchors it on its first text bubble.
   const textAnchorIndex = firstTextIndex;
@@ -291,7 +289,7 @@ export const MessageView = memo(function MessageView({
         <div
           className="mb-1.5 flex items-center gap-2 text-body-sm font-semibold tracking-tight"
           dir="auto"
-          style={{ color: speakerColorDef.hex }}
+          style={{ color: nameColor(message.botId ?? "bot", speakerBot?.color) }}
         >
           <AvatarDownloadMenu name={speakerName}>
             <BotAvatar
@@ -926,11 +924,12 @@ function BotMention({
   onOpenBot: (botId: string) => void;
 }) {
   const live = block.status === "created" && color;
+  const nameColor = useBotNameColor();
   const name = (
     <span
       dir="auto"
       className="font-medium"
-      style={live ? { color: resolvePersonaColorDef(block.botId, color).hex } : undefined}
+      style={live ? { color: nameColor(block.botId, color) } : undefined}
     >
       {block.name}
     </span>

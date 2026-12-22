@@ -307,6 +307,23 @@
   }
 }
 
+/* A leaf or tassel swings from where it is tied while its bot works or is pointed at. */
+@keyframes vnbot-sway {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-working="true"][data-paused="false"] .vnbot-sway,
+  button:hover .vnbot-sway {
+    animation: vnbot-sway 900ms ease-in-out infinite alternate;
+  }
+}
+
 .rakazo-mascot-avatar-eyes-working {
   opacity: 0;
 }

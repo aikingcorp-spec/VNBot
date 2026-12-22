@@ -662,7 +662,7 @@ it("saves vnbot from Bot style and shows that choice for a legacy product-brand 
       Array.from(styleButton("VNBot").querySelectorAll("[data-vnbot-shape]"), (node) =>
         node.getAttribute("data-vnbot-shape"),
       ),
-    ).toEqual(["non", "chung", "aodai", "ran", "sen"]);
+    ).toEqual(["non", "chung", "aodai", "ran", "sen", "suong", "longden", "tre"]);
     expect(document.querySelectorAll('[data-testid="avatar-packs"] button')).toHaveLength(1);
 
     await act(async () => {

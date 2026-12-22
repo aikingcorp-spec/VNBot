@@ -51,7 +51,7 @@ export function AvatarPackPicker({
           }}
           className="flex items-center gap-2 rounded-lg p-2 text-label font-medium hover:bg-accent aria-pressed:bg-secondary"
         >
-          <div className="flex gap-1">
+          <div className="grid grid-cols-4 gap-1">
             {VNBOT_SHAPES.map((shape) => (
               <VnbotAvatar key={shape} shape={shape} body={seededVnbotBodyColor(shape)} size={30} />
             ))}

@@ -23,7 +23,7 @@ test("bot style stays available when bootstrap omits the saved preference", asyn
   const packs = page.getByTestId("avatar-packs");
   const vnbot = packs.getByRole("button", { name: "VNBot", exact: true });
   await expect(vnbot).toBeVisible();
-  await expect(vnbot.locator("[data-vnbot-avatar]")).toHaveCount(5);
+  await expect(vnbot.locator("[data-vnbot-avatar]")).toHaveCount(8);
   await expect(
     packs.getByRole("button", { name: /Original|Classic|Graphic|Matte|Birds/ }),
   ).toHaveCount(0);
@@ -36,6 +36,6 @@ test("bot style stays available when bootstrap omits the saved preference", asyn
   await openUserSettings(page);
   await picker.click();
   await expect(vnbot).toHaveAttribute("aria-pressed", "true");
-  await expect(vnbot.locator("[data-vnbot-avatar]")).toHaveCount(5);
+  await expect(vnbot.locator("[data-vnbot-avatar]")).toHaveCount(8);
   await captureScreenshot(page, testInfo, "bot-style-vnbot");
 });
