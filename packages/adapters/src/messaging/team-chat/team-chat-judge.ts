@@ -11,7 +11,7 @@ import {
 import { approvedModelCreditMaterial } from "../../model-credits/routing.js";
 import { hostedModelCreditObserver } from "../../models/credits/model-credit-observer.js";
 import {
-  loadAdminDeploymentModelKey,
+  loadAdminDeploymentConnection,
   matchingAdminDeploymentModel,
 } from "../../models/deployment-model.js";
 import { readModelCredential } from "../../models/model-credential-read.js";
@@ -341,10 +341,14 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
         !pinned &&
         !mainModel &&
         matchingAdminDeploymentModel(settings, provider, modelId);
+      const connection =
+        admin && !material
+          ? await loadAdminDeploymentConnection(this.deps.secrets, admin.cipher)
+          : undefined;
       const apiKey =
         material?.apiKey ??
-        (admin
-          ? await loadAdminDeploymentModelKey(this.deps.secrets, admin.cipher)
+        (connection
+          ? connection.apiKey
           : provider === this.deps.deploymentProvider
             ? this.deps.deploymentModelKey
             : undefined);
@@ -356,6 +360,12 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
           provider,
           id: modelId,
           ...material,
+          ...(connection?.baseUrl
+            ? {
+                baseUrl: connection.baseUrl,
+                allowPrivateEndpoint: this.deps.allowPrivateEndpoint === true,
+              }
+            : {}),
           ...(apiKey ? { apiKey } : {}),
           callObserver,
           billing: modelBilling({ credits: Boolean(callObserver || material) }),

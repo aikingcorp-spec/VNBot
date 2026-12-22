@@ -14,11 +14,8 @@ import {
 import { Pencil, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { useRef, useState } from "react";
-import {
-  DARWIN_WINDOW_CONTROLS_WIDTH_PX,
-  desktopBridge,
-  windowChromeKind,
-} from "../../lib/platform/desktop";
+import { pageHeader } from "../../lib/pages/page-header";
+import { DARWIN_WINDOW_CONTROLS_WIDTH_PX } from "../../lib/platform/desktop";
 import { DownloadPdfButton } from "./DownloadPdfButton";
 import { PageDrawing, usePageDrawing } from "./PageDrawing";
 
@@ -78,11 +75,10 @@ export function PageView({
   const drawing = usePageDrawing(document, notice === null, routineVersion);
   // In the macOS app the window controls sit in the top-left corner over a full-window page, so
   // its top row starts below them, as the main window's rows do.
-  const macChrome = !compact && windowChromeKind(desktopBridge()) === "darwin";
+  const { macChrome, height, topOffsetClass } = pageHeader(compact);
   // The browser close control sits 11px in. On macOS that inset starts after the traffic-light
   // strip. The sum is a style because Tailwind only emits `left-[…]` from a complete literal.
   const closeLeadingInsetPx = 11;
-  const topOffsetClass = compact ? "top-[6px]" : macChrome ? "top-[42px]" : "top-2";
   const closeButtonClass = cn(
     "app-no-drag absolute z-10 print:hidden",
     topOffsetClass,
@@ -145,7 +141,17 @@ export function PageView({
                 clicks: Electron honors them through anything drawn on top. */}
             <div
               aria-hidden="true"
-              className={`app-drag absolute inset-x-0 top-0 print:hidden ${compact ? "h-[50px]" : macChrome ? "h-[78px]" : "h-12"}`}
+              className="app-drag pointer-events-none absolute inset-x-0 top-0 z-10 print:hidden"
+              style={{ height }}
+            />
+            {/* Extend the fade through the page’s top padding, as in chat. */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                "header-fade pointer-events-none absolute inset-x-0 top-0 z-[5] [--fade-surface:var(--card)] print:hidden",
+                compact && "min-[900px]:[--fade-surface:var(--background)]",
+              )}
+              style={{ height: height + 32 }}
             />
             {/* Keyboard opening focuses Close. A focus-triggered tooltip would consume the
                 first Escape before the dialog could dismiss. Keep the hover hint native. */}
@@ -198,7 +204,8 @@ export function PageView({
             {/* After the controls, so Tab reaches Close, Download PDF and Share before the page's stops. */}
             <section
               aria-label={title || undefined}
-              className={`absolute inset-x-0 bottom-0 print:static ${compact ? "top-[50px]" : macChrome ? "top-[78px]" : "top-12"}`}
+              className="absolute inset-0 print:static"
+              style={notice === null ? undefined : { top: height }}
             >
               {notice ?? (
                 <PageDrawing
