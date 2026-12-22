@@ -1,0 +1,30 @@
+name: public wording
+
+# CI checks the wording when code changes. An edited title or description starts only this, so a
+# late rename still shows red without running every suite again.
+on:
+  pull_request:
+    types: [edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: public-wording-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  wording:
+    name: Public wording
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/public-text.mjs "$GITHUB_REPOSITORY" "$PR_NUMBER"
