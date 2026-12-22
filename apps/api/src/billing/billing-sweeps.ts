@@ -1,0 +1,31 @@
+import type { PrismaClient } from "@rakazo/db";
+import { expireTrialLimitData, reportDailyTrialStarts, scrubLegacyTrialGrants } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
+import { sendReferralEmails } from "../email/referral-email.js";
+import { startPeriodicSweep } from "../http/periodic-sweep.js";
+
+/** Starts the recurring billing work this deployment offers. Returns how to stop it. */
+export function startBillingSweeps(
+  prisma: PrismaClient,
+  options: {
+    referralEmails?: Omit<Parameters<typeof sendReferralEmails>[0], "prisma">;
+    phoneTrials: boolean;
+  },
+) {
+  const { referralEmails, phoneTrials } = options;
+  const stops = [
+    referralEmails &&
+      startPeriodicSweep(sendReferralEmails({ prisma, ...referralEmails }), referralEmails.onError),
+    phoneTrials &&
+      startPeriodicSweep(
+        async () => {
+          await expireTrialLimitData(prisma);
+          await scrubLegacyTrialGrants(prisma);
+          await reportDailyTrialStarts(prisma);
+        },
+        (error) => getLogger().error("trial limit data maintenance failed", error),
+        60_000,
+      ),
+  ];
+  return () => Promise.all(stops.map((stop) => stop && stop()));
+}
