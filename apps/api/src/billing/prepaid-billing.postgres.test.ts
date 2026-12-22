@@ -1659,6 +1659,136 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     }
   });
 
+  describe("accounting mail after something went wrong", () => {
+    const old = "old-accounting@example.test";
+    const current = "accounting@example.test";
+    const details = {
+      buyerName: "Synthetic Late Buyer",
+      companyName: "",
+      taxId: "000000000000",
+      address: "First Synthetic Address",
+      phone: "0900000000",
+      email: "late-notice@example.test",
+    };
+    const pending = async (key: string) => {
+      const [row] = await prisma.$queryRaw<{ firstDeliveryAt: Date | null; body: string | null }[]>`
+        SELECT "firstDeliveryAt", body FROM billing_accounting_notices WHERE key = ${key}`;
+      return row!;
+    };
+
+    /** A paid order whose notice is queued but not sent, with mail and notices of its own. */
+    async function paidOrder(name: string) {
+      await migrateJobQueue(process.env.DATABASE_URL!);
+      const jobs = new GraphileJobPublisher(db.pool);
+      const email = new EmailEmulator();
+      const notices = createAccountingNotices({ prisma, jobs, email }, current)!;
+      const { actor } = await createTenant(name);
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      await service.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await sendWebhook(order.code, order.amount);
+      const queue = (made = notices) =>
+        prisma.$transaction((tx) => made.queue(tx, order.id)) as Promise<string>;
+      return { jobs, email, notices, actor, order, queue };
+    }
+
+    it("never sends old details after corrected ones", async () => {
+      const t = await paidOrder("vat-order");
+      const first = await t.queue();
+      const release = deferred<void>();
+      const started = deferred<void>();
+      vi.spyOn(t.email, "send").mockImplementationOnce(async (message, key) => {
+        started.resolve();
+        await release.promise;
+        await EmailEmulator.prototype.send.call(t.email, message, key);
+      });
+      const slow = t.notices.deliver({ key: first });
+      await started.promise;
+      await service.requestCompanyInvoice(t.actor, {
+        orderId: t.order.id,
+        details: { ...details, address: "Corrected Synthetic Address" },
+      });
+      const second = await t.queue();
+      await expect(t.notices.deliver({ key: second })).rejects.toMatchObject({ held: true });
+      release.resolve();
+      await slow;
+      await t.notices.deliver({ key: second });
+      expect(t.email.sent.map(({ text }) => text.includes("Corrected Synthetic Address"))).toEqual([
+        false,
+        true,
+      ]);
+      expect(t.email.sent[1]?.text).toContain("Lần cập nhật: 1");
+      await t.jobs.close();
+    });
+
+    it("drops an unsent notice once a newer one says more", async () => {
+      const t = await paidOrder("vat-replaced");
+      const first = await t.queue();
+      await service.requestCompanyInvoice(t.actor, {
+        orderId: t.order.id,
+        details: { ...details, address: "Corrected Synthetic Address" },
+      });
+      const second = await t.queue();
+      await t.notices.deliver({ key: second });
+      await t.notices.deliver({ key: first });
+      expect(t.email.sent).toHaveLength(1);
+      expect(await pending(first)).toMatchObject({ body: null });
+      await t.jobs.close();
+    });
+
+    it("sends what waited for an old accounting address to the new one", async () => {
+      const t = await paidOrder("vat-address");
+      const before = createAccountingNotices({ prisma, jobs: t.jobs, email: t.email }, old)!;
+      const key = await t.queue(before);
+      await t.notices.deliver({ key });
+      expect(t.email.sent.map(({ to }) => to)).toEqual([current]);
+      await t.jobs.close();
+    });
+
+    it("sends after a long outage, and names a possible repeat only when there may be one", async () => {
+      const t = await paidOrder("vat-outage");
+      const key = await t.queue();
+      const send = vi.spyOn(t.email, "send");
+      send.mockRejectedValueOnce(Object.assign(new Error("refused"), { code: "EAUTH" }));
+      await expect(t.notices.deliver({ key })).rejects.toThrow("Accounting email delivery failed");
+      expect(await pending(key)).toMatchObject({ firstDeliveryAt: null });
+      send.mockRejectedValueOnce(new Error("connection lost"));
+      await expect(t.notices.deliver({ key })).rejects.toThrow("Accounting email delivery failed");
+      await prisma.$executeRaw`
+        UPDATE billing_accounting_notices
+        SET "firstDeliveryAt" = CURRENT_TIMESTAMP - interval '2 days' WHERE key = ${key}`;
+      await t.notices.deliver({ key });
+      expect(t.email.sent).toHaveLength(1);
+      expect(t.email.sent[0]?.text).toContain("Có thể trùng với email trước.");
+      await t.jobs.close();
+    });
+
+    it("writes the daily lists a stopped worker missed, once each", async () => {
+      const t = await paidOrder("vat-days");
+      const at = (date: string) => new Date(`${date}Z`);
+      const listed = async () =>
+        (
+          await prisma.$queryRaw<{ key: string }[]>`
+            SELECT key FROM billing_accounting_notices
+            WHERE key LIKE 'billing-accounting:daily:2098-%' ORDER BY key`
+        ).map(({ key }) => key.slice(-5));
+      try {
+        await t.notices.summary(at("2098-05-01T02:00:00"));
+        // Down from before 08:00 on the 2nd until 00:01 Vietnam time on the 4th.
+        await t.notices.summary(at("2098-05-03T17:01:00"));
+        expect(await listed()).toEqual(["05-01", "05-02", "05-03"]);
+        await t.notices.summary(at("2098-05-04T01:00:00"));
+        await t.notices.summary(at("2098-05-04T09:00:00"));
+        expect(await listed()).toEqual(["05-01", "05-02", "05-03", "05-04"]);
+        await t.notices.summary(at("2098-06-20T09:00:00"));
+        expect((await listed()).slice(4)).toHaveLength(7);
+      } finally {
+        await prisma.$executeRaw`
+          DELETE FROM billing_accounting_notices WHERE key LIKE 'billing-accounting:daily:2098-%'`;
+        await t.jobs.close();
+      }
+    });
+  });
+
   it("durably sends payment, edit and daily notices without duplicate mail or personal data in logs", async () => {
     await migrateJobQueue(process.env.DATABASE_URL!);
     const jobs = new GraphileJobPublisher(db.pool);
