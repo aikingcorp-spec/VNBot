@@ -153,12 +153,13 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "ask_user",
     description:
-      "Ask the user one short multiple-choice question with tappable options; they can still type their own. Put context in `detail`. Never use this to preview or confirm an email, message, or other tool call — call that tool directly so its review card handles approval.",
+      "Ask one short multiple-choice question. Users can also type. Put context in detail, setting detail_markdown only for formatted prose. Never preview or confirm emails, messages or other tool calls here. Call the tool for approval.",
     inputSchema: {
       type: "object",
       properties: {
         question: { type: "string", maxLength: 240 },
         detail: { type: "string", maxLength: 4_000 },
+        detail_markdown: { type: "boolean" },
         options: {
           type: "array",
           items: { type: "string", minLength: 1, maxLength: 80 },
@@ -269,7 +270,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "show_products",
     description:
-      "Show product cards when the answer is a set of products to compare or buy. Use real product photos (images, best first) and links (href) from what you found, linking the exact variant you mean. Each product needs at least one photo. Never invent prices. Set inStock: false for sold-out items. For an item already ordered, add the order's page as orderHref. The cards show only these details, so say why you picked each one in your reply.",
+      "Show product or hotel cards. Only show listings you found. Copy href from exact web search results and prices and photos (images, best first) from the listing. Use [] for missing photos and omit unknown prices. For hotels set isHotel: true, price to the nightly rate and variant to known dates and guests. Set inStock: false for sold-out items. For an item already ordered, supply its orderHref so it cannot be offered again. Only order links from web search are clickable. The cards show only these details, so say why you picked each one in your reply.",
     inputSchema: z.toJSONSchema(ProductsInputSchema, { io: "input" }),
   },
   {

@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { useRunElapsed } from "@rakazo/chat-ui/hooks";
 import type { ThreadMessage } from "@rakazo/contracts";
 import type { GroupAvatarMember } from "@rakazo/ui-web";
 import { GroupAvatar } from "@rakazo/ui-web";
@@ -18,23 +19,37 @@ export function PointWorking({
   activity,
   retrying,
   messages,
+  label: stepLabel,
+  startedAt,
 }: {
   bots: GroupAvatarMember[];
   activity: string | undefined;
   retrying?: boolean;
   messages: readonly Pick<ThreadMessage, "id" | "blocks">[];
+  label: string;
+  startedAt?: string | null;
 }) {
   const { t } = useLingui();
+  const elapsed = useRunElapsed(startedAt);
   const worked = messages.some(
     (message) =>
       message.id.startsWith("progress:") && message.blocks.some((block) => block.kind === "steps"),
   );
   if (!activity && !worked)
     return (
-      <div role="status" data-testid="point-working" className="flex min-h-10 items-center px-1">
+      <div
+        role="status"
+        data-testid="point-working"
+        className="flex min-h-10 items-center gap-3 px-1"
+      >
         <span role="img" aria-label={t`Thinking…`} className="point-bounce shrink-0">
           <GroupAvatar members={bots} size={24} />
         </span>
+        {elapsed && (
+          <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+            {elapsed}
+          </span>
+        )}
       </div>
     );
   const phrase = activity ? pointPhrase(activity) : "done";
@@ -46,7 +61,9 @@ export function PointWorking({
         ? t`Working on your computer`
         : phrase === "reading"
           ? t`Doing some reading`
-          : t`Putting it together`;
+          : worked
+            ? stepLabel
+            : t`Putting it together`;
   return (
     <div
       role="status"
@@ -61,6 +78,11 @@ export function PointWorking({
       <span key={label} dir="auto" className="point-shimmer min-w-0 truncate text-body-lg">
         {label}
       </span>
+      {elapsed && (
+        <span aria-hidden="true" className="shrink-0 text-muted-foreground tabular-nums">
+          {elapsed}
+        </span>
+      )}
     </div>
   );
 }

@@ -71,6 +71,8 @@ function dispatchContext(tainted: boolean) {
     trust: {
       loadAutoReviewPreference: async () => ({ enabled: true, skipApprovals: false }),
       receivedOutsideMessage: async () => false,
+      searchResultUrls: new Set<string>(),
+      productListingUrls: new Set<string>(),
     },
     tools: {
       offered: [],
@@ -154,6 +156,20 @@ describe("dispatchTool audit outcomes", () => {
     const query = "weather in Montreal";
     await applyTool(ctx as never, "web_search", { query }, "call-1");
     expect(search).toHaveBeenCalledWith(expect.objectContaining({ query }), ctx.context);
+  });
+
+  it("records only public HTTPS listing links from web search for product cards", async () => {
+    const listing = "https://shop.example.test/item";
+    const search = vi.fn(async () =>
+      [listing, "http://shop.example.test/item", "https://localhost/item"].map((url) => ({
+        url,
+        title: "Listing",
+        snippet: "",
+      })),
+    );
+    const ctx = { ...dispatchContext(false), providers: { web: { search } } };
+    await applyTool(ctx as never, "web_search", { query: "items" }, "search-1");
+    expect([...ctx.trust.productListingUrls]).toEqual([listing]);
   });
 
   it("marks a replayed outside tool result before handing it to the model", async () => {

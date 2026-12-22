@@ -366,6 +366,8 @@ export interface RunTools {
 export type RunTrust = ReturnType<typeof createRunTrustLoaders> & {
   /** Exact URLs a web search returned; fetching one needs no approval. */
   searchResultUrls: Set<string>;
+  /** Public listing links from web search, excluding other approved outbound destinations. */
+  productListingUrls: Set<string>;
 };
 
 export interface RunProviders {

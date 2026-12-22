@@ -99,6 +99,7 @@ export const Transcript = memo(function Transcript({
   running,
   workingBots,
   workingRoutine,
+  workingStartedAt,
   userBubble,
   onCallBack,
   onLoadOlder,
@@ -908,9 +909,15 @@ export const Transcript = memo(function Transcript({
                 activity={activityLine}
                 retrying={retrying}
                 messages={messages}
+                label={workingLabel}
+                startedAt={workingStartedAt}
               />
             ) : (
-              <ActiveBotGlyph bots={workingBots} label={workingLabel} />
+              <ActiveBotGlyph
+                bots={workingBots}
+                label={workingLabel}
+                startedAt={workingStartedAt}
+              />
             )
           ) : null}
         </div>
