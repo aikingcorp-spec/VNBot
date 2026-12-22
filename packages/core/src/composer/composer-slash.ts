@@ -80,12 +80,12 @@ export function composerSlashQuery(
 /**
  * The rows the slash menu offers. Mid-message only skill names match, since descriptions would
  * match ordinary words, and actions stay at the start of the draft. `hidden` drops actions the
- * open chat does not support.
+ * open chat does not support, and an action with no label on this surface is left out too.
  */
 export function composerSlashOptions<S extends { id: string; name: string; description: string }>(
   query: ComposerMentionQuery,
   skills: readonly S[],
-  actionLabel: (action: (typeof SLASH_ACTIONS)[number]) => string,
+  actionLabel: (action: (typeof SLASH_ACTIONS)[number]) => string | undefined,
   selected: readonly S[] = [],
   hidden: readonly SlashActionId[] = [],
 ) {
@@ -102,11 +102,12 @@ export function composerSlashOptions<S extends { id: string; name: string; descr
       )
       .slice(0, 8),
     actions: atStart
-      ? SLASH_ACTIONS.filter(
-          (action) =>
-            !hidden.includes(action.id) &&
-            (!needle || matches(action.label) || matches(actionLabel(action))),
-        )
+      ? SLASH_ACTIONS.filter((action) => {
+          if (hidden.includes(action.id)) return false;
+          const label = actionLabel(action);
+          if (label === undefined) return false;
+          return !needle || matches(action.label) || matches(label);
+        })
       : [],
   };
 }

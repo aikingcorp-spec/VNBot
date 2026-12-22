@@ -36,6 +36,19 @@ describe("composerSlashOptions", () => {
     ]);
     expect(composerSlashOptions(btw, skills, label, [], ["side-chat"]).actions).toEqual([]);
   });
+
+  it("leaves out actions that have no label on the current surface", () => {
+    const withoutSideChat = (action: { id: string; label: string }) =>
+      action.id === "side-chat" ? undefined : action.label;
+    expect(
+      composerSlashOptions({ start: 0, end: 1, query: "" }, skills, withoutSideChat).actions.map(
+        (a) => a.id,
+      ),
+    ).toEqual(["chat-settings", "settings-general", "settings-usage"]);
+    expect(
+      composerSlashOptions({ start: 0, end: 4, query: "btw" }, skills, withoutSideChat).actions,
+    ).toEqual([]);
+  });
 });
 
 describe("sideChatQuestion", () => {
