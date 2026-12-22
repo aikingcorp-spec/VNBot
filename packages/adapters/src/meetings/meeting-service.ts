@@ -26,6 +26,7 @@ import {
   MEETING_DAILY_LIMIT,
 } from "./meeting-allowance.js";
 import type { MeetingConnections } from "./meeting-connections.js";
+import { isMeetingKeyInvalid } from "./meeting-connections.js";
 import { parseMeetingUrl } from "./meeting-link.js";
 import { meetingErrors, nextObservation } from "./meeting-observation.js";
 import {
@@ -41,12 +42,24 @@ const BACKUP_AFTER = WORK_TIMEOUT + 5_000;
 export const ATTENDANCE_DEADLINE = 8_000;
 export const MEETING_SESSION_DURATION = 2 * 60 * MINUTE + 5 * MINUTE;
 const TRANSCRIPT_DEADLINE = 15 * MINUTE;
+const SHUTDOWN_GRACE = 5 * MINUTE;
 
 type Work = BackgroundJobPayloads["meeting.work"];
 type JobAction = Work["action"];
 type Job = Extract<BackgroundJob, { name: "meeting.work" | "meeting.connection-work" }>;
 type SessionScope = { id: string; connectionId?: string | null; spaceId?: string };
 type Session = Awaited<ReturnType<PrismaClient["meetingSession"]["findUniqueOrThrow"]>>;
+
+const SESSION_ACTIONS = [
+  "join",
+  "leave",
+  "expire",
+  "reconcile",
+  "transcript",
+  "transcript-check",
+  "cleanup",
+  "shutdown",
+] as const satisfies readonly JobAction[];
 
 function workJob(scope: SessionScope, action: JobAction, availableAt = new Date()): Job {
   const { id: sessionId, connectionId, spaceId } = scope;
@@ -241,6 +254,12 @@ export class MeetingService {
           const scope = { id, connectionId, spaceId: actor.spaceId };
           await jobs.enqueueIn(tx, workJob(scope, "join", new Date(Date.now() + BACKUP_AFTER)));
           await jobs.enqueueIn(tx, workJob(scope, "expire", expiresAt));
+          if (connectionId) {
+            await jobs.enqueueIn(
+              tx,
+              workJob(scope, "shutdown", new Date(expiresAt.getTime() + SHUTDOWN_GRACE)),
+            );
+          }
           return scope;
         }),
     ).catch((error: unknown) => {
@@ -562,42 +581,101 @@ export class MeetingService {
             }
             return;
           }
-          const customer = row.connectionId
-            ? await this.deps.connections?.open(row.spaceId, row.connectionId, row.provider, signal)
-            : undefined;
-          const provider = row.connectionId ? customer?.provider : this.deps.provider;
-          if (!provider) return;
-          if (customer?.disconnecting || payload.action === "retire") {
-            await connections?.retire(row, provider, signal);
-            await this.notify(row.spaceId);
+          if (!row.connectionId) {
+            return this.workSession(row, this.provider(), payload.action, signal);
+          }
+          if (
+            row.closedAt &&
+            ["meeting_key_invalid", "meeting_shutdown_unconfirmed"].includes(row.error ?? "")
+          )
+            return;
+          const untilShutdown = row.expiresAt.getTime() + SHUTDOWN_GRACE - Date.now();
+          if (!row.closedAt && untilShutdown <= 0) {
+            await this.finishCustomerWork(row, "meeting_shutdown_unconfirmed");
             return;
           }
-          switch (payload.action) {
-            case "join":
-              return this.dispatch(row, provider, signal);
-            case "leave":
-            case "expire":
-              await this.remove(row, provider, signal);
-              break;
-            case "reconcile":
-              await this.reconcile(row, provider, signal);
-              break;
-            case "transcript":
-            case "transcript-check":
-              await this.importTranscript(
-                row,
-                provider,
-                signal,
-                payload.action === "transcript-check",
-              );
-              break;
-            case "cleanup":
-              await this.cleanupRecording(row, provider, signal);
-              break;
+          if (payload.action === "shutdown") {
+            if (!row.closedAt) throw new RetryJobLaterError(untilShutdown, { held: true });
+            return;
+          }
+          try {
+            const customer = await connections?.open(
+              row.spaceId,
+              row.connectionId,
+              row.provider,
+              signal,
+            );
+            if (!customer) return;
+            if (customer.disconnecting || payload.action === "retire") {
+              await connections?.retire(row, customer.provider, signal);
+              await this.deps.jobs.cancel(workKey(row.id, "shutdown"));
+              await this.notify(row.spaceId);
+              return;
+            }
+            return await this.workSession(row, customer.provider, payload.action, signal);
+          } catch (error) {
+            if (!isMeetingKeyInvalid(error)) throw error;
+            await this.finishCustomerWork(row, "meeting_key_invalid");
           }
         },
       ),
     );
+  }
+
+  private async workSession(
+    row: Session,
+    provider: MeetingProvider,
+    action: JobAction,
+    signal: AbortSignal,
+  ) {
+    switch (action) {
+      case "join":
+        return this.dispatch(row, provider, signal);
+      case "leave":
+      case "expire":
+        await this.remove(row, provider, signal);
+        break;
+      case "reconcile":
+        await this.reconcile(row, provider, signal);
+        break;
+      case "transcript":
+      case "transcript-check":
+        await this.importTranscript(row, provider, signal, action === "transcript-check");
+        break;
+      case "cleanup":
+        await this.cleanupRecording(row, provider, signal);
+        break;
+    }
+  }
+
+  private async finishCustomerWork(
+    row: Session,
+    error: "meeting_key_invalid" | "meeting_shutdown_unconfirmed",
+  ) {
+    const { prisma, jobs } = this.deps;
+    const changed = await prisma.$transaction(async (tx) => {
+      // The current action may have moved the row to leaving, processing or ready.
+      // The per-session lease still owns the work and the latest state.
+      const current = await tx.meetingSession.findFirst({
+        where: { id: row.id, spaceId: row.spaceId, connectionId: row.connectionId },
+        select: { status: true, closedAt: true },
+      });
+      if (!current) return false;
+      const { count } = await tx.meetingSession.updateMany({
+        where: { id: row.id, spaceId: row.spaceId, connectionId: row.connectionId },
+        data: {
+          status: current.status === "ready" ? "ready" : "failed",
+          closedAt: current.closedAt ?? new Date(),
+          activeKey: null,
+          meetingUrl: null,
+          ...(error === "meeting_key_invalid" && { recordingId: null }),
+          error,
+        },
+      });
+      for (const action of SESSION_ACTIONS) await jobs.cancelIn(tx, workKey(row.id, action));
+      return count > 0;
+    });
+    if (changed) await this.notify(row.spaceId);
   }
 
   private async dispatch(row: Session, provider: MeetingProvider, signal: AbortSignal) {
@@ -650,7 +728,12 @@ export class MeetingService {
         await jobs.cancel(workKey(row.id, "expire"));
       }
     } catch (error) {
-      if (!(error instanceof MeetingJoinRejected)) throw error;
+      if (
+        !(error instanceof MeetingJoinRejected) ||
+        (row.connectionId && isMeetingKeyInvalid(error))
+      ) {
+        throw error;
+      }
       if (error.retryAfterMs === undefined) {
         await this.finish(row, "failed", error.reason ?? meetingErrors.join);
       } else {
@@ -780,6 +863,7 @@ export class MeetingService {
           .then((ready) => ({ id: row.transcriptId!, ready }))
       : provider.requestTranscript(row.recordingId, signal)
     ).catch(async (error: unknown) => {
+      if (row.connectionId && isMeetingKeyInvalid(error)) throw error;
       if (
         !(error instanceof ClientError) ||
         !["meeting_credit_exhausted", "meeting_key_invalid"].includes(error.code)
@@ -822,16 +906,14 @@ export class MeetingService {
     // A transcript without attendees beats none, so a failed or slow attendee read only leaves
     // them out; only the import's own signal fails the import.
     const attendance = provider.describe().capabilities.attendees
-      ? await bestEffort(
-          "read meeting attendees",
-          provider.downloadAttendees?.(
-            row.recordingId,
-            deadlineSignal(ATTENDANCE_DEADLINE, signal),
-            {
-              selfName: bot ? meetingBotName(bot.name) : undefined,
-            },
-          ),
-        )
+      ? await provider
+          .downloadAttendees?.(row.recordingId, deadlineSignal(ATTENDANCE_DEADLINE, signal), {
+            selfName: bot ? meetingBotName(bot.name) : undefined,
+          })
+          .catch((error: unknown) => {
+            if (row.connectionId && isMeetingKeyInvalid(error)) throw error;
+            return bestEffort("read meeting attendees", Promise.reject(error));
+          })
       : undefined;
     signal.throwIfAborted();
     const artifactAdded = await prisma.$transaction(async (tx) => {
@@ -897,6 +979,8 @@ export class MeetingService {
           });
         }
         if (row.connectionId) {
+          if (!row.closedAt && next.data?.closedAt)
+            await jobs.cancelIn(tx, workKey(id, "shutdown"));
           const state = next.data?.status ?? row.status;
           if (
             !event.recordingId &&
@@ -939,6 +1023,7 @@ export class MeetingService {
       where: { id: row.id, status: row.status, closedAt: row.closedAt },
       data: { status, error, closedAt: new Date(), activeKey: null, meetingUrl: null },
     });
+    if (row.connectionId) await this.deps.jobs.cancel(workKey(row.id, "shutdown"));
     await this.notify(row.spaceId);
   }
 

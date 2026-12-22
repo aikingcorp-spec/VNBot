@@ -23,7 +23,8 @@ type MeetingWork = {
     | "transcript-check"
     | "cleanup"
     | "disconnect"
-    | "retire";
+    | "retire"
+    | "shutdown";
   connectionId?: string;
   spaceId?: string;
   detached?: { provider: string; scheduled?: boolean; externalId?: string; recordingId?: string };
@@ -305,6 +306,7 @@ const meetingWorkPayload = z.object({
     "cleanup",
     "disconnect",
     "retire",
+    "shutdown",
   ]),
   connectionId: z.string().min(1).optional(),
   spaceId: z.string().min(1).optional(),

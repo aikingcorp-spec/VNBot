@@ -210,6 +210,7 @@ export class RecallMeetingProvider implements MeetingProvider {
     if (options?.scheduled) {
       const removed = await this.call(`bot/${id.parse(externalId)}/`, signal, "DELETE");
       cancelResponseBody(removed);
+      this.checkCustomerCommand(removed);
       checkReservationRetry(removed);
       if (removed.ok || removed.status === 404)
         return { externalId, occurredAt: new Date(), status: "ended" as const };
@@ -219,6 +220,7 @@ export class RecallMeetingProvider implements MeetingProvider {
     }
     const response = await this.call(`bot/${id.parse(externalId)}/leave_call/`, signal, "POST");
     if (response.status !== 400) cancelResponseBody(response);
+    this.checkCustomerCommand(response);
     if (options?.scheduled) checkReservationRetry(response);
     if (response.ok) return undefined;
     const refusal =
@@ -351,6 +353,7 @@ export class RecallMeetingProvider implements MeetingProvider {
   async deleteRecording(recordingId: string, signal: AbortSignal) {
     const response = await this.call(`recording/${id.parse(recordingId)}/`, signal, "DELETE");
     cancelResponseBody(response);
+    this.checkCustomerCommand(response);
     if (!response.ok && response.status !== 404) {
       throw new Error(`Meeting provider could not remove recording (HTTP ${response.status})`);
     }
@@ -449,6 +452,16 @@ export class RecallMeetingProvider implements MeetingProvider {
     return this.read(response, schema, signal, MAX_DOWNLOAD_BYTES);
   }
 
+  private checkCustomerCommand(response: Response) {
+    if (this.config.verification) return;
+    if (response.status === 401) {
+      throw new ClientError("BAD_REQUEST", "Check your API key.", "meeting_key_invalid");
+    }
+    if (response.status === 429) {
+      throw new RetryJobLaterError(parseRetryAfter(response.headers.get("retry-after")) ?? 30_000);
+    }
+  }
+
   private async read<T>(
     response: Response,
     schema: z.ZodType<T>,
@@ -464,14 +477,7 @@ export class RecallMeetingProvider implements MeetingProvider {
           "meeting_credit_exhausted",
         );
       }
-      if (!this.config.verification && response.status === 401) {
-        throw new ClientError("BAD_REQUEST", "Check your API key.", "meeting_key_invalid");
-      }
-      if (!this.config.verification && response.status === 429) {
-        throw new RetryJobLaterError(
-          parseRetryAfter(response.headers.get("retry-after")) ?? 30_000,
-        );
-      }
+      this.checkCustomerCommand(response);
       throw new Error(`Meeting provider returned HTTP ${response.status}`);
     }
     const parsed = schema.safeParse(

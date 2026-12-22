@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { MeetingConnectionProvider, MeetingProvider } from "@rakazo/adapter-kit";
-import { RetryJobLaterError } from "@rakazo/adapter-kit";
+import { MeetingJoinRejected, RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import { hasLeftMeeting } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
@@ -19,6 +19,13 @@ const summary = {
 type Session = Awaited<ReturnType<PrismaClient["meetingSession"]["findUniqueOrThrow"]>>;
 const RETIRE_CHECK_MS = 30_000;
 const RECORDING_GRACE_MS = 15 * 60_000;
+
+export function isMeetingKeyInvalid(error: unknown) {
+  return (
+    (error instanceof ClientError && error.code === "meeting_key_invalid") ||
+    (error instanceof MeetingJoinRejected && error.reason === "meeting_key_invalid")
+  );
+}
 
 export class MeetingConnections {
   private readonly vault: EncryptedSecretStore;

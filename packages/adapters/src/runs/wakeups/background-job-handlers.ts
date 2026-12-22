@@ -110,7 +110,7 @@ function asOwner<Key, P extends Key>(
 const OWNER = { spaceId: true, userId: true } as const;
 const CONTROL_EXPIRE_RETRY_MS = 30_000;
 const PAUSED_SPACE_RECHECK_MS = 10 * 60_000;
-const MEETING_EXITS = new Set(["leave", "expire", "cleanup", "disconnect", "retire"]);
+const MEETING_EXITS = new Set(["leave", "expire", "cleanup", "disconnect", "retire", "shutdown"]);
 /**
  * How long to wait before asking again whether the memory provider stored a turn: 5 s, doubling
  * up to 10 min. 150 checks wait about 24 h in all, long enough for a backed-up provider.
