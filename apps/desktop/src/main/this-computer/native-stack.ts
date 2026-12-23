@@ -479,6 +479,18 @@ export async function validateNativeBundle(
  */
 const FIRST_START_TIMEOUT_MS = 5 * 60_000;
 
+/** The migrate command's exit code when the disk has no room for its copy of the data. */
+const UPDATE_NEEDS_DISK_SPACE_EXIT_CODE = 28;
+
+export function updateFailure(error: unknown) {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return cause instanceof Error && Reflect.get(cause, "code") === UPDATE_NEEDS_DISK_SPACE_EXIT_CODE
+    ? Object.assign(new Error(UPDATE_NEEDS_DISK_SPACE), { code: "ENOSPC" })
+    : error;
+}
+
+const UPDATE_NEEDS_DISK_SPACE = "Not enough disk space to update.";
+
 function safeMessage(error: unknown, stage: BootStage) {
   const message = error instanceof Error ? error.message : "";
   // Only known messages and stage labels can reach the setup window.
@@ -497,6 +509,8 @@ function safeMessage(error: unknown, stage: BootStage) {
     case "Native Node target mismatch.":
     case "Native bundle must provide PostgreSQL 18.":
       return t("Reinstall VNBot using the installer for this computer.");
+    case UPDATE_NEEDS_DISK_SPACE:
+      return t("Free up disk space to install updates.");
     default:
       return t(BOOT_STAGES[stage]);
   }
@@ -954,7 +968,9 @@ export class NativeStackController {
           migrationEnv,
           readySignal,
           { timeoutMs: MIGRATE_TIMEOUT_MS, logFile: path.join(logsDir, "migrate.log") },
-        );
+        ).catch((error: unknown) => {
+          throw updateFailure(error);
+        });
         openDockerDesktop = output.split(/\r?\n/).includes("desktop-computer-host=docker");
       },
       api: {

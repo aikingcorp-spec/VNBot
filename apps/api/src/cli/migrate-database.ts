@@ -15,8 +15,12 @@ import {
   RUNTIME_ROLE,
   runAsSystem,
   SINGLE_DATABASE_URL_WARNING,
+  UpdateNeedsDiskSpaceError,
   withUpdateCopy,
 } from "@rakazo/db";
+
+/** ENOSPC. The desktop app reads it to ask for free space instead of showing a general failure. */
+const UPDATE_NEEDS_DISK_SPACE_EXIT_CODE = 28;
 
 loadRootEnv();
 await unwrapEnvFromKeyManager();
@@ -46,7 +50,11 @@ if (process.argv.includes("--keep-update-copy"))
       migrationsDir: path.join(dbPackageDir, "prisma", "migrations"),
     },
     deploy,
-  );
+  ).catch((error: unknown) => {
+    if (!(error instanceof UpdateNeedsDiskSpaceError)) throw error;
+    process.stderr.write(`${error.message}\n`);
+    process.exit(UPDATE_NEEDS_DISK_SPACE_EXIT_CODE);
+  });
 else await deploy();
 await migrateJobQueue(urls.migrationUrl);
 

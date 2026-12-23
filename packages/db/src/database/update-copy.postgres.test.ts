@@ -99,6 +99,13 @@ dbTests("updating beside a copy of the data", () => {
     expect(await copies()).toBe(0);
   });
 
+  it("recovers once when two runs start together", async () => {
+    await stopPartway();
+    await Promise.all([update(), update()]);
+    expect(await sql("SELECT * FROM orders ORDER BY id")).toEqual(updated);
+    expect(await copies()).toBe(0);
+  });
+
   it("continues when it stopped between dropping the data and putting the copy back", async () => {
     await stopPartway();
     await admin.query(`DROP DATABASE "${name}"`);

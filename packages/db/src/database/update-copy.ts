@@ -18,6 +18,15 @@ async function withClient<T>(url: string, use: (client: Client) => Promise<T>) {
   }
 }
 
+const DISK_FULL = "53100";
+
+/** The disk has no room for the copy. An update there would likely stop partway, with no way back. */
+export class UpdateNeedsDiskSpaceError extends Error {
+  constructor(options?: ErrorOptions) {
+    super("Not enough disk space to keep a copy of the data while updating.", options);
+  }
+}
+
 /**
  * Runs `apply` (the schema update) with a copy of the database kept beside it, for a server that
  * nobody administers. Prisma commits most migrations statement by statement and refuses to
@@ -74,13 +83,17 @@ export async function withUpdateCopy(
           );
         await rename(partial, copy);
       } catch (error) {
-        // A full disk must not stop the app from starting: update without the copy, as before.
         await drop(partial);
+        if (error instanceof Error && Reflect.get(error, "code") === DISK_FULL)
+          throw new UpdateNeedsDiskSpaceError({ cause: error });
+        // Nothing a person could fix, so refusing would lock them out: update without the copy.
         const reason = error instanceof Error ? error.message : "unknown error";
         process.stderr.write(`WARNING: updating without a copy of the data: ${reason}\n`);
       }
     }
 
+    // Held until this connection closes: two runs recovering at once could drop the restored data.
+    await admin.query("SELECT pg_advisory_lock(hashtext($1))", [copy]);
     await recover();
     await drop(partial);
     await drop(copy);

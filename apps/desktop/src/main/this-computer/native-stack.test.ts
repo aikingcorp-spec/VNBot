@@ -31,6 +31,7 @@ import {
   prepareCurrentNativeLayout,
   readNativeDeviceConfig,
   selectDesktopStack,
+  updateFailure,
 } from "./native-stack.js";
 import { Service, spawnProcess } from "./native-stack-processes.js";
 import { stackAddressVerifier } from "./stack-identity-request.js";
@@ -72,6 +73,14 @@ it("keeps repository credentials and database targets out of native children", (
       RAKAZO_LOAD_ROOT_ENV: "true",
     }),
   ).toEqual({ PATH: "/fake/bin", NODE_ENV: "production", RAKAZO_LOAD_ROOT_ENV: "false" });
+});
+
+it("tells a full disk apart from other update failures", () => {
+  const failed = (code: number) =>
+    new Error("Native command failed.", { cause: Object.assign(new Error("exit"), { code }) });
+  expect(updateFailure(failed(28))).toMatchObject({ code: "ENOSPC" });
+  const other = failed(1);
+  expect(updateFailure(other)).toBe(other);
 });
 
 it("uses native for packaged apps and leaves development on Docker without a bundle", () => {
