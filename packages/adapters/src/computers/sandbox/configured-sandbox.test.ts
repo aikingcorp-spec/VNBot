@@ -515,6 +515,19 @@ it("keeps the deployment's computers on its connection when the owner connects t
   expect(deployment.calls).toEqual(["listFiles"]);
   expect(mine.calls).toEqual([]);
 
+  await expect(
+    sandbox.provision(
+      {
+        botId: "home",
+        homePath: "/h",
+        providerRef: before.providerRef,
+        providerKind: "desktop",
+        resumeOnly: true,
+      },
+      ctx,
+    ),
+  ).rejects.toMatchObject({ name: "ComputerRecoveryRequiredError" });
+
   const after = await sandbox.provision(
     { botId: "home", homePath: "/h", providerRef: before.providerRef, providerKind: "desktop" },
     ctx,

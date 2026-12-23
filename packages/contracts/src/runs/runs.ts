@@ -22,6 +22,8 @@ export const COMPUTER_UNRESPONSIVE_ERROR = "The computer stopped responding. Try
 
 /** The computer did not start or could not be set up; a later start may work. */
 export const COMPUTER_START_FAILED_ERROR = "The computer did not start. Try again.";
+export const COMPUTER_PLAN_SIZE_UNAVAILABLE =
+  "Máy bot chưa khởi động được ở mức mà gói của bạn cho phép. Bạn thử lại nhé.";
 
 /** The computer's system can no longer run programs; only Recover rebuilds it. */
 export const COMPUTER_DAMAGED_ERROR =

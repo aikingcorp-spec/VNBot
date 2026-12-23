@@ -12,10 +12,13 @@ import {
   Input,
 } from "@rakazo/ui-web";
 import { Phone } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { formatCredits } from "../../lib/billing/credits";
+import { startTrialDeviceCheck } from "../../lib/billing/trial-device";
 import { useSave } from "../../lib/query/query";
-import type { RpcClient } from "../../lib/query/rpc";
-import { errorText } from "../../lib/query/user-error";
+import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { errorCode, errorText } from "../../lib/query/user-error";
+import { VNBOT_SUPPORT_URL } from "../../lib/vnbot-links";
 
 function retryAfterSeconds(error: Error | null) {
   const data = error && "data" in error && error.data;
@@ -27,8 +30,24 @@ function retryAfterSeconds(error: Error | null) {
     : 0;
 }
 
+function trialLimitReference(error: Error | null) {
+  if (errorCode(error) !== "TRIAL_START_LIMIT") return;
+  const data = error && "data" in error && error.data;
+  if (data && typeof data === "object" && "reference" in data && typeof data.reference === "string")
+    return data.reference;
+}
+
 type TrialTerms = { trialDays: number; cloudPricing?: BillingStatus["cloudPricing"] };
 export function PhoneTrialTerms({ trialDays, cloudPricing }: TrialTerms) {
+  const { i18n } = useLingui();
+  if (cloudPricing?.trialCredits !== undefined)
+    return (
+      <>
+        Dùng thử {trialDays} ngày với {formatCredits(cloudPricing.trialCredits, i18n.locale)}{" "}
+        credits cho máy bot và {cloudPricing.trialStorageGB} GB lưu trữ tệp. Xác minh số điện thoại
+        qua Zalo. Không cần thẻ.
+      </>
+    );
   if (cloudPricing)
     return (
       <>
@@ -50,17 +69,16 @@ export function PhoneTrialDialog({
   onOpenChange,
   trialDays,
   cloudPricing,
-  client,
   onGranted,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cloudPricing?: BillingStatus["cloudPricing"];
   trialDays: number;
-  client: RpcClient;
   onGranted: () => void;
 }) {
   const { t } = useLingui();
+  const client = useSpaceRpc();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -71,12 +89,23 @@ export function PhoneTrialDialog({
   const secondsLeft = resendAt !== null ? Math.max(0, Math.ceil((resendAt - now) / 1000)) : 0;
 
   const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const deviceCheck = useRef<ReturnType<typeof startTrialDeviceCheck>>(undefined);
+  const deviceEvent = useRef<string>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    const lifetime = new AbortController();
+    deviceCheck.current = startTrialDeviceCheck(client, { open: lifetime.signal });
+    return () => lifetime.abort();
+  }, [open, client]);
   function waitForRetry(error: Error) {
     const seconds = retryAfterSeconds(error);
     if (seconds > 0) setRetryAt(Date.now() + seconds * 1000);
   }
   const verifySave = useSave({
-    save: (input: { phone: string; code: string }) => client.billing.verifyTrialCode(input),
+    save: (input: { phone: string; code: string }, rpc) => {
+      const event = deviceEvent.current;
+      return rpc.billing.verifyTrialCode(event ? { ...input, deviceEvent: event } : input);
+    },
     onFailed: waitForRetry,
     onSaved: () => {
       onOpenChange(false);
@@ -85,9 +114,17 @@ export function PhoneTrialDialog({
   });
 
   const requestSave = useSave({
-    save: (targetPhone: string) => client.billing.requestTrialCode({ phone: targetPhone }),
+    save: async (targetPhone: string, rpc) => {
+      const event = await deviceCheck.current?.();
+      const input = { phone: targetPhone };
+      const result = await rpc.billing.requestTrialCode(
+        event ? { ...input, deviceEvent: event } : input,
+      );
+      return { result, event };
+    },
     onFailed: waitForRetry,
-    onSaved: (result) => {
+    onSaved: ({ result, event }) => {
+      deviceEvent.current = event;
       setResendAt(Date.now() + result.resendAfterSeconds * 1000);
       setStep("code");
       setCode("");
@@ -95,6 +132,7 @@ export function PhoneTrialDialog({
     },
   });
 
+  const reference = trialLimitReference(requestSave.error) ?? trialLimitReference(verifySave.error);
   const pending = requestSave.pending || verifySave.pending;
   const unavailable =
     isBillingUnavailable(requestSave.error) || isBillingUnavailable(verifySave.error);
@@ -123,7 +161,11 @@ export function PhoneTrialDialog({
             )}
           </DialogTitle>
           <DialogDescription>
-            {unavailable ? null : step === "phone" ? (
+            {reference ? (
+              <span role="alert">
+                {t`A free trial has already been used here. Support reference: ${reference}.`}
+              </span>
+            ) : unavailable ? null : step === "phone" ? (
               <PhoneTrialTerms trialDays={trialDays} cloudPricing={cloudPricing} />
             ) : (
               <Trans>Enter the 6-digit code sent to {phone.trim()}.</Trans>
@@ -131,7 +173,25 @@ export function PhoneTrialDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {unavailable ? null : step === "phone" ? (
+        {reference ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              render={<a href={VNBOT_SUPPORT_URL} target="_blank" rel="noreferrer" />}
+            >
+              {t`Contact support`}
+            </Button>
+            <Button
+              onClick={() => {
+                requestSave.reset();
+                verifySave.reset();
+                onOpenChange(false);
+              }}
+            >
+              {t`Choose a plan`}
+            </Button>
+          </div>
+        ) : unavailable ? null : step === "phone" ? (
           <form
             className="space-y-4"
             onSubmit={(event) => {

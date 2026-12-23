@@ -132,9 +132,8 @@ describe("SePay prepaid referrals", () => {
     });
 
     expect(referrals.enabled).toBe(true);
-    await expect(referrals.status("org-referrer", true)).resolves.toEqual({
-      url: "https://app.test/sign-up?ref=VN123456",
-      rewards: 0,
+    await expect(referrals.status("org-referrer", true, null)).resolves.toEqual({
+      referral: { url: "https://app.test/sign-up?ref=VN123456", rewards: 0 },
     });
   });
 

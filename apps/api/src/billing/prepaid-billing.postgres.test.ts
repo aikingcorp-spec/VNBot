@@ -1,31 +1,50 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { BackgroundJob } from "@rakazo/adapter-kit";
+import type { BackgroundJob, JobPublisher } from "@rakazo/adapter-kit";
+import { createAdapterContext } from "@rakazo/adapter-kit";
 import {
+  createAccountingNotices,
   createLifecycleEmailSender,
   createTransferReconciliationJob,
   EmailEmulator,
   emulatedZbsSender,
+  FakeSandboxProvider,
   GraphileJobPublisher,
+  LocalAgentHomeStore,
   migrateJobQueue,
+  provisionComputer,
   SepayBillingProvider,
 } from "@rakazo/adapters";
 import { emailEdition, planExpiryEmail } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
-import { BillingStatusSchema } from "@rakazo/contracts";
+import {
+  BillingStatusSchema,
+  PREPAID_COMPUTER_EXPIRED,
+  SANDBOX_HOURLY_COST_MICROS,
+} from "@rakazo/contracts";
+import type { TrialStartLimits } from "@rakazo/contracts/commerce";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  accountingInvoiceRetentionDays,
   applyPrepaidOrderPeriod,
   asSystem,
+  clearTrialLimitCase,
   createDb,
+  createThreadEvents,
+  exemptTrialStarts,
+  expireTrialLimitData,
   mediaAllowancePlan,
   planComputerSize,
+  pruneAccountingInvoiceDetails,
   sandboxAllowancePlan,
+  scrubLegacyTrialGrants,
   spaceHasModelAccess,
   speechAllowancePlan,
+  verifyPhoneAndGrantTrial,
   withSecurityRequest,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -40,7 +59,10 @@ import { companyInvoiceIssued, companyInvoiceList } from "../cli/admin/company-i
 import { actSignedRemoteHost } from "../remote-registry-server.js";
 import { createBillingService } from "./billing.js";
 import { demoPioneer, simulateDemoOrder } from "./demo-launch.js";
+import { markInvoiceIssued, saveInvoiceDetails } from "./invoice-details.js";
 import { hasFoundingPlace, prepaidStorageLimits } from "./prepaid-pricing.js";
+import type { TrialBrowser } from "./trial-start.js";
+import { trialNetwork } from "./trial-start.js";
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -48,6 +70,8 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   const stamp = `${process.pid}-${Date.now()}`;
   const createdOrgIds: string[] = [];
   const createdUserIds: string[] = [];
+  const limitTestPhones: string[] = [];
+  const exemptedNetworkKeys: string[] = [];
   const sentCodes: { phoneNumber: string; code: string }[] = [];
   const scheduledEmails: Array<{ kind: string; userId: string; claimKey?: string }> = [];
   const realtimePublished: Array<{ channel: string; event: unknown }> = [];
@@ -119,7 +143,12 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     };
   }
 
-  async function sendWebhook(orderCode: string, amountMinor: number, eventId?: number) {
+  async function sendWebhook(
+    orderCode: string,
+    amountMinor: number,
+    eventId?: number,
+    billing = service,
+  ) {
     const synthetic = sepay.buildSyntheticPrepaidWebhook({
       orderCode,
       amountMinor,
@@ -129,7 +158,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     if (typeof parsed !== "object" || parsed === null || !("prepaidTransfer" in parsed)) {
       throw new Error("Expected prepaidTransfer from SePay webhook parser");
     }
-    return service.settlePrepaidTransfer(parsed.prepaidTransfer);
+    return billing.settlePrepaidTransfer(parsed.prepaidTransfer);
   }
 
   beforeAll(() => {
@@ -251,6 +280,8 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       where: {
         phoneNumber: {
           in: [
+            ...referralPhones,
+            ...limitTestPhones,
             "+84911122233",
             "+84950000020",
             "+84950000021",
@@ -264,8 +295,10 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         },
       },
     });
-    await prisma.phoneTrialGrant.deleteMany({
-      where: { phoneNumber: { in: ["+84911122233", "+84912345678", "+84987654321"] } },
+    await prisma.phoneTrialGrant.deleteMany({ where: { userId: { in: createdUserIds } } });
+    await prisma.trialLimitCase.deleteMany({ where: { userId: { in: createdUserIds } } });
+    await prisma.trialLimitExemption.deleteMany({
+      where: { subjectKey: { in: exemptedNetworkKeys } },
     });
     await db.prisma.$disconnect();
     await db.pool.end();
@@ -286,7 +319,17 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(reopened).toEqual({ ...first, refreshAfterMs: reopened.refreshAfterMs });
   });
 
-  async function withPricing(run: () => Promise<void>) {
+  async function withPricing(
+    run: () => Promise<void>,
+    referralComputer: {
+      referralComputerAllowanceCents?: number;
+      creditCents?: number;
+      referralLimit?: number;
+      startLimits?: Omit<TrialStartLimits, "device"> & {
+        device?: { mode: "off" | "observe" | "enforce"; limit?: number };
+      };
+    } = {},
+  ) {
     const dir = await mkdtemp(join(tmpdir(), "pricing-"));
     const path = join(dir, "config.json");
     await writeFile(
@@ -294,9 +337,11 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       JSON.stringify({
         benefits: [],
         prepaid: {
+          creditCents: referralComputer.creditCents,
           trial: {
             days: 30,
             referralDays: 15,
+            ...referralComputer,
             computerAllowanceCents: 34,
             computerHours: 20,
             storageGB: 10,
@@ -670,7 +715,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       );
     }));
 
-  it("enforces configured trial and paid allowances and grants one extension on signup", () =>
+  it("enforces configured trial and paid allowances", () =>
     withPricing(async () => {
       const storageLimits = prepaidStorageLimits();
       await prisma.deploymentSettings.upsert({
@@ -695,26 +740,6 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       expect(trial.trialDays).toBe(30);
       expect(Date.parse(trial.trialEndsAt!) - Date.now()).toBe(30 * 86400000);
       expect((await sandboxAllowancePlan(prisma, owner.organizationId))?.limitCents).toBe(34);
-      const code = new URL(trial.referral!.url).searchParams.get("ref")!;
-      const early = await createTenant("early");
-      await service.claimReferral(early.actor, code);
-      expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
-      vi.setSystemTime(new Date(Date.parse(trial.trialEndsAt!) + 1000));
-      const friend = await createTenant("friend");
-      const other = await createTenant("other");
-      await Promise.all([
-        service.claimReferral(friend.actor, code),
-        service.claimReferral(other.actor, code),
-      ]);
-      expect((await service.status(friend.actor)).trialDays).toBe(30);
-      const extended = await service.status(owner.actor);
-      expect(extended.access).toBe(true);
-      expect(Date.parse(extended.trialEndsAt!) - Date.now()).toBe(15 * 86400000);
-      expect(extended.referral?.rewards).toBe(1);
-      vi.setSystemTime(new Date(Date.parse(extended.trialEndsAt!) + 1000));
-      const late = await createTenant("another");
-      await service.claimReferral(late.actor, code);
-      expect((await service.status(owner.actor)).access).toBe(false);
       for (const [tier, cents] of [
         ["standard", 511],
         ["pro", 1021],
@@ -739,13 +764,460 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       }
     }));
 
+  const referralPhones = Array.from(
+    { length: 26 },
+    (_, i) => `+849100007${String(i).padStart(2, "0")}`,
+  );
+
+  async function verifyTrial(actor: Actor, phone: string) {
+    await service.requestTrialCode(actor, phone);
+    const code = sentCodes.findLast((sent) => sent.phoneNumber === phone)!.code;
+    return service.verifyTrialCode(actor, { phone, code });
+  }
+
+  async function seedInvite(organizationId: string) {
+    const code = `test-${organizationId}`;
+    const referral = await prisma.referralCode.upsert({
+      where: { organizationId },
+      create: { code, organizationId },
+      update: {},
+    });
+    return referral.code;
+  }
+
+  function expireTrial(trial: { trialEndsAt: string | null }) {
+    vi.setSystemTime(Date.parse(trial.trialEndsAt!) + 1000);
+  }
+
+  it("stacks verified invites from the trial end or now and counts only the first three", () =>
+    withPricing(
+      async () => {
+        const inviter = await createTenant("rounds");
+        const trial = await verifyTrial(inviter.actor, referralPhones[0]!);
+        const originalEnd = Date.parse(trial.trialEndsAt!);
+        expect(trial.prepaidTrialInvite).toMatchObject({
+          used: 0,
+          limit: 3,
+          extensionDays: 15,
+          extensionComputerPercent: 29,
+        });
+        const code = new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+
+        const first = await createTenant("rounds-first");
+        await service.claimReferral(first.actor, code);
+        expect(
+          await prisma.referral.findUnique({ where: { organizationId: first.organizationId } }),
+        ).toMatchObject({
+          outcome: null,
+        });
+        expect((await service.status(inviter.actor)).trialEndsAt).toBe(trial.trialEndsAt);
+        await verifyTrial(first.actor, referralPhones[1]!);
+        const once = await service.status(inviter.actor);
+        expect(Date.parse(once.trialEndsAt!)).toBe(originalEnd + 15 * 86_400_000);
+        expect(once.prepaidTrialInvite).toMatchObject({ used: 1, limit: 3 });
+
+        const reused = await createTenant("rounds-reused");
+        await service.claimReferral(reused.actor, code);
+        await expect(verifyTrial(reused.actor, referralPhones[1]!)).rejects.toMatchObject({
+          kind: "CONFLICT",
+        });
+        expect((await service.status(inviter.actor)).trialEndsAt).toBe(once.trialEndsAt);
+
+        const second = await createTenant("rounds-second");
+        await service.claimReferral(second.actor, code);
+        await verifyTrial(second.actor, referralPhones[2]!);
+        const twice = await service.status(inviter.actor);
+        expect(Date.parse(twice.trialEndsAt!)).toBe(originalEnd + 30 * 86_400_000);
+        expect((await sandboxAllowancePlan(prisma, inviter.organizationId))?.limitCents).toBe(54);
+        expireTrial(twice);
+        expect((await service.status(inviter.actor)).prepaidTrialInvite).toMatchObject({
+          url: trial.prepaidTrialInvite!.url,
+          used: 2,
+          limit: 3,
+        });
+
+        const friends = await Promise.all(["a", "b"].map((id) => createTenant(`rounds-${id}`)));
+        await Promise.all(friends.map(({ actor }) => service.claimReferral(actor, code)));
+        const friendTrials = await Promise.all(
+          friends.map(({ actor }, i) => verifyTrial(actor, referralPhones[3 + i]!)),
+        );
+        for (const friendTrial of friendTrials) expect(friendTrial.access).toBe(true);
+        expect(
+          await prisma.referral.count({
+            where: { referrerOrganizationId: inviter.organizationId, outcome: "trial_extension" },
+          }),
+        ).toBe(3);
+        expect(
+          await prisma.referral.count({
+            where: { referrerOrganizationId: inviter.organizationId, outcome: "declined" },
+          }),
+        ).toBe(1);
+        const capped = await service.status(inviter.actor);
+        expect(capped.access).toBe(true);
+        expect(Date.parse(capped.trialEndsAt!) - Date.now()).toBe(15 * 86_400_000);
+        expect(capped.prepaidTrialInvite).toMatchObject({ used: 3, limit: 3 });
+        expect(capped.prepaidTrialInvite?.url).toBeUndefined();
+        expect((await sandboxAllowancePlan(prisma, inviter.organizationId))?.limitCents).toBe(64);
+      },
+      { referralLimit: 3, referralComputerAllowanceCents: 10 },
+    ));
+
+  it("shows the invite bonus as exactly the configured credits", () =>
+    withPricing(
+      async () => {
+        const owner = await createTenant("referral-credits");
+        const trial = await verifyTrial(owner.actor, referralPhones[23]!);
+        // 34 cents is 200 credits and 8.5 cents is 50.
+        expect(trial.prepaidTrialInvite?.extensionCredits).toBe(50);
+        expect(trial.prepaidTrialInvite?.extensionComputerPercent).toBeUndefined();
+        const code = new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+        const friend = await createTenant("referral-credits-friend");
+        await service.claimReferral(friend.actor, code);
+        await verifyTrial(friend.actor, referralPhones[24]!);
+        const sandbox = Object.assign(new FakeSandboxProvider(), { billsWhileRunning: () => true });
+        const metered = createBillingService({
+          prisma,
+          provider: sepay,
+          sandbox,
+          webOrigin: "https://app.vnbot.test",
+        });
+        expect((await metered.status(owner.actor)).computerCredits).toEqual({
+          left: 250,
+          total: 250,
+        });
+      },
+      { referralComputerAllowanceCents: 8.5, creditCents: 0.17 },
+    ));
+
+  it("offers only extra trial time when the invite bonus is below one credit", () =>
+    withPricing(
+      async () => {
+        const owner = await createTenant("referral-fractional-credit");
+        const trial = await verifyTrial(owner.actor, referralPhones[25]!);
+        expect(trial.prepaidTrialInvite).toMatchObject({ extensionDays: 15 });
+        expect(trial.prepaidTrialInvite).not.toHaveProperty("extensionCredits");
+        expect(trial.prepaidTrialInvite).not.toHaveProperty("extensionComputerPercent");
+      },
+      { referralComputerAllowanceCents: 1, creditCents: 2 },
+    ));
+
+  it("defaults to one invite and adds only time with the old config", () =>
+    withPricing(async () => {
+      const owner = await createTenant("referral-default");
+      const trial = await verifyTrial(owner.actor, referralPhones[5]!);
+      expect(trial.prepaidTrialInvite).toMatchObject({ used: 0, limit: 1 });
+      expect(trial.prepaidTrialInvite?.extensionComputerPercent).toBeUndefined();
+      const code = new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+      const friend = await createTenant("referral-default-friend");
+      await service.claimReferral(friend.actor, code);
+      await verifyTrial(friend.actor, referralPhones[15]!);
+      const extended = await service.status(owner.actor);
+      expect(Date.parse(extended.trialEndsAt!) - Date.parse(trial.trialEndsAt!)).toBe(
+        15 * 86_400_000,
+      );
+      expect((await sandboxAllowancePlan(prisma, owner.organizationId))?.limitCents).toBe(34);
+      expireTrial(extended);
+      const extra = await createTenant("referral-default-extra");
+      await service.claimReferral(extra.actor, code);
+      expect((await verifyTrial(extra.actor, referralPhones[16]!)).access).toBe(true);
+      const expired = await service.status(owner.actor);
+      expect(expired.trialEndsAt).toBe(extended.trialEndsAt);
+      expect(expired.prepaidTrialInvite).toMatchObject({ used: 1, limit: 1 });
+      expect(expired.prepaidTrialInvite?.url).toBeUndefined();
+    }));
+
+  it("lets a computer that spent the original allowance start again after an extension", () =>
+    withPricing(
+      async () => {
+        const owner = await createTenant("referral-computer");
+        const trial = await verifyTrial(owner.actor, referralPhones[6]!);
+        const computer = await prisma.computer.create({
+          data: {
+            spaceId: owner.spaceId,
+            userId: owner.userId,
+            scopeKey: owner.spaceId,
+            homeKey: owner.spaceId,
+            kind: "fake",
+          },
+        });
+        const bot = await prisma.bot.create({
+          data: {
+            spaceId: owner.spaceId,
+            userId: owner.userId,
+            name: "Fixture",
+            color: "test",
+            computerId: computer.id,
+          },
+        });
+        await prisma.thread.create({
+          data: { spaceId: owner.spaceId, userId: owner.userId, botId: bot.id },
+        });
+        const startedAt = new Date();
+        await prisma.computerRun.create({
+          data: {
+            computerId: computer.id,
+            spaceId: owner.spaceId,
+            userId: owner.userId,
+            kind: "fake",
+            startedAt,
+            endedAt: new Date(+startedAt + (34 * 10_000 * 3_600_000) / SANDBOX_HOURLY_COST_MICROS),
+          },
+        });
+        const sandbox = Object.assign(new FakeSandboxProvider(), { billsWhileRunning: () => true });
+        const dir = await mkdtemp(join(tmpdir(), "referral-computer-"));
+        const jobs: JobPublisher = {
+          enqueue: vi.fn(),
+          enqueueIn: vi.fn(),
+          enqueueManyIn: vi.fn(),
+          cancel: vi.fn(),
+          cancelIn: vi.fn(),
+          close: vi.fn(),
+        };
+        const start = () =>
+          provisionComputer(
+            {
+              prisma,
+              sandbox,
+              home: new LocalAgentHomeStore(dir),
+              jobs,
+              events: createThreadEvents(prisma),
+              dataDir: dir,
+            },
+            computer.id,
+            createAdapterContext(owner.actor, bot.id, "referral-test"),
+          );
+        try {
+          expireTrial(trial);
+          await expect(start()).rejects.toThrow(PREPAID_COMPUTER_EXPIRED);
+          const code = await seedInvite(owner.organizationId);
+          const friend = await createTenant("referral-computer-friend");
+          await service.claimReferral(friend.actor, code);
+          await verifyTrial(friend.actor, referralPhones[7]!);
+          const plan = await sandboxAllowancePlan(prisma, owner.organizationId);
+          expect(plan).toMatchObject({ limitCents: 44, since: startedAt });
+          await expect(start()).resolves.toMatchObject({ kind: "fake" });
+        } finally {
+          await prisma.computerRun.deleteMany({ where: { computerId: computer.id } });
+          await rm(dir, { recursive: true, force: true });
+        }
+      },
+      { referralComputerAllowanceCents: 10 },
+    ));
+
+  it("counts a previous-release extension against the lifetime limit", () =>
+    withPricing(async () => {
+      const owner = await createTenant("legacy-referral");
+      const trial = await verifyTrial(owner.actor, referralPhones[8]!);
+      expireTrial(trial);
+      const legacyEnd = new Date(Date.now() + 86_400_000);
+      await prisma.billingAccount.update({
+        where: { organizationId: owner.organizationId },
+        data: {
+          trialExtendedAt: new Date(),
+          trialEndsAt: legacyEnd,
+          currentPeriodEndsAt: legacyEnd,
+        },
+      });
+      const legacy = await service.status(owner.actor);
+      expect(legacy.access).toBe(true);
+      expect(legacy.prepaidTrialInvite).toMatchObject({ used: 1, limit: 1 });
+      expect(legacy.prepaidTrialInvite?.url).toBeUndefined();
+      expireTrial(legacy);
+      const code = await seedInvite(owner.organizationId);
+      const friend = await createTenant("legacy-referral-friend");
+      await service.claimReferral(friend.actor, code);
+      expect((await verifyTrial(friend.actor, referralPhones[9]!)).access).toBe(true);
+      expect((await service.status(owner.actor)).trialEndsAt).toBe(legacy.trialEndsAt);
+    }));
+
+  it("declines self-invites, shared organizations and inviters who already paid", () =>
+    withPricing(async () => {
+      const owner = await createTenant("referral-paid");
+      const trial = await verifyTrial(owner.actor, referralPhones[10]!);
+      expireTrial(trial);
+      const invite = (await service.status(owner.actor)).prepaidTrialInvite!;
+      const code = new URL(invite.url!).searchParams.get("ref")!;
+      await service.claimReferral(owner.actor, code);
+      expect(
+        await prisma.referral.findUnique({ where: { organizationId: owner.organizationId } }),
+      ).toBeNull();
+
+      const member = await createTenant("referral-member");
+      await prisma.member.create({
+        data: {
+          id: member.userId,
+          organizationId: owner.organizationId,
+          userId: member.userId,
+          role: "member",
+          createdAt: new Date(),
+        },
+      });
+      await service.claimReferral(member.actor, code);
+      await verifyTrial(member.actor, referralPhones[11]!);
+      expect(
+        await prisma.referral.findUnique({ where: { organizationId: member.organizationId } }),
+      ).toBeNull();
+      expect((await service.status(owner.actor)).access).toBe(false);
+
+      const friend = await createTenant("referral-paid-friend");
+      await service.claimReferral(friend.actor, code);
+      await payInFull(owner.actor, "standard", "month");
+      const paid = await service.status(owner.actor);
+      vi.setSystemTime(Date.parse(paid.currentPeriodEndsAt!) + 1000);
+      await verifyTrial(friend.actor, referralPhones[12]!);
+      expect(
+        await prisma.referral.findUnique({ where: { organizationId: friend.organizationId } }),
+      ).toMatchObject({
+        outcome: "declined",
+      });
+      const ended = await service.status(owner.actor);
+      expect(ended.access).toBe(false);
+      expect(ended.prepaidTrialInvite).toBeUndefined();
+    }));
+
+  it("keeps the friend's trial when writing the inviter's extension fails", () =>
+    withPricing(async () => {
+      const owner = await createTenant("referral-rollback");
+      const trial = await verifyTrial(owner.actor, referralPhones[13]!);
+      expireTrial(trial);
+      const invite = (await service.status(owner.actor)).prepaidTrialInvite!;
+      const friend = await createTenant("referral-rollback-friend");
+      await service.claimReferral(friend.actor, new URL(invite.url!).searchParams.get("ref")!);
+      const phone = referralPhones[14]!;
+      await service.requestTrialCode(friend.actor, phone);
+      const failing = createBillingService({
+        prisma,
+        provider: sepay,
+        phoneVerification: phoneSender,
+        webOrigin: "https://example.test",
+        jobs: {
+          enqueueIn: async (tx, job) => {
+            if (
+              job.name === "email.plan_expiry" &&
+              job.payload.organizationId === owner.organizationId
+            ) {
+              await tx.$executeRawUnsafe("SELECT 1 / $1::integer", 0);
+            }
+          },
+        },
+      });
+      const code = sentCodes.findLast((sent) => sent.phoneNumber === phone)!.code;
+      await expect(failing.verifyTrialCode(friend.actor, { phone, code })).resolves.toMatchObject({
+        access: true,
+        state: "trialing",
+      });
+      expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
+      expect(
+        await prisma.referral.findUnique({ where: { organizationId: friend.organizationId } }),
+      ).toMatchObject({
+        outcome: "declined",
+        rewardedAt: null,
+      });
+    }));
+
+  async function invitedFriend(suffix: string, phone: number) {
+    const owner = await createTenant(suffix);
+    const trial = await verifyTrial(owner.actor, referralPhones[phone]!);
+    const friend = await createTenant(`${suffix}-friend`);
+    await service.claimReferral(
+      friend.actor,
+      new URL(trial.prepaidTrialInvite!.url!).searchParams.get("ref")!,
+    );
+    return {
+      owner,
+      trial,
+      friend,
+      verify: () => verifyTrial(friend.actor, referralPhones[phone + 1]!),
+    };
+  }
+
+  it("keeps the friend's trial while the inviter's deletion holds the invite", () =>
+    withPricing(async () => {
+      const { owner, trial, friend, verify } = await invitedFriend("referral-deleting", 17);
+      const released = deferred();
+      const held = deferred();
+      const deletion = prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT 1 FROM referrals WHERE "organizationId" = ${friend.organizationId} FOR UPDATE`;
+          held.resolve();
+          await released.promise;
+        },
+        { timeout: 20_000 },
+      );
+      await held.promise;
+      try {
+        await expect(verify()).resolves.toMatchObject({ access: true, state: "trialing" });
+      } finally {
+        released.resolve();
+        await deletion;
+      }
+      expect((await service.status(owner.actor)).trialEndsAt).toBe(trial.trialEndsAt);
+    }));
+
+  it("moves the inviter's advance reminder and drops the one naming the old date", () =>
+    withPricing(async () => {
+      const { owner, trial, verify } = await invitedFriend("referral-reminder", 19);
+      await verify();
+      const extended = await service.status(owner.actor);
+      const reminder = (end: string | null) => `plan-expiry:${end!.slice(0, 10)}`;
+      expect(
+        scheduledEmails.filter(({ userId }) => userId === owner.userId).map((e) => e.claimKey),
+      ).toEqual([reminder(trial.trialEndsAt), reminder(extended.trialEndsAt)]);
+      const email = new EmailEmulator();
+      const send = createLifecycleEmailSender({
+        prisma,
+        email,
+        kinds: ["plan-expiry"],
+        jobs: { enqueue: vi.fn() },
+      });
+      vi.setSystemTime(Date.parse(extended.trialEndsAt!) - 86_400_000);
+      for (const [end, sent] of [
+        [trial.trialEndsAt, 0],
+        [extended.trialEndsAt, 1],
+      ] as const) {
+        await send({
+          kind: "plan-expiry",
+          organizationId: owner.organizationId,
+          userId: owner.userId,
+          claimKey: reminder(end),
+          message: { subject: "Reminder", html: "<p>Reminder</p>", text: "Reminder" },
+        });
+        expect(email.sent).toHaveLength(sent);
+      }
+    }));
+
+  it("does not announce an ended trial that an invite extends while the mail renders", () =>
+    withPricing(async () => {
+      const { owner, trial, verify } = await invitedFriend("referral-rendering", 21);
+      vi.setSystemTime(Date.parse(trial.trialEndsAt!) + 1000);
+      const email = new EmailEmulator();
+      const send = createLifecycleEmailSender({
+        prisma,
+        email,
+        kinds: ["plan-expiry"],
+        jobs: { enqueue: vi.fn() },
+        renderExpiry: async (user, activity) => {
+          await verify();
+          return planExpiryEmail(user, { webOrigin: "https://example.test" }, "vi", { activity });
+        },
+      });
+      await send({
+        kind: "plan-expiry",
+        organizationId: owner.organizationId,
+        trialEndsAt: trial.trialEndsAt!,
+        day: 0,
+      });
+      expect((await service.status(owner.actor)).access).toBe(true);
+      expect(email.sent).toHaveLength(0);
+    }));
+
   it("accepts a previous-release trial insert for a second phone on the same account", async () => {
     const tenant = await createTenant("legacy");
     const insert = (phone: string) =>
       prisma.$executeRaw`INSERT INTO phone_trial_grants ("phoneNumber","userId","organizationId","grantedAt") VALUES (${phone},${tenant.userId},${tenant.organizationId},now()) ON CONFLICT ("phoneNumber") DO NOTHING`;
     try {
-      await insert("legacy-one-" + stamp);
-      expect(await insert("legacy-two-" + stamp)).toBe(1);
+      await insert(`legacy-one-${stamp}`);
+      expect(await insert(`legacy-two-${stamp}`)).toBe(1);
     } finally {
       await prisma.phoneTrialGrant.deleteMany({ where: { userId: tenant.userId } });
     }
@@ -1045,11 +1517,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
-  it("ties VAT to the paid order and returns only its request status", async () => {
-    const { actor } = await createTenant("vat-buyer");
+  it("prefills renewals and lets billing managers edit VAT details until issue", async () => {
+    const { actor, organizationId } = await createTenant("vat-buyer");
     const other = await createTenant("vat-other");
     const order = await service.createOrder(actor, { tier: "pro", interval: "year" });
     const details = {
+      buyerName: "Synthetic Buyer",
+      phone: "0900000000",
       companyName: "Example",
       taxId: "0000000000-123",
       address: "Test address",
@@ -1059,20 +1533,36 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       service.requestCompanyInvoice(other.actor, { orderId: order.id, details }),
     ).rejects.toThrow();
     await service.requestCompanyInvoice(actor, { orderId: order.id, details });
-    await service.requestCompanyInvoice(actor, { orderId: order.id, details });
+    const edited = { ...details, email: "other@example.test" };
+    await service.requestCompanyInvoice(actor, { orderId: order.id, details: edited });
+    await expect(service.getOrder(other.actor, order.id)).rejects.toThrow();
+    await prisma.member.create({
+      data: {
+        id: `vat-member-${stamp}`,
+        organizationId,
+        userId: other.actor.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    const ordinaryMember = { ...other.actor, spaceId: actor.spaceId };
+    await expect(service.getOrder(ordinaryMember, order.id)).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+    });
     await expect(
-      service.requestCompanyInvoice(actor, {
-        orderId: order.id,
-        details: { ...details, email: "other@example.test" },
-      }),
-    ).rejects.toThrow();
+      service.requestCompanyInvoice(ordinaryMember, { orderId: order.id, details }),
+    ).rejects.toMatchObject({ kind: "FORBIDDEN" });
     expect(await service.getOrder(actor, order.id)).toMatchObject({
       companyInvoice: "requested",
+      invoiceDetails: edited,
       tier: "pro",
       interval: "year",
     });
-    expect(JSON.stringify(await service.getOrder(actor, order.id))).not.toContain(details.email);
+
     await sendWebhook(order.code, order.amount);
+    const renewal = await service.createOrder(actor, { tier: "pro", interval: "year" });
+    expect(await service.getOrder(actor, renewal.id)).toMatchObject({ invoiceDetails: edited });
+    expect(renewal.companyInvoice).toBeUndefined();
     const context = {
       prisma,
       pool: db.pool,
@@ -1082,11 +1572,509 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(list.text).toContain(order.code);
     expect(list.text).not.toContain(details.taxId);
     await companyInvoiceIssued.parse([order.code], { confirm: true })!(context);
-    expect(await service.getOrder(actor, order.id)).toMatchObject({ companyInvoice: "issued" });
+    await service.requestCompanyInvoice(actor, { orderId: renewal.id, details });
+    expect(await service.getOrder(actor, order.id)).toMatchObject({
+      companyInvoice: "issued",
+      invoiceIssuedAt: expect.any(String),
+      invoiceDetails: edited,
+    });
     await expect(
       service.requestCompanyInvoice(actor, { orderId: order.id, details }),
     ).rejects.toThrow();
     expect((await companyInvoiceList.parse([], {})!(context)).text).not.toContain(order.code);
+  });
+
+  it("preserves previous-release writes and serializes a paid edit with issuing", async () => {
+    const { actor, organizationId } = await createTenant("vat-lock");
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    const oldDetails = {
+      companyName: "Synthetic Organization",
+      address: "Example address",
+      taxId: "0000000000",
+      email: "old@example.test",
+    };
+    await prisma.$executeRaw`
+      INSERT INTO company_invoice_requests ("orderId", "companyName", "taxId", address, email)
+      VALUES (${order.id}, ${oldDetails.companyName}, ${oldDetails.taxId}, ${oldDetails.address}, ${oldDetails.email})`;
+    await sendWebhook(order.code, order.amount);
+    expect(await service.getOrder(actor, order.id)).toMatchObject({ invoiceDetails: oldDetails });
+
+    const locked = deferred<void>();
+    const release = deferred<void>();
+    const details = { ...oldDetails, buyerName: "Synthetic Buyer", phone: "0900000000" };
+    const save = saveInvoiceDetails(prisma, organizationId, order.id, details, async () => {
+      locked.resolve();
+      await release.promise;
+      return undefined;
+    });
+    await locked.promise;
+    const issue = markInvoiceIssued(prisma, order.code);
+    try {
+      await vi.waitFor(async () => {
+        const [waiting] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+          SELECT EXISTS (
+            SELECT 1 FROM pg_stat_activity
+            WHERE wait_event_type = 'Lock' AND query LIKE '%billing_orders%'
+              AND query LIKE '%FOR UPDATE%'
+          ) AS blocked`;
+        expect(waiting?.blocked).toBe(true);
+      });
+    } finally {
+      release.resolve();
+      await Promise.all([save, issue]);
+    }
+    expect(await service.getOrder(actor, order.id)).toMatchObject({
+      companyInvoice: "issued",
+      invoiceDetails: details,
+    });
+    await expect(
+      prisma.$executeRaw`INSERT INTO company_invoice_requests ("orderId", "companyName", "taxId", address, email)
+        VALUES (${order.id}, 'Synthetic Organization', '0000000000', 'Example address', 'old@example.test')
+        ON CONFLICT ("orderId") DO NOTHING`,
+    ).rejects.toThrow("Company invoice is already issued");
+  });
+
+  it("retries an accounting notice over mail that cannot recognize a repeat", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const email = new EmailEmulator();
+    vi.spyOn(email, "describe").mockReturnValue({
+      ...email.describe(),
+      capabilities: { transactional: true, idempotentSend: false },
+    });
+    const jobs = new GraphileJobPublisher(db.pool);
+    const notices = createAccountingNotices({ prisma, jobs, email }, "accounting@example.test")!;
+    const key = `billing-accounting:daily:${stamp}`;
+    await prisma.$executeRaw`
+      INSERT INTO billing_accounting_notices (key, subject, body, recipient, "firstDeliveryAt")
+      VALUES (${key}, 'Synthetic notice', 'Synthetic body', 'accounting@example.test',
+        CURRENT_TIMESTAMP - interval '2 days')`;
+    try {
+      email.failNextSends();
+      await expect(notices.deliver({ key })).rejects.toThrow("Accounting email delivery failed");
+      await notices.deliver({ key });
+      await notices.deliver({ key });
+      expect(email.sent).toHaveLength(1);
+    } finally {
+      await prisma.$executeRaw`DELETE FROM billing_accounting_notices WHERE key = ${key}`;
+    }
+  });
+
+  describe("accounting mail after something went wrong", () => {
+    const old = "old-accounting@example.test";
+    const current = "accounting@example.test";
+    const details = {
+      buyerName: "Synthetic Late Buyer",
+      companyName: "",
+      taxId: "000000000000",
+      address: "First Synthetic Address",
+      phone: "0900000000",
+      email: "late-notice@example.test",
+    };
+    const pending = async (key: string) => {
+      const [row] = await prisma.$queryRaw<{ firstDeliveryAt: Date | null; body: string | null }[]>`
+        SELECT "firstDeliveryAt", body FROM billing_accounting_notices WHERE key = ${key}`;
+      return row!;
+    };
+
+    /** A paid order whose notice is queued but not sent, with mail and notices of its own. */
+    async function paidOrder(name: string) {
+      await migrateJobQueue(process.env.DATABASE_URL!);
+      const jobs = new GraphileJobPublisher(db.pool);
+      const email = new EmailEmulator();
+      const notices = createAccountingNotices({ prisma, jobs, email }, current)!;
+      const { actor } = await createTenant(name);
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      await service.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await sendWebhook(order.code, order.amount);
+      const queue = (made = notices) =>
+        prisma.$transaction((tx) => made.queue(tx, order.id)) as Promise<string>;
+      return { jobs, email, notices, actor, order, queue };
+    }
+
+    it("never sends old details after corrected ones", async () => {
+      const t = await paidOrder("vat-order");
+      const first = await t.queue();
+      const release = deferred<void>();
+      const started = deferred<void>();
+      vi.spyOn(t.email, "send").mockImplementationOnce(async (message, key) => {
+        started.resolve();
+        await release.promise;
+        await EmailEmulator.prototype.send.call(t.email, message, key);
+      });
+      const slow = t.notices.deliver({ key: first });
+      await started.promise;
+      await service.requestCompanyInvoice(t.actor, {
+        orderId: t.order.id,
+        details: { ...details, address: "Corrected Synthetic Address" },
+      });
+      const second = await t.queue();
+      await expect(t.notices.deliver({ key: second })).rejects.toMatchObject({ held: true });
+      release.resolve();
+      await slow;
+      await t.notices.deliver({ key: second });
+      expect(t.email.sent.map(({ text }) => text.includes("Corrected Synthetic Address"))).toEqual([
+        false,
+        true,
+      ]);
+      expect(t.email.sent[1]?.text).toContain("Lần cập nhật: 1");
+      await t.jobs.close();
+    });
+
+    it("drops an unsent notice once a newer one says more", async () => {
+      const t = await paidOrder("vat-replaced");
+      const first = await t.queue();
+      await service.requestCompanyInvoice(t.actor, {
+        orderId: t.order.id,
+        details: { ...details, address: "Corrected Synthetic Address" },
+      });
+      const second = await t.queue();
+      await t.notices.deliver({ key: second });
+      await t.notices.deliver({ key: first });
+      expect(t.email.sent).toHaveLength(1);
+      expect(await pending(first)).toMatchObject({ body: null });
+      await t.jobs.close();
+    });
+
+    it("sends what waited for an old accounting address to the new one", async () => {
+      const t = await paidOrder("vat-address");
+      const before = createAccountingNotices({ prisma, jobs: t.jobs, email: t.email }, old)!;
+      const key = await t.queue(before);
+      await t.notices.deliver({ key });
+      expect(t.email.sent.map(({ to }) => to)).toEqual([current]);
+      await t.jobs.close();
+    });
+
+    it("sends after a long outage, and names a possible repeat only when there may be one", async () => {
+      const t = await paidOrder("vat-outage");
+      const key = await t.queue();
+      const send = vi.spyOn(t.email, "send");
+      send.mockRejectedValueOnce(Object.assign(new Error("refused"), { code: "EAUTH" }));
+      await expect(t.notices.deliver({ key })).rejects.toThrow("Accounting email delivery failed");
+      expect(await pending(key)).toMatchObject({ firstDeliveryAt: null });
+      send.mockRejectedValueOnce(new Error("connection lost"));
+      await expect(t.notices.deliver({ key })).rejects.toThrow("Accounting email delivery failed");
+      await prisma.$executeRaw`
+        UPDATE billing_accounting_notices
+        SET "firstDeliveryAt" = CURRENT_TIMESTAMP - interval '2 days' WHERE key = ${key}`;
+      await t.notices.deliver({ key });
+      expect(t.email.sent).toHaveLength(1);
+      expect(t.email.sent[0]?.text).toContain("Có thể trùng với email trước.");
+      await t.jobs.close();
+    });
+
+    it("queues waiting mail again after its job gave up", async () => {
+      const t = await paidOrder("vat-requeue");
+      const key = await t.queue();
+      const jobs = () =>
+        db.pool.query("SELECT 1 FROM graphile_worker._private_jobs WHERE key = $1", [key]);
+      await db.pool.query("DELETE FROM graphile_worker._private_jobs WHERE key = $1", [key]);
+      await t.notices.reconcile();
+      expect((await jobs()).rows).toHaveLength(1);
+      await vi.waitFor(async () => {
+        const [left] = await prisma.$queryRaw<{ count: number }[]>`
+          SELECT count(*)::int AS count FROM billing_accounting_notices
+          WHERE body IS NOT NULL AND key <> ${key}`;
+        expect(left?.count).toBe(0);
+      });
+      await t.notices.deliver({ key });
+      await t.jobs.close();
+    });
+
+    it("writes the daily lists a stopped worker missed, once each", async () => {
+      const t = await paidOrder("vat-days");
+      const at = (date: string) => new Date(`${date}Z`);
+      const listed = async () =>
+        (
+          await prisma.$queryRaw<{ key: string }[]>`
+            SELECT key FROM billing_accounting_notices
+            WHERE key LIKE 'billing-accounting:daily:2098-%' ORDER BY key`
+        ).map(({ key }) => key.slice(-5));
+      try {
+        await t.notices.summary(at("2098-05-01T02:00:00"));
+        // Down from before 08:00 on the 2nd until 00:01 Vietnam time on the 4th.
+        await t.notices.summary(at("2098-05-03T17:01:00"));
+        // The first list ever also covers the days since the first paid order, a week at most.
+        expect((await listed()).slice(-4)).toEqual(["04-30", "05-01", "05-02", "05-03"]);
+        expect(await listed()).toHaveLength(9);
+        await t.notices.summary(at("2098-05-04T01:00:00"));
+        await t.notices.summary(at("2098-05-04T09:00:00"));
+        expect((await listed()).slice(9)).toEqual(["05-04"]);
+        await t.notices.summary(at("2098-06-20T09:00:00"));
+        expect((await listed()).slice(10)).toHaveLength(7);
+      } finally {
+        await prisma.$executeRaw`
+          DELETE FROM billing_accounting_notices WHERE key LIKE 'billing-accounting:daily:2098-%'`;
+        await t.jobs.close();
+      }
+    });
+  });
+
+  it("durably sends payment, edit and daily notices without duplicate mail or personal data in logs", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const jobs = new GraphileJobPublisher(db.pool);
+    const email = new EmailEmulator();
+    const send = vi.spyOn(email, "send");
+    const warn = vi.spyOn(getLogger(), "warn");
+    const release = deferred<void>();
+    try {
+      expect(createAccountingNotices({ prisma, jobs, email }, undefined)).toBeUndefined();
+      const { actor } = await createTenant("vat-notices");
+      const recipient = "accounting@example.test";
+      const notices = createAccountingNotices({ prisma, jobs, email }, recipient)!;
+      const worker = createAccountingNotices({ prisma, jobs, email }, recipient)!;
+      const billing = createBillingService({
+        prisma,
+        provider: sepay,
+        webOrigin: "https://example.test",
+        accountingNotices: notices,
+      });
+      const order = await billing.createOrder(actor, { tier: "standard", interval: "month" });
+      const details = {
+        buyerName: "Synthetic Notice Buyer",
+        companyName: "",
+        taxId: "000000000000",
+        address: "Synthetic Notice Address",
+        phone: "0900000000",
+        email: "invoice-notice@example.test",
+      };
+      send.mockRejectedValueOnce(new Error(Object.values(details).join(" ")));
+      const settled = await sendWebhook(order.code, order.amount, 900001, billing);
+      expect(settled).toMatchObject({ outcome: "applied", granted: true });
+      expect(await sendWebhook(order.code, order.amount, 900001, billing)).toMatchObject({
+        outcome: "duplicate_event",
+      });
+      await vi.waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(
+          "best effort failed: send accounting notice after commit",
+          { error: new Error("Accounting email delivery failed") },
+        ),
+      );
+      for (const value of Object.values(details).filter(Boolean)) {
+        expect(
+          warn.mock.calls
+            .flat()
+            .map((part) =>
+              part instanceof Object && "error" in part ? String(part.error) : String(part),
+            )
+            .join(" "),
+        ).not.toContain(value);
+      }
+      const key = `billing-accounting:${order.id}:0`;
+      const queued = await db.pool.query(
+        "SELECT payload FROM graphile_worker._private_jobs WHERE key = $1",
+        [key],
+      );
+      expect(queued.rows).toHaveLength(1);
+      expect(JSON.stringify(queued.rows)).toContain(key);
+      expect(JSON.stringify(queued.rows)).not.toContain(recipient);
+
+      const started = deferred<void>();
+      send.mockImplementationOnce(async (message, deliveryKey) => {
+        started.resolve();
+        await release.promise;
+        await EmailEmulator.prototype.send.call(email, message, deliveryKey);
+      });
+      const attempt = worker.deliver({ key });
+      await started.promise;
+      try {
+        await expect(notices.deliver({ key })).rejects.toMatchObject({ held: true });
+      } finally {
+        release.resolve();
+        await attempt;
+      }
+      await notices.deliver({ key });
+      expect(email.sent).toHaveLength(1);
+      expect(email.sent[0]).toMatchObject({
+        to: recipient,
+        subject: expect.stringContaining(order.code),
+        text: expect.stringContaining("Khách không cung cấp thông tin"),
+      });
+      expect(email.sent[0]?.text).toContain("Trước VAT");
+      expect(email.sent[0]?.text).toContain("Thời gian thanh toán");
+
+      await billing.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await billing.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await vi.waitFor(() => expect(email.sent).toHaveLength(2));
+      expect(email.sent[1]?.text).toContain(details.taxId);
+      expect(email.sent[1]?.text).toContain(details.email);
+
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      tomorrow.setUTCHours(0, 59, 59, 999);
+      await notices.summary(tomorrow);
+      expect(email.sent).toHaveLength(2);
+      tomorrow.setUTCHours(1, 0, 0, 0);
+      await Promise.all([notices.summary(tomorrow), worker.summary(tomorrow)]);
+      await vi.waitFor(() => expect(email.sent).toHaveLength(3));
+      expect(email.sent[2]?.text).toContain(order.code);
+      expect(email.sent[2]?.text).not.toContain(details.taxId);
+      expect(email.sent[2]?.text).not.toContain(details.email);
+      await vi.waitFor(async () => {
+        const [pending] = await prisma.$queryRaw<{ pending: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM billing_accounting_notices WHERE body IS NOT NULL) AS pending`;
+        expect(pending?.pending).toBe(false);
+      });
+    } finally {
+      release.resolve();
+      warn.mockRestore();
+      await jobs.close();
+    }
+  });
+
+  it("keeps paid accounting records after deletion and erases only issued buyer details", async () => {
+    const removed = await createTenant("vat-deleted");
+    const active = await createTenant("vat-active");
+    const details = {
+      buyerName: "Synthetic Retention Buyer",
+      companyName: "",
+      taxId: "000000000000",
+      address: "Synthetic Retention Address",
+      phone: "0900000000",
+      email: "retention@example.test",
+    };
+    async function settleWithDetails(actor: Actor) {
+      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+      await service.requestCompanyInvoice(actor, { orderId: order.id, details });
+      await sendWebhook(order.code, order.amount);
+      return order;
+    }
+    const issued = await settleWithDetails(removed.actor);
+    const unissued = await settleWithDetails(removed.actor);
+    const live = await settleWithDetails(active.actor);
+    expect(await markInvoiceIssued(prisma, issued.code)).toBeDefined();
+    expect(await markInvoiceIssued(prisma, live.code)).toBeDefined();
+
+    const record = async (orderId: string) => {
+      const [row] = await prisma.$queryRaw<{ issuedAt: Date | null }[]>`
+        SELECT * FROM billing_accounting_records WHERE "orderId" = ${orderId}`;
+      return row!;
+    };
+    expect(await record(unissued.id)).toMatchObject({ ...details, companyName: null });
+    await prisma.organization.delete({ where: { id: removed.organizationId } });
+    await prisma.user.delete({ where: { id: removed.userId } });
+    expect(await prisma.billingOrder.findUnique({ where: { id: issued.id } })).toBeNull();
+    await expect(
+      prisma.billingOrder.update({
+        where: { id: live.id },
+        data: { orderCode: issued.code },
+      }),
+    ).rejects.toThrow();
+    expect(await record(issued.id)).toMatchObject({
+      orderCode: issued.code,
+      amountMinor: issued.amount,
+      ...details,
+      companyName: null,
+    });
+
+    const connection = await db.pool.connect();
+    try {
+      await connection.query("BEGIN");
+      const status = await connection.query<{ active: boolean }>(
+        "SELECT row_security_active('billing_accounting_records') AS active",
+      );
+      if (!status.rows[0]?.active) {
+        await connection.query("CREATE ROLE vnbot_vat_tenant NOLOGIN NOBYPASSRLS");
+        await connection.query("GRANT SELECT ON billing_accounting_records TO vnbot_vat_tenant");
+        await connection.query("SET LOCAL ROLE vnbot_vat_tenant");
+      }
+      const result = await connection.query(
+        'SELECT "orderCode" FROM billing_accounting_records WHERE "orderId" = $1',
+        [issued.id],
+      );
+      expect(result.rows).toEqual([]);
+    } finally {
+      await connection.query("ROLLBACK");
+      connection.release();
+    }
+
+    const key = "synthetic-expired-notice";
+    await prisma.$executeRaw`
+      INSERT INTO billing_accounting_notices (key, "orderId", subject, body, recipient)
+      VALUES (${key}, ${issued.id}, 'Example', ${details.address}, 'accounting@example.test')`;
+    const defaultDays = accountingInvoiceRetentionDays({});
+    expect(defaultDays).toBe(7);
+    const firstIssue = (await record(issued.id)).issuedAt!.getTime();
+    const cutoff = firstIssue + defaultDays * 86_400_000;
+    await pruneAccountingInvoiceDetails(prisma, defaultDays, new Date(cutoff - 1));
+    expect(await record(issued.id)).toMatchObject({ email: details.email, erasedAt: null });
+    await pruneAccountingInvoiceDetails(prisma, defaultDays, new Date(cutoff));
+    expect(await record(issued.id)).toMatchObject({
+      orderCode: issued.code,
+      amountMinor: issued.amount,
+      paidAt: expect.any(Date),
+      issuedAt: expect.any(Date),
+      erasedAt: expect.any(Date),
+      buyerName: null,
+      companyName: null,
+      taxId: null,
+      address: null,
+      phone: null,
+      email: null,
+    });
+    const [notice] = await prisma.$queryRaw<
+      { body: string | null; recipient: string | null }[]
+    >`SELECT body, recipient FROM billing_accounting_notices WHERE key = ${key}`;
+    expect(notice).toEqual({ body: null, recipient: null });
+    expect(await record(unissued.id)).toMatchObject({ email: details.email, erasedAt: null });
+
+    const customDays = accountingInvoiceRetentionDays({ BILLING_INVOICE_RETENTION_DAYS: "3" });
+    expect(customDays).toBe(3);
+    const liveCutoff = (await record(live.id)).issuedAt!.getTime() + customDays * 86_400_000;
+    await pruneAccountingInvoiceDetails(prisma, customDays, new Date(liveCutoff));
+    expect(await record(live.id)).toMatchObject({ email: null });
+    expect(await service.getOrder(active.actor, live.id)).toMatchObject({
+      invoiceDetails: details,
+    });
+  });
+
+  it("lets accounting find and issue paid orders after deletion and without a buyer request", async () => {
+    const { actor, organizationId } = await createTenant("vat-admin");
+    const requested = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    const details = {
+      buyerName: "Synthetic Admin Buyer",
+      companyName: "",
+      taxId: "000000000000",
+      address: "Synthetic Admin Address",
+      phone: "0900000000",
+      email: "admin-invoice@example.test",
+    };
+    await service.requestCompanyInvoice(actor, { orderId: requested.id, details });
+    await sendWebhook(requested.code, requested.amount);
+    const noRequest = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await sendWebhook(noRequest.code, noRequest.amount);
+    await prisma.organization.delete({ where: { id: organizationId } });
+
+    const context = { prisma } as AdminContext;
+    const list = companyInvoiceList.parse([], {})!;
+    const pending = await list(context);
+    expect(pending.text).toContain(requested.code);
+    expect(pending.text).toContain(noRequest.code);
+    expect(pending.text).not.toContain(details.email);
+    expect(
+      await companyInvoiceList.parse([requested.code.toLowerCase()], {})!(context),
+    ).toMatchObject({
+      json: { invoice: { ...details, companyName: null, orderCode: requested.code } },
+    });
+    expect(await companyInvoiceList.parse([noRequest.code], {})!(context)).toMatchObject({
+      json: { invoice: { orderCode: noRequest.code, buyerName: null, email: null } },
+    });
+    expect(companyInvoiceIssued.parse([noRequest.code], {})).toBeNull();
+    for (const order of [requested, noRequest]) {
+      const issue = companyInvoiceIssued.parse([order.code], { confirm: true })!;
+      expect(await issue(context)).toMatchObject({ json: { ok: true } });
+      const firstIssue = await prisma.billingAccountingRecord.findUnique({
+        where: { orderId: order.id },
+        select: { issuedAt: true },
+      });
+      expect(firstIssue?.issuedAt).toBeInstanceOf(Date);
+      await issue(context);
+      expect(
+        await prisma.billingAccountingRecord.findUnique({
+          where: { orderId: order.id },
+          select: { issuedAt: true },
+        }),
+      ).toEqual(firstIssue);
+      expect((await list(context)).text).not.toContain(order.code);
+    }
   });
 
   it("keeps a transfer with a wrong or missing recipient out of the order balance", async () => {
@@ -1178,6 +2166,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   );
 
   it("B01–B03 enforce one trial per normalized Vietnamese phone even after account deletion, and removes access on expiry", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "synthetic-trial-history-key-0123456789");
     const first = await createTenant("trial1");
 
     await expect(service.status(first.actor)).resolves.toMatchObject({
@@ -1296,12 +2285,20 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     await prisma.organization.delete({ where: { id: first.organizationId } });
     await prisma.user.delete({ where: { id: first.userId } });
 
+    const grant = await prisma.phoneTrialGrant.findFirstOrThrow({
+      where: { userId: first.userId },
+      select: { phoneNumber: true, normalizedEmail: true },
+    });
+    expect(grant.phoneNumber).toMatch(/^h:[a-f0-9]{64}$/);
+    expect(grant.normalizedEmail).toMatch(/^h:[a-f0-9]{64}$/);
+
     const second = await createTenant("trial2");
     async function refused(actor: Actor, phone: string) {
-      await service.requestTrialCode(actor, phone);
-      await expect(
-        service.verifyTrialCode(actor, { phone, code: sentCodes.at(-1)!.code }),
-      ).rejects.toThrow("Không thể mở gói dùng thử.");
+      const sentCount = sentCodes.length;
+      await expect(service.requestTrialCode(actor, phone)).rejects.toThrow(
+        "Không thể mở gói dùng thử.",
+      );
+      expect(sentCodes).toHaveLength(sentCount);
     }
     await refused(second.actor, "+84912345678");
     await prisma.user.update({
@@ -1310,6 +2307,378 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     });
     await refused(second.actor, "+84987654321");
   });
+
+  function trialLimitFixture() {
+    let cookie: string | undefined;
+    const setCookie = vi.fn((value: string) => {
+      cookie = value.split(";")[0];
+    });
+    const browser = () => ({ cookie, setCookie });
+    function phone() {
+      const value = `+84950100${String(limitTestPhones.length).padStart(3, "0")}`;
+      limitTestPhones.push(value);
+      return value;
+    }
+    async function issue(actor: Actor, address?: string, browser?: TrialBrowser) {
+      const number = phone();
+      await withSecurityRequest({ ip: address }, () =>
+        service.requestTrialCode(actor, number, browser),
+      );
+      const code = sentCodes.findLast((sent) => sent.phoneNumber === number)!.code;
+      return { phone: number, code };
+    }
+    async function start(actor: Actor, address?: string, browser?: TrialBrowser) {
+      const input = await issue(actor, address, browser);
+      return withSecurityRequest({ ip: address }, () =>
+        service.verifyTrialCode(actor, input, browser),
+      );
+    }
+    return { browser, setCookie, phone, issue, start };
+  }
+
+  it("enforces known device marks, treats forged marks as unknown and clears a single account", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const first = await createTenant("device-start");
+        expect((await fixture.start(first.actor, undefined, fixture.browser())).access).toBe(true);
+        expect(fixture.setCookie).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /^__Host-vnbot-trial-device=.*; Path=\/; HttpOnly; Secure; SameSite=Lax$/,
+          ),
+        );
+
+        const other = await createTenant("same-device");
+        const count = sentCodes.length;
+        const refused = await service
+          .requestTrialCode(other.actor, fixture.phone(), fixture.browser())
+          .catch((error: unknown) => error);
+        expect(refused).toMatchObject({
+          code: "TRIAL_START_LIMIT",
+          details: { reference: expect.any(String) },
+        });
+        expect(sentCodes).toHaveLength(count);
+        expect((await service.status(first.actor)).access).toBe(true);
+        const buyer = await createTenant("limited-device-buyer");
+        await expect(
+          fixture.issue(buyer.actor, undefined, fixture.browser()),
+        ).rejects.toMatchObject({
+          code: "TRIAL_START_LIMIT",
+        });
+        await payInFull(buyer.actor, "standard", "month");
+        expect((await service.status(buyer.actor)).access).toBe(true);
+
+        if (!(refused instanceof ClientError)) throw new Error("Expected a trial limit refusal");
+        expect(await clearTrialLimitCase(prisma, String(refused.details?.reference))).toBe(true);
+        expect((await fixture.start(other.actor, undefined, fixture.browser())).access).toBe(true);
+
+        const third = await createTenant("forged-device");
+        const mark = fixture.browser().cookie!.replace(/\.[a-f0-9]{64}$/, `.${"0".repeat(64)}`);
+        expect(
+          (await fixture.start(third.actor, undefined, { cookie: mark, setCookie: vi.fn() }))
+            .access,
+        ).toBe(true);
+
+        // Only a network frees up after the window; the same browser never gets a second trial.
+        const later = await createTenant("device-after-window");
+        vi.setSystemTime(new Date(Date.now() + 3 * 86_400_000));
+        await expect(
+          fixture.start(later.actor, undefined, fixture.browser()),
+        ).rejects.toMatchObject({ code: "TRIAL_START_LIMIT" });
+      },
+      { startLimits: { windowDays: 2, device: { mode: "enforce", limit: 1 } } },
+    ));
+
+  it("grants one of two simultaneous trials from a browser that had no mark", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const actors = [
+          (await createTenant("device-race-a")).actor,
+          (await createTenant("device-race-b")).actor,
+        ];
+        const inputs: Awaited<ReturnType<typeof fixture.issue>>[] = [];
+        for (const actor of actors)
+          inputs.push(await fixture.issue(actor, undefined, fixture.browser()));
+        const settled = await Promise.allSettled(
+          actors.map((actor, i) => service.verifyTrialCode(actor, inputs[i]!, fixture.browser())),
+        );
+        expect(settled.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+        expect(settled.find(({ status }) => status === "rejected")).toMatchObject({
+          reason: { code: "TRIAL_START_LIMIT" },
+        });
+      },
+      // Leaving the limit out still means one.
+      { startLimits: { windowDays: 2, device: { mode: "enforce" } } },
+    ));
+
+  it("keeps trial history when the sign-in secret changes and no history key is set", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "");
+    vi.stubEnv("BETTER_AUTH_SECRET", "synthetic-first-sign-in-secret-0123456789");
+    const fixture = trialLimitFixture();
+    const first = await createTenant("rotated-first");
+    const phone = fixture.phone();
+    await verifyTrial(first.actor, phone);
+    await prisma.organization.delete({ where: { id: first.organizationId } });
+    await prisma.user.delete({ where: { id: first.userId } });
+    vi.stubEnv("BETTER_AUTH_SECRET", "synthetic-second-sign-in-secret-012345678");
+    const second = await createTenant("rotated-second");
+    await expect(service.requestTrialCode(second.actor, phone)).rejects.toMatchObject({
+      kind: "CONFLICT",
+    });
+    await prisma.user.update({
+      where: { id: second.userId },
+      data: { email: first.actor.email! },
+    });
+    await expect(service.requestTrialCode(second.actor, fixture.phone())).rejects.toMatchObject({
+      kind: "CONFLICT",
+    });
+  });
+
+  it("converts a phone kept in both formats without losing either grant", async () => {
+    vi.stubEnv("PHONE_TRIAL_HASH_KEY", "synthetic-trial-history-key-0123456789");
+    const fixture = trialLimitFixture();
+    const phone = fixture.phone();
+    const owners = [`both-formats-a-${stamp}`, `both-formats-b-${stamp}`];
+    const rows = () =>
+      prisma.phoneTrialGrant.findMany({
+        where: { userId: { in: owners } },
+        orderBy: { userId: "asc" },
+        select: { phoneNumber: true, deviceKey: true },
+      });
+    try {
+      for (const userId of owners) {
+        await prisma.phoneTrialGrant.create({
+          data: { phoneNumber: phone, userId, organizationId: userId, deviceKey: userId },
+        });
+        await scrubLegacyTrialGrants(prisma);
+      }
+      const converted = await rows();
+      expect(converted.map(({ deviceKey }) => deviceKey)).toEqual(owners);
+      for (const { phoneNumber } of converted) expect(phoneNumber).toMatch(/^h:[a-f0-9]{64}/);
+    } finally {
+      await prisma.phoneTrialGrant.deleteMany({ where: { userId: { in: owners } } });
+    }
+  });
+
+  it("sends no code to a phone that another account's grant used meanwhile", async () => {
+    const fixture = trialLimitFixture();
+    const first = await createTenant("code-race-first");
+    const second = await createTenant("code-race-second");
+    const { phone, code } = await fixture.issue(first.actor);
+    const sent = sentCodes.length;
+    const granting = deferred();
+    const waited = deferred();
+    const grant = verifyPhoneAndGrantTrial(prisma, {
+      userId: first.userId,
+      organizationId: first.organizationId,
+      rawPhone: phone,
+      code,
+      trialDays: 7,
+      standardMonthlyAmount: 299_000,
+      onTrialStarted: async () => {
+        granting.resolve();
+        await waited.promise;
+        return undefined;
+      },
+    });
+    await granting.promise;
+    const request = service.requestTrialCode(second.actor, phone).catch((error: unknown) => error);
+    try {
+      await vi.waitFor(async () => {
+        const [blocked] = await prisma.$queryRaw<{ count: number }[]>`
+          SELECT count(*)::int AS count FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND query LIKE '%phone_code_limits%'`;
+        expect(blocked?.count).toBe(1);
+      });
+    } finally {
+      waited.resolve();
+    }
+    expect((await grant).ok).toBe(true);
+    expect(await request).toMatchObject({ kind: "CONFLICT" });
+    expect(sentCodes).toHaveLength(sent);
+  });
+
+  it("forgets a phone's code limits only once none of them applies", async () => {
+    const fixture = trialLimitFixture();
+    const now = new Date();
+    const hoursAgo = (hours: number) => new Date(+now - hours * 3_600_000);
+    const [idle, locked, recent] = [fixture.phone(), fixture.phone(), fixture.phone()];
+    await prisma.phoneCodeLimit.createMany({
+      data: [
+        { phoneNumber: idle!, issuedAt: [hoursAgo(26), hoursAgo(25)], failedChecks: 2 },
+        { phoneNumber: locked!, issuedAt: [hoursAgo(25)], lockedUntil: hoursAgo(-1) },
+        { phoneNumber: recent!, issuedAt: [hoursAgo(25), hoursAgo(0.5)] },
+      ],
+    });
+    await expireTrialLimitData(prisma, now);
+    const kept = await prisma.phoneCodeLimit.findMany({
+      where: { phoneNumber: { in: [idle!, locked!, recent!] } },
+      select: { phoneNumber: true },
+    });
+    expect(kept.map(({ phoneNumber }) => phoneNumber).sort()).toEqual([locked, recent].sort());
+  });
+
+  it("records and allows starts above an observed network limit", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const address = "2001:db9:1001::1";
+        const before = await prisma.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM trial_limit_outcomes WHERE outcome = 'would-refuse'
+      `;
+        for (const name of ["observe-first", "observe-second"]) {
+          const tenant = await createTenant(name);
+          expect((await fixture.start(tenant.actor, address, { setCookie: vi.fn() })).access).toBe(
+            true,
+          );
+        }
+        const after = await prisma.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM trial_limit_outcomes WHERE outcome = 'would-refuse'
+      `;
+        expect(after[0]?.count).toBe((before[0]?.count ?? 0) + 1);
+      },
+      { startLimits: { windowDays: 1, network: { mode: "observe", ipv6Limit: 1 } } },
+    ));
+
+  it("serializes simultaneous starts and counts an IPv6 /64 across new browsers until expiry", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const a = await createTenant("network-first");
+        const b = await createTenant("network-second");
+        const c = await createTenant("network-third");
+        const d = await createTenant("network-neighbour");
+        const e = await createTenant("network-unknown");
+        const addresses = ["2001:db9:1002:9::1", "2001:0db9:1002:0009::2"];
+        const actors = [a.actor, b.actor];
+        const inputs = await Promise.all(
+          actors.map((actor, i) => fixture.issue(actor, addresses[i])),
+        );
+        const settled = await Promise.allSettled(
+          actors.map((actor, i) =>
+            withSecurityRequest({ ip: addresses[i] }, () =>
+              service.verifyTrialCode(actor, inputs[i]!),
+            ),
+          ),
+        );
+        expect(settled.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+        expect(settled.find((result) => result.status === "rejected")).toMatchObject({
+          reason: { code: "TRIAL_START_LIMIT" },
+        });
+        const count = sentCodes.length;
+        await expect(
+          withSecurityRequest({ ip: addresses[0] }, () =>
+            service.requestTrialCode(c.actor, fixture.phone(), { setCookie: vi.fn() }),
+          ),
+        ).rejects.toMatchObject({ code: "TRIAL_START_LIMIT" });
+        expect(sentCodes).toHaveLength(count);
+        expect((await fixture.start(d.actor, "2001:db9:1002:a::1")).access).toBe(true);
+        expect((await fixture.start(e.actor, "10.1.2.3")).access).toBe(true);
+        vi.setSystemTime(new Date(Date.now() + 86_400_000));
+        await expireTrialLimitData(prisma);
+        const key = trialNetwork(addresses[0])!.key;
+        expect(await prisma.phoneTrialGrant.count({ where: { networkKey: key } })).toBe(0);
+        expect((await fixture.start(c.actor, addresses[0])).access).toBe(true);
+      },
+      { startLimits: { windowDays: 1, network: { mode: "enforce", ipv6Limit: 1 } } },
+    ));
+
+  it(
+    "grants a bounded 40-person workshop exemption that expires automatically",
+    () =>
+      withPricing(
+        async () => {
+          const fixture = trialLimitFixture();
+          const address = "2001:db9:1003::1";
+          const networkKey = trialNetwork(address)!.key;
+          exemptedNetworkKeys.push(networkKey);
+          const first = await createTenant("workshop-baseline");
+          await fixture.start(first.actor, address);
+          const expiresAt = new Date(Date.now() + 3_600_000);
+          expect(
+            await exemptTrialStarts(prisma, {
+              layer: "network",
+              networkKey,
+              trials: 40,
+              expiresAt,
+            }),
+          ).toBe(true);
+          for (let i = 0; i < 40; i++) {
+            const tenant = await createTenant(`workshop-${i}`);
+            expect((await fixture.start(tenant.actor, address)).access).toBe(true);
+          }
+          const last = await createTenant("workshop-over");
+          await expect(fixture.issue(last.actor, address)).rejects.toMatchObject({
+            code: "TRIAL_START_LIMIT",
+          });
+
+          expect(
+            await exemptTrialStarts(prisma, { layer: "network", networkKey, trials: 1, expiresAt }),
+          ).toBe(true);
+          vi.setSystemTime(expiresAt);
+          await expect(fixture.issue(last.actor, address)).rejects.toMatchObject({
+            code: "TRIAL_START_LIMIT",
+          });
+        },
+        { startLimits: { windowDays: 2, network: { mode: "enforce", ipv6Limit: 1 } } },
+      ),
+    60_000,
+  );
+
+  it("still grants the trial when a check fails inside the transaction", async () => {
+    const fixture = trialLimitFixture();
+    const tenant = await createTenant("limit-check-fails");
+    const input = await fixture.issue(tenant.actor);
+    const result = await verifyPhoneAndGrantTrial(prisma, {
+      userId: tenant.userId,
+      organizationId: tenant.organizationId,
+      rawPhone: input.phone,
+      code: input.code,
+      trialDays: 7,
+      standardMonthlyAmount: 299000,
+      // An invalid Date causes the network count to fail after taking its transactional savepoint.
+      start: {
+        config: { windowDays: NaN, network: { mode: "enforce", ipv6Limit: 1 } },
+        network: trialNetwork("2001:db9:1004::1"),
+      },
+    });
+    expect(result.ok).toBe(true);
+    expect((await service.status(tenant.actor)).access).toBe(true);
+  });
+
+  it("caps same-network inviter rewards while granting the friends' trials", () =>
+    withPricing(
+      async () => {
+        const fixture = trialLimitFixture();
+        const inviter = await createTenant("network-inviter");
+        const address = "2001:db9:1005::1";
+        const initial = await fixture.start(inviter.actor, address);
+        const code = new URL(initial.prepaidTrialInvite!.url!).searchParams.get("ref")!;
+        for (const [name, ip, outcome] of [
+          ["same-first", address, "trial_extension"],
+          ["same-next", address, "declined"],
+          ["other-network", "2001:db9:1006::1", "trial_extension"],
+        ] as const) {
+          const friend = await createTenant(name);
+          await service.claimReferral(friend.actor, code);
+          expect((await fixture.start(friend.actor, ip)).access).toBe(true);
+          expect(
+            await prisma.referral.findUnique({ where: { organizationId: friend.organizationId } }),
+          ).toMatchObject({ outcome });
+          // The reward stays counted after the friend leaves.
+          if (name === "same-first") {
+            await prisma.organization.delete({ where: { id: friend.organizationId } });
+            await prisma.user.delete({ where: { id: friend.userId } });
+          }
+        }
+        expect((await service.status(inviter.actor)).prepaidTrialInvite?.used).toBe(2);
+      },
+      {
+        referralLimit: 3,
+        startLimits: { windowDays: 2, network: { mode: "observe", sameNetworkReferralLimit: 1 } },
+      },
+    ));
 
   it("B05 reports a missing account or invalid number and discards the undelivered challenge", async () => {
     const { actor, userId } = await createTenant("phone-recipient");

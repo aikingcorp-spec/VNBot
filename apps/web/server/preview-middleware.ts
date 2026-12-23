@@ -8,6 +8,7 @@ import https from "node:https";
 import net from "node:net";
 import path from "node:path";
 import type { Duplex } from "node:stream";
+import { deviceRecognitionContentSecurity } from "@rakazo/adapters/device-recognition-settings";
 import { wuyingScreenPolicy } from "@rakazo/adapters/wuying-screen-policy";
 import type { DesktopStackProbeResponse } from "@rakazo/contracts";
 import {
@@ -562,18 +563,27 @@ export function webServerSettings(read: (name: string) => string | undefined, lo
       ),
     publicOrigin: publicOrigin(read("RAKAZO_HOST")),
     imageTag: read("RAKAZO_IMAGE_TAG") ?? "edge",
-    appPolicy: appContentSecurityPolicy({
-      scriptSrc: parseContentSecuritySources(
-        "RAKAZO_CSP_SCRIPT_SRC",
-        read("RAKAZO_CSP_SCRIPT_SRC"),
-      ),
-      connectSrc: parseContentSecuritySources(
-        "RAKAZO_CSP_CONNECT_SRC",
-        read("RAKAZO_CSP_CONNECT_SRC"),
-      ),
-      crisp: parseCrispWebsiteId(read("CRISP_WEBSITE_ID")) !== null,
-    }),
+    appPolicy: appPolicyFromSettings(read),
   };
+}
+
+function appPolicyFromSettings(read: (name: string) => string | undefined) {
+  const deviceCheck = deviceRecognitionContentSecurity({
+    DEVICE_RECOGNITION_PUBLIC_KEY: read("DEVICE_RECOGNITION_PUBLIC_KEY"),
+    DEVICE_RECOGNITION_REGION: read("DEVICE_RECOGNITION_REGION"),
+  });
+  return appContentSecurityPolicy({
+    scriptSrc: [
+      ...parseContentSecuritySources("RAKAZO_CSP_SCRIPT_SRC", read("RAKAZO_CSP_SCRIPT_SRC")),
+      ...(deviceCheck?.scriptSrc ?? []),
+    ],
+    connectSrc: [
+      ...parseContentSecuritySources("RAKAZO_CSP_CONNECT_SRC", read("RAKAZO_CSP_CONNECT_SRC")),
+      ...(deviceCheck?.connectSrc ?? []),
+    ],
+    workerSrc: deviceCheck?.workerSrc,
+    crisp: parseCrispWebsiteId(read("CRISP_WEBSITE_ID")) !== null,
+  });
 }
 
 export type WebServerSettings = ReturnType<typeof webServerSettings>;

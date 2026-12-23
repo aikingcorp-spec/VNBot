@@ -31,6 +31,7 @@ import {
   closeServerFoundation,
   configuredMessaging,
   contentKeyProviderFromEnv,
+  createAccountingNotices,
   createAgentHomeStore,
   createArtifactStore,
   createCloudAgentConnection,
@@ -50,13 +51,11 @@ import {
   createTicketChangeNotifier,
   deliverStorageWarning,
   drainRuns,
-  emulatedZbsSender,
   fetchGitHubRepo,
   GraphileJobPublisher,
   InMemoryJobQueue,
   InMemoryRealtimeFanout,
   isMessagingSurfaceEnabled,
-  LogPhoneVerificationSender,
   MessagingConnectionRuntime,
   machineCleanupRecords,
   managedLoopbackHost,
@@ -76,8 +75,6 @@ import {
   UserDevices,
   verifyModelServesAgents,
   withHostComputerScreen,
-  ZbsSender,
-  zbsTokenSource,
 } from "@rakazo/adapters";
 import type { Edition } from "@rakazo/auth";
 import {
@@ -149,7 +146,9 @@ import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
 import { mountUserDeviceRoutes } from "./auth/user-devices.js";
 import { mountWatchCallRoute, watchCallAccess } from "./auth/watch-call-access.js";
 import { createBillingService } from "./billing/billing.js";
+import { startBillingSweeps } from "./billing/billing-sweeps.js";
 import { mountBillingRoutes } from "./billing/billing-webhook.js";
+import { configurePhoneTrial } from "./billing/phone-trial.js";
 import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
 import { migratedSeatPool, startSeatWorker } from "./billing/seat-count.js";
@@ -175,7 +174,6 @@ import { apiEmail, emailErrorLogger, verifiedEmailRequired } from "./email/email
 import { mountEmailInboundRoute } from "./email/email-inbound.js";
 import { lifecycleEmailScheduler } from "./email/lifecycle-email.js";
 import { marketingEmailRoutes, sendWelcomeEmail } from "./email/marketing-email.js";
-import { sendReferralEmails } from "./email/referral-email.js";
 import type { AppEnv } from "./env.js";
 import { loadEnv, pluginEnvironment, withEnvOverrides } from "./env.js";
 import { mountAppAssociation } from "./http/app-association.js";
@@ -453,26 +451,21 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     singleProcess: Boolean(inMemoryJobs),
   });
   const onEmailError = emailErrorLogger("transactional email delivery failed");
-  const phoneVerification: PhoneVerificationSender | undefined =
-    phoneVerificationOverride ??
-    (env.phoneDelivery?.provider === "zalo-zbs"
-      ? new ZbsSender({
-          ...env.phoneDelivery,
-          token: zbsTokenSource({ ...env.phoneDelivery, prisma, encryptionKey: env.encryptionKey }),
-        })
-      : env.phoneDelivery?.provider === "emulator"
-        ? emulatedZbsSender(env.phoneDelivery)
-        : env.phoneVerificationLogEnabled
-          ? new LogPhoneVerificationSender()
-          : undefined);
+  const phoneTrial = await configurePhoneTrial(
+    env,
+    prisma,
+    billingProvider,
+    phoneVerificationOverride,
+  );
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
+  const outbox = { prisma, jobs, email: email === localEmailEmulator ? undefined : email };
+  const accountingNotices = createAccountingNotices(outbox, env.billingAccountingEmail);
   const billing = billingProvider
     ? createBillingService({
         prisma,
         provider: billingProvider,
-        ...env.phoneVerificationLimits,
-        phoneVerification,
+        ...phoneTrial,
         experiments,
         ...(store && { store }),
         seatBackups: Boolean(seatPool),
@@ -484,6 +477,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         analytics,
         partnerProgram,
         jobs,
+        accountingNotices,
         scheduleLifecycleEmail:
           lifecycleEmailKinds.length > 0
             ? lifecycleEmailScheduler({
@@ -695,7 +689,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       experiments,
       mediaGeneration,
       storageWarning: (id) => deliverStorageWarning({ prisma, email, events }, id),
-      meetingWork: meetingProvider && meetings.work.bind(meetings),
+      meetingWork: meetings.work.bind(meetings),
       meetingCalendar,
       contextStrategy,
       prisma,
@@ -715,6 +709,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       onTicketChange: ticketChanges,
       email: botEmail,
       // Single-process mode answers the job here; otherwise the worker does.
+      accountingNotice: accountingNotices?.deliver,
       lifecycleEmail:
         email && lifecycleEmailKinds.length > 0
           ? createLifecycleEmailSender({
@@ -761,7 +756,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           mediaGeneration,
           billingEnabled: modelCreditsEnabled || prepaidPlansEnabled,
         },
-        { reconcileDeadJobs: seatPool ? createDeadJobPruner(seatPool) : undefined },
+        {
+          reconcileAccountingNotices: accountingNotices?.reconcile,
+          reconcileDeadJobs: seatPool ? createDeadJobPruner(seatPool) : undefined,
+        },
         { messagingDelivery, teamChat },
       )
     : undefined;
@@ -797,20 +795,19 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           );
       })
     : undefined;
-  const stopReferralEmails =
-    email && billing?.referralsEnabled && emailCopyAvailable("referral")
-      ? startPeriodicSweep(
-          sendReferralEmails({
-            prisma,
+  const stopBillingSweeps = startBillingSweeps(prisma, {
+    phoneTrials: Boolean(phoneTrial.phoneVerification && billing),
+    referralEmails:
+      email && billing?.referralsEnabled && emailCopyAvailable("referral")
+        ? {
             email,
             appUrl: new URL("/app", env.webOrigin).href,
             origin: env.authUrl,
             secret: env.authSecret,
             onError: onEmailError,
-          }),
-          onEmailError,
-        )
-      : undefined;
+          }
+        : undefined,
+  });
 
   const stopHomeCleanup = startHomeCleanup(
     home,
@@ -1085,6 +1082,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     c.header("cache-control", value ? "public, max-age=300" : "no-store");
     return value ? c.json(value) : c.json({ error: "unavailable" }, 503);
   });
+  phoneTrial.trialDevice?.mount(app);
   if (issuerIdentity) {
     app.get("/api/remote-entry", (c) => {
       c.header("cache-control", "no-store");
@@ -1431,7 +1429,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         await userDeviceHub?.close();
         await oauthLogins.abortAll();
         await stopStorageWarnings?.();
-        await stopReferralEmails?.();
+        await stopBillingSweeps();
         const cacheCleanup = await stoppingHomeCleanup;
         await stopOrganizationDeletions();
         remoteConnector?.stop();

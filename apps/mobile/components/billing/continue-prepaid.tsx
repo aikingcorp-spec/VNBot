@@ -1,7 +1,10 @@
+import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus } from "@rakazo/contracts";
-import { PREPAID_BOT_EXPORT_DETAIL } from "@rakazo/contracts";
+import { PREPAID_BOT_EXPORT_DETAIL, prepaidRecoveryOptionsAvailable } from "@rakazo/contracts";
+import { prepaidTrialInviteCopy } from "@rakazo/i18n/billing";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { useState } from "react";
-import { ActivityIndicator, Alert } from "react-native";
+import { ActivityIndicator, Alert, Share } from "react-native";
 import { openExternalUrl } from "../../lib/platform/open-url";
 import { rpcQuery, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
@@ -15,6 +18,10 @@ export function ContinuePrepaid({
   onPlans?: () => void;
   space?: string;
 }) {
+  const { i18n } = useLingui();
+  const invite = status.prepaidTrialInvite;
+  const inviteUrl = invite?.url;
+  const copy = invite && prepaidTrialInviteCopy(invite, i18n.locale);
   const [exporting, setExporting] = useState(false);
   const bots = useScreenQuery(rpcQuery("bots/list", undefined, space), { enabled: exporting });
   const save = useSave({
@@ -35,6 +42,23 @@ export function ContinuePrepaid({
     },
     onFailed: () => Alert.alert("Không xuất được file bot."),
   });
+  const inviteOffer =
+    copy &&
+    (inviteUrl ? (
+      <SettingsRow
+        title={copy.action}
+        detail={copy.detail}
+        value={copy.progress}
+        onPress={() =>
+          void bestEffort("share a prepaid trial invite", Share.share({ message: inviteUrl }))
+        }
+      />
+    ) : (
+      <SettingsRow title={copy.progress} />
+    ));
+  if (!prepaidRecoveryOptionsAvailable(status)) {
+    return inviteOffer ? <SettingsGroup>{inviteOffer}</SettingsGroup> : null;
+  }
   return (
     <SettingsGroup label="Cách tiếp tục">
       {status.retentionEndsAt && status.state === "canceled" && (
@@ -43,6 +67,7 @@ export function ContinuePrepaid({
           value={new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}
         />
       )}
+      {inviteOffer}
       {onPlans && (
         <SettingsRow
           title="Tiếp tục với VNBot Cloud"

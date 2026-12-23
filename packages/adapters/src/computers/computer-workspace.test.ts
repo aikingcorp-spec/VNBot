@@ -642,7 +642,9 @@ describe("checkpointAndStopComputer", () => {
         },
       };
 
-      const reason = await checkpointAndStopComputer(deps as never, record, ref, context);
+      const onStop = vi.fn();
+      const reason = await checkpointAndStopComputer(deps as never, record, ref, context, onStop);
+      expect(onStop).toHaveBeenCalledWith(true);
       expect(reason).toBe(outcome === "paused" ? "gone" : "stopped");
 
       expect(commit).toHaveBeenCalledOnce();
@@ -682,7 +684,7 @@ describe("checkpointAndStopComputer", () => {
       const onStop = vi.fn();
       const reason = await checkpointAndStopComputer(deps as never, record, ref, context, onStop);
       expect(reason).toBe(error instanceof SandboxPausedError ? "gone" : "stopped");
-      expect(onStop).toHaveBeenCalledOnce();
+      expect(onStop).toHaveBeenCalledExactlyOnceWith(false);
 
       if (error instanceof SandboxPausedError)
         expect(sandbox.stop).toHaveBeenCalledWith(ref, context);

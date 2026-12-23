@@ -3,13 +3,21 @@ import { computerAllowanceCheckJob } from "@rakazo/adapter-kit";
 import {
   COMPUTER_ALLOWANCE_USED_ERROR,
   ComputerSizeSchema,
+  computerCreditMicros,
   PREPAID_COMPUTER_EXHAUSTED,
   PREPAID_COMPUTER_EXPIRED,
   SANDBOX_HOURLY_COST_MICROS,
   SANDBOX_SIZE_HOURLY_COST_MICROS,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { MICROS_PER_DOLLAR, runAsSystem, sandboxAllowancePlan, sandboxRunHours } from "@rakazo/db";
+import {
+  computerCreditWallet,
+  MICROS_PER_DOLLAR,
+  runAsSystem,
+  sandboxAllowancePlan,
+  sandboxRunHours,
+  sandboxRuns,
+} from "@rakazo/db";
 import { sandboxKindCapabilities } from "./sandbox-kind-capabilities.js";
 
 type AllowanceDeps = { prisma: PrismaClient; sandbox: SandboxProvider };
@@ -40,29 +48,70 @@ export function sandboxDisplayedHourMicros(sandbox: SandboxProvider): number {
     : SANDBOX_HOURLY_COST_MICROS;
 }
 
-/** This period's computer allowance and spend, in micro-dollars; null when it has no limit. */
+/**
+ * This period's computer allowance and spend, in micro-dollars; null when it has no limit. Gifted
+ * and bought credits raise the limit; `recordPeriod` keeps the plan period
+ * they are counted in.
+ */
 export async function sandboxAllowance(
   deps: AllowanceDeps,
   organizationId: string,
   now = new Date(),
+  recordPeriod = false,
 ): Promise<{
   limitMicros: number;
   usedMicros: number;
   resetsAt: Date | null;
   prepaidEndsAt?: Date;
+  creditCents?: number;
+  /** Set once the organization was given or bought credits. The plan's own part is `planMicros`. */
+  wallet?: {
+    planMicros: number;
+    planLeftMicros: number;
+    giftMicros: number;
+    boughtMicros: number;
+    giftExpiresAt: Date | null;
+  };
 } | null> {
   const plan = await sandboxAllowancePlan(deps.prisma, organizationId, now);
   if (plan === null) return null;
-  const runs = await sandboxRunHours(deps.prisma, organizationId, plan.since, now);
-  const usedMicros = runs.reduce(
+  const usedMicros = (await sandboxRunHours(deps.prisma, organizationId, plan.since, now)).reduce(
     (sum, run) => sum + run.hours * sandboxHourlyCostMicros(deps.sandbox, run),
     0,
   );
+  // Configured allowances may carry fractions of a cent; the ledger counts whole micros.
+  const planMicros = Math.round((plan.limitCents * MICROS_PER_DOLLAR) / 100);
+  // Credits beyond the plan wait while no plan is running.
+  const wallet =
+    plan.creditCents !== undefined && plan.prepaidEndsAt && plan.prepaidEndsAt > now
+      ? await computerCreditWallet(deps.prisma, {
+          organizationId,
+          plan: {
+            since: plan.since,
+            endsAt: plan.prepaidEndsAt,
+            limitMicros: planMicros - plan.extraCents * 10_000,
+            monthlyFrom: plan.monthlyFrom,
+          },
+          use: async (since) =>
+            (await sandboxRuns(deps.prisma, organizationId, since, now)).map((run) => ({
+              from: run.startedAt,
+              until: run.endedAt ?? now,
+              rate: sandboxHourlyCostMicros(deps.sandbox, run) / 3_600_000,
+            })),
+          record: recordPeriod,
+          now,
+        })
+      : null;
   return {
-    limitMicros: (plan.limitCents * MICROS_PER_DOLLAR) / 100,
+    // With more credits the limit is what was used and what is left, whoever paid for it.
+    limitMicros: wallet
+      ? Math.round(usedMicros + wallet.planLeftMicros + wallet.giftMicros + wallet.boughtMicros)
+      : planMicros,
+    ...(wallet && { wallet }),
     usedMicros: Math.round(usedMicros),
     resetsAt: plan.resetsAt,
     ...(plan.prepaidEndsAt && { prepaidEndsAt: plan.prepaidEndsAt }),
+    ...(plan.creditCents !== undefined && { creditCents: plan.creditCents }),
   };
 }
 
@@ -73,6 +122,17 @@ export function sandboxHoursLeft(
 ): number {
   const hours = Math.max(0, allowance.limitMicros - allowance.usedMicros) / hourMicros;
   return hours >= 1 ? Math.floor(hours) : Math.floor(hours * 10) / 10;
+}
+
+function remainingBeforeExhausted(allowance: {
+  limitMicros: number;
+  usedMicros: number;
+  creditCents?: number;
+}) {
+  // A full credit can still be used. The first whole micro below it exhausts the allowance.
+  const minimum =
+    allowance.creditCents === undefined ? 1 : computerCreditMicros(allowance.creditCents);
+  return Math.max(0, allowance.limitMicros - allowance.usedMicros - (minimum - 1));
 }
 
 /** The budget and start refusal for this computer, or null when it is unmetered. */
@@ -86,10 +146,10 @@ export async function computerAllowance(
     select: { organizationId: true },
   });
   if (!space) return null;
-  const allowance = await sandboxAllowance(deps, space.organizationId);
+  const allowance = await sandboxAllowance(deps, space.organizationId, new Date(), true);
   if (!allowance) return null;
   const refusal =
-    allowance.usedMicros < allowance.limitMicros
+    remainingBeforeExhausted(allowance) > 0
       ? null
       : !allowance.prepaidEndsAt
         ? COMPUTER_ALLOWANCE_USED_ERROR
@@ -127,7 +187,7 @@ export async function scheduleAllowanceDeadlines(
     .filter((c) => c.rate > 0);
   const hourly = billed.reduce((sum, c) => sum + c.rate, 0);
   if (!hourly) return;
-  const remaining = Math.max(0, allowance.limitMicros - allowance.usedMicros);
+  const remaining = remainingBeforeExhausted(allowance);
   const at = new Date(
     Math.min(
       allowance.prepaidEndsAt.getTime(),

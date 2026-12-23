@@ -32,6 +32,7 @@ const prSmokeSpecs = [
   "chat/unusable-answer-retry.spec.ts",
   "computers/computer-boot-leave.spec.ts",
   ...heavySpecs.map((name) => `pages/${name}.spec.ts`),
+  "meetings/meeting-connection.spec.ts",
   "pages/page-web-app.spec.ts",
   "settings/integration-setup.spec.ts",
   "shell/point-ask.spec.ts",

@@ -278,7 +278,9 @@ it("shows Expires and a Renew button that creates a prepaid order when prepaid i
     expect(renew).toBeDefined();
     expect(container.textContent).toContain("Switch to yearly");
     await act(async () => renew.click());
-    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/billing/pay/ord_renew_1"));
+    await vi.waitFor(() =>
+      expect(assign).toHaveBeenCalledWith("/billing/pay/ord_renew_1?space=space-a"),
+    );
     const createCall = requests.find((request) => request.url.endsWith("/billing/createOrder"));
     expect(createCall?.body).toContain('"tier":"pro"');
   } finally {
@@ -309,7 +311,7 @@ it.each([2, 8, 10])("B16 shows storage at %i GB out of 10", async (gb) => {
   ).toBe("40");
   await unmount();
 });
-it("B09 opens the shortfall QR from an underpaid invoice", async () => {
+it("B09 opens the order for an underpaid or paid prepaid invoice", async () => {
   const { container, unmount } = await render(
     [
       {
@@ -321,12 +323,24 @@ it("B09 opens the shortfall QR from an underpaid invoice", async () => {
         receivedAmount: 100000,
         status: "underpaid",
       },
+      {
+        id: "order-paid",
+        issuedAt: "2030-01-01",
+        number: "VNBEXAMPLE",
+        currency: "vnd",
+        amountMinor: 100,
+        receivedAmount: 100,
+        status: "paid",
+      },
     ],
     { ...status, prepaid: true },
   );
-  expect(container.querySelector('a[href="/billing/pay/order-short"]')?.textContent).toContain(
-    "Còn thiếu 99.000 đ",
-  );
+  expect(
+    container.querySelector('a[href="/billing/pay/order-short?space=space-a"]')?.textContent,
+  ).toContain("Còn thiếu 99.000 đ");
+  expect(
+    container.querySelector('a[href="/billing/pay/order-paid?space=space-a"]')?.textContent,
+  ).toBe("VNBEXAMPLE");
   await unmount();
 });
 
@@ -352,5 +366,150 @@ it("names the organization a plan belongs to when the account is in several", as
 it("does not name the organization when the account has only one", async () => {
   const { container, unmount } = await render(null);
   expect(container.querySelector("[data-testid=billing-organization]")).toBeNull();
+  await unmount();
+});
+
+const creditStatus: BillingStatus = {
+  ...status,
+  prepaid: true,
+  byokTiers: status.byokTiers.map((offer) => ({
+    ...offer,
+    computerCredits: offer.tier === "pro" ? 4000 : 2000,
+  })),
+  computerUsagePercent: 32,
+  computerCredits: { left: 1350, total: 2000 },
+};
+
+it("shows credits left, when more come, and that chat spends none", async () => {
+  const { container, unmount } = await render(null, creditStatus);
+  const text = container.textContent ?? "";
+  expect(text).toContain("Còn 1,350/2,000 credits");
+  expect(text).toContain("Gia hạn để có credits mới từ ngày");
+  expect(text).toContain("Trò chuyện khi máy bot đang tắt không tốn credits.");
+  expect(text).toContain("4,000 credits mỗi tháng");
+  expect(text).not.toMatch(/32%|vCPU|RAM|Hạn mức bot làm việc/);
+  await unmount();
+});
+
+it.each([
+  [
+    "a date new credits arrive by themselves",
+    { computerCredits: { left: 5, total: 2000, arrivesAt: "2030-02-15T00:00:00.000Z" } },
+    "Credits mới về ngày",
+  ],
+  [
+    "a trial",
+    { state: "trialing" as const, computerCredits: { left: 0, total: 500 } },
+    "Chọn gói để có thêm credits.",
+  ],
+])("says where the next credits come from for %s", async (_case, change, text) => {
+  const { container, unmount } = await render(null, { ...creditStatus, ...change });
+  expect(container.textContent).toContain(text);
+  await unmount();
+});
+
+it("says credits ran out, not a usage allowance", async () => {
+  const { container, unmount } = await render(null, {
+    ...creditStatus,
+    computerUsagePercent: 100,
+    computerCredits: { left: 0, total: 2000 },
+  });
+  expect(container.textContent).toContain("Bạn đã dùng hết credits.");
+  expect(container.textContent).not.toContain("hạn mức máy Cloud");
+  await unmount();
+});
+
+const topUp = {
+  vndPerCredit: 300,
+  minCredits: 50,
+  stepCredits: 50,
+  maxCredits: 1000,
+  vatRatePercent: 8,
+};
+const friendInvites = {
+  url: "https://app.example.test/sign-up?ref=mine2345",
+  used: 2,
+  limit: 3,
+  earnedCredits: 130,
+  credits: { trial: 10, standard: 40, pro: 90 },
+  friendCredits: 7,
+  giftMonths: 2,
+  canClaim: true,
+};
+
+const button = (name: string) =>
+  [...document.body.querySelectorAll("button")].find((el) => el.textContent?.trim() === name)!;
+
+function type(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+it("lists gifted and bought credits apart from the plan's, in the order they are spent", async () => {
+  const { container, unmount } = await render(null, {
+    ...creditStatus,
+    computerCredits: {
+      left: 1350,
+      total: 2000,
+      gift: { left: 130, expiresAt: "2030-03-01T00:00:00.000Z" },
+      bought: { left: 200 },
+    },
+  });
+  const text = container.textContent ?? "";
+  expect(text).toMatch(
+    /Còn 1,350\/2,000 credits.*Được tặng: còn 130 credits.*Đã mua: còn 200 credits/,
+  );
+  expect(text).not.toContain("Nạp thêm credits");
+  await unmount();
+});
+
+it("sells only amounts on offer and opens the order it made", async () => {
+  const { unmount } = await render(null, { ...creditStatus, topUp });
+  await act(async () => button("Nạp thêm credits").click());
+  const amount = document.body.querySelector<HTMLInputElement>('input[type="number"]')!;
+  expect(document.body.textContent).toContain("16.200đ");
+  await act(async () => type(amount, "75"));
+  expect(document.body.textContent).toContain("Nhập từ 50 đến 1,000, mỗi nấc 50 credits.");
+  expect(button("Tiếp tục thanh toán").disabled).toBe(true);
+  await act(async () => type(amount, "200"));
+  expect(document.body.textContent).toContain("64.800đ");
+  await act(async () => button("Tiếp tục thanh toán").click());
+  await vi.waitFor(() =>
+    expect(requests.find(({ url }) => url.endsWith("/billing/createTopUpOrder"))?.body).toContain(
+      '"credits":200',
+    ),
+  );
+  await unmount();
+});
+
+it("shows invite totals and takes a pasted invite link as the code", async () => {
+  const { container, unmount } = await render(null, { ...creditStatus, friendInvites });
+  expect(container.textContent).toContain("Đã nhận 130 creditsĐã dùng 2/3 lượt mời");
+  await act(async () => button("Mời bạn").click());
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain("Bạn ấy mua gói Pro90 credits");
+  expect(dialog.textContent).toContain("Người được mời cũng nhận 7 credits");
+  const [link, code] = dialog.querySelectorAll("input");
+  expect(link!.value).toBe(friendInvites.url);
+  await act(async () => type(code!, " https://app.example.test/sign-up?ref=friend42 "));
+  await act(async () => button("Dùng mã").click());
+  await vi.waitFor(() =>
+    expect(requests.find(({ url }) => url.endsWith("/billing/claimReferral"))?.body).toContain(
+      '"code":"friend42"',
+    ),
+  );
+  await unmount();
+});
+
+it("offers no link once every invite is used and no code field after paying", async () => {
+  const { url: _url, ...spent } = friendInvites;
+  const { unmount } = await render(null, {
+    ...creditStatus,
+    friendInvites: { ...spent, used: 3, canClaim: false },
+  });
+  await act(async () => button("Xem").click());
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain("Bạn đã dùng hết lượt mời.");
+  expect(dialog.querySelectorAll("input")).toHaveLength(0);
   await unmount();
 });

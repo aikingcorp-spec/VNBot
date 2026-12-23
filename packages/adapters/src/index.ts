@@ -15,6 +15,7 @@ export * from "./approvals/auto-review-factory.js";
 export * from "./approvals/decision-models.js";
 export * from "./approvals/http-decisions.js";
 export * from "./approvals/scripted-auto-review.js";
+export * from "./billing/accounting-notices.js";
 export * from "./billing/billing-emulator.js";
 export * from "./billing/plan-limits.js";
 export * from "./billing/transfer-reconciliation.js";
@@ -76,6 +77,10 @@ export * from "./computers/host/host-computer-device.js";
 export * from "./computers/host/user-device-emulator.js";
 export * from "./computers/host/user-device-gateway.js";
 export * from "./computers/host/user-device-protocol.js";
+export {
+  recordTrialComputerInteraction,
+  scheduleIdleTrialComputer,
+} from "./computers/idle-trial-computer.js";
 export * from "./computers/machine-cleanup.js";
 export * from "./computers/member-computers.js";
 export * from "./computers/sandbox/agent-environment.js";

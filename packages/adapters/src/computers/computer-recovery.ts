@@ -1,6 +1,41 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import type { ComputerState } from "@rakazo/contracts";
+import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
 import { RELEASED_CONTROL } from "@rakazo/core";
+import type { PrismaClient } from "@rakazo/db";
+import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
+
+/**
+ * A stop was not confirmed, or the system stayed damaged after its automatic recovery, so this
+ * computer remains isolated until recovery.
+ */
+export class ComputerRecoveryRequiredError extends Error {
+  constructor() {
+    super(COMPUTER_RECOVERY_REQUIRED_ERROR);
+    this.name = "ComputerRecoveryRequiredError";
+  }
+}
+
+export function needsOriginalDisk(computer: {
+  kind: string;
+  providerRef: string | null;
+  state: string;
+  restorePending: boolean;
+  homeRevision: string;
+  homeBackupPendingAt: Date | null;
+  backupSkippedReason: string | null;
+}) {
+  return (
+    sandboxKindCapabilities(computer.kind).tracksHomeBackup === true &&
+    !!computer.providerRef &&
+    !computer.restorePending &&
+    (computer.state === "running" ||
+      computer.state === "suspending" ||
+      computer.homeRevision === "empty" ||
+      !!computer.homeBackupPendingAt ||
+      !!computer.backupSkippedReason)
+  );
+}
 
 // Only a later save proves the machine worked again and earns another automatic recovery.
 export function damageRecovery(
@@ -111,4 +146,21 @@ export function failedReplacementState(
   if (previous === "quarantined") return previous;
   if (previous === "running" && phase === "saving") return previous;
   return "error";
+}
+
+/**
+ * Takes the one automatic recovery a damaged computer gets until a later save shows it works
+ * again, so one that comes back damaged is not stopped and started on every use.
+ */
+export async function claimAutoRecovery(
+  prisma: PrismaClient,
+  computer: { id: string; autoRecoveredAt: Date | null },
+  claimStamp: Date,
+): Promise<boolean> {
+  const last = computer.autoRecoveredAt;
+  const claimed = await prisma.computer.updateMany({
+    where: { id: computer.id, state: "booting", updatedAt: claimStamp, autoRecoveredAt: last },
+    data: { autoRecoveredAt: new Date(), updatedAt: claimStamp },
+  });
+  return claimed.count === 1;
 }

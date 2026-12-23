@@ -34,6 +34,12 @@ export async function commerceBenefits(status: BillingStatus | null): Promise<Co
     renewal:
       plan === "free" || status?.cancelAtPeriodEnd ? null : (status?.currentPeriodEndsAt ?? null),
     usagePercent: status?.computerUsagePercent ?? null,
+    ...(status?.computerCredits && {
+      computerCredits: {
+        left: status.computerCredits.left,
+        total: status.computerCredits.total,
+      },
+    }),
     resetAt: status?.computerHoursResetAt ?? null,
     items: benefits.filter((item) => item.plans.includes(plan)),
     teamPreview:

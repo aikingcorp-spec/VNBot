@@ -4,6 +4,7 @@ import { canLeaveMeeting } from "@rakazo/contracts";
 import {
   meetingLinkNotice,
   meetingPlatformLabel,
+  meetingSessionError,
   meetingStatusLabel,
   meetingTime,
 } from "@rakazo/i18n/meeting";
@@ -18,6 +19,7 @@ import { errorDetails } from "../../../lib/query/user-error";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { InPersonMeeting } from "./in-person-meeting";
 import { MeetingCalendar } from "./meeting-calendar";
+import { MeetingConnection } from "./meeting-connection";
 import { MeetingSetup } from "./meeting-setup";
 import { MeetingTranscript } from "./meeting-transcript";
 import { canRecordMeeting } from "./recording-support";
@@ -136,14 +138,19 @@ export default function MeetingsDialog({
             <p role="status" className="text-muted-foreground">
               <Trans>Loading meetings…</Trans>
             </p>
-          ) : list.data && !list.error ? (
+          ) : list.data && !list.data.connection && !list.error ? (
             <MeetingSetup reason={list.data.setupRequired} />
           ) : null}
           {error ? <ErrorNotice error={errorDetails(error, t`Could not update meetings`)} /> : null}
-          {list.data?.enabled ? (
+          {list.data?.connection && !list.error ? (
+            <MeetingConnection
+              connection={list.data.connection}
+              enabled={list.data.enabled}
+              listKey={read.queryKey}
+            />
+          ) : null}
+          {(list.data?.calendarAvailable ?? list.data?.enabled) ? (
             <MeetingCalendar botId={botId} initiallyOpen={showCalendar} />
-          ) : list.data && !list.error ? (
-            <MeetingSetup reason="calendar" />
           ) : null}
           {canRecord ? (
             <Button variant="outline" size="lg" onClick={() => setDestination(bot)}>
@@ -171,7 +178,9 @@ export default function MeetingsDialog({
                         </p>
                       )}
                       {meeting.error ? (
-                        <p className="text-body-sm text-destructive">{meeting.error}</p>
+                        <p className="text-body-sm text-destructive">
+                          {meetingSessionError(meeting.error)}
+                        </p>
                       ) : null}
                     </div>
                     {canRead ? (

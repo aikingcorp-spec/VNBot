@@ -91,3 +91,20 @@ it("shows the free plan in Vietnamese", () => {
     i18n.activate("en");
   }
 });
+
+it("shows computer use in credits where the plan has them", () => {
+  const computer = { ...community, id: "computer", group: "privilege" as const };
+  const page = render(
+    <BenefitsList
+      benefits={{
+        ...free,
+        plan: "team",
+        usagePercent: 32,
+        computerCredits: { left: 1350, total: 2000 },
+        items: [computer],
+      }}
+    />,
+  );
+  expect(page.textContent).toContain("Còn 1.350/2.000 credits");
+  expect(page.textContent).not.toContain("32%");
+});

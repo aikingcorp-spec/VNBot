@@ -26,6 +26,7 @@ import {
   workspaceSaveFindCommand,
 } from "../../storage/workspace-save-policy.js";
 import { sandboxIdleMs } from "../computer-idle.js";
+import { ComputerRecoveryRequiredError } from "../computer-recovery.js";
 import { writePortableFilesInBatches } from "../computer-workspace.js";
 import { PAGE_BROWSER_INTERRUPTED } from "../screens/computer-screens.js";
 import {
@@ -167,13 +168,16 @@ export interface RemoteDesktopSdk {
   /** Reads the sandbox's status without resuming it. */
   isStopped?(id: string, options: { apiKey: string; signal: AbortSignal }): Promise<boolean>;
   isRunning?(id: string, options: { apiKey: string; signal: AbortSignal }): Promise<boolean>;
+  readComputerSize?(
+    id: string,
+    options: { apiKey: string; signal: AbortSignal },
+  ): Promise<ComputerSize | undefined>;
   pause(id: string, options: { apiKey: string }): Promise<unknown>;
   kill(id: string, options: { apiKey: string }): Promise<boolean>;
 }
 
-export function remoteDesktopCreateOptions(botId: string, apiKey: string, diskGiB?: number) {
+export function remoteDesktopCreateOptions(botId: string, apiKey: string) {
   return {
-    ...(diskGiB !== undefined && { diskGiB }),
     apiKey,
     timeoutMs: sandboxIdleMs(),
     metadata: { botId, rakazo: "computer" },
@@ -370,10 +374,11 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
       homePath: string;
       providerRef?: string;
       providerKind?: ComputerRef["kind"];
+      resumeOnly?: boolean;
       size?: ComputerSize;
-      diskGiB?: number;
     },
     _context: AdapterContext,
+    create: { size?: ComputerSize } = request,
   ): Promise<ComputerRef> {
     if (request.providerRef && request.providerKind === this.config.id) {
       try {
@@ -406,9 +411,10 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
         if (!isSandboxGoneError(error)) throw error;
       }
     }
+    if (request.resumeOnly) throw new ComputerRecoveryRequiredError();
     const desktop = await this.createDesktop(
-      remoteDesktopCreateOptions(request.botId, this.config.apiKey, request.diskGiB),
-      request.size,
+      remoteDesktopCreateOptions(request.botId, this.config.apiKey),
+      create.size,
     );
     this.boxes.set(desktop.sandboxId, desktop);
     this.lastTouchedAt.set(desktop.sandboxId, Date.now());
@@ -429,6 +435,14 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
 
   async isStopped(computer: ComputerRef, context: AdapterContext): Promise<boolean> {
     return this.checkState(computer, context, "isStopped");
+  }
+
+  async readComputerSize(computer: ComputerRef, context: AdapterContext) {
+    if (computer.kind !== this.config.id) return undefined;
+    return this.config.sdk.readComputerSize?.(sandboxId(computer), {
+      apiKey: this.config.apiKey,
+      signal: context.signal,
+    });
   }
 
   private async checkState(

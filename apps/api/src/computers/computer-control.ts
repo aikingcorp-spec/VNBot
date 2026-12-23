@@ -19,6 +19,7 @@ import {
   isSandboxPausedError,
   memberComputerFor,
   RemoteDiskAgentHomeStore,
+  recordTrialComputerInteraction,
   releaseComputerControlLease,
   releaseComputerExecutionLease,
   replaceComputer,
@@ -46,7 +47,7 @@ import {
   runsOnComputer,
   spaceIsShared,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
 import { resolveComputerWork, toComputerStatus } from "./computer-status.js";
@@ -250,7 +251,13 @@ export async function releaseComputerControl(
     computerContext(actor, botId, "screen.release"),
     reason,
   );
-  if (released) scheduleComputerSleep(deps.jobs, computer.id);
+  if (released) {
+    await bestEffort(
+      "record the end of a person's computer use",
+      recordTrialComputerInteraction(deps.prisma, computer),
+    );
+    scheduleComputerSleep(deps.jobs, computer.id);
+  }
   return released;
 }
 
@@ -451,6 +458,7 @@ export async function computerScreenContext(
 export async function recordUnavailableSandbox(
   deps: RouterDeps,
   computer: {
+    kind?: string;
     id: string;
     homeKey: string;
     providerRef: string | null;
@@ -492,9 +500,19 @@ export async function recordUnavailableSandbox(
   }
   if (!isSandboxGoneError(error)) throw error;
   getLogger().warn(`computer ${computer.id} sandbox ${computer.providerRef} is gone`, { error });
+  const { tracksHomeBackup } = sandboxKindCapabilities(computer.kind);
   const cleared = await deps.prisma.computer.updateMany({
-    where: { id: computer.id, providerRef: computer.providerRef },
-    data: stoppedComputer({ machine: "gone", control: "keep" }),
+    where: {
+      id: computer.id,
+      providerRef: computer.providerRef,
+      ...(tracksHomeBackup && { updatedAt: computer.updatedAt }),
+    },
+    data: tracksHomeBackup
+      ? {
+          ...stoppedComputer({ machine: "kept", control: "keep" }),
+          homeBackupPendingAt: new Date(),
+        }
+      : stoppedComputer({ machine: "gone", control: "keep" }),
   });
   if (!cleared.count) return "stale";
   await recordComputerRunEnd(deps.prisma, computer, "gone");
@@ -502,9 +520,10 @@ export async function recordUnavailableSandbox(
 }
 
 export async function keepComputerAwake(deps: RouterDeps, computerId: string) {
+  const now = new Date();
   await deps.prisma.computer.updateMany({
     where: { id: computerId, state: "running" },
-    data: { updatedAt: new Date() },
+    data: { updatedAt: now, lastInteractionAt: now },
   });
   scheduleComputerSleep(deps.jobs, computerId);
 }
@@ -589,6 +608,7 @@ export async function takeComputerControl(
       controlBotId: bot.id,
       controlUserId: actor.userId,
       controlFence: { increment: 1 },
+      lastInteractionAt: new Date(),
     },
   });
   if (granted.count !== 1) {

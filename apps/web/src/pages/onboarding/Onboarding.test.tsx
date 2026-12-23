@@ -12,7 +12,18 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-rou
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 let account = deferred<unknown>();
-const billing = vi.hoisted(() => ({ showPlans: vi.fn() }));
+const ownerStatus = {
+  prepaid: false,
+  canManage: true,
+  creditPurchasesEnabled: true,
+  balanceUsd: 0,
+};
+const billing = vi.hoisted(() => ({
+  showPlans: vi.fn(),
+  spaceId: "billing-space",
+  api: { selectFunding: vi.fn(), status: vi.fn() },
+  status: null as typeof ownerStatus | null,
+}));
 
 vi.mock("../../components/billing/SubscriptionGate", () => ({ useBilling: () => billing }));
 
@@ -44,7 +55,12 @@ vi.mock("../../lib/query/rpc", () => {
       })),
     },
   };
-  return { selectedSpaceId: () => null, rpc, createSpaceRpc: () => rpc, rpcForSpace: () => rpc };
+  return {
+    selectedSpaceId: () => null,
+    rpc,
+    createSpaceRpc: () => rpc,
+    rpcForSpace: (id: string) => (id === billing.spaceId ? { ...rpc, billing: billing.api } : rpc),
+  };
 });
 
 import * as localeModule from "../../lib/locale/i18n";
@@ -74,6 +90,11 @@ async function cleanup() {
 }
 
 beforeEach(() => {
+  billing.showPlans.mockClear();
+  billing.api.selectFunding.mockClear();
+  billing.api.status.mockReset();
+  billing.spaceId = "billing-space";
+  billing.status = ownerStatus;
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   vi.stubGlobal(
     "fetch",
@@ -222,36 +243,118 @@ it("connects a model once when Continue is clicked again while the first connect
   expect(rpc.models.connect).toHaveBeenCalledOnce();
 });
 
-it("offers the plans when included AI is chosen with no credits on the account", async () => {
-  const assign = vi.fn();
-  vi.stubGlobal("location", { ...window.location, assign });
+async function renderBillingOnboarding() {
   const root = mountRoot();
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={["/onboarding"]}>
-        <Routes>
-          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
-        </Routes>
-      </MemoryRouter>,
-    ),
-  );
+  const render = () =>
+    act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/onboarding"]}>
+          <Routes>
+            <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+  await render();
   await act(async () =>
     account.resolve({ needsModel: true, needsSignupSurvey: false, billingEnabled: true }),
   );
-  await act(async () =>
-    [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "VNBot credits")!
-      .click(),
-  );
-  await act(async () =>
-    [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "Continue")!
-      .click(),
-  );
-  expect(rpc.billing.selectFunding).toHaveBeenCalledWith({ funding: "credits", surface: "web" });
-  expect(billing.showPlans).toHaveBeenCalledOnce();
+  return render;
+}
+
+it("requires a new credit choice after switching billing spaces", async () => {
+  const render = await renderBillingOnboarding();
+  const button = (text: string) =>
+    [...document.querySelectorAll("button")].find((each) => each.textContent === text)!;
+  await act(async () => button("VNBot credits").click());
+  expect(button("Continue").disabled).toBe(false);
+  billing.spaceId = "another-billing-space";
+  await render();
+  expect(button("Continue").disabled).toBe(true);
+  await act(async () => button("Continue").click());
+  expect(billing.api.selectFunding).not.toHaveBeenCalled();
+});
+
+it.each([null, "credits"])("ignores late funding (%s) from the previous space", async (funding) => {
+  const pending = deferred<{ funding: string | null }>();
+  billing.api.status.mockReturnValueOnce(pending.promise);
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  const render = await renderBillingOnboarding();
+  const button = (text: string) =>
+    [...document.querySelectorAll("button")].find((each) => each.textContent === text)!;
+  await act(async () => button("VNBot credits").click());
+  await act(async () => button("Continue").click());
+  await act(async () => button("Continue").click());
+  expect(billing.api.selectFunding).toHaveBeenCalledOnce();
+  expect(billing.api.status).toHaveBeenCalledOnce();
+  billing.spaceId = "another-billing-space";
+  await render();
+  await act(async () => pending.resolve({ funding }));
+  expect(billing.showPlans).not.toHaveBeenCalled();
   expect(assign).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["unavailable status", null],
+  ["prepaid", { ...ownerStatus, prepaid: true, creditPurchasesEnabled: false }],
+  [
+    "prepaid with stale credits",
+    { prepaid: true, canManage: true, creditPurchasesEnabled: true, balanceUsd: 1 },
+  ],
+  ["member", { prepaid: false, canManage: false, creditPurchasesEnabled: true, balanceUsd: 0 }],
+  [
+    "no credit funding",
+    { prepaid: false, canManage: true, creditPurchasesEnabled: false, balanceUsd: 0 },
+  ],
+] as const)(
+  "keeps personal model connections available without offering credits for %s",
+  async (_, status) => {
+    billing.status = status;
+    vi.mocked(rpc.models.list).mockResolvedValueOnce([
+      { provider: "openai", providerName: "OpenAI", id: "gpt-test", label: "GPT test" },
+    ] as never);
+    await renderBillingOnboarding();
+    const buttons = [...document.querySelectorAll("button")];
+    expect(buttons.some((button) => button.textContent === "VNBot credits")).toBe(false);
+    await act(async () => buttons.find((button) => button.textContent === "OpenAI API")!.click());
+    expect(document.querySelector('input[type="password"]')).not.toBeNull();
+  },
+);
+
+it.each([
+  { balanceUsd: 0, creditPurchasesEnabled: true, funding: null },
+  { balanceUsd: 1, creditPurchasesEnabled: false, funding: "credits" },
+])(
+  "uses the billing space and follows confirmed funding ($funding)",
+  async ({ balanceUsd, creditPurchasesEnabled, funding }) => {
+    billing.status = { ...ownerStatus, balanceUsd, creditPurchasesEnabled };
+    billing.api.status.mockResolvedValueOnce({ funding });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    await renderBillingOnboarding();
+    await act(async () =>
+      [...document.querySelectorAll("button")]
+        .find((button) => button.textContent === "VNBot credits")!
+        .click(),
+    );
+    await act(async () =>
+      [...document.querySelectorAll("button")]
+        .find((button) => button.textContent === "Continue")!
+        .click(),
+    );
+    expect(rpc.billing.selectFunding).not.toHaveBeenCalled();
+    expect(billing.api.selectFunding).toHaveBeenCalledWith({ funding: "credits", surface: "web" });
+    expect(billing.api.status).toHaveBeenCalledOnce();
+    if (funding === "credits") {
+      expect(assign).toHaveBeenCalledWith("/onboarding");
+      expect(billing.showPlans).not.toHaveBeenCalled();
+      return;
+    }
+    expect(billing.showPlans).toHaveBeenCalledOnce();
+    expect(assign).not.toHaveBeenCalled();
+  },
+);
 
 it.each([
   [

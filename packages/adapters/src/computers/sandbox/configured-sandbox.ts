@@ -30,6 +30,7 @@ import {
   computerProviderDescriptor,
   computerProviderRegistry,
 } from "../computer-provider-registry.js";
+import { ComputerRecoveryRequiredError } from "../computer-recovery.js";
 import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
 import type { ComputerGrant } from "../sign-in/computer-sign-in.js";
 import { SandboxConnectionRequiredError, sandboxNotFoundError } from "./sandbox-errors.js";
@@ -608,6 +609,7 @@ export class ConfiguredSandbox implements SandboxProvider {
       request.providerKind === expectedKind && (created ?? own) === own
         ? request.providerRef
         : undefined;
+    if (request.resumeOnly && !providerRef) throw new ComputerRecoveryRequiredError();
     const ref = await target.provision({ ...request, providerRef }, context);
     this.rememberOwnConnection(`${request.botId}:${ref.kind}:${ref.providerRef}`, own);
     return own ? { ...ref, ownConnection: true } : ref;
@@ -619,6 +621,10 @@ export class ConfiguredSandbox implements SandboxProvider {
 
   async isRunning(computer: ComputerRef, context: AdapterContext) {
     return (await this.route(computer, context)).isRunning?.(computer, context) ?? false;
+  }
+
+  async readComputerSize(computer: ComputerRef, context: AdapterContext) {
+    return (await this.route(computer, context)).readComputerSize?.(computer, context);
   }
 
   async isStopped(computer: ComputerRef, context: AdapterContext) {
@@ -882,6 +888,15 @@ export class ConfiguredSandbox implements SandboxProvider {
     if (this.primary.describe().id === binding.kind) return this.primary;
     throw new SandboxConnectionRequiredError();
   }
+  async diskSnapshots(kind: string) {
+    const provider = await this.routeDevSandbox({
+      kind,
+      ownConnection: false,
+      connectionUserId: null,
+    });
+    return provider.diskSnapshots?.(kind);
+  }
+
   async deleteMachine(machine: UnreferencedMachine, signal: AbortSignal) {
     const provider = await this.route(
       {

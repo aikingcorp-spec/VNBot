@@ -3,8 +3,10 @@ import type { MeetingBot } from "@rakazo/chat-ui/in-person-meeting";
 import { canLeaveMeeting } from "@rakazo/contracts";
 import { meetingDestination, showCalendarStatusRetry } from "@rakazo/core";
 import {
+  meetingConnectionPrompt,
   meetingLinkNotice,
   meetingPlatformLabel,
+  meetingSessionError,
   meetingSetup,
   meetingStatusLabel,
   meetingTime,
@@ -81,10 +83,11 @@ function AccountMeetings() {
   const styles = useThemedStyles(createStyles);
   const read = rpcQuery("meetings/list", { botId });
   const list = useScreenQuery(read, { enabled: Boolean(botId) });
+  const calendarAvailable = list.data?.calendarAvailable ?? list.data?.enabled;
   const calendar = useScreenQuery(rpcQuery("meetingCalendar/status", { botId }), {
-    enabled: Boolean(botId && list.data?.enabled),
+    enabled: Boolean(botId && calendarAvailable),
   });
-  const calendarStatusRetry = list.data?.enabled && showCalendarStatusRetry(calendar);
+  const calendarStatusRetry = calendarAvailable && showCalendarStatusRetry(calendar);
   const focused = useIsFocused();
   useSpaceChanges(
     "meetings",
@@ -161,7 +164,13 @@ function AccountMeetings() {
       ) : list.isFetching ? (
         <ActivityIndicator accessibilityLabel={t`Loading meetings…`} />
       ) : list.data && !list.error && botId ? (
-        <MeetingSetup reason={list.data.setupRequired} />
+        list.data.connection ? (
+          <Text style={styles.note}>
+            {meetingConnectionPrompt(list.data.connection.canManage ? "owner" : "member")}
+          </Text>
+        ) : (
+          <MeetingSetup reason={list.data.setupRequired} />
+        )
       ) : !botId ? (
         <Text style={styles.note}>{t`Meeting joins are unavailable.`}</Text>
       ) : null}
@@ -175,7 +184,7 @@ function AccountMeetings() {
           {errorMessage}
         </Text>
       ) : null}
-      {list.data?.enabled && calendar.data?.available ? (
+      {calendarAvailable && calendar.data?.available ? (
         <SettingsGroup>
           <SettingsRow
             title={t`Auto-join calendar meetings`}
@@ -192,11 +201,6 @@ function AccountMeetings() {
             onPress={() => void calendar.refetch()}
           />
         </SettingsGroup>
-      ) : list.data &&
-        !list.error &&
-        botId &&
-        (!list.data.enabled || (calendar.data && !calendar.error)) ? (
-        <MeetingSetup reason="calendar" />
       ) : null}
       {bot ? (
         <NativeActionButton
@@ -216,7 +220,13 @@ function AccountMeetings() {
               <SettingsRow
                 key={meeting.id}
                 title={meetingPlatformLabel(meeting.platform)}
-                detail={canRead ? time : (meeting.error ?? meetingStatusLabel(meeting.status))}
+                detail={
+                  meeting.error
+                    ? meetingSessionError(meeting.error)
+                    : canRead
+                      ? time
+                      : meetingStatusLabel(meeting.status)
+                }
                 value={canRead ? undefined : time}
                 chevron={canRead ? "right" : undefined}
                 accessibilityRole={canRead ? "button" : undefined}

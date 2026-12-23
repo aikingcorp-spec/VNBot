@@ -485,7 +485,7 @@ describe("computer provisioning", () => {
     );
   });
 
-  it("reclaims a stale suspending computer after the wait times out", async () => {
+  it("reclaims a stale suspending computer after all 41 looks even with slow reads", async () => {
     const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-stale-suspend-reclaim-"));
     const observed = new Date("2024-01-01T00:00:00.000Z");
     const row = {
@@ -514,9 +514,14 @@ describe("computer provisioning", () => {
         return { count: 1 };
       },
     );
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     const prisma = transactional({
       computer: {
-        findUniqueOrThrow: vi.fn(async () => ({ ...row })),
+        findUniqueOrThrow: vi.fn(async () => {
+          now += 500;
+          return { ...row };
+        }),
         updateMany,
       },
       run: {
@@ -544,10 +549,12 @@ describe("computer provisioning", () => {
       const claim = updateMany.mock.calls[0]?.[0] as {
         where: { state?: string; updatedAt?: Date };
       };
+      expect(prisma.computer.findUniqueOrThrow).toHaveBeenCalledTimes(42);
       expect(claim.where.state).toBe("suspending");
       expect(claim.where.updatedAt).toEqual(observed);
       expect(row.state).toBe("running");
     } finally {
+      clock.mockRestore();
       vi.unstubAllGlobals();
       await rm(dataDir, { recursive: true, force: true });
     }
@@ -2793,7 +2800,7 @@ describe("Team Computer wake", () => {
 
     await boot(harness);
 
-    expect(planComputerStart).toHaveBeenLastCalledWith(harness.prisma, expect.any(String));
+    expect(planComputerStart).toHaveBeenLastCalledWith(harness.prisma, expect.any(String), false);
     expect(harness.sandbox.provision).toHaveBeenCalledOnce();
     expect(vi.mocked(harness.sandbox.provision).mock.calls[0]![0]).toMatchObject({
       size: "large",
@@ -2815,6 +2822,41 @@ describe("Team Computer wake", () => {
       expect(activation(harness)).toBeUndefined();
     },
   );
+
+  it("sizes a first start by the connection it will use", async () => {
+    const harness = wakeHarness("stopped");
+    Object.assign(harness.sandbox, { ownConnection: vi.fn().mockResolvedValue(true) });
+
+    await boot(harness);
+
+    expect(planComputerStart).toHaveBeenLastCalledWith(harness.prisma, expect.any(String), true);
+  });
+
+  it("starts a paid computer at the size it has when small is unavailable", async () => {
+    const harness = wakeHarness("stopped");
+    vi.mocked(planComputerStart).mockResolvedValueOnce({ size: "small", trial: false });
+    vi.mocked(harness.sandbox.provision).mockRejectedValueOnce(
+      new SandboxSizeUnavailableError("not_offered"),
+    );
+
+    await expect(boot(harness)).resolves.toMatchObject({ providerRef: "sandbox-1" });
+
+    const sizes = vi.mocked(harness.sandbox.provision).mock.calls.map(([request]) => request.size);
+    expect(sizes).toEqual(["small", undefined]);
+  });
+
+  it.each([
+    [true, "TRIAL_COMPUTER_OVERLOADED"],
+    [false, "SANDBOX_SIZE_UNAVAILABLE"],
+  ])("names a small computer as a trial's only for a trial (%s)", async (trial, code) => {
+    const harness = wakeHarness("stopped");
+    vi.mocked(planComputerStart).mockResolvedValueOnce({ size: "small", trial });
+    vi.mocked(harness.sandbox.provision).mockRejectedValue(
+      new SandboxSizeUnavailableError("too_small"),
+    );
+
+    await expect(boot(harness)).rejects.toMatchObject({ code });
+  });
 
   it("starts the computer at the size it has when the provider cannot move it", async () => {
     const harness = wakeHarness("stopped");

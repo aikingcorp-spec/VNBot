@@ -877,6 +877,8 @@ model Organization {
   modelCredits ModelCreditAccount?
   modelConnections OrganizationModelConnection[]
   computerAllowanceGrants ComputerAllowanceGrant[]
+  computerCreditLots ComputerCreditLot[]
+  computerCreditPeriods ComputerCreditPeriod[]
   mediaCharges MediaCharge[]
   referralCode ReferralCode?
   referredBy   Referral?           @relation("ReferredOrganization")
@@ -913,6 +915,8 @@ model OrganizationModelConnection {
 
 model BillingAccount {
   trialExtendedAt DateTime?
+  /// Counts phone-verified extensions. trialExtendedAt records the separate legacy grant.
+  trialExtensionCount Int @default(0)
   storeAccountId      String?      @unique
   storePurchaseToken  String?      @unique
   storeCheckoutUntil  DateTime?
@@ -965,6 +969,10 @@ model PhoneVerificationChallenge {
   id           String    @id @default(cuid())
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Absent on challenges issued before organization binding.
+  organizationId String?
+  /// Keyed device hash for this challenge only, cleared on verification or expiry.
+  recognizedKey String?
   /// Canonical E.164 phone number, e.g. "+84901234567".
   phoneNumber  String
   /// Random salt paired with codeHash.
@@ -984,16 +992,75 @@ model PhoneVerificationChallenge {
 
 /// Durable anti-abuse ledger enforcing one free trial per canonical phone number, surviving account deletion.
 model PhoneTrialGrant {
-  normalizedEmail String?
-  phoneNumber    String   @id
-  userId         String
-  organizationId String
-  grantedAt      DateTime @default(now())
+  normalizedEmail   String?
+  phoneNumber       String   @id
+  userId            String
+  organizationId    String
+  grantedAt         DateTime @default(now())
+  deviceKey         String?
+  networkKey        String?
+  networkExpiresAt  DateTime?
+  /// The inviter rewarded for this trial. Kept here because the referral goes with the friend's organization.
+  rewardedInviterId String?
+  /// Keyed hash of the physical device a recognition service named. Counts for good.
+  recognizedKey     String?
 
   @@index([userId])
   @@index([organizationId])
   @@index([normalizedEmail])
+  @@index([deviceKey, grantedAt], map: "phone_trial_grants_device_key")
+  @@index([networkKey, grantedAt], map: "phone_trial_grants_network_key")
+  @@index([networkExpiresAt], map: "phone_trial_grants_network_expiry")
+  @@index([recognizedKey], map: "phone_trial_grants_recognized_key")
   @@map("phone_trial_grants")
+}
+
+model TrialLimitCase {
+  reference     String   @id
+  userId        String
+  deviceKey     String?
+  networkKey    String?
+  refusedAt     DateTime
+  expiresAt     DateTime
+  cleared       Boolean  @default(false)
+  recognizedKey String?
+
+  @@index([userId, expiresAt], map: "trial_limit_cases_user")
+  @@index([expiresAt], map: "trial_limit_cases_expiry")
+  @@map("trial_limit_cases")
+}
+
+/// One browser event of the device check and the only account that may use it.
+model TrialDeviceEvent {
+  eventKey  String   @id
+  userId    String
+  expiresAt DateTime
+
+  @@index([expiresAt], map: "trial_device_events_expiry")
+  @@map("trial_device_events")
+}
+
+model TrialLimitExemption {
+  id         String   @id
+  layer      String
+  subjectKey String
+  expiresAt  DateTime
+  remaining  Int
+
+  @@index([layer, subjectKey, expiresAt], map: "trial_limit_exemptions_subject")
+  @@index([expiresAt], map: "trial_limit_exemptions_expiry")
+  @@map("trial_limit_exemptions")
+}
+
+model TrialLimitOutcome {
+  id      BigInt   @id @default(autoincrement())
+  day     DateTime @db.Date
+  layer   String
+  outcome String
+  unknown Boolean
+
+  @@index([day], map: "trial_limit_outcomes_day")
+  @@map("trial_limit_outcomes")
 }
 
 /// Provider-neutral prepaid plan order (bank transfer or manual invoice).
@@ -1018,6 +1085,10 @@ model BillingOrder {
   listAmountMinor Int?
   foundingMonths  Int?
   vatRatePercent  Int?
+  /// Whole credits a top-up buys; null for a plan.
+  credits         Int?
+  /// The computer allowance this plan was paid with; a later price list never changes it.
+  allowanceMicros BigInt?
   id              String           @id @default(cuid())
   organizationId  String
   organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1089,13 +1160,61 @@ model DemoLaunchOrder {
 model CompanyInvoiceRequest {
   orderId     String       @id
   order       BillingOrder @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  buyerName   String?
+  /// Empty when the buyer is a person.
   companyName String
   taxId       String
   address     String
+  phone       String?
   email       String
   issuedAt    DateTime?
+  updatedAt   DateTime     @default(now())
 
   @@map("company_invoice_requests")
+}
+
+/// What accounting needs for a paid order. Database triggers fill it, and it has no relation to
+/// the organization, so deleting one keeps it.
+model BillingAccountingRecord {
+  notices          BillingAccountingNotice[]
+  orderId          String    @id
+  orderCode        String    @unique
+  tier             String
+  interval         String
+  amountMinor      Int
+  receivedMinor    Int
+  currency         String
+  vatRatePercent   Int?
+  paidAt           DateTime
+  periodStartsAt   DateTime?
+  periodEndsAt     DateTime?
+  buyerName        String?
+  companyName      String?
+  taxId            String?
+  address          String?
+  phone            String?
+  email            String?
+  issuedAt         DateTime?
+  revision         Int       @default(0)
+  notifiedRevision Int?
+  erasedAt         DateTime?
+
+  @@index([issuedAt, paidAt])
+  @@map("billing_accounting_records")
+}
+
+model BillingAccountingNotice {
+  key             String                   @id
+  orderId         String?
+  order           BillingAccountingRecord? @relation(fields: [orderId], references: [orderId], onDelete: Cascade, onUpdate: NoAction)
+  subject         String
+  body            String?
+  recipient       String?
+  firstDeliveryAt DateTime?
+  sentAt          DateTime?
+
+  @@index([orderId])
+  @@map("billing_accounting_notices")
 }
 
 /// Immutable idempotent ledger of verified inbound transfers received from a billing webhook.
@@ -1143,6 +1262,8 @@ model Referral {
   cardFingerprint        String?      @unique
   outcome                String?
   rewardedAt             DateTime?
+  /// When the gift for the friend's first plan was decided.
+  purchaseRewardedAt     DateTime?
 
   @@index([referrerOrganizationId])
   @@map("referrals")
@@ -1195,6 +1316,40 @@ model ComputerAllowanceGrant {
 
   @@index([organizationId, createdAt])
   @@map("computer_allowance_grants")
+}
+
+/// Gifted or bought computer credits, spent after the plan's own. See credit-wallet.ts.
+model ComputerCreditLot {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// "gift" or "bought".
+  kind           String
+  amountMicros   BigInt
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  source         String       @unique
+  /// The payment behind it, so a refund can withdraw it.
+  orderId        String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([orderId])
+  @@map("computer_credit_lots")
+}
+
+/// A period without a paid order, such as a trial, and its own allowance.
+model ComputerCreditPeriod {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  since          DateTime
+  endsAt         DateTime
+  limitMicros    BigInt
+  /// A yearly plan's start: its allowance renews on every monthly anniversary of it.
+  monthlyFrom    DateTime?
+
+  @@id([organizationId, since])
+  @@map("computer_credit_periods")
 }
 
 /// Hosted image and video generation an organization spent its monthly media balance on. Kept
@@ -1300,6 +1455,7 @@ model Member {
 model Space {
   incomingPageGrants PageSpaceGrant[]
   meetingSessions MeetingSession[]
+  meetingConnection MeetingConnection?
   meetingAllowanceUses MeetingAllowanceUse[]
   aiDataConsents              AiDataConsent[]
   aiDataDeclines              AiDataDecline[]
@@ -2904,6 +3060,15 @@ model Computer {
   homeRevision            String                   @default("empty")
   /// When the sandbox was read for `homeRevision`; null when an older release saved it.
   homeRevisionAt          DateTime?
+  /// A sleep attempt newer than the saved workspace needs its original provider disk.
+  homeBackupPendingAt     DateTime?
+  /// Last use by a person or bot, independent of maintenance and storage writes.
+  lastInteractionAt       DateTime?
+  /// Full provider disk in place of a machine. A pending save never authorizes a restore.
+  savedDiskRef            String?
+  pendingDiskRef          String?
+  pendingDiskRevision     String?
+  pendingHomeFiles        String[] @default([])
   backupSkippedReason     String?
   backupSkippedLimit      BigInt?
   backupSkippedSize       BigInt?
@@ -2943,6 +3108,8 @@ model Computer {
   size                    String                   @default("standard")
   runningSize             String?
   runningSizeSince        DateTime?
+  /// A refused start is still running until the provider accepts its pause.
+  pausePending            Boolean                  @default(false)
   diskUsedBytes           BigInt?
   diskFreeBytes           BigInt?
   /// How full the disk was when the user hid its warning; the warning returns once it is fuller.
@@ -3026,8 +3193,11 @@ model ComputerRun {
   endedAt    DateTime?
   endReason  String?
   lastSeenAt DateTime?
+  /// Set by a trigger when the Space is deleted, so the use still counts.
+  organizationId String?
 
   @@unique([computerId, startedAt])
+  @@index([organizationId, startedAt])
   @@index([spaceId, userId, startedAt])
   // computer_runs_open_idx (open runs by computer) is raw SQL: Prisma cannot express partial indexes.
   @@map("computer_runs")
@@ -4415,6 +4585,35 @@ model SpeechCost {
   @@map("speech_costs")
 }
 
+model MeetingConnection {
+  id            String   @id
+  spaceId       String   @unique
+  space         Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  provider      String
+  region        String
+  keyCiphertext String   @db.Text
+  checkedAt     DateTime
+  disconnecting Boolean  @default(false)
+
+  @@map("meeting_connections")
+}
+
+/// Credentials for finishing one provider cleanup after its meeting is deleted.
+model MeetingRetirement {
+  sessionId     String   @id
+  connectionId  String
+  spaceId       String
+  provider      String
+  region        String
+  keyCiphertext String   @db.Text
+  externalId    String?
+  recordingId   String?
+  findParticipant Boolean
+  expiresAt     DateTime
+
+  @@map("meeting_retirements")
+}
+
 model MeetingSession {
   id           String    @id @default(cuid())
   spaceId      String
@@ -4424,6 +4623,8 @@ model MeetingSession {
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   provider     String
+  /// Remains set after credential removal so old sessions never use the deployment key.
+  connectionId String?
   platform     String
   status       String
   meetingUrl   String?   @db.Text
@@ -4449,6 +4650,7 @@ model MeetingSession {
   @@index([userId])
   @@unique([provider, externalId])
   @@index([spaceId, scheduledFor])
+  @@index([connectionId])
   @@map("meeting_sessions")
 }
 

@@ -73,6 +73,5 @@ window.VNBOT_FEATURES = {
 window.VNBOT_FEATURES.platforms.web.available = window.VNBOT_FEATURES.webAppLive;
 
 // All landing size labels use the shared download metadata.
-window.VNBOT_FEATURES.sizeMB = function (download) {
-  return download.sizeMB === null ? "" : download.sizeMB + " MB";
-};
+window.VNBOT_FEATURES.sizeMB = (download) =>
+  download.sizeMB === null ? "" : download.sizeMB + " MB";

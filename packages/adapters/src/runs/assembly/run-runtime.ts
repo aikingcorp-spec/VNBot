@@ -26,7 +26,9 @@ import {
 import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  accountingInvoiceRetentionDays,
   chatHistoryRetentionDays,
+  createAccountingInvoicePruner,
   createChatHistoryPruner,
   createRetentionPruner,
   createSecurityEventPruner,
@@ -40,6 +42,7 @@ import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js"
 import { browserEgressRouteIssuer } from "../../computers/browser-egress-run.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
 import { reconcileComputerUpdates } from "../../computers/computer-update.js";
+import { createIdleTrialComputerSweeper } from "../../computers/idle-trial-computer.js";
 import { createConnectorStack } from "../../integrations/connector-registry.js";
 import type { RemoteConnectorDependencies } from "../../integrations/installed-connectors.js";
 import { InstalledConnectorProvider } from "../../integrations/installed-connectors.js";
@@ -343,6 +346,7 @@ export function createRunRuntime(
     isMessagingInstallationActive?: (installationId: string) => Promise<boolean>;
     /** Answers the lifecycle-mail job where account mail is configured. */
     meetingWork?: (job: BackgroundJobPayloads["meeting.work"]) => Promise<unknown>;
+    accountingNotice?: (job: BackgroundJobPayloads["billing.accounting_notice"]) => Promise<void>;
     storageWarning?: (id: string) => Promise<void>;
     lifecycleEmail?: (
       job: BackgroundJobPayloads["email.lifecycle" | "email.plan_expiry"],
@@ -353,6 +357,7 @@ export function createRunRuntime(
     messaging,
     isMessagingInstallationActive,
     lifecycleEmail,
+    accountingNotice,
     meetingWork,
     pageRevisionRuntime,
     ...executorDeps
@@ -499,6 +504,7 @@ export function createRunRuntime(
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     maxBotOutputBytes: env.maxBotOutputBytes,
     lifecycleEmail,
+    accountingNotice,
     meetingWork,
     meetingCalendarSync:
       meetingCalendar && (({ connectionId }) => meetingCalendar.sync(connectionId)),
@@ -533,18 +539,24 @@ export function createRunReconciler(
     | "reconcileHomeCache"
     | "reconcileHomeStorage"
     | "reconcileDeadJobs"
+    | "reconcileAccountingNotices"
   > = {},
   chat: { messagingDelivery?: MessagingDelivery; teamChat?: TeamChat } = {},
 ) {
   const { prisma, jobs, cloudAgent, paymentWallet, mediaGeneration } = deps;
   const { messagingDelivery, teamChat } = chat;
   const chatHistoryDays = chatHistoryRetentionDays();
+  const reconcileInvoiceRetention = createAccountingInvoicePruner(
+    prisma,
+    accountingInvoiceRetentionDays(),
+  );
   return createJobReconciler({
     prisma,
     jobs,
     events: deps.events,
     notifications: deps.notifications,
     ...workerOnly,
+    reconcileInvoiceRetention,
     reconcilePhoneCallWakes: deps.phoneCalls
       ? createPhoneCallWakeReconciler(prisma, jobs)
       : undefined,
@@ -595,6 +607,7 @@ export function createRunReconciler(
       { intervalMs: 60_000 },
     ),
     reconcileIdleComputers: createIdleComputerSweeper({ prisma, jobs }),
+    reconcileIdleTrialComputers: createIdleTrialComputerSweeper({ prisma, jobs }),
     reconcileEndedRoutines: () => deleteStrandedEndedRoutines({ prisma, events: deps.events }),
   });
 }

@@ -1,6 +1,8 @@
+import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus } from "@rakazo/contracts";
-import { PREPAID_BOT_EXPORT_DETAIL } from "@rakazo/contracts";
+import { PREPAID_BOT_EXPORT_DETAIL, prepaidRecoveryOptionsAvailable } from "@rakazo/contracts";
 import { VNBOT_HELP } from "@rakazo/core";
+import { prepaidTrialInviteCopy } from "@rakazo/i18n/billing";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
@@ -17,7 +19,8 @@ export function ContinuePrepaid({
   onPlans: () => void;
 }) {
   const [inviting, setInviting] = useState(false);
-  const { referral } = status;
+  const { i18n } = useLingui();
+  const { prepaidTrialInvite } = status;
   const [exporting, setExporting] = useState(false);
   const queries = useSpaceQueries();
   const bots = useQuery({ ...queries.bots.list.queryOptions(), enabled: exporting });
@@ -30,34 +33,49 @@ export function ContinuePrepaid({
         new TextEncoder().encode(JSON.stringify(file)),
       ),
   });
+  const inviteCopy = prepaidTrialInvite && prepaidTrialInviteCopy(prepaidTrialInvite, i18n.locale);
+  const inviteUrl = prepaidTrialInvite?.url;
+  const inviteOffer = prepaidTrialInvite && inviteCopy && (
+    <div className="flex flex-wrap items-center gap-2">
+      {inviteUrl && (
+        <>
+          <Button variant="outline" onClick={() => setInviting(true)}>
+            {inviteCopy.action}
+          </Button>
+          {inviteCopy.allowance && (
+            <span className="text-body-sm text-muted-foreground">{inviteCopy.allowance}</span>
+          )}
+          {inviting && (
+            <Suspense>
+              <InviteDialog
+                referral={{ ...prepaidTrialInvite, url: inviteUrl }}
+                onClose={() => setInviting(false)}
+              />
+            </Suspense>
+          )}
+        </>
+      )}
+      <span className="text-body-sm text-muted-foreground">{inviteCopy.progress}</span>
+    </div>
+  );
+  // Where friends bring credits, inviting has its own section.
+  if (!prepaidRecoveryOptionsAvailable(status))
+    return status.friendInvites ? null : inviteOffer || null;
   return (
     <section className="space-y-2">
       <h2 className="text-heading3">Cách tiếp tục</h2>
       {status.state === "active" && (
         <p className="text-body">
-          Bạn đã hết hạn mức máy Cloud. Gia hạn cùng gói và kỳ chỉ áp dụng từ kỳ sau. Nếu đổi gói
-          hoặc kỳ, hãy xem thời điểm áp dụng trên đơn trước khi quét QR.
+          {status.computerCredits ? "Bạn đã dùng hết credits." : "Bạn đã hết hạn mức máy Cloud."}{" "}
+          Gia hạn cùng gói và kỳ chỉ áp dụng từ kỳ sau. Nếu đổi gói hoặc kỳ, hãy xem thời điểm áp
+          dụng trên đơn trước khi quét QR.
         </p>
       )}
       {status.retentionEndsAt && status.state === "canceled" && (
         <p>Hạn giữ dữ liệu: {new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}.</p>
       )}
       <div className="flex flex-wrap gap-3">
-        {status.state === "canceled" &&
-          status.trialEndsAt &&
-          referral?.extensionDays &&
-          !referral.rewards && (
-            <>
-              <Button variant="outline" onClick={() => setInviting(true)}>
-                Mời bạn để nhận thêm {referral.extensionDays} ngày
-              </Button>
-              {inviting && (
-                <Suspense>
-                  <InviteDialog referral={referral} onClose={() => setInviting(false)} />
-                </Suspense>
-              )}
-            </>
-          )}
+        {inviteOffer}
         <Button onClick={onPlans}>Tiếp tục với VNBot Cloud</Button>
         <Button
           variant="outline"

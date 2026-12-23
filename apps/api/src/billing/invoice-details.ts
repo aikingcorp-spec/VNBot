@@ -1,0 +1,116 @@
+import type { BillingOrder, CompanyInvoiceRequest, SavedInvoiceDetails } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
+import type { Prisma, PrismaClient } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
+
+export async function saveInvoiceDetails(
+  prisma: PrismaClient,
+  organizationId: string,
+  orderId: string,
+  details: CompanyInvoiceRequest,
+  schedule?: (tx: Prisma.TransactionClient, orderId: string) => Promise<string | undefined>,
+) {
+  return runAsSystem("save billing invoice details", () =>
+    prisma.$transaction(async (tx) => {
+      // The settlement and issue paths lock this same order before reading invoice details.
+      const [order] = await tx.$queryRaw<{ status: string }[]>`
+        SELECT status FROM billing_orders
+        WHERE id = ${orderId} AND "organizationId" = ${organizationId}
+          AND (status IN ('paid', 'underpaid') OR (status = 'pending' AND "expiresAt" > CURRENT_TIMESTAMP))
+        FOR UPDATE`;
+      if (!order) throw unavailable();
+      const issued = await tx.billingAccountingRecord.findUnique({
+        where: { orderId },
+        select: { issuedAt: true },
+      });
+      if (issued?.issuedAt) throw unavailable();
+
+      const buyerName = "buyerName" in details ? details.buyerName : undefined;
+      const phone = "phone" in details ? details.phone : undefined;
+      const { companyName = "", taxId, address, email } = details;
+      const changed = await tx.$executeRaw`
+        INSERT INTO company_invoice_requests
+          ("orderId", "buyerName", "companyName", "taxId", address, phone, email, "updatedAt")
+        VALUES (${orderId}, ${buyerName ?? null}, ${companyName}, ${taxId}, ${address},
+          ${phone ?? null}, ${email}, statement_timestamp())
+        ON CONFLICT ("orderId") DO UPDATE SET
+          "buyerName" = COALESCE(excluded."buyerName", company_invoice_requests."buyerName"),
+          "companyName" = excluded."companyName", "taxId" = excluded."taxId",
+          address = excluded.address, phone = COALESCE(excluded.phone, company_invoice_requests.phone),
+          email = excluded.email, "updatedAt" = excluded."updatedAt"
+        WHERE company_invoice_requests."issuedAt" IS NULL`;
+      if (!changed) throw unavailable();
+      return order.status === "paid" ? schedule?.(tx, orderId) : undefined;
+    }),
+  );
+}
+
+export function markInvoiceIssued(prisma: PrismaClient, orderCode: string) {
+  return runAsSystem("mark a paid invoice issued", () =>
+    prisma.$transaction(async (tx) => {
+      const [live] = await tx.$queryRaw<{ id: string; organizationId: string }[]>`
+        SELECT id, "organizationId" FROM billing_orders
+        WHERE "orderCode" = ${orderCode} AND status = 'paid'
+        FOR UPDATE`;
+      if (live) {
+        await tx.$executeRaw`
+          UPDATE company_invoice_requests SET "issuedAt" = statement_timestamp()
+          WHERE "orderId" = ${live.id} AND "issuedAt" IS NULL`;
+      }
+      const [record] = await tx.$queryRaw<{ orderId: string }[]>`
+        UPDATE billing_accounting_records SET "issuedAt" = COALESCE("issuedAt", statement_timestamp())
+        WHERE "orderCode" = ${orderCode} RETURNING "orderId"`;
+      return record && { organizationId: live?.organizationId };
+    }),
+  );
+}
+
+function unavailable() {
+  return new ClientError("CONFLICT", "Đơn không còn nhận yêu cầu hóa đơn.");
+}
+
+export async function readOrderInvoice(
+  prisma: PrismaClient,
+  organizationId: string,
+  orderId: string,
+): Promise<Pick<BillingOrder, "companyInvoice" | "invoiceDetails" | "invoiceIssuedAt">> {
+  return runAsSystem("read billing invoice details for a managed organization", async () => {
+    const [invoice] = await prisma.$queryRaw<
+      (Record<keyof SavedInvoiceDetails, string | null> & {
+        requested: boolean | null;
+        issuedAt: Date | null;
+      })[]
+    >`
+      SELECT COALESCE(a."issuedAt", CASE WHEN i."orderId" = o.id THEN i."issuedAt" END) AS "issuedAt", i."orderId" = o.id AS requested,
+        i."buyerName", i."companyName", i."taxId", i.address, i.phone, i.email
+      FROM billing_orders o
+      LEFT JOIN billing_accounting_records a ON a."orderId" = o.id
+      LEFT JOIN LATERAL (
+        SELECT r.* FROM company_invoice_requests r
+        JOIN billing_orders own ON own.id = r."orderId" AND own."organizationId" = o."organizationId"
+        WHERE r."orderId" = o.id OR a."issuedAt" IS NULL
+        ORDER BY (r."orderId" = o.id) DESC, r."updatedAt" DESC, r."orderId" DESC
+        LIMIT 1
+      ) i ON true
+      WHERE o.id = ${orderId} AND o."organizationId" = ${organizationId}`;
+    if (!invoice) return {};
+    const { issuedAt, requested, buyerName, companyName, taxId, address, phone, email } = invoice;
+    return {
+      ...(issuedAt
+        ? { companyInvoice: "issued" as const, invoiceIssuedAt: issuedAt.toISOString() }
+        : requested
+          ? { companyInvoice: "requested" as const }
+          : {}),
+      ...(email !== null && {
+        invoiceDetails: {
+          buyerName: buyerName ?? undefined,
+          companyName: companyName ?? undefined,
+          taxId: taxId ?? undefined,
+          address: address ?? undefined,
+          phone: phone ?? undefined,
+          email,
+        },
+      }),
+    };
+  });
+}

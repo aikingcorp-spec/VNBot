@@ -1,11 +1,14 @@
 import { userInfo } from "node:os";
 import { GraphileJobPublisher, PostgresRealtimeFanout } from "@rakazo/adapters";
+import type { Prisma } from "@rakazo/db";
 import {
   findPrepaidOrderByCode,
+  orderMoneyKept,
   PREPAID_RETENTION_MS,
   prepaidRetentionEndsAt,
   recordAuditEvent,
   runAsSystem,
+  withdrawOrderCredits,
 } from "@rakazo/db";
 import { createBillingService } from "../../billing/billing.js";
 import { simulateDemoOrder } from "../../billing/demo-launch.js";
@@ -301,6 +304,45 @@ export const billingPastRetentionCommand: AdminCommand = {
         },
 };
 
+/**
+ * Takes returned money off an order still waiting for the rest, so it is asked for again. Once
+ * everything a paid order received is returned, the credits it brought go too, gifts included. An
+ * order deleted with its organization is found by the code its transfer carried.
+ */
+async function returnOrderMoney(
+  tx: Prisma.TransactionClient,
+  payment: { orderId: string | null; matchedCode: string | null },
+  amountVnd: number,
+) {
+  const [order] = await tx.$queryRaw<{ status: string; receivedMinor: number }[]>`
+    SELECT status, "receivedMinor" FROM billing_orders WHERE id = ${payment.orderId} FOR UPDATE`;
+  if (order && order.status !== "paid") {
+    const receivedMinor = Math.max(0, order.receivedMinor - amountVnd);
+    await tx.billingOrder.update({
+      where: { id: payment.orderId! },
+      data: { receivedMinor, ...(!receivedMinor && { status: "pending" }) },
+    });
+    return [];
+  }
+  const code = payment.matchedCode;
+  const orderId =
+    payment.orderId ??
+    (code &&
+      (
+        await tx.billingAccountingRecord.findUnique({
+          where: { orderCode: code },
+          select: { orderId: true },
+        })
+      )?.orderId);
+  if (!orderId) return [];
+  // Without an order row to hold, two refunds of one order take turns on its accounting record.
+  await tx.$queryRaw`
+    SELECT "orderId" FROM billing_accounting_records WHERE "orderId" = ${orderId} FOR UPDATE`;
+  return (await orderMoneyKept(tx, { id: orderId, code })) <= 0
+    ? withdrawOrderCredits(tx, orderId)
+    : [];
+}
+
 export const billingRefundRecordCommand: AdminCommand = {
   path: ["billing", "refund-record"],
   usage: '<paymentId|orderId> <amountVnd> --reason "<text>"',
@@ -315,9 +357,15 @@ export const billingRefundRecordCommand: AdminCommand = {
       runAsSystem("record a manual prepaid refund", () =>
         prisma.$transaction(async (tx) => {
           const payments = await tx.$queryRaw<
-            { id: string; amountMinor: number; outcome: string }[]
+            {
+              id: string;
+              amountMinor: number;
+              outcome: string;
+              orderId: string | null;
+              matchedCode: string | null;
+            }[]
           >`
-            SELECT id, "amountMinor", outcome FROM billing_payments
+            SELECT id, "amountMinor", outcome, "orderId", "matchedCode" FROM billing_payments
             WHERE (id=${id} OR "orderId"=${id}) AND direction='in' AND lower(currency)='vnd'
             ORDER BY id FOR UPDATE`;
           const candidates =
@@ -336,9 +384,13 @@ export const billingRefundRecordCommand: AdminCommand = {
           const record = await tx.billingRefundRecord.create({
             data: { paymentId: payment.id, amountVnd, reason, operator: userInfo().username },
           });
+          const withdrawn =
+            payment.outcome === "applied" || payment.outcome === "underpaid"
+              ? await returnOrderMoney(tx, payment, amountVnd)
+              : [];
           return {
-            text: `Đã ghi nhận hoàn ${amountVnd} đ cho giao dịch ${payment.id}.`,
-            json: record,
+            text: `Đã ghi nhận hoàn ${amountVnd} đ cho giao dịch ${payment.id}.${withdrawn.length ? ` Đã thu hồi credits của ${withdrawn.length} lượt cộng.` : ""}`,
+            json: { ...record, withdrawnCredits: withdrawn.length },
           };
         }),
       );

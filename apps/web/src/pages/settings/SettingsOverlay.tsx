@@ -171,7 +171,9 @@ export function SettingsOverlay({
   const showOrganization =
     managesOrganization && ((billingEnabled && hasPaidPlan) || edition === "team");
   const [organizationPage, setOrganizationPage] = useState<OrganizationPage>("main");
-  const showConnection = canCreateSpace && edition !== "free";
+  // Hosted plans already open from any device; this page links machines people run themselves.
+  const showConnection =
+    canCreateSpace && edition !== "free" && (edition === "team" || !billingEnabled);
   const showActivity = isMachineOwner && edition === "team";
   useEffect(() => {
     if (!canCreateSpace && !managesOrganization) return;

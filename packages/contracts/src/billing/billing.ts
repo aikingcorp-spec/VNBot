@@ -3,6 +3,7 @@ import type { BotShareSnapshot } from "../bots/bot-share.js";
 import type { ComputerSize, DevSandboxSize, PaidComputerSize } from "../computers/computer.js";
 import { PaidComputerSizeSchema } from "../computers/computer.js";
 import { pricingShowcaseSchema } from "./commerce.js";
+import { SavedInvoiceDetailsSchema } from "./invoice-details.js";
 
 export const MODEL_CREDIT_AMOUNTS = [2000, 3000, 5000, 10000, 20000] as const;
 /** Amounts no longer offered that existing purchases and subscriptions may still carry. */
@@ -45,6 +46,72 @@ export const CREDITS_SANDBOX_ALLOWANCE_PERCENT = 20;
 export const SPEECH_ALLOWANCE_PERCENT = 20;
 /** What a paid plan may spend each month on hosted image and video generation, in cents. */
 export const MEDIA_ALLOWANCE_CENTS = 100;
+
+/**
+ * Prepaid plans show computer use in credits, derived from the cent ledger and never stored.
+ * `creditCents` is the cents behind one credit. Unrounded, for rates.
+ */
+export function creditsFromMicros(micros: number, creditCents: number): number {
+  return micros / computerCreditMicros(creditCents);
+}
+
+export function computerCreditMicros(creditCents: number): number {
+  return Math.round(creditCents * 10_000);
+}
+
+/** Credits in an amount of the ledger, rounded down so no more is shown than is there. */
+export function wholeCredits(micros: number, creditCents: number): number {
+  // The ledger counts whole micros; rounding first keeps float error from costing a credit.
+  return Math.floor(Math.max(0, creditsFromMicros(Math.round(micros), creditCents)));
+}
+
+/** What is left of an allowance and what there was, in credits. Gifted and bought ones count too. */
+export function creditBalance(
+  allowance: { limitMicros: number; usedMicros: number },
+  creditCents: number,
+) {
+  return {
+    left: wholeCredits(allowance.limitMicros - allowance.usedMicros, creditCents),
+    total: wholeCredits(allowance.limitMicros, creditCents),
+  };
+}
+
+/** The plan's own credits, and what lies beyond them. The plan's go first, then gifts. */
+export function creditBalances(
+  allowance: {
+    limitMicros: number;
+    usedMicros: number;
+    wallet?: {
+      planMicros: number;
+      planLeftMicros: number;
+      giftMicros: number;
+      boughtMicros: number;
+      giftExpiresAt: Date | null;
+    };
+  },
+  creditCents: number,
+): {
+  left: number;
+  total: number;
+  gift?: { left: number; expiresAt?: string };
+  bought?: { left: number };
+} {
+  const { wallet } = allowance;
+  if (!wallet) return creditBalance(allowance, creditCents);
+  const gift = wholeCredits(wallet.giftMicros, creditCents);
+  const bought = wholeCredits(wallet.boughtMicros, creditCents);
+  return {
+    left: wholeCredits(wallet.planLeftMicros, creditCents),
+    total: wholeCredits(wallet.planMicros, creditCents),
+    ...(gift > 0 && {
+      gift: {
+        left: gift,
+        ...(wallet.giftExpiresAt && { expiresAt: wallet.giftExpiresAt.toISOString() }),
+      },
+    }),
+    ...(bought > 0 && { bought: { left: bought } }),
+  };
+}
 
 /** Computer hours an allowance in cents buys. */
 export function sandboxAllowanceHours(
@@ -245,6 +312,8 @@ export const BillingStatusSchema = z.object({
         annualPriceCents: z.number().int().positive().nullable(),
         computerSize: PaidComputerSizeSchema,
         computerHours: z.number().nonnegative(),
+        /** Credits each month, where the plan is shown in credits. */
+        computerCredits: z.number().int().nonnegative().optional(),
         hoursAtPlanSize: z.number().nonnegative().optional(),
         memberLimit: z.number().int().positive().optional(),
         storageLimitBytes: z.number().nonnegative().nullable().optional(),
@@ -284,6 +353,21 @@ export const BillingStatusSchema = z.object({
   memberUsagePercent: z.number().nonnegative().optional(),
   computerUsagePercent: z.number().nonnegative().optional(),
   computerUsageMicros: z.object({ used: z.number(), limit: z.number() }).optional(),
+  /** This period's computer use in credits, where the deployment shows credits. */
+  computerCredits: z
+    .object({
+      left: z.number().int().nonnegative(),
+      total: z.number().int().nonnegative(),
+      /** When the next credits arrive without the customer doing anything more. */
+      arrivesAt: z.iso.datetime().optional(),
+      /** Credits from invites, spent after the plan's; the date is when the next ones end. */
+      gift: z
+        .object({ left: z.number().int().positive(), expiresAt: z.iso.datetime().optional() })
+        .optional(),
+      /** Credits bought on their own. They do not end. */
+      bought: z.object({ left: z.number().int().positive() }).optional(),
+    })
+    .optional(),
   hostedMedia: z
     .object({
       status: z.literal("coming_soon"),
@@ -313,14 +397,58 @@ export const BillingStatusSchema = z.object({
   media: z
     .object({ leftCents: z.number().int().nonnegative(), limitCents: z.number().int().positive() })
     .optional(),
-  /** Present once the organization has subscribed: its invite link and free months earned. */
+  /** Invite link and free months earned for subscription referrals. */
   referral: z
     .object({
-      extensionDays: z.number().int().positive().optional(),
       url: z.string().url(),
       rewards: z.number().int().nonnegative(),
     })
     .nullable()
+    .optional(),
+  /** Progress and an invite link while an unpaid prepaid trial can still earn rewards. */
+  prepaidTrialInvite: z
+    .object({
+      url: z.string().url().optional(),
+      used: z.number().int().nonnegative(),
+      limit: z.number().int().positive(),
+      extensionDays: z.number().int().positive(),
+      extensionComputerPercent: z.number().positive().optional(),
+      extensionCredits: z.number().int().positive().optional(),
+    })
+    .optional(),
+  /** Inviting friends where it brings credits; owners only. */
+  friendInvites: z
+    .object({
+      /** Absent once every place is used. */
+      url: z.url().optional(),
+      used: z.number().int().nonnegative(),
+      limit: z.number().int().positive(),
+      /** All credits invites have brought so far. */
+      earnedCredits: z.number().int().nonnegative(),
+      /** What one friend brings in all, by the furthest they go. */
+      credits: z.object({
+        trial: z.number().int().positive(),
+        standard: z.number().int().positive(),
+        pro: z.number().int().positive(),
+      }),
+      /** What an invited friend gets with a first plan. */
+      friendCredits: z.number().int().positive().optional(),
+      /** Days a friend's trial adds to this organization's own trial. */
+      trialDays: z.number().int().positive().optional(),
+      giftMonths: z.number().int().positive(),
+      /** Whether this organization can still say who invited it. */
+      canClaim: z.boolean(),
+    })
+    .optional(),
+  /** Buying credits beside the plan, where it is offered to this member now. */
+  topUp: z
+    .object({
+      vndPerCredit: z.number().int().positive(),
+      minCredits: z.number().int().positive(),
+      stepCredits: z.number().int().positive(),
+      maxCredits: z.number().int().positive(),
+      vatRatePercent: z.number().int().positive().optional(),
+    })
     .optional(),
   /** True when the deployment uses prepaid bank-transfer billing (no auto-renew). */
   prepaid: z.boolean().optional(),
@@ -328,6 +456,7 @@ export const BillingStatusSchema = z.object({
     .object({
       trialHours: z.number().positive(),
       trialStorageGB: z.number().positive(),
+      trialCredits: z.number().int().nonnegative().optional(),
       ...prepaidPriceTerms,
       nextVatAt: z.iso.datetime({ offset: true }).optional(),
       foundingEndsAt: z.iso.datetime().optional(),
@@ -364,6 +493,10 @@ export const PREPAID_BOT_EXPORT_DETAIL =
   [...new Set(Object.values(PREPAID_EXPORT_FIELDS))].join(", ") +
   ". File làm việc, trí nhớ, cuộc trò chuyện và kết nối ứng dụng ở lại trên máy cũ.";
 export function prepaidContinuationAvailable(status: BillingStatus) {
+  return Boolean(status.prepaidTrialInvite) || prepaidRecoveryOptionsAvailable(status);
+}
+
+export function prepaidRecoveryOptionsAvailable(status: BillingStatus) {
   return Boolean(
     status.prepaid && (status.state === "canceled" || (status.computerUsagePercent ?? 0) >= 100),
   );
@@ -375,22 +508,14 @@ export const PREPAID_PLAN_WORTH_MORE = "PREPAID_PLAN_WORTH_MORE";
 export const BillingOrderStatusSchema = z.enum(["pending", "paid", "underpaid", "expired"]);
 export type BillingOrderStatus = z.infer<typeof BillingOrderStatusSchema>;
 
-export const CompanyInvoiceRequestSchema = z.object({
-  companyName: z.string().trim().min(1).max(200),
-  taxId: z
-    .string()
-    .trim()
-    .regex(/^\d{10}(?:-\d{3})?$/, "Nhập 10 chữ số, hoặc 10 chữ số và đuôi chi nhánh -XXX."),
-  address: z.string().trim().min(1).max(500),
-  email: z.email().max(254),
-});
-export type CompanyInvoiceRequest = z.infer<typeof CompanyInvoiceRequestSchema>;
 export const BillingOrderSchema = z.object({
   ...prepaidPriceTerms,
   id: z.string(),
   code: z.string(),
   tier: ByokTierSchema,
   tierName: z.string(),
+  /** Set for a top-up: the credits it buys. Its tier and interval mean nothing. */
+  credits: z.number().int().positive().optional(),
   interval: ByokIntervalSchema,
   amount: z.number().int().positive(),
   receivedAmount: z.number().int().nonnegative(),
@@ -411,6 +536,9 @@ export const BillingOrderSchema = z.object({
   /** Paying now ends the free trial that is running. */
   endsTrial: z.boolean().optional(),
   companyInvoice: z.enum(["requested", "issued"]).optional(),
+  /** This order's invoice details, or the organization's saved ones when it has none yet. */
+  invoiceDetails: SavedInvoiceDetailsSchema.optional(),
+  invoiceIssuedAt: z.string().optional(),
   payment: z.object({
     bankCode: z.string(),
     bankName: z.string(),
@@ -427,6 +555,8 @@ export const BillingInvoiceSchema = z.object({
   code: z.string(),
   tier: ByokTierSchema,
   tierName: z.string(),
+  /** Set for a top-up: the credits it buys. Its tier and interval mean nothing. */
+  credits: z.number().int().positive().optional(),
   interval: ByokIntervalSchema,
   amount: z.number().int().positive(),
   receivedAmount: z.number().int().nonnegative(),

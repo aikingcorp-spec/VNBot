@@ -14,8 +14,9 @@ import { PrepaidCloudTerms } from "../../components/billing/PrepaidCloudTerms";
 import { PrepaidPriceTerms } from "../../components/billing/PrepaidPriceTerms";
 import { VnbotWordmark } from "../../components/VnbotWordmark";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
+import { paymentPath, paymentSpaceId } from "../../lib/billing/payment-link";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
-import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
 import { useEventListener } from "../../lib/use-event-listener";
 
@@ -70,7 +71,21 @@ function TransferRow({
   );
 }
 
+/**
+ * A payment link names the Space that created the order, so an order opened here is read and
+ * saved in that Space whatever another tab selected since. Without one it follows this browser.
+ */
 export function PrepaidPaymentPage() {
+  const [params] = useSearchParams();
+  const spaceId = paymentSpaceId(params);
+  return (
+    <SpaceRpcProvider spaceId={spaceId}>
+      <PaymentOrder />
+    </SpaceRpcProvider>
+  );
+}
+
+function PaymentOrder() {
   const { orderId = "" } = useParams();
   const [params] = useSearchParams();
   const next = botShareDestination(params.get("next"));
@@ -150,17 +165,16 @@ export function PrepaidPaymentPage() {
 
   const recreateOrder = useSave({
     save: (current: BillingOrder, rpc) =>
-      rpc.billing.createOrder({
-        tier: current.tier,
-        interval: current.interval,
-      }),
+      current.credits
+        ? rpc.billing.createTopUpOrder({ credits: current.credits })
+        : rpc.billing.createOrder({
+            tier: current.tier,
+            interval: current.interval,
+          }),
     stale: [orderOptions.queryKey],
     closesScreen: true,
     onSaved: (next) => {
-      navigate(
-        `/billing/pay/${encodeURIComponent(next.id)}${params.toString() ? `?${params}` : ""}`,
-        { replace: true },
-      );
+      navigate(paymentPath(next.id, paymentSpaceId(params), params.get("next")), { replace: true });
     },
   });
 
@@ -169,8 +183,13 @@ export function PrepaidPaymentPage() {
       <CompanyInvoiceForm key={order.id} order={order} />
     ) : null;
   const tierName = order?.tierName ?? "";
-  const intervalLabel =
-    order?.interval === "year" ? t`Yearly` : order?.interval === "month" ? t`Monthly` : "";
+  const intervalLabel = order?.credits
+    ? ""
+    : order?.interval === "year"
+      ? t`Yearly`
+      : order?.interval === "month"
+        ? t`Monthly`
+        : "";
   const remainingAmount = order ? Math.max(0, order.amount - order.receivedAmount) : 0;
   const displayAmount =
     order?.status === "underpaid" && remainingAmount > 0 ? remainingAmount : (order?.amount ?? 0);
@@ -362,7 +381,9 @@ export function PrepaidPaymentPage() {
               </p>
             ) : (
               <p className="text-body-sm">
-                {t`Your plan starts as soon as VNBot confirms full payment.`}
+                {order.credits
+                  ? t`Credits được cộng ngay khi VNBot xác nhận đủ tiền.`
+                  : t`Your plan starts as soon as VNBot confirms full payment.`}
               </p>
             )}
             <p className="text-pretty text-body-sm text-muted-foreground">

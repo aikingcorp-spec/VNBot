@@ -8,3 +8,6 @@ export const CreateOrganizationDialog = lazyOverlay(() =>
 export const InviteDialog = lazyOverlay(() =>
   import("../../components/spaces/InviteDialog").then((m) => m.InviteDialog),
 );
+export const FriendInvitesDialog = lazyOverlay(() =>
+  import("../../components/billing/FriendInvites").then((m) => m.FriendInvitesDialog),
+);

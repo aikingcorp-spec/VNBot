@@ -205,6 +205,32 @@ export const ComputerSizeSettingSchema = z.object({
    */
   size: ComputerSizeSchema.nullable(),
   available: z.array(ComputerSizeSchema),
+  /** The plan sets the size, so there is nothing to choose. */
+  fixedByPlan: z.literal(true).optional(),
+  /** Sizes are power levels priced in credits. */
+  credits: z
+    .object({
+      left: z.number().int().nonnegative(),
+      levels: z.array(
+        z.object({
+          size: ComputerSizeSchema,
+          creditsPerHour: z.number().positive(),
+          /** The cheapest plan with this level, when the current plan lacks it. */
+          plan: z.enum(["standard", "pro"]).optional(),
+        }),
+      ),
+      /** Running computers in the current Space that next start at another size. */
+      restarts: z.array(
+        z.object({
+          botId: Id,
+          /** Null for the Team Computer. */
+          name: z.string().nullable(),
+          runningSize: ComputerSizeSchema,
+          nextSize: ComputerSizeSchema,
+        }),
+      ),
+    })
+    .optional(),
   canManage: z.boolean(),
   /** Only visible computers in the current Space. A team computer has no single bot name. */
   backupWarnings: z

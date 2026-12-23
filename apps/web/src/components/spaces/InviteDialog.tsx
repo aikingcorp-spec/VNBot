@@ -2,6 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { BillingStatus } from "@rakazo/contracts";
 import { DEFAULT_NEW_BOT_AVATAR_SET, INVITED_TRIAL_WEEKS } from "@rakazo/contracts";
 import { INVITE_AVATAR_COLORS } from "@rakazo/core";
+import { prepaidTrialInviteCopy } from "@rakazo/i18n/billing";
 import {
   BotAvatar,
   Button,
@@ -14,12 +15,15 @@ import {
 import { CalendarPlus, Check, Copy, Gift } from "lucide-react";
 import { useCopyText } from "../../lib/copy-text";
 
-type Referral = NonNullable<BillingStatus["referral"]>;
+type Referral = NonNullable<BillingStatus["referral"] | BillingStatus["prepaidTrialInvite"]> & {
+  url: string;
+};
 // Named for the copy's placeholder.
 const weeks = INVITED_TRIAL_WEEKS;
 
 export function InviteDialog({ referral, onClose }: { referral: Referral; onClose: () => void }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
+  const prepaid = "extensionDays" in referral && prepaidTrialInviteCopy(referral, i18n.locale);
   const [copied, copy] = useCopyText();
   return (
     <Dialog
@@ -42,19 +46,11 @@ export function InviteDialog({ referral, onClose }: { referral: Referral; onClos
         </div>
         <DialogHeader className="items-center text-center">
           <DialogTitle>
-            {referral.extensionDays ? (
-              "Mời bạn dùng VNBot"
-            ) : (
-              <Trans>Give a friend {weeks} weeks free</Trans>
-            )}
+            {prepaid ? prepaid.title : <Trans>Give a friend {weeks} weeks free</Trans>}
           </DialogTitle>
         </DialogHeader>
-        {referral.extensionDays ? (
-          <p>
-            {referral.rewards
-              ? `Bạn đã nhận thêm ${referral.extensionDays} ngày dùng thử.`
-              : `Sau khi hết hạn dùng thử, bạn được thêm ${referral.extensionDays} ngày khi một người bạn đăng ký qua liên kết này. Chỉ áp dụng một lần.`}
-          </p>
+        {prepaid ? (
+          <p>{prepaid.detail}</p>
         ) : (
           <>
             <ul className="flex flex-col gap-3 text-body">
@@ -70,7 +66,7 @@ export function InviteDialog({ referral, onClose }: { referral: Referral; onClos
                 <Trans>You get a free month when they start their trial with a new card.</Trans>
               </li>
             </ul>
-            {referral.rewards > 0 ? (
+            {"rewards" in referral && referral.rewards > 0 ? (
               <p className="text-center text-body text-muted-foreground">
                 <Plural
                   value={referral.rewards}

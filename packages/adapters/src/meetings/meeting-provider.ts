@@ -57,3 +57,10 @@ export function configuredMeetingSpaces(provider: MeetingProvider, source = proc
       .filter(Boolean),
   );
 }
+
+export async function customerMeetingProvider() {
+  const { recallCustomerConnection } = await import(
+    "../providers/meeting/recall/customer-connection.js"
+  );
+  return recallCustomerConnection();
+}

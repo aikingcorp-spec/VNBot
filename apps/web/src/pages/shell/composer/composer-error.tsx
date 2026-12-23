@@ -125,13 +125,15 @@ export function ComposerError({
   const recovery = sendError ? undefined : normalizedRunError?.recovery;
   const hoursOut = recovery === "plan" && billing ? computerHoursOut(billing) : null;
   const hoursOutSummary =
-    hoursOut === "trial"
-      ? t`Your trial's computer hours are used up.`
-      : hoursOut === "cancelled_trial"
-        ? t`Cancelled trials have no computer hours.`
-        : hoursOut === "plan"
-          ? t`This month's computer hours are used up.`
-          : null;
+    hoursOut && billing?.computerCredits
+      ? t`Bạn đã dùng hết credits.`
+      : hoursOut === "trial"
+        ? t`Your trial's computer hours are used up.`
+        : hoursOut === "cancelled_trial"
+          ? t`Cancelled trials have no computer hours.`
+          : hoursOut === "plan"
+            ? t`This month's computer hours are used up.`
+            : null;
   const recoveryAction =
     recovery === "model"
       ? { label: t`Choose a model`, onClick: onOpenModels }

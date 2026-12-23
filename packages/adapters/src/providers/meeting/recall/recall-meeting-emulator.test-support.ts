@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 export const BOT_ID = "6519d6a7-e46f-4ab0-83a6-6539700c2c4a";
 export const RECORDING_ID = "c269ffca-e8ee-4be7-97bf-e8dbb5f3f83b";
@@ -30,7 +30,18 @@ export function signedMeetingEvent(value: unknown, prefix = "webhook") {
 export class RecallMeetingEmulator {
   requests: Array<{ method: string; path: string; body: unknown }> = [];
   joinStatus = 201;
+  validationStatus = 200;
+  botStatus = "ready";
+  recordingReady = false;
+  transcriptStatus = "done";
+  readonly headers = { "retry-after": "30" };
+
+  constructor(
+    private readonly credentials = { apiKey: "fake-key", region: "us-east-1", botId: BOT_ID },
+  ) {}
+
   private bot: { id: string; metadata: object } | undefined;
+  private createdBot = false;
   private artifact = false;
   /** The provider's roster: the bot itself, a silent late joiner, a rejoin, and one with no name. */
   participants: unknown[] = [
@@ -77,20 +88,46 @@ export class RecallMeetingEmulator {
         },
       ]);
     }
-    if (new Headers(init?.headers).get("authorization") !== "Token fake-key") {
+    if (new Headers(init?.headers).get("authorization") !== `Token ${this.credentials.apiKey}`) {
       return new Response(null, { status: 401 });
+    }
+    if (url.searchParams.get("metadata__meetingSessionId") === "connection-check") {
+      if (url.hostname !== `${this.credentials.region}.recall.ai`) {
+        return new Response(null, { status: 401 });
+      }
+      if (this.validationStatus !== 200) {
+        return new Response(null, { status: this.validationStatus, headers: this.headers });
+      }
+      return Response.json({ results: [] });
     }
     if (url.pathname === "/api/v1/bot/" && method === "POST") {
       if (this.joinStatus !== 201) {
         return new Response(null, { status: this.joinStatus, headers: { "retry-after": "30" } });
       }
-      this.bot = { id: BOT_ID, metadata: body.metadata };
+      this.bot = {
+        id: this.createdBot ? randomUUID() : this.credentials.botId,
+        metadata: body.metadata,
+      };
+      this.createdBot = true;
       return Response.json(this.bot, { status: 201 });
     }
     if (url.pathname === "/api/v1/bot/") {
       return Response.json({ results: this.bot ? [this.bot] : [] });
     }
-    if (url.pathname === `/api/v1/bot/${BOT_ID}/leave_call/`) {
+    if (this.bot && url.pathname === `/api/v1/bot/${this.bot?.id}/`) {
+      if (method === "DELETE") {
+        this.bot = undefined;
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({
+        ...this.bot,
+        status_changes: [{ code: this.botStatus, created_at: new Date().toISOString() }],
+        recordings: this.recordingReady ? [{ id: RECORDING_ID, status: { code: "done" } }] : [],
+      });
+    }
+    if (url.pathname === `/api/v1/bot/${this.bot?.id}/leave_call/`) {
+      if (this.botStatus === "call_ended") return new Response(null, { status: 404 });
+      this.botStatus = "call_ended";
       return new Response(null, { status: 200 });
     }
     if (url.pathname === `/api/v1/recording/${RECORDING_ID}/create_transcript/`) {
@@ -118,7 +155,11 @@ export class RecallMeetingEmulator {
       });
     }
     if (url.pathname === `/api/v1/transcript/${TRANSCRIPT_ID}/` && this.artifact) {
-      return Response.json({ id: TRANSCRIPT_ID, data: { download_url: downloadUrl } });
+      return Response.json({
+        id: TRANSCRIPT_ID,
+        status: { code: this.transcriptStatus },
+        data: { download_url: downloadUrl },
+      });
     }
     if (url.pathname === `/api/v1/recording/${RECORDING_ID}/` && method === "DELETE") {
       return new Response(null, { status: 204 });

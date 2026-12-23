@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { BillingPrepaidPaymentInstruction, BillingPrepaidTransfer } from "@rakazo/adapter-kit";
 import type { ByokInterval, ByokTier } from "@rakazo/contracts";
-import { vatBreakdown } from "@rakazo/contracts";
+import { computerCreditMicros, vatBreakdown } from "@rakazo/contracts";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { BillingOrder, PrismaClient } from "../database/client.js";
@@ -9,6 +9,8 @@ import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "./billing.js";
+import { grantComputerCredits, planAllowanceMicros } from "./credit-wallet.js";
+import { rewardFriendPlan } from "./referral-credits.js";
 
 /** Suggested window shown on the payment screen; late verified transfers still grant access. */
 /** How long a payment QR keeps its quoted amount, the upgrade credit included. */
@@ -79,6 +81,13 @@ export function prepaidPlanChange(
   }
   if (rank < 0) return "downgrade";
   return next.interval === "year" ? "upgrade" : "downgrade";
+}
+
+export function prepaidTrialReferralCount(account: {
+  trialExtensionCount: number;
+  trialExtendedAt: Date | null;
+}): number {
+  return account.trialExtensionCount + Number(account.trialExtendedAt !== null);
 }
 
 export const PREPAID_RETENTION_MS = 30 * 86_400_000;
@@ -302,6 +311,8 @@ export async function createPrepaidOrder(
     foundingMonths?: number;
     vatRatePercent?: number;
     listAmountMinor?: number;
+    /** A top-up of this many credits instead of a plan. */
+    credits?: number;
     expiresBy?: Date;
     prefix?: string;
     buildInstruction: (draft: {
@@ -322,6 +333,7 @@ export async function createPrepaidOrder(
         organizationId: input.organizationId,
         tier: input.tier,
         interval: input.interval,
+        credits: input.credits ?? null,
         campaign: input.campaign ?? null,
         vatRatePercent: input.vatRatePercent ?? null,
         amountMinor: input.amountMinor,
@@ -347,6 +359,7 @@ export async function createPrepaidOrder(
             orderCode,
             tier: input.tier,
             interval: input.interval,
+            credits: input.credits,
             campaign: input.campaign,
             foundingMonths: input.foundingMonths,
             vatRatePercent: input.vatRatePercent,
@@ -437,6 +450,16 @@ export type RecordPrepaidTransferResult =
       periodEndsAt: Date;
       receivedMinor: number;
       amountMinor: number;
+      /** Whoever invited this organization and was given credits for it. */
+      inviterId?: string;
+    }
+  | {
+      /** A top-up was paid; the plan is unchanged. */
+      outcome: "credits";
+      granted: true;
+      orderId: string;
+      organizationId: string;
+      credits: number;
     }
   | {
       outcome: "underpaid";
@@ -485,6 +508,7 @@ export async function recordPrepaidTransfer(
       tx: Prisma.TransactionClient,
       start: { organizationId: string; orderId: string; startsAt: Date },
     ) => Promise<void>;
+    scheduleAccountingNotice?: (tx: Prisma.TransactionClient, orderId: string) => Promise<void>;
     now?: Date;
   },
 ): Promise<RecordPrepaidTransferResult> {
@@ -603,7 +627,9 @@ export async function recordPrepaidTransfer(
         const tier = planTier(order.tier);
         const interval = planInterval(order.interval);
         const running = runningPrepaidPlan(account, now);
-        const change = prepaidPlanChange(running, { tier, interval });
+        // A top-up is priced on its own: it neither renews nor replaces the running plan.
+        const change =
+          order.credits === null ? prepaidPlanChange(running, { tier, interval }) : "renew";
         // A released reservation cannot displace a later buyer. Preserve partial payments.
         if (order.campaign && order.listAmountMinor) {
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
@@ -644,6 +670,42 @@ export async function recordPrepaidTransfer(
             organizationId: order.organizationId,
             receivedMinor: newReceivedMinor,
             amountMinor,
+          };
+        }
+
+        if (order.credits !== null) {
+          const creditCents = prepaidConfig()?.creditCents;
+          if (!creditCents) throw new Error("A paid top-up needs the value of a credit");
+          // Money above the price buys more at the same rate.
+          const credits = Math.floor((newReceivedMinor * order.credits) / amountMinor);
+          await tx.billingOrder.update({
+            where: { id: order.id },
+            data: {
+              status: "paid",
+              vatRatePercent,
+              amountMinor,
+              receivedMinor: newReceivedMinor,
+              paidAt: now,
+            },
+          });
+          await tx.billingPayment.create({
+            data: { ...paymentBase, orderId: order.id, outcome: "applied" },
+          });
+          await grantComputerCredits(tx, {
+            organizationId: order.organizationId,
+            kind: "bought",
+            amountMicros: credits * computerCreditMicros(creditCents),
+            source: `order:${order.id}`,
+            orderId: order.id,
+            now,
+          });
+          await input.scheduleAccountingNotice?.(tx, order.id);
+          return {
+            outcome: "credits" as const,
+            granted: true as const,
+            orderId: order.id,
+            organizationId: order.organizationId,
+            credits,
           };
         }
 
@@ -714,6 +776,7 @@ export async function recordPrepaidTransfer(
             campaign,
             vatRatePercent,
             status: "paid",
+            allowanceMicros: planAllowanceMicros(tier),
             amountMinor,
             creditMinor,
             receivedMinor: newReceivedMinor,
@@ -731,11 +794,17 @@ export async function recordPrepaidTransfer(
           },
         });
 
+        const inviterId = await rewardFriendPlan(tx, {
+          organizationId: order.organizationId,
+          orderId: order.id,
+          now,
+        });
         await input.schedulePeriodDeadlines?.(tx, {
           organizationId: order.organizationId,
           orderId: order.id,
           endsAt: orderPeriodEnd,
         });
+        await input.scheduleAccountingNotice?.(tx, order.id);
         // The plan this order pays for takes over when its period starts.
         if (!startsNow) {
           await input.scheduleOrderStart?.(tx, {
@@ -756,6 +825,7 @@ export async function recordPrepaidTransfer(
           periodEndsAt: orderPeriodEnd,
           receivedMinor: newReceivedMinor,
           amountMinor,
+          ...(inviterId && { inviterId }),
         };
       }),
     );

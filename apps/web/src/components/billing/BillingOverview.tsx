@@ -1,3 +1,4 @@
+import { i18n as linguiI18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BillingStatus, ByokTier } from "@rakazo/contracts";
@@ -34,10 +35,14 @@ import { Progress, ProgressLabel, ProgressValue } from "@rakazo/ui-web/component
 import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { useState } from "react";
+import { formatCredits } from "../../lib/billing/credits";
+import { usePaymentPath } from "../../lib/billing/payment-link";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { useOrganizations } from "../../lib/spaces/organizations";
 import { ContinuePrepaid } from "./ContinuePrepaid";
+import { CreditTopUp } from "./CreditTopUp";
+import { FriendInvitesSummary } from "./FriendInvites";
 import { ByokTierSelect } from "./PlanControls";
 import { useBilling } from "./SubscriptionGate";
 
@@ -85,6 +90,7 @@ export function BillingOverview({
       ) : status.computerHoursLeft != null ? (
         <ComputerAllowance status={status} />
       ) : null}
+      {status.friendInvites ? <FriendInvitesSummary invites={status.friendInvites} /> : null}
       <InvoiceHistory invoices={invoices} />
     </div>
   );
@@ -99,11 +105,15 @@ function PrepaidUsage({ status }: { status: BillingStatus }) {
   const warning = usage?.limitBytes != null && usage.usedBytes >= usage.limitBytes * 0.8;
   return (
     <section className="space-y-4 rounded-xl border border-border p-5">
-      {compute != null && (
-        <Progress aria-label={t`Hạn mức bot làm việc tháng này`} value={Math.min(100, compute)}>
-          <ProgressLabel>{t`Hạn mức bot làm việc tháng này`}</ProgressLabel>
-          <span>{compute}%</span>
-        </Progress>
+      {status.computerCredits ? (
+        <ComputerCredits status={status} credits={status.computerCredits} />
+      ) : (
+        compute != null && (
+          <Progress aria-label={t`Hạn mức bot làm việc tháng này`} value={Math.min(100, compute)}>
+            <ProgressLabel>{t`Hạn mức bot làm việc tháng này`}</ProgressLabel>
+            <span>{compute}%</span>
+          </Progress>
+        )
       )}
       {usage?.limitBytes != null && (
         <Progress
@@ -127,6 +137,90 @@ function PrepaidUsage({ status }: { status: BillingStatus }) {
       )}
       {warning && <p className="text-warning">{t`Sắp đầy: xóa bớt file hoặc nâng gói`}</p>}
     </section>
+  );
+}
+
+/** Computer use in credits: what is left, when more arrive, and that chat alone spends none. */
+function ComputerCredits({
+  status,
+  credits,
+}: {
+  status: BillingStatus;
+  credits: NonNullable<BillingStatus["computerCredits"]>;
+}) {
+  const { t, i18n } = useLingui();
+  const locale = i18n.locale || "en";
+  const left = formatCredits(credits.left, locale);
+  const total = formatCredits(credits.total, locale);
+  const arrives = credits.arrivesAt ? formatBillingDate(credits.arrivesAt, locale) : null;
+  const ends = status.currentPeriodEndsAt
+    ? formatBillingDate(status.currentPeriodEndsAt, locale)
+    : null;
+  return (
+    <div className="space-y-2">
+      <Progress
+        aria-label={t`Credits máy bot`}
+        value={credits.total ? Math.min(100, (100 * credits.left) / credits.total) : 0}
+      >
+        <ProgressLabel className="text-body font-medium tabular-nums">
+          {credits.total ? (
+            <Trans>
+              Còn {left}/{total} credits
+            </Trans>
+          ) : (
+            <Trans>Còn {left} credits</Trans>
+          )}
+        </ProgressLabel>
+      </Progress>
+      <ExtraCredits credits={credits} locale={locale} />
+      <p className="text-body-sm text-muted-foreground">
+        {arrives ? (
+          <Trans>Credits mới về ngày {arrives}.</Trans>
+        ) : status.state === "active" && ends ? (
+          <Trans>Gia hạn để có credits mới từ ngày {ends}.</Trans>
+        ) : (
+          <Trans>Chọn gói để có thêm credits.</Trans>
+        )}
+      </p>
+      <p className="text-body-sm text-muted-foreground">
+        <Trans>Trò chuyện khi máy bot đang tắt không tốn credits.</Trans>
+      </p>
+      {status.topUp ? <CreditTopUp offer={status.topUp} /> : null}
+    </div>
+  );
+}
+
+/** Credits beyond the plan's, in the order they are spent. */
+function ExtraCredits({
+  credits: { gift, bought },
+  locale,
+}: {
+  credits: NonNullable<BillingStatus["computerCredits"]>;
+  locale: string;
+}) {
+  if (!gift && !bought) return null;
+  const gifted = gift && formatCredits(gift.left, locale);
+  const ends = gift?.expiresAt && formatBillingDate(gift.expiresAt, locale);
+  const owned = bought && formatCredits(bought.left, locale);
+  return (
+    <ul className="space-y-1 text-body-sm tabular-nums">
+      {gifted ? (
+        <li>
+          {ends ? (
+            <Trans>
+              Được tặng: còn {gifted} credits, đợt gần nhất hết hạn {ends}
+            </Trans>
+          ) : (
+            <Trans>Được tặng: còn {gifted} credits</Trans>
+          )}
+        </li>
+      ) : null}
+      {owned ? (
+        <li>
+          <Trans>Đã mua: còn {owned} credits, không hết hạn</Trans>
+        </li>
+      ) : null}
+    </ul>
   );
 }
 
@@ -159,8 +253,12 @@ function PlanStatusBadge({ status }: { status: BillingStatus }) {
   return null;
 }
 
-/** The tier's largest computer, as "8 vCPU and 16 GB RAM". */
+/** What sets a tier's computer apart: its monthly credits, else "8 vCPU and 16 GB RAM". */
 function machineSpec(offer: TierOffer) {
+  if (offer.computerCredits !== undefined) {
+    const credits = formatCredits(offer.computerCredits, linguiI18n.locale);
+    return t`${credits} credits mỗi tháng`;
+  }
   const { vcpus, memoryGb } = COMPUTER_SIZE_SPECS[offer.computerSize];
   return t`${vcpus} vCPU and ${memoryGb} GB RAM`;
 }
@@ -173,6 +271,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
   const { i18n } = useLingui();
   const locale = i18n.locale || "en";
   const { showPlans } = useBilling();
+  const payAt = usePaymentPath();
   const expiry = status.state === "trialing" ? status.trialEndsAt : status.currentPeriodEndsAt;
   const days = expiry ? Math.max(0, Math.ceil((Date.parse(expiry) - Date.now()) / 86400000)) : null;
   const tiers = status.byokTiers ?? [];
@@ -259,7 +358,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                     tier: tier.tier,
                     interval,
                   });
-                  window.location.assign(`/billing/pay/${encodeURIComponent(order.id)}`);
+                  window.location.assign(payAt(order.id));
                 })
               }
             >
@@ -301,7 +400,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                           tier: checkoutTier,
                           interval: "month",
                         });
-                        window.location.assign(`/billing/pay/${encodeURIComponent(order.id)}`);
+                        window.location.assign(payAt(order.id));
                         return;
                       }
                       const { url } = await client.billing.checkout({
@@ -374,7 +473,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                       tier: next,
                       interval,
                     });
-                    window.location.assign(`/billing/pay/${encodeURIComponent(order.id)}`);
+                    window.location.assign(payAt(order.id));
                     return;
                   }
                   await client.billing.changeTier({ tier: next });
@@ -417,7 +516,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                       tier: tier.tier,
                       interval: "year",
                     });
-                    window.location.assign(`/billing/pay/${encodeURIComponent(order.id)}`);
+                    window.location.assign(payAt(order.id));
                     return;
                   }
                   await client.billing.switchToYearly();
@@ -546,6 +645,7 @@ function InvoiceStatus({ status }: { status: BillingInvoice["status"] }) {
 
 function InvoiceHistory({ invoices }: { invoices: readonly BillingInvoice[] | null }) {
   const { i18n } = useLingui();
+  const payAt = usePaymentPath();
   const locale = i18n.locale || "en";
   return (
     <section
@@ -569,17 +669,18 @@ function InvoiceHistory({ invoices }: { invoices: readonly BillingInvoice[] | nu
               <li key={invoice.id} className="flex items-center gap-3 py-3 text-body">
                 <div className="min-w-0 flex-1">
                   <p className="tabular-nums">{date}</p>
-                  {invoice.number ? (
+                  {invoice.number && invoice.status === "paid" && invoice.receivedAmount != null ? (
+                    <a className="block truncate text-body-sm underline" href={payAt(invoice.id)}>
+                      {invoice.number}
+                    </a>
+                  ) : invoice.number ? (
                     <p className="truncate text-body-sm text-muted-foreground">{invoice.number}</p>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <p className="tabular-nums">{amount}</p>
                   {invoice.status === "underpaid" && invoice.receivedAmount != null ? (
-                    <a
-                      className="text-warning underline"
-                      href={`/billing/pay/${encodeURIComponent(invoice.id)}`}
-                    >
+                    <a className="text-warning underline" href={payAt(invoice.id)}>
                       <Trans>
                         Còn thiếu{" "}
                         {(invoice.amountMinor - invoice.receivedAmount).toLocaleString("vi-VN")} đ
