@@ -1,0 +1,20 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index c55fb09..06b6b77 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,3 +1,5 @@
++/** Older callers read these node checks from this package. */
++export { isTag, isCDATA, isText, isComment, isDocument, hasChildren, } from "domhandler";
+ export * from "./feeds.js";
+ export * from "./helpers.js";
+ export * from "./legacy.js";
+diff --git a/dist/index.js b/dist/index.js
+index 6ad123e..6067cc2 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,3 +1,5 @@
++/** Older callers read these node checks from this package. */
++export { isTag, isCDATA, isText, isComment, isDocument, hasChildren, } from "domhandler";
+ export * from "./feeds.js";
+ export * from "./helpers.js";
+ export * from "./legacy.js";

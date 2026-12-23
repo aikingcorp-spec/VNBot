@@ -52,7 +52,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Rakazo version or commit
+      label: VNBot version or commit
       placeholder: main @ abc1234
     validations:
       required: true
