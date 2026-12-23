@@ -101,3 +101,173 @@ test("accounting reviews and marks a Cloud invoice at desktop and phone widths",
     page.getByText(/No orders are awaiting an invoice|Không có đơn chờ xuất hóa đơn/),
   ).toBeVisible();
 });
+
+test("an admin reads every operations page in Vietnamese at desktop and phone widths", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+  await signup(
+    page,
+    `operations-admin-${Date.now()}@example.test`,
+    "fixture-password12",
+    "Fixture admin",
+  );
+  await page.route("**/rpc/me", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: { json: { ...body.json, isAdmin: true, cloudOperationsRole: "admin" } },
+    });
+  });
+  const at = "2026-05-04T03:20:00.000Z";
+  const customer = {
+    phone: "•••047",
+    endsAt: at,
+    giftCredits: 0,
+    boughtCredits: 0,
+    invitedFriends: 0,
+    computer: null,
+    lastActivityAt: at,
+  };
+  const pages: Record<string, unknown> = {
+    summary: {
+      newTrials: 12,
+      phoneCodes: { used: 46, limit: 300 },
+      runningComputers: 9,
+      waitingInvoices: 3,
+      machineCostMicros: 1_250_000,
+    },
+    customers: {
+      next: null,
+      rows: [
+        {
+          ...customer,
+          id: "one",
+          name: "Cửa hàng hoa Fixture",
+          email: "flowers@example.test",
+          status: "active",
+          plan: "pro",
+          planCredits: 420,
+          giftCredits: 50,
+          invitedFriends: 2,
+          computer: { state: "running", size: "large" },
+        },
+        {
+          ...customer,
+          id: "two",
+          name: "Nguyễn Fixture",
+          email: "a-rather-long-customer-address@subdomain.example.test",
+          status: "trialing",
+          plan: "trial",
+          planCredits: 65,
+          computer: { state: "suspended", size: "small" },
+        },
+        {
+          ...customer,
+          id: "three",
+          name: "Fixture no plan",
+          email: "three@example.test",
+          phone: null,
+          status: "none",
+          plan: null,
+          endsAt: null,
+          planCredits: null,
+          giftCredits: null,
+          boughtCredits: null,
+        },
+      ],
+    },
+    orders: {
+      next: null,
+      rows: (["paid", "refunded", "pending"] as const).map((status, index) => ({
+        code: `VNBTEST${index}`,
+        status,
+        amountMinor: 110_000,
+        currency: "vnd",
+        vatRatePercent: 10,
+        paidAt: status === "pending" ? null : at,
+        issuedAt: null,
+        erasedAt: null,
+        hasBuyer: status === "paid",
+      })),
+    },
+    computers: {
+      next: null,
+      rows: [
+        {
+          id: "one",
+          name: "Cửa hàng hoa Fixture",
+          email: "flowers@example.test",
+          size: "large",
+          runningSince: at,
+          creditsUsed: 36.5,
+        },
+      ],
+    },
+    audit: {
+      next: null,
+      rows: [
+        {
+          id: "2",
+          action: "invoiceIssued",
+          actorEmail: "accounting@example.test",
+          target: "VNBTEST0",
+          role: null,
+          createdAt: at,
+        },
+        {
+          id: "1",
+          action: "roleAdded",
+          actorEmail: "admin@example.test",
+          target: "accounting@example.test",
+          role: "accounting",
+          createdAt: at,
+        },
+      ],
+    },
+    grants: { next: null, rows: [{ email: "accounting@example.test", role: "accounting" }] },
+  };
+  let confirmed = false;
+  await page.route("**/rpc/cloudOperations/**", async (route) => {
+    const path = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    const expiresAt = new Date(Date.now() + 600_000).toISOString();
+    if (path === "keepOpen") return route.fulfill({ json: { json: { expiresAt } } });
+    if (path === "passkeyStatus")
+      return route.fulfill({
+        json: { json: { hasDevice: confirmed, expiresAt: confirmed ? expiresAt : null } },
+      });
+    return path in pages
+      ? route.fulfill({ json: { json: pages[path] } })
+      : route.fulfill({ status: 404 });
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/admin/cloud");
+  await expect(page.getByRole("textbox")).toBeVisible();
+  await captureScreenshot(page, testInfo, "cloud-operations-locked");
+  confirmed = true;
+  const sections = {
+    summary: "46 / 300",
+    customers: "flowers@example.test",
+    orders: "VNBTEST0",
+    computers: "36,5",
+    audit: "VNBTEST0",
+    grants: "accounting@example.test",
+  };
+  for (const [width, height, colorScheme] of [
+    [1280, 800, "light"],
+    [360, 740, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme });
+    for (const [section, text] of Object.entries(sections)) {
+      await page.goto(section === "summary" ? "/admin/cloud" : `/admin/cloud/${section}`);
+      await expect(page.getByText(text).first()).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        section,
+      ).toBeLessThanOrEqual(width);
+      await captureScreenshot(page, testInfo, `cloud-operations-${section}-${width}`);
+    }
+  }
+});

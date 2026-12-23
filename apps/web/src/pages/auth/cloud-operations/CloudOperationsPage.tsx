@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
+  Badge,
   Button,
   buttonVariants,
   Dialog,
@@ -29,7 +30,6 @@ import {
   FieldLabel,
   Input,
   OptionSelect,
-  SectionHeading,
   Spinner,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
@@ -159,7 +159,7 @@ export function CloudOperationsShell({ role }: { role: CloudOperationsRole }) {
               </NavLink>
             ))}
           </nav>
-          <SectionHeading>{selected.label}</SectionHeading>
+          <h2 className="sr-only">{selected.label}</h2>
           {section === "summary" && <Summary />}
           {section === "customers" && <Customers />}
           {section === "orders" && <Orders canIssue={role !== "viewer"} />}
@@ -261,12 +261,37 @@ function Details({ children }: { children: ReactNode }) {
   );
 }
 
+/** Short facts of a list row, side by side; an unknown one is left out. */
+function Facts({ children }: { children: ReactNode }) {
+  return <dl className="flex flex-wrap gap-x-4 gap-y-1 text-body">{children}</dl>;
+}
+
+function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
+  if (children === null || children === "—") return null;
+  return (
+    <div className="flex min-w-0 gap-1.5">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+function RowTitle({ title, badge, end }: { title: ReactNode; badge?: string; end?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <p className="min-w-0 break-words font-medium">{title}</p>
+      {badge && <Badge variant="secondary">{badge}</Badge>}
+      {end && <p className="ms-auto shrink-0 font-medium tabular-nums">{end}</p>}
+    </div>
+  );
+}
+
 function Rows({ children }: { children: ReactNode }) {
   return <ul className="divide-y rounded-xl border">{children}</ul>;
 }
 
 function Row({ children }: { children: ReactNode }) {
-  return <li className="min-w-0 space-y-3 px-4 py-3">{children}</li>;
+  return <li className="min-w-0 space-y-2 px-4 py-3">{children}</li>;
 }
 
 function usePage() {
@@ -298,6 +323,15 @@ function Paging({ page, next }: { page: ReturnType<typeof usePage>; next: string
   );
 }
 
+function Total({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-body text-muted-foreground">{label}</dt>
+      <dd className="break-words text-heading2 font-medium tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
 function Summary() {
   const { i18n } = useLingui();
   const fmt = useFormats();
@@ -309,21 +343,19 @@ function Summary() {
     return <ReadState pending={summary.isPending} error={summary.error} />;
   const { data } = summary;
   return (
-    <div className="rounded-xl border p-4">
-      <Details>
-        <Detail label={<Trans>New trials today</Trans>}>{fmt.num(data.newTrials)}</Detail>
-        {data.phoneCodes && (
-          <Detail label={<Trans>Phone codes used today</Trans>}>
-            {`${fmt.num(data.phoneCodes.used)} / ${fmt.num(data.phoneCodes.limit)}`}
-          </Detail>
-        )}
-        <Detail label={<Trans>Running computers</Trans>}>{fmt.num(data.runningComputers)}</Detail>
-        <Detail label={<Trans>Estimated computer cost today</Trans>}>
-          {formatBillingAmount(data.machineCostMicros / 10_000, "usd", i18n.locale)}
-        </Detail>
-        <Detail label={<Trans>Awaiting invoice</Trans>}>{fmt.num(data.waitingInvoices)}</Detail>
-      </Details>
-    </div>
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+      <Total label={<Trans>New trials today</Trans>}>{fmt.num(data.newTrials)}</Total>
+      {data.phoneCodes && (
+        <Total label={<Trans>Phone codes used today</Trans>}>
+          {`${fmt.num(data.phoneCodes.used)} / ${fmt.num(data.phoneCodes.limit)}`}
+        </Total>
+      )}
+      <Total label={<Trans>Running computers</Trans>}>{fmt.num(data.runningComputers)}</Total>
+      <Total label={<Trans>Estimated computer cost today</Trans>}>
+        {formatBillingAmount(data.machineCostMicros / 10_000, "usd", i18n.locale)}
+      </Total>
+      <Total label={<Trans>Awaiting invoice</Trans>}>{fmt.num(data.waitingInvoices)}</Total>
+    </dl>
   );
 }
 
@@ -371,37 +403,27 @@ function Customers() {
         <Rows>
           {query.data.rows.map((row) => (
             <Row key={row.id}>
-              <p className="break-words font-medium">{row.name}</p>
-              <Details>
-                <Detail label={<Trans>Email</Trans>}>{row.email}</Detail>
-                {row.phone && <Detail label={<Trans>Phone</Trans>}>{row.phone}</Detail>}
-                <Detail label={<Trans>Plan</Trans>}>
-                  {fmt.label(row.plan)}{" "}
-                  <span className="block text-muted-foreground">{fmt.label(row.status)}</span>
-                </Detail>
-                <Detail label={<Trans>Ends on</Trans>}>{fmt.date(row.endsAt)}</Detail>
-                <Detail label={<Trans>Plan credits left</Trans>}>{fmt.num(row.planCredits)}</Detail>
-                <Detail label={<Trans>Gift credits left</Trans>}>{fmt.num(row.giftCredits)}</Detail>
-                <Detail label={<Trans>Purchased credits left</Trans>}>
+              <RowTitle title={row.name} badge={fmt.label(row.plan ?? row.status)} />
+              <Facts>
+                <Fact label={<Trans>Email</Trans>}>{row.email}</Fact>
+                <Fact label={<Trans>Phone</Trans>}>{row.phone}</Fact>
+                {row.plan !== "trial" && (
+                  <Fact label={<Trans>Status</Trans>}>{fmt.label(row.status)}</Fact>
+                )}
+                <Fact label={<Trans>Ends on</Trans>}>{fmt.date(row.endsAt)}</Fact>
+                <Fact label={<Trans>Plan credits left</Trans>}>{fmt.num(row.planCredits)}</Fact>
+                <Fact label={<Trans>Gift credits left</Trans>}>{fmt.num(row.giftCredits)}</Fact>
+                <Fact label={<Trans>Purchased credits left</Trans>}>
                   {fmt.num(row.boughtCredits)}
-                </Detail>
-                <Detail label={<Trans>Friends counted</Trans>}>
-                  {fmt.num(row.invitedFriends)}
-                </Detail>
-                <Detail label={<Trans>Computer</Trans>}>
-                  {row.computer ? (
-                    <>
-                      {fmt.label(row.computer.state)}
-                      <span className="block text-muted-foreground">
-                        {fmt.label(row.computer.size)}
-                      </span>
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </Detail>
-                <Detail label={<Trans>Last activity</Trans>}>{fmt.date(row.lastActivityAt)}</Detail>
-              </Details>
+                </Fact>
+                <Fact label={<Trans>Friends counted</Trans>}>{fmt.num(row.invitedFriends)}</Fact>
+                {row.computer && (
+                  <Fact label={<Trans>Computer</Trans>}>
+                    {`${fmt.label(row.computer.size)} · ${fmt.label(row.computer.state)}`}
+                  </Fact>
+                )}
+                <Fact label={<Trans>Last activity</Trans>}>{fmt.date(row.lastActivityAt)}</Fact>
+              </Facts>
             </Row>
           ))}
         </Rows>
@@ -488,24 +510,24 @@ function Order({
   const amount = (value: number) => formatBillingAmount(value, row.currency, i18n.locale);
   return (
     <Row>
-      <p className="break-words font-medium">{row.code}</p>
-      <Details>
-        <Detail label={<Trans>Status</Trans>}>{fmt.label(row.status)}</Detail>
-        <Detail label={<Trans>Amount</Trans>}>{amount(row.amountMinor)}</Detail>
-        <Detail label={<Trans>VAT</Trans>}>
-          {vat ? `${amount(vat.vatMinor)} (${fmt.num(row.vatRatePercent)}%)` : "—"}
-        </Detail>
-        <Detail label={<Trans>Paid on</Trans>}>{fmt.date(row.paidAt)}</Detail>
-        <Detail label={<Trans>Invoice</Trans>}>
-          {row.issuedAt ? (
+      <RowTitle title={row.code} badge={fmt.label(row.status)} end={amount(row.amountMinor)} />
+      <Facts>
+        {vat && (
+          <Fact label={<Trans>VAT</Trans>}>
+            {`${amount(vat.vatMinor)} (${fmt.num(row.vatRatePercent)}%)`}
+          </Fact>
+        )}
+        <Fact label={<Trans>Paid on</Trans>}>{fmt.date(row.paidAt)}</Fact>
+        {row.issuedAt ? (
+          <Fact label={<Trans>Invoice</Trans>}>
             <Trans>Issued</Trans>
-          ) : row.status === "paid" ? (
+          </Fact>
+        ) : row.status === "paid" ? (
+          <Fact label={<Trans>Invoice</Trans>}>
             <Trans>Awaiting invoice</Trans>
-          ) : (
-            "—"
-          )}
-        </Detail>
-      </Details>
+          </Fact>
+        ) : null}
+      </Facts>
       {row.erasedAt ? (
         <p className="text-body text-muted-foreground">
           <Trans>Buyer details were erased.</Trans>
@@ -596,15 +618,12 @@ function Computers() {
         <Rows>
           {query.data.rows.map((row) => (
             <Row key={row.id}>
-              <p className="break-words font-medium">{row.name ?? row.email ?? "—"}</p>
-              <Details>
-                <Detail label={<Trans>Email</Trans>}>{row.email ?? "—"}</Detail>
-                <Detail label={<Trans>Size</Trans>}>{fmt.label(row.size)}</Detail>
-                <Detail label={<Trans>Running since</Trans>}>{fmt.date(row.runningSince)}</Detail>
-                <Detail label={<Trans>Credits used this run</Trans>}>
-                  {fmt.num(row.creditsUsed)}
-                </Detail>
-              </Details>
+              <RowTitle title={row.name ?? row.email ?? "—"} badge={fmt.label(row.size)} />
+              <Facts>
+                <Fact label={<Trans>Email</Trans>}>{row.email}</Fact>
+                <Fact label={<Trans>Running since</Trans>}>{fmt.date(row.runningSince)}</Fact>
+                <Fact label={<Trans>Credits used this run</Trans>}>{fmt.num(row.creditsUsed)}</Fact>
+              </Facts>
             </Row>
           ))}
         </Rows>
@@ -867,19 +886,19 @@ function Audit() {
         <Rows>
           {query.data.rows.map((row) => (
             <Row key={row.id}>
-              <p className="font-medium">{fmt.label(row.action)}</p>
-              <Details>
-                <Detail label={<Trans>By</Trans>}>
+              <RowTitle
+                title={fmt.label(row.action)}
+                badge={row.role ? fmt.label(row.role) : undefined}
+              />
+              <Facts>
+                <Fact label={<Trans>By</Trans>}>
                   {row.actorEmail === "server-cli" ? fmt.label(row.actorEmail) : row.actorEmail}
-                </Detail>
-                <Detail label={<Trans>For</Trans>}>
-                  {row.action === "operationsClosed" ? <Trans>Cloud operations</Trans> : row.target}
-                  {row.role && (
-                    <span className="block text-muted-foreground">{fmt.label(row.role)}</span>
-                  )}
-                </Detail>
-                <Detail label={<Trans>Time</Trans>}>{fmt.date(row.createdAt)}</Detail>
-              </Details>
+                </Fact>
+                <Fact label={<Trans>For</Trans>}>
+                  {row.action === "operationsClosed" ? null : row.target}
+                </Fact>
+                <Fact label={<Trans>Time</Trans>}>{fmt.date(row.createdAt)}</Fact>
+              </Facts>
             </Row>
           ))}
         </Rows>
