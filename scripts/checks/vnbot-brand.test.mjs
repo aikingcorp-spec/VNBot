@@ -185,7 +185,12 @@ test("plugin examples, linked guides and the bot's computer screen use the VNBot
   const files = [
     "PRODUCT.md",
     "VISION.md",
-    "docs/build-a-plugin.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "SETUP_PROMPT.md",
+    "infra/railway/README.md",
+    ...globSync("docs/**/*.md"),
     "infra/sandboxes/computer/embed.html",
     "infra/sandboxes/computer/fluxbox.menu",
     "infra/sandboxes/computer/rakazo-browser.desktop",
@@ -194,7 +199,7 @@ test("plugin examples, linked guides and the bot's computer screen use the VNBot
   ];
   // Commands, package names and settings keep their lowercase or uppercase technical spelling.
   const leaks = files.filter((file) =>
-    /\bRakazo\b|\brakazo\.com\b|elie222\/rakazo/.test(readFileSync(file, "utf8")),
+    /(?<!X-)\bRakazo\b|\brakazo\.com\b/.test(readFileSync(file, "utf8")),
   );
   assert.deepEqual(leaks, []);
 });

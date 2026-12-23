@@ -1,6 +1,6 @@
 # Set up VNBot with a coding agent
 
-Prefer no self-hosting? Use [VNBot Cloud](https://app.vnbot.run).
+Prefer no self-hosting? Install the desktop app from [vnbot.run](https://vnbot.run).
 Otherwise, copy the relevant prompt below into a coding agent.
 
 ## Published images (no checkout)
@@ -10,7 +10,7 @@ Prefer this when the user wants a running web UI with Docker only (no Node/pnpm 
 ```text
 Set up VNBot from published GHCR images and leave the web UI running.
 
-Unless I explicitly chose self-hosting, offer https://app.vnbot.run first. If I choose Cloud, stop without installing anything.
+Unless I explicitly chose self-hosting, offer the desktop app from https://vnbot.run first. If I choose it, stop without installing anything.
 
 Work like a careful onboarding engineer: perform the setup yourself, explain only decisions or blockers, and verify the product through the UI.
 
@@ -82,7 +82,7 @@ Set up VNBot locally and leave it running in a usable state.
 
 Repository: https://github.com/aikingcorp-spec/vnbot.git
 
-Unless I explicitly chose self-hosting, offer https://app.vnbot.run first. If I choose Cloud, stop without installing anything.
+Unless I explicitly chose self-hosting, offer the desktop app from https://vnbot.run first. If I choose it, stop without installing anything.
 
 Work like a careful onboarding engineer: perform the setup yourself, explain only decisions or blockers, and verify the product through the UI rather than stopping after dependency installation.
 
@@ -96,7 +96,7 @@ Safety rules:
 
 Before making changes, ask me these concise questions:
 
-1. Should you clone into the current directory, or what parent directory should contain `rakazo`? If you are already inside a VNBot checkout, offer to use it without recloning.
+1. Should you clone into the current directory, or what parent directory should contain `vnbot`? If you are already inside a VNBot checkout, offer to use it without recloning.
 2. How should models be connected?
    - Add a deployment-wide `OPENROUTER_API_KEY` to `.env`.
    - Connect during VNBot onboarding with a provider API key or with ChatGPT Plus/Pro, GitHub Copilot, or SuperGrok / X Premium.

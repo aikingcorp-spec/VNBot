@@ -1,10 +1,10 @@
 # Contributing to VNBot
 
-Thanks for helping improve VNBot. VNBot is based on [Rakazo](https://github.com/elie222/rakazo); changes that belong upstream are welcome there too. Keep changes focused and testable.
+Thanks for helping improve VNBot. The open source work it builds on is credited in [NOTICE](NOTICE). Keep changes focused and testable.
 
 ## Run locally
 
-Follow the [source checkout setup](README.md#local-development-source-checkout) for prerequisites,
+Follow the [source checkout setup](README.md#phát-triển) for prerequisites,
 required secrets, and startup commands.
 
 For a new Git worktree, run `pnpm setup:worktree`. It copies the main checkout's local

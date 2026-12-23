@@ -8,10 +8,10 @@
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![CI](https://github.com/aikingcorp-spec/VNBot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aikingcorp-spec/VNBot/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.6.1-brightgreen.svg)
+[![Version](https://img.shields.io/github/v/release/aikingcorp-spec/VNBot?label=version&color=brightgreen)](https://github.com/aikingcorp-spec/VNBot/releases/latest)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
 
-[Tải về](https://vnbot.run) · [Hướng dẫn](https://vnbot.run/help) · [Kho bot](https://vnbot.run/kho-bot) · [Báo lỗi](https://github.com/aikingcorp-spec/VNBot/issues) · [English](#english)
+[Tải về](https://vnbot.run) · [Hướng dẫn](https://vnbot.run/help) · [Kho bot](https://vnbot.run/kho-bot) · [Có gì mới](https://vnbot.run/co-gi-moi/) · [Báo lỗi](https://github.com/aikingcorp-spec/VNBot/issues) · [English](#english)
 
 </div>
 
@@ -26,7 +26,7 @@ Mã nguồn mở theo giấy phép GNU AGPL-3.0. Bạn có thể dùng bản cà
 |                              |                                                                                                                                                |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🖥️ **Bot có máy tính riêng** | Tìm web, đọc và ghi tệp, mở trình duyệt, chạy lệnh trong máy của bot. Bạn xem màn hình và giành quyền điều khiển bất cứ lúc nào.               |
-| 🔌 **Kết nối ứng dụng**      | Gmail, Google Sheets, Notion, Slack… qua Marketplace. Chủ máy dán key một lần, mọi người trên máy dùng chung và tự kết nối tài khoản của mình. |
+| 🔌 **Kết nối ứng dụng**      | Gmail, Google Sheets, Notion, Slack… trong mục Tích hợp, hoặc cài thêm plugin. Chủ máy dán key một lần, mọi người trên máy dùng chung và tự kết nối tài khoản của mình. |
 | 🗣️ **Giọng nói**             | Nghe, chép chữ, đọc lại câu trả lời. Gọi thoại với bot và giao việc ngay trong cuộc gọi.                                                       |
 | ⏰ **Việc tự động**          | Chạy theo lịch hoặc khi có thay đổi.                                                                                                           |
 | 👥 **Space và mời người**    | Mời nhân viên vào đúng Space, mỗi người dùng tài khoản của chính mình.                                                                         |
@@ -40,6 +40,8 @@ Mã nguồn mở theo giấy phép GNU AGPL-3.0. Bạn có thể dùng bản cà
 Tải bộ cài cho Windows, macOS hoặc Linux tại **[vnbot.run](https://vnbot.run)**, mở app, đăng nhập bằng email. Xem [hướng dẫn](https://vnbot.run/help) nếu cần.
 
 ### Cách 2: Tự chạy bằng Docker
+
+Có máy chủ Linux? Dùng [bản dựng sẵn cho máy chủ](https://vnbot.run/tu-van-hanh/), không cần build. Các bước dưới đây dựng từ mã nguồn trên máy của bạn.
 
 Cần [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows bật WSL 2) và Git. Lần đầu build mất một lúc và cần khoảng 15–20 GB trống.
 
@@ -93,7 +95,7 @@ Muốn mở từ máy khác hoặc điện thoại thì cần thêm tunnel; trê
 
 ## Phát triển
 
-Cần Node.js 24 (từ 24.15.0) và pnpm 12.
+Cần Node.js 24 (từ 24.24.0) và pnpm 12.
 
 ```bash
 pnpm install
@@ -144,6 +146,6 @@ Phần mã lấy từ Rakazo vẫn giữ giấy phép Apache 2.0 gốc ([LICENSE
 
 - **Install the app** for Windows, macOS or Linux from [vnbot.run](https://vnbot.run), or **self-host** with Docker using the steps above.
 - **Bring your own model**: ChatGPT, Claude, Gemini, local models and other compatible providers.
-- **Develop**: Node.js 24 and pnpm 12, then `pnpm install && pnpm dev`. Conventions are in [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Develop**: Node.js 24 (24.24.0 or later) and pnpm 12, then `pnpm install && pnpm dev`. Conventions are in [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 VNBot is built on [Rakazo](https://github.com/elie222/rakazo) (Apache-2.0, see [LICENSE-APACHE](LICENSE-APACHE)). VNBot itself is released under the [GNU AGPL-3.0](LICENSE): if you distribute a modified version, or let others use one over a network, you must publish its source under the same license.

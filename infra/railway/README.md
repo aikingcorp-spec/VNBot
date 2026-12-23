@@ -1,28 +1,29 @@
-# Deploy and Host Rakazo on Railway
+# Deploy and Host VNBot on Railway
 
-## About Hosting Rakazo
+## About Hosting VNBot
 
-The template runs Rakazo, PostgreSQL and agent computers on Railway. No Docker host or separate sandbox provider is needed. Railway usage and any connected model provider are billed separately.
+This setup runs VNBot, PostgreSQL and agent computers on Railway. No Docker host or separate sandbox provider is needed. Railway usage and any connected model provider are billed separately.
 
 ## Deploy
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/rakazo-template)
+VNBot has no one-click Railway template yet. Create a project from a fork of this repository;
+`railway.json` selects `infra/railway/Dockerfile`.
 
-1. Deploy the template. Enter your email in `OWNER_EMAIL` and a Railway workspace or account API token in `RAILWAY_API_TOKEN`.
-2. Wait for Rakazo to become healthy. Open its generated HTTPS domain.
-3. Sign in with your email and the generated `OWNER_PASSWORD` from the Rakazo service's Variables tab. Change the password in account settings.
-4. Connect your model account in Rakazo and send Chief a message.
+1. Add PostgreSQL and a volume mounted at `/data`, then set the service variables. Enter your email in `OWNER_EMAIL` and a Railway workspace or account API token in `RAILWAY_API_TOKEN`.
+2. Wait for VNBot to become healthy. Open its generated HTTPS domain.
+3. Sign in with your email and the `OWNER_PASSWORD` you set in the service's Variables tab. Change the password in account settings.
+4. Connect your model account in VNBot and send Chief a message.
 
 The token must be able to create environments and sandboxes in the project. Prefer a dedicated Railway workspace. Never place it in a bot's files or model connection settings.
 
-## Why Deploy Rakazo on Railway
+## Why Deploy VNBot on Railway
 
-- The initial ordinary account is created before the public web server starts. Public registration is closed on every start; this template is intended for a personal deployment.
-- Every install gets separate random database, authentication, encryption, screen and initial owner secrets. Keep the encryption key and database password stable across redeploys.
+- The initial ordinary account is created before the public web server starts. Public registration is closed on every start; this setup is intended for a personal deployment.
+- Give every install its own random database, authentication, encryption, screen and initial owner secrets. Keep the encryption key and database password stable across redeploys.
 - PostgreSQL has no public endpoint. Only the web port is published; the API binds to loopback.
 - Computers run in a separate, empty Railway environment, so they cannot reach the application's private database network. Startup creates one environment per application service and application environment, then reuses it on restart.
 - App processes run as the unprivileged `node` user. The entrypoint briefly uses root to set the mounted volume's owner, then drops privileges.
-- The API, worker and web share one service and `/data` volume. PostgreSQL has its own volume. The template requests daily backups for both volumes; Railway requires a Pro workspace to use managed backups. Run one application replica; do not enable service sleeping.
+- The API, worker and web share one service and `/data` volume. PostgreSQL has its own volume. Turn on daily backups for both volumes; Railway requires a Pro workspace to use managed backups. Run one application replica; do not enable service sleeping.
 - Any process failure restarts the application service. Database migrations finish before startup. Idle computers stop after ten minutes; each user can create up to three computers.
 
 ## Updates and backups
@@ -37,9 +38,9 @@ The sandbox environment is separate from the app environment. Do not put trusted
 
 ## Common Use Cases
 
-A personal AI assistant with browser access, persistent files and scheduled tasks. Choose your model through Rakazo's connection settings.
+A personal AI assistant with browser access, persistent files and scheduled tasks. Choose your model through VNBot's connection settings.
 
-## Dependencies for Rakazo
+## Dependencies for VNBot
 
 The template cannot generate a Railway API credential or a model account for you. These are the only outside account setup steps; no third-party sandbox service is required.
 
