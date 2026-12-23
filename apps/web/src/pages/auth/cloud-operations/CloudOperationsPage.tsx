@@ -159,13 +159,14 @@ export function CloudOperationsShell({ role }: { role: CloudOperationsRole }) {
               </NavLink>
             ))}
           </nav>
-          <h2 className="sr-only">{selected.label}</h2>
-          {section === "summary" && <Summary />}
-          {section === "customers" && <Customers />}
-          {section === "orders" && <Orders canIssue={role !== "viewer"} />}
-          {section === "computers" && <Computers />}
-          {section === "grants" && <Grants canManage={role === "admin"} />}
-          {section === "audit" && <Audit />}
+          <section aria-label={selected.label}>
+            {section === "summary" && <Summary />}
+            {section === "customers" && <Customers />}
+            {section === "orders" && <Orders canIssue={role !== "viewer"} />}
+            {section === "computers" && <Computers />}
+            {section === "grants" && <Grants canManage={role === "admin"} />}
+            {section === "audit" && <Audit />}
+          </section>
           <Disclosure summary={<Trans>Passkey devices</Trans>}>
             <CloudOperationsUnlock hasDevice confirmed />
           </Disclosure>
@@ -419,7 +420,7 @@ function Customers() {
                 <Fact label={<Trans>Friends counted</Trans>}>{fmt.num(row.invitedFriends)}</Fact>
                 {row.computer && (
                   <Fact label={<Trans>Computer</Trans>}>
-                    {`${fmt.label(row.computer.size)} · ${fmt.label(row.computer.state)}`}
+                    {`${fmt.label(row.computer.size)}, ${fmt.label(row.computer.state)}`}
                   </Fact>
                 )}
                 <Fact label={<Trans>Last activity</Trans>}>{fmt.date(row.lastActivityAt)}</Fact>
