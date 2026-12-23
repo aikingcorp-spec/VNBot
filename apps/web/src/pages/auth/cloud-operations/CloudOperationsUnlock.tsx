@@ -77,7 +77,8 @@ export function CloudOperationsUnlock({
       const challenge = await rpc.cloudOperations.beginEnrollment(entered ? { code: entered } : {});
       const credential = await startRegistration({ optionsJSON: JSON.parse(challenge.options) });
       return rpc.cloudOperations.finishEnrollment({
-        credential,
+        // No extension is asked for, so the server takes none.
+        credential: { ...credential, clientExtensionResults: {} },
         challengeId: challenge.challengeId,
       });
     },
@@ -92,7 +93,8 @@ export function CloudOperationsUnlock({
       const challenge = await rpc.cloudOperations.beginConfirmation();
       const credential = await startAuthentication({ optionsJSON: JSON.parse(challenge.options) });
       return rpc.cloudOperations.finishConfirmation({
-        credential,
+        // No extension is asked for, so the server takes none.
+        credential: { ...credential, clientExtensionResults: {} },
         challengeId: challenge.challengeId,
       });
     },
