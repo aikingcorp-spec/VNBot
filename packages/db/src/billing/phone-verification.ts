@@ -1,5 +1,10 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { reserveRateLimit } from "../account/rate-limit.js";
+import {
+  reserveRateLimit,
+  VIETNAM_DAY_MS,
+  VIETNAM_UTC_OFFSET_MS,
+  vietnamDayStart,
+} from "../account/rate-limit.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
@@ -77,18 +82,24 @@ export type IssuePhoneChallengeResult =
   | {
       ok: true;
       dailyLimitReached: boolean;
+      dailyBudgetAlertDay?: string;
       challengeId: string;
       phoneNumber: string;
       code: string;
       expiresAt: Date;
       expiresInMinutes: number;
     }
-  | { ok: false; reason: "invalid_phone" | "daily_limit" | "trial_unavailable" }
+  | {
+      ok: false;
+      reason: "invalid_phone" | "daily_limit" | "network_daily_limit" | "trial_unavailable";
+    }
   | {
       ok: false;
       reason: "too_many_checks" | "cooldown" | "phone_rate_limited" | "account_rate_limited";
       retryAfterSeconds: number;
     };
+
+class DeploymentPhoneBudgetExhausted extends Error {}
 
 /**
  * Checks trial eligibility and rate limits, then persists a new salted/hashed one-time verification
@@ -100,6 +111,8 @@ export async function issuePhoneVerificationChallenge(
     userId: string;
     organizationId: string;
     dailyLimit?: number;
+    networkDailyLimit?: { key: string; maxRequests: number };
+    alertOnDailyBudget?: boolean;
     rawPhone: string;
     start?: TrialStart;
     now?: Date;
@@ -111,121 +124,169 @@ export async function issuePhoneVerificationChallenge(
   const now = input.now ?? new Date();
   const windowStart = new Date(now.getTime() - ONE_DAY_MS);
 
-  return prisma.$transaction((tx) =>
-    runAsSystemInTransaction(tx, "issue phone verification challenge", async () => {
-      await boundLockWaits(tx);
+  try {
+    return await prisma.$transaction((tx) =>
+      runAsSystemInTransaction(tx, "issue phone verification challenge", async () => {
+        await boundLockWaits(tx);
 
-      if (!(await eligibleTrialIdentity(tx, input, phoneNumber, now, false)))
-        return { ok: false as const, reason: "trial_unavailable" as const };
-      const decision = await checkTrialStart(tx, input.userId, now, input.start, "request");
-      if (decision.reference)
-        return {
-          ok: false as const,
-          reason: "trial_limited" as const,
-          reference: decision.reference,
-        };
-
-      const limit = await lockPhone(tx, phoneNumber);
-      if (limit.lockedUntil && limit.lockedUntil > now)
-        return {
-          ok: false as const,
-          reason: "too_many_checks" as const,
-          retryAfterSeconds: retryIn(limit.lockedUntil.getTime(), now),
-        };
-      const issuedAt = limit.issuedAt.filter(
-        (date) => date.getTime() > now.getTime() - ONE_HOUR_MS,
-      );
-      if (issuedAt.length >= PHONE_CODE_MAX_PER_PHONE_HOUR)
-        return {
-          ok: false as const,
-          reason: "phone_rate_limited" as const,
-          retryAfterSeconds: retryIn(
-            issuedAt[issuedAt.length - PHONE_CODE_MAX_PER_PHONE_HOUR]!.getTime() + ONE_HOUR_MS,
-            now,
-          ),
-        };
-      // Another account can have used this phone while this one waited, and a message costs money.
-      if (!(await eligibleTrialIdentity(tx, input, phoneNumber, now, true)))
-        return { ok: false as const, reason: "trial_unavailable" as const };
-      const [latestForPair, accountCodes] = await Promise.all([
-        tx.phoneVerificationChallenge.findFirst({
-          where: { userId: input.userId, phoneNumber },
-          orderBy: { createdAt: "desc" },
-          select: { createdAt: true },
-        }),
-        tx.phoneVerificationChallenge.findMany({
-          where: { userId: input.userId, createdAt: { gt: windowStart } },
-          orderBy: { createdAt: "desc" },
-          take: PHONE_CODE_MAX_PER_ACCOUNT_24H,
-          select: { createdAt: true },
-        }),
-      ]);
-
-      if (latestForPair) {
-        const elapsedMs = now.getTime() - latestForPair.createdAt.getTime();
-        if (elapsedMs < PHONE_CODE_RESEND_COOLDOWN_MS) {
+        if (!(await eligibleTrialIdentity(tx, input, phoneNumber, now, false)))
+          return { ok: false as const, reason: "trial_unavailable" as const };
+        const decision = await checkTrialStart(tx, input.userId, now, input.start, "request");
+        if (decision.reference)
           return {
             ok: false as const,
-            reason: "cooldown" as const,
-            retryAfterSeconds: Math.max(
-              1,
-              Math.ceil((PHONE_CODE_RESEND_COOLDOWN_MS - elapsedMs) / 1000),
+            reason: "trial_limited" as const,
+            reference: decision.reference,
+          };
+
+        const limit = await lockPhone(tx, phoneNumber);
+        if (limit.lockedUntil && limit.lockedUntil > now)
+          return {
+            ok: false as const,
+            reason: "too_many_checks" as const,
+            retryAfterSeconds: retryIn(limit.lockedUntil.getTime(), now),
+          };
+        const issuedAt = limit.issuedAt.filter(
+          (date) => date.getTime() > now.getTime() - ONE_HOUR_MS,
+        );
+        if (issuedAt.length >= PHONE_CODE_MAX_PER_PHONE_HOUR)
+          return {
+            ok: false as const,
+            reason: "phone_rate_limited" as const,
+            retryAfterSeconds: retryIn(
+              issuedAt[issuedAt.length - PHONE_CODE_MAX_PER_PHONE_HOUR]!.getTime() + ONE_HOUR_MS,
+              now,
             ),
           };
+        // Another account can have used this phone while this one waited, and a message costs money.
+        if (!(await eligibleTrialIdentity(tx, input, phoneNumber, now, true)))
+          return { ok: false as const, reason: "trial_unavailable" as const };
+        const [latestForPair, accountCodes] = await Promise.all([
+          tx.phoneVerificationChallenge.findFirst({
+            where: { userId: input.userId, phoneNumber },
+            orderBy: { createdAt: "desc" },
+            select: { createdAt: true },
+          }),
+          tx.phoneVerificationChallenge.findMany({
+            where: { userId: input.userId, createdAt: { gt: windowStart } },
+            orderBy: { createdAt: "desc" },
+            take: PHONE_CODE_MAX_PER_ACCOUNT_24H,
+            select: { createdAt: true },
+          }),
+        ]);
+
+        if (latestForPair) {
+          const elapsedMs = now.getTime() - latestForPair.createdAt.getTime();
+          if (elapsedMs < PHONE_CODE_RESEND_COOLDOWN_MS) {
+            return {
+              ok: false as const,
+              reason: "cooldown" as const,
+              retryAfterSeconds: Math.max(
+                1,
+                Math.ceil((PHONE_CODE_RESEND_COOLDOWN_MS - elapsedMs) / 1000),
+              ),
+            };
+          }
         }
-      }
 
-      if (accountCodes.length === PHONE_CODE_MAX_PER_ACCOUNT_24H)
-        return {
-          ok: false as const,
-          reason: "account_rate_limited" as const,
-          retryAfterSeconds: retryIn(accountCodes.at(-1)!.createdAt.getTime() + ONE_DAY_MS, now),
+        if (accountCodes.length === PHONE_CODE_MAX_PER_ACCOUNT_24H)
+          return {
+            ok: false as const,
+            reason: "account_rate_limited" as const,
+            retryAfterSeconds: retryIn(accountCodes.at(-1)!.createdAt.getTime() + ONE_DAY_MS, now),
+          };
+        const dayWindow = {
+          windowMs: VIETNAM_DAY_MS,
+          offsetMs: VIETNAM_UTC_OFFSET_MS,
+          now: now.getTime(),
         };
-      // Vietnam observes UTC+7 throughout the year. Reserve after all local checks, before delivery.
-      const daily =
-        input.dailyLimit === undefined
-          ? undefined
-          : await reserveRateLimit(tx, {
-              scope: "phone-trial",
-              subject: "deployment",
-              maxRequests: input.dailyLimit,
-              windowMs: ONE_DAY_MS,
-              now: now.getTime(),
-              offsetMs: 7 * ONE_HOUR_MS,
-            });
-      if (daily?.retryAfterSeconds) return { ok: false as const, reason: "daily_limit" as const };
-      await tx.phoneCodeLimit.update({
-        where: { phoneNumber },
-        data: { issuedAt: [...issuedAt, now].sort((a, b) => a.getTime() - b.getTime()) },
-      });
-      const code = String(randomInt(0, 10 ** PHONE_CODE_LENGTH)).padStart(PHONE_CODE_LENGTH, "0");
-      const codeSalt = randomBytes(16).toString("hex");
-      const codeHash = hashPhoneVerificationCode(code, codeSalt);
-      const expiresAt = new Date(now.getTime() + PHONE_CODE_TTL_MS);
+        if (input.networkDailyLimit) {
+          const network = await reserveRateLimit(tx, {
+            ...dayWindow,
+            scope: "phone-trial-network",
+            subject: input.networkDailyLimit.key,
+            maxRequests: input.networkDailyLimit.maxRequests,
+          });
+          if (network.retryAfterSeconds)
+            return { ok: false as const, reason: "network_daily_limit" as const };
+        }
+        const daily =
+          input.dailyLimit === undefined
+            ? undefined
+            : await reserveRateLimit(tx, {
+                ...dayWindow,
+                scope: "phone-trial",
+                subject: "deployment",
+                maxRequests: input.dailyLimit,
+              });
+        // Roll back the network reservation when there is no global budget left.
+        if (daily?.retryAfterSeconds) {
+          if (input.networkDailyLimit) throw new DeploymentPhoneBudgetExhausted();
+          return { ok: false as const, reason: "daily_limit" as const };
+        }
+        let dailyBudgetAlertDay: string | undefined;
+        if (
+          input.alertOnDailyBudget &&
+          input.dailyLimit !== undefined &&
+          daily?.count !== undefined &&
+          daily.count >= Math.ceil(input.dailyLimit * 0.8)
+        ) {
+          const alert = await reserveRateLimit(tx, {
+            ...dayWindow,
+            scope: "phone-trial-alert",
+            subject: "deployment",
+            maxRequests: 1,
+          });
+          if (!alert.retryAfterSeconds) dailyBudgetAlertDay = vietnamDayStart(now).toISOString();
+        }
+        await tx.phoneCodeLimit.update({
+          where: { phoneNumber },
+          data: { issuedAt: [...issuedAt, now].sort((a, b) => a.getTime() - b.getTime()) },
+        });
+        const code = String(randomInt(0, 10 ** PHONE_CODE_LENGTH)).padStart(PHONE_CODE_LENGTH, "0");
+        const codeSalt = randomBytes(16).toString("hex");
+        const codeHash = hashPhoneVerificationCode(code, codeSalt);
+        const expiresAt = new Date(now.getTime() + PHONE_CODE_TTL_MS);
 
-      const challenge = await tx.phoneVerificationChallenge.create({
-        data: {
-          userId: input.userId,
-          organizationId: input.organizationId,
-          recognizedKey: input.start?.recognized?.key,
+        const challenge = await tx.phoneVerificationChallenge.create({
+          data: {
+            userId: input.userId,
+            organizationId: input.organizationId,
+            recognizedKey: input.start?.recognized?.key,
+            phoneNumber,
+            codeSalt,
+            codeHash,
+            deliveryPending: true,
+            expiresAt,
+            createdAt: now,
+          },
+          select: { id: true },
+        });
+
+        return {
+          ok: true as const,
+          dailyLimitReached: daily?.limitReached ?? false,
+          dailyBudgetAlertDay,
+          challengeId: challenge.id,
           phoneNumber,
-          codeSalt,
-          codeHash,
+          code,
           expiresAt,
-          createdAt: now,
-        },
-        select: { id: true },
-      });
+          expiresInMinutes: Math.round(PHONE_CODE_TTL_MS / 60_000),
+        };
+      }),
+    );
+  } catch (error) {
+    if (error instanceof DeploymentPhoneBudgetExhausted)
+      return { ok: false, reason: "daily_limit" };
+    throw error;
+  }
+}
 
-      return {
-        ok: true as const,
-        dailyLimitReached: daily?.limitReached ?? false,
-        challengeId: challenge.id,
-        phoneNumber,
-        code,
-        expiresAt,
-        expiresInMinutes: Math.round(PHONE_CODE_TTL_MS / 60_000),
-      };
+export async function recordPhoneVerificationDelivery(prisma: PrismaClient, challengeId: string) {
+  await runAsSystem("record a successfully sent phone verification code", () =>
+    prisma.phoneVerificationChallenge.updateMany({
+      where: { id: challengeId },
+      data: { deliveryPending: false },
     }),
   );
 }

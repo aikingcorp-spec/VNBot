@@ -22922,3 +22922,222 @@ msgstr "Lưu thông tin hóa đơn"
 msgctxt "VAT invoice field"
 msgid "Email"
 msgstr "Email"
+
+msgid "Cloud operations"
+msgstr "Vận hành Cloud"
+
+msgid "Overview"
+msgstr "Tổng quan"
+
+msgid "Customers"
+msgstr "Khách hàng"
+
+msgid "Orders and invoices"
+msgstr "Đơn và hóa đơn"
+
+msgid "Running computers"
+msgstr "Máy đang chạy"
+
+msgid "People with access"
+msgstr "Người được vào"
+
+msgid "Could not load data"
+msgstr "Không tải được dữ liệu"
+
+msgid "Ended"
+msgstr "Đã kết thúc"
+
+msgid "Sleeping"
+msgstr "Đang ngủ"
+
+msgid "Small"
+msgstr "Nhỏ"
+
+msgid "Awaiting payment"
+msgstr "Chờ thanh toán"
+
+msgid "Partially paid"
+msgstr "Đã trả một phần"
+
+msgid "Paid"
+msgstr "Đã thanh toán"
+
+msgid "Accounting"
+msgstr "Kế toán"
+
+msgid "Viewer"
+msgstr "Người xem"
+
+msgid "Access added"
+msgstr "Đã cấp quyền"
+
+msgid "Role changed"
+msgstr "Đã đổi vai trò"
+
+msgid "Access removed"
+msgstr "Đã thu hồi quyền"
+
+msgid "Invoice marked as issued"
+msgstr "Đã ghi nhận xuất hóa đơn"
+
+msgid "New trials today"
+msgstr "Lượt dùng thử mới hôm nay"
+
+msgid "Codes sent today"
+msgstr "Lượt gửi mã hôm nay"
+
+msgid "Estimated computer cost today"
+msgstr "Chi phí máy ước tính hôm nay"
+
+msgid "Awaiting invoice"
+msgstr "Chờ xuất hóa đơn"
+
+msgid "Email or name"
+msgstr "Email hoặc tên"
+
+msgid "No customers found."
+msgstr "Không tìm thấy khách hàng."
+
+msgid "Plan credits left"
+msgstr "Tín dụng gói còn lại"
+
+msgid "Gift credits left"
+msgstr "Tín dụng được tặng còn lại"
+
+msgid "Purchased credits left"
+msgstr "Tín dụng đã mua còn lại"
+
+msgid "Friends counted"
+msgstr "Bạn bè giới thiệu đã được ghi nhận"
+
+msgid "Last activity"
+msgstr "Hoạt động gần nhất"
+
+msgid "No orders are awaiting an invoice."
+msgstr "Không có đơn chờ xuất hóa đơn."
+
+msgid "No orders yet."
+msgstr "Chưa có đơn."
+
+msgid "Paid on"
+msgstr "Ngày thanh toán"
+
+msgid "Invoice"
+msgstr "Hóa đơn"
+
+msgid "Issued"
+msgstr "Đã xuất"
+
+msgid "Buyer details were erased."
+msgstr "Thông tin người mua đã được xóa."
+
+msgid "Buyer details"
+msgstr "Thông tin người mua"
+
+msgid "Mark as issued"
+msgstr "Đánh dấu đã xuất"
+
+msgid "Mark invoice as issued?"
+msgstr "Xác nhận đã xuất hóa đơn?"
+
+msgid "Confirm that the invoice for {0} has been issued."
+msgstr "Xác nhận đã xuất hóa đơn cho đơn {0}."
+
+msgid "No buyer details."
+msgstr "Chưa có thông tin người mua."
+
+msgid "Company"
+msgstr "Công ty"
+
+msgid "Tax ID"
+msgstr "Mã số thuế"
+
+msgid "No computers are running."
+msgstr "Không có máy đang chạy."
+
+msgid "Running since"
+msgstr "Bắt đầu chạy lúc"
+
+msgid "Credits used this run"
+msgstr "Tín dụng đã dùng trong lượt chạy"
+
+msgid "No one has been granted access."
+msgstr "Chưa cấp quyền cho ai."
+
+msgid "No activity yet."
+msgstr "Chưa có hoạt động."
+
+msgid "By"
+msgstr "Người thực hiện"
+
+msgid "For"
+msgstr "Đối tượng"
+
+msgid "VAT"
+msgstr "Thuế GTGT"
+
+msgid "Role"
+msgstr "Vai trò"
+
+msgid "Unlock Cloud operations"
+msgstr "Mở khóa mục vận hành Cloud"
+
+msgid "Confirm with a passkey"
+msgstr "Xác nhận bằng khóa truy cập"
+
+msgid "Enter enrollment code"
+msgstr "Nhập mã đăng ký thiết bị"
+
+msgid "Enrollment code"
+msgstr "Mã đăng ký thiết bị"
+
+msgid "Add a device"
+msgstr "Thêm thiết bị"
+
+msgid "Could not verify the passkey"
+msgstr "Không xác nhận được khóa truy cập"
+
+msgid "Device enrolled"
+msgstr "Đã đăng ký thiết bị"
+
+msgid "Passkey confirmation failed"
+msgstr "Xác nhận khóa truy cập thất bại"
+
+msgid "Cloud operations closed"
+msgstr "Đã đóng mục vận hành Cloud"
+
+msgid "Server command"
+msgstr "Lệnh máy chủ"
+
+msgid "Passkey devices"
+msgstr "Thiết bị có khóa truy cập"
+
+msgid "Share this code privately with the operator. It expires in 24 hours and can be used once."
+msgstr "Gửi riêng mã này cho người được cấp quyền. Mã dùng một lần và hết hạn sau 24 giờ."
+
+msgid "Issue new code"
+msgstr "Cấp mã mới"
+
+msgid "Issue a new enrollment code?"
+msgstr "Cấp mã đăng ký thiết bị mới?"
+
+msgid "This ends access from all devices already enrolled for this person."
+msgstr "Tất cả thiết bị người này đã đăng ký sẽ mất quyền truy cập."
+
+msgid "Edit access"
+msgstr "Sửa quyền"
+
+msgid "Remove this person’s access?"
+msgstr "Thu hồi quyền của người này?"
+
+msgid "Manage access for {0}"
+msgstr "Quản lý quyền của {0}"
+
+msgid "This network has reached its daily code limit. Try tomorrow or use another network."
+msgstr "Mạng này đã hết lượt gửi mã hôm nay. Hãy thử vào ngày mai hoặc dùng mạng khác."
+
+msgid "Operations log"
+msgstr "Nhật ký"
+
+msgid "Pausing"
+msgstr "Đang tạm dừng"

@@ -166,6 +166,11 @@ const MailPage = lazyComponent(() =>
 const AdminDefaultsPage = lazyComponent(() =>
   import("./pages/auth/AdminDefaultsPage").then((module) => module.AdminDefaultsPage),
 );
+const CloudOperationsPage = lazyComponent(() =>
+  import("./pages/auth/cloud-operations/CloudOperationsPage").then(
+    (module) => module.CloudOperationsPage,
+  ),
+);
 const AdminPage = lazyComponent(() =>
   import("./pages/auth/AdminPage").then((module) => module.AdminPage),
 );
@@ -775,6 +780,16 @@ function SessionApp() {
               <Route
                 path="/admin"
                 element={user ? <AdminPage /> : <Navigate to="/sign-in?next=/admin" replace />}
+              />
+              <Route
+                path="/admin/cloud/:section?"
+                element={
+                  user ? (
+                    <CloudOperationsPage />
+                  ) : (
+                    <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
+                  )
+                }
               />
               <Route
                 path="/admin/plugins"

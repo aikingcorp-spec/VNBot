@@ -39,7 +39,8 @@
       "types": "./src/remote-device-key.ts",
       "development": "./src/remote-device-key.ts",
       "default": "./src/remote-device-key.ts"
-    }
+    },
+    "./test-software-authenticator": "./src/software-authenticator.test-support.ts"
   },
   "scripts": {
     "check": "tsrs --noEmit -p tsconfig.json",

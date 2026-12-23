@@ -17,6 +17,14 @@ beforeEach(() => {
 
 afterEach(() => i18n.activate("en"));
 
+it("gives Vietnamese recovery steps when the network cannot send any more codes today", () => {
+  i18n.load("vi", vi);
+  i18n.activate("vi");
+  expect(errorText({ code: "PHONE_NETWORK_DAILY_LIMIT", message: "Rate limited" })).toBe(
+    "Mạng này đã hết lượt gửi mã hôm nay. Hãy thử vào ngày mai hoặc dùng mạng khác.",
+  );
+});
+
 describe("authErrorText", () => {
   it("asks for a valid email when the server rejects its format", () => {
     expect(authErrorText({ code: "INVALID_EMAIL" }, "Fallback")).toBe("Enter a valid email");

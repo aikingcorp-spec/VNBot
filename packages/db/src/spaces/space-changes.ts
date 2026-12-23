@@ -6,6 +6,7 @@ import { ChangeLatch } from "../threads/event-stream.js";
 
 const IDLE_WAIT_MS = 60_000;
 
+export const cloudOperationsChangesScope = "deployment:cloud-operations";
 export const deploymentModelChangesScope = "deployment:model";
 export const integrationInventoryScope = (userId: string) => `inventory:${userId}`;
 export const accountPreferencesChangesScope = (userId: string) => `preferences:${userId}`;
@@ -27,12 +28,15 @@ export function publishSpaceChange(
   kind: SpaceChangeKind,
   options: { sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<void> {
-  if (realtime)
-    void retryWhileDatabaseUnavailable(() => realtime.publish(spaceChangesTopic(spaceId), kind), {
-      source: `${kind} signal`,
+  if (!realtime) return Promise.resolve();
+  const publish = (scope: string, change: SpaceChangeKind) =>
+    retryWhileDatabaseUnavailable(() => realtime.publish(spaceChangesTopic(scope), change), {
+      source: `${change} signal`,
       waitMs: PUBLISH_RETRY_MS,
       ...options,
     }).catch((error: unknown) => getLogger().warn("space change signal not published", { error }));
+  void publish(spaceId, kind);
+  if (kind === "computerUpdates") void publish(cloudOperationsChangesScope, "cloudOperations");
   return Promise.resolve();
 }
 

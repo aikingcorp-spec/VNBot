@@ -12,6 +12,7 @@ import type { PrepaidBillingMethods } from "./prepaid-billing.js";
 
 /** Product-side billing: access rules, checkout, and pull-based sync from the provider. */
 export interface BillingService extends ComputerSizes, PrepaidBillingMethods {
+  readonly prepaidEnabled?: boolean;
   readonly modelCreditsEnabled: boolean;
   readonly referralsEnabled: boolean;
   status(actor: Actor): Promise<BillingStatus>;

@@ -715,6 +715,7 @@ export function createBillingService(
   }
 
   return {
+    prepaidEnabled: prepaid,
     modelCreditsEnabled: modelCredits,
     referralsEnabled: referrals.enabled,
     ...storeBilling,

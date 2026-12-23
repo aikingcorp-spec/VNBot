@@ -58,6 +58,7 @@ import {
   prepaidPlanChange,
   publishOrganizationChange,
   quotePrepaidPlan,
+  recordPhoneVerificationDelivery,
   reserveRateLimit,
   runAsSystem,
   runAsSystemInTransaction,
@@ -195,6 +196,9 @@ export type PhoneTrialDeps = {
   phoneVerification?: PhoneVerificationSender;
   phoneVerificationDailyLimit?: number;
   phoneVerificationIpHourlyLimit?: number;
+  phoneVerificationIpDailyLimit?: number;
+  phoneVerificationBudgetAlert?: (windowStart: string) => Promise<void>;
+  onCloudOperationsChanged?: () => Promise<void>;
   /** Recognizes the physical device behind a trial. */
   trialDevice?: TrialDeviceCheck;
 };
@@ -504,6 +508,7 @@ export function createPrepaidBilling(
         input.tier,
         input.interval,
       );
+      void deps.onCloudOperationsChanged?.();
       return { ...order, ...(await readOrderInvoice(prisma, organizationId, order.id)) };
     },
 
@@ -565,6 +570,7 @@ export function createPrepaidBilling(
       );
       deps.accountingNotices?.kick(key);
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
+      void deps.onCloudOperationsChanged?.();
       return { ok: true };
     },
 
@@ -610,6 +616,7 @@ export function createPrepaidBilling(
 
     async settlePrepaidTransfer(transfer) {
       const result = await settleIncomingTransfer(deps, transfer);
+      if (result.orderId) void deps.onCloudOperationsChanged?.();
       // Money arrived that no order took in full: an operator reconciles it from the list.
       if (result.outcome === "unmatched" || result.outcome === "duplicate_order") {
         getLogger().warn("prepaid transfer needs reconciliation", {
@@ -675,10 +682,11 @@ export function createPrepaidBilling(
         where: { id: actor.userId },
         select: { locale: true },
       });
+      const networkKey = throttleKey(securityRequestCaller()?.ip);
       if (deps.phoneVerificationIpHourlyLimit !== undefined) {
         const { retryAfterSeconds } = await reserveRateLimit(prisma, {
           scope: "phone-trial",
-          subject: throttleKey(securityRequestCaller()?.ip),
+          subject: networkKey,
           maxRequests: deps.phoneVerificationIpHourlyLimit,
           windowMs: 60 * 60_000,
         });
@@ -689,6 +697,11 @@ export function createPrepaidBilling(
       const start = trialStart(browser, recognized);
       const issued = await issuePhoneVerificationChallenge(prisma, {
         dailyLimit: deps.phoneVerificationDailyLimit,
+        networkDailyLimit:
+          deps.phoneVerificationIpDailyLimit === undefined
+            ? undefined
+            : { key: networkKey, maxRequests: deps.phoneVerificationIpDailyLimit },
+        alertOnDailyBudget: Boolean(deps.phoneVerificationBudgetAlert),
         userId: actor.userId,
         organizationId,
         rawPhone: phone,
@@ -700,6 +713,12 @@ export function createPrepaidBilling(
             throw trialLimitRefusal(issued.reference);
           case "trial_unavailable":
             throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
+          case "network_daily_limit":
+            throw new ClientError(
+              "TOO_MANY_REQUESTS",
+              "Mạng này đã hết lượt gửi mã hôm nay. Hãy thử vào ngày mai hoặc dùng mạng khác.",
+              "PHONE_NETWORK_DAILY_LIMIT",
+            );
           case "daily_limit":
             throw new ClientError(
               "TOO_MANY_REQUESTS",
@@ -721,6 +740,12 @@ export function createPrepaidBilling(
       }
       start?.markDevice();
       if (issued.dailyLimitReached) getLogger().warn("Daily phone verification limit reached");
+      if (issued.dailyBudgetAlertDay && deps.phoneVerificationBudgetAlert) {
+        void bestEffort(
+          "email server admins about the phone verification budget",
+          deps.phoneVerificationBudgetAlert(issued.dailyBudgetAlertDay),
+        );
+      }
       try {
         await deps.phoneVerification.send({
           phoneNumber: issued.phoneNumber,
@@ -742,6 +767,11 @@ export function createPrepaidBilling(
           "PHONE_DELIVERY_UNAVAILABLE",
         );
       }
+      await bestEffort(
+        "record phone verification delivery",
+        recordPhoneVerificationDelivery(prisma, issued.challengeId),
+      );
+      void deps.onCloudOperationsChanged?.();
       return {
         ok: true as const,
         expiresInSeconds: Math.round(PHONE_CODE_TTL_MS / 1000),
@@ -809,6 +839,7 @@ export function createPrepaidBilling(
         }
       }
       if (result.deviceMarked) start?.markDevice();
+      void deps.onCloudOperationsChanged?.();
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
       if (result.referrer) {
         await publishOrganizationChange(prisma, deps.realtime, result.referrer.organizationId);

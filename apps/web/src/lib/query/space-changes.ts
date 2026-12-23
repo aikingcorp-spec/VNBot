@@ -12,6 +12,7 @@ type Procedure = {
 }[keyof RpcClient & string];
 
 const READS: Record<ReadChangeKind, readonly Procedure[]> = {
+  cloudOperations: [],
   browserRouting: [
     ["bots", "browserEgress"],
     ["spaceSettings", "browser"],
@@ -166,6 +167,7 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
   const filters: QueryFilters = {
     predicate: ({ queryKey: [path, options, segment] }) => {
       if (!Array.isArray(path)) return false;
+      if (kind === "cloudOperations") return path[2] === "cloudOperations" || path[2] === "me";
       // The credential provider reads, kept under their own key in the space's.
       if (kind === "vault" && segment === "credential-providers") return true;
       if (kind === "deploymentModel") return path[2] === "me" || path[2] === "models";

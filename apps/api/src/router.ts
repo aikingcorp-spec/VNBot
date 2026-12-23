@@ -57,6 +57,7 @@ import type { Auth } from "@rakazo/auth";
 import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
 import type { RemoteAccessProvider } from "@rakazo/core";
 import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
+import { cloudOperationsEnabled } from "./auth/cloud-operations.js";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
@@ -75,6 +76,7 @@ import { botAvatarRoutes } from "./routes/bot-avatars.js";
 import { botsRoutes } from "./routes/bots.js";
 import { calendarRoutes } from "./routes/calendar.js";
 import { capabilitiesRoutes } from "./routes/capabilities.js";
+import { cloudOperationsRoutes } from "./routes/cloud-operations.js";
 import { collectionsRoutes } from "./routes/collections.js";
 import { computerRoutes } from "./routes/computer.js";
 import { computerProviderRoutes } from "./routes/computer-provider.js";
@@ -245,6 +247,7 @@ export interface RouterDeps {
     publishedInboundOrigin?: string;
     navLinks?: NavLink[];
     adminEmails?: string[];
+    phoneVerificationDailyLimit?: number;
     creditCodes?: Map<string, CreditCode>;
     /** Labs features this deployment turns on for every account. */
     deploymentLabs?: LabFeature[];
@@ -300,7 +303,8 @@ export function createRouter(deps: RouterDeps) {
   const ctx = createRouterContext(deps);
   const { os } = ctx;
 
-  return os.router({
+  const { cloudOperations, ...router } = os.router({
+    cloudOperations: cloudOperationsRoutes(ctx),
     ...accountRoutes(ctx),
     ...apiKeysRoutes(ctx),
     ...remoteHostRoutes(ctx),
@@ -335,6 +339,7 @@ export function createRouter(deps: RouterDeps) {
     ...spendingLimitRoutes(ctx),
     ...credentialProviderRoutes(ctx),
   });
+  return cloudOperationsEnabled(deps) ? { ...router, cloudOperations } : router;
 }
 
 /** What the procedures read from the deployment's settings. */
@@ -367,6 +372,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
       env.identityExchange?.kind === "local" ? env.identityExchange.centralOrigin : undefined,
     privacyPolicyUrl: env.privacyPolicyUrl,
     screenProxySecret: env.screenProxySecret,
+    phoneVerificationDailyLimit: env.phoneVerificationLimits?.phoneVerificationDailyLimit,
     invitationRecipientKey: createHmac("sha256", env.authSecret)
       .update("organization-invitation-recipient")
       .digest("hex"),
