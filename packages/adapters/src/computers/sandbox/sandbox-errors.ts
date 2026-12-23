@@ -109,3 +109,11 @@ export function isSandboxPausedError(error: unknown): boolean {
   if (isSandboxUnsafeStopError(error)) return false;
   return hasCause(error, (current) => current instanceof SandboxPausedError);
 }
+
+/** The error for a failed `stat`; a missing file carries `ENOENT`, as a local read does. */
+export function fileInspectionError(stderr: string, fallback: string): Error {
+  const error = new Error(stderr.trim() || fallback);
+  return /No such file or directory/.test(stderr)
+    ? Object.assign(error, { code: "ENOENT" })
+    : error;
+}

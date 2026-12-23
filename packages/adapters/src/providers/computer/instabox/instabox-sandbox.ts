@@ -42,6 +42,7 @@ const SCREEN_PORT = 6100;
 /** instabox ends a foreground command after 10 minutes; longer ones run as background jobs. */
 const FOREGROUND_LIMIT_MS = 600_000;
 const MAX_READ_BYTES = 1024 ** 3;
+const READ_COMMAND_TIMEOUT_MS = 60_000;
 /** Parallel file transfers per batch, well under instabox's per-account request limit. */
 const FILE_CONCURRENCY = 8;
 /** The shared desktop runtime keeps its files under /home/user; point it at the persistent home. */
@@ -490,15 +491,9 @@ export function instaboxDesktop(
         return true;
       },
       list: (path, options) =>
-        listRemoteEntries(
-          (command) => runCommand(machine, command, { signal: options.signal }, pause),
-          path,
-        ),
+        listRemoteEntries((command) => runRead(machine, command, options.signal, pause), path),
       getInfo: (path, options) =>
-        remoteEntryInfo(
-          (command) => runCommand(machine, command, { signal: options.signal }, pause),
-          path,
-        ),
+        remoteEntryInfo((command) => runRead(machine, command, options.signal, pause), path),
       read: async (path, options) => {
         options.signal?.throwIfAborted();
         try {
@@ -566,6 +561,20 @@ async function runCommand(
     if (isSandboxUnsafeStopError(error)) throw error;
     throw translate(error, machine.sandboxId);
   }
+}
+
+/**
+ * A short command that changes nothing. A cancel only stops waiting for it, so it runs in the
+ * foreground: one request, where a job needs one to start and another to read the result.
+ */
+function runRead(
+  machine: InstaboxMachine,
+  command: string,
+  signal: AbortSignal | undefined,
+  pause: () => Promise<void>,
+): Promise<CommandResult> {
+  const result = runCommand(machine, command, { timeoutMs: READ_COMMAND_TIMEOUT_MS }, pause);
+  return signal ? withAbort(result, signal) : result;
 }
 
 /** A background job has no 10-minute limit; its stdout and stderr arrive as one log. */

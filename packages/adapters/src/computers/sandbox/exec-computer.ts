@@ -25,6 +25,7 @@ import {
 } from "../screens/computer-support.js";
 import { sandboxCommandArgv } from "./sandbox-command-environment.js";
 import { abortedCommandEvents } from "./sandbox-command-events.js";
+import { fileInspectionError } from "./sandbox-errors.js";
 import { FIND_ENTRY_FORMAT, parseFindEntries } from "./workspace-shell.js";
 
 /** The published computer image's user home, which is also the portable workspace. */
@@ -333,7 +334,7 @@ export class ExecComputer {
     const maxBytes = options?.maxBytes ?? MAX_FILE_BYTES;
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) throw new Error("invalid file size limit");
     const size = await this.run(computer, ["stat", "-c", "%s", "--", target], context);
-    if (size.code !== 0) throw new Error(size.stderr || "could not inspect computer file");
+    if (size.code !== 0) throw fileInspectionError(size.stderr, "could not inspect computer file");
     if (Number(size.stdout.trim()) > maxBytes) {
       throw new SandboxFileTooLargeError(maxBytes);
     }

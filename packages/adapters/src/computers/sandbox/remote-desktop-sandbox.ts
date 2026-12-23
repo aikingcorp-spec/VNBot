@@ -44,6 +44,7 @@ import {
 } from "../screens/linux-desktop.js";
 import { sandboxCommandArgv } from "./sandbox-command-environment.js";
 import {
+  fileInspectionError,
   isSandboxGoneError,
   isSandboxUnsafeStopError,
   sandboxNotFoundError,
@@ -137,7 +138,7 @@ export async function remoteEntryInfo(
   path: string,
 ): Promise<EntryInfo> {
   const result = await run(`stat -L -c '%s %a' -- ${shellQuote(path)}`);
-  if (result.exitCode !== 0) throw new Error(result.stderr.trim() || `no such file: ${path}`);
+  if (result.exitCode !== 0) throw fileInspectionError(result.stderr, `cannot inspect ${path}`);
   const [size, mode] = result.stdout.trim().split(" ");
   return {
     name: path.split("/").at(-1) ?? path,
