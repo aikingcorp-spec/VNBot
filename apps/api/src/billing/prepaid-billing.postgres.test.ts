@@ -327,6 +327,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     referralComputer: {
       referralComputerAllowanceCents?: number;
       creditCents?: number;
+      supportUrl?: string;
       referralLimit?: number;
       startLimits?: Omit<TrialStartLimits, "device"> & {
         device?: { mode: "off" | "observe" | "enforce"; limit?: number };
@@ -341,6 +342,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         benefits: [],
         prepaid: {
           creditCents: referralComputer.creditCents,
+          supportUrl: referralComputer.supportUrl,
           trial: {
             days: 30,
             referralDays: 15,
@@ -670,6 +672,110 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       });
       expect(await sendWebhook(order.code, 220000)).toMatchObject({ outcome: "applied" });
       expect((await service.getOrder(actor, order.id)).amount).toBe(649000);
+    }));
+
+  it("tells a buyer where to send the receipt until the order is paid", () =>
+    withPricing(
+      async () => {
+        const { actor } = await createTenant("receipt");
+        const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+        expect(order.supportUrl).toBe("https://support.example.test/chat");
+        vi.setSystemTime(new Date(order.expiresAt));
+        expect(await service.getOrder(actor, order.id)).toMatchObject({
+          status: "expired",
+          supportUrl: "https://support.example.test/chat",
+        });
+        const paid = await payInFull(actor, "standard", "month");
+        expect((await service.getOrder(actor, paid.id)).supportUrl).toBeUndefined();
+      },
+      { supportUrl: "https://support.example.test/chat" },
+    ));
+
+  it("assigns a transfer with the wrong content to its order at the price when it arrived", () =>
+    withPricing(async () => {
+      await migrateJobQueue(process.env.DATABASE_URL!);
+      const context = {
+        prisma,
+        pool: db.pool,
+        env: {
+          sepayApiKey: sepayConfig.apiKey,
+          sepayBankCode: sepayConfig.bankCode,
+          sepayAccountNumber: sepayConfig.accountNumber,
+          sepayAccountHolder: sepayConfig.accountHolder,
+          sepayOrderCodePrefix: sepayConfig.orderCodePrefix,
+          realtimeDatabaseUrl: process.env.DATABASE_URL!,
+          billingAccountingEmail: "accounting@example.test",
+        },
+      } as unknown as AdminContext;
+      const assign = (id: string, code: string, ...flags: string[]) =>
+        parseAdminArgs(["billing", "assign-payment", id, code, ...flags])!.run(context);
+      const lost = async (amount: number, eventId: number) => {
+        expect(await sendWebhook("VNBTAAAAAAAA", amount, eventId)).toMatchObject({
+          outcome: "unmatched",
+        });
+        return prisma.billingPayment.findFirstOrThrow({
+          where: { providerEventId: String(eventId) },
+        });
+      };
+      const base = Number(`${process.pid}${String(Date.now()).slice(-6)}`);
+      const buyer = await createTenant("wrong-content");
+      const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+      const payment = await lost(order.amount, base + 1);
+      vi.setSystemTime(new Date("2027-01-19T00:00:00Z"));
+
+      expect((await assign(payment.id, order.code)).json).toMatchObject({
+        confirmed: false,
+        amountMinor: order.amount,
+      });
+      expect(await service.getOrder(buyer.actor, order.id)).toMatchObject({ receivedAmount: 0 });
+
+      expect((await assign(payment.id, order.code, "--confirm")).json).toMatchObject({
+        outcome: "applied",
+        dueMinor: 0,
+      });
+      expect(await service.getOrder(buyer.actor, order.id)).toMatchObject({
+        status: "paid",
+        amount: 429000,
+        periodStartsAt: "2027-01-19T00:00:00.000Z",
+      });
+      expect(await prisma.billingPayment.findUnique({ where: { id: payment.id } })).toMatchObject({
+        orderId: order.id,
+        outcome: "applied",
+        receivedAt: payment.receivedAt,
+      });
+      const notices = await prisma.$queryRaw<unknown[]>`
+        SELECT 1 FROM billing_accounting_notices WHERE "orderId" = ${order.id}`;
+      expect(notices).toHaveLength(1);
+
+      // The money is spent, and the bank reporting it again changes nothing.
+      const other = await createTenant("wrong-content-other");
+      const next = await service.createOrder(other.actor, { tier: "standard", interval: "month" });
+      await expect(assign(payment.id, next.code, "--confirm")).rejects.toThrow("đã được dùng");
+      expect(await sendWebhook("VNBTAAAAAAAA", order.amount, base + 1)).toMatchObject({
+        outcome: "duplicate_event",
+      });
+
+      const part = await lost(100_000, base + 2);
+      await expect(assign(part.id, order.code, "--confirm")).rejects.toThrow("đã được thanh toán");
+      expect((await assign(part.id, next.code, "--confirm")).json).toMatchObject({
+        outcome: "underpaid",
+        dueMinor: next.amount - 100_000,
+      });
+
+      const returned = await lost(50_000, base + 3);
+      await prisma.billingRefundRecord.create({
+        data: { paymentId: returned.id, amountVnd: 1000, reason: "Synthetic", operator: "test" },
+      });
+      await expect(assign(returned.id, next.code, "--confirm")).rejects.toThrow("đã hoàn lại");
+      expect(await prisma.billingPayment.findUnique({ where: { id: returned.id } })).toMatchObject({
+        outcome: "unmatched",
+        orderId: null,
+      });
+      await prisma.$executeRaw`DELETE FROM billing_accounting_notices WHERE "orderId" = ${order.id}`;
+      await prisma.billingRefundRecord.deleteMany({ where: { paymentId: returned.id } });
+      await prisma.billingPayment.deleteMany({
+        where: { id: { in: [payment.id, part.id, returned.id] } },
+      });
     }));
 
   it("holds an unpaid Founding place only for a verified phone, once per person", () =>

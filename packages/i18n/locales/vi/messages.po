@@ -2339,6 +2339,10 @@ msgstr "Đã kết nối"
 msgid "Already have an account?"
 msgstr "Đã có tài khoản?"
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Already paid but not confirmed? <0>Send us the receipt</0> with the order code {0}."
+msgstr "Đã chuyển tiền mà chưa được xác nhận? <0>Gửi ảnh bill cho VNBot</0> kèm mã đơn {0}."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Already saved"

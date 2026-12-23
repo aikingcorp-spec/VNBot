@@ -329,6 +329,27 @@ it.each(["underpaid", "paid"] as const)(
   },
 );
 
+it.each(["pending", "underpaid", "expired"] as const)(
+  "says where to send the receipt of a %s order only where one is taken",
+  async (status) => {
+    const supportUrl = "https://support.example.test/chat";
+    mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, status, supportUrl });
+    const taken = await renderPage();
+    await vi.waitFor(() => {
+      const help = taken.container.querySelector('[data-testid="prepaid-payment-help"]');
+      expect(help?.textContent).toContain(pendingOrder.code);
+      expect(help?.querySelector("a")?.getAttribute("href")).toBe(supportUrl);
+    });
+    taken.unmount();
+
+    mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, status });
+    const none = await renderPage();
+    await vi.waitFor(() => expect(none.container.textContent).toContain("Standard"));
+    expect(none.container.querySelector('[data-testid="prepaid-payment-help"]')).toBeNull();
+    none.unmount();
+  },
+);
+
 it("offers creating a replacement order without exposing expired payment instructions", async () => {
   const replacement: BillingOrder = { ...pendingOrder, id: "ord_2", code: "VNBNEW99999" };
   mocks.getOrder

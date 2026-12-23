@@ -155,6 +155,8 @@ export function validTopUp(topUp: PrepaidTopUp, credits: number) {
 
 const PrepaidConfigSchema = z
   .object({
+    /** Where a buyer sends the receipt of a transfer that was not confirmed. */
+    supportUrl: z.url({ protocol: /^https$/ }).optional(),
     trial: resources.extend({
       days: positive,
       referralDays: positive,

@@ -539,6 +539,8 @@ export const BillingOrderSchema = z.object({
   /** This order's invoice details, or the organization's saved ones when it has none yet. */
   invoiceDetails: SavedInvoiceDetailsSchema.optional(),
   invoiceIssuedAt: z.string().optional(),
+  /** Where to send the receipt when a transfer was not confirmed. */
+  supportUrl: z.url().optional(),
   payment: z.object({
     bankCode: z.string(),
     bankName: z.string(),

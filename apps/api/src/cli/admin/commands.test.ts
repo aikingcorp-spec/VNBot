@@ -13,6 +13,7 @@ describe("parseAdminArgs", () => {
     ["account", "delete", "person@example.test"],
     ["billing", "cancel", "person@example.test", "org_1"],
     ["billing", "refund", "person@example.test", "EXAMPLE-0001"],
+    ["billing", "assign-payment", "payment-1", "VNBABC12345"],
     ["billing", "simulate-prepaid", "VNBABC12345"],
     ["billing", "simulate-prepaid", "VNBABC12345", "299000"],
   ])("accepts %s %s previews and confirmations", (...args) => {

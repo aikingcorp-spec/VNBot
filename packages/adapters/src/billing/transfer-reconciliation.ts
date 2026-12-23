@@ -45,12 +45,15 @@ export async function queuePrepaidComputerChecks(
 export async function settleIncomingTransfer(
   deps: TransferSettlement,
   transfer: BillingPrepaidTransfer,
+  /** The recorded transfer an operator matched to an order by hand; see recordPrepaidTransfer. */
+  unmatchedPaymentId?: string,
 ) {
   const { prisma, provider, jobs, realtime, accountingNotices } = deps;
   let noticeKey: string | undefined;
   const result = await recordPrepaidTransfer(prisma, {
     provider: provider.describe().id,
     transfer,
+    ...(unmatchedPaymentId && { unmatchedPaymentId }),
     ...(accountingNotices && {
       async scheduleAccountingNotice(tx, orderId) {
         noticeKey = await accountingNotices.queue(tx, orderId);
