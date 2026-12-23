@@ -243,6 +243,8 @@ function useFormats() {
   return {
     date: (value: string | null) => (value ? dateTime.format(new Date(value)) : "—"),
     num: (value: number | null) => (value === null ? "—" : number.format(value)),
+    /** Leaves nothing to show for zero, so a row holds only what there is. */
+    some: (value: number | null) => (value ? number.format(value) : null),
     label: (value: string | null) => (value ? (labels[value] ?? "—") : "—"),
   };
 }
@@ -404,20 +406,20 @@ function Customers() {
         <Rows>
           {query.data.rows.map((row) => (
             <Row key={row.id}>
-              <RowTitle title={row.name} badge={fmt.label(row.plan ?? row.status)} />
+              <RowTitle title={row.name} badge={row.plan ? fmt.label(row.plan) : undefined} />
               <Facts>
-                <Fact label={<Trans>Email</Trans>}>{row.email}</Fact>
+                <Fact label={<Trans context="VAT invoice field">Email</Trans>}>{row.email}</Fact>
                 <Fact label={<Trans>Phone</Trans>}>{row.phone}</Fact>
-                {row.plan !== "trial" && (
+                {row.plan && row.plan !== "trial" && (
                   <Fact label={<Trans>Status</Trans>}>{fmt.label(row.status)}</Fact>
                 )}
                 <Fact label={<Trans>Ends on</Trans>}>{fmt.date(row.endsAt)}</Fact>
                 <Fact label={<Trans>Plan credits left</Trans>}>{fmt.num(row.planCredits)}</Fact>
-                <Fact label={<Trans>Gift credits left</Trans>}>{fmt.num(row.giftCredits)}</Fact>
+                <Fact label={<Trans>Gift credits left</Trans>}>{fmt.some(row.giftCredits)}</Fact>
                 <Fact label={<Trans>Purchased credits left</Trans>}>
-                  {fmt.num(row.boughtCredits)}
+                  {fmt.some(row.boughtCredits)}
                 </Fact>
-                <Fact label={<Trans>Friends counted</Trans>}>{fmt.num(row.invitedFriends)}</Fact>
+                <Fact label={<Trans>Friends counted</Trans>}>{fmt.some(row.invitedFriends)}</Fact>
                 {row.computer && (
                   <Fact label={<Trans>Computer</Trans>}>
                     {`${fmt.label(row.computer.size)}, ${fmt.label(row.computer.state)}`}
@@ -621,7 +623,7 @@ function Computers() {
             <Row key={row.id}>
               <RowTitle title={row.name ?? row.email ?? "—"} badge={fmt.label(row.size)} />
               <Facts>
-                <Fact label={<Trans>Email</Trans>}>{row.email}</Fact>
+                <Fact label={<Trans context="VAT invoice field">Email</Trans>}>{row.email}</Fact>
                 <Fact label={<Trans>Running since</Trans>}>{fmt.date(row.runningSince)}</Fact>
                 <Fact label={<Trans>Credits used this run</Trans>}>{fmt.num(row.creditsUsed)}</Fact>
               </Facts>

@@ -131,6 +131,14 @@ export function CloudOperationsUnlock({
           }}
         >
           {!confirmed && (
+            <p className="text-body text-muted-foreground">
+              <Trans>
+                Enter the one-time code you were given, then confirm with your fingerprint, face or
+                device PIN.
+              </Trans>
+            </p>
+          )}
+          {!confirmed && (
             <Field>
               <FieldLabel htmlFor="cloud-enrollment-code">
                 <Trans>Enrollment code</Trans>

@@ -22999,16 +22999,16 @@ msgid "No customers found."
 msgstr "Không tìm thấy khách hàng."
 
 msgid "Plan credits left"
-msgstr "Tín dụng gói còn lại"
+msgstr "Credits gói"
 
 msgid "Gift credits left"
-msgstr "Tín dụng được tặng còn lại"
+msgstr "Credits được tặng"
 
 msgid "Purchased credits left"
-msgstr "Tín dụng đã mua còn lại"
+msgstr "Credits đã mua"
 
 msgid "Friends counted"
-msgstr "Bạn bè giới thiệu đã được ghi nhận"
+msgstr "Bạn đã mời"
 
 msgid "Last activity"
 msgstr "Hoạt động gần nhất"
@@ -23059,7 +23059,7 @@ msgid "Running since"
 msgstr "Bắt đầu chạy lúc"
 
 msgid "Credits used this run"
-msgstr "Tín dụng đã dùng trong lượt chạy"
+msgstr "Credits đã dùng lượt này"
 
 msgid "No one has been granted access."
 msgstr "Chưa cấp quyền cho ai."
@@ -23090,6 +23090,9 @@ msgstr "Nhập mã đăng ký thiết bị"
 
 msgid "Enrollment code"
 msgstr "Mã đăng ký thiết bị"
+
+msgid "Enter the one-time code you were given, then confirm with your fingerprint, face or device PIN."
+msgstr "Nhập mã một lần bạn được cấp, rồi xác nhận bằng vân tay, khuôn mặt hoặc mã PIN của máy."
 
 msgid "Add a device"
 msgstr "Thêm thiết bị"
