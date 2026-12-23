@@ -15,6 +15,7 @@ import {
   RUNTIME_ROLE,
   runAsSystem,
   SINGLE_DATABASE_URL_WARNING,
+  withUpdateCopy,
 } from "@rakazo/db";
 
 loadRootEnv();
@@ -23,18 +24,30 @@ const urls = databaseUrls(process.env);
 // In a checkout, this file (source or built) sits four folders below the root, next to packages/db.
 // Finding the folder directly also works on Windows, where pnpm has no `pwd` to run.
 const sourceDbPackageDir = fileURLToPath(new URL("../../../../packages/db/", import.meta.url));
-await deployMigrations({
-  migrationUrl: urls.migrationUrl,
-  previousMigrations: process.env.RAKAZO_DEPLOYED_MIGRATIONS?.split(","),
-  // A packaged server has no pnpm, so it names the database package's folder itself.
-  dbPackageDir: process.env.RAKAZO_DB_PACKAGE_DIR
-    ? path.resolve(process.env.RAKAZO_DB_PACKAGE_DIR)
-    : existsSync(path.join(sourceDbPackageDir, "prisma", "migrations"))
-      ? sourceDbPackageDir
-      : execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", "pwd"], {
-          encoding: "utf8",
-        }).trim(),
-});
+// A packaged server has no pnpm, so it names the database package's folder itself.
+const dbPackageDir = process.env.RAKAZO_DB_PACKAGE_DIR
+  ? path.resolve(process.env.RAKAZO_DB_PACKAGE_DIR)
+  : existsSync(path.join(sourceDbPackageDir, "prisma", "migrations"))
+    ? sourceDbPackageDir
+    : execFileSync("pnpm", ["--filter", "@rakazo/db", "exec", "pwd"], {
+        encoding: "utf8",
+      }).trim();
+const deploy = () =>
+  deployMigrations({
+    migrationUrl: urls.migrationUrl,
+    previousMigrations: process.env.RAKAZO_DEPLOYED_MIGRATIONS?.split(","),
+    dbPackageDir,
+  });
+// Nobody administers the desktop app's own database, so it recovers from a stopped update itself.
+if (process.argv.includes("--keep-update-copy"))
+  await withUpdateCopy(
+    {
+      migrationUrl: urls.migrationUrl,
+      migrationsDir: path.join(dbPackageDir, "prisma", "migrations"),
+    },
+    deploy,
+  );
+else await deploy();
 await migrateJobQueue(urls.migrationUrl);
 
 if (!urls.separate) {

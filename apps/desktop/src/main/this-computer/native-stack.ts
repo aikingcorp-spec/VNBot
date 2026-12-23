@@ -947,6 +947,7 @@ export class NativeStackController {
           node,
           [
             path.join(jsBundle, "apps", "api", "dist", "cli", "migrate-database.js"),
+            "--keep-update-copy",
             ...(process.platform === "linux" ? [] : ["--desktop-computer-host"]),
           ],
           jsBundle,
