@@ -162,7 +162,7 @@ describe("MCP app host", () => {
         id: 1,
         result: {
           protocolVersion: "2026-01-26",
-          hostInfo: { name: "rakazo", version: "1.0.0" },
+          hostInfo: { name: "VNBot", version: "1.0.0" },
           hostCapabilities: {
             openLinks: {},
             message: { text: {} },

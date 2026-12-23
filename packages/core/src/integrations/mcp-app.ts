@@ -278,7 +278,7 @@ export function createMcpAppHost(options: McpAppHostOptions) {
         sentContext = hostContext;
         return reply(id, {
           protocolVersion: MCP_APP_PROTOCOL_VERSION,
-          hostInfo: { name: "rakazo", version: "1.0.0" },
+          hostInfo: { name: "VNBot", version: "1.0.0" },
           hostCapabilities: {
             openLinks: {},
             message: { text: {} },
