@@ -58,7 +58,6 @@ import {
   prepaidPlanChange,
   publishOrganizationChange,
   quotePrepaidPlan,
-  recordPhoneVerificationDelivery,
   reserveRateLimit,
   runAsSystem,
   runAsSystemInTransaction,
@@ -767,10 +766,6 @@ export function createPrepaidBilling(
           "PHONE_DELIVERY_UNAVAILABLE",
         );
       }
-      await bestEffort(
-        "record phone verification delivery",
-        recordPhoneVerificationDelivery(prisma, issued.challengeId),
-      );
       void deps.onCloudOperationsChanged?.();
       return {
         ok: true as const,

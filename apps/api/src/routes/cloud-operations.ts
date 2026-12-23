@@ -49,12 +49,16 @@ const access = {
   grants: "view",
   setGrant: "admin",
   renewEnrollment: "admin",
+  keepOpen: "confirmed",
   passkeyStatus: "ceremony",
   beginEnrollment: "ceremony",
   finishEnrollment: "ceremony",
   beginConfirmation: "ceremony",
   finishConfirmation: "ceremony",
-} as const satisfies Record<Operation, "view" | "orders" | "issue" | "admin" | "ceremony">;
+} as const satisfies Record<
+  Operation,
+  "view" | "orders" | "issue" | "admin" | "confirmed" | "ceremony"
+>;
 
 export function cloudOperationsRoutes({ authed, deps }: RouterContext) {
   const guarded = authed.use(async ({ context, path, next }) => {
@@ -80,7 +84,7 @@ export function cloudOperationsRoutes({ authed, deps }: RouterContext) {
     if (!client) throw new ClientError("FORBIDDEN", "Hãy mở mục vận hành trên trang web VNBot.");
     if (
       permission !== "ceremony" &&
-      !(await readOperationsConfirmation(deps.prisma, client.browser, new Date(), true))
+      !(await readOperationsConfirmation(deps.prisma, client.browser, new Date()))
     )
       throw new ClientError(
         "FORBIDDEN",
@@ -95,6 +99,21 @@ export function cloudOperationsRoutes({ authed, deps }: RouterContext) {
     passkeyStatus: guarded.passkeyStatus.handler(({ context }) =>
       operationsPasskeyStatus(deps.prisma, context.operations.browser),
     ),
+    keepOpen: guarded.keepOpen.handler(async ({ context }) => {
+      const expiresAt = await readOperationsConfirmation(
+        deps.prisma,
+        context.operations.browser,
+        new Date(),
+        true,
+      );
+      if (!expiresAt)
+        throw new ClientError(
+          "FORBIDDEN",
+          "Hãy xác nhận khóa truy cập để tiếp tục.",
+          "CLOUD_PASSKEY_REQUIRED",
+        );
+      return { expiresAt: expiresAt.toISOString() };
+    }),
     beginEnrollment: guarded.beginEnrollment.handler(({ context, input }) =>
       beginOperationsEnrollment(
         deps.prisma,

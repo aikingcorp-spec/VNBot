@@ -1,6 +1,12 @@
 import type { BillingProvider, PhoneVerificationSender } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
-import { asSystem, createDb, pruneRateLimits, withSecurityRequest } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  phoneCodesUsedToday,
+  pruneRateLimits,
+  withSecurityRequest,
+} from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createBillingService } from "./billing.js";
 
@@ -145,6 +151,11 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       await expect(request(billing, e, "0910000035", network)).resolves.toMatchObject({ ok: true });
       expect(alert).toHaveBeenCalledExactlyOnceWith("2089-02-11T17:00:00.000Z");
       expect(send).toHaveBeenCalledTimes(5);
+      expect(await phoneCodesUsedToday(db.prisma, new Date())).toBe(5);
+      await asSystem(db.prisma).user.delete({ where: { id: a.userId } });
+      expect(await phoneCodesUsedToday(db.prisma, new Date())).toBe(5);
+      vi.setSystemTime(new Date("2089-02-12T17:00:01Z"));
+      expect(await phoneCodesUsedToday(db.prisma, new Date())).toBe(0);
     });
   },
 );

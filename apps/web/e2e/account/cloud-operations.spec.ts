@@ -26,6 +26,10 @@ test("accounting reviews and marks a Cloud invoice at desktop and phone widths",
       return route.fulfill({
         json: { json: { hasDevice: true, expiresAt: new Date(+now + 60_000).toISOString() } },
       });
+    if (path === "keepOpen")
+      return route.fulfill({
+        json: { json: { expiresAt: new Date(+now + 60_000).toISOString() } },
+      });
     if (path === "issueInvoice") {
       issuedAt = now.toISOString();
       return route.fulfill({ json: { json: { ok: true } } });

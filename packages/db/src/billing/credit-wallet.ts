@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
-import type { Prisma, PrismaClient } from "../database/client.js";
+import type { PrismaClient } from "../database/client.js";
+import { Prisma } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { monthlyAnniversary } from "./monthly-anniversary.js";
 
@@ -315,6 +316,20 @@ export async function orderMoneyKept(
     WHERE (p."orderId" = ${order.id} OR (p."orderId" IS NULL AND p."matchedCode" = ${order.code}))
       AND p.outcome IN ('applied', 'underpaid')`;
   return kept?.amount ?? 0;
+}
+
+/** SQL that is true once everything an order received went back. An order without refunds is not. */
+export function orderFullyRefunded(orderId: Prisma.Sql, code: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`COALESCE((
+    SELECT sum(money.refunded) > 0 AND sum(money.received - money.refunded) <= 0 FROM (
+      SELECT p."amountMinor" AS received, COALESCE((
+        SELECT sum(r."amountVnd") FROM billing_refund_records r WHERE r."paymentId" = p.id
+      ), 0) AS refunded
+      FROM billing_payments p
+      WHERE (p."orderId" = ${orderId} OR (p."orderId" IS NULL AND p."matchedCode" = ${code}))
+        AND p.outcome IN ('applied', 'underpaid')
+    ) money
+  ), false)`;
 }
 
 /** Withdraws the credits a refunded order brought, from buyer and inviter alike. */

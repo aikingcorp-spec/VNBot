@@ -44,6 +44,7 @@ vi.mock("../../../components/WindowChrome", () => ({ WindowChrome: () => null })
 vi.mock("../ServerUpdateSection", () => ({ ServerUpdateSection: () => null }));
 vi.mock("./CloudOperationsUnlock", () => ({
   CloudOperationsUnlock: () => <button type="button">Confirm with a passkey</button>,
+  useKeepOpen: () => undefined,
   useOperationsConfirmation: () => access.status(),
 }));
 

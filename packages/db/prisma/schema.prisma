@@ -971,7 +971,6 @@ model PhoneCodeLimit {
 
 /// Short-lived one-time code challenge for phone verification; code is stored salted/hashed only.
 model PhoneVerificationChallenge {
-  deliveryPending Boolean @default(false)
   id           String    @id @default(cuid())
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)

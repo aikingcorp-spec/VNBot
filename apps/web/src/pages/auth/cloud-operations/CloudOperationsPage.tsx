@@ -43,7 +43,11 @@ import { WindowChrome } from "../../../components/WindowChrome";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { spaceChanged } from "../../../lib/query/space-changes";
 import { errorDetails } from "../../../lib/query/user-error";
-import { CloudOperationsUnlock, useOperationsConfirmation } from "./CloudOperationsUnlock";
+import {
+  CloudOperationsUnlock,
+  useKeepOpen,
+  useOperationsConfirmation,
+} from "./CloudOperationsUnlock";
 
 const cloudQuery = { gcTime: 0, staleTime: 0, refetchOnWindowFocus: true } as const;
 
@@ -87,6 +91,7 @@ function CloudOperationsGate({ role }: { role: CloudOperationsRole }) {
         : undefined,
     [confirmed, subscribe],
   );
+  useKeepOpen(confirmed);
   const { t } = useLingui();
   if (status.isPending) return <PageLoading />;
   if (!confirmed) {
@@ -222,6 +227,7 @@ function useFormats() {
     pending: t`Awaiting payment`,
     underpaid: t`Partially paid`,
     paid: t`Paid`,
+    refunded: t`Refunded`,
     accounting: t`Accounting`,
     viewer: t`Viewer`,
     roleAdded: t`Access added`,
@@ -306,11 +312,11 @@ function Summary() {
     <div className="rounded-xl border p-4">
       <Details>
         <Detail label={<Trans>New trials today</Trans>}>{fmt.num(data.newTrials)}</Detail>
-        <Detail label={<Trans>Codes sent today</Trans>}>
-          {data.phoneCodesLimit === null
-            ? fmt.num(data.phoneCodesSent)
-            : `${fmt.num(data.phoneCodesSent)} / ${fmt.num(data.phoneCodesLimit)}`}
-        </Detail>
+        {data.phoneCodes && (
+          <Detail label={<Trans>Phone codes used today</Trans>}>
+            {`${fmt.num(data.phoneCodes.used)} / ${fmt.num(data.phoneCodes.limit)}`}
+          </Detail>
+        )}
         <Detail label={<Trans>Running computers</Trans>}>{fmt.num(data.runningComputers)}</Detail>
         <Detail label={<Trans>Estimated computer cost today</Trans>}>
           {formatBillingAmount(data.machineCostMicros / 10_000, "usd", i18n.locale)}

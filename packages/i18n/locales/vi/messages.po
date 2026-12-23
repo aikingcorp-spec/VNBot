@@ -22983,8 +22983,8 @@ msgstr "Đã ghi nhận xuất hóa đơn"
 msgid "New trials today"
 msgstr "Lượt dùng thử mới hôm nay"
 
-msgid "Codes sent today"
-msgstr "Lượt gửi mã hôm nay"
+msgid "Phone codes used today"
+msgstr "Mã xác minh đã dùng hôm nay"
 
 msgid "Estimated computer cost today"
 msgstr "Chi phí máy ước tính hôm nay"

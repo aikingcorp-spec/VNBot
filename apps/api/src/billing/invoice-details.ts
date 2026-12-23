@@ -1,7 +1,7 @@
 import type { BillingOrder, CompanyInvoiceRequest, SavedInvoiceDetails } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
+import { orderFullyRefunded, Prisma, runAsSystem } from "@rakazo/db";
 
 export async function saveInvoiceDetails(
   prisma: PrismaClient,
@@ -53,11 +53,16 @@ export function markInvoiceIssued(prisma: PrismaClient, orderCode: string, actor
         WHERE "orderCode" = ${orderCode} AND status = 'paid'
         FOR UPDATE`;
       // Keep the invoice-edit lock order, including when the original order was deleted.
-      const [record] = await tx.$queryRaw<{ issuedAt: Date | null }[]>`
-        SELECT "issuedAt" FROM billing_accounting_records
+      const [record] = await tx.$queryRaw<{ orderId: string; issuedAt: Date | null }[]>`
+        SELECT "orderId", "issuedAt" FROM billing_accounting_records
         WHERE "orderCode" = ${orderCode} FOR UPDATE`;
       if (!record) return undefined;
       if (record.issuedAt) return { organizationId: live?.organizationId, changed: false };
+      // Recording a refund holds the same accounting record.
+      const [money] = await tx.$queryRaw<{ refunded: boolean }[]>`
+        SELECT ${orderFullyRefunded(Prisma.sql`${record.orderId}`, Prisma.sql`${orderCode}`)} AS refunded`;
+      if (money?.refunded)
+        throw new ClientError("CONFLICT", "Đơn này đã hoàn tiền nên không xuất hóa đơn.");
       if (live) {
         await tx.$executeRaw`
           UPDATE company_invoice_requests SET "issuedAt" = statement_timestamp()

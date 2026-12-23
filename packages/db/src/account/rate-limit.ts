@@ -12,6 +12,9 @@ export function vietnamDayStart(now: Date) {
   return new Date(windowStartAt(now.getTime(), VIETNAM_DAY_MS, VIETNAM_UTC_OFFSET_MS));
 }
 
+const rateLimitKey = (scope: string, subject: string) =>
+  `${scope}:${createHash("sha256").update(subject).digest("hex")}`;
+
 // A single row per subject is shared across API processes. A fresh primary key per
 // attempt ensures concurrent inserts conflict only on the unique rate-limit key.
 export async function reserveRateLimit(
@@ -33,7 +36,7 @@ export async function reserveRateLimit(
   },
 ) {
   const windowStart = BigInt(windowStartAt(now, windowMs, offsetMs));
-  const key = `${scope}:${createHash("sha256").update(subject).digest("hex")}`;
+  const key = rateLimitKey(scope, subject);
   const [row] = await prisma.$queryRaw<{ count: number }[]>`
     INSERT INTO "rateLimit" (id, key, count, "lastRequest")
     VALUES (${randomUUID()}, ${key}, 1, ${windowStart})
@@ -49,6 +52,19 @@ export async function reserveRateLimit(
     limitReached: row?.count === maxRequests,
     count: row?.count,
   };
+}
+
+/** How many requests the current window has reserved. */
+export async function readRateLimit(
+  prisma: Prisma.TransactionClient,
+  input: { scope: string; subject: string; windowMs: number; now: number; offsetMs: number },
+) {
+  const row = await prisma.rateLimit.findUnique({
+    where: { key: rateLimitKey(input.scope, input.subject) },
+    select: { count: true, lastRequest: true },
+  });
+  const start = BigInt(windowStartAt(input.now, input.windowMs, input.offsetMs));
+  return row?.lastRequest === start ? row.count : 0;
 }
 
 // lastRequest is the window start. Keep a full day for the longest window (Vietnam OTP day).

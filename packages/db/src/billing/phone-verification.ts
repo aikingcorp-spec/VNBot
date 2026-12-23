@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import {
+  readRateLimit,
   reserveRateLimit,
   VIETNAM_DAY_MS,
   VIETNAM_UTC_OFFSET_MS,
@@ -256,7 +257,6 @@ export async function issuePhoneVerificationChallenge(
             phoneNumber,
             codeSalt,
             codeHash,
-            deliveryPending: true,
             expiresAt,
             createdAt: now,
           },
@@ -282,13 +282,15 @@ export async function issuePhoneVerificationChallenge(
   }
 }
 
-export async function recordPhoneVerificationDelivery(prisma: PrismaClient, challengeId: string) {
-  await runAsSystem("record a successfully sent phone verification code", () =>
-    prisma.phoneVerificationChallenge.updateMany({
-      where: { id: challengeId },
-      data: { deliveryPending: false },
-    }),
-  );
+/** Codes taken from the deployment's budget today. Failed sends count; deleted accounts stay counted. */
+export function phoneCodesUsedToday(prisma: PrismaClient, now: Date): Promise<number> {
+  return readRateLimit(prisma, {
+    scope: "phone-trial",
+    subject: "deployment",
+    windowMs: VIETNAM_DAY_MS,
+    offsetMs: VIETNAM_UTC_OFFSET_MS,
+    now: now.getTime(),
+  });
 }
 
 /** Deletes a newly created challenge if the outbound SMS/channel provider failed to send it. */

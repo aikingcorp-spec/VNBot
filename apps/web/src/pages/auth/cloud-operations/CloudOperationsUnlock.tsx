@@ -1,11 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import { Button, Field, FieldLabel, Input, SectionHeading, Spinner } from "@rakazo/ui-web";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { ErrorNotice } from "../../../components/ErrorNotice";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorDetails } from "../../../lib/query/user-error";
+import { useEventListener } from "../../../lib/use-event-listener";
 
 export function useOperationsConfirmation() {
   const query = useQuery({
@@ -22,6 +23,29 @@ export function useOperationsConfirmation() {
     expiresAt,
   );
   return query;
+}
+
+const KEEP_OPEN_EVERY_MS = 60_000;
+
+/** Only what a person does on the page puts off the idle lock; refreshed data does not. */
+export function useKeepOpen(confirmed: boolean) {
+  const operations = useSpaceQueries().cloudOperations;
+  const client = useQueryClient();
+  const last = useRef(0);
+  const used = () => {
+    const now = Date.now();
+    if (now - last.current < KEEP_OPEN_EVERY_MS) return;
+    last.current = now;
+    void operations.keepOpen
+      .call()
+      .then(({ expiresAt }) =>
+        client.setQueryData(operations.passkeyStatus.queryKey(), { hasDevice: true, expiresAt }),
+      )
+      .catch(() => client.invalidateQueries({ queryKey: operations.passkeyStatus.key() }));
+  };
+  const target = confirmed ? document : null;
+  useEventListener(target, "pointerdown", used);
+  useEventListener(target, "keydown", used);
 }
 
 export function CloudOperationsUnlock({

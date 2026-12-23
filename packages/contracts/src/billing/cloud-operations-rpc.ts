@@ -55,6 +55,8 @@ export const cloudOperationsRpc = {
         expiresAt: IsoDate.nullable(),
       }),
     ),
+    /** A person used the page. Nothing else keeps a confirmation from ending when idle. */
+    keepOpen: oc.output(z.object({ expiresAt: IsoDate })),
     beginEnrollment: oc
       .input(z.object({ code: z.string().trim().max(256).optional() }))
       .output(challenge),
@@ -89,8 +91,8 @@ export const cloudOperationsRpc = {
     summary: oc.output(
       z.object({
         newTrials: z.number(),
-        phoneCodesSent: z.number(),
-        phoneCodesLimit: z.number().nullable(),
+        /** Absent when the deployment sets no daily limit, so nothing counts them. */
+        phoneCodes: z.object({ used: z.number(), limit: z.number() }).nullable(),
         runningComputers: z.number(),
         machineCostMicros: z.number(),
         waitingInvoices: z.number(),
@@ -119,7 +121,7 @@ export const cloudOperationsRpc = {
       results(
         z.object({
           code: z.string(),
-          status: z.enum(["pending", "underpaid", "paid", "expired"]),
+          status: z.enum(["pending", "underpaid", "paid", "refunded", "expired"]),
           amountMinor: z.number(),
           currency: z.string(),
           vatRatePercent: z.number().nullable(),

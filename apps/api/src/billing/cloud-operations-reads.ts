@@ -12,7 +12,9 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   effectiveBillingStatus,
   effectiveOrderStatus,
+  orderFullyRefunded,
   Prisma,
+  phoneCodesUsedToday,
   prepaidTrialReferralCount,
   rewardedFriends,
   runAsSystem,
@@ -26,6 +28,11 @@ const iso = (date: Date | null) => date?.toISOString() ?? null;
 const maskPhone = (phone: string | null) =>
   phone ? `•••${phone.replace(/\D/g, "").slice(-3)}` : null;
 
+/** People write numbers into names and addresses too. */
+const PHONE_IN_TEXT = /\+?\d(?:[\s().\-–]*\d){8,}/g;
+const hidePhones = <Text extends string | null>(text: Text) =>
+  (text === null ? null : text.replace(PHONE_IN_TEXT, (found) => maskPhone(found)!)) as Text;
+
 function page<Row>(rows: Row[], key: (row: Row) => string) {
   const result = rows.slice(0, PAGE_SIZE);
   return { rows: result, next: rows.length > PAGE_SIZE ? key(result[PAGE_SIZE - 1]!) : null };
@@ -38,13 +45,13 @@ export function cloudSummary(
 ) {
   const start = vietnamDayStart(now);
   return runAsSystem("read Cloud operations deployment totals", async () => {
-    const [newTrials, phoneCodesSent, runningComputers, waitingInvoices, runs] = await Promise.all([
+    const [newTrials, phoneCodesUsed, runningComputers, waitingInvoices, runs] = await Promise.all([
       prisma.phoneTrialGrant.count({ where: { grantedAt: { gte: start, lte: now } } }),
-      prisma.phoneVerificationChallenge.count({
-        where: { createdAt: { gte: start, lte: now }, deliveryPending: false },
-      }),
+      phoneCodesLimit === undefined ? 0 : phoneCodesUsedToday(prisma, now),
       prisma.computer.count({ where: { state: "running" } }),
-      prisma.billingAccountingRecord.count({ where: { issuedAt: null } }),
+      prisma.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM billing_accounting_records a
+        WHERE "issuedAt" IS NULL AND NOT ${orderFullyRefunded(Prisma.sql`a."orderId"`, Prisma.sql`a."orderCode"`)}`,
       prisma.$queryRaw<{ kind: string; size: string | null; hours: number }[]>`
         SELECT kind, size, sum(EXTRACT(EPOCH FROM (
           LEAST(COALESCE("endedAt", ${now}), ${now}) - GREATEST("startedAt", ${start})
@@ -62,10 +69,10 @@ export function cloudSummary(
     );
     return {
       newTrials,
-      phoneCodesSent,
-      phoneCodesLimit: phoneCodesLimit ?? null,
+      phoneCodes:
+        phoneCodesLimit === undefined ? null : { used: phoneCodesUsed, limit: phoneCodesLimit },
       runningComputers,
-      waitingInvoices,
+      waitingInvoices: waitingInvoices[0]?.count ?? 0,
       machineCostMicros,
     };
   });
@@ -123,7 +130,7 @@ export function cloudCustomers(
       ) s ON true
       WHERE u."deactivatedAt" IS NULL AND NOT u."accountTeardownStarted"
         ${input.after ? Prisma.sql`AND u.id > ${input.after}` : Prisma.empty}
-        ${pattern ? Prisma.sql`AND (lower(u.email) LIKE lower(${pattern}) OR lower(u.name) LIKE lower(${pattern}))` : Prisma.empty}
+        ${pattern ? Prisma.sql`AND (lower(u.email) LIKE lower(${pattern}) OR lower(left(u.name, 254)) LIKE lower(${pattern}))` : Prisma.empty}
       ORDER BY u.id LIMIT ${TAKE}`,
       (row) => row.id,
     );
@@ -142,7 +149,7 @@ export function cloudCustomers(
             : null;
           return {
             id: row.id,
-            name: row.name,
+            name: hidePhones(row.name),
             email: row.email,
             phone: maskPhone(row.phoneNumber),
             status,
@@ -186,11 +193,12 @@ export function cloudOrders(prisma: PrismaClient, input: { after?: string; waiti
       }>
     >`
       SELECT * FROM (
-      (SELECT "orderCode" AS code, 'paid' AS status, NULL::timestamp AS "expiresAt", "paidAt",
+      (SELECT "orderCode" AS code,
+        CASE WHEN ${orderFullyRefunded(Prisma.sql`a."orderId"`, Prisma.sql`a."orderCode"`)} THEN 'refunded' ELSE 'paid' END AS status, NULL::timestamp AS "expiresAt", "paidAt",
         "amountMinor", currency, "vatRatePercent", "issuedAt", "erasedAt",
         ("erasedAt" IS NULL AND COALESCE("buyerName", "companyName", email, phone, address, "taxId") IS NOT NULL) AS "hasBuyer"
-       FROM billing_accounting_records
-       WHERE true ${after} ${input.waiting ? Prisma.sql`AND "issuedAt" IS NULL` : Prisma.empty}
+       FROM billing_accounting_records a
+       WHERE true ${after} ${input.waiting ? Prisma.sql`AND "issuedAt" IS NULL AND NOT ${orderFullyRefunded(Prisma.sql`a."orderId"`, Prisma.sql`a."orderCode"`)}` : Prisma.empty}
        ORDER BY "orderCode" LIMIT ${TAKE})
       ${
         input.waiting
@@ -211,10 +219,13 @@ export function cloudOrders(prisma: PrismaClient, input: { after?: string; waiti
         amountMinor: order.amountMinor,
         currency: order.currency,
         vatRatePercent: order.vatRatePercent,
-        status: effectiveOrderStatus(
-          { status: order.status, expiresAt: order.expiresAt ?? now },
-          now,
-        ),
+        status:
+          order.status === "refunded"
+            ? ("refunded" as const)
+            : effectiveOrderStatus(
+                { status: order.status, expiresAt: order.expiresAt ?? now },
+                now,
+              ),
         paidAt: iso(order.paidAt),
         issuedAt: iso(order.issuedAt),
         erasedAt: iso(order.erasedAt),
@@ -248,10 +259,10 @@ export function cloudOrderBuyer(prisma: PrismaClient, code: string) {
     if (!data) throw new ClientError("NOT_FOUND", "Không tìm thấy đơn.");
     if (data.erasedAt) return { buyer: null, erasedAt: iso(data.erasedAt) };
     const buyer = {
-      buyerName: data.buyerName,
-      companyName: data.companyName,
+      buyerName: hidePhones(data.buyerName),
+      companyName: hidePhones(data.companyName),
       taxId: data.taxId,
-      address: data.address,
+      address: hidePhones(data.address),
       phone: maskPhone(data.phone),
       email: data.email,
     };
@@ -291,7 +302,7 @@ export function cloudComputers({ prisma, sandbox }: ReadDeps, after?: string, no
         const hours = row.runningSince ? Math.max(0, +now - +row.runningSince) / 3_600_000 : 0;
         return {
           id: row.id,
-          name: row.name,
+          name: hidePhones(row.name),
           email: row.email,
           size: row.size,
           runningSince: iso(row.runningSince),

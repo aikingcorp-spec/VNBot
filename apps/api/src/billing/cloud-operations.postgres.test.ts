@@ -30,6 +30,7 @@ type Browser = { actor: Actor; sessionId: string; token: string; confirmation?: 
 type Operation = keyof typeof appContract.cloudOperations;
 const fixtureOrderCode = "VNBTESTCLOUD";
 const invoicePhone = "+84900000047";
+const spokenPhone = "0900 000.047";
 const privateText = "fixture chat text";
 const privateKey = "fixture-account-reference";
 
@@ -44,6 +45,7 @@ const inputs = {
   setGrant: { email: "additional@example.test", role: "viewer" },
   audit: {},
   renewEnrollment: { email: "additional@example.test" },
+  keepOpen: undefined,
   passkeyStatus: undefined,
   beginEnrollment: {},
   beginConfirmation: undefined,
@@ -247,7 +249,8 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           data: {
             id,
             email,
-            name: `Cloud fixture ${key}`,
+            // People write their number into their name too.
+            name: `Cloud fixture ${key}${key === "owner" ? ` ${spokenPhone}` : ""}`,
             emailVerified: key !== "unverified",
             deactivatedAt: key === "deactivated" ? now : null,
             serverAdmin: key === "admin",
@@ -299,7 +302,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           orderId: order.id,
           companyName: "Fixture buyer",
           taxId: "fixture-tax-id",
-          address: "Fixture address",
+          address: `Fixture address, ${spokenPhone}`,
           phone: invoicePhone,
           email: "buyer@example.test",
         },
@@ -422,6 +425,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           expect(reply.response.headers.get("cache-control")).toBe("no-store");
           const content = JSON.stringify(reply.json);
           expect(content).not.toContain(invoicePhone);
+          expect(content).not.toContain(spokenPhone);
           expect(content).not.toContain(privateText);
           expect(content).not.toContain(privateKey);
         }
@@ -601,6 +605,91 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           where: { actorEmail: browser.actor.email, action: "passkeyFailed" },
         }),
       ).toBe(3);
+    });
+
+    it("ends an idle confirmation although the page keeps reading, and moves it only for a person", async () => {
+      const viewer = account.viewer;
+      const at = new Date(Date.now() - 29 * 60_000);
+      await seedConfirmation(viewer, at);
+      const lastUsed = async () =>
+        (
+          await prisma.cloudOperationsConfirmation.findUniqueOrThrow({
+            where: { sessionId: viewer.sessionId },
+          })
+        ).lastUsedAt;
+      for (const route of ["summary", "customers", "orders", "passkeyStatus"] as const)
+        expect((await call(route, viewer)).response.status, route).toBe(200);
+      expect(await lastUsed()).toEqual(at);
+      const kept = await call("keepOpen", viewer);
+      expect(kept.response.status).toBe(200);
+      expect(Date.parse(kept.json.expiresAt)).toBeGreaterThan(Date.now() + 29 * 60_000);
+      expect(+(await lastUsed())).toBeGreaterThan(+at);
+      await seedConfirmation(viewer, new Date(Date.now() - 31 * 60_000));
+      expect((await call("keepOpen", viewer)).response.status).toBe(403);
+    });
+
+    it("asks for no invoice once an order's money went back, and still for one kept in part", async () => {
+      await seedConfirmation(account.accounting);
+      const order = async (code: string, refunded: number) => {
+        const { id } = await prisma.billingOrder.create({
+          data: {
+            organizationId,
+            orderCode: code,
+            tier: "pro",
+            interval: "month",
+            currency: "vnd",
+            amountMinor: 100,
+            status: "paid",
+            receivedMinor: 100,
+            paidAt: new Date(),
+            expiresAt: new Date(),
+            accountNumber: "fixture-account",
+          },
+        });
+        const payment = await prisma.billingPayment.create({
+          data: {
+            provider: "fixture",
+            providerEventId: code,
+            orderId: id,
+            matchedCode: code,
+            amountMinor: 100,
+            currency: "vnd",
+            direction: "in",
+            content: code,
+            outcome: "applied",
+          },
+        });
+        await prisma.billingRefundRecord.create({
+          data: { paymentId: payment.id, amountVnd: refunded, operator: "fixture", reason: "test" },
+        });
+      };
+      await order("VNBFULLREFUND", 100);
+      await order("VNBPARTREFUND", 40);
+      const waiting = await call("orders", account.accounting, { waiting: true });
+      const codes = waiting.json.rows.map((row: { code: string }) => row.code);
+      expect(codes).toContain("VNBPARTREFUND");
+      expect(codes).not.toContain("VNBFULLREFUND");
+      const all = await call("orders", account.accounting, {});
+      expect(
+        all.json.rows.find((row: { code: string }) => row.code === "VNBFULLREFUND").status,
+      ).toBe("refunded");
+      const refused = await call("issueInvoice", account.accounting, { code: "VNBFULLREFUND" });
+      expect(refused.response.status).toBe(409);
+      expect(
+        (await call("issueInvoice", account.accounting, { code: "VNBPARTREFUND" })).response.status,
+      ).toBe(200);
+      // The account can be gone before the refund; its payment then only carries the code.
+      await prisma.billingOrder.delete({ where: { orderCode: "VNBFULLREFUND" } });
+      expect(
+        (await call("issueInvoice", account.accounting, { code: "VNBFULLREFUND" })).response.status,
+      ).toBe(409);
+    });
+
+    it("lets an account carry a very long name", async () => {
+      const name = Array.from({ length: 200 }, () => randomUUID()).join("");
+      await expect(
+        prisma.user.update({ where: { id: account.customer.actor.userId }, data: { name } }),
+      ).resolves.toMatchObject({ name });
     });
 
     it("limits code guesses and expires old enrollments, idle confirmations and signed-out sessions", async () => {
