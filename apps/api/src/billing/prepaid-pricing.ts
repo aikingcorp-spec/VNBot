@@ -95,18 +95,29 @@ export async function prepaidComputerUsage(
 type Store = Pick<Prisma.TransactionClient, "$queryRaw">;
 type Campaign = NonNullable<PrepaidConfig["founding"]>;
 
+/**
+ * Places taken by payment, plus those held by an open order. Accounts are free to make, so an
+ * order holds a place only when a person with a verified phone made it, and one person holds one
+ * place. Anyone else may still pay the price on their open order.
+ */
 async function foundingPlaces(db: Store, organizationId: string, campaign: Campaign, now: Date) {
-  const [usage] = await db.$queryRaw<{ used: number; reserved: boolean | null }[]>`
-    SELECT count(*)::int AS used, bool_or("organizationId" = ${organizationId}) AS reserved
-    FROM (
+  const [usage] = await db.$queryRaw<{ used: number; reserved: boolean }[]>`
+    WITH redeemed AS (
       SELECT "organizationId" FROM billing_campaign_redemptions WHERE campaign = ${campaign.id}
-      UNION
-      SELECT "organizationId" FROM billing_orders WHERE campaign = ${campaign.id}
-        AND status IN ('pending','underpaid') AND "expiresAt" > ${now}
-    ) places`;
+    ), held AS (
+      SELECT o."organizationId", o."createdByUserId" FROM billing_orders o
+      JOIN "user" u ON u.id = o."createdByUserId" AND u."phoneVerifiedAt" IS NOT NULL
+      WHERE o.campaign = ${campaign.id}
+        AND o.status IN ('pending','underpaid') AND o."expiresAt" > ${now}
+        AND NOT EXISTS (SELECT 1 FROM redeemed r WHERE r."organizationId" = o."organizationId")
+    )
+    SELECT ((SELECT count(*) FROM redeemed)
+        + (SELECT count(DISTINCT "createdByUserId") FROM held))::int AS used,
+      EXISTS (SELECT 1 FROM redeemed WHERE "organizationId" = ${organizationId})
+        OR EXISTS (SELECT 1 FROM held WHERE "organizationId" = ${organizationId}) AS reserved`;
   return (
     usage && {
-      reserved: Boolean(usage.reserved),
+      reserved: usage.reserved,
       remaining: Math.max(0, campaign.redemptionLimit - usage.used),
     }
   );
