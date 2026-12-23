@@ -39,7 +39,12 @@ type RpcPath<T, Prefix extends string = ""> = T extends { "~orpc": unknown }
         [Key in keyof T & string]: RpcPath<T[Key], Prefix extends "" ? Key : `${Prefix}/${Key}`>;
       }[keyof T & string]
     : never;
-type ProtectedRpcPath = Exclude<RpcPath<typeof appContract>, "health">;
+// Cloud operations exist only on a hosted prepaid deployment; cloud-operations.postgres.test.ts calls
+// every one of them signed out and with each role.
+type ProtectedRpcPath = Exclude<
+  RpcPath<typeof appContract>,
+  "health" | `cloudOperations/${string}`
+>;
 
 process.env.WAKEUP_DRIVER = "memory";
 process.env.SANDBOX_PROVIDER = "fake";
