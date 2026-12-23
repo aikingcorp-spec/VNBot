@@ -143,6 +143,9 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     };
   }
 
+  const verifyPhone = (userId: string) =>
+    prisma.user.update({ where: { id: userId }, data: { phoneVerifiedAt: new Date() } });
+
   async function sendWebhook(
     orderCode: string,
     amountMinor: number,
@@ -428,6 +431,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     try {
       const buyer = await createTenant("showcase-buyer");
       const visitor = await createTenant("showcase-visitor");
+      await verifyPhone(buyer.userId);
       for (const [tier, expected] of [
         ["standard", 3_339_000],
         ["pro", 6_210_540],
@@ -774,6 +778,42 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       });
     }));
 
+  it("holds an unpaid Founding place only for a verified phone, once per person", () =>
+    withPricing(async () => {
+      const campaign = { ...(await readCommerceConfig()).prepaid!.founding!, redemptionLimit: 2 };
+      const available = (organizationId = "another-buyer") =>
+        hasFoundingPlace(prisma, organizationId, campaign, new Date());
+      const order = (actor: Actor) =>
+        service.createOrder(actor, { tier: "standard", interval: "month" });
+      const [first, second] = [await createTenant("hold-a"), await createTenant("hold-b")];
+      const unverified = await order(first.actor);
+      await order(second.actor);
+      await order((await createTenant("hold-c")).actor);
+      expect(await available()).toBe(true);
+
+      await verifyPhone(second.userId);
+      const other = await createTenant("hold-d");
+      await order(other.actor);
+      await prisma.billingOrder.updateMany({
+        where: { organizationId: other.organizationId },
+        data: { createdByUserId: second.userId },
+      });
+      expect(await available()).toBe(true);
+
+      const third = await createTenant("hold-e");
+      await verifyPhone(third.userId);
+      await order(third.actor);
+      expect(await available()).toBe(false);
+      expect(await available(first.organizationId)).toBe(false);
+      expect(await available(third.organizationId)).toBe(true);
+
+      // The price on an open QR still stands for a buyer who pays without a verified phone.
+      expect(await sendWebhook(unverified.code, unverified.amount)).toMatchObject({
+        outcome: "applied",
+      });
+      expect(await available(first.organizationId)).toBe(true);
+    }));
+
   it("reserves the last of 50 places once and quotes list for the next organization", () =>
     withPricing(async () => {
       const campaign = (await readCommerceConfig()).prepaid!.founding!.id;
@@ -799,6 +839,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       const yearly = await createTenant("annual");
       expect((await payInFull(yearly.actor, "standard", "year")).amount).toBe(6490000);
       const contenders = [await createTenant("last"), await createTenant("next")];
+      for (const { userId } of contenders) await verifyPhone(userId);
       const orders = await Promise.allSettled(
         contenders.map(({ actor }) =>
           service.createOrder(actor, { tier: "pro", interval: "month" }),
