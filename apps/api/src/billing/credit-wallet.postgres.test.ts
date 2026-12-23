@@ -3,7 +3,12 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SandboxProvider } from "@rakazo/adapter-kit";
-import { computerAllowance, SepayBillingProvider, sandboxAllowance } from "@rakazo/adapters";
+import {
+  computerAllowance,
+  migrateJobQueue,
+  SepayBillingProvider,
+  sandboxAllowance,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { creditBalances } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
@@ -348,6 +353,8 @@ dbTests("gifted and bought computer credits", () => {
   const refund = (id: string, amount: number) =>
     billingRefundRecordCommand.parse([id, String(amount)], { reason: "Synthetic" })!({
       prisma,
+      pool: db.pool,
+      env: { realtimeDatabaseUrl: process.env.DATABASE_URL! },
     } as AdminContext);
 
   const buy = async ({ actor }: { actor: Actor }, tier: "standard" | "pro") => {
@@ -432,9 +439,116 @@ dbTests("gifted and bought computer credits", () => {
     expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
     await refund(plan.id, plan.amount - 1_000);
     expect(await balance(inviter.id)).toMatchObject({ gift: 0 });
+    // Bought credits wait for the next plan.
+    await buy(friend, "standard");
     expect(await balance(friend.id)).toMatchObject({ gift: 0, bought: 50 });
     await refund(topUp.id, topUp.amount);
     expect(await balance(friend.id)).toMatchObject({ bought: 0 });
+  });
+
+  it("ends a plan and gives up its founding place only once everything is refunded", async () => {
+    const founding = {
+      id: `refund-${stamp}`,
+      months: 3,
+      endsAt: at(60 * DAY).toISOString(),
+      redemptionLimit: 1,
+      monthlyVnd: { standard: 80_000, pro: 160_000 },
+    };
+    await configure(undefined, { founding });
+    const buyer = await tenant();
+    const visitor = await tenant();
+    const price = async (actor: Actor) =>
+      (await service.status(actor)).byokTiers?.find((t) => t.tier === "standard")
+        ?.monthlyPriceCents;
+    const order = await buy(buyer, "standard");
+    expect([order.amount, await price(visitor.actor)]).toEqual([86_400, 108_000]);
+
+    expect((await refund(order.id, 1_000)).json).toMatchObject({ planEnded: false });
+    expect((await service.status(buyer.actor)).state).toBe("active");
+    expect(await price(visitor.actor)).toBe(108_000);
+
+    vi.setSystemTime(at(DAY));
+    const result = await refund(order.id, order.amount - 1_000);
+    expect(result.json).toMatchObject({ planEnded: true });
+    expect(result.text).toContain("Gói đã dừng.");
+    expect((await service.status(buyer.actor)).state).toBe("canceled");
+    expect(await price(visitor.actor)).toBe(86_400);
+    // The place went back, so the refunded buyer pays the list price like anyone who left.
+    expect(await price(buyer.actor)).toBe(108_000);
+    const again = await buy(buyer, "standard");
+    expect(again.amount).toBe(108_000);
+    expect(await service.status(buyer.actor)).toMatchObject({ state: "active" });
+    expect(await balance(buyer.id)).toMatchObject({ plan: 200 });
+  });
+
+  it("refunds a renewal without touching the month that runs, then ends both", async () => {
+    const buyer = await tenant();
+    const first = await buy(buyer, "standard");
+    const next = await buy(buyer, "standard");
+    const ends = async () => (await service.status(buyer.actor)).currentPeriodEndsAt;
+    const firstEnd = (await service.getOrder(buyer.actor, first.id)).periodEndsAt;
+    const nextEnd = await ends();
+
+    const early = await refund(first.id, first.amount);
+    expect(early.json).toMatchObject({ planEnded: false });
+    expect(early.text).toContain(next.code);
+    expect(await ends()).toBe(nextEnd);
+
+    const other = await tenant();
+    const kept = await buy(other, "standard");
+    const renewal = await buy(other, "standard");
+    expect((await refund(renewal.id, renewal.amount)).json).toMatchObject({ planEnded: true });
+    expect(await service.status(other.actor)).toMatchObject({
+      state: "active",
+      currentPeriodEndsAt: (await service.getOrder(other.actor, kept.id)).periodEndsAt,
+    });
+    vi.setSystemTime(new Date(+new Date(firstEnd!) + HOUR));
+    expect(await applyPrepaidOrderPeriod(prisma, { orderId: renewal.id })).toBe("skipped");
+    expect((await service.status(other.actor)).state).toBe("canceled");
+    vi.setSystemTime(at(HOUR));
+
+    expect((await refund(next.id, next.amount)).json).toMatchObject({ planEnded: true });
+    expect((await service.status(buyer.actor)).state).toBe("canceled");
+  });
+
+  it("checks the running computers as soon as a refund ends the plan", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const buyer = await tenant();
+    const order = await buy(buyer, "standard");
+    const computer = await prisma.computer.create({
+      data: {
+        userId: buyer.id,
+        spaceId: buyer.id,
+        homeKey: buyer.id,
+        scopeKey: buyer.id,
+        kind: "instabox",
+        state: "running",
+      },
+    });
+    const checks = async () =>
+      (
+        await db.pool.query(
+          "SELECT payload FROM graphile_worker._private_jobs WHERE payload::text LIKE $1",
+          [`%${computer.id}%`],
+        )
+      ).rows.length;
+    await refund(order.id, 1_000);
+    expect(await checks()).toBe(0);
+    await refund(order.id, order.amount - 1_000);
+    expect(await checks()).toBe(1);
+    expect(await refusal(buyer.id)).toBeTruthy();
+  });
+
+  it("tells the operator what an upgrade's refund leaves unreturned", async () => {
+    const buyer = await tenant();
+    await buy(buyer, "standard");
+    vi.setSystemTime(at(DAY));
+    const upgrade = await buy(buyer, "pro");
+    expect(upgrade.credit).toBeGreaterThan(0);
+    const result = await refund(upgrade.id, upgrade.amount);
+    expect(result.json).toMatchObject({ planEnded: true });
+    expect(result.text).toContain(`${upgrade.credit} đ`);
+    expect((await service.status(buyer.actor)).state).toBe("canceled");
   });
 
   it("keeps the founding price for the months left after a top-up", async () => {
@@ -563,6 +677,7 @@ dbTests("gifted and bought computer credits", () => {
     expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
     await refund(upgrade.id, upgrade.amount);
     expect(await balance(inviter.id)).toMatchObject({ gift: 40 });
+    await buy(friend, "standard");
     expect(await balance(friend.id)).toMatchObject({ gift: 7 });
   }, 30_000);
 
