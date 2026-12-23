@@ -55,6 +55,7 @@ export function mountRpcRoute(
   });
   app.use("/rpc/*", async (c, next) => {
     const procedure = c.req.path.slice("/rpc/".length);
+    if (procedure.startsWith("cloudOperations/")) c.header("Cache-Control", "no-store");
     if (isProcedure(getRouter(router, procedure.split("/")))) {
       enrichLogContext({ "rpc.procedure": procedure });
     }

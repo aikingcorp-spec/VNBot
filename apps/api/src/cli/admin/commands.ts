@@ -14,6 +14,7 @@ import {
 } from "./billing-prepaid-command.js";
 import { botWebhookKeyCommand } from "./bot-webhook-key.js";
 import { catalogGiftCommand } from "./catalog-gift.js";
+import { cloudOperationsClose, cloudOperationsEnroll } from "./cloud-operations.js";
 import { companyInvoiceIssued, companyInvoiceList } from "./company-invoice.js";
 import { computerDeleteCommand } from "./computer-delete.js";
 import {
@@ -35,6 +36,8 @@ import { storageUsageCommand } from "./storage-usage.js";
 import { clearTrialLimitCommand, exemptTrialLimitCommand } from "./trial-limit.js";
 import { webhooksCheckCommand, webhooksUnpublishCommand } from "./webhooks-commands.js";
 export const ADMIN_COMMANDS: readonly AdminCommand[] = [
+  cloudOperationsClose,
+  cloudOperationsEnroll,
   companyInvoiceIssued,
   clearTrialLimitCommand,
   exemptTrialLimitCommand,

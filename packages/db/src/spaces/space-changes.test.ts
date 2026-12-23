@@ -1,7 +1,11 @@
 import { SpaceChangeKind } from "@rakazo/contracts";
 import { flush } from "@rakazo/core/test-async";
 import { describe, expect, it } from "vitest";
-import { followSpaceChanges, publishSpaceChange } from "./space-changes.js";
+import {
+  cloudOperationsChangesScope,
+  followSpaceChanges,
+  publishSpaceChange,
+} from "./space-changes.js";
 
 function fakeFanout() {
   const subscribers = new Map<string, Set<(payload: string) => void>>();
@@ -96,6 +100,18 @@ describe("followSpaceChanges", () => {
 });
 
 describe("publishSpaceChange", () => {
+  it("signals Cloud operations when a Space changes its computers", async () => {
+    const fanout = fakeFanout();
+    const stream = followSpaceChanges(fanout as never, cloudOperationsChangesScope);
+    await opened(stream);
+    try {
+      await publishSpaceChange(fanout as never, "space-1", "computerUpdates");
+      expect((await stream.next()).value).toBe("cloudOperations");
+    } finally {
+      await stream.return(undefined);
+    }
+  });
+
   it("publishes nothing without a fanout and never throws for a failed publish", async () => {
     await expect(publishSpaceChange(undefined, "space-1", "runs")).resolves.toBeUndefined();
     const failing = {

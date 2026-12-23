@@ -846,6 +846,10 @@ function phoneVerificationLimits(source: NodeJS.ProcessEnv) {
       "PHONE_VERIFICATION_IP_HOURLY_LIMIT",
       source.PHONE_VERIFICATION_IP_HOURLY_LIMIT,
     ),
+    phoneVerificationIpDailyLimit: limit(
+      "PHONE_VERIFICATION_IP_DAILY_LIMIT",
+      source.PHONE_VERIFICATION_IP_DAILY_LIMIT,
+    ),
   };
 }
 

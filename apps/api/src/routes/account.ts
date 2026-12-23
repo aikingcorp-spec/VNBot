@@ -5,9 +5,6 @@ import {
   credentialProviderOriginsFor,
   deviceWorkScope,
   incomingCallThreadWhere,
-  isAutoReviewCheckerConfigured,
-  loadUserIncomingCalls,
-  mainProviderReviewModel,
   meetingCalendarScope,
   nativeCalendarScope,
   PushSessionEndedError,
@@ -33,9 +30,6 @@ import {
   botSharesChangesScope,
   commitBotUpdate,
   deploymentModelChangesScope,
-  findAutoReviewPreference,
-  findModelCredential,
-  findModelCredentialById,
   integrationInventoryScope,
   isRecordNotFound,
   isSpaceOrganizationOwner,
@@ -46,7 +40,6 @@ import {
   newestVoiceCredentialOrder,
   organizationForMember,
   pageChangesScope,
-  personalModelIn,
   readEffectiveApprovalRules,
   removeApprovalRule,
   reserveRateLimit,
@@ -71,6 +64,7 @@ import {
   revokeAccessGrant,
 } from "../auth/access-grants.js";
 import { requireAdmin } from "../auth/admins.js";
+import { cloudOperationsSignals } from "../auth/cloud-operations-signals.js";
 import type { BillingService } from "../billing/billing.js";
 import { commerceBenefits } from "../billing/commerce.js";
 import { refreshTrialMark, trialBrowser } from "../billing/trial-start.js";
@@ -97,11 +91,7 @@ import {
   updateVoiceSpeechModel,
 } from "../calls/voice-models.js";
 import { throttleKey } from "../http/window-counter.js";
-import {
-  recordCreditsChoice,
-  recordSignInStep,
-  startModelConnect,
-} from "../models/model-connect-analytics.js";
+import { recordCreditsChoice, startModelConnect } from "../models/model-connect-analytics.js";
 import {
   configureRealtimeVoice,
   connectRealtimeVoice,
@@ -678,7 +668,8 @@ export function accountRoutes(ctx: RouterContext) {
                     spaceChange !== "preferences" &&
                     spaceChange !== "botShares" &&
                     spaceChange !== "integrationInventory" &&
-                    spaceChange !== "vault"
+                    spaceChange !== "vault" &&
+                    spaceChange !== "cloudOperations"
               )
                 yield { spaceChange };
             }
@@ -700,6 +691,7 @@ export function accountRoutes(ctx: RouterContext) {
                 followChatAlerts(userId, spaceId, signal, desktop.onListening),
                 userChanges(userId, followRosterChanges, "roster", signal),
                 spaceChanges(signal),
+                ...(input?.cloudOperations ? [cloudOperationsSignals(deps, context, signal)] : []),
                 spaceChanges(signal, "meetingCalendar"),
                 spaceChanges(signal, "nativeCalendar"),
                 // Only a paired phone acts on it; it reads its work with its own credential.

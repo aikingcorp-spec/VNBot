@@ -22,6 +22,9 @@ export function AdminPage() {
     enabled: me.data?.isAdmin === true,
   });
   if (me.isPending) return <PageLoading />;
+  if (me.data?.cloudOperationsRole === "accounting")
+    return <Navigate to="/admin/cloud/orders" replace />;
+  if (me.data?.cloudOperationsRole === "viewer") return <Navigate to="/admin/cloud" replace />;
   if (me.data && !me.data.isAdmin) return <Navigate to="/app" replace />;
 
   const linkClass = cn(buttonVariants({ variant: "ghost", size: "xl" }), "w-full justify-between");
@@ -59,6 +62,15 @@ export function AdminPage() {
               {freshness.data ? <ReleaseFreshnessNotice {...freshness.data} /> : null}
               <ServerUpdateSection enabled={me.data?.isAdmin === true} />
               <nav className="space-y-1">
+                {me.data?.cloudOperationsRole && (
+                  <Link to="/admin/cloud" className={linkClass}>
+                    <Trans>Cloud operations</Trans>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="text-muted-foreground rtl:rotate-180"
+                    />
+                  </Link>
+                )}
                 <Link to="/admin/access" className={linkClass}>
                   <Trans>Free access</Trans>
                   <ChevronRight

@@ -310,22 +310,31 @@ export const threadsRpc = {
      * may have, and `organizations` that `organizations.list` and `organizations.members.list`
      * may have; each is sent once when the stream opens.
      */
-    subscribe: oc.input(z.object({ desktopAlerts: z.literal(true).optional() }).optional()).output(
-      eventIterator(
-        z.object({
-          type: z.enum([
-            "alert",
-            "roster",
-            ...SpaceChangeKind.options,
-            "organizations",
-            "heartbeat",
-          ]),
-          alert: ChatAlertSchema.optional(),
-          /** Only chat events contributed to this roster signal. */
-          chatOnly: z.literal(true).optional(),
-        }),
+    subscribe: oc
+      .input(
+        z
+          .object({
+            desktopAlerts: z.literal(true).optional(),
+            cloudOperations: z.literal(true).optional(),
+          })
+          .optional(),
+      )
+      .output(
+        eventIterator(
+          z.object({
+            type: z.enum([
+              "alert",
+              "roster",
+              ...SpaceChangeKind.options,
+              "organizations",
+              "heartbeat",
+            ]),
+            alert: ChatAlertSchema.optional(),
+            /** Only chat events contributed to this roster signal. */
+            chatOnly: z.literal(true).optional(),
+          }),
+        ),
       ),
-    ),
     subscribeCalls: oc.output(
       eventIterator(
         z.object({

@@ -1,5 +1,6 @@
 import { vatBreakdown } from "@rakazo/contracts";
 import { runAsSystem } from "@rakazo/db";
+import { notifyCloudOperationsChange } from "../../auth/cloud-operations-signals.js";
 import { markInvoiceIssued } from "../../billing/invoice-details.js";
 import type { AdminCommand } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
@@ -70,8 +71,13 @@ export const companyInvoiceIssued: AdminCommand = {
     !code || rest.length || !flags.confirm
       ? null
       : async (context) => {
-          const order = await markInvoiceIssued(context.prisma, code.trim().toUpperCase());
+          const order = await markInvoiceIssued(
+            context.prisma,
+            code.trim().toUpperCase(),
+            "server-cli",
+          );
           if (!order) throw new AdminCommandError("Không tìm thấy đơn đã thanh toán.");
+          if (order.changed) await notifyCloudOperationsChange(context.realtime);
           if (order.organizationId) await publishAdminBillingChange(context, order.organizationId);
           return { text: "Đã ghi nhận xuất hóa đơn.", json: { ok: true } };
         },
