@@ -28,10 +28,10 @@ import {
   isUniqueViolation,
   lockOwner,
   lockSpacePolicy,
+  mcpServerIn,
   mcpServerToolKeys,
   NameTakenError,
   organizationMcpServerWhere,
-  personalOrOrganizationItemIn,
   runAsSystem,
   runAsSystemInTransaction,
   runAsTenant,
@@ -73,7 +73,7 @@ export async function finishAppOAuth(
   if (!card.appProvider) throw new IsolationError();
   await assertThreadVisible(ctx.deps.prisma, actor, card.threadId);
   const server = await ctx.deps.prisma.mcpServer.findFirst({
-    where: { id: serverId, revision, enabled: true, ...personalOrOrganizationItemIn(actor) },
+    where: { id: serverId, revision, enabled: true, ...mcpServerIn(actor) },
   });
   if (!server) throw new AppCardChangedError();
   const summary = await ctx.mcpOAuth.summaryFor(server, actor);
@@ -191,7 +191,7 @@ export function mcpServerAccountRoutes(ctx: RouterContext) {
   ) {
     const ownParent = {
       id: input.id,
-      ...personalOrOrganizationItemIn(actor),
+      ...mcpServerIn(actor),
       userId: actor.userId,
     };
     const parent = await deps.prisma.mcpServer.findFirst({ where: ownParent });
@@ -261,7 +261,7 @@ export function mcpServerAccountRoutes(ctx: RouterContext) {
             let label = input.name;
             if (label === null) {
               const visible = await tx.mcpServer.findMany({
-                where: personalOrOrganizationItemIn(actor),
+                where: mcpServerIn(actor),
                 select: { slug: true },
               });
               const taken = new Set(visible.map((row) => row.slug));
@@ -353,7 +353,7 @@ export function mcpServerAccountRoutes(ctx: RouterContext) {
       const row = await deps.prisma.mcpServer.findFirst({
         where: {
           id: account.id,
-          ...personalOrOrganizationItemIn(actor),
+          ...mcpServerIn(actor),
           userId: actor.userId,
           enabled: true,
         },
@@ -384,7 +384,7 @@ export function mcpServerAccountRoutes(ctx: RouterContext) {
           // stands in for the server the member chose.
           const rows = await tx.mcpServer.findMany({
             where: {
-              ...personalOrOrganizationItemIn(actor),
+              ...mcpServerIn(actor),
               enabled: true,
               endpoint: { not: null },
               accountOfId: null,

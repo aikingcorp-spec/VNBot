@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { ConnectorApp, ConnectorWorkspaceFiles } from "@rakazo/adapter-kit";
-import { isBackgroundRunTrigger, redactSecrets } from "@rakazo/core";
+import { isBackgroundRunTrigger, productLinkHref, redactSecrets } from "@rakazo/core";
 import { normalizedHttpUrl } from "@rakazo/core/egress";
 import { getLogger } from "@rakazo/logging";
 import { executeCloudAgentTool } from "../../cloud-agents/cloud-agent-service.js";
@@ -233,6 +233,8 @@ export const integrationTools: ToolHandlers = {
     for (const hit of ("results" in found && found.results) || []) {
       const url = normalizedHttpUrl(hit.url);
       if (url) ctx.trust.searchResultUrls.add(url);
+      const listing = productLinkHref(hit.url);
+      if (listing) ctx.trust.productListingUrls.add(new URL(listing).href);
     }
     return call.finish(found);
   },

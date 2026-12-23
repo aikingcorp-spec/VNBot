@@ -359,4 +359,21 @@ export const AR_MESSAGES: Record<string, string> = {
     "هل تريد تثبيت Google Antigravity CLI عند الحاجة وتسجيل الدخول على هذا الكمبيوتر؟",
   "Bots on this server may use your Google account and quota.":
     "قد تستخدم البوتات على هذا الخادم حسابك على Google وحصتك.",
+  "Allow hands-free Live on this device": "السماح باستخدام Live دون استخدام اليدين على هذا الجهاز",
+  "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
+    "يمكن لوضع Live دون استخدام اليدين التبديل بين التطبيقات والنقر وملء الحقول الفارغة دون طلب إذنك. قد تؤدي أصوات قريبة أو معلومات مضللة على الشاشة إلى تنفيذ إجراءات.",
+  "Allow and start Live": "السماح وبدء Live",
+  "Allow {provider} to control apps when you start Live?":
+    "هل تسمح لـ {provider} بالتحكم في التطبيقات عند بدء Live؟",
+  "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
+    "يبدأ Live بتطبيق {app} ويمكنه التبديل بين التطبيقات. يتلقى {provider} صوتك ونصوص النوافذ وصور نوافذ التطبيقات. يسري هذا الإذن على جلسات Live المستقبلية على هذا الجهاز. يمكنك إلغاء هذا الإذن في إعدادات التحكم المباشر.",
+  "your voice provider": "مزوّد الصوت لديك",
+  "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
+    "يتلقى {provider} صوتك ويمكنه قراءة محتوى التطبيقات التي تطلب من Live فتحها والتحكم فيها، بما في ذلك رؤية صور نوافذها. يمكنك إلغاء هذا الإذن في إعدادات التحكم المباشر.",
+  "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
+    "يتلقى {provider} أوامرك كنص ويمكنه قراءة محتوى التطبيقات والتحكم فيها ورؤية صور نوافذها. يبقى الصوت على جهاز Mac هذا ما لم توقف تحويل الصوت إلى نص محليًا. يمكنك إلغاء هذا الإذن في إعدادات التحكم المباشر.",
+  "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":
+    "هل تسمح لمزوّد الصوت بقراءة التطبيقات التي تنتقل إليها والتحكم فيها خلال هذه الجلسة، بدءًا من {app}؟",
+  "Live control": "التحكم المباشر",
+  "Click the app you want to control by voice.": "انقر على التطبيق الذي تريد التحكم فيه بصوتك.",
 };

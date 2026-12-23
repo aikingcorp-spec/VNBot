@@ -199,7 +199,7 @@ test("shows directly registered MCP servers in Integrations without catalog conn
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
   await page.getByRole("button", { name: "Connect apps", exact: true }).click();
-  await openIntegrationsAdd(page, "Manage MCP servers");
+  await openIntegrationsAdd(page, "MCP server");
   await expect(page.getByRole("textbox", { name: "Server name", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Close MCP servers", exact: true }).click();
   for (const name of ["Dropbox", "GitHub"])
@@ -346,7 +346,8 @@ test("shows directly registered MCP servers in Integrations without catalog conn
   const sharedServer = mcpDialog.getByTestId("mcp-server").filter({
     has: page.getByText("GitHub", { exact: true }),
   });
-  await expect(sharedServer.getByText("Organization", { exact: true })).toBeVisible();
+  await expect(mcpDialog.getByRole("heading", { name: "Organization", exact: true })).toBeVisible();
+  await expect(sharedServer).toBeVisible();
   await expect(sharedServer.getByRole("button", { name: "Actions for GitHub" })).toHaveCount(0);
   await expect(sharedServer.getByRole("button", { name: "Reconnect OAuth" })).toHaveCount(0);
   await expect(mcpDialog.getByRole("button", { name: "Actions for Dropbox" })).toBeVisible();

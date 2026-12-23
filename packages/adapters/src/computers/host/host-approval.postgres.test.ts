@@ -169,6 +169,23 @@ describe.skipIf(!databaseUrl)("host computer allow in this space", () => {
     );
   }
 
+  function recordAllow(createdAt: Date, deviceId: string) {
+    return runAsSystem("record an allow in this space", () =>
+      prisma.externalEffect.create({
+        data: {
+          spaceId: run.spaceId,
+          runId: run.id,
+          kind: "user_computer_observe",
+          idempotencyKey: randomUUID(),
+          status: "completed",
+          request: { app: "Notepad" },
+          result: { deviceId },
+          createdAt,
+        },
+      }),
+    );
+  }
+
   async function allowNotepad() {
     await saveHost("docker");
     await saveHost("this-mac");
@@ -179,19 +196,7 @@ describe.skipIf(!databaseUrl)("host computer allow in this space", () => {
     const approvedAt = new Date(
       Math.max(turnedOn.computerHostEnabledAt.getTime(), turnedOn.updatedAt.getTime()),
     );
-    await runAsSystem("record an allow in this space", () =>
-      prisma.externalEffect.create({
-        data: {
-          spaceId: run.spaceId,
-          runId: run.id,
-          kind: "user_computer_observe",
-          idempotencyKey: randomUUID(),
-          status: "completed",
-          request: { app: "Notepad" },
-          createdAt: approvedAt,
-        },
-      }),
-    );
+    await recordAllow(approvedAt, "this-computer");
     expect(await gate()).toBe("allow");
     return { approvedAt, epoch: turnedOn.computerHostEnabledAt };
   }
@@ -235,17 +240,29 @@ describe.skipIf(!databaseUrl)("host computer allow in this space", () => {
     expect(await gate()).toBe("allow");
   });
 
-  it("host-approval-reasks-after-off-on", async () => {
-    await allowNotepad();
+  it("host-approval-ignores-a-removed-desktop", async () => {
+    await saveHost("this-mac");
+    await runAsSystem("clear earlier allows", () =>
+      prisma.externalEffect.deleteMany({ where: { runId: run.id } }),
+    );
+    await saveHost("docker");
+    await recordAllow(new Date(), "removed-desktop");
+    await saveHost("this-mac");
+    expect(await gate()).toBe("ask");
+    await recordAllow(new Date(), "this-computer");
+    expect(await gate()).toBe("allow");
+  });
+
+  it("host-approval-survives-off-on", async () => {
+    const { epoch } = await allowNotepad();
     await saveHost("docker");
     const off = await readHost();
     expect(off.computerHost).toBe("docker");
-    expect(off.computerHostEnabledAt).toBeNull();
+    expect(off.computerHostEnabledAt).toEqual(epoch);
     expect(await gate()).toBe("ask");
-    await pause();
     await saveHost("this-mac");
-    expect((await readHost()).computerHostEnabledAt).not.toBeNull();
-    expect(await gate()).toBe("ask");
+    expect((await readHost()).computerHostEnabledAt).toEqual(epoch);
+    expect(await gate()).toBe("allow");
   });
 
   it("host-approval-survives-resave-this-mac", async () => {

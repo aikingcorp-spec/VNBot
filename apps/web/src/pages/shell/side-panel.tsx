@@ -15,6 +15,7 @@ import { ResizableSidePanel } from "./resizable-side-panel";
 import type { Panel } from "./right-panel-state";
 import { panelClosesOnEscape } from "./right-panel-state";
 import type { ShellDialogsState } from "./shell-dialogs";
+import type { SideChatProps } from "./side-chat/side-chat-panel";
 import { firstThreadRoute } from "./use-shell-navigation";
 
 const PagesList = lazyComponent(() =>
@@ -29,6 +30,9 @@ const CreateGroupForm = lazyComponent(() =>
 const GroupSettings = lazyComponent(() =>
   import("../space/GroupPanel").then((module) => module.GroupSettings),
 );
+const SideChatPanel = lazyComponent(() =>
+  import("./side-chat/side-chat-panel").then((module) => module.SideChatPanel),
+);
 const BotSettings = lazyComponent(() =>
   import("./bots/bot-panel").then((module) => module.BotSettings),
 );
@@ -36,6 +40,7 @@ const BotSettings = lazyComponent(() =>
 /** The panel beside the chat: a bot, a routine, a group, or an import. */
 export const ShellSidePanel = memo(function ShellSidePanel({
   rpc,
+  sideChat,
   panel,
   setPanel,
   active,
@@ -60,6 +65,7 @@ export const ShellSidePanel = memo(function ShellSidePanel({
   onOverlays,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
+  sideChat?: SideChatProps;
   panel: Panel;
   setPanel: (panel: Panel) => void;
   active: Bot | undefined;
@@ -111,7 +117,8 @@ export const ShellSidePanel = memo(function ShellSidePanel({
           {!(botView && active) &&
           panel !== "routine" &&
           panel !== "create-group" &&
-          panel !== "group-settings" ? (
+          panel !== "group-settings" &&
+          panel !== "side-chat" ? (
             <PanelHeader>
               {!active && panel !== "settings" ? (
                 <span className="text-body text-muted-foreground">
@@ -246,6 +253,14 @@ export const ShellSidePanel = memo(function ShellSidePanel({
                   }}
                   onShare={() => dialogs.setShareTarget(active)}
                   onClear={() => dialogs.setClearTarget({ kind: "bot", chat: active })}
+                />
+              ) : null}
+              {panel === "side-chat" && active && sideChat ? (
+                <SideChatPanel
+                  key={sideChat.sideThreadId}
+                  {...sideChat}
+                  bot={active}
+                  onClose={() => setPanel(null)}
                 />
               ) : null}
               {panel === "routine" && routineEditorProps ? (

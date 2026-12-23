@@ -7,9 +7,9 @@ import {
   continuedSenderMessageIds,
   expandPeerReplies,
   groupVoiceChats,
+  isComposingProgress,
   isPeerReceiptBlocks,
   liveActivityLine,
-  liveMessageComposing,
   peerExchangeLines,
   projectBotMentions,
   projectMessageReactions,
@@ -35,7 +35,7 @@ import {
   useState,
 } from "react";
 import { ActiveBotGlyph } from "../../../components/ai/CollaborationMarker";
-import { VoiceChatCard } from "../../../components/call/VoiceChatCard";
+import { LazyVoiceChatCard } from "../../../components/call/LazyVoiceChatCard";
 import {
   isDetachedRange,
   lastSelectedText,
@@ -113,6 +113,7 @@ export const Transcript = memo(function Transcript({
   onQuoteShortcutChange,
   onReact,
   onJumpToMessage,
+  sideChats,
   onOpenPeerMessages,
   memberName,
   peerBot,
@@ -295,9 +296,11 @@ export const Transcript = memo(function Transcript({
   const shownItems = showTail ? exchangeItems.slice(-FIRST_FRAME_ROWS) : exchangeItems;
   const continuedSenderIds = continuedSenderMessageIds(shownItems, separatorIds, unreadDividerId);
   const work = currentWork(messages, showToolActivity);
-  const retrying = liveActivityLine(messages)?.modelRetry;
-  const workingLabel = retrying
-    ? modelRetryLabel()
+  const activity = liveActivityLine(messages);
+  const retrying = activity?.modelRetry;
+  const retryLabel = modelRetryLabel(activity);
+  const workingLabel = retryLabel
+    ? retryLabel
     : work.kind === "detail"
       ? toolActivityLine(work.line)
       : work.kind === "tool"
@@ -313,7 +316,7 @@ export const Transcript = memo(function Transcript({
                 : workingRoutine
                   ? t`Running ${workingRoutine}…`
                   : t`Working…`;
-  const activityLine = retrying
+  const activityLine = retryLabel
     ? workingLabel
     : work.kind === "detail"
       ? work.line
@@ -513,7 +516,7 @@ export const Transcript = memo(function Transcript({
   // near-end follow re-arm only for the jump's own scroll events — scrollend
   // (or user input interrupting it, which also fires scrollend) ends the
   // suppression, with the timeout as fallback when no scroll happens.
-  useLayoutEffect(() => {
+  const scrollToRequestedMessage = useCallback(() => {
     if (!scrollRequest || scrolledJump.current === scrollRequest.nonce) return;
     const element = scrollRef.current;
     const row = element?.querySelector(
@@ -541,7 +544,8 @@ export const Transcript = memo(function Transcript({
       { duration: 1200 },
     );
     onScrollRequestHandled();
-  }, [messages, scrollRequest, scrollRef, onScrollRequestHandled, exchanges.lineOf]);
+  }, [scrollRequest, scrollRef, onScrollRequestHandled, exchanges.lineOf]);
+  useLayoutEffect(scrollToRequestedMessage, [messages, scrollToRequestedMessage]);
 
   const pageNearEnd = useCallback(() => {
     const element = scrollRef.current;
@@ -766,9 +770,10 @@ export const Transcript = memo(function Transcript({
                       )}
                     />
                   ) : null}
-                  <VoiceChatCard
+                  <LazyVoiceChatCard
                     group={item}
                     revealMessageId={scrollRequest?.messageId}
+                    onReveal={scrollToRequestedMessage}
                     onCallBack={onCallBack}
                   />
                 </div>
@@ -810,28 +815,28 @@ export const Transcript = memo(function Transcript({
                         peerReceipt
                           ? undefined
                           : message.blocks.some(
-                                (block) =>
-                                  block.kind === "ask" ||
-                                  block.kind === "mcp_approval" ||
-                                  block.kind === "tool_question",
+                                (block) => block.kind === "ask" || block.kind === "tool_question",
                               )
                             ? "relative w-full min-w-0 max-w-[min(calc(100%_-_8rem),36rem)] [@media(hover:none)]:max-w-xl"
-                            : // Product cards scroll across the transcript, wider than a bubble, but
-                              // still leave room for the actions beside them.
-                              message.blocks.some((block) => block.kind === "products")
-                              ? "relative w-full min-w-0 max-w-[calc(100%_-_8rem)] [@media(hover:none)]:max-w-none"
-                              : `relative ${
-                                  message.blocks.some(
-                                    (block) =>
-                                      block.kind === "app_connect" ||
-                                      block.kind === "page" ||
-                                      block.kind === "computer" ||
-                                      block.kind === "phone_call" ||
-                                      block.kind === "routine_event",
-                                  ) || pageView.pages.has(message.id)
-                                    ? "w-full"
-                                    : "w-fit"
-                                } min-w-0 ${bubbleFrameWidth(message.role)}`
+                            : // A connection card is narrower; its actions sit right beside it.
+                              message.blocks.some((block) => block.kind === "mcp_approval")
+                              ? "relative w-full min-w-0 max-w-[min(calc(100%_-_8rem),440px)] [@media(hover:none)]:max-w-[440px]"
+                              : // Product cards scroll across the transcript, wider than a bubble, but
+                                // still leave room for the actions beside them.
+                                message.blocks.some((block) => block.kind === "products")
+                                ? "relative w-full min-w-0 max-w-[calc(100%_-_8rem)] [@media(hover:none)]:max-w-none"
+                                : `relative ${
+                                    message.blocks.some(
+                                      (block) =>
+                                        block.kind === "app_connect" ||
+                                        block.kind === "page" ||
+                                        block.kind === "computer" ||
+                                        block.kind === "phone_call" ||
+                                        block.kind === "routine_event",
+                                    ) || pageView.pages.has(message.id)
+                                      ? "w-full"
+                                      : "w-fit"
+                                  } min-w-0 ${bubbleFrameWidth(message.role)}`
                       }
                     >
                       {swipe ? (
@@ -892,6 +897,7 @@ export const Transcript = memo(function Transcript({
                       />
                     </div>
                   </div>
+                  {sideChats?.get(message.id)}
                   {!peerReceipt ? (
                     <MessageReactionChips
                       reactions={messageReactions}
@@ -902,12 +908,11 @@ export const Transcript = memo(function Transcript({
               </Fragment>
             );
           })}
-          {running &&
-          (retrying ||
-            !messages.some(
-              (message) =>
-                message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
-            )) ? (
+          {running && activity?.quotaRetryAt !== undefined ? (
+            <div role="status" className="px-1 text-body text-muted-foreground">
+              {activityLine}
+            </div>
+          ) : running && (retrying || !messages.some(isComposingProgress)) ? (
             pointPanel ? (
               <pointPanel.Working
                 bots={workingBots}

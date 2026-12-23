@@ -47,11 +47,12 @@ export type TranscriptProps = {
     revoke?: true,
   ) => Promise<void>;
   onReply: (message: ThreadMessage) => void;
-  onMarkUnread: (message: ThreadMessage) => void;
+  onMarkUnread?: (message: ThreadMessage) => void;
   markedUnreadMessageId?: string;
   onQuote: (message: ThreadMessage, quote: string) => void;
   onQuoteShortcutChange?: (handler: (() => boolean) | null) => void;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
+  sideChats?: ReadonlyMap<string, React.ReactNode[]>;
   onJumpToMessage: (messageId: string) => void;
   onOpenPeerMessages: (peer: { peerBotId: string; peerBotName: string }) => void;
   memberName?: (botId: string | undefined) => string | undefined;

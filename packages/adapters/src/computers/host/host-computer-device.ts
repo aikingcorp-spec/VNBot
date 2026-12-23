@@ -34,7 +34,7 @@ export function withHostComputerScreen(
   // Forgotten whenever access is found off, so a new access period lists it only once it answers.
   let lastHost: { userId: string; platform: string } | undefined;
 
-  // Approvals count from when access was turned on, so turning it off and on asks again.
+  // Only use remembered approvals while local access is on.
   async function enabledSince(userId: string) {
     if (nativeBridge) {
       const ownerId = await machineOwnerUserId(prisma);
@@ -106,6 +106,10 @@ export function withHostComputerScreen(
       if (deviceId !== undefined) return devices?.pairedSince(userId, deviceId) ?? null;
       return (await devices?.pairedSince(userId)) ?? enabledSince(userId);
     },
+    // Its approvals outlast a pause, so one given for a computer removed since must not count here.
+    async approvalDevice(userId) {
+      return (await devices?.pairedSince(userId)) ? undefined : HOST_COMPUTER_DEVICE_ID;
+    },
     async *request<T>(
       userId: string,
       request: HostComputerRequest,
@@ -118,6 +122,7 @@ export function withHostComputerScreen(
         return;
       }
       if (
+        request.method !== "screenSession" &&
         request.method !== "screenCheck" &&
         request.method !== "screenObserve" &&
         request.method !== "screenAct" &&

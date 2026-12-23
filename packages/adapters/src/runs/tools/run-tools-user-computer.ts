@@ -97,8 +97,9 @@ export async function userComputerGate(
   const { deps, run } = ctx;
   const pairedSince = await deps.userDevices?.pairedSince(run.userId);
   if (!pairedSince) return "ask";
+  const onlyDevice = await deps.userDevices?.approvalDevice?.(run.userId);
   if (!USER_COMPUTER_SCREEN_TOOLS.has(name)) {
-    const where = computerApprovalWhere(run, pairedSince);
+    const where = computerApprovalWhere(run, pairedSince, onlyDevice);
     const allowed = await deps.prisma.externalEffect.findFirst({
       where: { ...where, kind: USER_COMPUTER_SHELL_TOOL },
       select: { id: true },
@@ -107,15 +108,22 @@ export async function userComputerGate(
   }
   const app = userComputerAppName(args.app).toLowerCase();
   if (!app) return "ask";
-  return (await screenApprovalId(deps.prisma, run, pairedSince, app)) ? "allow" : "ask";
+  return (await screenApprovalId(deps.prisma, run, pairedSince, app, undefined, onlyDevice))
+    ? "allow"
+    : "ask";
 }
 
-function computerApprovalWhere(run: { userId: string; spaceId: string }, pairedSince: Date) {
+function computerApprovalWhere(
+  run: { userId: string; spaceId: string },
+  pairedSince: Date,
+  onlyDevice?: string,
+) {
   return {
     spaceId: run.spaceId,
     status: { in: ["approved", "executing", "completed", "uncertain"] },
     createdAt: { gte: pairedSince },
     run: { userId: run.userId },
+    ...(onlyDevice && { result: { path: ["deviceId"], equals: onlyDevice } }),
   };
 }
 
@@ -125,9 +133,10 @@ export async function screenApprovalId(
   pairedSince: Date,
   app: string | { bundleId: string },
   live?: { deviceId: string; approvalId?: string },
+  onlyDevice?: string,
 ): Promise<string | undefined> {
   const where = {
-    ...computerApprovalWhere(run, pairedSince),
+    ...computerApprovalWhere(run, pairedSince, onlyDevice),
     ...(live && {
       // Unattended routines can use this device but cannot establish live chat consent.
       run: {

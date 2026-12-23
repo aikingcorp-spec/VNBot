@@ -52,7 +52,7 @@ import { normalizeAgentToolNames } from "./pi-runtime-tool-names.js";
 import { runsInOrder } from "./pi-runtime-tool-order.js";
 import { parametersFor, prepareFleetArguments } from "./pi-runtime-tool-parameters.js";
 import { boundAgentToolResult, serializeToolResult } from "./pi-runtime-tool-result.js";
-import { useToolAgentTool } from "./pi-runtime-use-tool.js";
+import { isBridgeTarget, useToolAgentTool } from "./pi-runtime-use-tool.js";
 import {
   TOOL_CALL_BUDGET_SKIPPED,
   toolCallBudgetRefusal,
@@ -110,10 +110,7 @@ export function toAgentTools(toolDefs: readonly ConnectorTool[], host: ToolHost)
   if (!bridge && code < 0) return tools;
   const runnable = new Map(
     [...tools, ...deferred.map((tool) => toAgentTool(tool, host, tool.name, { viaUseTool: true }))]
-      .filter(
-        (tool) =>
-          tool !== tools[code] && ![FIND_TOOL, USE_TOOL, READ_TOOL_RESULT].includes(tool.name),
-      )
+      .filter((tool) => tool !== tools[code] && isBridgeTarget(tool.name))
       .map((tool) => [tool.name, tool]),
   );
   // A connector's held-back tools run through its catalog, as find_tool found them.
@@ -288,6 +285,8 @@ function toAgentTool(
           ...(typeof raw.detail === "string" && raw.detail
             ? { detail: redactedAskUserDetail(raw.detail, host.request.secrets) }
             : {}),
+          // Opted in by the bot: only a literal true renders the detail as Markdown.
+          ...(raw.detail_markdown === true ? { detail_markdown: true as const } : {}),
           // Keep a missing/invalid options value as-is so schema minItems can reject it;
           // coercing to [] would look like a valid empty list upstream.
           options,
@@ -495,6 +494,7 @@ function toAgentTool(
                   ...(typeof args.detail === "string" && args.detail
                     ? { detail: args.detail }
                     : {}),
+                  ...(args.detail_markdown === true ? { detailMarkdown: true as const } : {}),
                   actions: options.map((label, index) => ({
                     id: `choice-${index + 1}`,
                     label,
@@ -617,9 +617,10 @@ function toAgentTool(
                 details: { error: "no executor" },
               };
             })();
+            const reported = markSoftFailure(result as AgentToolResult<unknown>);
             const finished = keepToolResultWhole(tool.name, args)
-              ? (result as AgentToolResult<unknown>)
-              : boundAgentToolResult(result as AgentToolResult<unknown>);
+              ? reported
+              : boundAgentToolResult(reported);
             // Counted when the call finishes, so parallel siblings have taken their slots.
             const budgetWarning = host.steersBudgetWarning
               ? undefined
@@ -908,7 +909,7 @@ function beginToolCall(host: ToolHost): boolean {
 }
 
 export function toolCallBudgetWarningFor(budget: ToolCallBudget): string | undefined {
-  const remaining = budget.limit - budget.count;
+  const remaining = Math.max(0, budget.limit - budget.count);
   if (budget.limit <= 0 || remaining >= TOOL_CALL_BUDGET_WARNING_AT) return undefined;
   return toolCallBudgetWarning(remaining, budget.limit);
 }
@@ -951,4 +952,14 @@ export function createQueue(): EventQueue {
       }
     },
   };
+}
+
+/**
+ * A tool that returns `{ error }` or `isError: true` instead of throwing has failed. Mark the
+ * result so the model gets a failed call, as for a thrown error, rather than ordinary output.
+ */
+function markSoftFailure(result: AgentToolResult<unknown>): AgentToolResult<unknown> {
+  return result.isError !== true && toolResultError(result) !== undefined
+    ? { ...result, isError: true }
+    : result;
 }

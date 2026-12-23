@@ -139,7 +139,7 @@ export async function completeRun(ctx: RunContext) {
   await ctx.computer.checkpoint.flush();
   ctx.state.terminalCheckpointComplete = true;
 
-  const { blocks: replyBlocks, text, silentEnd } = await finalReply(ctx);
+  const { blocks: replyBlocks, text, silentEnd, explicitSilence } = await finalReply(ctx);
   if (!(await renewRunLease(deps, runId, ctx.workerId, ctx.fence))) return;
   const botMessageOutcome =
     run.trigger === "bot_message"
@@ -196,6 +196,7 @@ export async function completeRun(ctx: RunContext) {
     leaseFence: ctx.fence,
     outcome: "completed",
     blocks: visibleBlocks,
+    explicitSilence,
     ...(ctx.state.routineScript && !containsSecret(ctx.state.routineScript, ctx.secrets)
       ? { routineScript: ctx.state.routineScript }
       : {}),
@@ -203,9 +204,8 @@ export async function completeRun(ctx: RunContext) {
       ({ key }) => !containsSecret(key, ctx.secrets),
     ),
     markUnread: marksUnread,
-    // Only a reply that holds the whole turn stands for it; earlier messages of this run would
-    // sit between the turn's prompt and the reply.
-    ...(reply.transcript && blocks.length > 0 && !reply.publishedMidTurnUserMessage
+    // Replay checks ownership against the visible history before using the transcript.
+    ...(reply.transcript && blocks.length > 0
       ? { transcript: keptTurnTranscript(reply.transcript, ctx.secrets) }
       : {}),
   });
@@ -295,7 +295,7 @@ async function quietPeerUpdateBlocks(
 async function applyScriptedTurns(ctx: RunContext) {
   const { deps, run, runId, bot, thread, context } = ctx;
   for (const turn of isStrategicInitiativeRun(run) ? [] : (ctx.script ?? [])) {
-    for (const file of turn.files ?? []) {
+    for (const file of ctx.computer.available ? (turn.files ?? []) : []) {
       ctx.computer.checkpoint.markDirty();
       await deps.sandbox.writeFile(
         await ctx.computer.get("script"),
@@ -473,7 +473,9 @@ async function finalReply(ctx: RunContext) {
   ) {
     throw new Error(TOOL_STEPS_WITHOUT_RESPONSE);
   }
-  return { blocks, text, silentEnd };
+  // The sentinel itself is stripped before delivery can read the saved messages.
+  const explicitSilence = reply.explicitNoResponse && !silentReply.assembled.trim();
+  return { blocks, text, silentEnd, explicitSilence };
 }
 
 // Last, and never fatal: the run is already finalized, so a failure here must not reach

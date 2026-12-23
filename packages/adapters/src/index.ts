@@ -191,6 +191,10 @@ export * from "./messaging/messaging-platforms.js";
 export * from "./messaging/personal-linq-installations.js";
 export * from "./messaging/team-chat/messaging-team-chat-emulator.js";
 export * from "./messaging/team-chat/team-chat.js";
+export {
+  mentionEditFileKey,
+  teamChatAttachmentNonce,
+} from "./messaging/team-chat/team-chat-files.js";
 export * from "./messaging/team-chat/team-chat-judge.js";
 export { renderTeamChatEngagementPrompt } from "./messaging/team-chat/team-chat-judge.prompt.js";
 export * from "./messaging/team-chat/team-chat-messaging.js";
@@ -336,6 +340,7 @@ export * from "./runs/assembly/run-runtime.js";
 export { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
 export * from "./runs/executor/executor.js";
 export * from "./runs/labs-env.js";
+export { resumeQuotaWait } from "./runs/lifecycle/quota-wait.js";
 export { notifyMemberMessage, notifyMemorySuggestion } from "./runs/lifecycle/run-notifications.js";
 export { loadRunOrigin } from "./runs/lifecycle/run-origin.js";
 export * from "./runs/lifecycle/thread-stop.js";

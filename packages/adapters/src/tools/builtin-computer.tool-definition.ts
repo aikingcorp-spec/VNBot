@@ -2,6 +2,22 @@ import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { PURCHASE_CARD_FIELDS } from "@rakazo/contracts";
 import { BROWSER_ACT_KINDS } from "../browser/browser-tools.js";
 
+export const connectRemoteApp: ConnectorTool = {
+  name: "connect_app",
+  description:
+    "Show a connection card, then wait. Use an app name or ID for sign-in, retry or another account, or a remote MCP URL supplied by the user or find_tool. A saved connection does not prove access.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      app: { type: "string", minLength: 1, maxLength: 2048 },
+      name: { type: "string", description: "Optional server label." },
+      transport: { type: "string", enum: ["streamable_http", "sse"] },
+    },
+    required: ["app"],
+    additionalProperties: false,
+  },
+};
+
 const attachFileTool = {
   name: "attach_file",
   description:
@@ -24,7 +40,7 @@ export const attachFileWithScreenshot: ConnectorTool = {
     ...attachFileTool.inputSchema,
     properties: {
       ...attachFileTool.inputSchema.properties,
-      screenshot: { type: "boolean", const: true },
+      screenshot: { type: "boolean", const: true, description: "Only without path." },
     },
     required: [],
     oneOf: [{ required: ["path"] }, { required: ["screenshot"] }],

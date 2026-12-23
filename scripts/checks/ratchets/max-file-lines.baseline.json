@@ -1,8 +1,7 @@
 {
-  "apps/api/src/app.ts": 459,
+  "apps/api/src/app.ts": 451,
   "apps/desktop/scripts/build-native.mjs": 110,
   "apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt": 111,
-  "apps/web/src/pages/space/Artifacts.tsx": 150,
   "apps/www/src/components/ProductDemo.tsx": 402,
   "apps/www/src/styles/global.css": 4509,
   "infra/sandboxes/supervisor/src/routes.ts": 274,
@@ -15,8 +14,8 @@
   "packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts": 294,
   "packages/adapters/src/providers/integration/composio/composio-connector.ts": 147,
   "packages/adapters/src/runtime/pi/models/pi-oauth.ts": 261,
-  "packages/adapters/src/runtime/scripted-runtime.ts": 66,
+  "packages/adapters/src/runtime/scripted-runtime.ts": 24,
   "packages/auth/src/index.ts": 481,
   "packages/core/src/node/desktop-runtime.ts": 205,
-  "packages/db/src/threads/events.ts": 150
+  "packages/db/src/threads/events.ts": 125
 }

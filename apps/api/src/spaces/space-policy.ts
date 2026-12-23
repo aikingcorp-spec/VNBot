@@ -64,7 +64,7 @@ export async function lockableSpacePolicy(
 }
 
 /** What any member of the Space can use: their own items there, and its organization's. */
-async function availableInSpaceWhere(
+async function toolsInSpaceWhere(
   prisma: PrismaClient,
   spaceId: string,
   organizationId: string | null,
@@ -73,14 +73,26 @@ async function availableInSpaceWhere(
     where: { spaceId },
     select: { userId: true },
   });
+  const own = {
+    userId: { in: members.map((member) => member.userId) },
+    OR: [{ spaceId }, { allSpaces: true }, { availableIn: { some: { spaceId } } }],
+  };
   return {
-    OR: [
-      {
-        userId: { in: members.map((member) => member.userId) },
-        OR: [{ spaceId }, { allSpaces: true }, { availableIn: { some: { spaceId } } }],
-      },
-      ...(organizationId ? [{ organizationId }] : []),
-    ],
+    installs: { OR: [own, ...(organizationId ? [{ organizationId }] : [])] },
+    // Admins can keep a shared server to some Spaces, so the others never see its name.
+    servers: {
+      OR: [
+        own,
+        ...(organizationId
+          ? [
+              {
+                organizationId,
+                OR: [{ organizationWide: true }, { organizationSpaces: { some: { spaceId } } }],
+              },
+            ]
+          : []),
+      ],
+    },
   };
 }
 
@@ -100,14 +112,14 @@ export async function spacePolicyOwnTools(
   if (!ids("mcp").length && !ids("capability").length) return policy;
   const organizationId = await sharingOrganizationId(prisma, actor);
   const usable = await runAsSystem("check the tools a Space policy allows", async () => {
-    const inSpace = await availableInSpaceWhere(prisma, actor.spaceId, organizationId);
+    const inSpace = await toolsInSpaceWhere(prisma, actor.spaceId, organizationId);
     const [servers, installs] = await Promise.all([
       prisma.mcpServer.findMany({
-        where: { ...inSpace, id: { in: ids("mcp") } },
+        where: { ...inSpace.servers, id: { in: ids("mcp") } },
         select: { id: true },
       }),
       prisma.capabilityInstall.findMany({
-        where: { ...inSpace, id: { in: ids("capability") } },
+        where: { ...inSpace.installs, id: { in: ids("capability") } },
         select: { id: true },
       }),
     ]);
@@ -133,7 +145,7 @@ async function spaceTools(prisma: PrismaClient, actor: Scope, allowed: string[] 
   const [connections, servers, installs] = await runAsSystem(
     "list the tools in use in a Space for its owner's policy",
     async () => {
-      const inSpace = await availableInSpaceWhere(prisma, spaceId, organizationId);
+      const inSpace = await toolsInSpaceWhere(prisma, spaceId, organizationId);
       return Promise.all([
         prisma.connection.findMany({
           where: {
@@ -146,13 +158,13 @@ async function spaceTools(prisma: PrismaClient, actor: Scope, allowed: string[] 
         }),
         // A capability's servers are allowed with it.
         prisma.mcpServer.findMany({
-          where: { ...inSpace, installId: null },
+          where: { ...inSpace.servers, installId: null },
           select: { id: true, name: true },
           orderBy: { name: "asc" },
         }),
         prisma.capabilityInstall.findMany({
           // A bot's official package adds no tools of its own.
-          where: { ...inSpace, kind: { not: "skill" }, botId: null },
+          where: { ...inSpace.installs, kind: { not: "skill" }, botId: null },
           select: { id: true, name: true, kind: true, config: true },
           orderBy: { name: "asc" },
         }),

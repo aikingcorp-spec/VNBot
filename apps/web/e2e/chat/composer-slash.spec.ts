@@ -87,3 +87,31 @@ test("every slash pick adds another skill to the message", async ({ page }, test
   await expect(page.getByRole("button", { name: "Remove skill release-notes" })).toBeVisible();
   await captureScreenshot(page, testInfo, "composer-slash-several");
 });
+
+test("a saved side chat reopens from the original message", async ({ page }, testInfo) => {
+  await signup(page, `side-question-${Date.now()}@example.test`, "password12", "Side Chat User");
+  await completeOnboarding(page);
+  const composer = page.getByRole("combobox", { name: /^Message/ });
+  const transcript = page.getByTestId("transcript").first();
+  const anchor = "Plan the upcoming launch";
+  await composer.fill(anchor);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(transcript.getByText(anchor, { exact: true })).toBeVisible();
+
+  const question = "What should happen before launch?";
+  await composer.fill(`/btw ${question}`);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Close side chat" })).toBeVisible();
+  await expect(
+    page.getByTestId("transcript").last().getByText(question, { exact: true }),
+  ).toBeVisible();
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const saved = transcript.getByRole("button", { name: `Side chat ${question}` });
+  await expect(saved).toBeVisible();
+  await saved.click();
+  await expect(
+    page.getByTestId("transcript").last().getByText(question, { exact: true }),
+  ).toBeVisible();
+  await captureScreenshot(page, testInfo, "saved-side-chat");
+});

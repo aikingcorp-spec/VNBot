@@ -227,6 +227,36 @@ describe("markdownLinkNeedsPrompt", () => {
     expect(markdownLinkNeedsPrompt("https://bob.github.io/a", origin, trusted)).toBe(true);
   });
 
+  it("opens ordinary web links directly and still rejects unsafe schemes", () => {
+    expect(markdownLinkNeedsPrompt("https://example.org/a", origin, "all")).toBe(false);
+    // Turning the prompt off never lets an unsafe scheme through.
+    expect(sanitizeMarkdownUrl("javascript:alert(1)")).toBeUndefined();
+  });
+
+  it("asks when credentials or a mismatched address hide the destination", () => {
+    expect(markdownLinkNeedsPrompt("https://example.com@evil.test/a", origin, "all")).toBe(true);
+    expect(markdownLinkNeedsPrompt("https://other.test/a", origin, "all", "example.com/a")).toBe(
+      true,
+    );
+    expect(
+      markdownLinkNeedsPrompt("https://other.test/a", origin, "all", "https://example.com/a"),
+    ).toBe(true);
+    expect(
+      markdownLinkNeedsPrompt("https://www.example.com/a", origin, "all", "example.com/a"),
+    ).toBe(false);
+  });
+
+  it.each([
+    ["Sign in at example.com", true],
+    ["example.com (verify)", true],
+    ["See https://example.com/login now", true],
+    ["Read the guide", false],
+    ["Report 1.2 for May", false],
+    ["Docs on other.org", false],
+  ])("checks an address named inside the words of %s", (label, asks) => {
+    expect(markdownLinkNeedsPrompt("https://docs.other.org/a", origin, "all", label)).toBe(asks);
+  });
+
   it("leaves links that never ask unchanged", () => {
     expect(markdownLinkNeedsPrompt("https://app.example.test/threads/1", origin, [])).toBe(false);
     expect(markdownLinkNeedsPrompt("mailto:hello@example.test", origin, [])).toBe(false);

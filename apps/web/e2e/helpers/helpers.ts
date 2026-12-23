@@ -193,6 +193,11 @@ export async function refocus(page: Page) {
 /** Opens Integrations' add menu and picks one of its custom sources. */
 export async function openIntegrationsAdd(page: Page, item: string) {
   const dialog = page.getByRole("dialog", { name: "Integrations", exact: true });
+  if (item === "Manage MCP servers") {
+    await dialog.getByRole("button", { name: /^\d+ connected$/ }).click();
+    await dialog.getByRole("button", { name: item, exact: true }).click();
+    return;
+  }
   await dialog.getByRole("button", { name: "Add custom", exact: true }).click();
   await page.getByRole("menuitem", { name: item, exact: true }).click();
 }
@@ -301,7 +306,12 @@ async function useAccountCapabilities(
   for (const path of ["me", "bootstrap"] as const) {
     await page.route(`**/rpc/${path}`, async (route) => {
       const response = await route.fetch();
-      const body = await response.json();
+      const body = await response.json().catch((error: unknown) => {
+        // A reload during the read drops the old page's request, so nothing waits for its answer.
+        if (String(error).includes("Response has been disposed")) return null;
+        throw error;
+      });
+      if (!body) return;
       const me = path === "me" ? body.json : body.json?.me;
       if (me) Object.assign(me, capabilities);
       await route.fulfill({ response, json: body });

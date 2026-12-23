@@ -95,7 +95,7 @@ export function usePointAsk({
   const active = bots.find((bot) => bot.id === activeBotId);
   const liveBlock = !me?.phoneCallsEnabled
     ? "disabled"
-    : active?.ownerId !== me.userId
+    : !state.startLive && active?.ownerId !== me.userId
       ? "owner"
       : live?.busy
         ? "busy"
@@ -106,7 +106,7 @@ export function usePointAsk({
     liveBlock,
     live: Boolean(canControl && live?.voiceStatus?.realtime && live.voiceStatus.ready),
     pointCredentialId:
-      canControl && live?.realtimeVoice?.enabled
+      canControl && !state.startLive && live?.realtimeVoice?.enabled
         ? (live.realtimeVoice.credentialId ?? undefined)
         : undefined,
     bridge,

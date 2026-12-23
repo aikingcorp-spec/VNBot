@@ -43,6 +43,7 @@ export type SendPayload = {
   plan: ReturnType<typeof resolveComposerSendPlan>;
   attachments: PickedAttachment[];
   replyTargetId?: string;
+  helperReply?: true;
   /** Only in sends saved by an earlier release, which quoted one passage. */
   replyQuote?: string | null;
   replyQuotes?: ReplyQuoteInput[];
@@ -161,6 +162,7 @@ export async function deliverSend(
     text: plan.trimmed || undefined,
     mentions: plan.mentionPayload.length ? plan.mentionPayload : undefined,
     artifactIds: artifactIds.length ? artifactIds : undefined,
+    helperReply: reroutedToGroup ? undefined : payload.helperReply,
     replyToMessageId: reroutedToGroup ? undefined : payload.replyTargetId,
     replyQuote: reroutedToGroup ? undefined : (payload.replyQuote ?? undefined),
     replyQuotes: reroutedToGroup ? undefined : payload.replyQuotes,
@@ -173,7 +175,8 @@ export async function deliverSend(
     : undefined;
   // Runs already saved for this nonce return no message; the plain send saves or replays it.
   const accepted = sent ?? (await request("threads/send", message));
-  attempt.acceptedRun = { runId: accepted.runId, taskId: accepted.taskId };
+  if (accepted.runId && accepted.taskId)
+    attempt.acceptedRun = { runId: accepted.runId, taskId: accepted.taskId };
   return accepted.seq;
 }
 

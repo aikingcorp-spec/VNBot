@@ -1,4 +1,8 @@
-export { useAppConnectAccount, useOAuthClientSignIn } from "./app-connect-account.js";
+export {
+  mcpApprovalSetup,
+  useAppConnectAccount,
+  useOAuthClientSignIn,
+} from "./app-connect-account.js";
 export { usePageRoutineConfirmation } from "./page-routine-action.js";
 
 import type { ListSearchOptions, VoiceChatGroup } from "@rakazo/core";

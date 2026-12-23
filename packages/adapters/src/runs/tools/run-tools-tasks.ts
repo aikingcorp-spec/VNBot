@@ -17,7 +17,6 @@ import { firstBotEarlyTurn } from "../../routines/first-routine-offer.js";
 import { findRoutinesTarget } from "../../routines/routine-target.js";
 import {
   addScratchpadItemFromTool,
-  completeScratchpadItemFromTool,
   listScratchpadItemsFromTool,
   removeScratchpadItemFromTool,
   updateScratchpadItemFromTool,
@@ -56,6 +55,7 @@ import { missingCatalogRequirements } from "../assembly/catalog-requirements.js"
 import type { RunContext } from "../assembly/run-context.js";
 import { publishMessage } from "../assembly/run-messages.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
+import { installSkillOnComputer } from "./skill-install.js";
 
 /** A command watch may not run what the desktop guard keeps the bot from running itself. */
 function commandWatchGuardError(ctx: RunContext, watch: unknown): string | undefined {
@@ -149,18 +149,6 @@ export const taskTools: ToolHandlers = {
       notes: args.notes !== undefined ? String(args.notes) : undefined,
     });
     return call.finish(updated);
-  },
-  async scratchpad_complete(ctx, call) {
-    const { deps, run, bot } = ctx;
-    const { args } = call;
-    const completed = await completeScratchpadItemFromTool(deps, {
-      spaceId: run.spaceId,
-      botId: bot.id,
-      memberUserId: ctx.privateMemberUserId,
-      userId: run.userId,
-      itemId: String(args.itemId ?? ""),
-    });
-    return call.finish(completed);
   },
   async scratchpad_remove(ctx, call) {
     const { deps, run, bot } = ctx;
@@ -356,6 +344,11 @@ export const taskTools: ToolHandlers = {
         await publishMessage(deps, run, "bot", blocks);
         return false;
       },
+      ctx.computer.available &&
+        !ctx.computer.heldForTakeover &&
+        ctx.tools.builtins.some(({ name }) => name === "shell")
+        ? (found) => installSkillOnComputer(ctx, call, found)
+        : undefined,
     );
     if (skill.source !== "builtin" || skill.name !== "VNBot") return skill;
     const kind = ctx.computer.kind;
@@ -456,6 +449,8 @@ function scheduleUpdateInput(args: Record<string, unknown>) {
     name: isScheduleValueProvided(args.name) ? String(args.name) : undefined,
     prompt: isScheduleValueProvided(args.prompt) ? String(args.prompt) : undefined,
     promptEdits: textEditsGiven(args.promptEdits) ? args.promptEdits : undefined,
+    sendToMessagingApp:
+      typeof args.sendToMessagingApp === "boolean" ? args.sendToMessagingApp : undefined,
     inChat: typeof args.inChat === "boolean" ? args.inChat : undefined,
     active: typeof args.active === "boolean" ? args.active : undefined,
     timezone: isScheduleValueProvided(args.timezone) ? String(args.timezone) : undefined,

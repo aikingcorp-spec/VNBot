@@ -16,12 +16,12 @@ import {
 import {
   attachmentComputerPath,
   BACKGROUND_HELPER_TRIGGER,
-  cloudAgentHttpsUrl,
   containsSecret,
   flatProductText,
   inferAttachmentMimeType,
   isBackgroundRunTrigger,
   messageBlockForArtifact,
+  productLinkHref,
   productTextLines,
   redactSecrets,
   selectableMessageText,
@@ -507,7 +507,7 @@ export const fileTools: ToolHandlers = {
     const workspace = runWorkspace(ctx, call);
     return renderPlotFromTool(deps, run, args, executionId, workspace, call.finish);
   },
-  async show_products({ deps, run, secrets }, call) {
+  async show_products({ deps, run, secrets, trust }, call) {
     const parsed = ProductsInputSchema.safeParse(call.args);
     if (!parsed.success) return call.finish({ error: z.prettifyError(parsed.error) });
     // Readers drop directional controls and collapse whitespace, which can rejoin a secret the
@@ -519,7 +519,7 @@ export const fileTools: ToolHandlers = {
     };
     const redact = (value: string) => redactSecrets(stripDirectionalControls(value), secrets);
     const safeUrl = (raw: string | undefined) => {
-      if (!raw || redact(raw) !== raw || !cloudAgentHttpsUrl(raw)) return undefined;
+      if (!raw || redact(raw) !== raw || !productLinkHref(raw)) return undefined;
       const url = new URL(raw);
       // Normalization and percent-decoding can expose a secret that wasn't present verbatim in the
       // supplied URL.
@@ -528,6 +528,10 @@ export const fileTools: ToolHandlers = {
         url.href.length <= MAX_PRODUCT_URL_LENGTH
         ? url.href
         : undefined;
+    };
+    const listingUrl = (raw: string | undefined) => {
+      const url = safeUrl(raw);
+      return url && trust.productListingUrls.has(url) ? url : undefined;
     };
     const safeNumber = (value: number | undefined) =>
       value === undefined || containsSecret(value, secrets) ? undefined : value;
@@ -540,12 +544,13 @@ export const fileTools: ToolHandlers = {
         href,
         orderHref,
         images,
+        isHotel,
         rating,
         reviews,
         inStock,
         variant,
       }) => {
-        const order = safeUrl(orderHref);
+        const order = listingUrl(orderHref);
         return {
           title: clean(title),
           price: clean(price),
@@ -553,8 +558,9 @@ export const fileTools: ToolHandlers = {
           store: clean(store),
           // Cards offer to buy a linked item with no order page, so an item already ordered whose
           // order page is dropped loses its link too rather than offer a second purchase.
-          href: orderHref?.trim() && !order ? undefined : safeUrl(href),
+          href: orderHref?.trim() && !order ? undefined : listingUrl(href),
           orderHref: order,
+          isHotel,
           images: [...new Set(images.flatMap((image) => safeUrl(image) ?? []))],
           rating: safeNumber(rating),
           reviews: safeNumber(reviews),
@@ -563,9 +569,10 @@ export const fileTools: ToolHandlers = {
         };
       },
     );
-    // Drop any item cleaning left unusable (no photo, or a field the item schema no longer accepts),
+    // Drop items left without a safe listing or photo,
     // and any whose clean fields still join into a secret in the line text readers show.
     const usable = items.flatMap((item) => {
+      if (!item.href && !item.orderHref && !item.images.length) return [];
       const checked = ProductItemSchema.safeParse(item);
       return checked.success &&
         !containsSecret(productTextLines({ kind: "products", items: [checked.data] }), secrets)
@@ -577,7 +584,7 @@ export const fileTools: ToolHandlers = {
       return call.finish({
         error: usable.length
           ? z.prettifyError(checked.error)
-          : "No product can be shown: each needs a title and a photo at an https address.",
+          : "No product can be shown: each needs a title and an HTTPS link or photo.",
       });
     // Readers also join the items (one line each, or titles in a reply preview), which can form
     // a secret no single item holds.

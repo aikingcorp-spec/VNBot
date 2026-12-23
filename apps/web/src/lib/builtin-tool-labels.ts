@@ -73,7 +73,6 @@ const LABELS: Record<BuiltinToolName, () => string> = {
   scratchpad_list: () => t`List scratchpad`,
   scratchpad_add: () => t`Add to scratchpad`,
   scratchpad_update: () => t`Update scratchpad`,
-  scratchpad_complete: () => t`Complete scratchpad item`,
   scratchpad_remove: () => t`Remove from scratchpad`,
   board_tickets: () => t`Board tickets`,
   ticket_get: () => t`Get ticket`,

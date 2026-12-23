@@ -433,7 +433,7 @@ test("an import and its MCP server stay in their tab's Space when another tab sw
 
   // The imported server's approval card and the MCP overlay act in this tab's Space too.
   const card = page.getByTestId("mcp-approval-card");
-  await card.getByRole("button", { name: "Approve", exact: true }).click();
+  await card.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(card.getByText("Connected")).toBeVisible();
   await page.getByRole("button", { name: "Connect apps", exact: true }).click();
   await openIntegrationsAdd(page, "Manage MCP servers");
@@ -533,6 +533,15 @@ test("imports a Grok Bot export as a new bot", async ({ page }, testInfo) => {
     panel.getByRole("button", { name: "Create", exact: true }),
     "bots/importCreate",
   );
+  // The other bot in the export is still waiting, so its list stays open.
+  await expect(grok.getByRole("checkbox", { name: "Wren" })).toBeVisible();
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(panel).toHaveCount(0);
+  await page.goto("/app");
+  await page
+    .getByRole("complementary")
+    .getByRole("button", { name: /^Bramble/ })
+    .click();
   await expect(page.getByPlaceholder("Message Bramble")).toBeVisible();
   const botId = activeBotId(page);
   expect((await rpc<Bot>(page, "bots/get", { botId })).instructions).toBe("Keep replies short.");
