@@ -108,6 +108,36 @@ describe("instabox computer backend", () => {
     ]);
   });
 
+  it("lists and inspects files with one request per command", async () => {
+    const { emulator, provider, computer } = await started();
+    const content = new TextEncoder().encode("hi");
+    await provider.writeFile(computer, { path: "a.txt", content }, ctx);
+    emulator.requests.length = 0;
+    await provider.listFiles(computer, "", ctx);
+    expect(await provider.readFile(computer, "a.txt", ctx, { maxBytes: 10 })).toEqual(content);
+    expect(emulator.requests.filter((request) => request.startsWith("run "))).toEqual([
+      `run ${computer.id}`,
+      `run ${computer.id}`,
+    ]);
+  });
+
+  it("stops waiting for a cancelled listing and keeps the computer running", async () => {
+    const { emulator, provider, computer } = await started();
+    emulator.hangs = (command) => command.startsWith("find ");
+    const controller = new AbortController();
+    const listing = provider.listFiles(computer, "", { ...ctx, signal: controller.signal });
+    controller.abort(new Error("closed"));
+    await expect(listing).rejects.toThrow("closed");
+    expect(emulator.computers.get(computer.id)!.state).toBe("running");
+  });
+
+  it("says when a file to preview does not exist", async () => {
+    const { provider, computer } = await started();
+    await expect(
+      provider.readFile(computer, "missing.txt", ctx, { maxBytes: 10 }),
+    ).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
   it("pauses on stop, resumes on the next start, and deletes on destroy", async () => {
     const { emulator, provider, computer } = await started();
     await provider.stop(computer, ctx);
