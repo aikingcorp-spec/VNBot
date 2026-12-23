@@ -23,15 +23,15 @@ Mã nguồn mở theo giấy phép GNU AGPL-3.0. Bạn có thể dùng bản cà
 
 ## Tính năng
 
-|                              |                                                                                                                                                |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🖥️ **Bot có máy tính riêng** | Tìm web, đọc và ghi tệp, mở trình duyệt, chạy lệnh trong máy của bot. Bạn xem màn hình và giành quyền điều khiển bất cứ lúc nào.               |
+|                              |                                                                                                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🖥️ **Bot có máy tính riêng** | Tìm web, đọc và ghi tệp, mở trình duyệt, chạy lệnh trong máy của bot. Bạn xem màn hình và giành quyền điều khiển bất cứ lúc nào.                                        |
 | 🔌 **Kết nối ứng dụng**      | Gmail, Google Sheets, Notion, Slack… trong mục Tích hợp, hoặc cài thêm plugin. Chủ máy dán key một lần, mọi người trên máy dùng chung và tự kết nối tài khoản của mình. |
-| 🗣️ **Giọng nói**             | Nghe, chép chữ, đọc lại câu trả lời. Gọi thoại với bot và giao việc ngay trong cuộc gọi.                                                       |
-| ⏰ **Việc tự động**          | Chạy theo lịch hoặc khi có thay đổi.                                                                                                           |
-| 👥 **Space và mời người**    | Mời nhân viên vào đúng Space, mỗi người dùng tài khoản của chính mình.                                                                         |
-| 🌐 **Kết nối từ xa**         | Mở app trên máy tính từ điện thoại hoặc máy khác. Một công tắc trong Cài đặt, mặc định tắt.                                                    |
-| 🔐 **Dữ liệu của bạn**       | Chạy trên máy bạn hoặc máy chủ của bạn. Bạn tự chọn model AI (ChatGPT, Claude, Gemini, model chạy local…).                                     |
+| 🗣️ **Giọng nói**             | Nghe, chép chữ, đọc lại câu trả lời. Gọi thoại với bot và giao việc ngay trong cuộc gọi.                                                                                |
+| ⏰ **Việc tự động**          | Chạy theo lịch hoặc khi có thay đổi.                                                                                                                                    |
+| 👥 **Space và mời người**    | Mời nhân viên vào đúng Space, mỗi người dùng tài khoản của chính mình.                                                                                                  |
+| 🌐 **Kết nối từ xa**         | Mở app trên máy tính từ điện thoại hoặc máy khác. Một công tắc trong Cài đặt, mặc định tắt.                                                                             |
+| 🔐 **Dữ liệu của bạn**       | Chạy trên máy bạn hoặc máy chủ của bạn. Bạn tự chọn model AI (ChatGPT, Claude, Gemini, model chạy local…).                                                              |
 
 ## Bắt đầu
 
