@@ -21,9 +21,12 @@ CREATE TABLE cloud_operations_events (
   "createdAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 ALTER TABLE cloud_operations_events ENABLE ROW LEVEL SECURITY;
-CREATE POLICY cloud_operations_events_read ON cloud_operations_events FOR SELECT
+CREATE POLICY cloud_operations_events_system ON cloud_operations_events
   USING ((SELECT app_rls_bypass()));
-CREATE POLICY cloud_operations_events_append ON cloud_operations_events FOR INSERT
-  WITH CHECK ((SELECT app_rls_bypass()));
+-- The record only grows, for system access too.
+CREATE POLICY cloud_operations_events_no_change ON cloud_operations_events
+  AS RESTRICTIVE FOR UPDATE USING (false);
+CREATE POLICY cloud_operations_events_no_removal ON cloud_operations_events
+  AS RESTRICTIVE FOR DELETE USING (false);
 
 COMMIT;

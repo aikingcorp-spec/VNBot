@@ -32,20 +32,31 @@ export function useKeepOpen(confirmed: boolean) {
   const operations = useSpaceQueries().cloudOperations;
   const client = useQueryClient();
   const last = useRef(0);
-  const used = () => {
-    const now = Date.now();
-    if (now - last.current < KEEP_OPEN_EVERY_MS) return;
-    last.current = now;
+  const [due, setDue] = useState<number | null>(null);
+  const keepOpen = () => {
+    setDue(null);
+    last.current = Date.now();
     void operations.keepOpen
       .call()
       .then(({ expiresAt }) =>
         client.setQueryData(operations.passkeyStatus.queryKey(), { hasDevice: true, expiresAt }),
       )
-      .catch(() => client.invalidateQueries({ queryKey: operations.passkeyStatus.key() }));
+      .catch(() => {
+        last.current = 0;
+        return client.invalidateQueries({ queryKey: operations.passkeyStatus.key() });
+      });
+  };
+  useTimeout(keepOpen, confirmed && due !== null ? Math.max(0, due - Date.now()) : null, due);
+  const used = () => {
+    const next = last.current + KEEP_OPEN_EVERY_MS;
+    if (Date.now() >= next) keepOpen();
+    // The last input of a busy minute counts too.
+    else setDue(next);
   };
   const target = confirmed ? document : null;
   useEventListener(target, "pointerdown", used);
   useEventListener(target, "keydown", used);
+  useEventListener(target, "wheel", used, { passive: true });
 }
 
 export function CloudOperationsUnlock({

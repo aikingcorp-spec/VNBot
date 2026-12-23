@@ -28,8 +28,12 @@ const iso = (date: Date | null) => date?.toISOString() ?? null;
 const maskPhone = (phone: string | null) =>
   phone ? `•••${phone.replace(/\D/g, "").slice(-3)}` : null;
 
-/** People write numbers into names and addresses too. */
-const PHONE_IN_TEXT = /\+?\d(?:[\s().\-–]*\d){8,}/g;
+/**
+ * People write their number into names and addresses too: `0` or a country code and nine digits,
+ * however they are spaced. House numbers do not start that way, and a labelled tax ID stays.
+ */
+const PHONE_IN_TEXT =
+  /(?<!\d|(?:mst|mã số thuế)[\s:.]{0,3})(?:\+[1-9]\d?|84|0)(?:[\s().\p{Pd}·]{0,3}\d){9}(?!\d)/giu;
 const hidePhones = <Text extends string | null>(text: Text) =>
   (text === null ? null : text.replace(PHONE_IN_TEXT, (found) => maskPhone(found)!)) as Text;
 

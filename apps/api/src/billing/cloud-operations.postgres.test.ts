@@ -30,7 +30,9 @@ type Browser = { actor: Actor; sessionId: string; token: string; confirmation?: 
 type Operation = keyof typeof appContract.cloudOperations;
 const fixtureOrderCode = "VNBTESTCLOUD";
 const invoicePhone = "+84900000047";
-const spokenPhone = "0900 000.047";
+// Word processors turn a hyphen into one that does not break.
+const spokenPhone = "0900\u2011000.047";
+const keptAddress = "123-125-127 Fixture street, MST 0312345678";
 const privateText = "fixture chat text";
 const privateKey = "fixture-account-reference";
 
@@ -118,6 +120,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       const router = createRouter(deps);
       const app = new Hono();
       const env = {
+        apiUrl: origin,
         webOrigin: origin,
         authUrl: origin,
         extraAuthOrigins: [],
@@ -302,7 +305,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           orderId: order.id,
           companyName: "Fixture buyer",
           taxId: "fixture-tax-id",
-          address: `Fixture address, ${spokenPhone}`,
+          address: `${keptAddress}, ${spokenPhone}`,
           phone: invoicePhone,
           email: "buyer@example.test",
         },
@@ -446,7 +449,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
         (await call("customers", account.viewer, { search: "cloud fixture own" })).json,
       ).toMatchObject({ rows: [{ phone: "•••047" }] });
       expect((await call("buyer", account.accounting)).json).toMatchObject({
-        buyer: { phone: "•••047" },
+        buyer: { phone: "•••047", address: `${keptAddress}, •••047` },
       });
       expect((await call("summary", account.admin)).json).toMatchObject({
         waitingInvoices: 1,
