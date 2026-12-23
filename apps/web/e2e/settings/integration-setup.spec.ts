@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { McpServer } from "@rakazo/contracts";
 import { VNBOT_HELP } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import {
@@ -45,7 +46,10 @@ test("ordinary accounts can add personal MCP connections without server setup", 
   for (const name of ["Composio", "Pipedream", "Executor"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeHidden();
   }
-  await page.route("**/rpc/capabilities/catalogSearch", (route) =>
+  const browserOrigin = new URL(page.url()).origin;
+  const servers: McpServer[] = [];
+  let mismatch = true;
+  await page.context().route("**/rpc/capabilities/catalogSearch", (route) =>
     route.fulfill({
       json: {
         json: {
@@ -84,32 +88,92 @@ test("ordinary accounts can add personal MCP connections without server setup", 
       },
     }),
   );
+  await page
+    .context()
+    .route("**/rpc/mcp/servers/list", (route) => route.fulfill({ json: { json: servers } }));
+  await page
+    .context()
+    .route("**/rpc/mcp/assignments/all", (route) => route.fulfill({ json: { json: [] } }));
+  await page.context().route("**/rpc/mcp/servers/create*", async (route) => {
+    const body = route.request().postDataJSON().json;
+    const config = body.config ?? body;
+    const created: McpServer = {
+      id: "mcp-notion-personal",
+      spaceId: "personal-space",
+      slug: "notion",
+      name: config.name,
+      description: "",
+      transport: "streamable_http",
+      endpoint: config.endpoint,
+      command: null,
+      hasArgs: false,
+      envKeys: [],
+      fileKeys: [],
+      headerKeys: [],
+      hasSecret: false,
+      oauthStatus: "none",
+      oauthClientId: null,
+      enabled: true,
+      verbatimResults: false,
+      revision: 1,
+      health: { status: "unknown", message: null, toolCount: null, checkedAt: null },
+      createdAt: "2026-08-24T00:00:00.000Z",
+      updatedAt: "2026-08-24T00:00:00.000Z",
+    };
+    servers.push(created);
+    await route.fulfill({ json: { json: created } });
+  });
   const message = "The sign-in address does not match this server's configuration.";
-  await page.route("**/rpc/mcp/servers/connect", (route) =>
-    route.fulfill({
-      status: 400,
-      json: { json: { defined: false, code: "MCP_OAUTH_REDIRECT_MISMATCH", status: 400, message } },
-    }),
-  );
+  await page.context().route("**/rpc/mcp/oauth/begin", async (route) => {
+    if (mismatch) {
+      await route.fulfill({
+        status: 400,
+        json: {
+          json: { defined: false, code: "MCP_OAUTH_REDIRECT_MISMATCH", status: 400, message },
+        },
+      });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        json: {
+          status: "authorization_required",
+          sessionId: "mcp-oauth-session",
+          authorizationUrl: `${browserOrigin}/mcp/oauth/callback?code=fake-code&state=mcp-oauth-session`,
+        },
+      },
+    });
+  });
+  await page.context().route("**/rpc/mcp/oauth/complete", async (route) => {
+    const created = servers[0];
+    if (created) servers[0] = { ...created, oauthStatus: "connected" };
+    await route.fulfill({ json: { json: { ok: true } } });
+  });
   await page.getByRole("textbox", { name: "Search apps", exact: true }).fill("Notion");
   await page.getByRole("button", { name: "Search integrations.sh", exact: true }).click();
   await expect(page.getByText("Notion", { exact: true })).toBeVisible();
-  await expect(page.getByText("Keyed tool", { exact: true })).toBeHidden();
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText(message);
-  await expect(page.getByRole("link", { name: "Troubleshoot", exact: true })).toHaveAttribute(
+  await expect(page.getByText("Keyed tool", { exact: true })).toBeVisible();
+  const catalogRow = page.getByText("Notion", { exact: true }).locator("..");
+  await catalogRow.getByRole("button", { name: "Connect", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "MCP servers", exact: true });
+  await expect(dialog.getByLabel("Server name", { exact: true })).toHaveValue("Notion");
+  await expect(dialog.getByLabel("Server URL", { exact: true })).toHaveValue(
+    "https://mcp.notion.example.test/mcp",
+  );
+  await dialog.getByRole("button", { name: "Save and sign in", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText(message);
+  await expect(dialog.getByRole("link", { name: "Troubleshoot", exact: true })).toHaveAttribute(
     "href",
     VNBOT_HELP.mcpRedirect,
   );
   await captureScreenshot(page, testInfo, "personal-mcp-callback-mismatch");
-  await page.unroute("**/rpc/mcp/servers/connect");
-  await page.route("**/rpc/mcp/servers/connect", (route) =>
-    route.fulfill({
-      json: { json: { server: { id: "notion" }, signIn: { status: "already_connected" } } },
-    }),
-  );
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Connected", exact: true })).toBeVisible();
+  mismatch = false;
+  const popupPromise = page.waitForEvent("popup");
+  await dialog.getByRole("button", { name: "Connect OAuth", exact: true }).click();
+  const popup = await popupPromise;
+  await expect.poll(() => popup.isClosed()).toBe(true);
+  await expect(dialog.getByRole("button", { name: "Connect OAuth", exact: true })).toBeHidden();
+  await expect(dialog.getByText("Notion", { exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "personal-mcp-without-server-admin");
 });
 

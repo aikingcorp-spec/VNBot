@@ -2,7 +2,9 @@ import type { CapabilityInstall, PluginMarketplaceEntry } from "@rakazo/contract
 import { describe, expect, it } from "vitest";
 import {
   browsablePlugins,
+  CURATED_SKILL_PACKS,
   comparePlugins,
+  curatedSkillDescription,
   filterPluginBrands,
   filterPlugins,
   installedPluginParts,
@@ -244,4 +246,13 @@ it("matches Vietnamese plugin words without accents, including crossed d", () =>
   expect(matchesPluginQuery(plugin, "tom tat bao cao", "", "vi")).toBe(true);
   expect(matchesPluginQuery(plugin, "dinh ky", "", "vi")).toBe(true);
   expect(matchesPluginQuery(plugin, "tom tat khach hang", "", "vi")).toBe(false);
+});
+
+describe("curatedSkillDescription", () => {
+  it("gives a curated pack's catalog description for its install source, in any case", () => {
+    const pack = CURATED_SKILL_PACKS.find((entry) => entry.name === "find-a-domain")!;
+    expect(curatedSkillDescription(pack.installedSource.toUpperCase())).toBe(pack.description);
+    expect(curatedSkillDescription("https://github.com/example/other-skill")).toBeUndefined();
+    expect(curatedSkillDescription(undefined)).toBeUndefined();
+  });
 });

@@ -1,0 +1,11 @@
+diff --git a/dist/esm/util-provisioning-profiles.js b/dist/esm/util-provisioning-profiles.js
+--- a/dist/esm/util-provisioning-profiles.js
++++ b/dist/esm/util-provisioning-profiles.js
+@@ -1,6 +1,6 @@
+ import * as fs from 'fs-extra';
+ import * as path from 'path';
+-import plist from 'plist';
++import * as plist from 'plist';
+ import { debugLog, debugWarn, getAppContentsPath, compactFlattenedList, execFileAsync } from './util';
+ export class ProvisioningProfile {
+     constructor(filePath, message) {

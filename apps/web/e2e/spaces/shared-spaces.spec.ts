@@ -487,6 +487,20 @@ test("an invite stays with its own account through sign-in, then opens that spac
   });
   await inviteePage.evaluate((id) => localStorage.setItem("rakazo:space-id", id), home.id);
   await inviteePage.goto(`/app/g/${group.id}`);
+  const composer = inviteePage.getByRole("combobox", { name: "Message Household" });
+  await composer.fill("@");
+  const person = inviteePage.getByRole("option", { name: "@Ada Owner", exact: true });
+  await expect(person).toBeVisible();
+  await captureScreenshot(inviteePage, testInfo, "shared-group-person-picker");
+  await person.click();
+  await composer.pressSequentially("can you bring bread?");
+  const sent = inviteePage.waitForResponse("**/rpc/threads/send");
+  await composer.press("Enter");
+  expect(await (await sent).json()).toMatchObject({ json: { runIds: [] } });
+  await ownerPage.goto(`/app/g/${group.id}`);
+  await expect(
+    ownerPage.getByTestId("message-user-bubble").filter({ hasText: "can you bring bread?" }),
+  ).toBeVisible();
   await send(inviteePage, "@everyone what should we cook tonight?");
   await expect(inviteePage.getByTestId("message-bot-bubble")).toHaveCount(2, { timeout: 30_000 });
   await expect(inviteePage.getByText("Planner", { exact: true }).last()).toBeVisible();

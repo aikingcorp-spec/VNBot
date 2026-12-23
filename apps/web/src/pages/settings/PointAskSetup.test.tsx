@@ -67,7 +67,7 @@ it.each(["win32", "darwin"])(
         voices: ["cove"],
       });
       expect(await show(true, false)).toHaveLength(0);
-      expect(host.textContent).toContain("First ask your bot");
+      expect(host.textContent).toContain("Start Live");
       expect(await show(false, false)).toHaveLength(1);
     } finally {
       await act(async () => root.unmount());

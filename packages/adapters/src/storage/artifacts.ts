@@ -26,20 +26,44 @@ const HEAD_BYTES = 512;
 const BOUNDED_READ_CHUNK = 64 * 1024;
 const LOCAL_ARTIFACT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+function isLocalArtifactSpace(spaceId: string): boolean {
+  return (
+    Boolean(spaceId) &&
+    spaceId !== "." &&
+    spaceId !== ".." &&
+    !/[/\\:]/.test(spaceId) &&
+    !spaceId.includes("\0") &&
+    !(process.platform === "win32" && /[. ]$/.test(spaceId))
+  );
+}
+
 export function assertLocalArtifactLocation(spaceId: string, id: string) {
-  if (
-    !LOCAL_ARTIFACT_ID.test(id) ||
-    !spaceId ||
-    spaceId === "." ||
-    spaceId === ".." ||
-    /[/\\:]/.test(spaceId) ||
-    spaceId.includes("\0") ||
-    (process.platform === "win32" && /[. ]$/.test(spaceId))
-  )
+  if (!isLocalArtifactSpace(spaceId) || !LOCAL_ARTIFACT_ID.test(id))
     throw new Error("Invalid local artifact location");
 }
 
 export type ArtifactKeys = Pick<ContentKeyRing, "current" | "byId" | "encryptWrites">;
+
+export async function readBoundedArtifact(
+  source: AsyncIterable<Uint8Array>,
+  maxBytes: number,
+  signal: AbortSignal,
+) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0)
+    throw new RangeError("Invalid artifact read limit");
+  const parts: Uint8Array[] = [];
+  let length = 0;
+  for await (const part of source) {
+    signal.throwIfAborted();
+    if (part.length > maxBytes - length) throw new Error("Artifact exceeds bounded read limit");
+    parts.push(part);
+    length += part.length;
+  }
+  // A sealed read only succeeds after the final authentication tag.
+  signal.throwIfAborted();
+  const bytes = Buffer.concat(parts, length);
+  return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
 
 async function* once(bytes: Uint8Array) {
   yield bytes;
@@ -119,6 +143,7 @@ export class LocalArtifactStore implements ArtifactStore {
   }
 
   private file(spaceId: string, id: string) {
+    assertLocalArtifactLocation(spaceId, id);
     return path.join(this.root, "artifacts", spaceId, id);
   }
 
@@ -129,10 +154,9 @@ export class LocalArtifactStore implements ArtifactStore {
   async putStream(artifact: ArtifactStreamPut, context: AdapterContext) {
     context.signal.throwIfAborted();
     const id = randomUUID();
-    const dir = path.join(this.root, "artifacts", context.spaceId);
-    await mkdir(dir, { recursive: true });
+    const target = this.file(context.spaceId, id);
+    await mkdir(path.dirname(target), { recursive: true });
     const key = this.keys?.encryptWrites ? await this.keys.current(context.spaceId) : undefined;
-    const target = path.join(dir, id);
     const handle = await open(target, CREATE_FLAGS, 0o600);
     let size = 0;
     const counted = async function* () {
@@ -201,7 +225,6 @@ export class LocalArtifactStore implements ArtifactStore {
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 0)
       throw new RangeError("Invalid artifact read limit");
     const { spaceId, signal } = context;
-    assertLocalArtifactLocation(spaceId, id);
     signal.throwIfAborted();
     const handle = await open(
       this.file(spaceId, id),
@@ -224,18 +247,11 @@ export class LocalArtifactStore implements ArtifactStore {
         highWaterMark: BOUNDED_READ_CHUNK,
         signal,
       });
-      const parts: Buffer[] = [];
-      let length = 0;
-      for await (const part of openArtifact(this.keyIn(spaceId), id, stream)) {
-        signal.throwIfAborted();
-        if (part.length > maxBytes - length) throw new Error("Artifact exceeds bounded read limit");
-        parts.push(part);
-        length += part.length;
-      }
-      // A sealed read only succeeds after the final authentication tag.
-      signal.throwIfAborted();
-      const bytes = Buffer.concat(parts, length);
-      return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      return await readBoundedArtifact(
+        openArtifact(this.keyIn(spaceId), id, stream),
+        maxBytes,
+        signal,
+      );
     } finally {
       await handle.close();
     }
@@ -290,7 +306,7 @@ export class LocalArtifactStore implements ArtifactStore {
     let removed = 0;
     for await (const file of this.entries()) {
       if (!file.temporary) continue;
-      const target = this.file(file.spaceId, file.id);
+      const target = path.join(this.root, "artifacts", file.spaceId, file.id);
       const info = await stat(target).catch(() => undefined);
       if (!info || (olderThanMs > 0 && Date.now() - info.mtimeMs < olderThanMs)) continue;
       await rm(target, { force: true });
@@ -310,16 +326,20 @@ export class LocalArtifactStore implements ArtifactStore {
     const base = path.join(this.root, "artifacts");
     const spaces = await readdir(base, { withFileTypes: true }).catch(() => []);
     for (const space of spaces) {
-      if (!space.isDirectory()) continue;
+      if (!space.isDirectory() || !isLocalArtifactSpace(space.name)) continue;
       const files = await readdir(path.join(base, space.name), { withFileTypes: true }).catch(
         (error: NodeJS.ErrnoException) => {
           if (error.code === "ENOENT") return [];
           throw error;
         },
       );
-      for (const file of files)
-        if (file.isFile())
-          yield { spaceId: space.name, id: file.name, temporary: file.name.includes(".sealing-") };
+      for (const file of files) {
+        if (!file.isFile()) continue;
+        const [id = "", sealingId, ...extra] = file.name.split(".sealing-");
+        if (!LOCAL_ARTIFACT_ID.test(id) || extra.length) continue;
+        if (sealingId !== undefined && !LOCAL_ARTIFACT_ID.test(sealingId)) continue;
+        yield { spaceId: space.name, id: file.name, temporary: sealingId !== undefined };
+      }
     }
   }
 

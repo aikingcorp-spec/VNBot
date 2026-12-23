@@ -13,7 +13,6 @@ import {
   attachmentMaxCount,
   attachmentSizeLabel,
   isAttachmentImageMimeType,
-  MAX_REPLY_QUOTES,
   messageTextFits,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
 } from "@rakazo/contracts";
@@ -26,6 +25,7 @@ import {
   foldPeerReplies,
   inferAttachmentMimeType,
   isImageInputConfirmation,
+  isRunningHelperCard,
   isTimeoutError,
   newClientId,
   replyTextWithComments,
@@ -67,11 +67,11 @@ import type { PendingAttachment } from "../chat/chat-shared";
 import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
 
+import type { ComposerActions } from "./composer-actions-types";
+import { NO_QUOTES, useComposerReply } from "./use-composer-reply";
+
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
-/** A passage picked to quote in the next reply, with the comment written on it. */
-export type ArmedQuote = { message: ThreadMessage; text: string; comment?: string };
-const NO_QUOTES: readonly ArmedQuote[] = [];
 const NO_SENDS: ReadonlyMap<string, readonly string[]> = new Map();
 const NO_IDS: ReadonlySet<string> = new Set();
 
@@ -84,6 +84,7 @@ type RetryTarget = ({ botId: string; groupId?: never } | { groupId: string; botI
  * answers, reactions, and the errors they leave.
  */
 export function useComposerActions({
+  sideThreadId,
   rpc,
   queries,
   spaceId,
@@ -108,6 +109,7 @@ export function useComposerActions({
   clearReadBoundary,
   flushPendingBrowserNotifications,
 }: {
+  sideThreadId?: string;
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
   spaceId: string | null;
@@ -132,12 +134,10 @@ export function useComposerActions({
   commitComputer: (next: ComputerStatus | null) => void;
   clearReadBoundary: () => void;
   flushPendingBrowserNotifications: () => void;
-}) {
+}): ComposerActions {
   const { t, i18n } = useLingui();
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   usePendingAttachmentPreviewCleanup(pendingAttachments);
-  const [replyTarget, setReplyTarget] = useState<ThreadMessage | null>(null);
-  const [replyQuotes, setReplyQuotes] = useState<readonly ArmedQuote[]>(NO_QUOTES);
   // Each chat with a send under way, and the ids of the files that send carries.
   const [sendingThreads, setSendingThreads] =
     useState<ReadonlyMap<string, readonly string[]>>(NO_SENDS);
@@ -244,68 +244,17 @@ export function useComposerActions({
     activePendingAttachments.some(({ file }) => file.size > fileLimit && !canPrepareImage(file))
       ? t`Chat accepts this file, but the bot’s computer can only read files up to ${attachmentSizeLabel(fileLimit)}. It stays in the chat; send a smaller copy if a tool needs it.`
       : null;
-  // Keep the armed reply even when its parent leaves the loaded page: the
-  // server resolves a paged-out target and degrades a deleted one to a plain
-  // reply instead of failing the send.
-  const activeReplyTarget = replyTarget;
-  const activeReplyQuotes = replyTarget ? replyQuotes : NO_QUOTES;
-  // The armed reply as one value: any pick or comment since is a newer reply.
-  const armedReply = useRef({ target: activeReplyTarget, quotes: activeReplyQuotes });
-  armedReply.current = { target: activeReplyTarget, quotes: activeReplyQuotes };
-  /** Arms these quotes; the first one's message is the reply target. */
-  const armQuotes = useCallback((quotes: readonly ArmedQuote[]) => {
-    setReplyTarget(quotes[0]?.message ?? null);
-    setReplyQuotes(quotes.length ? quotes : NO_QUOTES);
-  }, []);
-  const clearReply = useCallback(() => armQuotes(NO_QUOTES), [armQuotes]);
-  /** A reply to a whole message quotes nothing, so it takes the place of any quotes. */
-  const replyToMessage = useCallback((message: ThreadMessage) => {
-    setReplyTarget(message);
-    setReplyQuotes(NO_QUOTES);
-  }, []);
-  const addQuote = useCallback(
-    (message: ThreadMessage, text: string) => {
-      // Quotes armed in another chat cannot travel with this one.
-      const quotes = armedReply.current.quotes.filter(
-        (quote) => quote.message.threadId === message.threadId,
-      );
-      if (quotes.some((quote) => quote.message.id === message.id && quote.text === text)) return;
-      if (quotes.length >= MAX_REPLY_QUOTES) {
-        setSendError(t`A reply can quote up to ${MAX_REPLY_QUOTES} passages.`);
-        return;
-      }
-      armQuotes([...quotes, { message, text }]);
-    },
-    [armQuotes, setSendError, t],
-  );
-  const removeQuote = useCallback(
-    (index: number) => armQuotes(armedReply.current.quotes.filter((_, place) => place !== index)),
-    [armQuotes],
-  );
-  const setQuoteComment = useCallback(
-    (index: number, comment: string) =>
-      armQuotes(
-        armedReply.current.quotes.map((quote, place) =>
-          place === index
-            ? { message: quote.message, text: quote.text, comment: comment || undefined }
-            : quote,
-        ),
-      ),
-    [armQuotes],
-  );
-  /** Clears the reply a send carried; quotes picked or edited while it was in flight stay armed. */
-  const clearSentReply = useCallback(
-    (sent: ThreadMessage | null, sentQuotes: readonly ArmedQuote[]) => {
-      const armed = armedReply.current;
-      if (!sentQuotes.length) {
-        if (armed.target === sent && !armed.quotes.length) clearReply();
-        return;
-      }
-      const kept = armed.quotes.filter((quote) => !sentQuotes.includes(quote));
-      if (kept.length !== armed.quotes.length) armQuotes(kept);
-    },
-    [armQuotes, clearReply],
-  );
+  const {
+    activeReplyTarget,
+    activeReplyQuotes,
+    armedReply,
+    replyToMessage,
+    addQuote,
+    removeQuote,
+    setQuoteComment,
+    clearReply,
+    clearSentReply,
+  } = useComposerReply(setSendError);
   const runError = threadRunError(activeSnapshot, dismissedRunErrorIds);
   const displayedRunError = !sendError ? runError : null;
   const displayedRunErrorId = displayedRunError ? (activeSnapshot?.run?.id ?? null) : null;
@@ -318,10 +267,10 @@ export function useComposerActions({
       ? activeGroupId.current === target.groupId
       : activeBotId.current === target.botId;
   const retrySave = useSave({
-    save: (target: RetryTarget) => rpc.threads.retry(target),
+    save: (target: RetryTarget, client) => client.threads.retry({ ...target, sideThreadId }),
     stale: (target) => [
       queries.threads.get.queryKey({
-        input: target.groupId !== undefined ? { groupId: target.groupId } : { botId: target.botId },
+        input: target.groupId ? { groupId: target.groupId } : { botId: target.botId, sideThreadId },
       }),
     ],
     onSaved: (_, target) => {
@@ -412,6 +361,7 @@ export function useComposerActions({
       if (!botId && !groupId) return;
       clearReadBoundary();
       await rpc.threads.answer({
+        sideThreadId,
         ...(groupId ? { groupId } : { botId: botId! }),
         runId: message.runId ?? "",
         messageId: message.id,
@@ -439,6 +389,7 @@ export function useComposerActions({
       if (!botId && !groupId) return;
       try {
         const result = await rpc.threads.react({
+          sideThreadId,
           ...(groupId ? { groupId } : { botId: botId! }),
           messageId: message.id,
           reaction,
@@ -564,6 +515,10 @@ export function useComposerActions({
       const reroutedToGroup = Boolean(
         plan.rerouteGroupId && plan.rerouteGroupId !== initialGroupTarget,
       );
+      if (sideThreadId && (reroutedToGroup || plan.shouldRunRoutines)) {
+        setSendError(t`Open the main chat to send to a group or run a routine.`);
+        return false;
+      }
       const groupTarget = plan.rerouteGroupId ?? initialGroupTarget;
       // A send rerouted to a group holds that group too, so a send there cannot overtake it;
       // a bare mention only opens the group.
@@ -605,7 +560,7 @@ export function useComposerActions({
       }
       // The open page rides only on text this chat sends, never on a group or routine-only send.
       const fromPage =
-        plan.shouldSend && !reroutedToGroup
+        plan.shouldSend && !reroutedToGroup && !sideThreadId
           ? pageSession.send(plan.trimmed, activeSnapshot?.messages ?? [], replyAtSend?.id)
           : { text: plan.trimmed, replyToMessageId: undefined };
       const trimmed = fromPage.text.trim();
@@ -754,6 +709,7 @@ export function useComposerActions({
         for (const source of pointSources ?? [])
           if (source.imageArtifactId) artifactIds.push(source.imageArtifactId);
         const payload = {
+          sideThreadId,
           ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
           ...(expectedThreadId ? { expectedThreadId } : {}),
           clientNonce,
@@ -767,6 +723,13 @@ export function useComposerActions({
               ? undefined
               : (replyToMessageId ?? replyAtSend?.id),
           replyQuotes: sentQuotes.length ? sentQuotes : undefined,
+          helperReply:
+            !reroutedToGroup &&
+            !sentQuotes.length &&
+            !replyToMessageId &&
+            isRunningHelperCard(replyAtSend)
+              ? true
+              : undefined,
           fromPage: !reroutedToGroup && replyToMessageId ? true : undefined,
           expectedThreadId,
           nativeCalendarDeviceKey: groupTarget ? undefined : foregroundMacAppsDeviceKey(),
@@ -787,17 +750,10 @@ export function useComposerActions({
         accepted = true;
         if (pointSend && sent) pointSend.sent(sent.seq);
         settlePendingSend(sent?.seq);
-        if (sent && botTarget && activeBotId.current === botTarget) {
+        if (sent?.runId && sent.taskId && botTarget && activeBotId.current === botTarget) {
+          const receipt = { botId: botTarget, runId: sent.runId, taskId: sent.taskId };
           updateSnapshot((current) =>
-            applyThreadSendReceipt(
-              current,
-              {
-                botId: botTarget,
-                runId: sent.runId,
-                taskId: sent.taskId,
-              },
-              terminalRunReceipts.current,
-            ),
+            applyThreadSendReceipt(current, receipt, terminalRunReceipts.current),
           );
         }
         uploadedSendArtifacts.current.delete(clientNonce);
@@ -898,7 +854,7 @@ export function useComposerActions({
       if (!botTarget) return;
       setSendError(null);
       try {
-        await rpc.threads.stop({ botId: botTarget });
+        await rpc.threads.stop({ botId: botTarget, sideThreadId });
       } catch (error) {
         if (activeBotId.current === botTarget) {
           setSendError(errorText(error, t`Failed to stop`));
@@ -967,8 +923,12 @@ export function useComposerActions({
     pendingSendBotId,
     pendingSends,
     sentCount,
+    sideThreadId,
     /** Laid over the transcript's own props: scroll on send, and the sends not stored yet. */
     transcriptProps: {
+      onAnswer: answerMessage,
+      onReact: reactToMessage,
+      rpc,
       followRequest: sentCount,
       ...(pendingTranscript ? { transcript: pendingTranscript } : {}),
     },

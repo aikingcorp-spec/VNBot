@@ -2,7 +2,7 @@
 
 import type { MessageBlock } from "@rakazo/contracts";
 import { httpUrl } from "@rakazo/contracts";
-import { urlSite } from "@rakazo/core/egress";
+import { sitesInText, urlSite } from "@rakazo/core/egress";
 import LinkifyIt from "linkify-it";
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
@@ -359,14 +359,33 @@ export function markdownLinkSite(url: string): string | undefined {
   return urlSite(url);
 }
 
+/** Sites a reader opens without the prompt, or "all" once they turned the prompt off. */
+export type TrustedLinkSites = readonly string[] | "all";
+
 /** Whether a link shows the external-link prompt: it leaves the app to a site not trusted. */
 export function markdownLinkNeedsPrompt(
   url: string,
   appOrigin?: string | null,
-  trustedSites: readonly string[] = [],
+  trustedSites: TrustedLinkSites = [],
+  label?: string,
 ): boolean {
   const destination = externalMarkdownLink(url, appOrigin);
   if (!destination) return false;
+  if (trustedSites === "all") {
+    if (destination.username || destination.password) return true;
+    const text = label?.trim();
+    if (!text) return false;
+    const advertised =
+      httpUrl(text) ?? (/^[^\s/]+\.[^\s/]+/.test(text) ? httpUrl(`https://${text}`) : undefined);
+    if (
+      advertised &&
+      advertised.host.replace(/^www\./, "") !== destination.host.replace(/^www\./, "")
+    )
+      return true;
+    // Words around an address do not make it honest: "Sign in at bank.com" must lead there.
+    const site = markdownLinkSite(destination.href);
+    return [...sitesInText(text)].some((named) => named !== site);
+  }
   const site = markdownLinkSite(destination.href);
   return !site || !trustedSites.includes(site);
 }
@@ -645,10 +664,13 @@ export function closeUnterminatedFence(markdown: string): string {
   return openFence ? `${markdown}\n${openFence.marker.repeat(openFence.length)}` : markdown;
 }
 
-/**
- * A fence explicitly marked as plain text, such as a draft email: it wraps in the body font. Every
- * other fence, including one with no language, keeps the monospaced font and sideways scrolling.
- */
-export function isProseFence(language: string): boolean {
-  return ["text", "txt", "plaintext"].includes(language.toLowerCase());
+/** Plain-text drafts wrap, but diagrams need fixed-width columns and horizontal scrolling. */
+export function isProseFence(language: string, code: string): boolean {
+  if (!["text", "txt", "plaintext"].includes(language.toLowerCase())) return false;
+
+  let drawingLines = 0;
+  for (const line of code.split("\n")) {
+    if (/[\u2500-\u257f]|\+[-=]{2,}\+|\|.*\|/.test(line) && ++drawingLines === 2) return false;
+  }
+  return true;
 }

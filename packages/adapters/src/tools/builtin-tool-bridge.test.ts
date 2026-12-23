@@ -1,5 +1,6 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
+import { buildApprovalContinuation } from "../runs/lifecycle/run-effects.js";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   selectBuiltinToolsForRun,
@@ -33,8 +34,27 @@ const definitionBytes = (tools: typeof ownerChat) =>
   );
 
 describe("built-in tool bridge", () => {
+  it("resumes a remote server approval through the visible connection tool without exposing credentials", () => {
+    const request = {
+      endpoint: "https://mcp.example.test/events",
+      name: "Notes",
+      transport: "sse",
+      headers: { Authorization: "private-header" },
+      secret: "private-token",
+    };
+    const continuation = buildApprovalContinuation(
+      [{ kind: "add_mcp_server", request }],
+      JSON.stringify,
+      { exposedTools: partitionTools(ownerChat).listed },
+    );
+    expect(continuation?.split("\n").at(-1)).toBe(
+      'connect_app: {"app":"https://mcp.example.test/events","name":"Notes","transport":"sse"}',
+    );
+  });
+
   it("lists a pinned tool set within a byte budget on an owner chat run", () => {
     const { listed, deferred } = partitionTools(ownerChat);
+    expect(deferred.some((tool) => tool.name === "add_mcp_server")).toBe(false);
     expect(listed.map((tool) => tool.name).sort()).toEqual([
       "ask_user",
       "attach_file",
@@ -56,6 +76,7 @@ describe("built-in tool bridge", () => {
       "shell",
       "skill_read",
       "stop_subagent",
+      "task_catalog",
       "update_bot",
       "update_preferences",
       "use_tool",
@@ -85,12 +106,11 @@ describe("built-in tool bridge", () => {
     // create_child_routine offered, schedule_create says a job in a teammate's area goes on that
     // teammate; find_tool's name index lists show_products; a watch can wait for a product page's
     // restock; handoff_to_bot is listed for a bot that can work in a group, where it is the only
-    // way to start a teammate's turn.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(40_544);
+    // way to start a teammate's turn; schedule_create carries the linked-messaging switch.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(41_280);
     for (const name of [
       "list_secrets",
       "spawn_bot",
-      "add_mcp_server",
       "skill_create",
       "schedule_update",
       "schedule_cancel",
@@ -319,7 +339,6 @@ describe("bridge tool definitions", () => {
 it.each([
   ["tạo ảnh", "generate_image"],
   ["tao video", "generate_video"],
-  ["danh mục tác vụ", "task_catalog"],
   ["tao su kien", "create_calendar_event"],
 ])("discovers only offered tools for %s", async (query, name) => {
   const { deferred } = partitionTools(

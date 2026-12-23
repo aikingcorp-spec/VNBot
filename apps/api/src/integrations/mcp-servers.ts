@@ -32,15 +32,23 @@ import {
   McpToolNamesSchema,
   mcpOAuthEnvReferences,
 } from "@rakazo/contracts";
-import { ClientError, canReuseMcpOAuthClient, mcpAppLogo, mcpPresetLogo } from "@rakazo/core";
-import type { McpServer as McpServerRow } from "@rakazo/db";
+import {
+  ClientError,
+  canReuseMcpOAuthClient,
+  mcpAppLogo,
+  mcpEndpointRequiresOAuthClient,
+  mcpPresetLogo,
+} from "@rakazo/core";
+import type { McpServer as McpServerRow, PrismaClient } from "@rakazo/db";
 import {
   assertMcpConnectionAllowed,
+  assertMcpServerAllowed,
   assertNameFreeWhereAvailable,
   assertPersonalToolAllowed,
   assertToolAllowed,
   lockManagedOrganization,
   managedOrganizationId,
+  mcpServerIn,
   OrganizationAdminRequiredError,
   organizationServerAt,
   Prisma,
@@ -53,7 +61,7 @@ import {
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { LocalMcpAdminDeps } from "../auth/admins.js";
-import { isAdmin, isLocalMcpAdmin } from "../auth/admins.js";
+import { isLocalMcpAdmin } from "../auth/admins.js";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
 import { userAddedAvailability } from "../spaces/name-claims.js";
@@ -118,6 +126,20 @@ export function mcpServerDto(
   const envKeys = keysOf(row.env);
   const headerKeys = keysOf(row.headers);
   const manageable = organizationId === null || organizationId === viewer.managedOrganizationId;
+  const health = mcpServerHealthDto(row, oauth.defaultClient);
+  // Some protected servers list tools anonymously. A client registration alone
+  // cannot authorize those tools, even when discovery succeeded.
+  const missingGrant =
+    row.transport !== "stdio" &&
+    oauth.status !== "connected" &&
+    !oauth.hasBearerToken &&
+    !oauth.hasRequestHeaders &&
+    mcpEndpointRequiresOAuthClient(row.endpoint);
+  if (missingGrant && !oauth.clientId && !oauth.defaultClient) {
+    health.status = "error";
+    health.code = MCP_OAUTH_CLIENT_REQUIRED;
+    health.message = MCP_DYNAMIC_REGISTRATION_UNSUPPORTED;
+  }
   return {
     id: row.id,
     // An organization's server is in no one Space; it reads as in the viewer's.
@@ -137,11 +159,12 @@ export function mcpServerDto(
     // A lone OAuth generation marker keeps a secret row without holding a credential.
     hasSecret: row.secretId !== null && oauth.credential,
     // A successful remote probe with a saved bearer token needs no OAuth grant.
-    oauthStatus:
-      oauth.status === "reconnect" &&
-      oauth.hasBearerToken &&
-      row.transport !== "stdio" &&
-      row.healthStatus === "ok"
+    oauthStatus: missingGrant
+      ? "reconnect"
+      : oauth.status === "reconnect" &&
+          oauth.hasBearerToken &&
+          row.transport !== "stdio" &&
+          row.healthStatus === "ok"
         ? "none"
         : oauth.status,
     oauthClientId: oauth.clientId,
@@ -152,7 +175,7 @@ export function mcpServerDto(
     enabled: row.enabled,
     verbatimResults: row.verbatimResults ?? false,
     revision: row.revision,
-    health: mcpServerHealthDto(row, oauth.defaultClient),
+    health,
     availability: spaceAvailability({
       ...row,
       spaceId: row.spaceId ?? viewer.spaceId,
@@ -721,4 +744,16 @@ export async function assertNotInOrganization(
 function isHostNotFound(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
   return code === "ENOTFOUND" || code === "ENODATA";
+}
+
+/** Finishing a sign-in. The role can be lost while the sign-in page is open, so it is read again. */
+export async function assertMcpSignInAllowed(prisma: PrismaClient, actor: Actor, serverId: string) {
+  await assertMcpServerAllowed(prisma, actor, serverId);
+  const server = await prisma.mcpServer.findFirst({
+    where: { id: serverId, ...mcpServerIn(actor) },
+    select: { organizationId: true },
+  });
+  if (!server?.organizationId) return;
+  if ((await managedOrganizationId(prisma, actor)) !== server.organizationId)
+    throw new OrganizationAdminRequiredError();
 }

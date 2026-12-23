@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QueryUserProvider, queryClient } from "../../lib/query/query";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { organizationsQuery } from "../../lib/spaces/organizations";
+import { McpServersOverlay } from "../integrations/McpServersOverlay";
 import { DomainSearch, useDomainSearch } from "./domain-search";
 import { PluginsOverlay } from "./PluginsOverlay";
 
@@ -45,9 +46,11 @@ const responses: Record<string, unknown> = {
   "capabilities/install": source,
   "capabilities/remove": { ok: true },
   "mcp/servers/list": [],
-  "mcp/servers/create": { id: "server-1" },
+  "mcp/servers/create": { id: "server-1", health: { status: "ok" } },
   "mcp/oauth/begin": { status: "already_connected" },
   "mcp/assignments/list": [],
+  "mcp/assignments/all": [],
+  "bots/list": [],
   "marketplace/catalog": { entries: [], unavailableRegistries: [] },
   "spaces/list": { spaces: [{ id: "space-x", name: "X" }] },
   me: { spaceId: "space-default" },
@@ -138,7 +141,18 @@ it.each([
 ])(
   "adds the $preset connector in the Space of the overlay",
   async ({ preset, submit, requests }) => {
-    const view = await mount(<PluginsOverlay onClose={() => {}} />);
+    const view = await mount(
+      <PluginsOverlay
+        onClose={() => {}}
+        renderMcpForm={(draft, onBack) => (
+          <McpServersOverlay
+            stdioEnabled={false}
+            onClose={() => {}}
+            startAdding={{ ...draft, onBack }}
+          />
+        )}
+      />,
+    );
     try {
       await vi.waitFor(() => button(`Add ${preset}`));
       await act(async () => button(`Add ${preset}`).click());

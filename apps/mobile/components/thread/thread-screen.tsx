@@ -366,7 +366,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     (message) => message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
   );
   const activity = liveActivityLine(snap?.messages ?? []);
-  const retryLabel = activity?.modelRetry ? modelRetryLabel() : undefined;
+  const retryLabel = modelRetryLabel(activity);
   const activityLine = retryLabel ?? (activity?.text.trim() || undefined);
   useEffect(() => {
     if (focused && retryLabel) announceToScreenReader(retryLabel);

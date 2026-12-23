@@ -5,6 +5,7 @@ import {
   composerSlashQuery,
   removeComposerSlashQuery,
   serializeComposerPrompt,
+  sideChatQuestion,
   truncateSlashDescription,
 } from "./composer-slash.js";
 
@@ -25,7 +26,40 @@ describe("composerSlashOptions", () => {
     expect(
       composerSlashOptions({ start: 0, end: 4, query: "konf" }, skills, () => "Konfiguration")
         .actions,
-    ).toHaveLength(3);
+    ).toHaveLength(4);
+  });
+
+  it("finds the side chat by /btw and leaves out hidden actions", () => {
+    const btw = { start: 0, end: 4, query: "btw" };
+    expect(composerSlashOptions(btw, skills, label).actions.map((a) => a.id)).toEqual([
+      "side-chat",
+    ]);
+    expect(composerSlashOptions(btw, skills, label, [], ["side-chat"]).actions).toEqual([]);
+  });
+
+  it("leaves out actions that have no label on the current surface", () => {
+    const withoutSideChat = (action: { id: string; label: string }) =>
+      action.id === "side-chat" ? undefined : action.label;
+    expect(
+      composerSlashOptions({ start: 0, end: 1, query: "" }, skills, withoutSideChat).actions.map(
+        (a) => a.id,
+      ),
+    ).toEqual(["chat-settings", "settings-general", "settings-usage"]);
+    expect(
+      composerSlashOptions({ start: 0, end: 4, query: "btw" }, skills, withoutSideChat).actions,
+    ).toEqual([]);
+  });
+});
+
+describe("sideChatQuestion", () => {
+  it.each([
+    ["/btw what does SLA mean?", "what does SLA mean?"],
+    ["  /BTW\nwhy?  ", "why?"],
+    ["/btw", ""],
+    ["/btwx hi", null],
+    ["hi /btw there", null],
+  ])("reads %j as %j", (text, expected) => {
+    expect(sideChatQuestion(text)).toBe(expected);
   });
 });
 

@@ -38,7 +38,7 @@ import {
   withTransactionRetry,
 } from "../database/transaction-retry.js";
 import { contentEncryptionOf, loadSpaceContentKeys } from "../encryption/content-encryption.js";
-import { cancelRunsInTransaction, conversationRunsWhere } from "../runs/cancel-runs.js";
+import { cancelRunsInTransaction, runsForChatClear } from "../runs/cancel-runs.js";
 import { HOLDS_CHAT } from "../runs/chat-holding-runs.js";
 import type { RoutineItemNote } from "../runs/routine-items.js";
 import {
@@ -61,6 +61,7 @@ import { followSpaceChanges, publishSpaceChange } from "../spaces/space-changes.
 import { SpaceDeletionInProgressError, spaceTakesWork } from "../spaces/spaces.js";
 import type { ChatAlerts } from "./chat-alerts.js";
 import { createChatAlerts } from "./chat-alerts.js";
+import { completedRunBlocks, pinRoutineReplyFromRun } from "./completed-reply.js";
 import {
   followIncomingCallSignals,
   followThreadEvents,
@@ -87,6 +88,7 @@ import {
   createPendingSteeringRun,
   hasChannelMessage,
   releaseUnreadHandovers,
+  settleCompletedRunSteering,
   settleFailedRunSteering,
 } from "./thread-steering.js";
 import type {
@@ -204,6 +206,8 @@ export type FinalizeRunInput = FinalizeRunBase &
         /** Steps may carry their tool and kept calls; they are stored apart from the blocks. */
         blocks: MessageBlock[];
         markUnread?: boolean;
+        /** Only an explicit false permits team-chat files. Older completions lack this decision. */
+        explicitSilence?: boolean;
         routineScript?: string;
         routineItemNotes?: readonly RoutineItemNote[];
         /** The runtime's record of the turn as sent, kept with the reply's tool history. */
@@ -351,14 +355,7 @@ export async function clearThread(
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
     await clearThreadReads(tx, input.threadId);
-    const activeRuns = await tx.run.findMany({
-      where: {
-        spaceId: input.spaceId,
-        ...conversationRunsWhere(input.threadId),
-        status: { in: ["queued", "leased", "running", "waiting_input", "waiting_takeover"] },
-      },
-      select: { id: true, taskId: true, userId: true, spaceId: true },
-    });
+    const { threadIds, activeRuns } = await runsForChatClear(tx, input);
     const now = new Date();
     const runIds = (await cancelRunsInTransaction(tx, activeRuns, now)).map((run) => run.id);
     // Expire as tombstones so a still-open provider screen claim cannot reset fencing to 1.
@@ -372,7 +369,7 @@ export async function clearThread(
             runs: {
               some: {
                 trigger: BACKGROUND_HELPER_TRIGGER,
-                sourceMessage: { threadId: input.threadId },
+                sourceMessage: { threadId: { in: threadIds } },
               },
             },
           },
@@ -382,7 +379,7 @@ export async function clearThread(
       select: { id: true },
     });
     const helperThreadIds = helperThreads.map((thread) => thread.id);
-    const cleared = { OR: [{ threadId: input.threadId }, { threadId: { in: helperThreadIds } }] };
+    const cleared = { threadId: { in: [...threadIds, ...helperThreadIds] } };
     // A reply's kept screenshots belong to its messages, so they go with them.
     const clearedRuns = await tx.message.findMany({
       where: { ...cleared, runId: { not: null } },
@@ -399,7 +396,10 @@ export async function clearThread(
     });
     if (screenshots.length > 0)
       await tx.artifact.deleteMany({ where: { id: { in: screenshots.map((row) => row.id) } } });
-    await tx.message.deleteMany({ where: cleared });
+    // The anchor cascade deletes side threads and runs before their source messages.
+    await tx.message.deleteMany({
+      where: { threadId: { in: [input.threadId, ...helperThreadIds] } },
+    });
     await tx.event.deleteMany({ where: cleared });
     await tx.thread.updateMany({
       where: { id: { in: helperThreadIds }, historyCompactionSummary: { not: null } },
@@ -841,24 +841,6 @@ export async function finalizeRun(
   };
 }
 
-/** Stamps one turn-level wall-clock duration on the final tool block. */
-export function completedRunBlocks(
-  blocks: MessageBlock[],
-  startedAt: Date | null,
-  completedAt: Date,
-): MessageBlock[] {
-  if (!startedAt) return blocks;
-  const durationMs = completedAt.getTime() - startedAt.getTime();
-  if (!Number.isFinite(durationMs) || durationMs < 0) return blocks;
-  const index = blocks.findLastIndex((block) => block.kind === "steps");
-  if (index < 0) return blocks;
-  return blocks.map((block, blockIndex) =>
-    blockIndex === index && block.kind === "steps"
-      ? { ...block, durationMs: Math.round(durationMs) }
-      : block,
-  );
-}
-
 // The thread lock is shared with snapshot reads that may hold it for up to 15s. Prisma's 5s
 // default counts that wait, and expiring would fail a run whose work already finished.
 const FINALIZE_TRANSACTION_OPTIONS = { maxWait: 5_000, timeout: 20_000 };
@@ -882,7 +864,7 @@ async function finalizeRunOnce(
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const itemScope = routineItems ? await lockRoutineItemScope(tx, input.runId) : undefined;
     await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
-    let writableRun: { startedAt: Date | null; userId: string } | undefined;
+    let writableRun: Awaited<ReturnType<typeof assertRunCanWriteHistory>>;
     try {
       writableRun = await assertRunCanWriteHistory(tx, input.runId);
     } catch (error) {
@@ -969,6 +951,7 @@ async function finalizeRunOnce(
           : { clientNonce: partialReplyClientNonce(input.runId) }),
       });
       messageId = message.id;
+      await pinRoutineReplyFromRun(tx, writableRun, input, message.id);
       const response = await appendEventInTransaction(tx, {
         spaceId: input.spaceId,
         threadId: input.threadId,
@@ -982,14 +965,12 @@ async function finalizeRunOnce(
     if (itemScope && routineItems)
       await finalizeRoutineItems(tx, itemScope, routineItems, replyBlocks, now);
     const lastEvent = await appendEventInTransaction(tx, {
-      spaceId: input.spaceId,
-      threadId: input.threadId,
-      botId: input.botId,
+      ...scope,
       type: input.outcome === "completed" ? "run.completed" : "run.failed",
       runId: input.runId,
       payload:
         input.outcome === "completed"
-          ? {}
+          ? { explicitSilence: input.explicitSilence }
           : { error: input.error, ...(retryable ? { retryable: true } : {}) },
     });
     await tx.event.deleteMany({
@@ -1001,13 +982,7 @@ async function finalizeRunOnce(
       ]);
     }
     if (input.outcome === "completed") {
-      await tx.steeringMessage.deleteMany({
-        where: { runId: input.runId, claimedAt: { not: null } },
-      });
-      await tx.steeringMessage.updateMany({
-        where: { runId: input.runId },
-        data: { runId: null },
-      });
+      await settleCompletedRunSteering(tx, input.runId);
     } else {
       await releaseUnreadHandovers(tx, input.runId);
     }

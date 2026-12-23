@@ -1,3 +1,4 @@
+import type { UserDeviceGateway } from "@rakazo/adapters";
 import {
   BROWSER_EGRESS_RUN_TRIGGERS,
   browserEgressApproval,
@@ -9,10 +10,28 @@ import {
   UserDevices,
   userDeviceForwardSecret,
   userDeviceInternalAddress,
+  withHostComputerScreen,
 } from "@rakazo/adapters";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { AppEnv } from "../env.js";
+
+export function botUserDevicesFor(
+  override: UserDeviceGateway | undefined,
+  devices: UserDeviceGateway | undefined,
+  env: AppEnv,
+  prisma: PrismaClient,
+) {
+  return (
+    override ??
+    withHostComputerScreen(devices, {
+      prisma,
+      sandboxKind: env.sandboxProvider,
+      url: env.sandboxOptions.hostComputerUrl,
+      token: env.sandboxOptions.hostComputerToken,
+    })
+  );
+}
 
 export async function appUserDevices(
   prisma: PrismaClient,

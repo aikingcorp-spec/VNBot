@@ -19,6 +19,7 @@ export function AddMenu({
   onSource,
   onBrowseMcp,
   onDomainSearch,
+  onAddMcp,
   onOpenMcp,
 }: {
   presets: McpSourcePreset[];
@@ -27,6 +28,7 @@ export function AddMenu({
   onBrowseMcp: () => void;
   /** Only where the deployment offers the domain catalog. */
   onDomainSearch?: () => void;
+  onAddMcp: () => void;
   onOpenMcp?: () => void;
 }) {
   const { t } = useLingui();
@@ -38,7 +40,7 @@ export function AddMenu({
         <Plus />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuItem onClick={() => onSource("mcp")}>
+        <DropdownMenuItem onClick={onAddMcp}>
           <Trans>MCP server</Trans>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onSource("api")}>OpenAPI</DropdownMenuItem>

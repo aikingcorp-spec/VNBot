@@ -1,6 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import type { RakazoDesktopPointAskSettings, RakazoDesktopPointAskState } from "@rakazo/contracts";
-import { isPointAccelerator } from "@rakazo/contracts";
+import { isPointAccelerator, LiveConsentSchema } from "@rakazo/contracts";
 import { secureHttpOrigin } from "@rakazo/contracts/network-host";
 import { bestEffort } from "@rakazo/logging";
 import {
@@ -24,10 +24,12 @@ import { navigateWindowToDeepLink } from "../windows/deep-link.js";
 import { revealSecondInstanceWindow } from "../windows/second-instance.js";
 import { hyprctl, linuxDesktop } from "./linux.js";
 import { createLinuxPlacer, grim } from "./linux-placer.js";
+import { transcribeLive } from "./local-speech.js";
 import type { PointAskPrefs } from "./point-ask-settings.js";
 import {
   defaultPointPrefs,
   launchCommand,
+  liveApproval,
   loadPointPrefs,
   pointShortcut,
   savePointPrefs,
@@ -72,9 +74,13 @@ function targetUrl() {
 function registerPointAsk(deps: {
   permissions: ScreenPermissionApi;
   resumeSetup: () => void;
+  configureComputer: () => void;
   openInApp: (botId: string) => void;
 }) {
   const platform = process.platform;
+  const supportsLocalSpeech =
+    platform === "darwin" && Number.parseInt(process.getSystemVersion?.() ?? "", 10) >= 26;
+  let transcribing = false;
   const linux = platform === "linux" ? linuxDesktop(process.env) : null;
   const ownPids = new Set([process.pid]);
   const userData = app.getPath("userData");
@@ -98,31 +104,30 @@ function registerPointAsk(deps: {
     return win && !win.isDestroyed() ? win : null;
   }
 
-  function withLiveDevice(state: RakazoDesktopPointAskState | null) {
-    const url = pointAskTarget()?.url;
-    if (
-      !url ||
-      state?.phase !== "composing" ||
-      state.sources.length !== 1 ||
-      (platform !== "darwin" && platform !== "win32")
-    )
-      return state;
+  const supportsLive = platform === "darwin" || platform === "win32";
+  const liveAvailable = () => supportsLive;
+
+  function liveDeviceId(url: string | undefined) {
+    if (!url || !supportsLive) return;
     if (desktop.currentSetup?.mode === "new")
       return desktop.hostComputer?.isEnabled() && url === desktop.localStack.webUrl()
-        ? {
-            ...state,
-            liveApp: point.liveApp(),
-            liveAlternate: point.liveAlternate(),
-            liveDeviceId: "this-computer",
-          }
-        : state;
+        ? "this-computer"
+        : undefined;
     const device = desktop.userDevices?.state(new URL(url).origin);
-    return device?.allowed && device.deviceId
+    return device?.allowed ? device.deviceId : undefined;
+  }
+
+  function withLiveDevice(state: RakazoDesktopPointAskState | null) {
+    if (state?.phase !== "composing" || (!state.startLive && state.sources.length !== 1))
+      return state;
+    const deviceId = liveDeviceId(pointAskTarget()?.url);
+    return deviceId
       ? {
           ...state,
+          localSpeech: supportsLocalSpeech && state.startLive && prefs.localSpeech,
           liveApp: point.liveApp(),
           liveAlternate: point.liveAlternate(),
-          liveDeviceId: device.deviceId,
+          liveDeviceId: deviceId,
         }
       : state;
   }
@@ -156,21 +161,70 @@ function registerPointAsk(deps: {
         .filter((win) => win.isVisible() && !win.isMinimized())
         .map((win) => win.getBounds()),
     pointer: () => screen.getCursorScreenPoint(),
-    async confirmLive(app) {
+    async confirmLive(app, standalone, owner, consent) {
       const win = panel();
       if (!win || win.isDestroyed() || !win.isVisible()) return false;
-      const { response } = await dialog.showMessageBox(win, {
+      const target = pointAskTarget();
+      if (!target || !liveDeviceId(target.url)) return false;
+      const names = consent?.recipients.map((r) => r.name).join(", ") || t("your voice provider");
+      const { key, remembered } = liveApproval(
+        prefs,
+        new URL(target.url).origin,
+        owner,
+        standalone ? consent : undefined,
+      );
+      if (remembered) return prefs.handsFree ? "handsFree" : true;
+      const { response, checkboxChecked } = await dialog.showMessageBox(win, {
         type: "question",
-        message: t("Let your voice provider read and control {app} while you talk?", { app }),
-        detail: t(
-          "It will receive your audio and window text, and may see images of the whole app window.",
-        ),
-        buttons: [t("Cancel"), t("Start live control")],
+        message:
+          key || !app
+            ? t("Allow {provider} to control apps when you start Live?", { provider: names })
+            : standalone
+              ? t(
+                  "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?",
+                  { app },
+                )
+              : t("Let your voice provider read and control {app} while you talk?", { app }),
+        detail:
+          (standalone && supportsLocalSpeech && prefs.localSpeech
+            ? t(
+                "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.",
+                { provider: names },
+              )
+            : key && !app
+              ? t(
+                  "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.",
+                  { provider: names },
+                )
+              : key
+                ? t(
+                    "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.",
+                    { app, provider: names },
+                  )
+                : t(
+                    "It will receive your audio and window text, and may see images of the whole app window.",
+                  )) +
+          (key
+            ? "\n\n" +
+              t(
+                "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.",
+              )
+            : ""),
+        ...(key
+          ? {
+              checkboxLabel: t("Allow hands-free Live on this device"),
+              checkboxChecked: false,
+            }
+          : {}),
+        buttons: [t("Cancel"), key ? t("Allow and start Live") : t("Start live control")],
         cancelId: 0,
         defaultId: 0,
         noLink: true,
       });
-      return response === 1 && !win.isDestroyed() && win.isVisible();
+      if (response !== 1 || win.isDestroyed() || !win.isVisible() || panel() !== win) return false;
+      const handsFree = !!key && checkboxChecked === true;
+      if (key) await updatePrefs("settings", { ...prefs, liveConsent: key, handsFree });
+      return handsFree ? "handsFree" : true;
     },
     locked: () => powerMonitor.getSystemIdleState(1) === "locked",
     enabled: () => prefs.shortcut,
@@ -214,14 +268,19 @@ function registerPointAsk(deps: {
   });
 
   function settings(): RakazoDesktopPointAskSettings {
-    const { shortcut, accelerator, tray } = prefs;
+    const { shortcut, accelerator, tray, liveShortcut } = prefs;
     return {
       shortcut,
       accelerator,
       tray,
+      liveShortcut,
+      liveAvailable: liveAvailable(),
+      localSpeech: supportsLocalSpeech ? !!prefs.localSpeech : undefined,
+      liveRemembered: Boolean(prefs.liveConsent),
+      liveHandsFree: prefs.handsFree,
       registered: hotkey.active,
       setup: prefs.setup,
-      ...(platform === "darwin" && prefs.setup === "permissions"
+      ...(platform === "darwin"
         ? {
             permissions: {
               accessibility: deps.permissions.isTrustedAccessibilityClient(false),
@@ -243,7 +302,24 @@ function registerPointAsk(deps: {
     return point.activate();
   }
 
-  const hotkey = pointShortcut(globalShortcut, activate, () => trigger !== null);
+  function startLive(mode: "pointer" | "pick") {
+    const url = targetUrl();
+    if (!url || !liveAvailable() || powerMonitor.getSystemIdleState(1) === "locked") return;
+    if (point.phase !== null) point.close("closed");
+    const { permissions } = settings();
+    if (!liveDeviceId(url) || (permissions && (!permissions.accessibility || !permissions.screen)))
+      return deps.configureComputer();
+    void point.activate(false, mode);
+  }
+
+  const hotkey = pointShortcut(
+    globalShortcut,
+    () => {
+      if (prefs.liveShortcut && liveAvailable()) return startLive("pointer");
+      return activate();
+    },
+    () => trigger !== null,
+  );
 
   handleIpc("desktop.pointPermission.drag", (event) => dragPointApp(event.sender));
   handleIpc("desktop.pointOverlay.pointer", (event, x, y, add) =>
@@ -255,12 +331,16 @@ function registerPointAsk(deps: {
   handleIpc("desktop.pointOverlay.key", (_event, key, text) => point.key(key, text));
   handleIpc("desktop.pointAskSettings.get", () => loaded.then(settings), settings);
   handleIpc("desktop.pointAskSettings.setup", async (event, action, accelerator) => {
+    if (action === "forgetLive") {
+      if (point.state()?.startLive) point.close("closed");
+      return updatePrefs("settings", { ...prefs, liveConsent: undefined, handsFree: undefined });
+    }
     if (action === "close") {
       closePointPermission();
       return settings();
     }
     if (action === "accessibility" || action === "screen") {
-      if (platform !== "darwin" || prefs.setup !== "permissions") return null;
+      if (platform !== "darwin") return null;
       if (!settings().permissions?.[action]) await openPointPermission(action, event.sender);
       return settings();
     }
@@ -295,11 +375,18 @@ function registerPointAsk(deps: {
   });
   handleIpc("desktop.pointAskSettings.set", async (_event, value) => {
     if (!value || typeof value !== "object") return null;
-    const { shortcut, accelerator, tray } = value as Record<string, unknown>;
+    const { shortcut, accelerator, tray, liveShortcut, localSpeech } = value as Record<
+      string,
+      unknown
+    >;
     if (typeof shortcut !== "boolean" || typeof tray !== "boolean") return null;
     if (!isPointAccelerator(accelerator)) return null;
     return updatePrefs("settings", {
       ...prefs,
+      localSpeech:
+        supportsLocalSpeech &&
+        (localSpeech === undefined ? prefs.localSpeech : localSpeech === true),
+      liveShortcut: supportsLive && liveShortcut === true,
       shortcut,
       accelerator,
       tray,
@@ -324,13 +411,25 @@ function registerPointAsk(deps: {
     await savePointPrefs(userData, prefs);
     return settings();
   }
+  handleIpc("desktop.pointAsk.transcribe", async (_event, language, pcm) => {
+    if (!supportsLocalSpeech || !prefs.localSpeech || !point.state()?.startLive || transcribing)
+      return null;
+    transcribing = true;
+    try {
+      return await transcribeLive(language, pcm);
+    } finally {
+      transcribing = false;
+    }
+  });
   handleIpc("desktop.pointAsk.state", () => withLiveDevice(point.state()));
   handleIpc("desktop.pointAsk.setBots", (_event, list, current, scope) =>
     point.setBots(list, current, scope),
   );
-  handleIpc("desktop.pointAsk.shareWindow", (_event, id, enabled) =>
-    point.shareWindow(id, enabled),
-  );
+  handleIpc("desktop.pointAsk.shareWindow", (_event, id, enabled, consent) => {
+    if (consent === undefined) return point.shareWindow(id, enabled);
+    const parsed = LiveConsentSchema.safeParse(consent);
+    if (parsed.success) return point.shareWindow(id, enabled, parsed.data);
+  });
   handleIpc("desktop.pointAsk.highlight", (_event, id, label, window) =>
     point.highlight(id, label, window),
   );
@@ -358,6 +457,10 @@ function registerPointAsk(deps: {
 
   return {
     activate,
+    get startLive() {
+      return liveAvailable() ? () => startLive("pick") : undefined;
+    },
+    liveShortcut: () => prefs.liveShortcut === true && liveAvailable(),
     accelerator: () => (hotkey.active ? prefs.accelerator : undefined),
     inTray: () => prefs.tray,
     onChange(refresh: () => void) {
@@ -402,6 +505,7 @@ export function registerTrayAndPointAsk(
   }
   const pointAsk = registerPointAsk({
     permissions,
+    configureComputer: () => showApp((win) => win.webContents.send("desktop.settings.computer")),
     resumeSetup: () => showApp((win) => win.webContents.send("desktop.pointAskSettings.open")),
     openInApp: (botId) =>
       showApp((win) =>

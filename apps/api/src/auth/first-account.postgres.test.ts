@@ -128,6 +128,30 @@ describe.skipIf(!databaseUrl)("first-account setup", () => {
     expect(await issueFirstAccountLink(handles.prisma, webOrigin)).toBeNull();
   });
 
+  it("leaves an existing server admin unchanged even when a setup link was issued earlier", async () => {
+    const token = await issueToken();
+    await runAsSystem("add an existing server admin to the fixture", () =>
+      handles.prisma.user.create({
+        data: {
+          id: "first-account-admin-fixture",
+          name: "Admin",
+          email: otherEmail,
+          emailVerified: true,
+          serverAdmin: true,
+        },
+      }),
+    );
+    expect(await issueFirstAccountLink(handles.prisma, webOrigin)).toBeNull();
+    expect((await claim(token)).status).toBe(409);
+    const users = await runAsSystem("read existing setup administrators", () =>
+      handles.prisma.user.findMany({
+        where: { email: { in: [account.email, otherEmail] } },
+        select: { email: true, serverAdmin: true },
+      }),
+    );
+    expect(users).toEqual([{ email: otherEmail, serverAdmin: true }]);
+  });
+
   it("allows setup when only an internal messaging identity exists", async () => {
     await runAsSystem("add a messaging identity to the setup fixture", () =>
       handles.prisma.user.create({
@@ -182,6 +206,19 @@ describe.skipIf(!databaseUrl)("first-account setup", () => {
     }
   });
 
+  it("makes the first account, and no later claim, a server admin", async () => {
+    const token = await issueToken();
+    expect((await claim(token)).status).toBe(204);
+    expect((await claim(token, { email: otherEmail, password })).status).toBe(409);
+    const users = await runAsSystem("read first-account admin grants", () =>
+      handles.prisma.user.findMany({
+        where: { email: { in: [account.email, otherEmail] } },
+        select: { email: true, serverAdmin: true },
+      }),
+    );
+    expect(users).toEqual([{ email: account.email, serverAdmin: true }]);
+  });
+
   it("creates credentials the first account can sign in with", async () => {
     expect((await claim(await issueToken())).status).toBe(204);
     expect((await post("sign-in/email", account)).status).toBe(200);
@@ -198,7 +235,7 @@ describe.skipIf(!databaseUrl)("first-account setup", () => {
         select: { metadata: true },
       });
     });
-    expect(signups).toEqual([{ metadata: { via: "/first-account" } }]);
+    expect(signups).toEqual([{ metadata: { via: "/first-account", serverAdmin: true } }]);
   });
 
   it("keeps setup closed after deleting the first account", async () => {

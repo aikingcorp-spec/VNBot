@@ -77,6 +77,30 @@ describe("LocalArtifactStore", () => {
     ).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  it("refuses an artifact id that would leave the space directory", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "rakazo-artifacts-"));
+    dirs.push(root);
+    const store = new LocalArtifactStore(root);
+    const outside = path.join("..", "..", "outside");
+
+    await expect(store.get(outside, context)).rejects.toThrow("Invalid local artifact location");
+    await expect(store.remove(outside, context)).rejects.toThrow("Invalid local artifact location");
+    await expect(store.getStream(outside, context).next()).rejects.toThrow(
+      "Invalid local artifact location",
+    );
+  });
+
+  it("refuses to write into a space it could not read back", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "rakazo-artifacts-"));
+    dirs.push(root);
+    await expect(
+      new LocalArtifactStore(root).put(
+        { name: "a.txt", mimeType: "text/plain", bytes: new Uint8Array() },
+        { ...context, spaceId: ".." },
+      ),
+    ).rejects.toThrow("Invalid local artifact location");
+  });
+
   it.each([
     [1, "truncated"],
     [3, "grew"],
@@ -279,7 +303,10 @@ describe("LocalArtifactStore with content keys", () => {
     const { root, store } = await setup();
     const dir = path.join(root, "artifacts", "space-1");
     await mkdir(dir, { recursive: true });
-    const leftover = path.join(dir, "file-1.sealing-abc");
+    const leftover = path.join(
+      dir,
+      "00000000-0000-0000-0000-000000000001.sealing-00000000-0000-0000-0000-000000000002",
+    );
     await writeFile(leftover, "plaintext from an interrupted decrypt");
     expect(await store.fileCounts()).toMatchObject({ plaintext: 0, abandoned: 1 });
     expect(await store.removeAbandoned()).toBe(0);
@@ -289,7 +316,9 @@ describe("LocalArtifactStore with content keys", () => {
 
   it("treats a file removed since it was listed as unchanged", async () => {
     const { store } = await setup();
-    expect(await store.rewriteFile("space-1", "already-deleted", "encrypt")).toBe("unchanged");
+    expect(
+      await store.rewriteFile("space-1", "00000000-0000-0000-0000-000000000001", "encrypt"),
+    ).toBe("unchanged");
   });
 
   it("refuses a sealed file copied into another space", async () => {

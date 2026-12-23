@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PluginsOverlay } from "./PluginsOverlay";
 import { SourceFormView, useSourceForm } from "./source-form";
+import { usePluginConnections } from "./use-plugin-connections";
 
 const billing = vi.hoisted(() => ({
   status: null as { state: string; access: boolean; funding: string } | null,
@@ -20,6 +21,7 @@ const api = vi.hoisted(() => ({
     catalog: vi.fn(),
     list: vi.fn(),
     tools: vi.fn(),
+    rename: vi.fn(),
   },
   capabilities: {
     list: vi.fn(),
@@ -213,7 +215,10 @@ it("auto-searches the public catalog when local catalogs have no match, and wait
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <PluginsOverlay onClose={() => {}} />
+        <PluginsOverlay
+          onClose={() => {}}
+          renderMcpForm={({ catalog }) => <output>{catalog?.source}</output>}
+        />
       </QueryClientProvider>,
     ),
   );
@@ -235,8 +240,7 @@ it("auto-searches the public catalog when local catalogs have no match, and wait
   const add = host.querySelector<HTMLButtonElement>('button[aria-label="Add Canva"]');
   expect(add).not.toBeNull();
   await act(async () => add?.click());
-  expect(host.textContent).toContain("Verify and add");
-  expect(host.textContent).not.toContain("Save and sign in");
+  expect(host.querySelector("output")?.textContent).toBe("https://mcp.canva.example.test/mcp");
 });
 
 it("shows progress while retrying a failed public directory search", async () => {
@@ -680,4 +684,28 @@ it("keeps community plugins visible and finds advanced sources without expanding
   expect(host.querySelectorAll('[data-testid="plugin-row"]')).toHaveLength(4);
   await act(async () => expand!.click());
   expect(host.textContent).not.toContain("Data tools");
+});
+
+it("keeps edits made while an earlier account rename is saving", async () => {
+  const saved = deferred<{ id: string }>();
+  api.connections.rename.mockReturnValueOnce(saved.promise);
+  let state!: ReturnType<typeof usePluginConnections>;
+  function Harness() {
+    state = usePluginConnections({ detailKey: null, closeDetail: () => {} });
+    return null;
+  }
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <Harness />
+      </QueryClientProvider>,
+    ),
+  );
+  const row = { id: "row", displayName: "Original" } as Parameters<typeof state.renameAccount>[0];
+  await act(async () => state.setLabelDrafts({ row: "First" }));
+  await act(async () => state.renameAccount(row));
+  await act(async () => state.setLabelDrafts({ row: "Second" }));
+  await act(async () => saved.resolve({ id: row.id }));
+  await vi.waitFor(() => expect(state.pending).toBeNull());
+  expect(state.labelDrafts.row).toBe("Second");
 });

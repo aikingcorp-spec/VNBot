@@ -88,6 +88,10 @@ vi.mock("./pages/integrations/McpOAuthCallback", () => ({
   McpOAuthCallbackPage: () => <div>MCP callback</div>,
 }));
 
+vi.mock("./pages/PageAppPage", () => ({
+  default: ({ printOnly }: { printOnly: boolean }) => (printOnly ? "Print view" : "Page view"),
+}));
+
 import { App } from "./App";
 
 it.each([
@@ -508,3 +512,28 @@ it.each(["#ticket=ticket-1", "#ticket=ticket-1&invite=../app"])(
     expect(assign).toHaveBeenCalledWith("/app");
   },
 );
+
+it.each([
+  ["/page/sample/print/", "Print view"],
+  ["/page/sample/PRINT", "Print view"],
+  ["/page/print", "Page view"],
+  ["/page/email", "Page view"],
+  ["/page/sample/print/email/", "Print view"],
+])("uses the matched page view for %s", async (entry, expected) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={[entry]}>
+          <App />
+        </MemoryRouter>,
+      ),
+    );
+    await vi.waitFor(() => expect(container.textContent).toBe(expected));
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

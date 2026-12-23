@@ -46,25 +46,64 @@ export function AvailabilityControl({
   kind,
   id,
   availability,
+  options,
   onChanged,
 }: {
   kind: AvailabilityKind;
   id: string;
   availability?: SpaceAvailability;
+  options?: Array<{ id: string; name: string }>;
   onChanged: () => Promise<unknown> | unknown;
 }) {
   const { t } = useLingui();
-  const spaces = useOwnSpaces();
+  const own = useOwnSpaces();
+  const spaces = options ?? own;
   const change = useSave({
     save: async (next: SpaceAvailability, rpc) => {
       await rpc.availability.set({ kind, id, ...next });
       await onChanged();
     },
   });
-  const saving = change.pending;
-  if (spaces.length < 2 || !availability) return null;
-  const save = change.run;
+  if (
+    !availability ||
+    !spaces.length ||
+    (spaces.length < 2 && (!options || availability.allSpaces))
+  )
+    return null;
+  return (
+    <>
+      <AvailabilityPicker
+        spaces={spaces}
+        availability={availability}
+        saving={change.pending}
+        save={(next) =>
+          change.run(
+            options && next.allSpaces ? { allSpaces: true, spaceIds: [spaces[0]!.id] } : next,
+          )
+        }
+      />
+      {change.error ? (
+        <span role="alert" className="text-body-sm text-destructive">
+          {errorText(change.error, t`Could not change where this is available`)}
+        </span>
+      ) : null}
+    </>
+  );
+}
 
+export function AvailabilityPicker({
+  spaces,
+  availability,
+  saving,
+  save,
+  requiredSpaceId,
+}: {
+  spaces: Array<{ id: string; name: string }>;
+  availability: SpaceAvailability;
+  saving: boolean;
+  save: (next: SpaceAvailability) => void;
+  requiredSpaceId?: string;
+}) {
   const chosen = availability.allSpaces ? spaces.map((space) => space.id) : availability.spaceIds;
   const summary = availability.allSpaces ? (
     <Trans>All spaces</Trans>
@@ -108,7 +147,10 @@ export function AvailabilityControl({
               save(
                 checked
                   ? { allSpaces: true, spaceIds: availability.spaceIds }
-                  : { allSpaces: false, spaceIds: availability.spaceIds },
+                  : {
+                      allSpaces: false,
+                      spaceIds: availability.spaceIds.length ? availability.spaceIds : chosen,
+                    },
               )
             }
           >
@@ -118,6 +160,7 @@ export function AvailabilityControl({
           {spaces.map((space) => (
             <DropdownMenuCheckboxItem
               key={space.id}
+              disabled={space.id === requiredSpaceId}
               checked={chosen.includes(space.id)}
               onCheckedChange={() => toggle(space.id)}
             >
@@ -126,11 +169,6 @@ export function AvailabilityControl({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      {change.error ? (
-        <span role="alert" className="text-body-sm text-destructive">
-          {errorText(change.error, t`Could not change where this is available`)}
-        </span>
-      ) : null}
     </div>
   );
 }

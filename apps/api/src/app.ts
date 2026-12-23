@@ -74,7 +74,6 @@ import {
   startServerFoundation,
   UserDevices,
   verifyModelServesAgents,
-  withHostComputerScreen,
 } from "@rakazo/adapters";
 import type { Edition } from "@rakazo/auth";
 import {
@@ -169,7 +168,7 @@ import { storeInboundAttachment } from "./content/artifacts.js";
 import { mountPageAppRoutes } from "./content/page-app-routes.js";
 import { mountSharedPages } from "./content/shared-pages.js";
 import { desktopDownloads } from "./desktop-downloads.js";
-import { appUserDevices } from "./devices/app-user-devices.js";
+import { appUserDevices, botUserDevicesFor } from "./devices/app-user-devices.js";
 import { apiEmail, emailErrorLogger, verifiedEmailRequired } from "./email/email.js";
 import { mountEmailInboundRoute } from "./email/email-inbound.js";
 import { lifecycleEmailScheduler } from "./email/lifecycle-email.js";
@@ -672,14 +671,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   // One cache serves models.list, selection checks and run model resolution: a list warms runs.
   const codexCatalog = new CodexCatalogCache();
   // The computers bots may reach: paired desktops, and this server's own screen when it has one.
-  const botUserDevices =
-    userDevicesOverride ??
-    withHostComputerScreen(userDevices, {
-      prisma,
-      sandboxKind: env.sandboxProvider,
-      url: env.sandboxOptions.hostComputerUrl,
-      token: env.sandboxOptions.hostComputerToken,
-    });
+  const botUserDevices = botUserDevicesFor(userDevicesOverride, userDevices, env, prisma);
   const phoneCalls = await apiPhoneCalls({ ...foundation, jobs, notifications, env });
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions } =
     createRunRuntime(runtimeEnv, connectors, {

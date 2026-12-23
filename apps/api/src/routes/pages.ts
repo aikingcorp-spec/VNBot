@@ -22,6 +22,7 @@ import { pageRoutineRevision, pageRoutineTarget } from "../content/page-routine-
 import { followPageSource, pageSourceReader, storedPageBinding } from "../content/page-source.js";
 import {
   getPage,
+  listChatPagePins,
   listPages,
   pinPage,
   removePage,
@@ -121,8 +122,18 @@ export function pagesRoutes(ctx: RouterContext) {
           context.signal ?? new AbortController().signal,
         ),
       ),
+      chatPins: authed.pages.chatPins.handler(({ context, input }) =>
+        listChatPagePins(deps.prisma, context.actor, input),
+      ),
       pin: authed.pages.pin.handler(({ context, input }) =>
-        pinPage(deps.prisma, context.actor, input.pageId, input.pinned, deps.events),
+        pinPage(
+          deps.prisma,
+          context.actor,
+          input.pageId,
+          input.pinned,
+          deps.events,
+          input.destination,
+        ),
       ),
       remove: authed.pages.remove.handler(async ({ context, input }) =>
         removePage(await pageDeps(false), context.actor, input.pageId),
