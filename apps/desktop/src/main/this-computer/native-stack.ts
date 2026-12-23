@@ -50,7 +50,7 @@ import { postgresReady } from "../postgres-ready.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import { prepareWindowsNativeBundle } from "../windows-links.js";
 import { allocateLoopbackPort, portFreeOnLoopback } from "./local-stack.js";
-import { runNativeCommand } from "./native-command.js";
+import { runNativeCommand, updateFailure } from "./native-command.js";
 import { childEnvironment, nativeEnvironment, workerEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
 import { startManagedSupervisor } from "./native-supervisor.js";
@@ -479,22 +479,12 @@ export async function validateNativeBundle(
  */
 const FIRST_START_TIMEOUT_MS = 5 * 60_000;
 
-/** The migrate command's exit code when the disk has no room for its copy of the data. */
-const UPDATE_NEEDS_DISK_SPACE_EXIT_CODE = 28;
-
-export function updateFailure(error: unknown) {
-  const cause = error instanceof Error ? error.cause : undefined;
-  return cause instanceof Error && Reflect.get(cause, "code") === UPDATE_NEEDS_DISK_SPACE_EXIT_CODE
-    ? Object.assign(new Error(UPDATE_NEEDS_DISK_SPACE), { code: "ENOSPC" })
-    : error;
-}
-
-const UPDATE_NEEDS_DISK_SPACE = "Not enough disk space to update.";
-
 function safeMessage(error: unknown, stage: BootStage) {
   const message = error instanceof Error ? error.message : "";
   // Only known messages and stage labels can reach the setup window.
   smokeLog(`RAKAZO_DESKTOP_SMOKE cause=${message}`);
+  if (stage === "migrate" && bootSystemCode(error) === "ENOSPC")
+    return t("Free up disk space to install updates.");
   switch (message) {
     case "Existing native data requires a verified copy-only migration before startup.":
       return t("Keep your existing VNBot data folder and contact support to migrate it.");
@@ -509,8 +499,6 @@ function safeMessage(error: unknown, stage: BootStage) {
     case "Native Node target mismatch.":
     case "Native bundle must provide PostgreSQL 18.":
       return t("Reinstall VNBot using the installer for this computer.");
-    case UPDATE_NEEDS_DISK_SPACE:
-      return t("Free up disk space to install updates.");
     default:
       return t(BOOT_STAGES[stage]);
   }
