@@ -1,10 +1,10 @@
 # Mobile builds and store releases
 
-Rakazo's public repository does not contain production App Store Connect,
+VNBot's public repository does not contain production App Store Connect,
 Google Play, Apple team, or private EAS submission identifiers. Those values
 belong in the release operator's private configuration.
 
-Self-hosters normally do not need to publish their own mobile app: the Rakazo
+Self-hosters normally do not need to publish their own mobile app: the VNBot
 client can select a compatible server from the sign-in screen. If you distribute
 your own branded build, use your own Expo and store accounts.
 
@@ -15,7 +15,7 @@ your own branded build, use your own Expo and store accounts.
 3. Configure `EXPO_PUBLIC_API_URL` in the EAS build environment. Production
    builds require a valid HTTPS URL.
 4. Keep store application IDs, team IDs, signing credentials, API keys, and
-   review-account credentials out of Git. To override upstream's iOS and Expo
+   review-account credentials out of Git. To override the default iOS and Expo
    identifiers at build time without editing `apps/mobile/app.json`, set:
    - `RAKAZO_IOS_BUNDLE_ID`: your iOS bundle identifier. App extensions and the
      share extension's App Group (`group.<bundle identifier>`) follow it.
@@ -27,7 +27,7 @@ your own branded build, use your own Expo and store accounts.
    - `RAKAZO_EXPO_PROJECT_ID`: your Expo project ID for push tokens and OTA
      updates (`extra.eas.projectId` and `updates.url`).
    - `RAKAZO_EXPO_OWNER`: optional Expo account or organization slug (`owner`).
-     When omitted alongside `RAKAZO_EXPO_PROJECT_ID`, upstream's `owner` is
+     When omitted alongside `RAKAZO_EXPO_PROJECT_ID`, the default `owner` is
      removed so EAS resolves ownership from the project ID.
 
    Keep these variables set for both `expo prebuild` and the native Xcode/EAS

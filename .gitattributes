@@ -1,3 +1,4 @@
+# Line endings and binary files in the VNBot repository
 * text=auto eol=lf
 
 *.sh text eol=lf

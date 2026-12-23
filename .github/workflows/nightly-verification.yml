@@ -13,36 +13,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  upstream-review:
-    name: Review upstream changes
-    if: github.repository == 'aikingcorp-spec/VNBot' && github.ref_name == github.event.repository.default_branch
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Check triage logic
-        run: node --test scripts/checks/upstream-triage.test.mjs
-      - name: Compare without executing incoming code
-        env:
-          GIT_TERMINAL_PROMPT: "0"
-        run: |
-          set -eu
-          node scripts/upstream/triage.mjs --out "$RUNNER_TEMP/triage" > "$RUNNER_TEMP/counts"
-          echo '### Upstream review' >> "$GITHUB_STEP_SUMMARY"
-          sed '$d' "$RUNNER_TEMP/counts" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Review migrations and conflicts before opening a scoped PR. No updates applied.' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: upstream-review
-          path: ${{ runner.temp }}/triage/*.tsv
-          if-no-files-found: error
-          retention-days: 14
-
   visual-web:
     name: Daily web screenshots
     uses: ./.github/workflows/playwright.yml

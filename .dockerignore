@@ -1,3 +1,4 @@
+# Repository metadata, dependencies and generated output stay out of the VNBot images.
 .git
 .github
 .vercel

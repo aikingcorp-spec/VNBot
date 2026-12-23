@@ -15,7 +15,7 @@ We will acknowledge your report and work on a fix. Please do not file a public i
 ## Other contact
 
 - General support: [vnbot.run/support](https://vnbot.run/support/)
-- A vulnerability that also affects upstream Rakazo: report it to Rakazo as well, following [its security policy](https://github.com/elie222/rakazo/blob/main/SECURITY.md).
+- A vulnerability that also affects a project credited in [NOTICE](NOTICE): report it to that project as well.
 
 ## Scope
 

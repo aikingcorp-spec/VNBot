@@ -1,4 +1,5 @@
 {
+  // Formatting and lint rules for every VNBot package.
   "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
   "vcs": {
     "enabled": true,

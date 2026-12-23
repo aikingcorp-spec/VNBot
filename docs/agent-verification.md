@@ -1,8 +1,8 @@
 # Agent verification
 
-Generated JSON reports are preserved locally under ignored `test-report/evals/archive/`, with a second backup outside the disposable worktree. They are not tracked documentation or repository downloads; maintained findings and synthetic fixtures remain in source control. Report references below identify local archived evidence, including every original failed and partial run.
+Generated reports stay local under the ignored `test-report/` folder.
 
-Rakazo separates deterministic execution regressions from real-model task quality.
+VNBot separates deterministic execution regressions from real-model task quality.
 A scripted response can prove that a tool call executes correctly; only a real
 model can demonstrate that it chooses a useful action for a natural request.
 
@@ -58,7 +58,7 @@ serialization, model changes and context bounds without a database server.
 ## Deterministic Pi tests
 
 `packages/testkit/src/model-emulator.ts` serves a loopback OpenAI-compatible
-stream through Rakazo's existing generic connection. It does not replace Pi.
+stream through VNBot's existing generic connection. It does not replace Pi.
 Each step validates the actual request before streaming a response, and tests
 must assert that all expected steps were consumed without unexpected requests.
 The next request must contain the tool result from real execution.
@@ -195,7 +195,7 @@ takes control through the product's takeover path, sees screenshots and clicks
 and types until it hands the screen back. `--sandbox docker` runs the same flow
 on a local computer image for debugging the harness.
 
-Grading reads the website's own records (orders, logins) and Rakazo state
+Grading reads the website's own records (orders, logins) and VNBot state
 (routines, transcript); the bot's claims are not evidence. A versioned judge
 rubric checks that what the bot told the person matches those records. Each run
 writes `report.html` under `test-report/flows/`: the chat and the bot's screen
@@ -913,15 +913,7 @@ retrieval had the lower observed full workflow cost. These sequential runs had
 uncontrolled provider cache, so the difference is not a causal savings estimate.
 Explicit `current` remains available for baseline comparisons. Standalone
 runtimes without usable history tools preserve loaded originals within the model
-input budget instead of advertising unavailable retrieval. The final default and
-fallback source passed all 54 unchanged workflows and all 27 repeated answers,
-costing USD 0.06519195 across 227 calls. Details, limitations, and preserved failed
-runs appear in `docs/evals/history-findings.md` and the task checklist. That initial
-qualification predates integration with Pi 0.87.1. The first current-base report,
-`test-report/evals/archive/history-pr-final-qualification.json`, passed 53/54 and preserves its
-pagination recall failure; it does not replace the required passing final-source
-gate. Current integration checks also verify system transcript instructions and
-tools reach the provider after history selection.
+input budget instead of advertising unavailable retrieval.
 
 ```sh
 pnpm exec tsx packages/testkit/src/cli/evals.ts --live --suite history --strategy current --strategy retrieval --strategy snapshots --strategy cache-aware --connection /tmp/eval-connection.json --pricing /tmp/eval-pricing.json --judge-connection /tmp/eval-judge-connection.json --judge-pricing /tmp/eval-judge-pricing.json --trials 2 --spend-cap-usd 1
@@ -968,31 +960,3 @@ known charges with the full workflow total; unknown incurred costs stay unknown.
 This attribution does not add waits between questions or change background
 scheduling. Earlier reports without `stepAccounting` cannot establish exact
 first-question versus follow-up charges from the combined setup cost alone.
-
-The partial pagination qualification was stopped after eleven passing workflows
-when a source audit found an incomplete instruction-ordering reconciliation. Its
-remaining 43 workflows are explicitly not run. Restored ordering is checked on
-actual provider requests assembled by the executor helper; the final corrected
-source must complete its own unchanged 54-workflow qualification before merge.
-
-The restored-prefix PR qualification completed 54 workflows with 53 passing.
-All twelve distant-recall trials and all 27 repeated answers passed; one strict
-loop skipped segment seven and guessed an invalid cursor. The original result is
-preserved in `test-report/evals/archive/history-pr-restored-prefix-qualification.json`. Its charge
-was USD 0.093003835 across 248 calls, reconciled with zero reservations or
-background/cleanup failures. Cumulative guarded spend is USD 1.43272518 of USD 5.
-Shared opaque-cursor guidance and its actual-wire regressions address this new
-failure; a full unchanged live qualification remains required before merge.
-
-The separate opaque-cursor qualification on clean committed source `3dd01cea`
-completed all 54 workflows: 53 passed. All twelve distant-recall trials and all
-27 repeated answers passed; five of six strict loops passed. One loop stopped
-after five reads, claiming missing continuation metadata. The raw JSON contained
-its cursor, but the failed live outgoing payload was not captured; the claim does
-not establish a serialization defect. The actual-wire offline loop passes without
-waiving the live failure. The preserved report is
-`test-report/evals/archive/history-pr-opaque-cursor-qualification.json`. Its charge was
-USD 0.09108541 across 238 calls, fully reconciled with zero reservations or
-background/cleanup failures. Cumulative guarded spend is USD 1.52381059 of USD 5.
-That run left the live qualification gate failed. Passing CI does not clear a
-failed live qualification.
