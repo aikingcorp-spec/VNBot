@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
+# CodeRabbit settings for VNBot pull requests.
 reviews:
   # No "review skipped" comment on the PRs CodeRabbit sits out.
   review_status: false

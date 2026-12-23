@@ -1,3 +1,4 @@
+# Dependencies, build output and local run data
 .deepsec/
 node_modules
 __pycache__/
