@@ -180,3 +180,21 @@ test("VNBot help uses VNBot names in source and published files", () => {
     [],
   );
 });
+
+test("plugin examples, linked guides and the bot's computer screen use the VNBot name", () => {
+  const files = [
+    "PRODUCT.md",
+    "VISION.md",
+    "docs/build-a-plugin.md",
+    "infra/sandboxes/computer/embed.html",
+    "infra/sandboxes/computer/fluxbox.menu",
+    "infra/sandboxes/computer/rakazo-browser.desktop",
+    ...globSync(".github/ISSUE_TEMPLATE/*.yml"),
+    ...globSync("examples/**/*.{json,md,ts}", { exclude: ["**/node_modules/**"] }),
+  ];
+  // Commands, package names and settings keep their lowercase or uppercase technical spelling.
+  const leaks = files.filter((file) =>
+    /\bRakazo\b|\brakazo\.com\b|elie222\/rakazo/.test(readFileSync(file, "utf8")),
+  );
+  assert.deepEqual(leaks, []);
+});
