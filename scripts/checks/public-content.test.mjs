@@ -275,6 +275,9 @@ test("documents stay private even with generic names, hidden extensions or a ren
   ])
     assert.equal(checkChangePath(file, "A"), undefined);
   assert.equal(checkChangePath("apps/web/index.html", "M"), undefined);
+  assert.equal(checkChangePath("docs/build-a-plugin.md", "M"), undefined);
+  assert.ok(checkChangePath("docs/build-a-plugin.md", "A"));
+  assert.ok(checkChangePath("docs/computer.md", "M"));
 });
 
 // New staging branches have no previous SHA. Inspect commits beyond the
