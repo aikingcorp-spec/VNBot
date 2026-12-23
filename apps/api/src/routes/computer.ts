@@ -630,8 +630,13 @@ export function computerRoutes(ctx: RouterContext) {
           });
           scheduleComputerSleep(deps.jobs, computer.id);
           const ref = await wakeableComputerRef(deps, computer, ctx);
-          await ensureComputerWorkspaceLayout(deps.sandbox, ref, computerMode, bot.id, ctx);
-          entries = await deps.sandbox.listFiles(ref, storedPath, ctx);
+          try {
+            entries = await deps.sandbox.listFiles(ref, storedPath, ctx);
+          } catch {
+            // Starting the computer made the bot's folders; make them again only if one is gone.
+            await ensureComputerWorkspaceLayout(deps.sandbox, ref, computerMode, bot.id, ctx);
+            entries = await deps.sandbox.listFiles(ref, storedPath, ctx);
+          }
         } else {
           entries = await deps.home.list(computer.homeKey, storedPath, ctx);
         }
@@ -663,6 +668,9 @@ export function computerRoutes(ctx: RouterContext) {
               if (error instanceof SandboxFileTooLargeError) {
                 throw new ClientError("BAD_REQUEST", "file is too large to preview");
               }
+              // The file browser can ask for a file deleted since it last listed.
+              if (error instanceof Error && "code" in error && error.code === "ENOENT")
+                throw new ClientError("NOT_FOUND", "file not found");
               throw error;
             });
           try {

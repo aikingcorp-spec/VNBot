@@ -11,11 +11,8 @@ import type {
   RemoteDesktop,
   RemoteDesktopSdk,
 } from "../../../computers/sandbox/remote-desktop-sandbox.js";
-import {
-  listRemoteEntries,
-  RemoteDesktopSandboxProvider,
-  remoteEntryInfo,
-} from "../../../computers/sandbox/remote-desktop-sandbox.js";
+import { RemoteDesktopSandboxProvider } from "../../../computers/sandbox/remote-desktop-sandbox.js";
+import { listRemoteEntries, remoteEntryInfo } from "../../../computers/sandbox/remote-entries.js";
 import {
   deleteUnreferencedMachine,
   recordUnreferencedMachine,

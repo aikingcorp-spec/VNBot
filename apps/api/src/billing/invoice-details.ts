@@ -1,7 +1,7 @@
 import type { BillingOrder, CompanyInvoiceRequest, SavedInvoiceDetails } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
+import { orderFullyRefunded, Prisma, runAsSystem } from "@rakazo/db";
 
 export async function saveInvoiceDetails(
   prisma: PrismaClient,
@@ -45,22 +45,39 @@ export async function saveInvoiceDetails(
   );
 }
 
-export function markInvoiceIssued(prisma: PrismaClient, orderCode: string) {
+export function markInvoiceIssued(prisma: PrismaClient, orderCode: string, actorEmail?: string) {
   return runAsSystem("mark a paid invoice issued", () =>
     prisma.$transaction(async (tx) => {
       const [live] = await tx.$queryRaw<{ id: string; organizationId: string }[]>`
         SELECT id, "organizationId" FROM billing_orders
         WHERE "orderCode" = ${orderCode} AND status = 'paid'
         FOR UPDATE`;
+      // Keep the invoice-edit lock order, including when the original order was deleted.
+      const [record] = await tx.$queryRaw<{ orderId: string; issuedAt: Date | null }[]>`
+        SELECT "orderId", "issuedAt" FROM billing_accounting_records
+        WHERE "orderCode" = ${orderCode} FOR UPDATE`;
+      if (!record) return undefined;
+      if (record.issuedAt) return { organizationId: live?.organizationId, changed: false };
+      // Recording a refund holds the same accounting record.
+      const [money] = await tx.$queryRaw<{ refunded: boolean }[]>`
+        SELECT ${orderFullyRefunded(Prisma.sql`${record.orderId}`, Prisma.sql`${orderCode}`)} AS refunded`;
+      if (money?.refunded)
+        throw new ClientError("CONFLICT", "Đơn này đã hoàn tiền nên không xuất hóa đơn.");
       if (live) {
         await tx.$executeRaw`
           UPDATE company_invoice_requests SET "issuedAt" = statement_timestamp()
           WHERE "orderId" = ${live.id} AND "issuedAt" IS NULL`;
       }
-      const [record] = await tx.$queryRaw<{ orderId: string }[]>`
-        UPDATE billing_accounting_records SET "issuedAt" = COALESCE("issuedAt", statement_timestamp())
-        WHERE "orderCode" = ${orderCode} RETURNING "orderId"`;
-      return record && { organizationId: live?.organizationId };
+      // The request trigger fills this when there was a request.
+      await tx.$executeRaw`
+        UPDATE billing_accounting_records SET "issuedAt" = statement_timestamp()
+        WHERE "orderCode" = ${orderCode} AND "issuedAt" IS NULL`;
+      if (actorEmail) {
+        await tx.cloudOperationsEvent.create({
+          data: { actorEmail, action: "invoiceIssued", target: orderCode },
+        });
+      }
+      return { organizationId: live?.organizationId, changed: true };
     }),
   );
 }

@@ -55,6 +55,8 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
   }
   if (code === "PHONE_DELIVERY_UNAVAILABLE")
     return t`Cannot send a code right now. Try again later.`;
+  if (code === "PHONE_NETWORK_DAILY_LIMIT")
+    return t`This network has reached its daily code limit. Try tomorrow or use another network.`;
   if (code === "PHONE_NUMBER_INVALID") return t`Enter a valid phone number.`;
   if (code === HOST_COMPUTER_PERMISSION_DENIED)
     return t`This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”.`;

@@ -450,12 +450,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     singleProcess: Boolean(inMemoryJobs),
   });
   const onEmailError = emailErrorLogger("transactional email delivery failed");
-  const phoneTrial = await configurePhoneTrial(
-    env,
-    prisma,
-    billingProvider,
-    phoneVerificationOverride,
-  );
+  const phoneTrial = await configurePhoneTrial(env, prisma, billingProvider, {
+    override: phoneVerificationOverride,
+    email,
+    realtime,
+  });
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
   const outbox = { prisma, jobs, email: email === localEmailEmulator ? undefined : email };

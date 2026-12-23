@@ -23,7 +23,7 @@ export const adminSelect = {
   deactivatedAt: true,
   accountTeardownStarted: true,
 } as const;
-type AdminAccount = Prisma.UserGetPayload<{ select: typeof adminSelect }>;
+export type AdminAccount = Prisma.UserGetPayload<{ select: typeof adminSelect }>;
 const standalone = existsSync("/run/rakazo-secrets/start");
 
 const activeGrant = {
@@ -42,8 +42,8 @@ export async function hasServerAdmin(prisma: PrismaClient, emails: readonly stri
 
 export async function adminRecipients(prisma: PrismaClient, emails: readonly string[]) {
   const granted = await bestEffort(
-    "find plugin reviewers",
-    runAsSystem("find server admins for plugin review", () =>
+    "find server admin email recipients",
+    runAsSystem("find server admins for notifications", () =>
       prisma.user.findMany({ where: activeGrant, select: { email: true } }),
     ),
   );
@@ -75,12 +75,13 @@ export async function isAdmin(deps: AdminDeps, userId: string): Promise<boolean>
   return isVerifiedAdmin(admins, user);
 }
 
+export function isActiveVerifiedAccount(user: AdminAccount | null): user is AdminAccount {
+  return Boolean(user?.emailVerified && !user.deactivatedAt && !user.accountTeardownStarted);
+}
+
 export function isVerifiedAdmin(admins: readonly string[], user: AdminAccount | null): boolean {
-  return Boolean(
-    user?.emailVerified &&
-      !user.deactivatedAt &&
-      !user.accountTeardownStarted &&
-      (user.serverAdmin || admins.includes(user.email.toLowerCase())),
+  return (
+    isActiveVerifiedAccount(user) && (user.serverAdmin || admins.includes(user.email.toLowerCase()))
   );
 }
 

@@ -33,6 +33,7 @@ import {
   isVerifiedAdmin,
   serverAdminSetup,
 } from "../auth/admins.js";
+import { cloudOperationsMember } from "../auth/cloud-operations.js";
 import {
   effectiveSandboxProvider,
   teamComputerConfigured,
@@ -114,6 +115,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     spaceId: actor.spaceId,
     isDeploymentOwner: false,
     isAdmin: admin,
+    cloudOperationsRole: (await cloudOperationsMember(deps, actor.userId, user))?.role,
     serverAdminSetup: deps.billing ? undefined : serverAdminSetup(user, admins, configured),
     isMachineOwner,
     canCreateSpace,

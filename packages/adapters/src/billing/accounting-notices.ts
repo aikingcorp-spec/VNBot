@@ -2,8 +2,15 @@ import type { BackgroundJob, JobPublisher, TransactionalEmailProvider } from "@r
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import { prepaidTierTerms, vatBreakdown } from "@rakazo/contracts";
 import { deadlineSignal } from "@rakazo/core";
-import type { BillingAccountingRecord, HeldLease, Prisma, PrismaClient } from "@rakazo/db";
-import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@rakazo/db";
+import type { BillingAccountingRecord, HeldLease, PrismaClient } from "@rakazo/db";
+import {
+  assertLeaseHeld,
+  LeaseHeldError,
+  orderFullyRefunded,
+  Prisma,
+  runAsSystem,
+  withLease,
+} from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
 import { emailNeverSent } from "../email/email-provider.js";
@@ -250,8 +257,9 @@ export function createAccountingNotices(
           SELECT ${key}, ${`VNBot — Đơn chờ xuất hóa đơn ngày ${date}`},
             COALESCE(string_agg("orderCode" || ' · ' || "amountMinor" || ' ' || upper(currency),
               chr(10) ORDER BY "paidAt", "orderId"), 'Không có đơn chờ xuất hóa đơn.'), ${recipient}
-          FROM billing_accounting_records
+          FROM billing_accounting_records a
           WHERE "paidAt" <= ${summaryAt} AND ("issuedAt" IS NULL OR "issuedAt" > ${summaryAt})
+            AND NOT ${orderFullyRefunded(Prisma.sql`a."orderId"`, Prisma.sql`a."orderCode"`)}
           ON CONFLICT (key) DO NOTHING`;
         if (inserted) await jobs.enqueueIn(tx, noticeJob(key, BACKUP_DELAY_MS));
         return inserted;

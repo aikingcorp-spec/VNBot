@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { CloudOperationsRoleSchema } from "../billing/cloud-operations-rpc.js";
 import { BotSectionSchema, ListedBotSchema } from "../bots/bot.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
 import { NavLinkSchema } from "../clients/nav-links.js";
@@ -56,6 +57,7 @@ export const MeSchema = z.object({
     ])
     .optional(),
   isAdmin: z.boolean().default(false),
+  cloudOperationsRole: CloudOperationsRoleSchema.optional(),
   /** True when the signed-in account owns this local or dedicated installation. */
   isMachineOwner: z.boolean().optional(),
   /** False when the account is an invited guest with no personal organization on this host. */

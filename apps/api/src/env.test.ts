@@ -16,19 +16,25 @@ describe("loadEnv", () => {
     expect(loadEnv(base).phoneVerificationLimits).toEqual({
       phoneVerificationDailyLimit: undefined,
       phoneVerificationIpHourlyLimit: undefined,
+      phoneVerificationIpDailyLimit: undefined,
     });
     expect(
       loadEnv({
         ...base,
         PHONE_VERIFICATION_DAILY_LIMIT: "3",
         PHONE_VERIFICATION_IP_HOURLY_LIMIT: "2",
+        PHONE_VERIFICATION_IP_DAILY_LIMIT: "4",
       }),
     ).toMatchObject({
       phoneVerificationLimits: {
         phoneVerificationDailyLimit: 3,
         phoneVerificationIpHourlyLimit: 2,
+        phoneVerificationIpDailyLimit: 4,
       },
     });
+    expect(() => loadEnv({ ...base, PHONE_VERIFICATION_IP_DAILY_LIMIT: "0" })).toThrow(
+      /PHONE_VERIFICATION_IP_DAILY_LIMIT/,
+    );
     expect(() => loadEnv({ ...base, PHONE_VERIFICATION_DAILY_LIMIT: "-1" })).toThrow(
       /PHONE_VERIFICATION_DAILY_LIMIT/,
     );
