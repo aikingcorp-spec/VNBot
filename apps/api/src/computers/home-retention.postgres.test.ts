@@ -670,6 +670,44 @@ describePostgres("saved home retention (PostgreSQL)", () => {
     await sweep();
     expect(sent()).toHaveLength(1);
   });
+
+  it("retains a saved trial disk until lastInteractionAt ages out, then clears it for disk cleanup", async () => {
+    const savedId = `${id}-saved-disk`;
+    const snapshotId = `sn_${id}`;
+    await system.computer.create({
+      data: {
+        id: savedId,
+        spaceId: id,
+        userId: id,
+        scopeKey: savedId,
+        homeKey: savedId,
+        kind: "instabox",
+        savedDiskRef: snapshotId,
+        pendingHomeFiles: ["late.txt"],
+        state: "stopped",
+        createdAt: new Date(now - 100 * DAY),
+        lastInteractionAt: new Date(now - 50 * DAY),
+      },
+    });
+    await sweep();
+    expect(await system.homeDeletionNotice.count({ where: { computerId: savedId } })).toBe(0);
+
+    travel(45);
+    await sweep();
+    expect(await system.homeDeletionNotice.count({ where: { computerId: savedId } })).toBe(1);
+
+    travel(9);
+    await sweep();
+    expect(errors).toEqual([]);
+    const cleared = await system.computer.findUniqueOrThrow({ where: { id: savedId } });
+    expect(cleared).toMatchObject({ savedDiskRef: null, pendingHomeFiles: [] });
+    const queued = await system.$queryRaw<Array<{ key: string }>>`
+      SELECT key FROM graphile_worker._private_jobs
+      WHERE key = ${`computer.disk-cleanup:instabox:${snapshotId}`}`;
+    expect(queued).toHaveLength(1);
+    await system.$executeRaw`
+      SELECT graphile_worker.remove_job(${`computer.disk-cleanup:instabox:${snapshotId}`}::text)`;
+  });
 });
 
 function ring() {

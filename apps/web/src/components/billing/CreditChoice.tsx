@@ -31,6 +31,7 @@ import type { ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
 import { useSignOut } from "../../lib/auth/sign-out";
+import { usePaymentPath } from "../../lib/billing/payment-link";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc } from "../../lib/query/rpc";
@@ -46,7 +47,7 @@ import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
 import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
-import { PricingBanner, PricingExtras, PricingPlans } from "./PricingShowcase";
+import { PricingBanner, PricingExtras, PricingPlans, PricingSpecs } from "./PricingShowcase";
 import { planText } from "./plan-text";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
@@ -212,6 +213,7 @@ export function CreditChoice({
       ),
     );
   }, []);
+  const payAt = usePaymentPath();
   async function choose(ownKey: boolean, tier?: ByokTier) {
     if (unavailable) return;
     setPending(true);
@@ -222,9 +224,7 @@ export function CreditChoice({
       if (ownKey && status.prepaid && tier) {
         const order = await client.billing.createOrder({ tier, interval });
         const next = botShareDestination(new URLSearchParams(window.location.search).get("next"));
-        go(
-          `/billing/pay/${encodeURIComponent(order.id)}${next ? `?next=${encodeURIComponent(next)}` : ""}`,
-        );
+        go(payAt(order.id, next));
         return;
       }
       if (ownKey && status.byokFreeUntil) {
@@ -447,7 +447,6 @@ export function CreditChoice({
           onOpenChange={setPhoneTrialOpen}
           trialDays={trialDays}
           cloudPricing={status.cloudPricing}
-          client={client}
           onGranted={() => {
             if (onTrialStarted) onTrialStarted();
             else go("/onboarding");
@@ -699,6 +698,7 @@ function TierChoice({
                     tier,
                     name: offer.name,
                     hours: offer.computerHours,
+                    credits: offer.computerCredits,
                     yearlyTotal: sample ? undefined : offer.annualPriceCents,
                     members: offer.memberLimit,
                     storageGB:
@@ -888,21 +888,7 @@ function TierChoice({
                   <Trans>Voice, images and video with VNBot’s key are coming soon</Trans>
                 </p>
               )}
-              <Disclosure summary={t`Technical details`}>
-                {tiers.map((offer) => {
-                  const spec = COMPUTER_SIZE_SPECS[offer.computerSize];
-                  return (
-                    <p key={offer.tier} className="flex flex-wrap gap-x-3">
-                      <span>{offer.name}</span>
-                      <span>{t`${spec.vcpus} vCPU`}</span>
-                      <span>{t`${spec.memoryGb} GB RAM`}</span>
-                      {offer.storageLimitBytes != null && (
-                        <span>{t`${offer.storageLimitBytes / 1e9} GB storage`}</span>
-                      )}
-                    </p>
-                  );
-                })}
-              </Disclosure>
+              <PricingSpecs tiers={tiers} />
             </footer>
           </Extras>
         </>

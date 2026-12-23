@@ -395,17 +395,45 @@ describe("BoatSandboxProvider", () => {
         stderr: "Out of memory",
         timedOut: false,
       });
-      const events = [];
-      for await (const event of provider.execute(
-        { ...computer, startSize: "small" },
-        { argv: ["heavy-workload"] },
-        context,
-      ))
-        events.push(event);
-      expect(events).toContainEqual({
+      const run = async (ref: typeof computer) => {
+        const events = [];
+        for await (const event of provider.execute(ref, { argv: ["heavy-workload"] }, context))
+          events.push(event);
+        return events;
+      };
+      expect(await run({ ...computer, startSize: "small", trial: true })).toContainEqual({
         type: "stderr",
         data: "Máy bot dùng thử có cấu hình nhỏ. Hãy nâng gói để chạy tác vụ nặng.",
       });
+      // A paid plan can choose the small computer; it is not told it is on a trial.
+      expect(await run({ ...computer, startSize: "small" })).toContainEqual({
+        type: "stderr",
+        data: "Out of memory",
+      });
+    });
+
+    it("reports a small machine as Standard only for a trial", async () => {
+      const api = new FakeBoatApi();
+      const provider = new BoatSandboxProvider({ apiKey: "test-key" }, api);
+      const small = await provider.provision(
+        { botId: "resized", homePath: "/unused", size: "small" },
+        context,
+      );
+      const reconnect = (trial?: boolean) =>
+        provider.provision(
+          {
+            botId: "resized",
+            homePath: "/unused",
+            providerRef: small.providerRef,
+            providerKind: "boat",
+            size: "standard",
+            trial,
+          },
+          context,
+        );
+      // Still up, so it keeps the small machine whatever size is asked for.
+      await expect(reconnect()).resolves.toMatchObject({ size: "small" });
+      await expect(reconnect(true)).resolves.toMatchObject({ size: "standard" });
     });
 
     it("creates a new computer on the machine type for its size", async () => {

@@ -5,14 +5,13 @@ import type {
   JobPublisher,
   MediaGenerationProvider,
   PartnerProgram,
-  PhoneVerificationSender,
   ProductAnalytics,
   RealtimeFanout,
   SandboxProvider,
   StoreBillingProvider,
 } from "@rakazo/adapter-kit";
 import { BillingCheckoutCompletedError, BillingCustomerNotFoundError } from "@rakazo/adapter-kit";
-import type { Experiments } from "@rakazo/adapters";
+import type { AccountingNotices, Experiments } from "@rakazo/adapters";
 import {
   mediaBalance,
   mediaWithinAllowance,
@@ -96,8 +95,14 @@ import { demoPioneer } from "./demo-launch.js";
 import { changeMonthlyCreditAmount } from "./monthly-credits.js";
 import { createPartnerSales } from "./partner-sales.js";
 import { schedulePlanStartEmails } from "./plan-start-emails.js";
+import type { PhoneTrialDeps } from "./prepaid-billing.js";
 import { createPrepaidBilling } from "./prepaid-billing.js";
-import { prepaidHourMicros, prepaidPricing } from "./prepaid-pricing.js";
+import {
+  prepaidComputerUsage,
+  prepaidHourMicros,
+  prepaidPricing,
+  topUpOffer,
+} from "./prepaid-pricing.js";
 import { createReferrals } from "./referrals.js";
 import { createSeatReconciliation } from "./seat-count.js";
 import { createStoreBilling, storeCheckoutOpen } from "./store-billing.js";
@@ -110,30 +115,29 @@ export const INVITED_TRIAL_DAYS = INVITED_TRIAL_WEEKS * 7;
 /** Stripe returns here after checkout; served by the API through the web origin. */
 export const BILLING_RETURN_PATH = "/api/v1/billing/return";
 
-export function createBillingService(deps: {
-  prisma: PrismaClient;
-  provider: BillingProvider;
-  /** Optional one-time code sender for phone-verified cardless free trials. */
-  phoneVerification?: PhoneVerificationSender;
-  phoneVerificationDailyLimit?: number;
-  phoneVerificationIpHourlyLimit?: number;
-  store?: StoreBillingProvider;
-  seatBackups?: boolean;
-  /** Prices computer time for the monthly allowance; without it none is shown. */
-  sandbox?: SandboxProvider;
-  /** The deployment's hosted media provider; without one no media balance is shown. */
-  mediaGeneration?: MediaGenerationProvider;
-  realtime?: RealtimeFanout;
-  managedModelsAvailable?: boolean;
-  /** The session cookie lives on the web origin, which also proxies /api to this server. */
-  webOrigin: string;
-  analytics?: ProductAnalytics;
-  experiments?: Experiments;
-  partnerProgram?: PartnerProgram;
-  scheduleLifecycleEmail?: ScheduleLifecycleEmail;
-  /** Queues a prepaid plan that starts when the running one ends; required to sell plan changes. */
-  jobs?: Pick<JobPublisher, "enqueueIn">;
-}): BillingService {
+export function createBillingService(
+  deps: PhoneTrialDeps & {
+    prisma: PrismaClient;
+    provider: BillingProvider;
+    store?: StoreBillingProvider;
+    seatBackups?: boolean;
+    /** Prices computer time for the monthly allowance; without it none is shown. */
+    sandbox?: SandboxProvider;
+    /** The deployment's hosted media provider; without one no media balance is shown. */
+    mediaGeneration?: MediaGenerationProvider;
+    realtime?: RealtimeFanout;
+    managedModelsAvailable?: boolean;
+    /** The session cookie lives on the web origin, which also proxies /api to this server. */
+    webOrigin: string;
+    analytics?: ProductAnalytics;
+    experiments?: Experiments;
+    partnerProgram?: PartnerProgram;
+    scheduleLifecycleEmail?: ScheduleLifecycleEmail;
+    accountingNotices?: AccountingNotices;
+    /** Queues a prepaid plan that starts when the running one ends; required to sell plan changes. */
+    jobs?: Pick<JobPublisher, "enqueueIn">;
+  },
+): BillingService {
   const { prisma, provider } = deps;
   const appUrl = `${deps.webOrigin}/app`;
   const returnUrl = `${deps.webOrigin}${BILLING_RETURN_PATH}`;
@@ -392,6 +396,7 @@ export function createBillingService(deps: {
     billingAccountFor,
     ownerUserId,
     trialDays,
+    rewardTrialReferral: referrals.rewardTrial,
     readStatus,
   });
 
@@ -650,19 +655,8 @@ export function createBillingService(deps: {
           }),
           contactPlan: { name: "Business" as const, checkout: false as const, price: null },
           hostedMedia: PREPAID_HOSTED_MEDIA,
-          ...(computerAllowance && {
-            ...(showRawUsage && {
-              computerUsageMicros: {
-                used: computerAllowance.usedMicros,
-                limit: computerAllowance.limitMicros,
-              },
-            }),
-            ...(computerAllowance.limitMicros > 0 && {
-              computerUsagePercent: Math.floor(
-                (computerAllowance.usedMicros * 100) / computerAllowance.limitMicros,
-              ),
-            }),
-          }),
+          ...(await prepaidComputerUsage(prisma, account, config, computerAllowance, showRawUsage)),
+          ...(showRawUsage && access && topUpOffer(config, now)),
         }),
         trialEndsAt: account?.trialEndsAt?.toISOString() ?? null,
         currentPeriodEndsAt: account?.currentPeriodEndsAt?.toISOString() ?? null,
@@ -686,7 +680,7 @@ export function createBillingService(deps: {
             limitCents: mediaLeft.limitMicros / 10_000,
           },
         }),
-        referral: await referrals.status(organizationId, isOwner),
+        ...(await referrals.status(organizationId, isOwner, account)),
         ...(prepaid ? { prepaid: true } : {}),
         ...(phoneTrialRequired ? { phoneTrialRequired: true } : {}),
       };
@@ -815,6 +809,7 @@ export function createBillingService(deps: {
 
     ...createComputerSizes({
       prisma,
+      sandbox: deps.sandbox,
       realtime: deps.realtime,
       sizable: () => ownKeyPlans && supportsComputerSizing() === true,
       organization,
@@ -844,12 +839,14 @@ export function createBillingService(deps: {
 
     status: readStatus,
     createOrder: prepaidBilling.createOrder,
+    createTopUpOrder: prepaidBilling.createTopUpOrder,
     requestCompanyInvoice: prepaidBilling.requestCompanyInvoice,
     getOrder: prepaidBilling.getOrder,
     createDemoOrder: prepaidBilling.createDemoOrder,
     demoQuote: prepaidBilling.demoQuote,
     listInvoices: prepaidBilling.listInvoices,
     settlePrepaidTransfer: prepaidBilling.settlePrepaidTransfer,
+    trialDeviceCheck: prepaidBilling.trialDeviceCheck,
     requestTrialCode: prepaidBilling.requestTrialCode,
     verifyTrialCode: prepaidBilling.verifyTrialCode,
 
@@ -971,7 +968,7 @@ export function createBillingService(deps: {
 
     async claimReferral(actor, code) {
       const { organizationId, isOwner } = await organization(actor);
-      if (isOwner) await referrals.claim(organizationId, code, actor.userId);
+      return isOwner && referrals.claim(organizationId, code, actor.userId);
     },
 
     async redeemCreditCode(actor, code) {

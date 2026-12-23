@@ -311,6 +311,17 @@ it("shows the account's computer size above paired computers and changes it", as
   expect(sizeRow()?.textContent).toBe("Computer sizeLarge (uses 2× hours)Applies on next start.");
 });
 
+it("offers no size on a plan whose power levels are chosen on the web", async () => {
+  vi.mocked(listUserDevices).mockResolvedValue([]);
+  mocks.cloud.mockResolvedValue({
+    ...cloud,
+    credits: { left: 1, levels: [], restarts: [] },
+  } satisfies ComputerSizeSetting);
+  await render();
+  expect(container.textContent).not.toMatch(/Computer size|Standard|Large|hours/);
+  expect(button("Choose Large (uses 2× hours)")).toBeUndefined();
+});
+
 it("keeps a confirmed size selected when refreshing it fails", async () => {
   vi.mocked(listUserDevices).mockResolvedValue([]);
   mocks.cloud.mockResolvedValueOnce(cloud).mockRejectedValue(new Error("offline"));

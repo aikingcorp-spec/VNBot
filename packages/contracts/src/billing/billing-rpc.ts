@@ -15,11 +15,11 @@ import {
   ByokIntervalSchema,
   ByokPlanQuoteSchema,
   ByokTierSchema,
-  CompanyInvoiceRequestSchema,
   HeldCreditAmountSchema,
   ModelCreditAmountSchema,
 } from "./billing.js";
 import { CommerceBenefitsSchema, DemoQuoteInputSchema, DemoQuoteSchema } from "./commerce.js";
+import { CompanyInvoiceRequestSchema } from "./invoice-details.js";
 import {
   PaymentWalletStatusSchema,
   SpendingLimitSchema,
@@ -34,6 +34,9 @@ import {
   UsageRecordSchema,
   UsageSummarySchema,
 } from "./usage.js";
+
+// A malformed optional device signal should have the same effect as an absent one.
+const TrialDeviceEvent = z.string().max(128).optional().catch(undefined);
 
 export const billingRpc = {
   billing: {
@@ -144,31 +147,55 @@ export const billingRpc = {
       )
       .output(BillingStatusSchema),
     /** Records who invited this organization; ignored once it has subscribed. */
-    claimReferral: oc
-      .input(z.object({ code: z.string().min(1).max(64) }))
-      .output(z.object({ ok: z.literal(true) })),
+    claimReferral: oc.input(z.object({ code: z.string().min(1).max(64) })).output(
+      z.object({
+        ok: z.literal(true),
+        /** Whether this organization's invite is now the one the code belongs to. */
+        claimed: z.boolean().optional(),
+      }),
+    ),
     /** Owners and admins can create a prepaid bank-transfer order and returns payment instructions. */
     createOrder: oc
       .input(z.object({ tier: ByokTierSchema, interval: ByokIntervalSchema }))
       .output(BillingOrderSchema),
-    /** Request a company invoice for this organization’s prepaid order. */
+    /** Owners and admins buy computer credits on their own, beside the running plan. */
+    createTopUpOrder: oc
+      .input(z.object({ credits: z.number().int().positive() }))
+      .output(BillingOrderSchema),
+    /** Saves the VAT invoice details of this organization’s prepaid order until it is issued. */
     requestCompanyInvoice: oc
       .input(z.object({ orderId: Id, details: CompanyInvoiceRequestSchema }))
       .output(z.object({ ok: z.literal(true) })),
     getOrder: oc.input(z.object({ orderId: Id })).output(BillingOrderSchema),
     /** Lists prepaid orders/invoices for the caller's organization, newest first. */
     listInvoices: oc.output(z.array(BillingInvoiceSchema)),
+    /** What the free trial's phone step loads to recognize this device; null when it loads nothing. */
+    trialDeviceCheck: oc.output(z.object({ script: z.string().nullable() })),
     /** Owners only: sends a one-time phone verification code to unlock the cardless trial. */
-    requestTrialCode: oc.input(z.object({ phone: z.string().min(1).max(32) })).output(
-      z.object({
-        ok: z.literal(true),
-        expiresInSeconds: z.number().int().positive(),
-        resendAfterSeconds: z.number().int().nonnegative(),
-      }),
-    ),
+    requestTrialCode: oc
+      .input(
+        z.object({
+          phone: z.string().min(1).max(32),
+          /** From the device check's script. */
+          deviceEvent: TrialDeviceEvent,
+        }),
+      )
+      .output(
+        z.object({
+          ok: z.literal(true),
+          expiresInSeconds: z.number().int().positive(),
+          resendAfterSeconds: z.number().int().nonnegative(),
+        }),
+      ),
     /** Owners only: verifies the one-time phone code and grants the cardless free trial. */
     verifyTrialCode: oc
-      .input(z.object({ phone: z.string().min(1).max(32), code: z.string().min(4).max(16) }))
+      .input(
+        z.object({
+          phone: z.string().min(1).max(32),
+          code: z.string().min(4).max(16),
+          deviceEvent: TrialDeviceEvent,
+        }),
+      )
       .output(BillingStatusSchema),
     /** Owners only: adds a credit code's credits to the organization, once per account. */
     redeemCreditCode: oc

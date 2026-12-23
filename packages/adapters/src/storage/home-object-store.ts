@@ -784,6 +784,7 @@ export class ObjectAgentHomeStore extends LocalAgentHomeStore {
               writeProposal: async () =>
                 options.edit ? proposal : super.writeRevision(botId, proposal, !!options.recovery),
               checkpoint: options.checkpoint,
+              importedPath: options.edit?.filePath,
             },
         archiveBytes,
       )

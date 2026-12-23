@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type {
   AdapterContext,
+  DiskSnapshots,
   SandboxProvider,
   UnreferencedMachine,
   UnreferencedMachineRecords,
@@ -76,7 +77,13 @@ export interface InstaboxSpec {
 /** The part of an instabox sandbox the adapter uses, shaped like the SDK's `Sandbox`. */
 export interface InstaboxMachine {
   readonly sandboxId: string;
-  getInfo(): Promise<{ state: string; machine: { spec: InstaboxSpec } }>;
+  getInfo(): Promise<{
+    state: string;
+    snapshotId?: string;
+    machine: { spec: InstaboxSpec; revision: number; operationId?: string | null };
+  }>;
+  stop(): Promise<void>;
+  createSnapshot(options: { name: string }): Promise<DiskSave>;
   pause(): Promise<void>;
   resize(spec: InstaboxSpec): Promise<void>;
   commands: {
@@ -90,11 +97,22 @@ export interface InstaboxMachine {
 }
 
 /** The instabox SDK calls the adapter makes; tests pass an in-memory stand-in. */
+interface DiskSave {
+  name: string;
+  id: string;
+  sourceMachineId: string;
+  status?: string;
+}
+
 export interface InstaboxApi {
+  getSnapshot(id: string): Promise<DiskSave>;
+  listSnapshots(): Promise<DiskSave[]>;
+  deleteSnapshot(id: string): Promise<boolean>;
+  findRestores(tag: string): Promise<string[]>;
   create(
     template: string,
     metadata: Record<string, string>,
-    spec?: InstaboxSpec & { diskGiB?: number },
+    spec?: InstaboxSpec,
   ): Promise<InstaboxMachine>;
   connect(id: string, resume: boolean): Promise<InstaboxMachine>;
   /** `timeoutMs` bounds each request and the wait for the delete to finish. */
@@ -105,6 +123,22 @@ export interface InstaboxApi {
 export async function nativeInstaboxApi(apiKey: string): Promise<InstaboxApi> {
   const { Sandbox } = await import("@insforge/instabox-sdk");
   return {
+    getSnapshot: (id) => Sandbox.getSnapshot(id, { apiKey }),
+    listSnapshots: () => Sandbox.listSnapshots({ apiKey }),
+    // The installed SDK only sends the confirmation header for machine deletion.
+    deleteSnapshot: (id) =>
+      Sandbox.deleteSnapshot(id, {
+        apiKey,
+        fetch: (url, init) => {
+          const headers = new Headers(init?.headers);
+          headers.set("X-Confirm-Delete", id);
+          return fetch(url, { ...init, headers });
+        },
+      }),
+    findRestores: async (tag) =>
+      (await Sandbox.list({ apiKey, metadata: { restoreTag: tag } }))
+        .filter((m) => m.metadata.restoreTag === tag)
+        .map((m) => m.sandboxId),
     // Without the vault, the account's own secrets never reach a bot's computer.
     create: (template, metadata, spec) =>
       Sandbox.create(template, { apiKey, metadata, vault: false, ...spec }),
@@ -122,6 +156,7 @@ export async function nativeInstaboxApi(apiKey: string): Promise<InstaboxApi> {
 
 /** instabox owns the VM lifecycle; the shared Linux runtime owns each bot's desktop. */
 export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
+  readonly diskSnapshots: SandboxProvider["diskSnapshots"];
   private readonly kill: (id: string) => Promise<boolean>;
 
   constructor(
@@ -130,7 +165,7 @@ export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
       onUnsafeStop?: (providerRef: string) => Promise<void>;
       unreferencedMachines?: UnreferencedMachineRecords;
     },
-    sdk?: RemoteDesktopSdk,
+    sdk?: RemoteDesktopSdk & { snapshots?: DiskSnapshots },
   ) {
     const instabox =
       sdk ??
@@ -145,6 +180,8 @@ export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
       isTimeoutError: () => false,
       pageBrowser: true,
     });
+    this.diskSnapshots = async (kind) =>
+      kind === this.describe().id ? instabox.snapshots : undefined;
     this.kill = (id) => instabox.kill(id, { apiKey: options.apiKey });
   }
 
@@ -152,15 +189,12 @@ export class InstaboxSandboxProvider extends RemoteDesktopSandboxProvider {
     request: Parameters<SandboxProvider["provision"]>[0],
     context: AdapterContext,
   ) {
-    const plan = request.trial ? "trial" : request.plan;
-    return super.provision(
-      {
-        ...request,
-        size: plan === "trial" ? "small" : request.size,
-        diskGiB: plan && { trial: 10, standard: 20, pro: 50 }[plan],
-      },
-      context,
-    );
+    if (request.trial || request.plan === "trial")
+      return super.provision({ ...request, size: "small" }, context);
+    // A plan pins compute on creation, even when a resumed machine keeps its current size.
+    const { size, plan } = request;
+    const createSize = plan ? (size ?? "standard") : size === "standard" ? undefined : size;
+    return super.provision(request, context, { size: createSize });
   }
 
   /** Killing by id never resumes a paused computer; false means it was already gone. */
@@ -174,7 +208,7 @@ export function instaboxSdk(
   onUnsafeStop?: (providerRef: string) => Promise<void>,
   load: () => Promise<InstaboxApi> = () => nativeInstaboxApi(apiKey),
   machines?: UnreferencedMachineRecords,
-): RemoteDesktopSdk {
+): RemoteDesktopSdk & { snapshots: DiskSnapshots } {
   let loaded: Promise<InstaboxApi> | undefined;
   const api = () =>
     (loaded ??= load().catch((error: unknown) => {
@@ -213,16 +247,103 @@ export function instaboxSdk(
   };
   const pause = (machine: InstaboxMachine) => () => safetyPause(machine);
   return {
+    snapshots: {
+      async inspect(id) {
+        const { state, machine } = await (await reach(id, false)).getInfo();
+        if (
+          machine.operationId ||
+          (state !== "running" && state !== "stopped" && state !== "suspended")
+        )
+          throw new Error("Computer state is unsettled");
+        return {
+          state: state === "suspended" ? "paused" : state,
+          revision: Number.isSafeInteger(machine.revision) ? String(machine.revision) : "",
+        };
+      },
+      async resume(id, signal) {
+        const client = await api();
+        signal.throwIfAborted();
+        await client.connect(id, true);
+      },
+      async stop(id, signal) {
+        const machine = await reach(id, false);
+        signal.throwIfAborted();
+        await machine.stop();
+      },
+      async save(id, name, signal) {
+        const machine = await reach(id, false);
+        signal?.throwIfAborted();
+        const saved = await machine.createSnapshot({ name });
+        if (!saved.id || saved.sourceMachineId !== id || saved.name !== name)
+          throw new Error("Unconfirmed snapshot source");
+        return saved.id;
+      },
+      async status(id, source) {
+        const saved = await (await api()).getSnapshot(id);
+        if (saved.id !== id || saved.sourceMachineId !== source) return "failed";
+        return saved.status === "ready" || saved.status === "pending" ? saved.status : "failed";
+      },
+      async remove(id) {
+        await (await api()).deleteSnapshot(id);
+      },
+      async findSaves(source, name) {
+        return (await (await api()).listSnapshots())
+          .filter((s) => s.name === name && s.sourceMachineId === source)
+          .map((s) => s.id);
+      },
+      async findRestores(tag) {
+        return (await api()).findRestores(tag);
+      },
+      async restore(snapshotId, restoreTag, botId, size) {
+        // A missing snapshot must never fall back to the stock image.
+        const saved = await (await api()).getSnapshot(snapshotId);
+        if (saved.id !== snapshotId || saved.status !== "ready")
+          throw new Error("Saved disk unavailable");
+        const spec = size && specOf(size);
+        let machine: InstaboxMachine;
+        try {
+          machine = await (await api()).create(snapshotId, { botId, restoreTag }, spec);
+        } catch (error) {
+          throw translate(error);
+        }
+        const id = machine.sandboxId;
+        const created = { provider: "instabox", machineId: id, homeKey: botId };
+        await recordUnreferencedMachine(machines, created);
+        try {
+          let info = await machine.getInfo();
+          if (spec && !sameSpec(info.machine.spec, spec)) {
+            await machine.stop();
+            await machine.resize(spec);
+            info = await (await reach(id, true)).getInfo();
+          }
+          if (
+            info.snapshotId !== snapshotId ||
+            info.state !== "running" ||
+            (spec && !sameSpec(info.machine.spec, spec))
+          )
+            throw new Error("Restored computer is not ready at the requested size");
+          return {
+            id,
+            botId,
+            kind: "instabox",
+            providerRef: id,
+            fresh: true,
+            size: sizeOfSpec(info.machine.spec),
+          };
+        } catch (error) {
+          await deleteUnreferencedMachine(machines, created, async (_signal, timeoutMs) =>
+            (await api()).kill(id, timeoutMs),
+          );
+          if (isFailedOperation(error))
+            throw new SandboxSizeUnavailableError("not_offered", { cause: error });
+          throw translate(error, id);
+        }
+      },
+    },
     create: async (template, options, size) => {
       let machine: InstaboxMachine;
       try {
-        // Standard is instabox's default size, which every plan offers.
-        const spec =
-          options.diskGiB !== undefined
-            ? { ...specOf(size ?? "standard"), diskGiB: options.diskGiB }
-            : size && size !== "standard"
-              ? specOf(size)
-              : undefined;
+        const spec = size ? specOf(size) : undefined;
         machine = await (await api()).create(template, options.metadata, spec);
       } catch (error) {
         throw translate(error);
@@ -279,6 +400,15 @@ export function instaboxSdk(
       return current === "suspended" || current === "stopped";
     },
     isRunning: async (id) => (await state(await reach(id, false))) === "running",
+    readComputerSize: async (id) => {
+      const machine = await reach(id, false);
+      try {
+        const info = await machine.getInfo();
+        return info.state === "running" ? sizeOfSpec(info.machine?.spec) : undefined;
+      } catch (error) {
+        throw translate(error, id);
+      }
+    },
     pause: async (id) => {
       let machine: InstaboxMachine;
       try {
@@ -329,8 +459,7 @@ export function instaboxDesktop(
   return {
     sandboxId: machine.sandboxId,
     readSize: async () => {
-      const { spec } = (await machine.getInfo()).machine;
-      return ComputerSizeSchema.options.find((size) => sameSpec(spec, specOf(size)));
+      return sizeOfSpec((await machine.getInfo()).machine?.spec);
     },
     getHost: (port) => {
       if (port !== SCREEN_PORT)
@@ -547,6 +676,10 @@ function isFailedOperation(error: unknown): boolean {
   return (
     status === 0 && typeof operationId === "string" && errorCode(error) !== "operation_timeout"
   );
+}
+
+function sizeOfSpec(spec: InstaboxSpec | undefined): ComputerSize | undefined {
+  return spec && ComputerSizeSchema.options.find((size) => sameSpec(spec, specOf(size)));
 }
 
 function specOf(size: ComputerSize): InstaboxSpec {

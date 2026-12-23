@@ -40,6 +40,7 @@ export const DEAD_JOB_RETENTION_DAYS = 7;
 const DEAD_JOB_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 const DEAD_JOB_PRUNE_BATCH = 1_000;
 const DEAD_JOB_PRUNE_MAX_BATCHES = 50;
+const CLEANUP_TASKS = ["computer.machine-cleanup", "computer.disk-cleanup"];
 
 /**
  * A worker that dies during a job's last attempt leaves it locked and never fails it, so nothing is
@@ -56,6 +57,8 @@ export const ABANDONED_LAST_ATTEMPT_ERROR = "The worker stopped during the last 
  * Graphile keeps a job that exhausted its retries forever, and its own maintenance scans them.
  * Delete them once they are old enough that nobody is still diagnosing the failure. Exhausted
  * `routine.retry` rows are notice requests, which their reconciler deletes after delivery.
+ * Machine cleanup jobs are the durable deletion records. Recover those deliveries and keep them
+ * through an outage, even if this pass fails before it can requeue them.
  *
  * A failed attempt moves `run_at` to that moment plus backoff and leaves `updated_at` at the last
  * enqueue, so the later of the two is when the row was last touched; a job due in the future
@@ -80,6 +83,7 @@ export function createDeadJobPruner(
     const now = Date.now();
     if (lastRun !== undefined && now - lastRun < intervalMs) return;
     lastRun = now;
+    await bestEffort("recover machine cleanup jobs", recoverMachineCleanupJobs(pool));
     const removedByType = new Map<string, number>();
     for (let batch = 0; batch < DEAD_JOB_PRUNE_MAX_BATCHES; batch += 1) {
       const { rows } = await pool.query<{ identifier: string; removed: number }>(
@@ -93,6 +97,7 @@ export function createDeadJobPruner(
                and dead.updated_at < now() - make_interval(days => $1::int)
                and dead.run_at < now() - make_interval(days => $1::int)
                and tasks.identifier <> 'routine.retry'
+               and (tasks.identifier <> ALL($5::text[]) or dead.key is null)
                and (tasks.identifier <> $3::text or dead.payload->>'seatRecovery' = 'true' or dead.key is distinct from
                  ($4::text || (dead.payload->>'organizationId')))
              order by dead.id
@@ -106,7 +111,7 @@ export function createDeadJobPruner(
          from removed
          join graphile_worker._private_tasks as tasks on tasks.id = removed.task_id
          group by tasks.identifier`,
-        [retentionDays, DEAD_JOB_PRUNE_BATCH, SEAT_SYNC_TASK, SEAT_JOB_PREFIX],
+        [retentionDays, DEAD_JOB_PRUNE_BATCH, SEAT_SYNC_TASK, SEAT_JOB_PREFIX, CLEANUP_TASKS],
       );
       let removed = 0;
       for (const row of rows) {
@@ -123,6 +128,28 @@ export function createDeadJobPruner(
       "jobs.removed_by_type": byType.map(([type, count]) => `${type}=${count}`).join(","),
     });
   };
+}
+
+// The exhausted delivery still holds the only copy of the intent. Use the same key and payload,
+// after its last backoff has elapsed, so a concurrent worker cannot resurrect a completed job.
+async function recoverMachineCleanupJobs(pool: Pick<Pool, "query">) {
+  await pool.query(
+    `
+    WITH exhausted AS MATERIALIZED (
+      SELECT tasks.identifier, jobs.payload, jobs.key, jobs.max_attempts
+      FROM graphile_worker._private_jobs AS jobs
+      JOIN graphile_worker._private_tasks AS tasks ON tasks.id = jobs.task_id
+      WHERE tasks.identifier = ANY($1::text[]) AND jobs.key IS NOT NULL
+        AND jobs.locked_at IS NULL AND jobs.attempts >= jobs.max_attempts AND jobs.run_at <= now()
+      ORDER BY jobs.run_at, jobs.id
+      LIMIT $2 FOR UPDATE OF jobs SKIP LOCKED
+    )
+    SELECT graphile_worker.add_job(identifier, payload, job_key => key,
+      max_attempts => max_attempts::int)
+    FROM exhausted
+    `,
+    [CLEANUP_TASKS, DEAD_JOB_PRUNE_BATCH],
+  );
 }
 
 // Graphile keeps a crashed API's job locked for four hours. Once its seat lease is gone,

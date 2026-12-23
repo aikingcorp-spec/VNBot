@@ -82,6 +82,22 @@ const transcript = z.object({
   attendeesComplete: z.boolean().optional(),
 });
 
+const connectionSettings = z.object({
+  name: z.string(),
+  keyLabel: z.string(),
+  regionLabel: z.string(),
+  regions: z.array(z.object({ value: z.string(), label: z.string(), keyUrl: z.url() })),
+});
+export type MeetingConnectionSettings = z.infer<typeof connectionSettings>;
+
+const connection = z.object({
+  canManage: z.boolean(),
+  settings: connectionSettings,
+  current: z.object({ region: z.string(), checkedAt: z.number() }).optional(),
+  disconnecting: z.boolean(),
+});
+export type MeetingConnection = z.infer<typeof connection>;
+
 export const meetingsRpc = {
   meetings: {
     list: oc.input(bot).output(
@@ -89,8 +105,16 @@ export const meetingsRpc = {
         enabled: z.boolean(),
         setupRequired: z.enum(["provider", "space"]).optional(),
         meetings: z.array(meeting),
+        calendarAvailable: z.boolean().optional(),
+        connection: connection.optional(),
       }),
     ),
+    connect: oc
+      .input(
+        z.object({ apiKey: z.string().trim().min(1).max(1024), region: z.string().min(1).max(64) }),
+      )
+      .output(z.void()),
+    disconnect: oc.input(z.void()).output(z.void()),
     join: oc
       .input(
         bot.extend({ url: z.string().min(1).max(2048), shareTranscript: z.boolean().optional() }),

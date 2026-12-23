@@ -36,7 +36,7 @@ type Target = Pick<BackgroundJobPayloads["email.lifecycle"], "organizationId" | 
  */
 const STILL_WANTED: Record<
   LifecycleEmailKind,
-  (prisma: PrismaClient, target: Target) => Promise<boolean>
+  (prisma: PrismaClient, target: Target & { claimKey?: string }) => Promise<boolean>
 > = {
   "model-credit": needsModelConnection,
   "agent-import": hasImportedNothing,
@@ -172,39 +172,10 @@ export function createLifecycleEmailSender(deps: {
     if ("day" in job) {
       if (!deps.kinds.includes(job.kind) || !deps.renderExpiry) return;
       const { organizationId, orderId, day } = job;
-      const order = orderId
-        ? await prisma.billingOrder.findFirst({
-            where: { id: orderId, organizationId, status: "paid", supersededAt: null },
-            select: { periodEndsAt: true, periodStartsAt: true },
-          })
-        : null;
-      const billing = await prisma.billingAccount.findUnique({
-        where: { organizationId },
-        select: {
-          prepaid: true,
-          status: true,
-          paidAt: true,
-          trialEndsAt: true,
-          currentPeriodStartsAt: true,
-          currentPeriodEndsAt: true,
-          retentionEndsAt: true,
-        },
-      });
-      if (!billing?.prepaid) return;
-      const trial = Boolean(job.trialEndsAt);
-      if (
-        trial &&
-        (billing.paidAt ||
-          billing.status !== "trialing" ||
-          billing.trialEndsAt?.toISOString() !== job.trialEndsAt)
-      )
-        return;
-      const startsAt = trial ? billing.currentPeriodStartsAt : order?.periodStartsAt;
-      const endsAt = trial ? billing.trialEndsAt : order?.periodEndsAt;
-      if (!endsAt || !startsAt || billing.currentPeriodEndsAt?.getTime() !== +endsAt) return;
+      const period = await expiringPeriod(prisma, job);
+      if (!period) return;
+      const { billing, trial, startsAt, endsAt, due } = period;
       const end = endsAt.getTime();
-      const due = end + day * 86400000;
-      if (Date.now() < due || Date.now() >= due + 86400000) return;
       const members = await prisma.member.findMany({
         where: { organizationId, role: { contains: "owner" } },
         orderBy: { createdAt: "asc" },
@@ -252,6 +223,8 @@ export function createLifecycleEmailSender(deps: {
             await prisma.billingAuditEvent.findUnique({ where: { source }, select: { id: true } })
           )
             return;
+          // A payment or an invite reward can land while the mail renders.
+          if (!(await expiringPeriod(prisma, job))) return;
           const record = () =>
             prisma.billingAuditEvent.create({
               data: {
@@ -307,7 +280,50 @@ export function createLifecycleEmailSender(deps: {
   };
 }
 
-async function prepaidPlanExpiringSoon(prisma: PrismaClient, target: Target): Promise<boolean> {
+/** The prepaid period a dated reminder is about, while that date still holds and is due. */
+async function expiringPeriod(
+  prisma: PrismaClient,
+  { organizationId, orderId, trialEndsAt, day }: BackgroundJobPayloads["email.plan_expiry"],
+) {
+  const order = orderId
+    ? await prisma.billingOrder.findFirst({
+        where: { id: orderId, organizationId, status: "paid", supersededAt: null },
+        select: { periodEndsAt: true, periodStartsAt: true },
+      })
+    : null;
+  const billing = await prisma.billingAccount.findUnique({
+    where: { organizationId },
+    select: {
+      prepaid: true,
+      status: true,
+      paidAt: true,
+      trialEndsAt: true,
+      currentPeriodStartsAt: true,
+      currentPeriodEndsAt: true,
+      retentionEndsAt: true,
+    },
+  });
+  if (!billing?.prepaid) return null;
+  const trial = Boolean(trialEndsAt);
+  if (
+    trial &&
+    (billing.paidAt ||
+      billing.status !== "trialing" ||
+      billing.trialEndsAt?.toISOString() !== trialEndsAt)
+  )
+    return null;
+  const startsAt = trial ? billing.currentPeriodStartsAt : order?.periodStartsAt;
+  const endsAt = trial ? billing.trialEndsAt : order?.periodEndsAt;
+  if (!endsAt || !startsAt || billing.currentPeriodEndsAt?.getTime() !== +endsAt) return null;
+  const due = endsAt.getTime() + day * 86400000;
+  if (Date.now() < due || Date.now() >= due + 86400000) return null;
+  return { billing, trial, startsAt, endsAt, due };
+}
+
+async function prepaidPlanExpiringSoon(
+  prisma: PrismaClient,
+  target: Target & { claimKey?: string },
+): Promise<boolean> {
   const organization = await prisma.organization.findUnique({
     where: { id: target.organizationId },
     select: {
@@ -327,6 +343,9 @@ async function prepaidPlanExpiringSoon(prisma: PrismaClient, target: Target): Pr
   if (!hasBillingAccess(effectiveBillingStatus(billing, now))) return false;
   const endsAt = billing.status === "trialing" ? billing.trialEndsAt : billing.currentPeriodEndsAt;
   if (!endsAt) return false;
+  // The copy names the date in the claim key, so a reminder for a moved end date is wrong.
+  const announced = /^plan-expiry:(\d{4}-\d{2}-\d{2})$/.exec(target.claimKey ?? "")?.[1];
+  if (announced && announced !== endsAt.toISOString().slice(0, 10)) return false;
   // Paid orders have their own dated jobs. A previously queued trial/legacy mail must
   // not arrive alongside a reminder for an order that now covers this expiry.
   if (

@@ -5,6 +5,13 @@ const STORAGE_KEY = "rakazo:referral";
 // What a server-issued invite code can look like; anything else would make billing status fail.
 const CODE = /^[A-Za-z0-9_-]{1,64}$/;
 
+/** The code in what someone typed or pasted, which may be the whole invite link. */
+export function invitedCode(text: string): string | null {
+  const typed = text.trim();
+  const code = URL.canParse(typed) ? new URL(typed).searchParams.get("ref") : typed;
+  return code && CODE.test(code) ? code : null;
+}
+
 /** Keeps an invite code from the landing URL until the account exists to claim it. */
 export function captureReferral(search: string): void {
   const code = new URLSearchParams(search).get("ref")?.trim();

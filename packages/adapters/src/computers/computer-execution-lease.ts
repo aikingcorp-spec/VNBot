@@ -19,6 +19,7 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 
 export {
   BOOT_CLAIM_STALE_MS,
@@ -298,6 +299,11 @@ export async function acquireComputerExecutionLease(
           where: { id: input.runId },
           data: { computerUseStartedAt: new Date() },
         });
+      }
+      if (sandboxKindCapabilities(computer.kind).tracksHomeBackup) {
+        const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM computers WHERE id = ${input.computerId} FOR NO KEY UPDATE`;
+        if (!locked.length) throw new ComputerBusyError();
       }
       const now = new Date();
       const expiresAt = new Date(now.getTime() + EXECUTION_LEASE_MS);

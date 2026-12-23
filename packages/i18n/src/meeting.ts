@@ -18,6 +18,39 @@ export function meetingLinkNotice() {
   });
 }
 
+export function meetingConnectionPrompt(audience: "owner" | "member") {
+  return audience === "owner"
+    ? i18n._({ id: "Open VNBot on the web to connect meetings for this Space." })
+    : i18n._({ id: "Ask a Space owner to connect meetings." });
+}
+
+export function meetingSessionError(error: string) {
+  switch (error) {
+    case "meeting_admission_failed":
+    case "The bot wasn’t admitted to the meeting.":
+      return i18n._({ id: "The bot wasn’t admitted to the meeting." });
+    case "meeting_capture_failed":
+    case "The bot didn’t receive permission to capture the meeting.":
+      return i18n._({ id: "The bot didn’t receive permission to capture the meeting." });
+    case "meeting_transcript_failed":
+    case "The meeting transcript couldn’t be created.":
+      return i18n._({ id: "The meeting transcript couldn’t be created." });
+    case "meeting_join_failed":
+    case "The bot couldn’t join the meeting.":
+      return i18n._({ id: "The bot couldn’t join the meeting." });
+    case "meeting_key_invalid":
+      return i18n._({
+        id: "The meeting connection key no longer works. Reconnect with a valid key. If the bot joined, check for the bot and recordings with your meeting provider.",
+      });
+    case "meeting_shutdown_unconfirmed":
+      return i18n._({
+        id: "VNBot could not confirm the bot left. Remove it from the meeting and check for recordings with your meeting provider.",
+      });
+    default:
+      return errorText({ code: error, message: error }, error);
+  }
+}
+
 export function meetingSetup(reason: "provider" | "space" | "calendar" | undefined) {
   if (reason === "calendar") {
     return {

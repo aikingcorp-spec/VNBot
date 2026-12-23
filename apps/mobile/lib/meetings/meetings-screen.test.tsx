@@ -14,6 +14,7 @@ type Meetings = {
     status: string;
     transcriptAvailable: boolean;
     createdAt: string;
+    error?: string;
   }[];
 };
 
@@ -48,6 +49,8 @@ vi.mock("@rakazo/i18n/meeting", () => ({
     url: "https://example.com/setup",
   }),
   meetingPlatformLabel: () => "Example meeting",
+  meetingSessionError: (error: string) =>
+    error === "meeting_key_invalid" ? "Check for the bot and recordings" : error,
   meetingStatusLabel: () => "Finished",
   meetingTime: () => "10:00",
 }));
@@ -96,14 +99,20 @@ vi.mock("../../components/settings/settings-group", () => ({
   SettingsRow: ({
     title,
     value,
+    detail,
     onPress,
   }: {
     title: string;
     value?: string;
+    detail?: string;
     onPress?: () => void;
   }) => {
     if (onPress) mocks.actions.set(title, onPress);
-    return <div>{value ? `${title} ${value}` : title}</div>;
+    return (
+      <div>
+        {title} {value} {detail}
+      </div>
+    );
   },
 }));
 vi.mock("../api/roster-signals", () => ({ useSpaceChanges: () => undefined }));
@@ -224,4 +233,22 @@ it("keeps unavailable state and calendar retry separate from the meetings retry"
   mocks.actions.get("Could not load calendar")?.();
   expect(mocks.calendar.refetch).toHaveBeenCalledTimes(1);
   expect(mocks.list.refetch).not.toHaveBeenCalled();
+});
+
+it("shows a provider cleanup warning alongside the action to open a saved transcript", () => {
+  mocks.list.data = {
+    enabled: true,
+    meetings: [
+      {
+        id: "meeting-1",
+        platform: "zoom",
+        status: "ready",
+        transcriptAvailable: true,
+        createdAt: "2026-11-18T12:00:00Z",
+        error: "meeting_key_invalid",
+      },
+    ],
+  };
+  expect(render()).toContain("Check for the bot and recordings");
+  expect(mocks.actions.has("Example meeting")).toBe(true);
 });

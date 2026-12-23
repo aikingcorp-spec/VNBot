@@ -3,6 +3,7 @@ export * from "./agent-runtime.js";
 export * from "./analytics.js";
 export * from "./auto-review.js";
 export * from "./background-jobs.js";
+export * from "./billing/device-recognition.js";
 export * from "./billing.js";
 export * from "./billing-errors.js";
 export * from "./calendar-source.js";

@@ -121,7 +121,28 @@ import type {
   WebSearchRequest,
 } from "./web.js";
 
+export interface DiskSnapshots {
+  inspect(
+    machineId: string,
+  ): Promise<{ state: "running" | "paused" | "stopped"; revision: string }>;
+  resume(machineId: string, signal: AbortSignal): Promise<void>;
+  stop(machineId: string, signal: AbortSignal): Promise<void>;
+  save(machineId: string, name: string, signal?: AbortSignal): Promise<string>;
+  status(snapshotId: string, machineId: string): Promise<"pending" | "ready" | "failed">;
+  remove(snapshotId: string): Promise<void>;
+  findSaves(machineId: string, name: string): Promise<string[]>;
+  findRestores(tag: string): Promise<string[]>;
+  restore(
+    snapshotId: string,
+    tag: string,
+    homeKey: string,
+    size?: ComputerSize,
+  ): Promise<ComputerRef>;
+}
+
 export interface SandboxProvider extends DevSandboxProviderMethods {
+  /** Deployment connection only. Never route a saved disk through a personal account. */
+  diskSnapshots?(kind: string): Promise<DiskSnapshots | undefined>;
   /** Check the machine owner’s mode before changing any runtime or workspace state. */
   assertProvisionAllowed?(homeKey: string, context: AdapterContext): Promise<void>;
   /** Providers tied to one external desktop reject references belonging to another connection. */
@@ -161,6 +182,8 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
        * reports it gone instead, so the newer save wins.
        */
       savedAt?: Date;
+      /** Never create a replacement when the original disk has uncheckpointed work. */
+      resumeOnly?: boolean;
       /**
        * The size to start at. A computer already running keeps its size; without one, a stopped
        * computer resumes at its current size and a new one starts at the standard size. A size
@@ -208,6 +231,11 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
    * throws when it cannot tell.
    */
   isRunning?(computer: ComputerRef, context: AdapterContext): Promise<boolean>;
+  /** Reads the actual size of a running machine without waking it. */
+  readComputerSize?(
+    computer: ComputerRef,
+    context: AdapterContext,
+  ): Promise<ComputerSize | undefined>;
   /**
    * Read-only probe: true only when the provider already holds this reference stopped with its
    * disk kept, so it resumes as it was without anything running now.
@@ -479,6 +507,7 @@ export interface JobTransaction {
 }
 
 export interface JobPublisher {
+  readonly durableTransactions?: boolean;
   enqueue(job: BackgroundJob): Promise<void>;
   /** Adds the job, or replaces the one with its key, as part of the caller's transaction. */
   enqueueIn(tx: JobTransaction, job: BackgroundJob): Promise<void>;
@@ -712,7 +741,8 @@ export interface NotificationProvider {
 /** Outbound account and security email. Product code owns content; adapters own delivery. */
 export interface TransactionalEmailProvider {
   describe(): AdapterDescriptor<{ transactional: boolean; idempotentSend?: boolean }>;
-  send(message: TransactionalEmail, idempotencyKey?: string): Promise<void>;
+  /** An aborted `signal` stops the delivery; mail the server already accepted may still arrive. */
+  send(message: TransactionalEmail, idempotencyKey?: string, signal?: AbortSignal): Promise<void>;
   /** Wait for accepted in-flight deliveries before a graceful shutdown completes. */
   drain?(): Promise<void>;
 }

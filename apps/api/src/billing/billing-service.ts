@@ -77,7 +77,8 @@ export interface BillingService extends ComputerSizes, PrepaidBillingMethods {
     organizationId: string,
     expectedCustomerId?: string,
   ): Promise<void>;
-  claimReferral(actor: Actor, code: string): Promise<void>;
+  /** Whether the code's owner is now recorded as who invited the caller's organization. */
+  claimReferral(actor: Actor, code: string): Promise<boolean>;
   /** Owners only: adds a credit code's credits to the organization, once per account. */
   redeemCreditCode(actor: Actor, code: CreditCode): Promise<void>;
 }

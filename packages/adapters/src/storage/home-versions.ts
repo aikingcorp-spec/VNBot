@@ -255,6 +255,7 @@ export function restoreHomeVersion(
           state: true,
           maintenanceId: true,
           providerRef: true,
+          savedDiskRef: true,
           restorePending: true,
           homeStorageId: true,
           homeStorageRevision: true,
@@ -300,7 +301,9 @@ export function restoreHomeVersion(
           homeRestoreId: randomUUID(),
           homeRevision: revision,
           // A machine that kept its disk gets the restored files on its next start.
-          restorePending: computer.restorePending || computer.providerRef !== null,
+          restorePending:
+            computer.restorePending || computer.providerRef !== null || !!computer.savedDiskRef,
+          pendingHomeFiles: [],
         },
       });
       if (moved.count === 1) return;

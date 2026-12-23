@@ -8,9 +8,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const billing = vi.hoisted(() => ({
+  status: vi.fn(),
+  trialDeviceCheck: vi.fn(async () => ({ script: null as string | null })),
+  requestTrialCode: vi.fn(),
+  verifyTrialCode: vi.fn(),
   benefits: vi.fn(async () => ({ offers: [] })),
   demoQuote: vi.fn(),
   createDemoOrder: vi.fn(),
@@ -22,13 +27,31 @@ const billing = vi.hoisted(() => ({
 }));
 const accountMenuDisabled: Array<boolean> = vi.hoisted(() => []);
 
+const space = vi.hoisted(() => ({ selected: null as string | null }));
+const collect = vi.hoisted(() => vi.fn<() => Promise<string>>());
+vi.mock(import("../../lib/billing/trial-device"), async (importOriginal) => {
+  const { startTrialDeviceCheck } = await importOriginal();
+  return {
+    startTrialDeviceCheck: (client, options) =>
+      startTrialDeviceCheck(client, {
+        ...options,
+        load: async () => ({ default: async () => collect }),
+      }),
+  };
+});
+vi.mock("../../lib/auth/auth-capabilities", () => ({
+  fetchAuthCapabilities: async () => ({ billing: true }),
+}));
+vi.mock("../../lib/bootstrap", () => ({ peekInitialBootstrap: () => undefined }));
+vi.mock("../../pages/auth/Auth", () => ({ AuthFrame: () => null, submitClass: "" }));
 vi.mock("../../lib/query/rpc", () => {
   const rpc = { billing, bots: { list: async () => [] } };
   return {
-    rpc,
-    rpcForSpace: () => rpc,
-    createSpaceRpc: () => rpc,
-    selectedSpaceId: () => null,
+    rpc: { ...rpc, me: async () => ({ billingEnabled: true, spaceId: "space-a" }) },
+    rpcForSpace: (id: string) => (id === "space-a" ? rpc : { billing: {} }),
+    createSpaceRpc: () => ({ ...rpc }),
+    selectedSpaceId: () => space.selected,
+    SPACE_SELECTED_EVENT: "rakazo:space-selected",
     clearSpaceSelection: () => undefined,
   };
 });
@@ -90,6 +113,7 @@ vi.mock("@rakazo/ui-web", async () => {
 });
 
 import { CreditChoice } from "./CreditChoice";
+import { SubscriptionGate } from "./SubscriptionGate";
 
 i18n.activate("en");
 
@@ -142,11 +166,106 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  space.selected = null;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   accountMenuDisabled.length = 0;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
+});
+
+async function openTrial() {
+  space.selected = "space-a";
+  billing.status.mockResolvedValue({
+    ...status,
+    funding: "byok",
+    access: false,
+    prepaid: true,
+    phoneTrialRequired: true,
+    trialAvailable: true,
+    creditPurchasesEnabled: false,
+    byokTiers: [
+      { tier: "standard", name: "Starter", monthlyPriceCents: 1000, computerSize: "standard" },
+    ],
+  });
+  billing.requestTrialCode.mockResolvedValue({ resendAfterSeconds: 60 });
+  billing.verifyTrialCode.mockResolvedValue({ ok: true });
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  await settle(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SubscriptionGate fallback={null}>app</SubscriptionGate>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  const start = '[data-testid="phone-trial-banner"] button';
+  await vi.waitFor(async () => {
+    await act(flush);
+    expect(container.querySelector(start)).not.toBeNull();
+  });
+  await settle(() => container.querySelector<HTMLButtonElement>(start)!.click());
+  return {
+    async submit(value: string) {
+      const input = container.querySelector("input")!;
+      await settle(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await settle(() => input.form!.requestSubmit());
+    },
+    close() {
+      act(() => root.unmount());
+      container.remove();
+    },
+  };
+}
+
+it("requests and verifies the trial for the displayed Space when another tab changes selection", async () => {
+  const trial = await openTrial();
+  try {
+    space.selected = "space-b";
+    await trial.submit("0912345678");
+    expect(billing.requestTrialCode).toHaveBeenCalledWith({ phone: "0912345678" });
+    space.selected = "space-c";
+    await trial.submit("654321");
+    expect(billing.verifyTrialCode).toHaveBeenCalledWith({ phone: "0912345678", code: "654321" });
+  } finally {
+    trial.close();
+  }
+});
+
+it("keeps the trial device check running when focus refreshes billing", async () => {
+  const event = deferred<string>();
+  collect.mockReturnValueOnce(event.promise);
+  billing.trialDeviceCheck.mockResolvedValueOnce({ script: "/api/device.js" });
+  const trial = await openTrial();
+  try {
+    await trial.submit("0912345678");
+    expect(collect).toHaveBeenCalledOnce();
+    await settle(() => window.dispatchEvent(new Event("focus")));
+    expect(billing.status).toHaveBeenCalledTimes(2);
+    await settle(() => event.resolve("trial-event"));
+    expect(billing.trialDeviceCheck).toHaveBeenCalledOnce();
+    expect(billing.requestTrialCode).toHaveBeenCalledWith({
+      phone: "0912345678",
+      deviceEvent: "trial-event",
+    });
+    await trial.submit("654321");
+    expect(billing.verifyTrialCode).toHaveBeenCalledWith({
+      phone: "0912345678",
+      code: "654321",
+      deviceEvent: "trial-event",
+    });
+  } finally {
+    trial.close();
+  }
 });
 
 it.each([
@@ -624,6 +743,23 @@ it("shows trial, plan multipliers and real limits without showcase copy", async 
   container.remove();
 });
 
+it("shows each plan's credits in place of the usage multiple", async () => {
+  const { container, root } = await renderChoice({
+    ...cloudStatus,
+    cloudPricing: { ...cloudStatus.cloudPricing, trialCredits: 500 },
+    byokTiers: [
+      { ...cloudStatus.byokTiers[0], computerCredits: 2000 },
+      { ...cloudStatus.byokTiers[1], computerCredits: 4000 },
+    ],
+  });
+  expect(
+    [...container.querySelectorAll("[data-testid=plan-credits]")].map((cell) => cell.textContent),
+  ).toEqual(["500", "2,000 mỗi tháng", "4,000 mỗi tháng"]);
+  expect(container.textContent).not.toMatch(/Usage level|2\.5X|vCPU|RAM/);
+  act(() => root.unmount());
+  container.remove();
+});
+
 it("never shows a small positive price as free per day or fully discounted", async () => {
   const { container, root } = await renderChoice({
     ...cloudStatus,
@@ -638,13 +774,19 @@ it("never shows a small positive price as free per day or fully discounted", asy
   container.remove();
 });
 
-it("offers the one-time invite link when the trial has expired", async () => {
+it("offers an invite when a trial round expires", async () => {
   const { container, root } = await renderChoice({
     prepaid: true,
     state: "canceled",
     trialEndsAt: "2026-01-01T00:00:00Z",
     creditPurchasesEnabled: false,
-    referral: { extensionDays: 15, rewards: 0, url: "https://example.test/sign-up?ref=test" },
+    prepaidTrialInvite: {
+      used: 1,
+      limit: 3,
+      extensionDays: 15,
+      extensionComputerPercent: 25,
+      url: "https://example.test/sign-up?ref=test",
+    },
     byokTiers: [
       {
         tier: "standard",
@@ -655,7 +797,7 @@ it("offers the one-time invite link when the trial has expired", async () => {
       },
     ],
   });
-  expect(container.textContent).toContain("Mời bạn để nhận thêm 15 ngày");
+  expect(container.textContent).toContain("Invite a friend for 15 days of extra trial time");
   act(() => root.unmount());
   container.remove();
 });

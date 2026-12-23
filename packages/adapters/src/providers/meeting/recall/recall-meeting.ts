@@ -3,6 +3,7 @@ import type { MeetingJoinRequest, MeetingObservation, MeetingProvider } from "@r
 import { MeetingJoinRejected, RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { MeetingAttendance, MeetingAttendee, MeetingTurn } from "@rakazo/contracts";
 import {
+  ClientError,
   cancelResponseBody,
   parseRetryAfter,
   pollUntil,
@@ -140,30 +141,39 @@ export function buildRecallBotConfig(input: MeetingJoinRequest) {
   };
 }
 
+export function recallMeetingDescriptor() {
+  return {
+    id: "recall",
+    contractVersion: "1",
+    adapterVersion: "1",
+    capabilities: {
+      platforms: ["zoom", "google_meet", "microsoft_teams"] as const,
+      attendees: true,
+    },
+  };
+}
+
 export class RecallMeetingProvider implements MeetingProvider {
   constructor(
     private readonly config: {
       origin: string;
       apiKey: string;
-      verification: { secret: string; prefix: "webhook" | "svix" };
+      verification?: { secret: string; prefix: "webhook" | "svix" };
       fetch?: typeof fetch;
     },
   ) {}
 
-  describe() {
-    return {
-      id: "recall",
-      contractVersion: "1",
-      adapterVersion: "1",
-      capabilities: {
-        platforms: ["zoom", "google_meet", "microsoft_teams"] as const,
-        attendees: true,
-      },
-    };
-  }
+  describe = recallMeetingDescriptor;
 
   async join(input: MeetingJoinRequest, signal: AbortSignal) {
     const response = await this.call("bot/", signal, "POST", buildRecallBotConfig(input));
+    if (!this.config.verification && [401, 402].includes(response.status)) {
+      cancelResponseBody(response);
+      throw new MeetingJoinRejected(
+        undefined,
+        response.status === 402 ? "meeting_credit_exhausted" : "meeting_key_invalid",
+      );
+    }
     if ([400, 401, 403, 404, 422, 429, 507].includes(response.status)) {
       cancelResponseBody(response);
       throw new MeetingJoinRejected(
@@ -200,6 +210,7 @@ export class RecallMeetingProvider implements MeetingProvider {
     if (options?.scheduled) {
       const removed = await this.call(`bot/${id.parse(externalId)}/`, signal, "DELETE");
       cancelResponseBody(removed);
+      this.checkCustomerCommand(removed);
       checkReservationRetry(removed);
       if (removed.ok || removed.status === 404)
         return { externalId, occurredAt: new Date(), status: "ended" as const };
@@ -209,6 +220,7 @@ export class RecallMeetingProvider implements MeetingProvider {
     }
     const response = await this.call(`bot/${id.parse(externalId)}/leave_call/`, signal, "POST");
     if (response.status !== 400) cancelResponseBody(response);
+    this.checkCustomerCommand(response);
     if (options?.scheduled) checkReservationRetry(response);
     if (response.ok) return undefined;
     const refusal =
@@ -341,13 +353,21 @@ export class RecallMeetingProvider implements MeetingProvider {
   async deleteRecording(recordingId: string, signal: AbortSignal) {
     const response = await this.call(`recording/${id.parse(recordingId)}/`, signal, "DELETE");
     cancelResponseBody(response);
+    this.checkCustomerCommand(response);
+    // A customer's account can lose this right while VNBot disconnects. The provider still
+    // deletes the recording itself when the retention set at join ends.
+    if (!this.config.verification && [402, 403].includes(response.status)) return;
     if (!response.ok && response.status !== 404) {
       throw new Error(`Meeting provider could not remove recording (HTTP ${response.status})`);
     }
   }
 
   verifyWebhook(body: string, headers: Headers) {
-    if (!verifyRecallSignature(this.config.verification, body, headers)) return "invalid";
+    if (
+      !this.config.verification ||
+      !verifyRecallSignature(this.config.verification, body, headers)
+    )
+      return "invalid";
     let json: unknown;
     try {
       json = JSON.parse(body);
@@ -432,7 +452,22 @@ export class RecallMeetingProvider implements MeetingProvider {
       throw new Error("Meeting download origin is invalid");
     }
     const response = await (this.config.fetch ?? fetch)(url, { signal, redirect: "error" });
+    if (!response.ok) {
+      // The link never carries the account's key, so a refusal says nothing about that key.
+      cancelResponseBody(response);
+      throw new Error(`Meeting download returned HTTP ${response.status}`);
+    }
     return this.read(response, schema, signal, MAX_DOWNLOAD_BYTES);
+  }
+
+  private checkCustomerCommand(response: Response) {
+    if (this.config.verification) return;
+    if (response.status === 401) {
+      throw new ClientError("BAD_REQUEST", "Check your API key.", "meeting_key_invalid");
+    }
+    if (response.status === 429) {
+      throw new RetryJobLaterError(parseRetryAfter(response.headers.get("retry-after")) ?? 30_000);
+    }
   }
 
   private async read<T>(
@@ -443,6 +478,14 @@ export class RecallMeetingProvider implements MeetingProvider {
   ) {
     if (!response.ok) {
       cancelResponseBody(response);
+      if (!this.config.verification && response.status === 402) {
+        throw new ClientError(
+          "BAD_REQUEST",
+          "Top up your meeting account and try again.",
+          "meeting_credit_exhausted",
+        );
+      }
+      this.checkCustomerCommand(response);
       throw new Error(`Meeting provider returned HTTP ${response.status}`);
     }
     const parsed = schema.safeParse(

@@ -11,6 +11,7 @@ import {
   MEDIA_ALLOWANCE_CENTS,
   PREPAID_HOSTED_MEDIA,
   PREPAID_TRIAL_COMPUTER_CENTS,
+  prepaidComputerSizes,
   prepaidTierTerms,
   SPEECH_ALLOWANCE_PERCENT,
   TRIAL_SANDBOX_ALLOWANCE_CENTS,
@@ -27,6 +28,12 @@ import {
   FREE_BYOK_ACCOUNT_SELECT,
   hasBillingAccess,
 } from "./billing.js";
+import {
+  latestMonthlyAnniversary,
+  monthlyAnniversary,
+  monthsBetween,
+} from "./monthly-anniversary.js";
+import { prepaidTrialReferralCount } from "./prepaid.js";
 
 /**
  * The own-key tier an organization's computers get: a live own-key subscription's tier, whatever
@@ -72,10 +79,15 @@ export async function sandboxAllowancePlan(
   since: Date;
   resetsAt: Date | null;
   prepaidEndsAt?: Date;
+  creditCents?: number;
+  /** A yearly plan's start; the allowance renews on its monthly anniversaries. */
+  monthlyFrom?: Date;
 } | null> {
   const plan = await allowanceInputs(prisma, organizationId, now);
   if (!plan) return null;
   const { billing, status, mode, free, live, periodStart, since } = plan;
+  const config = billing?.prepaid ? prepaidConfig() : undefined;
+  const credits = config?.creditCents === undefined ? {} : { creditCents: config.creditCents };
   const prepaidEndsAt = billing?.prepaid
     ? billing.status === "trialing"
       ? billing.trialEndsAt
@@ -88,6 +100,7 @@ export async function sandboxAllowancePlan(
       since,
       resetsAt: null,
       ...(prepaidEndsAt && { prepaidEndsAt }),
+      ...credits,
     };
 
   const tier = free?.tier ?? byokTierOf(mode, billing, now);
@@ -120,16 +133,19 @@ export async function sandboxAllowancePlan(
         extraCents,
         since,
         resetsAt: null,
+        ...credits,
       };
     }
   }
-  const config = billing?.prepaid ? prepaidConfig() : undefined;
   const baseCents =
     status === "trialing"
       ? billing?.cancelAtPeriodEnd
         ? 0
         : billing?.prepaid
-          ? (config?.trial.computerAllowanceCents ?? PREPAID_TRIAL_COMPUTER_CENTS)
+          ? (config?.trial.computerAllowanceCents ?? PREPAID_TRIAL_COMPUTER_CENTS) +
+            (config?.trial.referralComputerAllowanceCents
+              ? config.trial.referralComputerAllowanceCents * prepaidTrialReferralCount(billing)
+              : 0)
           : TRIAL_SANDBOX_ALLOWANCE_CENTS
       : tier
         ? config && (tier === "standard" || tier === "pro")
@@ -164,7 +180,15 @@ export async function sandboxAllowancePlan(
     (live && billing?.cancelAtPeriodEnd)
       ? null
       : reset;
-  return { limitCents, extraCents, since, resetsAt, ...(prepaidEndsAt && { prepaidEndsAt }) };
+  return {
+    limitCents,
+    extraCents,
+    since,
+    resetsAt,
+    ...(prepaidEndsAt && { prepaidEndsAt }),
+    ...(periodStart && billing?.byokInterval === "year" && { monthlyFrom: periodStart }),
+    ...credits,
+  };
 }
 
 /** Credit an operator granted the organization, summed, and when the first grant applied. */
@@ -202,6 +226,8 @@ async function allowanceInputs(
             status: true,
             prepaid: true,
             trialEndsAt: true,
+            trialExtendedAt: true,
+            trialExtensionCount: true,
             cancelAtPeriodEnd: true,
             currentPeriodStartsAt: true,
             currentPeriodEndsAt: true,
@@ -485,24 +511,32 @@ async function lockComputerSlot(tx: Prisma.TransactionClient, computerId: string
   if (used >= limit) throw new ComputerConcurrencyLimitError();
 }
 
-/** The sizes an organization's plan lets its computers run at, smallest first. */
+/**
+ * The sizes an organization's plan lets its computers run at, smallest first. A computer on its
+ * owner's own provider account spends no prepaid allowance, so a plan's size choice skips it.
+ */
 export function allowedComputerSizes(
   organization: ComputerSizePlan,
   now = new Date(),
+  ownConnection = false,
 ): ComputerSize[] {
   const billing = organization?.billing;
   const status = effectiveBillingStatus(billing, now);
   if (billing?.prepaid && status === "trialing") return ["small"];
   const tier = computerTier(organization, now);
-  if (billing?.prepaid && (tier === "standard" || tier === "pro") && prepaidConfig())
-    return ["standard"];
+  if (billing?.prepaid && (tier === "standard" || tier === "pro")) {
+    const config = prepaidConfig();
+    if (config) return ownConnection ? ["standard"] : prepaidComputerSizes(config, tier);
+  }
   return computerSizesUpTo(tier ? BYOK_TIERS[tier].computerSize : "standard");
 }
 
 /** A stored size the plan no longer allows runs at the largest size it does allow. */
 export function effectiveComputerSize(stored: string, allowed: readonly ComputerSize[]) {
   const size = ComputerSizeSchema.catch("standard").parse(stored);
-  if (size === "small" && allowed.includes("standard")) return "standard";
+  // A small size left from a trial is not a paid plan's choice unless the plan offers it.
+  if (size === "small" && !allowed.includes("small") && allowed.includes("standard"))
+    return "standard";
   return allowed.includes(size) ? size : (allowed.at(-1) ?? "standard");
 }
 
@@ -519,15 +553,26 @@ function chosenComputerSize(computer: {
   return computer.spaceSize ?? computer.ownerSize ?? "standard";
 }
 
-/** The size and trial status the computer starts at next, within its organization's plan. */
+/**
+ * The size and trial status the computer starts at next, within its organization's plan. A start
+ * that knows which connection it will use passes it; otherwise the computer's row says.
+ */
 export async function planComputerStart(
   prisma: Pick<PrismaClient, "computer" | "user">,
   computerId: string,
-): Promise<{ size: ComputerSize; trial: boolean; plan?: ComputerPlan; browser?: ComputerBrowser }> {
+  ownConnection?: boolean,
+): Promise<{
+  size: ComputerSize;
+  trial: boolean;
+  plan?: ComputerPlan;
+  browser?: ComputerBrowser;
+  creditSizeLimit?: ComputerSize;
+}> {
   const computer = await prisma.computer.findUnique({
     where: { id: computerId },
     select: {
       size: true,
+      ownConnection: true,
       userId: true,
       space: {
         select: {
@@ -557,9 +602,18 @@ export async function planComputerStart(
   const trial = effectiveBillingStatus(organization?.billing, now) === "trialing";
   const tier = computerTier(organization, now);
   const plan = trial ? "trial" : tier === "standard" || tier === "pro" ? tier : undefined;
+  const usingOwnConnection = ownConnection ?? computer.ownConnection;
+  const allowedSizes = allowedComputerSizes(organization, now, usingOwnConnection);
+  const creditSizeLimit =
+    !usingOwnConnection &&
+    organization?.billing?.prepaid &&
+    prepaidConfig()?.creditCents !== undefined
+      ? allowedSizes.at(-1)
+      : undefined;
   return {
     ...(browser ? { browser: ComputerBrowserSchema.safeParse(browser).data } : {}),
-    size: effectiveComputerSize(chosen, allowedComputerSizes(organization, now)),
+    ...(creditSizeLimit && { creditSizeLimit }),
+    size: effectiveComputerSize(chosen, allowedSizes),
     trial,
     plan,
   };
@@ -571,32 +625,6 @@ export async function planComputerSize(
   computerId: string,
 ): Promise<ComputerSize> {
   return (await planComputerStart(prisma, computerId)).size;
-}
-
-/** Months between two UTC calendar months, without rounding partial months. */
-function monthsBetween(start: Date, end: Date): number {
-  return (
-    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth()
-  );
-}
-
-/** Always shift from the original anchor, so February does not move a January 31 renewal. */
-function monthlyAnniversary(start: Date, months: number): Date {
-  const shifted = new Date(start);
-  shifted.setUTCDate(1);
-  shifted.setUTCMonth(start.getUTCMonth() + months);
-  const lastDay = new Date(
-    Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  shifted.setUTCDate(Math.min(start.getUTCDate(), lastDay));
-  return shifted;
-}
-
-/** The latest monthly anniversary of start at or before now. */
-function latestMonthlyAnniversary(start: Date, now: Date): Date {
-  const months = monthsBetween(start, now);
-  const anniversary = monthlyAnniversary(start, months);
-  return anniversary <= now ? anniversary : monthlyAnniversary(start, months - 1);
 }
 
 export type SandboxRunHours = {
@@ -625,6 +653,26 @@ export async function sandboxRunHours(
   );
 }
 
+/** Each run since a moment, for what must know when computers ran and not only how long. */
+export function sandboxRuns(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  organizationId: string,
+  since: Date,
+  now: Date,
+) {
+  return runAsSystem("computer runs across an organization's Spaces", () =>
+    prisma.$queryRaw<
+      Array<Omit<SandboxRunHours, "hours"> & { startedAt: Date; endedAt: Date | null }>
+    >(Prisma.sql`
+      SELECT r."kind", r."size", r."ownConnection", r."startedAt", r."endedAt"
+      FROM "computer_runs" AS r
+      LEFT JOIN "spaces" AS s ON s."id" = r."spaceId"
+      WHERE (s."organizationId" = ${organizationId} OR r."organizationId" = ${organizationId})
+        AND r."startedAt" < ${now}::timestamp(3)
+        AND (r."endedAt" IS NULL OR r."endedAt" > ${since}::timestamp(3))`),
+  );
+}
+
 export function sandboxRunHoursByComputer(
   prisma: Pick<PrismaClient, "$queryRaw">,
   organizationId: string,
@@ -646,8 +694,8 @@ function sandboxRunWindow(organizationId: string, since: Date, now: Date) {
         - GREATEST(r."startedAt", ${since}::timestamp(3))
       )) AS "seconds"
     FROM "computer_runs" AS r
-    JOIN "spaces" AS s ON s."id" = r."spaceId"
-    WHERE s."organizationId" = ${organizationId}
+    LEFT JOIN "spaces" AS s ON s."id" = r."spaceId"
+    WHERE (s."organizationId" = ${organizationId} OR r."organizationId" = ${organizationId})
       AND r."startedAt" < ${now}::timestamp(3)
       AND (r."endedAt" IS NULL OR r."endedAt" > ${since}::timestamp(3))`;
 }

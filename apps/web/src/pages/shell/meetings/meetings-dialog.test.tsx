@@ -139,7 +139,7 @@ it.each(["provider", "space"])(
         ? "https://vnbot.run/help/cuoc-hop/#bat-cho-space"
         : "https://vnbot.run/help/cuoc-hop/#noi-nha-cung-cap",
     );
-    expect(host.querySelector('a[href$="#noi-lich"]')).not.toBeNull();
+    expect(host.querySelector('a[href$="#noi-lich"]')).toBeNull();
     expect(host.querySelector("#meeting-link")).toBeNull();
   },
 );

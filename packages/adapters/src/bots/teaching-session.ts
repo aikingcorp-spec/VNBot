@@ -23,6 +23,7 @@ import {
   taughtSkillChatId,
 } from "@rakazo/db";
 import { scheduleComputerSleep } from "../computers/computer-idle.js";
+import type { ComputerLifecycleDeps } from "../computers/computer-replacement.js";
 import { wakeableComputerRef } from "../computers/computer-wake.js";
 import { botForMember } from "../computers/member-computers.js";
 import { releaseComputerControlLease } from "../computers/screens/computer-control.js";
@@ -468,7 +469,7 @@ export async function expireTaughtSkillTeaching(
 }
 
 export async function applyTeachingDesktopInput(
-  deps: { prisma: PrismaClient; sandbox: SandboxProvider },
+  deps: ComputerLifecycleDeps,
   computer: {
     id: string;
     homeKey: string;
@@ -485,7 +486,7 @@ export async function applyTeachingDesktopInput(
     holder: "user",
     fence: 0,
   };
-  const ref = await wakeableComputerRef(deps.prisma, computer);
+  const ref = await wakeableComputerRef(deps, computer, context);
   if (mapped.kind === "scroll") {
     await deps.sandbox.act(
       ref,
@@ -522,7 +523,7 @@ function inputMissesRecording(
 }
 
 export async function recordTeachingInputEvent(
-  deps: TeachingSessionDeps,
+  deps: ComputerLifecycleDeps,
   actor: Actor,
   botId: string,
   mapped: TeachComputerInput,

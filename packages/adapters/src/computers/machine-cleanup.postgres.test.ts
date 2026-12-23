@@ -19,7 +19,11 @@ import {
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
-import { GraphileJobPublisher } from "../runs/wakeups/wakeup.js";
+import {
+  createDeadJobPruner,
+  GraphileJobPublisher,
+  migrateJobQueue,
+} from "../runs/wakeups/wakeup.js";
 import { LocalAgentHomeStore } from "../storage/home.js";
 import { provisionComputer } from "./computer-lifecycle.js";
 import { machineCleanupRecords, retryMachineCleanup } from "./machine-cleanup.js";
@@ -97,6 +101,7 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     );
 
   beforeAll(async () => {
+    await migrateJobQueue(process.env.DATABASE_MIGRATION_URL ?? url!);
     db = createDb(url!);
     prisma = asSystem(db.prisma);
     jobs = new GraphileJobPublisher(db.pool, db.prisma);
@@ -157,6 +162,28 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     });
     await cleanup();
     expect(sandbox.deleteMachine).toHaveBeenCalledWith(machine, expect.any(AbortSignal));
+  });
+
+  it("recovers machine deletion after its job exhausts retries past retention", async () => {
+    await recordUnreferencedMachine(machineCleanupRecords(jobs), machine);
+    sandbox.deleteMachine.mockRejectedValueOnce(new Error("provider unavailable"));
+    await expect(cleanup()).rejects.toThrow("provider unavailable");
+    await db.pool.query(
+      `UPDATE graphile_worker._private_jobs
+       SET attempts = max_attempts, run_at = now() - interval '8 days',
+           updated_at = now() - interval '8 days'
+       WHERE key = $1`,
+      [key],
+    );
+    await createDeadJobPruner(db.pool, { intervalMs: 0 })();
+    expect(await queued()).toBe(true);
+    const { rows } = await db.pool.query<{ attempts: number }>(
+      "SELECT attempts FROM graphile_worker._private_jobs WHERE key = $1",
+      [key],
+    );
+    expect(rows[0]?.attempts).toBe(0);
+    await cleanup();
+    expect(sandbox.deleteMachine).toHaveBeenLastCalledWith(machine, expect.any(AbortSignal));
   });
 
   it("leaves no job behind a start that succeeds, and a late job still deletes nothing", async () => {

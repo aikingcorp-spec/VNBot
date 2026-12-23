@@ -215,7 +215,16 @@ export function SubscriptionGate({
     tabSpaceId.current = selectedSpaceId();
     setState((current) =>
       current.kind !== "loading" && current.status
-        ? { ...current, status: { ...current.status, referral: null } }
+        ? {
+            ...current,
+            status: {
+              ...current.status,
+              referral: null,
+              prepaidTrialInvite: undefined,
+              friendInvites: undefined,
+              topUp: undefined,
+            },
+          }
         : current,
     );
     recheck(() => setState({ kind: "open" }));
@@ -232,6 +241,7 @@ export function SubscriptionGate({
         <PaywallPage
           onDesktopCheckout={onDesktopCheckout}
           status={state.status}
+          spaceId={state.spaceId ?? null}
           client={state.client}
           onTrialStarted={() => recheck()}
           {...selection}
@@ -259,6 +269,7 @@ export function SubscriptionGate({
               <PaywallPage
                 onDesktopCheckout={onDesktopCheckout}
                 status={state.status}
+                spaceId={state.spaceId ?? null}
                 client={state.client}
                 dismissible
                 onTrialStarted={() => {

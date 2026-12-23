@@ -1,5 +1,4 @@
 (() => {
-  "use strict";
   const root = document.documentElement;
   const theme = new URLSearchParams(location.search).get("theme");
   if (theme === "dark" || theme === "light") root.classList.add(theme);

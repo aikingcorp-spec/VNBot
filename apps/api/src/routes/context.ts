@@ -128,6 +128,7 @@ export function createRouterContext(deps: RouterDeps) {
     /** The signed-in session, so a push token ends with the session that registered it. */
     sessionId?: string;
     browserSessionCookie?: string;
+    appendCookie?: (cookie: string) => void;
     desktopDevice?: boolean;
     nativeSessionId?: string;
     request?: Request;

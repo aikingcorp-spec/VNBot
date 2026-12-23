@@ -1,5 +1,6 @@
 import type {
   MeetingAttendance,
+  MeetingConnectionSettings,
   MeetingPlatform,
   MeetingStatus,
   MeetingTurn,
@@ -26,6 +27,13 @@ export interface MeetingObservation {
   recordingId?: string;
   transcriptId?: string;
   error?: "admission" | "capture" | "transcript" | "join";
+}
+
+export interface MeetingConnectionProvider {
+  settings: MeetingConnectionSettings;
+  describe(): ReturnType<MeetingProvider["describe"]>;
+  validate(apiKey: string, region: string, signal: AbortSignal): Promise<void>;
+  open(apiKey: string, region: string): MeetingProvider;
 }
 
 export interface MeetingProvider {
@@ -68,7 +76,10 @@ export interface MeetingProvider {
 
 /** A definite rejection, so no meeting participant was created by this request. */
 export class MeetingJoinRejected extends Error {
-  constructor(readonly retryAfterMs?: number) {
+  constructor(
+    readonly retryAfterMs?: number,
+    readonly reason?: "meeting_key_invalid" | "meeting_credit_exhausted",
+  ) {
     super("Meeting provider refused the join");
   }
 }

@@ -20,6 +20,12 @@ export function meetingRoutes({ authed, deps }: RouterContext) {
             meetings: [],
           },
       ),
+      connect: authed.meetings.connect.handler(({ input, context }) =>
+        requireMeetings().connect(context.actor, input.apiKey, input.region, context.signal),
+      ),
+      disconnect: authed.meetings.disconnect.handler(({ context }) =>
+        requireMeetings().disconnect(context.actor),
+      ),
       join: authed.meetings.join.handler(({ input, context }) =>
         requireMeetings().join(context.actor, input.botId, input.url, input.shareTranscript),
       ),

@@ -10,6 +10,7 @@ import {
   formatBillingPrice,
   formatMonthlyPrice,
   formatResetWait,
+  prepaidTrialInviteCopy,
 } from "./billing.js";
 
 beforeAll(() => {
@@ -92,4 +93,12 @@ it("renders the Vietnamese billing period and both expiry dates with their value
   } finally {
     i18n.activate("en");
   }
+});
+
+it("offers the invite bonus as an exact number of credits", () => {
+  const invite = { used: 0, limit: 1, extensionDays: 7, extensionCredits: 1050 };
+  expect(prepaidTrialInviteCopy(invite, "vi")).toMatchObject({
+    allowance: "Thêm 1.050 credits",
+    detail: expect.stringContaining("thêm 7 ngày dùng thử và 1.050 credits"),
+  });
 });

@@ -192,6 +192,39 @@ async function dockerBoot({
 }
 
 describe("computer recovery preserves live work", () => {
+  it("restores a clean InstaBox checkpoint when the provider replaces a lost disk", async () => {
+    const { deps, row, first } = await fixture();
+    Object.assign(row, { kind: "instabox", state: "suspended", homeBackupPendingAt: null });
+    const provision = vi
+      .spyOn(deps.sandbox, "provision")
+      .mockResolvedValueOnce({ ...first, kind: "instabox", fresh: true });
+    const ref = await provisionComputer(deps, row.id, context);
+    expect(provision.mock.calls[0]?.[0].resumeOnly).not.toBe(true);
+    expect(new TextDecoder().decode(await deps.sandbox.readFile(ref, "notes.txt", context))).toBe(
+      "checkpoint",
+    );
+    expect(row).toMatchObject({ state: "running", homeBackupPendingAt: expect.any(Date) });
+  });
+
+  it("requires recovery instead of restoring an older backup onto a new InstaBox disk", async () => {
+    const { deps, row, first } = await fixture();
+    Object.assign(row, { kind: "instabox", state: "suspended", homeBackupPendingAt: new Date() });
+    const provision = vi.spyOn(deps.sandbox, "provision").mockResolvedValueOnce({
+      ...first,
+      kind: "instabox",
+      fresh: true,
+      providerRef: "replacement",
+    });
+    await expect(provisionComputer(deps, row.id, context)).rejects.toMatchObject({
+      name: "ComputerRecoveryRequiredError",
+    });
+    expect(provision).toHaveBeenCalledWith(
+      expect.objectContaining({ resumeOnly: true }),
+      expect.anything(),
+    );
+    expect(row).toMatchObject({ state: "quarantined", providerRef: first.providerRef });
+  });
+
   it("keeps a quarantined computer isolated and reports that recovery is required", async () => {
     const { deps, row, computer } = await fixture();
     row.state = "quarantined";

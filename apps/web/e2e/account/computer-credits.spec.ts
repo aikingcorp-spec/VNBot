@@ -1,0 +1,213 @@
+import type { Page, Route, TestInfo } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { BillingStatus, ComputerSizeSetting } from "@rakazo/contracts";
+import { captureScreenshot, completeOnboarding, signup } from "../helpers/helpers";
+
+/** Synthetic prices and quotas; the hourly rates are the computer provider's public ones. */
+const plans: NonNullable<BillingStatus["byokTiers"]> = [
+  {
+    tier: "standard",
+    name: "Standard",
+    monthlyPriceCents: 100_000,
+    annualPriceCents: 1_000_000,
+    computerSize: "standard",
+    computerHours: 100,
+    computerCredits: 2000,
+    memberLimit: 5,
+    storageLimitBytes: 50e9,
+  },
+  {
+    tier: "pro",
+    name: "Pro",
+    monthlyPriceCents: 200_000,
+    annualPriceCents: 2_000_000,
+    computerSize: "standard",
+    computerHours: 200,
+    computerCredits: 4000,
+    memberLimit: 20,
+    storageLimitBytes: 100e9,
+  },
+];
+
+const subscribed: BillingStatus = {
+  access: true,
+  canManage: true,
+  canPay: true,
+  prepaid: true,
+  funding: "byok",
+  balanceUsd: 0,
+  trialAvailable: false,
+  trialDays: 7,
+  state: "active",
+  price: { amount: 100_000, currency: "vnd", interval: "month", intervalCount: 1 },
+  byokPriceCents: 100_000,
+  byokInterval: "month",
+  byokTier: "standard",
+  byokTiers: plans,
+  seats: 1,
+  trialEndsAt: null,
+  currentPeriodEndsAt: "2030-01-15T00:00:00.000Z",
+  cancelAtPeriodEnd: false,
+  hasCustomer: true,
+  computerUsagePercent: 32,
+  computerCredits: {
+    left: 1350,
+    total: 2000,
+    gift: { left: 130, expiresAt: "2030-03-01T00:00:00.000Z" },
+    bought: { left: 200 },
+  },
+  topUp: {
+    vndPerCredit: 300,
+    minCredits: 50,
+    stepCredits: 50,
+    maxCredits: 1000,
+    vatRatePercent: 8,
+  },
+  friendInvites: {
+    url: "https://app.example.test/sign-up?ref=friend42",
+    used: 2,
+    limit: 3,
+    earnedCredits: 130,
+    credits: { trial: 10, standard: 40, pro: 90 },
+    friendCredits: 7,
+    giftMonths: 2,
+    canClaim: true,
+  },
+  cloudPricing: {
+    trialHours: 5,
+    trialStorageGB: 5,
+    trialCredits: 500,
+    listMonthlyVnd: { standard: 100_000, pro: 200_000 },
+  },
+};
+
+const choosing: BillingStatus = {
+  ...subscribed,
+  access: false,
+  state: "none",
+  trialAvailable: true,
+  phoneTrialRequired: true,
+  computerCredits: undefined,
+  topUp: undefined,
+  friendInvites: undefined,
+  computerUsagePercent: undefined,
+  hasCustomer: false,
+};
+
+const power: ComputerSizeSetting = {
+  savedSize: "small",
+  size: "small",
+  available: ["small", "standard"],
+  canManage: true,
+  credits: {
+    left: 1350,
+    levels: [
+      { size: "small", creditsPerHour: 10 },
+      { size: "standard", creditsPerHour: 20 },
+      { size: "large", creditsPerHour: 40, plan: "pro" },
+    ],
+    restarts: [{ botId: "bot-1", name: null, runningSize: "standard", nextSize: "small" }],
+  },
+};
+
+const json = (route: Route, value: unknown) => route.fulfill({ json: { json: value } });
+
+async function withBilling(route: Route, path: "me" | "bootstrap") {
+  const response = await route.fetch();
+  const body = (await response.json()) as { json?: Record<string, unknown> };
+  const me = path === "me" ? body.json : (body.json?.me as Record<string, unknown> | undefined);
+  if (me) Object.assign(me, { billingEnabled: true });
+  await route.fulfill({ response, json: body });
+}
+
+/** Captures the screen as it is in light and dark, at desktop and phone width. */
+async function captureAll(page: Page, testInfo: TestInfo, name: string) {
+  const desktop = page.viewportSize()!;
+  for (const [width, size] of [
+    ["desktop", desktop],
+    ["phone", { width: 390, height: 1600 }],
+  ] as const) {
+    await page.setViewportSize(size);
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await captureScreenshot(page, testInfo, `${name}-${width}-${colorScheme}`);
+    }
+  }
+  await page.setViewportSize(desktop);
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test("computer credits on the plan, power and pricing screens", async ({ page }, testInfo) => {
+  await signup(page, `computer-credits-${Date.now()}@rakazo.test`, "password12", "Demo Customer");
+  await completeOnboarding(page);
+  const app = new URL(page.url()).pathname;
+
+  let status = choosing;
+  let setting = power;
+  const restarted: string[] = [];
+  await page.route("**/api/auth/capabilities", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
+  });
+  await page.route("**/rpc/me", (route) => withBilling(route, "me"));
+  await page.route("**/rpc/bootstrap", (route) => withBilling(route, "bootstrap"));
+  await page.route("**/rpc/billing/status", (route) => json(route, status));
+  await page.route("**/rpc/billing/listInvoices", (route) => json(route, []));
+  await page.route("**/rpc/billing/storageUsage", (route) =>
+    json(route, { usedBytes: 2e9, computerBytes: 1.5e9, fileBytes: 0.5e9, limitBytes: 50e9 }),
+  );
+  await page.route("**/rpc/cloudComputers/size/get", (route) => json(route, setting));
+  await page.route("**/rpc/computer/{stop,boot}", async (route) => {
+    restarted.push(new URL(route.request().url()).pathname);
+    if (route.request().url().endsWith("boot"))
+      setting = { ...power, credits: { ...power.credits!, restarts: [] } };
+    await json(route, {
+      botId: "bot-1",
+      mode: "team",
+      state: "running",
+      homeRevision: "empty",
+      busyBotName: null,
+      canControl: true,
+    });
+  });
+  await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+
+  await page.goto(app);
+  const credits = page.getByTestId("plan-credits");
+  await expect(credits).toHaveText(["500", "2.000 mỗi tháng", "4.000 mỗi tháng"]);
+  await expect(page.getByTestId("billing-paywall")).not.toContainText(/vCPU|GB RAM/);
+  await captureAll(page, testInfo, "credits-pricing");
+
+  status = subscribed;
+  await page.goto(`${app}?settings=billing`);
+  const overview = page.getByTestId("billing-overview");
+  await expect(overview).toContainText("Còn 1.350/2.000 credits");
+  await expect(overview).toContainText("Trò chuyện khi máy bot đang tắt không tốn credits.");
+  await expect(overview).not.toContainText(/vCPU|GB RAM|32%/);
+  await captureAll(page, testInfo, "credits-plan-usage");
+  await page.getByRole("button", { name: "Nạp thêm credits" }).click();
+  await expect(page.getByRole("dialog", { name: "Nạp thêm credits" })).toContainText("16.200đ");
+  await captureAll(page, testInfo, "credits-top-up");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Mời bạn", exact: true }).click();
+  await expect(page.getByRole("dialog").getByTestId("friend-invites-total")).toContainText(
+    "Đã nhận 130 credits",
+  );
+  await captureAll(page, testInfo, "credits-invites");
+  await page.keyboard.press("Escape");
+
+  await page.goto(`${app}?settings=computer`);
+  const levels = page.getByRole("radiogroup", { name: "Sức mạnh máy" });
+  await expect(levels.getByTestId("computer-power-small")).toContainText("10 credits mỗi giờ");
+  await expect(levels.getByTestId("computer-power-standard")).toContainText("khoảng 67 giờ");
+  await expect(levels.getByTestId("computer-power-large")).toContainText("Có trên gói Pro");
+  await expect(page.getByTestId("user-settings")).not.toContainText(/vCPU|GB RAM/);
+  const restart = page.getByRole("button", { name: "Khởi động lại ngay" });
+  await restart.scrollIntoViewIfNeeded();
+  await captureAll(page, testInfo, "credits-power");
+
+  await restart.click();
+  // The button also changes its label while the restart runs, so wait for both calls.
+  await expect.poll(() => restarted).toEqual(["/rpc/computer/stop", "/rpc/computer/boot"]);
+  await expect(page.getByText("áp dụng khi máy khởi động lại")).toBeHidden();
+});

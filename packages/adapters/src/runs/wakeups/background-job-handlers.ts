@@ -30,7 +30,7 @@ import {
   SpacePausedError,
   spacePaused,
 } from "@rakazo/db";
-import { enrichLogContext, getLogger } from "@rakazo/logging";
+import { bestEffort, enrichLogContext, getLogger } from "@rakazo/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import { queuePrepaidComputerChecks } from "../../billing/transfer-reconciliation.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
@@ -45,12 +45,17 @@ import {
   scheduleComputerSleep,
   sleepComputerIfIdle,
 } from "../../computers/computer-idle.js";
+import { retryDiskCleanup } from "../../computers/computer-snapshots.js";
 import { performComputerUpdate } from "../../computers/computer-update.js";
 import {
   cleanupDevSandbox,
   deleteDevSandboxMachine,
   deleteDevSandboxTemplateSnapshot,
 } from "../../computers/dev-sandboxes/dev-sandbox-cleanup.js";
+import {
+  cleanUpIdleTrialComputer,
+  scheduleIdleTrialComputer,
+} from "../../computers/idle-trial-computer.js";
 import { retryMachineCleanup } from "../../computers/machine-cleanup.js";
 import { deleteRetiredMemberComputer } from "../../computers/member-computers.js";
 import {
@@ -110,7 +115,7 @@ function asOwner<Key, P extends Key>(
 const OWNER = { spaceId: true, userId: true } as const;
 const CONTROL_EXPIRE_RETRY_MS = 30_000;
 const PAUSED_SPACE_RECHECK_MS = 10 * 60_000;
-const MEETING_EXITS = new Set(["leave", "expire", "cleanup"]);
+const MEETING_EXITS = new Set(["leave", "expire", "cleanup", "disconnect", "retire", "shutdown"]);
 /**
  * How long to wait before asking again whether the memory provider stored a turn: 5 s, doubling
  * up to 10 min. 150 checks wait about 24 h in all, long enough for a backed-up provider.
@@ -150,6 +155,7 @@ export function createBackgroundJobHandlers(deps: {
   meetingCalendarSync?: (job: BackgroundJobPayloads["meeting.calendar-sync"]) => Promise<void>;
   pageRevisionWork?: (requestId: string, attempt?: BackgroundJobAttempt) => Promise<void>;
   meetingWork?: (job: BackgroundJobPayloads["meeting.work"]) => Promise<unknown>;
+  accountingNotice?: (job: BackgroundJobPayloads["billing.accounting_notice"]) => Promise<void>;
   storageWarning?: (id: string) => Promise<void>;
   lifecycleEmail?: (
     job: BackgroundJobPayloads["email.lifecycle" | "email.plan_expiry"],
@@ -223,6 +229,19 @@ export function createBackgroundJobHandlers(deps: {
   const phoneCalls = () => {
     if (!deps.phoneCalls) throw new Error("Phone calls are not configured in this process");
     return deps.phoneCalls;
+  };
+
+  const meetingWork = async (payload: BackgroundJobPayloads["meeting.work"]) => {
+    // Leaving a call still runs, so a paused Space's bot does not sit in someone's meeting.
+    if (!MEETING_EXITS.has(payload.action))
+      await holdForSpaceOf(() =>
+        deps.prisma.meetingSession.findUnique({
+          where: { id: payload.sessionId },
+          select: { spaceId: true },
+        }),
+      );
+    if (!deps.meetingWork) throw new RetryJobLaterError(60_000);
+    await deps.meetingWork(payload);
   };
 
   return {
@@ -352,6 +371,10 @@ export function createBackgroundJobHandlers(deps: {
     "computer.machine-cleanup": async (machine, _execution, attempt) => {
       await retryMachineCleanup(deps, machine, attempt);
     },
+    "computer.disk-cleanup": async (payload) => retryDiskCleanup(deps, payload),
+    "computer.idle-trial-cleanup": async ({ computerId }, _execution, attempt) => {
+      await cleanUpIdleTrialComputer(deps, computerId, attempt);
+    },
     "dev-sandbox.cleanup": async ({ sandboxId }) => {
       await cleanupDevSandbox(deps, sandboxId);
     },
@@ -442,6 +465,10 @@ export function createBackgroundJobHandlers(deps: {
     }),
     "computer.sleep": asOwner(computer, async (payload) => {
       await sleepComputerIfIdle(deps, payload.computerId, payload.allowanceDeadline);
+      await bestEffort(
+        "schedule idle trial computer cleanup",
+        scheduleIdleTrialComputer(deps, payload.computerId),
+      );
     }),
     "computer.control-expire": asOwner(computer, async ({ computerId, leaseId }) => {
       try {
@@ -524,18 +551,8 @@ export function createBackgroundJobHandlers(deps: {
       if (!deps.meetingCalendarSync) throw new RetryJobLaterError(60_000, { held: true });
       await deps.meetingCalendarSync(payload);
     },
-    "meeting.work": async (payload) => {
-      // Leaving a call still runs, so a paused Space's bot does not sit in someone's meeting.
-      if (!MEETING_EXITS.has(payload.action))
-        await holdForSpaceOf(() =>
-          deps.prisma.meetingSession.findUnique({
-            where: { id: payload.sessionId },
-            select: { spaceId: true },
-          }),
-        );
-      if (!deps.meetingWork) throw new RetryJobLaterError(60_000);
-      await deps.meetingWork(payload);
-    },
+    "meeting.work": meetingWork,
+    "meeting.connection-work": meetingWork,
     "purchase.poll": spaceWork(purchase, async (payload) => {
       await pollPurchase(
         {
@@ -561,6 +578,7 @@ export function createBackgroundJobHandlers(deps: {
     "email.lifecycle": async (payload) => {
       await runAsSystem("send a lifecycle email", async () => deps.lifecycleEmail?.(payload));
     },
+    ...(deps.accountingNotice && { "billing.accounting_notice": deps.accountingNotice }),
     // A plan belongs to an organization, not to a Space.
     "billing.prepaid_period": async (payload) => {
       const outcome = await applyPrepaidOrderPeriod(deps.prisma, {

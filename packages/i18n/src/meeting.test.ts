@@ -1,17 +1,20 @@
 import { i18n } from "@lingui/core";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { messages as vietnamese } from "../locales/vi/messages.po";
 import {
   meetingAttendeesLabel,
+  meetingSessionError,
   recordingStatus,
   transcriptionPaused,
   transcriptTime,
 } from "./meeting";
 
 beforeAll(() => {
-  i18n.activate("en");
+  i18n.loadAndActivate({ locale: "en", messages: {} });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  i18n.activate("en");
 });
 
 it.each([
@@ -80,4 +83,27 @@ it("shows the voice service reason and hides transport details when captions pau
     });
   expect(paused("Voice quota exhausted.")).toContain("Voice quota exhausted.");
   expect(paused("Failed to fetch")).toContain("Could not reach the server");
+});
+
+it.each([
+  [
+    "meeting_admission_failed",
+    "The bot wasn’t admitted to the meeting.",
+    "Bot chưa được cho vào cuộc họp.",
+  ],
+  [
+    "meeting_capture_failed",
+    "The bot didn’t receive permission to capture the meeting.",
+    "Bot chưa được phép ghi lại cuộc họp.",
+  ],
+  [
+    "meeting_transcript_failed",
+    "The meeting transcript couldn’t be created.",
+    "Không tạo được bản chép lời cuộc họp.",
+  ],
+  ["meeting_join_failed", "The bot couldn’t join the meeting.", "Bot không vào được cuộc họp."],
+])("translates %s and its legacy message", (code, legacy, translated) => {
+  i18n.loadAndActivate({ locale: "vi", messages: vietnamese });
+  expect(meetingSessionError(code)).toBe(translated);
+  expect(meetingSessionError(legacy)).toBe(translated);
 });

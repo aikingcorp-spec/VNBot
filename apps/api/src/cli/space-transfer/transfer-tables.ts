@@ -289,7 +289,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   messaging_channel_members: {
     space: `"channelId" IN (SELECT mc.id FROM messaging_channels mc WHERE mc."threadId" IN (${SPACE_THREADS}))`,
   },
-  meeting_sessions: bySpace,
+  meeting_sessions: {
+    space: `${IN_SPACES} AND ("connectionId" IS NULL OR "status" IN ('ready', 'failed', 'ended'))`,
+    leaves: IN_SPACES,
+  },
   meeting_allowance_uses: bySpace,
   meeting_calendar_connections: {
     ...bySpace,
@@ -303,6 +306,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
 
   // Left behind
+  meeting_connections: {
+    skip: "connect a meeting key again on the destination",
+    ...leftWith(IN_SPACES),
+  },
   auth_email_allowlist: { skip: INSTALL },
   remote_device_keys: { skip: DEVICE, count: `"accountId" = ANY($2)` },
   remote_hosts: { skip: DEVICE, count: `"accountId" = ANY($2)` },
@@ -369,6 +376,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
   messaging_link_codes: { skip: TRANSIENT, ...leftWith(IN_SPACES) },
   meeting_calendar_authorizations: { skip: TRANSIENT, ...leftWith(IN_SPACES) },
+  meeting_retirements: { skip: TRANSIENT, ...leftWith(IN_SPACES) },
   messaging_outbound: { skip: QUEUED, ...leftWith(`"threadId" IN (${SPACE_THREADS})`) },
   messaging_delivery_receipts: { skip: TRANSIENT },
   computer_execution_leases: {
@@ -380,6 +388,8 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
     skip: "feedback was sent to the source's operator",
     ...leftWith(IN_SPACES),
   },
+  billing_accounting_notices: { skip: BILLING },
+  billing_accounting_records: { skip: BILLING },
   billing_campaign_redemptions: { skip: BILLING },
   billing_orders: { skip: BILLING },
   billing_payments: { skip: BILLING },
@@ -388,6 +398,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   company_invoice_requests: { skip: BILLING },
   demo_launch_orders: { skip: BILLING },
   phone_trial_grants: { skip: BILLING },
+  trial_device_events: { skip: BILLING },
+  trial_limit_cases: { skip: BILLING },
+  trial_limit_exemptions: { skip: BILLING },
+  trial_limit_outcomes: { skip: BILLING },
   catalog_content_gifts: { skip: BILLING },
   organization_storage: { skip: BILLING },
   storage_warnings: { skip: BILLING },
@@ -397,6 +411,8 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   partner_sales: { skip: BILLING },
   access_grants: { skip: BILLING },
   computer_allowance_grants: { skip: BILLING },
+  computer_credit_lots: { skip: BILLING },
+  computer_credit_periods: { skip: BILLING },
   media_charges: { skip: BILLING },
   model_credit_accounts: { skip: BILLING },
   free_byok_tiers: { skip: BILLING },

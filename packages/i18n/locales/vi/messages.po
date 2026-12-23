@@ -22541,3 +22541,144 @@ msgstr "Tiết kiệm {savings} so với 12 tháng theo giá niêm yết"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Founding price for the first {months} months"
 msgstr "Giá Founding trong {months} tháng đầu"
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "A free trial has already been used here. Support reference: {reference}."
+msgstr "Máy hoặc mạng này đã dùng thử VNBot rồi. Bạn chọn gói để dùng tiếp, hoặc gửi mã {reference} cho hỗ trợ."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Open VNBot on the web to connect meetings for this Space."
+msgstr "Mở VNBot trên web để kết nối tính năng họp cho Không gian này."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Ask a Space owner to connect meetings."
+msgstr "Hãy nhờ chủ Không gian kết nối tính năng họp."
+
+msgid "Check your API key."
+msgstr "Hãy kiểm tra lại khóa API."
+
+msgid "Choose the region shown in your account."
+msgstr "Hãy chọn đúng khu vực hiển thị trong tài khoản của bạn."
+
+msgid "Top up your meeting account and try again."
+msgstr "Tài khoản họp đã hết số dư. Hãy nạp thêm tiền rồi thử lại."
+
+msgid "Too many requests. Try again shortly."
+msgstr "Có quá nhiều yêu cầu. Hãy đợi một chút rồi thử lại."
+
+msgid "Could not check the connection. Try again shortly."
+msgstr "Chưa kiểm tra được kết nối. Hãy thử lại sau ít phút."
+
+msgid "Disconnecting meetings…"
+msgstr "Đang ngắt kết nối…"
+
+msgid "{providerName} connected"
+msgstr "Đã kết nối {providerName}"
+
+msgid "Connect {providerName} to send your bot to meetings."
+msgstr "Kết nối {providerName} để bot có thể tham gia cuộc họp."
+
+msgid "Get an API key"
+msgstr "Lấy khóa API"
+
+msgid "Disconnect meetings?"
+msgstr "Ngắt kết nối tính năng họp?"
+
+msgid "Active bots will leave their meetings. Saved transcripts will stay."
+msgstr "Bot đang tham gia sẽ rời cuộc họp. Bản ghi lời thoại đã lưu vẫn được giữ."
+
+msgid "Asia (Tokyo)"
+msgstr "Châu Á (Tokyo)"
+
+msgid "US East"
+msgstr "Miền Đông Hoa Kỳ"
+
+msgid "US West"
+msgstr "Miền Tây Hoa Kỳ"
+
+msgid "Europe (Frankfurt)"
+msgstr "Châu Âu (Frankfurt)"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "The bot wasn’t admitted to the meeting."
+msgstr "Bot chưa được cho vào cuộc họp."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "The bot didn’t receive permission to capture the meeting."
+msgstr "Bot chưa được phép ghi lại cuộc họp."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "The meeting transcript couldn’t be created."
+msgstr "Không tạo được bản chép lời cuộc họp."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "The bot couldn’t join the meeting."
+msgstr "Bot không vào được cuộc họp."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "The meeting connection key no longer works. Reconnect with a valid key. If the bot joined, check for the bot and recordings with your meeting provider."
+msgstr "Khóa kết nối cuộc họp không còn dùng được. Hãy kết nối lại bằng khóa còn dùng được. Nếu bot đã vào họp, hãy kiểm tra xem bot còn trong cuộc họp hoặc còn bản ghi ở dịch vụ họp không."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "VNBot could not confirm the bot left. Remove it from the meeting and check for recordings with your meeting provider."
+msgstr "VNBot chưa xác nhận được bot đã rời cuộc họp. Hãy mời bot ra khỏi cuộc họp và kiểm tra bản ghi ở dịch vụ họp."
+
+msgid "Buyer name"
+msgstr "Tên người mua"
+
+msgid "Enter the buyer name."
+msgstr "Nhập tên người mua."
+
+msgid "Organization name"
+msgstr "Tên đơn vị"
+
+msgid "Leave blank if buying as an individual"
+msgstr "Bỏ trống nếu mua cho cá nhân"
+
+msgid "Check the organization name."
+msgstr "Kiểm tra tên đơn vị."
+
+msgid "Tax code or citizen ID"
+msgstr "Mã số thuế hoặc CCCD"
+
+msgid "Enter a 10-digit tax code, a 10-digit tax code with a -XXX branch suffix, or a 12-digit citizen ID."
+msgstr "Nhập mã số thuế 10 chữ số, mã số thuế 10 chữ số kèm đuôi chi nhánh -XXX hoặc số CCCD 12 chữ số."
+
+msgid "Enter the billing address."
+msgstr "Nhập địa chỉ."
+
+msgid "Enter a Vietnamese phone number."
+msgstr "Nhập số điện thoại Việt Nam."
+
+msgid "Enter a valid email address to receive the invoice."
+msgstr "Nhập email hợp lệ để nhận hóa đơn."
+
+msgid "Invoice issued on {issueDate}"
+msgstr "Đã xuất hóa đơn ngày {issueDate}"
+
+msgid "Invoice issued"
+msgstr "Đã xuất hóa đơn"
+
+msgid "VAT invoice details saved"
+msgstr "Đã lưu thông tin hóa đơn VAT"
+
+msgid "I need a VAT invoice"
+msgstr "Tôi cần hóa đơn VAT"
+
+msgid "Could not save the VAT invoice details. Please try again."
+msgstr "Chưa lưu được thông tin hóa đơn VAT. Hãy thử lại."
+
+msgid "Save invoice details"
+msgstr "Lưu thông tin hóa đơn"
+
+msgctxt "VAT invoice field"
+msgid "Email"
+msgstr "Email"

@@ -452,6 +452,14 @@ describe("sandbox idle", () => {
     );
   });
 
+  it("allows replacement after a successful InstaBox checkpoint and stop", async () => {
+    const harness = idleHarness();
+    Object.assign(harness.computer, { kind: "instabox", homeBackupPendingAt: new Date() });
+    await sleepComputerIfIdle(harness.deps, harness.computer.id);
+    expect(harness.home.commit).toHaveBeenCalledOnce();
+    expect(harness.computer).toMatchObject({ state: "suspended", homeBackupPendingAt: null });
+  });
+
   it("checkpoints before suspending a stable idle computer", async () => {
     const harness = idleHarness();
     harness.prisma.run.findFirst.mockResolvedValue(null);
@@ -1024,6 +1032,27 @@ describe("sandbox idle", () => {
     await sleepComputerIfIdle(harness.deps, harness.computer.id);
     expect(harness.computer.state).toBe("suspended");
     expect(goneRuns(harness)).toEqual([harness.computer.id]);
+  });
+
+  it("retains the unsaved InstaBox disk reference if a guest disappears during stop", async () => {
+    const paused = new SandboxPausedError("paused");
+    const harness = idleHarness({
+      probeError: paused,
+      exportError: paused,
+      runningSince: new Date(0),
+    });
+    Object.assign(harness.computer, { kind: "instabox", homeRevision: "earlier" });
+    harness.sandbox.stop.mockRejectedValueOnce(
+      Object.assign(new Error("gone"), { name: "SandboxNotFoundError" }),
+    );
+    await sleepComputerIfIdle(harness.deps, harness.computer.id);
+    expect(harness.computer.state).toBe("stopped");
+    expect(harness.computer).toMatchObject({
+      providerRef: "computer",
+      homeBackupPendingAt: expect.any(Date),
+    });
+    expect(goneRuns(harness)).toEqual([harness.computer.id]);
+    expect(harness.jobs.enqueue).not.toHaveBeenCalled();
   });
 
   it("clears a paused guest that disappears during stop", async () => {

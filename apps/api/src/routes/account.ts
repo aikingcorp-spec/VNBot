@@ -73,6 +73,7 @@ import {
 import { requireAdmin } from "../auth/admins.js";
 import type { BillingService } from "../billing/billing.js";
 import { commerceBenefits } from "../billing/commerce.js";
+import { refreshTrialMark, trialBrowser } from "../billing/trial-start.js";
 import { incomingCallStream } from "../calls/incoming-call-stream.js";
 import { selectVoice } from "../calls/select-voice.js";
 import {
@@ -254,6 +255,8 @@ export function accountRoutes(ctx: RouterContext) {
         const billing = requireBilling(deps);
         // A failed claim fails the request, so the client keeps the code and sends it again.
         if (input?.referralCode) await billing.claimReferral(context.actor, input.referralCode);
+        const browser = trialBrowser(context);
+        if (browser) await refreshTrialMark(deps.prisma, context.actor.userId, browser);
         return billing.status(context.actor);
       }),
       storageUsage: authed.billing.storageUsage.handler(async ({ context }) => {
@@ -311,11 +314,14 @@ export function accountRoutes(ctx: RouterContext) {
         return billing.status(context.actor);
       }),
       claimReferral: authed.billing.claimReferral.handler(async ({ context, input }) => {
-        await requireBilling(deps).claimReferral(context.actor, input.code);
-        return { ok: true as const };
+        const claimed = await requireBilling(deps).claimReferral(context.actor, input.code);
+        return { ok: true as const, claimed };
       }),
       createOrder: authed.billing.createOrder.handler(async ({ context, input }) =>
         requireBilling(deps).createOrder(context.actor, input),
+      ),
+      createTopUpOrder: authed.billing.createTopUpOrder.handler(({ context, input }) =>
+        requireBilling(deps).createTopUpOrder(context.actor, input.credits),
       ),
       requestCompanyInvoice: authed.billing.requestCompanyInvoice.handler(({ context, input }) =>
         requireBilling(deps).requestCompanyInvoice(context.actor, input),
@@ -326,11 +332,19 @@ export function accountRoutes(ctx: RouterContext) {
       listInvoices: authed.billing.listInvoices.handler(async ({ context }) =>
         requireBilling(deps).listInvoices(context.actor),
       ),
+      trialDeviceCheck: authed.billing.trialDeviceCheck.handler(async ({ context }) =>
+        requireBilling(deps).trialDeviceCheck(context.actor),
+      ),
       requestTrialCode: authed.billing.requestTrialCode.handler(async ({ context, input }) =>
-        requireBilling(deps).requestTrialCode(context.actor, input.phone),
+        requireBilling(deps).requestTrialCode(
+          context.actor,
+          input.phone,
+          trialBrowser(context),
+          input.deviceEvent,
+        ),
       ),
       verifyTrialCode: authed.billing.verifyTrialCode.handler(async ({ context, input }) =>
-        requireBilling(deps).verifyTrialCode(context.actor, input),
+        requireBilling(deps).verifyTrialCode(context.actor, input, trialBrowser(context)),
       ),
       redeemCreditCode: authed.billing.redeemCreditCode.handler(async ({ context, input }) => {
         const billing = requireBilling(deps);

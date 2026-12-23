@@ -8,6 +8,18 @@ import {
 } from "../providers/email/resend/resend-email.js";
 import { SmtpEmailProvider, smtpDeliveryFailed } from "../providers/email/smtp/smtp-email.js";
 
+const ALL_FAILED = "All configured account email providers failed";
+
+/** Whether a failed send certainly never handed the mail over, rather than ending unconfirmed. */
+export function emailNeverSent(error: unknown): boolean {
+  return (
+    error instanceof ResendDeliveryFailed ||
+    error instanceof EmailRecipientRejectedError ||
+    smtpDeliveryFailed(error) ||
+    (error instanceof Error && error.message === ALL_FAILED)
+  );
+}
+
 export type EmailProviderConfig = {
   provider?: string;
   apiKey?: string;
@@ -78,13 +90,17 @@ function accountFailover(config: EmailProviderConfig): TransactionalEmailProvide
   if (config.fallbackSmtpUrl) providers.push(smtp(config.fallbackSmtpUrl));
   return {
     describe: () => ({ ...primary.describe(), id: "account-failover" }),
-    async send(message, key) {
+    async send(message, key, signal) {
       // Reserve three seconds of the sign-in relay's 15 seconds for the rest of sign-in.
       const deadline = Date.now() + 12_000;
       for (const [index, provider] of providers.entries()) {
         const remaining = deadline - Date.now();
         if (remaining <= 0) throw new Error("Account email delivery could not be confirmed");
-        const attempt = requestDeadline(Math.min(6_000, remaining), "Account email timed out");
+        const attempt = requestDeadline(
+          Math.min(6_000, remaining),
+          "Account email timed out",
+          signal,
+        );
         try {
           await withAbort(provider.send(message, key, attempt.signal), attempt.signal);
         } catch (error) {
@@ -106,7 +122,7 @@ function accountFailover(config: EmailProviderConfig): TransactionalEmailProvide
         });
         return;
       }
-      throw new Error("All configured account email providers failed");
+      throw new Error(ALL_FAILED);
     },
     async drain() {
       // Keep the next provider open until the previous one finishes handing off mail.

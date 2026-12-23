@@ -12,6 +12,7 @@ export const SEAT_LEASE_PREFIX = "billing-seats:";
 
 export const PREPAID_REMINDER_DAYS = [-7, -3, -1, 0, 7, 21, 29] as const;
 
+type MeetingWork = z.infer<typeof meetingWorkPayload>;
 export interface BackgroundJobPayloads {
   "artifact.remove": { spaceId: string; userId: string; botId?: string; key: string };
 
@@ -20,6 +21,7 @@ export interface BackgroundJobPayloads {
     | { orderId: string; trialEndsAt?: never; day: (typeof PREPAID_REMINDER_DAYS)[number] }
     | { trialEndsAt: string; orderId?: never; day: 0 }
   );
+  "billing.accounting_notice": { key: string };
   "billing.prepaid_period": { organizationId: string; orderId: string };
 
   [SEAT_SYNC_TASK]: { organizationId: string };
@@ -31,6 +33,8 @@ export interface BackgroundJobPayloads {
   /** Run a failed routine run once more; the payload names the failed run. */
   "routine.retry": { runId: string };
   "computer.sleep": { computerId: string; allowanceDeadline?: boolean };
+  "computer.idle-trial-cleanup": { computerId: string };
+  "computer.disk-cleanup": z.infer<typeof diskCleanup>;
   /** Tell an API caller's callback address that its task settled; rechecks until it does. */
   "task.callback": { taskId: string };
   "computer.update": { updateId: string };
@@ -185,18 +189,8 @@ export interface BackgroundJobPayloads {
   /** Reconcile durable remote-agent intent; scope is loaded from the database. */
   "cloud_agent.poll": { agentId: string };
   "meeting.calendar-sync": { connectionId: string };
-  "meeting.work": {
-    sessionId: string;
-    action:
-      | "join"
-      | "leave"
-      | "expire"
-      | "reconcile"
-      | "transcript"
-      | "transcript-check"
-      | "cleanup";
-    detached?: { provider: string; scheduled?: boolean; externalId?: string; recordingId?: string };
-  };
+  "meeting.work": MeetingWork;
+  "meeting.connection-work": MeetingWork;
   "purchase.poll": { purchaseId: string };
   /** Check a submitted video and post it when ready; the ID is the bot-visible job ID. */
   "media.poll": { jobId: string };
@@ -278,14 +272,43 @@ type JobHandlers = {
 };
 
 // Only the API has billing credentials. General workers must not claim seat updates.
-export type BackgroundJobHandlers = Omit<JobHandlers, "billing.sync-seats"> &
-  Partial<Pick<JobHandlers, "billing.sync-seats">>;
+export type BackgroundJobHandlers = Omit<
+  JobHandlers,
+  "billing.sync-seats" | "billing.accounting_notice"
+> &
+  Partial<Pick<JobHandlers, "billing.sync-seats" | "billing.accounting_notice">>;
 
 /**
  * Files one direct message's backup settle lists by name, those past the attachment cap
  * included, so its message and the sender's notice account for each; more are left out.
  */
 export const MESSAGING_INBOUND_SETTLE_MAX_ATTACHMENTS = 20;
+
+const meetingWorkPayload = z.object({
+  sessionId: z.string().min(1),
+  action: z.enum([
+    "join",
+    "leave",
+    "expire",
+    "reconcile",
+    "transcript",
+    "transcript-check",
+    "cleanup",
+    "disconnect",
+    "retire",
+    "shutdown",
+  ]),
+  connectionId: z.string().min(1).optional(),
+  spaceId: z.string().min(1).optional(),
+  detached: z
+    .object({
+      scheduled: z.boolean().optional(),
+      provider: z.string().min(1),
+      externalId: z.string().min(1).optional(),
+      recordingId: z.string().min(1).optional(),
+    })
+    .optional(),
+});
 
 const lifecycleEmailPayload = z.object({
   kind: LifecycleEmailKind,
@@ -300,7 +323,18 @@ const lifecycleEmailPayload = z.object({
   }),
 });
 
+const diskCleanup = z.union([
+  z.object({ provider: z.string().min(1), snapshotId: z.string().min(1) }),
+  z.object({ provider: z.string().min(1), source: z.string().min(1), saveName: z.string().uuid() }),
+  z.object({
+    provider: z.string().min(1),
+    homeKey: z.string().min(1),
+    restoreTag: z.string().uuid(),
+  }),
+]);
+
 const payloadSchemas = {
+  "computer.disk-cleanup": diskCleanup,
   "storage.warning": z.object({ id: z.string().uuid() }),
   "artifact.remove": z.object({
     spaceId: z.string().min(1),
@@ -308,6 +342,7 @@ const payloadSchemas = {
     botId: z.string().min(1).optional(),
     key: z.string().min(1),
   }),
+  "billing.accounting_notice": z.object({ key: z.string().min(1) }),
   [SEAT_SYNC_TASK]: z.object({ organizationId: z.string().min(1) }),
   "page.revise": z.object({ requestId: z.string().min(1) }),
   "page.app-unused": z.object({ appId: z.string().min(1) }),
@@ -322,6 +357,7 @@ const payloadSchemas = {
     computerId: z.string().min(1),
     allowanceDeadline: z.boolean().optional(),
   }),
+  "computer.idle-trial-cleanup": z.object({ computerId: z.string().min(1) }),
   "task.callback": z.object({ taskId: z.string().min(1) }),
   "computer.control-expire": z.object({
     computerId: z.string().min(1),
@@ -470,26 +506,8 @@ const payloadSchemas = {
   "meeting.calendar-sync": z.object({
     connectionId: z.string().min(1),
   }),
-  "meeting.work": z.object({
-    sessionId: z.string().min(1),
-    action: z.enum([
-      "join",
-      "leave",
-      "expire",
-      "reconcile",
-      "transcript",
-      "transcript-check",
-      "cleanup",
-    ]),
-    detached: z
-      .object({
-        scheduled: z.boolean().optional(),
-        provider: z.string().min(1),
-        externalId: z.string().min(1).optional(),
-        recordingId: z.string().min(1).optional(),
-      })
-      .optional(),
-  }),
+  "meeting.work": meetingWorkPayload,
+  "meeting.connection-work": meetingWorkPayload,
   "purchase.poll": z.object({ purchaseId: z.string().min(1) }),
   "media.poll": z.object({ jobId: z.string().min(1) }),
   "push.receipt": z.object({
@@ -596,16 +614,6 @@ export function routineJobKey(routineId: string): string {
   return `routine:${routineId}`;
 }
 
-export function computerSleepJobKey(computerId: string): string {
-  return `computer.sleep:${computerId}`;
-}
-
-export function computerControlExpireJobKey(computerId: string, leaseId?: string): string {
-  return leaseId
-    ? `computer.control-expire:${computerId}:${leaseId}`
-    : `computer.control-expire:${computerId}`;
-}
-
 export function skillTeachingExpireJobKey(skillId: string): string {
   return `skill.teaching-expire:${skillId}`;
 }
@@ -634,40 +642,6 @@ export function routineRetryJob(runId: string, availableAt: Date): BackgroundJob
     payload: { runId },
     availableAt,
     replaceKey: `routine.retry:${runId}`,
-  };
-}
-
-export function computerSleepJob(computerId: string, availableAt: Date): BackgroundJob {
-  return {
-    name: "computer.sleep",
-    payload: { computerId },
-    availableAt,
-    replaceKey: computerSleepJobKey(computerId),
-  };
-}
-
-/** Independent of idle checks, so activity cannot postpone a paid deadline. */
-export function computerAllowanceCheckJob(computerId: string, availableAt?: Date): BackgroundJob {
-  return {
-    name: "computer.sleep",
-    payload: { computerId, allowanceDeadline: true },
-    availableAt,
-    replaceKey: availableAt
-      ? `computer.allowance:${computerId}:${availableAt.getTime()}`
-      : `computer.allowance-start:${computerId}`,
-  };
-}
-
-export function computerControlExpireJob(
-  computerId: string,
-  leaseId: string,
-  availableAt: Date,
-): BackgroundJob {
-  return {
-    name: "computer.control-expire",
-    payload: { computerId, leaseId },
-    availableAt,
-    replaceKey: computerControlExpireJobKey(computerId, leaseId),
   };
 }
 
@@ -900,48 +874,6 @@ export function connectionCleanupJob(
     : { ...options, name: "connection.cleanup", payload };
 }
 
-export function machineCleanupJobKey(provider: string, machineId: string): string {
-  return `computer.machine-cleanup:${JSON.stringify([provider, machineId])}`;
-}
-
-/**
- * The queue's backoff spreads these tries over almost three days, which outlasts a long provider
- * outage; the last one to fail reports the machine.
- */
-export const MACHINE_CLEANUP_MAX_ATTEMPTS = 20;
-
-/** The record of one machine no stored computer points at: its delete, due at `availableAt`. */
-export function machineCleanupJob(machine: UnreferencedMachine, availableAt: Date): BackgroundJob {
-  return {
-    name: "computer.machine-cleanup",
-    payload: machine,
-    availableAt,
-    replaceKey: machineCleanupJobKey(machine.provider, machine.machineId),
-    maxAttempts: MACHINE_CLEANUP_MAX_ATTEMPTS,
-  };
-}
-
-export function memberComputerCleanupJobKey(computerId: string): string {
-  return `computer.member-cleanup:${computerId}`;
-}
-
-/**
- * Deletes a retired member computer with its machine and home: due at `availableAt` as the
- * backup to the cleanup right after the retirement commits, or now after that cleanup failed.
- */
-export function memberComputerCleanupJob(
-  payload: BackgroundJobPayloads["computer.member-cleanup"],
-  availableAt?: Date,
-): BackgroundJob {
-  return {
-    name: "computer.member-cleanup",
-    payload,
-    ...(availableAt ? { availableAt } : {}),
-    replaceKey: memberComputerCleanupJobKey(payload.computerId),
-    maxAttempts: MACHINE_CLEANUP_MAX_ATTEMPTS,
-  };
-}
-
 export function memoryRetainTurnRecoveryJobKey(runId: string): string {
   return `memory.retain-turn:${runId}:recover`;
 }
@@ -979,6 +911,18 @@ export function pushReceiptJob(
   return { name: "push.receipt", payload, availableAt, maxAttempts: 8 };
 }
 
+export {
+  computerAllowanceCheckJob,
+  computerControlExpireJob,
+  computerControlExpireJobKey,
+  computerSleepJob,
+  idleTrialComputerJob,
+  MACHINE_CLEANUP_MAX_ATTEMPTS,
+  machineCleanupJob,
+  machineCleanupJobKey,
+  memberComputerCleanupJob,
+  memberComputerCleanupJobKey,
+} from "./jobs/computer-jobs.js";
 export {
   cloudAgentPollJob,
   cloudAgentPollJobKey,

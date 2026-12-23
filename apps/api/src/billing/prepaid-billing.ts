@@ -8,6 +8,7 @@ import type {
   RealtimeFanout,
 } from "@rakazo/adapter-kit";
 import { lifecycleEmailJob } from "@rakazo/adapter-kit";
+import type { AccountingNotices } from "@rakazo/adapters";
 import { settleIncomingTransfer } from "@rakazo/adapters";
 import type {
   Actor,
@@ -27,11 +28,13 @@ import {
   PREPAID_PLAN_WORTH_MORE,
   prepaidTierTerms,
 } from "@rakazo/contracts";
+import { prepaidTotal, prepaidVatRate, validTopUp } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError, RetryAfterError } from "@rakazo/core";
 import type {
   BillingAccount,
   BillingOrder as DbBillingOrder,
+  Prisma,
   PrismaClient,
   RecordPrepaidTransferResult,
 } from "@rakazo/db";
@@ -40,11 +43,14 @@ import {
   createPrepaidOrder,
   createPrepaidOrderPricer,
   discardPhoneVerificationChallenge,
+  effectiveBillingStatus,
   effectiveOrderStatus,
   findPrepaidOrderForOrganization,
+  hasBillingAccess,
   issuePhoneVerificationChallenge,
   listPrepaidOrdersForOrganization,
   matchesPrepaidOrder,
+  organizationOwnerHadTrial,
   organizationRole,
   organizationSeatCount,
   PHONE_CODE_RESEND_COOLDOWN_MS,
@@ -65,8 +71,13 @@ import { throttleKey } from "../http/window-counter.js";
 import { catalogTierPrice } from "./byok-terms.js";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { createDemoOrder, demoQuote } from "./demo-launch.js";
+import { readOrderInvoice, saveInvoiceDetails } from "./invoice-details.js";
 import { schedulePlanExpiryReminder } from "./plan-start-emails.js";
 import { hasFoundingPlace, prepaidPricing } from "./prepaid-pricing.js";
+import type { createReferrals } from "./referrals.js";
+import type { TrialDeviceCheck } from "./trial-device.js";
+import type { TrialBrowser } from "./trial-start.js";
+import { trialLimitRefusal, trialStart } from "./trial-start.js";
 
 export interface PrepaidBillingMethods {
   createDemoOrder(
@@ -79,6 +90,8 @@ export interface PrepaidBillingMethods {
     actor: Actor,
     input: { tier: ByokTier; interval: ByokInterval },
   ): Promise<BillingOrder>;
+  /** Creates a bank-transfer order for credits beside the running plan. */
+  createTopUpOrder(actor: Actor, credits: number): Promise<BillingOrder>;
   requestCompanyInvoice(
     actor: Actor,
     input: { orderId: string; details: CompanyInvoiceRequest },
@@ -89,13 +102,21 @@ export interface PrepaidBillingMethods {
   listInvoices(actor: Actor): Promise<BillingInvoice[]>;
   /** Idempotently records and settles a verified inbound prepaid transfer webhook. */
   settlePrepaidTransfer(transfer: BillingPrepaidTransfer): Promise<RecordPrepaidTransferResult>;
+  /** What the phone step must load so this trial's device can be recognized. */
+  trialDeviceCheck(actor: Actor): Promise<{ script: string | null }>;
   /** Sends a one-time phone verification code to unlock a cardless free trial. */
   requestTrialCode(
     actor: Actor,
     phone: string,
+    browser?: TrialBrowser,
+    deviceEvent?: string,
   ): Promise<{ ok: true; expiresInSeconds: number; resendAfterSeconds: number }>;
   /** Verifies a one-time phone code and grants the cardless free trial. */
-  verifyTrialCode(actor: Actor, input: { phone: string; code: string }): Promise<BillingStatus>;
+  verifyTrialCode(
+    actor: Actor,
+    input: { phone: string; code: string; deviceEvent?: string },
+    browser?: TrialBrowser,
+  ): Promise<BillingStatus>;
 }
 
 export interface PrepaidBillingHandlers extends PrepaidBillingMethods {
@@ -122,6 +143,23 @@ function tierName(tier: ByokTier) {
   return BYOK_TIERS[tier].name;
 }
 
+/** What a top-up shows where a plan shows its name. */
+function topUpTerms(order: DbBillingOrder) {
+  return order.credits === null
+    ? {}
+    : { credits: order.credits, tierName: `${order.credits.toLocaleString("vi-VN")} credits` };
+}
+
+function orderChange(order: DbBillingOrder, account: BillingAccount | null, now: Date) {
+  // A top-up leaves the plan alone and is priced on its own.
+  return order.credits === null
+    ? prepaidPlanChange(runningPrepaidPlan(account, now), {
+        tier: orderTier(order.tier),
+        interval: orderInterval(order.interval),
+      })
+    : "renew";
+}
+
 function needsRepricing(order: DbBillingOrder, now: Date) {
   return (
     order.creditMinor > 0 ||
@@ -138,6 +176,7 @@ function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
     code: order.orderCode,
     tier,
     tierName: tierName(tier),
+    ...topUpTerms(order),
     interval,
     amount: order.amountMinor,
     receivedAmount: order.receivedMinor,
@@ -150,27 +189,52 @@ function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
   };
 }
 
-export function createPrepaidBilling(deps: {
-  prisma: PrismaClient;
-  provider: BillingProvider;
+/** What the phone-verified cardless free trial uses. */
+export type PhoneTrialDeps = {
+  /** Sends the one-time code; without it there is no phone trial. */
+  phoneVerification?: PhoneVerificationSender;
   phoneVerificationDailyLimit?: number;
   phoneVerificationIpHourlyLimit?: number;
-  phoneVerification?: PhoneVerificationSender;
-  realtime?: RealtimeFanout;
-  analytics?: ProductAnalytics;
-  scheduleLifecycleEmail?: ScheduleLifecycleEmail;
-  jobs?: Pick<JobPublisher, "enqueueIn">;
-  prepaid: boolean;
-  loadByokCatalog: () => Promise<BillingByokCatalog | null>;
-  organization: (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
-  managedOrganization: (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
-  organizationBeingDeleted: (organizationId: string) => Promise<boolean>;
-  billingAccountFor: (actor: Actor, organizationId: string) => Promise<BillingAccount>;
-  ownerUserId: (organizationId: string) => Promise<string | undefined>;
-  trialDays: (organizationId: string) => Promise<number>;
-  readStatus: (actor: Actor) => Promise<BillingStatus>;
-}): PrepaidBillingHandlers {
+  /** Recognizes the physical device behind a trial. */
+  trialDevice?: TrialDeviceCheck;
+};
+
+export function createPrepaidBilling(
+  deps: PhoneTrialDeps & {
+    prisma: PrismaClient;
+    provider: BillingProvider;
+    realtime?: RealtimeFanout;
+    analytics?: ProductAnalytics;
+    scheduleLifecycleEmail?: ScheduleLifecycleEmail;
+    accountingNotices?: AccountingNotices;
+    jobs?: Pick<JobPublisher, "enqueueIn">;
+    prepaid: boolean;
+    loadByokCatalog: () => Promise<BillingByokCatalog | null>;
+    organization: (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
+    managedOrganization: (actor: Actor) => Promise<{ organizationId: string; isOwner: boolean }>;
+    organizationBeingDeleted: (organizationId: string) => Promise<boolean>;
+    billingAccountFor: (actor: Actor, organizationId: string) => Promise<BillingAccount>;
+    ownerUserId: (organizationId: string) => Promise<string | undefined>;
+    trialDays: (organizationId: string) => Promise<number>;
+    rewardTrialReferral: ReturnType<typeof createReferrals>["rewardTrial"];
+    readStatus: (actor: Actor) => Promise<BillingStatus>;
+  },
+): PrepaidBillingHandlers {
   const { prisma, provider, prepaid } = deps;
+
+  async function scheduleTrialEnd(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    endsAt: Date,
+  ) {
+    await deps.jobs?.enqueueIn(
+      tx,
+      lifecycleEmailJob(
+        { kind: "plan-expiry", organizationId, trialEndsAt: endsAt.toISOString(), day: 0 },
+        endsAt,
+      ),
+    );
+  }
 
   async function invoiceOrganization(actor: Actor) {
     const org = await deps.organization(actor);
@@ -201,7 +265,7 @@ export function createPrepaidBilling(deps: {
     let endsTrial = false;
     if (status !== "paid") {
       const account = await billingAccountForOrganization(prisma, order.organizationId);
-      const change = prepaidPlanChange(runningPrepaidPlan(account, now), { tier, interval });
+      const change = orderChange(order, account, now);
       if (status !== "expired" && needsRepricing(order, now)) {
         const priceOrder = createPrepaidOrderPricer(prisma, order.organizationId, now);
         ({ amountMinor, creditMinor, campaign, vatRatePercent } = await runAsSystem(
@@ -209,7 +273,7 @@ export function createPrepaidBilling(deps: {
           () => priceOrder(order, change),
         ));
       }
-      if (change !== "start" && change !== "upgrade")
+      if (order.credits === null && change !== "start" && change !== "upgrade")
         startsAt = account?.currentPeriodEndsAt?.toISOString() ?? null;
       endsTrial =
         change === "start" &&
@@ -252,6 +316,7 @@ export function createPrepaidBilling(deps: {
       code: order.orderCode,
       tier,
       tierName: tierName(tier),
+      ...topUpTerms(order),
       interval,
       amount: amountMinor,
       vatRatePercent: vatRatePercent ?? undefined,
@@ -433,28 +498,72 @@ export function createPrepaidBilling(deps: {
     },
     async createOrder(actor, input) {
       const { organizationId } = await invoiceOrganization(actor);
-      return createPrepaidOrderForOrganization(actor, organizationId, input.tier, input.interval);
+      const order = await createPrepaidOrderForOrganization(
+        actor,
+        organizationId,
+        input.tier,
+        input.interval,
+      );
+      return { ...order, ...(await readOrderInvoice(prisma, organizationId, order.id)) };
+    },
+
+    async createTopUpOrder(actor, credits) {
+      const { organizationId } = await invoiceOrganization(actor);
+      const config = prepaid ? prepaidConfig() : undefined;
+      const topUp = config?.credits?.topUp;
+      const catalog = await deps.loadByokCatalog();
+      if (!topUp || !config?.creditCents || !provider.createPrepaidPayment || !catalog)
+        throw new ClientError("NOT_FOUND", "Chưa mở bán thêm credits.");
+      if (!validTopUp(topUp, credits))
+        throw new ClientError("BAD_REQUEST", "Số credits không hợp lệ.");
+      const order = await withCheckoutLease(prisma, organizationId, async () => {
+        if (await deps.organizationBeingDeleted(organizationId))
+          throw new ClientError("CONFLICT", "Organization is being deleted");
+        const account = await deps.billingAccountFor(actor, organizationId);
+        const now = new Date();
+        // Credits are spent only while a plan or trial runs, so nobody pays for ones they cannot use.
+        if (!hasBillingAccess(effectiveBillingStatus(account, now)))
+          throw new ClientError("CONFLICT", "Hãy chọn gói trước khi nạp thêm credits.");
+        const vatRatePercent = prepaidVatRate(config, now);
+        const amountMinor = prepaidTotal(credits * topUp.vndPerCredit, vatRatePercent);
+        const plan = { tier: "standard", interval: "month" } as const;
+        return createPrepaidOrder(prisma, {
+          organizationId,
+          createdByUserId: actor.userId,
+          ...plan,
+          credits,
+          amountMinor,
+          vatRatePercent,
+          currency: catalog.currency,
+          now,
+          ...(provider.prepaidOrderCodePrefix ? { prefix: provider.prepaidOrderCodePrefix } : {}),
+          buildInstruction: ({ orderId, orderCode }) =>
+            provider.createPrepaidPayment!({
+              orderId,
+              orderCode,
+              ...plan,
+              amountMinor,
+              currency: catalog.currency,
+            }),
+        });
+      });
+      return {
+        ...(await toOrderDto(order)),
+        ...(await readOrderInvoice(prisma, organizationId, order.id)),
+      };
     },
 
     async requestCompanyInvoice(actor, { orderId, details }) {
       const { organizationId } = await invoiceOrganization(actor);
       if (!prepaid) throw new ClientError("NOT_FOUND", "Thanh toán trả trước chưa bật.");
-      const { companyName, taxId, address, email } = details;
-      // Only a payable or settled order in this organization may receive a request.
-      // Replaying the same request is safe. Keep the details stable while accounting prepares it.
-      const changed = await runAsSystem(
-        "request a company invoice",
-        () => prisma.$executeRaw`
-        INSERT INTO company_invoice_requests ("orderId","companyName","taxId",address,email)
-        SELECT id,${companyName},${taxId},${address},${email} FROM billing_orders
-        WHERE id=${orderId} AND "organizationId"=${organizationId}
-        AND (status IN ('paid','underpaid') OR (status='pending' AND "expiresAt">CURRENT_TIMESTAMP))
-        ON CONFLICT ("orderId") DO UPDATE SET "orderId"=excluded."orderId"
-        WHERE company_invoice_requests."issuedAt" IS NULL
-          AND (company_invoice_requests."companyName", company_invoice_requests."taxId", company_invoice_requests.address, company_invoice_requests.email)
-            = (excluded."companyName", excluded."taxId", excluded.address, excluded.email)`,
+      const key = await saveInvoiceDetails(
+        prisma,
+        organizationId,
+        orderId,
+        details,
+        deps.accountingNotices?.queue,
       );
-      if (!changed) throw new ClientError("CONFLICT", "Đơn không còn nhận yêu cầu hóa đơn.");
+      deps.accountingNotices?.kick(key);
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
       return { ok: true };
     },
@@ -467,18 +576,9 @@ export function createPrepaidBilling(deps: {
       const order = await findPrepaidOrderForOrganization(prisma, { organizationId, orderId });
       if (!order) throw new ClientError("NOT_FOUND", "Order not found");
       const overpaidAmount = order.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
-      const [invoice] = await runAsSystem(
-        "read order invoice status",
-        () =>
-          prisma.$queryRaw<
-            { issuedAt: Date | null }[]
-          >`SELECT "issuedAt" FROM company_invoice_requests WHERE "orderId"=${order.id}`,
-      );
       return {
         ...(await toOrderDto(order)),
-        ...(invoice && {
-          companyInvoice: invoice.issuedAt ? ("issued" as const) : ("requested" as const),
-        }),
+        ...(await readOrderInvoice(prisma, organizationId, orderId)),
         ...(overpaidAmount ? { overpaidAmount } : {}),
       };
     },
@@ -497,7 +597,7 @@ export function createPrepaidBilling(deps: {
             (invoice.status === "pending" || invoice.status === "underpaid")
           ) {
             account ??= billingAccountForOrganization(prisma, organizationId);
-            const change = prepaidPlanChange(runningPrepaidPlan(await account, now), invoice);
+            const change = orderChange(order, await account, now);
             const { amountMinor } = await runAsSystem("read outstanding invoice balance", () =>
               priceOrder(order, change),
             );
@@ -550,11 +650,27 @@ export function createPrepaidBilling(deps: {
       return result;
     },
 
-    async requestTrialCode(actor, phone) {
+    async trialDeviceCheck(actor) {
+      const script = prepaid && deps.phoneVerification && deps.trialDevice?.script();
+      if (!script) return { script: null };
+      const { organizationId, isOwner } = await deps.organization(actor);
+      if (!isOwner) return { script: null };
+      const [account, hadTrial] = await Promise.all([
+        billingAccountForOrganization(prisma, organizationId),
+        organizationOwnerHadTrial(prisma, organizationId, "byok"),
+      ]);
+      const eligible =
+        !hadTrial && !account?.subscribedAt && !hasBillingAccess(effectiveBillingStatus(account));
+      return { script: eligible ? script : null };
+    },
+
+    async requestTrialCode(actor, phone, browser, deviceEvent) {
       if (!prepaid || !deps.phoneVerification) {
         throw new ClientError("NOT_FOUND", "Phone verification is not enabled");
       }
       const { organizationId } = await deps.managedOrganization(actor);
+      if (await deps.organizationBeingDeleted(organizationId))
+        throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
       const user = await prisma.user.findUnique({
         where: { id: actor.userId },
         select: { locale: true },
@@ -568,14 +684,22 @@ export function createPrepaidBilling(deps: {
         });
         if (retryAfterSeconds) throw new RetryAfterError(retryAfterSeconds);
       }
+      // Before the paid message and outside any lock.
+      const recognized = await deps.trialDevice?.recognize(actor.userId, deviceEvent);
+      const start = trialStart(browser, recognized);
       const issued = await issuePhoneVerificationChallenge(prisma, {
         dailyLimit: deps.phoneVerificationDailyLimit,
         userId: actor.userId,
         organizationId,
         rawPhone: phone,
+        start,
       });
       if (!issued.ok) {
         switch (issued.reason) {
+          case "trial_limited":
+            throw trialLimitRefusal(issued.reference);
+          case "trial_unavailable":
+            throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
           case "daily_limit":
             throw new ClientError(
               "TOO_MANY_REQUESTS",
@@ -595,6 +719,7 @@ export function createPrepaidBilling(deps: {
             throw new RetryAfterError(issued.retryAfterSeconds);
         }
       }
+      start?.markDevice();
       if (issued.dailyLimitReached) getLogger().warn("Daily phone verification limit reached");
       try {
         await deps.phoneVerification.send({
@@ -624,11 +749,13 @@ export function createPrepaidBilling(deps: {
       };
     },
 
-    async verifyTrialCode(actor, input) {
+    async verifyTrialCode(actor, input, browser) {
       if (!prepaid || !deps.phoneVerification) {
         throw new ClientError("NOT_FOUND", "Phone verification is not enabled");
       }
       const { organizationId } = await deps.managedOrganization(actor);
+      const recognized = await deps.trialDevice?.recognize(actor.userId, input.deviceEvent);
+      const start = trialStart(browser, recognized);
       const [days, catalog] = await Promise.all([
         deps.trialDays(organizationId),
         deps.loadByokCatalog(),
@@ -647,28 +774,26 @@ export function createPrepaidBilling(deps: {
           userId: actor.userId,
           organizationId,
           rawPhone: input.phone,
+          start,
           code: input.code,
           trialDays: days,
           standardMonthlyAmount,
-          scheduleEnd: deps.jobs
-            ? (tx, endsAt) =>
-                deps.jobs!.enqueueIn(
-                  tx,
-                  lifecycleEmailJob(
-                    {
-                      kind: "plan-expiry",
-                      organizationId,
-                      trialEndsAt: endsAt.toISOString(),
-                      day: 0,
-                    },
-                    endsAt,
-                  ),
-                )
-            : undefined,
+          scheduleEnd: (tx, endsAt) => scheduleTrialEnd(tx, organizationId, endsAt),
+          onTrialStarted: (tx, now, networkKey) =>
+            deps.rewardTrialReferral(
+              tx,
+              organizationId,
+              actor.userId,
+              now,
+              (inviterId, endsAt) => scheduleTrialEnd(tx, inviterId, endsAt),
+              networkKey,
+            ),
         });
       });
       if (!result.ok) {
         switch (result.reason) {
+          case "trial_limited":
+            throw trialLimitRefusal(result.reference);
           case "invalid_phone":
             throw new ClientError("BAD_REQUEST", "Số điện thoại không hợp lệ.");
           case "challenge_missing":
@@ -683,15 +808,23 @@ export function createPrepaidBilling(deps: {
             throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
         }
       }
+      if (result.deviceMarked) start?.markDevice();
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
-      await schedulePlanExpiryReminder(
-        { schedule: deps.scheduleLifecycleEmail, ownerUserId: deps.ownerUserId },
-        organizationId,
-        {
-          expiresAt: result.trialEndsAt,
-          tierName: tierName("standard"),
-        },
-      );
+      if (result.referrer) {
+        await publishOrganizationChange(prisma, deps.realtime, result.referrer.organizationId);
+      }
+      for (const trial of [
+        { organizationId, trialEndsAt: result.trialEndsAt as Date | undefined },
+        ...(result.referrer ? [result.referrer] : []),
+      ]) {
+        // An inviter on a paid plan was given credits, not days.
+        if (!trial.trialEndsAt) continue;
+        await schedulePlanExpiryReminder(
+          { schedule: deps.scheduleLifecycleEmail, ownerUserId: deps.ownerUserId },
+          trial.organizationId,
+          { expiresAt: trial.trialEndsAt, tierName: tierName("standard") },
+        );
+      }
       if (deps.analytics) {
         const analytics = deps.analytics;
         await bestEffort(

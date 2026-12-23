@@ -13,6 +13,8 @@ export const instaboxComputer: ComputerProviderDefinition = {
     serverHomeMount: "never",
     serverOwnsStoredTeamHome: true,
     storedHomeIsBackup: false,
+    tracksHomeBackup: true,
+    diskSnapshots: true,
     sizedUsage: true,
     smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 17_000 },
     hourlyCostMicros: { standard: 34_000, large: 68_000, xlarge: 136_000 },

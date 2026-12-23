@@ -231,6 +231,40 @@ describe("computer boot", () => {
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps an unsaved disk and ignores a stale missing-machine report after resume", async () => {
+    const updateMany = vi
+      .fn()
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+    const end = vi.fn();
+    const deps = routerDeps({
+      computer: { updateMany },
+      $executeRaw: end,
+    } as unknown as PrismaClient);
+    const computer = {
+      id: "computer-1",
+      kind: "instabox",
+      homeKey: "home",
+      providerRef: "box",
+      runningSince: new Date(),
+      spaceId: actor.spaceId,
+      controlLeaseId: null,
+      updatedAt: new Date(),
+    };
+    const error = Object.assign(new Error("missing"), { name: "SandboxNotFoundError" });
+    expect(await recordUnavailableSandbox(deps, computer, error)).toBe("recorded");
+    const [write] = updateMany.mock.calls[0]!;
+    expect(write.where).toEqual({
+      id: computer.id,
+      providerRef: "box",
+      updatedAt: computer.updatedAt,
+    });
+    expect(write.data.homeBackupPendingAt).toBeInstanceOf(Date);
+    expect(write.data).not.toHaveProperty("providerRef");
+    expect(await recordUnavailableSandbox(deps, computer, error)).toBe("stale");
+    expect(end).toHaveBeenCalledTimes(1);
+  });
+
   it("ends screen access on a mounted pause and keeps the lease for resume", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const end = vi.fn();

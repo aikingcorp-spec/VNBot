@@ -1,11 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BillingStatus, ByokInterval } from "@rakazo/contracts";
-import { vatBreakdown } from "@rakazo/contracts";
+import { COMPUTER_SIZE_SPECS, vatBreakdown } from "@rakazo/contracts";
 import { Badge, Button, Card, SectionHeading } from "@rakazo/ui-web";
 import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
 import { Check, X } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment } from "react";
+import { formatCredits } from "../../lib/billing/credits";
 import { uiAppearancePreference } from "../../lib/preferences/ui-appearance";
 import { useResolvedAppearance } from "../../lib/use-resolved-appearance";
 import { VnbotWordmark } from "../VnbotWordmark";
@@ -110,6 +111,8 @@ type ShowcasePaidPlan = {
   tier: PaidTier;
   name: string;
   hours?: number;
+  /** Monthly credits; with them the card shows these in place of the usage multiple. */
+  credits?: number;
   members?: number;
   storageGB?: number;
   total: number;
@@ -218,6 +221,9 @@ export function PricingPlans({
               ? "—"
               : `${i18n.number(multiple, { maximumFractionDigits: 2 })}X`;
           const filled = multiple === undefined ? 0 : Math.max(1, Math.round(multiple * 2));
+          const credits = trial ? cloud.trialCredits : "credits" in plan ? plan.credits : undefined;
+          const creditCount =
+            credits === undefined ? undefined : formatCredits(credits, i18n.locale);
           const copy = custom?.tiers?.[tier];
           const badge =
             ("badge" in plan ? plan.badge : undefined) ??
@@ -278,19 +284,30 @@ export function PricingPlans({
                   discount > 0 ? <span className="pricing-discount">−{discount}%</span> : null,
                 )}
               </div>
-              <div className="pricing-row pricing-usage">
-                <span>
-                  <Trans>Usage level</Trans>
-                </span>
-                <strong>
-                  <span className="pricing-meter" aria-hidden>
-                    {[1, 2, 3, 4, 5, 6].map((step) => (
-                      <i key={step} data-filled={step <= filled} />
-                    ))}
+              {creditCount !== undefined ? (
+                <div className="pricing-row pricing-usage">
+                  <span>
+                    <Trans>Credits máy bot</Trans>
                   </span>
-                  {usage}
-                </strong>
-              </div>
+                  <strong data-testid="plan-credits">
+                    {trial ? creditCount : t`${creditCount} mỗi tháng`}
+                  </strong>
+                </div>
+              ) : (
+                <div className="pricing-row pricing-usage">
+                  <span>
+                    <Trans>Usage level</Trans>
+                  </span>
+                  <strong>
+                    <span className="pricing-meter" aria-hidden>
+                      {[1, 2, 3, 4, 5, 6].map((step) => (
+                        <i key={step} data-filled={step <= filled} />
+                      ))}
+                    </span>
+                    {usage}
+                  </strong>
+                </div>
+              )}
               {rows.map(({ group, label, values, accent }, index) => (
                 <Fragment key={`${index}-${label}`}>
                   {groupHeaders[index] && <p className="pricing-group">{group}</p>}
@@ -366,6 +383,32 @@ export function PricingExtras({ children }: { children: ReactNode }) {
       contentClassName="grid gap-4 pt-4"
     >
       {children}
+    </Disclosure>
+  );
+}
+
+/** The machines behind the plans. A plan shown in credits names no vCPU or RAM. */
+export function PricingSpecs({ tiers }: { tiers: NonNullable<BillingStatus["byokTiers"]> }) {
+  const { t } = useLingui();
+  return (
+    <Disclosure summary={t`Technical details`}>
+      {tiers.map((offer) => {
+        const spec = COMPUTER_SIZE_SPECS[offer.computerSize];
+        return (
+          <p key={offer.tier} className="flex flex-wrap gap-x-3">
+            <span>{offer.name}</span>
+            {offer.computerCredits === undefined && (
+              <>
+                <span>{t`${spec.vcpus} vCPU`}</span>
+                <span>{t`${spec.memoryGb} GB RAM`}</span>
+              </>
+            )}
+            {offer.storageLimitBytes != null && (
+              <span>{t`${offer.storageLimitBytes / 1e9} GB storage`}</span>
+            )}
+          </p>
+        );
+      })}
     </Disclosure>
   );
 }

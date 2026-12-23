@@ -17,6 +17,7 @@ import {
   runAsSystem,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 import type { CacheWork, HomeCacheState } from "./home-cache-lock.js";
 import {
   HomeCacheBusyError,
@@ -45,6 +46,7 @@ export interface StoredHome {
 
 export type MountedHomeCheckpoint = { lease: HeldLease; at: Date; screenGeneration: number };
 type HomePublication = {
+  importedPath?: string;
   /** Keep a competing import as a restorable version without changing the current revision. */
   recoveryOf?: string;
   restoreId: string | null;
@@ -117,6 +119,8 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
           spaceId: true,
           homeStorageId: true,
           homeStorageKey: true,
+          state: true,
+          kind: true,
           homeStorageRevision: true,
           homeRestoreId: true,
           homeRevisionAt: true,
@@ -144,6 +148,7 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
     ) => Promise<unknown>,
     lease?: HeldLease,
     isCurrent?: () => Promise<boolean>,
+    importedPath?: string,
   ) {
     const moved = new Error("Computer lifecycle claim changed");
     return retry(
@@ -163,7 +168,15 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
               }
               const { count } = await tx.computer.updateMany({
                 where: { ...where, id: row.id, updatedAt: row.updatedAt },
-                data: { ...data, updatedAt: row.updatedAt },
+                data: {
+                  ...data,
+                  updatedAt: row.updatedAt,
+                  ...(importedPath &&
+                    row.state !== "running" &&
+                    sandboxKindCapabilities(row.kind).diskSnapshots && {
+                      pendingHomeFiles: { push: importedPath },
+                    }),
+                },
               });
               if (count === 1) await alsoWrite?.(tx, row);
               return count === 1;
@@ -263,6 +276,7 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
       },
       checkpoint?.lease,
       publication && (async () => prepared !== undefined && publication.isCurrent(prepared)),
+      publication?.importedPath,
     );
     return row !== undefined;
   }

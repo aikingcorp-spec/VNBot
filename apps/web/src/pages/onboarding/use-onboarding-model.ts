@@ -50,9 +50,16 @@ export function useOnboardingModel({
   onConnected: () => void;
 }) {
   const { t } = useLingui();
-  const { showPlans } = useBilling();
+  const { status, spaceId = null, showPlans } = useBilling();
+  const offerCredits = Boolean(
+    billingEnabled &&
+      status?.canManage &&
+      !status.prepaid &&
+      (status.creditPurchasesEnabled || (status.balanceUsd ?? 0) > 0),
+  );
   const [providerAuth, setProviderAuth] = useState<ModelProviderAuth | undefined>();
-  const [credits, setCredits] = useState(false);
+  const [creditSpaceId, setCreditSpaceId] = useState<string | null>();
+  const credits = offerCredits && creditSpaceId === spaceId;
   const [manualModelId, setManualModelId] = useState(false);
   const form = useModelConnectionForm({
     rpc,
@@ -182,7 +189,7 @@ export function useOnboardingModel({
             ),
         }),
       ),
-      ...(billingEnabled ? [{ value: CREDITS_OPTION, label: t`VNBot credits` }] : []),
+      ...(offerCredits ? [{ value: CREDITS_OPTION, label: t`VNBot credits` }] : []),
     ];
     const rest = popularModelProvidersFirst(
       providers
@@ -204,7 +211,7 @@ export function useOnboardingModel({
       (option) => option.label,
     );
     return { main, rest };
-  }, [billingEnabled, providers, t]);
+  }, [offerCredits, providers, t]);
   // Base UI Select.Value only resolves labels when Root gets `items`.
   const providerItems = useMemo(
     () => [...providerOptions.main, ...providerOptions.rest],
@@ -228,11 +235,11 @@ export function useOnboardingModel({
       cancelOAuthAttempt("replaced");
       setProvider("");
       setProviderAuth(undefined);
-      setCredits(true);
+      setCreditSpaceId(spaceId);
       setError(null);
       return;
     }
-    setCredits(false);
+    setCreditSpaceId(undefined);
     if (value.startsWith(ENDPOINT_PRESET_OPTION))
       selectProvider(OPENAI_COMPATIBLE_PROVIDER_ID, value.slice(ENDPOINT_PRESET_OPTION.length));
     else selectProvider(value);
@@ -268,18 +275,24 @@ export function useOnboardingModel({
     connect.run(undefined);
   }
 
-  async function fundWithCredits() {
-    setError(null);
-    try {
-      await rpc.billing.selectFunding({ funding: "credits", surface: analyticsSurface() });
-      // With no credits yet, the choice is only made by buying some, and a member who already
-      // has a plan never meets the paywall that would offer them. Choosing expires lapsed
-      // credits, so only a status read after it says whether any are left.
-      if ((await rpc.billing.status()).funding === "credits") window.location.assign("/onboarding");
+  const funding = useSave({
+    spaceId,
+    save: async (_input: undefined, client) => {
+      await client.billing.selectFunding({ funding: "credits", surface: analyticsSurface() });
+      // Selecting funding expires lapsed credits. Read the resulting mode before opening plans.
+      return (await client.billing.status()).funding;
+    },
+    onSaved: (mode) => {
+      if (mode === "credits") window.location.assign("/onboarding");
       else showPlans();
-    } catch {
-      setError(t`Could not open billing`);
-    }
+    },
+    onFailed: () => setError(t`Could not open billing`),
+  });
+
+  function fundWithCredits() {
+    if (!credits) return;
+    setError(null);
+    funding.run(undefined);
   }
 
   function beginSelectedSubscriptionSignIn() {

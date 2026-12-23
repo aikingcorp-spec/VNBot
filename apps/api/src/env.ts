@@ -27,6 +27,7 @@ import {
   webOriginFromEnv,
   workspaceSaveLimits,
 } from "@rakazo/adapters";
+import { deviceRecognitionSettings } from "@rakazo/adapters/device-recognition-settings";
 import type { IdentityExchangeConfig, OidcConfig, SocialAuthConfig } from "@rakazo/auth";
 import {
   API_KEY_RATE_LIMIT,
@@ -237,10 +238,13 @@ export interface AppEnv extends MessagingEnvironmentValues {
   phoneVerificationLogEnabled: boolean;
   phoneVerificationLimits?: ReturnType<typeof phoneVerificationLimits>;
   phoneDelivery?: ReturnType<typeof phoneDeliveryConfig>;
+  /** Recognizes the physical device behind a free trial; absent unless configured. */
+  deviceRecognition?: ReturnType<typeof deviceRecognitionSettings>;
   /** Reports signups and plan payments to the affiliate program; off when unset. */
   dubApiKey: string | undefined;
   emailEmulator: boolean;
   billingEmulator: boolean;
+  billingAccountingEmail?: string;
   /** A/B tests this deployment runs, by key; none by default. */
   experiments: string | undefined;
   slackClientId?: string;
@@ -618,6 +622,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     ...validatedSepayEnv(source),
     phoneVerificationLimits: phoneVerificationLimits(source),
     phoneDelivery: phoneDeliveryConfig(source),
+    deviceRecognition: deviceRecognitionSettings(source),
     phoneVerificationLogEnabled:
       source.PHONE_VERIFICATION_LOG_ENABLED === "true" &&
       (source.NODE_ENV !== "production" ||
@@ -625,6 +630,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     dubApiKey: optional(source.DUB_API_KEY),
     emailEmulator: source.EMAIL_EMULATOR === "true" && source.NODE_ENV !== "production",
     experiments: optional(source.EXPERIMENTS),
+    billingAccountingEmail: optional(source.BILLING_ACCOUNTING_EMAIL),
     billingEmulator: source.BILLING_EMULATOR === "true" && source.NODE_ENV !== "production",
     slackClientId: optional(source.SLACK_CLIENT_ID),
     slackClientSecret: optional(source.SLACK_CLIENT_SECRET),
