@@ -7,6 +7,7 @@ import type { AdminCommand, AdminContext, AdminResult } from "./admin-command.js
 import { billingAnalyticsBackfillCommand } from "./billing-analytics-backfill.js";
 import { billingCancelCommand, billingRefundCommand } from "./billing-commands.js";
 import {
+  billingAssignPaymentCommand,
   billingPastRetentionCommand,
   billingPrepaidPaymentsCommand,
   billingRefundRecordCommand,
@@ -50,6 +51,7 @@ export const ADMIN_COMMANDS: readonly AdminCommand[] = [
   accountDeleteCommand,
   accountPasswordResetCommand,
   billingAnalyticsBackfillCommand,
+  billingAssignPaymentCommand,
   billingCancelCommand,
   billingRefundCommand,
   billingSimulatePrepaidCommand,
