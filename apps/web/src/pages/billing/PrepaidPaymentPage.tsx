@@ -71,6 +71,27 @@ function TransferRow({
   );
 }
 
+/** Where the deployment takes receipts, a buyer whose transfer was not confirmed can send one. */
+function PaymentHelp({ order }: { order: BillingOrder }) {
+  if (!order.supportUrl) return null;
+  return (
+    <p data-testid="prepaid-payment-help" className="text-body-sm text-muted-foreground">
+      <Trans>
+        Already paid but not confirmed?{" "}
+        <a
+          href={order.supportUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="text-foreground underline underline-offset-2"
+        >
+          Send us the receipt
+        </a>{" "}
+        with the order code {order.code}.
+      </Trans>
+    </p>
+  );
+}
+
 /**
  * A payment link names the Space that created the order, so an order opened here is read and
  * saved in that Space whatever another tab selected since. Without one it follows this browser.
@@ -323,6 +344,7 @@ function PaymentOrder() {
                 <Trans>Create new payment order</Trans>
               )}
             </Button>
+            <PaymentHelp order={order} />
           </CardContent>
         </Card>
       ) : (
@@ -471,6 +493,7 @@ function PaymentOrder() {
                 })}
               </span>
             </div>
+            <PaymentHelp order={order} />
           </CardContent>
         </Card>
       )}

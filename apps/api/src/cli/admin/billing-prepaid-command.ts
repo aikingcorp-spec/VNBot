@@ -1,5 +1,11 @@
 import { userInfo } from "node:os";
-import { GraphileJobPublisher, PostgresRealtimeFanout } from "@rakazo/adapters";
+import {
+  createAccountingNotices,
+  GraphileJobPublisher,
+  PostgresRealtimeFanout,
+  settleIncomingTransfer,
+} from "@rakazo/adapters";
+import { ClientError } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
   findPrepaidOrderByCode,
@@ -175,6 +181,107 @@ async function simulatePrepaidPayment(
       periodEndsAt: periodEndsAt?.toISOString() ?? null,
       confirmed: true,
     },
+  };
+}
+
+/**
+ * Gives an order the money a buyer sent with the wrong transfer content. The payment must be one
+ * the bank reported, so a receipt alone never starts a plan.
+ */
+export const billingAssignPaymentCommand: AdminCommand = {
+  path: ["billing", "assign-payment"],
+  usage: "<payment-id> <order-code> [--confirm]",
+  flags: ["confirm"],
+  parse: ([paymentId, orderCode, ...extra], flags) =>
+    paymentId && orderCode && ORDER_CODE_PATTERN.test(orderCode) && !extra.length
+      ? (context) => assignPrepaidPayment(context, paymentId, orderCode, flags.confirm === true)
+      : null,
+};
+
+async function assignPrepaidPayment(
+  { prisma, pool, env }: AdminContext,
+  paymentId: string,
+  rawCode: string,
+  confirm: boolean,
+) {
+  const provider = adminBillingProvider(env);
+  if (!provider) throw new AdminCommandError("Billing is not configured");
+  const [payment, order] = await Promise.all([
+    runAsSystem("read a payment to assign", () =>
+      prisma.billingPayment.findUnique({ where: { id: paymentId } }),
+    ),
+    findPrepaidOrderByCode(prisma, rawCode),
+  ]);
+  if (!payment) throw new AdminCommandError("Không tìm thấy khoản tiền này.");
+  if (!order) throw new AdminCommandError("Không tìm thấy đơn thanh toán.");
+  const summary = {
+    paymentId,
+    orderCode: order.orderCode,
+    organizationId: order.organizationId,
+    amountMinor: payment.amountMinor,
+    dueMinor: order.amountMinor - order.receivedMinor,
+  };
+  if (!confirm)
+    return {
+      text: [
+        `Khoản tiền ${payment.amountMinor} ${payment.currency.toUpperCase()}, nhận lúc ${payment.receivedAt.toISOString()}, nội dung "${payment.content}", trạng thái ${payment.outcome}.`,
+        `Đơn ${order.orderCode} (${order.tier}/${order.interval}), trạng thái ${order.status}, còn phải trả ${summary.dueMinor} ${order.currency.toUpperCase()}.`,
+        "Chưa thay đổi gì. Thêm --confirm để gán khoản tiền này vào đơn.",
+      ].join("\n"),
+      json: { ...summary, outcome: payment.outcome, confirmed: false },
+    };
+
+  const jobs = new GraphileJobPublisher(pool);
+  const notices = createAccountingNotices({ prisma, jobs }, env.billingAccountingEmail);
+  const realtime = new PostgresRealtimeFanout({
+    connectionString: env.realtimeDatabaseUrl,
+    publisher: pool,
+  });
+  const settlement = await settleIncomingTransfer(
+    {
+      prisma,
+      provider,
+      jobs,
+      realtime,
+      // The queued job sends the mail; this process has no mail service.
+      ...(notices && { accountingNotices: { ...notices, kick: () => {} } }),
+    },
+    {
+      providerEventId: payment.providerEventId,
+      orderCode: order.orderCode,
+      amountMinor: payment.amountMinor,
+      currency: payment.currency,
+      direction: "in",
+      content: payment.content,
+      referenceCode: payment.referenceCode ?? undefined,
+      gateway: payment.gateway ?? undefined,
+      accountNumber: payment.accountNumber ?? undefined,
+      occurredAt: payment.occurredAt ?? undefined,
+    },
+    paymentId,
+  ).catch((error: unknown) => {
+    throw error instanceof ClientError ? new AdminCommandError(error.message) : error;
+  });
+  if (settlement.outcome === "duplicate_event")
+    throw new AdminCommandError("Đơn này đã nhận một khoản tiền có cùng mã giao dịch.");
+  await recordAuditEvent({
+    action: "billing.prepaid.payment_assigned",
+    actor: { type: "system", label: userInfo().username },
+    organizationId: order.organizationId,
+    target: { type: "billing_order", id: order.id },
+    metadata: {
+      orderCode: order.orderCode,
+      paymentId,
+      amountMinor: payment.amountMinor,
+      outcome: settlement.outcome,
+    },
+  });
+  const left = settlement.outcome === "underpaid" ? settlement.remainingMinor : 0;
+  return {
+    text: left
+      ? `Đã gán ${payment.amountMinor} vào đơn ${order.orderCode}. Đơn còn thiếu ${left}.`
+      : `Đã gán ${payment.amountMinor} vào đơn ${order.orderCode}. Đơn đã đủ tiền.`,
+    json: { ...summary, dueMinor: left, outcome: settlement.outcome, confirmed: true },
   };
 }
 

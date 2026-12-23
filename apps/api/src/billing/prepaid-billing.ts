@@ -290,6 +290,7 @@ export function createPrepaidBilling(
     let accountHolder = order.accountHolder ?? "";
     let transferContent = order.transferContent ?? order.orderCode;
     const payable = status === "pending" || status === "underpaid";
+    const supportUrl = status === "paid" ? undefined : prepaidConfig()?.supportUrl;
     if (provider.createPrepaidPayment && (payable || !qrUrl)) {
       const remainingMinor =
         status === "underpaid" ? Math.max(1, amountMinor - order.receivedMinor) : amountMinor;
@@ -338,6 +339,7 @@ export function createPrepaidBilling(
       periodStartsAt: order.periodStartsAt?.toISOString() ?? null,
       periodEndsAt: order.periodEndsAt?.toISOString() ?? null,
       createdAt: order.createdAt.toISOString(),
+      ...(supportUrl && { supportUrl }),
       payment: {
         bankCode,
         bankName,

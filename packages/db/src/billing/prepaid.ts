@@ -4,6 +4,7 @@ import type { ByokInterval, ByokTier } from "@rakazo/contracts";
 import { computerCreditMicros, vatBreakdown } from "@rakazo/contracts";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
+import { ClientError } from "@rakazo/core";
 import type { BillingOrder, PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
@@ -509,11 +510,16 @@ export async function recordPrepaidTransfer(
       start: { organizationId: string; orderId: string; startsAt: Date },
     ) => Promise<void>;
     scheduleAccountingNotice?: (tx: Prisma.TransactionClient, orderId: string) => Promise<void>;
+    /**
+     * Settles a transfer recorded earlier as `unmatched` instead of a new one, when an operator
+     * found the order it was meant for. It is refused rather than recorded when it cannot settle.
+     */
+    unmatchedPaymentId?: string;
     now?: Date;
   },
 ): Promise<RecordPrepaidTransferResult> {
   const now = input.now ?? new Date();
-  const { provider, transfer } = input;
+  const { provider, transfer, unmatchedPaymentId } = input;
   const matchedCode = transfer.orderCode?.trim().toUpperCase() || null;
 
   try {
@@ -536,8 +542,28 @@ export async function recordPrepaidTransfer(
           }
         }
 
+        let pricedAt = input.now ?? new Date();
+        if (unmatchedPaymentId) {
+          if (!order) throw new ClientError("NOT_FOUND", "Không tìm thấy đơn thanh toán.");
+          if (order.status === "paid")
+            throw new ClientError("CONFLICT", "Đơn này đã được thanh toán.");
+          const [payment] = await tx.$queryRaw<{ receivedAt: Date }[]>`
+            SELECT "receivedAt" FROM billing_payments
+            WHERE id = ${unmatchedPaymentId} AND provider = ${provider}
+              AND outcome = 'unmatched' AND direction = 'in'
+              AND NOT EXISTS (
+                SELECT 1 FROM billing_refund_records WHERE "paymentId" = ${unmatchedPaymentId}
+              )
+            FOR UPDATE`;
+          if (!payment)
+            throw new ClientError("CONFLICT", "Khoản tiền này đã được dùng hoặc đã hoàn lại.");
+          // The buyer paid when the money arrived, not when an operator found the order.
+          pricedAt = payment.receivedAt;
+        }
+
         const existingEvent = await tx.billingPayment.findFirst({
           where: {
+            ...(unmatchedPaymentId && { id: { not: unmatchedPaymentId } }),
             OR: [
               { provider, providerEventId: transfer.providerEventId },
               ...(order && transfer.referenceCode
@@ -570,6 +596,13 @@ export async function recordPrepaidTransfer(
           occurredAt: transfer.occurredAt ?? null,
           receivedAt: now,
         };
+        const savePayment = (outcome: string, orderId: string | null) =>
+          unmatchedPaymentId
+            ? tx.billingPayment.update({
+                where: { id: unmatchedPaymentId },
+                data: { orderId, matchedCode, outcome },
+              })
+            : tx.billingPayment.create({ data: { ...paymentBase, orderId, outcome } });
 
         if (
           !order ||
@@ -577,13 +610,9 @@ export async function recordPrepaidTransfer(
           order.currency.toLowerCase() !== transfer.currency.toLowerCase() ||
           (order.accountNumber && !sameAccount(order.accountNumber, transfer.accountNumber))
         ) {
-          await tx.billingPayment.create({
-            data: {
-              ...paymentBase,
-              orderId: null,
-              outcome: "unmatched",
-            },
-          });
+          if (unmatchedPaymentId)
+            throw new ClientError("CONFLICT", "Khoản tiền này không khớp tài khoản nhận của đơn.");
+          await savePayment("unmatched", null);
           return {
             outcome: "unmatched" as const,
             granted: false as const,
@@ -593,13 +622,7 @@ export async function recordPrepaidTransfer(
         }
 
         if (order.status === "paid") {
-          await tx.billingPayment.create({
-            data: {
-              ...paymentBase,
-              orderId: order.id,
-              outcome: "duplicate_order",
-            },
-          });
+          await savePayment("duplicate_order", order.id);
           return {
             outcome: "duplicate_order" as const,
             granted: false as const,
@@ -634,11 +657,7 @@ export async function recordPrepaidTransfer(
         if (order.campaign && order.listAmountMinor) {
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
         }
-        const priceOrder = createPrepaidOrderPricer(
-          tx,
-          order.organizationId,
-          input.now ?? new Date(),
-        );
+        const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, pricedAt);
         const { campaign, vatRatePercent, planPrice, amountMinor, creditMinor, lastSpend } =
           await priceOrder(order, change);
 
@@ -655,13 +674,7 @@ export async function recordPrepaidTransfer(
               creditMinor,
             },
           });
-          await tx.billingPayment.create({
-            data: {
-              ...paymentBase,
-              orderId: order.id,
-              outcome: "underpaid",
-            },
-          });
+          await savePayment("underpaid", order.id);
           return {
             outcome: "underpaid" as const,
             remainingMinor: amountMinor - newReceivedMinor,
@@ -688,9 +701,7 @@ export async function recordPrepaidTransfer(
               paidAt: now,
             },
           });
-          await tx.billingPayment.create({
-            data: { ...paymentBase, orderId: order.id, outcome: "applied" },
-          });
+          await savePayment("applied", order.id);
           await grantComputerCredits(tx, {
             organizationId: order.organizationId,
             kind: "bought",
@@ -786,13 +797,7 @@ export async function recordPrepaidTransfer(
           },
         });
 
-        await tx.billingPayment.create({
-          data: {
-            ...paymentBase,
-            orderId: order.id,
-            outcome: "applied",
-          },
-        });
+        await savePayment("applied", order.id);
 
         const inviterId = await rewardFriendPlan(tx, {
           organizationId: order.organizationId,
