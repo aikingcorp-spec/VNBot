@@ -257,7 +257,7 @@ function Detail({ label, children }: { label: ReactNode; children: ReactNode }) 
 
 function Details({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">{children}</dl>
+    <dl className="grid grid-cols-1 gap-3 text-body sm:grid-cols-2 lg:grid-cols-3">{children}</dl>
   );
 }
 
@@ -507,7 +507,7 @@ function Order({
         </Detail>
       </Details>
       {row.erasedAt ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           <Trans>Buyer details were erased.</Trans>
         </p>
       ) : null}
@@ -805,7 +805,7 @@ function Grants({ canManage }: { canManage: boolean }) {
               <div className="flex items-center gap-2">
                 <div className="min-w-0 grow">
                   <p className="break-words font-medium">{row.email}</p>
-                  <p className="text-sm text-muted-foreground">{fmt.label(row.role)}</p>
+                  <p className="text-body text-muted-foreground">{fmt.label(row.role)}</p>
                 </div>
                 {canManage && (
                   <DropdownMenu>
