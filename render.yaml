@@ -1,4 +1,4 @@
-# Deploy to Render Blueprint. See infra/render/README.md.
+# Deploy VNBot with a Render Blueprint. See infra/render/README.md.
 databases:
   - name: rakazo-db
     databaseName: rakazo

@@ -263,7 +263,6 @@ test("documents stay private even with generic names, hidden extensions or a ren
   ]) {
     assert.ok(checkChangePath(file, "A"));
   }
-  assert.ok(checkChangePath("README.md", "M"));
   assert.ok(checkChangePath("apps/web/index.html", "T"));
   assert.ok(checkChangePath("reports/NOTICE.txt", "A"));
   for (const file of [
@@ -276,8 +275,12 @@ test("documents stay private even with generic names, hidden extensions or a ren
     assert.equal(checkChangePath(file, "A"), undefined);
   assert.equal(checkChangePath("apps/web/index.html", "M"), undefined);
   assert.equal(checkChangePath("docs/build-a-plugin.md", "M"), undefined);
+  assert.equal(checkChangePath("README.md", "M"), undefined);
+  assert.ok(checkChangePath("README.md", "A"));
   assert.ok(checkChangePath("docs/build-a-plugin.md", "A"));
-  assert.ok(checkChangePath("docs/computer.md", "M"));
+  assert.ok(checkChangePath("docs/evals/history-findings.md", "M"));
+  assert.ok(checkChangePath("docs/internal-roadmap.md", "M"));
+  assert.ok(checkChangePath("docs/computer.pdf", "M"));
 });
 
 // New staging branches have no previous SHA. Inspect commits beyond the

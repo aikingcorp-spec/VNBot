@@ -1,6 +1,6 @@
 # Model subscriptions
 
-Can you use the AI plan you already pay for? It depends on the plan: some support a Rakazo
+Can you use the AI plan you already pay for? It depends on the plan: some support a VNBot
 connection, while others cover only the provider's own apps. Subscription allowances and API
 billing are often separate.
 
@@ -38,7 +38,7 @@ bot's workflow.
 
 **OpenCode Zen / pay-as-you-go** uses the **OpenCode** provider instead. Connect its API key;
 usage comes from your OpenCode credit balance rather than Go's allowance. Its free-tier chat
-models require the OpenCode app and are not offered in Rakazo. See [OpenCode's model documentation](https://opencode.ai/docs/console/models/).
+models require the OpenCode app and are not offered in VNBot. See [OpenCode's model documentation](https://opencode.ai/docs/console/models/).
 
 ## Other subscriptions
 
@@ -49,15 +49,15 @@ Check the exact plan before connecting or buying it:
 - **Kimi:** Code membership and Moonshot's general API have different keys, endpoints, and billing.
   Check the [Kimi account documentation](https://www.kimi.ai/help/kimi-code/faq) for your plan.
 - **Copilot, Grok, and other coding plans:** check the provider's current terms, eligible clients,
-  and included models. A sign-in option alone does not establish permission for every Rakazo workload.
+  and included models. A sign-in option alone does not establish permission for every VNBot workload.
 
-You need both a connection Rakazo supports and permission from the provider for your intended use.
+You need both a connection VNBot supports and permission from the provider for your intended use.
 For compatible APIs, see [Models](./models.md) for custom server connections.
 
 ## Billing and limits
 
 Your provider's allowance, charges, and rate limits apply when you connect your own account.
-This does not add Rakazo model credits or change your Rakazo hosting plan.
+This does not add VNBot model credits or change your VNBot hosting plan.
 
 A [fallback model](./models.md#main-model-and-fallbacks) can use a separately billed connection
 when your subscription reaches a limit. See [Account and billing](./account.md).

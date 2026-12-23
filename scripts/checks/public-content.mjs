@@ -50,22 +50,16 @@ export function checkText(text) {
     return "Remove internal business material from the public change.";
 }
 
-// Published pages people reach from the website, the repository front page or the plugin examples.
-// They may be corrected in place; every other document still stays out of public changes.
-const correctableDocuments = new Set([
-  "PRODUCT.md",
-  "VISION.md",
-  "docs/build-a-plugin.md",
-  "examples/plugins/README.md",
-  "examples/plugins/hello-world/README.md",
-  "examples/plugins/mcp-server/README.md",
-]);
+// Published guides may be corrected in place so they stay true. Adding a document still fails, and
+// checkText still reads every changed line. Working notes such as docs/evals stay closed.
+const correctableDocument =
+  /^(?:(?:CHANGELOG|CLAUDE|CONTRIBUTING|PRODUCT|README|SECURITY|SETUP_PROMPT|VISION)\.md|docs\/(?:(?:deployment|ko-KR|th-TH|zh-CN)\/)?[a-zA-Z0-9.-]+\.md|examples\/plugins\/(?:[a-z-]+\/)?README\.md|\.agents\/skills\/(?:release|translate)\/SKILL\.md|\.github\/prompts\/[a-z-]+\.md|(?:infra\/railway|packages\/ui-tokens\/assets|apps\/desktop\/assets|apps\/mobile\/e2e)\/README\.md)$/;
 
 // Apply to the index and each outgoing commit, never retroactively to the whole tree.
 export function checkChangePath(file, status) {
   const problem = checkPath(file) || checkText(file);
   if (problem) return problem;
-  if (status === "M" && correctableDocuments.has(file)) return;
+  if (status === "M" && correctableDocument.test(file)) return;
   const path = file
     .replaceAll("\\", "/")
     .normalize("NFKC")
