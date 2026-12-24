@@ -183,6 +183,11 @@ export function CreditChoice({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [membersOffered, setMembersOffered] = useState(false);
+  // It sits below every plan, out of sight of the button that was refused.
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView?.({ block: "center" });
+  }, [error]);
   const [checkoutUnavailable, setCheckoutUnavailable] = useState(false);
   const unavailable =
     billingEnabled === false || checkoutUnavailable || (status.prepaid && !tierChoice);
@@ -433,7 +438,7 @@ export function CreditChoice({
         </>
       )}
       {error ? (
-        <p role="alert" className="text-body text-destructive">
+        <p ref={errorRef} role="alert" className="text-body text-destructive">
           {error}
         </p>
       ) : null}

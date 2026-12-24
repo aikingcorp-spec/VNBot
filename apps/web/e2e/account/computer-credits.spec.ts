@@ -307,10 +307,13 @@ test("an owner without a plan learns who to remove and can do it", async ({ page
   await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "vi"));
   await page.reload();
   const paywall = page.getByTestId("billing-paywall");
+  await page.setViewportSize({ width: 390, height: 844 });
   await paywall.locator('[data-tier="standard"]').getByRole("button").first().click();
   await expect(paywall.getByRole("alert")).toHaveText(
     "Cần bớt 2 người trước khi chuyển sang gói Standard.",
   );
+  await expect(paywall.getByRole("alert")).toBeInViewport();
+  await expect(paywall.getByRole("button", { name: "Thành viên", exact: true })).toBeInViewport();
   await captureAll(page, testInfo, "plan-too-many");
   await paywall.getByRole("button", { name: "Thành viên", exact: true }).click();
   await expect(page.getByTestId("organization-members")).toContainText("Demo Customer");
