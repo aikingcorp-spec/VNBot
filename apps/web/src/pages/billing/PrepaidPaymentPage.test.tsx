@@ -227,6 +227,24 @@ it("says how long the price and QR code hold, until they no longer do", async ()
   );
   await open.unmount();
 
+  // Money already sent stays with this order, so its buyer is never told to start another.
+  mocks.getOrder.mockResolvedValueOnce({
+    ...pendingOrder,
+    status: "underpaid",
+    receivedAmount: 100_000,
+    // The server's countdown decides, whatever this browser's clock says.
+    expiresAt: at(-86_400_000),
+    refreshAfterMs: 3_600_000,
+  });
+  const part = await renderPage();
+  await vi.waitFor(() =>
+    expect(
+      part.container.querySelector('[data-testid="prepaid-payment-held"]')?.textContent,
+    ).toContain("the amount left may change"),
+  );
+  expect(part.container.textContent).not.toContain("create a new");
+  await part.unmount();
+
   // A part-paid order stays open after that, but no longer at a held price.
   mocks.getOrder.mockResolvedValueOnce({
     ...pendingOrder,

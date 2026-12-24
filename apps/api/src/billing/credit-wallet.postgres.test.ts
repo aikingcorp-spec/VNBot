@@ -11,8 +11,15 @@ import {
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { creditBalances } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
-import { applyPrepaidOrderPeriod, asSystem, createDb, grantComputerCredits } from "@rakazo/db";
+import {
+  applyPrepaidOrderPeriod,
+  asSystem,
+  createDb,
+  grantComputerCredits,
+  recordPrepaidTransfer,
+} from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminContext } from "../cli/admin/admin-command.js";
 import { billingRefundRecordCommand } from "../cli/admin/billing-prepaid-command.js";
@@ -1051,5 +1058,146 @@ dbTests("gifted and bought computer credits", () => {
     vi.setSystemTime(at(month));
     expect(await refusal(id)).toBeNull();
     expect(await balance(id)).toMatchObject({ plan: 200 });
+  });
+
+  const members = async (organizationId: string, count: number) => {
+    for (let i = 0; i < count; i++) {
+      const { id } = await tenant();
+      await prisma.member.create({
+        data: {
+          id: `${organizationId}-${i}`,
+          organizationId,
+          userId: id,
+          role: "member",
+          createdAt: START,
+        },
+      });
+    }
+  };
+
+  it("a refunded period kept by a later one is not deducted from an upgrade", async () => {
+    const buyer = await tenant();
+    const first = await buy(buyer, "standard");
+    await buy(buyer, "standard");
+    await refund(first.id, first.amount);
+    const after = await service.createOrder(buyer.actor, { tier: "pro", interval: "year" });
+    expect(after.credit).toBeLessThanOrEqual(first.amount);
+  });
+
+  it("a partly refunded plan is deducted only for the money kept", async () => {
+    const buyer = await tenant();
+    const first = await buy(buyer, "standard");
+    await refund(first.id, first.amount - 1000);
+    const up = await service.createOrder(buyer.actor, { tier: "pro", interval: "month" });
+    expect(up.credit ?? 0).toBeLessThanOrEqual(1000);
+  });
+
+  it("an extra transfer already sent back is no longer shown as overpaid", async () => {
+    const buyer = await tenant();
+    const first = await buy(buyer, "standard");
+    await pay(first.code, 50_000, process.pid * 1000 + 1);
+    expect((await service.getOrder(buyer.actor, first.id)).overpaidAmount).toBe(50_000);
+    await refund(first.id, 50_000);
+    const read = await service.getOrder(buyer.actor, first.id);
+    expect(read.overpaidAmount).toBeUndefined();
+  });
+
+  it("money sent before the deadline keeps the price when the bank report is late", async () => {
+    await configure(undefined, {
+      founding: {
+        id: `late-${stamp}`,
+        months: 3,
+        endsAt: at(DAY).toISOString(),
+        redemptionLimit: 5,
+        monthlyVnd: { standard: 80_000, pro: 160_000 },
+      },
+    });
+    const buyer = await tenant();
+    const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    const occurredAt = new Date(Date.parse(order.expiresAt) - 10 * 60_000);
+    vi.setSystemTime(new Date(Date.parse(order.expiresAt) + 60_000));
+    const result = await service.settlePrepaidTransfer({
+      providerEventId: `late-${stamp}`,
+      orderCode: order.code,
+      amountMinor: order.amount,
+      currency: "vnd",
+      direction: "in",
+      content: order.code,
+      accountNumber: "0123456789",
+      occurredAt,
+    });
+    expect(result.outcome).toBe("applied");
+  });
+
+  it("six people on Standard may renew, and may pay the same plan yearly", async () => {
+    const buyer = await tenant();
+    await buy(buyer, "standard");
+    await members(buyer.id, 5);
+    await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    await service.createOrder(buyer.actor, { tier: "standard", interval: "year" });
+  });
+
+  it("six people on Standard may renew the same plan a day late", async () => {
+    const buyer = await tenant();
+    const order = await buy(buyer, "standard");
+    await members(buyer.id, 5);
+    const paid = await service.getOrder(buyer.actor, order.id);
+    vi.setSystemTime(new Date(Date.parse(paid.periodEndsAt!) + DAY));
+    await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+  });
+
+  it("an operator cannot assign a transfer another one is refunding", async () => {
+    const eventId = process.pid * 1000 + 2;
+    const buyer = await tenant();
+    const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    await pay("VNBTAAAAAAAA", order.amount, eventId);
+    const payment = await prisma.billingPayment.findFirstOrThrow({
+      where: { providerEventId: String(eventId) },
+    });
+    const hold = deferred<void>();
+    const ready = deferred<void>();
+    const refunding = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM billing_payments WHERE id=${payment.id} FOR UPDATE`;
+      await tx.billingRefundRecord.create({
+        data: {
+          paymentId: payment.id,
+          amountVnd: order.amount,
+          reason: "Synthetic",
+          operator: "test",
+        },
+      });
+      ready.resolve();
+      await hold.promise;
+    });
+    await ready.promise;
+    const assigning = recordPrepaidTransfer(prisma, {
+      provider: "sepay",
+      unmatchedPaymentId: payment.id,
+      transfer: {
+        providerEventId: String(eventId),
+        orderCode: order.code,
+        amountMinor: order.amount,
+        currency: "vnd",
+        direction: "in",
+        content: "x",
+        accountNumber: payment.accountNumber ?? undefined,
+      },
+    }).then(
+      (r) => r.outcome,
+      (e) => String(e.message),
+    );
+    // Until it waits for the payment the refund holds.
+    await vi.waitFor(async () => {
+      const [{ waiting }] = await prisma.$queryRaw<[{ waiting: number }]>`
+        SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND query LIKE '%billing_payments%'`;
+      expect(waiting).toBeGreaterThan(0);
+    });
+    hold.resolve();
+    await refunding;
+    const outcome = await assigning;
+    expect(outcome).toContain("đã hoàn lại");
+    await prisma.billingRefundRecord.deleteMany({ where: { paymentId: payment.id } });
+    await prisma.billingPayment.delete({ where: { id: payment.id } });
   });
 });

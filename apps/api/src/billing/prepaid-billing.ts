@@ -367,7 +367,7 @@ export function createPrepaidBilling(
       if (await deps.organizationBeingDeleted(organizationId)) {
         throw new ClientError("CONFLICT", "Organization is being deleted");
       }
-      await deps.billingAccountFor(actor, organizationId);
+      const account = await deps.billingAccountFor(actor, organizationId);
       const { now, change, creditMinor } = await quotePrepaidPlan(prisma, organizationId, {
         tier,
         interval,
@@ -381,8 +381,10 @@ export function createPrepaidBilling(
         throw new ClientError("NOT_FOUND", "Plan option is unavailable");
       }
       const orderCurrency = catalog.currency;
-      // Not only a downgrade: a larger plan that lapsed leaves its members behind.
-      if (change !== "renew") {
+      // Against the last plan, running or lapsed: a larger one leaves its members behind, while
+      // paying again for the same one stays open however many people it already has.
+      const lastLimit = prepaidTierTerms(account?.byokTier ?? "standard")?.memberLimit ?? 0;
+      if (plan.memberLimit < lastLimit) {
         const excess = (await organizationSeatCount(prisma, organizationId)) - plan.memberLimit;
         if (excess > 0)
           throw new ClientError(
@@ -583,7 +585,11 @@ export function createPrepaidBilling(
       const { organizationId } = await invoiceOrganization(actor);
       const order = await findPrepaidOrderForOrganization(prisma, { organizationId, orderId });
       if (!order) throw new ClientError("NOT_FOUND", "Order not found");
-      const overpaidAmount = order.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+      const overpaidAmount = order.payments.reduce(
+        (sum, { amountMinor, refunds }) =>
+          sum + amountMinor - refunds.reduce((back, { amountVnd }) => back + amountVnd, 0),
+        0,
+      );
       return {
         ...(await toOrderDto(order)),
         ...(await readOrderInvoice(prisma, organizationId, orderId)),

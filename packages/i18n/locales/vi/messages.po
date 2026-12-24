@@ -2351,6 +2351,10 @@ msgstr "Gửi ảnh bill cho VNBot"
 msgid "This price and QR code are good until {heldUntil}. After that, create a new order instead of paying with this code."
 msgstr "Giá và mã QR này dùng đến {heldUntil}. Sau giờ đó hãy tạo đơn mới, đừng chuyển tiền bằng mã này nữa."
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "This price is good until {heldUntil}. After that, the amount left may change."
+msgstr "Giá này giữ đến {heldUntil}. Sau giờ đó, số tiền còn thiếu có thể thay đổi."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Already saved"

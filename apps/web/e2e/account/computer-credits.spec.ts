@@ -279,3 +279,40 @@ test("an order says how long its price holds and where to claim extra money", as
   await expect(paid.getByRole("link", { name: "Gửi ảnh bill cho VNBot" })).toBeVisible();
   await captureAll(page, testInfo, "order-overpaid");
 });
+
+test("an owner without a plan learns who to remove and can do it", async ({ page }, testInfo) => {
+  await signup(page, `too-many-${Date.now()}@rakazo.test`, "password12", "Demo Customer");
+  await completeOnboarding(page);
+  await page.route("**/api/auth/capabilities", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), billing: true } });
+  });
+  await page.route("**/rpc/me", (route) => withBilling(route, "me"));
+  await page.route("**/rpc/bootstrap", (route) => withBilling(route, "bootstrap"));
+  const lapsed: BillingStatus = { ...choosing, state: "canceled", trialAvailable: false };
+  await page.route("**/rpc/billing/status", (route) => json(route, lapsed));
+  await page.route("**/rpc/billing/createOrder", (route) =>
+    route.fulfill({
+      status: 409,
+      json: {
+        json: {
+          defined: false,
+          status: 409,
+          code: "PLAN_MEMBER_LIMIT",
+          message: "Cần bớt 2 người trước khi chuyển sang gói Standard.",
+        },
+      },
+    }),
+  );
+  await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+  await page.reload();
+  const paywall = page.getByTestId("billing-paywall");
+  await paywall.locator('[data-tier="standard"]').getByRole("button").first().click();
+  await expect(paywall.getByRole("alert")).toHaveText(
+    "Cần bớt 2 người trước khi chuyển sang gói Standard.",
+  );
+  await captureAll(page, testInfo, "plan-too-many");
+  await paywall.getByRole("button", { name: "Thành viên", exact: true }).click();
+  await expect(page.getByTestId("organization-members")).toContainText("Demo Customer");
+  await captureAll(page, testInfo, "plan-members");
+});

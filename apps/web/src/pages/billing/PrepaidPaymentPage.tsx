@@ -205,7 +205,7 @@ function PaymentOrder() {
     ) : null;
   // A part-paid order stays open past its deadline, at the price of the day.
   const heldUntil =
-    order && Date.parse(order.expiresAt) > orderQuery.dataUpdatedAt
+    order && (order.refreshAfterMs ?? Date.parse(order.expiresAt) - orderQuery.dataUpdatedAt) > 0
       ? new Date(order.expiresAt).toLocaleString(locale, {
           day: "2-digit",
           month: "2-digit",
@@ -504,10 +504,16 @@ function PaymentOrder() {
             <div className="space-y-1 text-body-sm text-muted-foreground">
               {heldUntil ? (
                 <p data-testid="prepaid-payment-held" className="text-pretty text-foreground">
-                  <Trans>
-                    This price and QR code are good until {heldUntil}. After that, create a new
-                    order instead of paying with this code.
-                  </Trans>
+                  {order.status === "underpaid" ? (
+                    <Trans>
+                      This price is good until {heldUntil}. After that, the amount left may change.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      This price and QR code are good until {heldUntil}. After that, create a new
+                      order instead of paying with this code.
+                    </Trans>
+                  )}
                 </p>
               ) : null}
               <p className="flex items-center gap-2">
