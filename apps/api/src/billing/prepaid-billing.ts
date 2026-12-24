@@ -381,7 +381,8 @@ export function createPrepaidBilling(
         throw new ClientError("NOT_FOUND", "Plan option is unavailable");
       }
       const orderCurrency = catalog.currency;
-      if (change === "downgrade") {
+      // Not only a downgrade: a larger plan that lapsed leaves its members behind.
+      if (change !== "renew") {
         const excess = (await organizationSeatCount(prisma, organizationId)) - plan.memberLimit;
         if (excess > 0)
           throw new ClientError(
@@ -586,7 +587,8 @@ export function createPrepaidBilling(
       return {
         ...(await toOrderDto(order)),
         ...(await readOrderInvoice(prisma, organizationId, orderId)),
-        ...(overpaidAmount ? { overpaidAmount } : {}),
+        // The extra money is returned by hand, so say where to send the receipt.
+        ...(overpaidAmount ? { overpaidAmount, supportUrl: prepaidConfig()?.supportUrl } : {}),
       };
     },
 

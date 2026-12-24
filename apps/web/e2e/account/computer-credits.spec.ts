@@ -1,6 +1,6 @@
 import type { Page, Route, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { BillingStatus, ComputerSizeSetting } from "@rakazo/contracts";
+import type { BillingOrder, BillingStatus, ComputerSizeSetting } from "@rakazo/contracts";
 import { captureScreenshot, completeOnboarding, signup } from "../helpers/helpers";
 
 /** Synthetic prices and quotas; the hourly rates are the computer provider's public ones. */
@@ -181,7 +181,8 @@ test("computer credits on the plan, power and pricing screens", async ({ page },
   status = subscribed;
   await page.goto(`${app}?settings=billing`);
   const overview = page.getByTestId("billing-overview");
-  await expect(overview).toContainText("Còn 1.350/2.000 credits");
+  await expect(overview).toContainText("Còn 1.680 credits");
+  await expect(overview).toContainText("Của gói: còn 1.350/2.000 credits");
   await expect(overview).toContainText("Trò chuyện khi máy bot đang tắt không tốn credits.");
   await expect(overview).not.toContainText(/vCPU|GB RAM|32%/);
   await captureAll(page, testInfo, "credits-plan-usage");
@@ -195,6 +196,19 @@ test("computer credits on the plan, power and pricing screens", async ({ page },
   );
   await captureAll(page, testInfo, "credits-invites");
   await page.keyboard.press("Escape");
+
+  status = {
+    ...subscribed,
+    state: "trialing",
+    trialEndsAt: "2030-01-15T00:00:00.000Z",
+    computerCredits: { left: 20, total: 500, gift: { left: 50 } },
+  };
+  await page.goto(`${app}?settings=billing`);
+  await expect(overview).toContainText("Dùng thử miễn phí");
+  await expect(overview).toContainText("Còn 70 credits");
+  await expect(overview.getByRole("button", { name: "Gia hạn" })).toHaveCount(0);
+  await captureAll(page, testInfo, "credits-trial");
+  status = subscribed;
 
   await page.goto(`${app}?settings=computer`);
   const levels = page.getByRole("radiogroup", { name: "Sức mạnh máy" });
@@ -210,4 +224,58 @@ test("computer credits on the plan, power and pricing screens", async ({ page },
   // The button also changes its label while the restart runs, so wait for both calls.
   await expect.poll(() => restarted).toEqual(["/rpc/computer/stop", "/rpc/computer/boot"]);
   await expect(page.getByText("áp dụng khi máy khởi động lại")).toBeHidden();
+});
+
+test("an order says how long its price holds and where to claim extra money", async ({
+  page,
+}, testInfo) => {
+  await signup(page, `order-help-${Date.now()}@rakazo.test`, "password12", "Demo Customer");
+  await completeOnboarding(page);
+  await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+  let order: BillingOrder = {
+    id: "open-order",
+    code: "VNBEXAMPLE",
+    tier: "standard",
+    tierName: "Standard",
+    interval: "month",
+    amount: 108_000,
+    vatRatePercent: 8,
+    currency: "vnd",
+    receivedAmount: 0,
+    status: "pending",
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    paidAt: null,
+    periodStartsAt: null,
+    periodEndsAt: null,
+    supportUrl: "https://support.example.test/chat",
+    payment: {
+      bankCode: "TEST",
+      bankName: "Example Bank",
+      accountNumber: "0123456789",
+      accountHolder: "Demo",
+      transferContent: "VNBEXAMPLE",
+      qrUrl: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E",
+    },
+  };
+  await page.route("**/rpc/billing/getOrder", (route) => json(route, order));
+  await page.goto(`/billing/pay/${order.id}`);
+  await expect(page.getByTestId("prepaid-payment-held")).toContainText("Giá và mã QR này dùng đến");
+  await expect(page.getByTestId("prepaid-payment-help")).toContainText("Gửi ảnh bill cho VNBot");
+  await captureAll(page, testInfo, "order-open");
+
+  order = {
+    ...order,
+    status: "paid",
+    receivedAmount: 108_000,
+    overpaidAmount: 10_000,
+    paidAt: order.createdAt,
+    periodStartsAt: order.createdAt,
+    periodEndsAt: "2030-01-15T00:00:00.000Z",
+  };
+  await page.reload();
+  const paid = page.getByTestId("prepaid-payment-paid");
+  await expect(paid).toContainText("Đã nhận thừa 10.000 đ");
+  await expect(paid.getByRole("link", { name: "Gửi ảnh bill cho VNBot" })).toBeVisible();
+  await captureAll(page, testInfo, "order-overpaid");
 });

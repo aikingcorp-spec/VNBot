@@ -408,6 +408,44 @@ it.each([
   await unmount();
 });
 
+it("shows a free trial as free, with the plans as the only next step", async () => {
+  const { container, unmount } = await render(null, {
+    ...creditStatus,
+    state: "trialing",
+    trialEndsAt: "2030-01-15T00:00:00.000Z",
+    computerCredits: { left: 196, total: 200, gift: { left: 50 } },
+  });
+  const text = container.textContent ?? "";
+  expect(text).toContain("Free trial");
+  expect(text).toContain("Còn 246 credits");
+  expect(text).toContain("Của gói: còn 196/200 credits");
+  expect(text).not.toMatch(/\$49|credits mỗi tháng|Gia hạn|Switch to yearly/);
+  expect(button("Xem gói")).toBeTruthy();
+  await unmount();
+});
+
+it.each([
+  ["pending", true],
+  ["expired", false],
+] as const)("opens a %s order again from its invoice: %s", async (invoiceStatus, opens) => {
+  const { container, unmount } = await render(
+    [
+      {
+        id: "order-1",
+        number: "VNB0001",
+        issuedAt: "2030-01-01T00:00:00.000Z",
+        amountMinor: 100_000,
+        receivedAmount: 0,
+        currency: "vnd",
+        status: invoiceStatus,
+      },
+    ],
+    creditStatus,
+  );
+  expect(Boolean(container.querySelector('a[href*="order-1"]'))).toBe(opens);
+  await unmount();
+});
+
 it("says credits ran out, not a usage allowance", async () => {
   const { container, unmount } = await render(null, {
     ...creditStatus,
@@ -457,7 +495,7 @@ it("lists gifted and bought credits apart from the plan's, in the order they are
   });
   const text = container.textContent ?? "";
   expect(text).toMatch(
-    /Còn 1,350\/2,000 credits.*Được tặng: còn 130 credits.*Đã mua: còn 200 credits/,
+    /Còn 1,680 credits.*Của gói: còn 1,350\/2,000 credits.*Được tặng: còn 130 credits.*Đã mua: còn 200 credits/,
   );
   expect(text).not.toContain("Nạp thêm credits");
   await unmount();

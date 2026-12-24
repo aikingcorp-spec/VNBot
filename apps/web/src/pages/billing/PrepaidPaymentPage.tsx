@@ -203,6 +203,16 @@ function PaymentOrder() {
     order && (payable || order.status === "paid") ? (
       <CompanyInvoiceForm key={order.id} order={order} />
     ) : null;
+  // A part-paid order stays open past its deadline, at the price of the day.
+  const heldUntil =
+    order && Date.parse(order.expiresAt) > orderQuery.dataUpdatedAt
+      ? new Date(order.expiresAt).toLocaleString(locale, {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
   const tierName = order?.tierName ?? "";
   const intervalLabel = order?.credits
     ? ""
@@ -293,7 +303,19 @@ function PaymentOrder() {
                 foundingMonths={order.foundingMonths}
               />
               {order.overpaidAmount && (
-                <p role="status">{t`Đã nhận thừa ${order.overpaidAmount.toLocaleString("vi-VN")} đ. AIKING sẽ liên hệ để hoàn lại.`}</p>
+                <div role="status" className="text-body-sm">
+                  <p>{t`Đã nhận thừa ${order.overpaidAmount.toLocaleString("vi-VN")} đ. AIKING sẽ liên hệ để hoàn lại.`}</p>
+                  {order.supportUrl ? (
+                    <a
+                      href={order.supportUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline underline-offset-2"
+                    >
+                      <Trans>Send us the receipt</Trans>
+                    </a>
+                  ) : null}
+                </div>
               )}
               {order.periodStartsAt && new Date(order.periodStartsAt) > new Date() ? (
                 <p className="text-body-sm text-muted-foreground">
@@ -479,19 +501,19 @@ function PaymentOrder() {
             </div>
 
             {invoiceForm}
-            <div className="flex items-center justify-between gap-2 text-body-sm text-muted-foreground">
-              <span className="flex items-center gap-2">
+            <div className="space-y-1 text-body-sm text-muted-foreground">
+              {heldUntil ? (
+                <p data-testid="prepaid-payment-held" className="text-pretty text-foreground">
+                  <Trans>
+                    This price and QR code are good until {heldUntil}. After that, create a new
+                    order instead of paying with this code.
+                  </Trans>
+                </p>
+              ) : null}
+              <p className="flex items-center gap-2">
                 <Loader2 aria-hidden className="size-3.5 animate-spin" />
                 <Trans>Waiting for transfer confirmation…</Trans>
-              </span>
-              <span className="tabular-nums">
-                {new Date(order.expiresAt).toLocaleString(locale, {
-                  day: "2-digit",
-                  month: "2-digit",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
+              </p>
             </div>
             <PaymentHelp order={order} />
           </CardContent>

@@ -2343,6 +2343,14 @@ msgstr "Đã có tài khoản?"
 msgid "Already paid but not confirmed? <0>Send us the receipt</0> with the order code {0}."
 msgstr "Đã chuyển tiền mà chưa được xác nhận? <0>Gửi ảnh bill cho VNBot</0> kèm mã đơn {0}."
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Send us the receipt"
+msgstr "Gửi ảnh bill cho VNBot"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "This price and QR code are good until {heldUntil}. After that, create a new order instead of paying with this code."
+msgstr "Giá và mã QR này dùng đến {heldUntil}. Sau giờ đó hãy tạo đơn mới, đừng chuyển tiền bằng mã này nữa."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Already saved"
