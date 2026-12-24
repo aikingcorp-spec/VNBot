@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import type { OrganizationMember, OrganizationRole } from "@rakazo/contracts";
-import { PLAN_MEMBER_LIMIT, PREPAID_TIERS, prepaidTierTerms } from "@rakazo/contracts";
 import {
   ClientError,
   emailMatchesAllowedDomains,
@@ -13,14 +12,7 @@ import {
   lockWorkspaceSetup,
   spaceCreationOptions,
 } from "../account/bootstrap-user.js";
-import {
-  effectiveBillingStatus,
-  GUEST_ROLE,
-  hasBillingAccess,
-  isOwnerRole,
-  LIVE_ORGANIZATION,
-  organizationSeatCount,
-} from "../billing/billing.js";
+import { GUEST_ROLE, isOwnerRole, LIVE_ORGANIZATION } from "../billing/billing.js";
 import { MemberBudgetPermissionError, monthlyMemberUsage } from "../billing/member-budget.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
@@ -31,6 +23,7 @@ import {
   InvalidOrganizationDomainError,
   OrganizationDomainNotAllowedError,
 } from "./organization-domain-errors.js";
+import { requireAvailableSeat } from "./organization-seats.js";
 import {
   createOwnSpace,
   lockOrganizationSpaces,
@@ -141,44 +134,6 @@ export async function lockOrganizationMembers(
   organizationId: string,
 ) {
   await lockKey(tx, `organization-members:${organizationId}`);
-}
-
-async function requireAvailableSeat(tx: Prisma.TransactionClient, organizationId: string) {
-  const billing = await tx.billingAccount.findUnique({ where: { organizationId } });
-  if (!billing?.prepaid || !hasBillingAccess(effectiveBillingStatus(billing))) return;
-  const plan = prepaidTierTerms(billing.byokTier ?? "standard");
-  if (!plan) return;
-  const seats = await organizationSeatCount(tx, organizationId);
-  // A smaller plan already paid for has to fit everyone the day it starts.
-  const upcoming = await tx.billingOrder.findMany({
-    where: {
-      organizationId,
-      status: "paid",
-      credits: null,
-      supersededAt: null,
-      periodStartsAt: { gt: new Date() },
-    },
-    select: { tier: true },
-  });
-  for (const { tier } of upcoming) {
-    const next = prepaidTierTerms(tier);
-    if (next && next.memberLimit < plan.memberLimit && seats >= next.memberLimit)
-      throw new ClientError(
-        "CONFLICT",
-        `Gói ${next.name} sắp bắt đầu chỉ dành cho tối đa ${next.memberLimit} người.`,
-        PLAN_MEMBER_LIMIT,
-      );
-  }
-  if (seats < plan.memberLimit) return;
-  const upgrade =
-    plan === PREPAID_TIERS.standard
-      ? ` Lên gói Team để làm việc cùng tối đa ${PREPAID_TIERS.pro.memberLimit} người.`
-      : " Liên hệ để dùng gói Business.";
-  throw new ClientError(
-    "CONFLICT",
-    `Gói ${plan.name} dành cho tối đa ${plan.memberLimit} người.${upgrade}`,
-    PLAN_MEMBER_LIMIT,
-  );
 }
 
 async function memberRole(
