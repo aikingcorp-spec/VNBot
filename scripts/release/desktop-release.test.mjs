@@ -114,9 +114,9 @@ test("release CLI only supplies VNBot notes for the desktop being built", () => 
       encoding: "utf8",
       stdio: "pipe",
     });
-  const version = cli("check-tag", "tag", "v0.7.0").trim();
+  const version = cli("check-tag", "tag", "v0.7.1").trim();
   const notes = cli("notes", version);
-  assert.match(notes, /^VNBot 0\.7\.0\n/);
+  assert.match(notes, /^VNBot 0\.7\.1\n/);
   assert.ok(notes.includes("Linux: Ubuntu 24.04 or newer (glibc 2.38+)"));
   assert.throws(() => cli("notes", "0.6.1"), /Missing VNBot release notes/);
   assert.throws(() => cli("notes", "9.9.9"), /Missing VNBot release notes/);

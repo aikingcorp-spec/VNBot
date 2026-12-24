@@ -74,21 +74,14 @@ function desktopVersion() {
   return JSON.parse(readFileSync(manifest, "utf8")).version;
 }
 
-// The upstream changelog has its own version history, including a different 0.7.0.
-const desktopNotes = `## [0.7.0] - Desktop
-VNBot 0.7.0
-
-Linux: Ubuntu 24.04 or newer (glibc 2.38+)
-
-- Tạo và thu hồi khóa API theo bot hoặc Space trong phần Cài đặt.
-- Xem lại thông tin chẩn đoán khi gặp lỗi trong cuộc trò chuyện.
-- Thử mở lại trình duyệt hoặc sao chép liên kết nếu đăng nhập qua trình duyệt bị gián đoạn.
-- Giữ đúng cửa sổ đã chọn khi chia sẻ màn hình trên Windows.
-- Kiểm tra lại lệnh trước khi điều khiển máy tính của bot và xử lý đúng đường dẫn có dấu nháy khi đóng trình duyệt.
-- Kiểm tra quyền của từng thao tác khi bot chạy nhiều lệnh cùng lúc qua Composio.
-- Giới hạn kỹ năng của plugin cá nhân theo quyền của từng thành viên trong Space.
-- Giữ lại công việc chưa lưu khi máy tính của bot gặp lỗi trong lúc tạo bản lưu.
-`;
+function desktopNotes(version) {
+  const changelog = readFileSync(path.join(repoRoot, "CHANGELOG.md"), "utf8");
+  const section = releaseNotes(changelog, version)
+    .split(/^\[[^\]]+\]: /m)[0]
+    .trim();
+  if (!section) return "";
+  return `VNBot ${version}\n\nLinux: Ubuntu 24.04 or newer (glibc 2.38+)\n\n${section}\n`;
+}
 
 const commands = {
   // Prints the desktop version once the tag names it.
@@ -104,7 +97,7 @@ const commands = {
   },
   platforms: ([macOnly = ""]) => JSON.stringify(releasePlatforms(macOnly)),
   notes: ([version]) => {
-    const notes = version === desktopVersion() ? releaseNotes(desktopNotes, version) : "";
+    const notes = version === desktopVersion() ? desktopNotes(version) : "";
     if (!notes.trim()) throw new Error("Missing VNBot release notes for this desktop version.");
     return notes;
   },
