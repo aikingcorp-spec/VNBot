@@ -11,11 +11,12 @@ import {
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
 } from "@rakazo/core/node/secrets-guard";
 import { expect, it, vi } from "vitest";
+import { bootSystemCode } from "../diagnostic-report.js";
 import { desktopMcpEnv, desktopMcpStdioAllowedCommands } from "../mcp-stdio-defaults.js";
 import { CURRENT_NATIVE_DIRECTORY } from "../native-postgres-layout.js";
 import { nativeWeb } from "../native-web.js";
 import { writePrivateFile } from "../setup/setup-store.js";
-import { runNativeCommand } from "./native-command.js";
+import { runNativeCommand, updateFailure } from "./native-command.js";
 import {
   archiveLegacy039Profile,
   assertNativeBundleManifest,
@@ -72,6 +73,18 @@ it("keeps repository credentials and database targets out of native children", (
       RAKAZO_LOAD_ROOT_ENV: "true",
     }),
   ).toEqual({ PATH: "/fake/bin", NODE_ENV: "production", RAKAZO_LOAD_ROOT_ENV: "false" });
+});
+
+it("tells a full disk apart from other update failures", () => {
+  const failed = (code: number) =>
+    new Error("Native command failed.", { cause: Object.assign(new Error("exit"), { code }) });
+  // The runtime wraps what stopped it, so the code has to survive as a cause.
+  const wrapped = new Error("Native runtime could not start.", {
+    cause: updateFailure(failed(28)),
+  });
+  expect(bootSystemCode(wrapped)).toBe("ENOSPC");
+  const other = failed(1);
+  expect(updateFailure(other)).toBe(other);
 });
 
 it("uses native for packaged apps and leaves development on Docker without a bundle", () => {

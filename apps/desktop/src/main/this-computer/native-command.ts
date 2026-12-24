@@ -50,3 +50,14 @@ export function runNativeCommand(
     );
   });
 }
+
+/** The migrate command's exit code when the disk has no room for its copy of the data. */
+const UPDATE_NEEDS_DISK_SPACE_EXIT_CODE = 28;
+
+/** Gives that exit the system code the setup window and diagnostics already recognize. */
+export function updateFailure(error: unknown) {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return cause instanceof Error && Reflect.get(cause, "code") === UPDATE_NEEDS_DISK_SPACE_EXIT_CODE
+    ? Object.assign(new Error("Not enough disk space to update."), { code: "ENOSPC" })
+    : error;
+}

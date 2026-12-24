@@ -6,6 +6,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [Unreleased]
 
+- Máy tắt ngang lúc VNBot đang cập nhật dữ liệu thì lần mở sau VNBot tự khôi phục và cập nhật lại.
+
 ## [0.7.0] - 2026-12-19
 
 - Tìm và cài plugin trong danh mục chung, nhập plugin từ GitHub.

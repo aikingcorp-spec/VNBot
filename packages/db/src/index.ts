@@ -62,6 +62,7 @@ export * from "./database/row-id.js";
 export * from "./database/row-security.js";
 export * from "./database/scope.js";
 export * from "./database/transaction-retry.js";
+export * from "./database/update-copy.js";
 export * from "./encryption/content-crypto.js";
 export * from "./encryption/content-encryption.js";
 export * from "./encryption/content-keys.js";
