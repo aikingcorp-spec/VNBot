@@ -45,9 +45,9 @@ import { PlanGifts, useCommerceBenefits } from "./Benefits";
 import { ContinuePrepaid } from "./ContinuePrepaid";
 import { DemoCheckout } from "./DemoCheckout";
 import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
+import { PlanChoiceError } from "./PlanChoiceError";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
-import { PlanMembers } from "./PlanMembers";
 import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
 import { PricingBanner, PricingExtras, PricingPlans, PricingSpecs } from "./PricingShowcase";
 import { planText } from "./plan-text";
@@ -183,11 +183,6 @@ export function CreditChoice({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [membersOffered, setMembersOffered] = useState(false);
-  // It sits below every plan, out of sight of the button that was refused.
-  const errorRef = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (error) errorRef.current?.scrollIntoView?.({ block: "center" });
-  }, [error]);
   const [checkoutUnavailable, setCheckoutUnavailable] = useState(false);
   const unavailable =
     billingEnabled === false || checkoutUnavailable || (status.prepaid && !tierChoice);
@@ -437,16 +432,7 @@ export function CreditChoice({
           </div>
         </>
       )}
-      {error ? (
-        <p ref={errorRef} role="alert" className="text-body text-destructive">
-          {error}
-        </p>
-      ) : null}
-      {error && membersOffered ? (
-        <div>
-          <PlanMembers />
-        </div>
-      ) : null}
+      {error ? <PlanChoiceError error={error} members={membersOffered} /> : null}
       {!unavailable && billingPortalOffered(status) ? (
         <Button
           className="self-center"
