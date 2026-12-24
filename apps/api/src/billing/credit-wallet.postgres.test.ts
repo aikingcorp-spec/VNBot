@@ -1200,4 +1200,29 @@ dbTests("gifted and bought computer credits", () => {
     await prisma.billingRefundRecord.deleteMany({ where: { paymentId: payment.id } });
     await prisma.billingPayment.delete({ where: { id: payment.id } });
   });
+
+  it("a part payment sent back before the order was paid does not lower a fully paid plan", async () => {
+    const buyer = await tenant();
+    const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    await pay(order.code, 50_000, process.pid * 1000 + 11);
+    await refund(order.id, 50_000);
+    await pay(order.code, 108_000, process.pid * 1000 + 12);
+    const up = await service.createOrder(buyer.actor, { tier: "pro", interval: "month" });
+    expect(up.credit).toBe(108_000);
+  });
+
+  it("returning a surplus transfer leaves an open upgrade quote alone", async () => {
+    const buyer = await tenant();
+    const order = await buy(buyer, "standard");
+    await pay(order.code, 50_000, process.pid * 1000 + 13);
+    const quote = await service.createOrder(buyer.actor, { tier: "pro", interval: "month" });
+    vi.setSystemTime(at(HOUR));
+    const extra = await prisma.billingPayment.findFirstOrThrow({
+      where: { orderId: order.id, outcome: "duplicate_order" },
+    });
+    await refund(extra.id, 50_000);
+    vi.setSystemTime(at(20 * HOUR));
+    const settled = await pay(quote.code, quote.amount, process.pid * 1000 + 14);
+    expect(settled.outcome).toBe("applied");
+  });
 });

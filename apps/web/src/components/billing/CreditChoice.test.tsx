@@ -47,7 +47,10 @@ vi.mock("../../pages/auth/Auth", () => ({ AuthFrame: () => null, submitClass: ""
 vi.mock("../../lib/query/rpc", () => {
   const organizations = {
     list: async () => ({
-      organizations: [{ id: "org-a", spaceIds: ["space-a"] }],
+      organizations: [
+        { id: "org-a", spaceIds: ["space-a"] },
+        { id: "org-b", spaceIds: ["space-b"] },
+      ],
       activeOrganizationId: "org-a",
     }),
   };
@@ -61,6 +64,11 @@ vi.mock("../../lib/query/rpc", () => {
     clearSpaceSelection: () => undefined,
   };
 });
+vi.mock("../spaces/OrganizationMembersSettings", () => ({
+  OrganizationMembersSettings: ({ organization }: { organization: { id: string } }) => (
+    <div>Members of {organization.id}</div>
+  ),
+}));
 vi.mock("../account/AccountMenu", () => ({
   AccountMenu: ({ disabled }: { disabled?: boolean }) => {
     accountMenuDisabled.push(Boolean(disabled));
@@ -868,14 +876,14 @@ it("a lapsed buyer refused for too many people learns why and can reach the memb
     expect(button()).toBeDefined();
     expect(button()!.disabled).toBe(false);
   });
+  // Another tab moves on; this screen still bills, and manages, the organization it opened for.
+  space.selected = "space-b";
   await settle(() => button()!.click());
   const text = container.textContent ?? "";
   expect(text).toContain("Cần bớt 1 người");
   await vi.waitFor(async () => {
     await act(flush);
-    expect([...container.querySelectorAll("button")].map((b) => b.textContent)).toContain(
-      "Members",
-    );
+    expect(container.textContent).toContain("Members of org-a");
   });
   act(() => root.unmount());
 });

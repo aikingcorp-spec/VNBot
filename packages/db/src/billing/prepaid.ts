@@ -152,8 +152,8 @@ export async function prepaidRemainingValue(
         periodStartsAt: true,
         periodEndsAt: true,
         payments: {
-          where: { outcome: { in: ["applied", "underpaid"] } },
-          select: { refunds: { select: { amountVnd: true } } },
+          where: ORDER_MONEY,
+          select: { amountMinor: true, refunds: { select: { amountVnd: true } } },
         },
       },
     }),
@@ -161,9 +161,14 @@ export async function prepaidRemainingValue(
   return remainingPrepaidPeriodValue(
     orders.map(({ payments, ...order }) => ({
       ...order,
-      refundedMinor: payments
-        .flatMap(({ refunds }) => refunds)
-        .reduce((sum, { amountVnd }) => sum + amountVnd, 0),
+      // Money returned before the order was paid never counted as received, so compare what is left.
+      ...(payments.some(({ refunds }) => refunds.length > 0) && {
+        keptMinor: payments.reduce(
+          (sum, { amountMinor, refunds }) =>
+            sum + amountMinor - refunds.reduce((back, { amountVnd }) => back + amountVnd, 0),
+          0,
+        ),
+      }),
     })),
     now,
   );
@@ -174,8 +179,8 @@ export function remainingPrepaidPeriodValue(
     amountMinor: number;
     receivedMinor: number;
     creditMinor: number;
-    /** Money already sent back, which the period is no longer worth. */
-    refundedMinor?: number;
+    /** What is left of the money received, where some was sent back. */
+    keptMinor?: number;
     interval: string;
     periodStartsAt: Date | null;
     periodEndsAt: Date | null;
@@ -185,10 +190,10 @@ export function remainingPrepaidPeriodValue(
   let value = 0;
   for (const order of orders) {
     if (!order.periodStartsAt || !order.periodEndsAt) continue;
-    const refunded = order.refundedMinor ?? 0;
-    if (refunded > 0 && refunded >= order.receivedMinor) continue;
+    const keptMinor = Math.min(order.keptMinor ?? order.receivedMinor, order.receivedMinor);
+    if (order.keptMinor !== undefined && keptMinor <= 0) continue;
     const paid = order.receivedMinor + order.creditMinor;
-    const kept = refunded > 0 ? (paid - refunded) / paid : 1;
+    const kept = paid > 0 ? (keptMinor + order.creditMinor) / paid : 1;
     // Bonus minutes carry the same price per minute as the regular period.
     const regularEnd =
       order.receivedMinor > order.amountMinor
@@ -213,6 +218,9 @@ function sameAccount(expected: string, received: string | null | undefined): boo
 function paidAt(occurredAt: Date | null | undefined, receivedAt: Date) {
   return occurredAt && occurredAt < receivedAt ? occurredAt : receivedAt;
 }
+
+/** Payments an order was paid with, unlike extra transfers that came after it. */
+const ORDER_MONEY = { outcome: { in: ["applied", "underpaid"] } };
 
 /** Rebuilding a QR may change the amount, but must preserve how the transfer is matched. */
 export function matchesPrepaidOrder(
@@ -252,7 +260,7 @@ async function refundedSince(
       organizationId,
       status: "paid",
       supersededAt: null,
-      payments: { some: { refunds: { some: { recordedAt: { gte: since } } } } },
+      payments: { some: { ...ORDER_MONEY, refunds: { some: { recordedAt: { gte: since } } } } },
     },
     select: { id: true },
   });
