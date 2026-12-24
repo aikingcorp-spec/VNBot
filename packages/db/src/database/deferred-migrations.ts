@@ -9,7 +9,7 @@ import { Client } from "pg";
 export const DEFERRED_MIGRATION_MARKER = "-- deferred";
 
 /** Finished migrations, or undefined on a database no migration run has touched. */
-async function appliedMigrations(client: Client): Promise<Set<string> | undefined> {
+export async function appliedMigrations(client: Client): Promise<Set<string> | undefined> {
   const { rows: tables } = await client.query<{ exists: boolean }>(
     "SELECT to_regclass('_prisma_migrations') IS NOT NULL AS exists",
   );

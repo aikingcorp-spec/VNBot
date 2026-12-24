@@ -50,7 +50,7 @@ import { postgresReady } from "../postgres-ready.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import { prepareWindowsNativeBundle } from "../windows-links.js";
 import { allocateLoopbackPort, portFreeOnLoopback } from "./local-stack.js";
-import { runNativeCommand } from "./native-command.js";
+import { runNativeCommand, updateFailure } from "./native-command.js";
 import { childEnvironment, nativeEnvironment, workerEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
 import { startManagedSupervisor } from "./native-supervisor.js";
@@ -483,6 +483,8 @@ function safeMessage(error: unknown, stage: BootStage) {
   const message = error instanceof Error ? error.message : "";
   // Only known messages and stage labels can reach the setup window.
   smokeLog(`RAKAZO_DESKTOP_SMOKE cause=${message}`);
+  if (stage === "migrate" && bootSystemCode(error) === "ENOSPC")
+    return t("Free up disk space to install updates.");
   switch (message) {
     case "Existing native data requires a verified copy-only migration before startup.":
       return t("Keep your existing VNBot data folder and contact support to migrate it.");
@@ -947,13 +949,16 @@ export class NativeStackController {
           node,
           [
             path.join(jsBundle, "apps", "api", "dist", "cli", "migrate-database.js"),
+            "--keep-update-copy",
             ...(process.platform === "linux" ? [] : ["--desktop-computer-host"]),
           ],
           jsBundle,
           migrationEnv,
           readySignal,
           { timeoutMs: MIGRATE_TIMEOUT_MS, logFile: path.join(logsDir, "migrate.log") },
-        );
+        ).catch((error: unknown) => {
+          throw updateFailure(error);
+        });
         openDockerDesktop = output.split(/\r?\n/).includes("desktop-computer-host=docker");
       },
       api: {
