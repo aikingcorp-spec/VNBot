@@ -3,11 +3,13 @@ import {
   createAccountingNotices,
   GraphileJobPublisher,
   PostgresRealtimeFanout,
+  queuePrepaidComputerChecks,
   settleIncomingTransfer,
 } from "@rakazo/adapters";
 import { ClientError } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
+  endRefundedPlan,
   findPrepaidOrderByCode,
   orderMoneyKept,
   PREPAID_RETENTION_MS,
@@ -413,14 +415,18 @@ export const billingPastRetentionCommand: AdminCommand = {
 
 /**
  * Takes returned money off an order still waiting for the rest, so it is asked for again. Once
- * everything a paid order received is returned, the credits it brought go too, gifts included. An
- * order deleted with its organization is found by the code its transfer carried.
+ * everything a paid order received is returned, its plan ends and the credits it brought go too,
+ * gifts included. An order deleted with its organization is found by the code its transfer carried.
  */
 async function returnOrderMoney(
   tx: Prisma.TransactionClient,
   payment: { orderId: string | null; matchedCode: string | null },
   amountVnd: number,
 ) {
+  // A payment that settles an invite holds the account before an earlier paid order, so do the same.
+  await tx.$queryRaw`
+    SELECT 1 FROM billing_accounts a JOIN billing_orders o USING ("organizationId")
+    WHERE o.id = ${payment.orderId} AND o.status = 'paid' FOR UPDATE OF a`;
   const [order] = await tx.$queryRaw<{ status: string; receivedMinor: number }[]>`
     SELECT status, "receivedMinor" FROM billing_orders WHERE id = ${payment.orderId} FOR UPDATE`;
   if (order && order.status !== "paid") {
@@ -429,7 +435,7 @@ async function returnOrderMoney(
       where: { id: payment.orderId! },
       data: { receivedMinor, ...(!receivedMinor && { status: "pending" }) },
     });
-    return [];
+    return null;
   }
   const code = payment.matchedCode;
   const orderId =
@@ -441,13 +447,29 @@ async function returnOrderMoney(
           select: { orderId: true },
         })
       )?.orderId);
-  if (!orderId) return [];
+  if (!orderId) return null;
   // Without an order row to hold, two refunds of one order take turns on its accounting record.
   await tx.$queryRaw`
     SELECT "orderId" FROM billing_accounting_records WHERE "orderId" = ${orderId} FOR UPDATE`;
-  return (await orderMoneyKept(tx, { id: orderId, code })) <= 0
-    ? withdrawOrderCredits(tx, orderId)
-    : [];
+  if ((await orderMoneyKept(tx, { id: orderId, code })) > 0) return null;
+  const credits = await withdrawOrderCredits(tx, orderId);
+  return { credits: credits.length, plan: await endRefundedPlan(tx, orderId) };
+}
+
+/** What a full refund did to the plan, and what the operator still has to settle. */
+function planEndText(plan: Awaited<ReturnType<typeof endRefundedPlan>>) {
+  if (!plan) return "";
+  const date = (at: Date) => at.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+  return [
+    plan.ended && !plan.endsAt && " Gói đã dừng.",
+    plan.ended && plan.endsAt && ` Kỳ này đã hủy, gói còn lại chạy đến ${date(plan.endsAt)}.`,
+    plan.keptBy &&
+      ` Gói vẫn chạy vì đơn kỳ sau ${plan.keptBy} chưa hoàn; hoàn đơn đó thì gói dừng.`,
+    plan.creditMinor > 0 &&
+      ` Đơn này đã trừ ${plan.creditMinor} đ giá trị còn lại của gói trước, khoản đó chưa được hoàn.`,
+  ]
+    .filter(Boolean)
+    .join("");
 }
 
 export const billingRefundRecordCommand: AdminCommand = {
@@ -460,8 +482,9 @@ export const billingRefundRecordCommand: AdminCommand = {
     if (!id || !rawAmount || extra.length || !reason || !POSITIVE_INT_PATTERN.test(rawAmount))
       return null;
     const amountVnd = Number(rawAmount);
-    return ({ prisma }) =>
-      runAsSystem("record a manual prepaid refund", () =>
+    return async (context) => {
+      const { prisma } = context;
+      const result = await runAsSystem("record a manual prepaid refund", () =>
         prisma.$transaction(async (tx) => {
           const payments = await tx.$queryRaw<
             {
@@ -491,15 +514,28 @@ export const billingRefundRecordCommand: AdminCommand = {
           const record = await tx.billingRefundRecord.create({
             data: { paymentId: payment.id, amountVnd, reason, operator: userInfo().username },
           });
-          const withdrawn =
+          const returned =
             payment.outcome === "applied" || payment.outcome === "underpaid"
               ? await returnOrderMoney(tx, payment, amountVnd)
-              : [];
+              : null;
+          const plan = returned?.plan ?? null;
+          const credits = returned?.credits ?? 0;
+          // Its computers stop now, not at the end the plan had before.
+          if (plan?.ended)
+            await queuePrepaidComputerChecks(
+              new GraphileJobPublisher(context.pool),
+              tx,
+              plan.organizationId,
+            );
           return {
-            text: `Đã ghi nhận hoàn ${amountVnd} đ cho giao dịch ${payment.id}.${withdrawn.length ? ` Đã thu hồi credits của ${withdrawn.length} lượt cộng.` : ""}`,
-            json: { ...record, withdrawnCredits: withdrawn.length },
+            plan,
+            text: `Đã ghi nhận hoàn ${amountVnd} đ cho giao dịch ${payment.id}.${credits ? ` Đã thu hồi credits của ${credits} lượt cộng.` : ""}${planEndText(plan)}`,
+            json: { ...record, withdrawnCredits: credits, planEnded: plan?.ended ?? false },
           };
         }),
       );
+      if (result.plan?.ended) await publishAdminBillingChange(context, result.plan.organizationId);
+      return { text: result.text, json: result.json };
+    };
   },
 };
