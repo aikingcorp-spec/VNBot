@@ -9,7 +9,6 @@
   "apps/web/src/components/account/AccountAccess.tsx": 1,
   "apps/web/src/components/audit/AuditLog.tsx": 2,
   "apps/web/src/components/billing/BillingOverview.tsx": 2,
-  "apps/web/src/components/billing/CreditChoice.tsx": 1,
   "apps/web/src/components/billing/PhoneTrialDialog.tsx": 2,
   "apps/web/src/components/bot-shares/bot-share-dialog.tsx": 2,
   "apps/web/src/components/call/IncomingCall.tsx": 1,
