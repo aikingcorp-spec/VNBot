@@ -250,13 +250,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     },
   );
   useDesktopMacApps(rpc, shellSpaceId, inGroup ? undefined : active?.id);
-  const pointAsk = usePointAsk({
-    bots,
-    activeBotId: active?.id,
-    navigate,
-    me: bootstrapMe,
-    busy: Boolean(call),
-  });
+  const point = { bots, activeBotId: active?.id, navigate, me: bootstrapMe, busy: Boolean(call) };
+  const pointAsk = usePointAsk(point);
   const read = useChatRead({
     snapshot: searchParams.get("m") ? null : snapshot,
     rpc,
