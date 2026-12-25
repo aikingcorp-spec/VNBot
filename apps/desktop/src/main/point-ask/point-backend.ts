@@ -54,6 +54,8 @@ export type PointBackend = {
   ): Promise<Rect | undefined>;
   haptic?(): void;
   remember?(): Promise<void>;
+  /** True until a slow helper can answer; reads made meanwhile wait for it. */
+  starting?(): boolean;
   restore?(): Promise<void>;
   warm?(): void;
   stop(): void;
@@ -238,12 +240,14 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
           },
         }),
     async remember() {
-      // Windows compiles the helper before it can answer even the first focus request.
+      // Windows compiles the helper before it can answer. The picker opens without waiting for a
+      // slow start, and its first read waits instead.
       await bestEffort(
         "point.front",
-        helper.request({ op: "front" }, deadlineSignal(scale ? 10_000 : 800)),
+        helper.request({ op: "front" }, deadlineSignal(scale ? 2_000 : 800)),
       );
     },
+    ...(scale ? { starting: () => helper.starting() } : {}),
     async restore() {
       await bestEffort("point.restore", helper.request({ op: "restore" }, deadlineSignal(500)));
     },
@@ -430,6 +434,8 @@ export function linuxBackend(deps: {
 
 const MAX_REPLY = 256 * 1024;
 const STUCK_MS = 400;
+/** Windows compiles its helper on every start, which can take a busy computer this long. */
+export const WINDOWS_START_MS = 45_000;
 
 type Pending = {
   resolve: (reply: Record<string, unknown>) => void;
@@ -437,9 +443,11 @@ type Pending = {
   cleanup: () => void;
 };
 
-export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
+export function createLineHelper(start: () => ChildProcessWithoutNullStreams, startMs = 0) {
   let child: ChildProcessWithoutNullStreams | null = null;
   let nextId = 1;
+  /** When a helper that has not answered yet counts as stuck; null once it has. */
+  let startsBy: number | null = null;
   const pending = new Map<number, Pending>();
 
   function stop() {
@@ -462,6 +470,7 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
     }
     if (!reply || typeof reply !== "object" || !("id" in reply) || typeof reply.id !== "number")
       return;
+    startsBy = null;
     const request = pending.get(reply.id);
     if (!request) return;
     pending.delete(reply.id);
@@ -474,6 +483,7 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
     if (child) stop();
     const started = start();
     child = started;
+    startsBy = Date.now() + startMs;
     const ended = () => {
       if (child === started) stop();
     };
@@ -499,6 +509,8 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
     return started;
   }
   return {
+    /** Whether the helper still has to give its first answer. */
+    starting: () => child === null || startsBy !== null,
     request(message: Record<string, unknown>, signal: AbortSignal) {
       return new Promise<Record<string, unknown>>((resolve, reject) => {
         if (signal.aborted) return reject(new Error("aborted"));
@@ -511,9 +523,12 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
           // not run after Stop or a switch to another app.
           if (message.op === "fill") return stop();
           reject(new Error("aborted"));
-          const stuck = setTimeout(() => {
-            if (pending.has(id)) stop();
-          }, STUCK_MS);
+          const stuck = setTimeout(
+            () => {
+              if (pending.has(id)) stop();
+            },
+            Math.max(STUCK_MS, (startsBy ?? 0) - Date.now()),
+          );
           const settle = () => clearTimeout(stuck);
           pending.set(id, { resolve: settle, reject: settle, cleanup() {} });
         };
@@ -625,16 +640,18 @@ export function createPointBackend(deps: {
       "v1.0",
       "powershell.exe",
     );
-    const helper = createLineHelper(() =>
-      quiet(powershell, [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        script,
-        String(process.pid),
-      ]),
+    const helper = createLineHelper(
+      () =>
+        quiet(powershell, [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          script,
+          String(process.pid),
+        ]),
+      WINDOWS_START_MS,
     );
     return helperBackend(helper, {
       toDevice: (point) => screen.dipToScreenPoint(point),
