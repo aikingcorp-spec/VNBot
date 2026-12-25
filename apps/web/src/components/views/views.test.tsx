@@ -117,7 +117,7 @@ describe("collection views", () => {
     expect(host.textContent).toContain(
       new Date().toLocaleDateString("es", { month: "long", year: "numeric" }),
     );
-    expect(host.textContent).toContain(["dom", "lun", "mar", "mié", "jue", "vie", "sáb"].join(""));
+    expect(host.textContent).toContain(["lun", "mar", "mié", "jue", "vie", "sáb", "dom"].join(""));
   });
 
   it("moves a record between columns on drag and drop", async () => {

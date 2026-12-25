@@ -408,8 +408,8 @@ function TemplateDetail({
                 (template.requiredPlan === "free"
                   ? t`Free`
                   : template.requiredPlan === "standard"
-                    ? t`Standard`
-                    : t`Pro`)}
+                    ? "Standard"
+                    : "Pro")}
             </span>
           )}
         </div>
