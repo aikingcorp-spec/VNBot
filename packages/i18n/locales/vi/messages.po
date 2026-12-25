@@ -22935,6 +22935,18 @@ msgstr "Chưa lưu được thông tin hóa đơn VAT. Hãy thử lại."
 msgid "Save invoice details"
 msgstr "Lưu thông tin hóa đơn"
 
+msgid "Delete saved details"
+msgstr "Xóa thông tin đã lưu"
+
+msgid "Delete the saved invoice details?"
+msgstr "Xóa thông tin hóa đơn đã lưu?"
+
+msgid "Your next order will not be filled in for you. Orders still waiting for an invoice keep their details until it is issued."
+msgstr "Lần mua sau bạn sẽ phải nhập lại. Đơn đang chờ xuất hóa đơn vẫn giữ thông tin cho tới khi xuất xong."
+
+msgid "Could not delete the invoice details. Please try again."
+msgstr "Chưa xóa được thông tin hóa đơn. Hãy thử lại."
+
 msgctxt "VAT invoice field"
 msgid "Email"
 msgstr "Email"

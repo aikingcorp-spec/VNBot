@@ -273,6 +273,8 @@ export async function expireTrialLimitData(prisma: PrismaClient, now = new Date(
         where: { expiresAt: { lte: now }, recognizedKey: { not: null } },
         data: { recognizedKey: null },
       });
+      // Past every window that counts it, a challenge only keeps a phone number readable.
+      await tx.phoneVerificationChallenge.deleteMany({ where: { expiresAt: { lte: idle } } });
       await tx.trialDeviceEvent.deleteMany({ where: { expiresAt: { lte: now } } });
     }),
   );

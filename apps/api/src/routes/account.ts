@@ -316,6 +316,9 @@ export function accountRoutes(ctx: RouterContext) {
       requestCompanyInvoice: authed.billing.requestCompanyInvoice.handler(({ context, input }) =>
         requireBilling(deps).requestCompanyInvoice(context.actor, input),
       ),
+      eraseInvoiceDetails: authed.billing.eraseInvoiceDetails.handler(({ context }) =>
+        requireBilling(deps).eraseInvoiceDetails(context.actor),
+      ),
       getOrder: authed.billing.getOrder.handler(async ({ context, input }) =>
         requireBilling(deps).getOrder(context.actor, input.orderId),
       ),

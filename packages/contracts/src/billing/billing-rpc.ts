@@ -166,6 +166,8 @@ export const billingRpc = {
     requestCompanyInvoice: oc
       .input(z.object({ orderId: Id, details: CompanyInvoiceRequestSchema }))
       .output(z.object({ ok: z.literal(true) })),
+    /** Erases the invoice details kept to fill in the next order; open invoice requests keep theirs. */
+    eraseInvoiceDetails: oc.output(z.object({ ok: z.literal(true) })),
     getOrder: oc.input(z.object({ orderId: Id })).output(BillingOrderSchema),
     /** Lists prepaid orders/invoices for the caller's organization, newest first. */
     listInvoices: oc.output(z.array(BillingInvoiceSchema)),

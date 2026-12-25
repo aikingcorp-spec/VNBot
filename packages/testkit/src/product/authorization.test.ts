@@ -993,6 +993,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
           email: "invoice@example.test",
         },
       ],
+      ["billing/eraseInvoiceDetails"],
       ["billing/getOrder", { orderId: "00000000-0000-4000-8000-000000000000" }],
       ["billing/listInvoices"],
       ["billing/trialDeviceCheck"],
