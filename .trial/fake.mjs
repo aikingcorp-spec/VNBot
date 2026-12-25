@@ -1,0 +1,20 @@
+// Fake sign-in service (https) and fake model provider (http). Synthetic data only.
+import https from "node:https";import http from "node:http";import fs from "node:fs";import {createPrivateKey,sign,generateKeyPairSync} from "node:crypto";
+const d=import.meta.dirname;
+if(!fs.existsSync(d+"/issuer.pem")){const k=generateKeyPairSync("ed25519");fs.writeFileSync(d+"/issuer.pem",k.privateKey.export({type:"pkcs8",format:"pem"}),{mode:0o600});fs.writeFileSync(d+"/issuer.pub",k.publicKey.export({type:"spki",format:"pem"}));}
+const key=createPrivateKey(fs.readFileSync(d+"/issuer.pem"));const b=(x)=>Buffer.from(typeof x==="string"?x:JSON.stringify(x)).toString("base64url");
+const body=(q)=>new Promise(r=>{let s="";q.on("data",c=>s+=c);q.on("end",()=>{try{r(JSON.parse(s||"{}"))}catch{r({})}})});
+const secure=https.createServer({key:fs.readFileSync(d+"/tls.key"),cert:fs.readFileSync(d+"/tls.crt")},async(q,s)=>{const p=new URL(q.url,"https://x").pathname.replace("/api/auth","");const v=await body(q);fs.appendFileSync(d+"/http.log","ISSUER "+q.method+" "+p+"\n");s.setHeader("content-type","application/json");
+ if(p==="/sign-in/email-otp"){s.setHeader("set-auth-token",b(v.email));return s.end("{}")}
+ if(p==="/identity/issue"){const email=Buffer.from(q.headers.authorization.slice(7),"base64url").toString();const P=JSON.parse(fs.readFileSync(d+"/pin.json","utf8"));const iat=Math.floor(Date.now()/1000)-30;const h=b({alg:"EdDSA",typ:"JWT"})+"."+b({email,device:v.device,nonce:v.nonce,iss:P.issuer,aud:P.audience,sub:"acct-"+email,iat,exp:iat+60});return s.end(JSON.stringify({proof:h+"."+sign(null,Buffer.from(h),key).toString("base64url")}))}
+ s.end('{"ok":true,"success":true}')});secure.listen(443,"127.0.0.1");
+import("./gemini.mjs").then((m)=>m.default(secure));
+const wav=()=>{const n=16000,b=Buffer.alloc(44+n*2);b.write("RIFF",0);b.writeUInt32LE(36+n*2,4);b.write("WAVEfmt ",8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write("data",36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.sin(i/6)*3000,44+i*2);return b};
+http.createServer(async(q,s)=>{fs.appendFileSync(d+"/http.log",q.method+" "+q.url+"\n");if(q.url.includes("/audio/voices")){s.setHeader("content-type","application/json");return s.end(JSON.stringify({voices:["lan"]}))}if(q.url.includes("/audio/speech")){await body(q);s.setHeader("content-type","audio/wav");return s.end(wav())}if(q.url.includes("/audio/transcriptions")){for await(const _ of q);s.setHeader("content-type","application/json");return s.end(JSON.stringify({text:"Cái này là gì vậy"}))}
+if(q.url.endsWith("/models")){s.setHeader("content-type","application/json");return s.end(JSON.stringify({object:"list",data:[{id:"trial-model",object:"model"}]}))}
+ const v=await body(q);fs.appendFileSync(d+"/model.log",JSON.stringify({auth:q.headers.authorization==="Bearer trial-key-1234567890",url:q.url,n:v.messages?.length,all:JSON.stringify(v.messages??v)})+"\n");
+ const last=[...(v.messages??[])].reverse().find(m=>m.role==="user");let t=typeof last?.content==="string"?last.content:(last?.content??[]).map(c=>c.text??"").join(" ");
+ const text="Trả lời thử: đã nhận tin nhắn dài "+t.length+" ký tự.";
+ if(!v.stream){s.setHeader("content-type","application/json");return s.end(JSON.stringify({id:"c",object:"chat.completion",model:"trial-model",choices:[{index:0,message:{role:"assistant",content:text},finish_reason:"stop"}],usage:{prompt_tokens:10,completion_tokens:10,total_tokens:20}}))}
+ s.setHeader("content-type","text/event-stream");const c=(delta,f=null)=>s.write("data: "+JSON.stringify({id:"c",object:"chat.completion.chunk",model:"trial-model",choices:[{index:0,delta,finish_reason:f}]})+"\n\n");c({role:"assistant",content:text});c({},"stop");s.write("data: "+JSON.stringify({id:"c",object:"chat.completion.chunk",model:"trial-model",choices:[],usage:{prompt_tokens:10,completion_tokens:10,total_tokens:20}})+"\n\ndata: [DONE]\n\n");s.end()}).listen(46090,"127.0.0.1");
+console.log("fake ready");
