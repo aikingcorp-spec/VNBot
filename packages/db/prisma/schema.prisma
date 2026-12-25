@@ -167,6 +167,8 @@ model User {
   botEmailSends               BotEmailSend[]
   signupSurvey                SignupSurvey?
   guidedOnboarding            Boolean @default(false)
+  /// Null for accounts predating the button guide offer.
+  buttonGuideDismissed        Boolean? @default(false)
   computerRuns                ComputerRun[]
   devices                     UserDevice[]
   phoneLines                  PhoneLine[]
