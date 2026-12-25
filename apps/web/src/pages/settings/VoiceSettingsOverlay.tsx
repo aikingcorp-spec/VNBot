@@ -40,6 +40,7 @@ import {
 import { isCancelledError, useQueryClient } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { LiveControlVoiceNotice } from "../../components/call/LiveVoiceNeeds";
 import { NativeVoiceSettings } from "../../components/call/NativeVoiceSettings";
 import { Notice } from "../../components/Notice";
 import { OverlayDialog } from "../../components/OverlayDialog";
@@ -602,6 +603,7 @@ export function VoiceSettingsOverlay({
 
   const content = (
     <div className="space-y-4">
+      <LiveControlVoiceNotice />
       {/* VNBot: a ChatGPT subscription voices calls for the whole account. */}
       {scope === "account" ? <NativeVoiceSettings disabled={busy} /> : null}
       {loading && !catalog.length ? (

@@ -66,8 +66,11 @@ it.each(["win32", "darwin"])(
         voiceId: "cove",
         voices: ["cove"],
       });
-      expect(await show(true, false)).toHaveLength(0);
+      expect(await show(true, true)).toHaveLength(0);
       expect(host.textContent).toContain("Start Live");
+      // Account voice cannot start Live on its own, so Settings must not call it ready.
+      expect(await show(true, false)).toHaveLength(1);
+      expect(host.textContent).toContain("Account voice only works");
       expect(await show(false, false)).toHaveLength(1);
     } finally {
       await act(async () => root.unmount());

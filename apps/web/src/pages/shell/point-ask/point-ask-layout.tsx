@@ -1,4 +1,4 @@
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { RakazoDesktopPointSource } from "@rakazo/contracts";
 import { pointAskFrameInset } from "@rakazo/contracts";
 import {
@@ -15,6 +15,10 @@ import {
 import { AppWindow, AudioLines, Ellipsis, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import {
+  fixedInVoiceSettings,
+  LiveVoiceBlockText,
+} from "../../../components/call/LiveVoiceBlockText";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useEventListener } from "../../../lib/use-event-listener";
@@ -157,35 +161,75 @@ export function PointAskLayout({
 
   if (composing) {
     const vi = i18n.locale === "vi";
-    function liveHint() {
-      if (state.startLive) return pointAsk.live && state.liveDeviceId && owner ? null : true;
+    const { liveBlock } = pointAsk;
+    const openSettings = bridge.openSettings;
+    const blockText = !liveBlock ? null : liveBlock === "owner" ? (
+      vi ? (
+        "Chọn bot riêng của bạn để gọi Live."
+      ) : (
+        "Select a private bot you own to use Live."
+      )
+    ) : liveBlock === "busy" ? (
+      vi ? (
+        "Kết thúc cuộc gọi hiện tại trước khi gọi Live."
+      ) : (
+        "End the current call before starting Live."
+      )
+    ) : (
+      <>
+        <LiveVoiceBlockText block={liveBlock} />
+        {pointAsk.liveSpaceVoice && fixedInVoiceSettings(liveBlock) ? (
+          <>
+            {" "}
+            <Trans>This Space uses its own voice settings.</Trans>
+          </>
+        ) : null}
+      </>
+    );
+    const needsDevice = !state.liveDeviceId;
+    // Every reason leads to the place that fixes it; older desktop apps cannot open it from here.
+    const fix = needsDevice ? (
+      openSettings ? (
+        <Button size="sm" variant="secondary" onClick={() => void openSettings("computer")}>
+          <Trans>Computer settings</Trans>
+        </Button>
+      ) : null
+    ) : liveBlock === "unreachable" ? (
+      <Button size="sm" variant="secondary" onClick={pointAsk.recheckLive}>
+        <Trans>Try again</Trans>
+      </Button>
+    ) : liveBlock &&
+      liveBlock !== "owner" &&
+      liveBlock !== "busy" &&
+      fixedInVoiceSettings(liveBlock) &&
+      openSettings ? (
+      <Button size="sm" variant="secondary" onClick={() => void openSettings("voice")}>
+        <Trans>Voice settings</Trans>
+      </Button>
+    ) : null;
+    function liveHint(): { text: ReactNode; fix?: ReactNode } | null {
+      if (state.startLive) return !liveBlock && state.liveDeviceId && owner ? null : { text: null };
       if (!active || state.botId !== active.id)
-        return vi ? "Chọn bot để gọi Live." : "Select a bot for Live.";
-      if (pointAsk.liveBlock === "disabled")
-        return vi ? "Tính năng gọi thoại đang tắt." : "Voice calls are disabled.";
-      if (pointAsk.liveBlock === "owner")
-        return vi
-          ? "Chọn bot riêng của bạn để gọi Live."
-          : "Select a private bot you own to use Live.";
-      if (pointAsk.liveBlock === "busy")
-        return vi
-          ? "Kết thúc cuộc gọi hiện tại trước khi gọi Live."
-          : "End the current call before starting Live.";
+        return { text: vi ? "Chọn bot để gọi Live." : "Select a bot for Live." };
+      if (liveBlock === "callsOff" || liveBlock === "owner" || liveBlock === "busy")
+        return { text: blockText };
       if (
         state.sources.length !== 1 ||
         (state.sources[0]?.source.role === "region" && !state.liveApp)
       )
-        return vi
-          ? "Chọn một mục hoặc khoanh vùng trong một cửa sổ mà VNBot nhận diện được."
-          : "Select one item or region within a single recognized app window.";
-      if (!state.liveDeviceId)
-        return vi
-          ? "Kiểm tra quyền dùng máy này trong Cài đặt → Máy tính, rồi chọn lại cửa sổ."
-          : "Check access to this device in Settings → Computer, then select the window again.";
-      if (pointAsk.live || pointAsk.pointCredentialId) return null;
-      return vi
-        ? "Vào Cài đặt → Giọng nói và chọn tài khoản hoặc nhà cung cấp hỗ trợ Live."
-        : "Choose an account or a live voice provider in Settings → Voice.";
+        return {
+          text: vi
+            ? "Chọn một mục hoặc khoanh vùng trong một cửa sổ mà VNBot nhận diện được."
+            : "Select one item or region within a single recognized app window.",
+        };
+      if (needsDevice)
+        return {
+          text: vi
+            ? "Kiểm tra quyền dùng máy này trong Cài đặt → Máy tính, rồi chọn lại cửa sổ."
+            : "Check access to this device in Settings → Computer, then select the window again.",
+          fix,
+        };
+      return liveBlock ? { text: blockText, fix } : null;
     }
     const hint = state.phase === "composing" ? liveHint() : null;
     const showHint = Boolean(hint && helpSession === state.session);
@@ -237,12 +281,11 @@ export function PointAskLayout({
               ) : state.startLive ? (
                 <div className="flex w-full items-center gap-2 py-2 ps-4 pe-2 text-body-sm">
                   <span className="flex-1">
-                    {!state.liveDeviceId
+                    {needsDevice
                       ? t`Enable computer access in Computer settings.`
-                      : !pointAsk.live
-                        ? t`Check that live calls are ready in Voice settings.`
-                        : t`Connecting…`}
+                      : (blockText ?? t`Connecting…`)}
                   </span>
+                  {fix}
                   <Button variant="ghost" size="icon" aria-label={t`Close`} onClick={close}>
                     <X />
                   </Button>
@@ -269,9 +312,12 @@ export function PointAskLayout({
             </div>
           )}
           {showHint && (
-            <p role="status" className="px-4 pb-2 text-body-sm">
-              {hint}
-            </p>
+            <div className="flex items-center gap-2 pe-2 pb-2 ps-4 text-body-sm">
+              <p role="status" className="min-w-0 flex-1">
+                {hint?.text}
+              </p>
+              {hint?.fix}
+            </div>
           )}
         </div>
       </div>

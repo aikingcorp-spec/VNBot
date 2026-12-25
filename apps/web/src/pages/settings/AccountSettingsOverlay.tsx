@@ -79,7 +79,7 @@ import { ServerAdminRow } from "./ServerAdminRow";
 
 export type SettingsGeneralProps = {
   isMachineOwner?: boolean;
-  onSectionChange?: (section: "voice" | "computer") => void;
+  onSectionChange?: (section: "voice" | "computer" | "space") => void;
   email?: string | null;
   name: string;
   onNameSaved?: () => Promise<void>;

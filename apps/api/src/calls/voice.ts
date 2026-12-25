@@ -214,7 +214,22 @@ export async function includedVoice(
 }
 
 /** Status must not decrypt a user's saved connection just to advertise capabilities. */
-export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?: SettingsScope) {
+export async function effectiveVoiceStatus(
+  deps: VoiceDeps,
+  actor: Actor,
+  scope?: SettingsScope,
+): Promise<VoiceStatus> {
+  if (scope === undefined) {
+    const [status, target] = await Promise.all([
+      voiceStatusIn(deps, actor),
+      voicePreferenceTarget(deps.prisma, actor),
+    ]);
+    return target.scope === "space" ? { ...status, scope: "space" } : status;
+  }
+  return voiceStatusIn(deps, actor, scope);
+}
+
+async function voiceStatusIn(deps: VoiceDeps, actor: Actor, scope?: SettingsScope) {
   const cred =
     scope !== undefined
       ? await findDefaultVoiceCredential(deps.prisma, actor, scope)
