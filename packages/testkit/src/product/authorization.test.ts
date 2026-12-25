@@ -1077,6 +1077,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["onboarding/signupSurvey"],
       ["onboarding/checklist"],
       ["onboarding/firstBot"],
+      ["onboarding/startFirstDay", { botId: "missing-bot", consent: true }],
       ["onboarding/start"],
       ["onboarding/promptFocus"],
       ["onboarding/choose"],
