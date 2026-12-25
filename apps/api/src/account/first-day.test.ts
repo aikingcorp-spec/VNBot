@@ -2,8 +2,11 @@ import type { Actor } from "@rakazo/contracts";
 import { FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import type { Mock } from "vitest";
 import { describe, expect, it, vi } from "vitest";
 import { firstDayClientNonce, startFirstDay } from "./first-day.js";
+
+type SendMessage = Parameters<typeof startFirstDay>[0]["sendMessage"];
 
 const actor: Actor = {
   userId: "user-1",
@@ -26,7 +29,7 @@ function makeFixture(overrides?: {
   isPersonalGuidedSpace?: boolean;
   hasUsableAi?: boolean;
   canStartComputer?: boolean;
-  sendMessage?: ReturnType<typeof vi.fn>;
+  sendMessage?: Mock<SendMessage>;
 }) {
   let startedAt: Date | null = overrides?.firstDayStartedAt ?? null;
   const prisma = {
@@ -79,7 +82,8 @@ function makeFixture(overrides?: {
     },
   } as unknown as PrismaClient;
 
-  const sendMessage = overrides?.sendMessage ?? vi.fn(async () => ({ runId: "run-first-day" }));
+  const sendMessage =
+    overrides?.sendMessage ?? vi.fn<SendMessage>(async () => ({ runId: "run-first-day" }));
 
   return {
     prisma,
@@ -197,7 +201,7 @@ describe("startFirstDay", () => {
 
   it("rolls back the claim if dispatching fails before creating a run", async () => {
     const sendMessage = vi
-      .fn()
+      .fn<SendMessage>()
       .mockRejectedValueOnce(new Error("queue temporarily unavailable"))
       .mockResolvedValueOnce({ runId: "run-retry" });
     const fixture = makeFixture({ sendMessage });

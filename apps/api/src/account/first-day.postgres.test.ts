@@ -93,8 +93,10 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
     const actor: Actor = { userId, spaceId: seeded.spaceId, email, isDeploymentOwner: false };
     const jobs: JobPublisher = {
       enqueue: vi.fn(async () => undefined),
-      remove: vi.fn(async () => undefined),
-      health: vi.fn(async () => ({ ok: true as const })),
+      enqueueIn: vi.fn(async () => undefined),
+      enqueueManyIn: vi.fn(async () => undefined),
+      cancelIn: vi.fn(async () => undefined),
+      cancel: vi.fn(async () => undefined),
       close: vi.fn(async () => undefined),
     };
     const events = createThreadEvents(prisma);
@@ -220,6 +222,9 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
   it("disables creation tools only during first-day runs, validates proposals, and hides buttons in fallback", async () => {
     const firstDayToolsList = selectBuiltinToolsForRun({
       trigger: "user",
+      graphicalToolsAllowed: false,
+      groupId: null,
+      semanticMemoryEnabled: false,
       messagingChannelRun: false,
       createBotsAllowed: true,
       hasTeammates: true,
@@ -233,6 +238,9 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
 
     const normalToolsList = selectBuiltinToolsForRun({
       trigger: "user",
+      graphicalToolsAllowed: false,
+      groupId: null,
+      semanticMemoryEnabled: false,
       messagingChannelRun: false,
       createBotsAllowed: true,
       hasTeammates: true,

@@ -127,8 +127,8 @@ for (const width of [390, 1280]) {
       await expect(page.getByTestId("transcript")).not.toContainText("<untrusted_business_data>");
       await expect(page.getByTestId("transcript")).toContainText(
         label(
-          "Here is my shop: https://shop.example.com/. Chief, please take a look and help me get started.",
-          "Đây là cửa hàng của mình: https://shop.example.com/. Chief tìm hiểu giúp mình nhé.",
+          "Here is my shop: shop.example.com. Chief, please take a look and help me get started.",
+          "Đây là cửa hàng của mình: shop.example.com. Chief tìm hiểu giúp mình nhé.",
         ),
       );
       await shot("05-first-day-reported");

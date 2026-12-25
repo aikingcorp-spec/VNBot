@@ -5,6 +5,7 @@ import {
   FLEET_TOOL_NAMES,
 } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
+import { firstDayProposalsTool } from "./runs/tools/first-day-proposals.tool-definition.js";
 import {
   offersAgentConnectionTools,
   selectBuiltinToolsForRun,
@@ -265,7 +266,9 @@ describe("builtin tools", () => {
   it("exposes the tools the executor actually applies", async () => {
     // The archive setting still controls access through recall_memory.
     expect(BUILTIN_TOOL_NAMES.filter((name) => name !== "read_memory_archive").sort()).toEqual(
-      [...builtinAgentTools, ...agentConnectionTools].map((tool) => tool.name).sort(),
+      [...builtinAgentTools, ...agentConnectionTools, firstDayProposalsTool]
+        .map((tool) => tool.name)
+        .sort(),
     );
     const options = {
       graphicalToolsAllowed: true,

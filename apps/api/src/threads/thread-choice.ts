@@ -23,6 +23,7 @@ export async function sendChoiceOption(
   input: { botId: string; messageId: string; optionId: string },
 ): Promise<{ alreadySent: boolean }> {
   const target = await resolveThreadTarget(deps.prisma, actor, { botId: input.botId });
+  if (target.kind !== "bot") throw new ClientError("NOT_FOUND", "Không tìm thấy lựa chọn này.");
   const claimed = await withTransactionRetry(() =>
     deps.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR UPDATE`;
