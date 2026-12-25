@@ -363,6 +363,8 @@ export const BillingStatusSchema = z.object({
   computerUsagePercent: z.number().nonnegative().optional(),
   computerUsageMicros: z.object({ used: z.number(), limit: z.number() }).optional(),
   /** This period's computer use in credits, where the deployment shows credits. */
+  /** Bought credits waiting for the next plan, once a prepaid plan has ended. */
+  keptCredits: z.number().int().positive().optional(),
   computerCredits: z
     .object({
       left: z.number().int().nonnegative(),
@@ -513,7 +515,7 @@ export function prepaidRecoveryOptionsAvailable(status: BillingStatus) {
 
 /** Told to the owner of an ended plan, whose bought credits wait for the next one. */
 export function keptCreditsNotice(status: BillingStatus): string | null {
-  const left = status.state === "canceled" ? status.computerCredits?.bought?.left : undefined;
+  const left = status.keptCredits;
   return left
     ? `Bạn còn ${left.toLocaleString("vi-VN")} credits đã mua. Số này không mất, mua gói là dùng tiếp được.`
     : null;

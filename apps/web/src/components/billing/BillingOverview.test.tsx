@@ -450,7 +450,8 @@ it("says bought credits are kept once the plan has ended", async () => {
   const ended = { ...creditStatus, state: "canceled" as const };
   const kept = await render(null, {
     ...ended,
-    computerCredits: { left: 0, total: 0, bought: { left: 1200 } },
+    computerCredits: { left: 0, total: 0 },
+    keptCredits: 1200,
   });
   expect(kept.container.textContent).toContain("Bạn còn 1.200 credits đã mua. Số này không mất");
   await kept.unmount();

@@ -305,10 +305,11 @@ dbTests("gifted and bought computer credits", () => {
     expect(await refusal(id)).toBeTruthy();
     const lapsed = await service.status(actor);
     expect(lapsed.state).toBe("canceled");
-    expect(lapsed.computerCredits?.bought).toEqual({ left: 79 });
+    expect(lapsed.keptCredits).toBe(79);
     const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
     expect(await pay(order.code, order.amount)).toMatchObject({ outcome: "applied" });
     expect(await balance(id, true)).toEqual({ plan: 200, gift: 0, bought: 79 });
+    expect((await service.status(actor)).keptCredits).toBeUndefined();
   });
 
   it("sells credits beside the plan, once per payment", async () => {
