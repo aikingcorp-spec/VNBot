@@ -13,7 +13,7 @@ const setOverlay = vi.fn<(overlay: ShellOverlay) => void>();
 
 function Probe({ overrides }: { overrides: string[] }) {
   settings = useShellSettings({
-    approvalOverrides: () => Promise.resolve(overrides),
+    spaceOverrides: () => Promise.resolve(overrides),
     overlay: null,
     setOverlay,
     searchParams: new URLSearchParams(),
@@ -47,3 +47,29 @@ it("keeps one openApprovalSettings across renders and still reads the latest sta
     spaceId: "space-1",
   });
 });
+
+it.each([
+  [[], { section: "voice", spaceId: null }],
+  [["voice"], { section: "space", spaceId: "space-1" }],
+])(
+  "opens the voice settings that apply when the desktop asks, with overrides %j",
+  async (overrides, target) => {
+    let open = () => {};
+    vi.stubGlobal("rakazoDesktop", {
+      settings: {
+        onOpen: () => () => {},
+        onVoice: (listener: () => void) => {
+          open = listener;
+          return () => {};
+        },
+      },
+    });
+    try {
+      await act(() => root.render(<Probe overrides={overrides} />));
+      await act(async () => open());
+      expect(setOverlay).toHaveBeenCalledWith({ kind: "settings", ...target });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);

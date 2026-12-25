@@ -5,6 +5,7 @@ import { act, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { spokenAsk } from "../point-ask/spoken-ask";
 import { useReadAloud } from "./use-read-aloud";
 
 const speakerMock = vi.hoisted(() => ({
@@ -47,6 +48,8 @@ type ReadProps = {
   openVoiceSettings?: () => void;
   sentRunIds?: ReadonlySet<string>;
   pendingSendBotId?: string;
+  active?: Bot;
+  voice?: Parameters<typeof useReadAloud>[0]["voice"];
 };
 const noSentRuns = new Set<string>();
 
@@ -69,11 +72,14 @@ function ReadHarness({
   openVoiceSettings = () => {},
   sentRunIds = noSentRuns,
   pendingSendBotId,
+  active = speaking,
+  voice,
 }: ReadProps) {
   const sentRunIdsRef = useRef(sentRunIds);
   sentRunIdsRef.current = sentRunIds;
   latest = useReadAloud({
-    active: speaking,
+    active,
+    voice,
     snapshot,
     callBotId,
     sentRunIds: sentRunIdsRef,
@@ -85,6 +91,7 @@ function ReadHarness({
 }
 
 afterEach(() => {
+  spokenAsk.clear();
   act(() => root?.unmount());
   container?.remove();
   root = null;
@@ -240,4 +247,37 @@ it("dismisses its toast when the shell unmounts", () => {
   act(() => root?.unmount());
   root = null;
   expect(toastDismiss).toHaveBeenCalledWith("read-aloud-error");
+});
+
+const quiet = { id: "bot-b", autoSpeak: false } as unknown as Bot;
+
+it("reads only the reply to a question spoken in Point and Ask, for a bot that stays quiet", () => {
+  const props = { active: quiet, voice: { ready: true } };
+  const first = message("m1", "first reply");
+  const other = message("m2", "someone else's reply", "run-other");
+  const reply = message("m3", "spoken reply", "run-1");
+  renderRead({ ...props, snapshot: snapshot([first]) });
+  spokenAsk.start("nonce");
+  rerenderRead({ ...props, snapshot: snapshot([first]), pendingSendBotId: "bot-b" });
+  // The reply can arrive before the send has named its run.
+  rerenderRead({ ...props, snapshot: snapshot([first, reply]), pendingSendBotId: "bot-b" });
+  expect(speak).not.toHaveBeenCalled();
+  spokenAsk.sent("nonce", "run-1");
+  rerenderRead({ ...props, snapshot: snapshot([first, reply]) });
+  expect(speak).toHaveBeenCalledExactlyOnceWith("spoken reply", {
+    botId: "bot-b",
+    messageId: "m3",
+  });
+  rerenderRead({ ...props, snapshot: snapshot([first, reply, other]) });
+  expect(speak).toHaveBeenCalledOnce();
+});
+
+it("stays quiet after a spoken question when no voice is ready", () => {
+  const props = { active: quiet, voice: { ready: false } };
+  const first = message("m1", "first reply");
+  renderRead({ ...props, snapshot: snapshot([first]) });
+  spokenAsk.start("nonce");
+  spokenAsk.sent("nonce", "run-1");
+  rerenderRead({ ...props, snapshot: snapshot([first, message("m2", "reply", "run-1")]) });
+  expect(speak).not.toHaveBeenCalled();
 });

@@ -18,7 +18,25 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   let current: RakazoDesktopPointAskState | null = null;
   const listeners = new Set<(state: RakazoDesktopPointAskState) => void>();
-  const refresh = vi.spyOn(queryClient, "invalidateQueries");
+  const refresh = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
+  const voice = spaceQueries("u", "s").voice;
+  queryClient.setDefaultOptions({
+    queries: { queryFn: undefined, refetchOnMount: false, staleTime: Infinity },
+  });
+  queryClient.setQueryData(voice.status.queryKey(), {
+    configured: false,
+    ready: false,
+    transcribe: false,
+    realtime: false,
+    provider: null,
+    voiceId: "",
+  });
+  queryClient.setQueryData(voice.realtime.status.queryKey(), {
+    enabled: true,
+    credentialId: "account",
+    voiceId: "cove",
+    voices: ["cove"],
+  });
   const setBots = vi.fn(async () => {});
   vi.stubGlobal("rakazoDesktop", {
     pointAsk: {
@@ -55,11 +73,6 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
       activeBotId,
       navigate,
       me,
-      live: {
-        voiceStatus: { ready: true, realtime: true },
-        realtimeVoice: { enabled: true, credentialId: "account" },
-        busy: false,
-      },
     });
     return null;
   }
@@ -90,23 +103,26 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
     };
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     expect(seen!.state.sources).toHaveLength(1);
-    expect(seen!.liveBlock).toBe("disabled");
+    expect(seen!.liveBlock).toBe("callsOff");
     expect(refresh).not.toHaveBeenCalled();
     me = { ...me, phoneCallsEnabled: true };
     await act(async () => root.render(<Probe />));
-    const voice = spaceQueries("u", "s").voice;
     expect(refresh).toHaveBeenCalledWith({ queryKey: voice.status.queryKey() });
     expect(refresh).toHaveBeenCalledWith({ queryKey: voice.realtime.status.queryKey() });
     activeBotId = "a";
     await act(async () => root.render(<Probe />));
     expect(seen!.active?.id).toBe("a");
-    expect(seen!.live).toBe(false);
+    expect(seen!.liveBlock).toBe("owner");
     expect(seen!.pointCredentialId).toBeUndefined();
     bots = [{ ...bots[0]!, ownerId: me.userId }];
     await act(async () => root.render(<Probe />));
-    expect(seen!.live).toBe(true);
+    expect(seen!.liveBlock).toBeUndefined();
     expect(seen!.pointCredentialId).toBe("account");
     expect(refresh).toHaveBeenCalledTimes(2);
+    // Live started on its own has no bot for account voice to speak as.
+    await push({ session: 4, phase: "composing", startLive: true, botId: null, sources: [] });
+    expect(seen!.liveBlock).toBe("accountVoice");
+    expect(seen!.pointCredentialId).toBeUndefined();
   } finally {
     await act(async () => root.unmount());
     refresh.mockRestore();

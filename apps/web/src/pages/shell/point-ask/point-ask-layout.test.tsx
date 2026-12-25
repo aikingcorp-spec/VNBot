@@ -4,6 +4,8 @@ import type { RakazoDesktopPointAsk, RakazoDesktopPointSource } from "@rakazo/co
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { speaker } from "../../../lib/calls/tts";
+import { pendingVoiceConsent, promptDataConsent } from "../../../lib/calls/voice-consent";
 import { PointAskLayout } from "./point-ask-layout";
 import type { PointAsk } from "./use-point-ask";
 
@@ -101,7 +103,11 @@ it.each(["text", "region"] as const)(
       act(async () =>
         root.render(
           <PointAskLayout
-            pointAsk={{ ...pointAsk, live, pointCredentialId }}
+            pointAsk={{
+              ...pointAsk,
+              liveBlock: live || pointCredentialId ? undefined : "notLive",
+              pointCredentialId,
+            }}
             transcript={null}
             composer={<textarea name="chat-message" />}
           />,
@@ -134,7 +140,6 @@ it.each(["text", "region"] as const)(
               pointAsk={{
                 ...pointAsk,
                 state: { ...preview, sources: [...preview.sources] },
-                live: true,
               }}
               transcript={null}
               composer={<textarea name="chat-message" />}
@@ -229,7 +234,6 @@ it("distinguishes images with the same label in Live screen requests", async () 
         active,
         bots: [active],
         navigate: vi.fn(),
-        live: true,
       } as unknown as PointAsk;
       await act(async () =>
         root.render(<PointAskLayout pointAsk={pointAsk} transcript={null} composer={null} />),
@@ -319,6 +323,135 @@ it("waits for desktop launch state before showing chat requirements", async () =
     expect(host.childElementCount).toBe(0);
   } finally {
     await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("says why Live cannot start from the menu and opens the setting that fixes it", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  startLive.mockClear();
+  const openSettings = vi.fn(async () => {});
+  const recheckLive = vi.fn();
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const show = async (
+    liveBlock: PointAsk["liveBlock"],
+    options: { device?: boolean; space?: boolean; bridge?: object } = {},
+  ) => {
+    const pointAsk = {
+      bridge: options.bridge ?? { layout: vi.fn(async () => {}), openSettings },
+      state: {
+        session: 5,
+        phase: "composing",
+        startLive: true,
+        botId: null,
+        sources: [],
+        liveDeviceId: options.device === false ? undefined : "device",
+      },
+      bots: [],
+      owner: "owner",
+      navigate: vi.fn(),
+      liveBlock,
+      liveSpaceVoice: options.space ?? false,
+      recheckLive,
+    } as unknown as PointAsk;
+    await act(async () =>
+      root.render(<PointAskLayout pointAsk={pointAsk} transcript={null} composer={null} />),
+    );
+    return {
+      text: host.textContent ?? "",
+      fix: host.querySelector<HTMLButtonElement>("button:not([aria-label])"),
+    };
+  };
+  try {
+    const checking = await show("checking");
+    expect(checking.text).toMatch(/checking/i);
+    expect(checking.fix).toBeNull();
+
+    const reasons = new Set<string>();
+    for (const block of [
+      "noProvider",
+      "noVoice",
+      "notLive",
+      "callModel",
+      "accountVoice",
+      "serverSetup",
+      "allowance",
+    ] as const) {
+      const { text, fix } = await show(block);
+      reasons.add(text);
+      openSettings.mockClear();
+      fix!.click();
+      expect(openSettings).toHaveBeenCalledWith("voice");
+    }
+    expect(reasons.size).toBe(7);
+    expect((await show("notLive", { space: true })).text).toMatch(/this space/i);
+
+    (await show("unreachable")).fix!.click();
+    expect(recheckLive).toHaveBeenCalledOnce();
+    (await show(undefined, { device: false })).fix!.click();
+    expect(openSettings).toHaveBeenLastCalledWith("computer");
+    // Desktop apps from before this method still explain, without a button that does nothing.
+    expect((await show("notLive", { bridge: { layout: vi.fn() } })).fix).toBeNull();
+    expect(startLive).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("grows for the audio sharing question and stops reading when the window closes", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private report: () => void) {}
+      observe() {
+        this.report();
+      }
+      disconnect() {}
+    },
+  );
+  const layout = vi.fn(async () => {});
+  const stop = vi.spyOn(speaker, "stop");
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  const pointAsk = {
+    bridge: { layout },
+    state: { session: 6, phase: "composing", botId: "bot", sources: [] },
+    active: { id: "bot", name: "Bot" },
+    bots: [{ id: "bot", name: "Bot" }],
+    navigate: vi.fn(),
+  } as unknown as PointAsk;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(<PointAskLayout pointAsk={pointAsk} transcript={null} composer={null} />),
+    );
+    expect(layout).toHaveBeenLastCalledWith(0);
+    let asked!: Promise<boolean>;
+    await act(async () => {
+      asked = promptDataConsent({ name: "Voice", use: "voice" } as never);
+    });
+    expect(layout).toHaveBeenLastCalledWith(400);
+    await act(async () => pendingVoiceConsent()!.finish(true));
+    expect(await asked).toBe(true);
+    expect(layout).toHaveBeenLastCalledWith(0);
+    expect(stop).not.toHaveBeenCalled();
+    visibility.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(stop).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    stop.mockRestore();
+    visibility.mockRestore();
     vi.unstubAllGlobals();
   }
 });
