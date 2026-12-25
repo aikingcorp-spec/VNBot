@@ -141,6 +141,8 @@ export interface HostScreenObservation {
   tree: string;
   /** Only a complete live view can establish that a control is unique. */
   treeComplete?: boolean;
+  /** A live search that listed every match, so it can establish the same on a long page. */
+  matchesComplete?: boolean;
   /** Live actions must address the same window and accessibility snapshot. */
   snapshot?: string;
   /** Window-local screenshot. Click and scroll coordinates are pixels of this image. */

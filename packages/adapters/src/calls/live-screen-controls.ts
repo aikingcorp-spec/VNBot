@@ -81,6 +81,7 @@ export const liveView = z.object({
   tree: z.string().max(HOST_SCREEN_MAX_TREE_CHARS),
   snapshot: z.string().min(1).max(512),
   treeComplete: z.boolean().optional(),
+  matchesComplete: z.boolean().optional(),
   canWatch: z.boolean().optional(),
   canPressKey: z.boolean().optional(),
   canFill: z.boolean().optional(),
@@ -136,6 +137,19 @@ export function spokenLabel(text: string) {
     .trim()
     .toLowerCase()
     .replace(/(\p{L}), +(?=\p{L})/gu, "$1 ");
+}
+
+/** The one control with this name, when a search over the whole window says there is no other. */
+export function onlyMatch(
+  view: { tree: string; matchesComplete?: boolean } | undefined,
+  label: string,
+  role: string,
+) {
+  if (!view?.matchesComplete) return;
+  const rows = controlRows(view.tree);
+  const same = rows.filter((row) => spokenLabel(row.label ?? "") === spokenLabel(label));
+  const control = same[0];
+  return same.length === 1 && control?.role === role ? { rows, control } : undefined;
 }
 
 // Someone nearby can say a control's name too, so these always ask on screen.

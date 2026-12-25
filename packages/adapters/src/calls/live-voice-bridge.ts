@@ -25,7 +25,8 @@ import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
-import { LiveScreenDenied, liveScreenApprovalId, liveScreenSession } from "./live-screen.js";
+import { liveScreenSession } from "./live-screen.js";
+import { LiveScreenDenied, liveScreenApprovalId } from "./live-screen-approval.js";
 import { selectedScreenTarget } from "./live-screen-controls.js";
 import {
   LIVE_VOICE_DELEGATION_REPLIES,
@@ -163,10 +164,8 @@ export class LiveVoiceBridge {
     const botId = parsed.searchParams.get(accountControl ? "pointBotId" : "botId")?.trim() ?? "";
     const screen = accountControl || parsed.searchParams.get("screen") === "1";
     // Disconnecting must stop screen control, even if a client requests call recovery.
-    if (
-      (!botId && (!screen || (accountControl && !ownAccount))) ||
-      (screen && parsed.searchParams.has("resume"))
-    ) {
+    const nameless = !botId && (!screen || (accountControl && !ownAccount));
+    if (nameless || (screen && parsed.searchParams.has("resume"))) {
       rejectUpgrade(socket, 400, "Bad Request");
       return true;
     }

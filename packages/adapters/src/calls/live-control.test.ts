@@ -158,8 +158,8 @@ it("opens the app and clicks when Gemini acts before it writes down what was sai
     expect(live.device).toContainEqual(
       expect.objectContaining({ actions: [{ kind: "click", element: 2 }] }),
     );
-    // Hands-free was allowed and the caller named both, so nothing is asked.
-    expect(live.seen.some((m) => m.type === "approval" && m.action)).toBe(false);
+    // Hands-free was allowed and the caller named both, so the words answer by themselves.
+    expect(live.seen.findLast((m) => m.type === "approval")?.action).toBeUndefined();
     // Sending the view on its own would cut Gemini off in the middle of a step.
     expect(live.sent.some((m) => m.clientContent)).toBe(false);
   } finally {
