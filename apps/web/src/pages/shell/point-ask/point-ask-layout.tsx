@@ -279,13 +279,15 @@ export function PointAskLayout({
                   close={close}
                 />
               ) : state.startLive ? (
-                <div className="flex w-full items-center gap-2 py-2 ps-4 pe-2 text-body-sm">
-                  <span className="flex-1">
-                    {needsDevice
-                      ? t`Enable computer access in Computer settings.`
-                      : (blockText ?? t`Connecting…`)}
-                  </span>
-                  {fix}
+                <div className="flex w-full items-start gap-2 py-2 ps-4 pe-2 text-body-sm">
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-2 py-1.5">
+                    <span role="status">
+                      {needsDevice
+                        ? t`Enable computer access in Computer settings.`
+                        : (blockText ?? t`Connecting…`)}
+                    </span>
+                    {fix}
+                  </div>
                   <Button variant="ghost" size="icon" aria-label={t`Close`} onClick={close}>
                     <X />
                   </Button>
@@ -312,10 +314,8 @@ export function PointAskLayout({
             </div>
           )}
           {showHint && (
-            <div className="flex items-center gap-2 pe-2 pb-2 ps-4 text-body-sm">
-              <p role="status" className="min-w-0 flex-1">
-                {hint?.text}
-              </p>
+            <div className="flex flex-col items-start gap-2 px-4 pb-3 text-body-sm">
+              <p role="status">{hint?.text}</p>
               {hint?.fix}
             </div>
           )}
