@@ -5,6 +5,7 @@ import {
   codeErrorText,
   fieldClass,
   linkClass,
+  sendCodeErrorText,
   submitClass,
 } from "./AuthFields";
 
@@ -338,7 +339,7 @@ export function AuthPage({
           },
         });
         if (request.error) {
-          setError(codeErrorText(request.error, t`Could not send code`));
+          setError(sendCodeErrorText(request.error, t`Could not send code`));
           return;
         }
         setCode("");
@@ -451,7 +452,7 @@ export function AuthPage({
       });
       if (result.error) {
         if (errorCode(result.error) === EMAIL_NOT_INVITED) leaveCodeStep();
-        setError(codeErrorText(result.error, t`Could not send code`));
+        setError(sendCodeErrorText(result.error, t`Could not send code`));
         return;
       }
       setCode("");
