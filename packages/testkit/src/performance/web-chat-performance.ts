@@ -284,10 +284,18 @@ async function prepareAccount(bench: Bench, sizes: number[]): Promise<Account> {
     // The app opens in Vietnamese unless a language was saved; the labels below are English.
     await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "en"));
     await page.goto("/onboarding");
-    const skip = page.getByRole("button", { name: "Skip", exact: true });
     const composer = page.getByRole("combobox", { name: "Message Chief" });
-    await skip.or(composer).first().waitFor({ timeout: 30_000 });
-    if (await skip.isVisible()) await skip.click();
+    const explore = page.getByTestId("signup-explore");
+    const interview = page.getByTestId("signup-interview");
+    await interview.or(composer).first().waitFor({ timeout: 30_000 });
+    if (await interview.isVisible()) {
+      for (let question = 0; question < 3; question++)
+        await interview.getByTestId("signup-skip").click();
+      await explore.click();
+      const skipModel = page.getByTestId("onboarding-model-skip");
+      await skipModel.or(composer).first().waitFor({ timeout: 30_000 });
+      if (await skipModel.isVisible()) await skipModel.click();
+    }
     await composer.waitFor({ timeout: 30_000 });
     // Live reply text is a per-user setting, off until the user turns it on.
     await page.evaluate((key) => localStorage.setItem(key, "on"), RESPONSE_STREAMING_STORAGE_KEY);
