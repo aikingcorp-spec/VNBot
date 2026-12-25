@@ -23366,3 +23366,31 @@ msgstr "Bạn muốn VNBot giúp việc gì?"
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Where did you hear about VNBot?"
 msgstr "Bạn biết đến VNBot qua đâu?"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "All time"
+msgstr "Toàn thời gian"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "Answer"
+msgstr "Câu trả lời"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "Last 30 days"
+msgstr "30 ngày qua"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "No signup source data yet."
+msgstr "Chưa có dữ liệu nguồn khách hàng."
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "Referring site"
+msgstr "Trang giới thiệu"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "UTM source"
+msgstr "Nguồn UTM"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "Where customers heard about VNBot"
+msgstr "Khách biết đến qua đâu"

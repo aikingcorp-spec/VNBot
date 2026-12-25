@@ -25,6 +25,7 @@ import {
   cloudGrants,
   cloudOrderBuyer,
   cloudOrders,
+  cloudSignupSources,
   cloudSummary,
 } from "../billing/cloud-operations-reads.js";
 import {
@@ -40,6 +41,7 @@ type Operation =
     : never;
 const access = {
   summary: "view",
+  signupSources: "view",
   customers: "view",
   computers: "view",
   audit: "view",
@@ -154,6 +156,7 @@ export function cloudOperationsRoutes({ authed, deps }: RouterContext) {
     summary: guarded.summary.handler(() =>
       cloudSummary(deps, deps.env.phoneVerificationDailyLimit),
     ),
+    signupSources: guarded.signupSources.handler(() => cloudSignupSources(deps.prisma)),
     customers: guarded.customers.handler(({ input }) => cloudCustomers(deps, input)),
     orders: guarded.orders.handler(({ input }) => cloudOrders(deps.prisma, input)),
     buyer: guarded.buyer.handler(({ input }) => cloudOrderBuyer(deps.prisma, input.code)),

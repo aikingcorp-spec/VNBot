@@ -5,6 +5,7 @@ import {
   CloudOperationsGrantRoleSchema,
   creditBalances,
   creditsFromMicros,
+  normalizeSignupSourceChannel,
 } from "@rakazo/contracts";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
@@ -355,5 +356,66 @@ export function cloudAudit(prisma: PrismaClient, after?: string) {
       })),
       (row) => row.id,
     );
+  });
+}
+
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+type SourceBucket = { label: string; last30Days: number; allTime: number };
+
+function addSourceCount(
+  buckets: Map<string, SourceBucket>,
+  label: string | null | undefined,
+  inLast30Days: boolean,
+) {
+  const key = label?.trim().toLowerCase();
+  if (!key) return;
+  const display = label!.trim();
+  const current = buckets.get(key) ?? { label: display, last30Days: 0, allTime: 0 };
+  current.allTime += 1;
+  if (inLast30Days) current.last30Days += 1;
+  buckets.set(key, current);
+}
+
+function sortedSourceBuckets(buckets: Map<string, SourceBucket>): SourceBucket[] {
+  return [...buckets.values()].sort(
+    (a, b) =>
+      b.allTime - a.allTime || b.last30Days - a.last30Days || a.label.localeCompare(b.label),
+  );
+}
+
+/**
+ * Groups where customers heard about VNBot using counts only.
+ * Free-text survey answers are collapsed into known channels and "Khác", never returned verbatim.
+ */
+export function cloudSignupSources(prisma: PrismaClient, now = new Date()) {
+  const since = now.getTime() - THIRTY_DAYS_MS;
+  return runAsSystem("read Cloud operations signup source counts", async () => {
+    const users = await prisma.user.findMany({
+      select: {
+        createdAt: true,
+        signupReferringDomain: true,
+        signupUtmSource: true,
+        signupSurvey: { select: { source: true, createdAt: true } },
+      },
+    });
+    const channels = new Map<string, SourceBucket>();
+    const referringDomains = new Map<string, SourceBucket>();
+    const utmSources = new Map<string, SourceBucket>();
+    for (const user of users) {
+      const userRecent = user.createdAt.getTime() >= since;
+      const surveyRecent = (user.signupSurvey?.createdAt ?? user.createdAt).getTime() >= since;
+      const channel = normalizeSignupSourceChannel(user.signupSurvey?.source);
+      if (channel) addSourceCount(channels, channel, surveyRecent);
+      const domain = user.signupReferringDomain?.trim().toLowerCase();
+      if (domain) addSourceCount(referringDomains, domain, userRecent);
+      const utm = user.signupUtmSource?.trim().toLowerCase();
+      if (utm) addSourceCount(utmSources, utm, userRecent);
+    }
+    return {
+      channels: sortedSourceBuckets(channels),
+      referringDomains: sortedSourceBuckets(referringDomains),
+      utmSources: sortedSourceBuckets(utmSources),
+    };
   });
 }
