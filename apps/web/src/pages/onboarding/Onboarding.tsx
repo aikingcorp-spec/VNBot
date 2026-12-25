@@ -149,7 +149,12 @@ export function OnboardingPage() {
     try {
       // The server creates and greets Chief only in a Space that never held a chat; otherwise
       // the app shows the Space as it is.
-      const { botId } = await rpc.onboarding.firstBot();
+      const { botId } = await rpc.onboarding.firstBot(
+        activeMode === "first-day" ? { skipWelcome: true } : undefined,
+      );
+      if (activeMode === "first-day" && botId) {
+        await rpc.onboarding.startFirstDay({ botId, consent: true });
+      }
       navigate(
         (activeMode === "first-day" ? null : catalogNext) ?? {
           pathname: botId ? `/app/${botId}` : "/app",

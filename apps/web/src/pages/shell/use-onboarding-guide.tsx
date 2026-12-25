@@ -49,11 +49,17 @@ export function useOnboardingGuide({
   const [messageTried, setMessageTried] = useState(false);
 
   useLayoutEffect(() => {
-    if (!botId || location.state?.startOnboardingGuide !== botId) return;
+    if (!botId) return;
+    if (location.state?.startFirstDay === botId) {
+      if (!isMobile) setPanel("settings");
+      navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+      return;
+    }
+    if (location.state?.startOnboardingGuide !== botId) return;
     setMessageTried(false);
     setGuideBotId(botId);
     navigate({ pathname: location.pathname, search: location.search }, { replace: true });
-  }, [botId, location, navigate]);
+  }, [botId, isMobile, location, navigate, setPanel]);
   useLayoutEffect(() => {
     if (guideBotId && guideBotId !== botId) setGuideBotId(undefined);
   }, [guideBotId, botId]);

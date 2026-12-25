@@ -29,7 +29,11 @@ vi.mock("../../components/billing/SubscriptionGate", () => ({ useBilling: () => 
 
 vi.mock("../../lib/query/rpc", () => {
   const rpc = {
-    onboarding: { firstBot: vi.fn(), signupSurvey: vi.fn(async () => ({ ok: true as const })) },
+    onboarding: {
+      firstBot: vi.fn(),
+      startFirstDay: vi.fn(async () => ({ started: true, runId: "run-1" })),
+      signupSurvey: vi.fn(async () => ({ ok: true as const })),
+    },
     bootstrap: vi.fn(),
     preferences: { update: vi.fn(async () => ({})) },
     billing: {
@@ -651,6 +655,8 @@ it("walks through role, source, and link or no-link description to start first d
     source: "Facebook",
     businessNote: "Small coffee shop",
   });
+  expect(rpc.onboarding.firstBot).toHaveBeenCalledWith({ skipWelcome: true });
+  expect(rpc.onboarding.startFirstDay).toHaveBeenCalledWith({ botId: "chief-1", consent: true });
   expect(heading()).toBe("Chat");
   expect(navigation).toEqual({ startFirstDay: "chief-1" });
 });
@@ -725,11 +731,13 @@ it("refuses a private or non-http(s) link with a plain message and allows Later 
   expect(host.querySelector('[role="alert"]')?.textContent).toContain("http:// or https://");
   expect(saveSurvey).not.toHaveBeenCalled();
 
+  vi.mocked(rpc.onboarding.startFirstDay).mockClear();
   await click("Later");
   expect(saveSurvey).toHaveBeenCalledWith({
     role: "shop",
     source: "Community meetup",
   });
+  expect(rpc.onboarding.startFirstDay).not.toHaveBeenCalled();
   expect(heading()).toBe("Chat");
   expect(navigation).toBeNull();
 });

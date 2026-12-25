@@ -432,3 +432,69 @@ it("counts a message as done only when the send was accepted", async () => {
     host.remove();
   }
 });
+
+it.each([false, true])(
+  "opens Chief's computer panel on desktop and leaves it closed on phone for first day (isMobile=%s)",
+  async (isMobile) => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const client = new QueryClient();
+    const setPanel = vi.fn();
+    const queries = {
+      onboarding: {
+        checklist: {
+          queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+        },
+      },
+    } as unknown as SpaceQueries;
+    let captured: ReturnType<typeof useOnboardingGuide> | undefined;
+    function Harness() {
+      const navigate = useNavigate();
+      captured = useOnboardingGuide({
+        botId: "chief-1",
+        target: "chief-1",
+        me: { userId: "new-user", spaceId: "space", needsModel: false } as Me,
+        queries,
+        userId: "new-user",
+        snapshot: { messages: [] },
+        ready: true,
+        routing: {
+          navigate,
+          overlay: null,
+          setOverlay: vi.fn(),
+          openSettings: vi.fn(),
+          panel: null,
+          setPanel,
+        },
+        sidebar: {
+          isMobile,
+          collapsed: false,
+          setCollapsedPref: vi.fn(),
+          setMobileSidebarOpen: vi.fn(),
+        },
+        computerOpen: false,
+      });
+      return captured.spotlight;
+    }
+    try {
+      await act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <MemoryRouter
+              initialEntries={[{ pathname: "/app/chief-1", state: { startFirstDay: "chief-1" } }]}
+            >
+              <Harness />
+            </MemoryRouter>
+          </QueryClientProvider>,
+        ),
+      );
+      expect(captured?.spotlight).toBeNull();
+      expect(setPanel).toHaveBeenCalledTimes(isMobile ? 0 : 1);
+      if (!isMobile) expect(setPanel).toHaveBeenCalledWith("settings");
+    } finally {
+      await act(async () => root.unmount());
+      client.clear();
+      host.remove();
+    }
+  },
+);

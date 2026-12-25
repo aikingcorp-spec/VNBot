@@ -39,17 +39,22 @@ export type FirstBotDeps = {
 export async function ensureFirstBot(
   deps: FirstBotDeps,
   actor: Actor,
+  options?: { skipWelcome?: boolean },
 ): Promise<{ botId: string | null }> {
   const existing = await existingFirstBot(deps.prisma, actor);
   if (existing) {
-    if (existing.spawnKey === FIRST_BOT_SPAWN_KEY) await deps.welcome?.(actor, existing.id);
+    if (!options?.skipWelcome && existing.spawnKey === FIRST_BOT_SPAWN_KEY) {
+      await deps.welcome?.(actor, existing.id);
+    }
     return { botId: existing.id };
   }
-  const created = await createFirstBot(deps, actor);
+  const created = await createFirstBot(deps, actor, options?.skipWelcome);
   if (created) return { botId: created };
   // A concurrent call can create Chief between the keyed read and the history check.
   const concurrent = await existingFirstBot(deps.prisma, actor);
-  if (concurrent?.spawnKey === FIRST_BOT_SPAWN_KEY) await deps.welcome?.(actor, concurrent.id);
+  if (!options?.skipWelcome && concurrent?.spawnKey === FIRST_BOT_SPAWN_KEY) {
+    await deps.welcome?.(actor, concurrent.id);
+  }
   return { botId: concurrent?.id ?? null };
 }
 
@@ -69,7 +74,11 @@ async function existingFirstBot(prisma: PrismaClient, actor: Actor) {
   return found;
 }
 
-async function createFirstBot(deps: FirstBotDeps, actor: Actor): Promise<string | null> {
+async function createFirstBot(
+  deps: FirstBotDeps,
+  actor: Actor,
+  skipWelcome = false,
+): Promise<string | null> {
   if (await hasChatHistory(deps.prisma, actor)) return null;
   let bot: Bot;
   try {
@@ -87,6 +96,7 @@ async function createFirstBot(deps: FirstBotDeps, actor: Actor): Promise<string 
     if (error instanceof BotCreationLockedError) return null;
     throw error;
   }
+  if (skipWelcome) return bot.id;
   if (await deps.welcome?.(actor, bot.id)) return bot.id;
   // Each runs at most once per thread, and in this order: the focus card waits for an intro run
   // that is already committed, so a concurrent call cannot leave both openers. A Chief that is

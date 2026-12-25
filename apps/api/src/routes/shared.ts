@@ -159,9 +159,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     ...(choiceOwner && setup.settings?.computerHost === "requested"
       ? { computerHostRequested: true }
       : {}),
-    ...(deps.env.desktopHostChoiceEnabled &&
-    !choiceOwner &&
-    setup.settings?.computerHost === "this-mac"
+    ...((await isMemberComputerDisabled(deps, actor, ownerUserId, setup.settings?.computerHost))
       ? { memberComputerDisabled: true, sandboxProvider: "none" }
       : {}),
     ...(sandboxProvider === "none" && (await teamComputerConfigured(deps, actor))
@@ -201,18 +199,33 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   };
 }
 
-/**
- * Only a person's own untouched personal Space at first start may show the guided interview.
- * Accounts created before the feature (or by an older release while both run) keep the column
- * false; accounts with chat history (including native mobile without billing) or invited into
- * someone else's Space or organization never see it, even after creating another Space or org.
- */
-export async function needsGuidedOnboarding(
+export async function isMemberComputerDisabled(
+  deps: Pick<RouterDeps, "prisma" | "env">,
+  actor: Actor,
+  ownerUserId?: string | null,
+  computerHost?: string | null,
+): Promise<boolean> {
+  if (!deps.env.desktopHostChoiceEnabled) return false;
+  if (computerHost !== "this-mac") return false;
+  const owner =
+    ownerUserId !== undefined
+      ? ownerUserId
+      : ((
+          await deps.prisma.space.findUnique({
+            where: { id: actor.spaceId },
+            select: { createdByUserId: true },
+          })
+        )?.createdByUserId ?? null);
+  const choiceOwner =
+    owner === actor.userId && (await isSpaceOrganizationOwner(deps.prisma, actor));
+  return !choiceOwner;
+}
+
+/** Whether `actor.spaceId` is this person's own default personal Space with no invited memberships. */
+export async function isPersonalGuidedSpace(
   deps: Pick<RouterDeps, "prisma">,
   actor: Actor,
-  user: { guidedOnboarding?: boolean; signupSurvey?: { userId: string } | null },
 ): Promise<boolean> {
-  if (user.guidedOnboarding !== true || user.signupSurvey) return false;
   const space = await deps.prisma.space.findUnique({
     where: { id: actor.spaceId },
     select: {
@@ -224,9 +237,9 @@ export async function needsGuidedOnboarding(
   });
   if (!space?.isDefault || space.createdByUserId !== actor.userId) return false;
   if (space.organization.slug !== personalOrganizationSlug(actor.userId)) return false;
-  const [history, hasOther] = await Promise.all([
-    hasChatHistory(deps.prisma, actor),
-    runAsSystem("guided onboarding checks for invited Spaces or organizations", async () => {
+  const hasOther = await runAsSystem(
+    "guided onboarding checks for invited Spaces or organizations",
+    async () => {
       const [otherSpace, otherOrg] = await Promise.all([
         deps.prisma.spaceMember.findFirst({
           where: {
@@ -244,9 +257,28 @@ export async function needsGuidedOnboarding(
         }),
       ]);
       return Boolean(otherSpace || otherOrg);
-    }),
+    },
+  );
+  return !hasOther;
+}
+
+/**
+ * Only a person's own untouched personal Space at first start may show the guided interview.
+ * Accounts created before the feature (or by an older release while both run) keep the column
+ * false; accounts with chat history (including native mobile without billing) or invited into
+ * someone else's Space or organization never see it, even after creating another Space or org.
+ */
+export async function needsGuidedOnboarding(
+  deps: Pick<RouterDeps, "prisma">,
+  actor: Actor,
+  user: { guidedOnboarding?: boolean; signupSurvey?: { userId: string } | null },
+): Promise<boolean> {
+  if (user.guidedOnboarding !== true || user.signupSurvey) return false;
+  const [personal, history] = await Promise.all([
+    isPersonalGuidedSpace(deps, actor),
+    hasChatHistory(deps.prisma, actor),
   ]);
-  return !history && !hasOther;
+  return personal && !history;
 }
 
 /** What me and bootstrap may say about this computer. The bridge token never leaves the process. */
