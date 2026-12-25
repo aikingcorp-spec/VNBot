@@ -296,9 +296,9 @@ it.each([2, 8, 10])("B16 shows storage at %i GB out of 10", async (gb) => {
     computerUsagePercent: 40,
   });
   await vi.waitFor(() =>
-    expect(container.querySelector('[aria-label="Lưu trữ file"]')?.getAttribute("aria-valuenow")).toBe(
-      String(gb * 10),
-    ),
+    expect(
+      container.querySelector('[aria-label="Lưu trữ file"]')?.getAttribute("aria-valuenow"),
+    ).toBe(String(gb * 10)),
   );
   // The allowance is for files; a bot computer has its own disk.
   expect(container.textContent).toContain("Lưu trữ file");
