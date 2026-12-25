@@ -16,7 +16,7 @@ export type LiveVoiceBlock =
   | "serverSetup"
   | "allowance";
 
-export type LiveVoiceReadiness = {
+type LiveVoiceReadiness = {
   block?: LiveVoiceBlock;
   /** The account voice this call runs on; absent when the voice provider takes it. */
   credentialId?: string;
