@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { t } from "../i18n.js";
 import type { PointBackend } from "./point-backend.js";
 import type { PointHost } from "./point-controller.js";
 import { createPointController, liveWindowTarget } from "./point-controller.js";
@@ -655,10 +656,10 @@ describe("Point and Ask controller", () => {
     point.setBots(bots(1), null, "me");
     backend.hit.mockReturnValue(answer.promise);
     await point.activate();
-    expect(frames.at(-1)?.notice).toBe("Đang chuẩn bị…");
+    expect(frames.at(-1)?.notice).toBe(t("Getting ready…"));
     point.pointer(display, 250, 110, false);
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(frames.at(-1)?.notice).toBe("Đang chuẩn bị…");
+    expect(frames.at(-1)?.notice).toBe(t("Getting ready…"));
     expect(frames.some(({ hover }) => hover?.kind === "refused")).toBe(false);
     answer.resolve(cell(200));
     await flush();
