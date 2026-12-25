@@ -303,6 +303,9 @@ dbTests("gifted and bought computer credits", () => {
     await balance(id, true);
     vi.setSystemTime(at(40 * DAY));
     expect(await refusal(id)).toBeTruthy();
+    const lapsed = await service.status(actor);
+    expect(lapsed.state).toBe("canceled");
+    expect(lapsed.computerCredits?.bought).toEqual({ left: 79 });
     const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
     expect(await pay(order.code, order.amount)).toMatchObject({ outcome: "applied" });
     expect(await balance(id, true)).toEqual({ plan: 200, gift: 0, bought: 79 });

@@ -511,6 +511,14 @@ export function prepaidRecoveryOptionsAvailable(status: BillingStatus) {
   );
 }
 
+/** Told to the owner of an ended plan, whose bought credits wait for the next one. */
+export function keptCreditsNotice(status: BillingStatus): string | null {
+  const left = status.state === "canceled" ? status.computerCredits?.bought?.left : undefined;
+  return left
+    ? `Bạn còn ${left.toLocaleString("vi-VN")} credits đã mua. Số này không mất, mua gói là dùng tiếp được.`
+    : null;
+}
+
 /** An upgrade refused because the running plan's remaining value covers the new plan's price. */
 export const PREPAID_PLAN_WORTH_MORE = "PREPAID_PLAN_WORTH_MORE";
 

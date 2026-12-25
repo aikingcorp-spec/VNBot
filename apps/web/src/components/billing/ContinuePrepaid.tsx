@@ -1,6 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus } from "@rakazo/contracts";
-import { PREPAID_BOT_EXPORT_DETAIL, prepaidRecoveryOptionsAvailable } from "@rakazo/contracts";
+import {
+  keptCreditsNotice,
+  PREPAID_BOT_EXPORT_DETAIL,
+  prepaidRecoveryOptionsAvailable,
+} from "@rakazo/contracts";
 import { VNBOT_HELP } from "@rakazo/core";
 import { prepaidTrialInviteCopy } from "@rakazo/i18n/billing";
 import { Button } from "@rakazo/ui-web";
@@ -61,6 +65,7 @@ export function ContinuePrepaid({
   // Where friends bring credits, inviting has its own section.
   if (!prepaidRecoveryOptionsAvailable(status))
     return status.friendInvites ? null : inviteOffer || null;
+  const keptCredits = keptCreditsNotice(status);
   return (
     <section className="space-y-2">
       <h2 className="text-heading3">Cách tiếp tục</h2>
@@ -71,6 +76,7 @@ export function ContinuePrepaid({
           dụng trên đơn trước khi quét QR.
         </p>
       )}
+      {keptCredits && <p className="text-body">{keptCredits}</p>}
       {status.retentionEndsAt && status.state === "canceled" && (
         <p>Hạn giữ dữ liệu: {new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}.</p>
       )}

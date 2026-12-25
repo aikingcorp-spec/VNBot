@@ -1,6 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus } from "@rakazo/contracts";
-import { PREPAID_BOT_EXPORT_DETAIL, prepaidRecoveryOptionsAvailable } from "@rakazo/contracts";
+import {
+  keptCreditsNotice,
+  PREPAID_BOT_EXPORT_DETAIL,
+  prepaidRecoveryOptionsAvailable,
+} from "@rakazo/contracts";
 import { prepaidTrialInviteCopy } from "@rakazo/i18n/billing";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { useState } from "react";
@@ -59,8 +63,10 @@ export function ContinuePrepaid({
   if (!prepaidRecoveryOptionsAvailable(status)) {
     return inviteOffer ? <SettingsGroup>{inviteOffer}</SettingsGroup> : null;
   }
+  const keptCredits = keptCreditsNotice(status);
   return (
     <SettingsGroup label="Cách tiếp tục">
+      {keptCredits && <SettingsRow title={keptCredits} />}
       {status.retentionEndsAt && status.state === "canceled" && (
         <SettingsRow
           title="Hạn giữ dữ liệu"
