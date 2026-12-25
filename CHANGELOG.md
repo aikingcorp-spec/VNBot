@@ -6,7 +6,60 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-24
+
+### Bảo mật
+
+- VNBot không gửi khóa giọng nói sang địa chỉ khác khi máy chủ chuyển hướng, và chỉ nhận địa chỉ WhatsApp dùng HTTPS.
+- Bước tìm địa chỉ đăng nhập không đi theo chuyển hướng sang máy chủ khác.
+- Cập nhật các thư viện có lỗ hổng đã công bố.
+
+### Mới
+
+- **Hội thoại phụ:** gõ `/btw` để hỏi riêng bot một câu mà không làm gián đoạn cuộc trò chuyện chính. Chỉ người hỏi xem được.
+- **Tiếp tục câu trả lời dở:** khi model hết hạn mức và có báo giờ dùng lại, bot tự làm tiếp đúng lúc đó. Trong trò chuyện riêng, bạn có thể đổi model để làm tiếp ngay.
+- **Điều khiển trực tiếp (Live) trên Windows và Mac:** mở từ menu VNBot hoặc bằng phím tắt. Có thể cho phép điều khiển rảnh tay; gửi tin, mua hàng, xóa và nhập mật khẩu vẫn được bảo vệ.
+- Nhắn thẳng cho trợ lý phụ đang làm việc để chỉnh yêu cầu giữa chừng.
+- Bot nghe và xem được tệp âm thanh, video trong trò chuyện riêng nếu model hỗ trợ.
+- Chia sẻ một câu trả lời hoặc biểu đồ thành trang riêng, không cần mở cả cuộc trò chuyện cho người khác.
+- Ghim trang trong cuộc trò chuyện, trên thanh bên hoặc cả hai. Trích dẫn nhiều đoạn của một trang trong cùng một tin nhắn.
+- Nhắc tên người hoặc bot bằng @ trong nhóm.
+- Chạy quy trình ngay từ danh sách và nhận câu trả lời trong ứng dụng nhắn tin đã liên kết.
+- Bot gửi được email có bảng và tiêu đề, gửi tệp vào luồng Slack và chạy được kỹ năng có kèm tập lệnh.
+- Thẻ so sánh khách sạn trong cuộc trò chuyện. Bot vẫn hỏi trước khi đặt hoặc thanh toán.
+- Chọn và xóa nhiều **Tệp đã tạo** cùng lúc.
+- Chọn Space nào được dùng máy chủ MCP chung của tổ chức.
+- Thêm Claude Opus 5.6, Claude Sonnet 5.6, Mistral 5 Nano và Mistral 5 Flash. Người quản trị có thể đặt máy chủ model riêng làm mặc định.
+- Ba linh vật mới: Sương, Lồng đèn và Tre.
+
+### Thay đổi
+
+- Liên kết trong cuộc trò chuyện mở thẳng, không hỏi trước. Muốn được hỏi thì tắt **Mở liên kết mà không hỏi** trong Cài đặt. Liên kết có chữ ghi một nơi nhưng dẫn đến nơi khác vẫn được hỏi.
+- Quy trình mới tự gửi thêm câu trả lời tới ứng dụng nhắn tin đã liên kết. Quy trình cũ giữ nguyên; có thể tắt trong phần Nâng cao.
+- Trên điện thoại, Cài đặt mở toàn màn hình theo danh sách, và nút của tin nhắn chỉ hiện khi chạm vào tin đó.
+- Bảng trong cuộc trò chuyện thoáng hơn và hiện đủ mọi dòng.
+- Bot báo giờ địa phương trong lịch, lời nhắc và quy trình.
+- Tạm tắt rồi bật lại quyền dùng máy tính không còn phải duyệt lại từng ứng dụng.
+
+### Đã sửa
+
 - Máy tắt ngang lúc VNBot đang cập nhật dữ liệu thì lần mở sau VNBot tự khôi phục và cập nhật lại.
+- Nội dung đang nhập không còn bị mất khi chuyển trang hoặc khi hai lần lưu trùng nhau.
+- Tin nhắn vẫn hiện khi mất mạng rồi kết nối lại, và bot không trả lời lặp một tin.
+- Sửa một tin nhắn Slack để nhắc thêm tên bot thì bot nhận được tin đó.
+- Tên bot có màu nhạt giờ đọc rõ trên nền sáng.
+- Video được tạo đúng độ dài yêu cầu; nếu model không hỗ trợ, VNBot báo trước khi tính tiền.
+- Tên, emoji và chữ có dấu không còn bị cắt đôi khi rút gọn.
+- Liên kết tải VNBot và kho plugin trong email mở đúng trang.
+- Người dùng máy chủ của người khác thấy nút **Bot mới** thay vì màn hình trống.
+
+### Khi nâng cấp
+
+- Lần mở đầu tiên lâu hơn bình thường vì VNBot cập nhật dữ liệu. Trên VNBot Desktop, VNBot tạm giữ một bản sao dữ liệu trong lúc cập nhật nên cần đủ ổ đĩa trống; nếu thiếu, VNBot dừng lại và báo bạn giải phóng ổ đĩa.
+- Slack đã kết nối từ trước có thể cần cấp thêm quyền tải tệp lên thì bot mới gửi tệp được.
+- Bản sao lưu tài khoản không gồm hội thoại phụ.
+- Tự cài máy chủ: có thể đặt `EMAIL_FALLBACK_RESEND_API_KEY` và `EMAIL_FALLBACK_SMTP_URL` để gửi mail qua đường dự phòng. Để trống thì mail gửi như trước.
+- Tự cài máy chủ: tài khoản tạo từ liên kết thiết lập đầu tiên có ngay quyền quản trị.
 
 ## [0.7.0] - 2026-12-19
 
@@ -24,5 +77,6 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - 22 mẫu bot tiếng Việt trong Kho bot miễn phí trên VNBot Desktop.
 - Bộ cài cho Windows (.exe, .msi), macOS Universal (.dmg) và Linux (.AppImage, .deb).
 
-[Unreleased]: https://github.com/aikingcorp-spec/VNBot/compare/v0.7.0...main
+[Unreleased]: https://github.com/aikingcorp-spec/VNBot/compare/v0.7.1...main
+[0.7.1]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.1
 [0.7.0]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.0
