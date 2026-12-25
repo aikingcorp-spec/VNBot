@@ -67,12 +67,11 @@ export function useOnboardingGuide({
           else navigate(`/app/${target}`, { state: { startOnboardingGuide: target } });
         }
       : undefined,
-    onSendSettled:
-      active && me
-        ? (accepted: boolean) => {
-            if (accepted || me.needsModel) setMessageTried(true);
-          }
-        : undefined,
+    onSendSettled: active
+      ? (accepted: boolean) => {
+          if (accepted) setMessageTried(true);
+        }
+      : undefined,
     spotlight:
       active && me ? (
         <GuidedOnboarding
