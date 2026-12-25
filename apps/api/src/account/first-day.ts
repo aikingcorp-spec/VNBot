@@ -1,9 +1,7 @@
 import type { Actor, FirstDayUrlErrorCode } from "@rakazo/contracts";
 import { FIRST_BOT_SPAWN_KEY, validateFirstDayUrl } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, FIRST_DAY_CLIENT_NONCE_PREFIX } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-
-export const FIRST_DAY_CLIENT_NONCE_PREFIX = "first-day:";
 
 export function firstDayClientNonce(userId: string): string {
   return `${FIRST_DAY_CLIENT_NONCE_PREFIX}${userId}`;

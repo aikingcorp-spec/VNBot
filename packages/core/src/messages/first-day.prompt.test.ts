@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildFirstDayPrompt, FIRST_DAY_PROMPT_MARKER } from "./first-day.prompt.js";
+import {
+  buildFirstDayPrompt,
+  FIRST_DAY_CLIENT_NONCE_PREFIX,
+  FIRST_DAY_PROMPT_MARKER,
+  firstDayClosingChoiceBlock,
+  isFirstDayClientNonce,
+} from "./first-day.prompt.js";
 
 describe("buildFirstDayPrompt", () => {
   it("wraps a business link as escaped untrusted data and strips directional controls", () => {
@@ -54,9 +60,26 @@ describe("buildFirstDayPrompt", () => {
     expect(prompt).toContain("Never quote a review with a person's name");
     expect(prompt).toContain("keep it private, do not publish or share it");
     expect(prompt).toContain("three bots");
-    expect(prompt).toContain("ask_user");
+    expect(prompt).toContain("Do not call ask_user");
     expect(prompt).toContain("8:00");
     expect(prompt).toContain("If a site blocks you");
     expect(prompt).toContain("If nothing useful can be found");
+  });
+
+  it("recognizes first-day client nonces and builds localized click-to-send closing buttons", () => {
+    expect(isFirstDayClientNonce(`${FIRST_DAY_CLIENT_NONCE_PREFIX}user-1`)).toBe(true);
+    expect(isFirstDayClientNonce("normal-nonce")).toBe(false);
+    expect(isFirstDayClientNonce(null)).toBe(false);
+
+    const viBlock = firstDayClosingChoiceBlock("vi");
+    expect(viBlock.sendOnClick).toBe(true);
+    expect(viBlock.options).toHaveLength(4);
+    expect(viBlock.options[3]?.label).toContain("8:00");
+    expect(viBlock.options.every((option) => Boolean(option.prompt))).toBe(true);
+
+    const enBlock = firstDayClosingChoiceBlock("en");
+    expect(enBlock.sendOnClick).toBe(true);
+    expect(enBlock.options).toHaveLength(4);
+    expect(enBlock.options[3]?.label).toContain("8:00");
   });
 });

@@ -8,8 +8,11 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   containsSecret,
   displayName,
+  FIRST_DAY_PROMPT_MARKER,
+  firstDayClosingChoiceBlock,
   foldedPeerUpdateBlocks,
   isBackgroundRunTrigger,
+  isFirstDayClientNonce,
   isQuietPeerUpdate,
   quietDelegatedReplyBlocks,
   redactSecrets,
@@ -70,6 +73,22 @@ import {
   botMessageOutcomeFromMidTurn,
   finalBlocksAfterMidTurnProgress,
 } from "./user-progress.js";
+
+async function firstDayClosingBlocks(ctx: RunContext): Promise<MessageBlock[]> {
+  if (!ctx.task.prompt.startsWith(FIRST_DAY_PROMPT_MARKER) || !ctx.run.sourceMessageId) {
+    return [];
+  }
+  const source = await ctx.deps.prisma.message.findUnique({
+    where: { id: ctx.run.sourceMessageId },
+    select: { clientNonce: true },
+  });
+  if (!isFirstDayClientNonce(source?.clientNonce)) return [];
+  const user = await ctx.deps.prisma.user.findUnique({
+    where: { id: ctx.run.userId },
+    select: { locale: true },
+  });
+  return [firstDayClosingChoiceBlock(user?.locale)];
+}
 
 async function hasEarlierBotMessage(ctx: RunContext): Promise<boolean> {
   const earlier = await ctx.deps.prisma.message.findFirst({
@@ -185,6 +204,10 @@ export async function completeRun(ctx: RunContext) {
     );
   await ctx.settleRunningHelpers();
   const answeredMessageIds = await conversationRetentionMessages(ctx);
+  const closingBlocks = await firstDayClosingBlocks(ctx);
+  const completedBlocks = closingBlocks.length
+    ? [...visibleBlocks, ...closingBlocks]
+    : visibleBlocks;
   const completed = await deps.events.finalizeRun({
     spaceId: run.spaceId,
     threadId: thread.id,
@@ -195,7 +218,7 @@ export async function completeRun(ctx: RunContext) {
     leaseOwner: ctx.workerId,
     leaseFence: ctx.fence,
     outcome: "completed",
-    blocks: visibleBlocks,
+    blocks: completedBlocks,
     explicitSilence,
     ...(ctx.state.routineScript && !containsSecret(ctx.state.routineScript, ctx.secrets)
       ? { routineScript: ctx.state.routineScript }

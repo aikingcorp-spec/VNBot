@@ -230,9 +230,18 @@ export const MessageBlock = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("choice"),
     draft: z.literal(true).optional(),
+    /** Sends the clicked option's prompt as a new user message instead of answering onboarding. */
+    sendOnClick: z.literal(true).optional(),
     question: z.string(),
     subtitle: z.string().optional(),
-    options: z.array(z.object({ id: z.string(), letter: z.string(), label: z.string() })),
+    options: z.array(
+      z.object({
+        id: z.string(),
+        letter: z.string(),
+        label: z.string(),
+        prompt: z.string().optional(),
+      }),
+    ),
     /** Set once the user picks an option; renders the picker as answered. */
     answerId: z.string().optional(),
   }),

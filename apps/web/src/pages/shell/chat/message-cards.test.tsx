@@ -42,6 +42,7 @@ const calls = vi.hoisted(() => ({
   approve: vi.fn(async () => ({ ok: true })),
   choose: vi.fn(),
   dismissFocus: vi.fn(),
+  sendThread: vi.fn(async () => ({})),
 }));
 vi.mock("../../../lib/query/rpc", () => {
   const rpc = {
@@ -55,6 +56,9 @@ vi.mock("../../../lib/query/rpc", () => {
       appConnected: calls.mark,
       choose: calls.choose,
       dismissFocus: calls.dismissFocus,
+    },
+    threads: {
+      send: calls.sendThread,
     },
     mcp: {
       oauth: { begin: calls.oauthBegin },
@@ -1026,5 +1030,70 @@ it("E03 releases a denied app sign-in and lets the customer retry", async () => 
       callback.unmount();
       root.unmount();
     });
+  }
+});
+
+it("sends closing first-day choices as new user messages without calling onboarding.choose", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  calls.choose.mockReset();
+  calls.sendThread.mockReset().mockResolvedValue({});
+  const onBotChanged = vi.fn(async () => undefined);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ChoiceCard
+            botId="chief-1"
+            block={{
+              kind: "choice",
+              sendOnClick: true,
+              question: "What next?",
+              options: [
+                {
+                  id: "create-bot-1",
+                  letter: "A",
+                  label: "Create first bot",
+                  prompt: "Please create the first proposed bot.",
+                },
+                {
+                  id: "morning-report",
+                  letter: "B",
+                  label: "Morning 8:00 report",
+                  prompt: "Please create a daily 8:00 AM morning report.",
+                },
+              ],
+            }}
+            onBotChanged={onBotChanged}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    const find = (label: string) =>
+      [...host.querySelectorAll("button")].find((button) => button.textContent?.endsWith(label))!;
+    expect(calls.sendThread).not.toHaveBeenCalled();
+
+    await act(async () => find("Create first bot").click());
+    expect(calls.choose).not.toHaveBeenCalled();
+    expect(calls.sendThread).toHaveBeenCalledWith({
+      botId: "chief-1",
+      text: "Please create the first proposed bot.",
+      clientNonce: "first-day-action:chief-1:create-bot-1",
+    });
+    expect(find("Create first bot").disabled).toBe(true);
+    expect(find("Morning 8:00 report").disabled).toBe(false);
+
+    await act(async () => find("Morning 8:00 report").click());
+    expect(calls.sendThread).toHaveBeenCalledTimes(2);
+    expect(calls.sendThread).toHaveBeenLastCalledWith({
+      botId: "chief-1",
+      text: "Please create a daily 8:00 AM morning report.",
+      clientNonce: "first-day-action:chief-1:morning-report",
+    });
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
   }
 });

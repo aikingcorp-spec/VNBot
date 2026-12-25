@@ -61,15 +61,29 @@ export function ChoiceCard({
 }) {
   const { t } = useLingui();
   const [locallyDismissed, setLocallyDismissed] = useState(false);
+  const [sentIds, setSentIds] = useState<ReadonlySet<string>>(() => new Set());
   const dismissed = locallyDismissed || block.answerId === "_dismissed";
   const answer = useSave({
-    save: (input: { optionId: string } | { dismiss: true }, rpc) =>
-      "optionId" in input
-        ? rpc.onboarding.choose({ botId, optionId: input.optionId })
-        : rpc.onboarding.dismissFocus({ botId }),
+    save: (
+      input: { optionId: string } | { sendOptionId: string; text: string } | { dismiss: true },
+      rpc,
+    ) =>
+      "sendOptionId" in input
+        ? rpc.threads.send({
+            botId,
+            text: input.text,
+            clientNonce: `first-day-action:${botId}:${input.sendOptionId}`,
+          })
+        : "optionId" in input
+          ? rpc.onboarding.choose({ botId, optionId: input.optionId })
+          : rpc.onboarding.dismissFocus({ botId }),
     // An answered card takes no second answer; the thread brings the answer back.
-    closesScreen: true,
+    closesScreen: !block.sendOnClick,
     onSaved: async (_saved, input) => {
+      if ("sendOptionId" in input) {
+        setSentIds((current) => new Set([...current, input.sendOptionId]));
+        return onBotChanged();
+      }
       if ("optionId" in input) return onBotChanged();
       setLocallyDismissed(true);
       void onBotChanged().catch(() => undefined);
@@ -79,9 +93,9 @@ export function ChoiceCard({
   const error = answer.error
     ? errorText(
         answer.error,
-        answer.input && "optionId" in answer.input
-          ? t`Could not save this choice`
-          : t`Could not dismiss`,
+        answer.input && "dismiss" in answer.input
+          ? t`Could not dismiss`
+          : t`Could not save this choice`,
       )
     : null;
 
@@ -90,7 +104,7 @@ export function ChoiceCard({
   return (
     <div className="flex justify-start">
       <BuiCard className="relative w-[420px] max-w-full px-[18px] py-[14px]">
-        {!block.answerId ? (
+        {!block.answerId && !block.sendOnClick ? (
           <Button
             variant="ghost"
             size="icon-sm"
@@ -116,12 +130,30 @@ export function ChoiceCard({
             <OptionRow
               key={option.id}
               letter={option.letter}
-              selected={block.answerId ? block.answerId === option.id : undefined}
-              disabled={Boolean(block.answerId) || pending}
+              selected={
+                block.sendOnClick
+                  ? sentIds.has(option.id) || undefined
+                  : block.answerId
+                    ? block.answerId === option.id
+                    : undefined
+              }
+              disabled={
+                block.sendOnClick
+                  ? sentIds.has(option.id) || pending
+                  : Boolean(block.answerId) || pending
+              }
               onboardingTarget={block.draft ? "starter" : undefined}
               onClick={() => {
-                if (block.draft && draftKey) offerComposerText(draftKey, option.label);
-                else answer.run({ optionId: option.id });
+                if (block.sendOnClick) {
+                  answer.run({
+                    sendOptionId: option.id,
+                    text: option.prompt ?? option.label,
+                  });
+                } else if (block.draft && draftKey) {
+                  offerComposerText(draftKey, option.label);
+                } else {
+                  answer.run({ optionId: option.id });
+                }
               }}
             >
               <OnboardingFocusOptionLabel

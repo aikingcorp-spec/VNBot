@@ -9,6 +9,7 @@ import {
   isAppConnectionFollowUp,
   isCallClientNonce,
   isConversationalRun,
+  isFirstDayClientNonce,
   isOwnerStartedRun,
   messagingChannelPrivacyBlock,
   messagingDmSurfaceNote,
@@ -705,9 +706,14 @@ export async function selectRunTools(
       messagingChannelRun: nonOwnerChatRun,
       voiceCall,
       // Every member already got a message that names nobody, so a handoff only repeats it.
-      disabledBuiltinTools: groupReplyOptional
-        ? [...(bot.disabledBuiltinTools ?? []), "handoff_to_bot"]
-        : bot.disabledBuiltinTools,
+      // First-day runs may propose bots and routines, never create them before a click.
+      disabledBuiltinTools: [
+        ...(bot.disabledBuiltinTools ?? []),
+        ...(groupReplyOptional ? ["handoff_to_bot"] : []),
+        ...(isFirstDayClientNonce(sourceMessage?.clientNonce)
+          ? ["spawn_bot", "schedule_create", "create_child_routine"]
+          : []),
+      ],
       fleetManagement: bot.fleetManagement,
       createBotsAllowed: await mayCreateBots(deps.prisma, run),
       hasTeammates: teammates.length > 0,
