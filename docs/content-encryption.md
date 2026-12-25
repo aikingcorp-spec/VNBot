@@ -165,6 +165,8 @@ Does not protect against:
    key is independent of `ENCRYPTION_KEY`.
 3. Deploy. Migrations add `space_keys` and the search index; new content is
    encrypted from the first request.
+   Messaging text (`messaging_outbound` and `external_messages`) is the exception: it stays in
+   plaintext until step 4 has run once, on a new install too.
 4. Once the previous release has stopped (its worker runs until its jobs
    finish), encrypt existing content, then check nothing is left. Vault items
    move to their keys only here, since the previous release cannot read them
