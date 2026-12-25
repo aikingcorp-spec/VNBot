@@ -23,24 +23,14 @@ const account = (credentialId: string | null) => ({
 const read = (
   status: Parameters<typeof liveVoiceReadiness>[0]["status"],
   credentialId: string | null = null,
-  withBot = false,
-) =>
-  liveVoiceReadiness({ callsEnabled: true, withBot, status, account: account(credentialId) }).block;
+) => liveVoiceReadiness({ callsEnabled: true, status, account: account(credentialId) }).block;
 
-describe("live control without a bot", () => {
-  it("starts on a provider with live calls, whatever the account voice is", () => {
+describe("live control", () => {
+  it("starts on a provider with live calls", () => {
     expect(read(voice())).toBeUndefined();
-    expect(read(voice(), "account")).toBeUndefined();
   });
 
   it.each([
-    ["only account voice", none, "account", "accountVoice"],
-    [
-      "account voice beside a provider without live calls",
-      voice({ realtime: false }),
-      "account",
-      "accountVoice",
-    ],
     ["a call model on a sign-in", voice({ realtimeOnly: true }), null, "callModel"],
     ["a key without live calls", voice({ realtime: false }), null, "notLive"],
     ["no voice chosen", voice({ ready: false, voiceId: "" }), null, "noVoice"],
@@ -69,11 +59,21 @@ describe("live control without a bot", () => {
   });
 });
 
-it("uses account voice with a private bot", () => {
+it("uses the account voice a person chose, also ahead of a provider's key", () => {
+  expect(
+    liveVoiceReadiness({ callsEnabled: true, status: voice(), account: account("account") }),
+  ).toEqual({ credentialId: "account", space: false });
+  // Its answer is still on the way, so nothing may start on the key yet.
   expect(
     liveVoiceReadiness({
       callsEnabled: true,
-      withBot: true,
+      status: voice(),
+      account: { ...idle, data: undefined },
+    }).block,
+  ).toBe("checking");
+  expect(
+    liveVoiceReadiness({
+      callsEnabled: true,
       status: none,
       account: account("account"),
     }),
@@ -81,7 +81,7 @@ it("uses account voice with a private bot", () => {
 });
 
 it("waits for the account before saying calls are off, and points at the Space's own voice", () => {
-  const input = { withBot: false, status: voice({ scope: "space", realtime: false }) };
+  const input = { status: voice({ scope: "space", realtime: false }) };
   expect(
     liveVoiceReadiness({ ...input, callsEnabled: undefined, account: account(null) }).block,
   ).toBe("checking");

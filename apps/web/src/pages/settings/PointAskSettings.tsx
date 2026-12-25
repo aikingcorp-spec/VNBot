@@ -63,7 +63,7 @@ function LiveSetup({ open }: { open: NonNullable<SetupProps["onSectionChange"]> 
   const { thisComputer } = useThisComputer();
   const queryClient = useQueryClient();
   const queries = useSpaceQueries().voice;
-  const { block, space } = useLiveVoiceReadiness(queries, { callsEnabled: true, withBot: false });
+  const { block, space } = useLiveVoiceReadiness(queries, { callsEnabled: true });
   if (!thisComputer) return null;
   const needsComputer = !thisComputer.allowed;
   const action = needsComputer

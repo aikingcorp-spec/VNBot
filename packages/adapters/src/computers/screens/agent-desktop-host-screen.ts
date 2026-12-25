@@ -16,6 +16,7 @@ import {
   HOST_SCREEN_MAX_ELEMENTS,
   HOST_SCREEN_MAX_IMAGE_DIMENSION,
   HostScreenError,
+  LIVE_SCREEN_MAX_ELEMENTS,
   LIVE_SCREEN_READ_MS,
   screenSnapshot,
   windowsScreenActionError,
@@ -317,7 +318,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
     const lines: string[] = [];
     let truncated = data?.complete === false;
     const visit = (node: AgentDesktopNode, depth: number) => {
-      if (lines.length >= HOST_SCREEN_MAX_ELEMENTS) {
+      if (lines.length >= (live ? LIVE_SCREEN_MAX_ELEMENTS : HOST_SCREEN_MAX_ELEMENTS)) {
         truncated = true;
         return;
       }

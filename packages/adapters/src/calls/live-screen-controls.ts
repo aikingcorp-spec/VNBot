@@ -43,6 +43,40 @@ export function liveDestination(text: string): ScreenDestination | undefined {
   return name;
 }
 
+/** What Vietnamese callers put around a request without changing it. */
+const POLITE_START = /^(?:(?:em|bạn|bot|ơi|à|này|hãy|giúp|giùm|cho|anh|chị|mình|tôi) )+/u;
+const POLITE_END = /(?: (?:giúp|giùm|hộ|cho|anh|chị|mình|tôi|em|với|nhé|nha|nhá|đi|lên|ra|ạ))+$/u;
+
+/** The words of a request, in lower case and without punctuation or politeness. */
+function plainRequest(request: string) {
+  return request
+    .toLowerCase()
+    .replace(/[,.!?]+(?=\s|$)/g, "")
+    .trim()
+    .replace(POLITE_START, "")
+    .replace(POLITE_END, "");
+}
+
+/** The whole request is to go to this app, so asking again on screen adds nothing. */
+export function asksToOpen(request: string, app: string) {
+  const name = app.trim().toLowerCase();
+  const plain = plainRequest(request);
+  return [
+    "switch to",
+    "open",
+    "go to",
+    "mở",
+    "mở app",
+    "mở ứng dụng",
+    "vào",
+    "chuyển sang",
+    "chuyển qua",
+  ].some((verb) => plain === `${verb} ${name}` || request === `${verb} ${name}`);
+}
+
+const CLICK_VERBS =
+  /^(?:bấm|nhấn|ấn|nhấp|click|chọn)(?: vào)?(?: (?:nút|tab|mục|thẻ|liên kết|link))? /u;
+
 export const liveView = z.object({
   tree: z.string().max(HOST_SCREEN_MAX_TREE_CHARS),
   snapshot: z.string().min(1).max(512),
@@ -114,10 +148,13 @@ export function needsConfirmation(label: string) {
 
 export function requestedControl(requestText: string, rows: ReturnType<typeof controlRows>) {
   const spoken = spokenLabel(requestText);
+  const plain = spokenLabel(plainRequest(requestText));
+  const vietnamese = CLICK_VERBS.test(plain) ? plain.replace(CLICK_VERBS, "") : undefined;
   const matches = rows.filter(({ label, role }) => {
     const name = label && spokenLabel(label);
     if (!name?.trim() || needsConfirmation(name)) return false;
     return (
+      vietnamese === name ||
       spoken === `click ${name}` ||
       spoken === `click the ${name} ${role.toLowerCase()}` ||
       (role.toLowerCase() === "tab" && spoken === `select the ${name} tab`)

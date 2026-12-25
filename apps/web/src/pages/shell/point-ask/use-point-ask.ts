@@ -95,7 +95,6 @@ export function usePointAsk({
     voice,
     {
       callsEnabled: me ? me.phoneCallsEnabled === true : undefined,
-      withBot: !state.startLive,
       enabled: Boolean(bridge && me?.phoneCallsEnabled),
     },
     queryClient,

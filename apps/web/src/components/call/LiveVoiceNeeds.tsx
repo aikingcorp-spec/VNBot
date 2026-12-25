@@ -21,7 +21,7 @@ export function LiveVoiceNeeds({ block }: { block: LiveVoiceBlock }) {
       {namesProviders && block !== "callModel" && providers ? (
         <>
           {" "}
-          <Trans>Supported: {providers}.</Trans>
+          <Trans>Supported: {providers}, or your ChatGPT plan under Account voice.</Trans>
         </>
       ) : null}
     </>
@@ -40,7 +40,6 @@ export function LiveControlVoiceNotice() {
 function LiveControlNotice() {
   const { block } = useLiveVoiceReadiness(useSpaceQueries().voice, {
     callsEnabled: true,
-    withBot: false,
   });
   if (!block || !fixedInVoiceSettings(block)) return null;
   return (

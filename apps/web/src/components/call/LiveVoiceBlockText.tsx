@@ -23,13 +23,9 @@ export function LiveVoiceBlockText({ block }: { block: LiveVoiceBlock }) {
       return <Trans>Your voice provider doesn’t support live calls. Choose one that does.</Trans>;
     case "callModel":
       return (
-        <Trans>The chosen call model can’t control apps. Choose another model for calls.</Trans>
-      );
-    case "accountVoice":
-      return (
         <Trans>
-          Account voice only works after you pick an item with Point and Ask. To control apps
-          directly, connect a voice provider that supports live calls.
+          This call model can talk but can’t control apps. To use your ChatGPT plan, choose it under
+          Account voice.
         </Trans>
       );
     case "serverSetup":

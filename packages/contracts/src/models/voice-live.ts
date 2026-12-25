@@ -51,10 +51,12 @@ export function buildLiveVoiceWsUrl(params: {
   // A server without account control must reject this before opening a paid voice provider.
   if (params.botId)
     url.searchParams.set(params.accountControl ? "pointBotId" : "botId", params.botId);
+  else if (params.accountControl) url.searchParams.set("pointAccount", "1");
   url.searchParams.set("callId", params.callId);
   if (params.spaceId) url.searchParams.set("spaceId", params.spaceId);
   if (params.language) url.searchParams.set("language", params.language);
-  if (params.screen) url.searchParams.set("screen", "1");
+  if (params.screen && (params.botId || !params.accountControl))
+    url.searchParams.set("screen", "1");
   if (params.resume) url.searchParams.set("resume", params.resume);
   return url.toString();
 }
@@ -70,6 +72,8 @@ export type LiveScreenTarget = {
 export type ScreenApproval = { switchApp?: boolean; id: string; control: string; value?: string };
 export type LiveVoiceClientMessage =
   | { type: "speech_started" }
+  /** The caller's finished words, from account voice that the server does not hear itself. */
+  | { type: "heard"; text: string }
   | { type: "screen_tool"; id: string; args: string }
   /** Playback is ready even when the caller has muted the microphone. */
   | { type: "playback_ready" }

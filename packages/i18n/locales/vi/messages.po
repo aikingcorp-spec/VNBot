@@ -1509,10 +1509,6 @@ msgstr "Cài đặt tài khoản"
 msgid "Account voice"
 msgstr "Giọng nói tài khoản"
 
-#: apps/web/src/components/call/LiveVoiceBlockText.tsx
-msgid "Account voice only works after you pick an item with Point and Ask. To control apps directly, connect a voice provider that supports live calls."
-msgstr "Giọng nói tài khoản chỉ dùng được khi bạn chọn một mục bằng Chỉ và hỏi. Để điều khiển ứng dụng trực tiếp, hãy kết nối nhà cung cấp giọng nói hỗ trợ cuộc gọi trực tiếp."
-
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
@@ -19343,8 +19339,8 @@ msgid "Support VNBot"
 msgstr "Ủng hộ VNBot"
 
 #: apps/web/src/components/call/LiveVoiceNeeds.tsx
-msgid "Supported: {providers}."
-msgstr "Dùng được với: {providers}."
+msgid "Supported: {providers}, or your ChatGPT plan under Account voice."
+msgstr "Dùng được với: {providers}, hoặc gói ChatGPT của bạn ở mục Giọng nói tài khoản."
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -19690,10 +19686,6 @@ msgstr "Cuộc gọi đã kết thúc vì âm thanh bị gián đoạn."
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "The caller needs:"
 msgstr "Người gọi cần:"
-
-#: apps/web/src/components/call/LiveVoiceBlockText.tsx
-msgid "The chosen call model can’t control apps. Choose another model for calls."
-msgstr "Mô hình cuộc gọi đang chọn không điều khiển được ứng dụng. Hãy chọn mô hình cuộc gọi khác."
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
@@ -20049,6 +20041,10 @@ msgstr "Trình duyệt này không nhận biết khi bạn ngừng nói. Dùng C
 #: apps/web/src/lib/calls/dictation.ts
 msgid "This browser has no on-device dictation. Connect a voice provider with transcription, or use Chrome / the desktop app."
 msgstr "Trình duyệt này không hỗ trợ nhập giọng nói trên máy. Hãy kết nối dịch vụ chuyển giọng nói thành chữ, hoặc dùng Chrome hay ứng dụng máy tính."
+
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "This call model can talk but can’t control apps. To use your ChatGPT plan, choose it under Account voice."
+msgstr "Mô hình cuộc gọi này chỉ nói được, không điều khiển được ứng dụng. Để dùng gói ChatGPT, hãy chọn tài khoản ở mục Giọng nói tài khoản."
 
 #: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx

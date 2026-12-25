@@ -6,7 +6,7 @@ import { Button, Input } from "@rakazo/ui-web";
 import { AudioLines, Keyboard, Mic, MicOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { LiveVoiceClient } from "../../../lib/calls/live-voice-client";
-import { approveLiveControl } from "../../../lib/calls/voice-consent";
+import { accountLiveConsent, approveLiveControl } from "../../../lib/calls/voice-consent";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import { useQueryUserId } from "../../../lib/query/query";
 import { createSpaceRpc, selectedSpaceId } from "../../../lib/query/rpc";
@@ -98,9 +98,12 @@ export function PointLive({
     }
     try {
       const rpc = createSpaceRpc(spaceId, userId ?? undefined);
-      const [{ startLiveVoiceSession }, status] = await Promise.all([
+      const [{ startLiveVoiceSession }, status, account] = await Promise.all([
         import("../../../lib/calls/live-voice-client"),
-        autoStart ? rpc.aiConsent.status({ uses: ["voice"], liveVoice: true }) : undefined,
+        autoStart && !credentialId
+          ? rpc.aiConsent.status({ uses: ["voice"], liveVoice: true })
+          : undefined,
+        autoStart && credentialId ? rpc.voice.realtime.status() : undefined,
       ]);
       if (!active.current) return;
       const liveGrant = status
@@ -111,7 +114,12 @@ export function PointLive({
               if (active.current) await rpc.aiConsent.allow(input);
             },
           )
-        : await shareWindow(true);
+        : account && credentialId
+          ? await shareWindow(
+              true,
+              await accountLiveConsent(credentialId, account.recipient ?? t`Account voice`),
+            )
+          : await shareWindow(true);
       if (!active.current) return;
       if (!liveGrant) {
         active.current = false;
@@ -123,23 +131,24 @@ export function PointLive({
         botId,
         spaceId,
         vietnamese: vi,
-        account:
-          credentialId && botId
-            ? {
-                credentialId,
-                connect: async (offer, signal) =>
-                  (
-                    await rpc.voice.realtime.connect(
-                      { botId, offer, pointCredentialId: credentialId },
-                      { signal },
-                    )
-                  ).answer,
-              }
-            : undefined,
-        callId: newClientId(),
-        transcribe: localSpeech
-          ? async (pcm) => desktopBridge()?.pointAsk?.transcribe?.(navigator.language, pcm) ?? null
+        account: credentialId
+          ? {
+              credentialId,
+              connect: async (offer, signal) =>
+                (
+                  await rpc.voice.realtime.connect(
+                    { botId, offer, pointCredentialId: credentialId },
+                    { signal },
+                  )
+                ).answer,
+            }
           : undefined,
+        callId: newClientId(),
+        transcribe:
+          localSpeech && !credentialId
+            ? async (pcm) =>
+                desktopBridge()?.pointAsk?.transcribe?.(navigator.language, pcm) ?? null
+            : undefined,
         screen: { app: targetApp, selection, deviceId, liveGrant, alternateApp },
         onTextAccepted: (text) => {
           setDraft((current) => (current.trim() === text ? "" : current));

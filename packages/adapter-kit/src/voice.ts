@@ -95,6 +95,8 @@ export type RealtimeVoiceEvent =
       relayed?: boolean;
       itemId?: string;
       currentFinal?: boolean;
+      /** Everything the caller said in this turn, when `text` is only the latest part. */
+      turnText?: string;
     }
   | {
       type: "tool_call";

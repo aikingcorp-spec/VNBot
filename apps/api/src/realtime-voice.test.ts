@@ -250,3 +250,24 @@ it("pins Point and Ask voice to a personal connection and private bot without lo
   });
   expect(f.memory.read).not.toHaveBeenCalled();
 });
+
+it("controls the computer on the caller's own ChatGPT account without a bot", async () => {
+  const f = fixture();
+  const signal = new AbortController().signal;
+  provider.create.mockClear();
+  await connectRealtimeVoice(
+    f.deps,
+    f.actor,
+    { offer: "v=0\r\noffer", pointCredentialId: "owned-connection" },
+    signal,
+  );
+  const request = provider.create.mock.calls[0]?.[0];
+  // The tool that opens and switches apps is only there when no app was picked first.
+  expect(request?.instructions).toContain('"switch"');
+  expect(request?.context).toBeUndefined();
+  expect(f.prisma.bot.findFirst).not.toHaveBeenCalled();
+  provider.create.mockClear();
+  for (const input of [{ offer: "v=0" }, { offer: "v=0", pointCredentialId: "changed" }])
+    await expect(connectRealtimeVoice(f.deps, f.actor, input, signal)).rejects.toBeDefined();
+  expect(provider.create).not.toHaveBeenCalled();
+});

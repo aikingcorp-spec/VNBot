@@ -237,6 +237,8 @@ describe("Google Gemini realtime session", () => {
       type: "transcript",
       speaker: "party",
       text: "Hello",
+      currentFinal: true,
+      turnText: "Hello",
     });
     sockets[0]!.send(
       JSON.stringify({

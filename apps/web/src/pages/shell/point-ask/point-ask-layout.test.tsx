@@ -381,7 +381,6 @@ it("says why Live cannot start from the menu and opens the setting that fixes it
       "noVoice",
       "notLive",
       "callModel",
-      "accountVoice",
       "serverSetup",
       "allowance",
     ] as const) {
@@ -391,7 +390,7 @@ it("says why Live cannot start from the menu and opens the setting that fixes it
       fix!.click();
       expect(openSettings).toHaveBeenCalledWith("voice");
     }
-    expect(reasons.size).toBe(7);
+    expect(reasons.size).toBe(6);
     expect((await show("notLive", { space: true })).text).toMatch(/this space/i);
 
     (await show("unreachable")).fix!.click();

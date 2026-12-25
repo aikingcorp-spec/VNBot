@@ -158,11 +158,17 @@ export class LiveVoiceBridge {
       return true;
     }
 
-    const accountControl = parsed.searchParams.has("pointBotId");
-    const botId = parsed.searchParams.get(accountControl ? "pointBotId" : "botId")?.trim() ?? "";
+    const ownAccount = parsed.searchParams.get("pointAccount") === "1";
+    const accountControl = ownAccount || parsed.searchParams.has("pointBotId");
+    const botId = ownAccount
+      ? ""
+      : (parsed.searchParams.get(accountControl ? "pointBotId" : "botId")?.trim() ?? "");
     const screen = accountControl || parsed.searchParams.get("screen") === "1";
     // Disconnecting must stop screen control, even if a client requests call recovery.
-    if ((!botId && (!screen || accountControl)) || (screen && parsed.searchParams.has("resume"))) {
+    if (
+      (!botId && (!screen || (accountControl && !ownAccount))) ||
+      (screen && parsed.searchParams.has("resume"))
+    ) {
       rejectUpgrade(socket, 400, "Bad Request");
       return true;
     }
@@ -703,7 +709,7 @@ export class LiveVoiceBridge {
             const speaker = event.speaker === "party" ? "user" : "bot";
             if (speaker === "user" && (!screen || event.currentFinal)) {
               if (!hasUserSpoken) screen?.begin();
-              screen?.transcript(event.text);
+              screen?.transcript(event.turnText ?? event.text);
               hasUserSpoken = true;
             }
             if (speaker === "user") {
@@ -801,14 +807,21 @@ export class LiveVoiceBridge {
             // Pin the matching row, never its decision. Recheck revocation without scanning history per frame.
             let approvalId: string | undefined;
             const authorize = async () => {
-              if (!setup)
-                return !!(await liveScreenApprovalId(
-                  this.deps.prisma,
-                  devices,
-                  actor,
-                  undefined,
-                  target,
-                ));
+              const accountInUse = params.accountControl
+                ? this.deps.prisma.userRealtimeVoicePreference.findUnique({
+                    where: { userId: actor.userId },
+                    select: { credentialId: true },
+                  })
+                : null;
+              if (!setup) {
+                const [grant, preference] = await Promise.all([
+                  liveScreenApprovalId(this.deps.prisma, devices, actor, undefined, target),
+                  accountInUse,
+                ]);
+                if (params.accountControl && preference?.credentialId !== parsed.credentialId)
+                  return false;
+                return !!grant;
+              }
               const [thread, grant, preference] = await Promise.all([
                 this.deps.resolveBotThread(actor, setup.bot.id),
                 liveScreenApprovalId(
@@ -819,12 +832,7 @@ export class LiveVoiceBridge {
                   target,
                   approvalId,
                 ),
-                params.accountControl
-                  ? this.deps.prisma.userRealtimeVoicePreference.findUnique({
-                      where: { userId: actor.userId },
-                      select: { credentialId: true },
-                    })
-                  : null,
+                accountInUse,
                 this.deps.assertCanSend?.(actor, setup.bot.id),
               ]);
               if (params.accountControl && preference?.credentialId !== parsed.credentialId)
@@ -917,6 +925,11 @@ export class LiveVoiceBridge {
             if (nextTyped > now + 250) return;
             nextTyped = Math.max(now, nextTyped) + 250;
             onProviderEvent({ type: "speech_started" });
+            return;
+          }
+          if (params.accountControl && parsed.type === "heard") {
+            if (typeof parsed.text === "string" && parsed.text.length <= 2000)
+              screen.transcript(parsed.text);
             return;
           }
           if (parsed.type === "recognizing" && !setup && typeof parsed.turn === "number") {

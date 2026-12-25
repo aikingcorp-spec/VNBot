@@ -119,10 +119,10 @@ it("gives the desktop its owner and bots before the panel chunk loads, then catc
     expect(seen!.liveBlock).toBeUndefined();
     expect(seen!.pointCredentialId).toBe("account");
     expect(refresh).toHaveBeenCalledTimes(2);
-    // Live started on its own has no bot for account voice to speak as.
+    // Live started on its own uses the same account.
     await push({ session: 4, phase: "composing", startLive: true, botId: null, sources: [] });
-    expect(seen!.liveBlock).toBe("accountVoice");
-    expect(seen!.pointCredentialId).toBeUndefined();
+    expect(seen!.liveBlock).toBeUndefined();
+    expect(seen!.pointCredentialId).toBe("account");
   } finally {
     await act(async () => root.unmount());
     refresh.mockRestore();
