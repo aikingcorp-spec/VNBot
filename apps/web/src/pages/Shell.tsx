@@ -626,8 +626,24 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userId,
     snapshot: activeSnapshot,
     ready: shellReady && !inGroup && botId === active?.id,
-    routing: { navigate, overlay, setOverlay, openSettings, panel, setPanel },
-    sidebar: { ...sidebar, isMobile: isMobileSidebar, setMobileSidebarOpen },
+    routing: {
+      navigate,
+      overlay,
+      setOverlay,
+      openSettings,
+      panel,
+      setPanel,
+      focusChatModel: () => setModelFocusRequest((request) => request + 1),
+      creatingBot: dialogs.createBotOpen,
+    },
+    sidebar: {
+      ...sidebar,
+      isMobile: isMobileSidebar,
+      setMobileSidebarOpen,
+      mobileOpen: mobileSidebarOpen,
+      createMenuOpen,
+      setCreateMenuOpen,
+    },
     computerOpen,
   });
   if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
@@ -848,7 +864,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             onTogglePanel={toggleChatPanel}
           />
         }
-        composer={<ChatComposerArea {...composerProps} />}
+        composer={
+          <>
+            {guide.offer}
+            <ChatComposerArea {...composerProps} />
+          </>
+        }
       >
         {showNewBotPrompt ? (
           <NewBotPrompt onCreate={() => dialogs.setCreateBotOpen(true)} />
@@ -856,6 +877,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
         )}
       </ChatColumn>
+      {guide.chooser}
       {guide.spotlight}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />

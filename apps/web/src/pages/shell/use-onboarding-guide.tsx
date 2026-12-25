@@ -1,11 +1,55 @@
+import { useLingui } from "@lingui/react/macro";
 import type { Me, ThreadSnapshot } from "@rakazo/contracts";
-import { useLayoutEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import type { SpaceQueries } from "../../lib/query/query";
-import { GuidedOnboarding } from "./guided-onboarding";
+import { useSave } from "../../lib/query/query";
+import type { RpcClient } from "../../lib/query/rpc";
+import type { GuideLevel } from "./guided-onboarding";
+import { GuidedOnboarding, isGuideSettingsStep } from "./guided-onboarding";
+import { GuideCard, GuideChooser } from "./onboarding-guide-card";
 import type { Panel } from "./right-panel-state";
 import type { SettingsSection, ShellOverlay } from "./shell-overlay-url";
+
+type GuideStatus = NonNullable<Awaited<ReturnType<RpcClient["onboarding"]["guideStatus"]>>>;
+
+export function shouldOfferGuide(
+  status: GuideStatus | null | undefined,
+  botId: string | undefined,
+  messages: ThreadSnapshot["messages"],
+  userId: string | undefined,
+  followedFirstDayHere: boolean,
+) {
+  if (!status) return false;
+  const userMessages = messages.filter(
+    (message) => message.role === "user" && message.author?.id === userId,
+  );
+  if (status.firstDay) {
+    if (!status.firstDay.report) return false;
+    if (!followedFirstDayHere) return true;
+    if (status.botId !== botId) return false;
+    const sourceSeq = status.firstDay.sourceSeq;
+    return (
+      (sourceSeq !== null && userMessages.some((message) => message.seq > sourceSeq)) ||
+      messages.some((message) =>
+        message.blocks.some(
+          (block) =>
+            block.kind === "choice" &&
+            block.sendOnClick &&
+            block.options.some((option) => option.id === "morning-report") &&
+            Boolean(block.sentOptionIds?.length),
+        ),
+      )
+    );
+  }
+  if (status.botId !== botId) return false;
+  const welcome = messages.find((message) =>
+    message.blocks.some((block) => block.kind === "choice" && block.draft),
+  );
+  return Boolean(welcome && userMessages.some((message) => message.seq > welcome.seq));
+}
 
 export function useOnboardingGuide({
   botId,
@@ -33,51 +77,123 @@ export function useOnboardingGuide({
     openSettings: (section: SettingsSection) => void;
     panel: Panel;
     setPanel: (next: Panel) => void;
+    focusChatModel: () => void;
+    creatingBot: boolean;
   };
   sidebar: {
     isMobile: boolean;
     collapsed: boolean;
     setCollapsedPref: (collapsed: boolean) => void;
     setMobileSidebarOpen: (open: boolean) => void;
+    mobileOpen: boolean;
+    createMenuOpen: boolean;
+    setCreateMenuOpen: (open: boolean) => void;
   };
   computerOpen: boolean;
 }) {
+  const { t } = useLingui();
   const location = useLocation();
-  const { navigate, overlay, setOverlay, openSettings, panel, setPanel } = routing;
-  const { isMobile, collapsed, setCollapsedPref, setMobileSidebarOpen } = sidebar;
-  const [guideBotId, setGuideBotId] = useState<string>();
+  const {
+    navigate,
+    overlay,
+    setOverlay,
+    openSettings,
+    panel,
+    setPanel,
+    focusChatModel,
+    creatingBot,
+  } = routing;
+  const {
+    isMobile,
+    collapsed,
+    setCollapsedPref,
+    setMobileSidebarOpen,
+    mobileOpen,
+    createMenuOpen,
+    setCreateMenuOpen,
+  } = sidebar;
+  const [guide, setGuide] = useState<{ botId: string; level: GuideLevel }>();
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [finished, setFinished] = useState<GuideLevel>();
   const [messageTried, setMessageTried] = useState(false);
+  const [followedFirstDayHere, setFollowedFirstDayHere] = useState(false);
+  const [computerSeen, setComputerSeen] = useState(false);
+  const guideQuery = queries.onboarding.guideStatus.queryOptions();
+  const status = useQuery({ ...guideQuery, enabled: ready && Boolean(userId) }).data;
+  const dismiss = useSave({
+    save: (_, rpc) => rpc.onboarding.dismissGuide(),
+    stale: [guideQuery.queryKey],
+    failed: t`Could not save your guide choice`,
+  });
 
   useLayoutEffect(() => {
-    if (!botId) return;
-    if (location.state?.startFirstDay === botId) {
-      // Check the viewport synchronously: useIsMobile starts false until useEffect runs.
+    if (status?.firstDay && !status.firstDay.report) setFollowedFirstDayHere(true);
+  }, [status]);
+
+  useLayoutEffect(() => {
+    if (computerOpen) setComputerSeen(true);
+  }, [computerOpen]);
+
+  const openedLocation = useRef<string | undefined>(undefined);
+  const startingFirstDay = Boolean(botId && location.state?.startFirstDay === botId);
+  useEffect(() => {
+    if (!botId || openedLocation.current === location.key) return;
+    if (startingFirstDay) {
+      openedLocation.current = location.key;
+      setFollowedFirstDayHere(true);
+      // useIsMobile starts false until useEffect runs.
       const narrow =
-        isMobile ||
-        (typeof window !== "undefined" &&
-          (window.matchMedia?.("(max-width: 767px)").matches ?? window.innerWidth < 768));
+        isMobile || (window.matchMedia?.("(max-width: 767px)").matches ?? window.innerWidth < 768);
       if (!narrow) setPanel("settings");
-      navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+    } else {
+      const next = location.state?.startOnboardingGuide;
+      if (next?.botId !== botId || (next.level !== "basic" && next.level !== "advanced")) return;
+      openedLocation.current = location.key;
+      setGuide({ botId, level: next.level });
+    }
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+  }, [botId, isMobile, location, navigate, setPanel, startingFirstDay]);
+  const active = guide && ready;
+  const messages = snapshot?.messages ?? [];
+  const start = (level: GuideLevel) => {
+    if (!target) return;
+    setMessageTried(false);
+    setFinished(undefined);
+    setChooserOpen(false);
+    if (target === botId) setGuide({ botId: target, level });
+    else navigate(`/app/${target}`, { state: { startOnboardingGuide: { botId: target, level } } });
+  };
+  const later = () => {
+    if (finished) {
+      setFinished(undefined);
       return;
     }
-    if (location.state?.startOnboardingGuide !== botId) return;
-    setMessageTried(false);
-    setGuideBotId(botId);
-    navigate({ pathname: location.pathname, search: location.search }, { replace: true });
-  }, [botId, isMobile, location, navigate, setPanel]);
-  useLayoutEffect(() => {
-    if (guideBotId && guideBotId !== botId) setGuideBotId(undefined);
-  }, [guideBotId, botId]);
-
-  const active = Boolean(guideBotId && guideBotId === botId && ready);
+    setChooserOpen(false);
+    dismiss.run(undefined);
+  };
+  const auto =
+    ready &&
+    shouldOfferGuide(status, botId, messages, userId, followedFirstDayHere || startingFirstDay);
   return {
-    restart: target
-      ? () => {
-          setMessageTried(false);
-          if (target === botId) setGuideBotId(target);
-          else navigate(`/app/${target}`, { state: { startOnboardingGuide: target } });
-        }
-      : undefined,
+    restart: target ? () => setChooserOpen(true) : undefined,
+    chooser: (
+      <GuideChooser
+        open={chooserOpen}
+        onOpenChange={setChooserOpen}
+        onStart={start}
+        onLater={later}
+        pending={dismiss.pending}
+      />
+    ),
+    offer:
+      !active && !chooserOpen && !overlay && !computerOpen && !mobileOpen && (finished || auto) ? (
+        <GuideCard
+          mode={finished ?? "offer"}
+          onStart={start}
+          onLater={later}
+          pending={dismiss.pending}
+        />
+      ) : null,
     onSendSettled: active
       ? (accepted: boolean) => {
           if (accepted) setMessageTried(true);
@@ -86,40 +202,62 @@ export function useOnboardingGuide({
     spotlight:
       active && me ? (
         <GuidedOnboarding
-          key={guideBotId}
+          key={`${guide.botId}:${guide.level}`}
+          level={guide.level}
           queries={queries}
           me={me}
           sentMessage={
             messageTried ||
-            Boolean(
-              snapshot?.messages.some(
-                (message) => message.role === "user" && message.author?.id === userId,
-              ),
-            )
+            messages.some((message) => message.role === "user" && message.author?.id === userId)
           }
           canUseComputer={
             !me.memberComputerDisabled &&
             (me.sandboxProvider !== "none" || Boolean(me.teamComputerConfigured))
           }
+          computerSeen={computerSeen}
           isBusy={(after) =>
-            (after === "model" && me.needsModel && overlay?.kind === "settings") ||
+            (after === "bot" && (createMenuOpen || creatingBot)) ||
+            (after === "group" && panel === "create-group") ||
             (after === "app" && overlay?.kind === "integrations") ||
             (after === "routine" && panel === "routine") ||
-            (after === "computer" && computerOpen)
+            (after === "computer" && computerOpen) ||
+            (isGuideSettingsStep(after) && overlay?.kind === "settings")
           }
-          cancel={() => setGuideBotId(undefined)}
+          cancel={() => {
+            setGuide(undefined);
+            setCreateMenuOpen(false);
+          }}
+          finish={() => {
+            dismiss.run(undefined);
+            setFinished(guide.level);
+            setGuide(undefined);
+            setMobileSidebarOpen(false);
+            setCreateMenuOpen(false);
+            setPanel(null);
+            if (overlay?.kind === "settings") setOverlay(null);
+          }}
           prepare={(step, previous) => {
-            if (previous === "model" && overlay?.kind === "settings" && step !== "credits")
+            if (
+              previous &&
+              isGuideSettingsStep(previous) &&
+              !isGuideSettingsStep(step) &&
+              overlay?.kind === "settings"
+            ) {
               setOverlay(null);
-            if (step === "message" || step === "app" || step === "credits") setPanel(null);
-            if (step === "app") {
+            }
+            if (["message", "bot", "app", "group"].includes(step)) setPanel(null);
+            if (["bot", "app", "group"].includes(step)) {
               if (isMobile) setMobileSidebarOpen(true);
               else if (collapsed) setCollapsedPref(false);
             } else setMobileSidebarOpen(false);
-            if (step === "model") openSettings("models");
+            setCreateMenuOpen(step === "group");
+            if (step === "model") {
+              setPanel("settings");
+              focusChatModel();
+            }
             if (step === "routine") setPanel("routines");
             if (step === "computer") setPanel("settings");
-            if (step === "credits") openSettings("general");
+            if (isGuideSettingsStep(step)) openSettings("general");
           }}
         />
       ) : null,

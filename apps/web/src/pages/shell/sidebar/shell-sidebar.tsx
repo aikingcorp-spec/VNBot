@@ -412,6 +412,14 @@ export function ShellSidebar({
                 <OnboardingChecklist
                   shown={!mini && (!isMobile || mobileOpen)}
                   onVisibleChange={setOnboardingVisible}
+                  onOpenGuide={
+                    onRestartGuide
+                      ? () => {
+                          setMobileOpen(false);
+                          onRestartGuide();
+                        }
+                      : undefined
+                  }
                   onWriteMessage={() => setMobileOpen(false)}
                   onOpenIntegrations={() => {
                     setMobileOpen(false);

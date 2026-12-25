@@ -38,6 +38,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["memory", "suggestions"],
   ],
   preferences: [
+    ["onboarding", "guideStatus"],
     ["apiKeys", "list"],
     ["mcpClients", "list"],
     ["approvalRules", "list"],
@@ -54,6 +55,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["voice", "models"],
   ],
   runs: [
+    ["onboarding", "guideStatus"],
     ["runs", "list"],
     ["routines", "history"],
     ["usage", "breakdown"],
