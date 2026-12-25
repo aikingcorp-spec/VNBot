@@ -1,6 +1,7 @@
 import type { Bot, Me, RakazoDesktopPointAskState } from "@rakazo/contracts";
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { LiveVoiceBlock } from "../../../lib/calls/live-voice-readiness";
 import { useLiveVoiceReadiness } from "../../../lib/calls/live-voice-readiness";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import { queryClient, spaceQueries } from "../../../lib/query/query";
@@ -101,7 +102,7 @@ export function usePointAsk({
   );
   if (!bridge) return null;
   const active = bots.find((bot) => bot.id === activeBotId);
-  const liveBlock =
+  const liveBlock: LiveVoiceBlock | "owner" | "busy" | undefined =
     readiness.block === "callsOff"
       ? readiness.block
       : !state.startLive && active?.ownerId !== me?.userId
