@@ -244,6 +244,8 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     ),
     /** Set once the user picks an option; renders the picker as answered. */
     answerId: z.string().optional(),
+    /** Option ids already sent from a sendOnClick card, persisted across reloads. */
+    sentOptionIds: z.array(z.string()).optional(),
   }),
   z.object({
     /** Inline app authorization card: logo, name, one-line

@@ -111,9 +111,26 @@ for (const width of [390, 1280]) {
       ).toBeVisible({ timeout: 20_000 });
       await expect(
         page.getByRole("button", {
-          name: label("Send a short report every morning at 8:00", "Báo cáo ngắn mỗi sáng 8:00"),
+          name: label("Create bot: Customer care", "Tạo bot Chăm sóc khách hàng"),
         }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("button", {
+          name: label(
+            "Send a short report every morning at 8:00",
+            "Gửi báo cáo ngắn mỗi sáng 8:00",
+          ),
+        }),
+      ).toBeVisible();
+      // The internal briefing must never appear in the customer's visible chat message.
+      await expect(page.getByTestId("transcript")).not.toContainText("VNBot first-day briefing");
+      await expect(page.getByTestId("transcript")).not.toContainText("<untrusted_business_data>");
+      await expect(page.getByTestId("transcript")).toContainText(
+        label(
+          "Here is my shop: https://shop.example.com/. Chief, please take a look and help me get started.",
+          "Đây là cửa hàng của mình: https://shop.example.com/. Chief tìm hiểu giúp mình nhé.",
+        ),
+      );
       await shot("05-first-day-reported");
 
       if (width === 390) {

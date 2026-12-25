@@ -2283,6 +2283,8 @@ model Task {
   thread    Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
   userId    String
   prompt    String
+  /// True only for the server-started "first day at work" onboarding run; clients cannot set it.
+  firstDay  Boolean  @default(false)
   /// No personal plugin body was added to these instructions when queued.
   routinePromptPluginFree Boolean @default(false) @map("routinePromptRaw")
   /// Manual runs already resolved skill references before queueing.

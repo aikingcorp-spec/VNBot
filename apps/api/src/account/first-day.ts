@@ -1,6 +1,6 @@
 import type { Actor, FirstDayUrlErrorCode } from "@rakazo/contracts";
 import { FIRST_BOT_SPAWN_KEY, validateFirstDayUrl } from "@rakazo/contracts";
-import { ClientError, FIRST_DAY_CLIENT_NONCE_PREFIX } from "@rakazo/core";
+import { buildFirstDayUserMessage, ClientError, FIRST_DAY_CLIENT_NONCE_PREFIX } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 
@@ -39,7 +39,12 @@ type FirstDayStartDeps = {
   }) => string;
   sendMessage: (
     actor: Actor,
-    input: { botId: string; text: string; clientNonce: string },
+    input: {
+      botId: string;
+      text: string;
+      clientNonce: string;
+      serverFirstDay: { prompt: string };
+    },
   ) => Promise<{ runId?: string | null }>;
 };
 
@@ -148,12 +153,18 @@ export async function startFirstDay(
     role: user.signupSurvey.role ?? null,
     locale: user.locale ?? null,
   });
+  const visibleMessage = buildFirstDayUserMessage({
+    businessUrl,
+    businessNote,
+    locale: user.locale ?? null,
+  });
 
   try {
     const sent = await deps.sendMessage(actor, {
       botId: bot.id,
-      text: prompt,
+      text: visibleMessage,
       clientNonce: firstDayClientNonce(actor.userId),
+      serverFirstDay: { prompt },
     });
     return { started: true, runId: sent.runId ?? null };
   } catch (error) {

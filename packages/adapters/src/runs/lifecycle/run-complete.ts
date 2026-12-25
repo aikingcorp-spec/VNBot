@@ -8,11 +8,9 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   containsSecret,
   displayName,
-  FIRST_DAY_PROMPT_MARKER,
   firstDayClosingChoiceBlock,
   foldedPeerUpdateBlocks,
   isBackgroundRunTrigger,
-  isFirstDayClientNonce,
   isQuietPeerUpdate,
   quietDelegatedReplyBlocks,
   redactSecrets,
@@ -75,19 +73,15 @@ import {
 } from "./user-progress.js";
 
 async function firstDayClosingBlocks(ctx: RunContext): Promise<MessageBlock[]> {
-  if (!ctx.task.prompt.startsWith(FIRST_DAY_PROMPT_MARKER) || !ctx.run.sourceMessageId) {
-    return [];
-  }
-  const source = await ctx.deps.prisma.message.findUnique({
-    where: { id: ctx.run.sourceMessageId },
-    select: { clientNonce: true },
-  });
-  if (!isFirstDayClientNonce(source?.clientNonce)) return [];
+  if (!ctx.task?.firstDay) return [];
+  const proposals = ctx.state.firstDayProposals ?? [];
+  if (proposals.length === 0) return [];
   const user = await ctx.deps.prisma.user.findUnique({
     where: { id: ctx.run.userId },
     select: { locale: true },
   });
-  return [firstDayClosingChoiceBlock(user?.locale)];
+  const block = firstDayClosingChoiceBlock(user?.locale, proposals);
+  return block ? [block] : [];
 }
 
 async function hasEarlierBotMessage(ctx: RunContext): Promise<boolean> {

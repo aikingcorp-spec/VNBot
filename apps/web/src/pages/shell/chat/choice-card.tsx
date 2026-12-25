@@ -12,30 +12,39 @@ import { errorText } from "../../../lib/query/user-error";
 
 export function ChoiceCard({
   botId,
+  messageId,
   block,
   onBotChanged,
   draftKey,
 }: {
   draftKey?: string;
   botId: string;
+  messageId?: string;
   block: Extract<MessageBlock, { kind: "choice" }>;
   onBotChanged: () => Promise<void>;
 }) {
   const { t } = useLingui();
   const [locallyDismissed, setLocallyDismissed] = useState(false);
-  const [sentIds, setSentIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [localSentIds, setLocalSentIds] = useState<ReadonlySet<string>>(() => new Set());
   const dismissed = locallyDismissed || block.answerId === "_dismissed";
+  const sentIds = new Set([...(block.sentOptionIds ?? []), ...localSentIds]);
   const answer = useSave({
     save: (
       input: { optionId: string } | { sendOptionId: string; text: string } | { dismiss: true },
       rpc,
     ) =>
       "sendOptionId" in input
-        ? rpc.threads.send({
-            botId,
-            text: input.text,
-            clientNonce: `first-day-action:${botId}:${input.sendOptionId}`,
-          })
+        ? messageId
+          ? rpc.threads.sendChoice({
+              botId,
+              messageId,
+              optionId: input.sendOptionId,
+            })
+          : rpc.threads.send({
+              botId,
+              text: input.text,
+              clientNonce: `first-day-action:${botId}:${input.sendOptionId}`,
+            })
         : "optionId" in input
           ? rpc.onboarding.choose({ botId, optionId: input.optionId })
           : rpc.onboarding.dismissFocus({ botId }),
@@ -43,7 +52,7 @@ export function ChoiceCard({
     closesScreen: !block.sendOnClick,
     onSaved: async (_saved, input) => {
       if ("sendOptionId" in input) {
-        setSentIds((current) => new Set([...current, input.sendOptionId]));
+        setLocalSentIds((current) => new Set([...current, input.sendOptionId]));
         return onBotChanged();
       }
       if ("optionId" in input) return onBotChanged();
@@ -107,6 +116,7 @@ export function ChoiceCard({
               onboardingTarget={block.draft ? "starter" : undefined}
               onClick={() => {
                 if (block.sendOnClick) {
+                  if (sentIds.has(option.id) || pending) return;
                   answer.run({
                     sendOptionId: option.id,
                     text: option.prompt ?? option.label,

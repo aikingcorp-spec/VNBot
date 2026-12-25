@@ -111,8 +111,9 @@ describe("startFirstDay", () => {
     expect(fixture.sendMessage).toHaveBeenCalledTimes(1);
     expect(fixture.sendMessage).toHaveBeenCalledWith(actor, {
       botId: "chief-1",
-      text: expect.stringContaining("https://shop.example.com"),
+      text: "Đây là cửa hàng của mình: https://shop.example.com/. Chief tìm hiểu giúp mình nhé.",
       clientNonce: firstDayClientNonce(actor.userId),
+      serverFirstDay: { prompt: expect.stringContaining("https://shop.example.com") },
     });
   });
 
@@ -188,8 +189,9 @@ describe("startFirstDay", () => {
     expect(fixture.sendMessage).toHaveBeenCalledTimes(1);
     expect(fixture.sendMessage).toHaveBeenCalledWith(actor, {
       botId: "chief-1",
-      text: expect.stringContaining("Small tea shop"),
+      text: "Đây là việc mình đang làm: Small tea shop. Chief tìm hiểu giúp mình nhé.",
       clientNonce: firstDayClientNonce(actor.userId),
+      serverFirstDay: { prompt: expect.stringContaining("Small tea shop") },
     });
   });
 

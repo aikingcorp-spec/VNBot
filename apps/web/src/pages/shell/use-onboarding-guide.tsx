@@ -51,7 +51,12 @@ export function useOnboardingGuide({
   useLayoutEffect(() => {
     if (!botId) return;
     if (location.state?.startFirstDay === botId) {
-      if (!isMobile) setPanel("settings");
+      // Check the viewport synchronously: useIsMobile starts false until useEffect runs.
+      const narrow =
+        isMobile ||
+        (typeof window !== "undefined" &&
+          (window.matchMedia?.("(max-width: 767px)").matches ?? window.innerWidth < 768));
+      if (!narrow) setPanel("settings");
       navigate({ pathname: location.pathname, search: location.search }, { replace: true });
       return;
     }

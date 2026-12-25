@@ -9,7 +9,6 @@ import {
   isAppConnectionFollowUp,
   isCallClientNonce,
   isConversationalRun,
-  isFirstDayClientNonce,
   isOwnerStartedRun,
   messagingChannelPrivacyBlock,
   messagingDmSurfaceNote,
@@ -678,6 +677,7 @@ export async function selectRunTools(
       historyMyChats: myChatsAllowed,
       ownPromptOnly: ownerComputerRoutine,
       routineItemsEnabled: Boolean(parts.records.routineItems),
+      firstDay: task.firstDay,
       meetingTranscriptsAvailable: parts.meetingTranscriptsAvailable,
       teamChatCapabilities: await teamChatRunCapabilities(deps, run, conversationThread),
       nativeMemoryEnabled: parts.turnContext.nativeMemoryEnabled,
@@ -710,9 +710,7 @@ export async function selectRunTools(
       disabledBuiltinTools: [
         ...(bot.disabledBuiltinTools ?? []),
         ...(groupReplyOptional ? ["handoff_to_bot"] : []),
-        ...(isFirstDayClientNonce(sourceMessage?.clientNonce)
-          ? ["spawn_bot", "schedule_create", "create_child_routine"]
-          : []),
+        ...(task.firstDay ? ["spawn_bot", "schedule_create", "create_child_routine"] : []),
       ],
       fleetManagement: bot.fleetManagement,
       createBotsAllowed: await mayCreateBots(deps.prisma, run),
@@ -790,6 +788,7 @@ export async function selectRunTools(
   const initiallyTainted =
     recordedHistory.length > 0 ||
     containsMeetingTranscript(task.prompt) ||
+    task.firstDay ||
     run.trigger === BACKGROUND_HELPER_TRIGGER ||
     run.trigger === HELPER_RESULT_TRIGGER ||
     !ownerStartedRun ||
@@ -798,12 +797,14 @@ export async function selectRunTools(
     Boolean(checkpointLoadError) ||
     historyReplaysOutsideContent(history);
   // What Auto Review checks a call's targets against: a run someone else started carries their
-  // words in its task, and replayed history the results earlier turns read.
+  // words in its task, and replayed history the results earlier turns read. First-day runs carry
+  // untrusted user-supplied links and descriptions in both task.prompt and sourceMessage.
   const initialOutsideText = [
     ...recordedHistory,
-    ...(taskPromptIsOutside(run, ownerStartedRun, task.prompt)
+    ...(task.firstDay || taskPromptIsOutside(run, ownerStartedRun, task.prompt)
       ? [parts.turnContext.routinePrompt ?? task.prompt]
       : []),
+    ...(task.firstDay && sourceBlocks ? [sourceBlocks] : []),
     ...historyToolResults(history),
   ].reduce<string>(appendOutsideText, "");
   // The creation intro only asks what the bot is for (see selectBuiltinToolsForRun),

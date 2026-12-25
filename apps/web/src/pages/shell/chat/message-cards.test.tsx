@@ -43,6 +43,7 @@ const calls = vi.hoisted(() => ({
   choose: vi.fn(),
   dismissFocus: vi.fn(),
   sendThread: vi.fn(async () => ({})),
+  sendChoice: vi.fn(async () => ({ alreadySent: false })),
 }));
 vi.mock("../../../lib/query/rpc", () => {
   const rpc = {
@@ -59,6 +60,7 @@ vi.mock("../../../lib/query/rpc", () => {
     },
     threads: {
       send: calls.sendThread,
+      sendChoice: calls.sendChoice,
     },
     mcp: {
       oauth: { begin: calls.oauthBegin },
@@ -1033,10 +1035,11 @@ it("E03 releases a denied app sign-in and lets the customer retry", async () => 
   }
 });
 
-it("sends closing first-day choices as new user messages without calling onboarding.choose", async () => {
+it("sends closing first-day choices via sendChoice, keeps stored sent buttons disabled, and blocks double sends", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   calls.choose.mockReset();
   calls.sendThread.mockReset().mockResolvedValue({});
+  calls.sendChoice.mockReset().mockResolvedValue({ alreadySent: false });
   const onBotChanged = vi.fn(async () => undefined);
   const host = document.createElement("div");
   document.body.append(host);
@@ -1047,16 +1050,18 @@ it("sends closing first-day choices as new user messages without calling onboard
         <QueryClientProvider client={new QueryClient()}>
           <ChoiceCard
             botId="chief-1"
+            messageId="msg-1"
             block={{
               kind: "choice",
               sendOnClick: true,
               question: "What next?",
+              sentOptionIds: ["create-bot-1"],
               options: [
                 {
                   id: "create-bot-1",
                   letter: "A",
-                  label: "Create first bot",
-                  prompt: "Please create the first proposed bot.",
+                  label: "Create bot: Customer care",
+                  prompt: "Please create Customer care bot.",
                 },
                 {
                   id: "morning-report",
@@ -1073,25 +1078,25 @@ it("sends closing first-day choices as new user messages without calling onboard
     );
     const find = (label: string) =>
       [...host.querySelectorAll("button")].find((button) => button.textContent?.endsWith(label))!;
-    expect(calls.sendThread).not.toHaveBeenCalled();
-
-    await act(async () => find("Create first bot").click());
-    expect(calls.choose).not.toHaveBeenCalled();
-    expect(calls.sendThread).toHaveBeenCalledWith({
-      botId: "chief-1",
-      text: "Please create the first proposed bot.",
-      clientNonce: "first-day-action:chief-1:create-bot-1",
-    });
-    expect(find("Create first bot").disabled).toBe(true);
+    // Restored from persisted sentOptionIds after reload.
+    expect(find("Create bot: Customer care").disabled).toBe(true);
     expect(find("Morning 8:00 report").disabled).toBe(false);
 
+    await act(async () => find("Create bot: Customer care").click());
+    expect(calls.sendChoice).not.toHaveBeenCalled();
+
     await act(async () => find("Morning 8:00 report").click());
-    expect(calls.sendThread).toHaveBeenCalledTimes(2);
-    expect(calls.sendThread).toHaveBeenLastCalledWith({
+    expect(calls.choose).not.toHaveBeenCalled();
+    expect(calls.sendChoice).toHaveBeenCalledTimes(1);
+    expect(calls.sendChoice).toHaveBeenCalledWith({
       botId: "chief-1",
-      text: "Please create a daily 8:00 AM morning report.",
-      clientNonce: "first-day-action:chief-1:morning-report",
+      messageId: "msg-1",
+      optionId: "morning-report",
     });
+    expect(find("Morning 8:00 report").disabled).toBe(true);
+
+    await act(async () => find("Morning 8:00 report").click());
+    expect(calls.sendChoice).toHaveBeenCalledTimes(1);
   } finally {
     await act(async () => root.unmount());
     host.remove();

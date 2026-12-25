@@ -49,11 +49,18 @@ function promptSnippet(prompt: string, max = 120): string {
 }
 
 export function activityPreview(
-  input: { trigger: string; prompt: string; sourceBlocks?: unknown },
+  input: { trigger: string; prompt: string; firstDay?: boolean; sourceBlocks?: unknown },
   max = 120,
 ): Pick<RunActivityRow, "promptSnippet" | "agentMessage"> {
   if (SYSTEM_PROMPT_TRIGGERS.includes(input.trigger))
     return { promptSnippet: "", agentMessage: null };
+  if (input.firstDay) {
+    const parsed = MessageBlock.array().safeParse(input.sourceBlocks);
+    const visibleText = parsed.success
+      ? parsed.data.flatMap((block) => (block.kind === "text" ? [block.text] : [])).join(" ")
+      : "";
+    return { promptSnippet: promptSnippet(visibleText, max), agentMessage: null };
+  }
   if (input.trigger !== "bot_message")
     return { promptSnippet: promptSnippet(input.prompt, max), agentMessage: null };
   const parsed = MessageBlock.array().safeParse(input.sourceBlocks);
@@ -132,7 +139,7 @@ export async function listSpaceRuns(
     },
     include: {
       bot: { select: { name: true, archivedAt: true, notifyOnFinish: true } },
-      task: { select: { prompt: true } },
+      task: { select: { prompt: true, firstDay: true } },
       sourceMessage: { select: { blocks: true } },
       thread: {
         select: {
@@ -179,6 +186,7 @@ export async function listSpaceRuns(
     ...activityPreview({
       trigger: row.trigger,
       prompt: row.task.prompt,
+      firstDay: row.task.firstDay,
       sourceBlocks: row.sourceMessage?.blocks,
     }),
     updatedAt: (filter === "recent" && row.completedAt

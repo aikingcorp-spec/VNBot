@@ -27,9 +27,8 @@ test("onboarding cannot continue with an empty or failed model catalog", async (
   await signup(page, `catalog-${stamp}@rakazo.test`, "password12", "Model setup");
   await exploreAfterInterview(page);
 
-  await expect(
-    page.getByText("Your bot needs an AI account to reply. You can connect one now or later."),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+  await expect(page.getByTestId("onboarding-model-skip")).toHaveCount(0);
   for (const next of ["empty", "failed"] as const) {
     if (next === "failed") {
       unavailable = next;

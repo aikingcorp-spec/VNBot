@@ -82,6 +82,15 @@ export const threadsRpc = {
     startSideChat: oc
       .input(botId.extend({ messageId: Id, clientNonce: Id.max(200).optional() }))
       .output(z.object({ id: Id })),
+    sendChoice: oc
+      .input(
+        z.object({
+          botId: Id,
+          messageId: Id,
+          optionId: z.string().min(1).max(120),
+        }),
+      )
+      .output(z.object({ alreadySent: z.boolean() })),
     head: oc.input(chatTarget).output(
       z.object({
         threadId: Id,

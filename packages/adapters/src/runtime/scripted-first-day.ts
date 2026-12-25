@@ -1,8 +1,10 @@
 import type { AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { abortableDelay, FIRST_DAY_PROMPT_MARKER } from "@rakazo/core";
+import { FIRST_DAY_PROPOSALS_TOOL } from "../runs/tools/first-day-proposals.tool-definition.js";
 
-/** Emits a synthetic progress note and first-day report for browser verification. */
+/** Emits a synthetic progress note, structured proposals tool call, and compact first-day report for browser verification. */
 export function scriptedFirstDayEvents(
+  runId: string,
   prompt: string,
   signal: AbortSignal,
 ): AsyncIterable<AgentRuntimeEvent> | null {
@@ -12,7 +14,7 @@ export function scriptedFirstDayEvents(
     yield {
       type: "progress",
       text: isVi
-        ? "Phát hiện đầu tiên: đã đọc trang giới thiệu công khai và phần câu hỏi thường gặp."
+        ? "Phát hiện đầu tiên: mình đã đọc trang giới thiệu công khai và phần câu hỏi thường gặp."
         : "First finding: read the public overview and FAQ section.",
       activity: true,
     };
@@ -22,31 +24,81 @@ export function scriptedFirstDayEvents(
       return;
     }
     yield {
+      type: "tool",
+      name: FIRST_DAY_PROPOSALS_TOOL,
+      args: {
+        proposals: isVi
+          ? [
+              {
+                name: "Chăm sóc khách hàng",
+                reason: "Chưa có phần hỏi đáp ngắn về đổi trả và phí giao hàng.",
+                first_task: "Trả lời câu hỏi thường gặp theo tài liệu hỏi đáp vừa soạn.",
+              },
+              {
+                name: "Lên bài hằng tuần",
+                reason: "Một chương trình ưu đãi cũ vẫn hiển thị dù đã quá hạn.",
+                first_task: "Chuẩn bị bài đăng thay thế theo lịch 7 ngày đã soạn.",
+              },
+              {
+                name: "Tổng hợp phản hồi",
+                reason: "Giờ mở cửa khác nhau giữa trang chủ và trang liên hệ.",
+                first_task: "Rà soát thông tin cửa hàng hằng tuần để báo sớm điểm lệch.",
+              },
+            ]
+          : [
+              {
+                name: "Customer care",
+                reason: "Shipping and return details are missing from the FAQ.",
+                first_task: "Answer common customer questions using the drafted FAQ.",
+              },
+              {
+                name: "Weekly posts",
+                reason: "An expired promotion banner is still visible.",
+                first_task: "Draft replacement posts from the seven-day content plan.",
+              },
+              {
+                name: "Feedback summary",
+                reason: "Opening hours differ between the home page and contact page.",
+                first_task: "Check public shop info weekly and flag mismatches.",
+              },
+            ],
+      },
+      executionId: `${runId}:${FIRST_DAY_PROPOSALS_TOOL}`,
+    };
+    yield {
       type: "done",
       text: isVi
         ? [
             "Mình đã xem thông tin công khai bạn gửi (tài liệu mẫu kiểm thử).",
             "",
-            "Ba điểm bạn có thể chưa để ý:",
-            "1. Giờ mở cửa ghi khác nhau giữa trang chủ và trang liên hệ (https://example.com/contact).",
-            "2. Một chương trình ưu đãi cũ vẫn hiển thị dù đã quá hạn (https://example.com/promo).",
-            "3. Chưa có phần hỏi đáp ngắn về đổi trả và phí giao hàng (https://example.com/faq).",
+            "1. Ba điểm bạn có thể chưa để ý:",
+            "- Giờ mở cửa ghi khác nhau giữa trang chủ và trang liên hệ (https://example.com/contact).",
+            "- Một chương trình ưu đãi cũ vẫn hiển thị dù đã quá hạn (https://example.com/promo).",
+            "- Chưa có phần hỏi đáp ngắn về đổi trả và phí giao hàng (https://example.com/faq).",
             "",
-            "Mình đã soạn sẵn 10 câu hỏi khách hay hỏi (chỗ thiếu dữ liệu để trống), lịch 7 bài đăng theo giọng văn cửa hàng, và bản nháp trang giới thiệu riêng tư có nút gọi điện và Zalo.",
+            "2. Tài liệu mình đã soạn sẵn (bản đầy đủ nằm trong trang và tệp):",
+            '- Hỏi đáp: ví dụ "Cửa hàng đổi trả trong bao lâu? — [điền số ngày]".',
+            "- Lịch 7 bài đăng: ví dụ bài ngày 1 giới thiệu sản phẩm chủ lực.",
             "",
-            "Ba bot mình đề xuất: Bot trả lời khách, Bot lên bài hằng tuần, và Bot tổng hợp phản hồi. Bạn bấm nút bên dưới nếu muốn tạo bot hoặc đặt lịch báo cáo sáng 8:00.",
+            "3. Trang giới thiệu riêng tư cho khách đã sẵn sàng (chưa chia sẻ), có nút gọi điện và Zalo.",
+            "",
+            "4. Bạn bấm nút bên dưới nếu muốn Chief tạo một trong các bot mình đề xuất hoặc gửi báo cáo ngắn mỗi sáng 8:00.",
           ].join("\n")
         : [
             "I reviewed the public information you shared (synthetic test data).",
             "",
-            "Three things you may not have noticed:",
-            "1. Opening hours differ between the home page and contact page (https://example.com/contact).",
-            "2. An expired promotion banner is still visible (https://example.com/promo).",
-            "3. Shipping and return details are missing from the FAQ (https://example.com/faq).",
+            "1. Three things you may not have noticed:",
+            "- Opening hours differ between the home page and contact page (https://example.com/contact).",
+            "- An expired promotion banner is still visible (https://example.com/promo).",
+            "- Shipping and return details are missing from the FAQ (https://example.com/faq).",
             "",
-            "I drafted ten likely customer questions with clear blanks for unknown facts, a seven-day post plan in the shop's tone, and a private introduction page with call and Zalo buttons.",
+            "2. Drafts ready in pages/files (samples):",
+            '- FAQ: "What is your return window? — [fill in days]".',
+            "- 7-day posts: Day 1 highlights the main product.",
             "",
-            "Three proposed bots: Customer reply bot, Weekly content bot, and Feedback summary bot. Click a button below to create one or schedule a daily 8:00 AM morning report.",
+            "3. A private customer intro page is ready (not shared yet), with call and Zalo buttons.",
+            "",
+            "4. Click a button below if you want Chief to create one of the proposed bots or send a short morning report at 8:00.",
           ].join("\n"),
     };
   })();

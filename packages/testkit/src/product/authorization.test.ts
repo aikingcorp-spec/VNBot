@@ -646,6 +646,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["threads/get", { botId: "missing-bot" }],
       ["threads/sideChats", { botId: "missing-bot" }],
       ["threads/startSideChat", { botId: "missing-bot", messageId: "missing-message" }],
+      [
+        "threads/sendChoice",
+        { botId: "missing-bot", messageId: "missing-message", optionId: "create-bot-1" },
+      ],
       ["threads/get", { groupId: "missing-group" }],
       ["threads/messages", { botId: "missing-bot", before: 1 }],
       ["threads/exportMarkdown", { botId: "missing-bot" }],
@@ -1336,6 +1340,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["threads/get", { botId: ownerBot.id }],
       ["threads/sideChats", { botId: ownerBot.id }],
       ["threads/startSideChat", { botId: ownerBot.id, messageId: "missing-message" }],
+      [
+        "threads/sendChoice",
+        { botId: ownerBot.id, messageId: "missing-message", optionId: "create-bot-1" },
+      ],
       ["threads/messages", { botId: ownerBot.id, before: 1 }],
       ["threads/exportMarkdown", { botId: ownerBot.id }],
       ["threads/pins", { botId: ownerBot.id }],

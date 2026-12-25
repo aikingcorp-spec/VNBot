@@ -23368,14 +23368,6 @@ msgid "Where did you hear about VNBot?"
 msgstr "Bạn biết đến VNBot qua đâu?"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
-msgid "All time"
-msgstr "Toàn thời gian"
-
-#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
-msgid "Answer"
-msgstr "Câu trả lời"
-
-#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Last 30 days"
 msgstr "30 ngày qua"
 

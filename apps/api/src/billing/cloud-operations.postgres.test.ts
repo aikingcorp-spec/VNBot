@@ -38,6 +38,7 @@ const privateKey = "fixture-account-reference";
 
 const inputs = {
   summary: undefined,
+  signupSources: undefined,
   customers: {},
   computers: {},
   orders: {},
@@ -415,6 +416,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       }
       for (const route of [
         "summary",
+        "signupSources",
         "customers",
         "grants",
         "orders",
@@ -435,6 +437,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       }
       for (const route of [
         "summary",
+        "signupSources",
         "customers",
         "computers",
         "audit",
@@ -451,6 +454,14 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       expect((await call("buyer", account.accounting)).json).toMatchObject({
         buyer: { phone: "•••047", address: `${keptAddress}, •••047` },
       });
+      expect((await call("signupSources", account.admin)).json).toMatchObject({
+        channels: expect.any(Array),
+        referringDomains: expect.any(Array),
+        utmSources: expect.any(Array),
+      });
+      expect((await call("signupSources", account.viewer)).response.status).toBe(200);
+      expect((await call("signupSources", account.accounting)).response.status).toBe(403);
+      expect((await call("signupSources", account.customer)).response.status).toBe(403);
       expect((await call("summary", account.admin)).json).toMatchObject({
         waitingInvoices: 1,
         runningComputers: 1,

@@ -603,6 +603,7 @@ export const MessageView = memo(function MessageView({
               <ChoiceCard
                 key={i}
                 botId={botId}
+                messageId={message.id}
                 block={block}
                 onBotChanged={onBotChanged}
                 draftKey={composerDraftKey(artifactTarget)}
