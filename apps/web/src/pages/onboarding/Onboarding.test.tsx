@@ -593,70 +593,170 @@ it.each([
   },
 );
 
-it.each(["Guide me step by step", "Explore on my own"])(
-  "keeps interview order and optional answers before %s",
-  async (mode) => {
-    const host = document.body.appendChild(document.createElement("div"));
-    const root = mountRoot(host);
-    const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
-    saveSurvey.mockClear();
-    vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
-    let navigation: unknown;
-    function Chat() {
-      navigation = useLocation().state;
-      return <h1>Chat</h1>;
-    }
-    const click = async (label: string) => {
-      const button = [...host.querySelectorAll("button")].find(
-        (item) => item.textContent === label,
-      );
-      expect(button).toBeDefined();
-      await act(async () => button?.click());
-    };
-    const heading = () => host.querySelector("h1")?.textContent;
+it("walks through role, source, and link or no-link description to start first day", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
+  saveSurvey.mockClear();
+  vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
+  let navigation: unknown;
+  function Chat() {
+    navigation = useLocation().state;
+    return <h1>Chat</h1>;
+  }
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    expect(button, `button ${label}`).toBeDefined();
+    await act(async () => button?.click());
+  };
+  const heading = () => host.querySelector("h1")?.textContent;
 
-    await act(async () =>
-      root.render(
-        <MemoryRouter initialEntries={["/onboarding"]}>
-          <Routes>
-            <Route path="/onboarding/:step?" element={<OnboardingPage />} />
-            <Route path="/app/:botId" element={<Chat />} />
-          </Routes>
-        </MemoryRouter>,
-      ),
-    );
-    await act(async () =>
-      account.resolve({
-        userId: "new-person",
-        needsGuidedOnboarding: true,
-        needsModel: true,
-        billingEnabled: false,
-      }),
-    );
-    expect(heading()).toBe("Which best describes your work?");
-    await click("Skip");
-    expect(heading()).toBe("How do you work?");
-    await click("Back");
-    await click("Shop owner");
-    await click("Skip");
-    expect(heading()).toBe("What do you most want VNBot to help with?");
-    await click("Draft answers to customer questions");
-    expect(heading()).toBe("How would you like to get started?");
-    await click(mode);
-    expect(saveSurvey).toHaveBeenCalledWith({
-      role: "shop",
-      reason: "Draft answers to customer questions",
-    });
-    if (mode === "Explore on my own") {
-      expect(heading()).toBe("Connect a model");
-      await click("Skip for now");
-    }
-    expect(heading()).toBe("Chat");
-    expect(navigation).toEqual(
-      mode === "Guide me step by step" ? { startOnboardingGuide: "chief-1" } : null,
-    );
-  },
-);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/:botId" element={<Chat />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: true,
+      needsModel: false,
+      billingEnabled: false,
+    }),
+  );
+  expect(heading()).toBe("What would you like VNBot to help with?");
+  await click("Skip");
+  expect(heading()).toBe("Where did you hear about VNBot?");
+  await click("Back");
+  await click("Shop owner");
+  await click("Facebook");
+  expect(heading()).toBe("Share a link to your shop or company.");
+  await click("I don't have a link yet");
+  const note = host.querySelector("textarea");
+  expect(note).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+    setter?.call(note, "Small coffee shop");
+    note?.dispatchEvent(new Event("input", { bubbles: true }));
+    note?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Let Chief look around");
+  expect(saveSurvey).toHaveBeenCalledWith({
+    role: "shop",
+    source: "Facebook",
+    businessNote: "Small coffee shop",
+  });
+  expect(heading()).toBe("Chat");
+  expect(navigation).toEqual({ startFirstDay: "chief-1" });
+});
+
+it("refuses a private or non-http(s) link with a plain message and allows Later skip", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
+  saveSurvey.mockClear();
+  vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
+  let navigation: unknown;
+  function Chat() {
+    navigation = useLocation().state;
+    return <h1>Chat</h1>;
+  }
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    expect(button, `button ${label}`).toBeDefined();
+    await act(async () => button?.click());
+  };
+  const heading = () => host.querySelector("h1")?.textContent;
+
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/:botId" element={<Chat />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: true,
+      needsModel: false,
+      billingEnabled: false,
+    }),
+  );
+  await click("Shop owner");
+  await click("Other");
+  const sourceInput = host.querySelector("input");
+  expect(sourceInput).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(sourceInput, "Community meetup");
+    sourceInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    sourceInput?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Continue");
+  expect(heading()).toBe("Share a link to your shop or company.");
+  const urlInput = host.querySelector("input");
+  expect(urlInput).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(urlInput, "http://127.0.0.1:8080");
+    urlInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    urlInput?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Let Chief look around");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("private address");
+  expect(saveSurvey).not.toHaveBeenCalled();
+
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(urlInput, "ftp://example.com");
+    urlInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    urlInput?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Let Chief look around");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("http:// or https://");
+  expect(saveSurvey).not.toHaveBeenCalled();
+
+  await click("Later");
+  expect(saveSurvey).toHaveBeenCalledWith({
+    role: "shop",
+    source: "Community meetup",
+  });
+  expect(heading()).toBe("Chat");
+  expect(navigation).toBeNull();
+});
+
+it("sends a new account needing an AI to Connect a model before the interview", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: true,
+      needsModel: true,
+      billingEnabled: false,
+    }),
+  );
+  expect(host.querySelector("h1")?.textContent).toBe("Connect a model");
+  expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
+});
 
 it("does not show the interview or launch the guide for an existing account", async () => {
   const host = document.body.appendChild(document.createElement("div"));
@@ -690,87 +790,6 @@ it("does not show the interview or launch the guide for an existing account", as
   expect(host.querySelector('[data-testid="signup-interview"]')).toBeNull();
   expect(host.querySelector("h1")?.textContent).toBe("Chat");
   expect(navigation).toBeNull();
-});
-
-it("carries explore mode in the URL with existing query params when storage is unavailable, and keeps Skip for now on reload", async () => {
-  const unavailable = () => {
-    throw new DOMException("blocked", "SecurityError");
-  };
-  vi.spyOn(Storage.prototype, "getItem").mockImplementation(unavailable);
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(unavailable);
-  vi.spyOn(Storage.prototype, "removeItem").mockImplementation(unavailable);
-  vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
-  const host = document.body.appendChild(document.createElement("div"));
-  const root = mountRoot(host);
-  let location = { pathname: "", search: "", state: null as unknown };
-  function Location() {
-    const current = useLocation();
-    location = { pathname: current.pathname, search: current.search, state: current.state };
-    return null;
-  }
-  const click = async (label: string) => {
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
-    expect(button).toBeDefined();
-    await act(async () => button?.click());
-  };
-
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={["/onboarding?plans=pro&interval=month"]}>
-        <Routes>
-          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
-          <Route path="/app/:botId" element={<h1>Chat</h1>} />
-        </Routes>
-        <Location />
-      </MemoryRouter>,
-    ),
-  );
-  await act(async () =>
-    account.resolve({
-      userId: "new-person",
-      needsGuidedOnboarding: true,
-      needsModel: true,
-      billingEnabled: false,
-    }),
-  );
-  await click("Shop owner");
-  await click("I work alone");
-  await click("Draft answers to customer questions");
-  await click("Explore on my own");
-  expect(location.pathname).toBe("/onboarding/model");
-  expect(location.search).toBe("?plans=pro&interval=month&mode=explore");
-
-  // Simulate reloading /onboarding/model?plans=pro&interval=month&mode=explore with storage still unavailable.
-  const reloadHost = document.body.appendChild(document.createElement("div"));
-  const reloadRoot = mountRoot(reloadHost);
-  await act(async () =>
-    reloadRoot.render(
-      <MemoryRouter initialEntries={[`${location.pathname}${location.search}`]}>
-        <Routes>
-          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
-          <Route path="/app/:botId" element={<h1>Chat</h1>} />
-        </Routes>
-        <Location />
-      </MemoryRouter>,
-    ),
-  );
-  await act(async () =>
-    account.resolve({
-      userId: "new-person",
-      needsGuidedOnboarding: false,
-      needsModel: true,
-      billingEnabled: false,
-    }),
-  );
-  expect(reloadHost.querySelector("h1")?.textContent).toBe("Connect a model");
-  const reloadSkip = [...reloadHost.querySelectorAll("button")].find(
-    (item) => item.textContent === "Skip for now",
-  );
-  expect(reloadSkip).toBeDefined();
-  await act(async () => reloadSkip?.click());
-  expect(location.pathname).toBe("/app/chief-1");
-  expect(location.search).toBe("?plans=pro&interval=month");
-  expect(location.state).toBeNull();
 });
 
 it("ignores an invalid mode query parameter on /onboarding/model", async () => {

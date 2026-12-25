@@ -38,21 +38,26 @@ export function OnboardingPage() {
   const linkedStep = routeStep === "survey" || routeStep === "model" ? routeStep : undefined;
   const [creatingBot, setCreatingBot] = useState(false);
   const [surveyUser, setSurveyUser] = useState<string | null>(null);
+  const [guidedEligible, setGuidedEligible] = useState(false);
+  const guidedEligibleRef = useRef(false);
   const [mode, setMode] = useState<OnboardingMode | undefined>(urlMode);
+  const modeRef = useRef<OnboardingMode | undefined>(urlMode);
   const interviewUser = useRef<string | undefined>(undefined);
   const step = creatingBot
     ? "bot"
     : linkedStep === "survey" && !surveyUser
       ? "loading"
       : (linkedStep ?? "loading");
-  const [needsModel, setNeedsModel] = useState(false);
   const [billingEnabled, setBillingEnabled] = useState(false);
   const [catalog, setCatalog] = useState<ModelCatalogEntry[] | "loading" | "failed">("loading");
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const model = useOnboardingModel({
     catalog: Array.isArray(catalog) ? catalog : [],
     billingEnabled,
-    onConnected: () => goTo("bot"),
+    onConnected: () => {
+      if (guidedEligibleRef.current) goTo("survey", modeRef.current);
+      else goTo("bot", modeRef.current);
+    },
   });
   const { error, modelProbe, setError } = model;
   const createStartedRef = useRef(false);
@@ -66,15 +71,21 @@ export function OnboardingPage() {
       .then((me) => {
         if (signal.aborted) return;
         setBillingEnabled(me.billingEnabled);
-        setNeedsModel(me.needsModel);
         interviewUser.current = me.userId;
+        const guided = Boolean(me.needsGuidedOnboarding);
+        setGuidedEligible(guided);
+        guidedEligibleRef.current = guided;
         const pendingMode = urlMode ?? (me.userId ? pendingOnboardingMode(me.userId) : undefined);
         setMode(pendingMode);
-        if (me.needsGuidedOnboarding) {
-          setSurveyUser(me.userId);
+        modeRef.current = pendingMode;
+        if (guided) setSurveyUser(me.userId);
+        // Connect the user's own AI first; the interview and first-day run happen after.
+        if (me.needsModel) {
+          if (linkedStep !== "model") goTo("model", pendingMode);
+        } else if (guided) {
           if (linkedStep !== "survey") goTo("survey", pendingMode);
         } else if (!linkedStep || linkedStep === "survey") {
-          goTo(me.needsModel && pendingMode !== "guide" ? "model" : "bot", pendingMode);
+          goTo("bot", pendingMode);
         }
       })
       .catch(() => {
@@ -110,7 +121,8 @@ export function OnboardingPage() {
     return base ? `${base}&mode=${nextMode}` : `?mode=${nextMode}`;
   }
 
-  function goTo(next: "survey" | "model" | "bot", nextMode = mode) {
+  function goTo(next: "survey" | "model" | "bot", nextMode = modeRef.current) {
+    modeRef.current = nextMode;
     if (next === "bot") setCreatingBot(true);
     navigate(
       {
@@ -125,6 +137,7 @@ export function OnboardingPage() {
     if (createStartedRef.current) return;
     createStartedRef.current = true;
     setError(null);
+    const activeMode = modeRef.current ?? mode;
     // The intro starts inside firstBot, before Shell reports the selected language.
     try {
       await rpc.preferences.update({ locale: getActiveUiLocale() });
@@ -138,11 +151,11 @@ export function OnboardingPage() {
       // the app shows the Space as it is.
       const { botId } = await rpc.onboarding.firstBot();
       navigate(
-        (mode === "guide" ? null : catalogNext) ?? {
+        (activeMode === "first-day" ? null : catalogNext) ?? {
           pathname: botId ? `/app/${botId}` : "/app",
           search: linkedPlanSearch(currentSearch.current),
         },
-        mode === "guide" && botId ? { state: { startOnboardingGuide: botId } } : undefined,
+        activeMode === "first-day" && botId ? { state: { startFirstDay: botId } } : undefined,
       );
       if (interviewUser.current) clearSignupInterview(interviewUser.current);
     } catch (err) {
@@ -167,7 +180,8 @@ export function OnboardingPage() {
             userId={surveyUser}
             onDone={(nextMode) => {
               setMode(nextMode);
-              goTo(nextMode === "explore" && needsModel ? "model" : "bot", nextMode);
+              modeRef.current = nextMode;
+              goTo("bot", nextMode);
             }}
           />
         ) : null}
@@ -175,7 +189,7 @@ export function OnboardingPage() {
           <ModelStep
             model={model}
             fieldId={fieldId}
-            onSkip={mode === "explore" ? () => goTo("bot") : undefined}
+            onSkip={guidedEligible ? undefined : mode === "skip" ? () => goTo("bot") : undefined}
             catalogStatus={Array.isArray(catalog) ? (catalog.length ? "ready" : "empty") : catalog}
             retryCatalog={() => {
               setCatalog("loading");

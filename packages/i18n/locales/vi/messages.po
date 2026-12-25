@@ -23302,3 +23302,67 @@ msgstr "Bạn hãy xem lại hoặc viết tin nhắn, rồi bấm Gửi."
 #: apps/web/src/pages/shell/guided-onboarding.tsx
 msgid "Step {position} of {total}"
 msgstr "Bước {position}/{total}"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Chief only views public information, uses your AI account, and takes about 8 minutes."
+msgstr "Chief chỉ xem thông tin công khai, dùng tài khoản AI của bạn, mất khoảng 8 phút."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "I don't have a link yet"
+msgstr "Mình chưa có link"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "I have a link"
+msgstr "Mình có link"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Let Chief look around"
+msgstr "Để Chief đi tìm hiểu"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Referred by a friend"
+msgstr "Bạn bè giới thiệu"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Share a link to your shop or company."
+msgstr "Cho Chief xin link cửa hàng hoặc công ty của bạn."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Tell us briefly what you do"
+msgstr "Kể ngắn gọn công việc của bạn"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Tell us briefly what your business does so Chief can get started."
+msgstr "Hãy kể ngắn gọn bạn đang làm gì để Chief có thể bắt đầu."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Tell us where you heard about VNBot"
+msgstr "Bạn biết đến VNBot qua đâu?"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "That link doesn't look right. Please check it (for example: https://example.com)."
+msgstr "Link chưa đúng định dạng. Hãy kiểm tra lại (ví dụ: https://ten-shop.vn)."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "That link is too long. Please paste a shorter link."
+msgstr "Link quá dài. Hãy dán link ngắn hơn."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "That link points to a private address. Please enter a public internet link."
+msgstr "Link này trỏ tới địa chỉ nội bộ. Hãy nhập link công khai trên Internet."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "The link must start with http:// or https://."
+msgstr "Link cần bắt đầu bằng http:// hoặc https://."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Website, Facebook, Google Maps, Shopee, or TikTok link"
+msgstr "Link website, Facebook, Google Maps, Shopee hoặc TikTok"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "What would you like VNBot to help with?"
+msgstr "Bạn muốn VNBot giúp việc gì?"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Where did you hear about VNBot?"
+msgstr "Bạn biết đến VNBot qua đâu?"

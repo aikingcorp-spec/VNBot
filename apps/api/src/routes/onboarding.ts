@@ -4,7 +4,9 @@ import {
   signupSurveyAnalyticsText,
   signupSurveyAsksTeamSize,
   signupSurveyPersonProperties,
+  validateFirstDayUrl,
 } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import { assertThreadVisible } from "@rakazo/db";
 import { ensureFirstBot } from "../account/first-bot.js";
 import { guidedWelcome } from "../account/guided-welcome.js";
@@ -18,6 +20,19 @@ import {
 import { getOnboardingChecklist } from "../account/onboarding-checklist.js";
 import { enqueueBotIntroRun } from "./bots.js";
 import type { RouterContext } from "./context.js";
+
+function firstDayUrlErrorMessage(code: "invalid" | "protocol" | "private" | "too_long"): string {
+  switch (code) {
+    case "protocol":
+      return "Link cần bắt đầu bằng http:// hoặc https://.";
+    case "private":
+      return "Link này trỏ tới địa chỉ nội bộ. Hãy nhập link công khai trên Internet.";
+    case "too_long":
+      return "Link quá dài. Hãy dán link ngắn hơn.";
+    default:
+      return "Link chưa đúng định dạng. Hãy kiểm tra lại (ví dụ: https://ten-shop.vn).";
+  }
+}
 
 export function onboardingRoutes(ctx: RouterContext) {
   const { deps, onboardingDeps, repos, authed } = ctx;
@@ -51,6 +66,15 @@ export function onboardingRoutes(ctx: RouterContext) {
   return {
     onboarding: {
       signupSurvey: authed.onboarding.signupSurvey.handler(async ({ context, input }) => {
+        let businessUrl: string | null = null;
+        if (input.businessUrl) {
+          const checked = validateFirstDayUrl(input.businessUrl);
+          if (!checked.ok) {
+            throw new ClientError("BAD_REQUEST", firstDayUrlErrorMessage(checked.code));
+          }
+          businessUrl = checked.url;
+        }
+        const businessNote = input.businessNote?.trim() || null;
         const answers = {
           reason: input.reason || null,
           use: input.use ?? null,
@@ -58,11 +82,15 @@ export function onboardingRoutes(ctx: RouterContext) {
             input.role || signupSurveyAsksTeamSize(input.use) ? (input.teamSize ?? null) : null,
           source: input.source || null,
         };
+        const firstDayFields = {
+          ...(input.businessUrl !== undefined ? { businessUrl } : {}),
+          ...(input.businessNote !== undefined ? { businessNote } : {}),
+        };
         const role = input.role ? { role: input.role } : {};
         const saved = await deps.prisma.signupSurvey.upsert({
           where: { userId: context.actor.userId },
-          create: { userId: context.actor.userId, ...answers, ...role },
-          update: { ...answers, ...role },
+          create: { userId: context.actor.userId, ...answers, ...role, ...firstDayFields },
+          update: { ...answers, ...role, ...firstDayFields },
         });
         if (deps.billing) {
           const text = input.role ? {} : signupSurveyAnalyticsText(answers);

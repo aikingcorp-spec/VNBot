@@ -1,4 +1,11 @@
 import * as z from "zod";
+import {
+  ipVersion,
+  isCloudMetadataHost,
+  isInternalHostname,
+  isLoopbackHost,
+  isNonPublicAddress,
+} from "../clients/network-host.js";
 
 export const SignupSurveyRoleSchema = z.enum([
   "shop",
@@ -14,6 +21,77 @@ export const SIGNUP_SURVEY_USES = ["personal", "work", "both"] as const;
 export const SIGNUP_SURVEY_TEAM_SIZES = ["1", "2-10", "11-50", "51-200", "201+"] as const;
 export const SIGNUP_SURVEY_REASON_MAX = 2000;
 export const SIGNUP_SURVEY_SOURCE_MAX = 500;
+export const SIGNUP_SURVEY_BUSINESS_URL_MAX = 2000;
+export const SIGNUP_SURVEY_BUSINESS_NOTE_MAX = 2000;
+
+export const SIGNUP_SOURCE_CHANNELS = [
+  "Facebook",
+  "Zalo",
+  "TikTok",
+  "YouTube",
+  "Google",
+  "Bạn bè giới thiệu",
+  "Khác",
+] as const;
+export type SignupSourceChannel = (typeof SIGNUP_SOURCE_CHANNELS)[number];
+
+const KNOWN_SOURCE_ALIASES: Readonly<Record<string, Exclude<SignupSourceChannel, "Khác">>> = {
+  facebook: "Facebook",
+  zalo: "Zalo",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  google: "Google",
+  "bạn bè giới thiệu": "Bạn bè giới thiệu",
+  "ban be gioi thieu": "Bạn bè giới thiệu",
+  "referred by a friend": "Bạn bè giới thiệu",
+};
+
+/** Groups a signup source answer case-insensitively into a known channel or "Khác". */
+export function normalizeSignupSourceChannel(
+  raw: string | null | undefined,
+): SignupSourceChannel | null {
+  const trimmed = raw?.trim().replace(/\s+/g, " ");
+  if (!trimmed) return null;
+  const known = KNOWN_SOURCE_ALIASES[trimmed.toLowerCase()];
+  return known ?? "Khác";
+}
+
+export type FirstDayUrlErrorCode = "invalid" | "protocol" | "private" | "too_long";
+
+export type FirstDayUrlResult =
+  | { ok: true; url: string }
+  | { ok: false; code: FirstDayUrlErrorCode };
+
+/** Validates a public http(s) business link and rejects private, internal, or non-http(s) URLs. */
+export function validateFirstDayUrl(raw: string): FirstDayUrlResult {
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: false, code: "invalid" };
+  if (trimmed.length > SIGNUP_SURVEY_BUSINESS_URL_MAX) return { ok: false, code: "too_long" };
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, code: "invalid" };
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return { ok: false, code: "protocol" };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, code: "invalid" };
+  }
+  const host = parsed.hostname;
+  if (
+    !host ||
+    isLoopbackHost(host) ||
+    isInternalHostname(host) ||
+    isCloudMetadataHost(host) ||
+    (ipVersion(host) !== 0 && isNonPublicAddress(host)) ||
+    (!host.includes(".") && ipVersion(host) === 0)
+  ) {
+    return { ok: false, code: "private" };
+  }
+  return { ok: true, url: parsed.toString() };
+}
 
 /** Team sizes as shown: en dashes for ranges, and the open-ended bucket as "200+". */
 function signupSurveyTeamSizeLabel(size: (typeof SIGNUP_SURVEY_TEAM_SIZES)[number]): string {
@@ -28,6 +106,10 @@ export const SignupSurveySchema = z.object({
   /** Only kept when the survey asks it; see signupSurveyAsksTeamSize. */
   teamSize: z.enum(SIGNUP_SURVEY_TEAM_SIZES).optional(),
   source: z.string().trim().max(SIGNUP_SURVEY_SOURCE_MAX).optional(),
+  /** Validated on save/start; never sent to analytics or logs. */
+  businessUrl: z.string().trim().max(SIGNUP_SURVEY_BUSINESS_URL_MAX).optional(),
+  /** Untrusted business description when the user has no link; never sent to analytics or logs. */
+  businessNote: z.string().trim().max(SIGNUP_SURVEY_BUSINESS_NOTE_MAX).optional(),
 });
 export type SignupSurvey = z.infer<typeof SignupSurveySchema>;
 

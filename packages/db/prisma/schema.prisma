@@ -189,14 +189,17 @@ model User {
 
 /// A row with no answers means the user skipped the survey.
 model SignupSurvey {
-  userId    String   @id
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reason    String?
-  role      String?
-  use       String?
-  teamSize  String?
-  source    String?
-  createdAt DateTime @default(now())
+  userId            String    @id
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason            String?
+  role              String?
+  use               String?
+  teamSize          String?
+  source            String?
+  businessUrl       String?
+  businessNote      String?
+  firstDayStartedAt DateTime?
+  createdAt         DateTime  @default(now())
 
   @@map("signup_surveys")
 }
