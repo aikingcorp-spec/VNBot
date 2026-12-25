@@ -9759,11 +9759,6 @@ msgstr "要比较的字段（可选）"
 msgid "File"
 msgstr "文件"
 
-#. placeholder {0}: (usage.fileBytes / 1e9).toLocaleString("vi-VN")
-#: apps/web/src/components/billing/BillingOverview.tsx
-msgid "File {0} GB"
-msgstr ""
-
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "File bot đã làm ở chế độ cũ vẫn ở đó, chế độ mới bắt đầu trống."
 msgstr ""
@@ -11933,7 +11928,7 @@ msgid "Low"
 msgstr "低"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
-msgid "Lưu trữ"
+msgid "Lưu trữ file"
 msgstr ""
 
 #: apps/mobile/app/artifacts.tsx
@@ -12152,11 +12147,6 @@ msgstr "最大输出 token 数"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens must be below the context limit."
 msgstr "最大输出 token 数必须小于上下文限制。"
-
-#. placeholder {0}: (usage.computerBytes / 1e9).toLocaleString("vi-VN")
-#: apps/web/src/components/billing/BillingOverview.tsx
-msgid "Máy bot {0} GB"
-msgstr ""
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Máy bot chưa bật, nhờ chủ máy chọn Bảo mật dữ liệu"

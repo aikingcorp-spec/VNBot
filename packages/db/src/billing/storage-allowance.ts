@@ -19,6 +19,7 @@ export async function checkArtifactCapacity(
     throw storageLimitExceeded();
 }
 
+/** What files use of the plan's allowance. `computerBytes`, what bot computers keep, is not part of it. */
 export async function spaceStorageUsage(prisma: Pick<PrismaClient, "$queryRaw">, spaceId: string) {
   const [row] = await prisma.$queryRaw<
     { computerBytes: bigint; usedBytes: bigint; limitBytes: bigint | null }[]
@@ -26,10 +27,11 @@ export async function spaceStorageUsage(prisma: Pick<PrismaClient, "$queryRaw">,
     SELECT COALESCE(u."computerBytes",0) AS "computerBytes", COALESCE(u."usedBytes",0) AS "usedBytes", organization_storage_limit(s."organizationId") AS "limitBytes"
     FROM spaces s LEFT JOIN organization_storage u ON s."organizationId"=u."organizationId" WHERE s.id=${spaceId}`;
   if (!row) throw new ClientError("NOT_FOUND", "Không tìm thấy Không gian.");
+  const fileBytes = Number(row.usedBytes - row.computerBytes);
   return {
-    usedBytes: Number(row.usedBytes),
+    usedBytes: fileBytes,
     computerBytes: Number(row.computerBytes),
-    fileBytes: Number(row.usedBytes - row.computerBytes),
+    fileBytes,
     limitBytes: row.limitBytes === null ? null : Number(row.limitBytes),
   };
 }

@@ -57,6 +57,7 @@ import {
   clearThreadCart,
   listThreadCart,
 } from "../threads/thread-cart.js";
+import { sendChoiceOption } from "../threads/thread-choice.js";
 import { skipThreadImage } from "../threads/thread-images.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
 import {
@@ -298,6 +299,9 @@ export function threadsRoutes(ctx: RouterContext) {
           select: { id: true },
         });
       }),
+      sendChoice: authed.threads.sendChoice.handler(({ context: { actor }, input }) =>
+        sendChoiceOption(deps, actor, input),
+      ),
       head: authed.threads.head.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,

@@ -42,6 +42,7 @@ import { markReadOutsideContent } from "../assembly/run-context.js";
 import { noteComputerTaskStep } from "../lifecycle/run-progress.js";
 import { logToolRefusal } from "../turn/tool-completion-audit.js";
 import { locationInputRefusal, refusal, refusalCode } from "../turn/tool-refusal.js";
+import { FIRST_DAY_PROPOSALS_TOOL } from "./first-day-proposals.tool-definition.js";
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolHandler } from "./run-tool-gate.js";
 import { gateToolCall } from "./run-tool-gate.js";
@@ -61,6 +62,7 @@ import { devSandboxTools } from "./run-tools-dev-sandbox.js";
 import { emailTools } from "./run-tools-email.js";
 import { feedbackTools } from "./run-tools-feedback.js";
 import { fileTools } from "./run-tools-files.js";
+import { firstDayTools } from "./run-tools-first-day.js";
 import { fleetTools } from "./run-tools-fleet.js";
 import { cloudAgentTool, connectorTool, integrationTools } from "./run-tools-integrations.js";
 import { memoryTools } from "./run-tools-memory.js";
@@ -123,6 +125,7 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(purchaseTools),
   ...Object.entries(preferenceTools),
   ...Object.entries(feedbackTools),
+  ...Object.entries(firstDayTools),
   ...Object.entries(approvalRuleTools),
   ...Object.entries(emailTools),
   ...personalCalendarTools.map(({ name }) => [name, calendarTool] as const),
@@ -356,6 +359,14 @@ async function dispatchTool(
   if (name === ROUTINE_ITEMS_TOOL && !ctx.tools.routineItems) {
     return refuse(
       refusal("routine_items_unavailable", "Item tracking is unavailable in this run."),
+    );
+  }
+  if (name === FIRST_DAY_PROPOSALS_TOOL && !ctx.task?.firstDay) {
+    return refuse(
+      refusal(
+        "first_day_proposals_unavailable",
+        "Bot proposals are only available during the first-day onboarding run.",
+      ),
     );
   }
   if (Object.hasOwn(memoryTools, name) && !ctx.tools.offered.some((tool) => tool.name === name)) {

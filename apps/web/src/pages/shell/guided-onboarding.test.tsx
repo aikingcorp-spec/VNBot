@@ -1,0 +1,500 @@
+// @vitest-environment jsdom
+
+import type { Me } from "@rakazo/contracts";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter, useNavigate } from "react-router-dom";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { SpaceQueries } from "../../lib/query/query";
+import { GuidedOnboarding } from "./guided-onboarding";
+import { useOnboardingGuide } from "./use-onboarding-guide";
+
+beforeEach(() => {
+  policy.limits = {};
+  policy.isPending = false;
+});
+
+const policy = vi.hoisted(() => ({
+  limits: {} as { model?: boolean },
+  isPending: false,
+}));
+
+vi.mock("../../components/billing/SubscriptionGate", () => ({
+  useBilling: () => ({ status: null }),
+}));
+vi.mock("../../lib/spaces/space-policy", () => ({
+  useSpacePolicy: () => policy,
+  useMemberLimits: () => policy.limits,
+}));
+
+it.each([true, false])(
+  "skips missing controls and advances from a real button (needs AI: %s)",
+  async (needsModel) => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const app = document.createElement("button");
+    app.dataset.onboardingTarget = "app";
+    app.textContent = "Connect apps";
+    document.body.append(app);
+    const model = document.createElement("div");
+    model.dataset.testid = "model-role-main";
+    model.innerHTML =
+      '<div data-testid="model-role-default"><button type="button">Connect a model</button></div>';
+    if (needsModel) document.body.append(model);
+    const activated = vi.fn();
+    app.onclick = activated;
+    const rectangle = new DOMRect(20, 30, 130, 35);
+    vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
+    vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
+    const modelButton = model.querySelector("button")!;
+    vi.spyOn(modelButton, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
+    vi.spyOn(modelButton, "getBoundingClientRect").mockReturnValue(rectangle);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const client = new QueryClient();
+    const queries = {
+      onboarding: {
+        checklist: {
+          queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+        },
+      },
+    } as unknown as SpaceQueries;
+    const prepare = vi.fn();
+    const cancel = vi.fn();
+
+    try {
+      await act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <GuidedOnboarding
+              queries={queries}
+              me={{ userId: "new-user", spaceId: "space", needsModel } as Me}
+              sentMessage={false}
+              canUseComputer={false}
+              isBusy={() => false}
+              prepare={prepare}
+              cancel={cancel}
+            />
+          </QueryClientProvider>,
+        ),
+      );
+      const guide = () => document.querySelector('[data-testid="onboarding-guide"]');
+      await act(async () => vi.advanceTimersByTimeAsync(50));
+      if (needsModel) {
+        expect(prepare).toHaveBeenCalledWith("model", undefined);
+        expect(guide()?.textContent).toContain("Step 1 of 4");
+        expect(document.activeElement).toBe(modelButton);
+        const skip = [...guide()!.querySelectorAll("button")].find(
+          (button) => button.textContent === "Skip",
+        );
+        await act(async () => skip?.click());
+        // Skipping AI leaves the message step out (and out of the total step count).
+        expect(prepare).not.toHaveBeenCalledWith("message", expect.anything());
+        expect(prepare).toHaveBeenCalledWith("app", "model");
+        expect(guide()?.textContent).toContain("Step 2 of 3");
+      } else {
+        expect(prepare).toHaveBeenCalledWith("message", undefined);
+        expect(guide()).toBeNull();
+        await act(async () => vi.advanceTimersByTimeAsync(1500));
+        expect(guide()).toBeNull();
+        await act(async () => vi.advanceTimersByTimeAsync(4000));
+        expect(prepare).toHaveBeenCalledWith("app", "message");
+        expect(guide()?.textContent).toContain("Step 1 of 2");
+      }
+      expect(guide()?.textContent).toContain("Open the app catalog");
+      expect(document.activeElement).toBe(app);
+      await act(async () => app.click());
+      expect(activated).toHaveBeenCalledOnce();
+      await act(async () => vi.advanceTimersByTimeAsync(0));
+      expect(prepare).toHaveBeenLastCalledWith("routine", "app");
+      await act(async () => vi.advanceTimersByTimeAsync(4000));
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(guide()).toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      client.clear();
+      app.remove();
+      model.remove();
+      host.remove();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  },
+);
+
+it("shows the next step only after the screen a click opened is closed again", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const app = document.body.appendChild(document.createElement("button"));
+  app.dataset.onboardingTarget = "app";
+  const rectangle = new DOMRect(20, 30, 130, 35);
+  vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
+  vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const client = new QueryClient();
+  const queries = {
+    onboarding: {
+      checklist: {
+        queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+      },
+    },
+  } as unknown as SpaceQueries;
+  const prepare = vi.fn();
+  const show = (open: boolean) =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <GuidedOnboarding
+            queries={queries}
+            me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
+            sentMessage
+            canUseComputer
+            isBusy={(after) => after === "app" && open}
+            prepare={prepare}
+            cancel={vi.fn()}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+  try {
+    await show(false);
+    await act(async () => vi.advanceTimersByTimeAsync(50));
+    expect(prepare.mock.calls).toEqual([["app", undefined]]);
+    // The control's own handler has not run yet when the guide sees the click.
+    await act(async () => app.click());
+    expect(prepare).toHaveBeenCalledTimes(1);
+    await show(true);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(prepare).toHaveBeenCalledTimes(1);
+    await show(false);
+    expect(prepare).toHaveBeenLastCalledWith("routine", "app");
+
+    // A screen that opens late can close the panel this step had already opened.
+    prepare.mockClear();
+    await show(true);
+    await show(false);
+    expect(prepare.mock.calls.map(([step]) => step)).toEqual(["routine"]);
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    app.remove();
+    host.remove();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
+});
+
+it("pauses without dimming or counting down while an unrelated dialog is open, and resumes when it closes", async () => {
+  const shell = document.body.appendChild(document.createElement("div"));
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const app = shell.appendChild(document.createElement("button"));
+  app.dataset.onboardingTarget = "app";
+  const rectangle = new DOMRect(20, 30, 130, 35);
+  vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
+  vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const client = new QueryClient();
+  const queries = {
+    onboarding: {
+      checklist: {
+        queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+      },
+    },
+  } as unknown as SpaceQueries;
+  const prepare = vi.fn();
+  const cancel = vi.fn();
+
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <GuidedOnboarding
+            queries={queries}
+            me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
+            sentMessage
+            canUseComputer={false}
+            isBusy={() => false}
+            prepare={prepare}
+            cancel={cancel}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    const guide = () => document.querySelector('[data-testid="onboarding-guide"]');
+    await act(async () => vi.advanceTimersByTimeAsync(50));
+    expect(guide()?.getAttribute("data-step")).toBe("app");
+
+    // Simulate an unrelated modal dialog (e.g. timezone prompt) setting aria-hidden on the app.
+    const blocker = document.createElement("div");
+    blocker.setAttribute("role", "alertdialog");
+    await act(async () => {
+      shell.setAttribute("aria-hidden", "true");
+      document.body.append(blocker);
+    });
+    expect(guide()).toBeNull();
+    expect(document.querySelector("[data-guide-layer]")).toBeNull();
+
+    // Advance well past the missing-control timeout; the step must NOT skip.
+    await act(async () => vi.advanceTimersByTimeAsync(10_000));
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(cancel).not.toHaveBeenCalled();
+
+    // Escape belongs to the blocking dialog while paused.
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(cancel).not.toHaveBeenCalled();
+
+    // Removing the dialog resumes the guide on the same step.
+    await act(async () => {
+      blocker.remove();
+      shell.removeAttribute("aria-hidden");
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(50));
+    expect(guide()?.getAttribute("data-step")).toBe("app");
+    expect(cancel).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    shell.remove();
+    host.remove();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
+});
+
+it("renders Exit guide inside the open dialog while waiting for a screen the user opened", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const app = document.body.appendChild(document.createElement("button"));
+  app.dataset.onboardingTarget = "app";
+  const rectangle = new DOMRect(20, 30, 130, 35);
+  vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
+  vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const client = new QueryClient();
+  const queries = {
+    onboarding: {
+      checklist: {
+        queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+      },
+    },
+  } as unknown as SpaceQueries;
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  const show = (open: boolean) =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <GuidedOnboarding
+            queries={queries}
+            me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
+            sentMessage
+            canUseComputer={false}
+            isBusy={(after) => after === "app" && open}
+            prepare={vi.fn()}
+            cancel={vi.fn()}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+  try {
+    await show(false);
+    await act(async () => vi.advanceTimersByTimeAsync(50));
+    await act(async () => app.click());
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    document.body.append(dialog);
+    await show(true);
+    const exitButton = [...dialog.querySelectorAll("button")].find(
+      (button) => button.textContent === "Exit guide",
+    );
+    expect(exitButton).toBeDefined();
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    dialog.remove();
+    app.remove();
+    host.remove();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
+});
+
+it("waits for the Space policy to load before deciding whether to show the AI step", async () => {
+  policy.limits = {};
+  policy.isPending = true;
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const client = new QueryClient();
+  const queries = {
+    onboarding: {
+      checklist: {
+        queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+      },
+    },
+  } as unknown as SpaceQueries;
+  const prepare = vi.fn();
+  const renderGuide = () =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <GuidedOnboarding
+            queries={queries}
+            me={{ userId: "member", spaceId: "space", needsModel: true } as Me}
+            sentMessage={false}
+            canUseComputer={false}
+            isBusy={() => false}
+            prepare={prepare}
+            cancel={vi.fn()}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+  try {
+    await renderGuide();
+    expect(prepare).not.toHaveBeenCalled();
+
+    policy.isPending = false;
+    policy.limits = { model: true };
+    await renderGuide();
+    expect(prepare).not.toHaveBeenCalledWith("model", expect.anything());
+    expect(prepare).not.toHaveBeenCalledWith("message", expect.anything());
+    expect(prepare).toHaveBeenCalledWith("app", undefined);
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    host.remove();
+  }
+});
+
+it("counts a message as done only when the send was accepted", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const client = new QueryClient();
+  const queries = {
+    onboarding: {
+      checklist: {
+        queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+      },
+    },
+  } as unknown as SpaceQueries;
+  let captured: ReturnType<typeof useOnboardingGuide> | undefined;
+  function Harness() {
+    const navigate = useNavigate();
+    captured = useOnboardingGuide({
+      botId: "chief-1",
+      target: "chief-1",
+      me: { userId: "new-user", spaceId: "space", needsModel: true } as Me,
+      queries,
+      userId: "new-user",
+      snapshot: { messages: [] },
+      ready: true,
+      routing: {
+        navigate,
+        overlay: null,
+        setOverlay: vi.fn(),
+        openSettings: vi.fn(),
+        panel: null,
+        setPanel: vi.fn(),
+      },
+      sidebar: {
+        isMobile: false,
+        collapsed: false,
+        setCollapsedPref: vi.fn(),
+        setMobileSidebarOpen: vi.fn(),
+      },
+      computerOpen: false,
+    });
+    return captured.spotlight;
+  }
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter
+            initialEntries={[
+              { pathname: "/app/chief-1", state: { startOnboardingGuide: "chief-1" } },
+            ]}
+          >
+            <Harness />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      ),
+    );
+    await act(async () => captured?.onSendSettled?.(false));
+    expect(captured?.spotlight?.props.sentMessage).toBe(false);
+    await act(async () => captured?.onSendSettled?.(true));
+    expect(captured?.spotlight?.props.sentMessage).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    host.remove();
+  }
+});
+
+it.each([false, true])(
+  "opens Chief's computer panel on desktop and leaves it closed on phone for first day (isMobile=%s)",
+  async (isMobile) => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const client = new QueryClient();
+    const setPanel = vi.fn();
+    const queries = {
+      onboarding: {
+        checklist: {
+          queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+        },
+      },
+    } as unknown as SpaceQueries;
+    let captured: ReturnType<typeof useOnboardingGuide> | undefined;
+    function Harness() {
+      const navigate = useNavigate();
+      captured = useOnboardingGuide({
+        botId: "chief-1",
+        target: "chief-1",
+        me: { userId: "new-user", spaceId: "space", needsModel: false } as Me,
+        queries,
+        userId: "new-user",
+        snapshot: { messages: [] },
+        ready: true,
+        routing: {
+          navigate,
+          overlay: null,
+          setOverlay: vi.fn(),
+          openSettings: vi.fn(),
+          panel: null,
+          setPanel,
+        },
+        sidebar: {
+          isMobile,
+          collapsed: false,
+          setCollapsedPref: vi.fn(),
+          setMobileSidebarOpen: vi.fn(),
+        },
+        computerOpen: false,
+      });
+      return captured.spotlight;
+    }
+    try {
+      await act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <MemoryRouter
+              initialEntries={[{ pathname: "/app/chief-1", state: { startFirstDay: "chief-1" } }]}
+            >
+              <Harness />
+            </MemoryRouter>
+          </QueryClientProvider>,
+        ),
+      );
+      expect(captured?.spotlight).toBeNull();
+      expect(setPanel).toHaveBeenCalledTimes(isMobile ? 0 : 1);
+      if (!isMobile) expect(setPanel).toHaveBeenCalledWith("settings");
+    } finally {
+      await act(async () => root.unmount());
+      client.clear();
+      host.remove();
+    }
+  },
+);

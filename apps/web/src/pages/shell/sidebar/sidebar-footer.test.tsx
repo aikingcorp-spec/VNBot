@@ -27,6 +27,7 @@ async function render(
   onIntegrations = vi.fn(),
   workspaceApps?: readonly WorkspaceAppDescriptor[],
   logos?: Array<{ name: string; logo?: string }>,
+  onRestartGuide?: () => void,
 ) {
   const email = "account@rakazo.test";
   await act(async () =>
@@ -52,6 +53,7 @@ async function render(
           onArtifacts={() => {}}
           onSettings={() => {}}
           onSwitchHost={vi.fn()}
+          onRestartGuide={onRestartGuide}
           onLogOut={() => {}}
           signingOut={false}
           logOutError={null}
@@ -462,4 +464,15 @@ it("ends with Quit and stop bots where the desktop app offers it", async () => {
   ]);
   await act(async () => (items.at(-1) as HTMLElement).click());
   expect(onQuitAndStopBots).toHaveBeenCalledOnce();
+});
+
+it("restarts the guide from the account menu", async () => {
+  const restart = vi.fn();
+  await render(undefined, undefined, undefined, undefined, undefined, restart);
+  const action = [...document.querySelectorAll("button")].find(
+    ({ textContent }) => textContent === "Restart the guide",
+  );
+  expect(action).toBeDefined();
+  await act(async () => action?.click());
+  expect(restart).toHaveBeenCalledOnce();
 });

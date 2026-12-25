@@ -71,6 +71,7 @@ export interface TurnCheckpoint {
   quotaContinuation?: { text: string };
   routineItemsEnabled?: true;
   routineItemNotes?: unknown;
+  firstDayProposals?: unknown;
   /** Only explicit sequential checkpoints guarantee an unstarted tail. */
   executionMode?: "parallel" | "sequential";
 }
@@ -111,7 +112,13 @@ export function serializeTurnCheckpoint(
         }),
       );
     }
-    if (key === "arguments" || key === "details" || key === "reply" || key === "routineItemNotes")
+    if (
+      key === "arguments" ||
+      key === "details" ||
+      key === "reply" ||
+      key === "routineItemNotes" ||
+      key === "firstDayProposals"
+    )
       return value === undefined ? value : redactConnectorPayload(value, coordinates);
     if (typeof value === "string" && (key === "text" || key === "thinking" || key === "content"))
       return redactSecrets(value, coordinates);

@@ -106,6 +106,7 @@ export const MeSchema = z.object({
   locale: z.string().nullable().optional(),
   billingEnabled: z.boolean(),
   /** True until a user of a billing deployment answers or skips the signup survey. Absent from older servers. */
+  needsGuidedOnboarding: z.boolean().optional(),
   needsSignupSurvey: z.boolean().optional(),
   /** True when the user is in the walkthrough variant of the onboarding-walkthrough A/B test. */
   onboardingWalkthrough: z.boolean().optional(),

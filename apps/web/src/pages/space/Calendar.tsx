@@ -53,7 +53,6 @@ import { Link } from "react-router-dom";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { IconTooltip } from "../../components/IconTooltip";
 import { Notice } from "../../components/Notice";
-import { AskBotButton } from "../../components/spaces/AskBotButton";
 import { WindowChrome } from "../../components/WindowChrome";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -158,8 +157,6 @@ export function CalendarPage() {
     }),
     refetchOnWindowFocus: "always",
   });
-  const botsQuery = useQuery(queries.bots.list.queryOptions());
-  const bots = botsQuery.data ?? [];
 
   useEffect(
     () =>
@@ -275,12 +272,7 @@ export function CalendarPage() {
             </ToggleGroupItem>
           </ToggleGroup>
 
-          {!(
-            mode === "agenda" &&
-            !rangeQuery.error &&
-            !rangeQuery.isPending &&
-            entries.length === 0
-          ) ? (
+          {!(rangeQuery.isSuccess && entries.length === 0) ? (
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus data-icon="inline-start" aria-hidden="true" />
               <Trans>New</Trans>
@@ -304,7 +296,7 @@ export function CalendarPage() {
           <div className="flex flex-1 items-center justify-center py-12">
             <Spinner />
           </div>
-        ) : mode === "month" ? (
+        ) : mode === "month" && entries.length > 0 ? (
           <div className="flex min-h-0 flex-1 flex-col bg-background">
             <div className="grid shrink-0 grid-cols-7 border-b border-border bg-muted/30">
               {range.days.slice(0, 7).map((day) => (
@@ -367,7 +359,7 @@ export function CalendarPage() {
                 <CalendarIcon aria-hidden="true" />
               </EmptyMedia>
               <EmptyTitle>
-                <Trans>Nothing scheduled</Trans>
+                <Trans>Plan your appointments and events here.</Trans>
               </EmptyTitle>
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center gap-2">
@@ -375,7 +367,6 @@ export function CalendarPage() {
                 <Plus data-icon="inline-start" aria-hidden="true" />
                 <Trans>New event</Trans>
               </Button>
-              <AskBotButton bots={bots} prompt={t`Schedule an event on my calendar for `} />
             </EmptyContent>
           </Empty>
         ) : (

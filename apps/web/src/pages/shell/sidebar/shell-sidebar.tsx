@@ -132,6 +132,7 @@ export function ShellSidebar({
   openIntegrations,
   openSkills,
   openTemplates,
+  onRestartGuide,
   openSpaceChat,
 }: {
   scrollRef: Ref<HTMLDivElement>;
@@ -174,6 +175,7 @@ export function ShellSidebar({
   openIntegrations: () => void;
   openSkills: () => void;
   openTemplates: () => void;
+  onRestartGuide?: () => void;
   openSpaceChat: (spaceId: string, path: string) => void;
 }) {
   const { t } = useLingui();
@@ -496,6 +498,7 @@ export function ShellSidebar({
             openIntegrations={openIntegrations}
             openSkills={openSkills}
             openTemplates={openTemplates}
+            onRestartGuide={onRestartGuide}
             openSpaceChat={openSpaceChat}
           />
         </Sidebar>
@@ -517,6 +520,7 @@ function ShellSidebarFooter({
   openIntegrations,
   openSkills,
   openTemplates,
+  onRestartGuide,
   openSpaceChat,
 }: {
   mini: boolean;
@@ -531,6 +535,7 @@ function ShellSidebarFooter({
   openIntegrations: () => void;
   openSkills: () => void;
   openTemplates: () => void;
+  onRestartGuide?: () => void;
   openSpaceChat: (spaceId: string, path: string) => void;
 }) {
   const { t } = useLingui();
@@ -580,6 +585,15 @@ function ShellSidebarFooter({
   return (
     <>
       <SidebarFooter
+        onRestartGuide={
+          onRestartGuide
+            ? () => {
+                setMenuOpen(false);
+                closeMobileSidebar();
+                onRestartGuide();
+              }
+            : undefined
+        }
         mini={mini}
         logos={logos}
         name={userName}
@@ -593,6 +607,7 @@ function ShellSidebarFooter({
         }}
         onIntegrations={() => {
           setMenuOpen(false);
+          closeMobileSidebar();
           openIntegrations();
         }}
         onSkills={() => {

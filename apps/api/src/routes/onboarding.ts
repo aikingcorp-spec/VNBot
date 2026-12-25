@@ -4,9 +4,13 @@ import {
   signupSurveyAnalyticsText,
   signupSurveyAsksTeamSize,
   signupSurveyPersonProperties,
+  validateFirstDayUrl,
 } from "@rakazo/contracts";
+import { buildFirstDayPrompt, ClientError } from "@rakazo/core";
 import { assertThreadVisible } from "@rakazo/db";
 import { ensureFirstBot } from "../account/first-bot.js";
+import { firstDayUrlErrorMessage, startFirstDay } from "../account/first-day.js";
+import { guidedWelcome } from "../account/guided-welcome.js";
 import {
   chooseFocus,
   dismissFocus,
@@ -15,8 +19,10 @@ import {
   startOnboarding,
 } from "../account/onboarding.js";
 import { getOnboardingChecklist } from "../account/onboarding-checklist.js";
+import { sendAsUser } from "../threads/thread-send.js";
 import { enqueueBotIntroRun } from "./bots.js";
 import type { RouterContext } from "./context.js";
+import { isMemberComputerDisabled, isPersonalGuidedSpace, modelSetup } from "./shared.js";
 
 export function onboardingRoutes(ctx: RouterContext) {
   const { deps, onboardingDeps, repos, authed } = ctx;
@@ -26,43 +32,80 @@ export function onboardingRoutes(ctx: RouterContext) {
     createBot: repos.createBot,
     introduce: (actor: Actor, bot: Bot) => enqueueBotIntroRun(deps, actor, bot),
     promptFocus: (actor: Actor, botId: string) => promptFocus(onboardingDeps, actor, botId),
+    welcome: async (actor: Actor, botId: string) => {
+      const space = await deps.prisma.space.findUnique({
+        where: { id: actor.spaceId },
+        select: { isDefault: true, createdByUserId: true },
+      });
+      if (!space?.isDefault || space.createdByUserId !== actor.userId) return false;
+      const user = await deps.prisma.user.findUnique({
+        where: { id: actor.userId },
+        select: {
+          locale: true,
+          guidedOnboarding: true,
+          signupSurvey: { select: { role: true, teamSize: true, reason: true } },
+        },
+      });
+      if (!user?.guidedOnboarding || !user.signupSurvey) return false;
+      const welcome = guidedWelcome(user.signupSurvey, user.locale);
+      if (!welcome) return false;
+      await promptFocus(onboardingDeps, actor, botId, welcome);
+      return true;
+    },
   };
   return {
     onboarding: {
       signupSurvey: authed.onboarding.signupSurvey.handler(async ({ context, input }) => {
+        let businessUrl: string | null = null;
+        if (input.businessUrl) {
+          const checked = validateFirstDayUrl(input.businessUrl);
+          if (!checked.ok) {
+            throw new ClientError("BAD_REQUEST", firstDayUrlErrorMessage(checked.code));
+          }
+          businessUrl = checked.url;
+        }
+        const businessNote = input.businessNote?.trim() || null;
         const answers = {
           reason: input.reason || null,
           use: input.use ?? null,
-          teamSize: signupSurveyAsksTeamSize(input.use) ? (input.teamSize ?? null) : null,
+          teamSize:
+            input.role || signupSurveyAsksTeamSize(input.use) ? (input.teamSize ?? null) : null,
           source: input.source || null,
         };
+        const firstDayFields = {
+          ...(input.businessUrl !== undefined ? { businessUrl } : {}),
+          ...(input.businessNote !== undefined ? { businessNote } : {}),
+        };
+        const role = input.role ? { role: input.role } : {};
         const saved = await deps.prisma.signupSurvey.upsert({
           where: { userId: context.actor.userId },
-          create: { userId: context.actor.userId, ...answers },
-          update: answers,
+          create: { userId: context.actor.userId, ...answers, ...role, ...firstDayFields },
+          update: { ...answers, ...role, ...firstDayFields },
         });
         if (deps.billing) {
-          const text = signupSurveyAnalyticsText(answers);
+          const text = input.role ? {} : signupSurveyAnalyticsText(answers);
           deps.analytics?.capture(
             context.actor.userId,
             {
               name: "signup_survey_answered",
-              skipped: Object.values(answers).every((answer) => answer === null),
+              skipped:
+                (!input.role || input.role === "unspecified") &&
+                Object.values(answers).every((answer) => answer === null),
               ...(answers.use ? { use: answers.use } : {}),
-              ...(answers.teamSize ? { teamSize: answers.teamSize } : {}),
+              ...(!input.role && answers.teamSize ? { teamSize: answers.teamSize } : {}),
               ...text,
             },
             // The first save's time keeps a resubmission a duplicate of the same event.
             { id: context.actor.userId, at: saved.createdAt },
           );
-          const personProperties = signupSurveyPersonProperties(answers);
+          const personProperties = input.role ? undefined : signupSurveyPersonProperties(answers);
           if (personProperties) {
             deps.analytics?.setPersonProperties(context.actor.userId, personProperties);
           }
         }
         return { ok: true as const };
       }),
-      checklist: authed.onboarding.checklist.handler(({ context }) =>
+      checklist: authed.onboarding.checklist.handler(({ context, input }) =>
         getOnboardingChecklist(
           {
             prisma: deps.prisma,
@@ -71,10 +114,34 @@ export function onboardingRoutes(ctx: RouterContext) {
             analytics: deps.analytics,
           },
           context.actor,
+          undefined,
+          input?.includeProgress,
         ),
       ),
-      firstBot: authed.onboarding.firstBot.handler(async ({ context }) =>
-        ensureFirstBot(firstBotDeps, context.actor),
+      firstBot: authed.onboarding.firstBot.handler(async ({ context, input }) =>
+        ensureFirstBot(firstBotDeps, context.actor, input),
+      ),
+      startFirstDay: authed.onboarding.startFirstDay.handler(async ({ context, input }) =>
+        startFirstDay(
+          {
+            prisma: deps.prisma,
+            isPersonalGuidedSpace: (actor) => isPersonalGuidedSpace(deps, actor),
+            hasUsableAi: async (actor) => !(await modelSetup(deps, actor)).needsModel,
+            canStartComputer: async (actor) => {
+              const setup = await modelSetup(deps, actor);
+              return !(await isMemberComputerDisabled(
+                deps,
+                actor,
+                undefined,
+                setup.settings?.computerHost,
+              ));
+            },
+            buildPrompt: buildFirstDayPrompt,
+            sendMessage: (actor, message) => sendAsUser(deps, actor, message),
+          },
+          context.actor,
+          input,
+        ),
       ),
       start: authed.onboarding.start.handler(async ({ context, input }) => ({
         ok: true as const,

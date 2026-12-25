@@ -9759,11 +9759,6 @@ msgstr "Fields to compare (optional)"
 msgid "File"
 msgstr "File"
 
-#. placeholder {0}: (usage.fileBytes / 1e9).toLocaleString("vi-VN")
-#: apps/web/src/components/billing/BillingOverview.tsx
-msgid "File {0} GB"
-msgstr "File {0} GB"
-
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "File bot đã làm ở chế độ cũ vẫn ở đó, chế độ mới bắt đầu trống."
 msgstr "File bot đã làm ở chế độ cũ vẫn ở đó, chế độ mới bắt đầu trống."
@@ -11933,8 +11928,8 @@ msgid "Low"
 msgstr "Low"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
-msgid "Lưu trữ"
-msgstr "Lưu trữ"
+msgid "Lưu trữ file"
+msgstr "Lưu trữ file"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -12152,11 +12147,6 @@ msgstr "Maximum output tokens"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens must be below the context limit."
 msgstr "Maximum output tokens must be below the context limit."
-
-#. placeholder {0}: (usage.computerBytes / 1e9).toLocaleString("vi-VN")
-#: apps/web/src/components/billing/BillingOverview.tsx
-msgid "Máy bot {0} GB"
-msgstr "Máy bot {0} GB"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Máy bot chưa bật, nhờ chủ máy chọn Bảo mật dữ liệu"

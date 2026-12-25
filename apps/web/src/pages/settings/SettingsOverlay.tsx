@@ -16,7 +16,7 @@ import {
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AuditLog } from "../../components/audit/AuditLog";
 import { BenefitsPanel } from "../../components/billing/Benefits";
@@ -159,6 +159,23 @@ export function SettingsOverlay({
   const navRef = useRef<HTMLElement>(null);
   // Phones show the section list and one section in turn; wider windows show both.
   const [listOpen, setListOpen] = useState(requestedSection === "general");
+  const requestedByUser = useRef<SettingsSection | null>(null);
+  const prevRequestedSection = useRef(requestedSection);
+  const changeSection = useCallback(
+    (next: SettingsSection) => {
+      requestedByUser.current = next;
+      onSectionChange(next);
+    },
+    [onSectionChange],
+  );
+  useLayoutEffect(() => {
+    const previous = prevRequestedSection.current;
+    prevRequestedSection.current = requestedSection;
+    if (previous === requestedSection) return;
+    const fromUser = requestedByUser.current === requestedSection;
+    requestedByUser.current = null;
+    if (!fromUser && requestedSection === "general") setListOpen(true);
+  }, [requestedSection]);
   const usageRef = useRef<HTMLDivElement>(null);
   const [memoryBusy, setMemoryBusy] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -305,7 +322,7 @@ export function SettingsOverlay({
   const listShown = phone && (listOpen || search.active);
   const goBack =
     section === "space"
-      ? () => onSectionChange("spaces")
+      ? () => changeSection("spaces")
       : phone && !(section === "organization" && organizationPage !== "main")
         ? () => setListOpen(true)
         : undefined;
@@ -425,7 +442,7 @@ export function SettingsOverlay({
                         if (item.id === "organization") setOrganizationPage("main");
                         search.select(item.id, label);
                         setListOpen(false);
-                        onSectionChange(item.id);
+                        changeSection(item.id);
                       }}
                       className={`flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-body text-foreground transition-colors disabled:pointer-events-none disabled:opacity-50 max-md:min-h-12 ${
                         active
@@ -518,7 +535,7 @@ export function SettingsOverlay({
                   {section === "general" ? (
                     <GeneralSettingsPanels
                       isMachineOwner={isMachineOwner}
-                      onSectionChange={onSectionChange}
+                      onSectionChange={changeSection}
                       email={email}
                       name={name}
                       onNameSaved={onNameSaved}
@@ -563,7 +580,7 @@ export function SettingsOverlay({
                       // Billing acts on the Space the app shows, so only its plan is offered.
                       onUpgrade={
                         billingEnabled && space.id === selectedSpaceId()
-                          ? () => onSectionChange("billing")
+                          ? () => changeSection("billing")
                           : undefined
                       }
                     />
@@ -596,7 +613,7 @@ export function SettingsOverlay({
                         computerSettingsEnabled={computerSettingsEnabled}
                       >
                         <CloudComputerSizes
-                          onUpgrade={billingEnabled ? () => onSectionChange("billing") : undefined}
+                          onUpgrade={billingEnabled ? () => changeSection("billing") : undefined}
                         />
                       </ComputerSettingsPanel>
                       <ComputerDeviceSettings />
@@ -612,14 +629,14 @@ export function SettingsOverlay({
                   {section === "billing" && billingEnabled ? (
                     <>
                       <BillingSettingsPanel client={shellRpc} />
-                      <Button variant="link" onClick={() => onSectionChange("benefits")}>
+                      <Button variant="link" onClick={() => changeSection("benefits")}>
                         Xem quyền lợi của gói →
                       </Button>
                     </>
                   ) : null}
                   {section === "benefits" ? <BenefitsPanel client={shellRpc} /> : null}
                   {section === "activity" && showActivity ? (
-                    <ActivityLogSettingsPanel onBack={() => onSectionChange("general")} />
+                    <ActivityLogSettingsPanel onBack={() => changeSection("general")} />
                   ) : null}
                   {section === "updates" && showUpdates ? <UpdatesSettingsPanel /> : null}
                   {section === "models" ? (

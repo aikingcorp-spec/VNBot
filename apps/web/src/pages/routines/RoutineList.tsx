@@ -91,9 +91,11 @@ export function RoutineList({
   onStop,
   onToggle,
   preview = false,
+  previewVisible = true,
 }: {
   /** The first few routines only, for a panel that links to the whole list. */
   preview?: boolean;
+  previewVisible?: boolean;
   routines: Routine[];
   /** False while a bot's routines are still loading for the first time. */
   loaded: boolean;
@@ -113,7 +115,7 @@ export function RoutineList({
       return (
         <button
           type="button"
-          data-testid="routine-create-button"
+          data-testid={previewVisible ? "routine-create-button" : undefined}
           onClick={onCreate}
           className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 text-start text-body text-foreground hover:bg-muted"
         >
@@ -148,10 +150,15 @@ export function RoutineList({
             <Repeat />
           </EmptyMedia>
           <EmptyTitle>
-            <Trans>No routines yet</Trans>
+            <Trans>Schedule work for your bot to do regularly.</Trans>
           </EmptyTitle>
         </EmptyHeader>
-        <Button variant="outline" data-testid="routine-create-button" onClick={onCreate}>
+        <Button
+          variant="outline"
+          data-onboarding-target="routine"
+          data-testid="routine-create-button"
+          onClick={onCreate}
+        >
           <Plus />
           <Trans>Create routine</Trans>
         </Button>
@@ -174,6 +181,7 @@ export function RoutineList({
       <button
         type="button"
         data-testid="routine-create-button"
+        data-onboarding-target="routine"
         onClick={onCreate}
         className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start text-body-lg text-muted-foreground hover:bg-accent hover:text-foreground"
       >

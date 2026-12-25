@@ -24,7 +24,14 @@ import {
 } from "@rakazo/contracts";
 import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@rakazo/core";
 import type { ThreadEvents } from "@rakazo/db";
-import { chatPreferencesSelect, isSpaceOrganizationOwner, machineOwnerUserId } from "@rakazo/db";
+import {
+  chatPreferencesSelect,
+  isSpaceOrganizationOwner,
+  machineOwnerUserId,
+  personalOrganizationSlug,
+  runAsSystem,
+} from "@rakazo/db";
+import { hasChatHistory } from "../account/first-bot.js";
 import {
   adminSelect,
   hasServerAdmin,
@@ -69,6 +76,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
           openLinksWithoutPrompt: true,
           unifiedInbox: true,
           labs: true,
+          guidedOnboarding: true,
           signupSurvey: { select: { userId: true } },
           signupSurface: true,
           billingTrialUsedAt: true,
@@ -151,9 +159,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     ...(choiceOwner && setup.settings?.computerHost === "requested"
       ? { computerHostRequested: true }
       : {}),
-    ...(deps.env.desktopHostChoiceEnabled &&
-    !choiceOwner &&
-    setup.settings?.computerHost === "this-mac"
+    ...((await isMemberComputerDisabled(deps, actor, ownerUserId, setup.settings?.computerHost))
       ? { memberComputerDisabled: true, sandboxProvider: "none" }
       : {}),
     ...(sandboxProvider === "none" && (await teamComputerConfigured(deps, actor))
@@ -177,7 +183,8 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     timezone: user.timezone ?? null,
     locale: user.locale ?? null,
     billingEnabled: Boolean(deps.billing),
-    // Only billing deployments ask; self-hosted installs never see the survey.
+    needsGuidedOnboarding: await needsGuidedOnboarding(deps, actor, user),
+    // Native clients retain their existing survey eligibility.
     needsSignupSurvey: Boolean(deps.billing) && !user.signupSurvey,
     onboardingWalkthrough:
       Boolean(deps.billing) &&
@@ -190,6 +197,88 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
       ...new Set([...(user.dismissedChangelogIds ?? []), ...HIDDEN_PRODUCT_CHANGELOG_IDS]),
     ],
   };
+}
+
+export async function isMemberComputerDisabled(
+  deps: Pick<RouterDeps, "prisma" | "env">,
+  actor: Actor,
+  ownerUserId?: string | null,
+  computerHost?: string | null,
+): Promise<boolean> {
+  if (!deps.env.desktopHostChoiceEnabled) return false;
+  if (computerHost !== "this-mac") return false;
+  const owner =
+    ownerUserId !== undefined
+      ? ownerUserId
+      : ((
+          await deps.prisma.space.findUnique({
+            where: { id: actor.spaceId },
+            select: { createdByUserId: true },
+          })
+        )?.createdByUserId ?? null);
+  const choiceOwner =
+    owner === actor.userId && (await isSpaceOrganizationOwner(deps.prisma, actor));
+  return !choiceOwner;
+}
+
+/** Whether `actor.spaceId` is this person's own default personal Space with no invited memberships. */
+export async function isPersonalGuidedSpace(
+  deps: Pick<RouterDeps, "prisma">,
+  actor: Actor,
+): Promise<boolean> {
+  const space = await deps.prisma.space.findUnique({
+    where: { id: actor.spaceId },
+    select: {
+      isDefault: true,
+      createdByUserId: true,
+      organizationId: true,
+      organization: { select: { slug: true } },
+    },
+  });
+  if (!space?.isDefault || space.createdByUserId !== actor.userId) return false;
+  if (space.organization.slug !== personalOrganizationSlug(actor.userId)) return false;
+  const hasOther = await runAsSystem(
+    "guided onboarding checks for invited Spaces or organizations",
+    async () => {
+      const [otherSpace, otherOrg] = await Promise.all([
+        deps.prisma.spaceMember.findFirst({
+          where: {
+            userId: actor.userId,
+            OR: [
+              { space: { createdByUserId: null } },
+              { space: { createdByUserId: { not: actor.userId } } },
+            ],
+          },
+          select: { id: true },
+        }),
+        deps.prisma.member.findFirst({
+          where: { userId: actor.userId, organizationId: { not: space.organizationId } },
+          select: { id: true },
+        }),
+      ]);
+      return Boolean(otherSpace || otherOrg);
+    },
+  );
+  return !hasOther;
+}
+
+/**
+ * Only a person's own untouched personal Space at first start may show the guided interview.
+ * Accounts created before the feature (or by an older release while both run) keep the column
+ * false; accounts with chat history (including native mobile without billing) or invited into
+ * someone else's Space or organization never see it, even after creating another Space or org.
+ */
+export async function needsGuidedOnboarding(
+  deps: Pick<RouterDeps, "prisma">,
+  actor: Actor,
+  user: { guidedOnboarding?: boolean; signupSurvey?: { userId: string } | null },
+): Promise<boolean> {
+  if (user.guidedOnboarding !== true || user.signupSurvey) return false;
+  const [personal, history] = await Promise.all([
+    isPersonalGuidedSpace(deps, actor),
+    hasChatHistory(deps.prisma, actor),
+  ]);
+  return personal && !history;
 }
 
 /** What me and bootstrap may say about this computer. The bridge token never leaves the process. */

@@ -72,6 +72,7 @@ type Props = {
   onUsage?: () => void;
   onInvite?: () => void;
   onFeedback?: () => void;
+  onRestartGuide?: () => void;
   onSwitchHost?: () => void;
   onLogOut: () => void;
   signingOut: boolean;
@@ -120,6 +121,7 @@ export function SidebarFooter({
   onUsage,
   onInvite,
   onFeedback,
+  onRestartGuide,
   onSwitchHost,
   onLogOut,
   signingOut,
@@ -214,6 +216,7 @@ export function SidebarFooter({
                 variant="ghost"
                 size="lg"
                 className="w-full justify-start gap-2.5 font-normal"
+                data-onboarding-target="app"
                 onClick={onIntegrations}
               >
                 <Plug className="text-muted-foreground" strokeWidth={1.75} />
@@ -361,6 +364,20 @@ export function SidebarFooter({
               <History className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Changelog</Trans>
             </a>
+            {onRestartGuide ? (
+              <Button
+                variant="ghost"
+                size="lg"
+                className="w-full justify-start gap-2.5 font-normal"
+                onClick={() => {
+                  onOpenChange(false);
+                  onRestartGuide();
+                }}
+              >
+                <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Restart the guide</Trans>
+              </Button>
+            ) : null}
             {onFeedback ? (
               <Button
                 variant="ghost"
@@ -421,6 +438,7 @@ export function SidebarFooter({
         <Button
           variant="secondary"
           ref={pillRef}
+          data-onboarding-target="app"
           onClick={onIntegrations}
           size="lg"
           className="min-w-0 flex-1 justify-between border-border"

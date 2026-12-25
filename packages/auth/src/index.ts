@@ -88,6 +88,7 @@ import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
 import { signupAdmission } from "./signup/admission.js";
+import { GUIDED_ONBOARDING_FIELD, SIGNUP_ATTRIBUTION_FIELDS } from "./signup/user-fields.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {
   appleUserInfo,
@@ -367,12 +368,6 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   // Better Auth's own token key, so every stored token shares one cipher and key.
   let authContext: Promise<{ secretConfig: TokenKey }> | undefined;
   const tokenKey = async () => (await authContext!).secretConfig;
-  const attributionField = {
-    type: "string",
-    required: false,
-    input: false,
-    returned: false,
-  } as const;
   const auth = betterAuth({
     appName: "VNBot",
     logger: env.logger,
@@ -496,14 +491,8 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       additionalFields: {
         ...DEACTIVATED_AT_FIELD,
         labs: { type: "string[]", required: false, input: false, returned: true },
-        signupSurface: attributionField,
-        signupUtmSource: attributionField,
-        signupUtmMedium: attributionField,
-        signupUtmCampaign: attributionField,
-        signupUtmContent: attributionField,
-        signupUtmTerm: attributionField,
-        signupReferringDomain: attributionField,
-        signupPartnerClickId: attributionField,
+        guidedOnboarding: GUIDED_ONBOARDING_FIELD,
+        ...SIGNUP_ATTRIBUTION_FIELDS,
       },
       validateUserInfo: async ({ user, source }, ctx) => {
         if (source.method !== "oauth") return;
@@ -1217,6 +1206,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 signupUtmTerm: attribution.utmTerm,
                 signupReferringDomain: attribution.referringDomain,
                 signupPartnerClickId: partnerClickId,
+                guidedOnboarding: true,
                 ...(user.name !== undefined ? { name: displayName(user.name, "") } : {}),
               },
             };

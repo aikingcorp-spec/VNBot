@@ -20,7 +20,7 @@ import type {
   ReplyMode,
   ToolStepCall,
 } from "@rakazo/contracts";
-import type { ToolStepOutcome } from "@rakazo/core";
+import type { FirstDayBotProposal, ToolStepOutcome } from "@rakazo/core";
 import { createStreamingRedactor, toolResultTaintsRun } from "@rakazo/core";
 import {
   isToolEffectIdempotencyKey,
@@ -64,6 +64,7 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { createRunWorkspaceCheckpoint } from "../lifecycle/run-lifecycle.js";
 import { PausedTurnToolsUnavailableError } from "../lifecycle/run-lifecycle.js";
 import { subagentMarksUnread } from "../lifecycle/run-notifications.js";
+import { firstDayProposalNotes } from "../tools/first-day-proposals.tool-definition.js";
 import type { ScreenTurn } from "../turn/screen-turn.js";
 import { providerToolCallId, runToolCallIds } from "../turn/tool-call-ids.js";
 import type { LoopGuardStreak } from "../turn/tool-loop.js";
@@ -212,6 +213,8 @@ export interface ScreenState {
 export interface RunState {
   routineScript?: string;
   routineItemNotes?: RoutineItemNote[];
+  /** Structured bot proposals recorded by propose_first_day_bots during a first-day run. */
+  firstDayProposals?: FirstDayBotProposal[];
   lease: RunLeaseState;
   computerUse: RunComputerUseState;
   /**
@@ -634,6 +637,7 @@ export async function saveTurnCheckpoint(
   if (reply) saved.reply = reply;
   if (ctx.tools.routineItems) saved.routineItemsEnabled = true;
   if (ctx.state.routineItemNotes) saved.routineItemNotes = ctx.state.routineItemNotes;
+  if (ctx.state.firstDayProposals) saved.firstDayProposals = ctx.state.firstDayProposals;
   const blob = ctx.state.locationSecrets
     ? serializeTurnCheckpoint(saved, ctx.state.locationSecrets)
     : JSON.stringify(saved);
@@ -768,6 +772,9 @@ export function restoreTurnCheckpointEffects(
     if (saved.quotaContinuation) reply.pendingProgress = reply.redactor.push(reply.assembled);
     if (ctx.tools.routineItems) {
       ctx.state.routineItemNotes = routineItemNotes.safeParse(saved.routineItemNotes).data;
+    }
+    if (ctx.task?.firstDay && saved.firstDayProposals !== undefined) {
+      ctx.state.firstDayProposals = firstDayProposalNotes.safeParse(saved.firstDayProposals).data;
     }
     return turnCheckpoint;
   } catch (error) {

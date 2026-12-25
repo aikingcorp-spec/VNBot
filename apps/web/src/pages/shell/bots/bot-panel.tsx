@@ -726,7 +726,7 @@ export function BotSettings({
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    data-testid="routine-create-button"
+                    data-testid={view === "settings" ? "routine-create-button" : undefined}
                     aria-label={t`Create routine`}
                     onClick={routines.onCreate}
                   >
@@ -735,7 +735,7 @@ export function BotSettings({
                 ) : null
               }
             >
-              <RoutineList {...routines} preview />
+              <RoutineList {...routines} preview previewVisible={view === "settings"} />
             </PanelSection>
           ) : null}
           <PagesList botId={bot.id} preview={{ onOpenAll: () => onViewChange?.("pages") }} />

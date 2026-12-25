@@ -5,6 +5,7 @@ import {
   FLEET_TOOL_NAMES,
 } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
+import { FIRST_DAY_PROPOSALS_TOOL } from "./runs/tools/first-day-proposals.tool-definition.js";
 import {
   offersAgentConnectionTools,
   selectBuiltinToolsForRun,
@@ -265,7 +266,11 @@ describe("builtin tools", () => {
   it("exposes the tools the executor actually applies", async () => {
     // The archive setting still controls access through recall_memory.
     expect(BUILTIN_TOOL_NAMES.filter((name) => name !== "read_memory_archive").sort()).toEqual(
-      [...builtinAgentTools, ...agentConnectionTools].map((tool) => tool.name).sort(),
+      [...builtinAgentTools, ...agentConnectionTools]
+        .map((tool) => tool.name)
+        // Offered only in the first-day run, so nobody can switch it off in bot settings.
+        .filter((name) => name !== FIRST_DAY_PROPOSALS_TOOL)
+        .sort(),
     );
     const options = {
       graphicalToolsAllowed: true,

@@ -98,6 +98,20 @@ export const cloudOperationsRpc = {
         waitingInvoices: z.number(),
       }),
     ),
+    /** Counts only: known channels and "Khác", never raw free-text answers. */
+    signupSources: oc.output(
+      z.object({
+        channels: z.array(
+          z.object({ label: z.string(), last30Days: z.number(), allTime: z.number() }),
+        ),
+        referringDomains: z.array(
+          z.object({ label: z.string(), last30Days: z.number(), allTime: z.number() }),
+        ),
+        utmSources: z.array(
+          z.object({ label: z.string(), last30Days: z.number(), allTime: z.number() }),
+        ),
+      }),
+    ),
     customers: oc.input(page.extend({ search: text.optional() })).output(
       results(
         z.object({

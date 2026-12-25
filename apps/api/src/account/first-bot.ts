@@ -27,6 +27,7 @@ export type FirstBotDeps = {
   introduce: (actor: Actor, bot: Bot) => Promise<void>;
   /** Posts the focus choice while the thread is still idle and no intro run asks instead. */
   promptFocus: (actor: Actor, botId: string) => Promise<void>;
+  welcome?: (actor: Actor, botId: string) => Promise<boolean>;
 };
 
 /**
@@ -38,16 +39,26 @@ export type FirstBotDeps = {
 export async function ensureFirstBot(
   deps: FirstBotDeps,
   actor: Actor,
+  options?: { skipWelcome?: boolean },
 ): Promise<{ botId: string | null }> {
-  const botId =
-    (await existingFirstBot(deps.prisma, actor)) ??
-    (await createFirstBot(deps, actor)) ??
-    // Another tab or device may have made Chief between the two reads, so its history is Chief.
-    (await existingFirstBot(deps.prisma, actor));
-  return { botId };
+  const existing = await existingFirstBot(deps.prisma, actor);
+  if (existing) {
+    if (!options?.skipWelcome && existing.spawnKey === FIRST_BOT_SPAWN_KEY) {
+      await deps.welcome?.(actor, existing.id);
+    }
+    return { botId: existing.id };
+  }
+  const created = await createFirstBot(deps, actor, options?.skipWelcome);
+  if (created) return { botId: created };
+  // A concurrent call can create Chief between the keyed read and the history check.
+  const concurrent = await existingFirstBot(deps.prisma, actor);
+  if (!options?.skipWelcome && concurrent?.spawnKey === FIRST_BOT_SPAWN_KEY) {
+    await deps.welcome?.(actor, concurrent.id);
+  }
+  return { botId: concurrent?.id ?? null };
 }
 
-async function existingFirstBot(prisma: PrismaClient, actor: Actor): Promise<string | null> {
+async function existingFirstBot(prisma: PrismaClient, actor: Actor) {
   const candidates = await prisma.bot.findMany({
     where: {
       spaceId: actor.spaceId,
@@ -60,10 +71,14 @@ async function existingFirstBot(prisma: PrismaClient, actor: Actor): Promise<str
   // A Chief made before the spawn key existed is matched by name.
   const found =
     candidates.find((bot) => bot.spawnKey === FIRST_BOT_SPAWN_KEY) ?? candidates.at(0) ?? null;
-  return found?.id ?? null;
+  return found;
 }
 
-async function createFirstBot(deps: FirstBotDeps, actor: Actor): Promise<string | null> {
+async function createFirstBot(
+  deps: FirstBotDeps,
+  actor: Actor,
+  skipWelcome = false,
+): Promise<string | null> {
   if (await hasChatHistory(deps.prisma, actor)) return null;
   let bot: Bot;
   try {
@@ -81,6 +96,8 @@ async function createFirstBot(deps: FirstBotDeps, actor: Actor): Promise<string 
     if (error instanceof BotCreationLockedError) return null;
     throw error;
   }
+  if (skipWelcome) return bot.id;
+  if (await deps.welcome?.(actor, bot.id)) return bot.id;
   // Each runs at most once per thread, and in this order: the focus card waits for an intro run
   // that is already committed, so a concurrent call cannot leave both openers. A Chief that is
   // only found is left as it is, since whoever created it greets it.

@@ -247,6 +247,7 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("B16 Organization storage 
       id: org,
       name: "Example",
       usedBytes: 10000000001,
+      fileBytes: 10000000001,
       limitBytes: 10000000000,
       percent: 100,
       estimatedMonthlyCostUsd: 0.15,
@@ -269,7 +270,7 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("B16 Organization storage 
       },
     });
     expect(await usage()).toMatchObject({
-      usedBytes: 2000000005,
+      usedBytes: 5,
       computerBytes: 2000000000,
       fileBytes: 5,
     });
@@ -277,6 +278,23 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("B16 Organization storage 
     expect((await list!.run({ prisma: system } as AdminContext)).json.organizations).toContainEqual(
       expect.objectContaining({ id: org, estimatedMonthlyCostUsd: 0.5 }),
     );
+  });
+  it("leaves bot computers out of the file allowance and its warning", async () => {
+    const home = { homeArchiveBytes: 12_000_000_000n, homeStorageRevision: "r1" };
+    await system.computer.create({
+      data: {
+        userId: actor.userId,
+        spaceId: actor.spaceId,
+        homeKey: org,
+        scopeKey: org,
+        kind: "fixture",
+        ...home,
+      },
+    });
+    expect(await usage()).toMatchObject({ usedBytes: 0, computerBytes: 12_000_000_000 });
+    await upload("fits.txt");
+    expect(await usage()).toMatchObject({ usedBytes: 5, limitBytes: 10_000_000_000 });
+    expect(await system.storageWarning.count({ where: { organizationId: org } })).toBe(0);
   });
   it("reads the Team and unlimited allowances from the catalog", async () => {
     await system.billingAccount.update({

@@ -177,12 +177,20 @@ export const accountRpc = {
     /** Record the optional signup survey; an empty submission marks it skipped. */
     signupSurvey: oc.input(SignupSurveySchema).output(z.object({ ok: z.literal(true) })),
     /** Getting-started checklist progress and Cloud credit rewards for new accounts. */
-    checklist: oc.output(OnboardingChecklistSchema),
+    checklist: oc
+      .input(z.object({ includeProgress: z.literal(true).optional() }).optional())
+      .output(OnboardingChecklistSchema),
     /**
      * The Space's first-run bot, created and greeted when the Space has never held a chat; null
      * once it has (or had) other bots, so deleting them never brings it back.
      */
-    firstBot: oc.output(z.object({ botId: Id.nullable() })),
+    firstBot: oc
+      .input(z.object({ skipWelcome: z.boolean().optional() }).optional())
+      .output(z.object({ botId: Id.nullable() })),
+    /** Start the single consent-gated "first day at work" research run on Chief. */
+    startFirstDay: oc
+      .input(z.object({ botId: Id, consent: z.literal(true) }))
+      .output(z.object({ started: z.boolean(), runId: Id.nullable() })),
     /** Seed the first-run greeting into the bot's thread (focus card is separate). */
     start: oc
       .input(z.object({ botId: Id }))

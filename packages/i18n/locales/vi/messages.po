@@ -9878,11 +9878,6 @@ msgstr "Trường cần so sánh (không bắt buộc)"
 msgid "File"
 msgstr "Tệp"
 
-#. placeholder {0}: (usage.fileBytes / 1e9).toLocaleString("vi-VN")
-#: apps/web/src/components/billing/BillingOverview.tsx
-msgid "File {0} GB"
-msgstr "File {0} GB"
-
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "File bot đã làm ở chế độ cũ vẫn ở đó, chế độ mới bắt đầu trống."
 msgstr "File bot đã làm ở chế độ cũ vẫn ở đó, chế độ mới bắt đầu trống."
@@ -12088,8 +12083,8 @@ msgid "Low"
 msgstr "Thấp"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
-msgid "Lưu trữ"
-msgstr "Lưu trữ"
+msgid "Lưu trữ file"
+msgstr "Lưu trữ file"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -12307,11 +12302,6 @@ msgstr "Số token đầu ra tối đa"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens must be below the context limit."
 msgstr "Số token đầu ra tối đa phải nhỏ hơn giới hạn ngữ cảnh."
-
-#. placeholder {0}: (usage.computerBytes / 1e9).toLocaleString("vi-VN")
-#: apps/web/src/components/billing/BillingOverview.tsx
-msgid "Máy bot {0} GB"
-msgstr "Máy bot {0} GB"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Máy bot chưa bật, nhờ chủ máy chọn Bảo mật dữ liệu"
@@ -23172,3 +23162,216 @@ msgstr "Nhật ký"
 
 msgid "Pausing"
 msgstr "Đang tạm dừng"
+
+msgid "Browse apps"
+msgstr "Xem danh sách ứng dụng"
+
+msgid "Connect apps here so your bot can work with them."
+msgstr "Kết nối ứng dụng tại đây để bot có thể dùng chúng."
+
+msgid "Create a routine for work you do regularly."
+msgstr "Tạo lịch để bot làm những việc bạn cần lặp lại."
+
+msgid "Draft a message to follow up with a customer"
+msgstr "Soạn tin nhắn hỏi thăm khách"
+
+msgid "Draft a product post"
+msgstr "Viết bài giới thiệu sản phẩm"
+
+msgid "Draft a reply to an email"
+msgstr "Soạn thư trả lời email"
+
+msgid "Draft answers to customer questions"
+msgstr "Soạn câu trả lời cho khách"
+
+msgid "Exit guide"
+msgstr "Thoát hướng dẫn"
+
+msgid "Explore on my own"
+msgstr "Tự khám phá"
+
+msgid "Guide me step by step"
+msgstr "Hướng dẫn từng bước"
+
+msgid "How do you work?"
+msgstr "Bạn làm việc như thế nào?"
+
+msgid "How would you like to get started?"
+msgstr "Bạn muốn bắt đầu như thế nào?"
+
+msgid "I work alone"
+msgstr "Mình làm một mình"
+
+msgid "I work at a company"
+msgstr "Mình làm ở công ty"
+
+msgid "I work with a small team"
+msgstr "Mình làm cùng một nhóm nhỏ"
+
+msgid "Make a customer care checklist"
+msgstr "Lập danh sách việc chăm sóc khách hàng"
+
+msgid "Make an expense tracking template"
+msgstr "Tạo mẫu theo dõi chi phí"
+
+msgid "Make an order checklist"
+msgstr "Lập danh sách việc cần làm cho đơn hàng"
+
+msgid "Write posts and ads"
+msgstr "Viết bài và quảng cáo"
+
+msgid "Office work and bookkeeping"
+msgstr "Việc văn phòng và sổ sách"
+
+msgid "Open Billing to see your credits."
+msgstr "Mở mục Thanh toán để xem số credits của bạn."
+
+msgid "Open the app catalog to connect an app your bot can use."
+msgstr "Mở danh sách ứng dụng để kết nối ứng dụng cho bot."
+
+msgid "Open the computer to see where your bot works."
+msgstr "Mở máy bot để xem nơi bot làm việc."
+
+msgid "Open the list to connect an AI account."
+msgstr "Mở danh sách để kết nối một tài khoản AI."
+
+msgid "Plan a week of posts"
+msgstr "Lên lịch bài đăng cho một tuần"
+
+msgid "Plan my week"
+msgstr "Lên kế hoạch cho tuần này"
+
+msgid "Plan your appointments and events here."
+msgstr "Lên lịch hẹn và sự kiện tại đây."
+
+msgid "Restart the guide"
+msgstr "Xem lại hướng dẫn"
+
+msgid "Answer and look after customers"
+msgstr "Trả lời và chăm sóc khách"
+
+msgid "Schedule work for your bot to do regularly."
+msgstr "Lên lịch cho những việc bot cần làm thường xuyên."
+
+msgid "Run my shop"
+msgstr "Quản lý cửa hàng"
+
+msgid "Something else you want help with"
+msgstr "Việc khác bạn muốn bot giúp"
+
+msgid "Summarize meeting notes"
+msgstr "Tóm tắt ghi chú cuộc họp"
+
+msgid "Track work from start to finish here."
+msgstr "Theo dõi việc cần làm từ lúc bắt đầu đến khi hoàn thành."
+
+msgid "Which best describes your work?"
+msgstr "Bạn đang làm công việc gì?"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Welcome to VNBot! These questions take under a minute and you can skip any of them."
+msgstr "Chào mừng bạn đến với VNBot! Bạn chỉ mất chưa đến một phút và có thể bỏ qua bất kỳ câu nào."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Question {question} of 3"
+msgstr "Câu {question}/3"
+
+#: apps/web/src/pages/onboarding/model-step.tsx
+msgid "Your bot needs an AI account to reply. You can connect one now or later."
+msgstr "Bot cần tài khoản AI để trả lời bạn. Bạn có thể kết nối ngay hoặc để sau."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Pick one of these tasks or write your own message."
+msgstr "Bạn hãy chọn một việc ở đây hoặc tự viết tin nhắn."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Review or write your message, then press Send."
+msgstr "Bạn hãy xem lại hoặc viết tin nhắn, rồi bấm Gửi."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Step {position} of {total}"
+msgstr "Bước {position}/{total}"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Chief only views public information, uses your AI account, and takes about 8 minutes."
+msgstr "Chief chỉ xem thông tin công khai, dùng tài khoản AI của bạn, mất khoảng 8 phút."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "I don't have a link yet"
+msgstr "Mình chưa có link"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "I have a link"
+msgstr "Mình có link"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Let Chief look around"
+msgstr "Để Chief đi tìm hiểu"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Referred by a friend"
+msgstr "Bạn bè giới thiệu"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Share a link to your shop or company."
+msgstr "Cho Chief xin link cửa hàng hoặc công ty của bạn."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Tell us briefly what you do"
+msgstr "Kể ngắn gọn công việc của bạn"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Tell us briefly what your business does so Chief can get started."
+msgstr "Hãy kể ngắn gọn bạn đang làm gì để Chief có thể bắt đầu."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Tell us where you heard about VNBot"
+msgstr "Bạn biết đến VNBot qua đâu?"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "That link doesn't look right. Please check it (for example: https://example.com)."
+msgstr "Link chưa đúng định dạng. Hãy kiểm tra lại (ví dụ: https://ten-shop.vn)."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "That link is too long. Please paste a shorter link."
+msgstr "Link quá dài. Hãy dán link ngắn hơn."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "That link points to a private address. Please enter a public internet link."
+msgstr "Link này trỏ tới địa chỉ nội bộ. Hãy nhập link công khai trên Internet."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "The link must start with http:// or https://."
+msgstr "Link cần bắt đầu bằng http:// hoặc https://."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Website, Facebook, Google Maps, Shopee, or TikTok link"
+msgstr "Link website, Facebook, Google Maps, Shopee hoặc TikTok"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "What would you like VNBot to help with?"
+msgstr "Bạn muốn VNBot giúp việc gì?"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Where did you hear about VNBot?"
+msgstr "Bạn biết đến VNBot qua đâu?"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "Last 30 days"
+msgstr "30 ngày qua"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "No signup source data yet."
+msgstr "Chưa có dữ liệu nguồn khách hàng."
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "Referring site"
+msgstr "Trang giới thiệu"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "UTM source"
+msgstr "Nguồn UTM"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+msgid "Where customers heard about VNBot"
+msgstr "Khách biết đến qua đâu"

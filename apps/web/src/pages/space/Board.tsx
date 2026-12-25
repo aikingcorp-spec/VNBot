@@ -47,14 +47,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { IconTooltip } from "../../components/IconTooltip";
 import { Notice } from "../../components/Notice";
-import { AskBotButton } from "../../components/spaces/AskBotButton";
 import { WindowChrome } from "../../components/WindowChrome";
 import { formatRelativeTime } from "../../lib/locale/relative-time";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { errorText } from "../../lib/query/user-error";
-import { useLab } from "../../lib/use-lab";
 import { useAppRail } from "../shell/app-rail";
 import { BoardColumns, TicketAssignee, TicketTable } from "./board-views";
 import { useTicketPriorityLabels } from "./ticket-priority";
@@ -67,7 +65,6 @@ export function BoardPage() {
   const { t, i18n } = useLingui();
   const vi = i18n.locale === "vi";
   const rail = useAppRail();
-  const canAskBot = useLab("board");
   const [params, setParams] = useSearchParams();
   const view = params.get("view") === "table" ? "table" : "kanban";
   const filter = params.get("tickets");
@@ -221,11 +218,7 @@ export function BoardPage() {
                 </EmptyMedia>
                 <EmptyTitle>
                   {scope === "board" ? (
-                    vi ? (
-                      "Chưa có phiếu việc"
-                    ) : (
-                      t`No tasks yet`
-                    )
+                    <Trans>Track work from start to finish here.</Trans>
                   ) : (
                     <Trans>No matching tasks</Trans>
                   )}
@@ -234,18 +227,10 @@ export function BoardPage() {
               <EmptyContent className="flex-row flex-wrap justify-center gap-2">
                 {scope === "board" ? (
                   bots.length > 0 ? (
-                    <>
-                      <Button onClick={() => setSelectedId("new")}>
-                        <Plus data-icon="inline-start" aria-hidden="true" />
-                        {vi ? "Tạo phiếu việc" : t`New task`}
-                      </Button>
-                      {canAskBot ? (
-                        <AskBotButton
-                          bots={bots.filter((bot) => bot.conversationMode !== "private")}
-                          prompt={t`Create a task on the Tasks board for `}
-                        />
-                      ) : null}
-                    </>
+                    <Button onClick={() => setSelectedId("new")}>
+                      <Plus data-icon="inline-start" aria-hidden="true" />
+                      {vi ? "Tạo phiếu việc" : t`New task`}
+                    </Button>
                   ) : botsQuery.isSuccess ? (
                     <Link to="/app/new" className={buttonVariants()}>
                       <Trans>Create a bot</Trans>

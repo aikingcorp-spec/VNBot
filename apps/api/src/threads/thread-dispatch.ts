@@ -254,7 +254,8 @@ export async function sendThreadMessage(
     clientNonce?: string;
     nativeCalendarSessionId?: string;
     nativeCalendarDeviceDigest?: string;
-    /** No model to start a turn: the send may only stop active work. */
+    /** Internal server-only briefing for the first-day run; never accepted from RPC input. */
+    serverFirstDay?: { prompt: string };
     noModel?: boolean;
   },
   releaseTakeover?: (runId: string) => Promise<void>,
@@ -510,6 +511,18 @@ export async function sendThreadMessage(
               runId: run.id,
             });
         }
+        const basePayload = {
+          messageId: message.id,
+          seq: message.seq,
+          role: "user",
+          blocks,
+          author,
+          callId,
+          replyToMessageId,
+          replyQuote,
+          replyQuotes,
+          replyPreview,
+        };
         if (answered.length) {
           const primary = answered[0];
           if (!primary) throw new IsolationError();
@@ -533,19 +546,7 @@ export async function sendThreadMessage(
             botId: target.botId,
             type: "thread.message.created",
             runId: primary.id,
-            payload: {
-              messageId: message.id,
-              seq: message.seq,
-              role: "user",
-              blocks,
-              author,
-              callId,
-              runIds: answered.map((run) => run.id),
-              replyToMessageId,
-              replyQuote,
-              replyQuotes,
-              replyPreview,
-            },
+            payload: { ...basePayload, runIds: answered.map((run) => run.id) },
           });
           return { message, runs: answered, routineRuns, eventSeq: event.seq };
         }
@@ -582,18 +583,7 @@ export async function sendThreadMessage(
             botId: target.botId,
             type: "thread.message.created",
             runId: ownRunId ?? undefined,
-            payload: {
-              messageId: message.id,
-              seq: message.seq,
-              role: "user",
-              blocks,
-              author,
-              callId,
-              replyToMessageId,
-              replyQuote,
-              replyQuotes,
-              replyPreview,
-            },
+            payload: basePayload,
           });
           if (stopping) {
             const stop = await cancelThreadRuns(actor, target, { botId: target.botId })(tx);
@@ -601,19 +591,23 @@ export async function sendThreadMessage(
           }
           return { message, runs: [active], routineRuns, eventSeq: event.seq };
         }
+        const taskPrompt =
+          input.serverFirstDay?.prompt ??
+          buildSendPrompt(
+            [...sourceBlocks.map(pointSourceNote), picked ? picked.ownText : input.text]
+              .filter(Boolean)
+              .join("\n\n"),
+            artifacts,
+            connectorNames,
+          );
         const task = await tx.task.create({
           data: {
             spaceId: actor.spaceId,
             botId: target.botId,
             threadId: target.threadId,
             userId: actor.userId,
-            prompt: buildSendPrompt(
-              [...sourceBlocks.map(pointSourceNote), picked ? picked.ownText : input.text]
-                .filter(Boolean)
-                .join("\n\n"),
-              artifacts,
-              connectorNames,
-            ),
+            prompt: taskPrompt,
+            firstDay: Boolean(input.serverFirstDay),
             status: "queued",
           },
         });
@@ -642,19 +636,7 @@ export async function sendThreadMessage(
           botId: target.botId,
           type: "thread.message.created",
           runId: run.id,
-          payload: {
-            messageId: message.id,
-            seq: message.seq,
-            role: "user",
-            blocks,
-            author,
-            callId,
-            runIds: [run.id],
-            replyToMessageId,
-            replyQuote,
-            replyQuotes,
-            replyPreview,
-          },
+          payload: { ...basePayload, runIds: [run.id] },
         });
         return { message, runs: [run], routineRuns, eventSeq: event.seq };
       }

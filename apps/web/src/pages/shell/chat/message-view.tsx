@@ -22,7 +22,6 @@ import {
   productOffset,
 } from "@rakazo/core";
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
-import { restockNotifyText } from "@rakazo/i18n/restock-notify";
 import { BotAvatar, buttonVariants, cn } from "@rakazo/ui-web";
 import { UserRound } from "lucide-react";
 import { memo, Suspense, use, useCallback, useMemo } from "react";
@@ -600,7 +599,16 @@ export const MessageView = memo(function MessageView({
           if (block.kind === "choice") {
             const botId = "botId" in artifactTarget ? artifactTarget.botId : message.botId;
             if (!botId) return null;
-            return <ChoiceCard key={i} botId={botId} block={block} onBotChanged={onBotChanged} />;
+            return (
+              <ChoiceCard
+                key={i}
+                botId={botId}
+                messageId={message.id}
+                block={block}
+                onBotChanged={onBotChanged}
+                draftKey={composerDraftKey(artifactTarget)}
+              />
+            );
           }
           if (block.kind === "app_connect") {
             const botId = "botId" in artifactTarget ? artifactTarget.botId : message.botId;

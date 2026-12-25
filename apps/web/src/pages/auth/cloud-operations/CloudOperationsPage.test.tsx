@@ -14,6 +14,8 @@ const access = vi.hoisted(() => ({
 }));
 
 const reads = vi.hoisted(() => ({
+  summary: vi.fn(),
+  signupSources: vi.fn(),
   orders: vi.fn(),
   customers: vi.fn(),
   computers: vi.fn(),
@@ -61,6 +63,18 @@ beforeEach(() => {
   access.subscribe.mockReset();
   for (const read of Object.values(reads))
     read.mockReset().mockResolvedValue({ rows: [], next: null });
+  reads.summary.mockResolvedValue({
+    newTrials: 0,
+    phoneCodes: null,
+    runningComputers: 0,
+    machineCostMicros: 0,
+    waitingInvoices: 0,
+  });
+  reads.signupSources.mockResolvedValue({
+    channels: [],
+    referringDomains: [],
+    utmSources: [],
+  });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -118,6 +132,26 @@ it("shows viewer read links and labels loading and empty states", async () => {
   expect(container.querySelector('[role="status"]')?.textContent).toContain("Loading");
   await act(async () => pending.resolve({ rows: [], next: null }));
   await vi.waitFor(() => expect(container.textContent).toContain("No customers found."));
+});
+
+it("shows signup source counts on overview for viewers and owners", async () => {
+  reads.signupSources.mockResolvedValue({
+    channels: [
+      { label: "Facebook", last30Days: 3, allTime: 5 },
+      { label: "Khác", last30Days: 1, allTime: 2 },
+    ],
+    referringDomains: [{ label: "example.com", last30Days: 2, allTime: 2 }],
+    utmSources: [{ label: "launch", last30Days: 1, allTime: 4 }],
+  });
+  await render("/admin/cloud", "viewer");
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("Where customers heard about VNBot"),
+  );
+  const block = container.querySelector('[data-testid="cloud-signup-sources"]');
+  expect(block?.textContent).toContain("Facebook");
+  expect(block?.textContent).toContain("Khác");
+  expect(block?.textContent).toContain("example.com");
+  expect(block?.textContent).toContain("launch");
 });
 
 it("gives server admins the access management link and a neutral audit empty state", async () => {

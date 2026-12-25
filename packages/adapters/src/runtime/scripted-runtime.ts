@@ -18,6 +18,7 @@ import {
 } from "@rakazo/core";
 
 import { BACKGROUND_HELPER_TASK_CUE } from "../tasks/background-helpers.prompt.js";
+import { jsonObject, scriptedFirstDayEvents } from "./scripted-first-day.js";
 import { REPLY_CONTEXT, withoutRunningSubagents } from "./scripted-prompt-blocks.js";
 import { scriptedTurns } from "./scripted-turns.js";
 
@@ -48,6 +49,11 @@ export class ScriptedAgentRuntime implements AgentRuntime {
     try {
       const referenceOnly =
         containsMeetingTranscript(request.prompt) || helperOutcome(request.prompt) !== undefined;
+      const firstDay = scriptedFirstDayEvents(request.runId, request.prompt, controller.signal);
+      if (firstDay) {
+        yield* firstDay;
+        return;
+      }
       if (!referenceOnly && request.prompt.toLowerCase().includes("fail this run")) {
         throw new Error(scriptedFailure(request.prompt));
       }
@@ -100,18 +106,6 @@ export class ScriptedAgentRuntime implements AgentRuntime {
       controller.abort();
       running.delete(request.runId);
     }
-  }
-}
-
-/** A JSON object written in a message, or undefined for anything else, malformed text included. */
-function jsonObject(text: string): Record<string, unknown> | undefined {
-  try {
-    const value: unknown = JSON.parse(text);
-    return value && typeof value === "object" && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : undefined;
-  } catch {
-    return undefined;
   }
 }
 

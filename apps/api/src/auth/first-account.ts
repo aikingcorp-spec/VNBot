@@ -46,6 +46,7 @@ async function claimFirstAccount(
         emailVerified: true,
         // The setup link is issued from a server shell, the same trust as the admin CLI grant.
         serverAdmin: true,
+        guidedOnboarding: true,
         accounts: {
           create: { id: randomUUID(), accountId: id, providerId: "credential", password: hash },
         },

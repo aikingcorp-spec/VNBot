@@ -1,7 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot, Me } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
-import { skipsOnboarding } from "@rakazo/core/first-bot";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
@@ -31,7 +30,7 @@ import { useSpaceEpoch } from "../lib/spaces/space-epoch";
 import { useRailSpaceSwitch } from "./shell/app-rail";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import { createBotInSpace } from "./shell/bots/create-bot-in-space";
-import { NewBotPrompt } from "./shell/bots/new-bot-prompt";
+import { NewBotPrompt, showNewBotPromptFor } from "./shell/bots/new-bot-prompt";
 import { useTeaching } from "./shell/bots/use-teaching";
 import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
@@ -79,6 +78,7 @@ import { TimezonePrompt, withSavedTimezone } from "./shell/timezone-prompt";
 import { useActiveChat } from "./shell/use-active-chat";
 import { useBotCall } from "./shell/use-bot-call";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
+import { useOnboardingGuide } from "./shell/use-onboarding-guide";
 import { usePaletteActions } from "./shell/use-palette-actions";
 import { useReportedUiLocale } from "./shell/use-reported-ui-locale";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
@@ -130,7 +130,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     botSections,
     spaces,
     setSpaces,
-    firstBotDue,
     archivedBots,
     archivedGroups,
     initialBotsLoaded,
@@ -415,19 +414,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
   });
-  // Hide the prompt while navigating to onboarding or reopening a group chat.
-  const showNewBotPrompt =
-    initialBotsLoaded &&
-    bots.length === 0 &&
-    !activeGroup &&
-    !routeChat?.groupId &&
-    (groups.length > 0 ||
-      archivedBots.length > 0 ||
-      archivedGroups.length > 0 ||
-      spaces.some((space) => space.hasContent) ||
-      // Someone who has chatted before, in a new organization: nothing is on its way to them.
-      !firstBotDue ||
-      skipsOnboarding(bootstrapMe, spaces));
+  const showNewBotPrompt = showNewBotPromptFor(roster, Boolean(activeGroup || routeChat?.groupId));
   const shellReady =
     initialBotsLoaded &&
     (inGroup
@@ -631,9 +618,22 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openChatSettings,
     openSpaceChat,
   });
+  const guide = useOnboardingGuide({
+    botId,
+    target: (!inGroup && active ? active : bots[0])?.id,
+    me: me ?? bootstrapMe,
+    queries,
+    userId,
+    snapshot: activeSnapshot,
+    ready: shellReady && !inGroup && botId === active?.id,
+    routing: { navigate, overlay, setOverlay, openSettings, panel, setPanel },
+    sidebar: { ...sidebar, isMobile: isMobileSidebar, setMobileSidebarOpen },
+    computerOpen,
+  });
   if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
     focusComposer,
+    onSendSettled: guide.onSendSettled,
     startSideChat: sideChats.start,
     composer,
     inGroup,
@@ -820,6 +820,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         navLinks={desktopBridge() ? [] : (bootstrapMe?.navLinks ?? [])}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
+        onRestartGuide={guide.restart}
         openSkills={() => setOverlay({ kind: "skills" })}
         openTemplates={() => setOverlay({ kind: "templates" })}
         openAgentImport={() => setOverlay({ kind: "import" })}
@@ -855,6 +856,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
         )}
       </ChatColumn>
+      {guide.spotlight}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall

@@ -48,13 +48,48 @@ export async function uploadedAttachmentText(page: Page, upload: Response) {
   return stored.text();
 }
 
+export async function exploreAfterInterview(page: Page) {
+  const interview = page.getByTestId("signup-interview");
+  const modelHeading = page.getByRole("heading", { name: "Connect a model" });
+  const chief = page.getByText("Chief").first();
+  await interview.or(modelHeading).or(chief).first().waitFor({ timeout: 20_000 });
+  if (!(await interview.isVisible())) return;
+  for (let question = 0; question < 2; question++) {
+    await interview.getByTestId("signup-skip").click();
+  }
+  await interview.getByTestId("first-day-skip").click();
+}
+
+export async function useExistingOnboarding(page: Page) {
+  // Keep the legacy focus card, which is still available on accounts predating the interview.
+  await page.route("**/rpc/me", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { json: Record<string, unknown> };
+    body.json.needsGuidedOnboarding = false;
+    await route.fulfill({ response, json: body });
+  });
+}
+
 export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
   await page.waitForURL(/\/(onboarding|app)/, { timeout: 20_000 });
   // Optional Server integrations step (needsSetup). Skip when shown, then the
   // first bot is created automatically — land in Chief's chat with no form.
   const integrations = page.getByRole("heading", { name: "Server integrations", exact: true });
   const chief = page.getByText("Chief").first();
-  await integrations.or(chief).waitFor({ timeout: 20_000 });
+  const interview = page.getByTestId("signup-interview");
+  const skipModel = page.getByTestId("onboarding-model-skip");
+  await interview.or(integrations).or(chief).first().waitFor({ timeout: 20_000 });
+  if (await interview.isVisible()) {
+    await exploreAfterInterview(page);
+    await skipModel.or(integrations).or(chief).first().waitFor({ timeout: 20_000 });
+    if (await skipModel.isVisible()) {
+      await skipModel.click();
+      await chief.waitFor({ timeout: 20_000 });
+    }
+  } else if (await skipModel.isVisible().catch(() => false)) {
+    await skipModel.click();
+    await chief.waitFor({ timeout: 20_000 });
+  }
   if ((await chief.isVisible().catch(() => false)) && page.url().includes("/app")) {
     if (testInfo) {
       await captureScreenshot(page, testInfo, "03-create-first-bot");

@@ -29,7 +29,12 @@ vi.mock("../../components/billing/SubscriptionGate", () => ({ useBilling: () => 
 
 vi.mock("../../lib/query/rpc", () => {
   const rpc = {
-    onboarding: { firstBot: vi.fn() },
+    onboarding: {
+      firstBot: vi.fn(),
+      startFirstDay: vi.fn(async () => ({ started: true, runId: "run-1" })),
+      signupSurvey: vi.fn(async () => ({ ok: true as const })),
+    },
+    bootstrap: vi.fn(),
     preferences: { update: vi.fn(async () => ({})) },
     billing: {
       selectFunding: vi.fn(async () => ({ ok: true })),
@@ -90,6 +95,8 @@ async function cleanup() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
   billing.showPlans.mockClear();
   billing.api.selectFunding.mockClear();
   billing.api.status.mockReset();
@@ -589,3 +596,230 @@ it.each([
     ).toContain("OpenAI-compatible");
   },
 );
+
+it("walks through role, source, and link or no-link description to start first day", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
+  saveSurvey.mockClear();
+  vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
+  let navigation: unknown;
+  function Chat() {
+    navigation = useLocation().state;
+    return <h1>Chat</h1>;
+  }
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    expect(button, `button ${label}`).toBeDefined();
+    await act(async () => button?.click());
+  };
+  const heading = () => host.querySelector("h1")?.textContent;
+
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/:botId" element={<Chat />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: true,
+      needsModel: false,
+      billingEnabled: false,
+    }),
+  );
+  expect(heading()).toBe("What would you like VNBot to help with?");
+  await click("Skip");
+  expect(heading()).toBe("Where did you hear about VNBot?");
+  await click("Back");
+  await click("Run my shop");
+  await click("Facebook");
+  expect(heading()).toBe("Share a link to your shop or company.");
+  await click("I don't have a link yet");
+  const note = host.querySelector("textarea");
+  expect(note).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+    setter?.call(note, "Small coffee shop");
+    note?.dispatchEvent(new Event("input", { bubbles: true }));
+    note?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Let Chief look around");
+  expect(saveSurvey).toHaveBeenCalledWith({
+    role: "shop",
+    source: "Facebook",
+    businessNote: "Small coffee shop",
+  });
+  expect(rpc.onboarding.firstBot).toHaveBeenCalledWith({ skipWelcome: true });
+  expect(rpc.onboarding.startFirstDay).toHaveBeenCalledWith({ botId: "chief-1", consent: true });
+  expect(heading()).toBe("Chat");
+  expect(navigation).toEqual({ startFirstDay: "chief-1" });
+});
+
+it("refuses a private or non-http(s) link with a plain message and allows Later skip", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
+  saveSurvey.mockClear();
+  vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
+  let navigation: unknown;
+  function Chat() {
+    navigation = useLocation().state;
+    return <h1>Chat</h1>;
+  }
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    expect(button, `button ${label}`).toBeDefined();
+    await act(async () => button?.click());
+  };
+  const heading = () => host.querySelector("h1")?.textContent;
+
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/:botId" element={<Chat />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: true,
+      needsModel: false,
+      billingEnabled: false,
+    }),
+  );
+  await click("Run my shop");
+  await click("Something else");
+  const sourceInput = host.querySelector("input");
+  expect(sourceInput).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(sourceInput, "Community meetup");
+    sourceInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    sourceInput?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Continue");
+  expect(heading()).toBe("Share a link to your shop or company.");
+  const urlInput = host.querySelector("input");
+  expect(urlInput).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(urlInput, "http://127.0.0.1:8080");
+    urlInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    urlInput?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Let Chief look around");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("private address");
+  expect(saveSurvey).not.toHaveBeenCalled();
+
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(urlInput, "ftp://example.com");
+    urlInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    urlInput?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Let Chief look around");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("http:// or https://");
+  expect(saveSurvey).not.toHaveBeenCalled();
+
+  vi.mocked(rpc.onboarding.startFirstDay).mockClear();
+  await click("Later");
+  expect(saveSurvey).toHaveBeenCalledWith({
+    role: "shop",
+    source: "Community meetup",
+  });
+  expect(rpc.onboarding.startFirstDay).not.toHaveBeenCalled();
+  expect(heading()).toBe("Chat");
+  expect(navigation).toBeNull();
+});
+
+it("sends a new account needing an AI to Connect a model before the interview", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: true,
+      needsModel: true,
+      billingEnabled: false,
+    }),
+  );
+  expect(host.querySelector("h1")?.textContent).toBe("Connect a model");
+  expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
+});
+
+it("does not show the interview or launch the guide for an existing account", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
+  let navigation: unknown;
+  function Chat() {
+    navigation = useLocation().state;
+    return <h1>Chat</h1>;
+  }
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding/survey"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/:botId" element={<Chat />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  expect(host.querySelector('[data-testid="signup-interview"]')).toBeNull();
+  await act(async () =>
+    account.resolve({
+      userId: "existing-person",
+      needsGuidedOnboarding: false,
+      needsSignupSurvey: true,
+      needsModel: false,
+      billingEnabled: true,
+    }),
+  );
+  expect(host.querySelector('[data-testid="signup-interview"]')).toBeNull();
+  expect(host.querySelector("h1")?.textContent).toBe("Chat");
+  expect(navigation).toBeNull();
+});
+
+it("ignores an invalid mode query parameter on /onboarding/model", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding/model?mode=invalid"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: false,
+      needsModel: true,
+      billingEnabled: false,
+    }),
+  );
+  expect(host.querySelector("h1")?.textContent).toBe("Connect a model");
+  expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
+});

@@ -99,7 +99,7 @@ it("keeps the last day of an all-day entry, on the calendar and when editing it"
   });
   const unmount = await mount();
   try {
-    await click("New");
+    await click("New event");
     await fill("cal-new-title", "Offsite");
     await act(async () => input("cal-new-allday").click());
     await fill("cal-new-start", "2026-06-01");
@@ -128,7 +128,7 @@ it("starts each new event without the times of the one before", async () => {
   api.calendar.createEntry.mockReset().mockResolvedValue({}).mockReturnValueOnce(create.promise);
   const unmount = await mount();
   try {
-    await click("New");
+    await click("New event");
     await fill("cal-new-title", "Offsite");
     await fill("cal-new-end", "2026-06-12T17:00");
     await act(async () => input("cal-new-title").form!.requestSubmit());
@@ -138,7 +138,7 @@ it("starts each new event without the times of the one before", async () => {
     await vi.waitFor(() => expect(input("cal-new-title")).toBeNull());
 
     vi.setSystemTime(new Date(2026, 5, 10, 14));
-    await click("New");
+    await click("New event");
     await fill("cal-new-title", "Lunch");
     await act(async () => input("cal-new-title").form!.requestSubmit());
     expect(api.calendar.createEntry).toHaveBeenLastCalledWith(

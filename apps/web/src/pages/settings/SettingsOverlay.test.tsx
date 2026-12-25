@@ -271,6 +271,44 @@ it("shows a phone the section list or one section, and names the dialog after it
   }
 });
 
+it("opens the section list on a phone when requestedSection changes to general externally, without changing manual navigation", async () => {
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  const onSectionChange = vi.fn();
+  const { container, rerender, cleanup } = await render({
+    onSectionChange,
+    section: "models",
+    billingEnabled: true,
+  });
+  const title = () => container.querySelector("h2")?.textContent;
+  try {
+    expect(title()).toBe("Models");
+    await rerender({ onSectionChange, section: "general", billingEnabled: true });
+    expect(title()).toBe("Settings");
+    const billingNav = container.querySelector<HTMLElement>('[data-testid="settings-nav-billing"]');
+    expect(billingNav).not.toBeNull();
+    // Navigating to General by hand keeps the General panel open instead of jumping back to the list.
+    await act(async () =>
+      container.querySelector<HTMLElement>('[data-testid="settings-nav-general"]')!.click(),
+    );
+    expect(onSectionChange).toHaveBeenCalledWith("general");
+    expect(title()).toBe("General");
+    await rerender({ onSectionChange, section: "models", billingEnabled: true });
+    // Even after returning to Models and clicking General from the list, manual navigation opens General.
+    await act(async () =>
+      container.querySelector<HTMLElement>('[data-testid="settings-nav-general"]')!.click(),
+    );
+    await rerender({ onSectionChange, section: "general", billingEnabled: true });
+    expect(title()).toBe("General");
+  } finally {
+    await cleanup();
+  }
+});
+
 it("lists the spaces under Spaces and opens the one picked", async () => {
   const onOpenSpace = vi.fn();
   const { container, cleanup } = await render({ spaces, onOpenSpace, section: "spaces" });

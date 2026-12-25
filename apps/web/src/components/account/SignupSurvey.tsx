@@ -1,416 +1,443 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SignupSurvey as SignupSurveyAnswers, SignupWalkthroughStep } from "@rakazo/contracts";
+import type { SignupSurvey as SignupSurveyAnswers } from "@rakazo/contracts";
 import {
-  resolveSignupWalkthroughStep,
-  SIGNUP_SURVEY_TEAM_SIZES,
-  signupSurveyAsksTeamSize,
-  signupSurveyTeamSizeLabel,
-  signupWalkthroughSteps,
+  SIGNUP_SURVEY_BUSINESS_NOTE_MAX,
+  SIGNUP_SURVEY_BUSINESS_URL_MAX,
+  SIGNUP_SURVEY_SOURCE_MAX,
+  SignupSurveySchema,
+  validateFirstDayUrl,
 } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
-import {
-  Button,
-  Field,
-  FieldLabel,
-  Input,
-  OptionSelect,
-  SectionHeading,
-  Textarea,
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@rakazo/ui-web";
-import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Button, Field, FieldError, FieldLabel, Input, Textarea } from "@rakazo/ui-web";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
+import { errorText } from "../../lib/query/user-error";
 
-type Use = NonNullable<SignupSurveyAnswers["use"]>;
-type TeamSize = NonNullable<SignupSurveyAnswers["teamSize"]>;
+const steps = ["role", "source", "link"] as const;
+type Step = (typeof steps)[number];
+export type OnboardingMode = "first-day" | "skip";
+type Draft = {
+  step: Step;
+  answers: SignupSurveyAnswers;
+  otherSource?: boolean;
+  noLink?: boolean;
+  mode?: OnboardingMode;
+};
 
-const TEAM_SIZE_OPTIONS = SIGNUP_SURVEY_TEAM_SIZES.map((value) => ({
-  value,
-  label: signupSurveyTeamSizeLabel(value),
-}));
+const initialDraft: Draft = { step: "role", answers: {} };
+const draftKey = (userId: string) => `rakazo:signup-interview:${userId}`;
 
-export function SignupSurvey({ onDone }: { onDone: () => void }) {
-  const queries = useSpaceQueries();
-  const me = useQuery(queries.me.queryOptions());
-  if (me.isPending) return null;
-  if (me.data?.onboardingWalkthrough) return <WalkthroughSignupSurvey onDone={onDone} />;
-  return <ClassicSignupSurvey onDone={onDone} />;
+export function parseOnboardingMode(value: unknown): OnboardingMode | undefined {
+  return value === "first-day" || value === "skip" ? value : undefined;
 }
 
-function ClassicSignupSurvey({ onDone }: { onDone: () => void }) {
-  const { t } = useLingui();
-  const fieldId = useId();
-  const [reason, setReason] = useState("");
-  const [use, setUse] = useState<Use | null>(null);
-  const [teamSize, setTeamSize] = useState<TeamSize | null>(null);
-  const [source, setSource] = useState("");
-
-  const queries = useSpaceQueries();
-  const survey = useSave<SignupSurveyAnswers>({
-    save: (answers, rpc) => bestEffort("save signup survey", rpc.onboarding.signupSurvey(answers)),
-    stale: [queries.me.queryKey(), queries.bootstrap.queryKey({ input: {} })],
-    onSaved: () => onDone(),
-  });
-
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        survey.run({
-          reason: reason.trim() || undefined,
-          use: use ?? undefined,
-          teamSize: signupSurveyAsksTeamSize(use ?? undefined)
-            ? (teamSize ?? undefined)
-            : undefined,
-          source: source.trim() || undefined,
-        });
-      }}
-    >
-      <h1 className="text-display font-medium text-foreground">
-        <Trans>Welcome to VNBot</Trans>
-      </h1>
-      <p id={`${fieldId}-use`} className="mt-8 text-body font-medium text-foreground">
-        <Trans>How will you use VNBot?</Trans>
-      </p>
-      <ToggleGroup
-        aria-labelledby={`${fieldId}-use`}
-        value={use ? [use] : []}
-        onValueChange={([next]) => setUse((next as Use | undefined) ?? null)}
-        spacing={1}
-        variant="segmented"
-        className="mt-2 grid w-full grid-cols-3"
-      >
-        <ToggleGroupItem value="personal" className="text-body">
-          <Trans>Personal</Trans>
-        </ToggleGroupItem>
-        <ToggleGroupItem value="work" className="text-body">
-          <Trans>Work</Trans>
-        </ToggleGroupItem>
-        <ToggleGroupItem value="both" className="text-body">
-          <Trans>Both</Trans>
-        </ToggleGroupItem>
-      </ToggleGroup>
-      {signupSurveyAsksTeamSize(use ?? undefined) ? (
-        <>
-          <label
-            htmlFor={`${fieldId}-team-size`}
-            className="mt-6 block text-body font-medium text-foreground"
-          >
-            <Trans>How big is your team?</Trans>
-          </label>
-          <OptionSelect
-            id={`${fieldId}-team-size`}
-            value={teamSize}
-            options={TEAM_SIZE_OPTIONS}
-            onValueChange={setTeamSize}
-            className="mt-2"
-          />
-        </>
-      ) : null}
-      <label
-        htmlFor={`${fieldId}-source`}
-        className="mt-6 block text-body font-medium text-foreground"
-      >
-        <Trans>How did you hear about us?</Trans>
-      </label>
-      <Input
-        id={`${fieldId}-source`}
-        value={source}
-        onChange={(event) => setSource(event.target.value)}
-        maxLength={500}
-        className="mt-2"
-      />
-      <label
-        htmlFor={`${fieldId}-reason`}
-        className="mt-6 block text-body font-medium text-foreground"
-      >
-        <Trans>What do you most want VNBot to help with?</Trans>
-      </label>
-      <Textarea
-        id={`${fieldId}-reason`}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        maxLength={2000}
-        rows={3}
-        placeholder={t`Optional`}
-        className="mt-2"
-      />
-      <Button type="submit" className="mt-8">
-        <Trans>Continue</Trans>
-      </Button>
-    </form>
-  );
+function readDraft(userId: string): Draft {
+  try {
+    const value = JSON.parse(
+      localStorage.getItem(draftKey(userId)) ?? sessionStorage.getItem(draftKey(userId)) ?? "null",
+    );
+    const answers = SignupSurveySchema.safeParse(value?.answers);
+    if (answers.success && steps.includes(value.step)) {
+      return {
+        step: value.step,
+        answers: answers.data,
+        otherSource: Boolean(value.otherSource),
+        noLink: Boolean(value.noLink),
+        mode: parseOnboardingMode(value.mode),
+      };
+    }
+  } catch {
+    // The interview also works when browser storage is unavailable.
+  }
+  return initialDraft;
 }
 
-function WalkthroughSignupSurvey({ onDone }: { onDone: () => void }) {
-  const { t } = useLingui();
-  const fieldId = useId();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [use, setUse] = useState<Use | null>(null);
-  const [teamSize, setTeamSize] = useState<TeamSize | null>(null);
-  const [source, setSource] = useState("");
-  const [reason, setReason] = useState("");
+export function pendingOnboardingMode(userId: string): OnboardingMode | undefined {
+  return readDraft(userId).mode;
+}
 
+export function clearSignupInterview(userId: string) {
+  try {
+    localStorage.removeItem(draftKey(userId));
+    sessionStorage.removeItem(draftKey(userId));
+  } catch {
+    // Browser storage can be unavailable.
+  }
+}
+
+export function SignupSurvey({
+  userId,
+  onDone,
+}: {
+  userId: string;
+  onDone: (mode: OnboardingMode) => void;
+}) {
+  return <WalkthroughSignupSurvey key={userId} userId={userId} onDone={onDone} />;
+}
+
+function WalkthroughSignupSurvey({
+  userId,
+  onDone,
+}: {
+  userId: string;
+  onDone: (mode: OnboardingMode) => void;
+}) {
+  const { t } = useLingui();
+  const sourceId = useId();
+  const linkId = useId();
+  const noteId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [draft, setDraft] = useState(() => readDraft(userId));
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const { step, answers, otherSource = false, noLink = false } = draft;
+  const question = steps.indexOf(step) + 1;
   const queries = useSpaceQueries();
-  const survey = useSave<SignupSurveyAnswers>({
-    save: (answers, rpc) => bestEffort("save signup survey", rpc.onboarding.signupSurvey(answers)),
+  const survey = useSave<{ answers: SignupSurveyAnswers; mode: OnboardingMode }>({
+    save: (input, rpc) => rpc.onboarding.signupSurvey(input.answers),
+    closesScreen: true,
     stale: [queries.me.queryKey(), queries.bootstrap.queryKey({ input: {} })],
-    onSaved: () => onDone(),
+    onSaved: (_, input) => onDone(input.mode),
   });
 
-  const steps = signupWalkthroughSteps(use ?? undefined);
-  const currentStep = resolveSignupWalkthroughStep(searchParams.get("step"), use ?? undefined);
-  const currentIndex = Math.max(0, steps.indexOf(currentStep));
+  useLayoutEffect(() => heading.current?.focus(), [step]);
 
-  const uses: { key: Use; label: string }[] = [
-    { key: "personal", label: t`Personal` },
-    { key: "work", label: t`Work` },
-    { key: "both", label: t`Both` },
-  ];
+  const roles = [
+    ["shop", t`Run my shop`],
+    ["sales", t`Answer and look after customers`],
+    ["marketing", t`Write posts and ads`],
+    ["office", t`Office work and bookkeeping`],
+    ["other", t`Something else`],
+  ] as const;
 
-  function goTo(step: SignupWalkthroughStep) {
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.set("step", step);
-    setSearchParams(nextParams);
+  const sourceChannels = [
+    ["Facebook", "Facebook"],
+    ["Zalo", "Zalo"],
+    ["TikTok", "TikTok"],
+    ["YouTube", "YouTube"],
+    ["Google", "Google"],
+    ["Bạn bè giới thiệu", t`Referred by a friend`],
+  ] as const;
+
+  const titles: Record<Step, string> = {
+    role: t`What would you like VNBot to help with?`,
+    source: t`Where did you hear about VNBot?`,
+    link: t`Share a link to your shop or company.`,
+  };
+
+  function urlErrorMessage(code: "invalid" | "protocol" | "private" | "too_long"): string {
+    switch (code) {
+      case "protocol":
+        return t`The link must start with http:// or https://.`;
+      case "private":
+        return t`That link points to a private address. Please enter a public internet link.`;
+      case "too_long":
+        return t`That link is too long. Please paste a shorter link.`;
+      default:
+        return t`That link doesn't look right. Please check it (for example: https://example.com).`;
+    }
   }
 
-  function submit() {
+  function update(next: Draft) {
+    setDraft(next);
+    try {
+      localStorage.setItem(draftKey(userId), JSON.stringify(next));
+    } catch {
+      // Browser storage can be unavailable.
+    }
+  }
+
+  function submitSkip() {
+    setLinkError(null);
+    update({ step, answers, otherSource, noLink, mode: "skip" });
     survey.run({
-      reason: reason.trim() || undefined,
-      use: use ?? undefined,
-      teamSize: signupSurveyAsksTeamSize(use ?? undefined) ? (teamSize ?? undefined) : undefined,
-      source: source.trim() || undefined,
+      answers: {
+        role: answers.role ?? "unspecified",
+        ...(answers.source?.trim() ? { source: answers.source.trim() } : {}),
+      },
+      mode: "skip",
     });
   }
 
-  function next() {
-    if (currentIndex >= steps.length - 1) {
-      submit();
+  function submitFirstDay() {
+    setLinkError(null);
+    const trimmedUrl = answers.businessUrl?.trim() ?? "";
+    const trimmedNote = answers.businessNote?.trim() ?? "";
+    if (!noLink) {
+      const checked = validateFirstDayUrl(trimmedUrl);
+      if (!checked.ok) {
+        setLinkError(urlErrorMessage(checked.code));
+        return;
+      }
+      update({
+        step,
+        answers: { ...answers, businessUrl: checked.url, businessNote: undefined },
+        otherSource,
+        noLink: false,
+        mode: "first-day",
+      });
+      survey.run({
+        answers: {
+          role: answers.role ?? "unspecified",
+          ...(answers.source?.trim() ? { source: answers.source.trim() } : {}),
+          businessUrl: checked.url,
+        },
+        mode: "first-day",
+      });
       return;
     }
-    const nextStep = steps[currentIndex + 1];
-    if (nextStep) goTo(nextStep);
+    if (!trimmedNote) {
+      setLinkError(t`Tell us briefly what your business does so Chief can get started.`);
+      return;
+    }
+    update({
+      step,
+      answers: { ...answers, businessUrl: undefined, businessNote: trimmedNote },
+      otherSource,
+      noLink: true,
+      mode: "first-day",
+    });
+    survey.run({
+      answers: {
+        role: answers.role ?? "unspecified",
+        ...(answers.source?.trim() ? { source: answers.source.trim() } : {}),
+        businessNote: trimmedNote,
+      },
+      mode: "first-day",
+    });
   }
-
-  function skip() {
-    if (currentStep === "use") {
-      setUse(null);
-      setTeamSize(null);
-      goTo("source");
-      return;
-    }
-    if (currentStep === "team-size") {
-      setTeamSize(null);
-      goTo("source");
-      return;
-    }
-    next();
-  }
-
-  const isIntro = currentStep === "team" || currentStep === "routines" || currentStep === "models";
 
   return (
-    <div className="mx-auto flex min-h-[75vh] max-w-[440px] flex-col justify-center py-8">
-      <div>
-        {currentStep === "team" ? (
-          <div className="flex flex-col items-center text-center">
-            <div className="mb-8 flex items-end justify-center">
-              <img
-                src="/onboarding/account-manager.webp"
-                alt=""
-                className="-mr-4 h-28 w-28 object-contain"
-              />
-              <img
-                src="/onboarding/chief-of-staff.webp"
-                alt=""
-                className="z-10 h-36 w-36 object-contain"
-              />
-              <img
-                src="/onboarding/coding-agent.webp"
-                alt=""
-                className="-ml-4 h-28 w-28 object-contain"
-              />
-            </div>
-            <SectionHeading as="h2" className="text-display font-semibold">
-              <Trans>Meet your AI team</Trans>
-            </SectionHeading>
-            <p className="mt-3 max-w-[340px] text-body-lg text-muted-foreground">
-              <Trans>Bots that work in their own computer while you're away.</Trans>
-            </p>
-          </div>
-        ) : null}
-
-        {currentStep === "routines" ? (
-          <div className="flex flex-col items-center text-center">
-            <img
-              src="/onboarding/inbox-manager.webp"
-              alt=""
-              className="mb-8 h-40 w-40 object-contain"
-            />
-            <SectionHeading as="h2" className="text-display font-semibold">
-              <Trans>Set routines, stay in flow</Trans>
-            </SectionHeading>
-            <p className="mt-3 max-w-[340px] text-body-lg text-muted-foreground">
-              <Trans>Schedule daily briefs, inbox triage, and recurring tasks.</Trans>
-            </p>
-          </div>
-        ) : null}
-
-        {currentStep === "models" ? (
-          <div className="flex flex-col items-center text-center">
-            <img
-              src="/onboarding/sales-outbound.webp"
-              alt=""
-              className="mb-8 h-40 w-40 object-contain"
-            />
-            <SectionHeading as="h2" className="text-display font-semibold">
-              <Trans>Use your own AI or ours</Trans>
-            </SectionHeading>
-            <p className="mt-3 max-w-[340px] text-body-lg text-muted-foreground">
-              <Trans>
-                Use your ChatGPT or Claude subscription, add an API key, or buy AI credits.
-              </Trans>
-            </p>
-          </div>
-        ) : null}
-
-        {currentStep === "use" ? (
-          <div>
-            <SectionHeading as="h2" className="text-heading1 font-semibold">
-              <Trans>How will you use VNBot?</Trans>
-            </SectionHeading>
-            <div className="mt-7 grid gap-3">
-              {uses.map((choice) => {
-                const active = use === choice.key;
-                return (
-                  <button
-                    key={choice.key}
-                    type="button"
-                    onClick={() => {
-                      setUse(choice.key);
-                      if (!signupSurveyAsksTeamSize(choice.key)) {
-                        setTeamSize(null);
-                        goTo("source");
-                      } else {
-                        goTo("team-size");
-                      }
-                    }}
-                    className={`flex items-center justify-between rounded-2xl border px-5 py-4 text-left text-body-lg font-medium transition-colors ${
-                      active
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-transparent text-foreground hover:bg-muted/60"
-                    }`}
-                  >
-                    <span>{choice.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {currentStep === "team-size" ? (
-          <div>
-            <SectionHeading as="h2" className="text-heading1 font-semibold">
-              <Trans>How big is your team?</Trans>
-            </SectionHeading>
-            <div className="mt-7 grid gap-3">
-              {TEAM_SIZE_OPTIONS.map((choice) => {
-                const active = teamSize === choice.value;
-                return (
-                  <button
-                    key={choice.value}
-                    type="button"
-                    onClick={() => {
-                      setTeamSize(choice.value);
-                      goTo("source");
-                    }}
-                    className={`flex items-center justify-between rounded-2xl border px-5 py-4 text-left text-body-lg font-medium transition-colors ${
-                      active
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-transparent text-foreground hover:bg-muted/60"
-                    }`}
-                  >
-                    <span>{choice.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {currentStep === "source" ? (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              next();
-            }}
+    <div
+      data-testid="signup-interview"
+      className="mx-auto flex min-h-[70dvh] max-w-[440px] flex-col justify-center gap-5 py-8"
+    >
+      {step === "role" ? (
+        <p className="text-body text-muted-foreground">
+          <Trans>
+            Welcome to VNBot! These questions take under a minute and you can skip any of them.
+          </Trans>
+        </p>
+      ) : null}
+      <p className="text-label text-muted-foreground">
+        <Trans>Question {question} of 3</Trans>
+      </p>
+      <h1 ref={heading} tabIndex={-1} className="text-heading1 font-semibold outline-none">
+        {titles[step]}
+      </h1>
+      {step === "role" &&
+        roles.map(([role, label]) => (
+          <Button
+            key={role}
+            variant="outline"
+            onClick={() =>
+              update({
+                step: "source",
+                otherSource,
+                noLink,
+                answers: { ...answers, role },
+              })
+            }
           >
+            {label}
+          </Button>
+        ))}
+      {step === "source" ? (
+        <>
+          {sourceChannels.map(([value, label]) => (
+            <Button
+              key={value}
+              variant={answers.source === value && !otherSource ? "secondary" : "outline"}
+              onClick={() =>
+                update({
+                  step: "link",
+                  otherSource: false,
+                  noLink,
+                  answers: { ...answers, source: value },
+                })
+              }
+            >
+              {label}
+            </Button>
+          ))}
+          <Button
+            variant={otherSource ? "secondary" : "outline"}
+            onClick={() =>
+              update({
+                step,
+                otherSource: true,
+                noLink,
+                answers: {
+                  ...answers,
+                  source: sourceChannels.some(([value]) => value === answers.source)
+                    ? ""
+                    : (answers.source ?? ""),
+                },
+              })
+            }
+          >
+            <Trans>Something else</Trans>
+          </Button>
+          {otherSource ? (
+            <>
+              <Field>
+                <FieldLabel htmlFor={sourceId}>
+                  <Trans>Tell us where you heard about VNBot</Trans>
+                </FieldLabel>
+                <Input
+                  id={sourceId}
+                  value={answers.source ?? ""}
+                  maxLength={SIGNUP_SURVEY_SOURCE_MAX}
+                  onChange={(event) =>
+                    update({
+                      step,
+                      otherSource: true,
+                      noLink,
+                      answers: { ...answers, source: event.target.value },
+                    })
+                  }
+                />
+              </Field>
+              <Button
+                disabled={!answers.source?.trim()}
+                onClick={() =>
+                  update({
+                    step: "link",
+                    otherSource: true,
+                    noLink,
+                    answers: { ...answers, source: answers.source?.trim() },
+                  })
+                }
+              >
+                <Trans>Continue</Trans>
+              </Button>
+            </>
+          ) : null}
+        </>
+      ) : null}
+      {step === "link" ? (
+        <>
+          {!noLink ? (
             <Field>
-              <FieldLabel htmlFor={`${fieldId}-source`} className="text-heading1 font-semibold">
-                <Trans>How did you hear about us?</Trans>
+              <FieldLabel htmlFor={linkId}>
+                <Trans>Website, Facebook, Google Maps, Shopee, or TikTok link</Trans>
               </FieldLabel>
               <Input
-                id={`${fieldId}-source`}
-                autoFocus
-                size="xl"
-                value={source}
-                onChange={(event) => setSource(event.target.value)}
-                placeholder={t`Friend, X, search…`}
-                maxLength={500}
-                className="mt-5"
+                id={linkId}
+                type="url"
+                inputMode="url"
+                placeholder="https://..."
+                value={answers.businessUrl ?? ""}
+                maxLength={SIGNUP_SURVEY_BUSINESS_URL_MAX}
+                onChange={(event) => {
+                  setLinkError(null);
+                  update({
+                    step,
+                    otherSource,
+                    noLink: false,
+                    answers: { ...answers, businessUrl: event.target.value },
+                  });
+                }}
               />
             </Field>
-          </form>
-        ) : null}
-
-        {currentStep === "reason" ? (
-          <Field>
-            <FieldLabel htmlFor={`${fieldId}-reason`} className="text-heading1 font-semibold">
-              <Trans>What do you most want VNBot to help with?</Trans>
-            </FieldLabel>
-            <Textarea
-              id={`${fieldId}-reason`}
-              autoFocus
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              maxLength={2000}
-              rows={4}
-              placeholder={t`Optional`}
-              className="mt-5 text-body-lg"
-            />
-          </Field>
-        ) : null}
-      </div>
-
-      <div className="mt-9">
-        {isIntro ? (
-          <button
-            type="button"
-            onClick={next}
-            className="flex h-13 w-full items-center justify-center rounded-full bg-foreground text-body-lg font-medium text-background transition-opacity hover:opacity-90 active:opacity-80"
+          ) : (
+            <Field>
+              <FieldLabel htmlFor={noteId}>
+                <Trans>Tell us briefly what you do</Trans>
+              </FieldLabel>
+              <Textarea
+                id={noteId}
+                rows={4}
+                value={answers.businessNote ?? ""}
+                maxLength={SIGNUP_SURVEY_BUSINESS_NOTE_MAX}
+                onChange={(event) => {
+                  setLinkError(null);
+                  update({
+                    step,
+                    otherSource,
+                    noLink: true,
+                    answers: { ...answers, businessNote: event.target.value },
+                  });
+                }}
+              />
+            </Field>
+          )}
+          <p className="text-body-sm text-muted-foreground">
+            <Trans>
+              Chief only views public information, uses your AI account, and takes about 8 minutes.
+            </Trans>
+          </p>
+          {linkError ? <FieldError>{linkError}</FieldError> : null}
+          {survey.error ? (
+            <FieldError>{errorText(survey.error, t`Could not save that choice`)}</FieldError>
+          ) : null}
+          <Button data-testid="first-day-start" disabled={survey.pending} onClick={submitFirstDay}>
+            <Trans>Let Chief look around</Trans>
+          </Button>
+          <Button
+            variant="outline"
+            data-testid="first-day-no-link"
+            disabled={survey.pending}
+            onClick={() => {
+              setLinkError(null);
+              update({
+                step,
+                otherSource,
+                noLink: !noLink,
+                answers,
+              });
+            }}
           >
-            {currentStep === "models" ? <Trans>Get started</Trans> : <Trans>Next</Trans>}
-          </button>
-        ) : currentStep === "source" || currentStep === "reason" ? (
-          <button
-            type="button"
-            onClick={next}
-            className="flex h-13 w-full items-center justify-center rounded-full bg-foreground text-body-lg font-medium text-background transition-opacity hover:opacity-90 active:opacity-80"
+            {noLink ? <Trans>I have a link</Trans> : <Trans>I don't have a link yet</Trans>}
+          </Button>
+        </>
+      ) : null}
+      <div className="flex justify-between">
+        {step !== "role" ? (
+          <Button
+            variant="ghost"
+            disabled={survey.pending}
+            onClick={() => {
+              setLinkError(null);
+              const previous = steps[steps.indexOf(step) - 1];
+              if (previous) update({ step: previous, otherSource, noLink, answers });
+            }}
           >
-            <Trans>Continue</Trans>
-          </button>
+            <Trans>Back</Trans>
+          </Button>
         ) : (
-          <button
-            type="button"
-            onClick={skip}
-            className="mx-auto block py-2.5 text-body-lg font-medium text-muted-foreground transition-colors hover:text-foreground"
+          <span />
+        )}
+        {step !== "link" ? (
+          <Button
+            variant="ghost"
+            data-testid="signup-skip"
+            onClick={() => {
+              if (step === "role")
+                update({
+                  step: "source",
+                  otherSource,
+                  noLink,
+                  answers: { ...answers, role: undefined },
+                });
+              if (step === "source")
+                update({
+                  step: "link",
+                  otherSource: false,
+                  noLink,
+                  answers: { ...answers, source: undefined },
+                });
+            }}
           >
             <Trans>Skip</Trans>
-          </button>
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            data-testid="first-day-skip"
+            disabled={survey.pending}
+            onClick={submitSkip}
+          >
+            <Trans>Later</Trans>
+          </Button>
         )}
       </div>
     </div>

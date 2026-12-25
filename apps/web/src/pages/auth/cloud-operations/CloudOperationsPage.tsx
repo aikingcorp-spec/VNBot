@@ -30,6 +30,7 @@ import {
   FieldLabel,
   Input,
   OptionSelect,
+  SectionHeading,
   Spinner,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
@@ -346,19 +347,98 @@ function Summary() {
     return <ReadState pending={summary.isPending} error={summary.error} />;
   const { data } = summary;
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
-      <Total label={<Trans>New trials today</Trans>}>{fmt.num(data.newTrials)}</Total>
-      {data.phoneCodes && (
-        <Total label={<Trans>Phone codes used today</Trans>}>
-          {`${fmt.num(data.phoneCodes.used)} / ${fmt.num(data.phoneCodes.limit)}`}
+    <div className="space-y-6">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+        <Total label={<Trans>New trials today</Trans>}>{fmt.num(data.newTrials)}</Total>
+        {data.phoneCodes && (
+          <Total label={<Trans>Phone codes used today</Trans>}>
+            {`${fmt.num(data.phoneCodes.used)} / ${fmt.num(data.phoneCodes.limit)}`}
+          </Total>
+        )}
+        <Total label={<Trans>Running computers</Trans>}>{fmt.num(data.runningComputers)}</Total>
+        <Total label={<Trans>Estimated computer cost today</Trans>}>
+          {formatBillingAmount(data.machineCostMicros / 10_000, "usd", i18n.locale)}
         </Total>
+        <Total label={<Trans>Awaiting invoice</Trans>}>{fmt.num(data.waitingInvoices)}</Total>
+      </dl>
+      <SignupSources />
+    </div>
+  );
+}
+
+function SourceCountList({
+  title,
+  rows,
+  fmt,
+}: {
+  title: ReactNode;
+  rows: Array<{ label: string; last30Days: number; allTime: number }>;
+  fmt: ReturnType<typeof useFormats>;
+}) {
+  if (!rows.length) return null;
+  return (
+    <div className="space-y-2">
+      <SectionHeading variant="label">{title}</SectionHeading>
+      <Rows>
+        {rows.map((row) => (
+          <li
+            key={row.label}
+            className="flex items-center justify-between gap-4 px-4 py-2.5 text-body"
+          >
+            <span className="min-w-0 truncate">{row.label}</span>
+            <span className="flex shrink-0 gap-6 tabular-nums">
+              <span>{fmt.num(row.last30Days)}</span>
+              <span className="text-muted-foreground">{fmt.num(row.allTime)}</span>
+            </span>
+          </li>
+        ))}
+      </Rows>
+    </div>
+  );
+}
+
+function SignupSources() {
+  const { t } = useLingui();
+  const fmt = useFormats();
+  const query = useQuery({
+    ...useSpaceQueries().cloudOperations.signupSources.queryOptions(),
+    ...cloudQuery,
+  });
+  if (query.isError || !query.data)
+    return <ReadState pending={query.isPending} error={query.error} />;
+  const { channels, referringDomains, utmSources } = query.data;
+  const empty = !channels.length && !referringDomains.length && !utmSources.length;
+  return (
+    <div className="space-y-3" data-testid="cloud-signup-sources">
+      <div className="flex items-baseline justify-between gap-4">
+        <SectionHeading variant="heading">
+          <Trans>Where customers heard about VNBot</Trans>
+        </SectionHeading>
+        {!empty && (
+          <span className="flex shrink-0 gap-4 text-label text-muted-foreground">
+            <span>
+              <Trans>Last 30 days</Trans>
+            </span>
+            <span>
+              <Trans>All time</Trans>
+            </span>
+          </span>
+        )}
+      </div>
+      {empty ? (
+        <p className="text-body text-muted-foreground">{t`No signup source data yet.`}</p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-3">
+          <SourceCountList title={<Trans>Answer</Trans>} rows={channels} fmt={fmt} />
+          <SourceCountList
+            title={<Trans>Referring site</Trans>}
+            rows={referringDomains}
+            fmt={fmt}
+          />
+          <SourceCountList title={<Trans>UTM source</Trans>} rows={utmSources} fmt={fmt} />
+        </div>
       )}
-      <Total label={<Trans>Running computers</Trans>}>{fmt.num(data.runningComputers)}</Total>
-      <Total label={<Trans>Estimated computer cost today</Trans>}>
-        {formatBillingAmount(data.machineCostMicros / 10_000, "usd", i18n.locale)}
-      </Total>
-      <Total label={<Trans>Awaiting invoice</Trans>}>{fmt.num(data.waitingInvoices)}</Total>
-    </dl>
+    </div>
   );
 }
 

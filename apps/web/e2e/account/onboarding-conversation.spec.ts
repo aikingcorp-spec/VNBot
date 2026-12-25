@@ -1,6 +1,14 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
+import {
+  captureScreenshot,
+  completeOnboarding,
+  rpc,
+  signup,
+  useExistingOnboarding,
+} from "../helpers/helpers";
+
+test.beforeEach(({ page }) => useExistingOnboarding(page));
 
 function slackCard(page: Page) {
   return page.getByRole("group", { name: "Slack connection" });

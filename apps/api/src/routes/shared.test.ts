@@ -3,8 +3,16 @@ import { queryObjects } from "node:v8";
 import { IDLE_TIMEOUT_MS } from "@rakazo/core";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
+import { personalOrganizationSlug } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HEARTBEAT, HEARTBEAT_MS, mergeStreams, withHeartbeats } from "./shared.js";
+import type { RouterDeps } from "../router.js";
+import {
+  HEARTBEAT,
+  HEARTBEAT_MS,
+  mergeStreams,
+  needsGuidedOnboarding,
+  withHeartbeats,
+} from "./shared.js";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -345,5 +353,138 @@ describe("mergeStreams", () => {
     expect((await stream.next()).value).toBe("second");
     await expect(stream.next()).rejects.toThrow("read failed");
     expect(closed).toHaveBeenCalledOnce();
+  });
+});
+
+describe("needsGuidedOnboarding", () => {
+  const actor = {
+    userId: "user-new-00001",
+    spaceId: "space-personal",
+    email: "new@example.test",
+    isDeploymentOwner: false,
+  };
+
+  function makeDeps(overrides: {
+    space?: {
+      isDefault: boolean;
+      createdByUserId: string | null;
+      organizationId: string;
+      organization: { slug: string };
+    } | null;
+    bot?: { id: string } | null;
+    chatGroup?: { id: string } | null;
+    botDeletion?: { id: string } | null;
+    otherSpace?: { id: string } | null;
+    otherOrg?: { id: string } | null;
+  }) {
+    const space =
+      overrides.space === undefined
+        ? {
+            isDefault: true,
+            createdByUserId: actor.userId,
+            organizationId: "org-personal",
+            organization: { slug: personalOrganizationSlug(actor.userId) },
+          }
+        : overrides.space;
+    return {
+      prisma: {
+        space: {
+          findUnique: vi.fn(async () => space),
+          findMany: vi.fn(async () => [{ id: actor.spaceId }]),
+        },
+        bot: { findFirst: vi.fn(async () => overrides.bot ?? null) },
+        chatGroup: { findFirst: vi.fn(async () => overrides.chatGroup ?? null) },
+        botDeletion: { findFirst: vi.fn(async () => overrides.botDeletion ?? null) },
+        spaceMember: { findFirst: vi.fn(async () => overrides.otherSpace ?? null) },
+        member: { findFirst: vi.fn(async () => overrides.otherOrg ?? null) },
+      },
+    } as unknown as Pick<RouterDeps, "prisma">;
+  }
+
+  it("allows only a new user's untouched personal Space", async () => {
+    await expect(
+      needsGuidedOnboarding(makeDeps({}), actor, { guidedOnboarding: true, signupSurvey: null }),
+    ).resolves.toBe(true);
+    await expect(
+      needsGuidedOnboarding(makeDeps({}), actor, { guidedOnboarding: false, signupSurvey: null }),
+    ).resolves.toBe(false);
+    await expect(
+      needsGuidedOnboarding(makeDeps({}), actor, {
+        guidedOnboarding: true,
+        signupSurvey: { userId: actor.userId },
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it("hides the interview when the account has chat history", async () => {
+    for (const history of [
+      { bot: { id: "bot-1" } },
+      { chatGroup: { id: "group-1" } },
+      { botDeletion: { id: "del-1" } },
+    ]) {
+      await expect(
+        needsGuidedOnboarding(makeDeps(history), actor, {
+          guidedOnboarding: true,
+          signupSurvey: null,
+        }),
+      ).resolves.toBe(false);
+    }
+  });
+
+  it("hides the interview for invited Spaces, second Spaces, and other organizations", async () => {
+    await expect(
+      needsGuidedOnboarding(
+        makeDeps({
+          space: {
+            isDefault: true,
+            createdByUserId: "owner-1",
+            organizationId: "org-owner",
+            organization: { slug: "owner-org" },
+          },
+        }),
+        actor,
+        { guidedOnboarding: true, signupSurvey: null },
+      ),
+    ).resolves.toBe(false);
+    await expect(
+      needsGuidedOnboarding(
+        makeDeps({
+          space: {
+            isDefault: false,
+            createdByUserId: actor.userId,
+            organizationId: "org-personal",
+            organization: { slug: personalOrganizationSlug(actor.userId) },
+          },
+        }),
+        actor,
+        { guidedOnboarding: true, signupSurvey: null },
+      ),
+    ).resolves.toBe(false);
+    await expect(
+      needsGuidedOnboarding(
+        makeDeps({
+          space: {
+            isDefault: true,
+            createdByUserId: actor.userId,
+            organizationId: "org-second",
+            organization: { slug: "second-org" },
+          },
+        }),
+        actor,
+        { guidedOnboarding: true, signupSurvey: null },
+      ),
+    ).resolves.toBe(false);
+    await expect(
+      needsGuidedOnboarding(makeDeps({ otherSpace: { id: "mem-other-space" } }), actor, {
+        guidedOnboarding: true,
+        signupSurvey: null,
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      needsGuidedOnboarding(makeDeps({ otherOrg: { id: "mem-other-org" } }), actor, {
+        guidedOnboarding: true,
+        signupSurvey: null,
+      }),
+    ).resolves.toBe(false);
   });
 });

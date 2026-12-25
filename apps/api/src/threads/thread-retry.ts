@@ -122,7 +122,7 @@ export async function retryThreadRun(
       const failed = await tx.run.findFirst({
         where: { id: runId, spaceId: actor.spaceId, threadId: target.threadId },
         include: {
-          task: { select: { prompt: true } },
+          task: { select: { prompt: true, firstDay: true } },
         },
       });
       if (!failed) throw new IsolationError();
@@ -142,6 +142,7 @@ export async function retryThreadRun(
           threadId: target.threadId,
           userId: actor.userId,
           prompt: failed.task.prompt,
+          firstDay: failed.task.firstDay,
           status: "queued",
         },
       });

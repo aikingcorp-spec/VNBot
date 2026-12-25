@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { BillingStatus } from "@rakazo/contracts";
-import { captureScreenshot, signup } from "../helpers/helpers";
+import { captureScreenshot, exploreAfterInterview, signup } from "../helpers/helpers";
 
 test.afterEach(async ({ page }) => {
   // Not "wait": a handler whose fulfill() lost a race to the route teardown never settles,
@@ -25,7 +25,10 @@ test("onboarding cannot continue with an empty or failed model catalog", async (
   );
   const stamp = Date.now();
   await signup(page, `catalog-${stamp}@rakazo.test`, "password12", "Model setup");
+  await exploreAfterInterview(page);
 
+  await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+  await expect(page.getByTestId("onboarding-model-skip")).toHaveCount(0);
   for (const next of ["empty", "failed"] as const) {
     if (next === "failed") {
       unavailable = next;
@@ -53,6 +56,7 @@ test("hosted compatible providers appear in onboarding and require a key", async
   });
   const stamp = Date.now();
   await signup(page, `hosted-models-${stamp}@rakazo.test`, "password12", "Model setup");
+  await exploreAfterInterview(page);
   await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
   await page.getByRole("button", { name: "More providers", exact: true }).click();
   const providerPicker = page.getByRole("combobox", { name: "Provider" });
@@ -133,6 +137,7 @@ test("Included AI is chosen like a provider, with nothing else to fill in", asyn
     await route.fulfill({ json: { json: { ok: true } } });
   });
   await signup(page, `credits-${Date.now()}@rakazo.test`, "password12", "Credits");
+  await exploreAfterInterview(page);
   await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible({
     timeout: 20_000,
   });
