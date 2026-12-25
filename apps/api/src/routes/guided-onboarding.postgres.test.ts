@@ -93,13 +93,11 @@ describe.skipIf(!databaseUrl)("guided onboarding eligibility", () => {
       });
       const second = await system.space.create({
         data: {
+          id: randomUUID(),
           organizationId: personalOrg.id,
           name: "Second Space",
           isDefault: false,
           createdByUserId: userId,
-          memberships: {
-            create: { organizationId: personalOrg.id, userId, role: "owner" },
-          },
         },
         select: { id: true },
       });
@@ -147,16 +145,20 @@ describe.skipIf(!databaseUrl)("guided onboarding eligibility", () => {
         data: { id: guestId, name: "Guest", email: guestEmail, guidedOnboarding: true },
       });
       await system.member.create({
-        data: { organizationId: ownerOrg.id, userId: guestId, role: "member" },
-      });
-      await system.spaceMember.create({
         data: {
+          id: randomUUID(),
           organizationId: ownerOrg.id,
-          spaceId: ownerSpace.spaceId,
           userId: guestId,
           role: "member",
+          createdAt: new Date(),
         },
       });
+      // Joining an organization also adds the person to its default Space.
+      expect(
+        await system.spaceMember.count({
+          where: { userId: guestId, spaceId: ownerSpace.spaceId },
+        }),
+      ).toBe(1);
       const ownOrg = await createOrganizationForUser(system, {
         userId: guestId,
         name: "Guest Second Org",
