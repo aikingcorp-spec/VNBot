@@ -1,5 +1,15 @@
 import * as z from "zod";
 
+export const SignupSurveyRoleSchema = z.enum([
+  "shop",
+  "sales",
+  "marketing",
+  "office",
+  "other",
+  "unspecified",
+]);
+export type SignupSurveyRole = z.infer<typeof SignupSurveyRoleSchema>;
+
 export const SIGNUP_SURVEY_USES = ["personal", "work", "both"] as const;
 export const SIGNUP_SURVEY_TEAM_SIZES = ["1", "2-10", "11-50", "51-200", "201+"] as const;
 export const SIGNUP_SURVEY_REASON_MAX = 2000;
@@ -12,6 +22,7 @@ export function signupSurveyTeamSizeLabel(size: (typeof SIGNUP_SURVEY_TEAM_SIZES
 
 /** Every answer is optional; an empty survey records that the user skipped it. */
 export const SignupSurveySchema = z.object({
+  role: SignupSurveyRoleSchema.optional(),
   reason: z.string().trim().max(SIGNUP_SURVEY_REASON_MAX).optional(),
   use: z.enum(SIGNUP_SURVEY_USES).optional(),
   /** Only kept when the survey asks it; see signupSurveyAsksTeamSize. */

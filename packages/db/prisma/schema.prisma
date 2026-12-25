@@ -166,6 +166,7 @@ model User {
   emailSends                  EmailSend[]
   botEmailSends               BotEmailSend[]
   signupSurvey                SignupSurvey?
+  guidedOnboarding            Boolean @default(true)
   computerRuns                ComputerRun[]
   devices                     UserDevice[]
   phoneLines                  PhoneLine[]
@@ -191,6 +192,7 @@ model SignupSurvey {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   reason    String?
+  role      String?
   use       String?
   teamSize  String?
   source    String?

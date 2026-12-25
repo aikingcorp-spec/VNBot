@@ -33,13 +33,14 @@ export function onboardingRoutes(ctx: RouterContext) {
         const answers = {
           reason: input.reason || null,
           use: input.use ?? null,
-          teamSize: signupSurveyAsksTeamSize(input.use) ? (input.teamSize ?? null) : null,
+          teamSize:
+            input.role || signupSurveyAsksTeamSize(input.use) ? (input.teamSize ?? null) : null,
           source: input.source || null,
         };
         const saved = await deps.prisma.signupSurvey.upsert({
           where: { userId: context.actor.userId },
-          create: { userId: context.actor.userId, ...answers },
-          update: answers,
+          create: { userId: context.actor.userId, ...answers, role: input.role },
+          update: { ...answers, role: input.role },
         });
         if (deps.billing) {
           const text = signupSurveyAnalyticsText(answers);
@@ -47,7 +48,9 @@ export function onboardingRoutes(ctx: RouterContext) {
             context.actor.userId,
             {
               name: "signup_survey_answered",
-              skipped: Object.values(answers).every((answer) => answer === null),
+              skipped:
+                (!input.role || input.role === "unspecified") &&
+                Object.values(answers).every((answer) => answer === null),
               ...(answers.use ? { use: answers.use } : {}),
               ...(answers.teamSize ? { teamSize: answers.teamSize } : {}),
               ...text,

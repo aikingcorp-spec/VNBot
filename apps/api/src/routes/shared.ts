@@ -69,6 +69,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
           openLinksWithoutPrompt: true,
           unifiedInbox: true,
           labs: true,
+          guidedOnboarding: true,
           signupSurvey: { select: { userId: true } },
           signupSurface: true,
           billingTrialUsedAt: true,
@@ -177,7 +178,8 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     timezone: user.timezone ?? null,
     locale: user.locale ?? null,
     billingEnabled: Boolean(deps.billing),
-    // Only billing deployments ask; self-hosted installs never see the survey.
+    needsGuidedOnboarding: user.guidedOnboarding === true && !user.signupSurvey,
+    // Native clients retain their existing survey eligibility.
     needsSignupSurvey: Boolean(deps.billing) && !user.signupSurvey,
     onboardingWalkthrough:
       Boolean(deps.billing) &&
