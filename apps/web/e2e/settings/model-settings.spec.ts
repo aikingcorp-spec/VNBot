@@ -806,7 +806,7 @@ test("a device-code sign-in shows its setup before issuing the code", async ({
     const response = await route.fetch();
     const body = (await response.json()) as { json: Record<string, unknown> };
     body.json.needsModel = true;
-    body.json.needsSignupSurvey = false;
+    body.json.needsGuidedOnboarding = false;
     await route.fulfill({ response, json: body });
   });
   let codesIssued = 0;
@@ -861,7 +861,7 @@ test("a pasted-code sign-in opens its page from a click and then takes the code"
     const response = await route.fetch();
     const body = (await response.json()) as { json: Record<string, unknown> };
     body.json.needsModel = true;
-    body.json.needsSignupSurvey = false;
+    body.json.needsGuidedOnboarding = false;
     await route.fulfill({ response, json: body });
   });
   await page.route("**/rpc/models/beginOAuth", (route) =>

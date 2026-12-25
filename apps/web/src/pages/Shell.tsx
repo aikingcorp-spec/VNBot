@@ -103,6 +103,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const { botId, groupId } = useParams();
   const location = useLocation();
   const [guideBotId, setGuideBotId] = useState<string>();
+  const [guideMessageTried, setGuideMessageTried] = useState(false);
   const [shellSpaceId] = useState(selectedSpaceId);
   const [landingRpc] = useState(() => createSpaceRpc(shellSpaceId));
   const session = authClient.useSession();
@@ -124,6 +125,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   } = useShellNavigation();
   useLayoutEffect(() => {
     if (!botId || location.state?.startOnboardingGuide !== botId) return;
+    setGuideMessageTried(false);
     setGuideBotId(botId);
     navigate({ pathname: location.pathname, search: location.search }, { replace: true });
   }, [botId, location, navigate]);
@@ -647,11 +649,18 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const guideTarget = !inGroup && active ? active.id : bots[0]?.id;
   function restartGuide() {
     if (!guideTarget) return;
+    setGuideMessageTried(false);
     if (guideTarget === botId) setGuideBotId(guideTarget);
     else navigate(`/app/${guideTarget}`, { state: { startOnboardingGuide: guideTarget } });
   }
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
     focusComposer,
+    onSendSettled:
+      guideBotId && guideBotId === active?.id
+        ? (accepted) => {
+            if (accepted || guideMe?.needsModel) setGuideMessageTried(true);
+          }
+        : undefined,
     startSideChat: sideChats.start,
     composer,
     inGroup,
@@ -880,9 +889,11 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           queries={queries}
           me={guideMe}
           sentMessage={
-            activeSnapshot?.messages.some(
+            guideMessageTried ||
+            (activeSnapshot?.messages.some(
               (message) => message.role === "user" && message.author?.id === userId,
-            ) ?? false
+            ) ??
+              false)
           }
           canUseComputer={
             !guideMe.memberComputerDisabled &&

@@ -31,7 +31,16 @@ const targets: Record<GuideStep, string> = {
   credits: '[data-testid="settings-nav-billing"]',
 };
 
-type Area = { target: HTMLElement; top: number; left: number; right: number; bottom: number };
+type Area = {
+  target: HTMLElement;
+  dialog: HTMLElement | null;
+  top: number;
+  left: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+};
 
 function findTarget(selector: string) {
   return Array.from(document.querySelectorAll<HTMLElement>(selector)).find((element) => {
@@ -72,13 +81,22 @@ function Spotlight({
       setArea(undefined);
       return;
     }
+    const dialog = target.closest<HTMLElement>('[role="dialog"]');
+    const frame = dialog?.getBoundingClientRect();
+    const originX = frame?.left ?? 0;
+    const originY = frame?.top ?? 0;
+    const width = frame?.width ?? window.innerWidth;
+    const height = frame?.height ?? window.innerHeight;
     const { top, left, right, bottom } = target.getBoundingClientRect();
     const next = {
       target,
-      top: Math.max(0, top - 4),
-      left: Math.max(0, left - 4),
-      right: Math.min(window.innerWidth, right + 4),
-      bottom: Math.min(window.innerHeight, bottom + 4),
+      dialog,
+      width,
+      height,
+      top: Math.max(0, top - originY - 4),
+      left: Math.max(0, left - originX - 4),
+      right: Math.min(width, right - originX + 4),
+      bottom: Math.min(height, bottom - originY + 4),
     };
     if (next.left >= next.right || next.top >= next.bottom) {
       setArea(undefined);
@@ -86,6 +104,9 @@ function Spotlight({
     }
     setArea((old) =>
       old?.target === target &&
+      old.dialog === dialog &&
+      old.height === height &&
+      old.width === width &&
       old.top === next.top &&
       old.left === next.left &&
       old.right === next.right &&
@@ -181,7 +202,7 @@ function Spotlight({
         event.preventDefault();
         event.stopPropagation();
         cancel();
-      } else if (event.key === "Tab" && target && !target.closest("[role=dialog]")) {
+      } else if (event.key === "Tab" && target) {
         const controls = [
           ...(step === "message"
             ? [
@@ -206,14 +227,17 @@ function Spotlight({
   );
 
   if (!area) return null;
-  const width = Math.min(window.innerWidth - 24, 340);
-  const left = Math.max(12, Math.min(area.left, window.innerWidth - width - 12));
-  const below = area.bottom < window.innerHeight - 155;
+  const width = Math.min(area.width - 24, 340);
+  const left = Math.max(12, Math.min(area.left, area.width - width - 12));
+  const below = area.bottom < area.height - 155;
   return createPortal(
-    <div data-guide-layer="" className="pointer-events-none fixed inset-0 z-[1000]">
+    <div
+      data-guide-layer=""
+      className={`pointer-events-none inset-0 z-[1000] ${area.dialog ? "absolute" : "fixed"}`}
+    >
       <div
         aria-hidden="true"
-        className="absolute rounded-xl ring-2 ring-primary ring-offset-2 ring-offset-background shadow-[0_0_0_150vmax_rgb(0_0_0/0.55)]"
+        className="absolute rounded-xl ring-2 ring-primary ring-offset-2 ring-offset-background"
         style={{
           top: area.top,
           left: area.left,
@@ -223,7 +247,7 @@ function Spotlight({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-auto absolute inset-0"
+        className="pointer-events-auto absolute inset-0 bg-overlay"
         style={{
           clipPath: `polygon(0 0, 0 100%, ${area.left}px 100%, ${area.left}px ${area.top}px, ${area.right}px ${area.top}px, ${area.right}px ${area.bottom}px, ${area.left}px ${area.bottom}px, ${area.left}px 100%, 100% 100%, 100% 0)`,
         }}
@@ -234,7 +258,7 @@ function Spotlight({
         style={{
           width,
           left,
-          ...(below ? { top: area.bottom + 10 } : { bottom: window.innerHeight - area.top + 10 }),
+          ...(below ? { top: area.bottom + 10 } : { bottom: area.height - area.top + 10 }),
         }}
       >
         <p id={descriptionId} role="status" className="text-body">
@@ -250,7 +274,7 @@ function Spotlight({
         </div>
       </div>
     </div>,
-    document.body,
+    area.dialog ?? document.body,
   );
 }
 

@@ -210,3 +210,25 @@ describe("getOnboardingChecklist", () => {
     }
   });
 });
+
+it("returns completed milestones to a returning guide without granting rewards", async () => {
+  const { prisma, createdEntries } = makePrisma({
+    createdAt: new Date("2026-12-01T00:00:00Z"),
+    billingStatus: "active",
+    firstMessage: true,
+    connectedApp: true,
+  });
+  const result = await getOnboardingChecklist(
+    { prisma, billingEnabled: true },
+    actor,
+    new Date("2026-12-28T00:00:00Z"),
+    true,
+  );
+  expect(result.eligible).toBe(false);
+  expect(result.totalRewardCents).toBe(0);
+  expect(result.steps.filter(({ completed }) => completed).map(({ id }) => id)).toEqual([
+    "first_message",
+    "connect_app",
+  ]);
+  expect(createdEntries).toEqual([]);
+});

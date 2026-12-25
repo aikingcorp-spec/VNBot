@@ -138,7 +138,7 @@ export function ManageView({
             </div>
           </div>
         </section>
-      ) : (
+      ) : !mcpQuery.isPending ? (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>
@@ -151,7 +151,7 @@ export function ManageView({
             </Button>
           </EmptyContent>
         </Empty>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -29,7 +29,8 @@ vi.mock("../../components/billing/SubscriptionGate", () => ({ useBilling: () => 
 
 vi.mock("../../lib/query/rpc", () => {
   const rpc = {
-    onboarding: { firstBot: vi.fn() },
+    onboarding: { firstBot: vi.fn(), signupSurvey: vi.fn(async () => ({ ok: true as const })) },
+    bootstrap: vi.fn(),
     preferences: { update: vi.fn(async () => ({})) },
     billing: {
       selectFunding: vi.fn(async () => ({ ok: true })),
@@ -90,6 +91,7 @@ async function cleanup() {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   billing.showPlans.mockClear();
   billing.api.selectFunding.mockClear();
   billing.api.status.mockReset();
@@ -589,3 +591,98 @@ it.each([
     ).toContain("OpenAI-compatible");
   },
 );
+
+it.each(["Guide me step by step", "Explore on my own"])(
+  "keeps interview order and optional answers before %s",
+  async (mode) => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = mountRoot(host);
+    const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
+    saveSurvey.mockClear();
+    vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
+    let navigation: unknown;
+    function Chat() {
+      navigation = useLocation().state;
+      return <h1>Chat</h1>;
+    }
+    const click = async (label: string) => {
+      const button = [...host.querySelectorAll("button")].find(
+        (item) => item.textContent === label,
+      );
+      expect(button).toBeDefined();
+      await act(async () => button?.click());
+    };
+    const heading = () => host.querySelector("h1")?.textContent;
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/onboarding"]}>
+          <Routes>
+            <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+            <Route path="/app/:botId" element={<Chat />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+    await act(async () =>
+      account.resolve({
+        userId: "new-person",
+        needsGuidedOnboarding: true,
+        needsModel: true,
+        billingEnabled: false,
+      }),
+    );
+    expect(heading()).toBe("Which best describes your work?");
+    await click("Skip");
+    expect(heading()).toBe("How do you work?");
+    await click("Back");
+    await click("Shop owner");
+    await click("Skip");
+    expect(heading()).toBe("What do you most want VNBot to help with?");
+    await click("Draft answers to customer questions");
+    expect(heading()).toBe("How would you like to get started?");
+    await click(mode);
+    expect(saveSurvey).toHaveBeenCalledWith({
+      role: "shop",
+      reason: "Draft answers to customer questions",
+    });
+    expect(heading()).toBe("Chat");
+    expect(navigation).toEqual(
+      mode === "Guide me step by step" ? { startOnboardingGuide: "chief-1" } : null,
+    );
+  },
+);
+
+it("does not show the interview or launch the guide for an existing account", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
+  let navigation: unknown;
+  function Chat() {
+    navigation = useLocation().state;
+    return <h1>Chat</h1>;
+  }
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding/survey"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/:botId" element={<Chat />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  expect(host.querySelector('[data-testid="signup-interview"]')).toBeNull();
+  await act(async () =>
+    account.resolve({
+      userId: "existing-person",
+      needsGuidedOnboarding: false,
+      needsSignupSurvey: true,
+      needsModel: false,
+      billingEnabled: true,
+    }),
+  );
+  expect(host.querySelector('[data-testid="signup-interview"]')).toBeNull();
+  expect(host.querySelector("h1")?.textContent).toBe("Chat");
+  expect(navigation).toBeNull();
+});

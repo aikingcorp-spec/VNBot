@@ -23172,3 +23172,111 @@ msgstr "Nhật ký"
 
 msgid "Pausing"
 msgstr "Đang tạm dừng"
+
+msgid "Browse apps"
+msgstr "Xem danh sách ứng dụng"
+
+msgid "Connect apps here so your bot can work with them."
+msgstr "Kết nối ứng dụng tại đây để bot có thể dùng chúng."
+
+msgid "Create a routine for work you do regularly."
+msgstr "Tạo lịch để bot làm những việc bạn cần lặp lại."
+
+msgid "Draft a message to follow up with a customer"
+msgstr "Soạn tin nhắn hỏi thăm khách"
+
+msgid "Draft a product post"
+msgstr "Viết bài giới thiệu sản phẩm"
+
+msgid "Draft a reply to an email"
+msgstr "Soạn thư trả lời email"
+
+msgid "Draft answers to customer questions"
+msgstr "Soạn câu trả lời cho khách"
+
+msgid "Exit guide"
+msgstr "Thoát hướng dẫn"
+
+msgid "Explore on my own"
+msgstr "Tự khám phá"
+
+msgid "Guide me step by step"
+msgstr "Hướng dẫn từng bước"
+
+msgid "How do you work?"
+msgstr "Bạn làm việc như thế nào?"
+
+msgid "How would you like to get started?"
+msgstr "Bạn muốn bắt đầu như thế nào?"
+
+msgid "I work alone"
+msgstr "Mình làm một mình"
+
+msgid "I work at a company"
+msgstr "Mình làm ở công ty"
+
+msgid "I work with a small team"
+msgstr "Mình làm cùng một nhóm nhỏ"
+
+msgid "Make a customer care checklist"
+msgstr "Lập danh sách việc chăm sóc khách hàng"
+
+msgid "Make an expense tracking template"
+msgstr "Tạo mẫu theo dõi chi phí"
+
+msgid "Make an order checklist"
+msgstr "Lập danh sách việc cần làm cho đơn hàng"
+
+msgid "Marketing or content"
+msgstr "Tiếp thị hoặc làm nội dung"
+
+msgid "Office work or accounting"
+msgstr "Văn phòng hoặc kế toán"
+
+msgid "Open Billing to see your credits."
+msgstr "Mở mục Thanh toán để xem số credit của bạn."
+
+msgid "Open the app catalog to connect an app your bot can use."
+msgstr "Mở danh sách ứng dụng để kết nối ứng dụng cho bot."
+
+msgid "Open the computer to see where your bot works."
+msgstr "Mở máy tính để xem nơi bot làm việc."
+
+msgid "Open the list to connect an AI account."
+msgstr "Mở danh sách để kết nối một tài khoản AI."
+
+msgid "Plan a week of posts"
+msgstr "Lên lịch bài đăng cho một tuần"
+
+msgid "Plan my week"
+msgstr "Lên kế hoạch cho tuần này"
+
+msgid "Plan your appointments and events here."
+msgstr "Lên lịch hẹn và sự kiện tại đây."
+
+msgid "Restart the guide"
+msgstr "Xem lại hướng dẫn"
+
+msgid "Sales or customer care"
+msgstr "Bán hàng hoặc chăm sóc khách hàng"
+
+msgid "Schedule work for your bot to do regularly."
+msgstr "Lên lịch cho những việc bot cần làm thường xuyên."
+
+msgid "Shop owner"
+msgstr "Chủ cửa hàng"
+
+msgid "Something else you want help with"
+msgstr "Việc khác bạn muốn bot giúp"
+
+msgid "Summarize meeting notes"
+msgstr "Tóm tắt ghi chú cuộc họp"
+
+msgid "Track work from start to finish here."
+msgstr "Theo dõi việc cần làm từ lúc bắt đầu đến khi hoàn thành."
+
+msgid "Type a message for your bot, then press Send."
+msgstr "Nhập tin nhắn cho bot rồi bấm Gửi."
+
+msgid "Which best describes your work?"
+msgstr "Bạn đang làm công việc gì?"

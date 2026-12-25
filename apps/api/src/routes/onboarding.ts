@@ -74,7 +74,7 @@ export function onboardingRoutes(ctx: RouterContext) {
                 (!input.role || input.role === "unspecified") &&
                 Object.values(answers).every((answer) => answer === null),
               ...(answers.use ? { use: answers.use } : {}),
-              ...(answers.teamSize ? { teamSize: answers.teamSize } : {}),
+              ...(!input.role && answers.teamSize ? { teamSize: answers.teamSize } : {}),
               ...text,
             },
             // The first save's time keeps a resubmission a duplicate of the same event.
