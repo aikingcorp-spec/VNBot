@@ -3,6 +3,7 @@ import type { BillingOrder, InvoiceDetails } from "@rakazo/contracts";
 import { InvoiceDetailsSchema } from "@rakazo/contracts";
 import { Button, FieldError, Input, Label } from "@rakazo/ui-web";
 import { useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 
 export function CompanyInvoiceForm({ order }: { order: BillingOrder }) {
@@ -13,6 +14,17 @@ export function CompanyInvoiceForm({ order }: { order: BillingOrder }) {
     save: (details: InvoiceDetails, client) =>
       client.billing.requestCompanyInvoice({ orderId: order.id, details }),
     stale: [queries.billing.getOrder.queryKey({ input: { orderId: order.id } })],
+  });
+  const [confirmingErase, setConfirmingErase] = useState(false);
+  const [erased, setErased] = useState(false);
+  const erase = useSave({
+    save: (_: undefined, client) => client.billing.eraseInvoiceDetails(),
+    stale: [queries.billing.getOrder.key()],
+    onSaved: () => {
+      setConfirmingErase(false);
+      setErrors({});
+      setErased(true);
+    },
   });
   const fields = [
     { name: "buyerName", label: t`Buyer name`, error: t`Enter the buyer name.`, maxLength: 200 },
@@ -53,19 +65,23 @@ export function CompanyInvoiceForm({ order }: { order: BillingOrder }) {
         timeZone: "Asia/Ho_Chi_Minh",
       }).format(new Date(order.invoiceIssuedAt))
     : undefined;
+  const issuedLabel = issueDate ? t`Invoice issued on ${issueDate}` : t`Invoice issued`;
+  if (issued && !order.invoiceDetails) return <p className="text-body-sm">{issuedLabel}</p>;
+  // An invoice still to be issued needs its details, so only the copies kept for later can go.
+  const erasable = Boolean(order.invoiceDetails) && order.companyInvoice !== "requested";
+  // The fields keep their text until they mount again, once the order comes back without details.
+  const cleared = erased && !order.invoiceDetails;
   return (
     <details className="text-body-sm">
       <summary>
         {issued
-          ? issueDate
-            ? t`Invoice issued on ${issueDate}`
-            : t`Invoice issued`
+          ? issuedLabel
           : order.companyInvoice === "requested"
             ? t`VAT invoice details saved`
             : t`I need a VAT invoice`}
       </summary>
       <form
-        key={issued ? "issued" : "draft"}
+        key={issued ? "issued" : cleared ? "cleared" : "draft"}
         className="mt-3 space-y-3 text-left"
         noValidate
         onSubmit={(event) => {
@@ -132,7 +148,22 @@ export function CompanyInvoiceForm({ order }: { order: BillingOrder }) {
             {t`Save invoice details`}
           </Button>
         )}
+        {erasable && (
+          <Button type="button" variant="ghost" onClick={() => setConfirmingErase(true)}>
+            {t`Delete saved details`}
+          </Button>
+        )}
       </form>
+      <ConfirmDialog
+        open={confirmingErase}
+        onCancel={() => setConfirmingErase(false)}
+        title={t`Delete the saved invoice details?`}
+        description={t`Your next order will not be filled in for you. Orders still waiting for an invoice keep their details until it is issued.`}
+        error={erase.error && t`Could not delete the invoice details. Please try again.`}
+        confirmLabel={t`Delete`}
+        busy={erase.pending}
+        onConfirm={() => erase.run(undefined)}
+      />
     </details>
   );
 }

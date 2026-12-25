@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getOrder: vi.fn(),
   createOrder: vi.fn(),
   requestCompanyInvoice: vi.fn(),
+  eraseInvoiceDetails: vi.fn(),
   spaces: [] as string[],
   emitFrame: null as ((frame: { type: string }) => void) | null,
 }));
@@ -30,6 +31,7 @@ vi.mock("../../lib/query/rpc", () => {
       getOrder: mocks.getOrder,
       createOrder: mocks.createOrder,
       requestCompanyInvoice: mocks.requestCompanyInvoice,
+      eraseInvoiceDetails: mocks.eraseInvoiceDetails,
     },
     notifications: {
       subscribe: async (_input: unknown, { signal }: { signal: AbortSignal }) =>
@@ -479,6 +481,42 @@ it("submits VAT from the current order and shows the server acknowledgment", asy
     expect(mocks.requestCompanyInvoice).toHaveBeenCalledWith({ orderId: pendingOrder.id, details }),
   );
   await vi.waitFor(() => expect(container.textContent).toContain("VAT invoice details saved"));
+  await unmount();
+});
+
+it("deletes the saved invoice details only after a confirmation", async () => {
+  const invoiceDetails = { buyerName: "Test Buyer", email: "vat@example.test" };
+  mocks.getOrder
+    .mockResolvedValueOnce({ ...pendingOrder, invoiceDetails })
+    .mockResolvedValue(pendingOrder);
+  mocks.eraseInvoiceDetails.mockResolvedValue({ ok: true });
+  const { container, unmount } = await renderPage();
+  const button = (label: string, from: ParentNode = document) =>
+    [...from.querySelectorAll("button")].find(({ textContent }) => textContent === label);
+  const buyer = () => container.querySelector<HTMLInputElement>("#invoice-buyerName")?.value;
+  await vi.waitFor(() => expect(buyer()).toBe("Test Buyer"));
+  await act(async () => button("Delete saved details", container)!.click());
+  expect(mocks.eraseInvoiceDetails).not.toHaveBeenCalled();
+  await act(async () => button("Delete")!.click());
+  await vi.waitFor(() => expect(buyer()).toBe(""));
+  expect(mocks.eraseInvoiceDetails).toHaveBeenCalledTimes(1);
+  expect(button("Delete saved details", container)).toBeUndefined();
+  await unmount();
+});
+
+it.each([
+  ["requested", true],
+  ["issued", false],
+] as const)("offers no deletion for %s details", async (companyInvoice, hasForm) => {
+  mocks.getOrder.mockResolvedValue({
+    ...pendingOrder,
+    companyInvoice,
+    ...(hasForm && { invoiceDetails: { email: "vat@example.test" } }),
+  });
+  const { container, unmount } = await renderPage();
+  await vi.waitFor(() => expect(container.textContent).toContain(pendingOrder.code));
+  expect(Boolean(container.querySelector("form"))).toBe(hasForm);
+  expect(container.textContent).not.toContain("Delete saved details");
   await unmount();
 });
 

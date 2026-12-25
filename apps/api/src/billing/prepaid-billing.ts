@@ -71,7 +71,11 @@ import { throttleKey } from "../http/window-counter.js";
 import { catalogTierPrice } from "./byok-terms.js";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { createDemoOrder, demoQuote } from "./demo-launch.js";
-import { readOrderInvoice, saveInvoiceDetails } from "./invoice-details.js";
+import {
+  eraseSavedInvoiceDetails,
+  readOrderInvoice,
+  saveInvoiceDetails,
+} from "./invoice-details.js";
 import { schedulePlanExpiryReminder } from "./plan-start-emails.js";
 import { hasFoundingPlace, prepaidPricing } from "./prepaid-pricing.js";
 import type { createReferrals } from "./referrals.js";
@@ -96,6 +100,8 @@ export interface PrepaidBillingMethods {
     actor: Actor,
     input: { orderId: string; details: CompanyInvoiceRequest },
   ): Promise<{ ok: true }>;
+  /** Erases the organization's saved buyer details, apart from those an open invoice still needs. */
+  eraseInvoiceDetails(actor: Actor): Promise<{ ok: true }>;
   /** Reads one prepaid order belonging to the caller's organization. */
   getOrder(actor: Actor, orderId: string): Promise<BillingOrder>;
   /** Lists prepaid orders/invoices for the caller's organization, newest first. */
@@ -575,6 +581,14 @@ export function createPrepaidBilling(
       deps.accountingNotices?.kick(key);
       await publishOrganizationChange(prisma, deps.realtime, organizationId);
       void deps.onCloudOperationsChanged?.();
+      return { ok: true };
+    },
+
+    async eraseInvoiceDetails(actor) {
+      const { organizationId } = await invoiceOrganization(actor);
+      if (!prepaid) throw new ClientError("NOT_FOUND", "Thanh toán trả trước chưa bật.");
+      await eraseSavedInvoiceDetails(prisma, organizationId);
+      await publishOrganizationChange(prisma, deps.realtime, organizationId);
       return { ok: true };
     },
 

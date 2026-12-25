@@ -1776,6 +1776,71 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect((await companyInvoiceList.parse([], {})!(context)).text).not.toContain(order.code);
   });
 
+  it("erases saved invoice details but keeps those an open invoice needs", async () => {
+    const { actor, organizationId } = await createTenant("vat-erase");
+    const other = await createTenant("vat-erase-other");
+    const details = {
+      buyerName: "Synthetic Buyer",
+      phone: "0900000000",
+      companyName: "",
+      taxId: "0000000000",
+      address: "Test address",
+      email: "erase@example.test",
+    };
+    const saved = async () =>
+      (
+        await prisma.companyInvoiceRequest.findMany({
+          where: { order: { organizationId } },
+          select: { orderId: true },
+        })
+      ).map(({ orderId }) => orderId);
+    const kept = await service.createOrder(other.actor, { tier: "standard", interval: "month" });
+    await service.requestCompanyInvoice(other.actor, { orderId: kept.id, details });
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    await service.requestCompanyInvoice(actor, { orderId: order.id, details });
+    await prisma.member.create({
+      data: {
+        id: `vat-erase-member-${stamp}`,
+        organizationId,
+        userId: other.actor.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    await expect(
+      service.eraseInvoiceDetails({ ...other.actor, spaceId: actor.spaceId }),
+    ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+
+    await service.eraseInvoiceDetails(actor);
+    expect(await saved()).toEqual([order.id]);
+    await sendWebhook(order.code, order.amount);
+    await service.eraseInvoiceDetails(actor);
+    expect(await saved()).toEqual([order.id]);
+
+    await markInvoiceIssued(prisma, order.code);
+    const renewal = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    expect(await service.getOrder(actor, renewal.id)).toMatchObject({ invoiceDetails: details });
+    await service.eraseInvoiceDetails(actor);
+    expect(await saved()).toEqual([]);
+    expect((await service.getOrder(actor, renewal.id)).invoiceDetails).toBeUndefined();
+    const issued = await service.getOrder(actor, order.id);
+    expect(issued.companyInvoice).toBe("issued");
+    expect(issued.invoiceDetails).toBeUndefined();
+    // Accounting's own record still expires by itself, a set time after issue.
+    expect(
+      await prisma.billingAccountingRecord.findUnique({ where: { orderId: order.id } }),
+    ).toMatchObject({ email: details.email, erasedAt: null });
+
+    await service.requestCompanyInvoice(actor, { orderId: renewal.id, details });
+    await prisma.billingOrder.update({
+      where: { id: renewal.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+    await service.eraseInvoiceDetails(actor);
+    expect(await saved()).toEqual([]);
+    expect((await service.getOrder(other.actor, kept.id)).invoiceDetails).toMatchObject(details);
+  });
+
   it("preserves previous-release writes and serializes a paid edit with issuing", async () => {
     const { actor, organizationId } = await createTenant("vat-lock");
     const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
@@ -2703,7 +2768,28 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         { phoneNumber: recent!, issuedAt: [hoursAgo(25), hoursAgo(0.5)] },
       ],
     });
+    const { id: userId } = await prisma.user.create({
+      data: { id: `forget-${stamp}`, name: "Synthetic", email: `forget-${stamp}@example.test` },
+    });
+    const challenge = (hours: number) => ({
+      userId,
+      phoneNumber: idle!,
+      codeSalt: "salt",
+      codeHash: "hash",
+      expiresAt: hoursAgo(hours),
+      createdAt: hoursAgo(hours + 0.2),
+    });
+    await prisma.phoneVerificationChallenge.createMany({
+      data: [{ ...challenge(25), verifiedAt: hoursAgo(25) }, challenge(23), challenge(25)],
+    });
     await expireTrialLimitData(prisma, now);
+    // The daily limit per account still counts the last 24 hours.
+    expect(
+      await prisma.phoneVerificationChallenge.findMany({
+        where: { userId },
+        select: { expiresAt: true },
+      }),
+    ).toEqual([{ expiresAt: hoursAgo(23) }]);
     const kept = await prisma.phoneCodeLimit.findMany({
       where: { phoneNumber: { in: [idle!, locked!, recent!] } },
       select: { phoneNumber: true },
