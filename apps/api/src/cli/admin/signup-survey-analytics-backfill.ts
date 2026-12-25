@@ -37,13 +37,17 @@ export async function backfillSignupSurveyAnalytics(
   let after: string | undefined;
   for (;;) {
     const page = await prisma.signupSurvey.findMany({
-      where: { OR: [{ reason: { not: null } }, { source: { not: null } }] },
-      select: { userId: true, reason: true, source: true },
+      where: {
+        role: null,
+        OR: [{ reason: { not: null } }, { source: { not: null } }],
+      },
+      select: { userId: true, role: true, reason: true, source: true },
       orderBy: { userId: "asc" },
       take: PAGE_SIZE,
       ...(after ? { cursor: { userId: after }, skip: 1 } : {}),
     });
     for (const survey of page) {
+      if (survey.role != null) continue;
       surveys += 1;
       const properties = signupSurveyPersonProperties(survey);
       if (!properties) continue;
