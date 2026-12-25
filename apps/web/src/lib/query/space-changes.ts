@@ -152,12 +152,13 @@ export async function refreshOnboardingChecklist(client = queryClient): Promise<
  * people are asked about once; an earlier read finishes first.
  */
 function refreshGuideStatus(client: typeof queryClient): Promise<void> {
-  return refreshQueriesAfterInFlight(client, {
+  const filters: QueryFilters = {
     predicate: ({ queryKey: [path], state }) =>
       Array.isArray(path) &&
       path.slice(-2).join(".") === "onboarding.guideStatus" &&
       state.data !== null,
-  });
+  };
+  return refreshQueriesAfterInFlight(client, filters);
 }
 
 const hasScopeInput = (options: unknown) => {

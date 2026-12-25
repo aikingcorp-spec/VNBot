@@ -322,12 +322,12 @@ it("lets an in-flight onboarding checklist read finish without aborting on rapid
 
 it("stops asking about the button guide once there is nothing to offer", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const key = [["spaces", "test-space", "onboarding", "guideStatus"], { type: "query" }] as const;
-  client.setQueryData(key, { botId: "chief", firstDay: null });
+  const guide = key("onboarding", "guideStatus");
+  client.setQueryData(guide, { botId: "chief", firstDay: null });
   await spaceChanged("runs", client);
-  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-  client.setQueryData(key, null);
+  expect(client.getQueryState(guide)?.isInvalidated).toBe(true);
+  client.setQueryData(guide, null);
   await spaceChanged("runs", client);
   await spaceChanged("preferences", client);
-  expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+  expect(client.getQueryState(guide)?.isInvalidated).toBe(false);
 });
