@@ -23234,13 +23234,13 @@ msgid "Office work or accounting"
 msgstr "Văn phòng hoặc kế toán"
 
 msgid "Open Billing to see your credits."
-msgstr "Mở mục Thanh toán để xem số credit của bạn."
+msgstr "Mở mục Thanh toán để xem số credits của bạn."
 
 msgid "Open the app catalog to connect an app your bot can use."
 msgstr "Mở danh sách ứng dụng để kết nối ứng dụng cho bot."
 
 msgid "Open the computer to see where your bot works."
-msgstr "Mở máy tính để xem nơi bot làm việc."
+msgstr "Mở máy bot để xem nơi bot làm việc."
 
 msgid "Open the list to connect an AI account."
 msgstr "Mở danh sách để kết nối một tài khoản AI."

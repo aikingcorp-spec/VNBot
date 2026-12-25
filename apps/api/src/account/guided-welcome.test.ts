@@ -21,4 +21,7 @@ it("provides three starter tasks even if every question was skipped", () => {
   expect(welcome?.options).toHaveLength(3);
   expect(welcome?.subtitle).toBeUndefined();
   expect(guidedWelcome({ role: null, teamSize: null, reason: null }, "vi")).toBeNull();
+  expect(guidedWelcome({ role: "shop", teamSize: "1", reason: null }, "vi")?.question).toContain(
+    "Đây là vài việc bot có thể giúp bạn làm.",
+  );
 });

@@ -11,7 +11,7 @@ const catalogs = {
       "Chào bạn! Bot có thể giúp bạn lên kế hoạch và viết nội dung.",
     "Hi! I can help you with office work.": "Chào bạn! Bot có thể giúp bạn xử lý việc văn phòng.",
     "Hi! Pick something to start with.": "Chào bạn! Chọn một việc để bot giúp bạn nhé.",
-    "Here are a few tasks you can do on your own.": "Bạn có thể tự làm những việc sau với bot.",
+    "Here are a few tasks you can do on your own.": "Đây là vài việc bot có thể giúp bạn làm.",
     "Here are a few tasks to help your team.": "Đây là vài việc bot có thể giúp nhóm bạn.",
     "Here are a few tasks to help at work.": "Đây là vài việc bot có thể giúp bạn ở công ty.",
     "You’d like help with: {goal}": "Bạn muốn bot giúp: {goal}",

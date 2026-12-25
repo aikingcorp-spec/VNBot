@@ -59,6 +59,11 @@ for (const width of [390, 1280]) {
       await page.route("**/rpc/billing/status", (route) =>
         route.fulfill({ json: { json: billing } }),
       );
+      const submitted: unknown[] = [];
+      await page.route("**/rpc/onboarding/signupSurvey", async (route) => {
+        submitted.push((route.request().postDataJSON() as { json: unknown }).json);
+        await route.continue();
+      });
 
       await signup(
         page,
@@ -104,6 +109,15 @@ for (const width of [390, 1280]) {
       await interview
         .getByRole("button", { name: label("Guide me step by step", "Hướng dẫn từng bước") })
         .click();
+      await expect
+        .poll(() => submitted)
+        .toEqual([
+          {
+            role: "shop",
+            teamSize: "2-10",
+            reason: label("Keep track of orders", "Theo dõi đơn hàng"),
+          },
+        ]);
       const guide = page.getByTestId("onboarding-guide");
       const step = async (id: string, image: string) => {
         await expect(guide).toHaveAttribute("data-step", id);
@@ -114,8 +128,9 @@ for (const width of [390, 1280]) {
       await expect(guide).toContainText(label("Step 1 of 6", "Bước 1/6"));
       await skip.click();
 
-      await step("starters", "06-guide-suggestions");
-      await expect(guide).toContainText(label("Step 2 of 6", "Bước 2/6"));
+      // Skipping the AI step omits the message step and updates the total count.
+      await step("app", "08-guide-app");
+      await expect(guide).toContainText(label("Step 2 of 5", "Bước 2/5"));
       await expect(
         page.getByText(
           label(
@@ -124,21 +139,7 @@ for (const width of [390, 1280]) {
           ),
         ),
       ).toBeVisible();
-      const suggestions = page.locator('[data-onboarding-target="starter"]');
-      await expect(suggestions).toHaveCount(3);
-      const composer = page.getByTestId("composer-bar").locator("textarea");
-      if (width === 1280 && theme === "light") {
-        await composer.fill("Help me keep track of orders.");
-      } else {
-        await suggestions.nth(1).click();
-        await expect(composer).toHaveValue(
-          label("Make an order checklist", "Lập danh sách việc cần làm cho đơn hàng"),
-        );
-      }
-      await step("message", "07-guide-message");
-      await page.getByRole("button", { name: label("Send", "Gửi"), exact: true }).click();
-
-      await step("app", "08-guide-app");
+      await expect(page.locator('[data-onboarding-target="starter"]')).toHaveCount(3);
       await page.locator('[data-onboarding-target="app"]:visible').click();
       await expect(
         page.getByRole("dialog", { name: label("Integrations", "Tích hợp") }),
@@ -185,3 +186,43 @@ for (const width of [390, 1280]) {
     });
   }
 }
+
+test("new account explores on its own from the interview to the first chat", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem("rakazo.uiLocale", "en");
+  });
+  for (const path of ["me", "bootstrap"] as const) {
+    await page.route(`**/rpc/${path}`, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { json?: Record<string, unknown> };
+      const me = path === "me" ? body.json : body.json?.me;
+      if (me) Object.assign(me, { needsModel: true });
+      await route.fulfill({ response, json: body });
+    });
+  }
+  const submitted: unknown[] = [];
+  await page.route("**/rpc/onboarding/signupSurvey", async (route) => {
+    submitted.push((route.request().postDataJSON() as { json: unknown }).json);
+    await route.continue();
+  });
+
+  await signup(page, `explore-${Date.now()}@rakazo.test`, "password12", "Explorer");
+  const interview = page.getByTestId("signup-interview");
+  await interview.getByRole("button", { name: "Shop owner", exact: true }).click();
+  await interview.getByRole("button", { name: "I work alone" }).click();
+  await interview.getByLabel("Something else you want help with").fill("Keep track of orders");
+  await interview.getByRole("button", { name: "Continue", exact: true }).click();
+  await interview.getByRole("button", { name: "Explore on my own" }).click();
+
+  await expect
+    .poll(() => submitted)
+    .toEqual([{ role: "shop", teamSize: "1", reason: "Keep track of orders" }]);
+  await expect(page).toHaveURL(/\/onboarding\/model\?.*mode=explore/);
+  await page.reload();
+  await page.getByTestId("onboarding-model-skip").click();
+  await page.waitForURL(/\/app\//, { timeout: 20_000 });
+  await expect(page.getByText("You’d like help with: Keep track of orders")).toBeVisible();
+  await expect(page.locator('[data-onboarding-target="starter"]')).toHaveCount(3);
+  await expect(page.getByTestId("onboarding-guide")).toHaveCount(0);
+});
