@@ -626,24 +626,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userId,
     snapshot: activeSnapshot,
     ready: shellReady && !inGroup && botId === active?.id,
-    routing: {
-      navigate,
-      overlay,
-      setOverlay,
-      openSettings,
-      panel,
-      setPanel,
-      focusChatModel: () => setModelFocusRequest((request) => request + 1),
-      creatingBot: dialogs.createBotOpen,
-    },
-    sidebar: {
-      ...sidebar,
-      isMobile: isMobileSidebar,
-      setMobileSidebarOpen,
-      mobileOpen: mobileSidebarOpen,
-      createMenuOpen,
-      setCreateMenuOpen,
-    },
+    routing: { navigate, overlay, setOverlay, openSettings, rightPanel, dialogs },
+    sidebar: { ...sidebar, isMobile: isMobileSidebar, setMobileSidebarOpen },
+    menus: { mobileOpen: mobileSidebarOpen, createMenuOpen, setCreateMenuOpen },
     computerOpen,
   });
   if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
@@ -864,12 +849,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             onTogglePanel={toggleChatPanel}
           />
         }
-        composer={
-          <>
-            {guide.offer}
-            <ChatComposerArea {...composerProps} />
-          </>
-        }
+        composer={<ChatComposerArea {...composerProps} above={guide.offer} />}
       >
         {showNewBotPrompt ? (
           <NewBotPrompt onCreate={() => dialogs.setCreateBotOpen(true)} />
@@ -877,8 +857,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
         )}
       </ChatColumn>
-      {guide.chooser}
-      {guide.spotlight}
+      {guide.layer}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall

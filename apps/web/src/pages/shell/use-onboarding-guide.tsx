@@ -61,6 +61,7 @@ export function useOnboardingGuide({
   ready,
   routing,
   sidebar,
+  menus,
   computerOpen,
 }: {
   botId: string | undefined;
@@ -75,16 +76,20 @@ export function useOnboardingGuide({
     overlay: ShellOverlay;
     setOverlay: (next: ShellOverlay) => void;
     openSettings: (section: SettingsSection) => void;
-    panel: Panel;
-    setPanel: (next: Panel) => void;
-    focusChatModel: () => void;
-    creatingBot: boolean;
+    rightPanel: {
+      panel: Panel;
+      setPanel: (next: Panel) => void;
+      setModelFocusRequest: (update: (request: number) => number) => void;
+    };
+    dialogs: { createBotOpen: boolean };
   };
   sidebar: {
     isMobile: boolean;
     collapsed: boolean;
     setCollapsedPref: (collapsed: boolean) => void;
     setMobileSidebarOpen: (open: boolean) => void;
+  };
+  menus: {
     mobileOpen: boolean;
     createMenuOpen: boolean;
     setCreateMenuOpen: (open: boolean) => void;
@@ -93,25 +98,10 @@ export function useOnboardingGuide({
 }) {
   const { t } = useLingui();
   const location = useLocation();
-  const {
-    navigate,
-    overlay,
-    setOverlay,
-    openSettings,
-    panel,
-    setPanel,
-    focusChatModel,
-    creatingBot,
-  } = routing;
-  const {
-    isMobile,
-    collapsed,
-    setCollapsedPref,
-    setMobileSidebarOpen,
-    mobileOpen,
-    createMenuOpen,
-    setCreateMenuOpen,
-  } = sidebar;
+  const { navigate, overlay, setOverlay, openSettings, dialogs } = routing;
+  const { panel, setPanel, setModelFocusRequest } = routing.rightPanel;
+  const { isMobile, collapsed, setCollapsedPref, setMobileSidebarOpen } = sidebar;
+  const { mobileOpen, createMenuOpen, setCreateMenuOpen } = menus;
   const [guide, setGuide] = useState<{ botId: string; level: GuideLevel }>();
   const [chooserOpen, setChooserOpen] = useState(false);
   const [finished, setFinished] = useState<GuideLevel>();
@@ -174,17 +164,79 @@ export function useOnboardingGuide({
   const auto =
     ready &&
     shouldOfferGuide(status, botId, messages, userId, followedFirstDayHere || startingFirstDay);
+  const chooser = (
+    <GuideChooser
+      open={chooserOpen}
+      onOpenChange={setChooserOpen}
+      onStart={start}
+      onLater={later}
+      pending={dismiss.pending}
+    />
+  );
+  const spotlight =
+    active && me ? (
+      <GuidedOnboarding
+        key={`${guide.botId}:${guide.level}`}
+        level={guide.level}
+        queries={queries}
+        me={me}
+        sentMessage={
+          messageTried ||
+          messages.some((message) => message.role === "user" && message.author?.id === userId)
+        }
+        canUseComputer={
+          !me.memberComputerDisabled &&
+          (me.sandboxProvider !== "none" || Boolean(me.teamComputerConfigured))
+        }
+        computerSeen={computerSeen}
+        isBusy={(after) =>
+          (after === "bot" && (createMenuOpen || dialogs.createBotOpen)) ||
+          (after === "group" && panel === "create-group") ||
+          (after === "app" && overlay?.kind === "integrations") ||
+          (after === "routine" && panel === "routine") ||
+          (after === "computer" && computerOpen) ||
+          (isGuideSettingsStep(after) && overlay?.kind === "settings")
+        }
+        cancel={() => {
+          setGuide(undefined);
+          setCreateMenuOpen(false);
+        }}
+        finish={() => {
+          dismiss.run(undefined);
+          setFinished(guide.level);
+          setGuide(undefined);
+          setMobileSidebarOpen(false);
+          setCreateMenuOpen(false);
+          setPanel(null);
+          if (overlay?.kind === "settings") setOverlay(null);
+        }}
+        prepare={(step, previous) => {
+          if (
+            previous &&
+            isGuideSettingsStep(previous) &&
+            !isGuideSettingsStep(step) &&
+            overlay?.kind === "settings"
+          ) {
+            setOverlay(null);
+          }
+          if (["message", "bot", "app", "group"].includes(step)) setPanel(null);
+          if (["bot", "app", "group"].includes(step)) {
+            if (isMobile) setMobileSidebarOpen(true);
+            else if (collapsed) setCollapsedPref(false);
+          } else setMobileSidebarOpen(false);
+          setCreateMenuOpen(step === "group");
+          if (step === "model") {
+            setPanel("settings");
+            setModelFocusRequest((request) => request + 1);
+          }
+          if (step === "routine") setPanel("routines");
+          if (step === "computer") setPanel("settings");
+          if (isGuideSettingsStep(step)) openSettings("general");
+        }}
+      />
+    ) : null;
   return {
     restart: target ? () => setChooserOpen(true) : undefined,
-    chooser: (
-      <GuideChooser
-        open={chooserOpen}
-        onOpenChange={setChooserOpen}
-        onStart={start}
-        onLater={later}
-        pending={dismiss.pending}
-      />
-    ),
     offer:
       !active && !chooserOpen && !overlay && !computerOpen && !mobileOpen && (finished || auto) ? (
         <GuideCard
@@ -199,67 +251,12 @@ export function useOnboardingGuide({
           if (accepted) setMessageTried(true);
         }
       : undefined,
-    spotlight:
-      active && me ? (
-        <GuidedOnboarding
-          key={`${guide.botId}:${guide.level}`}
-          level={guide.level}
-          queries={queries}
-          me={me}
-          sentMessage={
-            messageTried ||
-            messages.some((message) => message.role === "user" && message.author?.id === userId)
-          }
-          canUseComputer={
-            !me.memberComputerDisabled &&
-            (me.sandboxProvider !== "none" || Boolean(me.teamComputerConfigured))
-          }
-          computerSeen={computerSeen}
-          isBusy={(after) =>
-            (after === "bot" && (createMenuOpen || creatingBot)) ||
-            (after === "group" && panel === "create-group") ||
-            (after === "app" && overlay?.kind === "integrations") ||
-            (after === "routine" && panel === "routine") ||
-            (after === "computer" && computerOpen) ||
-            (isGuideSettingsStep(after) && overlay?.kind === "settings")
-          }
-          cancel={() => {
-            setGuide(undefined);
-            setCreateMenuOpen(false);
-          }}
-          finish={() => {
-            dismiss.run(undefined);
-            setFinished(guide.level);
-            setGuide(undefined);
-            setMobileSidebarOpen(false);
-            setCreateMenuOpen(false);
-            setPanel(null);
-            if (overlay?.kind === "settings") setOverlay(null);
-          }}
-          prepare={(step, previous) => {
-            if (
-              previous &&
-              isGuideSettingsStep(previous) &&
-              !isGuideSettingsStep(step) &&
-              overlay?.kind === "settings"
-            ) {
-              setOverlay(null);
-            }
-            if (["message", "bot", "app", "group"].includes(step)) setPanel(null);
-            if (["bot", "app", "group"].includes(step)) {
-              if (isMobile) setMobileSidebarOpen(true);
-              else if (collapsed) setCollapsedPref(false);
-            } else setMobileSidebarOpen(false);
-            setCreateMenuOpen(step === "group");
-            if (step === "model") {
-              setPanel("settings");
-              focusChatModel();
-            }
-            if (step === "routine") setPanel("routines");
-            if (step === "computer") setPanel("settings");
-            if (isGuideSettingsStep(step)) openSettings("general");
-          }}
-        />
-      ) : null,
+    spotlight,
+    layer: (
+      <>
+        {chooser}
+        {spotlight}
+      </>
+    ),
   };
 }
