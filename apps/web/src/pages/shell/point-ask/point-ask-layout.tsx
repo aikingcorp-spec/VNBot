@@ -14,11 +14,13 @@ import {
 } from "@rakazo/ui-web";
 import { AppWindow, AudioLines, Ellipsis, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   fixedInVoiceSettings,
   LiveVoiceBlockText,
 } from "../../../components/call/LiveVoiceBlockText";
+import { speaker } from "../../../lib/calls/tts";
+import { pendingVoiceConsent, subscribeVoiceConsent } from "../../../lib/calls/voice-consent";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useEventListener } from "../../../lib/use-event-listener";
@@ -28,6 +30,7 @@ import { isEditableTarget } from "../shell-shortcuts";
 import { PointLive } from "./point-live";
 import { PointPanelContext } from "./point-panel-context";
 import { pointPanelParts } from "./point-panel-parts";
+import { spokenAsk } from "./spoken-ask";
 import type { PointAsk } from "./use-point-ask";
 import "./point-ask.css";
 
@@ -66,6 +69,9 @@ function liveSelection({ source, windowPercent }: RakazoDesktopPointSource) {
   return `${source.label} (window bounds: left ${x}%, top ${y}%, width ${width}%, height ${height}%)`;
 }
 
+/** Tall enough for the audio sharing question. */
+const CONSENT_HEIGHT = 400;
+
 export function PointAskLayout({
   pointAsk,
   transcript,
@@ -87,6 +93,10 @@ export function PointAskLayout({
   const composing = state.phase !== "panel";
   const contentRef = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
+  const askingConsent = useSyncExternalStore(
+    subscribeVoiceConsent,
+    () => pendingVoiceConsent() !== null,
+  );
   const inset = pointAskFrameInset(desktopBridge()?.platform ?? "");
   const framed = inset > 0;
   const edge = framed ? "point-lift" : "point-edge";
@@ -116,10 +126,20 @@ export function PointAskLayout({
   useEffect(() => {
     const content = contentRef.current;
     if (state.phase !== "composing" || !content) return;
-    const observer = new ResizeObserver(() => void bridge.layout(content.offsetHeight));
+    // The question about sharing audio opens over this small window, so make room for it.
+    const report = () =>
+      void bridge.layout(Math.max(content.offsetHeight, askingConsent ? CONSENT_HEIGHT : 0));
+    const observer = new ResizeObserver(report);
     observer.observe(content);
     return () => observer.disconnect();
-  }, [bridge, state.phase, active?.id]);
+  }, [bridge, state.phase, active?.id, askingConsent]);
+
+  // Closing the window also ends the reply it was reading.
+  useEventListener(document, "visibilitychange", () => {
+    if (document.visibilityState !== "hidden") return;
+    spokenAsk.clear();
+    speaker.stop();
+  });
 
   function close() {
     setClosing(true);

@@ -4,6 +4,8 @@ import type { RakazoDesktopPointAsk, RakazoDesktopPointSource } from "@rakazo/co
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { speaker } from "../../../lib/calls/tts";
+import { pendingVoiceConsent, promptDataConsent } from "../../../lib/calls/voice-consent";
 import { PointAskLayout } from "./point-ask-layout";
 import type { PointAsk } from "./use-point-ask";
 
@@ -401,6 +403,55 @@ it("says why Live cannot start from the menu and opens the setting that fixes it
     expect(startLive).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("grows for the audio sharing question and stops reading when the window closes", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private report: () => void) {}
+      observe() {
+        this.report();
+      }
+      disconnect() {}
+    },
+  );
+  const layout = vi.fn(async () => {});
+  const stop = vi.spyOn(speaker, "stop");
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  const pointAsk = {
+    bridge: { layout },
+    state: { session: 6, phase: "composing", botId: "bot", sources: [] },
+    active: { id: "bot", name: "Bot" },
+    bots: [{ id: "bot", name: "Bot" }],
+    navigate: vi.fn(),
+  } as unknown as PointAsk;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(<PointAskLayout pointAsk={pointAsk} transcript={null} composer={null} />),
+    );
+    expect(layout).toHaveBeenLastCalledWith(0);
+    let asked!: Promise<boolean>;
+    await act(async () => {
+      asked = promptDataConsent({ name: "Voice", use: "voice" } as never);
+    });
+    expect(layout).toHaveBeenLastCalledWith(400);
+    await act(async () => pendingVoiceConsent()!.finish(true));
+    expect(await asked).toBe(true);
+    expect(layout).toHaveBeenLastCalledWith(0);
+    expect(stop).not.toHaveBeenCalled();
+    visibility.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(stop).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    stop.mockRestore();
+    visibility.mockRestore();
     vi.unstubAllGlobals();
   }
 });

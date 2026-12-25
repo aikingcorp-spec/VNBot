@@ -515,6 +515,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     sentRunIds: composer.sentRunIds,
     pendingSendBotId: composer.pendingSendBotId,
     openVoiceSettings: () => openSettings("voice"),
+    voice,
   });
   const routineList = useRoutineList({
     rpc,
