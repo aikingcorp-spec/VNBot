@@ -63,7 +63,7 @@
   "apps/web/src/pages/shell/bots/bot-panel.tsx": 1,
   "apps/web/src/pages/shell/bots/create-bot-dialog.tsx": 1,
   "apps/web/src/pages/shell/bots/instruction-settings.tsx": 1,
-  "apps/web/src/pages/shell/chat/message-cards.tsx": 3,
+  "apps/web/src/pages/shell/chat/message-cards.tsx": 2,
   "apps/web/src/pages/shell/chat/routine-event-row.tsx": 1,
   "apps/web/src/pages/shell/composer/chat-composer-area.tsx": 1,
   "apps/web/src/pages/shell/composer/composer-error.tsx": 1,

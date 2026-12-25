@@ -30,6 +30,7 @@ import {
   FieldLabel,
   Input,
   OptionSelect,
+  SectionHeading,
   Spinner,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
@@ -377,7 +378,7 @@ function SourceCountList({
   if (!rows.length) return null;
   return (
     <div className="space-y-2">
-      <h3 className="text-body font-medium text-muted-foreground">{title}</h3>
+      <SectionHeading variant="label">{title}</SectionHeading>
       <Rows>
         {rows.map((row) => (
           <li
@@ -410,9 +411,9 @@ function SignupSources() {
   return (
     <div className="space-y-3" data-testid="cloud-signup-sources">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-heading3 font-medium">
+        <SectionHeading variant="heading">
           <Trans>Where customers heard about VNBot</Trans>
-        </h2>
+        </SectionHeading>
         {!empty && (
           <span className="flex shrink-0 gap-4 text-label text-muted-foreground">
             <span>

@@ -100,7 +100,7 @@ function untrustedField(value: string | null | undefined, maxLength = 2000): str
   return JSON.stringify(escapePromptData(cleaned));
 }
 
-export type FirstDayPromptInput = {
+type FirstDayPromptInput = {
   businessUrl: string | null;
   businessNote: string | null;
   role: string | null;

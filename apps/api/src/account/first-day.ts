@@ -2,6 +2,7 @@ import type { Actor, FirstDayUrlErrorCode } from "@rakazo/contracts";
 import { FIRST_BOT_SPAWN_KEY, validateFirstDayUrl } from "@rakazo/contracts";
 import { ClientError, FIRST_DAY_CLIENT_NONCE_PREFIX } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 
 export function firstDayClientNonce(userId: string): string {
   return `${FIRST_DAY_CLIENT_NONCE_PREFIX}${userId}`;
@@ -20,12 +21,12 @@ export function firstDayUrlErrorMessage(code: FirstDayUrlErrorCode): string {
   }
 }
 
-export type FirstDayStartInput = {
+type FirstDayStartInput = {
   botId: string;
   consent: boolean;
 };
 
-export type FirstDayStartDeps = {
+type FirstDayStartDeps = {
   prisma: PrismaClient;
   isPersonalGuidedSpace: (actor: Actor) => Promise<boolean>;
   hasUsableAi: (actor: Actor) => Promise<boolean>;
@@ -157,12 +158,13 @@ export async function startFirstDay(
     return { started: true, runId: sent.runId ?? null };
   } catch (error) {
     // Allow retry only when dispatching failed before creating a run.
-    await deps.prisma.signupSurvey
-      .updateMany({
+    await bestEffort(
+      "release first-day claim",
+      deps.prisma.signupSurvey.updateMany({
         where: { userId: actor.userId },
         data: { firstDayStartedAt: null },
-      })
-      .catch(() => undefined);
+      }),
+    );
     throw error;
   }
 }

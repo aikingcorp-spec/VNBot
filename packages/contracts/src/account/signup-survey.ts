@@ -33,7 +33,7 @@ export const SIGNUP_SOURCE_CHANNELS = [
   "Bạn bè giới thiệu",
   "Khác",
 ] as const;
-export type SignupSourceChannel = (typeof SIGNUP_SOURCE_CHANNELS)[number];
+type SignupSourceChannel = (typeof SIGNUP_SOURCE_CHANNELS)[number];
 
 const KNOWN_SOURCE_ALIASES: Readonly<Record<string, Exclude<SignupSourceChannel, "Khác">>> = {
   facebook: "Facebook",
@@ -58,9 +58,7 @@ export function normalizeSignupSourceChannel(
 
 export type FirstDayUrlErrorCode = "invalid" | "protocol" | "private" | "too_long";
 
-export type FirstDayUrlResult =
-  | { ok: true; url: string }
-  | { ok: false; code: FirstDayUrlErrorCode };
+type FirstDayUrlResult = { ok: true; url: string } | { ok: false; code: FirstDayUrlErrorCode };
 
 /** Validates a public http(s) business link and rejects private, internal, or non-http(s) URLs. */
 export function validateFirstDayUrl(raw: string): FirstDayUrlResult {

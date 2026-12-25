@@ -7,7 +7,7 @@ import {
   SignupSurveySchema,
   validateFirstDayUrl,
 } from "@rakazo/contracts";
-import { Button, Field, FieldLabel, Input, Textarea } from "@rakazo/ui-web";
+import { Button, Field, FieldError, FieldLabel, Input, Textarea } from "@rakazo/ui-web";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
@@ -365,15 +365,9 @@ function WalkthroughSignupSurvey({
               Chief only views public information, uses your AI account, and takes about 8 minutes.
             </Trans>
           </p>
-          {linkError ? (
-            <p role="alert" className="text-body-sm text-destructive">
-              {linkError}
-            </p>
-          ) : null}
+          {linkError ? <FieldError>{linkError}</FieldError> : null}
           {survey.error ? (
-            <p role="alert" className="text-body-sm text-destructive">
-              {errorText(survey.error, t`Could not save that choice`)}
-            </p>
+            <FieldError>{errorText(survey.error, t`Could not save that choice`)}</FieldError>
           ) : null}
           <Button data-testid="first-day-start" disabled={survey.pending} onClick={submitFirstDay}>
             <Trans>Let Chief look around</Trans>
