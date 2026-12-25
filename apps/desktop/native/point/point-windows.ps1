@@ -1,6 +1,10 @@
 param([Parameter(Mandatory = $true)][int]$OwnPid)
 
 $ErrorActionPreference = "Stop"
+# Finding a command by name makes PowerShell read every module on the computer, which can take
+# longer than a person waits. Add-Type is the only one used here, so load its module directly.
+$PSModuleAutoLoadingPreference = "None"
+Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1"
 [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
