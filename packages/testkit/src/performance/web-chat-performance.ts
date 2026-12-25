@@ -285,13 +285,12 @@ async function prepareAccount(bench: Bench, sizes: number[]): Promise<Account> {
     await page.addInitScript(() => localStorage.setItem("rakazo.uiLocale", "en"));
     await page.goto("/onboarding");
     const composer = page.getByRole("combobox", { name: "Message Chief" });
-    const explore = page.getByTestId("signup-explore");
     const interview = page.getByTestId("signup-interview");
     await interview.or(composer).first().waitFor({ timeout: 30_000 });
     if (await interview.isVisible()) {
-      for (let question = 0; question < 3; question++)
+      for (let question = 0; question < 2; question++)
         await interview.getByTestId("signup-skip").click();
-      await explore.click();
+      await interview.getByTestId("first-day-skip").click();
       const skipModel = page.getByTestId("onboarding-model-skip");
       await skipModel.or(composer).first().waitFor({ timeout: 30_000 });
       if (await skipModel.isVisible()) await skipModel.click();

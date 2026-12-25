@@ -50,10 +50,14 @@ export async function uploadedAttachmentText(page: Page, upload: Response) {
 
 export async function exploreAfterInterview(page: Page) {
   const interview = page.getByTestId("signup-interview");
-  for (let question = 0; question < 3; question++) {
+  const modelHeading = page.getByRole("heading", { name: "Connect a model" });
+  const chief = page.getByText("Chief").first();
+  await interview.or(modelHeading).or(chief).first().waitFor({ timeout: 20_000 });
+  if (!(await interview.isVisible())) return;
+  for (let question = 0; question < 2; question++) {
     await interview.getByTestId("signup-skip").click();
   }
-  await interview.getByTestId("signup-explore").click();
+  await interview.getByTestId("first-day-skip").click();
 }
 
 export async function useExistingOnboarding(page: Page) {
@@ -82,6 +86,9 @@ export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
       await skipModel.click();
       await chief.waitFor({ timeout: 20_000 });
     }
+  } else if (await skipModel.isVisible().catch(() => false)) {
+    await skipModel.click();
+    await chief.waitFor({ timeout: 20_000 });
   }
   if ((await chief.isVisible().catch(() => false)) && page.url().includes("/app")) {
     if (testInfo) {
