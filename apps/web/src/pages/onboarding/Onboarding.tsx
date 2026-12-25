@@ -5,6 +5,7 @@ import { AccountMenu } from "../../components/account/AccountMenu";
 import type { OnboardingMode } from "../../components/account/SignupSurvey";
 import {
   clearSignupInterview,
+  parseOnboardingMode,
   pendingOnboardingMode,
   SignupSurvey,
 } from "../../components/account/SignupSurvey";
@@ -24,6 +25,7 @@ export function OnboardingPage() {
   const { t } = useLingui();
   const [params] = useSearchParams();
   const catalogNext = catalogDestination(params.get("next") ?? "");
+  const urlMode = parseOnboardingMode(params.get("mode"));
   const navigate = useNavigate();
   const { search } = useLocation();
   const currentSearch = useRef(search);
@@ -36,7 +38,7 @@ export function OnboardingPage() {
   const linkedStep = routeStep === "survey" || routeStep === "model" ? routeStep : undefined;
   const [creatingBot, setCreatingBot] = useState(false);
   const [surveyUser, setSurveyUser] = useState<string | null>(null);
-  const [mode, setMode] = useState<OnboardingMode>();
+  const [mode, setMode] = useState<OnboardingMode | undefined>(urlMode);
   const interviewUser = useRef<string | undefined>(undefined);
   const step = creatingBot
     ? "bot"
@@ -66,13 +68,13 @@ export function OnboardingPage() {
         setBillingEnabled(me.billingEnabled);
         setNeedsModel(me.needsModel);
         interviewUser.current = me.userId;
-        const pendingMode = me.userId ? pendingOnboardingMode(me.userId) : undefined;
+        const pendingMode = urlMode ?? (me.userId ? pendingOnboardingMode(me.userId) : undefined);
         setMode(pendingMode);
         if (me.needsGuidedOnboarding) {
           setSurveyUser(me.userId);
-          if (linkedStep !== "survey") goTo("survey");
+          if (linkedStep !== "survey") goTo("survey", pendingMode);
         } else if (!linkedStep || linkedStep === "survey") {
-          goTo(me.needsModel && pendingMode !== "guide" ? "model" : "bot");
+          goTo(me.needsModel && pendingMode !== "guide" ? "model" : "bot", pendingMode);
         }
       })
       .catch(() => {
@@ -100,14 +102,20 @@ export function OnboardingPage() {
     return () => request.abort();
   }, [step, catalogAttempt]);
 
-  function goTo(next: "survey" | "model" | "bot") {
+  function onboardingSearch(nextMode?: OnboardingMode): string {
+    const base = catalogNext
+      ? `?next=${encodeURIComponent(catalogNext)}`
+      : linkedPlanSearch(currentSearch.current);
+    if (!nextMode) return base;
+    return base ? `${base}&mode=${nextMode}` : `?mode=${nextMode}`;
+  }
+
+  function goTo(next: "survey" | "model" | "bot", nextMode = mode) {
     if (next === "bot") setCreatingBot(true);
     navigate(
       {
         pathname: next === "bot" ? "/onboarding" : `/onboarding/${next}`,
-        search: catalogNext
-          ? `?next=${encodeURIComponent(catalogNext)}`
-          : linkedPlanSearch(currentSearch.current),
+        search: next === "bot" ? onboardingSearch() : onboardingSearch(nextMode),
       },
       { replace: true },
     );
@@ -157,9 +165,9 @@ export function OnboardingPage() {
         {step === "survey" && surveyUser ? (
           <SignupSurvey
             userId={surveyUser}
-            onDone={(mode) => {
-              setMode(mode);
-              goTo(mode === "explore" && needsModel ? "model" : "bot");
+            onDone={(nextMode) => {
+              setMode(nextMode);
+              goTo(nextMode === "explore" && needsModel ? "model" : "bot", nextMode);
             }}
           />
         ) : null}

@@ -691,3 +691,108 @@ it("does not show the interview or launch the guide for an existing account", as
   expect(host.querySelector("h1")?.textContent).toBe("Chat");
   expect(navigation).toBeNull();
 });
+
+it("carries explore mode in the URL with existing query params when storage is unavailable, and keeps Skip for now on reload", async () => {
+  const unavailable = () => {
+    throw new DOMException("blocked", "SecurityError");
+  };
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(unavailable);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(unavailable);
+  vi.spyOn(Storage.prototype, "removeItem").mockImplementation(unavailable);
+  vi.mocked(rpc.onboarding.firstBot).mockResolvedValueOnce({ botId: "chief-1" });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  let location = { pathname: "", search: "", state: null as unknown };
+  function Location() {
+    const current = useLocation();
+    location = { pathname: current.pathname, search: current.search, state: current.state };
+    return null;
+  }
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    expect(button).toBeDefined();
+    await act(async () => button?.click());
+  };
+
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding?plans=pro&interval=month"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/:botId" element={<h1>Chat</h1>} />
+        </Routes>
+        <Location />
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: true,
+      needsModel: true,
+      billingEnabled: false,
+    }),
+  );
+  await click("Shop owner");
+  await click("I work alone");
+  await click("Draft answers to customer questions");
+  await click("Explore on my own");
+  expect(location.pathname).toBe("/onboarding/model");
+  expect(location.search).toBe("?plans=pro&interval=month&mode=explore");
+
+  // Simulate reloading /onboarding/model?plans=pro&interval=month&mode=explore with storage still unavailable.
+  const reloadHost = document.body.appendChild(document.createElement("div"));
+  const reloadRoot = mountRoot(reloadHost);
+  await act(async () =>
+    reloadRoot.render(
+      <MemoryRouter initialEntries={[`${location.pathname}${location.search}`]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/:botId" element={<h1>Chat</h1>} />
+        </Routes>
+        <Location />
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: false,
+      needsModel: true,
+      billingEnabled: false,
+    }),
+  );
+  expect(reloadHost.querySelector("h1")?.textContent).toBe("Connect a model");
+  const reloadSkip = [...reloadHost.querySelectorAll("button")].find(
+    (item) => item.textContent === "Skip for now",
+  );
+  expect(reloadSkip).toBeDefined();
+  await act(async () => reloadSkip?.click());
+  expect(location.pathname).toBe("/app/chief-1");
+  expect(location.search).toBe("?plans=pro&interval=month");
+  expect(location.state).toBeNull();
+});
+
+it("ignores an invalid mode query parameter on /onboarding/model", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding/model?mode=invalid"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({
+      userId: "new-person",
+      needsGuidedOnboarding: false,
+      needsModel: true,
+      billingEnabled: false,
+    }),
+  );
+  expect(host.querySelector("h1")?.textContent).toBe("Connect a model");
+  expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
+});

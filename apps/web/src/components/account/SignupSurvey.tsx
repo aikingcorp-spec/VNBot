@@ -14,6 +14,10 @@ type Draft = { step: Step; answers: SignupSurveyAnswers; mode?: OnboardingMode }
 const initialDraft: Draft = { step: "role", answers: {} };
 const draftKey = (userId: string) => `rakazo:signup-interview:${userId}`;
 
+export function parseOnboardingMode(value: unknown): OnboardingMode | undefined {
+  return value === "guide" || value === "explore" ? value : undefined;
+}
+
 function readDraft(userId: string): Draft {
   try {
     const value = JSON.parse(
@@ -24,7 +28,7 @@ function readDraft(userId: string): Draft {
       return {
         step: value.step,
         answers: answers.data,
-        mode: value.mode === "guide" || value.mode === "explore" ? value.mode : undefined,
+        mode: parseOnboardingMode(value.mode),
       };
     }
   } catch {
