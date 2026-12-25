@@ -203,7 +203,7 @@ for (const width of [390, 1280]) {
       await expect(credits).toBeVisible();
       await skip.click();
       await expect(
-        offer.getByRole("link", { name: label("Read the VNBot handbook", "Đọc cẩm nang VNBot") }),
+        offer.getByRole("link", { name: label("Read the VNBot handbook", "Đọc Sổ tay VNBot") }),
       ).toBeVisible();
       await shot("09-guide-handbook");
     });

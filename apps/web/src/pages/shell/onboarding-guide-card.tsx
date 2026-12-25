@@ -65,7 +65,7 @@ export function GuideCard({
 }) {
   return (
     <div
-      className="mx-auto mb-2 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border bg-card p-2 text-card-foreground"
+      className="mx-auto mb-2 flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-xl border bg-card p-2 text-card-foreground"
       data-testid="button-guide-offer"
       data-mode={mode}
     >

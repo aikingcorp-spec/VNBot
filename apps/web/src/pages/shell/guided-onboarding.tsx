@@ -106,7 +106,8 @@ function findOpenDialog(): HTMLElement | null {
   return dialogs.at(-1) ?? null;
 }
 
-function WaitingExitButton({ cancel }: { cancel: () => void }) {
+/** While the person looks at what they opened: go on when ready, or leave the guide. */
+function WaitingButtons({ cancel, resume }: { cancel: () => void; resume?: () => void }) {
   const [container, setContainer] = useState<HTMLElement>(() => findOpenDialog() ?? document.body);
   useLayoutEffect(() => {
     const sync = () => {
@@ -132,15 +133,19 @@ function WaitingExitButton({ cancel }: { cancel: () => void }) {
     return () => observer.disconnect();
   }, []);
   return createPortal(
-    <Button
+    <div
       data-guide-layer=""
-      variant="outline"
-      size="sm"
-      className={`${container === document.body ? "fixed" : "absolute"} bottom-4 end-4 z-[1000]`}
-      onClick={cancel}
+      className={`${container === document.body ? "fixed" : "absolute"} end-4 bottom-4 z-[1000] flex gap-2`}
     >
-      <Trans>Exit guide</Trans>
-    </Button>,
+      <Button variant="outline" size="sm" onClick={cancel}>
+        <Trans>Exit guide</Trans>
+      </Button>
+      {resume ? (
+        <Button size="sm" onClick={resume}>
+          <Trans>Continue</Trans>
+        </Button>
+      ) : null}
+    </div>,
     container,
   );
 }
@@ -203,6 +208,7 @@ function Spotlight({
   const descriptionId = useId();
   const [area, setArea] = useState<Area>();
   const [pressed, setPressed] = useState(false);
+  const pressedTarget = useRef(false);
   const [writing, setWriting] = useState(
     () =>
       step !== "message" ||
@@ -349,7 +355,8 @@ function Spotlight({
     return () => {
       if (describedBy) focusable.setAttribute("aria-describedby", describedBy);
       else focusable.removeAttribute("aria-describedby");
-      if (document.activeElement === focusable && previous?.isConnected) {
+      // Moving focus back would close the menu the person just opened.
+      if (!pressedTarget.current && document.activeElement === focusable && previous?.isConnected) {
         previous.focus({ preventScroll: true });
       }
     };
@@ -362,7 +369,10 @@ function Spotlight({
       if (!(event.target instanceof Element) || !target?.contains(event.target)) return;
       if (targetStep === "starters") {
         if (event.target.closest('[data-onboarding-target="starter"]')) setWriting(true);
-      } else if (step !== "message") setPressed(true);
+      } else if (step !== "message") {
+        pressedTarget.current = true;
+        setPressed(true);
+      }
     },
     true,
   );
@@ -495,6 +505,7 @@ export function GuidedOnboarding({
   computerSeen,
   isBusy,
   prepare,
+  closeSettings,
   cancel,
   finish,
 }: {
@@ -506,6 +517,7 @@ export function GuidedOnboarding({
   computerSeen: boolean;
   isBusy: (after: GuideStep) => boolean;
   prepare: (step: GuideStep, previous: GuideStep | undefined) => void;
+  closeSettings: () => void;
   cancel: () => void;
   finish: () => void;
 }) {
@@ -520,6 +532,9 @@ export function GuidedOnboarding({
   const [computerAlreadySeen] = useState(computerSeen);
   const [completed, setCompleted] = useState(0);
   const [waitingAfter, setWaitingAfter] = useState<GuideStep>();
+  // A pressed control can take a moment to open its menu or screen.
+  const [opening, setOpening] = useState(false);
+  useTimeout(() => setOpening(false), opening ? 600 : null, waitingAfter);
   const [paused, setPaused] = useState(false);
   const prepared = useRef<GuideStep | undefined>(undefined);
   const interrupted = useRef(false);
@@ -580,7 +595,8 @@ export function GuidedOnboarding({
     },
     true,
   );
-  const waiting = waitingAfter !== undefined && isBusy(waitingAfter);
+  const looking = waitingAfter !== undefined && isBusy(waitingAfter);
+  const waiting = looking || (waitingAfter !== undefined && opening);
   const setup = useEffectEvent((current: GuideStep) => {
     const previous = prepared.current;
     prepared.current = current;
@@ -594,6 +610,11 @@ export function GuidedOnboarding({
       interrupted.current = true;
       return;
     }
+    if (waitingAfter !== undefined) {
+      // Forget what was open, or a later step that opens the same screen would wait for it again.
+      setWaitingAfter(undefined);
+      return;
+    }
     if (paused && isPausedByDialog(prepared.current && targets[prepared.current])) return;
     if (finishedMessage) {
       setCompleted((current) => current + 1);
@@ -604,9 +625,17 @@ export function GuidedOnboarding({
       interrupted.current = false;
       setup(step);
     }
-  }, [finishedMessage, loading, paused, step, waiting]);
+  }, [finishedMessage, loading, paused, step, waiting, waitingAfter]);
 
-  if (waiting) return <WaitingExitButton cancel={cancel} />;
+  if (looking) {
+    return (
+      <WaitingButtons
+        cancel={cancel}
+        resume={isGuideSettingsStep(waitingAfter) ? closeSettings : undefined}
+      />
+    );
+  }
+  if (waitingAfter !== undefined) return null;
   if (loading || finishedMessage || !step) return null;
   return (
     <Spotlight
@@ -619,6 +648,7 @@ export function GuidedOnboarding({
       cancel={cancel}
       advance={(activated, missing) => {
         setWaitingAfter(activated ? step : undefined);
+        setOpening(activated);
         if (!missing) setCompleted(completed + 1);
         setIndex(guideSteps.findIndex((candidate) => candidate === step) + 1);
       }}

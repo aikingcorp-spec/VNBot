@@ -210,6 +210,7 @@ export function useOnboardingGuide({
           setPanel(null);
           if (overlay?.kind === "settings") setOverlay(null);
         }}
+        closeSettings={() => setOverlay(null)}
         prepare={(step, previous) => {
           if (
             previous &&
