@@ -362,6 +362,8 @@ export const BillingStatusSchema = z.object({
   memberUsagePercent: z.number().nonnegative().optional(),
   computerUsagePercent: z.number().nonnegative().optional(),
   computerUsageMicros: z.object({ used: z.number(), limit: z.number() }).optional(),
+  /** Bought credits waiting for the next plan, once a prepaid plan has ended. */
+  keptCredits: z.number().int().positive().optional(),
   /** This period's computer use in credits, where the deployment shows credits. */
   computerCredits: z
     .object({
@@ -509,6 +511,14 @@ export function prepaidRecoveryOptionsAvailable(status: BillingStatus) {
   return Boolean(
     status.prepaid && (status.state === "canceled" || (status.computerUsagePercent ?? 0) >= 100),
   );
+}
+
+/** Told to the owner of an ended plan, whose bought credits wait for the next one. */
+export function keptCreditsNotice(status: BillingStatus): string | null {
+  const left = status.keptCredits;
+  return left
+    ? `Bạn còn ${left.toLocaleString("vi-VN")} credits đã mua. Số này không mất, mua gói là dùng tiếp được.`
+    : null;
 }
 
 /** An upgrade refused because the running plan's remaining value covers the new plan's price. */
