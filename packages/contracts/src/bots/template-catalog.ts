@@ -182,8 +182,8 @@ export function sharedCatalogSkills(catalog: TemplateCatalog, id: string) {
 function catalogAccessLabel(access: CatalogEntry["access"]): string {
   if (access === "free") return "Miễn phí";
   const labels = [];
-  if (access.plans.includes("standard")) labels.push("Starter");
-  if (access.plans.includes("pro")) labels.push("Team");
+  if (access.plans.includes("standard")) labels.push("Standard");
+  if (access.plans.includes("pro")) labels.push("Pro");
   return `Đặc quyền gói ${labels.join(", ")}`;
 }
 

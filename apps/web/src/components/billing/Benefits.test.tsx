@@ -40,9 +40,9 @@ it("gives Free members the ecosystem and one upgrade invitation", () => {
   expect(page.textContent).toContain("Hệ sinh thái AIKING");
   expect([...page.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
     "Tham gia nhóm",
-    "Khám phá gói Starter và gói Team →",
+    "Khám phá gói Standard và gói Pro →",
   ]);
-  expect(page.textContent).not.toContain("Mở khi lên gói Team");
+  expect(page.textContent).not.toContain("Mở khi lên gói Pro");
 });
 it("marks example offers and shows their conditions and referral label", () => {
   const page = render(

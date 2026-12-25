@@ -158,7 +158,7 @@ export const PLAN_CURRENCY = "usd";
 export const BYOK_TIERS: Record<ByokTier, ByokTierTerms> = {
   standard: {
     storageLimitBytes: 10_000_000_000,
-    name: "Starter",
+    name: "Standard",
     monthlyPriceCents: 1500,
     annualPriceCents: 14400,
     computerAllowanceCents: 500,
@@ -166,7 +166,7 @@ export const BYOK_TIERS: Record<ByokTier, ByokTierTerms> = {
   },
   pro: {
     storageLimitBytes: 30_000_000_000,
-    name: "Team",
+    name: "Pro",
     monthlyPriceCents: 4900,
     annualPriceCents: 46800,
     computerAllowanceCents: 2000,

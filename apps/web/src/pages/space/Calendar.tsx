@@ -5,6 +5,7 @@ import {
   ClientError,
   entryDayKeys,
   entryLastDay,
+  firstDayOfWeek,
   followStream,
   localDateKey,
   monthGridDays,
@@ -140,7 +141,7 @@ export function CalendarPage() {
 
   const range = useMemo(() => {
     if (mode === "month") {
-      const days = monthGridDays(anchor);
+      const days = monthGridDays(anchor, firstDayOfWeek(i18n.locale));
       const from = days[0]!;
       const to = addDaysLocal(days[days.length - 1]!, 1);
       return { from: from.toISOString(), to: to.toISOString(), days };
@@ -149,7 +150,7 @@ export function CalendarPage() {
     const to = addDaysLocal(from, 14);
     const days = Array.from({ length: 14 }, (_, i) => addDaysLocal(from, i));
     return { from: from.toISOString(), to: to.toISOString(), days };
-  }, [anchor, mode]);
+  }, [anchor, i18n.locale, mode]);
 
   const rangeQuery = useQuery({
     ...queries.calendar.range.queryOptions({

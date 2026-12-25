@@ -186,7 +186,7 @@ function BotShareContent({ token }: { token: string }) {
           }
         >
           {data.requiresPlan ? (
-            <Trans>Chọn gói Starter hoặc gói Team</Trans>
+            <Trans>Chọn gói Standard hoặc gói Pro</Trans>
           ) : accept.pending ? (
             <Trans>Importing…</Trans>
           ) : (

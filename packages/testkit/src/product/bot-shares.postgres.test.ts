@@ -448,7 +448,7 @@ describeIntegration("bot share links (postgres)", () => {
         expect(view).toEqual(link.items[0]);
         expect(view.skills.some((s) => s.content.includes(edited))).toBe(hasAccess);
         expect(view.skills.some((s) => s.content === ownContent)).toBe(true);
-        if (!hasAccess) expect(view.needs?.join(" ")).toContain("Có trong gói Starter");
+        if (!hasAccess) expect(view.needs?.join(" ")).toContain("Có trong gói Standard");
         const byLink = await rpc<ImportBotShareOutput>(app, cookie, "botShares/import", { token });
         const byFile = await rpc<Bot>(app, cookie, "botShares/importFile", {
           file,

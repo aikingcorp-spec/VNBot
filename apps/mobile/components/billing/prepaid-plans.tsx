@@ -79,8 +79,8 @@ export function PrepaidPlans({ status }: { status: BillingStatus }) {
         <NativeSegmentedControl
           accessibilityLabel="Gói"
           options={[
-            { value: "starter", label: "Gói Starter" },
-            { value: "team", label: "Gói Team" },
+            { value: "starter", label: "Gói Standard" },
+            { value: "team", label: "Gói Pro" },
           ]}
           value={plan}
           onChange={setPlan}

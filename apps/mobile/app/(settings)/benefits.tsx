@@ -79,13 +79,13 @@ export default function BenefitsScreen() {
         items.filter((i) => i.group === "partner"),
       )}
       {teamPreview.length > 0 && (
-        <SettingsGroup label={t`Available with Team`}>
+        <SettingsGroup label={t`Available with Pro`}>
           {teamPreview.map((item) => (
             <SettingsRow
               key={item.id}
               title={item.title}
               detail={item.description}
-              value={billing.data?.billingEnabled ? t`View Team plan` : undefined}
+              value={billing.data?.billingEnabled ? t`View Pro plan` : undefined}
               onPress={billing.data?.billingEnabled ? pricing : undefined}
             />
           ))}
@@ -97,7 +97,7 @@ export default function BenefitsScreen() {
             title={
               billing.data?.billingEnabled === false
                 ? t`Coming soon`
-                : t`Explore Starter and Team plans`
+                : t`Explore Standard and Pro plans`
             }
             onPress={billing.data?.billingEnabled ? pricing : undefined}
           />

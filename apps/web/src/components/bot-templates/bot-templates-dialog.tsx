@@ -160,8 +160,8 @@ export function BotTemplatesDialog({
                       <Lock size={14} />
                       {template.accessLabel ??
                         (template.requiredPlan === "pro"
-                          ? t`Có trong gói Team`
-                          : t`Có trong gói Starter`)}
+                          ? t`Có trong gói Pro`
+                          : t`Có trong gói Standard`)}
                     </span>
                   ) : template.previous ? (
                     <span id={`${titleId}-status`}>{t`Có bản mới`}</span>
@@ -408,8 +408,8 @@ function TemplateDetail({
                 (template.requiredPlan === "free"
                   ? t`Free`
                   : template.requiredPlan === "standard"
-                    ? t`Starter`
-                    : t`Team`)}
+                    ? "Standard"
+                    : "Pro")}
             </span>
           )}
         </div>

@@ -1565,7 +1565,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       service.createOrder(actor, { tier: "standard", interval: "month" }),
     ).rejects.toMatchObject({
       code: "PLAN_MEMBER_LIMIT",
-      message: "Cần bớt 7 người trước khi chuyển sang gói Starter.",
+      message: "Cần bớt 7 người trước khi chuyển sang gói Standard.",
     });
     expect(await prisma.billingOrder.count({ where: { organizationId } })).toBe(1);
     expect(await sandboxAllowancePlan(prisma, organizationId)).toMatchObject({ limitCents: 1500 });
@@ -1609,7 +1609,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       service.createOrder(actor, { tier: "standard", interval: "month" }),
     ).rejects.toMatchObject({
       code: "PLAN_MEMBER_LIMIT",
-      message: "Cần bớt 1 người trước khi chuyển sang gói Starter.",
+      message: "Cần bớt 1 người trước khi chuyển sang gói Standard.",
     });
     await service.createOrder(actor, { tier: "pro", interval: "month" });
   });

@@ -2,7 +2,7 @@ import { SepayBillingProvider } from "@rakazo/adapters";
 import { expect, it } from "vitest";
 import { byokTierOffers } from "./byok-terms.js";
 
-it("offers Starter and Team at their VND prices and measures hours at both sizes", async () => {
+it("offers Standard and Pro at their VND prices and measures hours at both sizes", async () => {
   const provider = new SepayBillingProvider({
     bankCode: "TEST",
     bankName: "Test",
@@ -13,7 +13,7 @@ it("offers Starter and Team at their VND prices and measures hours at both sizes
   expect(offers).toMatchObject([
     {
       tier: "standard",
-      name: "Starter",
+      name: "Standard",
       monthlyPriceCents: 199000,
       annualPriceCents: 1990000,
       computerSize: "standard",
@@ -24,7 +24,7 @@ it("offers Starter and Team at their VND prices and measures hours at both sizes
     },
     {
       tier: "pro",
-      name: "Team",
+      name: "Pro",
       monthlyPriceCents: 599000,
       annualPriceCents: 5990000,
       computerSize: "large",

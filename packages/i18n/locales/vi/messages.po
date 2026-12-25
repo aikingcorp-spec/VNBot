@@ -3042,8 +3042,8 @@ msgid "Available to shell commands as {commandVariable}"
 msgstr "Lệnh shell có thể dùng qua {commandVariable}"
 
 #: apps/mobile/app/(settings)/benefits.tsx
-msgid "Available with Team"
-msgstr "Mở khi lên gói Team"
+msgid "Available with Pro"
+msgstr "Mở khi lên gói Pro"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -4418,8 +4418,8 @@ msgid "Chọn gói để dùng"
 msgstr "Chọn gói để dùng"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
-msgid "Chọn gói Starter hoặc gói Team"
-msgstr "Chọn gói Starter hoặc gói Team"
+msgid "Chọn gói Standard hoặc gói Pro"
+msgstr "Chọn gói Standard hoặc gói Pro"
 
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Choose"
@@ -4912,12 +4912,12 @@ msgid "Có gì mới trong bản {0}?"
 msgstr "Có gì mới trong bản {0}?"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
-msgid "Có trong gói Starter"
-msgstr "Có trong gói Starter"
+msgid "Có trong gói Standard"
+msgstr "Có trong gói Standard"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
-msgid "Có trong gói Team"
-msgstr "Có trong gói Team"
+msgid "Có trong gói Pro"
+msgstr "Có trong gói Pro"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/thread/ask-block.tsx
@@ -9744,8 +9744,8 @@ msgid "Expiry date must be in the future."
 msgstr "Ngày hết hạn phải ở trong tương lai."
 
 #: apps/mobile/app/(settings)/benefits.tsx
-msgid "Explore Starter and Team plans"
-msgstr "Khám phá gói Starter và gói Team"
+msgid "Explore Standard and Pro plans"
+msgstr "Khám phá gói Standard và gói Pro"
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -19621,8 +19621,8 @@ msgid "That voice isn't offered by this server, so it used {served} instead."
 msgstr "Máy chủ này không có giọng đọc đó nên đã dùng {served} thay thế."
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
-msgid "The {trialDays}-day Starter trial includes about 10 hours of bot work on a small bot computer. Verify your phone number through Zalo. No card needed."
-msgstr "Gói Starter dùng thử {trialDays} ngày, gồm khoảng 10 giờ bot làm việc trên máy bot nhỏ. Xác minh số điện thoại qua Zalo. Không cần thẻ."
+msgid "The {trialDays}-day Standard trial includes about 10 hours of bot work on a small bot computer. Verify your phone number through Zalo. No card needed."
+msgstr "Gói Standard dùng thử {trialDays} ngày, gồm khoảng 10 giờ bot làm việc trên máy bot nhỏ. Xác minh số điện thoại qua Zalo. Không cần thẻ."
 
 #: packages/i18n/src/user-error.ts
 msgid "The API key is invalid. Check the connection."
@@ -21738,8 +21738,8 @@ msgid "View source"
 msgstr "Xem mã nguồn"
 
 #: apps/mobile/app/(settings)/benefits.tsx
-msgid "View Team plan"
-msgstr "Xem gói Team"
+msgid "View Pro plan"
+msgstr "Xem gói Pro"
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx

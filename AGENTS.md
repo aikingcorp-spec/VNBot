@@ -14,7 +14,7 @@ VNBot is one product across web, desktop, mobile and self-host, built on an upst
 CI is where checks run. Several agents share one development machine, and suites running there at once starve each other and the services on it.
 
 - On the machine, run only the test files for the behavior you are changing, once per change that needs it: `pnpm exec vitest run --maxWorkers=1 <file>...` from the repository root (a package-level run skips the root config). Format only the files you touched: `pnpm exec biome check --write <files>`.
-- Never run these there: `pnpm check`, `pnpm checks`, `pnpm lint`, `pnpm test`, `pnpm build`, a whole package's or folder's tests, or Playwright suites. They belong to CI.
+- Never run these there, and do not retry one there after it fails: typecheck in any form (`tsc`, `pnpm typecheck`, a single package included), `pnpm check`, `pnpm checks`, `pnpm lint`, `pnpm test`, `pnpm build`, a whole package's or folder's tests, or Playwright suites. They belong to CI.
 - Finish the work, push once, open a draft pull request and end your turn. Do not repeat locally what CI is running, and do not poll it. Fix everything a run reports in one push.
 - Pull request CI runs only part of the browser suite. For a visible or risky change, run the full one on your branch: `gh workflow run nightly-verification.yml --ref <branch>`.
 - Reproduce a CI failure on the machine only when its log is not enough, and then only that test.

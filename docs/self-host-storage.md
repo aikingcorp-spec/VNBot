@@ -68,6 +68,17 @@ docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api c
 
 Search works in both modes and while rows are mixed.
 
+### Encrypt messaging text
+
+Run the same `migrate` once on every server install, new ones included, even when
+`CONTENT_ENCRYPTION` has always been `on`. Text sent to and received from messaging apps and team
+chats such as Slack (`messaging_outbound` and `external_messages`) stays readable in the database
+until then, because an older worker could not read it encrypted. Nothing on screen warns about it.
+
+1. Back up the database, `DATA_DIR` and `ENCRYPTION_KEY`.
+2. Make sure the previous release has stopped, its worker included.
+3. Run `migrate`, then `status`, with the commands above. New messages are encrypted from then on.
+
 **Reading your data.** `content-encryption export` writes decrypted threads, messages, memory
 documents and revisions as JSON lines. It reads the whole database by default; narrow it with
 `--space <id>`, `--thread <id>` or `--bot <id>`. It only reads.

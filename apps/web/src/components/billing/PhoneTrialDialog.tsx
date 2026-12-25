@@ -58,8 +58,8 @@ export function PhoneTrialTerms({ trialDays, cloudPricing }: TrialTerms) {
     );
   return (
     <Trans>
-      The {trialDays}-day Starter trial includes about 10 hours of bot work on a small bot computer.
-      Verify your phone number through Zalo. No card needed.
+      The {trialDays}-day Standard trial includes about 10 hours of bot work on a small bot
+      computer. Verify your phone number through Zalo. No card needed.
     </Trans>
   );
 }

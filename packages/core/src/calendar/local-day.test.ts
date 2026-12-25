@@ -53,6 +53,14 @@ describe("local calendar days", () => {
     expect(entryDayKeys("not-a-date", null, range)).toEqual([]);
   });
 
+  it("starts the month grid on Monday when asked, and keeps the first of the month", () => {
+    // February 2026 starts on a Sunday, the last day of a Monday-first week.
+    const days = monthGridDays(new Date(2026, 1, 10), 1);
+    expect(days).toHaveLength(42);
+    expect(days[0]!.getDay()).toBe(1);
+    expect(localDateKey(days[6]!)).toBe("2026-02-01");
+  });
+
   it("builds a six-week month grid that starts on Sunday", () => {
     const days = monthGridDays(new Date(2026, 5, 15));
     expect(days).toHaveLength(42);
