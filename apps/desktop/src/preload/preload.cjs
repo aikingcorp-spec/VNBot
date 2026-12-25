@@ -92,6 +92,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
     onOpen: queuedSignal("desktop.settings.open"),
     onComputer: queuedSignal("desktop.settings.computer"),
     onVoice: queuedSignal("desktop.settings.voice"),
+    onLeave: subscribe("desktop.settings.leave"),
   },
   device: {
     state: () => ipcRenderer.invoke("desktop.device.state"),

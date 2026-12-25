@@ -88,6 +88,12 @@ export function useShellSettings({
     [],
   );
 
+  const leaveSettingsRef = useRef(() => {});
+  leaveSettingsRef.current = () => {
+    if (overlay?.kind === "settings") setOverlay(null);
+  };
+  useEffect(() => desktopBridge()?.settings?.onLeave?.(() => leaveSettingsRef.current()), []);
+
   // An import's setup checklist re-checks on each thread refresh, so refresh once setup closes.
   const importSetupOpen = useRef(false);
   useEffect(() => {

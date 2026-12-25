@@ -11,10 +11,10 @@ let root: Root;
 let settings: ReturnType<typeof useShellSettings>;
 const setOverlay = vi.fn<(overlay: ShellOverlay) => void>();
 
-function Probe({ overrides }: { overrides: string[] }) {
+function Probe({ overrides, overlay = null }: { overrides: string[]; overlay?: ShellOverlay }) {
   settings = useShellSettings({
     spaceOverrides: () => Promise.resolve(overrides),
-    overlay: null,
+    overlay,
     setOverlay,
     searchParams: new URLSearchParams(),
     setSearchParams: vi.fn(),
@@ -73,3 +73,26 @@ it.each([
     }
   },
 );
+
+it.each([
+  [{ kind: "settings", section: "general", spaceId: null } as ShellOverlay, 1],
+  [null, 0],
+])("closes Settings when Quick Ask wants the chat, with %j open", async (overlay, closed) => {
+  let leave = () => {};
+  vi.stubGlobal("rakazoDesktop", {
+    settings: {
+      onOpen: () => () => {},
+      onLeave: (listener: () => void) => {
+        leave = listener;
+        return () => {};
+      },
+    },
+  });
+  try {
+    await act(() => root.render(<Probe overrides={[]} overlay={overlay} />));
+    await act(async () => leave());
+    expect(setOverlay.mock.calls).toEqual(Array.from({ length: closed }, () => [null]));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
