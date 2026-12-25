@@ -1,4 +1,5 @@
 import type { BillingStatus, CommerceBenefits } from "@rakazo/contracts";
+import { spendableCredits } from "@rakazo/contracts";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 
 export async function commerceBenefits(status: BillingStatus | null): Promise<CommerceBenefits> {
@@ -36,8 +37,9 @@ export async function commerceBenefits(status: BillingStatus | null): Promise<Co
     usagePercent: status?.computerUsagePercent ?? null,
     ...(status?.computerCredits && {
       computerCredits: {
-        left: status.computerCredits.left,
-        total: status.computerCredits.total,
+        left: spendableCredits(status.computerCredits),
+        total:
+          status.computerCredits.total + spendableCredits({ ...status.computerCredits, left: 0 }),
       },
     }),
     resetAt: status?.computerHoursResetAt ?? null,

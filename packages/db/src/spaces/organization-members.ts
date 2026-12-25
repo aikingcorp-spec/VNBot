@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import type { OrganizationMember, OrganizationRole } from "@rakazo/contracts";
-import { PLAN_MEMBER_LIMIT, PREPAID_TIERS, prepaidTierTerms } from "@rakazo/contracts";
 import {
   ClientError,
   emailMatchesAllowedDomains,
@@ -13,14 +12,7 @@ import {
   lockWorkspaceSetup,
   spaceCreationOptions,
 } from "../account/bootstrap-user.js";
-import {
-  effectiveBillingStatus,
-  GUEST_ROLE,
-  hasBillingAccess,
-  isOwnerRole,
-  LIVE_ORGANIZATION,
-  organizationSeatCount,
-} from "../billing/billing.js";
+import { GUEST_ROLE, isOwnerRole, LIVE_ORGANIZATION } from "../billing/billing.js";
 import { MemberBudgetPermissionError, monthlyMemberUsage } from "../billing/member-budget.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
@@ -31,6 +23,7 @@ import {
   InvalidOrganizationDomainError,
   OrganizationDomainNotAllowedError,
 } from "./organization-domain-errors.js";
+import { requireAvailableSeat } from "./organization-seats.js";
 import {
   createOwnSpace,
   lockOrganizationSpaces,
@@ -141,22 +134,6 @@ export async function lockOrganizationMembers(
   organizationId: string,
 ) {
   await lockKey(tx, `organization-members:${organizationId}`);
-}
-
-async function requireAvailableSeat(tx: Prisma.TransactionClient, organizationId: string) {
-  const billing = await tx.billingAccount.findUnique({ where: { organizationId } });
-  if (!billing?.prepaid || !hasBillingAccess(effectiveBillingStatus(billing))) return;
-  const plan = prepaidTierTerms(billing.byokTier ?? "standard");
-  if (!plan || (await organizationSeatCount(tx, organizationId)) < plan.memberLimit) return;
-  const upgrade =
-    plan === PREPAID_TIERS.standard
-      ? ` Lên gói Team để làm việc cùng tối đa ${PREPAID_TIERS.pro.memberLimit} người.`
-      : " Liên hệ để dùng gói Business.";
-  throw new ClientError(
-    "CONFLICT",
-    `Gói ${plan.name} dành cho tối đa ${plan.memberLimit} người.${upgrade}`,
-    PLAN_MEMBER_LIMIT,
-  );
 }
 
 async function memberRole(

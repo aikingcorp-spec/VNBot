@@ -24,6 +24,7 @@ export * from "./billing/model-credits.js";
 export * from "./billing/onboarding-reward.js";
 export * from "./billing/phone-verification.js";
 export * from "./billing/prepaid.js";
+export * from "./billing/prepaid-refund.js";
 export * from "./billing/provider-transactions.js";
 export * from "./billing/referral-credits.js";
 export * from "./billing/sandbox-allowance.js";

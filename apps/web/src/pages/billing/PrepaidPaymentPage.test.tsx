@@ -200,15 +200,62 @@ it.each([
   },
 );
 
-it("shows the B07 refund notice for a second transfer", async () => {
-  mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, status: "paid", overpaidAmount: 299000 });
-  const { container, unmount } = await renderPage();
+it("tells a buyer who paid too much how to get it back", async () => {
+  const supportUrl = "https://support.example.test/chat";
+  const overpaid = { ...pendingOrder, status: "paid" as const, overpaidAmount: 299000 };
+  mocks.getOrder.mockResolvedValueOnce({ ...overpaid, supportUrl });
+  const taken = await renderPage();
+  await vi.waitFor(() => expect(taken.container.textContent).toContain("Đã nhận thừa 299.000 đ"));
+  expect(taken.container.querySelector(`a[href="${supportUrl}"]`)).not.toBeNull();
+  await taken.unmount();
+
+  mocks.getOrder.mockResolvedValueOnce(overpaid);
+  const none = await renderPage();
+  await vi.waitFor(() => expect(none.container.textContent).toContain("Đã nhận thừa"));
+  expect(none.container.querySelector('a[target="_blank"]')).toBeNull();
+  await none.unmount();
+});
+
+it("says how long the price and QR code hold, until they no longer do", async () => {
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+  mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, expiresAt: at(3_600_000) });
+  const open = await renderPage();
   await vi.waitFor(() =>
-    expect(container.textContent).toContain(
-      "Đã nhận thừa 299.000 đ. AIKING sẽ liên hệ để hoàn lại.",
-    ),
+    expect(
+      open.container.querySelector('[data-testid="prepaid-payment-held"]')?.textContent,
+    ).toContain("create a new"),
   );
-  await unmount();
+  await open.unmount();
+
+  // Money already sent stays with this order, so its buyer is never told to start another.
+  mocks.getOrder.mockResolvedValueOnce({
+    ...pendingOrder,
+    status: "underpaid",
+    receivedAmount: 100_000,
+    // The server's countdown decides, whatever this browser's clock says.
+    expiresAt: at(-86_400_000),
+    refreshAfterMs: 3_600_000,
+  });
+  const part = await renderPage();
+  await vi.waitFor(() =>
+    expect(
+      part.container.querySelector('[data-testid="prepaid-payment-held"]')?.textContent,
+    ).toContain("the amount left may change"),
+  );
+  expect(part.container.textContent).not.toContain("create a new");
+  await part.unmount();
+
+  // A part-paid order stays open after that, but no longer at a held price.
+  mocks.getOrder.mockResolvedValueOnce({
+    ...pendingOrder,
+    status: "underpaid",
+    receivedAmount: 100_000,
+    expiresAt: at(-3_600_000),
+  });
+  const late = await renderPage();
+  await vi.waitFor(() => expect(late.container.textContent).toContain("Underpaid"));
+  expect(late.container.querySelector('[data-testid="prepaid-payment-held"]')).toBeNull();
+  await late.unmount();
 });
 
 it("breaks down the Founding price and VAT on the quoted order", async () => {

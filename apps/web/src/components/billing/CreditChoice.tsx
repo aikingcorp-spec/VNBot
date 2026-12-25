@@ -7,6 +7,7 @@ import {
   DEFAULT_MONTHLY_CREDIT_AMOUNT,
   ModelCreditAmountSchema,
   PLAN_CURRENCY,
+  PLAN_MEMBER_LIMIT,
   PREPAID_PLAN_WORTH_MORE,
   prepaidContinuationAvailable,
 } from "@rakazo/contracts";
@@ -35,7 +36,7 @@ import { usePaymentPath } from "../../lib/billing/payment-link";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc } from "../../lib/query/rpc";
-import { errorCode } from "../../lib/query/user-error";
+import { errorCode, errorText } from "../../lib/query/user-error";
 import { VNBOT_CATALOG_URL, VNBOT_CONTACT_URL, VNBOT_DOWNLOAD_URL } from "../../lib/vnbot-links";
 import { AccountMenu } from "../account/AccountMenu";
 import { InfoTooltip } from "../InfoTooltip";
@@ -44,6 +45,7 @@ import { PlanGifts, useCommerceBenefits } from "./Benefits";
 import { ContinuePrepaid } from "./ContinuePrepaid";
 import { DemoCheckout } from "./DemoCheckout";
 import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
+import { PlanChoiceError } from "./PlanChoiceError";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
 import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
@@ -180,6 +182,7 @@ export function CreditChoice({
   const interval = supportsAnnual ? chosenInterval : "month";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [membersOffered, setMembersOffered] = useState(false);
   const [checkoutUnavailable, setCheckoutUnavailable] = useState(false);
   const unavailable =
     billingEnabled === false || checkoutUnavailable || (status.prepaid && !tierChoice);
@@ -245,6 +248,9 @@ export function CreditChoice({
         setCheckoutUnavailable(true);
         return;
       }
+      const tooManyPeople = errorCode(cause) === PLAN_MEMBER_LIMIT;
+      setMembersOffered(tooManyPeople);
+      if (tooManyPeople) return setError(errorText(cause, t`Could not open billing`));
       setError(
         errorCode(cause) === PREPAID_PLAN_WORTH_MORE
           ? t`Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends.`
@@ -426,11 +432,7 @@ export function CreditChoice({
           </div>
         </>
       )}
-      {error ? (
-        <p role="alert" className="text-body text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <PlanChoiceError error={error} members={membersOffered} /> : null}
       {!unavailable && billingPortalOffered(status) ? (
         <Button
           className="self-center"
