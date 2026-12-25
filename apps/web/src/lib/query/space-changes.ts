@@ -38,7 +38,6 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["memory", "suggestions"],
   ],
   preferences: [
-    ["onboarding", "guideStatus"],
     ["apiKeys", "list"],
     ["mcpClients", "list"],
     ["approvalRules", "list"],
@@ -55,7 +54,6 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["voice", "models"],
   ],
   runs: [
-    ["onboarding", "guideStatus"],
     ["runs", "list"],
     ["routines", "history"],
     ["usage", "breakdown"],
@@ -149,6 +147,19 @@ export async function refreshOnboardingChecklist(client = queryClient): Promise<
   await refreshQueriesAfterInFlight(client, filters);
 }
 
+/**
+ * Reads again whether to offer the button guide. Null is final, as for an existing account, so most
+ * people are asked about once; an earlier read finishes first.
+ */
+function refreshGuideStatus(client: typeof queryClient): Promise<void> {
+  return refreshQueriesAfterInFlight(client, {
+    predicate: ({ queryKey: [path], state }) =>
+      Array.isArray(path) &&
+      path.slice(-2).join(".") === "onboarding.guideStatus" &&
+      state.data !== null,
+  });
+}
+
 const hasScopeInput = (options: unknown) => {
   const input =
     options && typeof options === "object" && "input" in options ? options.input : undefined;
@@ -202,9 +213,11 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
   const checklistRefresh = ONBOARDING_CHECKLIST_CHANGE_KINDS.has(kind)
     ? refreshOnboardingChecklist(client)
     : undefined;
+  const guideRefresh =
+    kind === "runs" || kind === "preferences" ? refreshGuideStatus(client) : undefined;
   // Every open chat reads the Space's limits, so a capabilities change lets a read in flight finish.
   if (kind === "capabilities") await refreshQueriesAfterInFlight(client, filters);
   else await refreshQueriesAfterSignal(client, filters);
-  await checklistRefresh;
+  await Promise.all([checklistRefresh, guideRefresh]);
   if (kind === "preferences") preferencesChanges.dispatchEvent(new Event("change"));
 }
