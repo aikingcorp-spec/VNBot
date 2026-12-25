@@ -362,9 +362,9 @@ export const BillingStatusSchema = z.object({
   memberUsagePercent: z.number().nonnegative().optional(),
   computerUsagePercent: z.number().nonnegative().optional(),
   computerUsageMicros: z.object({ used: z.number(), limit: z.number() }).optional(),
-  /** This period's computer use in credits, where the deployment shows credits. */
   /** Bought credits waiting for the next plan, once a prepaid plan has ended. */
   keptCredits: z.number().int().positive().optional(),
+  /** This period's computer use in credits, where the deployment shows credits. */
   computerCredits: z
     .object({
       left: z.number().int().nonnegative(),

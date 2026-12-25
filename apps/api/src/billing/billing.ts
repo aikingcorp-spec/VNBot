@@ -657,14 +657,7 @@ export function createBillingService(
           contactPlan: { name: "Business" as const, checkout: false as const, price: null },
           hostedMedia: PREPAID_HOSTED_MEDIA,
           ...(await prepaidComputerUsage(prisma, account, config, computerAllowance, showRawUsage)),
-          ...(deps.sandbox &&
-            computerAllowance?.prepaidEndsAt &&
-            computerAllowance.prepaidEndsAt <= now &&
-            (await keptPrepaidCredits(
-              { prisma, sandbox: deps.sandbox },
-              organizationId,
-              computerAllowance.prepaidEndsAt,
-            ))),
+          ...(await keptPrepaidCredits(prisma, deps, organizationId, computerAllowance, now)),
           ...(showRawUsage && access && topUpOffer(config, now)),
         }),
         trialEndsAt: account?.trialEndsAt?.toISOString() ?? null,

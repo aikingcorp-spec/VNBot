@@ -98,11 +98,15 @@ export async function prepaidComputerUsage(
  * what is left is what was left at its last moment.
  */
 export async function keptPrepaidCredits(
-  deps: Parameters<typeof sandboxAllowance>[0],
+  prisma: PrismaClient,
+  { sandbox }: Partial<Pick<Parameters<typeof sandboxAllowance>[0], "sandbox">>,
   organizationId: string,
-  ended: Date,
+  allowance: { prepaidEndsAt?: Date | null } | null | undefined,
+  now: Date,
 ) {
-  const last = await sandboxAllowance(deps, organizationId, new Date(+ended - 1));
+  const ended = allowance?.prepaidEndsAt;
+  if (!sandbox || !ended || ended > now) return {};
+  const last = await sandboxAllowance({ prisma, sandbox }, organizationId, new Date(+ended - 1));
   const kept = last?.wallet && last.creditCents ? creditBalances(last, last.creditCents) : null;
   return kept?.bought ? { keptCredits: kept.bought.left } : {};
 }
