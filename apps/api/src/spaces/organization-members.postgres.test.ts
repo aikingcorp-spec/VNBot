@@ -308,6 +308,59 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
     );
   });
 
+  it("invites no more people than a smaller plan already paid for will take", async () => {
+    const owner = await person("Downgrading owner");
+    const { organizationId } = owner;
+    const day = 86_400_000;
+    const endsAt = new Date(Date.now() + day);
+    await system.billingAccount.create({
+      data: {
+        organizationId,
+        customerId: owner.id,
+        prepaid: true,
+        byokTier: "pro",
+        byokPriceCents: 199000,
+        status: "active",
+        currentPeriodEndsAt: new Date(+endsAt + 30 * day),
+      },
+    });
+    for (let i = 0; i < 4; i++) await join(owner, await person(`fits${i}`));
+    const order = await system.billingOrder.create({
+      data: {
+        organizationId,
+        orderCode: `DOWN${owner.id.slice(-8)}`.toUpperCase(),
+        tier: "standard",
+        interval: "month",
+        amountMinor: 1000,
+        currency: "vnd",
+        status: "paid",
+        expiresAt: endsAt,
+        paidAt: new Date(),
+        periodStartsAt: endsAt,
+        periodEndsAt: new Date(+endsAt + 30 * day),
+      },
+    });
+    const sixth = await person("sixth");
+    const create = () =>
+      call(owner.actor, "organizations/invitations/create", {
+        organizationId,
+        email: sixth.email,
+      });
+    expect(await create()).toMatchObject({
+      status: 409,
+      json: {
+        code: "PLAN_MEMBER_LIMIT",
+        message: "Gói Starter sắp bắt đầu chỉ dành cho tối đa 5 người.",
+      },
+    });
+    // Refunded or replaced, it no longer holds the larger plan back.
+    await system.billingOrder.update({
+      where: { id: order.id },
+      data: { supersededAt: new Date() },
+    });
+    expect((await create()).status).toBe(200);
+  });
+
   it("restricts organization login management to the active organization's admins", async () => {
     const owner = await person("vault-owner");
     const member = await person("vault-member");

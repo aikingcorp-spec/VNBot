@@ -45,7 +45,16 @@ vi.mock("../../lib/auth/auth-capabilities", () => ({
 vi.mock("../../lib/bootstrap", () => ({ peekInitialBootstrap: () => undefined }));
 vi.mock("../../pages/auth/Auth", () => ({ AuthFrame: () => null, submitClass: "" }));
 vi.mock("../../lib/query/rpc", () => {
-  const rpc = { billing, bots: { list: async () => [] } };
+  const organizations = {
+    list: async () => ({
+      organizations: [
+        { id: "org-a", spaceIds: ["space-a"] },
+        { id: "org-b", spaceIds: ["space-b"] },
+      ],
+      activeOrganizationId: "org-a",
+    }),
+  };
+  const rpc = { billing, organizations, bots: { list: async () => [] } };
   return {
     rpc: { ...rpc, me: async () => ({ billingEnabled: true, spaceId: "space-a" }) },
     rpcForSpace: (id: string) => (id === "space-a" ? rpc : { billing: {} }),
@@ -55,6 +64,11 @@ vi.mock("../../lib/query/rpc", () => {
     clearSpaceSelection: () => undefined,
   };
 });
+vi.mock("../spaces/OrganizationMembersSettings", () => ({
+  OrganizationMembersSettings: ({ organization }: { organization: { id: string } }) => (
+    <div>Members of {organization.id}</div>
+  ),
+}));
 vi.mock("../account/AccountMenu", () => ({
   AccountMenu: ({ disabled }: { disabled?: boolean }) => {
     accountMenuDisabled.push(Boolean(disabled));
@@ -112,6 +126,7 @@ vi.mock("@rakazo/ui-web", async () => {
   };
 });
 
+import { QueryUserProvider } from "../../lib/query/query";
 import { CreditChoice } from "./CreditChoice";
 import { SubscriptionGate } from "./SubscriptionGate";
 
@@ -800,4 +815,75 @@ it("offers an invite when a trial round expires", async () => {
   expect(container.textContent).toContain("Invite a friend for 15 days of extra trial time");
   act(() => root.unmount());
   container.remove();
+});
+
+it("a lapsed buyer refused for too many people learns why and can reach the members", async () => {
+  space.selected = "space-a";
+  billing.status.mockResolvedValue({
+    ...status,
+    byokFreeUntil: null,
+    funding: "byok",
+    access: false,
+    prepaid: true,
+    state: "canceled",
+    canPay: true,
+    creditPurchasesEnabled: false,
+    byokTiers: [
+      {
+        tier: "standard",
+        name: "Starter",
+        monthlyPriceCents: 199000,
+        annualPriceCents: 1990000,
+        computerSize: "standard",
+        memberLimit: 5,
+      },
+      {
+        tier: "pro",
+        name: "Team",
+        monthlyPriceCents: 599000,
+        annualPriceCents: 5990000,
+        computerSize: "large",
+        memberLimit: 20,
+      },
+    ],
+  });
+  billing.createOrder.mockRejectedValue(
+    Object.assign(new Error("Cần bớt 1 người trước khi chuyển sang gói Starter."), {
+      code: "PLAN_MEMBER_LIMIT",
+      status: 409,
+    }),
+  );
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  await settle(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <QueryUserProvider value="user-a">
+          <MemoryRouter>
+            <SubscriptionGate fallback={null}>MEMBERS_SETTINGS</SubscriptionGate>
+          </MemoryRouter>
+        </QueryUserProvider>
+      </QueryClientProvider>,
+    ),
+  );
+  const button = () =>
+    [...container.querySelectorAll("button")].find((b) =>
+      /Choose Starter/.test(b.textContent ?? ""),
+    );
+  await vi.waitFor(async () => {
+    await act(flush);
+    expect(button()).toBeDefined();
+    expect(button()!.disabled).toBe(false);
+  });
+  // Another tab moves on; this screen still bills, and manages, the organization it opened for.
+  space.selected = "space-b";
+  await settle(() => button()!.click());
+  const text = container.textContent ?? "";
+  expect(text).toContain("Cần bớt 1 người");
+  await vi.waitFor(async () => {
+    await act(flush);
+    expect(container.textContent).toContain("Members of org-a");
+  });
+  act(() => root.unmount());
 });

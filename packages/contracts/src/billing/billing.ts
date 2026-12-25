@@ -76,6 +76,15 @@ export function creditBalance(
   };
 }
 
+/** Every credit left to spend, whichever balance it is in. */
+export function spendableCredits(credits: {
+  left: number;
+  gift?: { left: number };
+  bought?: { left: number };
+}) {
+  return credits.left + (credits.gift?.left ?? 0) + (credits.bought?.left ?? 0);
+}
+
 /** The plan's own credits, and what lies beyond them. The plan's go first, then gifts. */
 export function creditBalances(
   allowance: {

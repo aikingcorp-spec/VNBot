@@ -687,6 +687,16 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         });
         const paid = await payInFull(actor, "standard", "month");
         expect((await service.getOrder(actor, paid.id)).supportUrl).toBeUndefined();
+        // Money beyond the price is returned by hand, against the receipt.
+        await sendWebhook(
+          paid.code,
+          10_000,
+          Number(`${process.pid}${String(Date.now()).slice(-6)}`),
+        );
+        expect(await service.getOrder(actor, paid.id)).toMatchObject({
+          overpaidAmount: 10_000,
+          supportUrl: "https://support.example.test/chat",
+        });
       },
       { supportUrl: "https://support.example.test/chat" },
     ));
@@ -1567,6 +1577,41 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       contactPlan: { name: "Business", checkout: false, price: null },
       hostedMedia: { status: "coming_soon", speech: 0, image: 0, video: 0 },
     });
+  });
+  it("refuses a smaller plan for the people a lapsed larger one left behind", async () => {
+    const { actor, organizationId } = await createTenant("lapsed-limit");
+    await payInFull(actor, "pro", "month");
+    for (let i = 0; i < 6; i++) {
+      const { userId } = await createTenant(`lapsed-${i}`);
+      await prisma.member.create({
+        data: {
+          id: userId,
+          organizationId,
+          userId,
+          // Guests of one Space are free, so only the five others and the owner count.
+          role: i ? "member" : "guest",
+          createdAt: new Date(),
+        },
+      });
+    }
+    // Renewing the plan people already fit stays open.
+    await service.createOrder(actor, { tier: "pro", interval: "month" });
+    const past = new Date(Date.now() - 60_000);
+    await prisma.billingAccount.update({
+      where: { organizationId },
+      data: { currentPeriodEndsAt: past },
+    });
+    await prisma.billingOrder.updateMany({
+      where: { organizationId, status: "paid" },
+      data: { periodEndsAt: past },
+    });
+    await expect(
+      service.createOrder(actor, { tier: "standard", interval: "month" }),
+    ).rejects.toMatchObject({
+      code: "PLAN_MEMBER_LIMIT",
+      message: "Cần bớt 1 người trước khi chuyển sang gói Starter.",
+    });
+    await service.createOrder(actor, { tier: "pro", interval: "month" });
   });
   it("B21 disables the run executor’s hosted credit billing on prepaid plans", async () => {
     const { actor } = await createTenant("credit-disabled");

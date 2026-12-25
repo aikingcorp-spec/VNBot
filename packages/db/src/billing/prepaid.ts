@@ -10,7 +10,7 @@ import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "./billing.js";
-import { grantComputerCredits, orderMoneyKept, planAllowanceMicros } from "./credit-wallet.js";
+import { grantComputerCredits, planAllowanceMicros } from "./credit-wallet.js";
 import { rewardFriendPlan } from "./referral-credits.js";
 
 /** Suggested window shown on the payment screen; late verified transfers still grant access. */
@@ -151,10 +151,27 @@ export async function prepaidRemainingValue(
         interval: true,
         periodStartsAt: true,
         periodEndsAt: true,
+        payments: {
+          where: ORDER_MONEY,
+          select: { amountMinor: true, refunds: { select: { amountVnd: true } } },
+        },
       },
     }),
   );
-  return remainingPrepaidPeriodValue(orders, now);
+  return remainingPrepaidPeriodValue(
+    orders.map(({ payments, ...order }) => ({
+      ...order,
+      // Money returned before the order was paid never counted as received, so compare what is left.
+      ...(payments.some(({ refunds }) => refunds.length > 0) && {
+        keptMinor: payments.reduce(
+          (sum, { amountMinor, refunds }) =>
+            sum + amountMinor - refunds.reduce((back, { amountVnd }) => back + amountVnd, 0),
+          0,
+        ),
+      }),
+    })),
+    now,
+  );
 }
 
 export function remainingPrepaidPeriodValue(
@@ -162,6 +179,8 @@ export function remainingPrepaidPeriodValue(
     amountMinor: number;
     receivedMinor: number;
     creditMinor: number;
+    /** What is left of the money received, where some was sent back. */
+    keptMinor?: number;
     interval: string;
     periodStartsAt: Date | null;
     periodEndsAt: Date | null;
@@ -171,6 +190,10 @@ export function remainingPrepaidPeriodValue(
   let value = 0;
   for (const order of orders) {
     if (!order.periodStartsAt || !order.periodEndsAt) continue;
+    const keptMinor = Math.min(order.keptMinor ?? order.receivedMinor, order.receivedMinor);
+    if (order.keptMinor !== undefined && keptMinor <= 0) continue;
+    const paid = order.receivedMinor + order.creditMinor;
+    const kept = paid > 0 ? (keptMinor + order.creditMinor) / paid : 1;
     // Bonus minutes carry the same price per minute as the regular period.
     const regularEnd =
       order.receivedMinor > order.amountMinor
@@ -180,7 +203,7 @@ export function remainingPrepaidPeriodValue(
     if (length <= 0) continue;
     const left =
       order.periodEndsAt.getTime() - Math.max(now.getTime(), order.periodStartsAt.getTime());
-    value += ((order.amountMinor + order.creditMinor) * left) / length;
+    value += ((order.amountMinor + order.creditMinor) * kept * left) / length;
   }
   return Math.floor(value / 1000) * 1000;
 }
@@ -190,6 +213,14 @@ function sameAccount(expected: string, received: string | null | undefined): boo
   const plain = (value: string) => value.replace(/\s+/g, "").toUpperCase();
   return plain(expected) === plain(received ?? "");
 }
+
+/** When the buyer paid by the bank's clock, never later than we heard of it. */
+function paidAt(occurredAt: Date | null | undefined, receivedAt: Date) {
+  return occurredAt && occurredAt < receivedAt ? occurredAt : receivedAt;
+}
+
+/** Payments an order was paid with, unlike extra transfers that came after it. */
+const ORDER_MONEY = { outcome: { in: ["applied", "underpaid"] } };
 
 /** Rebuilding a QR may change the amount, but must preserve how the transfer is matched. */
 export function matchesPrepaidOrder(
@@ -206,13 +237,34 @@ export function matchesPrepaidOrder(
   return (order.transferContent ?? order.orderCode) === instruction.transferContent;
 }
 
-async function lastPrepaidSpend(tx: Pick<PrismaClient, "billingOrder">, organizationId: string) {
+export async function lastPrepaidSpend(
+  tx: Pick<PrismaClient, "billingOrder">,
+  organizationId: string,
+) {
   const row = await tx.billingOrder.findFirst({
     where: { organizationId, supersededAt: { not: null } },
     orderBy: { supersededAt: "desc" },
     select: { supersededAt: true },
   });
   return row?.supersededAt?.getTime() ?? 0;
+}
+
+/** A refund after a quote lowers what the quote may still deduct. */
+async function refundedSince(
+  tx: Pick<PrismaClient, "billingOrder">,
+  organizationId: string,
+  since: Date,
+) {
+  const order = await tx.billingOrder.findFirst({
+    where: {
+      organizationId,
+      status: "paid",
+      supersededAt: null,
+      payments: { some: { ...ORDER_MONEY, refunds: { some: { recordedAt: { gte: since } } } } },
+    },
+    select: { id: true },
+  });
+  return order !== null;
 }
 
 /** Share the credit lookups only within one organization's read or settlement. */
@@ -259,7 +311,10 @@ export function createPrepaidOrderPricer(
     if (creditMinor > 0) {
       if (lastSpend >= order.createdAt.getTime() || (change !== "upgrade" && change !== "start")) {
         creditMinor = 0;
-      } else if (now.getTime() - order.createdAt.getTime() > PREPAID_ORDER_TTL_MS) {
+      } else if (
+        now.getTime() - order.createdAt.getTime() > PREPAID_ORDER_TTL_MS ||
+        (await refundedSince(tx, organizationId, order.createdAt))
+      ) {
         remaining ??= prepaidRemainingValue(tx, organizationId, now);
         creditMinor = Math.min(creditMinor, await remaining);
       }
@@ -408,7 +463,10 @@ export async function findPrepaidOrderForOrganization(
     prisma.billingOrder.findFirst({
       where: { id: input.orderId, organizationId: input.organizationId },
       include: {
-        payments: { where: { outcome: "duplicate_order" }, select: { amountMinor: true } },
+        payments: {
+          where: { outcome: "duplicate_order" },
+          select: { amountMinor: true, refunds: { select: { amountVnd: true } } },
+        },
       },
     }),
   );
@@ -547,18 +605,22 @@ export async function recordPrepaidTransfer(
           if (!order) throw new ClientError("NOT_FOUND", "Không tìm thấy đơn thanh toán.");
           if (order.status === "paid")
             throw new ClientError("CONFLICT", "Đơn này đã được thanh toán.");
-          const [payment] = await tx.$queryRaw<{ receivedAt: Date }[]>`
-            SELECT "receivedAt" FROM billing_payments
+          const [payment] = await tx.$queryRaw<{ receivedAt: Date; occurredAt: Date | null }[]>`
+            SELECT "receivedAt", "occurredAt" FROM billing_payments
             WHERE id = ${unmatchedPaymentId} AND provider = ${provider}
               AND outcome = 'unmatched' AND direction = 'in'
-              AND NOT EXISTS (
-                SELECT 1 FROM billing_refund_records WHERE "paymentId" = ${unmatchedPaymentId}
-              )
             FOR UPDATE`;
-          if (!payment)
+          // Read once the lock is held, so a refund that was just being recorded is seen.
+          if (
+            !payment ||
+            (await tx.billingRefundRecord.count({ where: { paymentId: unmatchedPaymentId } }))
+          )
             throw new ClientError("CONFLICT", "Khoản tiền này đã được dùng hoặc đã hoàn lại.");
           // The buyer paid when the money arrived, not when an operator found the order.
-          pricedAt = payment.receivedAt;
+          pricedAt = paidAt(payment.occurredAt, payment.receivedAt);
+        } else {
+          // The bank can report a transfer long after it was made.
+          pricedAt = paidAt(transfer.occurredAt, pricedAt);
         }
 
         const existingEvent = await tx.billingPayment.findFirst({
@@ -845,83 +907,6 @@ export async function recordPrepaidTransfer(
     }
     throw error;
   }
-}
-
-/**
- * Ends what a fully refunded plan order still gives, and gives up its campaign place once no other
- * payment for that campaign is kept. Paid periods follow one another, so they end from the last one
- * back: a refunded period with a kept one after it runs on until that one is refunded too.
- */
-export async function endRefundedPlan(
-  tx: Prisma.TransactionClient,
-  orderId: string,
-  now = new Date(),
-) {
-  const refunded = await tx.billingOrder.findUnique({ where: { id: orderId } });
-  if (refunded?.status !== "paid" || refunded.credits !== null) return null;
-  const { organizationId, campaign } = refunded;
-  await tx.$queryRaw`
-    SELECT 1 FROM billing_accounts WHERE "organizationId" = ${organizationId} FOR UPDATE`;
-  const moneyKept = (order: { id: string; orderCode: string }) =>
-    orderMoneyKept(tx, { id: order.id, code: order.orderCode });
-
-  if (campaign) {
-    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${campaign},0))`;
-    const paid = await tx.billingOrder.findMany({
-      where: { organizationId, campaign, status: "paid" },
-      select: { id: true, orderCode: true },
-    });
-    const kept = await Promise.all(paid.map(moneyKept));
-    if (kept.every((amount) => amount <= 0))
-      await tx.$executeRaw`
-        DELETE FROM billing_campaign_redemptions
-        WHERE campaign = ${campaign} AND "organizationId" = ${organizationId}`;
-  }
-
-  const periods = await tx.billingOrder.findMany({
-    where: {
-      organizationId,
-      status: "paid",
-      credits: null,
-      supersededAt: null,
-      periodEndsAt: { gt: now },
-    },
-    orderBy: { periodEndsAt: "asc" },
-  });
-  const ended: BillingOrder[] = [];
-  for (let last = periods.at(-1); last && (await moneyKept(last)) <= 0; last = periods.at(-1)) {
-    ended.push(last);
-    periods.pop();
-  }
-  const endsAt = periods.at(-1)?.periodEndsAt ?? null;
-  if (ended.length) {
-    // Open quotes that deducted this plan's value must not keep the deduction.
-    const supersededAt = new Date(
-      Math.max(now.getTime(), (await lastPrepaidSpend(tx, organizationId)) + 1),
-    );
-    for (const { id, periodStartsAt } of ended)
-      await tx.billingOrder.update({
-        where: { id },
-        data: {
-          supersededAt,
-          periodEndsAt: periodStartsAt && periodStartsAt > now ? periodStartsAt : now,
-        },
-      });
-    await tx.billingAccount.update({
-      where: { organizationId },
-      data: { currentPeriodEndsAt: endsAt ?? now, syncedAt: now },
-    });
-  }
-  return {
-    organizationId,
-    ended: ended.length > 0,
-    /** When the plan that is left ends, or null when none is. */
-    endsAt,
-    /** The later order that keeps this one's period running. */
-    keptBy: periods.some(({ id }) => id === orderId) ? periods.at(-1)!.orderCode : null,
-    /** Value of an earlier plan this order used up, which its own refund does not return. */
-    creditMinor: refunded.creditMinor,
-  };
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   COMPUTER_SIZE_SPECS,
   PLAN_CURRENCY,
   prepaidContinuationAvailable,
+  spendableCredits,
 } from "@rakazo/contracts";
 import { ownKeySubscriptionCents, subscribedTier, tierPriceCents } from "@rakazo/core";
 import {
@@ -39,6 +40,7 @@ import { formatCredits } from "../../lib/billing/credits";
 import { usePaymentPath } from "../../lib/billing/payment-link";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
+import { errorText } from "../../lib/query/user-error";
 import { useOrganizations } from "../../lib/spaces/organizations";
 import { ContinuePrepaid } from "./ContinuePrepaid";
 import { CreditTopUp } from "./CreditTopUp";
@@ -150,8 +152,13 @@ function ComputerCredits({
 }) {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "en";
-  const left = formatCredits(credits.left, locale);
-  const total = formatCredits(credits.total, locale);
+  const planLeft = formatCredits(credits.left, locale);
+  const planTotal = formatCredits(credits.total, locale);
+  // Beside other balances the plan's own is one part of what is left, the total shown elsewhere.
+  const extra = credits.gift || credits.bought;
+  const spendable = spendableCredits(credits);
+  const left = formatCredits(spendable, locale);
+  const whole = credits.total + spendable - credits.left;
   const arrives = credits.arrivesAt ? formatBillingDate(credits.arrivesAt, locale) : null;
   const ends = status.currentPeriodEndsAt
     ? formatBillingDate(status.currentPeriodEndsAt, locale)
@@ -160,12 +167,15 @@ function ComputerCredits({
     <div className="space-y-2">
       <Progress
         aria-label={t`Credits máy bot`}
-        value={credits.total ? Math.min(100, (100 * credits.left) / credits.total) : 0}
+        className={
+          spendable <= whole * 0.2 ? "[&_[data-slot=progress-indicator]]:bg-warning" : undefined
+        }
+        value={whole ? Math.min(100, (100 * spendable) / whole) : 0}
       >
         <ProgressLabel className="text-body font-medium tabular-nums">
-          {credits.total ? (
+          {credits.total && !extra ? (
             <Trans>
-              Còn {left}/{total} credits
+              Còn {planLeft}/{planTotal} credits
             </Trans>
           ) : (
             <Trans>Còn {left} credits</Trans>
@@ -190,20 +200,29 @@ function ComputerCredits({
   );
 }
 
-/** Credits beyond the plan's, in the order they are spent. */
+/** Each balance where there is more than the plan's, in the order they are spent. */
 function ExtraCredits({
-  credits: { gift, bought },
+  credits: { left, total, gift, bought },
   locale,
 }: {
   credits: NonNullable<BillingStatus["computerCredits"]>;
   locale: string;
 }) {
   if (!gift && !bought) return null;
+  const planLeft = formatCredits(left, locale);
+  const planTotal = formatCredits(total, locale);
   const gifted = gift && formatCredits(gift.left, locale);
   const ends = gift?.expiresAt && formatBillingDate(gift.expiresAt, locale);
   const owned = bought && formatCredits(bought.left, locale);
   return (
     <ul className="space-y-1 text-body-sm tabular-nums">
+      {total ? (
+        <li>
+          <Trans>
+            Của gói: còn {planLeft}/{planTotal} credits
+          </Trans>
+        </li>
+      ) : null}
       {gifted ? (
         <li>
           {ends ? (
@@ -268,7 +287,7 @@ function SubscribeLabel({ price }: { price: string }) {
 }
 
 function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () => Promise<void> }) {
-  const { i18n } = useLingui();
+  const { t, i18n } = useLingui();
   const locale = i18n.locale || "en";
   const { showPlans } = useBilling();
   const payAt = usePaymentPath();
@@ -283,7 +302,9 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
     organizations.length > 1
       ? organizations.find((organization) => organization.id === activeOrganizationId)?.name
       : undefined;
-  const live = byokTierChangeOffered(status, canChangePlan);
+  // A trial costs nothing and is not renewed: it leads to the plans instead.
+  const freeTrial = Boolean(status.prepaid) && status.state === "trialing";
+  const live = !freeTrial && byokTierChangeOffered(status, canChangePlan);
   const interval = status.byokInterval ?? "month";
   const currency = status.price?.currency ?? PLAN_CURRENCY;
   const ownKeyCents = ownKeySubscriptionCents(status);
@@ -317,7 +338,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
           ) : (
             <Trans>Your subscription or API key</Trans>
           )}
-          {tier && price ? (
+          {tier && price && !freeTrial ? (
             <Badge variant="outline" className="bg-background text-foreground">
               {tier.name}
             </Badge>
@@ -331,7 +352,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
         </p>
       ) : null}
       <p className="mt-2 text-display font-medium tabular-nums">
-        {price ?? <Trans>No plan yet</Trans>}
+        {freeTrial ? <Trans>Free trial</Trans> : (price ?? <Trans>No plan yet</Trans>)}
       </p>
       {status.prepaid && days != null && (
         <p>
@@ -339,15 +360,15 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
         </p>
       )}
       {status.prepaid && (
-        <Button variant="outline" onClick={showPlans}>
+        <Button variant={freeTrial ? "default" : "outline"} onClick={showPlans}>
           <Trans>Xem gói</Trans>
         </Button>
       )}
       {date ? <p className="mt-2 text-body text-muted-foreground">{date}</p> : null}
-      {tier && price ? (
+      {tier && price && !freeTrial ? (
         <p className="mt-2 text-body text-muted-foreground">{machineSpec(tier)}</p>
       ) : null}
-      {canChangePlan ? (
+      {canChangePlan && !freeTrial ? (
         <div className="mt-5 flex flex-wrap items-center gap-3">
           {status.prepaid && live && tier ? (
             <Button
@@ -430,7 +451,7 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
       ) : null}
       {change.error ? (
         <p role="alert" className="mt-3 text-body text-destructive">
-          <Trans>Could not change the plan</Trans>
+          {errorText(change.error, t`Could not change the plan`)}
         </p>
       ) : null}
       <AlertDialog
@@ -669,7 +690,9 @@ function InvoiceHistory({ invoices }: { invoices: readonly BillingInvoice[] | nu
               <li key={invoice.id} className="flex items-center gap-3 py-3 text-body">
                 <div className="min-w-0 flex-1">
                   <p className="tabular-nums">{date}</p>
-                  {invoice.number && invoice.status === "paid" && invoice.receivedAmount != null ? (
+                  {invoice.number &&
+                  invoice.receivedAmount != null &&
+                  (invoice.status === "paid" || invoice.status === "pending") ? (
                     <a className="block truncate text-body-sm underline" href={payAt(invoice.id)}>
                       {invoice.number}
                     </a>

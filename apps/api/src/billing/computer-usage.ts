@@ -8,9 +8,10 @@ import {
 import type { Actor, ComputerSize, ComputerSizeSetting, SettingsScope } from "@rakazo/contracts";
 import {
   ComputerSizeSchema,
-  creditBalance,
+  creditBalances,
   creditsFromMicros,
   prepaidComputerSizes,
+  spendableCredits,
 } from "@rakazo/contracts";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
@@ -324,7 +325,8 @@ async function creditChoice(
   // A provider that does not bill by the hour has nothing to price.
   if (levels.some((level) => level.creditsPerHour <= 0)) return null;
   return {
-    left: creditBalance(allowance, creditCents).left,
+    // Rounded balance by balance, as billing shows them.
+    left: spendableCredits(creditBalances(allowance, creditCents)),
     levels,
     restarts: await pendingRestarts(prisma, computers),
   };
