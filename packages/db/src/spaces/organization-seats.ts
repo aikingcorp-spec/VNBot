@@ -37,7 +37,7 @@ export async function requireAvailableSeat(tx: Prisma.TransactionClient, organiz
   if (seats < plan.memberLimit) return;
   const upgrade =
     plan === PREPAID_TIERS.standard
-      ? ` Lên gói Team để làm việc cùng tối đa ${PREPAID_TIERS.pro.memberLimit} người.`
+      ? ` Lên gói Pro để làm việc cùng tối đa ${PREPAID_TIERS.pro.memberLimit} người.`
       : " Liên hệ để dùng gói Business.";
   throw new ClientError(
     "CONFLICT",

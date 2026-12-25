@@ -179,7 +179,7 @@ it("names weekdays in the app's language and statuses by their label", async () 
     await click("Offsite");
     const text = document.body.textContent ?? "";
     expect(text).toContain("junio de 2026");
-    expect(text).toContain(["dom", "lun", "mar", "mié", "jue", "vie", "sáb"].join(""));
+    expect(text).toContain(["lun", "mar", "mié", "jue", "vie", "sáb", "dom"].join(""));
     // Tests render English copy, so this checks the status label instead of the raw value.
     expect(text).toContain("Planned");
     expect(text).not.toMatch(/\bplanned\b/);

@@ -295,7 +295,7 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
       json: {
         code: "PLAN_MEMBER_LIMIT",
         message:
-          "Gói Starter dành cho tối đa 5 người. Lên gói Team để làm việc cùng tối đa 20 người.",
+          "Gói Standard dành cho tối đa 5 người. Lên gói Pro để làm việc cùng tối đa 20 người.",
       },
     });
     const spaceId = await sharedSpace(owner, "Guest space");
@@ -350,7 +350,7 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
       status: 409,
       json: {
         code: "PLAN_MEMBER_LIMIT",
-        message: "Gói Starter sắp bắt đầu chỉ dành cho tối đa 5 người.",
+        message: "Gói Standard sắp bắt đầu chỉ dành cho tối đa 5 người.",
       },
     });
     // Refunded or replaced, it no longer holds the larger plan back.

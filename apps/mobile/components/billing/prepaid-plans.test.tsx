@@ -156,7 +156,7 @@ it("opens the in-app plan picker when billing is enabled", async () => {
   const root = createRoot(container);
   await act(async () => root.render(<BenefitsScreen />));
   const button = container.querySelector("button")!;
-  expect(button.textContent).toBe("Explore Starter and Team plans");
+  expect(button.textContent).toBe("Explore Standard and Pro plans");
   await act(async () => button.click());
   expect(state.openPlans).toHaveBeenCalledWith(expect.anything(), {
     pathname: "/paywall",

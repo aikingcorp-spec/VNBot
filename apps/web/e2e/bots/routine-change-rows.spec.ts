@@ -51,6 +51,9 @@ test("routine changes leave one-line rows in the chat", async ({ page }, testInf
   // A reload shows the same rows from the saved chat.
   await page.reload();
   await expect(rows).toHaveCount(5);
+  const line = (await rows.first().boundingBox())!;
+  const chat = (await page.getByTestId("transcript").boundingBox())!;
+  expect(Math.abs(line.x + line.width / 2 - (chat.x + chat.width / 2))).toBeLessThan(12);
   await captureScreenshot(page, testInfo, "routine-change-rows");
 });
 

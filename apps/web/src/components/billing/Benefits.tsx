@@ -38,7 +38,7 @@ export function BenefitsList({
   billingEnabled?: boolean;
 }) {
   const { t } = useLingui();
-  const labels = { free: t`Free`, starter: "gói Starter", team: "gói Team", business: "Business" };
+  const labels = { free: t`Free`, starter: "gói Standard", team: "gói Pro", business: "Business" };
   const { plan, items, teamPreview, renewal, usagePercent, computerCredits, resetAt } = benefits;
   const usage = computerCredits
     ? `Còn ${formatCredits(computerCredits.left, "vi-VN")}/${formatCredits(computerCredits.total, "vi-VN")} credits`
@@ -145,7 +145,7 @@ export function BenefitsList({
       )}
       {teamPreview.length > 0 && (
         <section className="text-muted-foreground">
-          <SectionHeading>Mở khi lên gói Team</SectionHeading>
+          <SectionHeading>Mở khi lên gói Pro</SectionHeading>
           <ul>
             {teamPreview.map((item) => (
               <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2">
@@ -153,7 +153,7 @@ export function BenefitsList({
                   {item.title} {item.demo && <Badge variant="outline">Mẫu</Badge>}
                 </span>
                 <a className="underline" href={VNBOT_PRICING_URL}>
-                  Xem gói Team
+                  Xem gói Pro
                 </a>
               </li>
             ))}
@@ -163,7 +163,7 @@ export function BenefitsList({
       {plan === "free" &&
         (billingEnabled ? (
           <a className="underline" href={VNBOT_PRICING_URL}>
-            Khám phá gói Starter và gói Team →
+            Khám phá gói Standard và gói Pro →
           </a>
         ) : (
           <p className="text-body-sm text-muted-foreground">{t`VNBot Cloud is coming soon.`}</p>

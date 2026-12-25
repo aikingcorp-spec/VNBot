@@ -18,10 +18,10 @@ export function localDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-/** Six weeks starting on Sunday, covering the month `anchor` falls in. */
-export function monthGridDays(anchor: Date): Date[] {
+/** Six weeks starting on `weekStartsOn` (0 for Sunday), covering the month `anchor` falls in. */
+export function monthGridDays(anchor: Date, weekStartsOn = 0): Date[] {
   const first = addDaysLocal(anchor, 1 - anchor.getDate());
-  const start = addDaysLocal(first, -first.getDay());
+  const start = addDaysLocal(first, -((first.getDay() - weekStartsOn + 7) % 7));
   return Array.from({ length: 42 }, (_, index) => addDaysLocal(start, index));
 }
 

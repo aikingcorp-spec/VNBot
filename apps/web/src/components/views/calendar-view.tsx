@@ -3,6 +3,7 @@ import type { CollectionField, CollectionRecord } from "@rakazo/contracts";
 import {
   collectionRecordTitle,
   entryDayKeys,
+  firstDayOfWeek,
   localDateKey,
   monthGridDays,
   startOfDayLocal,
@@ -23,7 +24,7 @@ export function CollectionCalendarView({
   const { t, i18n } = useLingui();
   const [anchor, setAnchor] = useState(() => startOfDayLocal(new Date()));
   const todayKey = localDateKey(new Date());
-  const days = monthGridDays(anchor);
+  const days = monthGridDays(anchor, firstDayOfWeek(i18n.locale));
 
   const byDay = new Map<string, CollectionRecord[]>();
   for (const record of records) {

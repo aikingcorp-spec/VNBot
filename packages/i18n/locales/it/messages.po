@@ -2995,7 +2995,7 @@ msgid "Available to shell commands as {commandVariable}"
 msgstr "Disponibile per i comandi shell come {commandVariable}"
 
 #: apps/mobile/app/(settings)/benefits.tsx
-msgid "Available with Team"
+msgid "Available with Pro"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4358,7 +4358,7 @@ msgid "Chọn gói để dùng"
 msgstr ""
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
-msgid "Chọn gói Starter hoặc gói Team"
+msgid "Chọn gói Standard hoặc gói Pro"
 msgstr ""
 
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
@@ -4849,11 +4849,11 @@ msgid "Có gì mới trong bản {0}?"
 msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
-msgid "Có trong gói Starter"
+msgid "Có trong gói Standard"
 msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
-msgid "Có trong gói Team"
+msgid "Có trong gói Pro"
 msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
@@ -9624,7 +9624,7 @@ msgid "Expiry date must be in the future."
 msgstr ""
 
 #: apps/mobile/app/(settings)/benefits.tsx
-msgid "Explore Starter and Team plans"
+msgid "Explore Standard and Pro plans"
 msgstr ""
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
@@ -19381,7 +19381,7 @@ msgid "That voice isn't offered by this server, so it used {served} instead."
 msgstr "Questa voce non è disponibile su questo server, quindi è stata usata {served}."
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
-msgid "The {trialDays}-day Starter trial includes about 10 hours of bot work on a small bot computer. Verify your phone number through Zalo. No card needed."
+msgid "The {trialDays}-day Standard trial includes about 10 hours of bot work on a small bot computer. Verify your phone number through Zalo. No card needed."
 msgstr ""
 
 #: packages/i18n/src/user-error.ts
@@ -21481,7 +21481,7 @@ msgid "View source"
 msgstr "Visualizza sorgente"
 
 #: apps/mobile/app/(settings)/benefits.tsx
-msgid "View Team plan"
+msgid "View Pro plan"
 msgstr ""
 
 #: apps/mobile/app/meetings.tsx

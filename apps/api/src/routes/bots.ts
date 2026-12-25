@@ -624,7 +624,7 @@ export function botsRoutes(ctx: RouterContext) {
         if (!(await canCreateShare(context.actor)))
           throw new ClientError(
             "FORBIDDEN",
-            "Cần gói Starter, gói Team hoặc máy Team để tạo link chia sẻ.",
+            "Cần gói Standard, gói Pro hoặc máy Team để tạo link chia sẻ.",
           );
         return createBotShare(
           { prisma: deps.prisma, events: deps.events },
@@ -642,7 +642,7 @@ export function botsRoutes(ctx: RouterContext) {
       })),
       import: authed.botShares.import.handler(async ({ context, input }) => {
         if (await requiresSharePlan(context.actor))
-          throw new ClientError("FORBIDDEN", "Chọn gói Starter hoặc gói Team để nhận bot.");
+          throw new ClientError("FORBIDDEN", "Chọn gói Standard hoặc gói Pro để nhận bot.");
         return importBotShare(
           { prisma: deps.prisma, events: deps.events },
           agentImportServices,

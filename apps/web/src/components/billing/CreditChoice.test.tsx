@@ -848,7 +848,7 @@ it("a lapsed buyer refused for too many people learns why and can reach the memb
     ],
   });
   billing.createOrder.mockRejectedValue(
-    Object.assign(new Error("Cần bớt 1 người trước khi chuyển sang gói Starter."), {
+    Object.assign(new Error("Cần bớt 1 người trước khi chuyển sang gói Standard."), {
       code: "PLAN_MEMBER_LIMIT",
       status: 409,
     }),

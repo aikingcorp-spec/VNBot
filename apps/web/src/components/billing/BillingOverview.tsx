@@ -355,12 +355,12 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
         {freeTrial ? <Trans>Free trial</Trans> : (price ?? <Trans>No plan yet</Trans>)}
       </p>
       {status.prepaid && days != null && (
-        <p>
+        <p className="mt-1 text-body">
           <Trans>Còn {days} ngày</Trans>
         </p>
       )}
       {status.prepaid && (
-        <Button variant={freeTrial ? "default" : "outline"} onClick={showPlans}>
+        <Button className="mt-3" variant={freeTrial ? "default" : "outline"} onClick={showPlans}>
           <Trans>Xem gói</Trans>
         </Button>
       )}

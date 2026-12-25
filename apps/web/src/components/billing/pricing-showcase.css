@@ -94,7 +94,9 @@
 .pricing-banner h1 {
   font-size: clamp(30px, 4.4vw, 52px);
   font-weight: 900;
-  line-height: 1.04;
+  line-height: 1.15;
+  /* The clipped background must reach the dot below letters such as "ọ". */
+  padding-bottom: 0.1em;
   letter-spacing: -0.03em;
   background: var(--pricing-title-gradient);
   background-clip: text;

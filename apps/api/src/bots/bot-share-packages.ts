@@ -80,7 +80,7 @@ export async function resolveSharePackages(
       if (!owned && !allowed) {
         needs.add(
           entry?.version === ref.version
-            ? `${entry.name} (${entry.requiredPlan === "pro" ? "Có trong gói Team" : "Có trong gói Starter"})`
+            ? `${entry.name} (${entry.requiredPlan === "pro" ? "Có trong gói Pro" : "Có trong gói Standard"})`
             : `Chưa có bản ${ref.version} của ${entry?.name ?? ref.ref}.`,
         );
         return null;

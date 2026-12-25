@@ -233,7 +233,7 @@ it("C02 filters categories and opens pricing for a locked card", async () => {
   await act(async () => button("Lập trình")!.click());
   expect(container.textContent).not.toContain("Bản tin buổi sáng");
   const card = container.querySelector<HTMLButtonElement>('[data-testid="bot-template-card"]')!;
-  expect(card.textContent).toContain("Có trong gói Team");
+  expect(card.textContent).toContain("Có trong gói Pro");
   await act(async () => card.click());
   await act(async () => button("Xem gói")?.click());
   expect(onPricing).toHaveBeenCalled();

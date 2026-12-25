@@ -92,7 +92,7 @@ it("requests a verification code and verifies it to activate the cardless trial"
     );
   });
 
-  expect(container.textContent).toContain("7-day Starter trial");
+  expect(container.textContent).toContain("7-day Standard trial");
   expect(container.textContent).toContain("about 10 hours of bot work");
   expect(container.textContent).toContain("through Zalo");
   const phoneInput = container.querySelector("#trial-phone-input") as HTMLInputElement;

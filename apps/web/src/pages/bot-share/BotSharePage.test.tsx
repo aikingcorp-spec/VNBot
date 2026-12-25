@@ -213,8 +213,8 @@ it("shows the domain error when import loses the last-slot race", async () => {
 it("takes the preview to plans with its exact return link", async () => {
   botShares.preview.mockResolvedValue({ ...previewData, requiresPlan: true });
   await render();
-  await vi.waitFor(() => expect(button("Chọn gói Starter hoặc gói Team")).toBeTruthy());
-  await act(async () => button("Chọn gói Starter hoặc gói Team")?.click());
+  await vi.waitFor(() => expect(button("Chọn gói Standard hoặc gói Pro")).toBeTruthy());
+  await act(async () => button("Chọn gói Standard hoặc gói Pro")?.click());
   expect(navigateMock).toHaveBeenCalledWith("/app?plans&next=%2Fshare%2Fbot%2Fvalid-token");
   expect(botShares.import).not.toHaveBeenCalled();
 });

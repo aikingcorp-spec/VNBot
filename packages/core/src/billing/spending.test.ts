@@ -126,6 +126,12 @@ describe("formatMinorAmount", () => {
     expect(formatMinorAmount(1234, "invalid")).toBe("12.34 INVALID");
   });
 
+  it("writes Vietnamese prices with đ right after the number", () => {
+    const whole = { wholeWithoutCents: true };
+    expect(formatMinorAmount(123_000, "vnd", "vi", whole)).toBe("123.000đ");
+    expect(formatMinorAmount(123_000, "vnd", "vi")).toBe("123.000đ");
+  });
+
   it("formats minor units as money", () => {
     expect(formatMinorAmount(2340, "usd")).toBe("$23.40");
     expect(formatMinorAmount(5000, "ils", "en-US")).toBe("₪50.00");
