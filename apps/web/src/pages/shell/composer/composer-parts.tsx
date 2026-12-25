@@ -433,6 +433,7 @@ export function ComposerActions({
     <Button
       size="icon"
       aria-label={voice ? t`Talk hands-free` : t`Send`}
+      data-onboarding-target={voice ? undefined : "send"}
       disabled={voice ? false : sendDisabled}
       onClick={voice ? talk.startHandsFree : onSend}
       style={sendStyle}

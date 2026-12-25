@@ -7,7 +7,7 @@ import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { CallCard } from "../components/call/CallCard";
 import { LazyIncomingCall } from "../components/call/LazyIncomingCall";
 import { ComputerUpdateProgress } from "../components/computers/ComputerUpdateProgress";
@@ -50,6 +50,7 @@ import { useComposerMentions } from "./shell/composer/use-composer-mentions";
 import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-shortcuts";
 import { ShellComputerPanel } from "./shell/computers/shell-computer-panel";
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
+import { GuidedOnboarding } from "./shell/guided-onboarding";
 import { HostComputerPrompt } from "./shell/host-computer-prompt";
 import { usePointAsk } from "./shell/point-ask/use-point-ask";
 import { chatSettingsOpener } from "./shell/right-panel-state";
@@ -100,6 +101,8 @@ export function ShellPage() {
 
 function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> }) {
   const { botId, groupId } = useParams();
+  const location = useLocation();
+  const [guideBotId, setGuideBotId] = useState<string>();
   const [shellSpaceId] = useState(selectedSpaceId);
   const [landingRpc] = useState(() => createSpaceRpc(shellSpaceId));
   const session = authClient.useSession();
@@ -119,6 +122,14 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     overlay,
     setOverlay,
   } = useShellNavigation();
+  useLayoutEffect(() => {
+    if (!botId || location.state?.startOnboardingGuide !== botId) return;
+    setGuideBotId(botId);
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+  }, [botId, location, navigate]);
+  useLayoutEffect(() => {
+    if (guideBotId && guideBotId !== botId) setGuideBotId(undefined);
+  }, [guideBotId, botId]);
   const roster = useSpaceRoster({ rpc: landingRpc, seed, navigate, redirectKeepingOverlay });
   const {
     groups,
@@ -632,6 +643,13 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openSpaceChat,
   });
   if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
+  const guideMe = me ?? bootstrapMe;
+  const guideTarget = !inGroup && active ? active.id : bots[0]?.id;
+  function restartGuide() {
+    if (!guideTarget) return;
+    if (guideTarget === botId) setGuideBotId(guideTarget);
+    else navigate(`/app/${guideTarget}`, { state: { startOnboardingGuide: guideTarget } });
+  }
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
     focusComposer,
     startSideChat: sideChats.start,
@@ -820,6 +838,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         navLinks={desktopBridge() ? [] : (bootstrapMe?.navLinks ?? [])}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
+        onRestartGuide={guideTarget ? restartGuide : undefined}
         openSkills={() => setOverlay({ kind: "skills" })}
         openTemplates={() => setOverlay({ kind: "templates" })}
         openAgentImport={() => setOverlay({ kind: "import" })}
@@ -855,6 +874,42 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
         )}
       </ChatColumn>
+      {guideBotId && guideBotId === active?.id && guideMe && shellReady && !inGroup ? (
+        <GuidedOnboarding
+          key={guideBotId}
+          queries={queries}
+          me={guideMe}
+          sentMessage={
+            activeSnapshot?.messages.some(
+              (message) => message.role === "user" && message.author?.id === userId,
+            ) ?? false
+          }
+          canUseComputer={
+            !guideMe.memberComputerDisabled &&
+            (guideMe.sandboxProvider !== "none" || Boolean(guideMe.teamComputerConfigured))
+          }
+          isBusy={(after) =>
+            (after === "model" && overlay?.kind === "settings") ||
+            (after === "app" && overlay?.kind === "integrations") ||
+            (after === "routine" && panel === "routine") ||
+            (after === "computer" && computerOpen)
+          }
+          cancel={() => setGuideBotId(undefined)}
+          prepare={(step, previous) => {
+            if (previous === "model" && overlay?.kind === "settings" && step !== "credits")
+              setOverlay(null);
+            if (step === "message" || step === "app") setPanel(null);
+            if (step === "app") {
+              if (isMobileSidebar) setMobileSidebarOpen(true);
+              else if (sidebar.collapsed) sidebar.setCollapsedPref(false);
+            } else if (step !== "message") setMobileSidebarOpen(false);
+            if (step === "model") openSettings("models");
+            if (step === "routine") setPanel("routines");
+            if (step === "computer") setPanel("settings");
+            if (step === "credits") openSettings("general");
+          }}
+        />
+      ) : null}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall

@@ -29,6 +29,7 @@ export async function getOnboardingChecklist(
   deps: OnboardingChecklistDeps,
   actor: Actor,
   now = new Date(),
+  includeProgress = false,
 ): Promise<OnboardingChecklist> {
   const [user, space] = await Promise.all([
     deps.prisma.user.findUnique({ where: { id: actor.userId }, select: { createdAt: true } }),
@@ -54,7 +55,7 @@ export async function getOnboardingChecklist(
       user.createdAt.getTime() >= ONBOARDING_CHECKLIST_LAUNCH_AT.getTime() &&
       now.getTime() - user.createdAt.getTime() <= ONBOARDING_WINDOW_MS,
   );
-  if (!eligible) {
+  if (!eligible && !includeProgress) {
     return {
       eligible: false,
       creditsEnabled: false,
@@ -123,7 +124,8 @@ export async function getOnboardingChecklist(
 
   const organizationId = space?.organizationId ?? null;
   const creditsEnabled = Boolean(
-    deps.billingEnabled &&
+    eligible &&
+      deps.billingEnabled &&
       organizationId &&
       isOnboardingRewardBillingEligible(space?.organization?.billing),
   );
@@ -190,7 +192,7 @@ export async function getOnboardingChecklist(
   );
 
   return {
-    eligible: true,
+    eligible,
     creditsEnabled,
     totalRewardCents,
     earnedRewardCents,

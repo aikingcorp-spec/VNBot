@@ -177,7 +177,9 @@ export const accountRpc = {
     /** Record the optional signup survey; an empty submission marks it skipped. */
     signupSurvey: oc.input(SignupSurveySchema).output(z.object({ ok: z.literal(true) })),
     /** Getting-started checklist progress and Cloud credit rewards for new accounts. */
-    checklist: oc.output(OnboardingChecklistSchema),
+    checklist: oc
+      .input(z.object({ includeProgress: z.literal(true).optional() }).optional())
+      .output(OnboardingChecklistSchema),
     /**
      * The Space's first-run bot, created and greeted when the Space has never held a chat; null
      * once it has (or had) other bots, so deleting them never brings it back.

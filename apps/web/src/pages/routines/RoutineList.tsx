@@ -148,7 +148,7 @@ export function RoutineList({
             <Repeat />
           </EmptyMedia>
           <EmptyTitle>
-            <Trans>No routines yet</Trans>
+            <Trans>Schedule work for your bot to do regularly.</Trans>
           </EmptyTitle>
         </EmptyHeader>
         <Button variant="outline" data-testid="routine-create-button" onClick={onCreate}>

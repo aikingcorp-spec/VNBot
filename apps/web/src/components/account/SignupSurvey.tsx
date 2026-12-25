@@ -68,6 +68,7 @@ function WalkthroughSignupSurvey({
   const queries = useSpaceQueries();
   const survey = useSave<{ answers: SignupSurveyAnswers; mode: OnboardingMode }>({
     save: (input, rpc) => rpc.onboarding.signupSurvey(input.answers),
+    closesScreen: true,
     stale: [queries.me.queryKey(), queries.bootstrap.queryKey({ input: {} })],
     onSaved: (_, input) => onDone(input.mode),
   });
@@ -118,7 +119,10 @@ function WalkthroughSignupSurvey({
   }
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] max-w-[440px] flex-col justify-center gap-5 py-8">
+    <div
+      data-testid="signup-interview"
+      className="mx-auto flex min-h-[70dvh] max-w-[440px] flex-col justify-center gap-5 py-8"
+    >
       <h1 ref={heading} tabIndex={-1} className="text-heading1 font-semibold outline-none">
         {titles[step]}
       </h1>
@@ -195,7 +199,12 @@ function WalkthroughSignupSurvey({
           <Button disabled={survey.pending} onClick={() => chooseMode("guide")}>
             <Trans>Guide me step by step</Trans>
           </Button>
-          <Button variant="outline" disabled={survey.pending} onClick={() => chooseMode("explore")}>
+          <Button
+            data-testid="signup-explore"
+            variant="outline"
+            disabled={survey.pending}
+            onClick={() => chooseMode("explore")}
+          >
             <Trans>Explore on my own</Trans>
           </Button>
           {survey.error ? (
@@ -221,6 +230,7 @@ function WalkthroughSignupSurvey({
         {step !== "mode" ? (
           <Button
             variant="ghost"
+            data-testid="signup-skip"
             onClick={() => {
               if (step === "role")
                 update({

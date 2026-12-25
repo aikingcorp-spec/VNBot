@@ -122,7 +122,7 @@ export function isOnboardingChecklistIncomplete(data: unknown): boolean {
     return true;
   }
   const checklist = data as Pick<OnboardingChecklist, "eligible" | "steps">;
-  return checklist.eligible && checklist.steps.some((step) => !step.completed);
+  return checklist.steps.some((step) => !step.completed);
 }
 
 const ONBOARDING_CHECKLIST_CHANGE_KINDS = new Set<ReadChangeKind>([

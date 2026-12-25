@@ -2,7 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { CapabilityInstall, ConnectionCatalogItem, McpServer } from "@rakazo/contracts";
 import { mcpServerNeedsSignIn } from "@rakazo/contracts";
 import { catalogItemAccounts, catalogItemKey, mcpPresetSite } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+import { Button, Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@rakazo/ui-web";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { useId } from "react";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
@@ -138,7 +138,20 @@ export function ManageView({
             </div>
           </div>
         </section>
-      ) : null}
+      ) : (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>
+              <Trans>Connect apps here so your bot can work with them.</Trans>
+            </EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button onClick={onBack}>
+              <Trans>Browse apps</Trans>
+            </Button>
+          </EmptyContent>
+        </Empty>
+      )}
     </div>
   );
 }

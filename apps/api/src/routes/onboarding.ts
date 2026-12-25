@@ -58,10 +58,11 @@ export function onboardingRoutes(ctx: RouterContext) {
             input.role || signupSurveyAsksTeamSize(input.use) ? (input.teamSize ?? null) : null,
           source: input.source || null,
         };
+        const role = input.role ? { role: input.role } : {};
         const saved = await deps.prisma.signupSurvey.upsert({
           where: { userId: context.actor.userId },
-          create: { userId: context.actor.userId, ...answers, role: input.role },
-          update: { ...answers, role: input.role },
+          create: { userId: context.actor.userId, ...answers, ...role },
+          update: { ...answers, ...role },
         });
         if (deps.billing) {
           const text = input.role ? {} : signupSurveyAnalyticsText(answers);
@@ -86,7 +87,7 @@ export function onboardingRoutes(ctx: RouterContext) {
         }
         return { ok: true as const };
       }),
-      checklist: authed.onboarding.checklist.handler(({ context }) =>
+      checklist: authed.onboarding.checklist.handler(({ context, input }) =>
         getOnboardingChecklist(
           {
             prisma: deps.prisma,
@@ -95,6 +96,8 @@ export function onboardingRoutes(ctx: RouterContext) {
             analytics: deps.analytics,
           },
           context.actor,
+          undefined,
+          input?.includeProgress,
         ),
       ),
       firstBot: authed.onboarding.firstBot.handler(async ({ context }) =>

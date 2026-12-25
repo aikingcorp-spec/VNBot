@@ -65,7 +65,7 @@ export function OnboardingPage() {
         setBillingEnabled(me.billingEnabled);
         interviewUser.current = me.userId;
         guide.current = me.userId ? pendingOnboardingMode(me.userId) : undefined;
-        if (me.needsGuidedOnboarding && !catalogNext) {
+        if (me.needsGuidedOnboarding) {
           setSurveyUser(me.userId);
           if (linkedStep !== "survey") goTo("survey");
         } else if (!linkedStep || linkedStep === "survey") {
@@ -127,7 +127,7 @@ export function OnboardingPage() {
       // the app shows the Space as it is.
       const { botId } = await rpc.onboarding.firstBot();
       navigate(
-        catalogNext ?? {
+        (guide.current === "guide" ? null : catalogNext) ?? {
           pathname: botId ? `/app/${botId}` : "/app",
           search: linkedPlanSearch(currentSearch.current),
         },

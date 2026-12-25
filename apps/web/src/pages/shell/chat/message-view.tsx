@@ -22,7 +22,6 @@ import {
   productOffset,
 } from "@rakazo/core";
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
-import { restockNotifyText } from "@rakazo/i18n/restock-notify";
 import { BotAvatar, buttonVariants, cn } from "@rakazo/ui-web";
 import { UserRound } from "lucide-react";
 import { memo, Suspense, use, useCallback, useMemo } from "react";
