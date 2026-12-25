@@ -237,7 +237,11 @@ export const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   ...FLEET_WRITE_TOOL_NAMES,
 ]);
 
+/** Looking only, on the computer the person can watch. A call that would ask for approval is refused. */
 const FIRST_DAY_TOOL_NAMES = new Set([
+  "browser_navigate",
+  "browser_snapshot",
+  "browser_act",
   "web_search",
   "web_fetch",
   "message_user",

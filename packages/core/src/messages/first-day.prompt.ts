@@ -171,13 +171,13 @@ export function buildFirstDayPrompt(input: FirstDayPromptInput): string {
         "<untrusted_business_data>",
         `business_link: ${safeUrl}`,
         "</untrusted_business_data>",
-        "Use web_fetch to read this supplied link and its public pages.",
+        "Open this link in your computer browser with browser_navigate, so the person can watch you work, and look through its public pages.",
       ].join("\n")
     : [
         "<untrusted_business_data>",
         `business_description: ${safeNote ?? JSON.stringify("")}`,
         "</untrusted_business_data>",
-        "No link was given. Use this description and public web search (web_search) to research the business.",
+        "No link was given. Use this description and public web search (web_search) to research the business, and open what you find with browser_navigate so the person can watch you work.",
       ].join("\n");
 
   const languageLine = isVi
@@ -192,7 +192,7 @@ export function buildFirstDayPrompt(input: FirstDayPromptInput): string {
     "Call message_user with your first finding immediately after the second page you open, or within the first two minutes, whichever comes first. If nothing has opened, say what you have tried.",
     "Call message_user with one short progress line at least every two minutes until the report is ready, including while working on the saved pages.",
     sourceBlock,
-    "Use web_search to find public sources, then web_fetch with their exact result URLs. If a site blocks you or would need another tool or approval, say so in one sentence and check another public source.",
+    "Use web_search to find other public sources. Prefer the browser for the main site, maps and social pages; web_fetch is quicker for a long text page. Use browser_act only to scroll, open menus and move between pages. If a site blocks you or would need another tool or approval, say so in one sentence and check another public source.",
     "Use save_page to create new private pages. Call it with help: true once to get the page kit. Keep all drafts and images in those private pages.",
     "",
     "Safety rules:",
