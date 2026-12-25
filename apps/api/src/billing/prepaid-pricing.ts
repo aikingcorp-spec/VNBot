@@ -1,4 +1,5 @@
 import type { BillingByokCatalog } from "@rakazo/adapter-kit";
+import { sandboxAllowance } from "@rakazo/adapters";
 import { BYOK_TIERS, creditBalances, wholeCredits } from "@rakazo/contracts";
 import type { PrepaidConfig } from "@rakazo/contracts/commerce";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
@@ -90,6 +91,24 @@ export async function prepaidComputerUsage(
       ...(arrivesAt && { arrivesAt: arrivesAt.toISOString() }),
     },
   };
+}
+
+/**
+ * Bought credits an ended prepaid plan left behind. Credits are only spent while a plan runs, so
+ * what is left is what was left at its last moment.
+ */
+export async function keptPrepaidCredits(
+  prisma: PrismaClient,
+  { sandbox }: Partial<Pick<Parameters<typeof sandboxAllowance>[0], "sandbox">>,
+  organizationId: string,
+  allowance: { prepaidEndsAt?: Date | null } | null | undefined,
+  now: Date,
+) {
+  const ended = allowance?.prepaidEndsAt;
+  if (!sandbox || !ended || ended > now) return {};
+  const last = await sandboxAllowance({ prisma, sandbox }, organizationId, new Date(+ended - 1));
+  const kept = last?.wallet && last.creditCents ? creditBalances(last, last.creditCents) : null;
+  return kept?.bought ? { keptCredits: kept.bought.left } : {};
 }
 
 type Store = Pick<Prisma.TransactionClient, "$queryRaw">;

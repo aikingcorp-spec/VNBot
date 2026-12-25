@@ -98,6 +98,7 @@ import { schedulePlanStartEmails } from "./plan-start-emails.js";
 import type { PhoneTrialDeps } from "./prepaid-billing.js";
 import { createPrepaidBilling } from "./prepaid-billing.js";
 import {
+  keptPrepaidCredits,
   prepaidComputerUsage,
   prepaidHourMicros,
   prepaidPricing,
@@ -656,6 +657,7 @@ export function createBillingService(
           contactPlan: { name: "Business" as const, checkout: false as const, price: null },
           hostedMedia: PREPAID_HOSTED_MEDIA,
           ...(await prepaidComputerUsage(prisma, account, config, computerAllowance, showRawUsage)),
+          ...(await keptPrepaidCredits(prisma, deps, organizationId, computerAllowance, now)),
           ...(showRawUsage && access && topUpOffer(config, now)),
         }),
         trialEndsAt: account?.trialEndsAt?.toISOString() ?? null,

@@ -446,6 +446,20 @@ it.each([
   await unmount();
 });
 
+it("says bought credits are kept once the plan has ended", async () => {
+  const ended = { ...creditStatus, state: "canceled" as const };
+  const kept = await render(null, {
+    ...ended,
+    computerCredits: { left: 0, total: 0 },
+    keptCredits: 1200,
+  });
+  expect(kept.container.textContent).toContain("Bạn còn 1.200 credits đã mua. Số này không mất");
+  await kept.unmount();
+  const none = await render(null, { ...ended, computerCredits: { left: 0, total: 0 } });
+  expect(none.container.textContent).not.toContain("credits đã mua");
+  await none.unmount();
+});
+
 it("says credits ran out, not a usage allowance", async () => {
   const { container, unmount } = await render(null, {
     ...creditStatus,
