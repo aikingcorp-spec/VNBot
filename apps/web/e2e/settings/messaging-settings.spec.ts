@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   captureScreenshot,
   completeOnboarding,
+  exploreAfterInterview,
   rpc,
   signup,
   useMachineOwner,
@@ -79,6 +80,7 @@ test("the owner can save, replace, and remove a messaging credential", async ({
   // The rows for apps this server has not set up are for its owner.
   await useMachineOwner(page);
   await page.goto("/onboarding");
+  await exploreAfterInterview(page);
   await expect(page.getByTestId("bot-settings-trigger")).toBeVisible({ timeout: 20_000 });
   const appUrl = page.url();
   await page.goto(`${appUrl}?settings=messaging`);

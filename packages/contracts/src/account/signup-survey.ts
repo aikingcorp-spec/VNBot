@@ -16,7 +16,7 @@ export const SIGNUP_SURVEY_REASON_MAX = 2000;
 export const SIGNUP_SURVEY_SOURCE_MAX = 500;
 
 /** Team sizes as shown: en dashes for ranges, and the open-ended bucket as "200+". */
-export function signupSurveyTeamSizeLabel(size: (typeof SIGNUP_SURVEY_TEAM_SIZES)[number]): string {
+function signupSurveyTeamSizeLabel(size: (typeof SIGNUP_SURVEY_TEAM_SIZES)[number]): string {
   return size === "201+" ? "200+" : size.replace("-", "–");
 }
 

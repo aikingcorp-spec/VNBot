@@ -108,7 +108,10 @@ export function ChoiceCard({
         {block.subtitle ? (
           <div className="mt-0.5 text-body-sm text-foreground/75">{block.subtitle}</div>
         ) : null}
-        <div className="mt-2.5 space-y-0.5">
+        <div
+          className="mt-2.5 space-y-0.5 rounded-lg"
+          data-onboarding-target={block.draft ? "starters" : undefined}
+        >
           {block.options.map((option) => (
             <OptionRow
               key={option.id}

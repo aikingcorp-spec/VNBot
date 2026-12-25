@@ -36,13 +36,14 @@ export function OnboardingPage() {
   const linkedStep = routeStep === "survey" || routeStep === "model" ? routeStep : undefined;
   const [creatingBot, setCreatingBot] = useState(false);
   const [surveyUser, setSurveyUser] = useState<string | null>(null);
-  const guide = useRef<OnboardingMode | undefined>(undefined);
+  const [mode, setMode] = useState<OnboardingMode>();
   const interviewUser = useRef<string | undefined>(undefined);
   const step = creatingBot
     ? "bot"
     : linkedStep === "survey" && !surveyUser
       ? "loading"
       : (linkedStep ?? "loading");
+  const [needsModel, setNeedsModel] = useState(false);
   const [billingEnabled, setBillingEnabled] = useState(false);
   const [catalog, setCatalog] = useState<ModelCatalogEntry[] | "loading" | "failed">("loading");
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -63,13 +64,15 @@ export function OnboardingPage() {
       .then((me) => {
         if (signal.aborted) return;
         setBillingEnabled(me.billingEnabled);
+        setNeedsModel(me.needsModel);
         interviewUser.current = me.userId;
-        guide.current = me.userId ? pendingOnboardingMode(me.userId) : undefined;
+        const pendingMode = me.userId ? pendingOnboardingMode(me.userId) : undefined;
+        setMode(pendingMode);
         if (me.needsGuidedOnboarding) {
           setSurveyUser(me.userId);
           if (linkedStep !== "survey") goTo("survey");
         } else if (!linkedStep || linkedStep === "survey") {
-          goTo(me.needsModel && !guide.current ? "model" : "bot");
+          goTo(me.needsModel && pendingMode !== "guide" ? "model" : "bot");
         }
       })
       .catch(() => {
@@ -127,11 +130,11 @@ export function OnboardingPage() {
       // the app shows the Space as it is.
       const { botId } = await rpc.onboarding.firstBot();
       navigate(
-        (guide.current === "guide" ? null : catalogNext) ?? {
+        (mode === "guide" ? null : catalogNext) ?? {
           pathname: botId ? `/app/${botId}` : "/app",
           search: linkedPlanSearch(currentSearch.current),
         },
-        guide.current === "guide" && botId ? { state: { startOnboardingGuide: botId } } : undefined,
+        mode === "guide" && botId ? { state: { startOnboardingGuide: botId } } : undefined,
       );
       if (interviewUser.current) clearSignupInterview(interviewUser.current);
     } catch (err) {
@@ -155,8 +158,8 @@ export function OnboardingPage() {
           <SignupSurvey
             userId={surveyUser}
             onDone={(mode) => {
-              guide.current = mode;
-              goTo("bot");
+              setMode(mode);
+              goTo(mode === "explore" && needsModel ? "model" : "bot");
             }}
           />
         ) : null}
@@ -164,6 +167,7 @@ export function OnboardingPage() {
           <ModelStep
             model={model}
             fieldId={fieldId}
+            onSkip={mode === "explore" ? () => goTo("bot") : undefined}
             catalogStatus={Array.isArray(catalog) ? (catalog.length ? "ready" : "empty") : catalog}
             retryCatalog={() => {
               setCatalog("loading");

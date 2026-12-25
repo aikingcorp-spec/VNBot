@@ -5,9 +5,11 @@ import {
   completeOnboarding,
   rpc,
   signup,
+  useExistingOnboarding,
 } from "../helpers/helpers";
 
 test("onboarding choices show borderless rows in both themes", async ({ page }, testInfo) => {
+  await useExistingOnboarding(page);
   await signup(page, `onboarding-rows-${Date.now()}@rakazo.test`, "password12", "Sample");
   await completeOnboarding(page);
   const question = page.getByText("What do you want me on first?", { exact: true });

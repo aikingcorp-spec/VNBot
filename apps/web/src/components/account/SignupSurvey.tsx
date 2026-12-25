@@ -16,7 +16,9 @@ const draftKey = (userId: string) => `rakazo:signup-interview:${userId}`;
 
 function readDraft(userId: string): Draft {
   try {
-    const value = JSON.parse(sessionStorage.getItem(draftKey(userId)) ?? "null");
+    const value = JSON.parse(
+      localStorage.getItem(draftKey(userId)) ?? sessionStorage.getItem(draftKey(userId)) ?? "null",
+    );
     const answers = SignupSurveySchema.safeParse(value?.answers);
     if (answers.success && steps.includes(value.step)) {
       return {
@@ -37,6 +39,7 @@ export function pendingOnboardingMode(userId: string): OnboardingMode | undefine
 
 export function clearSignupInterview(userId: string) {
   try {
+    localStorage.removeItem(draftKey(userId));
     sessionStorage.removeItem(draftKey(userId));
   } catch {
     // Browser storage can be unavailable.
@@ -65,6 +68,7 @@ function WalkthroughSignupSurvey({
   const heading = useRef<HTMLHeadingElement>(null);
   const [draft, setDraft] = useState(() => readDraft(userId));
   const { step, answers } = draft;
+  const question = steps.indexOf(step) + 1;
   const queries = useSpaceQueries();
   const survey = useSave<{ answers: SignupSurveyAnswers; mode: OnboardingMode }>({
     save: (input, rpc) => rpc.onboarding.signupSurvey(input.answers),
@@ -107,7 +111,7 @@ function WalkthroughSignupSurvey({
   function update(next: Draft) {
     setDraft(next);
     try {
-      sessionStorage.setItem(draftKey(userId), JSON.stringify(next));
+      localStorage.setItem(draftKey(userId), JSON.stringify(next));
     } catch {
       // Browser storage can be unavailable.
     }
@@ -123,6 +127,18 @@ function WalkthroughSignupSurvey({
       data-testid="signup-interview"
       className="mx-auto flex min-h-[70dvh] max-w-[440px] flex-col justify-center gap-5 py-8"
     >
+      {step === "role" ? (
+        <p className="text-body text-muted-foreground">
+          <Trans>
+            Welcome to VNBot! These questions take under a minute and you can skip any of them.
+          </Trans>
+        </p>
+      ) : null}
+      {step !== "mode" ? (
+        <p className="text-label text-muted-foreground">
+          <Trans>Question {question} of 3</Trans>
+        </p>
+      ) : null}
       <h1 ref={heading} tabIndex={-1} className="text-heading1 font-semibold outline-none">
         {titles[step]}
       </h1>

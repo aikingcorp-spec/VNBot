@@ -1,16 +1,14 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
+import {
+  captureScreenshot,
+  completeOnboarding,
+  rpc,
+  signup,
+  useExistingOnboarding,
+} from "../helpers/helpers";
 
-test.beforeEach(async ({ page }) => {
-  // These cases exercise the focus card available on accounts that predate the interview.
-  await page.route("**/rpc/me", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as { json: Record<string, unknown> };
-    body.json.needsGuidedOnboarding = false;
-    await route.fulfill({ response, json: body });
-  });
-});
+test.beforeEach(({ page }) => useExistingOnboarding(page));
 
 function slackCard(page: Page) {
   return page.getByRole("group", { name: "Slack connection" });

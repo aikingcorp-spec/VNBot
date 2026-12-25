@@ -91,6 +91,7 @@ async function cleanup() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   sessionStorage.clear();
   billing.showPlans.mockClear();
   billing.api.selectFunding.mockClear();
@@ -646,6 +647,10 @@ it.each(["Guide me step by step", "Explore on my own"])(
       role: "shop",
       reason: "Draft answers to customer questions",
     });
+    if (mode === "Explore on my own") {
+      expect(heading()).toBe("Connect a model");
+      await click("Skip for now");
+    }
     expect(heading()).toBe("Chat");
     expect(navigation).toEqual(
       mode === "Guide me step by step" ? { startOnboardingGuide: "chief-1" } : null,

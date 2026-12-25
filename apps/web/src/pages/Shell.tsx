@@ -1,13 +1,12 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot, Me } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
-import { skipsOnboarding } from "@rakazo/core/first-bot";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { CallCard } from "../components/call/CallCard";
 import { LazyIncomingCall } from "../components/call/LazyIncomingCall";
 import { ComputerUpdateProgress } from "../components/computers/ComputerUpdateProgress";
@@ -31,7 +30,7 @@ import { useSpaceEpoch } from "../lib/spaces/space-epoch";
 import { useRailSpaceSwitch } from "./shell/app-rail";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import { createBotInSpace } from "./shell/bots/create-bot-in-space";
-import { NewBotPrompt } from "./shell/bots/new-bot-prompt";
+import { NewBotPrompt, showNewBotPromptFor } from "./shell/bots/new-bot-prompt";
 import { useTeaching } from "./shell/bots/use-teaching";
 import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
@@ -50,7 +49,6 @@ import { useComposerMentions } from "./shell/composer/use-composer-mentions";
 import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-shortcuts";
 import { ShellComputerPanel } from "./shell/computers/shell-computer-panel";
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
-import { GuidedOnboarding } from "./shell/guided-onboarding";
 import { HostComputerPrompt } from "./shell/host-computer-prompt";
 import { usePointAsk } from "./shell/point-ask/use-point-ask";
 import { chatSettingsOpener } from "./shell/right-panel-state";
@@ -80,6 +78,7 @@ import { TimezonePrompt, withSavedTimezone } from "./shell/timezone-prompt";
 import { useActiveChat } from "./shell/use-active-chat";
 import { useBotCall } from "./shell/use-bot-call";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
+import { useOnboardingGuide } from "./shell/use-onboarding-guide";
 import { usePaletteActions } from "./shell/use-palette-actions";
 import { useReportedUiLocale } from "./shell/use-reported-ui-locale";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
@@ -101,9 +100,6 @@ export function ShellPage() {
 
 function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> }) {
   const { botId, groupId } = useParams();
-  const location = useLocation();
-  const [guideBotId, setGuideBotId] = useState<string>();
-  const [guideMessageTried, setGuideMessageTried] = useState(false);
   const [shellSpaceId] = useState(selectedSpaceId);
   const [landingRpc] = useState(() => createSpaceRpc(shellSpaceId));
   const session = authClient.useSession();
@@ -123,15 +119,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     overlay,
     setOverlay,
   } = useShellNavigation();
-  useLayoutEffect(() => {
-    if (!botId || location.state?.startOnboardingGuide !== botId) return;
-    setGuideMessageTried(false);
-    setGuideBotId(botId);
-    navigate({ pathname: location.pathname, search: location.search }, { replace: true });
-  }, [botId, location, navigate]);
-  useLayoutEffect(() => {
-    if (guideBotId && guideBotId !== botId) setGuideBotId(undefined);
-  }, [guideBotId, botId]);
   const roster = useSpaceRoster({ rpc: landingRpc, seed, navigate, redirectKeepingOverlay });
   const {
     groups,
@@ -143,7 +130,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     botSections,
     spaces,
     setSpaces,
-    firstBotDue,
     archivedBots,
     archivedGroups,
     initialBotsLoaded,
@@ -428,19 +414,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
   });
-  // Hide the prompt while navigating to onboarding or reopening a group chat.
-  const showNewBotPrompt =
-    initialBotsLoaded &&
-    bots.length === 0 &&
-    !activeGroup &&
-    !routeChat?.groupId &&
-    (groups.length > 0 ||
-      archivedBots.length > 0 ||
-      archivedGroups.length > 0 ||
-      spaces.some((space) => space.hasContent) ||
-      // Someone who has chatted before, in a new organization: nothing is on its way to them.
-      !firstBotDue ||
-      skipsOnboarding(bootstrapMe, spaces));
+  const showNewBotPrompt = showNewBotPromptFor(roster, Boolean(activeGroup || routeChat?.groupId));
   const shellReady =
     initialBotsLoaded &&
     (inGroup
@@ -644,23 +618,22 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openChatSettings,
     openSpaceChat,
   });
+  const guide = useOnboardingGuide({
+    botId,
+    target: (!inGroup && active ? active : bots[0])?.id,
+    me: me ?? bootstrapMe,
+    queries,
+    userId,
+    snapshot: activeSnapshot,
+    ready: shellReady && !inGroup && botId === active?.id,
+    routing: { navigate, overlay, setOverlay, openSettings, panel, setPanel },
+    sidebar: { ...sidebar, isMobile: isMobileSidebar, setMobileSidebarOpen },
+    computerOpen,
+  });
   if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
-  const guideMe = me ?? bootstrapMe;
-  const guideTarget = !inGroup && active ? active.id : bots[0]?.id;
-  function restartGuide() {
-    if (!guideTarget) return;
-    setGuideMessageTried(false);
-    if (guideTarget === botId) setGuideBotId(guideTarget);
-    else navigate(`/app/${guideTarget}`, { state: { startOnboardingGuide: guideTarget } });
-  }
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
     focusComposer,
-    onSendSettled:
-      guideBotId && guideBotId === active?.id
-        ? (accepted) => {
-            if (accepted || guideMe?.needsModel) setGuideMessageTried(true);
-          }
-        : undefined,
+    onSendSettled: guide.onSendSettled,
     startSideChat: sideChats.start,
     composer,
     inGroup,
@@ -847,7 +820,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         navLinks={desktopBridge() ? [] : (bootstrapMe?.navLinks ?? [])}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
-        onRestartGuide={guideTarget ? restartGuide : undefined}
+        onRestartGuide={guide.restart}
         openSkills={() => setOverlay({ kind: "skills" })}
         openTemplates={() => setOverlay({ kind: "templates" })}
         openAgentImport={() => setOverlay({ kind: "import" })}
@@ -883,44 +856,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
         )}
       </ChatColumn>
-      {guideBotId && guideBotId === active?.id && guideMe && shellReady && !inGroup ? (
-        <GuidedOnboarding
-          key={guideBotId}
-          queries={queries}
-          me={guideMe}
-          sentMessage={
-            guideMessageTried ||
-            (activeSnapshot?.messages.some(
-              (message) => message.role === "user" && message.author?.id === userId,
-            ) ??
-              false)
-          }
-          canUseComputer={
-            !guideMe.memberComputerDisabled &&
-            (guideMe.sandboxProvider !== "none" || Boolean(guideMe.teamComputerConfigured))
-          }
-          isBusy={(after) =>
-            (after === "model" && overlay?.kind === "settings") ||
-            (after === "app" && overlay?.kind === "integrations") ||
-            (after === "routine" && panel === "routine") ||
-            (after === "computer" && computerOpen)
-          }
-          cancel={() => setGuideBotId(undefined)}
-          prepare={(step, previous) => {
-            if (previous === "model" && overlay?.kind === "settings" && step !== "credits")
-              setOverlay(null);
-            if (step === "message" || step === "app") setPanel(null);
-            if (step === "app") {
-              if (isMobileSidebar) setMobileSidebarOpen(true);
-              else if (sidebar.collapsed) sidebar.setCollapsedPref(false);
-            } else if (step !== "message") setMobileSidebarOpen(false);
-            if (step === "model") openSettings("models");
-            if (step === "routine") setPanel("routines");
-            if (step === "computer") setPanel("settings");
-            if (step === "credits") openSettings("general");
-          }}
-        />
-      ) : null}
+      {guide.spotlight}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall

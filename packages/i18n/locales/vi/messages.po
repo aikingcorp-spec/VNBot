@@ -23275,8 +23275,30 @@ msgstr "Tóm tắt ghi chú cuộc họp"
 msgid "Track work from start to finish here."
 msgstr "Theo dõi việc cần làm từ lúc bắt đầu đến khi hoàn thành."
 
-msgid "Type a message for your bot, then press Send."
-msgstr "Nhập tin nhắn cho bot rồi bấm Gửi."
 
 msgid "Which best describes your work?"
 msgstr "Bạn đang làm công việc gì?"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Welcome to VNBot! These questions take under a minute and you can skip any of them."
+msgstr "Chào mừng bạn đến với VNBot! Bạn chỉ mất chưa đến một phút và có thể bỏ qua bất kỳ câu nào."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Question {question} of 3"
+msgstr "Câu {question}/3"
+
+#: apps/web/src/pages/onboarding/model-step.tsx
+msgid "Your bot needs an AI account to reply. You can connect one now or later."
+msgstr "Bot cần tài khoản AI để trả lời bạn. Bạn có thể kết nối ngay hoặc để sau."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Pick one of these tasks or write your own message."
+msgstr "Bạn hãy chọn một việc ở đây hoặc tự viết tin nhắn."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Review or write your message, then press Send."
+msgstr "Bạn hãy xem lại hoặc viết tin nhắn, rồi bấm Gửi."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Step {position} of {total}"
+msgstr "Bước {position}/{total}"

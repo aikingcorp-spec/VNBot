@@ -48,6 +48,24 @@ export async function uploadedAttachmentText(page: Page, upload: Response) {
   return stored.text();
 }
 
+export async function exploreAfterInterview(page: Page) {
+  const interview = page.getByTestId("signup-interview");
+  for (let question = 0; question < 3; question++) {
+    await interview.getByTestId("signup-skip").click();
+  }
+  await interview.getByTestId("signup-explore").click();
+}
+
+export async function useExistingOnboarding(page: Page) {
+  // Keep the legacy focus card, which is still available on accounts predating the interview.
+  await page.route("**/rpc/me", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { json: Record<string, unknown> };
+    body.json.needsGuidedOnboarding = false;
+    await route.fulfill({ response, json: body });
+  });
+}
+
 export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
   await page.waitForURL(/\/(onboarding|app)/, { timeout: 20_000 });
   // Optional Server integrations step (needsSetup). Skip when shown, then the
@@ -55,13 +73,15 @@ export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
   const integrations = page.getByRole("heading", { name: "Server integrations", exact: true });
   const chief = page.getByText("Chief").first();
   const interview = page.getByTestId("signup-interview");
+  const skipModel = page.getByTestId("onboarding-model-skip");
   await interview.or(integrations).or(chief).first().waitFor({ timeout: 20_000 });
   if (await interview.isVisible()) {
-    for (let question = 0; question < 3; question++) {
-      await interview.getByTestId("signup-skip").click();
+    await exploreAfterInterview(page);
+    await skipModel.or(integrations).or(chief).first().waitFor({ timeout: 20_000 });
+    if (await skipModel.isVisible()) {
+      await skipModel.click();
+      await chief.waitFor({ timeout: 20_000 });
     }
-    await interview.getByTestId("signup-explore").click();
-    await integrations.or(chief).first().waitFor({ timeout: 20_000 });
   }
   if ((await chief.isVisible().catch(() => false)) && page.url().includes("/app")) {
     if (testInfo) {

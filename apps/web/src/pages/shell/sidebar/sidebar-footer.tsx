@@ -369,7 +369,10 @@ export function SidebarFooter({
                 variant="ghost"
                 size="lg"
                 className="w-full justify-start gap-2.5 font-normal"
-                onClick={onRestartGuide}
+                onClick={() => {
+                  onOpenChange(false);
+                  onRestartGuide();
+                }}
               >
                 <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
                 <Trans>Restart the guide</Trans>

@@ -19,25 +19,24 @@ import type { SpaceQueries } from "../../lib/query/query";
 import { useMemberLimits } from "../../lib/spaces/space-policy";
 import { useEventListener } from "../../lib/use-event-listener";
 
-const guideSteps = ["message", "model", "app", "routine", "computer", "credits"] as const;
-export type GuideStep = (typeof guideSteps)[number];
+const guideSteps = ["model", "message", "app", "routine", "computer", "credits"] as const;
+type GuideStep = (typeof guideSteps)[number];
 
-const targets: Record<GuideStep, string> = {
+const targets: Record<GuideStep | "starters", string> = {
+  starters: '[data-onboarding-target="starters"]',
   message: '[data-testid="composer-bar"]',
-  model: '[data-testid="model-role-default"] button',
+  model: '[data-testid="model-role-main"] [data-testid="model-role-default"] button',
   app: '[data-onboarding-target="app"]',
-  routine: '[data-testid="routine-create-button"]',
+  routine: '[data-onboarding-target="routine"]',
   computer: '[data-testid="computer-preview-open"]',
   credits: '[data-testid="settings-nav-billing"]',
 };
 
-type Area = {
+type Cutout = { top: number; left: number; right: number; bottom: number; radius: number };
+type Area = Cutout & {
   target: HTMLElement;
   dialog: HTMLElement | null;
-  top: number;
-  left: number;
-  right: number;
-  bottom: number;
+  composer?: Cutout;
   width: number;
   height: number;
 };
@@ -52,22 +51,71 @@ function findTarget(selector: string) {
   });
 }
 
+function cutout(target: HTMLElement, x: number, y: number, padding: number): Cutout {
+  const { top, left, right, bottom } = target.getBoundingClientRect();
+  return {
+    top: top - y - padding,
+    left: left - x - padding,
+    right: right - x + padding,
+    bottom: bottom - y + padding,
+    radius: (Number.parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0) + padding,
+  };
+}
+
+function roundedHole({ top, left, right, bottom, radius }: Cutout) {
+  const r = Math.min(radius, (right - left) / 2, (bottom - top) / 2);
+  return `M ${left + r} ${top} H ${right - r} Q ${right} ${top} ${right} ${top + r}
+    V ${bottom - r} Q ${right} ${bottom} ${right - r} ${bottom}
+    H ${left + r} Q ${left} ${bottom} ${left} ${bottom - r}
+    V ${top + r} Q ${left} ${top} ${left + r} ${top} Z`.replaceAll("\n", " ");
+}
+
+function geometryKey(area: Area) {
+  return [
+    area.top,
+    area.left,
+    area.right,
+    area.bottom,
+    area.radius,
+    area.composer && roundedHole(area.composer),
+  ].join(",");
+}
+
+function composerControls(target?: HTMLElement) {
+  return [
+    target?.querySelector("textarea"),
+    target?.querySelector<HTMLElement>('[data-onboarding-target="send"]:not(:disabled)'),
+  ];
+}
+
 function Spotlight({
   step,
+  position,
+  total,
   advance,
   cancel,
 }: {
   step: GuideStep;
-  advance: (activated: boolean) => void;
+  position: number;
+  total: number;
+  advance: (activated: boolean, missing?: boolean) => void;
   cancel: () => void;
 }) {
   const { t } = useLingui();
   const descriptionId = useId();
   const [area, setArea] = useState<Area>();
+  const [writing, setWriting] = useState(
+    () =>
+      step !== "message" ||
+      Boolean(findTarget(targets.message)?.querySelector("textarea")?.value.trim()),
+  );
+  const targetStep = step === "message" && !writing ? "starters" : step;
+  const selector = targets[targetStep];
   const exit = useRef<HTMLButtonElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
-  const description: Record<GuideStep, string> = {
-    message: t`Type a message for your bot, then press Send.`,
+  const description: Record<GuideStep | "starters", string> = {
+    starters: t`Pick one of these tasks or write your own message.`,
+    message: t`Review or write your message, then press Send.`,
     model: t`Open the list to connect an AI account.`,
     app: t`Open the app catalog to connect an app your bot can use.`,
     routine: t`Create a routine for work you do regularly.`,
@@ -76,7 +124,7 @@ function Spotlight({
   };
 
   const measure = useCallback(() => {
-    const target = findTarget(targets[step]);
+    const target = findTarget(selector);
     if (!target) {
       setArea(undefined);
       return;
@@ -87,34 +135,29 @@ function Spotlight({
     const originY = frame?.top ?? 0;
     const width = frame?.width ?? window.innerWidth;
     const height = frame?.height ?? window.innerHeight;
-    const { top, left, right, bottom } = target.getBoundingClientRect();
-    const next = {
+    const composer = targetStep === "starters" ? findTarget(targets.message) : undefined;
+    const next: Area = {
       target,
       dialog,
       width,
       height,
-      top: Math.max(0, top - originY - 4),
-      left: Math.max(0, left - originX - 4),
-      right: Math.min(width, right - originX + 4),
-      bottom: Math.min(height, bottom - originY + 4),
+      ...cutout(target, originX, originY, 4),
+      composer: composer ? cutout(composer, originX, originY, 0) : undefined,
     };
-    if (next.left >= next.right || next.top >= next.bottom) {
+    if (next.left >= width || next.top >= height || next.right <= 0 || next.bottom <= 0) {
       setArea(undefined);
       return;
     }
     setArea((old) =>
       old?.target === target &&
       old.dialog === dialog &&
-      old.height === height &&
       old.width === width &&
-      old.top === next.top &&
-      old.left === next.left &&
-      old.right === next.right &&
-      old.bottom === next.bottom
+      old.height === height &&
+      geometryKey(old) === geometryKey(next)
         ? old
         : next,
     );
-  }, [step]);
+  }, [selector, targetStep]);
 
   useLayoutEffect(() => {
     let frame = 0;
@@ -125,7 +168,7 @@ function Spotlight({
       frame = requestAnimationFrame(update);
     }
     function update() {
-      const next = findTarget(targets[step]);
+      const next = findTarget(selector);
       if (next !== target) {
         resize?.disconnect();
         target = next;
@@ -157,17 +200,28 @@ function Spotlight({
       observer.disconnect();
       resize?.disconnect();
     };
-  }, [measure, step]);
+  }, [measure, selector]);
 
   useEventListener(window, "resize", measure);
   useEventListener(window, "scroll", measure, { capture: true, passive: true });
   useEventListener(document, "transitionend", measure);
-  useTimeout(() => advance(false), area ? null : 1500);
-
-  const target = area?.target;
+  const target = area?.target.matches(selector) ? area.target : undefined;
+  useTimeout(
+    () => {
+      if (targetStep === "starters") setWriting(true);
+      else advance(false, true);
+    },
+    target ? null : 1500,
+    targetStep,
+  );
   useLayoutEffect(() => {
     if (!target) return;
-    const focusable = step === "message" ? target.querySelector("textarea") : target;
+    const focusable =
+      targetStep === "starters"
+        ? target.querySelector("button")
+        : targetStep === "message"
+          ? target.querySelector("textarea")
+          : target;
     if (!focusable) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const describedBy = focusable.getAttribute("aria-describedby");
@@ -183,36 +237,48 @@ function Spotlight({
         previous.focus({ preventScroll: true });
       }
     };
-  }, [target, step, descriptionId]);
+  }, [target, targetStep, descriptionId]);
 
   useEventListener(
     document,
     "click",
     (event) => {
-      if (step !== "message" && target?.contains(event.target as Node)) advance(true);
+      if (!(event.target instanceof Element) || !target?.contains(event.target)) return;
+      if (targetStep === "starters") {
+        if (event.target.closest('[data-onboarding-target="starter"]')) setWriting(true);
+      } else if (step !== "message") advance(true);
     },
     true,
   );
+
+  useEventListener(document, "input", (event) => {
+    if (
+      targetStep === "starters" &&
+      event.target instanceof HTMLTextAreaElement &&
+      event.target.closest(targets.message) &&
+      event.target.value.trim()
+    ) {
+      setWriting(true);
+    }
+  });
 
   useEventListener(
     document,
     "keydown",
     (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        cancel();
-      } else if (event.key === "Tab" && target) {
+      if (event.key === "Tab" && target) {
         const controls = [
-          ...(step === "message"
+          ...(targetStep === "starters"
             ? [
-                target.querySelector<HTMLElement>("textarea"),
-                target.querySelector<HTMLElement>('[data-onboarding-target="send"]:not(:disabled)'),
+                ...target.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
+                ...composerControls(findTarget(targets.message)),
               ]
-            : [target]),
+            : targetStep === "message"
+              ? composerControls(target)
+              : [target]),
           skip.current,
           exit.current,
-        ].filter((element) => element !== null);
+        ].filter((element) => element != null);
         const index =
           document.activeElement instanceof HTMLElement
             ? controls.indexOf(document.activeElement)
@@ -226,10 +292,12 @@ function Spotlight({
     true,
   );
 
-  if (!area) return null;
+  if (!area || !target) return null;
   const width = Math.min(area.width - 24, 340);
   const left = Math.max(12, Math.min(area.left, area.width - width - 12));
-  const below = area.bottom < area.height - 155;
+  const below = area.bottom < (area.composer?.top ?? area.height) - 155;
+  const outline = `M 0 0 H ${area.width} V ${area.height} H 0 Z`;
+  const composerHole = area.composer ? roundedHole(area.composer) : "";
   return createPortal(
     <div
       data-guide-layer=""
@@ -237,35 +305,47 @@ function Spotlight({
     >
       <div
         aria-hidden="true"
-        className="absolute rounded-xl ring-2 ring-primary ring-offset-2 ring-offset-background"
+        className="pointer-events-auto absolute inset-0 bg-overlay"
+        style={{ clipPath: `path(evenodd, "${outline} ${roundedHole(area)} ${composerHole}")` }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute ring-[3px] ring-primary"
         style={{
           top: area.top,
           left: area.left,
           width: area.right - area.left,
           height: area.bottom - area.top,
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-auto absolute inset-0 bg-overlay"
-        style={{
-          clipPath: `polygon(0 0, 0 100%, ${area.left}px 100%, ${area.left}px ${area.top}px, ${area.right}px ${area.top}px, ${area.right}px ${area.bottom}px, ${area.left}px ${area.bottom}px, ${area.left}px 100%, 100% 100%, 100% 0)`,
+          borderRadius: area.radius,
         }}
       />
       <div
         className="pointer-events-auto absolute rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg"
         data-testid="onboarding-guide"
+        data-step={targetStep}
         style={{
           width,
           left,
-          ...(below ? { top: area.bottom + 10 } : { bottom: area.height - area.top + 10 }),
+          ...(below
+            ? { top: area.bottom + 10 }
+            : { bottom: area.height - Math.max(126, area.top - 10) }),
         }}
       >
-        <p id={descriptionId} role="status" className="text-body">
-          {description[step]}
-        </p>
+        <div id={descriptionId} role="status">
+          <p className="text-label text-muted-foreground">
+            <Trans>
+              Step {position} of {total}
+            </Trans>
+          </p>
+          <p className="text-body">{description[targetStep]}</p>
+        </div>
         <div className="mt-2 flex justify-end gap-2">
-          <Button ref={skip} variant="ghost" size="sm" onClick={() => advance(false)}>
+          <Button
+            ref={skip}
+            variant="ghost"
+            size="sm"
+            onClick={() => (targetStep === "starters" ? setWriting(true) : advance(false))}
+          >
             <Trans>Skip</Trans>
           </Button>
           <Button ref={exit} variant="outline" size="sm" onClick={cancel}>
@@ -301,16 +381,15 @@ export function GuidedOnboarding({
   const progress = useQuery(
     queries.onboarding.checklist.queryOptions({ input: { includeProgress: true } }),
   );
-  const models = useQuery(queries.models.credentials.queryOptions());
   const [index, setIndex] = useState(0);
+  const [completed, setCompleted] = useState(0);
   const [waitingAfter, setWaitingAfter] = useState<GuideStep>();
   const prepared = useRef<GuideStep | undefined>(undefined);
   const done = (id: OnboardingChecklistStepId) =>
     progress.data?.steps.some((step) => step.id === id && step.completed);
   const available: Record<GuideStep, boolean> = {
     message: !sentMessage && !done("first_message"),
-    model:
-      !limits.model && models.isSuccess && !models.data.some((entry) => !entry.reconnectRequired),
+    model: !limits.model && me.needsModel,
     app: !done("connect_app"),
     routine: !done("create_routine"),
     computer: canUseComputer,
@@ -320,9 +399,22 @@ export function GuidedOnboarding({
         (billing?.state === "trialing" || billing?.state === "active"),
     ),
   };
-  const nextIndex = guideSteps.findIndex((step, position) => position >= index && available[step]);
-  const step = guideSteps[nextIndex];
-  const loading = progress.isPending || models.isPending;
+  const finishedMessage =
+    !available.message && prepared.current === "message" && index <= guideSteps.indexOf("message");
+  const remaining = guideSteps.slice(index).filter((step) => available[step]);
+  const [step] = remaining;
+  const loading = progress.isPending;
+  useEventListener(
+    document,
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancel();
+    },
+    true,
+  );
   const waiting = waitingAfter !== undefined && isBusy(waitingAfter);
   const setup = useEffectEvent((current: GuideStep) => {
     const previous = prepared.current;
@@ -333,9 +425,12 @@ export function GuidedOnboarding({
 
   useEffect(() => {
     if (loading || waiting) return;
-    if (!step) finish();
+    if (finishedMessage) {
+      setCompleted((current) => current + 1);
+      setIndex(guideSteps.indexOf("message") + 1);
+    } else if (!step) finish();
     else if (step !== prepared.current) setup(step);
-  }, [loading, step, waiting]);
+  }, [finishedMessage, loading, step, waiting]);
 
   if (waiting)
     return createPortal(
@@ -349,15 +444,18 @@ export function GuidedOnboarding({
       </Button>,
       document.body,
     );
-  if (loading || !step) return null;
+  if (loading || finishedMessage || !step) return null;
   return (
     <Spotlight
       key={step}
       step={step}
+      position={completed + 1}
+      total={completed + remaining.length}
       cancel={cancel}
-      advance={(activated) => {
+      advance={(activated, missing) => {
         setWaitingAfter(activated ? step : undefined);
-        setIndex(nextIndex + 1);
+        if (!missing) setCompleted(completed + 1);
+        setIndex(guideSteps.indexOf(step) + 1);
       }}
     />
   );

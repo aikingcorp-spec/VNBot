@@ -29,11 +29,13 @@ export function ModelStep({
   fieldId,
   catalogStatus,
   retryCatalog,
+  onSkip,
 }: {
   model: OnboardingModel;
   fieldId: string;
   catalogStatus: "loading" | "failed" | "empty" | "ready";
   retryCatalog: () => void;
+  onSkip?: () => void;
 }) {
   const { t } = useLingui();
   const [showMoreProviders, setShowMoreProviders] = useState(false);
@@ -86,6 +88,11 @@ export function ModelStep({
       <h1 className="text-display font-medium text-foreground">
         <Trans>Connect a model</Trans>
       </h1>
+      {onSkip ? (
+        <p className="mt-2 text-body text-muted-foreground">
+          <Trans>Your bot needs an AI account to reply. You can connect one now or later.</Trans>
+        </p>
+      ) : null}
       <div className="mt-8 block text-body font-medium text-foreground">
         {!catalogUnavailable && providerOptions.main.length > 0 ? (
           <div className="grid grid-cols-2 gap-2.5">
@@ -321,6 +328,16 @@ export function ModelStep({
       >
         <Trans>Continue</Trans>
       </Button>
+      {onSkip ? (
+        <Button
+          variant="ghost"
+          className="ms-2"
+          data-testid="onboarding-model-skip"
+          onClick={onSkip}
+        >
+          <Trans>Skip for now</Trans>
+        </Button>
+      ) : null}
     </div>
   );
 }
