@@ -1377,4 +1377,19 @@ test("VAT invoice details are optional and remain available after payment", asyn
   await page.getByText(/^Đã xuất hóa đơn ngày/).click();
   await expect(page.getByLabel("Tên người mua")).not.toBeEditable();
   await expect(page.getByRole("button", { name: "Lưu thông tin hóa đơn" })).toHaveCount(0);
+  await page.route("**/rpc/billing/eraseInvoiceDetails", async (route) => {
+    order = { ...order, invoiceDetails: undefined };
+    await route.fulfill({ json: { json: { ok: true } } });
+  });
+  await page.getByRole("button", { name: "Xóa thông tin đã lưu" }).click();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Xóa thông tin hóa đơn đã lưu?");
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await captureScreenshot(page, testInfo, `vat-invoice-erase-${width}`);
+  }
+  await confirm.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByLabel("Tên người mua")).toHaveCount(0);
+  await expect(page.getByText(/^Đã xuất hóa đơn ngày/)).toBeVisible();
 });

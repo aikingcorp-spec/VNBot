@@ -45,6 +45,24 @@ export async function saveInvoiceDetails(
   );
 }
 
+/**
+ * Erases the buyer details kept to fill in the next order. An order whose invoice is still to be
+ * issued keeps its own. Accounting's record of a paid order is a separate copy with its own expiry.
+ */
+export function eraseSavedInvoiceDetails(prisma: PrismaClient, organizationId: string) {
+  return runAsSystem(
+    "erase the invoice details an organization saved",
+    () => prisma.$executeRaw`
+      DELETE FROM company_invoice_requests r
+      USING billing_orders o LEFT JOIN billing_accounting_records a ON a."orderId" = o.id
+      WHERE r."orderId" = o.id AND o."organizationId" = ${organizationId}
+        AND (COALESCE(r."issuedAt", a."issuedAt") IS NOT NULL
+          OR NOT (o.status IN ('paid', 'underpaid')
+            OR (o.status = 'pending' AND o."expiresAt" > CURRENT_TIMESTAMP))
+          OR ${orderFullyRefunded(Prisma.sql`o.id`, Prisma.sql`o."orderCode"`)})`,
+  );
+}
+
 export function markInvoiceIssued(prisma: PrismaClient, orderCode: string, actorEmail?: string) {
   return runAsSystem("mark a paid invoice issued", () =>
     prisma.$transaction(async (tx) => {

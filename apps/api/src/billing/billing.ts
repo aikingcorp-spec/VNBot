@@ -842,6 +842,7 @@ export function createBillingService(
     createOrder: prepaidBilling.createOrder,
     createTopUpOrder: prepaidBilling.createTopUpOrder,
     requestCompanyInvoice: prepaidBilling.requestCompanyInvoice,
+    eraseInvoiceDetails: prepaidBilling.eraseInvoiceDetails,
     getOrder: prepaidBilling.getOrder,
     createDemoOrder: prepaidBilling.createDemoOrder,
     demoQuote: prepaidBilling.demoQuote,
