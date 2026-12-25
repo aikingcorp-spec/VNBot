@@ -160,9 +160,7 @@ export class LiveVoiceBridge {
 
     const ownAccount = parsed.searchParams.get("pointAccount") === "1";
     const accountControl = ownAccount || parsed.searchParams.has("pointBotId");
-    const botId = ownAccount
-      ? ""
-      : (parsed.searchParams.get(accountControl ? "pointBotId" : "botId")?.trim() ?? "");
+    const botId = parsed.searchParams.get(accountControl ? "pointBotId" : "botId")?.trim() ?? "";
     const screen = accountControl || parsed.searchParams.get("screen") === "1";
     // Disconnecting must stop screen control, even if a client requests call recovery.
     if (
@@ -807,37 +805,27 @@ export class LiveVoiceBridge {
             // Pin the matching row, never its decision. Recheck revocation without scanning history per frame.
             let approvalId: string | undefined;
             const authorize = async () => {
-              const accountInUse = params.accountControl
-                ? this.deps.prisma.userRealtimeVoicePreference.findUnique({
-                    where: { userId: actor.userId },
-                    select: { credentialId: true },
-                  })
-                : null;
-              if (!setup) {
-                const [grant, preference] = await Promise.all([
-                  liveScreenApprovalId(this.deps.prisma, devices, actor, undefined, target),
-                  accountInUse,
-                ]);
-                if (params.accountControl && preference?.credentialId !== parsed.credentialId)
-                  return false;
-                return !!grant;
-              }
-              const [thread, grant, preference] = await Promise.all([
-                this.deps.resolveBotThread(actor, setup.bot.id),
+              const [grant, preference, thread] = await Promise.all([
                 liveScreenApprovalId(
                   this.deps.prisma,
                   devices,
                   actor,
-                  setup.bot.id,
+                  setup?.bot.id,
                   target,
                   approvalId,
                 ),
-                accountInUse,
-                this.deps.assertCanSend?.(actor, setup.bot.id),
+                params.accountControl
+                  ? this.deps.prisma.userRealtimeVoicePreference.findUnique({
+                      where: { userId: actor.userId },
+                      select: { credentialId: true },
+                    })
+                  : null,
+                setup && this.deps.resolveBotThread(actor, setup.bot.id),
+                setup && this.deps.assertCanSend?.(actor, setup.bot.id),
               ]);
               if (params.accountControl && preference?.credentialId !== parsed.credentialId)
                 return false;
-              if (!grant || thread?.threadId !== setup.threadId) return false;
+              if (!grant || thread?.threadId !== setup?.threadId) return false;
               approvalId = grant;
               return true;
             };
