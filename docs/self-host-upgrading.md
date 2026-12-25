@@ -33,6 +33,10 @@ the new worker is up. The API starts only after the `migrate` container finishes
 from starting. A failed CLI recreate does not auto-roll back; recover with the previous
 `RAKAZO_IMAGE_TAG` (or rebuild `local`) and `up -d --wait --pull never`.
 
+Once the old worker has stopped, run `content-encryption migrate` if this deployment never has.
+Until then, text sent through messaging apps and team chats stays readable in the database. See
+[encrypt messaging text](./self-host-storage.md#encrypt-messaging-text).
+
 The updater sidecar has its own image and tag so an update never recreates the process performing
 it. Move it deliberately by setting `RAKAZO_UPDATER_IMAGE_TAG` to the full `sha-<commit>` tag, then
 running `docker compose … pull updater && docker compose … up -d --wait --pull never updater`.

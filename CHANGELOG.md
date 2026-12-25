@@ -58,6 +58,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - Lần mở đầu tiên lâu hơn bình thường vì VNBot cập nhật dữ liệu. Trên VNBot Desktop, VNBot tạm giữ một bản sao dữ liệu trong lúc cập nhật nên cần đủ ổ đĩa trống; nếu thiếu, VNBot dừng lại và báo bạn giải phóng ổ đĩa.
 - Slack đã kết nối từ trước có thể cần cấp thêm quyền tải tệp lên thì bot mới gửi tệp được.
 - Bản sao lưu tài khoản không gồm hội thoại phụ.
+- Tự cài máy chủ, cả nâng cấp lẫn cài mới: sau khi bản cũ đã dừng hẳn, chạy `content-encryption migrate` một lần. Chưa chạy thì tin nhắn qua ứng dụng nhắn tin và Slack vẫn lưu ở dạng đọc được. Sao lưu dữ liệu và `ENCRYPTION_KEY` trước. Xem [cách chạy](https://github.com/aikingcorp-spec/VNBot/blob/main/docs/self-host-storage.md#encrypt-messaging-text).
 - Tự cài máy chủ: có thể đặt `EMAIL_FALLBACK_RESEND_API_KEY` và `EMAIL_FALLBACK_SMTP_URL` để gửi mail qua đường dự phòng. Để trống thì mail gửi như trước.
 - Tự cài máy chủ: tài khoản tạo từ liên kết thiết lập đầu tiên có ngay quyền quản trị.
 
