@@ -80,15 +80,16 @@ it.each([true, false])(
       expect(guide()).toBeNull();
       await act(async () => vi.advanceTimersByTimeAsync(1500));
       expect(guide()).toBeNull();
-      await act(async () => vi.advanceTimersByTimeAsync(1500));
+      await act(async () => vi.advanceTimersByTimeAsync(4000));
       expect(prepare).toHaveBeenCalledWith("app", "message");
       expect(guide()?.textContent).toContain(needsModel ? "Step 2 of 3" : "Step 1 of 2");
       expect(guide()?.textContent).toContain("Open the app catalog");
       expect(document.activeElement).toBe(app);
       await act(async () => app.click());
       expect(activated).toHaveBeenCalledOnce();
+      await act(async () => vi.advanceTimersByTimeAsync(0));
       expect(prepare).toHaveBeenLastCalledWith("routine", "app");
-      await act(async () => vi.advanceTimersByTimeAsync(1500));
+      await act(async () => vi.advanceTimersByTimeAsync(4000));
       expect(cancel).toHaveBeenCalledOnce();
       expect(guide()).toBeNull();
     } finally {
@@ -102,3 +103,65 @@ it.each([true, false])(
     }
   },
 );
+
+it("shows the next step only after the screen a click opened is closed again", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const app = document.body.appendChild(document.createElement("button"));
+  app.dataset.onboardingTarget = "app";
+  const rectangle = new DOMRect(20, 30, 130, 35);
+  vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
+  vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const client = new QueryClient();
+  const queries = {
+    onboarding: {
+      checklist: {
+        queryOptions: () => ({ queryKey: ["checklist"], queryFn: async () => ({ steps: [] }) }),
+      },
+    },
+  } as unknown as SpaceQueries;
+  const prepare = vi.fn();
+  const show = (open: boolean) =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <GuidedOnboarding
+            queries={queries}
+            me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
+            sentMessage
+            canUseComputer
+            isBusy={(after) => after === "app" && open}
+            prepare={prepare}
+            cancel={vi.fn()}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+  try {
+    await show(false);
+    await act(async () => vi.advanceTimersByTimeAsync(50));
+    expect(prepare.mock.calls).toEqual([["app", undefined]]);
+    // The control's own handler has not run yet when the guide sees the click.
+    await act(async () => app.click());
+    expect(prepare).toHaveBeenCalledTimes(1);
+    await show(true);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(prepare).toHaveBeenCalledTimes(1);
+    await show(false);
+    expect(prepare).toHaveBeenLastCalledWith("routine", "app");
+
+    // A screen that opens late can close the panel this step had already opened.
+    prepare.mockClear();
+    await show(true);
+    await show(false);
+    expect(prepare.mock.calls.map(([step]) => step)).toEqual(["routine"]);
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    app.remove();
+    host.remove();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
+});

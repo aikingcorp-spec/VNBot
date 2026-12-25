@@ -211,7 +211,8 @@ function Spotlight({
       if (targetStep === "starters") setWriting(true);
       else advance(false, true);
     },
-    target ? null : 1500,
+    // Panels load on first use, which can take a while on a slow connection.
+    target ? null : targetStep === "starters" ? 1500 : 4000,
     targetStep,
   );
   useLayoutEffect(() => {
@@ -246,7 +247,10 @@ function Spotlight({
       if (!(event.target instanceof Element) || !target?.contains(event.target)) return;
       if (targetStep === "starters") {
         if (event.target.closest('[data-onboarding-target="starter"]')) setWriting(true);
-      } else if (step !== "message") advance(true);
+      } else if (step !== "message") {
+        // Lets the control open its own screen first, so the guide sees it and waits.
+        setTimeout(() => advance(true));
+      }
     },
     true,
   );
@@ -385,6 +389,7 @@ export function GuidedOnboarding({
   const [completed, setCompleted] = useState(0);
   const [waitingAfter, setWaitingAfter] = useState<GuideStep>();
   const prepared = useRef<GuideStep | undefined>(undefined);
+  const interrupted = useRef(false);
   const done = (id: OnboardingChecklistStepId) =>
     progress.data?.steps.some((step) => step.id === id && step.completed);
   const available: Record<GuideStep, boolean> = {
@@ -424,12 +429,20 @@ export function GuidedOnboarding({
   const finish = useEffectEvent(cancel);
 
   useEffect(() => {
-    if (loading || waiting) return;
+    if (loading) return;
+    if (waiting) {
+      interrupted.current = true;
+      return;
+    }
     if (finishedMessage) {
       setCompleted((current) => current + 1);
       setIndex(guideSteps.indexOf("message") + 1);
     } else if (!step) finish();
-    else if (step !== prepared.current) setup(step);
+    else if (step !== prepared.current || interrupted.current) {
+      // Closing the user's own screen can also close the one this step was about to show.
+      interrupted.current = false;
+      setup(step);
+    }
   }, [finishedMessage, loading, step, waiting]);
 
   if (waiting)
