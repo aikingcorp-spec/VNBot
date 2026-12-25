@@ -1588,7 +1588,11 @@ it("clicks a control on a long page once a search of all of it finds no other", 
   session.decide(approval.mock.calls[0]?.[0].id, true);
   finish.resolve();
   await pending;
-  expect(requests.map((r) => [r.method, r.query ?? r.actions])).toEqual([
+  const sent = requests.map((r) => [
+    r.method,
+    r.method === "screenObserve" ? r.query : r.method === "screenAct" ? r.actions : undefined,
+  ]);
+  expect(sent).toEqual([
     ["screenObserve", undefined],
     ["screenObserve", "Green"],
     ["screenAct", [{ kind: "click", element: 7 }]],
