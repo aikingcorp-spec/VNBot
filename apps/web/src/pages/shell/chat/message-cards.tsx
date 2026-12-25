@@ -26,6 +26,7 @@ import { BuiCard, SuccessPop } from "../../../components/ai/primitives";
 import { ErrorNotice } from "../../../components/ErrorNotice";
 import { AppLogo } from "../../../components/integrations/AppLogo";
 import { OptionRow } from "../../../components/messages/OptionRow";
+import { offerComposerText } from "../../../lib/composer/composer-draft";
 import { useCopyText } from "../../../lib/copy-text";
 import { watchAppDenial } from "../../../lib/integrations/app-authorization";
 import { connectMcpEndpoint, connectMcpOauth } from "../../../lib/integrations/mcp-connect";
@@ -51,7 +52,9 @@ export function ChoiceCard({
   botId,
   block,
   onBotChanged,
+  draftKey,
 }: {
+  draftKey?: string;
   botId: string;
   block: Extract<MessageBlock, { kind: "choice" }>;
   onBotChanged: () => Promise<void>;
@@ -112,7 +115,11 @@ export function ChoiceCard({
               letter={option.letter}
               selected={block.answerId ? block.answerId === option.id : undefined}
               disabled={Boolean(block.answerId) || pending}
-              onClick={() => answer.run({ optionId: option.id })}
+              onboardingTarget={block.draft ? "starter" : undefined}
+              onClick={() => {
+                if (block.draft && draftKey) offerComposerText(draftKey, option.label);
+                else answer.run({ optionId: option.id });
+              }}
             >
               <OnboardingFocusOptionLabel
                 id={option.id}

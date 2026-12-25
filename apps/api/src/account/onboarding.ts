@@ -216,6 +216,7 @@ export async function promptFocus(
   deps: OnboardingDeps,
   actor: Actor,
   botId: string,
+  welcome?: Extract<MessageBlock, { kind: "choice" }>,
 ): Promise<void> {
   const [{ bot, thread }, savedLocale] = await Promise.all([
     requireBotThread(deps, actor, botId),
@@ -225,7 +226,7 @@ export async function promptFocus(
   const t = (message: string, values?: Record<string, string | number>) =>
     translateServerCopy(savedLocale, ONBOARDING_CATALOGS, message, values);
   const blocks: MessageBlock[] = [
-    {
+    welcome ?? {
       kind: "choice",
       question: t("What do you want me on first?"),
       options: FOCUS_OPTIONS.map(({ id, letter, label }) => ({ id, letter, label: t(label) })),

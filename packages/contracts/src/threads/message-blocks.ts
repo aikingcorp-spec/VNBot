@@ -229,6 +229,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("choice"),
+    draft: z.literal(true).optional(),
     question: z.string(),
     subtitle: z.string().optional(),
     options: z.array(z.object({ id: z.string(), letter: z.string(), label: z.string() })),

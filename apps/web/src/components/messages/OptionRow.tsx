@@ -18,6 +18,7 @@ export function OptionRow({
   dimmed,
   disabled,
   onClick,
+  onboardingTarget,
   children,
 }: {
   letter: string;
@@ -25,6 +26,7 @@ export function OptionRow({
   dimmed?: boolean;
   disabled?: boolean;
   onClick: () => void;
+  onboardingTarget?: string;
   children: ReactNode;
 }) {
   return (
@@ -33,6 +35,7 @@ export function OptionRow({
       disabled={disabled}
       aria-pressed={selected}
       onClick={onClick}
+      data-onboarding-target={onboardingTarget}
       className={cn(
         "-mx-2 h-auto w-[calc(100%+1rem)] min-w-0 justify-start gap-3 whitespace-normal px-2 py-2 text-start text-body-lg font-normal",
         (selected || dimmed) && "disabled:opacity-100",

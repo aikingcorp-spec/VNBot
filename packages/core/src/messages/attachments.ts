@@ -20,6 +20,7 @@ import { positiveIntFromEnv } from "../deployment/env-flag.js";
 import { sliceWellFormed } from "../primitives/utf8.js";
 import { isApprovalAskBlock, isSecretAskBlock } from "../runs/action-approval.js";
 import { skippedImageMarker } from "./attachments.prompt.js";
+import { guidedWelcomeHistory } from "./guided-welcome.prompt.js";
 import { pointSourceNote } from "./point-sources.prompt.js";
 import { productTextLines } from "./product-text.js";
 
@@ -282,6 +283,7 @@ export function blocksToAgentHistorySegments(blocks: MessageBlock[]): AgentHisto
 
 function blockHistoryText(block: MessageBlock): string {
   if (block.kind === "text") return block.text;
+  if (block.kind === "choice" && block.draft) return guidedWelcomeHistory(block);
   if (block.kind === "feedback_receipt") return JSON.stringify({ ...block, status: "submitted" });
   // The tools a reply used, and what the bot wrote before each, are kept out of its text;
   // without them a later turn cannot tell what it already did.

@@ -7,6 +7,7 @@ import {
 } from "@rakazo/contracts";
 import { assertThreadVisible } from "@rakazo/db";
 import { ensureFirstBot } from "../account/first-bot.js";
+import { guidedWelcome } from "../account/guided-welcome.js";
 import {
   chooseFocus,
   dismissFocus,
@@ -26,6 +27,26 @@ export function onboardingRoutes(ctx: RouterContext) {
     createBot: repos.createBot,
     introduce: (actor: Actor, bot: Bot) => enqueueBotIntroRun(deps, actor, bot),
     promptFocus: (actor: Actor, botId: string) => promptFocus(onboardingDeps, actor, botId),
+    welcome: async (actor: Actor, botId: string) => {
+      const space = await deps.prisma.space.findUnique({
+        where: { id: actor.spaceId },
+        select: { isDefault: true, createdByUserId: true },
+      });
+      if (!space?.isDefault || space.createdByUserId !== actor.userId) return false;
+      const user = await deps.prisma.user.findUnique({
+        where: { id: actor.userId },
+        select: {
+          locale: true,
+          guidedOnboarding: true,
+          signupSurvey: { select: { role: true, teamSize: true, reason: true } },
+        },
+      });
+      if (!user?.guidedOnboarding || !user.signupSurvey) return false;
+      const welcome = guidedWelcome(user.signupSurvey, user.locale);
+      if (!welcome) return false;
+      await promptFocus(onboardingDeps, actor, botId, welcome);
+      return true;
+    },
   };
   return {
     onboarding: {
@@ -43,7 +64,7 @@ export function onboardingRoutes(ctx: RouterContext) {
           update: { ...answers, role: input.role },
         });
         if (deps.billing) {
-          const text = signupSurveyAnalyticsText(answers);
+          const text = input.role ? {} : signupSurveyAnalyticsText(answers);
           deps.analytics?.capture(
             context.actor.userId,
             {
@@ -58,7 +79,7 @@ export function onboardingRoutes(ctx: RouterContext) {
             // The first save's time keeps a resubmission a duplicate of the same event.
             { id: context.actor.userId, at: saved.createdAt },
           );
-          const personProperties = signupSurveyPersonProperties(answers);
+          const personProperties = input.role ? undefined : signupSurveyPersonProperties(answers);
           if (personProperties) {
             deps.analytics?.setPersonProperties(context.actor.userId, personProperties);
           }
