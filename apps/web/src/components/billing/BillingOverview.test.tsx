@@ -90,7 +90,7 @@ beforeEach(() => {
           json: {
             usedBytes: storageGb * 1e9,
             computerBytes: 1e9,
-            fileBytes: (storageGb - 1) * 1e9,
+            fileBytes: storageGb * 1e9,
             limitBytes: 10e9,
           },
         });
@@ -296,12 +296,13 @@ it.each([2, 8, 10])("B16 shows storage at %i GB out of 10", async (gb) => {
     computerUsagePercent: 40,
   });
   await vi.waitFor(() =>
-    expect(container.querySelector('[aria-label="Lưu trữ"]')?.getAttribute("aria-valuenow")).toBe(
-      String(gb * 10),
-    ),
+    expect(
+      container.querySelector('[aria-label="Lưu trữ file"]')?.getAttribute("aria-valuenow"),
+    ).toBe(String(gb * 10)),
   );
-  expect(container.textContent).toContain("Máy bot 1 GB");
-  expect(container.textContent).toContain(`File ${gb - 1} GB`);
+  // The allowance is for files; a bot computer has its own disk.
+  expect(container.textContent).toContain("Lưu trữ file");
+  expect(container.textContent).not.toContain("Máy bot 1 GB");
   expect(container.textContent).toContain(`${gb} / 10 GB`);
   expect(container.textContent?.includes("Sắp đầy")).toBe(gb >= 8);
   expect(

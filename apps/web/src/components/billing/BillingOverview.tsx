@@ -119,23 +119,17 @@ function PrepaidUsage({ status }: { status: BillingStatus }) {
       )}
       {usage?.limitBytes != null && (
         <Progress
-          aria-label={t`Lưu trữ`}
+          aria-label={t`Lưu trữ file`}
           value={Math.min(100, (100 * usage.usedBytes) / usage.limitBytes)}
           className={warning ? "[&_[data-slot=progress-indicator]]:bg-warning" : undefined}
         >
-          <ProgressLabel>{t`Lưu trữ`}</ProgressLabel>
+          <ProgressLabel>{t`Lưu trữ file`}</ProgressLabel>
           <ProgressValue>
             {() =>
               t`${(usage.usedBytes / 1e9).toLocaleString("vi-VN")} / ${(usage.limitBytes ?? 0) / 1e9} GB`
             }
           </ProgressValue>
         </Progress>
-      )}
-      {usage?.computerBytes != null && usage.fileBytes != null && (
-        <p className="flex flex-wrap gap-x-3 text-body-sm text-muted-foreground">
-          <span>{t`Máy bot ${(usage.computerBytes / 1e9).toLocaleString("vi-VN")} GB`}</span>
-          <span>{t`File ${(usage.fileBytes / 1e9).toLocaleString("vi-VN")} GB`}</span>
-        </p>
       )}
       {warning && <p className="text-warning">{t`Sắp đầy: xóa bớt file hoặc nâng gói`}</p>}
     </section>
