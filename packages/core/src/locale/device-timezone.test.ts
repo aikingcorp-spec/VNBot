@@ -17,6 +17,15 @@ describe("deviceTimezoneStep", () => {
     expect(deviceTimezoneStep("Asia/Calcutta", "Asia/Kolkata", null)).toBeNull();
   });
 
+  it("does not ask a person in Vietnam to switch to the zone Windows reports", () => {
+    expect(deviceTimezoneStep("Asia/Bangkok", "Asia/Ho_Chi_Minh", null)).toBeNull();
+  });
+
+  it("asks when two zones agree for only part of the year", () => {
+    expect(deviceTimezoneStep("America/Phoenix", "America/Denver", null)).toBe("ask");
+    expect(deviceTimezoneStep("America/Phoenix", "America/Los_Angeles", null)).toBe("ask");
+  });
+
   it("asks when the device zone differs from the account's", () => {
     expect(deviceTimezoneStep("Asia/Tokyo", "Europe/London", null)).toBe("ask");
   });
