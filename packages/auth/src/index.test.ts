@@ -291,7 +291,7 @@ it("preserves readable numbered account names on writes", async () => {
       name: "CustomerSupportBot2026",
       email: "demo@example.com",
     } as never),
-  ).toMatchObject({ data: { name: "CustomerSupportBot2026" } });
+  ).toMatchObject({ data: { name: "CustomerSupportBot2026", guidedOnboarding: true } });
 });
 
 describe("bearer sessions", () => {

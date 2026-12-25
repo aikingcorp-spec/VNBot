@@ -166,7 +166,7 @@ model User {
   emailSends                  EmailSend[]
   botEmailSends               BotEmailSend[]
   signupSurvey                SignupSurvey?
-  guidedOnboarding            Boolean @default(true)
+  guidedOnboarding            Boolean @default(false)
   computerRuns                ComputerRun[]
   devices                     UserDevice[]
   phoneLines                  PhoneLine[]

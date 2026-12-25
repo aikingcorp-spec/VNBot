@@ -56,6 +56,7 @@ async function bootstrap() {
           name: "Account",
           email,
           emailVerified: true,
+          guidedOnboarding: true,
           accounts: {
             create: {
               id: randomUUID(),
