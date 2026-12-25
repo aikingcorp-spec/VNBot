@@ -104,6 +104,7 @@ function Spotlight({
   const { t } = useLingui();
   const descriptionId = useId();
   const [area, setArea] = useState<Area>();
+  const [pressed, setPressed] = useState(false);
   const [writing, setWriting] = useState(
     () =>
       step !== "message" ||
@@ -205,6 +206,8 @@ function Spotlight({
   useEventListener(window, "resize", measure);
   useEventListener(window, "scroll", measure, { capture: true, passive: true });
   useEventListener(document, "transitionend", measure);
+  // Lets the pressed control open its own screen first, so the guide sees it and waits.
+  useTimeout(() => advance(true), pressed ? 0 : null);
   const target = area?.target.matches(selector) ? area.target : undefined;
   useTimeout(
     () => {
@@ -247,10 +250,7 @@ function Spotlight({
       if (!(event.target instanceof Element) || !target?.contains(event.target)) return;
       if (targetStep === "starters") {
         if (event.target.closest('[data-onboarding-target="starter"]')) setWriting(true);
-      } else if (step !== "message") {
-        // Lets the control open its own screen first, so the guide sees it and waits.
-        setTimeout(() => advance(true));
-      }
+      } else if (step !== "message") setPressed(true);
     },
     true,
   );
