@@ -10,6 +10,11 @@ import { offerComposerText } from "../../../lib/composer/composer-draft";
 import { useSave } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
 
+type ChoiceInput =
+  | { optionId: string }
+  | { sendOptionId: string; text: string }
+  | { dismiss: true };
+
 export function ChoiceCard({
   botId,
   messageId,
@@ -28,11 +33,8 @@ export function ChoiceCard({
   const [localSentIds, setLocalSentIds] = useState<ReadonlySet<string>>(() => new Set());
   const dismissed = locallyDismissed || block.answerId === "_dismissed";
   const sentIds = new Set([...(block.sentOptionIds ?? []), ...localSentIds]);
-  const answer = useSave({
-    save: (
-      input: { optionId: string } | { sendOptionId: string; text: string } | { dismiss: true },
-      rpc,
-    ) =>
+  const answer = useSave<ChoiceInput>({
+    save: (input, rpc) =>
       "sendOptionId" in input
         ? messageId
           ? rpc.threads.sendChoice({
