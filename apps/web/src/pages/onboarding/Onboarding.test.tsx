@@ -637,7 +637,7 @@ it("walks through role, source, and link or no-link description to start first d
   await click("Skip");
   expect(heading()).toBe("Where did you hear about VNBot?");
   await click("Back");
-  await click("Shop owner");
+  await click("Run my shop");
   await click("Facebook");
   expect(heading()).toBe("Share a link to your shop or company.");
   await click("I don't have a link yet");
@@ -697,8 +697,8 @@ it("refuses a private or non-http(s) link with a plain message and allows Later 
       billingEnabled: false,
     }),
   );
-  await click("Shop owner");
-  await click("Other");
+  await click("Run my shop");
+  await click("Something else");
   const sourceInput = host.querySelector("input");
   expect(sourceInput).not.toBeNull();
   await act(async () => {

@@ -56,7 +56,7 @@ for (const width of [390, 1280]) {
       await shot("01-interview-role");
 
       await interview
-        .getByRole("button", { name: label("Shop owner", "Chủ cửa hàng"), exact: true })
+        .getByRole("button", { name: label("Run my shop", "Quản lý cửa hàng"), exact: true })
         .click();
       await expect(
         question("Where did you hear about VNBot?", "Bạn biết đến VNBot qua đâu?"),
@@ -178,7 +178,7 @@ test("new account skips first-day research with Later and gets the welcome card 
 
   await signup(page, `skip-first-day-${Date.now()}@rakazo.test`, "password12", "Skip User");
   const interview = page.getByTestId("signup-interview");
-  await interview.getByRole("button", { name: "Shop owner", exact: true }).click();
+  await interview.getByRole("button", { name: "Run my shop", exact: true }).click();
   await interview.getByRole("button", { name: "Zalo", exact: true }).click();
   await interview.getByTestId("first-day-skip").click();
 

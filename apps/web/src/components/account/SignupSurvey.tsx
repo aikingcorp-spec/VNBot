@@ -101,10 +101,10 @@ function WalkthroughSignupSurvey({
   useLayoutEffect(() => heading.current?.focus(), [step]);
 
   const roles = [
-    ["shop", t`Shop owner`],
-    ["sales", t`Sales or customer care`],
-    ["marketing", t`Marketing or content`],
-    ["office", t`Office work or accounting`],
+    ["shop", t`Run my shop`],
+    ["sales", t`Answer and look after customers`],
+    ["marketing", t`Write posts and ads`],
+    ["office", t`Office work and bookkeeping`],
     ["other", t`Something else`],
   ] as const;
 
@@ -274,7 +274,7 @@ function WalkthroughSignupSurvey({
               })
             }
           >
-            <Trans>Other</Trans>
+            <Trans>Something else</Trans>
           </Button>
           {otherSource ? (
             <>

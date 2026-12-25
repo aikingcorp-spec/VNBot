@@ -23227,11 +23227,11 @@ msgstr "Tạo mẫu theo dõi chi phí"
 msgid "Make an order checklist"
 msgstr "Lập danh sách việc cần làm cho đơn hàng"
 
-msgid "Marketing or content"
-msgstr "Tiếp thị hoặc làm nội dung"
+msgid "Write posts and ads"
+msgstr "Viết bài và quảng cáo"
 
-msgid "Office work or accounting"
-msgstr "Văn phòng hoặc kế toán"
+msgid "Office work and bookkeeping"
+msgstr "Việc văn phòng và sổ sách"
 
 msgid "Open Billing to see your credits."
 msgstr "Mở mục Thanh toán để xem số credits của bạn."
@@ -23257,14 +23257,14 @@ msgstr "Lên lịch hẹn và sự kiện tại đây."
 msgid "Restart the guide"
 msgstr "Xem lại hướng dẫn"
 
-msgid "Sales or customer care"
-msgstr "Bán hàng hoặc chăm sóc khách hàng"
+msgid "Answer and look after customers"
+msgstr "Trả lời và chăm sóc khách"
 
 msgid "Schedule work for your bot to do regularly."
 msgstr "Lên lịch cho những việc bot cần làm thường xuyên."
 
-msgid "Shop owner"
-msgstr "Chủ cửa hàng"
+msgid "Run my shop"
+msgstr "Quản lý cửa hàng"
 
 msgid "Something else you want help with"
 msgstr "Việc khác bạn muốn bot giúp"
@@ -23274,7 +23274,6 @@ msgstr "Tóm tắt ghi chú cuộc họp"
 
 msgid "Track work from start to finish here."
 msgstr "Theo dõi việc cần làm từ lúc bắt đầu đến khi hoàn thành."
-
 
 msgid "Which best describes your work?"
 msgstr "Bạn đang làm công việc gì?"
