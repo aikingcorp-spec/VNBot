@@ -1,6 +1,7 @@
+import { ClientError } from "@rakazo/core";
 import type { BillingOrder, Prisma } from "../database/client.js";
 import { orderMoneyKept } from "./credit-wallet.js";
-import { lastPrepaidSpend } from "./prepaid.js";
+import { addBillingPeriod, lastPrepaidSpend, prepaidExtraMinutes } from "./prepaid.js";
 
 /**
  * Ends what a fully refunded plan order still gives, and gives up its campaign place once no other
@@ -19,6 +20,26 @@ export async function endRefundedPlan(
     SELECT 1 FROM billing_accounts WHERE "organizationId" = ${organizationId} FOR UPDATE`;
   const moneyKept = (order: { id: string; orderCode: string }) =>
     orderMoneyKept(tx, { id: order.id, code: order.orderCode });
+
+  // A superseded period cannot be taken back independently while its value
+  // is still in a live upgrade. Work backwards through any chain of upgrades.
+  if (refunded.supersededAt) {
+    const upgrade = await tx.billingOrder.findFirst({
+      where: {
+        organizationId,
+        status: "paid",
+        supersededAt: null,
+        creditMinor: { gt: 0 },
+        periodEndsAt: { gt: now },
+      },
+      select: { orderCode: true },
+    });
+    if (upgrade)
+      throw new ClientError(
+        "CONFLICT",
+        `Giá trị đơn này đã chuyển sang đơn nâng cấp ${upgrade.orderCode}. Hãy xử lý hoàn đơn nâng cấp trước.`,
+      );
+  }
 
   if (campaign) {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${campaign},0))`;
@@ -77,4 +98,49 @@ export async function endRefundedPlan(
     /** Value of an earlier plan this order used up, which its own refund does not return. */
     creditMinor: refunded.creditMinor,
   };
+}
+
+/** Remove the tail bought by this refund. Keep later periods contiguous and their lengths intact. */
+export async function refundSurplusMinutes(
+  tx: Prisma.TransactionClient,
+  order: BillingOrder,
+  kept: number,
+  returned: number,
+  now = new Date(),
+) {
+  const { organizationId, periodStartsAt: start, periodEndsAt: end, amountMinor } = order;
+  if (!start || !end) return null;
+  const regularEnd = addBillingPeriod(start, order.interval === "year" ? "year" : "month");
+  const bonus = (money: number) =>
+    prepaidExtraMinutes(start, regularEnd, amountMinor + order.creditMinor, money - amountMinor);
+  const minutes = bonus(kept + returned) - bonus(kept);
+  if (minutes <= 0) return null;
+  const unused = order.supersededAt ? 0 : Math.max(0, +end - Math.max(+regularEnd, +now));
+  const removed = Math.min(unused, minutes * 60_000);
+  const changed = [];
+  if (removed > 0) {
+    const later = await tx.billingOrder.findMany({
+      where: { organizationId, status: "paid", supersededAt: null, periodStartsAt: { gte: end } },
+      orderBy: { periodStartsAt: "asc" },
+    });
+    for (const period of [order, ...later]) {
+      const startsAt =
+        period.id === order.id ? undefined : new Date(+period.periodStartsAt! - removed);
+      const endsAt = new Date(+period.periodEndsAt! - removed);
+      await tx.billingOrder.update({
+        where: { id: period.id },
+        data: { periodStartsAt: startsAt, periodEndsAt: endsAt },
+      });
+      await tx.billingAccountingRecord.updateMany({
+        where: { orderId: period.id, issuedAt: null },
+        data: { periodStartsAt: startsAt, periodEndsAt: endsAt },
+      });
+      changed.push({ organizationId, orderId: period.id, startsAt, endsAt });
+    }
+    await tx.billingAccount.update({
+      where: { organizationId },
+      data: { currentPeriodEndsAt: changed.at(-1)!.endsAt, syncedAt: now },
+    });
+  }
+  return { changed, removedMinutes: removed / 60_000, usedMinutes: minutes - removed / 60_000 };
 }

@@ -1152,6 +1152,67 @@ dbTests("gifted and bought computer credits", () => {
     ).toBe(1);
   });
 
+  it("requires settling the upgrade before refunding the period it replaced", async () => {
+    const buyer = await tenant();
+    const first = await buy(buyer, "standard");
+    const upgrade = await buy(buyer, "pro");
+    await expect(refund(first.id, first.amount)).rejects.toThrow(upgrade.code);
+    expect(
+      await prisma.billingRefundRecord.count({ where: { payment: { orderId: first.id } } }),
+    ).toBe(0);
+    await refund(upgrade.id, upgrade.amount);
+    expect((await refund(first.id, first.amount)).text).toContain("Đã ghi nhận");
+  });
+
+  it("returns surplus minutes once and keeps the original plan value", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const buyer = await tenant();
+    const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    await pay(order.code, 2 * order.amount);
+    await refund(order.id, order.amount / 2);
+    expect((await service.status(buyer.actor)).currentPeriodEndsAt).toBe(
+      at(46.5 * DAY).toISOString(),
+    );
+    await refund(order.id, order.amount / 2);
+    expect((await service.status(buyer.actor)).currentPeriodEndsAt).toBe(
+      at(31 * DAY).toISOString(),
+    );
+    expect(
+      (await service.createOrder(buyer.actor, { tier: "pro", interval: "month" })).credit,
+    ).toBe(order.amount);
+  });
+
+  it("reports spent extra time and brings a queued renewal forward", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const buyer = await tenant();
+    const first = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    await pay(first.code, first.amount * 2);
+    const renewal = await buy(buyer, "standard");
+    vi.setSystemTime(at(41 * DAY));
+    const result = await refund(first.id, first.amount);
+    expect(result.json).toMatchObject({ usedMinutes: 10 * 1440, removedMinutes: 21 * 1440 });
+    expect(await service.getOrder(buyer.actor, renewal.id)).toMatchObject({
+      periodStartsAt: at(41 * DAY).toISOString(),
+      periodEndsAt: at(72 * DAY).toISOString(),
+    });
+    expect((await service.status(buyer.actor)).currentPeriodEndsAt).toBe(
+      at(72 * DAY).toISOString(),
+    );
+  });
+
+  it("returns only the unused surplus credits and reports the spent share", async () => {
+    const { actor, id } = await tenant("standard");
+    const order = await service.createTopUpOrder(actor, 100);
+    await pay(order.code, 2 * order.amount);
+    await ran(id, 0, 20);
+    vi.setSystemTime(at(20 * HOUR));
+    expect(await balance(id, true)).toMatchObject({ bought: 60 });
+    const result = await refund(order.id, order.amount);
+    expect(await balance(id, true)).toMatchObject({ bought: 0 });
+    expect(result.text).toContain("40 credits");
+    expect(result.json).toMatchObject({ usedCredits: 40, removedCredits: 60 });
+  });
+
   it("keeps a late top-up beside the balance at plan expiry", async () => {
     const { actor, id } = await tenant("standard");
     const order = await service.createTopUpOrder(actor, 100);

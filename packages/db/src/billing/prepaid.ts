@@ -48,6 +48,11 @@ export function addBillingPeriod(start: Date, interval: ByokInterval): Date {
   );
 }
 
+export function prepaidExtraMinutes(start: Date, regularEnd: Date, price: number, surplus: number) {
+  const minutes = (+regularEnd - +start) / 60_000;
+  return Math.floor((Math.max(0, surplus) * minutes) / price);
+}
+
 /** Computes effective display status for an order (pending orders past `expiresAt` show as expired). */
 export function effectiveOrderStatus(
   order: Pick<BillingOrder, "status" | "expiresAt">,
@@ -192,8 +197,11 @@ export function remainingPrepaidPeriodValue(
     if (!order.periodStartsAt || !order.periodEndsAt) continue;
     const keptMinor = Math.min(order.keptMinor ?? order.receivedMinor, order.receivedMinor);
     if (order.keptMinor !== undefined && keptMinor <= 0) continue;
-    const paid = order.receivedMinor + order.creditMinor;
-    const kept = paid > 0 ? (keptMinor + order.creditMinor) / paid : 1;
+    // A surplus refund already shortened the period. Only a refund below the
+    // regular price reduces the value per minute as well.
+    const price = order.amountMinor + order.creditMinor;
+    const kept =
+      price > 0 ? (Math.min(keptMinor, order.amountMinor) + order.creditMinor) / price : 1;
     // Bonus minutes carry the same price per minute as the regular period.
     const regularEnd =
       order.receivedMinor > order.amountMinor
@@ -874,9 +882,11 @@ export async function recordPrepaidTransfer(
           })) >= order.foundingMonths;
         const orderPeriodStart = startsNow ? now : (account.currentPeriodEndsAt ?? now);
         const regularEnd = addBillingPeriod(orderPeriodStart, interval);
-        const periodMinutes = (regularEnd.getTime() - orderPeriodStart.getTime()) / 60_000;
-        const extraMinutes = Math.floor(
-          ((newReceivedMinor - amountMinor + surplusMinor) * periodMinutes) / planPrice,
+        const extraMinutes = prepaidExtraMinutes(
+          orderPeriodStart,
+          regularEnd,
+          planPrice,
+          newReceivedMinor - amountMinor + surplusMinor,
         );
         const orderPeriodEnd = new Date(regularEnd.getTime() + extraMinutes * 60_000);
 
