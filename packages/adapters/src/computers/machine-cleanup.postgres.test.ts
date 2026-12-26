@@ -8,7 +8,7 @@ import type {
   UnreferencedMachine,
   UnreferencedMachineRecords,
 } from "@rakazo/adapter-kit";
-import { machineCleanupJobKey } from "@rakazo/adapter-kit";
+import { computerAllowanceCheckJob, machineCleanupJobKey } from "@rakazo/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   asSystem,
@@ -107,6 +107,9 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     db = createDb(url!);
     prisma = asSystem(db.prisma);
     jobs = new GraphileJobPublisher(db.pool, db.prisma);
+  });
+
+  beforeEach(async () => {
     identity = await runAsSystem("machine cleanup fixture", () =>
       provisionMessagingIdentity(db.prisma, { provider: "email", address }),
     );
@@ -115,22 +118,11 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     const { homeKey } = await row();
     machine = { provider: "fake", machineId: `fake-${homeKey}`, homeKey };
     key = machineCleanupJobKey(machine.provider, machine.machineId);
-  });
-
-  beforeEach(async () => {
     dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-machine-cleanup-"));
     sandbox = new RecordingSandbox(machineCleanupRecords(jobs));
-    await prisma.computerExecutionLease.deleteMany({ where: { computerId } });
     await prisma.computer.update({
       where: { id: computerId },
-      data: {
-        kind: "fake",
-        state: "stopped",
-        providerRef: null,
-        restorePending: false,
-        pausePending: false,
-        runningSince: null,
-      },
+      data: { kind: "fake", state: "stopped" },
     });
     await jobs.cancel(key);
   });
@@ -139,17 +131,18 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     vi.useRealTimers();
     sandbox.close();
     await rm(dataDir, { recursive: true, force: true });
-  });
-
-  afterAll(async () => {
-    if (!db) return;
-    await jobs.cancel(key).catch(() => undefined);
-    await jobs.close();
+    await jobs.cancel(key);
+    await jobs.cancel(computerAllowanceCheckJob(computerId).replaceKey!);
     await prisma.messagingIdentity.deleteMany({ where: { address } });
     if (identity) {
       await prisma.organization.deleteMany({ where: { id: identity.spaceId } });
       await prisma.user.deleteMany({ where: { id: identity.userId } });
     }
+  });
+
+  afterAll(async () => {
+    if (!db) return;
+    await jobs.close();
     await db.prisma.$disconnect();
     await db.pool.end();
   });
@@ -240,7 +233,7 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
   const stopQueued = async () =>
     (
       await db.pool.query("SELECT 1 FROM graphile_worker._private_jobs WHERE key = $1", [
-        `computer.allowance-start:${computerId}`,
+        computerAllowanceCheckJob(computerId).replaceKey!,
       ])
     ).rowCount === 1;
 
@@ -292,19 +285,49 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     expect(sandbox.deleteMachine).toHaveBeenCalledOnce();
   });
 
-  it("sweeps an interrupted resume and keeps the original disk", async () => {
-    await start();
+  it("waits for a live run even after the boot stamp has aged out", async () => {
+    const { spaceId, botId, threadId, userId } = identity;
+    const task = await prisma.task.create({
+      data: { spaceId, botId, threadId, userId, prompt: "fixture", status: "queued" },
+    });
+    await prisma.run.create({
+      data: {
+        spaceId,
+        botId,
+        threadId,
+        userId,
+        taskId: task.id,
+        status: "running",
+        trigger: "user",
+        leaseExpiresAt: new Date(Date.now() + 60_000),
+      },
+    });
     await prisma.computer.update({
       where: { id: computerId },
       data: { state: "booting", updatedAt: new Date(0) },
     });
-    await jobs.cancel(`computer.allowance-start:${computerId}`);
+    await createIdleComputerSweeper({ prisma, jobs })();
+    await expect(cleanup()).rejects.toThrow("still in progress");
+    expect((await row()).state).toBe("booting");
+    expect(sandbox.deleteMachine).not.toHaveBeenCalled();
+  });
+
+  it("sweeps an interrupted resume and keeps the original disk", async () => {
+    await start();
+    const disk = sandbox.boxes.get(machine.machineId)!;
+    const draft = { content: new TextEncoder().encode("unsaved"), executable: false };
+    disk.files.set("draft.txt", draft);
+    await prisma.computer.update({
+      where: { id: computerId },
+      data: { state: "booting", updatedAt: new Date(0) },
+    });
     await createIdleComputerSweeper({ prisma, jobs })();
     expect(await stopQueued()).toBe(true);
     await stopPending();
     expect(sandbox.deleteMachine).not.toHaveBeenCalled();
     expect(sandbox.boxes.get(machine.machineId)?.running).toBe(false);
     expect((await row()).providerRef).toBe(machine.machineId);
+    expect(sandbox.boxes.get(machine.machineId)?.files.get("draft.txt")).toEqual(draft);
   });
 
   it("deletes a bot during an outage and removes its dedicated machine when service returns", async () => {

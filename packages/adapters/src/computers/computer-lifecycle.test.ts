@@ -1617,7 +1617,8 @@ describe("computer provisioning", () => {
       try {
         await home.writeFile("bot-1", "notes/keep.txt", "saved work", context);
         // A dedicated takeover first waits out the abandoned boot.
-        vi.useFakeTimers({ toFake: ["setTimeout"] });
+        const waiting = state === "booting" && !team;
+        if (waiting) vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         const started = provisionComputer(
           {
             prisma,
@@ -1630,15 +1631,7 @@ describe("computer provisioning", () => {
           "computer-1",
           bootContext,
         );
-        let settled = false;
-        const onSettled = () => {
-          settled = true;
-        };
-        void started.then(onSettled, onSettled);
-        while (!settled) {
-          await vi.advanceTimersByTimeAsync(250);
-          await new Promise((resolve) => setImmediate(resolve));
-        }
+        if (waiting) await vi.advanceTimersByTimeAsync(10_000);
         await expect(started).resolves.toEqual({ ...ref, startSize: "standard" });
         if (team) {
           expect(prisma.computer.updateMany).toHaveBeenNthCalledWith(
