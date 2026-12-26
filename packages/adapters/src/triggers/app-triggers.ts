@@ -545,11 +545,12 @@ export class AppTriggerService {
   }
 
   /**
-   * Recover any active app-triggered routines whose initial upstream subscribe failed transiently.
+   * Recover any active app-triggered routines whose initial upstream subscribe failed transiently,
+   * and stop watches whose last routine went with its bot.
    */
   async reconcileMissingTriggers(): Promise<void> {
-    const owners = await runAsSystem("app trigger missing scan", () =>
-      this.prisma.routine.findMany({
+    const owners = await runAsSystem("app trigger missing scan", async () => {
+      const subscribed = await this.prisma.routine.findMany({
         where: {
           active: true,
           bot: { archivedAt: null },
@@ -558,8 +559,18 @@ export class AppTriggerService {
         select: { spaceId: true, userId: true },
         distinct: ["spaceId", "userId"],
         take: 100,
-      }),
-    );
+      });
+      const abandoned = await this.prisma.$queryRaw<{ spaceId: string; userId: string }[]>`
+        SELECT DISTINCT t."spaceId", t."userId" FROM external_triggers t
+        WHERE NOT EXISTS (
+          SELECT 1 FROM routines r JOIN bots b ON b.id = r."botId"
+          WHERE r."spaceId" = t."spaceId" AND r."userId" = t."userId"
+            AND r.active AND b."archivedAt" IS NULL
+            AND r.subscriptions @> '[{"kind":"app"}]'::jsonb
+        )
+        LIMIT 100`;
+      return [...subscribed, ...abandoned];
+    });
     for (const owner of owners) {
       await bestEffort(
         "reconcile app triggers for owner",

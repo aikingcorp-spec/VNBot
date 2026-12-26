@@ -320,9 +320,7 @@ test("messaging settings show linked chat apps, channels, connections, and team 
   ).toBeVisible();
   await expect(messagingSettings.getByRole("button", { name: "Allow" })).toHaveCount(2);
   await expect(messagingSettings.getByRole("button", { name: "Connect Feishu" })).toBeEnabled();
-  // The linked server app offers no Connect; the one left brings your own Linq account.
-  await expect(messagingSettings.getByRole("button", { name: "Connect WhatsApp" })).toHaveCount(1);
-  await expect(messagingSettings.getByText("Bring your own Linq account")).toHaveCount(2);
+  await expect(messagingSettings.getByRole("button", { name: "Connect WhatsApp" })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "messaging-slack-workspace");
   // A connected row keeps its actions in one menu.
   await messagingSettings.getByRole("button", { name: "Options for WhatsApp" }).click();

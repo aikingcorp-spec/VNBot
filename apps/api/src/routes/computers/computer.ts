@@ -952,18 +952,7 @@ export function computerRoutes(ctx: RouterContext) {
           });
           await touchRunningComputer(
             { prisma: deps.prisma, sandbox: deps.sandbox, jobs: deps.jobs },
-            {
-              id: bot.computer.id,
-              spaceId: bot.computer.spaceId,
-              ownConnection: bot.computer.ownConnection,
-              homeKey: bot.computer.homeKey,
-              providerRef: bot.computer.providerRef,
-              kind: bot.computer.kind,
-              runningSince: bot.computer.runningSince,
-              controlHolder: bot.computer.controlHolder,
-              controlLeaseId: bot.computer.controlLeaseId,
-              controlLeaseExpiresAt: bot.computer.controlLeaseExpiresAt,
-            },
+            bot.computer,
           ).catch(() => undefined);
         }
         return { ok: true as const };

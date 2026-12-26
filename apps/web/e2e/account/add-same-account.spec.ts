@@ -8,7 +8,8 @@ test("signing in again to the account in use with an emailed code returns to the
   await signup(page, email, "password12", "Same Account QA");
   await completeOnboarding(page);
   await page.getByRole("button", { name: /^Account menu for/ }).click();
-  await page.getByTestId("account-menu-header").click();
+  // The row names the account until its other accounts load.
+  await page.getByRole("button", { name: /^Switch accounts/ }).click();
   await page.getByRole("button", { name: "Add another account" }).click();
   await expect(page).toHaveURL(/\/sign-in/);
   await openEmailSignIn(page);

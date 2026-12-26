@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { deferred } from "@rakazo/core/test-async";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -261,5 +262,21 @@ it("announces no error after a successful save", async () => {
 
   await vi.waitFor(() => expect(buttonNamed(view.container, "Saved")).not.toBeNull());
   expect(alertNode(view.container)).toBeNull();
+  await view.cleanup();
+});
+
+it("shows Saved when the live copy arrives mid-save with its fields in another order", async () => {
+  const written = deferred<{ status: string }>();
+  rpcMock.skills.updateDraft.mockReturnValue(written.promise);
+  rpcMock.skills.save.mockResolvedValue({});
+  const view = await render();
+  await click(buttonNamed(view.container, "Save skill"));
+  const playbook = Object.fromEntries(
+    Object.entries(block.playbook).reverse(),
+  ) as typeof block.playbook;
+  await view.refresh({ ...block, playbook });
+  await act(async () => written.resolve({ status: "draft" }));
+
+  await vi.waitFor(() => expect(buttonNamed(view.container, "Saved")).not.toBeNull());
   await view.cleanup();
 });

@@ -29,8 +29,9 @@ const textFields: { key: keyof SkillPlaybook; label: React.ReactNode }[] = [
   { key: "failureHandling", label: <Trans>If something goes wrong</Trans> },
 ];
 
-function fieldsOf(block: SkillDraftBlock): string {
-  return JSON.stringify({ name: block.name, playbook: block.playbook });
+/** Comparable text: a stored playbook can come back with its fields in another order. */
+function fieldsOf({ name, playbook }: Pick<SkillDraftBlock, "name" | "playbook">): string {
+  return JSON.stringify([name, ...textFields.map(({ key }) => playbook[key])]);
 }
 
 function savedSnapshot(block: SkillDraftBlock): string | null {
@@ -57,7 +58,7 @@ export function SkillDraftCard({
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const saved = savedFields === JSON.stringify({ name, playbook });
+  const saved = savedFields === fieldsOf({ name, playbook });
 
   // The fields last loaded from the server, and whether this card has written since. A later
   // update to the same skill never replaces fields this card wrote or the user edited, so a
@@ -70,14 +71,14 @@ export function SkillDraftCard({
       return;
     }
     setSavedFields(savedSnapshot(block));
-    if (synced.current.fields !== JSON.stringify({ name, playbook })) return;
+    if (synced.current.fields !== fieldsOf({ name, playbook })) return;
     synced.current.fields = fieldsOf(block);
     setName(block.name);
     setPlaybook(block.playbook);
   }, [block.status, block.name, block.playbook]);
 
   async function persist(then: (sent: string) => Promise<unknown>, failure?: string) {
-    const sent = JSON.stringify({ name, playbook });
+    const sent = fieldsOf({ name, playbook });
     setBusy(true);
     setError(null);
     try {

@@ -158,7 +158,7 @@ test("selecting a text span quotes it into a reply", async ({ page }, testInfo) 
   await expect(composer).toBeFocused();
   await expect(page.getByTestId("quote-comment")).toHaveCount(0);
   await sourceRow.click();
-  await selectAndRelease(page, sourceRow, "**forty two percent**");
+  await selectAndRelease(page, sourceRow, "forty two percent");
   await expect(quoteButton).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Shift+L");
   await expect(quoteButton).toHaveCount(0);
