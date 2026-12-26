@@ -1,7 +1,6 @@
 {
   "apps/web/src/components/DesktopOnly.tsx": 1,
   "apps/web/src/components/RemotePortal.tsx": 1,
-  "apps/web/src/components/account/SignupSurvey.tsx": 1,
   "apps/web/src/components/billing/BillingOverview.tsx": 3,
   "apps/web/src/components/billing/ContinuePrepaid.tsx": 1,
   "apps/web/src/components/billing/CreditChoice.tsx": 2,

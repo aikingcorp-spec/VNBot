@@ -4,6 +4,34 @@ import { translateServerCopy } from "@rakazo/core";
 
 const catalogs = {
   vi: {
+    "Ask me one short question if you need something essential. Otherwise, get started.":
+      "Nếu thiếu thông tin cần thiết, hỏi mình một câu ngắn. Nếu đã đủ, bạn bắt đầu luôn nhé.",
+    "Help me make a first pass at this work: {goal}":
+      "Bạn giúp mình thử làm một phần việc này nhé: {goal}",
+    "Hi! I can help you study.": "Chào bạn! Bot có thể giúp bạn học.",
+    "Make a study plan": "Lập kế hoạch học",
+    "Help me plan my study time for a topic.": "Bạn giúp mình lên kế hoạch học một chủ đề nhé.",
+    "Quiz me on my notes": "Tạo câu hỏi ôn tập",
+    "Make a short quiz from my notes.": "Bạn tạo một bài ôn tập ngắn từ ghi chú của mình nhé.",
+    "Compare sources on a topic": "So sánh nguồn tài liệu",
+    "Help me compare two sources on a topic.":
+      "Bạn giúp mình so sánh hai nguồn tài liệu về một chủ đề nhé.",
+    "Hi! I can help with everyday things.": "Chào bạn! Bot có thể giúp bạn lo việc hằng ngày.",
+    "Plan meals for the week": "Lên thực đơn trong tuần",
+    "Help me make a weekly meal plan.": "Bạn giúp mình lên thực đơn cho cả tuần nhé.",
+    "Make a packing list": "Lập danh sách đồ cần mang",
+    "Make me a packing list for a trip.": "Bạn lập giúp mình danh sách đồ cần mang đi xa nhé.",
+    "Plan a family outing": "Lên kế hoạch đi chơi cùng gia đình",
+    "Help me plan a family outing.": "Bạn giúp mình lên kế hoạch đi chơi cùng gia đình nhé.",
+    "Hi! I can help with technical work.": "Chào bạn! Bot có thể giúp bạn làm việc kỹ thuật.",
+    "Explain an error message": "Giải thích thông báo lỗi",
+    "Help me figure out what an error message means.": "Bạn giúp mình hiểu một thông báo lỗi nhé.",
+    "Draft a testing checklist": "Lập danh sách kiểm thử",
+    "Help me make a test checklist for a change.":
+      "Bạn giúp mình lập danh sách kiểm thử cho một thay đổi nhé.",
+    "Turn rough notes into a guide": "Viết hướng dẫn từ ghi chú",
+    "Help me turn rough notes into a short guide for a teammate.":
+      "Bạn giúp mình viết hướng dẫn ngắn cho đồng nghiệp từ ghi chú nhé.",
     "Hi! I can help with your shop.": "Chào bạn! Bot có thể giúp bạn quản lý cửa hàng.",
     "Hi! I can help you take care of customers.":
       "Chào bạn! Bot có thể giúp bạn chăm sóc khách hàng.",
@@ -166,6 +194,36 @@ const byRole: Record<SignupSurveyRole, { greeting: string; options: StarterOptio
       },
     ],
   },
+  study: {
+    greeting: "Hi! I can help you study.",
+    options: [
+      { label: "Make a study plan", draft: "Help me plan my study time for a topic." },
+      { label: "Quiz me on my notes", draft: "Make a short quiz from my notes." },
+      { label: "Compare sources on a topic", draft: "Help me compare two sources on a topic." },
+    ],
+  },
+  personal: {
+    greeting: "Hi! I can help with everyday things.",
+    options: [
+      { label: "Plan meals for the week", draft: "Help me make a weekly meal plan." },
+      { label: "Make a packing list", draft: "Make me a packing list for a trip." },
+      { label: "Plan a family outing", draft: "Help me plan a family outing." },
+    ],
+  },
+  technical: {
+    greeting: "Hi! I can help with technical work.",
+    options: [
+      {
+        label: "Explain an error message",
+        draft: "Help me figure out what an error message means.",
+      },
+      { label: "Draft a testing checklist", draft: "Help me make a test checklist for a change." },
+      {
+        label: "Turn rough notes into a guide",
+        draft: "Help me turn rough notes into a short guide for a teammate.",
+      },
+    ],
+  },
   other: general,
   unspecified: general,
 };
@@ -186,18 +244,41 @@ export function guidedWelcome(
   const t = (message: string, values?: Record<string, string>) =>
     translateServerCopy(locale, catalogs, message, values);
   const team = survey.teamSize ? teamCopy[survey.teamSize] : undefined;
+  const goal = survey.reason?.trim();
+  const starters =
+    role.data === "other" && goal
+      ? [
+          {
+            label: "Help me make a first pass at this work: {goal}",
+            draft: "Help me make a first pass at this work: {goal}",
+          },
+          ...options.slice(1),
+        ]
+      : options;
+  const ask = t(
+    "Ask me one short question if you need something essential. Otherwise, get started.",
+  );
   return {
     kind: "choice",
+    sendOnClick: true,
     draft: true,
     question: team ? `${t(greeting)} ${t(team)}` : t(greeting),
     subtitle: survey.reason
       ? t("You’d like help with: {goal}", { goal: survey.reason })
       : undefined,
-    options: options.map(({ label, draft }, index) => ({
+    options: starters.map(({ label, draft }, index) => ({
       id: ["day", "inbox", "research"][index] ?? "day",
       letter: String.fromCharCode(65 + index),
-      label: t(label),
-      prompt: t(draft),
+      label: t(label, goal ? { goal } : undefined),
+      prompt: [
+        t(draft, goal ? { goal } : undefined),
+        goal && draft !== "Help me make a first pass at this work: {goal}"
+          ? t("You’d like help with: {goal}", { goal })
+          : undefined,
+        ask,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     })),
   };
 }

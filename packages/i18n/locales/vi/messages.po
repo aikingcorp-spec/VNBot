@@ -23541,3 +23541,203 @@ msgstr "VNBot đang kiểm tra khoản tiền bạn chuyển"
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "A transfer of {0} for this order needs a check by hand. Please do not transfer again."
 msgstr "Khoản {0} cho đơn này cần nhân viên kiểm tra lại. Bạn đừng chuyển thêm lần nữa nhé."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Wake your bot"
+msgstr "Đánh thức bot của bạn"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Example: getting ready for Sunday"
+msgstr "Ví dụ: Chuẩn bị cho Chủ nhật"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Give your bot an AI account"
+msgstr "Kết nối tài khoản AI cho bot"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Get an AI account"
+msgstr "Tạo tài khoản AI"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Your bot is awake!"
+msgstr "Bot của bạn thức rồi!"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Skip the example"
+msgstr "Bỏ qua ví dụ"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "My family is coming over on Sunday. Can you help me get ready?"
+msgstr "Chủ nhật nhà mình có khách. Bạn giúp mình chuẩn bị nhé?"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Sure. How many people are coming?"
+msgstr "Được chứ. Có bao nhiêu người vậy?"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Six, and one person is vegetarian."
+msgstr "Sáu người, có một người ăn chay."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Here’s a shopping list for six. I’ve grouped the vegetarian dishes so they’re easy to find."
+msgstr "Mình lên danh sách đi chợ cho sáu người rồi. Món chay mình để riêng cho bạn dễ tìm."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "VNBot gives your bot a desk, a computer and a memory. Your AI account is its brain."
+msgstr "VNBot cho bot bàn làm việc, máy tính và trí nhớ. Tài khoản AI của bạn là bộ não của bot."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I pay for {subscription}"
+msgstr "Tôi có gói {subscription} trả phí"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I have another AI account or key"
+msgstr "Tôi có tài khoản AI khác hoặc mã kết nối"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I don’t have an AI account yet"
+msgstr "Tôi chưa có tài khoản AI"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Open the list to find an AI service and create an account on its website. Some offer free access with limits. Paid subscriptions charge monthly, and keys usually charge based on use."
+msgstr "Chọn một dịch vụ AI trong danh sách rồi đăng ký trên trang của họ. Một số dịch vụ cho dùng miễn phí có giới hạn. Gói trả phí thường tính theo tháng, còn mã kết nối thường tính theo mức dùng."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "You pay the AI service directly. VNBot doesn’t charge for your AI account."
+msgstr "Bạn trả phí AI trực tiếp cho dịch vụ bạn chọn. VNBot không thu khoản này."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "See AI services"
+msgstr "Xem các dịch vụ AI"
+
+#: apps/web/src/pages/onboarding/model-step.tsx
+msgid "Connect your AI account"
+msgstr "Kết nối tài khoản AI của bạn"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Office work"
+msgstr "Việc văn phòng"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Selling and helping customers"
+msgstr "Bán hàng và chăm sóc khách"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Creating content"
+msgstr "Làm nội dung"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Study and research"
+msgstr "Học tập và nghiên cứu"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Personal and family"
+msgstr "Việc cá nhân và gia đình"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Technical work"
+msgstr "Việc kỹ thuật"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Enter a public link that starts with http:// or https://."
+msgstr "Nhập đường dẫn công khai bắt đầu bằng http:// hoặc https://."
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "What’s taking most of your time these days?"
+msgstr "Dạo này việc gì làm bạn tốn thời gian nhất?"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Or tell your bot in your own words"
+msgstr "Hoặc kể cho bot nghe theo cách của bạn"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Start from a link"
+msgstr "Bắt đầu từ một đường dẫn"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Public link to a site, shop or profile"
+msgstr "Đường dẫn công khai đến trang web, cửa hàng hoặc hồ sơ"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Your bot uses your AI account to read the link and asks you to confirm what it finds."
+msgstr "Bot dùng tài khoản AI của bạn để đọc trang rồi hỏi bạn xác nhận thông tin tìm được."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Write a message and attach files your bot should read."
+msgstr "Nhắn tin và đính kèm tệp bạn muốn bot đọc."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Ask your bot for three things worth doing now."
+msgstr "Nhờ bot gợi ý ba việc nên làm ngay."
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Want your bot to do something differently next time?"
+msgstr "Lần sau bạn muốn bot làm khác đi ở đâu?"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Would you like your bot to do this again on a schedule?"
+msgstr "Bạn muốn bot làm lại việc này theo lịch không?"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Want to connect an app so your bot can do more of this work?"
+msgstr "Bạn muốn kết nối ứng dụng để bot làm thêm phần việc này không?"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Got a different kind of work? You can give it to a second bot."
+msgstr "Bạn có việc thuộc mảng khác? Bạn có thể giao riêng cho bot thứ hai."
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Tell my bot what to change"
+msgstr "Nói với bot cần đổi gì"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Set a schedule"
+msgstr "Đặt lịch"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Suggested next step"
+msgstr "Gợi ý bước tiếp theo"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Next time, please remember to"
+msgstr "Lần sau bạn nhớ giúp mình"
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
+msgid "Suggest something for me"
+msgstr "Gợi ý cho tôi"
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
+msgid "Could not ask your bot for ideas"
+msgstr "Chưa nhờ bot gợi ý được"
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
+msgid "Suggest exactly three things you could do for me now. Use what I’ve told you, the work we’ve done together, and the apps you can access. Prefer small jobs I can start now and useful things I haven’t tried. Keep each idea to one sentence and wait for me to choose before doing any of them."
+msgstr "Gợi ý đúng ba việc bạn có thể giúp mình làm ngay. Dựa vào những gì mình đã kể, những việc mình và bạn đã làm, và các ứng dụng bạn dùng được. Ưu tiên việc nhỏ bắt đầu được ngay và việc hữu ích mình chưa thử. Mỗi gợi ý một câu và đợi mình chọn rồi mới làm nhé."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking through files"
+msgstr "Đang xem các tệp"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Attaching a file"
+msgstr "Đang đính kèm tệp"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading the pricing page"
+msgstr "Đang đọc trang giá"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking for information online"
+msgstr "Đang tìm thông tin trên mạng"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking what I remember"
+msgstr "Đang xem lại những gì đã nhớ"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up the schedule"
+msgstr "Đang đặt lịch"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking another bot to help"
+msgstr "Đang nhờ bot khác hỗ trợ"

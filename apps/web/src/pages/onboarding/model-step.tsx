@@ -30,12 +30,14 @@ export function ModelStep({
   catalogStatus,
   retryCatalog,
   onSkip,
+  onBack,
 }: {
   model: OnboardingModel;
   fieldId: string;
   catalogStatus: "loading" | "failed" | "empty" | "ready";
   retryCatalog: () => void;
   onSkip?: () => void;
+  onBack?: () => void;
 }) {
   const { t } = useLingui();
   const [showMoreProviders, setShowMoreProviders] = useState(false);
@@ -84,9 +86,14 @@ export function ModelStep({
   const moreOpen = showMoreProviders || selectedInRest || catalogUnavailable;
 
   return (
-    <div>
+    <div data-testid="onboarding-ai-provider-list">
+      {onBack ? (
+        <Button variant="ghost" onClick={onBack}>
+          <Trans>Back</Trans>
+        </Button>
+      ) : null}
       <h1 className="text-display font-medium text-foreground">
-        <Trans>Connect a model</Trans>
+        {onBack ? t`Connect your AI account` : t`Connect a model`}
       </h1>
       {onSkip ? (
         <p className="mt-2 text-body text-muted-foreground">

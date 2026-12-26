@@ -8,6 +8,7 @@ import { MemoryRouter, useNavigate } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { SpaceQueries } from "../../lib/query/query";
 import { GuidedOnboarding } from "./guided-onboarding";
+import { onboardingNextStep } from "./onboarding-next-step";
 import { shouldOfferGuide, useOnboardingGuide } from "./use-onboarding-guide";
 
 beforeEach(() => {
@@ -42,8 +43,12 @@ it.each(["basic", "advanced"] as const)(
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
     const button = document.body.appendChild(document.createElement("button"));
-    if (level === "basic") button.dataset.testid = "settings-nav-memory";
-    else button.dataset.testid = "settings-nav-confirmations";
+    if (level === "basic") button.dataset.onboardingTarget = "suggest";
+    else {
+      const modelRow = document.body.appendChild(document.createElement("div"));
+      modelRow.dataset.onboardingTarget = "chat-model";
+      modelRow.append(button);
+    }
     const click = vi.fn();
     button.onclick = click;
     const rectangle = new DOMRect(20, 30, 130, 35);
@@ -81,19 +86,20 @@ it.each(["basic", "advanced"] as const)(
       );
       const guide = () => document.querySelector('[data-testid="onboarding-guide"]');
       await act(async () => vi.advanceTimersByTimeAsync(50));
-      expect(prepare).toHaveBeenCalledWith(level === "basic" ? "message" : "model", undefined);
+      expect(prepare).toHaveBeenCalledWith(level === "basic" ? "message" : "memory", undefined);
       expect(guide()).toBeNull();
       await act(async () => vi.advanceTimersByTimeAsync(4000));
-      expect(guide()?.getAttribute("data-step")).toBe(level === "basic" ? "memory" : "approvals");
+      expect(guide()?.getAttribute("data-step")).toBe(level === "basic" ? "suggest" : "model");
       expect(document.activeElement).toBe(button);
       await act(async () => button.click());
       expect(click).toHaveBeenCalledOnce();
       await act(async () => vi.advanceTimersByTimeAsync(0));
       await act(async () => vi.advanceTimersByTimeAsync(700));
-      expect(prepare.mock.lastCall?.[0]).toBe(level === "basic" ? "app" : "group");
+      expect(prepare.mock.lastCall?.[0]).toBe(level === "basic" ? "app" : "approvals");
     } finally {
       await act(async () => root.unmount());
       client.clear();
+      button.closest('[data-onboarding-target="chat-model"]')?.remove();
       button.remove();
       host.remove();
       vi.useRealTimers();
@@ -106,7 +112,7 @@ it("shows the next step only after the screen a click opened is closed again", a
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const app = document.body.appendChild(document.createElement("button"));
-  app.dataset.testid = "settings-nav-memory";
+  app.dataset.onboardingTarget = "suggest";
   const rectangle = new DOMRect(20, 30, 130, 35);
   vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
   vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
@@ -135,7 +141,7 @@ it("shows the next step only after the screen a click opened is closed again", a
             me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
             sentMessage
             canUseComputer
-            isBusy={(after) => after === "memory" && open}
+            isBusy={(after) => after === "suggest" && open}
             prepare={prepare}
             closeSettings={vi.fn()}
             cancel={vi.fn()}
@@ -146,7 +152,7 @@ it("shows the next step only after the screen a click opened is closed again", a
   try {
     await show(false);
     await act(async () => vi.advanceTimersByTimeAsync(50));
-    expect(prepare.mock.calls).toEqual([["memory", undefined]]);
+    expect(prepare.mock.calls).toEqual([["suggest", undefined]]);
     // The control's own handler has not run yet when the guide sees the click.
     await act(async () => app.click());
     // A screen can also open a moment later; the next step waits for it.
@@ -157,8 +163,8 @@ it("shows the next step only after the screen a click opened is closed again", a
     expect(prepare).toHaveBeenCalledTimes(1);
     await show(false);
     expect(prepare.mock.calls).toEqual([
-      ["memory", undefined],
-      ["app", "memory"],
+      ["suggest", undefined],
+      ["app", "suggest"],
     ]);
   } finally {
     await act(async () => root.unmount());
@@ -175,7 +181,7 @@ it("pauses without dimming or counting down while an unrelated dialog is open, a
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const app = shell.appendChild(document.createElement("button"));
-  app.dataset.testid = "settings-nav-memory";
+  app.dataset.onboardingTarget = "suggest";
   const rectangle = new DOMRect(20, 30, 130, 35);
   vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
   vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
@@ -216,7 +222,7 @@ it("pauses without dimming or counting down while an unrelated dialog is open, a
     );
     const guide = () => document.querySelector('[data-testid="onboarding-guide"]');
     await act(async () => vi.advanceTimersByTimeAsync(50));
-    expect(guide()?.getAttribute("data-step")).toBe("memory");
+    expect(guide()?.getAttribute("data-step")).toBe("suggest");
 
     // Simulate an unrelated modal dialog (e.g. timezone prompt) setting aria-hidden on the app.
     const blocker = document.createElement("div");
@@ -245,7 +251,7 @@ it("pauses without dimming or counting down while an unrelated dialog is open, a
       shell.removeAttribute("aria-hidden");
     });
     await act(async () => vi.advanceTimersByTimeAsync(50));
-    expect(guide()?.getAttribute("data-step")).toBe("memory");
+    expect(guide()?.getAttribute("data-step")).toBe("suggest");
     expect(cancel).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
@@ -261,7 +267,7 @@ it("renders Exit guide inside the open dialog while waiting for a screen the use
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const app = document.body.appendChild(document.createElement("button"));
-  app.dataset.testid = "settings-nav-memory";
+  app.dataset.onboardingTarget = "suggest";
   const rectangle = new DOMRect(20, 30, 130, 35);
   vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
   vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
@@ -291,7 +297,7 @@ it("renders Exit guide inside the open dialog while waiting for a screen the use
             me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
             sentMessage
             canUseComputer={false}
-            isBusy={(after) => after === "memory" && open}
+            isBusy={(after) => after === "suggest" && open}
             prepare={vi.fn()}
             closeSettings={vi.fn()}
             cancel={vi.fn()}
@@ -367,7 +373,7 @@ it("waits for the Space policy before choosing available advanced steps", async 
     await renderGuide();
     expect(prepare).not.toHaveBeenCalledWith("model", expect.anything());
     expect(prepare).not.toHaveBeenCalledWith("message", expect.anything());
-    expect(prepare).toHaveBeenCalledWith("approvals", undefined);
+    expect(prepare).toHaveBeenCalledWith("memory", undefined);
   } finally {
     await act(async () => root.unmount());
     client.clear();
@@ -620,10 +626,9 @@ it("goes on to the next step when that step opens the screen the person just clo
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const rectangle = new DOMRect(20, 30, 130, 35);
-  const controls = ["memory", "app"].map((name) => {
+  const controls = ["suggest", "app"].map((name) => {
     const button = document.body.appendChild(document.createElement("button"));
-    if (name === "memory") button.dataset.testid = "settings-nav-memory";
-    else button.dataset.onboardingTarget = name;
+    button.dataset.onboardingTarget = name;
     vi.spyOn(button, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
     vi.spyOn(button, "getBoundingClientRect").mockReturnValue(rectangle);
     return button;
@@ -652,7 +657,7 @@ it("goes on to the next step when that step opens the screen the person just clo
             me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
             sentMessage
             canUseComputer={false}
-            isBusy={(after) => after === "memory" && open}
+            isBusy={(after) => after === "suggest" && open}
             prepare={vi.fn()}
             closeSettings={vi.fn()}
             cancel={vi.fn()}
@@ -666,7 +671,7 @@ it("goes on to the next step when that step opens the screen the person just clo
     document.querySelector<HTMLElement>('[data-testid="onboarding-guide"]')?.dataset.step;
   try {
     await show(false);
-    expect(step()).toBe("memory");
+    expect(step()).toBe("suggest");
     await act(async () => controls[0]?.click());
     await show(true);
     expect(step()).toBeUndefined();
@@ -683,3 +688,85 @@ it("goes on to the next step when that step opens the screen the person just clo
     vi.restoreAllMocks();
   }
 });
+
+describeNextSteps();
+
+function describeNextSteps() {
+  const me = { id: "person", name: "Demo User" };
+  const request: ThreadMessage = {
+    id: "request",
+    threadId: "chat",
+    seq: 2,
+    role: "user",
+    author: me,
+    blocks: [{ kind: "text", text: "Plan three lunches." }],
+    createdAt: new Date(0).toISOString(),
+  };
+  const reply: ThreadMessage = {
+    ...request,
+    id: "reply",
+    seq: 3,
+    role: "bot",
+    runId: "run",
+    blocks: [{ kind: "text", text: "Here’s a plan for three lunches." }],
+  };
+  const baseline = {
+    userId: me.id,
+    messages: [request, reply],
+    canAddBot: true,
+    completed: new Set<never>(),
+    history: { refusals: 0, tried: [] },
+  };
+
+  it("offers a correction after a result, a schedule after repeated work, and an app after a connection is requested", () => {
+    expect(onboardingNextStep(baseline)?.step).toBe("correct");
+    expect(
+      onboardingNextStep({ ...baseline, messages: [{ ...request, seq: 1 }, request, reply] })?.step,
+    ).toBe("routine");
+    const appCard: ThreadMessage = {
+      ...reply,
+      id: "app",
+      seq: 4,
+      blocks: [
+        {
+          kind: "app_connect",
+          name: "Example Calendar",
+          provider: "example",
+          description: "",
+          logo: null,
+          status: "pending",
+        },
+      ],
+    };
+    expect(onboardingNextStep({ ...baseline, messages: [request, reply, appCard] })?.step).toBe(
+      "app",
+    );
+    expect(
+      onboardingNextStep({
+        ...baseline,
+        history: { refusals: 0, tried: ["correct", "routine", "app"] },
+      })?.step,
+    ).toBe("bot");
+  });
+
+  it("backs off after three refusals, two completed capabilities, or a request for clarification", () => {
+    expect(
+      onboardingNextStep({ ...baseline, history: { refusals: 3, tried: [] } }),
+    ).toBeUndefined();
+    expect(
+      onboardingNextStep({ ...baseline, completed: new Set(["connect_app", "create_routine"]) }),
+    ).toBeUndefined();
+    expect(
+      onboardingNextStep({
+        ...baseline,
+        messages: [
+          request,
+          { ...reply, blocks: [{ kind: "text", text: "How many people are there?" }] },
+        ],
+      }),
+    ).toBeUndefined();
+    expect(
+      onboardingNextStep({ ...baseline, history: { refusals: 1, replyId: reply.id, tried: [] } }),
+    ).toBeUndefined();
+  });
+}

@@ -1,0 +1,171 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { OnboardingChecklistStepId, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import { Button } from "@rakazo/ui-web";
+import { useState } from "react";
+import { offerComposerText } from "../../lib/composer/composer-draft";
+
+type NextStep = "correct" | "routine" | "app" | "bot";
+type History = { refusals: number; replyId?: string; tried: NextStep[] };
+const emptyHistory: History = { refusals: 0, tried: [] };
+
+export function onboardingNextStep({
+  messages,
+  userId,
+  history,
+  completed,
+  canAddBot,
+}: {
+  messages: readonly ThreadMessage[];
+  userId: string;
+  history: History;
+  completed: ReadonlySet<OnboardingChecklistStepId>;
+  canAddBot: boolean;
+}): { replyId: string; step: NextStep } | undefined {
+  const requests = messages.filter(
+    (message) => message.role === "user" && message.author?.id === userId,
+  );
+  const request = requests.at(-1);
+  const reply = messages.findLast(
+    (message) =>
+      message.role === "bot" &&
+      !message.id.startsWith("progress:") &&
+      Boolean(message.runId && message.blocks.some((block) => block.kind === "text")),
+  );
+  const mastered = (["connect_app", "create_routine", "second_bot"] as const).filter((step) =>
+    completed.has(step),
+  );
+  if (
+    !request ||
+    !reply?.runId ||
+    request.seq >= reply.seq ||
+    reply.id === history.replyId ||
+    history.refusals >= 3 ||
+    mastered.length >= 2 ||
+    requests.length >= 6
+  ) {
+    return undefined;
+  }
+  const outcome = messages
+    .filter((message) => message.runId === reply.runId)
+    .flatMap((message) => message.blocks);
+  if (outcome.some((block) => block.kind === "ask")) return undefined;
+  const lastText = outcome.findLast((block) => block.kind === "text");
+  const hasResult = lastText?.kind === "text" && !lastText.text.trimEnd().endsWith("?");
+  if (!hasResult) return undefined;
+  const requestText = request.blocks.find((block) => block.kind === "text");
+  const repeated =
+    requestText?.kind === "text" &&
+    requests
+      .slice(0, -1)
+      .some((previous) =>
+        previous.blocks.some(
+          (block) =>
+            block.kind === "text" &&
+            block.text.trim().toLowerCase() === requestText.text.trim().toLowerCase(),
+        ),
+      );
+  const appNeeded = outcome.some(
+    (block) => block.kind === "app_connect" && block.status === "pending",
+  );
+  const firstChoice: NextStep = appNeeded ? "app" : repeated ? "routine" : "correct";
+  const allowed: Record<NextStep, boolean> = {
+    correct: !request.replyToMessageId,
+    routine: !completed.has("create_routine"),
+    app: !completed.has("connect_app"),
+    bot: canAddBot && !completed.has("second_bot"),
+  };
+  const candidates: NextStep[] = [firstChoice, "correct", "routine", "app", "bot"];
+  const step = candidates.find((step) => allowed[step] && !history.tried.includes(step));
+  return step ? { step, replyId: reply.id } : undefined;
+}
+
+function readHistory(key: string): History {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (value && Number.isInteger(value.refusals) && Array.isArray(value.tried)) return value;
+  } catch {
+    // Storage can be unavailable.
+  }
+  return emptyHistory;
+}
+
+export function OnboardingNextStep({
+  botId,
+  userId,
+  snapshot,
+  completed,
+  canAddBot,
+  onTeach,
+}: {
+  botId: string;
+  userId: string;
+  snapshot: Pick<ThreadSnapshot, "messages" | "run">;
+  completed: ReadonlySet<OnboardingChecklistStepId>;
+  canAddBot: boolean;
+  onTeach: (step: Exclude<NextStep, "correct">) => void;
+}) {
+  const { t } = useLingui();
+  const key = `rakazo:onboarding-next-step:${userId}:${botId}`;
+  const [history, setHistory] = useState(() => readHistory(key));
+  if (snapshot.run && snapshot.run.status !== "completed") return null;
+  const next = onboardingNextStep({
+    messages: snapshot.messages,
+    userId,
+    history,
+    completed,
+    canAddBot,
+  });
+  if (!next) return null;
+  const prompts: Record<NextStep, string> = {
+    correct: t`Want your bot to do something differently next time?`,
+    routine: t`Would you like your bot to do this again on a schedule?`,
+    app: t`Want to connect an app so your bot can do more of this work?`,
+    bot: t`Got a different kind of work? You can give it to a second bot.`,
+  };
+  const actions: Record<NextStep, string> = {
+    correct: t`Tell my bot what to change`,
+    routine: t`Set a schedule`,
+    app: t`Connect an app`,
+    bot: t`Add a bot`,
+  };
+  const { step, replyId } = next;
+  function acknowledge(accepted: boolean) {
+    const updated = {
+      replyId,
+      refusals: history.refusals + Number(!accepted),
+      tried: accepted ? [...history.tried, step] : history.tried,
+    };
+    setHistory(updated);
+    try {
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch {
+      // The response still applies for this visit.
+    }
+  }
+  return (
+    <div
+      role="region"
+      aria-label={t`Suggested next step`}
+      className="mx-3 mb-2 rounded-xl border bg-card p-3"
+    >
+      <p className="text-body">{prompts[step]}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            acknowledge(true);
+            if (step === "correct") {
+              offerComposerText(`bot:${botId}`, `${t`Next time, please remember to`} `);
+            } else onTeach(step);
+          }}
+        >
+          {actions[step]}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => acknowledge(false)}>
+          <Trans>Maybe later</Trans>
+        </Button>
+      </div>
+    </div>
+  );
+}

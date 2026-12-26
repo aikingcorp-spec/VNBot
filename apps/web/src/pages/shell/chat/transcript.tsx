@@ -54,7 +54,6 @@ import {
   failedRecordedStep,
   finishedRecordedStep,
   stoppedRecordedStep,
-  toolActivityLine,
   usingKnownTool,
   usingRecordedStep,
 } from "../../../lib/tool-activity-label";
@@ -305,9 +304,9 @@ export const Transcript = memo(function Transcript({
   const workingLabel = retryLabel
     ? retryLabel
     : work.kind === "detail"
-      ? toolActivityLine(work.line)
+      ? usingKnownTool("", work.line)
       : work.kind === "tool"
-        ? usingKnownTool(work.toolId)
+        ? usingKnownTool(work.toolId, activity?.text)
         : work.kind === "step"
           ? usingRecordedStep(work.label)
           : work.kind === "finished"
@@ -319,13 +318,7 @@ export const Transcript = memo(function Transcript({
                 : workingRoutine
                   ? t`Running ${workingRoutine}…`
                   : t`Working…`;
-  const activityLine = retryLabel
-    ? workingLabel
-    : work.kind === "detail"
-      ? work.line
-      : work.kind === "tool"
-        ? workingLabel
-        : undefined;
+  const activityLine = retryLabel || work.kind === "tool" ? workingLabel : undefined;
   const [quoteDraft, setQuoteDraft] = useState<{
     message: ThreadMessage;
     text: string;

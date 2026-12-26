@@ -257,16 +257,62 @@ export function toolStepLabel(label: string): string {
   return name ? builtinToolLabel(name) : label;
 }
 
-/** Normal progress uses local labels; custom tool names stay in explicit details. */
-export function usingKnownTool(toolId: string): string {
-  if (!builtinToolNames().includes(toolId)) return t`Working…`;
-  if (toolId === "shell" || toolId === "user_computer_shell") return t`Running a task`;
-  if (toolId === "read_file") return t`Reading a file`;
-  if (toolId === "write_file") return t`Writing a file`;
-  if (toolId === "computer_observe") return t`Looking at the screen`;
-  if (toolId === "computer_act") return t`Operating the computer`;
-  const tool = builtinToolLabel(toolId);
-  return t`Performing ${tool}`;
+/** The default status uses only local phrases, even when a connector reports arbitrary detail. */
+export function usingKnownTool(toolId: string, activity?: string): string {
+  const described = activity?.match(
+    /^(Reading page|Opening page|Searching the web|Running on your computer|Running):/u,
+  )?.[1];
+  const describedTools: Readonly<Record<string, string>> = {
+    "Reading page": "web_fetch",
+    "Opening page": "browser_navigate",
+    "Searching the web": "web_search",
+    "Running on your computer": "user_computer_shell",
+    Running: "shell",
+  };
+  switch ((described && describedTools[described]) || toolId) {
+    case "shell":
+    case "user_computer_shell":
+      return t`Running a task`;
+    case "read_file":
+      return t`Reading a file`;
+    case "write_file":
+      return t`Writing a file`;
+    case "list_files":
+      return t`Looking through files`;
+    case "attach_file":
+      return t`Attaching a file`;
+    case "browser_navigate":
+    case "browser_snapshot":
+    case "web_fetch":
+      return /\b(?:pricing|prices|bang-gia|gia)\b/iu.test(activity ?? "")
+        ? t`Reading the pricing page`
+        : t`Reading the page`;
+    case "web_search":
+      return t`Looking for information online`;
+    case "browser_act":
+      return t`Using the page`;
+    case "computer_observe":
+    case "user_computer_observe":
+      return t`Looking at the screen`;
+    case "computer_act":
+    case "user_computer_act":
+      return t`Operating the computer`;
+    case "remember":
+      return t`Saving a note to memory`;
+    case "recall_memory":
+      return t`Checking what I remember`;
+    case "list_fleet":
+      return t`Checking your bots`;
+    case "render_plot":
+      return t`Rendering a chart`;
+    case "create_child_routine":
+    case "create_routine":
+      return t`Setting up the schedule`;
+    case "run_subagent":
+      return t`Asking another bot to help`;
+    default:
+      return t`Working…`;
+  }
 }
 
 function compactStepTool(label: string): string | undefined {

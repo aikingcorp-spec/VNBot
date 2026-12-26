@@ -7,9 +7,11 @@ import { useLocation } from "react-router-dom";
 import type { SpaceQueries } from "../../lib/query/query";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
+import { useSpacePolicy } from "../../lib/spaces/space-policy";
 import type { GuideLevel } from "./guided-onboarding";
 import { GuidedOnboarding, isGuideSettingsStep } from "./guided-onboarding";
 import { GuideCard, GuideChooser } from "./onboarding-guide-card";
+import { OnboardingNextStep } from "./onboarding-next-step";
 import type { Panel } from "./right-panel-state";
 import type { SettingsSection, ShellOverlay } from "./shell-overlay-url";
 
@@ -76,7 +78,10 @@ export function useOnboardingGuide({
   me: Me | undefined | null;
   queries: SpaceQueries;
   userId: string | undefined;
-  snapshot: Pick<ThreadSnapshot, "messages"> | undefined | null;
+  snapshot:
+    | (Pick<ThreadSnapshot, "messages"> & Partial<Pick<ThreadSnapshot, "run">>)
+    | undefined
+    | null;
   ready: boolean;
   routing: {
     navigate: NavigateFunction;
@@ -109,7 +114,11 @@ export function useOnboardingGuide({
   const { panel, setPanel, setModelFocusRequest } = routing.rightPanel;
   const { isMobile, collapsed, setCollapsedPref, setMobileSidebarOpen } = sidebar;
   const { mobileOpen, createMenuOpen, setCreateMenuOpen } = menus;
-  const [guide, setGuide] = useState<{ botId: string; level: GuideLevel }>();
+  const [guide, setGuide] = useState<{
+    botId: string;
+    level: GuideLevel;
+    singleStep?: "app" | "routine" | "bot";
+  }>();
   const [chooserOpen, setChooserOpen] = useState(false);
   const [finished, setFinished] = useState<GuideLevel>();
   const [messageTried, setMessageTried] = useState(false);
@@ -117,6 +126,11 @@ export function useOnboardingGuide({
   const [computerSeen, setComputerSeen] = useState(false);
   const guideQuery = queries.onboarding.guideStatus.queryOptions();
   const status = useQuery({ ...guideQuery, enabled: ready && Boolean(userId) }).data;
+  const checklist = useQuery({
+    ...queries.onboarding.checklist.queryOptions({ input: { includeProgress: true } }),
+    enabled: Boolean(status && ready),
+  });
+  const policy = useSpacePolicy(me?.spaceId);
   const dismiss = useSave({
     save: (_, rpc) => rpc.onboarding.dismissGuide(),
     stale: [guideQuery.queryKey],
@@ -150,7 +164,7 @@ export function useOnboardingGuide({
     }
     navigate({ pathname: location.pathname, search: location.search }, { replace: true });
   }, [botId, isMobile, location, navigate, setPanel, startingFirstDay]);
-  const active = guide && ready;
+  const active = guide?.botId === botId && guide && ready;
   const messages = snapshot?.messages ?? [];
   const start = (level: GuideLevel) => {
     if (!target) return;
@@ -185,6 +199,7 @@ export function useOnboardingGuide({
       <GuidedOnboarding
         key={`${guide.botId}:${guide.level}`}
         level={guide.level}
+        singleStep={guide.singleStep}
         queries={queries}
         me={me}
         sentMessage={
@@ -209,8 +224,10 @@ export function useOnboardingGuide({
           setCreateMenuOpen(false);
         }}
         finish={() => {
-          dismiss.run(undefined);
-          setFinished(guide.level);
+          if (!guide.singleStep) {
+            dismiss.run(undefined);
+            setFinished(guide.level);
+          }
           setGuide(undefined);
           setMobileSidebarOpen(false);
           setCreateMenuOpen(false);
@@ -246,12 +263,30 @@ export function useOnboardingGuide({
   return {
     restart: target ? () => setChooserOpen(true) : undefined,
     offer:
-      !active && !chooserOpen && !overlay && !computerOpen && !mobileOpen && (finished || auto) ? (
-        <GuideCard
-          mode={finished ?? "offer"}
-          onStart={start}
-          onLater={later}
-          pending={dismiss.pending}
+      !active && !chooserOpen && !overlay && !computerOpen && !mobileOpen && finished ? (
+        <GuideCard mode={finished} onStart={start} onLater={later} pending={dismiss.pending} />
+      ) : !active &&
+        !chooserOpen &&
+        !overlay &&
+        !computerOpen &&
+        !mobileOpen &&
+        auto &&
+        userId &&
+        botId &&
+        status?.botId === botId &&
+        snapshot &&
+        checklist.data &&
+        !policy.isPending ? (
+        <OnboardingNextStep
+          key={`${userId}:${botId}`}
+          botId={botId}
+          userId={userId}
+          snapshot={{ messages: snapshot.messages, run: snapshot.run ?? null }}
+          completed={
+            new Set(checklist.data.steps.filter((step) => step.completed).map((step) => step.id))
+          }
+          canAddBot={!policy.limits.botsLocked}
+          onTeach={(step) => setGuide({ botId, level: "basic", singleStep: step })}
         />
       ) : null,
     onSendSettled: active

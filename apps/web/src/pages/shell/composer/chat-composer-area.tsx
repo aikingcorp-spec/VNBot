@@ -22,6 +22,7 @@ import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
+import { AskForIdeas } from "./ask-for-ideas";
 import { Composer } from "./composer";
 import type { useComposerActions } from "./use-composer-actions";
 
@@ -154,6 +155,9 @@ export function ChatComposerArea({
     } else openSettings("models");
   };
   const pointProps = point?.composerProps?.(point.state, point.active, active, inGroup);
+  const suggestionTarget = inGroup
+    ? groupId && { groupId }
+    : active && { botId: active.id, sideThreadId: composer.sideThreadId ?? undefined };
   return (
     // Let messages continue behind the composer's rounded top corners.
     <div className={point ? "relative" : "pointer-events-none relative z-30 -mt-7"}>
@@ -170,6 +174,14 @@ export function ChatComposerArea({
         <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
           <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
         </div>
+      ) : null}
+      {!point && suggestionTarget ? (
+        <AskForIdeas
+          key={draftKey}
+          target={suggestionTarget}
+          threadId={activeSnapshot?.threadId}
+          disabled={running || composer.sending || composer.stopping || recordingSkill}
+        />
       ) : null}
       <Composer
         key={draftKey}

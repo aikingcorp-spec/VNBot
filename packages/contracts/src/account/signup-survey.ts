@@ -12,6 +12,9 @@ export const SignupSurveyRoleSchema = z.enum([
   "sales",
   "marketing",
   "office",
+  "study",
+  "personal",
+  "technical",
   "other",
   "unspecified",
 ]);
@@ -22,7 +25,7 @@ export const SIGNUP_SURVEY_TEAM_SIZES = ["1", "2-10", "11-50", "51-200", "201+"]
 export const SIGNUP_SURVEY_REASON_MAX = 2000;
 export const SIGNUP_SURVEY_SOURCE_MAX = 500;
 export const SIGNUP_SURVEY_BUSINESS_URL_MAX = 2000;
-export const SIGNUP_SURVEY_BUSINESS_NOTE_MAX = 2000;
+const SIGNUP_SURVEY_BUSINESS_NOTE_MAX = 2000;
 
 export const SIGNUP_SOURCE_CHANNELS = [
   "Facebook",

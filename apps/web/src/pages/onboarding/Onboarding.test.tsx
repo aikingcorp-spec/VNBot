@@ -96,6 +96,10 @@ async function cleanup() {
 
 beforeEach(() => {
   localStorage.clear();
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+  );
   sessionStorage.clear();
   billing.showPlans.mockClear();
   billing.api.selectFunding.mockClear();
@@ -597,7 +601,7 @@ it.each([
   },
 );
 
-it("walks through role, source, and link or no-link description to start first day", async () => {
+it("starts research from an optional public link and records the referral source", async () => {
   const host = document.body.appendChild(document.createElement("div"));
   const root = mountRoot(host);
   const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
@@ -633,27 +637,24 @@ it("walks through role, source, and link or no-link description to start first d
       billingEnabled: false,
     }),
   );
-  expect(heading()).toBe("What would you like VNBot to help with?");
+  expect(heading()).toBe("What’s taking most of your time these days?");
   await click("Skip");
   expect(heading()).toBe("Where did you hear about VNBot?");
   await click("Back");
-  await click("Run my shop");
-  await click("Facebook");
-  expect(heading()).toBe("Share a link to your shop or company.");
-  await click("I don't have a link yet");
-  const note = host.querySelector("textarea");
-  expect(note).not.toBeNull();
+  await click("Start from a link");
+  const link = host.querySelector('input[type="url"]');
+  expect(link).not.toBeNull();
   await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
-    setter?.call(note, "Small coffee shop");
-    note?.dispatchEvent(new Event("input", { bubbles: true }));
-    note?.dispatchEvent(new Event("change", { bubbles: true }));
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(link, "https://example.com/shop");
+    link?.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await click("Let Chief look around");
+  await click("Selling and helping customers");
+  await click("Facebook");
   expect(saveSurvey).toHaveBeenCalledWith({
-    role: "shop",
+    role: "sales",
     source: "Facebook",
-    businessNote: "Small coffee shop",
+    businessUrl: "https://example.com/shop",
   });
   expect(rpc.onboarding.firstBot).toHaveBeenCalledWith({ skipWelcome: true });
   expect(rpc.onboarding.startFirstDay).toHaveBeenCalledWith({ botId: "chief-1", consent: true });
@@ -661,7 +662,7 @@ it("walks through role, source, and link or no-link description to start first d
   expect(navigation).toEqual({ startFirstDay: "chief-1" });
 });
 
-it("refuses a private or non-http(s) link with a plain message and allows Later skip", async () => {
+it("refuses non-public links and can start without one", async () => {
   const host = document.body.appendChild(document.createElement("div"));
   const root = mountRoot(host);
   const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
@@ -697,52 +698,32 @@ it("refuses a private or non-http(s) link with a plain message and allows Later 
       billingEnabled: false,
     }),
   );
-  await click("Run my shop");
-  await click("Something else");
-  const sourceInput = host.querySelector("input");
-  expect(sourceInput).not.toBeNull();
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    setter?.call(sourceInput, "Community meetup");
-    sourceInput?.dispatchEvent(new Event("input", { bubbles: true }));
-    sourceInput?.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  await click("Continue");
-  expect(heading()).toBe("Share a link to your shop or company.");
-  const urlInput = host.querySelector("input");
+  await click("Start from a link");
+  const urlInput = host.querySelector('input[type="url"]');
   expect(urlInput).not.toBeNull();
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    setter?.call(urlInput, "http://127.0.0.1:8080");
-    urlInput?.dispatchEvent(new Event("input", { bubbles: true }));
-    urlInput?.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  await click("Let Chief look around");
-  expect(host.querySelector('[role="alert"]')?.textContent).toContain("private address");
-  expect(saveSurvey).not.toHaveBeenCalled();
-
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    setter?.call(urlInput, "ftp://example.com");
-    urlInput?.dispatchEvent(new Event("input", { bubbles: true }));
-    urlInput?.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  await click("Let Chief look around");
-  expect(host.querySelector('[role="alert"]')?.textContent).toContain("http:// or https://");
-  expect(saveSurvey).not.toHaveBeenCalled();
-
+  const setUrl = (url: string) =>
+    act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(urlInput, url);
+      urlInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  for (const url of ["http://127.0.0.1:8080", "ftp://example.com"]) {
+    await setUrl(url);
+    await click("Study and research");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("public link");
+    expect(saveSurvey).not.toHaveBeenCalled();
+  }
+  await setUrl("");
+  await click("Study and research");
   vi.mocked(rpc.onboarding.startFirstDay).mockClear();
-  await click("Later");
-  expect(saveSurvey).toHaveBeenCalledWith({
-    role: "shop",
-    source: "Community meetup",
-  });
+  await click("Skip");
+  expect(saveSurvey).toHaveBeenCalledWith({ role: "study" });
   expect(rpc.onboarding.startFirstDay).not.toHaveBeenCalled();
   expect(heading()).toBe("Chat");
   expect(navigation).toBeNull();
 });
 
-it("sends a new account needing an AI to Connect a model before the interview", async () => {
+it("lets a new account wake their bot and find an AI account before the interview", async () => {
   const host = document.body.appendChild(document.createElement("div"));
   const root = mountRoot(host);
   await act(async () =>
@@ -762,7 +743,20 @@ it("sends a new account needing an AI to Connect a model before the interview", 
       billingEnabled: false,
     }),
   );
-  expect(host.querySelector("h1")?.textContent).toBe("Connect a model");
+  const click = async (label: string) =>
+    act(async () => {
+      const button = [...host.querySelectorAll("button")].find(
+        (item) => item.textContent === label,
+      );
+      expect(button, label).toBeDefined();
+      button?.click();
+    });
+  expect(host.querySelector("h1")?.textContent).toBe("Wake your bot");
+  await click("Skip the example");
+  await click("I don’t have an AI account yet");
+  expect(host.querySelector("h1")?.textContent).toBe("Get an AI account");
+  await click("See AI services");
+  expect(host.querySelector('[data-testid="onboarding-ai-provider-list"]')).toBeTruthy();
   expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
 });
 

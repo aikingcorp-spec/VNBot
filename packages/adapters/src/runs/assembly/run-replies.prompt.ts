@@ -11,6 +11,9 @@ export function longWorkProgressGuidance(maxLength = messageUserMaxLength()): st
   return `Send progress updates only when the work will take minutes, such as long computer tasks or multi-step jobs, never for quick replies or to announce that you are starting. Once you are working in a browser or on a desktop on a task that will take a few minutes, tell the person right away with message_user that it will take a while. Send at most a few brief updates, not one per tool call. message_user is cut off at ${maxLength} characters: put the complete final answer in your normal reply, never in message_user, and never assume an update already delivered it.`;
 }
 
+const CHAT_LONG_WORK_PROGRESS_GUIDANCE =
+  "On work that will take minutes, add one short sentence of plain text about what you have found or what you are checking to a response that already calls a tool. The person sees that sentence in chat. Send at most a few such updates, skip quick tasks, and never call message_user just to give a progress update. Put the complete result in your final reply.";
+
 const LONG_AS_PAGE =
   "Something long they asked for, such as a trip plan or a comparison, goes on a page with save_page, and you text what it holds; a short draft or list goes in a message whole.";
 const LONG_AS_MESSAGES =
@@ -77,6 +80,7 @@ export function runReplyMode(
 export function runReplyGuidance(trigger: string, replyMode: ReplyMode = "chat"): string {
   if (replyMode === "messages") return messagesModeReplyGuidance();
   if (trigger === "reaction") return REACTION_SILENT_REPLY_GUIDANCE;
+  if (trigger === "user") return CHAT_LONG_WORK_PROGRESS_GUIDANCE;
   if (isBackgroundRunTrigger(trigger)) return TICKET_SILENT_REPLY_GUIDANCE;
   return runAllowsSilentEmpty(trigger) ? ROUTINE_SILENT_REPLY_GUIDANCE : longWorkProgressGuidance();
 }
@@ -87,6 +91,7 @@ export function replyGuidanceForOfferedTools(
 ): string | undefined {
   if (disabled?.has("save_page")) guidance = guidance.replace(LONG_AS_PAGE, LONG_AS_MESSAGES);
   if (!disabled?.has("message_user")) return guidance;
+  if (guidance === CHAT_LONG_WORK_PROGRESS_GUIDANCE) return guidance;
   if (guidance === longWorkProgressGuidance()) {
     return "Always put the complete final answer in your normal reply.";
   }
