@@ -4,13 +4,13 @@ import type { ByokInterval, ByokTier } from "@rakazo/contracts";
 import { computerCreditMicros, vatBreakdown } from "@rakazo/contracts";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
-import { ClientError } from "@rakazo/core";
 import type { BillingOrder, PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "./billing.js";
 import { grantComputerCredits, planAllowanceMicros } from "./credit-wallet.js";
+import { lastInstalmentTime, matchPrepaidPayment, sameAccount } from "./prepaid-payment.js";
 import { rewardFriendPlan } from "./referral-credits.js";
 
 /** Suggested window shown on the payment screen; late verified transfers still grant access. */
@@ -216,31 +216,8 @@ export function remainingPrepaidPeriodValue(
   return Math.floor(value / 1000) * 1000;
 }
 
-/** Receiving accounts typed by hand may differ only in spaces or letter case. */
-function sameAccount(expected: string, received: string | null | undefined): boolean {
-  const plain = (value: string) => value.replace(/\s+/g, "").toUpperCase();
-  return plain(expected) === plain(received ?? "");
-}
-
-/** When the buyer paid by the bank's clock, never later than we heard of it. */
-function paidAt(occurredAt: Date | null | undefined, receivedAt: Date) {
-  return occurredAt && occurredAt < receivedAt ? occurredAt : receivedAt;
-}
-
 /** Payments an order was paid with, unlike extra transfers that came after it. */
 const ORDER_MONEY = { outcome: { in: ["applied", "underpaid"] } };
-
-/** Missing bank time cannot distinguish two reports of the same payment. */
-function sameBankMinute(at: Date | null | undefined): Prisma.BillingPaymentWhereInput | undefined {
-  if (!at) return undefined;
-  const start = Math.floor(+at / 60_000) * 60_000;
-  return {
-    OR: [
-      { occurredAt: null },
-      { occurredAt: { gte: new Date(start), lt: new Date(start + 60_000) } },
-    ],
-  };
-}
 
 /** Rebuilding a QR may change the amount, but must preserve how the transfer is matched. */
 export function matchesPrepaidOrder(
@@ -609,7 +586,7 @@ export async function recordPrepaidTransfer(
   },
 ): Promise<RecordPrepaidTransferResult> {
   const now = input.now ?? new Date();
-  const { provider, transfer, unmatchedPaymentId } = input;
+  const { transfer } = input;
   const matchedCode = transfer.orderCode?.trim().toUpperCase() || null;
 
   try {
@@ -619,7 +596,7 @@ export async function recordPrepaidTransfer(
 
         // Lock matching order first (when present) so concurrent webhooks for the same order
         // serialize cleanly before inspecting payment dedupe and order state.
-        let order: BillingOrder | null = null;
+        let candidate: BillingOrder | null = null;
         if (matchedCode && transfer.direction === "in") {
           const lockedOrder = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
             SELECT id
@@ -628,131 +605,13 @@ export async function recordPrepaidTransfer(
             FOR UPDATE
           `);
           if (lockedOrder[0]?.id) {
-            order = await tx.billingOrder.findUnique({ where: { id: lockedOrder[0].id } });
+            candidate = await tx.billingOrder.findUnique({ where: { id: lockedOrder[0].id } });
           }
         }
 
-        let pricedAt = input.now ?? new Date();
-        if (unmatchedPaymentId) {
-          if (!order) throw new ClientError("NOT_FOUND", "Không tìm thấy đơn thanh toán.");
-          if (order.status === "paid")
-            throw new ClientError("CONFLICT", "Đơn này đã được thanh toán.");
-          const [payment] = await tx.$queryRaw<{ receivedAt: Date; occurredAt: Date | null }[]>`
-            SELECT "receivedAt", "occurredAt" FROM billing_payments
-            WHERE id = ${unmatchedPaymentId} AND provider = ${provider}
-              AND outcome = 'unmatched' AND direction = 'in'
-            FOR UPDATE`;
-          // Read once the lock is held, so a refund that was just being recorded is seen.
-          if (
-            !payment ||
-            (await tx.billingRefundRecord.count({ where: { paymentId: unmatchedPaymentId } }))
-          )
-            throw new ClientError("CONFLICT", "Khoản tiền này đã được dùng hoặc đã hoàn lại.");
-          // The buyer paid when the money arrived, not when an operator found the order.
-          pricedAt = paidAt(payment.occurredAt, payment.receivedAt);
-        } else {
-          // The bank can report a transfer long after it was made.
-          pricedAt = paidAt(transfer.occurredAt, pricedAt);
-        }
-
-        // Different delivery channels can give the same transfer different event IDs.
-        // Serialize both matches even before we know which order the money belongs to.
-        const referenceCode = transfer.referenceCode?.trim() || null;
-        if (referenceCode) {
-          const key = JSON.stringify([provider, "reference", referenceCode]);
-          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
-        }
-        if (!unmatchedPaymentId && transfer.direction === "in") {
-          const key = JSON.stringify([provider, transfer.content, transfer.amountMinor]);
-          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
-        }
-        const existingEvent = await tx.billingPayment.findFirst({
-          where: {
-            ...(unmatchedPaymentId && { id: { not: unmatchedPaymentId } }),
-            OR: [
-              { provider, providerEventId: transfer.providerEventId },
-              ...(referenceCode ? [{ provider, referenceCode }] : []),
-            ],
-          },
-          select: { orderId: true },
-        });
-        if (existingEvent) {
-          return {
-            outcome: "duplicate_event" as const,
-            granted: false as const,
-            orderId: existingEvent.orderId,
-            organizationId:
-              order && order.id === existingEvent.orderId ? order.organizationId : null,
-          };
-        }
-
-        const paymentBase = {
-          provider,
-          providerEventId: transfer.providerEventId,
-          matchedCode,
-          amountMinor: transfer.amountMinor,
-          currency: transfer.currency.toLowerCase(),
-          direction: transfer.direction,
-          content: transfer.content,
-          referenceCode,
-          gateway: transfer.gateway ?? null,
-          accountNumber: transfer.accountNumber ?? null,
-          occurredAt: transfer.occurredAt ?? null,
-          receivedAt: now,
-        };
-        const savePayment = (outcome: string, orderId: string | null) =>
-          unmatchedPaymentId
-            ? tx.billingPayment.update({
-                where: { id: unmatchedPaymentId },
-                data: { orderId, matchedCode, outcome },
-              })
-            : tx.billingPayment.create({ data: { ...paymentBase, orderId, outcome } });
-
-        // Without two distinct bank references, equal payments in the same bank
-        // minute need a statement check. Keep both reports for manual assignment.
-        const ambiguous =
-          !unmatchedPaymentId &&
-          transfer.direction === "in" &&
-          (await tx.billingPayment.findFirst({
-            where: {
-              provider,
-              direction: transfer.direction,
-              currency: paymentBase.currency,
-              amountMinor: transfer.amountMinor,
-              accountNumber: paymentBase.accountNumber,
-              AND: sameBankMinute(transfer.occurredAt),
-              ...(referenceCode && { referenceCode: null }),
-              OR: [{ content: transfer.content }, ...(matchedCode ? [{ matchedCode }] : [])],
-            },
-            select: { id: true },
-          }));
-        if (
-          ambiguous ||
-          !order ||
-          transfer.direction !== "in" ||
-          order.currency.toLowerCase() !== transfer.currency.toLowerCase() ||
-          (order.accountNumber && !sameAccount(order.accountNumber, transfer.accountNumber))
-        ) {
-          if (unmatchedPaymentId)
-            throw new ClientError("CONFLICT", "Khoản tiền này không khớp tài khoản nhận của đơn.");
-          await savePayment("unmatched", null);
-          return {
-            outcome: "unmatched" as const,
-            granted: false as const,
-            orderId: null,
-            organizationId: null,
-          };
-        }
-
-        if (order.status === "paid") {
-          await savePayment("duplicate_order", order.id);
-          return {
-            outcome: "duplicate_order" as const,
-            granted: false as const,
-            orderId: order.id,
-            organizationId: order.organizationId,
-          };
-        }
+        const match = await matchPrepaidPayment(tx, candidate, { ...input, matchedCode, now });
+        if (match.outcome !== "matched") return match;
+        const { order, savePayment } = match;
 
         // Lock the account first: whether the running plan still has value decides what is due.
         await tx.$executeRaw(Prisma.sql`
@@ -780,25 +639,7 @@ export async function recordPrepaidTransfer(
         if (order.campaign && order.listAmountMinor) {
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
         }
-        // The last instalment by bank time determines the price, even when a report
-        // arrives out of sequence. A returned instalment no longer helps pay this order.
-        if (order.receivedMinor > 0) {
-          const prior = await tx.billingPayment.findMany({
-            where: { orderId: order.id, ...ORDER_MONEY },
-            select: {
-              occurredAt: true,
-              receivedAt: true,
-              amountMinor: true,
-              refunds: { select: { amountVnd: true } },
-            },
-          });
-          for (const payment of prior) {
-            if (payment.refunds.reduce((sum, r) => sum + r.amountVnd, 0) >= payment.amountMinor)
-              continue;
-            const at = paidAt(payment.occurredAt, payment.receivedAt);
-            if (at > pricedAt) pricedAt = at;
-          }
-        }
+        const pricedAt = await lastInstalmentTime(tx, order, match.pricedAt);
         const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, pricedAt);
         const {
           campaign,

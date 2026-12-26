@@ -1117,6 +1117,79 @@ dbTests("gifted and bought computer credits", () => {
     },
   );
 
+  const monthly = (actor: Actor) =>
+    service.createOrder(actor, { tier: "standard", interval: "month" });
+
+  it("keeps a second order with a reused bank reference available for review", async () => {
+    const a = await monthly((await tenant()).actor);
+    const b = await monthly((await tenant()).actor);
+    const referenceCode = randomUUID();
+    await service.settlePrepaidTransfer({ ...transfer(a.code, a.amount), referenceCode });
+    const another = { ...transfer(b.code, b.amount), referenceCode: " " + referenceCode + " " };
+    expect.soft((await service.settlePrepaidTransfer(another)).outcome).toBe("unmatched");
+    const held = await prisma.billingPayment.findFirstOrThrow({
+      where: { providerEventId: another.providerEventId },
+    });
+    expect(held).toMatchObject({ outcome: "unmatched", orderId: null, matchedCode: b.code });
+    expect(
+      (
+        await recordPrepaidTransfer(prisma, {
+          provider: held.provider,
+          transfer: another,
+          unmatchedPaymentId: held.id,
+        })
+      ).granted,
+    ).toBe(true);
+  });
+
+  it("separates an unrelated feed entry with empty content from a coded payment", async () => {
+    const order = await monthly((await tenant()).actor);
+    await service.settlePrepaidTransfer({ ...transfer(null, order.amount), content: "" });
+    expect(
+      (await service.settlePrepaidTransfer({ ...transfer(order.code, order.amount), content: "" }))
+        .outcome,
+    ).toBe("applied");
+  });
+
+  it.each([true, false])(
+    "counts a concurrent report with missing fields once, feed first %s",
+    async (feedFirst) => {
+      const { actor } = await tenant();
+      const order = await monthly(actor);
+      const feed = { ...transfer(order.code, order.amount / 2), referenceCode: randomUUID() };
+      const webhook = {
+        ...transfer(order.code, order.amount / 2),
+        accountNumber: "0123 456789",
+        occurredAt: undefined,
+        referenceCode: "   ",
+      };
+      const results = await Promise.all(
+        (feedFirst ? [feed, webhook] : [webhook, feed]).map((report) =>
+          service.settlePrepaidTransfer(report),
+        ),
+      );
+      expect(results.map((r) => r.outcome).sort()).toEqual(["underpaid", "unmatched"]);
+      expect(await service.getOrder(actor, order.id)).toMatchObject({
+        status: "underpaid",
+        receivedAmount: order.amount / 2,
+      });
+    },
+  );
+
+  it("retains a trace of reports with the same reference and different event IDs", async () => {
+    const { actor } = await tenant();
+    const order = await monthly(actor);
+    const report = { ...transfer(order.code, order.amount / 2), referenceCode: randomUUID() };
+    await service.settlePrepaidTransfer(report);
+    const other = { ...report, providerEventId: randomUUID() };
+    await service.settlePrepaidTransfer(other);
+    await service.settlePrepaidTransfer(other);
+    expect(
+      await prisma.billingPayment.count({ where: { providerEventId: other.providerEventId } }),
+    ).toBe(1);
+    expect((await service.getOrder(actor, order.id)).receivedAmount).toBe(report.amountMinor);
+  });
+
   it("holds an ambiguous second report for the operator until confirmed", async () => {
     const buyer = await tenant();
     const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
@@ -1154,7 +1227,7 @@ dbTests("gifted and bought computer credits", () => {
     expect((await service.getOrder(actor, order.id)).receivedAmount).toBe(half.amountMinor);
   });
 
-  it("records one bank reference once before an order is known", async () => {
+  it("keeps only one assignable payment per identical bank report before an order is known", async () => {
     const report = { ...transfer(null, 12345), referenceCode: randomUUID() };
     const results = await Promise.all(
       [report, { ...report, providerEventId: randomUUID() }].map((t) =>
@@ -1163,7 +1236,9 @@ dbTests("gifted and bought computer credits", () => {
     );
     expect(results.map((r) => r.outcome).sort()).toEqual(["duplicate_event", "unmatched"]);
     expect(
-      await prisma.billingPayment.count({ where: { referenceCode: report.referenceCode } }),
+      await prisma.billingPayment.count({
+        where: { referenceCode: report.referenceCode, outcome: "unmatched" },
+      }),
     ).toBe(1);
   });
 

@@ -317,7 +317,10 @@ async function listPrepaidPaymentsToReconcile({ prisma }: AdminContext, days: nu
     () =>
       Promise.all([
         prisma.billingPayment.findMany({
-          where: { outcome: { in: ["unmatched", "duplicate_order"] }, receivedAt: { gte: since } },
+          where: {
+            outcome: { in: ["unmatched", "duplicate_order", "duplicate_event"] },
+            receivedAt: { gte: since },
+          },
           orderBy: { receivedAt: "desc" },
           select: {
             id: true,
@@ -554,7 +557,7 @@ export const billingRefundRecordCommand: AdminCommand = {
             }[]
           >`
             SELECT id, "amountMinor", outcome, "orderId", "matchedCode" FROM billing_payments
-            WHERE (id=${id} OR "orderId"=${id}) AND direction='in' AND lower(currency)='vnd'
+            WHERE (id=${id} OR "orderId"=${id}) AND outcome <> 'duplicate_event' AND direction='in' AND lower(currency)='vnd'
             ORDER BY id FOR UPDATE`;
           const candidates =
             payments.length > 1
