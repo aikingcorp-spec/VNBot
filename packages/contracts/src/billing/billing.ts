@@ -567,6 +567,8 @@ export const BillingOrderSchema = z.object({
   amount: z.number().int().nonnegative(),
   receivedAmount: z.number().int().nonnegative(),
   overpaidAmount: z.number().int().positive().optional(),
+  /** Transfers carrying this order's code that an operator still has to check. */
+  heldAmount: z.number().int().positive().optional(),
   currency: z.string(),
   status: BillingOrderStatusSchema,
   expiresAt: z.string(),

@@ -447,8 +447,8 @@ export async function findPrepaidOrderForOrganization(
   prisma: PrismaClient,
   input: { organizationId: string; orderId: string },
 ) {
-  return runAsSystem("read organization prepaid billing order", () =>
-    prisma.billingOrder.findFirst({
+  return runAsSystem("read organization prepaid billing order", async () => {
+    const order = await prisma.billingOrder.findFirst({
       where: { id: input.orderId, organizationId: input.organizationId },
       include: {
         payments: {
@@ -456,8 +456,19 @@ export async function findPrepaidOrderForOrganization(
           select: { amountMinor: true, refunds: { select: { amountVnd: true } } },
         },
       },
-    }),
-  );
+    });
+    if (!order) return null;
+    const held = await prisma.billingPayment.aggregate({
+      where: {
+        matchedCode: order.orderCode,
+        outcome: "unmatched",
+        direction: "in",
+        refunds: { none: {} },
+      },
+      _sum: { amountMinor: true },
+    });
+    return { ...order, heldMinor: held._sum.amountMinor ?? 0 };
+  });
 }
 
 export async function findPrepaidOrderByCode(

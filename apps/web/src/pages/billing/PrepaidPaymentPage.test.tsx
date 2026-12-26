@@ -226,6 +226,28 @@ it("tells a buyer who paid too much how to get it back", async () => {
   await none.unmount();
 });
 
+it.each(["pending", "underpaid", "expired"] as const)(
+  "asks for no more money while a transfer for a %s order is being checked",
+  async (status) => {
+    const supportUrl = "https://support.example.test/chat";
+    mocks.getOrder.mockResolvedValueOnce({
+      ...pendingOrder,
+      status,
+      heldAmount: 100000,
+      supportUrl,
+    });
+    const page = await renderPage();
+    await vi.waitFor(() =>
+      expect(page.container.textContent).toContain("Please do not transfer again"),
+    );
+    expect(page.container.textContent).toContain("100,000");
+    expect(page.container.querySelector("img[src*='qr']")).toBeNull();
+    expect(page.container.textContent).not.toContain("Create new payment order");
+    expect(page.container.querySelector(`a[href="${supportUrl}"]`)).not.toBeNull();
+    await page.unmount();
+  },
+);
+
 it("says how long the price and QR code hold, until they no longer do", async () => {
   const at = (ms: number) => new Date(Date.now() + ms).toISOString();
   mocks.getOrder.mockResolvedValueOnce({ ...pendingOrder, expiresAt: at(3_600_000) });

@@ -23453,3 +23453,11 @@ msgstr "Tài khoản này hoặc số điện thoại này có thể đã dùng 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification attempts left ({checksLeft})."
 msgstr "Bạn còn {checksLeft} lượt nhập mã."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "We are checking your transfer"
+msgstr "VNBot đang kiểm tra khoản tiền bạn chuyển"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "A transfer of {0} for this order needs a check by hand. Please do not transfer again."
+msgstr "Khoản {0} cho đơn này cần nhân viên kiểm tra lại. Bạn đừng chuyển thêm lần nữa nhé."

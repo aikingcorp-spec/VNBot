@@ -788,6 +788,37 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       });
     }));
 
+  it("shows a transfer that needs a check until it is settled or returned", () =>
+    withPricing(async () => {
+      const [buyer, other] = [await createTenant("held"), await createTenant("held-other")];
+      const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+      const theirs = await service.createOrder(other.actor, {
+        tier: "standard",
+        interval: "month",
+      });
+      expect((await service.getOrder(buyer.actor, order.id)).heldAmount).toBeUndefined();
+      const held = await prisma.billingPayment.create({
+        data: {
+          provider: "sepay",
+          providerEventId: `held-${order.id}`,
+          matchedCode: order.code,
+          amountMinor: 100_000,
+          currency: "vnd",
+          direction: "in",
+          content: order.code,
+          outcome: "unmatched",
+        },
+      });
+      expect((await service.getOrder(buyer.actor, order.id)).heldAmount).toBe(100_000);
+      expect((await service.getOrder(other.actor, theirs.id)).heldAmount).toBeUndefined();
+      await prisma.billingRefundRecord.create({
+        data: { paymentId: held.id, amountVnd: 100_000, reason: "Synthetic", operator: "test" },
+      });
+      expect((await service.getOrder(buyer.actor, order.id)).heldAmount).toBeUndefined();
+      await prisma.billingRefundRecord.deleteMany({ where: { paymentId: held.id } });
+      await prisma.billingPayment.delete({ where: { id: held.id } });
+    }));
+
   it("holds an unpaid Founding place only for a verified phone, once per person", () =>
     withPricing(async () => {
       const campaign = { ...(await readCommerceConfig()).prepaid!.founding!, redemptionLimit: 2 };

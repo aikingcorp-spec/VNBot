@@ -6,7 +6,16 @@ import { followStream } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import { formatBillingAmount, formatBillingDate } from "@rakazo/i18n/billing";
 import { bestEffort } from "@rakazo/logging/best-effort";
-import { Badge, Button, Card, CardContent, CardHeader, Skeleton, toast } from "@rakazo/ui-web";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  SectionHeading,
+  Skeleton,
+  toast,
+} from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -364,6 +373,28 @@ function PaymentOrder() {
             <Button type="button" className="w-full" onClick={() => navigate("/app")}>
               <Trans>Continue to VNBot</Trans>
             </Button>
+          </CardContent>
+        </Card>
+      ) : order.heldAmount ? (
+        <Card data-testid="prepaid-payment-checking">
+          <CardHeader className="space-y-2">
+            <div className="flex items-center gap-2 text-body-sm">
+              <Badge variant="outline">{tierName}</Badge>
+              {intervalLabel}
+            </div>
+            <SectionHeading as="h2" variant="heading">
+              <Trans>We are checking your transfer</Trans>
+            </SectionHeading>
+          </CardHeader>
+          <CardContent key="order" className="space-y-4 text-body-sm">
+            <p>
+              <Trans>
+                A transfer of {formatBillingAmount(order.heldAmount, order.currency, locale)} for
+                this order needs a check by hand. Please do not transfer again.
+              </Trans>
+            </p>
+            <PaymentHelp order={order} />
+            {invoiceForm}
           </CardContent>
         </Card>
       ) : order.status === "expired" ? (

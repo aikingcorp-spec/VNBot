@@ -619,6 +619,7 @@ export function createPrepaidBilling(
         ...(await readOrderInvoice(prisma, organizationId, orderId)),
         // The extra money is returned by hand, so say where to send the receipt.
         ...(overpaidAmount ? { overpaidAmount, supportUrl: prepaidConfig()?.supportUrl } : {}),
+        ...(order.status !== "paid" && order.heldMinor > 0 ? { heldAmount: order.heldMinor } : {}),
       };
     },
 
