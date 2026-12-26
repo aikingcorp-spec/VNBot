@@ -142,7 +142,11 @@ async function main() {
     runningExperiments: process.env.EXPERIMENTS,
   });
   const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
-  await migrateBoardsToCollections(prisma);
+  // Bots must still run when one old board cannot be copied: it stays in its tables, whose drop
+  // waits for it, and the next start tries again.
+  await migrateBoardsToCollections(prisma).catch((error: unknown) => {
+    logger.error("board.copy_failed", error);
+  });
   // Fail at boot rather than on the first catalog read, which would fail a run.
   liveModelCatalogEnabled(process.env);
   const env = runRuntimeEnvFromProcess(process.env);
