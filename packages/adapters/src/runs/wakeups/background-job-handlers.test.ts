@@ -44,7 +44,7 @@ const unpaused = () => ({ findUnique: vi.fn(async () => ({ pausedAt: null })) })
 const missing = () => ({ findUnique: vi.fn(async () => null) });
 
 it("keeps a picture if an in-memory removal job outlives a rolled-back deletion", async () => {
-  const remove = vi.fn();
+  const remove = vi.fn(async () => undefined);
   const pageImage = {
     findFirst: vi.fn().mockResolvedValueOnce({ id: "image" }).mockResolvedValue(null),
   };

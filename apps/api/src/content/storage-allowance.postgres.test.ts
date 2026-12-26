@@ -322,6 +322,59 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("B16 Organization storage 
       limitBytes: null,
     });
   });
+  it("records the bot's page pictures for cleanup before contacting storage", async () => {
+    const { spaceId, userId } = actor;
+    const bot = await system.bot.findUniqueOrThrow({ where: { id: botId } });
+    const ctx = createAdapterContext(actor, botId, "remove");
+    const saved = await artifacts.put(
+      { name: "map.webp", mimeType: "image/webp", bytes: Buffer.from("map") },
+      ctx,
+    );
+    await system.page.create({
+      data: {
+        spaceId,
+        userId,
+        botId,
+        title: "Map",
+        images: {
+          create: {
+            spaceId,
+            storageKey: saved.id,
+            hash: "image",
+            size: 3,
+            width: 1,
+            height: 1,
+            mimeType: "image/webp",
+          },
+        },
+      },
+    });
+    const remove = storage.delete.bind(storage);
+    const pending: number[] = [];
+    vi.spyOn(storage, "delete").mockImplementationOnce(async (keys) => {
+      const jobs = await db.pool.query("SELECT key FROM graphile_worker.jobs WHERE key=$1", [
+        `artifact.remove:${spaceId}:${saved.id}`,
+      ]);
+      pending.push(jobs.rows.length);
+      await remove(keys);
+    });
+    await runAsTenant(actor, () =>
+      destroyBot(
+        {
+          prisma: db.prisma,
+          jobs,
+          artifacts,
+          sandbox: new FakeSandboxProvider(),
+          home: new LocalAgentHomeStore(dir),
+        },
+        bot,
+        ctx,
+        { deleteMemories: false },
+      ),
+    );
+    expect(pending).toEqual([1]);
+    expect(storage.objects.has(`artifacts/${spaceId}/${saved.id.slice(7)}`)).toBe(false);
+  });
   it("removes only the deleted group thread's objects, then the bot's remaining objects", async () => {
     const group = await system.chatGroup.create({
       data: {

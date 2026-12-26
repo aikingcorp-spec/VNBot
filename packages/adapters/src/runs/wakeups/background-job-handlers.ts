@@ -85,6 +85,7 @@ import type { PhoneCallService } from "../../phone-calls/phone-call-service.js";
 import { compactHistory } from "../../runtime/context/history-compaction.js";
 import { expireRunSecrets } from "../../secrets/run-secrets-expiry.js";
 import { retrySecretCleanup } from "../../secrets/secret-cleanup.js";
+import { retryArtifactRemoval } from "../../storage/artifact-cleanup.js";
 import { deliverTaskCallback } from "../../tasks/task-callbacks.js";
 import type { createRunExecutor } from "../executor/executor.js";
 
@@ -262,7 +263,8 @@ export function createBackgroundJobHandlers(deps: {
           },
         );
         if (!exists)
-          await deps.artifacts.remove(
+          await retryArtifactRemoval(
+            deps.artifacts,
             payload.key,
             createAdapterContext(
               payload,

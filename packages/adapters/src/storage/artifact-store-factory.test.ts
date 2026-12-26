@@ -66,6 +66,15 @@ describe("object artifacts", () => {
     await replica.remove(saved.id, context());
   });
 
+  it("honors cancellation before removing a stored file", async () => {
+    const { store, storage } = setup();
+    const saved = await store.put(artifact(), context());
+    await expect(
+      store.remove(saved.id, { ...context(), signal: AbortSignal.abort() }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(storage.objects.size).toBe(1);
+  });
+
   it("rejects tampering, truncation and ciphertext copied to another artifact or space", async () => {
     const { store, keys, storage } = setup();
     const a = await store.put(artifact(Buffer.alloc(150_000, 65)), context());

@@ -213,14 +213,7 @@ export async function deleteAccountContent(
       select: { spaceId: true, storageKey: true },
     });
     lease.signal.throwIfAborted();
-    await settleAll(
-      privateFiles.map(({ spaceId, storageKey }) =>
-        deps.artifacts.remove(
-          storageKey,
-          adapterContext(`account-delete:${userId}`, userId, spaceId),
-        ),
-      ),
-    );
+    await removeAccountFiles(deps, privateFiles, `account-delete:${userId}`, userId, lease.signal);
     const meetingRetirements = await deps.prisma.$transaction(async (tx) => {
       await assertLeaseHeld(tx, lease);
       await tx.artifact.deleteMany({ where: privateRows });
@@ -383,14 +376,7 @@ export async function deleteOrganization(
       select: { spaceId: true, storageKey: true },
     });
     stillLeased();
-    await settleAll(
-      artifacts.map(({ spaceId, storageKey }) =>
-        deps.artifacts.remove(
-          storageKey,
-          adapterContext(operationId, userId, spaceId, undefined, lease.signal),
-        ),
-      ),
-    );
+    await removeAccountFiles(deps, artifacts, operationId, userId, lease.signal);
     await deleteClaimedSpaces(deps, {
       userId,
       operationId,
@@ -571,6 +557,30 @@ function adapterContext(
     ...(botId ? { botId } : {}),
     signal,
   };
+}
+
+/** Keep the rows until the store confirms each batch, including on a retry. */
+async function removeAccountFiles(
+  deps: Pick<SpaceDeletionDeps, "artifacts">,
+  files: { spaceId: string; storageKey: string }[],
+  operationId: string,
+  userId: string,
+  signal: AbortSignal,
+) {
+  const batchSize = 8;
+  for (let i = 0; i < files.length; i += batchSize) {
+    signal.throwIfAborted();
+    await settleAll(
+      files
+        .slice(i, i + batchSize)
+        .map(({ spaceId, storageKey }) =>
+          deps.artifacts.remove(
+            storageKey,
+            adapterContext(operationId, userId, spaceId, undefined, signal),
+          ),
+        ),
+    );
+  }
 }
 
 /** Runs every teardown, then fails with the first error so a retry finishes the rest. */

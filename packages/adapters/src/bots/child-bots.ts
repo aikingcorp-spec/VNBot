@@ -600,15 +600,12 @@ export async function destroyBot(
       }
       const artifactKeys = [
         ...botArtifacts.map((artifact) => artifact.storageKey),
+        ...pageImageKeys,
         ...groupCleanup.artifactKeys,
       ];
       if (artifactKeys.length) await backUpArtifactRemoval(tx, deps.jobs, context, artifactKeys);
       return {
-        artifactKeys: [
-          ...botArtifacts.map((artifact) => artifact.storageKey),
-          ...pageImageKeys,
-          ...groupCleanup.artifactKeys,
-        ],
+        artifactKeys,
         removedGroupIds: groupCleanup.removedGroupIds,
         syncCalendars,
         meetingRetirements,

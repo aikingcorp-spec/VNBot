@@ -115,6 +115,17 @@ describePostgres("space deletion lease (PostgreSQL)", () => {
     const person = await owner();
     const { spaceId, userId } = person;
     const jobs = new GraphileJobPublisher(db.pool);
+    const member = await owner();
+    const { organizationId } = await system.space.findUniqueOrThrow({ where: { id: spaceId } });
+    const membership = {
+      id: `member-${spaceId}`,
+      organizationId,
+      userId: member.userId,
+      role: "member",
+      createdAt: new Date(),
+    };
+    await system.member.create({ data: membership });
+    await system.spaceMember.create({ data: { ...membership, spaceId } });
     const file = `file-${spaceId}`;
     const picture = `picture-${spaceId}`;
     const key = (name: string) => `artifact.remove:${spaceId}:${name}`;
@@ -130,6 +141,7 @@ describePostgres("space deletion lease (PostgreSQL)", () => {
         data: {
           spaceId,
           userId,
+          memberUserId: member.userId,
           name: "notes",
           mimeType: "text/plain",
           size: 1,
@@ -137,7 +149,9 @@ describePostgres("space deletion lease (PostgreSQL)", () => {
           storageKey: file,
         },
       });
-      const page = await system.page.create({ data: { spaceId, userId, title: "Plan" } });
+      const page = await system.page.create({
+        data: { spaceId, userId: member.userId, title: "Plan" },
+      });
       await system.pageImage.create({
         data: {
           spaceId,
