@@ -6,6 +6,7 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import {
+  computerAllowanceCheckJob,
   computerSleepJob,
   isSandboxProviderOutage,
   RetryJobLaterError,
@@ -21,6 +22,7 @@ import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
 import { controlAfterPause, RELEASED_CONTROL, stoppedComputer, withAbort } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  BOOT_CLAIM_STALE_MS,
   createGroupRepos,
   recordComputerRunEnd,
   recordComputerRunSeen,
@@ -40,6 +42,7 @@ import {
 import { postComputerNote, reportStuckComputer } from "./computer-notes.js";
 import { announceComputerStatus } from "./computer-status-events.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
+import { bootFields, releaseAbandonedBoot } from "./machine-cleanup.js";
 import { computerAllowance, scheduleAllowanceDeadlines } from "./sandbox/sandbox-allowance.js";
 import {
   isSandboxDamagedError,
@@ -674,7 +677,10 @@ export async function sleepComputerIfIdle(
   const releaseClaim = async () => {
     const kept = await deps.prisma.computer.updateMany({
       where: ownClaim,
-      data: { ...(await disk), state: "running" },
+      data: {
+        ...(await disk),
+        state: holder.pausePending && !holder.runningSince ? "error" : "running",
+      },
     });
     return kept.count === 1;
   };
@@ -1015,9 +1021,14 @@ async function sendHeldHeartbeat(sandbox: SandboxProvider, ref: ComputerRef): Pr
 }
 
 /** A running computer, or one whose suspend claim was abandoned while it was still up. */
-function mayNeedSleep(computer: { state: string; updatedAt: Date }): boolean {
+function mayNeedSleep(computer: {
+  state: string;
+  updatedAt: Date;
+  pausePending: boolean;
+}): boolean {
   return (
     computer.state === "running" ||
+    (computer.state === "error" && computer.pausePending) ||
     (computer.state === "suspending" &&
       Date.now() - computer.updatedAt.getTime() >= ABANDONED_SUSPEND_CLAIM_MS)
   );
@@ -1076,10 +1087,38 @@ export function createIdleComputerSweeper(
   let lastRun: number | undefined;
   return async () => {
     const now = Date.now();
-    if (!computerIdleSleepEnabled()) return;
     if (lastRun !== undefined && now - lastRun < intervalMs) return;
     lastRun = now;
     const abandonedBefore = new Date(now - ABANDONED_SUSPEND_CLAIM_MS);
+    const pending = await deps.prisma.computer.findMany({
+      where: {
+        kind: { notIn: sandboxKindsWhere((capabilities) => capabilities.runsOnUserMachine) },
+        OR: [
+          {
+            state: "booting",
+            updatedAt: { lte: new Date(now - BOOT_CLAIM_STALE_MS) },
+            maintenanceId: null,
+          },
+          {
+            pausePending: true,
+            providerRef: { not: null },
+            state: { in: ["error", "running", "suspending"] },
+          },
+        ],
+      },
+      select: bootFields,
+    });
+    for (const computer of pending) {
+      if (computer.state === "booting" && !(await releaseAbandonedBoot(deps.prisma, computer)))
+        continue;
+      if (computer.providerRef)
+        await deps.jobs.enqueue({
+          ...computerAllowanceCheckJob(computer.id),
+          keepExisting: true,
+          replaceLockedBefore: abandonedBefore,
+        });
+    }
+    if (!computerIdleSleepEnabled()) return;
     const computers = await deps.prisma.computer.findMany({
       where: {
         providerRef: { not: null },

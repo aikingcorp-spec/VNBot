@@ -174,7 +174,12 @@ describePostgres("Team Computer takeover recovery (PostgreSQL)", () => {
         prisma,
         sandbox,
         home,
-        jobs: { enqueue: vi.fn(), cancel: vi.fn(), cancelIn: vi.fn() } as unknown as JobPublisher,
+        jobs: {
+          enqueueIn: vi.fn(),
+          enqueue: vi.fn(),
+          cancel: vi.fn(),
+          cancelIn: vi.fn(),
+        } as unknown as JobPublisher,
         events: { append: vi.fn() } as unknown as ThreadEvents,
         dataDir,
       };
@@ -348,7 +353,10 @@ describePostgres("Team Computer takeover recovery (PostgreSQL)", () => {
           expect([...sandbox.boxes.get(started.id)!.files.keys()].sort()).toEqual(expected);
         } else if (next === "running") {
           // An older release running beside this one activated it without clearing the mark.
-          await prisma.computer.update({ where: { id: computerId }, data: { state: "running" } });
+          await prisma.computer.update({
+            where: { id: computerId },
+            data: { state: "running", pausePending: false },
+          });
           const started = await provisionComputer(deps, computerId, context);
           expect([...sandbox.boxes.get(started.id)!.files.keys()].sort()).toEqual(expected);
         }

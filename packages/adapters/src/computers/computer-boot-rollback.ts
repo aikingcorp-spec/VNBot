@@ -21,7 +21,7 @@ export async function rollbackProvisionedComputer(
     ? deadlineSignal(ROLLBACK_TIMEOUT_MS, lost.signal)
     : anySignal([context.signal, lost.signal]);
   const cleanupContext = { ...context, signal };
-  const renewing = keepRollbackClaim(renew, finished.signal, lost);
+  const renewing = keepBootClaim(renew, finished.signal, lost);
   try {
     await bestEffort(
       "release screen before rollback",
@@ -59,7 +59,7 @@ export async function rollbackProvisionedComputer(
   }
 }
 
-async function keepRollbackClaim(
+export async function keepBootClaim(
   renew: () => Promise<boolean>,
   finished: AbortSignal,
   lost: AbortController,

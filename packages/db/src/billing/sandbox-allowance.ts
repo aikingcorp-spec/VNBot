@@ -453,18 +453,24 @@ export async function checkComputerActivation(
   tx: Prisma.TransactionClient,
   computerId: string,
   plan: ComputerPlan | undefined,
+  checkBalance = false,
 ) {
   const limit = runningComputerLimit(plan);
-  if (limit) await lockComputerSlot(tx, computerId, limit);
+  if (limit || checkBalance) await lockComputerSlot(tx, computerId, limit);
 }
 
-async function lockComputerSlot(tx: Prisma.TransactionClient, computerId: string, limit: number) {
+async function lockComputerSlot(
+  tx: Prisma.TransactionClient,
+  computerId: string,
+  limit: number | undefined,
+) {
   const computer = await tx.computer.findUniqueOrThrow({
     where: { id: computerId },
     select: { space: { select: { organizationId: true } } },
   });
   const { organizationId } = computer.space;
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${organizationId}, 2))::text`;
+  if (!limit) return;
   const used = await runAsSystemInTransaction(
     tx,
     "count running computers across the organization's Spaces",
