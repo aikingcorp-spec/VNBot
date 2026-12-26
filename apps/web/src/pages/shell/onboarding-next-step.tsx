@@ -1,12 +1,25 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { OnboardingChecklistStepId, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { offerComposerText } from "../../lib/composer/composer-draft";
 
 type NextStep = "correct" | "routine" | "app" | "bot";
 type History = { refusals: number; replyId?: string; tried: NextStep[] };
 const emptyHistory: History = { refusals: 0, tried: [] };
+
+function loopFinished(
+  history: History,
+  completed: ReadonlySet<OnboardingChecklistStepId>,
+  requestCount: number,
+) {
+  const mastered = (["connect_app", "create_routine", "second_bot"] as const).filter((step) =>
+    completed.has(step),
+  );
+  return (
+    history.refusals >= 3 || history.tried.length >= 4 || mastered.length >= 2 || requestCount >= 6
+  );
+}
 
 export function onboardingNextStep({
   messages,
@@ -14,6 +27,8 @@ export function onboardingNextStep({
   history,
   completed,
   canAddBot,
+  completedRunId,
+  canConnectApp,
   running = false,
 }: {
   messages: readonly ThreadMessage[];
@@ -21,6 +36,8 @@ export function onboardingNextStep({
   history: History;
   completed: ReadonlySet<OnboardingChecklistStepId>;
   canAddBot: boolean;
+  completedRunId: string | undefined;
+  canConnectApp: boolean;
   running?: boolean;
 }): { replyId: string; step: NextStep } | undefined {
   if (running || messages.some((message) => message.id.startsWith("progress:"))) return undefined;
@@ -34,27 +51,39 @@ export function onboardingNextStep({
       !message.id.startsWith("progress:") &&
       Boolean(message.runId && message.blocks.some((block) => block.kind === "text")),
   );
-  const mastered = (["connect_app", "create_routine", "second_bot"] as const).filter((step) =>
-    completed.has(step),
-  );
   if (
     !request ||
     !reply?.runId ||
+    reply.runId !== completedRunId ||
+    (request.runId && request.runId !== reply.runId) ||
     request.seq >= reply.seq ||
     reply.id === history.replyId ||
-    history.refusals >= 3 ||
-    mastered.length >= 2 ||
-    requests.length >= 6
+    loopFinished(history, completed, requests.length)
   ) {
     return undefined;
   }
   const outcome = messages
     .filter((message) => message.runId === reply.runId)
     .flatMap((message) => message.blocks);
-  if (outcome.some((block) => block.kind === "ask")) return undefined;
+  if (
+    outcome.some(
+      (block) =>
+        block.kind === "ask" ||
+        block.kind === "choice" ||
+        (block.kind === "tool_question" && block.status !== "accepted") ||
+        (block.kind === "mcp_approval" && block.status !== "connected"),
+    )
+  )
+    return undefined;
   const lastText = outcome.findLast((block) => block.kind === "text");
-  const hasResult = lastText?.kind === "text" && !lastText.text.trimEnd().endsWith("?");
-  if (!hasResult) return undefined;
+  const result = lastText?.text.trim();
+  if (!result || /[?？]$/u.test(result)) return undefined;
+  if (
+    /^(?:(?:xin lỗi|sorry)[,!. ]+)?(?:(?:mình|tôi|bot|em) (?:không|chưa) (?:thể|làm được|được phép|có quyền)|i (?:can’t|can't|cannot|couldn’t|couldn't|was unable to)|i’m unable to)/iu.test(
+      result,
+    )
+  )
+    return undefined;
   const requestText = request.blocks.find((block) => block.kind === "text");
   const repeated =
     requestText?.kind === "text" &&
@@ -74,7 +103,7 @@ export function onboardingNextStep({
   const allowed: Record<NextStep, boolean> = {
     correct: !request.replyToMessageId,
     routine: !completed.has("create_routine"),
-    app: !completed.has("connect_app"),
+    app: canConnectApp && !completed.has("connect_app"),
     bot: canAddBot && !completed.has("second_bot"),
   };
   const candidates: NextStep[] = [firstChoice, "correct", "routine", "app", "bot"];
@@ -99,6 +128,9 @@ export function OnboardingNextStep({
   running = false,
   completed,
   canAddBot,
+  completedRunId,
+  canConnectApp,
+  onStop,
   onTeach,
 }: {
   botId: string;
@@ -107,11 +139,24 @@ export function OnboardingNextStep({
   running?: boolean;
   completed: ReadonlySet<OnboardingChecklistStepId>;
   canAddBot: boolean;
+  completedRunId: string | undefined;
+  canConnectApp: boolean;
+  onStop: () => void;
   onTeach: (step: Exclude<NextStep, "correct">) => void;
 }) {
   const { t } = useLingui();
   const key = `rakazo:onboarding-next-step:${userId}:${botId}`;
   const [history, setHistory] = useState(() => readHistory(key));
+  const stop = useEffectEvent(onStop);
+  const exhausted = loopFinished(
+    history,
+    completed,
+    snapshot.messages.filter((message) => message.role === "user" && message.author?.id === userId)
+      .length,
+  );
+  useEffect(() => {
+    if (exhausted) stop();
+  }, [exhausted]);
   if (running || (snapshot.run && snapshot.run.status !== "completed")) return null;
   const next = onboardingNextStep({
     messages: snapshot.messages,
@@ -119,6 +164,8 @@ export function OnboardingNextStep({
     history,
     completed,
     canAddBot,
+    completedRunId,
+    canConnectApp,
     running,
   });
   if (!next) return null;

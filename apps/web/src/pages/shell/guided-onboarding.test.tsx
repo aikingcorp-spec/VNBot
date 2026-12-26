@@ -713,6 +713,8 @@ function describeNextSteps() {
   const baseline = {
     userId: me.id,
     messages: [request, reply],
+    completedRunId: reply.runId,
+    canConnectApp: true,
     canAddBot: true,
     completed: new Set<never>(),
     history: { refusals: 0, tried: [] },
@@ -749,6 +751,34 @@ function describeNextSteps() {
     ).toBe("bot");
   });
 
+  it("ignores unrelated, unfinished and refused work and respects app restrictions", () => {
+    expect(onboardingNextStep({ ...baseline, completedRunId: undefined })).toBeUndefined();
+    expect(onboardingNextStep({ ...baseline, completedRunId: "different" })).toBeUndefined();
+    expect(
+      onboardingNextStep({ ...baseline, messages: [{ ...request, runId: "other" }, reply] }),
+    ).toBeUndefined();
+    for (const text of [
+      "",
+      "I can’t do that.",
+      "Mình không thể làm việc này.",
+      "Xin lỗi, mình chưa thể giúp bạn.",
+    ]) {
+      expect(
+        onboardingNextStep({
+          ...baseline,
+          messages: [request, { ...reply, blocks: [{ kind: "text", text }] }],
+        }),
+      ).toBeUndefined();
+    }
+    expect(
+      onboardingNextStep({
+        ...baseline,
+        canConnectApp: false,
+        canAddBot: false,
+        history: { refusals: 0, tried: ["correct", "routine"] },
+      }),
+    ).toBeUndefined();
+  });
   it("backs off after three refusals, two completed capabilities, or a request for clarification", () => {
     expect(
       onboardingNextStep({ ...baseline, history: { refusals: 3, tried: [] } }),

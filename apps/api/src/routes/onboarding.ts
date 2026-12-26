@@ -129,7 +129,17 @@ export function onboardingRoutes(ctx: RouterContext) {
           select: { id: true },
         });
         if (!bot) return null;
-        if (!user.signupSurvey.firstDayStartedAt) return { botId: bot.id, firstDay: null };
+        // An idle chat may also mean the person stopped the bot after a progress message.
+        const latest = await deps.prisma.run.findFirst({
+          where: { spaceId, userId, botId: bot.id, thread: { botId: bot.id }, trigger: "user" },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: { id: true, status: true },
+        });
+        const guide = {
+          botId: bot.id,
+          ...(latest?.status === "completed" ? { completedRunId: latest.id } : {}),
+        };
+        if (!user.signupSurvey.firstDayStartedAt) return { ...guide, firstDay: null };
         const run = await deps.prisma.run.findFirst({
           where: { spaceId, userId, botId: bot.id, task: { firstDay: true } },
           orderBy: { createdAt: "desc" },
@@ -154,7 +164,7 @@ export function onboardingRoutes(ctx: RouterContext) {
             : undefined;
         const hasProposals = Array.isArray(proposalsRaw) && proposalsRaw.length > 0;
         return {
-          botId: bot.id,
+          ...guide,
           firstDay: {
             report: run?.status === "completed",
             sourceSeq: run?.sourceMessage?.seq ?? null,

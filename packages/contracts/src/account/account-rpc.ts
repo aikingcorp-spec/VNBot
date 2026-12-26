@@ -180,6 +180,7 @@ export const accountRpc = {
       z
         .object({
           botId: Id,
+          completedRunId: Id.optional(),
           firstDay: z
             .object({
               report: z.boolean(),

@@ -566,7 +566,7 @@ export function GuidedOnboarding({
     message: !me.needsModel && !sentMessage && !done("first_message"),
     suggest: !me.needsModel,
     bot: !limits.botsLocked && !done("second_bot"),
-    app: !done("connect_app"),
+    app: !policy.appsLocked && !done("connect_app"),
     routine: !done("create_routine"),
     computer: canUseComputer,
     model: !limits.model && !me.needsModel,

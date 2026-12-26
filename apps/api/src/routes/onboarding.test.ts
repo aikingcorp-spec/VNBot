@@ -62,6 +62,7 @@ it.each([true, false])("promises credits only where they can be spent (%s)", asy
 });
 
 it("keeps the guide dismissed on subsequent reads, and never offers it to existing accounts", async () => {
+  let latest = { id: "run-1", status: "cancelled" };
   const users = new Map<string, boolean | null>([
     ["new-user", false],
     ["existing-user", null],
@@ -89,6 +90,7 @@ it("keeps the guide dismissed on subsequent reads, and never offers it to existi
           },
         },
         bot: { findFirst: async () => ({ id: "chief" }) },
+        run: { findFirst: async () => latest },
       },
       events: {},
       dataDir: "/tmp/onboarding-test",
@@ -121,6 +123,8 @@ it("keeps the guide dismissed on subsequent reads, and never offers it to existi
 
   expect(await call("guideStatus", "existing-user")).toBeNull();
   expect(await call("guideStatus", "new-user")).toEqual({ botId: "chief", firstDay: null });
+  latest = { id: "run-2", status: "completed" };
+  expect(await call("guideStatus", "new-user")).toMatchObject({ completedRunId: "run-2" });
   expect(await call("dismissGuide", "new-user")).toEqual({ ok: true });
   expect(await call("guideStatus", "new-user")).toBeNull();
 });

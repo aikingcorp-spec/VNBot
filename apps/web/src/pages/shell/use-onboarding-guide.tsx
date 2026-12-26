@@ -288,7 +288,10 @@ export function useOnboardingGuide({
           completed={
             new Set(checklist.data.steps.filter((step) => step.completed).map((step) => step.id))
           }
+          completedRunId={status.completedRunId}
+          canConnectApp={!policy.appsLocked}
           canAddBot={!policy.limits.botsLocked}
+          onStop={() => dismiss.run(undefined)}
           onTeach={(step) => setGuide({ botId, level: "basic", singleStep: step })}
         />
       ) : null,
