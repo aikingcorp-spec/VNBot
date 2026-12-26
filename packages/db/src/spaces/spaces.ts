@@ -570,6 +570,7 @@ export async function expireSpaceDeletionClaims(
 export async function deleteClaimedSpaceForMember(
   prisma: PrismaClient,
   input: ClaimedSpaceDeleteInput & { lease: Pick<HeldLease, "key" | "fence"> },
+  backup?: (tx: Prisma.TransactionClient, keys: string[]) => Promise<void>,
 ): Promise<{
   id: string;
   artifactKeys: string[];
@@ -623,6 +624,7 @@ export async function deleteClaimedSpaceForMember(
           pageShareSecrets,
           devSandboxTemplates,
         };
+        if (removed.artifactKeys.length) await backup?.(tx, removed.artifactKeys);
         if (input.spaceId !== input.currentSpaceId) {
           return { id: input.currentSpaceId, ...removed };
         }
@@ -911,6 +913,7 @@ export async function deleteClaimedSpace(
     organizationId?: string;
     lease?: Pick<HeldLease, "key" | "fence">;
   },
+  backup?: (tx: Prisma.TransactionClient, keys: string[]) => Promise<void>,
 ): Promise<{
   artifactKeys: string[];
   pageShareSecrets: PageShareSecret[];
@@ -955,11 +958,13 @@ export async function deleteClaimedSpace(
         if (organizationId)
           await tx.organization.deleteMany({ where: { id: organizationId, spaces: { none: {} } } });
         // The Space went to another claim: its rows and stored files are not this caller's.
+        const artifactKeys =
+          gone.count > 0
+            ? [...artifacts.map((artifact) => artifact.storageKey), ...pageImageKeys]
+            : [];
+        if (artifactKeys.length) await backup?.(tx, artifactKeys);
         return {
-          artifactKeys:
-            gone.count > 0
-              ? [...artifacts.map((artifact) => artifact.storageKey), ...pageImageKeys]
-              : [],
+          artifactKeys,
           pageShareSecrets: gone.count > 0 ? pageShareSecrets : [],
           devSandboxTemplates: gone.count > 0 ? devSandboxTemplates : [],
         };

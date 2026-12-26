@@ -248,10 +248,19 @@ export function createBackgroundJobHandlers(deps: {
     "artifact.remove": async (payload) =>
       runAsTenant(payload, async () => {
         // The in-memory queue can retain a backup from a rolled-back transaction.
-        const exists = await deps.prisma.artifact.findFirst({
-          where: { spaceId: payload.spaceId, storageKey: payload.key },
-          select: { id: true },
-        });
+        const exists = await runAsSystem(
+          "check file references across all Space members",
+          async () => {
+            const lookup = {
+              where: { spaceId: payload.spaceId, storageKey: payload.key },
+              select: { id: true },
+            };
+            return (
+              (await deps.prisma.artifact.findFirst(lookup)) ??
+              deps.prisma.pageImage.findFirst(lookup)
+            );
+          },
+        );
         if (!exists)
           await deps.artifacts.remove(
             payload.key,

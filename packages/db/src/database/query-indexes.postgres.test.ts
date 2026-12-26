@@ -7,6 +7,11 @@ const postgres = enabled ? describe : describe.skip;
 // Hot reads, each pinned to the index that serves it in production.
 // Sequential scans are disabled so the planner must reach for an index on a small test table.
 const hotQueries = [
+  ...["artifacts", "page_images"].map((table) => ({
+    name: `a stored file still referenced by ${table}`,
+    index: `${table}_spaceId_storageKey_idx`,
+    sql: `SELECT id FROM ${table} WHERE "spaceId" = $1 AND "storageKey" = $1 LIMIT 1`,
+  })),
   {
     name: "a run's bot replies",
     index: "messages_runId_seq_idx",

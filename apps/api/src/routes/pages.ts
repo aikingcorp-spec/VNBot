@@ -40,6 +40,7 @@ export function pagesRoutes(ctx: RouterContext) {
     prisma: deps.prisma,
     secrets: deps.secrets,
     artifacts: deps.artifacts,
+    jobs: deps.jobs,
     webOrigin: withPublicLink ? await resolveShareWebOrigin(deps) : deps.env.webOrigin,
     events: deps.events,
   });

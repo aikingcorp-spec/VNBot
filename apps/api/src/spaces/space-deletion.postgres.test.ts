@@ -9,6 +9,7 @@ import type {
   JobPublisher,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
+import { GraphileJobPublisher, migrateJobQueue } from "@rakazo/adapters";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -108,6 +109,66 @@ describePostgres("space deletion lease (PostgreSQL)", () => {
     runAsTenant({ spaceId, userId: actor.userId }, () =>
       deleteSpaceWithContent(deps(sandbox), actor, spaceId),
     );
+
+  it("keeps a retry for each file the store still owes after a Space is gone", async () => {
+    await migrateJobQueue(process.env.DATABASE_MIGRATION_URL ?? databaseUrl!);
+    const person = await owner();
+    const { spaceId, userId } = person;
+    const jobs = new GraphileJobPublisher(db.pool);
+    const file = `file-${spaceId}`;
+    const picture = `picture-${spaceId}`;
+    const key = (name: string) => `artifact.remove:${spaceId}:${name}`;
+    const pending = async () =>
+      (
+        await db.pool.query(
+          "SELECT key FROM graphile_worker.jobs WHERE key = ANY($1::text[]) ORDER BY key",
+          [[key(file), key(picture)]],
+        )
+      ).rows;
+    try {
+      await system.artifact.create({
+        data: {
+          spaceId,
+          userId,
+          name: "notes",
+          mimeType: "text/plain",
+          size: 1,
+          hash: "a",
+          storageKey: file,
+        },
+      });
+      const page = await system.page.create({ data: { spaceId, userId, title: "Plan" } });
+      await system.pageImage.create({
+        data: {
+          spaceId,
+          pageId: page.id,
+          mimeType: "image/webp",
+          width: 1,
+          height: 1,
+          size: 1,
+          hash: "b",
+          storageKey: picture,
+        },
+      });
+      const services = { ...deps({ destroy: vi.fn() }), jobs };
+      const seen: unknown[] = [];
+      vi.spyOn(services.artifacts, "remove").mockImplementation(async () => {
+        seen.push(await pending());
+        throw new Error("storage offline");
+      });
+      await runAsTenant({ spaceId, userId }, () =>
+        deleteSpaceWithContent(services, person, spaceId),
+      );
+      expect(await system.space.count({ where: { id: spaceId } })).toBe(0);
+      const expected = [{ key: key(file) }, { key: key(picture) }];
+      expect(await pending()).toEqual(expected);
+      expect(seen).toEqual([expected, expected]);
+    } finally {
+      await jobs.cancel(key(file));
+      await jobs.cancel(key(picture));
+      await jobs.close();
+    }
+  });
 
   it("releases a new claim when the computer provider refuses access", async () => {
     const person = await owner();
