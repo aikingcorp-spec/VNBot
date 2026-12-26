@@ -98,7 +98,7 @@ loopback addresses desktop apps use, and refuse `<your web origin>/mcp/oauth/cal
 instead and reads the result from its own sign-in window. A browser and the mobile app cannot,
 and show the provider's refusal.
 
-For **Postiz**, hosted Rakazo connects through Postiz's OAuth MCP server, while self-hosted
+For **Postiz**, hosted VNBot connects through Postiz's OAuth MCP server, while self-hosted
 deployments on their own domain offer Postiz's Public API with an API key instead and suppress
 default Postiz MCP catalog entries. You can still add a custom Postiz MCP server manually.
 

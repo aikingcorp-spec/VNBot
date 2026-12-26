@@ -67,7 +67,7 @@
   "packages/adapters/src/runs/lifecycle/run-lifecycle.test.ts": 2,
   "packages/adapters/src/runs/lifecycle/run-notifications.test.ts": 2,
   "packages/adapters/src/runs/tools/pages/run-tools-pages.test.ts": 1,
-  "packages/adapters/src/runs/tools/run-tool-gate.test.ts": 4,
+  "packages/adapters/src/runs/tools/run-tool-gate.test.ts": 3,
   "packages/adapters/src/runs/tools/run-tools-computer-shell.test.ts": 1,
   "packages/adapters/src/runs/tools/run-tools-files.test.ts": 1,
   "packages/adapters/src/runs/tools/run-tools-fleet.test.ts": 3,

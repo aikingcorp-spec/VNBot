@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CLIENT_IP_HEADER, createAuth } from "./index.js";
+import { CLIENT_IP_HEADER, createAuth } from "../index.js";
 import { EMAIL_RATE_LIMIT_RULES, emailRateLimitKey } from "./rate-limit.js";
 
 /** In-memory mirror of the Postgres `"rateLimit"` upsert in `emailRateLimitRetryAfter`. */

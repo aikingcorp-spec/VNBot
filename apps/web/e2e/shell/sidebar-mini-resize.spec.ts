@@ -158,8 +158,8 @@ test("sidebar resize follows RTL and reduced motion", async ({ page }, testInfo)
   await handle.press("ArrowLeft");
   await expect(sidebar).toHaveCSS("width", "256px");
   const box = (await sidebar.boundingBox())!;
-  // The 52px app rail sits between the sidebar and the window edge.
-  expect(Math.round(box.x + box.width)).toBe(1248);
+  // Nothing sits beside the sidebar until the Space has a Collection.
+  expect(Math.round(box.x + box.width)).toBe(1300);
   await expect(sidebar.getByTestId("minimize-bots-sidebar").locator("svg")).toHaveCSS(
     "rotate",
     "180deg",

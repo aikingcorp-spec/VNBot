@@ -843,6 +843,25 @@ describe("approval card arguments", () => {
   });
 });
 
+it("asks about the owner's computer as a plain question, with the usual choices", () => {
+  const choices = [{ id: "allow" }, { id: "always" }, { id: "deny" }];
+  expect(
+    buildApprovalAskBlock("effect", "user_computer_shell", { command: "hostname" }, []),
+  ).toMatchObject({ text: "Run on your computer?", actions: choices });
+  expect(
+    buildApprovalAskBlock(
+      "effect",
+      "user_computer_act",
+      { app: "TextEdit", actions: [{ kind: "type", text: "hi" }] },
+      [],
+    ),
+  ).toMatchObject({
+    text: "Use TextEdit on your computer?",
+    detail: 'type "hi"',
+    actions: choices,
+  });
+});
+
 it("marks hidden characters on the card without changing what runs", () => {
   const args = { command: "echo \u202Etxt\u200B\u001b\r \t👩\u200D💻 \u200F\r\nok" };
   const sent = { ...args };

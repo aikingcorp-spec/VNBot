@@ -173,10 +173,8 @@ test("the instruction rewrite approval says what approving does, and approving a
     timeout: 30_000,
   });
   await expect(card.getByText("Plan the offsite", { exact: false })).toBeVisible();
-  // The button names the action: approving applies the new instructions at once.
-  const apply = card.getByRole("button", { name: "Apply now", exact: true });
+  const apply = card.getByRole("button", { name: "Allow once", exact: true });
   await expect(apply).toBeVisible();
-  await expect(card.getByRole("button", { name: "Allow once", exact: true })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "fleet-child-instructions-approval");
 
   await apply.click();

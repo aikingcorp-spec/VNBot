@@ -4,8 +4,8 @@ import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { CREDENTIAL_PATHS } from "./auth-hooks.js";
-import { CODE_SIGN_IN_PATH, SEND_SIGN_IN_CODE_PATH } from "./unproven-address.js";
+import { CREDENTIAL_PATHS } from "../auth-hooks.js";
+import { CODE_SIGN_IN_PATH, SEND_SIGN_IN_CODE_PATH } from "../unproven-address.js";
 
 interface EmailRateLimitRule {
   /** Window length in seconds. */

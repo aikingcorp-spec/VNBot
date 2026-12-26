@@ -28,7 +28,7 @@ import {
   sessionNotInvited,
 } from "./email-allowlist.js";
 import type { AuthEnv } from "./index.js";
-import { reserveMailboxAttempt } from "./mailbox-rate-limit.js";
+import { reserveMailboxAttempt } from "./limits/mailbox-rate-limit.js";
 import type { oidcDiscovery } from "./oidc.js";
 import { isCurrentOidcAccount } from "./oidc.js";
 import type { signupAdmission } from "./signup/admission.js";

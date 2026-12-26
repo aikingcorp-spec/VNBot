@@ -117,7 +117,7 @@ import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
 import { createAppTriggerService } from "./webhooks/webhook.js";
 export type CreateAppOverrides = Partial<AppEnv> &
   AppTestOverrides &
-  Pick<ConnectorRuntimeOverrides, "composio" | "pipedream"> & {
+  Omit<ConnectorRuntimeOverrides, "network" | "connectors" | "personalIntegrationKey"> & {
     phoneVerification?: PhoneVerificationSender;
   };
 

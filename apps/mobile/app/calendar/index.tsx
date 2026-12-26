@@ -67,7 +67,6 @@ export default function CalendarScreen() {
     return { from: windowStart.toISOString(), to: to.toISOString(), toDate: to };
   }, [windowStart]);
 
-
   const rangeRead = rpcQuery("calendar/range", { from: range.from, to: range.to });
   const query = useScreenQuery(rangeRead);
   useSpaceChanges("collections", () => refreshRpcQueries("calendar/range"), focused);

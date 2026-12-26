@@ -52,13 +52,13 @@ import { EXACT_SIGN_IN_CODE_PREFIX, exactSignIn } from "./exact-sign-in.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
 import type { IdentityExchangeConfig, RemoteDeviceEnrollment } from "./identity-exchange.js";
 import { identityCodeRelay, identityExchange } from "./identity-exchange.js";
+import { authRateLimitOptions, emailRateLimit } from "./limits/rate-limit.js";
 import type { mcpOAuthPlugins } from "./mcp-oauth.js";
 import { MOBILE_PASSKEY_CODE_PREFIX, mobilePasskeySignIn } from "./mobile-passkey.js";
 import type { OidcConfig } from "./oidc.js";
 import { oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
-import { authRateLimitOptions, emailRateLimit } from "./rate-limit.js";
 import { signupAdmission } from "./signup/admission.js";
 import { GUIDED_ONBOARDING_FIELD, SIGNUP_ATTRIBUTION_FIELDS } from "./signup/user-fields.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
@@ -108,6 +108,7 @@ export type { HomeDeletionReason } from "./home-deletion-email.js";
 export { homeDeletionEmail } from "./home-deletion-email.js";
 export type { IdentityExchangeConfig } from "./identity-exchange.js";
 export { parseIdentityExchangeConfig } from "./identity-exchange.js";
+export { authRateLimitOptions } from "./limits/rate-limit.js";
 export { MOBILE_PASSKEY_SIGN_IN_PATH } from "./mobile-passkey.js";
 export { modelCreditEmail } from "./model-connection-email.js";
 export type { OidcConfig } from "./oidc.js";
@@ -125,7 +126,6 @@ export {
   pluginSubmissionReceivedEmail,
   pluginSubmissionReviewedEmail,
 } from "./plugin-submission-email.js";
-export { authRateLimitOptions } from "./rate-limit.js";
 export { referralEmail } from "./referral-email.js";
 export {
   createRemoteDeviceKey,

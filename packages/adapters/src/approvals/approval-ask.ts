@@ -21,6 +21,11 @@ import {
   toolAllowsStandingApproval,
 } from "@rakazo/core";
 import { urlSite } from "@rakazo/core/egress";
+import {
+  USER_COMPUTER_SCREEN_TOOLS,
+  USER_COMPUTER_SHELL_TOOL,
+  userComputerAppName,
+} from "../computers/host/user-computer-tools.js";
 import { unscopedConnectorToolName } from "../integrations/connector-tool-name.js";
 
 export const MAX_APPROVAL_SUMMARY_LENGTH = 500;
@@ -253,20 +258,33 @@ function approvalAskBlock(
   const safeDetail = detail
     ? truncate(redactSecrets(detail, secrets), MAX_APPROVAL_DETAIL_LENGTH)
     : undefined;
+  const computerCard = userComputerCard(toolName, args);
   const fullScopeShown = !scopePreview || safeDetail?.startsWith(scopePreview);
   return {
     kind: "ask",
     approvalEffectId: effectId,
     text: truncate(
       redactSecrets(
-        toolName === "create_space" || (SITE_SENDING_TOOLS.has(toolName) && fetchSite)
-          ? `${summary}?`
-          : `Allow ${summary}?`,
+        computerCard?.title ??
+          (toolName === "create_space" || (SITE_SENDING_TOOLS.has(toolName) && fetchSite)
+            ? `${summary}?`
+            : `Allow ${summary}?`),
         secrets,
       ),
       MAX_APPROVAL_SUMMARY_LENGTH,
     ),
-    detail: safeDetail,
+    ...(computerCard?.steps
+      ? {
+          detail: truncate(
+            redactSecrets(
+              [options?.reviewReason, computerCard.steps].filter(Boolean).join("\n"),
+              secrets,
+            ),
+            MAX_APPROVAL_DETAIL_LENGTH,
+          ),
+          detailFormat: "code" as const,
+        }
+      : { detail: safeDetail }),
     ...(fetchSite ? { site: fetchSite } : {}),
     // Fetches can ask about many sites, so the owner can stop being asked about any of them. A
     // flag rather than an action, so apps that predate it keep showing the usual card.
@@ -298,6 +316,44 @@ function approvalAskBlock(
               { id: "deny", label: "Deny" },
             ],
   };
+}
+
+/** Work on the owner's own computer, asked as a plain question; screen steps are listed one a line. */
+function userComputerCard(toolName: string, args: Record<string, unknown>) {
+  if (toolName === USER_COMPUTER_SHELL_TOOL) return { title: "Run on your computer?" };
+  if (!USER_COMPUTER_SCREEN_TOOLS.has(toolName)) return undefined;
+  const app = userComputerAppName(args.app).replace(
+    new RegExp(CARD_TITLE_ESCAPED_CHARACTERS, "g"),
+    "\\$&",
+  );
+  const steps = Array.isArray(args.actions) ? args.actions.map(screenActionLine) : [];
+  return { title: `Use ${app || "an app"} on your computer?`, steps: steps.join("\n") };
+}
+
+function screenActionLine(value: unknown): string {
+  const action = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const at =
+    action.element !== undefined
+      ? ` [${String(action.element)}]`
+      : action.x !== undefined
+        ? ` ${String(action.x)},${String(action.y)}`
+        : "";
+  switch (action.kind) {
+    case "type":
+      return `type ${JSON.stringify(String(action.text ?? ""))}${at}`;
+    case "set":
+      return `set${at} to ${JSON.stringify(String(action.value ?? ""))}`;
+    case "key":
+      return `key ${[...(Array.isArray(action.modifiers) ? action.modifiers : []), action.key].join("+")}`;
+    case "scroll":
+      return `scroll ${String(action.direction ?? "")}${at}`;
+    case "menu":
+      return `menu ${(Array.isArray(action.path) ? action.path : []).join(" > ")}`;
+    case "wait":
+      return `wait ${String(action.ms ?? 0)}ms`;
+    default:
+      return `${String(action.kind ?? "action")}${at}`;
+  }
 }
 
 function webFetchSite(toolName: string, args: Record<string, unknown>): string | undefined {
