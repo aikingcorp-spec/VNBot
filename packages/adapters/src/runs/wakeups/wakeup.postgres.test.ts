@@ -1109,7 +1109,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
       } as BackgroundJob);
       await publisher.enqueue({
         name: "computer.disk-cleanup",
-        payload: { provider: "fake", diskId: computerId },
+        payload: { provider: "fake", snapshotId: computerId },
         replaceKey: keys[1],
       } as BackgroundJob);
       await publisher.enqueue({

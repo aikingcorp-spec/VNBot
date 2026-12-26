@@ -2589,13 +2589,13 @@ describe("Team Computer wake", () => {
       const writes = vi.mocked(harness.prisma.computer.updateMany);
       const baseWrite = writes.getMockImplementation()!;
       let failedOnce = false;
-      writes.mockImplementation(async (args) => {
+      writes.mockImplementation((async (args: Parameters<typeof baseWrite>[0]) => {
         if (!failedOnce && args.where?.state === "booting" && args.data?.updatedAt) {
           failedOnce = true;
           throw new Error("transient connection drop");
         }
         return baseWrite(args);
-      });
+      }) as never);
       vi.mocked(harness.sandbox.prepare).mockImplementationOnce(async () => {
         preparing.resolve();
         await ready.promise;
@@ -2622,7 +2622,7 @@ describe("Team Computer wake", () => {
       const writes = vi.mocked(harness.prisma.computer.updateMany);
       const baseWrite = writes.getMockImplementation()!;
       let pausedOnce = false;
-      writes.mockImplementation(async (args) => {
+      writes.mockImplementation((async (args: Parameters<typeof baseWrite>[0]) => {
         if (!pausedOnce && args.where?.state === "booting" && args.data?.updatedAt) {
           pausedOnce = true;
           const result = await baseWrite(args);
@@ -2630,7 +2630,7 @@ describe("Team Computer wake", () => {
           return result;
         }
         return baseWrite(args);
-      });
+      }) as never);
       vi.mocked(harness.sandbox.prepare).mockRejectedValueOnce(new Error("setup failed"));
       await expect(boot(harness)).rejects.toThrow("setup failed");
       expect(pausedOnce).toBe(true);

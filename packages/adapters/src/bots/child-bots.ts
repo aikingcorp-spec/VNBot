@@ -20,7 +20,7 @@ import {
   stoppedComputer,
 } from "@rakazo/core";
 import { toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import type { Computer, PrismaClient } from "@rakazo/db";
+import type { Computer, Prisma, PrismaClient } from "@rakazo/db";
 import {
   assertCanChangeBot,
   assertCanChangeLockedBot,
