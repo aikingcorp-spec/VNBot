@@ -20,7 +20,7 @@ test("signing in again to the account in use with an emailed code returns to the
     const sent = (await response.json()) as { to: string; text: string }[];
     return sent
       .filter(({ to }) => to === email)
-      .flatMap(({ text }) => text.match(/^\d{6}$/m) ?? [])[0];
+      .flatMap(({ text }) => text.match(/(?<=code: )\d{6}\b/) ?? [])[0];
   };
   await expect.poll(sentCode).toBeTruthy();
   const code = await sentCode();
