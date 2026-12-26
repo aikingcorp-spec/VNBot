@@ -24,7 +24,9 @@ import {
   readComposerDraft,
   replaceComposerDraft,
 } from "../../../lib/composer/composer-draft";
+import { activateUiLocale } from "../../../lib/locale/i18n";
 import { createPageSession, PagesProvider } from "../../../lib/pages/pages";
+import { spokenAsk } from "../point-ask/spoken-ask";
 import { Composer, LARGE_PASTE_THRESHOLD } from "./composer";
 import { FileDropZoneContext } from "./use-composer-file-drop";
 import { COMPOSER_GROW_TIMING } from "./use-composer-layout";
@@ -205,6 +207,37 @@ it.each(["pill", "panel"] as const)(
 );
 
 it.each(["pill", "panel"] as const)(
+  "in the %s, sends spoken words with the pick, unless typed words wait for review",
+  async (point) => {
+    const send = vi.fn(async () => true);
+    const spoken = vi.spyOn(spokenAsk, "start");
+    let onFinal!: (text: string) => void;
+    const listen = vi.spyOn(dictation, "listen").mockImplementation(async (options) => {
+      onFinal = options.onFinal;
+    });
+    try {
+      renderComposer(send, {
+        draftKey: "",
+        pickKeys: "first",
+        point,
+        phoneCallsEnabled: true,
+      });
+      const talk = () =>
+        container
+          ?.querySelector<HTMLButtonElement>('button[aria-label="Talk hands-free"]')
+          ?.click();
+      act(talk);
+      await act(async () => onFinal("what is this"));
+      expect(send).toHaveBeenCalledExactlyOnceWith("what is this", [], expect.any(String));
+      expect(spoken).toHaveBeenCalledExactlyOnceWith((send.mock.calls[0] as unknown[])[2]);
+    } finally {
+      spoken.mockRestore();
+      listen.mockRestore();
+    }
+  },
+);
+
+it.each(["pill", "panel"] as const)(
   "in the %s, sends a pick without a caption when voice is unavailable",
   async (point) => {
     const send = vi.fn(async () => true);
@@ -345,10 +378,11 @@ it.each([
   },
 );
 
-it("says credits ran out, not computer hours, on a plan shown in credits", () => {
+it("says credits ran out and lets an admin open billing", () => {
   billing.status = {
     state: "active",
-    canManage: true,
+    canManage: false,
+    canPay: true,
     computerCredits: { left: 0, total: 2000 },
   } as BillingStatus;
   renderComposer(async () => true, {
@@ -357,30 +391,42 @@ it("says credits ran out, not computer hours, on a plan shown in credits", () =>
   });
   const error = container?.querySelector('[data-testid="composer-error"]');
   expect(error?.textContent).toContain("Bạn đã dùng hết credits.");
+  expect(error?.querySelector('[data-testid="composer-error-action"]')?.textContent).toBe(
+    "Upgrade",
+  );
   expect(error?.textContent).not.toContain("computer hours");
 });
 
-it("offers no billing action to a member who cannot manage the plan", () => {
-  billing.status = { state: "active", cancelAtPeriodEnd: false, canManage: false } as BillingStatus;
+it("tells a member without payment permission who can help", () => {
+  billing.status = {
+    state: "active",
+    cancelAtPeriodEnd: false,
+    canPay: false,
+    canManage: true,
+  } as BillingStatus;
   renderComposer(async () => true, {
     runError: "No computer hours left.",
     runErrorId: "failed-run",
   });
   const error = container?.querySelector('[data-testid="composer-error"]');
-  expect(error?.textContent).toContain("This month's computer hours are used up.");
+  expect(error?.textContent).toContain("Ask your organization owner or an admin.");
   expect(error?.querySelector('[data-testid="composer-error-action"]')).toBeNull();
 });
 
 it.each([MODEL_REQUIRED_SEND_ERROR, `  ${MODEL_REQUIRED_SEND_ERROR}  `])(
-  "links the missing-model send error to model settings: %s",
-  (sendError) => {
+  "localizes the missing-model send error and links it to connection settings: %s",
+  async (sendError) => {
+    await activateUiLocale("vi");
+    onTestFinished(async () => {
+      await activateUiLocale("en");
+    });
     const onOpenModels = vi.fn();
     const onOpenConnections = vi.fn();
     renderComposer(async () => true, { sendError, onOpenModels, onOpenConnections });
     const link = container?.querySelector<HTMLButtonElement>(
       '[data-testid="composer-error-open-models"]',
     );
-    expect(link?.textContent).toBe(sendError);
+    expect(link?.textContent).toBe("Kết nối một mô hình AI để bot bắt đầu làm việc.");
     act(() => link?.click());
     expect(onOpenConnections).toHaveBeenCalledOnce();
     expect(onOpenModels).not.toHaveBeenCalled();

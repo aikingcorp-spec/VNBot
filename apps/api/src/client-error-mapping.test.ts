@@ -1,7 +1,8 @@
 import { ORPCError, onError, os } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { WorkspacePathError } from "@rakazo/adapters";
-import { ClientError } from "@rakazo/core";
+import { PHONE_CODE_INVALID } from "@rakazo/contracts";
+import { ClientError, RetryAfterError } from "@rakazo/core";
 import {
   BotSectionNameConflictError,
   CannotDeleteDefaultSpaceError,
@@ -156,6 +157,25 @@ describe("domain refusals answered by the central mapping", () => {
     await expect(answer(refusal)).resolves.toMatchObject({
       status: 400,
       body: { json: { code: "NAME_TAKEN", status: 400, message: "Pick another name" } },
+    });
+  });
+
+  it("sends the remaining phone verification checks and the lockout when they run out", async () => {
+    const wrongCode = new ClientError(
+      "BAD_REQUEST",
+      "Mã xác minh không đúng.",
+      PHONE_CODE_INVALID,
+      {
+        details: { remainingChecks: 2 },
+      },
+    );
+    await expect(answer(wrongCode)).resolves.toMatchObject({
+      status: 400,
+      body: { json: { code: PHONE_CODE_INVALID, data: { remainingChecks: 2 } } },
+    });
+    await expect(answer(new RetryAfterError(60, { remainingChecks: 0 }))).resolves.toMatchObject({
+      status: 429,
+      body: { json: { data: { retryAfterSeconds: 60, remainingChecks: 0 } } },
     });
   });
 

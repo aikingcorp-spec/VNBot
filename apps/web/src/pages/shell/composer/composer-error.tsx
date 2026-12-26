@@ -39,6 +39,7 @@ export function ComposerError({
 }) {
   const { t } = useLingui();
   const billing = useBilling().status;
+  const canPay = billing ? (billing.canPay ?? billing.canManage) : false;
   const runErrorRef = useRef<HTMLDivElement>(null);
   const fileNoteId = useId();
   const presentedRunErrorIdRef = useRef<string | null>(null);
@@ -142,7 +143,7 @@ export function ComposerError({
             label: normalizedRunError?.kind === "auth" ? t`Replace key` : t`Connect a model`,
             onClick: onOpenConnections,
           }
-        : hoursOut && billing?.canManage
+        : hoursOut && canPay
           ? {
               label:
                 hoursOut === "trial"
@@ -171,11 +172,12 @@ export function ComposerError({
             onClick={onOpenConnections}
             className="h-auto whitespace-normal p-0 text-left font-normal text-inherit underline underline-offset-2 hover:text-foreground"
           >
-            {sendError}
+            {t`Connect a model to start a run.`}
           </Button>
         ) : (
           (sendError ?? hoursOutSummary ?? normalizedRunError?.summary ?? null)
         )}
+        {hoursOut && !canPay && <> {t`Ask your organization owner or an admin.`}</>}
         {warning && onSendAsFile ? (
           <div className="mt-2 flex flex-wrap gap-2">
             <Button

@@ -5,6 +5,7 @@ import { toast } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speaker, voiceNotReadyText } from "../../../lib/calls/tts";
+import { spokenAsk } from "../point-ask/spoken-ask";
 
 const READ_ALOUD_TOAST = "read-aloud-error";
 
@@ -15,7 +16,7 @@ const READ_ALOUD_TOAST = "read-aloud-error";
  */
 function readAloud(
   text: string,
-  opts: { botId: string; messageId: string },
+  opts: { botId: string; messageId: string; deviceVoice?: SpeechSynthesisVoice },
   openVoiceSettings: RefObject<() => void>,
 ) {
   void speaker.speak(text, opts).then((error) => {
@@ -40,6 +41,7 @@ export function useReadAloud({
   sentRunIds,
   pendingSendBotId,
   openVoiceSettings,
+  voice,
 }: {
   active: Bot | undefined;
   snapshot: ThreadSnapshot | null;
@@ -48,6 +50,8 @@ export function useReadAloud({
   sentRunIds: RefObject<ReadonlySet<string>>;
   pendingSendBotId: string | undefined;
   openVoiceSettings: () => void;
+  /** The voice calls speak with, which also answers a question spoken in Point and Ask. */
+  voice?: { ready: boolean; deviceVoice?: SpeechSynthesisVoice };
 }) {
   const openVoiceSettingsRef = useRef(openVoiceSettings);
   openVoiceSettingsRef.current = openVoiceSettings;
@@ -81,13 +85,17 @@ export function useReadAloud({
       autoSpoken.current = lastBot?.id ?? null;
       return;
     }
+    const spoken =
+      Boolean(voice?.ready) &&
+      spokenAsk.answeredBy(lastBot?.runId ?? undefined, pendingSendBotId === active.id);
     // An active call owns the speaker; another chat's replies must not cut into it.
-    if (callBotId !== undefined || !active.autoSpeak) {
+    if (callBotId !== undefined || (!active.autoSpeak && !spoken)) {
       autoSpoken.current = lastBot?.id ?? null;
       return;
     }
     if (snapshot.run && ["running", "queued", "leased"].includes(snapshot.run.status)) return;
     if (!lastBot || lastBot.id === autoSpoken.current) return;
+    if (!active.autoSpeak && spoken === "maybe") return;
     const text = speechFromBlocks(lastBot.blocks);
     if (!text) return;
     const sentHere = lastBot.runId && sentRunIds.current.has(lastBot.runId);
@@ -101,7 +109,15 @@ export function useReadAloud({
     hiddenReplyAwaitingReceipt.current = null;
     autoSpoken.current = lastBot.id;
     if (hidden && !sentHere) return;
-    readAloud(text, { botId: active.id, messageId: lastBot.id }, openVoiceSettingsRef);
+    readAloud(
+      text,
+      {
+        botId: active.id,
+        messageId: lastBot.id,
+        ...(spoken && voice?.deviceVoice ? { deviceVoice: voice.deviceVoice } : {}),
+      },
+      openVoiceSettingsRef,
+    );
   }, [
     snapshot?.messages,
     snapshot?.run?.status,
@@ -109,6 +125,8 @@ export function useReadAloud({
     active?.autoSpeak,
     active?.id,
     callBotId,
+    voice?.ready,
+    voice?.deviceVoice,
     pendingSendBotId,
     sentRunIds,
   ]);

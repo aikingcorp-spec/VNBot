@@ -4330,10 +4330,6 @@ msgstr "Hỏi thăm."
 msgid "Check purchase"
 msgstr "Kiểm tra giao dịch mua"
 
-#: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
-msgid "Check that live calls are ready in Voice settings."
-msgstr "Hãy kiểm tra cuộc gọi trực tiếp trong cài đặt Giọng nói."
-
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Check the MCP event arguments"
 msgstr "Kiểm tra tham số của sự kiện MCP"
@@ -4380,6 +4376,10 @@ msgstr "Đang kiểm tra các bot của bạn"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking your pages"
 msgstr "Đang kiểm tra các trang của bạn"
+
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "Checking your voice settings…"
+msgstr "Đang kiểm tra cài đặt giọng nói…"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/server.tsx
@@ -4495,9 +4495,9 @@ msgstr "Chọn một giá trị"
 msgid "Choose a voice for calls"
 msgstr "Chọn giọng nói cho cuộc gọi"
 
-#: apps/web/src/pages/settings/PointAskSettings.tsx
-msgid "Choose a voice provider that supports live calls."
-msgstr "Chọn nhà cung cấp giọng nói hỗ trợ cuộc gọi trực tiếp."
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "Choose a voice for your provider first."
+msgstr "Hãy chọn một giọng nói trước."
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an event"
@@ -5314,6 +5314,10 @@ msgstr "Kết nối nhà cung cấp giọng nói"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Connect a voice provider first."
 msgstr "Hãy kết nối nhà cung cấp giọng nói trước."
+
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "Connect a voice provider that supports live calls."
+msgstr "Hãy kết nối nhà cung cấp giọng nói hỗ trợ cuộc gọi trực tiếp."
 
 #: apps/mobile/lib/calls/call-language-preference.ts
 #: apps/web/src/lib/calls/dictation.ts
@@ -7551,6 +7555,10 @@ msgstr "Không xác minh được sự đồng ý dùng giọng nói."
 #: apps/web/src/pages/settings/AppIconPicker.tsx
 msgid "Couldn't change the app icon"
 msgstr "Không đổi được biểu tượng ứng dụng"
+
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "Couldn’t check your voice settings. Try again."
+msgstr "Chưa kiểm tra được cài đặt giọng nói. Hãy thử lại."
 
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/web/src/components/pages/use-page-routine-action.tsx
@@ -13815,6 +13823,10 @@ msgstr "Chưa kiểm tra"
 msgid "Not connected"
 msgstr "Chưa kết nối"
 
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "Not enough included voice time is left for a live call. Connect your own voice provider."
+msgstr "Thời lượng giọng nói có sẵn không còn đủ cho cuộc gọi trực tiếp. Hãy kết nối nhà cung cấp giọng nói của bạn."
+
 #: apps/mobile/lib/vault/credential-providers.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
@@ -19316,6 +19328,10 @@ msgstr "Đã sao chép thông tin hỗ trợ."
 msgid "Support VNBot"
 msgstr "Ủng hộ VNBot"
 
+#: apps/web/src/components/call/LiveVoiceNeeds.tsx
+msgid "Supported: {providers}, or your ChatGPT plan under Account voice."
+msgstr "Dùng được với: {providers}, hoặc gói ChatGPT của bạn ở mục Giọng nói tài khoản."
+
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports images"
@@ -20016,6 +20032,10 @@ msgstr "Trình duyệt này không nhận biết khi bạn ngừng nói. Dùng C
 msgid "This browser has no on-device dictation. Connect a voice provider with transcription, or use Chrome / the desktop app."
 msgstr "Trình duyệt này không hỗ trợ nhập giọng nói trên máy. Hãy kết nối dịch vụ chuyển giọng nói thành chữ, hoặc dùng Chrome hay ứng dụng máy tính."
 
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "This call model can talk but can’t control apps. To use your ChatGPT plan, choose it under Account voice."
+msgstr "Mô hình cuộc gọi này chỉ nói được, không điều khiển được ứng dụng. Để dùng gói ChatGPT, hãy chọn tài khoản ở mục Giọng nói tài khoản."
+
 #: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 #: packages/i18n/src/user-error.ts
@@ -20367,6 +20387,10 @@ msgstr "Máy chủ này không có sự kiện nào VNBot theo dõi được"
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "Máy chủ này đã được kết nối. Bạn hãy ngắt kết nối trước để ủy quyền lại."
 
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
+msgstr "Giọng nói có sẵn của máy chủ này không hỗ trợ cuộc gọi trực tiếp. Hãy kết nối nhà cung cấp giọng nói của bạn."
+
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 msgid "This server needs an OAuth client ID. Add one in Manage MCP servers."
 msgstr "Máy chủ này cần OAuth client ID. Thêm trong Quản lý máy chủ MCP."
@@ -20405,6 +20429,10 @@ msgstr "Không gian này dùng kho bảo mật riêng nên bot không dùng đư
 #: packages/i18n/src/vault.ts
 msgid "This Space keeps its own vault. Its bots save and use items there, not here: open the Space's settings, then Vault."
 msgstr "Không gian này dùng kho bảo mật riêng. Các bot lưu và dùng mục ở đó, không phải ở đây: hãy mở Cài đặt của Không gian rồi chọn Kho bảo mật."
+
+#: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
+msgid "This Space uses its own voice settings."
+msgstr "Không gian này đang dùng cài đặt giọng nói riêng."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -21802,6 +21830,10 @@ msgstr "Máy Team trên hạ tầng của bạn"
 msgid "Voice"
 msgstr "Giọng nói"
 
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "Voice calls are off on this server."
+msgstr "Máy chủ này đang tắt cuộc gọi thoại."
+
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Voice calls were turned off. Hang up to close this call."
 msgstr "Cuộc gọi đã bị tắt. Hãy kết thúc cuộc gọi này."
@@ -22661,6 +22693,10 @@ msgstr "Đã dùng hết số giờ máy bot của gói dùng thử."
 msgid "Your Vault is full. Remove items you no longer need, then try again."
 msgstr "Kho bảo mật của bạn đã đầy. Hãy xóa các mục không còn cần thiết rồi thử lại."
 
+#: apps/web/src/components/call/LiveVoiceBlockText.tsx
+msgid "Your voice provider doesn’t support live calls. Choose one that does."
+msgstr "Nhà cung cấp giọng nói đang dùng không hỗ trợ cuộc gọi trực tiếp. Hãy chọn nhà cung cấp khác."
+
 #: packages/i18n/src/user-error.ts
 msgid "Your voice provider is out of credit."
 msgstr "Nhà cung cấp giọng nói của bạn đã hết tín dụng."
@@ -23455,3 +23491,53 @@ msgstr "Đọc Sổ tay VNBot"
 #: apps/web/src/pages/shell/use-onboarding-guide.tsx
 msgid "Could not save your guide choice"
 msgstr "Chưa lưu được lựa chọn hướng dẫn của bạn"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+#: apps/web/src/pages/shell/computers/use-computer-controls.tsx
+msgid "Ask your organization owner or an admin."
+msgstr "Hãy nhờ chủ tổ chức hoặc quản trị viên hỗ trợ."
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Connect a model to start a run."
+msgstr "Kết nối một mô hình AI để bot bắt đầu làm việc."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Could not switch to this space."
+msgstr "Không thể chuyển sang không gian này."
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "See the exact amount on the payment page."
+msgstr "Số tiền cần chuyển sẽ hiển thị trên trang thanh toán."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "The extra amount bought additional credits."
+msgstr "Số tiền chuyển dư đã được quy đổi thành credits bổ sung."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "The extra amount extended your plan."
+msgstr "Số tiền chuyển dư đã được dùng để cộng thêm thời gian sử dụng gói."
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "The new plan starts as soon as VNBot confirms full payment."
+msgstr "Gói mới bắt đầu ngay khi VNBot xác nhận đã nhận đủ tiền."
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "The value left on your current plan is deducted."
+msgstr "Giá trị thời gian còn lại của gói hiện tại được trừ vào số tiền cần trả."
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "This account or phone number may have already used a free trial."
+msgstr "Tài khoản này hoặc số điện thoại này có thể đã dùng thử rồi."
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "Verification attempts left ({checksLeft})."
+msgstr "Bạn còn {checksLeft} lượt nhập mã."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "We are checking your transfer"
+msgstr "VNBot đang kiểm tra khoản tiền bạn chuyển"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "A transfer of {0} for this order needs a check by hand. Please do not transfer again."
+msgstr "Khoản {0} cho đơn này cần nhân viên kiểm tra lại. Bạn đừng chuyển thêm lần nữa nhé."

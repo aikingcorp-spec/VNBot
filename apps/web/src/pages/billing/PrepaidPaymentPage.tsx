@@ -1,11 +1,21 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { BillingOrder } from "@rakazo/contracts";
+import { TOP_UP_PLAN_REQUIRED } from "@rakazo/contracts";
 import { followStream } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import { formatBillingAmount, formatBillingDate } from "@rakazo/i18n/billing";
 import { bestEffort } from "@rakazo/logging/best-effort";
-import { Badge, Button, Card, CardContent, CardHeader, Skeleton } from "@rakazo/ui-web";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  SectionHeading,
+  Skeleton,
+  toast,
+} from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -16,6 +26,7 @@ import { VnbotWordmark } from "../../components/VnbotWordmark";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
 import { paymentPath, paymentSpaceId } from "../../lib/billing/payment-link";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
+import { selectedSpaceId, selectSpace } from "../../lib/query/rpc";
 import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorCode, errorText } from "../../lib/query/user-error";
 import { useEventListener } from "../../lib/use-event-listener";
@@ -117,6 +128,7 @@ function PaymentOrder() {
   const queries = useSpaceQueries();
 
   const [copiedField, setCopiedField] = useState<CopyField | null>(null);
+  const [elapsedExpiry, setElapsedExpiry] = useState<string>();
 
   useTimeout(
     () => setCopiedField(null),
@@ -136,6 +148,15 @@ function PaymentOrder() {
   });
   const order = orderQuery.isFetchedAfterMount && !orderQuery.isError ? orderQuery.data : undefined;
   const payable = order?.status === "pending" || order?.status === "underpaid";
+  const expiry = payable ? order.expiresAt : undefined;
+  const timeLeft = expiry ? Date.parse(expiry) - Date.now() : 0;
+  const refreshingExpiredQuote =
+    Boolean(expiry) && orderQuery.isFetching && (timeLeft <= 0 || expiry === elapsedExpiry);
+  useTimeout(
+    () => setElapsedExpiry(expiry),
+    orderQuery.isFetching && timeLeft > 0 && timeLeft < 2_147_483_647 ? timeLeft : null,
+    expiry,
+  );
   useEffect(() => {
     if (next && order?.status === "paid") navigate(next, { replace: true });
   }, [next, order?.status, navigate]);
@@ -199,6 +220,17 @@ function PaymentOrder() {
     },
   });
 
+  const topUpNeedsPlan =
+    Boolean(order?.credits) && errorCode(recreateOrder.error) === TOP_UP_PLAN_REQUIRED;
+  function openPlans() {
+    const spaceId = paymentSpaceId(params);
+    if (spaceId && spaceId !== selectedSpaceId() && !selectSpace(spaceId)) {
+      toast.error(t`Could not switch to this space.`);
+      return;
+    }
+    navigate(next ? `/app?plans&next=${encodeURIComponent(next)}` : "/app?plans");
+  }
+
   const invoiceForm =
     order && (payable || order.status === "paid") ? (
       <CompanyInvoiceForm key={order.id} order={order} />
@@ -257,7 +289,7 @@ function PaymentOrder() {
             {invoiceForm}
           </CardContent>
         </Card>
-      ) : orderId && (!orderQuery.isFetchedAfterMount || (payable && orderQuery.isFetching)) ? (
+      ) : orderId && (!orderQuery.isFetchedAfterMount || refreshingExpiredQuote) ? (
         <Card>
           <CardHeader className="space-y-2">
             <Skeleton className="h-5 w-32" />
@@ -302,6 +334,13 @@ function PaymentOrder() {
                 vatRatePercent={order.vatRatePercent}
                 foundingMonths={order.foundingMonths}
               />
+              {order.receivedAmount > order.amount && (
+                <p role="status" className="text-body-sm text-muted-foreground">
+                  {order.credits
+                    ? t`The extra amount bought additional credits.`
+                    : t`The extra amount extended your plan.`}
+                </p>
+              )}
               {order.overpaidAmount && (
                 <div role="status" className="text-body-sm">
                   <p>{t`Đã nhận thừa ${order.overpaidAmount.toLocaleString("vi-VN")} đ. AIKING sẽ liên hệ để hoàn lại.`}</p>
@@ -336,6 +375,28 @@ function PaymentOrder() {
             </Button>
           </CardContent>
         </Card>
+      ) : order.heldAmount ? (
+        <Card data-testid="prepaid-payment-checking">
+          <CardHeader className="space-y-2">
+            <div className="flex items-center gap-2 text-body-sm">
+              <Badge variant="outline">{tierName}</Badge>
+              {intervalLabel}
+            </div>
+            <SectionHeading as="h2" variant="heading">
+              <Trans>We are checking your transfer</Trans>
+            </SectionHeading>
+          </CardHeader>
+          <CardContent key="order" className="space-y-4 text-body-sm">
+            <p>
+              <Trans>
+                A transfer of {formatBillingAmount(order.heldAmount, order.currency, locale)} for
+                this order needs a check by hand. Please do not transfer again.
+              </Trans>
+            </p>
+            <PaymentHelp order={order} />
+            {invoiceForm}
+          </CardContent>
+        </Card>
       ) : order.status === "expired" ? (
         <Card>
           <CardHeader className="space-y-2">
@@ -354,18 +415,24 @@ function PaymentOrder() {
                 {errorText(recreateOrder.error, t`Could not create a new payment order`)}
               </p>
             ) : null}
-            <Button
-              type="button"
-              className="w-full"
-              disabled={recreateOrder.pending || orderQuery.isFetching}
-              onClick={() => recreateOrder.run(order)}
-            >
-              {recreateOrder.pending ? (
-                <Trans>Creating order…</Trans>
-              ) : (
-                <Trans>Create new payment order</Trans>
-              )}
-            </Button>
+            {topUpNeedsPlan ? (
+              <Button type="button" className="w-full" onClick={openPlans}>
+                <Trans>Choose a plan</Trans>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                className="w-full"
+                disabled={recreateOrder.pending || orderQuery.isFetching}
+                onClick={() => recreateOrder.run(order)}
+              >
+                {recreateOrder.pending ? (
+                  <Trans>Creating order…</Trans>
+                ) : (
+                  <Trans>Create new payment order</Trans>
+                )}
+              </Button>
+            )}
             <PaymentHelp order={order} />
           </CardContent>
         </Card>

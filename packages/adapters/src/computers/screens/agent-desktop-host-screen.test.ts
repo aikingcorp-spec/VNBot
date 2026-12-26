@@ -6,7 +6,7 @@ import {
   SCREEN_DRIVER_BLOCKED_MESSAGE,
 } from "./agent-desktop-host-screen.js";
 import type { HostScreenAction } from "./host-screen.js";
-import { HOST_SCREEN_MAX_ELEMENTS, HostScreenError } from "./host-screen.js";
+import { HostScreenError, LIVE_SCREEN_MAX_ELEMENTS } from "./host-screen.js";
 
 const scope = { botId: "bot-1", signal: new AbortController().signal };
 const notepad = [
@@ -148,7 +148,7 @@ describe("agent-desktop host screen", () => {
           tree: {
             role: "window",
             children: [
-              ...Array.from({ length: HOST_SCREEN_MAX_ELEMENTS }, () => ({
+              ...Array.from({ length: LIVE_SCREEN_MAX_ELEMENTS }, () => ({
                 role: "statictext",
                 name: "Old message",
               })),
@@ -363,7 +363,7 @@ describe("agent-desktop host screen", () => {
   });
 
   it("caps the rows and says the rest were cut off", async () => {
-    const children = Array.from({ length: HOST_SCREEN_MAX_ELEMENTS + 5 }, (_, index) => ({
+    const children = Array.from({ length: LIVE_SCREEN_MAX_ELEMENTS + 5 }, (_, index) => ({
       ref_id: `@s0000000a:e${index}`,
       role: "button",
     }));
@@ -372,7 +372,7 @@ describe("agent-desktop host screen", () => {
     });
     const { tree, treeComplete } = await screen.observe({ ...scope, live: true }, "notepad");
     expect(treeComplete).toBe(false);
-    expect(tree.split("\n")).toHaveLength(HOST_SCREEN_MAX_ELEMENTS + 1);
+    expect(tree.split("\n")).toHaveLength(LIVE_SCREEN_MAX_ELEMENTS + 1);
     expect(tree).toMatch(/Some rows were cut off/);
   });
 

@@ -1,6 +1,10 @@
 param([Parameter(Mandatory = $true)][int]$OwnPid)
 
 $ErrorActionPreference = "Stop"
+# Finding a command by name makes PowerShell read every module on the computer, which can take
+# longer than a person waits. Add-Type is the only one used here, so load its module directly.
+$PSModuleAutoLoadingPreference = "None"
+Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1"
 [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -16,6 +20,7 @@ Add-Type -ReferencedAssemblies $references -TypeDefinition @"
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Automation;
@@ -40,6 +45,7 @@ public static class RakazoPoint {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
   [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hWnd, int index);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int max);
+  [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr hWnd);
   [DllImport("user32.dll")] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
   [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr desktop);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetUserObjectInformation(IntPtr obj, int index, StringBuilder info, int length, out int needed);
@@ -330,6 +336,55 @@ public static class RakazoPoint {
     }
   }
 
+  // "Word" is listed as "Microsoft Word", and people say the short name.
+  static bool Named(string app, string name) {
+    return !string.IsNullOrEmpty(app) && !string.IsNullOrEmpty(name) &&
+      (string.Equals(app, name, StringComparison.OrdinalIgnoreCase) ||
+        app.EndsWith(" " + name, StringComparison.OrdinalIgnoreCase));
+  }
+
+  static object Call(object target, string member, params object[] args) {
+    return target.GetType().InvokeMember(member, BindingFlags.InvokeMethod | BindingFlags.GetProperty, null, target, args);
+  }
+
+  // Opens an installed app by its Start menu name, never a path or a command line.
+  static bool Launch(string name, int ownPid, out IntPtr target, out uint pid) {
+    target = IntPtr.Zero;
+    pid = 0;
+    var before = new HashSet<IntPtr>();
+    foreach (var window in Windows(ownPid, includeMinimized: true)) before.Add(window.Key);
+    object shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+    object items = Call(Call(shell, "NameSpace", "shell:AppsFolder"), "Items");
+    object exact = null, close = null;
+    bool several = false;
+    int count = Convert.ToInt32(Call(items, "Count"));
+    for (int i = 0; i < count; i++) {
+      object item = Call(items, "Item", i);
+      string label = Convert.ToString(Call(item, "Name"));
+      if (string.Equals(label, name, StringComparison.OrdinalIgnoreCase)) { exact = item; break; }
+      if (!Named(label, name)) continue;
+      several = close != null;
+      close = item;
+    }
+    object chosen = exact ?? (several ? null : close);
+    if (chosen == null) return false;
+    Call(chosen, "InvokeVerb");
+    var timer = Stopwatch.StartNew();
+    while (timer.ElapsedMilliseconds < 7000) {
+      System.Threading.Thread.Sleep(100);
+      foreach (var window in Windows(ownPid)) {
+        if (before.Contains(window.Key)) continue;
+        int ex = GetWindowLong(window.Key, GWL_EXSTYLE);
+        if ((ex & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) != 0) continue;
+        if (GetWindowTextLength(window.Key) == 0) continue;
+        target = window.Key;
+        GetWindowThreadProcessId(target, out pid);
+        return pid != 0;
+      }
+    }
+    return false;
+  }
+
   static void SwitchApp(Dictionary<string, object> reply, string name, int ownPid) {
     reply["status"] = "none";
     IntPtr target = IntPtr.Zero;
@@ -345,8 +400,7 @@ public static class RakazoPoint {
       Dictionary<string, object> info;
       try { info = WindowInfo(pair.Key, pid, pair.Value); }
       catch (ArgumentException) { continue; }
-      if (!string.Equals((string)info["app"], name, StringComparison.OrdinalIgnoreCase) &&
-          !string.Equals((string)info["appId"], name, StringComparison.OrdinalIgnoreCase)) continue;
+      if (!Named((string)info["app"], name) && !Named((string)info["appId"], name)) continue;
       if (selected != 0) return;
       selected = pid;
       target = pair.Key;
@@ -354,7 +408,16 @@ public static class RakazoPoint {
       reply["app"] = info["app"];
       reply["pid"] = info["pid"];
     }
-    if (selected == 0 || Locked()) return;
+    if (Locked()) return;
+    if (selected == 0) {
+      if (!Launch(name, ownPid, out target, out selected)) return;
+      RECT frame;
+      if (!GetWindowRect(target, out frame)) return;
+      var opened = WindowInfo(target, selected, frame);
+      reply["appId"] = opened["appId"];
+      reply["app"] = opened["app"];
+      reply["pid"] = opened["pid"];
+    }
     if (IsIconic(target)) {
       if (!ShowWindowAsync(target, SW_RESTORE)) return;
       var timer = Stopwatch.StartNew();

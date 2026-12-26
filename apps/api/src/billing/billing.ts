@@ -10,7 +10,7 @@ import type {
   SandboxProvider,
   StoreBillingProvider,
 } from "@rakazo/adapter-kit";
-import { BillingCheckoutCompletedError, BillingCustomerNotFoundError } from "@rakazo/adapter-kit";
+import { BillingCheckoutCompletedError } from "@rakazo/adapter-kit";
 import type { AccountingNotices, Experiments } from "@rakazo/adapters";
 import {
   mediaBalance,
@@ -43,6 +43,7 @@ import {
   activeFreeByokTier,
   billingAccountForOrganization,
   byokFreeUntil,
+  canOfferPhoneTrial,
   createBillingAccount,
   creditAccount,
   effectiveBillingStatus,
@@ -64,7 +65,6 @@ import {
   publishOrganizationChange,
   releaseByokTrialCheckout,
   releaseByokTrialCheckouts,
-  replaceBillingCustomer,
   reserveByokTrialCheckout,
   syncBillingSnapshot,
   syncCreditPurchases,
@@ -163,8 +163,15 @@ export function createBillingService(
   });
   const supportsComputerSizing = () =>
     deps.sandbox && sandboxKindCapabilities(deps.sandbox.describe().id).sizedUsage === true;
-  const { price, loadByokCatalog, organization, managedOrganization, organizationBeingDeleted } =
-    createBillingLookups(prisma, provider);
+  const {
+    price,
+    loadByokCatalog,
+    organization,
+    managedOrganization,
+    organizationBeingDeleted,
+    newCustomer,
+    withLiveCustomer,
+  } = createBillingLookups(prisma, provider);
 
   async function sync(customerId: string): Promise<void> {
     await pull(customerId);
@@ -314,29 +321,6 @@ export function createBillingService(
       await sync(account.customerId);
       await underLease((tx) => releaseByokTrialCheckouts(tx, organizationId));
     });
-  }
-
-  async function newCustomer(actor: Actor, organizationId: string) {
-    return (await provider.createCustomer({ email: actor.email, organizationId })).customerId;
-  }
-
-  /** Runs `call`; if the provider deleted the customer, swaps in a new one and runs it again. */
-  async function withLiveCustomer<T>(
-    actor: Actor,
-    account: BillingAccount,
-    call: (customerId: string) => Promise<T>,
-  ): Promise<T> {
-    try {
-      return await call(account.customerId);
-    } catch (error) {
-      if (!(error instanceof BillingCustomerNotFoundError)) throw error;
-      const replaced = await replaceBillingCustomer(prisma, {
-        organizationId: account.organizationId,
-        previousCustomerId: account.customerId,
-        customerId: await newCustomer(actor, account.organizationId),
-      });
-      return call(replaced.customerId);
-    }
   }
 
   /** Opens a checkout, one per organization at a time across API instances. */
@@ -627,7 +611,10 @@ export function createBillingService(
           ? { canPay: isOwner || (!!member && organizationRole(member.role) === "admin") }
           : {}),
         trialAvailable:
-          defaultMonthlyPrice !== null && byokTrialAvailable(account, credits, hadTrial),
+          defaultMonthlyPrice !== null &&
+          byokTrialAvailable(account, credits, hadTrial) &&
+          (!phoneTrialRequired ||
+            (isOwner && (await canOfferPhoneTrial(prisma, actor.userId, organizationId)))),
         trialDays: days,
         state: (effectiveStatus ?? "none") as BillingStatus["state"],
         price:

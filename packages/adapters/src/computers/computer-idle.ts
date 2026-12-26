@@ -6,6 +6,7 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import {
+  computerAllowanceCheckJob,
   computerSleepJob,
   isSandboxProviderOutage,
   RetryJobLaterError,
@@ -21,6 +22,7 @@ import { COMPUTER_ALLOWANCE_USED_ERROR } from "@rakazo/contracts";
 import { controlAfterPause, RELEASED_CONTROL, stoppedComputer, withAbort } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  BOOT_CLAIM_STALE_MS,
   createGroupRepos,
   recordComputerRunEnd,
   recordComputerRunSeen,
@@ -32,6 +34,14 @@ import { HomeSaveConflictError } from "../storage/home-object-store.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
 import { diskUpdate, measureComputerDisk } from "./computer-disk.js";
 import {
+  BACKGROUND_WORK_IDLE_SENTINEL,
+  BACKGROUND_WORK_LAUNCH,
+  BACKGROUND_WORK_PROBE,
+  CANCEL_COMPUTER_RUN_WORK,
+  CANCEL_PRIMARY_BROWSER_WORK,
+  cancelComputerRunWorkArgv,
+} from "./computer-idle-scripts.js";
+import {
   EXECUTION_LEASE_MS,
   rollbackSuspension,
   screenLeaseIdForRun,
@@ -40,6 +50,7 @@ import {
 import { postComputerNote, reportStuckComputer } from "./computer-notes.js";
 import { announceComputerStatus } from "./computer-status-events.js";
 import { checkpointComputerWorkspace } from "./computer-workspace.js";
+import { bootFields, releaseAbandonedBoot } from "./machine-cleanup.js";
 import { computerAllowance, scheduleAllowanceDeadlines } from "./sandbox/sandbox-allowance.js";
 import {
   isSandboxDamagedError,
@@ -96,169 +107,14 @@ type SleepHold =
   | "coding_agent"
   | "suspension_claim_unavailable"
   | "suspension_claim_changed";
-const BACKGROUND_WORK_MARKER_PREFIX = "/tmp/rakazo-background-";
-const BACKGROUND_WORK_IDLE_SENTINEL = "rakazo-background-idle";
 
-export const BACKGROUND_WORK_LAUNCH = [
-  `marker="${BACKGROUND_WORK_MARKER_PREFIX}$1-$2-$3"`,
-  "set -o noclobber",
-  'exec 9>"$marker" || exit 1',
-  "set +o noclobber",
-  'exec bash -lc "$4"',
-].join("\n");
-
-// Unobservable proc entries are skipped; unexpected errors invalidate the whole scan.
-// --sweep removes only unheld markers after a successful scan, before returning holders.
-const LINUX_BACKGROUND_HOLDERS = [
-  "linux_background_holders() {",
-  '  python3 -I - "$prefix" "$@" <<\'PY\'',
-  "import errno",
-  "import os",
-  "import sys",
-  "",
-  "prefix = sys.argv[1]",
-  "unobservable = {errno.ENOENT, errno.ESRCH, errno.EACCES, errno.EPERM}",
-  "holders = set()",
-  "held_markers = set()",
-  "",
-  "def inspect(pid):",
-  "    try:",
-  '        with os.scandir("/proc/" + pid + "/fd") as entries:',
-  "            for entry in entries:",
-  "                if not entry.name.isascii() or not entry.name.isdigit():",
-  "                    continue",
-  "                try:",
-  "                    target = os.readlink(entry.path)",
-  "                except OSError as error:",
-  "                    if error.errno in unobservable:",
-  "                        continue",
-  "                    raise",
-  "                if target.startswith(prefix):",
-  "                    holders.add(int(pid))",
-  "                    held_markers.add(target)",
-  "    except OSError as error:",
-  "        if error.errno not in unobservable:",
-  "            raise",
-  "",
-  "try:",
-  '    if not os.access("/proc", os.R_OK | os.X_OK):',
-  "        sys.exit(2)",
-  '    if len(sys.argv) > 2 and sys.argv[2] != "--sweep":',
-  "        pid = sys.argv[2]",
-  "        if not pid.isascii() or not pid.isdigit() or int(pid) <= 0:",
-  "            sys.exit(2)",
-  "        inspect(pid)",
-  "    else:",
-  '        with os.scandir("/proc") as entries:',
-  "            for entry in entries:",
-  "                if entry.name.isascii() and entry.name.isdigit() and int(entry.name) > 0:",
-  "                    inspect(entry.name)",
-  "except OSError:",
-  "    sys.exit(2)",
-  "",
-  'if len(sys.argv) > 2 and sys.argv[2] == "--sweep":',
-  "    for marker in sys.argv[3:]:",
-  "        if marker not in held_markers:",
-  "            try:",
-  "                os.unlink(marker)",
-  "            except OSError:",
-  "                pass",
-  "",
-  "for pid in sorted(holders):",
-  "    print(pid)",
-  "PY",
-  "}",
-].join("\n");
-
-/** Terminate background shell wrappers for one cancelled run. Browser teardown stays screen-scoped. */
-export const CANCEL_COMPUTER_RUN_WORK = [
-  'computerId="$1"',
-  'runId="$2"',
-  '[ -n "$computerId" ] && [ -n "$runId" ] || exit 0',
-  `prefix="${BACKGROUND_WORK_MARKER_PREFIX}$computerId-$runId-"`,
-  LINUX_BACKGROUND_HOLDERS,
-  "if [ -d /proc ]; then",
-  '  holders="$(linux_background_holders)" || holders=""',
-  "  for pid in $holders; do",
-  '    current="$(linux_background_holders "$pid")" || continue',
-  '    [ "$current" = "$pid" ] && kill -TERM "$pid" 2>/dev/null || true',
-  "  done",
-  "  sleep 0.2",
-  '  holders="$(linux_background_holders)" || holders=""',
-  "  for pid in $holders; do",
-  '    current="$(linux_background_holders "$pid")" || continue',
-  // Never signal a process group. Sandbox work can share the caller's PGID.
-  '    [ "$current" = "$pid" ] && kill -KILL "$pid" 2>/dev/null || true',
-  "  done",
-  '  markers=("$prefix"*)',
-  '  if holders="$(linux_background_holders)" && [ -z "$holders" ]; then',
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion
-  '    for marker in "${markers[@]}"; do rm -f -- "$marker" 2>/dev/null || true; done',
-  "  fi",
-  "  exit 0",
-  'elif [ "$(uname -s 2>/dev/null)" = "Darwin" ] && command -v lsof >/dev/null 2>&1; then',
-  `  pkill -TERM -f "rakazo-background-launch $computerId $runId " 2>/dev/null || true`,
-  '  for marker in "$prefix"*; do',
-  '    [ -e "$marker" ] || continue',
-  '    for pid in $(lsof -t -- "$marker" 2>/dev/null); do',
-  '      kill -TERM "$pid" 2>/dev/null || true',
-  "    done",
-  "  done",
-  "else",
-  "  exit 0",
-  "fi",
-  "sleep 0.2",
-  `pkill -KILL -f "rakazo-background-launch $computerId $runId " 2>/dev/null || true`,
-  'if [ "$(uname -s 2>/dev/null)" = "Darwin" ] && command -v lsof >/dev/null 2>&1; then',
-  '  for marker in "$prefix"*; do',
-  '    [ -e "$marker" ] || continue',
-  '    for pid in $(lsof -t -- "$marker" 2>/dev/null); do',
-  '      kill -KILL "$pid" 2>/dev/null || true',
-  "    done",
-  "  done",
-  "fi",
-  'rm -f -- "$prefix"* 2>/dev/null || true',
-].join("\n");
-
-/**
- * Kill the primary browser session without matching chromium-screen-* profiles.
- * Covers Docker (--user-data-dir=.../chromium) and portable launches that only
- * use the symlinked primary profile (E2B desktop.launch / Daytona nohup).
- */
-export const CANCEL_PRIMARY_BROWSER_WORK = [
-  "pkill -TERM -f -- '--user-data-dir=.*/.browser-profiles/chromium$' || true",
-  "pkill -TERM -f -- '--user-data-dir=.*/.browser-profiles/chromium ' || true",
-  // Portable primary browsers often omit --user-data-dir; match argv0 only so
-  // unrelated processes (e.g. node --engine=chromium) are not killed.
-  "if [ -d /proc ]; then for pid in /proc/[0-9]*; do",
-  '  cmdline="$(tr "\\0" " " <"$pid/cmdline" 2>/dev/null)" || continue',
-  '  case "$cmdline" in *chromium-screen-*) continue ;; esac',
-  '  argv0=""; IFS= read -r -d "" argv0 <"$pid/cmdline" || true',
-  '  case "$argv0" in',
-  "    */google-chrome|*/google-chrome-*|google-chrome|google-chrome-*|*/chromium|*/chromium-*|chromium|chromium-*|*/chrome|chrome|*/firefox|*/firefox-*|firefox|firefox-*)",
-  `      kill -TERM "\${pid#/proc/}" 2>/dev/null || true`,
-  "      ;;",
-  "  esac",
-  "done; fi",
-  "sleep 0.2",
-  "pkill -KILL -f -- '--user-data-dir=.*/.browser-profiles/chromium$' || true",
-  "pkill -KILL -f -- '--user-data-dir=.*/.browser-profiles/chromium ' || true",
-  "if [ -d /proc ]; then for pid in /proc/[0-9]*; do",
-  '  cmdline="$(tr "\\0" " " <"$pid/cmdline" 2>/dev/null)" || continue',
-  '  case "$cmdline" in *chromium-screen-*) continue ;; esac',
-  '  argv0=""; IFS= read -r -d "" argv0 <"$pid/cmdline" || true',
-  '  case "$argv0" in',
-  "    */google-chrome|*/google-chrome-*|google-chrome|google-chrome-*|*/chromium|*/chromium-*|chromium|chromium-*|*/chrome|chrome|*/firefox|*/firefox-*|firefox|firefox-*)",
-  `      kill -KILL "\${pid#/proc/}" 2>/dev/null || true`,
-  "      ;;",
-  "  esac",
-  "done; fi",
-  'rm -f "$HOME/.browser-profiles/chromium/SingletonLock" "$HOME/.browser-profiles/chromium/SingletonCookie" "$HOME/.browser-profiles/chromium/SingletonSocket" 2>/dev/null || true',
-].join("; ");
-
-export function cancelComputerRunWorkArgv(computerId: string, runId: string): string[] {
-  return ["bash", "-c", CANCEL_COMPUTER_RUN_WORK, "rakazo-cancel-run-work", computerId, runId];
-}
+export {
+  BACKGROUND_WORK_LAUNCH,
+  BACKGROUND_WORK_PROBE,
+  CANCEL_COMPUTER_RUN_WORK,
+  CANCEL_PRIMARY_BROWSER_WORK,
+  cancelComputerRunWorkArgv,
+};
 
 export async function cancelComputerRunWork(
   sandbox: Pick<SandboxProvider, "execute" | "cancelRunWork">,
@@ -338,33 +194,6 @@ export async function stopCancelledGroupRuns(
   // these screens.
   await createGroupRepos(deps.prisma).releaseArchivedRunLeases(cancelled.cancelledRunIds);
 }
-
-export const BACKGROUND_WORK_PROBE = [
-  `prefix="${BACKGROUND_WORK_MARKER_PREFIX}$1-"`,
-  `idle() { printf '${BACKGROUND_WORK_IDLE_SENTINEL}\\n'; exit 1; }`,
-  LINUX_BACKGROUND_HOLDERS,
-  'markers=("$prefix"*)',
-  "if [ -d /proc ]; then",
-  `  holders="$(linux_background_holders --sweep "\${markers[@]}")" || exit 2`,
-  '  [ -n "$holders" ] && exit 0',
-  "  idle",
-  "fi",
-  'if [ "$(uname -s 2>/dev/null)" = "Darwin" ]; then',
-  "  command -v lsof >/dev/null 2>&1 || exit 2",
-  "  busy=0",
-  `  for marker in "\${markers[@]}"; do`,
-  '    [ -e "$marker" ] || continue',
-  '    if lsof -t -- "$marker" >/dev/null 2>&1; then',
-  "      busy=1",
-  "    else",
-  '      rm -f -- "$marker"',
-  "    fi",
-  "  done",
-  '  [ "$busy" -eq 1 ] && exit 0',
-  "  idle",
-  "fi",
-  "exit 2",
-].join("\n");
 
 export function sandboxIdleMs(): number {
   const raw = Number(process.env.SANDBOX_IDLE_MS ?? DEFAULT_SANDBOX_IDLE_MS);
@@ -674,7 +503,13 @@ export async function sleepComputerIfIdle(
   const releaseClaim = async () => {
     const kept = await deps.prisma.computer.updateMany({
       where: ownClaim,
-      data: { ...(await disk), state: "running" },
+      data: {
+        ...(await disk),
+        state:
+          holder.state === "error" || (holder.pausePending && !holder.runningSince)
+            ? "error"
+            : "running",
+      },
     });
     return kept.count === 1;
   };
@@ -1015,9 +850,14 @@ async function sendHeldHeartbeat(sandbox: SandboxProvider, ref: ComputerRef): Pr
 }
 
 /** A running computer, or one whose suspend claim was abandoned while it was still up. */
-function mayNeedSleep(computer: { state: string; updatedAt: Date }): boolean {
+function mayNeedSleep(computer: {
+  state: string;
+  updatedAt: Date;
+  pausePending: boolean;
+}): boolean {
   return (
     computer.state === "running" ||
+    (computer.state === "error" && computer.pausePending) ||
     (computer.state === "suspending" &&
       Date.now() - computer.updatedAt.getTime() >= ABANDONED_SUSPEND_CLAIM_MS)
   );
@@ -1076,10 +916,38 @@ export function createIdleComputerSweeper(
   let lastRun: number | undefined;
   return async () => {
     const now = Date.now();
-    if (!computerIdleSleepEnabled()) return;
     if (lastRun !== undefined && now - lastRun < intervalMs) return;
     lastRun = now;
     const abandonedBefore = new Date(now - ABANDONED_SUSPEND_CLAIM_MS);
+    const pending = await deps.prisma.computer.findMany({
+      where: {
+        kind: { notIn: sandboxKindsWhere((capabilities) => capabilities.runsOnUserMachine) },
+        OR: [
+          {
+            state: "booting",
+            updatedAt: { lte: new Date(now - BOOT_CLAIM_STALE_MS) },
+            maintenanceId: null,
+          },
+          {
+            pausePending: true,
+            providerRef: { not: null },
+            state: { in: ["error", "running", "suspending"] },
+          },
+        ],
+      },
+      select: bootFields,
+    });
+    for (const computer of pending) {
+      if (computer.state === "booting" && !(await releaseAbandonedBoot(deps.prisma, computer)))
+        continue;
+      if (computer.providerRef)
+        await deps.jobs.enqueue({
+          ...computerAllowanceCheckJob(computer.id),
+          keepExisting: true,
+          replaceLockedBefore: abandonedBefore,
+        });
+    }
+    if (!computerIdleSleepEnabled()) return;
     const computers = await deps.prisma.computer.findMany({
       where: {
         providerRef: { not: null },

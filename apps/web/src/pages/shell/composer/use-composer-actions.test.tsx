@@ -36,6 +36,7 @@ vi.mock("../../../lib/pages/artifact-open", async (importOriginal) => ({
 }));
 
 type Rpc = {
+  voice: { status: ReturnType<typeof vi.fn>; realtime: { status: ReturnType<typeof vi.fn> } };
   routines: { testRun: ReturnType<typeof vi.fn> };
   artifacts: { create: ReturnType<typeof vi.fn> };
   threads: {
@@ -134,6 +135,7 @@ beforeEach(() => {
   pageSession = createPageSession();
   vi.mocked(uploadArtifactFile).mockReset();
   rpc = {
+    voice: { status: vi.fn(), realtime: { status: vi.fn() } },
     routines: { testRun: vi.fn() },
     artifacts: { create: vi.fn() },
     threads: {

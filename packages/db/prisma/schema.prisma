@@ -1113,6 +1113,10 @@ model BillingOrder {
   amountMinor     Int
   /// Value of the plan still running that an upgrade order deducts; the plan price is amountMinor + creditMinor.
   creditMinor     Int              @default(0)
+  /// Replaced value above the price, converted into time alongside any extra cash.
+  surplusCreditMinor Int           @default(0)
+  /// Length before bonus time, even if a refund later moves the period to another month.
+  regularMinutes  Int?
   /// Lowercase ISO 4217 currency code (e.g. "vnd").
   currency        String
   /// "pending", "underpaid", "paid", or "expired".

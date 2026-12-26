@@ -773,7 +773,7 @@ describe("createDeadJobPruner", () => {
     // The second pass, within the hour, only looks for abandoned jobs.
     expect(query).toHaveBeenCalledTimes(7);
     expect(query.mock.calls[2]?.[1]).toEqual([
-      ["computer.machine-cleanup", "computer.disk-cleanup"],
+      ["computer.machine-cleanup", "computer.disk-cleanup", "computer.member-cleanup"],
       1_000,
     ]);
     const [sql, params] = query.mock.calls[3]!;
@@ -782,7 +782,7 @@ describe("createDeadJobPruner", () => {
       1_000,
       "billing.sync-seats",
       "billing.sync-seats:",
-      ["computer.machine-cleanup", "computer.disk-cleanup"],
+      ["computer.machine-cleanup", "computer.disk-cleanup", "computer.member-cleanup"],
     ]);
     // Only exhausted, unlocked rows, rechecked by the delete itself, and never retry notices.
     expect(sql).toContain("dead.attempts >= dead.max_attempts and dead.locked_at is null");

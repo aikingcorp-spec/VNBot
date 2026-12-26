@@ -1352,7 +1352,9 @@ test("VAT invoice details are optional and remain available after payment", asyn
     await page.getByLabel(label, { exact: true }).fill(value);
   }
   await page.getByRole("button", { name: "Lưu thông tin hóa đơn" }).click();
-  await expect(page.getByText("Đã lưu thông tin hóa đơn VAT")).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Đã lưu thông tin hóa đơn VAT" }),
+  ).toBeVisible();
   order = {
     ...order,
     status: "paid",

@@ -24,9 +24,13 @@ import type {
 import {
   BYOK_TIERS,
   ByokTierSchema,
+  PHONE_CODE_INVALID,
   PLAN_MEMBER_LIMIT,
   PREPAID_PLAN_WORTH_MORE,
+  prepaidPlanChange,
   prepaidTierTerms,
+  TOP_UP_PLAN_REQUIRED,
+  TRIAL_START_UNAVAILABLE,
 } from "@rakazo/contracts";
 import { prepaidTotal, prepaidVatRate, validTopUp } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
@@ -55,7 +59,6 @@ import {
   organizationSeatCount,
   PHONE_CODE_RESEND_COOLDOWN_MS,
   PHONE_CODE_TTL_MS,
-  prepaidPlanChange,
   publishOrganizationChange,
   quotePrepaidPlan,
   reserveRateLimit,
@@ -174,7 +177,10 @@ function needsRepricing(order: DbBillingOrder, now: Date) {
   );
 }
 
-function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
+function toInvoiceDto(
+  order: DbBillingOrder & { invoiceAmount: number },
+  now: Date,
+): BillingInvoice {
   const tier = orderTier(order.tier);
   const interval = orderInterval(order.interval);
   return {
@@ -184,7 +190,7 @@ function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
     tierName: tierName(tier),
     ...topUpTerms(order),
     interval,
-    amount: order.amountMinor,
+    amount: order.invoiceAmount,
     receivedAmount: order.receivedMinor,
     currency: order.currency,
     status: effectiveOrderStatus(order, now),
@@ -538,7 +544,11 @@ export function createPrepaidBilling(
         const now = new Date();
         // Credits are spent only while a plan or trial runs, so nobody pays for ones they cannot use.
         if (!hasBillingAccess(effectiveBillingStatus(account, now)))
-          throw new ClientError("CONFLICT", "Hãy chọn gói trước khi nạp thêm credits.");
+          throw new ClientError(
+            "CONFLICT",
+            "Hãy chọn gói trước khi nạp thêm credits.",
+            TOP_UP_PLAN_REQUIRED,
+          );
         const vatRatePercent = prepaidVatRate(config, now);
         const amountMinor = prepaidTotal(credits * topUp.vndPerCredit, vatRatePercent);
         const plan = { tier: "standard", interval: "month" } as const;
@@ -609,6 +619,7 @@ export function createPrepaidBilling(
         ...(await readOrderInvoice(prisma, organizationId, orderId)),
         // The extra money is returned by hand, so say where to send the receipt.
         ...(overpaidAmount ? { overpaidAmount, supportUrl: prepaidConfig()?.supportUrl } : {}),
+        ...(order.status !== "paid" && order.heldMinor > 0 ? { heldAmount: order.heldMinor } : {}),
       };
     },
 
@@ -700,7 +711,7 @@ export function createPrepaidBilling(
       }
       const { organizationId } = await deps.managedOrganization(actor);
       if (await deps.organizationBeingDeleted(organizationId))
-        throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
+        throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.", TRIAL_START_UNAVAILABLE);
       const user = await prisma.user.findUnique({
         where: { id: actor.userId },
         select: { locale: true },
@@ -735,7 +746,11 @@ export function createPrepaidBilling(
           case "trial_limited":
             throw trialLimitRefusal(issued.reference);
           case "trial_unavailable":
-            throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
+            throw new ClientError(
+              "CONFLICT",
+              "Không thể mở gói dùng thử.",
+              TRIAL_START_UNAVAILABLE,
+            );
           case "network_daily_limit":
             throw new ClientError(
               "TOO_MANY_REQUESTS",
@@ -850,11 +865,22 @@ export function createPrepaidBilling(
           case "challenge_expired":
             throw new ClientError("BAD_REQUEST", "Mã đã hết hạn. Hãy yêu cầu mã mới.");
           case "too_many_checks":
-            throw new RetryAfterError(result.retryAfterSeconds);
+            throw new RetryAfterError(
+              result.retryAfterSeconds,
+              result.remainingChecks === undefined
+                ? undefined
+                : { remainingChecks: result.remainingChecks },
+            );
           case "invalid_code":
-            throw new ClientError("BAD_REQUEST", "Mã xác minh không đúng.");
+            throw new ClientError("BAD_REQUEST", "Mã xác minh không đúng.", PHONE_CODE_INVALID, {
+              details: { remainingChecks: result.remainingChecks },
+            });
           case "trial_unavailable":
-            throw new ClientError("CONFLICT", "Không thể mở gói dùng thử.");
+            throw new ClientError(
+              "CONFLICT",
+              "Không thể mở gói dùng thử.",
+              TRIAL_START_UNAVAILABLE,
+            );
         }
       }
       if (result.deviceMarked) start?.markDevice();
