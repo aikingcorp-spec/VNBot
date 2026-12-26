@@ -343,6 +343,7 @@ export const messagingTools: ToolHandlers = {
     if (
       !repeat &&
       ctx.replyMode === "chat" &&
+      !ctx.task?.firstDay &&
       !canPublishDurableProgress(reply) &&
       !canPostLongTaskHeadsUp(ctx) &&
       !canPostUnwatchedUpdate(ctx)

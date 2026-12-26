@@ -10,7 +10,7 @@ import type { SlashActionId } from "@rakazo/core";
 import { chatThreadKey, messageAuthorName, shownBotThreadId, sideChatQuestion } from "@rakazo/core";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect } from "react";
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import {
@@ -36,6 +36,7 @@ const GROUP_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat"];
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
 export function ChatComposerArea({
+  above,
   composer,
   focusComposer,
   onSendSettled,
@@ -65,6 +66,8 @@ export function ChatComposerArea({
   setPanel,
   setModelFocusRequest,
 }: {
+  /** Shown over the composer, such as an offer to be guided. */
+  above?: ReactNode;
   focusComposer: () => void;
   onSendSettled?: (accepted: boolean) => void;
   composer: ReturnType<typeof useComposerActions>;
@@ -154,6 +157,7 @@ export function ChatComposerArea({
   return (
     // Let messages continue behind the composer's rounded top corners.
     <div className={point ? "relative" : "pointer-events-none relative z-30 -mt-7"}>
+      {above ? <div className="pointer-events-auto">{above}</div> : null}
       {!point &&
         active?.fromTemplate &&
         !composer.sideThreadId &&

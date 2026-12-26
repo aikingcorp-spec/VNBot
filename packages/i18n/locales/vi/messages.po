@@ -23411,3 +23411,83 @@ msgstr "Nguồn UTM"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Where customers heard about VNBot"
 msgstr "Khách biết đến qua đâu"
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Pick a task or write your own so your bot knows what to do first."
+msgstr "Chọn hoặc viết một việc để bot biết nên bắt đầu từ đâu."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Send your bot a message to give it something to do."
+msgstr "Gửi tin nhắn để giao việc cho bot."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Add a bot when you want someone to handle a different kind of work."
+msgstr "Thêm bot để giao riêng một mảng việc khác."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Connect an app so your bot can work with the tools you already use."
+msgstr "Kết nối ứng dụng để bot làm việc với những công cụ bạn đang dùng."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Schedule work here when you want your bot to do it regularly."
+msgstr "Muốn việc nào làm đều mỗi ngày thì hẹn giờ ở đây."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Open your bot’s computer to see what it’s doing."
+msgstr "Mở máy bot để xem bot đang làm gì."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Pick which AI model this chat uses."
+msgstr "Đổi AI cho cuộc trò chuyện này khi cần nhanh hơn hoặc giỏi hơn."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "See what your bots remember so you can review or remove it."
+msgstr "Xem bot đang nhớ gì về bạn, sửa hoặc xóa được."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Choose which actions your bots check with you about first."
+msgstr "Chọn những việc bot cần hỏi bạn trước khi làm."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Start a group chat so several bots can work together."
+msgstr "Tạo nhóm trò chuyện để nhiều bot cùng làm việc."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Find the board or calendar to keep track of work and dates."
+msgstr "Mở bảng việc hoặc lịch để theo dõi công việc và ngày hẹn."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "See your credits or check the power of your bot’s computer."
+msgstr "Xem còn bao nhiêu credits và chọn sức mạnh máy bot."
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Button guide"
+msgstr "Hướng dẫn các nút"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Basic button guide"
+msgstr "Cơ bản"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Advanced button guide"
+msgstr "Nâng cao"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Maybe later"
+msgstr "Để sau"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Want me to show you the main buttons?"
+msgstr "Mình chỉ bạn các nút chính nhé?"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Explore the advanced guide"
+msgstr "Xem hướng dẫn nâng cao"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Read the VNBot handbook"
+msgstr "Đọc Sổ tay VNBot"
+
+#: apps/web/src/pages/shell/use-onboarding-guide.tsx
+msgid "Could not save your guide choice"
+msgstr "Chưa lưu được lựa chọn hướng dẫn của bạn"

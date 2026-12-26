@@ -60,6 +60,7 @@ export function OnboardingChecklist({
   onOpenIntegrations,
   onOpenRoutines,
   onCreateBot,
+  onOpenGuide,
   onVisibleChange,
   shown = true,
 }: {
@@ -67,6 +68,7 @@ export function OnboardingChecklist({
   onOpenIntegrations: () => void;
   onOpenRoutines: () => void;
   onCreateBot: () => void;
+  onOpenGuide?: () => void;
   onVisibleChange?: (visible: boolean) => void;
   shown?: boolean;
 }) {
@@ -178,6 +180,16 @@ export function OnboardingChecklist({
         />
       </div>
 
+      {onOpenGuide ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-1 w-full justify-start px-0"
+          onClick={onOpenGuide}
+        >
+          <Trans>Button guide</Trans>
+        </Button>
+      ) : null}
       {!collapsed ? (
         <ul className="mt-2 space-y-0.5">
           {data.steps.map((step) => (

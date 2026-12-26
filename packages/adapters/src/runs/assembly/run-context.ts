@@ -132,6 +132,7 @@ export interface ReplyState {
   assistantTurnText: string;
   midTurnUserTexts: string[];
   midTurnProgressCount: number;
+  firstDayProgressAt?: number;
   turnStartedAtMs: number;
   /** A message from the person mid-task starts a fresh budget from here (see "steered"). */
   progressBudgetStart: number;

@@ -7,19 +7,26 @@ import { firstDayTools } from "./run-tools-first-day.js";
 it("disables creation tools only during first-day runs, validates proposals, and hides buttons in fallback", async () => {
   const firstDayToolsList = selectBuiltinToolsForRun({
     trigger: "user",
-    graphicalToolsAllowed: false,
+    graphicalToolsAllowed: true,
     groupId: null,
     semanticMemoryEnabled: false,
     messagingChannelRun: false,
     createBotsAllowed: true,
     hasTeammates: true,
     firstDay: true,
-    disabledBuiltinTools: ["spawn_bot", "schedule_create", "create_child_routine"],
   }).map((tool) => tool.name);
-  expect(firstDayToolsList).not.toContain("spawn_bot");
-  expect(firstDayToolsList).not.toContain("schedule_create");
-  expect(firstDayToolsList).not.toContain("create_child_routine");
-  expect(firstDayToolsList).toContain(FIRST_DAY_PROPOSALS_TOOL);
+  expect(firstDayToolsList.sort()).toEqual(
+    [
+      FIRST_DAY_PROPOSALS_TOOL,
+      "browser_act",
+      "browser_navigate",
+      "browser_snapshot",
+      "message_user",
+      "save_page",
+      "web_fetch",
+      "web_search",
+    ].sort(),
+  );
 
   const normalToolsList = selectBuiltinToolsForRun({
     trigger: "user",

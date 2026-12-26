@@ -1,13 +1,14 @@
 import { ORPCError } from "@orpc/server";
 import type { Actor, Bot } from "@rakazo/contracts";
 import {
+  FIRST_BOT_SPAWN_KEY,
   signupSurveyAnalyticsText,
   signupSurveyAsksTeamSize,
   signupSurveyPersonProperties,
   validateFirstDayUrl,
 } from "@rakazo/contracts";
 import { buildFirstDayPrompt, ClientError } from "@rakazo/core";
-import { assertThreadVisible } from "@rakazo/db";
+import { accountPreferencesChangesScope, assertThreadVisible } from "@rakazo/db";
 import { ensureFirstBot } from "../account/first-bot.js";
 import { firstDayUrlErrorMessage, startFirstDay } from "../account/first-day.js";
 import { guidedWelcome } from "../account/guided-welcome.js";
@@ -103,6 +104,55 @@ export function onboardingRoutes(ctx: RouterContext) {
             deps.analytics?.setPersonProperties(context.actor.userId, personProperties);
           }
         }
+        return { ok: true as const };
+      }),
+      guideStatus: authed.onboarding.guideStatus.handler(async ({ context }) => {
+        const { userId, spaceId } = context.actor;
+        const user = await deps.prisma.user.findUnique({
+          where: { id: userId },
+          select: {
+            guidedOnboarding: true,
+            buttonGuideDismissed: true,
+            signupSurvey: { select: { firstDayStartedAt: true } },
+          },
+        });
+        if (!user?.guidedOnboarding || user.buttonGuideDismissed !== false || !user.signupSurvey) {
+          return null;
+        }
+        const bot = await deps.prisma.bot.findFirst({
+          where: {
+            spaceId,
+            spawnKey: FIRST_BOT_SPAWN_KEY,
+            archivedAt: null,
+            space: { isDefault: true, createdByUserId: userId },
+          },
+          select: { id: true },
+        });
+        if (!bot) return null;
+        if (!user.signupSurvey.firstDayStartedAt) return { botId: bot.id, firstDay: null };
+        const run = await deps.prisma.run.findFirst({
+          where: { spaceId, userId, botId: bot.id, task: { firstDay: true } },
+          orderBy: { createdAt: "desc" },
+          select: { status: true, sourceMessage: { select: { seq: true } } },
+        });
+        return {
+          botId: bot.id,
+          firstDay: {
+            report: run?.status === "completed",
+            sourceSeq: run?.sourceMessage?.seq ?? null,
+          },
+        };
+      }),
+      dismissGuide: authed.onboarding.dismissGuide.handler(async ({ context }) => {
+        const { userId } = context.actor;
+        await deps.prisma.user.updateMany({
+          where: { id: userId, buttonGuideDismissed: false },
+          data: { buttonGuideDismissed: true },
+        });
+        await deps.events.publishSpaceChange?.(
+          accountPreferencesChangesScope(userId),
+          "preferences",
+        );
         return { ok: true as const };
       }),
       checklist: authed.onboarding.checklist.handler(({ context, input }) =>

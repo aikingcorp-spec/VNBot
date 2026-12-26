@@ -366,6 +366,7 @@ export function SidebarFooter({
             </a>
             {onRestartGuide ? (
               <Button
+                data-testid="button-guide-menu"
                 variant="ghost"
                 size="lg"
                 className="w-full justify-start gap-2.5 font-normal"
@@ -375,7 +376,7 @@ export function SidebarFooter({
                 }}
               >
                 <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Restart the guide</Trans>
+                <Trans>Button guide</Trans>
               </Button>
             ) : null}
             {onFeedback ? (

@@ -133,18 +133,79 @@ for (const width of [390, 1280]) {
       );
       await shot("05-first-day-reported");
 
+      const offer = page.getByTestId("button-guide-offer");
+      await expect(offer).toHaveCount(0);
+      await page
+        .getByRole("button", {
+          name: label(
+            "Send a short report every morning at 8:00",
+            "Gửi báo cáo ngắn mỗi sáng 8:00",
+          ),
+        })
+        .click();
+      await expect(offer).toContainText(
+        label("Want me to show you the main buttons?", "Mình chỉ bạn các nút chính nhé?"),
+      );
+      await shot("06-guide-offer");
+      await offer.getByRole("button", { name: label("Maybe later", "Để sau") }).click();
+      await expect(offer).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByTestId("transcript")).toBeVisible();
+      await expect(offer).toHaveCount(0);
+
       if (width === 390) {
         await page
           .getByRole("button", { name: label("Open navigation", "Mở thanh điều hướng") })
           .click();
       }
       await page.getByTestId("user-menu-trigger").click();
-      await page
-        .getByRole("button", { name: label("Restart the guide", "Xem lại hướng dẫn") })
+      await page.getByTestId("button-guide-menu").click();
+      const chooser = page.getByRole("dialog", {
+        name: label("Button guide", "Hướng dẫn các nút"),
+      });
+      await chooser.getByRole("button", { name: label("Basic button guide", "Cơ bản") }).click();
+      const spotlight = page.getByTestId("onboarding-guide");
+      await expect(spotlight).toHaveAttribute("data-step", "bot");
+      await shot("07-basic-guide");
+      const create = page.getByTestId("create-menu-trigger").filter({ visible: true });
+      await create.click();
+      await expect(page.getByTestId("bot-create-picker")).toBeVisible();
+      await create.click();
+      const skip = spotlight.getByRole("button", { name: label("Skip", "Bỏ qua") });
+      for (const step of ["app", "routine", "computer"]) {
+        await expect(spotlight).toHaveAttribute("data-step", step);
+        await skip.click();
+      }
+      await offer
+        .getByRole("button", {
+          name: label("Explore the advanced guide", "Xem hướng dẫn nâng cao"),
+        })
         .click();
-      await expect(page.getByTestId("onboarding-guide")).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(page.getByTestId("onboarding-guide")).toBeHidden();
+      const model = page.locator('[data-testid="onboarding-guide"][data-step="model"]');
+      const memory = page.locator('[data-testid="onboarding-guide"][data-step="memory"]');
+      await expect(model.or(memory)).toBeVisible();
+      if (await model.isVisible()) await skip.click();
+      await expect(memory).toBeVisible();
+      await shot("08-advanced-guide");
+      await page.getByTestId("settings-nav-memory").click();
+      await expect(page.getByTestId("memory-settings")).toBeVisible();
+      await page
+        .getByRole("button", { name: label("Close memory settings", "Đóng cài đặt trí nhớ") })
+        .click();
+      for (const step of ["approvals", "group"]) {
+        await expect(spotlight).toHaveAttribute("data-step", step);
+        await skip.click();
+      }
+      const workspace = page.locator('[data-testid="onboarding-guide"][data-step="workspace"]');
+      const credits = page.locator('[data-testid="onboarding-guide"][data-step="credits"]');
+      await expect(workspace.or(credits)).toBeVisible();
+      if (await workspace.isVisible()) await skip.click();
+      await expect(credits).toBeVisible();
+      await skip.click();
+      await expect(
+        offer.getByRole("link", { name: label("Read the VNBot handbook", "Đọc Sổ tay VNBot") }),
+      ).toBeVisible();
+      await shot("09-guide-handbook");
     });
   }
 }
