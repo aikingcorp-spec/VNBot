@@ -63,10 +63,14 @@ export async function exploreAfterInterview(page: Page) {
 export async function useExistingOnboarding(page: Page) {
   // Keep the legacy focus card, which is still available on accounts predating the interview.
   await page.route("**/rpc/me", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as { json: Record<string, unknown> };
-    body.json.needsGuidedOnboarding = false;
-    await route.fulfill({ response, json: body });
+    try {
+      const response = await route.fetch();
+      const body = (await response.json()) as { json: Record<string, unknown> };
+      body.json.needsGuidedOnboarding = false;
+      await route.fulfill({ response, json: body });
+    } catch {
+      // The page polls until it closes, so its last request can outlive the test.
+    }
   });
 }
 
