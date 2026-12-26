@@ -176,6 +176,21 @@ export const accountRpc = {
   onboarding: {
     /** Record the optional signup survey; an empty submission marks it skipped. */
     signupSurvey: oc.input(SignupSurveySchema).output(z.object({ ok: z.literal(true) })),
+    guideStatus: oc.output(
+      z
+        .object({
+          botId: Id,
+          firstDay: z
+            .object({
+              report: z.boolean(),
+              sourceSeq: z.number().nullable(),
+              hasProposals: z.boolean().optional(),
+            })
+            .nullable(),
+        })
+        .nullable(),
+    ),
+    dismissGuide: oc.output(z.object({ ok: z.literal(true) })),
     /** Getting-started checklist progress and Cloud credit rewards for new accounts. */
     checklist: oc
       .input(z.object({ includeProgress: z.literal(true).optional() }).optional())

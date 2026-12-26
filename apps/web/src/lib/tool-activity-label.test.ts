@@ -180,3 +180,32 @@ it("keeps arbitrary tool ids and recorded labels off the default status", () => 
   expect(failedRecordedStep(raw)).toBe("Couldn't finish");
   expect(stoppedRecordedStep(raw)).toBe("Stopped");
 });
+
+it("gives every built-in tool a plain status line without raw names, commands or paths", () => {
+  for (const name of builtinToolNames()) {
+    const label = usingKnownTool(name, `Running: rm -rf /home/example/${name}`);
+    expect(label.length, name).toBeGreaterThan(0);
+    expect(label, name).not.toContain("_");
+    expect(label, name).not.toContain("/home/example");
+    expect(label, name).not.toContain("rm -rf");
+    expect(label, name).not.toBe("Working…");
+  }
+});
+
+it("names the site being read, never the rest of its address", () => {
+  expect(
+    usingKnownTool("web_fetch", "Reading page: https://www.example.com/gia-dinh?token=x"),
+  ).toBe("Reading example.com");
+  expect(usingKnownTool("browser_navigate", "Opening page: https://shop.example.com/a")).toBe(
+    "Reading shop.example.com",
+  );
+  for (const odd of ["Reading page: not a url", "Reading page: http://localhost:3000/x", undefined])
+    expect(usingKnownTool("web_fetch", odd)).toBe("Reading the page");
+});
+
+it("does not describe reading as doing, or doing as reading", () => {
+  expect(usingKnownTool("schedule_list")).not.toBe(usingKnownTool("schedule_create"));
+  expect(usingKnownTool("read_email")).not.toBe(usingKnownTool("send_email"));
+  expect(usingKnownTool("list_fleet")).not.toBe(usingKnownTool("spawn_bot"));
+  expect(usingKnownTool("list_reminders")).not.toBe(usingKnownTool("create_reminder"));
+});

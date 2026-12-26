@@ -20,6 +20,7 @@ import { errorText } from "../../lib/query/user-error";
 import { FirstBotRetry } from "./first-bot";
 import { ModelStep } from "./model-step";
 import { useOnboardingModel } from "./use-onboarding-model";
+import { WakeYourBot } from "./wake-your-bot";
 
 export function OnboardingPage() {
   const { t } = useLingui();
@@ -39,6 +40,9 @@ export function OnboardingPage() {
   const [creatingBot, setCreatingBot] = useState(false);
   const [surveyUser, setSurveyUser] = useState<string | null>(null);
   const [guidedEligible, setGuidedEligible] = useState(false);
+  const [accountRead, setAccountRead] = useState(false);
+  const [showProviders, setShowProviders] = useState(false);
+  const [connected, setConnected] = useState(false);
   const guidedEligibleRef = useRef(false);
   const [mode, setMode] = useState<OnboardingMode | undefined>(urlMode);
   const modeRef = useRef<OnboardingMode | undefined>(urlMode);
@@ -53,9 +57,9 @@ export function OnboardingPage() {
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const model = useOnboardingModel({
     catalog: Array.isArray(catalog) ? catalog : [],
-    billingEnabled,
+    billingEnabled: billingEnabled && !guidedEligible,
     onConnected: () => {
-      if (guidedEligibleRef.current) goTo("survey", modeRef.current);
+      if (guidedEligibleRef.current) setConnected(true);
       else goTo("bot", modeRef.current);
     },
   });
@@ -79,17 +83,22 @@ export function OnboardingPage() {
         setMode(pendingMode);
         modeRef.current = pendingMode;
         if (guided) setSurveyUser(me.userId);
+        setAccountRead(true);
         // Connect the user's own AI first; the interview and first-day run happen after.
-        if (me.needsModel) {
+        const hostedAi =
+          me.billingEnabled &&
+          (me.defaultModelSource === "credits" || me.defaultModelSource === "deployment");
+        if (me.needsModel || (guided && hostedAi)) {
           if (linkedStep !== "model") goTo("model", pendingMode);
         } else if (guided) {
           if (linkedStep !== "survey") goTo("survey", pendingMode);
-        } else if (!linkedStep || linkedStep === "survey") {
+        } else if (linkedStep !== "model" || pendingMode) {
           goTo("bot", pendingMode);
         }
       })
       .catch(() => {
         if (signal.aborted) return;
+        setAccountRead(true);
         if (!linkedStep || linkedStep === "survey") goTo("bot");
       });
     return () => {
@@ -174,7 +183,36 @@ export function OnboardingPage() {
     void createFirstBot();
   }, [step]);
 
-  if (step === "loading" || (step === "bot" && !error)) return <PageLoading />;
+  if (!accountRead || step === "loading" || (step === "bot" && !error)) return <PageLoading />;
+
+  const subscription = model.providerOptions.main.find(
+    ({ value }) =>
+      Array.isArray(catalog) &&
+      catalog.some((entry) => entry.provider === value.split(":")[0] && entry.signIn) &&
+      !value.endsWith(":key"),
+  );
+  const subscriptionName = subscription?.label
+    ?.replace(/^Gói đăng ký\s+/i, "")
+    .replace(/\s+subscription$/i, "")
+    .trim();
+  const recommendedEntry =
+    model.providerOptions.main.find(({ value }) => value === "google") ??
+    model.providerOptions.main.find(({ value }) => value === "openrouter");
+  const recommended = recommendedEntry
+    ? recommendedEntry.value === "google"
+      ? {
+          value: recommendedEntry.value,
+          name: "Google AI Studio",
+          signupUrl: "https://aistudio.google.com/apikey",
+          costNote: t`Has a limited free tier to try first; pay Google only if you use more.`,
+        }
+      : {
+          value: recommendedEntry.value,
+          name: recommendedEntry.label,
+          signupUrl: "https://openrouter.ai/keys",
+          costNote: t`Lets you try several free models first; pay the service directly if you add credit.`,
+        }
+    : undefined;
 
   return (
     <div className="min-h-full bg-background px-6 py-12" data-rakazo-surface="onboarding">
@@ -190,10 +228,32 @@ export function OnboardingPage() {
             }}
           />
         ) : null}
-        {step === "model" ? (
+        {step === "model" && surveyUser ? (
+          <div hidden={showProviders && !connected}>
+            <WakeYourBot
+              key={surveyUser}
+              userId={surveyUser}
+              connected={connected}
+              subscription={subscriptionName}
+              recommended={recommended}
+              onSubscription={() => {
+                if (subscription) model.chooseProvider(subscription.value);
+                setShowProviders(true);
+              }}
+              onRecommended={() => {
+                if (recommended) model.chooseProvider(recommended.value);
+                setShowProviders(true);
+              }}
+              onProviders={() => setShowProviders(true)}
+              onContinue={() => goTo("survey")}
+            />
+          </div>
+        ) : null}
+        {step === "model" && !connected && (!guidedEligible || showProviders) ? (
           <ModelStep
             model={model}
             fieldId={fieldId}
+            onBack={guidedEligible ? () => setShowProviders(false) : undefined}
             onSkip={guidedEligible ? undefined : mode === "skip" ? () => goTo("bot") : undefined}
             catalogStatus={Array.isArray(catalog) ? (catalog.length ? "ready" : "empty") : catalog}
             retryCatalog={() => {

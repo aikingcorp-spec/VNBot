@@ -87,10 +87,16 @@ export function OnboardingChecklist({
     refetchOnReconnect: (query) =>
       isOnboardingChecklistIncomplete(query.state.data) ? "always" : false,
   });
+  const guideStatus = useQuery({
+    ...queries.onboarding.guideStatus.queryOptions(),
+    enabled: !dismissed && Boolean(userId),
+    staleTime: 30_000,
+  });
 
   const data = checklist.data;
-  const visible = Boolean(!dismissed && data?.eligible && data.steps.length);
-  const loadingOrVisible = !dismissed && (checklist.isPending || visible);
+  const loopActive = Boolean(guideStatus.data);
+  const visible = Boolean(!dismissed && !loopActive && data?.eligible && data.steps.length);
+  const loadingOrVisible = !dismissed && !loopActive && (checklist.isPending || visible);
   const viewedUserRef = useRef<string | null>(null);
   useEffect(() => {
     onVisibleChange?.(loadingOrVisible);
@@ -177,7 +183,6 @@ export function OnboardingChecklist({
           style={{ width: `${progressPercent}%` }}
         />
       </div>
-
       {!collapsed ? (
         <ul className="mt-2 space-y-0.5">
           {data.steps.map((step) => (

@@ -237,6 +237,18 @@ export const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   ...FLEET_WRITE_TOOL_NAMES,
 ]);
 
+/** Looking only, on the computer the person can watch. A call that would ask for approval is refused. */
+const FIRST_DAY_TOOL_NAMES = new Set([
+  "browser_navigate",
+  "browser_snapshot",
+  "browser_act",
+  "web_search",
+  "web_fetch",
+  "message_user",
+  "save_page",
+  FIRST_DAY_PROPOSALS_TOOL,
+]);
+
 export function selectBuiltinToolsForRun(options: {
   ticketBoardEnabled?: boolean;
   calendarEnabled?: boolean;
@@ -432,7 +444,9 @@ export function selectBuiltinToolsForRun(options: {
         !MAC_APP_NAMES.has(tool.name)) &&
       (options.phoneAppUsage || tool.name !== PHONE_APP_USAGE_TOOL) &&
       (options.routineItemsEnabled || tool.name !== ROUTINE_ITEMS_TOOL) &&
-      (options.firstDay || tool.name !== FIRST_DAY_PROPOSALS_TOOL) &&
+      (options.firstDay
+        ? FIRST_DAY_TOOL_NAMES.has(tool.name)
+        : tool.name !== FIRST_DAY_PROPOSALS_TOOL) &&
       ((options.phoneCallsEnabled && ownChatRun && !options.voiceCall) ||
         tool.name !== "call_user") &&
       (options.placeCallsEnabled || tool.name !== "place_call") &&

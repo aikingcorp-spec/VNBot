@@ -1,0 +1,394 @@
+/* Animations for the wake-your-bot onboarding scenes.
+ * Every movement has a meaning and settles cleanly; reduced motion keeps fades only. */
+
+.wyb-avatar [data-avatar-gaze="head"],
+.wyb-avatar [data-avatar-gaze="eyes"],
+.wyb-avatar [id$="acc-non"] {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wyb-avatar [data-avatar-gaze="eyes"] {
+  transform-origin: center center;
+}
+
+/* Asleep: calm breathing, hat tipped forward, closed lids. */
+.wyb-asleep-avatar [data-avatar-gaze="eyes"] {
+  transform: scaleY(0.11);
+}
+
+.wyb-asleep-avatar [id$="acc-non"] {
+  transform: rotate(-6deg) translateY(7px);
+}
+
+.wyb-half-awake [data-avatar-gaze="eyes"] {
+  transform: scaleY(0.62);
+}
+
+.wyb-half-awake [id$="acc-non"] {
+  transform: rotate(-2deg) translateY(2px);
+}
+
+.wyb-waiting-brain [data-avatar-gaze="eyes"] {
+  transform: scaleY(0.42);
+}
+
+.wyb-waiting-brain [id$="acc-non"] {
+  transform: rotate(-3deg) translateY(4px);
+}
+
+.wyb-stir .wyb-asleep-avatar [id$="acc-non"] {
+  transform: rotate(-1.5deg) translateY(2px);
+}
+
+.wyb-stir .wyb-asleep-avatar [data-avatar-gaze="eyes"] {
+  transform: scaleY(0.22);
+}
+
+.wyb-lamp-glow {
+  opacity: 0.18;
+  transition: opacity 700ms ease-out;
+}
+
+.wyb-stir .wyb-lamp-glow {
+  opacity: 0.42;
+}
+
+.wyb-lamp-glow[data-lit="true"] {
+  opacity: 0.92;
+}
+
+.wyb-z {
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+.wyb-stir .wyb-z {
+  animation-play-state: paused;
+  opacity: 0.2;
+}
+
+.wyb-brain-wire {
+  transition:
+    stroke 450ms ease,
+    opacity 450ms ease;
+}
+
+.wyb-node {
+  transition:
+    opacity 450ms ease,
+    border-color 450ms ease,
+    background-color 450ms ease,
+    color 450ms ease,
+    box-shadow 500ms ease;
+}
+
+.wyb-node-lit {
+  border-color: color-mix(in srgb, var(--primary) 48%, var(--border));
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.wyb-wake-pulse {
+  box-shadow: 0 0 12px 4px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.wyb-node-dark {
+  border-style: dashed;
+  border-color: var(--border);
+  background-color: color-mix(in srgb, var(--muted) 55%, transparent);
+  color: var(--muted-foreground);
+  opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wyb-asleep-avatar {
+    animation: wyb-breathe 4.4s ease-in-out infinite;
+    transform-origin: center 80%;
+  }
+
+  .wyb-stir .wyb-asleep-avatar {
+    animation: wyb-stir-wiggle 520ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  }
+
+  .wyb-z-1 {
+    animation: wyb-z-float 3.6s ease-in-out infinite;
+  }
+
+  .wyb-z-2 {
+    animation: wyb-z-float 3.6s ease-in-out 1.1s infinite;
+  }
+
+  .wyb-z-3 {
+    animation: wyb-z-float 3.6s ease-in-out 2.2s infinite;
+  }
+
+  .wyb-chat-in {
+    animation: wyb-rise-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .wyb-check-row {
+    animation: wyb-rise-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .wyb-check-mark {
+    animation: wyb-pop 280ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+  }
+
+  /* Connecting the brain: light travels to the bot, eyes open, looks around, nods. */
+  .wyb-wake-pulse {
+    animation: wyb-travel-left 720ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+  }
+
+  .wyb-wake-halo {
+    animation: wyb-halo-bloom 1.2s cubic-bezier(0.22, 1, 0.36, 1) 620ms both;
+  }
+
+  .wyb-connected-avatar {
+    animation: wyb-wake-nod 2.3s cubic-bezier(0.22, 1, 0.36, 1) 620ms both;
+    transform-origin: center 82%;
+  }
+
+  .wyb-connected-avatar [id$="acc-non"] {
+    animation: wyb-hat-lift 820ms cubic-bezier(0.22, 1.4, 0.36, 1) 600ms both;
+  }
+
+  .wyb-connected-avatar [data-avatar-gaze="eyes"] {
+    animation: wyb-eyes-wake 2.3s cubic-bezier(0.22, 1, 0.36, 1) 580ms both;
+  }
+
+  .wyb-node-lit-delayed-1 {
+    animation: wyb-node-glow 420ms ease-out 120ms both;
+  }
+
+  .wyb-node-lit-delayed-2 {
+    animation: wyb-node-glow 420ms ease-out 340ms both;
+  }
+
+  .wyb-node-lit-delayed-3 {
+    animation: wyb-node-glow 420ms ease-out 560ms both;
+  }
+
+  .wyb-node-brain-awake {
+    animation: wyb-node-glow 500ms ease-out 80ms both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wyb-avatar [data-avatar-gaze="head"],
+  .wyb-avatar [data-avatar-gaze="eyes"],
+  .wyb-avatar [id$="acc-non"] {
+    transition: opacity 250ms ease;
+  }
+
+  .wyb-z-1,
+  .wyb-z-2,
+  .wyb-z-3 {
+    opacity: 0.78;
+  }
+
+  .wyb-chat-in,
+  .wyb-check-row {
+    animation: wyb-fade-only 260ms ease both;
+  }
+
+  .wyb-wake-pulse {
+    display: none;
+  }
+
+  .wyb-wake-halo {
+    opacity: 0.55;
+    transition: opacity 400ms ease;
+  }
+}
+
+@keyframes wyb-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(2px) scale(1.028, 0.972);
+  }
+}
+
+@keyframes wyb-stir-wiggle {
+  0% {
+    transform: rotate(0deg) translateY(0);
+  }
+  30% {
+    transform: rotate(-3.5deg) translateY(-3px);
+  }
+  65% {
+    transform: rotate(2.5deg) translateY(-1px);
+  }
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes wyb-z-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px) scale(0.85);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -22px) scale(1.1);
+  }
+}
+
+@keyframes wyb-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wyb-fade-only {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wyb-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wyb-node-glow {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wyb-travel-left {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+    transform: translate(-54px, 28px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-64px, 34px) scale(0.4);
+  }
+}
+
+@keyframes wyb-halo-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  45% {
+    opacity: 0.7;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0.36;
+    transform: scale(1);
+  }
+}
+
+@keyframes wyb-hat-lift {
+  0% {
+    transform: rotate(-3deg) translateY(4px);
+  }
+  45% {
+    transform: rotate(3deg) translateY(-7px);
+  }
+  75% {
+    transform: rotate(-1deg) translateY(-1px);
+  }
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes wyb-eyes-wake {
+  0% {
+    transform: translate(0, 0) scaleY(0.11);
+  }
+  16% {
+    transform: translate(0, 0) scaleY(1.18);
+  }
+  26% {
+    transform: translate(0, 0) scaleY(1);
+  }
+  42% {
+    transform: translate(-12px, -2px) scaleY(0.96);
+  }
+  58% {
+    transform: translate(12px, -2px) scaleY(0.96);
+  }
+  74% {
+    transform: translate(0, 0) scaleY(1.04);
+  }
+  84% {
+    transform: translate(0, 2px) scaleY(0.75);
+  }
+  92% {
+    transform: translate(0, 0) scaleY(1);
+  }
+  100% {
+    transform: translate(0, 0) scaleY(1);
+  }
+}
+
+@keyframes wyb-wake-nod {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  16% {
+    transform: translateY(-4px) scale(1.03);
+  }
+  40% {
+    transform: translateX(-2px) rotate(-2deg);
+  }
+  58% {
+    transform: translateX(2px) rotate(2deg);
+  }
+  74% {
+    transform: translateY(0) rotate(0deg);
+  }
+  83% {
+    transform: translateY(5px) scale(1.02, 0.96);
+  }
+  91% {
+    transform: translateY(-2px) scale(0.99, 1.02);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}

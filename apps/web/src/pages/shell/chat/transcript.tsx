@@ -307,7 +307,7 @@ export const Transcript = memo(function Transcript({
     : work.kind === "detail"
       ? toolActivityLine(work.line)
       : work.kind === "tool"
-        ? usingKnownTool(work.toolId)
+        ? usingKnownTool(work.toolId, activity?.text)
         : work.kind === "step"
           ? usingRecordedStep(work.label)
           : work.kind === "finished"

@@ -4,6 +4,21 @@ import { translateServerCopy } from "@rakazo/core";
 
 const catalogs = {
   vi: {
+    "Help me get started with this: {goal}": "Bạn giúp mình bắt đầu việc này nhé: {goal}",
+    "Please help me {task} and ask me if you need anything.":
+      "Bạn giúp mình {task} nhé, thiếu gì thì hỏi mình một câu.",
+    "Hi! I can help you study.": "Chào bạn! Bot có thể giúp bạn học.",
+    "Make a study plan": "Lập kế hoạch học",
+    "Make a quiz from my notes": "Tạo câu hỏi ôn tập",
+    "Compare sources on a topic": "So sánh nguồn tài liệu",
+    "Hi! I can help with everyday things.": "Chào bạn! Bot có thể giúp bạn lo việc hằng ngày.",
+    "Plan meals for the week": "Lên thực đơn trong tuần",
+    "Make a packing list": "Lập danh sách đồ cần mang",
+    "Plan a family outing": "Lên kế hoạch đi chơi cùng gia đình",
+    "Hi! I can help with technical work.": "Chào bạn! Bot có thể giúp bạn làm việc kỹ thuật.",
+    "Explain an error message": "Giải thích thông báo lỗi",
+    "Draft a testing checklist": "Lập danh sách kiểm thử",
+    "Turn rough notes into a guide": "Viết hướng dẫn từ ghi chú",
     "Hi! I can help with your shop.": "Chào bạn! Bot có thể giúp bạn quản lý cửa hàng.",
     "Hi! I can help you take care of customers.":
       "Chào bạn! Bot có thể giúp bạn chăm sóc khách hàng.",
@@ -33,7 +48,7 @@ const catalogs = {
   },
 };
 
-const general = {
+const general: { greeting: string; options: string[] } = {
   greeting: "Hi! Pick something to start with.",
   options: ["Plan my week", "Draft a reply to an email", "Turn notes into a to-do list"],
 };
@@ -71,6 +86,22 @@ const byRole: Record<SignupSurveyRole, { greeting: string; options: string[] }> 
       "Draft an email to my team",
     ],
   },
+  study: {
+    greeting: "Hi! I can help you study.",
+    options: ["Make a study plan", "Make a quiz from my notes", "Compare sources on a topic"],
+  },
+  personal: {
+    greeting: "Hi! I can help with everyday things.",
+    options: ["Plan meals for the week", "Make a packing list", "Plan a family outing"],
+  },
+  technical: {
+    greeting: "Hi! I can help with technical work.",
+    options: [
+      "Explain an error message",
+      "Draft a testing checklist",
+      "Turn rough notes into a guide",
+    ],
+  },
   other: general,
   unspecified: general,
 };
@@ -91,17 +122,33 @@ export function guidedWelcome(
   const t = (message: string, values?: Record<string, string>) =>
     translateServerCopy(locale, catalogs, message, values);
   const team = survey.teamSize ? teamCopy[survey.teamSize] : undefined;
+  const goal = survey.reason?.trim();
+
+  const custom =
+    role.data === "other" && goal
+      ? t("Help me get started with this: {goal}", { goal })
+      : undefined;
   return {
     kind: "choice",
+    sendOnClick: true,
     draft: true,
     question: team ? `${t(greeting)} ${t(team)}` : t(greeting),
     subtitle: survey.reason
       ? t("You’d like help with: {goal}", { goal: survey.reason })
       : undefined,
-    options: options.map((label, index) => ({
-      id: ["day", "inbox", "research"][index] ?? "day",
-      letter: String.fromCharCode(65 + index),
-      label: t(label),
-    })),
+
+    options: options.map((option, index) => {
+      const label = t(option);
+      const task = label.charAt(0).toLowerCase() + label.slice(1);
+      return {
+        id: ["day", "inbox", "research"][index] ?? "day",
+        letter: String.fromCharCode(65 + index),
+        label: index === 0 && custom ? custom : label,
+        prompt:
+          index === 0 && custom
+            ? custom
+            : t("Please help me {task} and ask me if you need anything.", { task }),
+      };
+    }),
   };
 }

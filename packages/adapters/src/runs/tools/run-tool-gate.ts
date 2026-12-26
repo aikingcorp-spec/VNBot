@@ -491,6 +491,16 @@ export async function gateToolCall(
       ),
     };
   }
+  // A read can still need approval for a new destination. Keep the policy decision
+  // and let this report continue with another source.
+  if (ctx.task?.firstDay && plan !== "allow") {
+    return {
+      result: refusal(
+        "first_day_approval_required",
+        "This action needs approval. Continue without it.",
+      ),
+    };
+  }
   // Refused before its card and before any effect, which a later call would count as approval.
   // A resumed approval skips this; the call checks again when it runs.
   if (

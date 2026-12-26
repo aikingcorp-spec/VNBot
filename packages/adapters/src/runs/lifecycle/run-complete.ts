@@ -4,18 +4,22 @@ import {
   memoryRetainTurnJob,
 } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
+import { FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   containsSecret,
   displayName,
+  FIRST_DAY_PROPOSALS_EVENT_TYPE,
   firstDayClosingChoiceBlock,
   foldedPeerUpdateBlocks,
   isBackgroundRunTrigger,
   isQuietPeerUpdate,
+  normalizeFirstDayProposals,
   quietDelegatedReplyBlocks,
   redactSecrets,
   withoutLastToolStepNotes,
 } from "@rakazo/core";
+import { RunHistoryWriteError } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
 import {
@@ -51,6 +55,7 @@ import {
   peerReplyWithoutSentinel,
   stripNoResponseReply,
 } from "../assembly/silent-reply.js";
+import { resolveFirstDayFollowUp } from "../tools/first-day-follow-up.js";
 import { keptTurnTranscript, saveLatestStepScreenshot } from "../turn/tool-step-calls.js";
 import { enqueueSteeringContinuation, renewRunLease } from "./run-lifecycle.js";
 import {
@@ -72,15 +77,56 @@ import {
   finalBlocksAfterMidTurnProgress,
 } from "./user-progress.js";
 
+async function persistFirstDayProposals(ctx: RunContext): Promise<boolean> {
+  if (!ctx.task?.firstDay) return true;
+  const proposals = normalizeFirstDayProposals(ctx.state.firstDayProposals ?? []);
+  if (proposals.length === 0) return true;
+  try {
+    await ctx.deps.events.append({
+      spaceId: ctx.run.spaceId,
+      threadId: ctx.thread.id,
+      botId: ctx.bot.id,
+      type: FIRST_DAY_PROPOSALS_EVENT_TYPE,
+      runId: ctx.runId,
+      lease: { owner: ctx.workerId, fence: ctx.fence },
+      payload: { proposals },
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof RunHistoryWriteError) return false;
+    throw error;
+  }
+}
+
 async function firstDayClosingBlocks(ctx: RunContext): Promise<MessageBlock[]> {
-  if (!ctx.task?.firstDay) return [];
-  const proposals = ctx.state.firstDayProposals ?? [];
-  if (proposals.length === 0) return [];
+  if (
+    ctx.task?.firstDay ||
+    ctx.bot.spawnKey !== FIRST_BOT_SPAWN_KEY ||
+    ctx.run.trigger !== "user" ||
+    !ctx.source.ownerStartedRun ||
+    ctx.source.messagingChannelRun ||
+    ctx.thread.groupId !== null
+  ) {
+    return [];
+  }
+  const followUp = await resolveFirstDayFollowUp(ctx.deps.prisma, {
+    spaceId: ctx.run.spaceId,
+    threadId: ctx.thread.id,
+    botId: ctx.bot.id,
+    runId: ctx.runId,
+    userId: ctx.run.userId,
+    trigger: ctx.run.trigger,
+    ownerStartedRun: ctx.source.ownerStartedRun,
+    messagingChannelRun: ctx.source.messagingChannelRun,
+    groupId: ctx.thread.groupId ?? null,
+    isFirstDayTask: Boolean(ctx.task?.firstDay),
+  });
+  if (!followUp || followUp.proposals.length === 0) return [];
   const user = await ctx.deps.prisma.user.findUnique({
     where: { id: ctx.run.userId },
     select: { locale: true },
   });
-  const block = firstDayClosingChoiceBlock(user?.locale, proposals);
+  const block = firstDayClosingChoiceBlock(user?.locale, followUp.proposals);
   return block ? [block] : [];
 }
 
@@ -198,6 +244,7 @@ export async function completeRun(ctx: RunContext) {
     );
   await ctx.settleRunningHelpers();
   const answeredMessageIds = await conversationRetentionMessages(ctx);
+  if (!(await persistFirstDayProposals(ctx))) return;
   const closingBlocks = await firstDayClosingBlocks(ctx);
   const completedBlocks = closingBlocks.length
     ? [...visibleBlocks, ...closingBlocks]

@@ -1,25 +1,36 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SignupSurvey as SignupSurveyAnswers } from "@rakazo/contracts";
+import type { SignupSurvey as SignupSurveyAnswers, SignupSurveyRole } from "@rakazo/contracts";
 import {
-  SIGNUP_SURVEY_BUSINESS_NOTE_MAX,
   SIGNUP_SURVEY_BUSINESS_URL_MAX,
+  SIGNUP_SURVEY_REASON_MAX,
   SIGNUP_SURVEY_SOURCE_MAX,
   SignupSurveySchema,
   validateFirstDayUrl,
 } from "@rakazo/contracts";
-import { Button, Field, FieldError, FieldLabel, Input, Textarea } from "@rakazo/ui-web";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  BotAvatar,
+  Button,
+  Disclosure,
+  Field,
+  FieldError,
+  FieldLabel,
+  Input,
+  SectionHeading,
+  Textarea,
+} from "@rakazo/ui-web";
+import { FileText, GraduationCap, Home, PenLine, ShoppingBag, Wrench } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
+import { FIRST_BOT_ONBOARDING_COLOR } from "../../pages/onboarding/wake-your-bot";
 
-const steps = ["role", "source", "link"] as const;
+const steps = ["role", "source"] as const;
 type Step = (typeof steps)[number];
 export type OnboardingMode = "first-day" | "skip";
 type Draft = {
   step: Step;
   answers: SignupSurveyAnswers;
   otherSource?: boolean;
-  noLink?: boolean;
   mode?: OnboardingMode;
 };
 
@@ -36,12 +47,11 @@ function readDraft(userId: string): Draft {
       localStorage.getItem(draftKey(userId)) ?? sessionStorage.getItem(draftKey(userId)) ?? "null",
     );
     const answers = SignupSurveySchema.safeParse(value?.answers);
-    if (answers.success && steps.includes(value.step)) {
+    if (answers.success && (steps.includes(value.step) || value.step === "link")) {
       return {
-        step: value.step,
+        step: value.step === "link" ? "source" : value.step,
         answers: answers.data,
         otherSource: Boolean(value.otherSource),
-        noLink: Boolean(value.noLink),
         mode: parseOnboardingMode(value.mode),
       };
     }
@@ -84,12 +94,14 @@ function WalkthroughSignupSurvey({
   const { t } = useLingui();
   const sourceId = useId();
   const linkId = useId();
-  const noteId = useId();
+  const reasonId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const avatarWrap = useRef<HTMLDivElement>(null);
+  const [lookIndex, setLookIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [linkError, setLinkError] = useState<string | null>(null);
-  const { step, answers, otherSource = false, noLink = false } = draft;
-  const question = steps.indexOf(step) + 1;
+  const [linkOpen, setLinkOpen] = useState(() => Boolean(draft.answers.businessUrl));
+  const { step, answers, otherSource } = draft;
   const queries = useSpaceQueries();
   const survey = useSave<{ answers: SignupSurveyAnswers; mode: OnboardingMode }>({
     save: (input, rpc) => rpc.onboarding.signupSurvey(input.answers),
@@ -97,15 +109,63 @@ function WalkthroughSignupSurvey({
     stale: [queries.me.queryKey(), queries.bootstrap.queryKey({ input: {} })],
     onSaved: (_, input) => onDone(input.mode),
   });
+  useLayoutEffect(() => heading.current?.focus({ preventScroll: true }), [step]);
 
-  useLayoutEffect(() => heading.current?.focus(), [step]);
+  // Turn the bot's eyes toward the card currently hovered, focused or touched.
+  useEffect(() => {
+    const el = avatarWrap.current;
+    if (!el) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const eyes = el.querySelector<SVGElement>('[data-avatar-gaze="eyes"]');
+    const head = el.querySelector<SVGElement>('[data-avatar-gaze="head"]');
+    if (reduced || lookIndex === null) {
+      if (eyes) eyes.style.transform = "";
+      if (head) head.style.transform = "";
+      return;
+    }
+    const col = lookIndex % 2 === 0 ? -1 : 1;
+    const row = Math.floor(lookIndex / 2);
+    if (eyes) eyes.style.transform = `translate(${col * 11}px, ${4 + row * 4}px)`;
+    if (head) head.style.transform = `translate(${col * 4}px, ${1 + row * 1.5}px)`;
+  }, [lookIndex]);
 
   const roles = [
-    ["shop", t`Run my shop`],
-    ["sales", t`Answer and look after customers`],
-    ["marketing", t`Write posts and ads`],
-    ["office", t`Office work and bookkeeping`],
-    ["other", t`Something else`],
+    {
+      role: "office",
+      label: t`Office work`,
+      example: t`meeting summaries, draft emails`,
+      Icon: FileText,
+    },
+    {
+      role: "sales",
+      label: t`Selling and helping customers`,
+      example: t`price replies, order notes`,
+      Icon: ShoppingBag,
+    },
+    {
+      role: "marketing",
+      label: t`Creating content`,
+      example: t`weekly posts, photo ideas`,
+      Icon: PenLine,
+    },
+    {
+      role: "study",
+      label: t`Study and research`,
+      example: t`study plans, comparing sources`,
+      Icon: GraduationCap,
+    },
+    {
+      role: "personal",
+      label: t`Personal and family`,
+      example: t`weekly meal plan, outing schedule`,
+      Icon: Home,
+    },
+    {
+      role: "technical",
+      label: t`Technical work`,
+      example: t`error explanations, test checklists`,
+      Icon: Wrench,
+    },
   ] as const;
 
   const sourceChannels = [
@@ -117,25 +177,6 @@ function WalkthroughSignupSurvey({
     ["Bạn bè giới thiệu", t`Referred by a friend`],
   ] as const;
 
-  const titles: Record<Step, string> = {
-    role: t`What would you like VNBot to help with?`,
-    source: t`Where did you hear about VNBot?`,
-    link: t`Share a link to your shop or company.`,
-  };
-
-  function urlErrorMessage(code: "invalid" | "protocol" | "private" | "too_long"): string {
-    switch (code) {
-      case "protocol":
-        return t`The link must start with http:// or https://.`;
-      case "private":
-        return t`That link points to a private address. Please enter a public internet link.`;
-      case "too_long":
-        return t`That link is too long. Please paste a shorter link.`;
-      default:
-        return t`That link doesn't look right. Please check it (for example: https://example.com).`;
-    }
-  }
-
   function update(next: Draft) {
     setDraft(next);
     try {
@@ -145,137 +186,155 @@ function WalkthroughSignupSurvey({
     }
   }
 
-  function submitSkip() {
-    setLinkError(null);
-    update({ step, answers, otherSource, noLink, mode: "skip" });
-    survey.run({
-      answers: {
-        role: answers.role ?? "unspecified",
-        ...(answers.source?.trim() ? { source: answers.source.trim() } : {}),
-      },
-      mode: "skip",
-    });
-  }
-
-  function submitFirstDay() {
-    setLinkError(null);
-    const trimmedUrl = answers.businessUrl?.trim() ?? "";
-    const trimmedNote = answers.businessNote?.trim() ?? "";
-    if (!noLink) {
-      const checked = validateFirstDayUrl(trimmedUrl);
+  function selectRole(role: SignupSurveyRole) {
+    const raw = answers.businessUrl?.trim();
+    if (raw) {
+      const checked = validateFirstDayUrl(raw);
       if (!checked.ok) {
-        setLinkError(urlErrorMessage(checked.code));
+        setLinkError(t`Enter a public link that starts with http:// or https://.`);
         return;
       }
-      update({
-        step,
-        answers: { ...answers, businessUrl: checked.url, businessNote: undefined },
-        otherSource,
-        noLink: false,
-        mode: "first-day",
-      });
-      survey.run({
-        answers: {
-          role: answers.role ?? "unspecified",
-          ...(answers.source?.trim() ? { source: answers.source.trim() } : {}),
-          businessUrl: checked.url,
-        },
-        mode: "first-day",
-      });
+      update({ ...draft, step: "source", answers: { ...answers, role, businessUrl: checked.url } });
       return;
     }
-    if (!trimmedNote) {
-      setLinkError(t`Tell us briefly what your business does so Chief can get started.`);
-      return;
-    }
-    update({
-      step,
-      answers: { ...answers, businessUrl: undefined, businessNote: trimmedNote },
-      otherSource,
-      noLink: true,
-      mode: "first-day",
-    });
-    survey.run({
-      answers: {
-        role: answers.role ?? "unspecified",
-        ...(answers.source?.trim() ? { source: answers.source.trim() } : {}),
-        businessNote: trimmedNote,
-      },
-      mode: "first-day",
-    });
+    update({ ...draft, step: "source", answers: { ...answers, role, businessUrl: undefined } });
+  }
+
+  function submit(source?: string) {
+    const mode = answers.businessUrl ? "first-day" : "skip";
+    const next = {
+      role: answers.role ?? "unspecified",
+      reason: answers.reason?.trim() || undefined,
+      source: source?.trim() || undefined,
+      businessUrl: answers.businessUrl,
+    } satisfies SignupSurveyAnswers;
+    update({ ...draft, answers: next, mode });
+    survey.run({ answers: next, mode });
   }
 
   return (
-    <div
+    <section
       data-testid="signup-interview"
-      className="mx-auto flex min-h-[70dvh] max-w-[440px] flex-col justify-center gap-5 py-8"
+      className="mx-auto flex min-h-[70dvh] max-w-[520px] flex-col justify-center gap-4 py-6"
     >
+      <div ref={avatarWrap} className="mx-auto mb-1">
+        <BotAvatar
+          identity="chief"
+          avatarSet="vnbot"
+          color={FIRST_BOT_ONBOARDING_COLOR}
+          size={84}
+          activity="idle"
+        />
+      </div>
+      <SectionHeading
+        as="h1"
+        variant="heading"
+        ref={heading}
+        tabIndex={-1}
+        className="text-center outline-none"
+      >
+        {step === "role" ? (
+          <Trans>What’s taking most of your time these days?</Trans>
+        ) : (
+          <Trans>Where did you hear about VNBot?</Trans>
+        )}
+      </SectionHeading>
       {step === "role" ? (
-        <p className="text-body text-muted-foreground">
-          <Trans>
-            Welcome to VNBot! These questions take under a minute and you can skip any of them.
-          </Trans>
-        </p>
-      ) : null}
-      <p className="text-label text-muted-foreground">
-        <Trans>Question {question} of 3</Trans>
-      </p>
-      <h1 ref={heading} tabIndex={-1} className="text-heading1 font-semibold outline-none">
-        {titles[step]}
-      </h1>
-      {step === "role" &&
-        roles.map(([role, label]) => (
-          <Button
-            key={role}
-            variant="outline"
-            onClick={() =>
-              update({
-                step: "source",
-                otherSource,
-                noLink,
-                answers: { ...answers, role },
-              })
-            }
-          >
-            {label}
-          </Button>
-        ))}
-      {step === "source" ? (
         <>
-          {sourceChannels.map(([value, label]) => (
-            <Button
-              key={value}
-              variant={answers.source === value && !otherSource ? "secondary" : "outline"}
-              onClick={() =>
-                update({
-                  step: "link",
-                  otherSource: false,
-                  noLink,
-                  answers: { ...answers, source: value },
-                })
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {roles.map(({ role, label, example, Icon }, index) => (
+              <button
+                key={role}
+                type="button"
+                onPointerEnter={() => setLookIndex(index)}
+                onPointerLeave={() => setLookIndex(null)}
+                onFocus={() => setLookIndex(index)}
+                onBlur={() => setLookIndex(null)}
+                onTouchStart={() => setLookIndex(index)}
+                onClick={() => selectRole(role)}
+                className="group flex items-start gap-3 rounded-2xl border border-border bg-card p-3 text-left transition-colors hover:border-foreground/30 hover:bg-accent/50 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/60 bg-background text-foreground/80 transition-colors group-hover:border-primary/30 group-hover:bg-primary/15 group-hover:text-primary group-focus-visible:border-primary/30 group-focus-visible:bg-primary/15 group-focus-visible:text-primary"
+                >
+                  <Icon className="size-4" strokeWidth={1.85} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-body font-medium text-foreground">{label}</span>
+                  <span className="mt-0.5 block text-body-sm text-muted-foreground">{example}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <Field>
+            <FieldLabel htmlFor={reasonId}>
+              <Trans>Or tell your bot in your own words</Trans>
+            </FieldLabel>
+            <Textarea
+              id={reasonId}
+              rows={2}
+              value={answers.reason ?? ""}
+              maxLength={SIGNUP_SURVEY_REASON_MAX}
+              onChange={(event) =>
+                update({ ...draft, answers: { ...answers, reason: event.target.value } })
               }
-            >
-              {label}
-            </Button>
-          ))}
+            />
+          </Field>
+          <Disclosure summary={t`Start from a link`} open={linkOpen} onOpenChange={setLinkOpen}>
+            <Field>
+              <FieldLabel htmlFor={linkId}>
+                <Trans>Public link to a site, shop or profile</Trans>
+              </FieldLabel>
+              <Input
+                id={linkId}
+                type="url"
+                inputMode="url"
+                value={answers.businessUrl ?? ""}
+                maxLength={SIGNUP_SURVEY_BUSINESS_URL_MAX}
+                onChange={(event) => {
+                  setLinkError(null);
+                  update({ ...draft, answers: { ...answers, businessUrl: event.target.value } });
+                }}
+              />
+            </Field>
+            <p className="mt-2 text-body-sm text-muted-foreground">
+              <Trans>
+                Your bot uses your AI account to read the link and asks you to confirm what it
+                finds.
+              </Trans>
+            </p>
+          </Disclosure>
+          {linkError ? <FieldError>{linkError}</FieldError> : null}
           <Button
-            variant={otherSource ? "secondary" : "outline"}
-            onClick={() =>
-              update({
-                step,
-                otherSource: true,
-                noLink,
-                answers: {
-                  ...answers,
-                  source: sourceChannels.some(([value]) => value === answers.source)
-                    ? ""
-                    : (answers.source ?? ""),
-                },
-              })
-            }
+            variant={answers.reason?.trim() || answers.businessUrl?.trim() ? "default" : "ghost"}
+            onClick={() => selectRole(answers.reason?.trim() ? "other" : "unspecified")}
           >
-            <Trans>Something else</Trans>
+            {answers.reason?.trim() || answers.businessUrl?.trim() ? (
+              <Trans>Continue</Trans>
+            ) : (
+              <Trans>Skip</Trans>
+            )}
           </Button>
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2.5">
+            {sourceChannels.map(([source, label], index) => (
+              <Button
+                key={source}
+                variant="outline"
+                disabled={survey.pending}
+                onPointerEnter={() => setLookIndex(index)}
+                onPointerLeave={() => setLookIndex(null)}
+                onFocus={() => setLookIndex(index)}
+                onBlur={() => setLookIndex(null)}
+                onClick={() => submit(source)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
           {otherSource ? (
             <>
               <Field>
@@ -287,159 +346,45 @@ function WalkthroughSignupSurvey({
                   value={answers.source ?? ""}
                   maxLength={SIGNUP_SURVEY_SOURCE_MAX}
                   onChange={(event) =>
-                    update({
-                      step,
-                      otherSource: true,
-                      noLink,
-                      answers: { ...answers, source: event.target.value },
-                    })
+                    update({ ...draft, answers: { ...answers, source: event.target.value } })
                   }
                 />
               </Field>
               <Button
-                disabled={!answers.source?.trim()}
-                onClick={() =>
-                  update({
-                    step: "link",
-                    otherSource: true,
-                    noLink,
-                    answers: { ...answers, source: answers.source?.trim() },
-                  })
-                }
+                disabled={survey.pending || !answers.source?.trim()}
+                onClick={() => submit(answers.source)}
               >
                 <Trans>Continue</Trans>
               </Button>
             </>
-          ) : null}
-        </>
-      ) : null}
-      {step === "link" ? (
-        <>
-          {!noLink ? (
-            <Field>
-              <FieldLabel htmlFor={linkId}>
-                <Trans>Website, Facebook, Google Maps, Shopee, or TikTok link</Trans>
-              </FieldLabel>
-              <Input
-                id={linkId}
-                type="url"
-                inputMode="url"
-                placeholder="https://..."
-                value={answers.businessUrl ?? ""}
-                maxLength={SIGNUP_SURVEY_BUSINESS_URL_MAX}
-                onChange={(event) => {
-                  setLinkError(null);
-                  update({
-                    step,
-                    otherSource,
-                    noLink: false,
-                    answers: { ...answers, businessUrl: event.target.value },
-                  });
-                }}
-              />
-            </Field>
           ) : (
-            <Field>
-              <FieldLabel htmlFor={noteId}>
-                <Trans>Tell us briefly what you do</Trans>
-              </FieldLabel>
-              <Textarea
-                id={noteId}
-                rows={4}
-                value={answers.businessNote ?? ""}
-                maxLength={SIGNUP_SURVEY_BUSINESS_NOTE_MAX}
-                onChange={(event) => {
-                  setLinkError(null);
-                  update({
-                    step,
-                    otherSource,
-                    noLink: true,
-                    answers: { ...answers, businessNote: event.target.value },
-                  });
-                }}
-              />
-            </Field>
+            <Button
+              variant="outline"
+              disabled={survey.pending}
+              onClick={() =>
+                update({ ...draft, otherSource: true, answers: { ...answers, source: undefined } })
+              }
+            >
+              <Trans>Something else</Trans>
+            </Button>
           )}
-          <p className="text-body-sm text-muted-foreground">
-            <Trans>
-              Chief only views public information, uses your AI account, and takes about 8 minutes.
-            </Trans>
-          </p>
-          {linkError ? <FieldError>{linkError}</FieldError> : null}
           {survey.error ? (
             <FieldError>{errorText(survey.error, t`Could not save that choice`)}</FieldError>
           ) : null}
-          <Button data-testid="first-day-start" disabled={survey.pending} onClick={submitFirstDay}>
-            <Trans>Let Chief look around</Trans>
-          </Button>
-          <Button
-            variant="outline"
-            data-testid="first-day-no-link"
-            disabled={survey.pending}
-            onClick={() => {
-              setLinkError(null);
-              update({
-                step,
-                otherSource,
-                noLink: !noLink,
-                answers,
-              });
-            }}
-          >
-            {noLink ? <Trans>I have a link</Trans> : <Trans>I don't have a link yet</Trans>}
-          </Button>
+          <div className="flex justify-between">
+            <Button
+              variant="ghost"
+              disabled={survey.pending}
+              onClick={() => update({ ...draft, step: "role" })}
+            >
+              <Trans>Back</Trans>
+            </Button>
+            <Button variant="ghost" disabled={survey.pending} onClick={() => submit()}>
+              <Trans>Skip</Trans>
+            </Button>
+          </div>
         </>
-      ) : null}
-      <div className="flex justify-between">
-        {step !== "role" ? (
-          <Button
-            variant="ghost"
-            disabled={survey.pending}
-            onClick={() => {
-              setLinkError(null);
-              const previous = steps[steps.indexOf(step) - 1];
-              if (previous) update({ step: previous, otherSource, noLink, answers });
-            }}
-          >
-            <Trans>Back</Trans>
-          </Button>
-        ) : (
-          <span />
-        )}
-        {step !== "link" ? (
-          <Button
-            variant="ghost"
-            data-testid="signup-skip"
-            onClick={() => {
-              if (step === "role")
-                update({
-                  step: "source",
-                  otherSource,
-                  noLink,
-                  answers: { ...answers, role: undefined },
-                });
-              if (step === "source")
-                update({
-                  step: "link",
-                  otherSource: false,
-                  noLink,
-                  answers: { ...answers, source: undefined },
-                });
-            }}
-          >
-            <Trans>Skip</Trans>
-          </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            data-testid="first-day-skip"
-            disabled={survey.pending}
-            onClick={submitSkip}
-          >
-            <Trans>Later</Trans>
-          </Button>
-        )}
-      </div>
-    </div>
+      )}
+    </section>
   );
 }

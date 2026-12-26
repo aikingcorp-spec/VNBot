@@ -2,190 +2,163 @@ import { expect, test } from "@playwright/test";
 import { captureScreenshot, signup } from "../helpers/helpers";
 
 for (const width of [390, 1280]) {
-  for (const theme of ["light", "dark"]) {
-    test(`new account completes first-day onboarding at ${width}px in ${theme} mode`, async ({
-      page,
-    }, testInfo) => {
-      const locale = width === 390 && theme === "dark" ? "vi" : "en";
-      const label = (en: string, vi: string) => (locale === "en" ? en : vi);
-      const shot = (screen: string) =>
-        captureScreenshot(page, testInfo, `first-day-${width}-${theme}-${locale}-${screen}`);
-      await page.setViewportSize({ width, height: 844 });
-      await page.addInitScript(
-        ({ appearance, language }) => {
-          localStorage.setItem("rakazo.uiAppearance", appearance);
-          localStorage.setItem("rakazo.uiLocale", language);
-        },
-        { appearance: theme, language: locale },
-      );
-
-      for (const path of ["me", "bootstrap"] as const) {
-        await page.route(`**/rpc/${path}`, async (route) => {
-          const response = await route.fetch();
-          const body = (await response.json()) as { json?: Record<string, unknown> };
-          const me = path === "me" ? body.json : body.json?.me;
-          if (me)
-            Object.assign(me, {
-              needsModel: false,
-              sandboxProvider: "docker",
-            });
-          await route.fulfill({ response, json: body });
-        });
-      }
-
-      const submitted: unknown[] = [];
-      await page.route("**/rpc/onboarding/signupSurvey", async (route) => {
-        submitted.push((route.request().postDataJSON() as { json: unknown }).json);
-        await route.continue();
-      });
-
-      await signup(
-        page,
-        `first-day-${width}-${theme}-${Date.now()}@rakazo.test`,
-        "password12",
-        "Demo User",
-      );
-      const interview = page.getByTestId("signup-interview");
-      const question = (en: string, vi: string) =>
-        interview.getByRole("heading", { name: label(en, vi) });
-
-      await expect(
-        question("What would you like VNBot to help with?", "Bạn muốn VNBot giúp việc gì?"),
-      ).toBeVisible();
-      await expect(interview).toContainText(label("Question 1 of 3", "Câu 1/3"));
-      await shot("01-interview-role");
-
-      await interview
-        .getByRole("button", { name: label("Run my shop", "Quản lý cửa hàng"), exact: true })
-        .click();
-      await expect(
-        question("Where did you hear about VNBot?", "Bạn biết đến VNBot qua đâu?"),
-      ).toBeVisible();
-      await page.reload();
-      await expect(
-        question("Where did you hear about VNBot?", "Bạn biết đến VNBot qua đâu?"),
-      ).toBeVisible();
-      await shot("02-interview-source");
-
-      await interview.getByRole("button", { name: "Facebook", exact: true }).click();
-      await expect(
-        question(
-          "Share a link to your shop or company.",
-          "Cho Chief xin link cửa hàng hoặc công ty của bạn.",
-        ),
-      ).toBeVisible();
-      await interview
-        .getByLabel(
-          label(
-            "Website, Facebook, Google Maps, Shopee, or TikTok link",
-            "Link website, Facebook, Google Maps, Shopee hoặc TikTok",
-          ),
-        )
-        .fill("https://shop.example.com");
-      await shot("03-interview-link");
-
-      await interview.getByTestId("first-day-start").click();
-      await expect
-        .poll(() => submitted)
-        .toEqual([
-          {
-            role: "shop",
-            source: "Facebook",
-            businessUrl: "https://shop.example.com/",
-          },
-        ]);
-
-      await page.waitForURL(/\/app\//, { timeout: 20_000 });
-      await expect(page.getByTestId("onboarding-guide")).toHaveCount(0);
-      await expect(page.getByTestId("transcript")).toBeVisible();
-
-      if (width === 1280) {
-        await expect(page.getByTestId("side-panel")).toBeVisible();
-      }
-      await shot("04-first-day-working");
-
-      await expect(
-        page.getByText(
-          label("What would you like Chief to set up next?", "Bạn muốn Chief làm tiếp việc nào?"),
-        ),
-      ).toBeVisible({ timeout: 20_000 });
-      await expect(
-        page.getByRole("button", {
-          name: label("Create bot: Customer care", "Tạo bot Chăm sóc khách hàng"),
-        }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", {
-          name: label(
-            "Send a short report every morning at 8:00",
-            "Gửi báo cáo ngắn mỗi sáng 8:00",
-          ),
-        }),
-      ).toBeVisible();
-      // The internal briefing must never appear in the customer's visible chat message.
-      await expect(page.getByTestId("transcript")).not.toContainText("VNBot first-day briefing");
-      await expect(page.getByTestId("transcript")).not.toContainText("<untrusted_business_data>");
-      await expect(page.getByTestId("transcript")).toContainText(
-        label(
-          "Here is my shop: shop.example.com. Chief, please take a look and help me get started.",
-          "Đây là cửa hàng của mình: shop.example.com. Chief tìm hiểu giúp mình nhé.",
-        ),
-      );
-      await shot("05-first-day-reported");
-
-      if (width === 390) {
-        await page
-          .getByRole("button", { name: label("Open navigation", "Mở thanh điều hướng") })
-          .click();
-      }
-      await page.getByTestId("user-menu-trigger").click();
-      await page
-        .getByRole("button", { name: label("Restart the guide", "Xem lại hướng dẫn") })
-        .click();
-      await expect(page.getByTestId("onboarding-guide")).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(page.getByTestId("onboarding-guide")).toBeHidden();
+  test(`wake the bot, choose a job and decline suggestions at ${width}px in Vietnamese`, async ({
+    browser,
+  }, testInfo) => {
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: { width, height: 844 },
+      reducedMotion: width === 390 ? "reduce" : "no-preference",
+      recordVideo: { dir: testInfo.outputPath("wake-video") },
     });
-  }
-}
-
-test("new account skips first-day research with Later and gets the welcome card without the guide", async ({
-  page,
-}, testInfo) => {
-  await page.setViewportSize({ width: 1280, height: 844 });
-  await page.addInitScript(() => {
-    localStorage.setItem("rakazo.uiLocale", "en");
-  });
-  for (const path of ["me", "bootstrap"] as const) {
-    await page.route(`**/rpc/${path}`, async (route) => {
+    const page = await context.newPage();
+    const video = page.video();
+    const altAppearance = width === 390 ? "light" : "dark";
+    const shot = (name: string) => captureScreenshot(page, testInfo, `${width}-${name}`);
+    const shotBoth = async (name: string) => {
+      await shot(name);
+      await page.evaluate((theme) => {
+        document.documentElement.dataset.theme = theme;
+        localStorage.setItem("rakazo.uiAppearance", theme);
+      }, altAppearance);
+      await shot(`${name}-${altAppearance}`);
+      await page.evaluate(
+        (theme) => {
+          document.documentElement.dataset.theme = theme;
+          localStorage.setItem("rakazo.uiAppearance", theme);
+        },
+        width === 390 ? "dark" : "light",
+      );
+    };
+    const heading = (name: string) => page.getByRole("heading", { name, exact: true });
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    let connected = false;
+    let attempted = 0;
+    await page.addInitScript(
+      (appearance) => {
+        localStorage.setItem("rakazo.uiAppearance", appearance);
+        localStorage.setItem("rakazo.uiLocale", "vi");
+      },
+      width === 390 ? "dark" : "light",
+    );
+    await page.route("**/rpc/me", async (route) => {
       const response = await route.fetch();
-      const body = (await response.json()) as { json?: Record<string, unknown> };
-      const me = path === "me" ? body.json : body.json?.me;
-      if (me) Object.assign(me, { needsModel: false });
+      const body = (await response.json()) as { json: Record<string, unknown> };
+      if (body.json.needsGuidedOnboarding) body.json.needsModel = !connected;
       await route.fulfill({ response, json: body });
     });
-  }
-  const submitted: unknown[] = [];
-  await page.route("**/rpc/onboarding/signupSurvey", async (route) => {
-    submitted.push((route.request().postDataJSON() as { json: unknown }).json);
-    await route.continue();
+    await page.route("**/rpc/models/connect", async (route) => {
+      attempted += 1;
+      connected = true;
+      await route.fulfill({ json: { json: { ok: true } } });
+    });
+    const submitted: unknown[] = [];
+    await page.route("**/rpc/onboarding/signupSurvey", async (route) => {
+      submitted.push(route.request().postDataJSON().json);
+      await route.continue();
+    });
+    try {
+      await signup(page, `wake-${width}-${Date.now()}@example.test`, "password12", "Demo User");
+      const wake = button("Đánh thức bot của bạn");
+      await expect(wake).toBeFocused();
+      await shotBoth("01-asleep");
+      await wake.press("Enter");
+      await expect(heading("Ví dụ: chuẩn bị cho Chủ nhật")).toBeVisible();
+      await expect(page.getByText("Chủ nhật nhà mình có khách.", { exact: false })).toBeVisible();
+      await shot("02-example");
+      await expect(page.getByText("Bữa trưa Chủ nhật")).toBeVisible({ timeout: 15_000 });
+      await shotBoth("02b-example-card");
+      await button("Bỏ qua ví dụ").click();
+      await expect(heading("Kết nối tài khoản AI cho bot")).toBeVisible();
+      const bodyText = await page.locator("body").textContent();
+      expect(bodyText).not.toMatch(/gói Gói/i);
+      expect(bodyText).not.toContain("mã kết nối");
+      await shotBoth("03-account");
+      await button("Mình chưa có tài khoản AI").click();
+      await expect(heading("Tạo tài khoản AI")).toBeVisible();
+      await expect(button("Cách khác")).toBeVisible();
+      await shotBoth("04-no-account");
+      expect(attempted).toBe(0);
+      await button("Cách khác").click();
+      await expect(heading("Kết nối tài khoản AI của bạn")).toBeVisible();
+      await shot("05-providers");
+      await button("OpenAI API").click();
+      await page.getByLabel(/API key|Khóa API|Khoá API|Khóa truy cập/i).fill("synthetic-key");
+      await button("Tiếp tục").click();
+      await expect(heading("Bot của bạn thức rồi!")).toBeVisible();
+      await expect(page.getByTestId("wake-brain-node")).toHaveAttribute("data-lit", "true");
+      await shotBoth("06-awake");
+      await button("Tiếp tục").click();
+      await expect(heading("Dạo này việc gì làm bạn tốn thời gian nhất?")).toBeVisible();
+      await shotBoth("07-first-job");
+      await page.getByRole("button", { name: /Việc cá nhân và gia đình/ }).click();
+      await expect(heading("Bạn biết đến VNBot qua đâu?")).toBeVisible();
+      await page.reload();
+      await expect(heading("Bạn biết đến VNBot qua đâu?")).toBeVisible();
+      await shot("08-referral");
+      await button("Zalo").click();
+      await expect.poll(() => submitted).toEqual([{ role: "personal", source: "Zalo" }]);
+      await page.waitForURL(/\/app\//);
+      const starters = page.locator('[data-onboarding-target="starter"]');
+      await expect(starters).toHaveCount(3);
+      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
+      await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
+      await shotBoth("09-starters");
+      const next = page.getByRole("region", { name: "Gợi ý bước tiếp theo" });
+      await page.getByRole("button", { name: /Lên thực đơn trong tuần/ }).click();
+      await expect(page.getByText("done. i handled:", { exact: false }).last()).toContainText(
+        "lên thực đơn",
+      );
+      await expect(next).toHaveCount(1);
+      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
+      await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
+      await shotBoth("10-next-step");
+      await next.getByRole("button", { name: "Để sau" }).click();
+      const composer = page.getByTestId("composer-bar").locator("textarea");
+      for (const text of ["Giúp mình lên lịch đọc sách.", "Giúp mình sắp xếp ghi chú."]) {
+        await composer.fill(text);
+        await composer.press("Enter");
+        await expect(page.getByText("done. i handled:", { exact: false }).last()).toContainText(
+          text,
+        );
+        await expect(next).toHaveCount(1);
+        await next.getByRole("button", { name: "Để sau" }).click();
+      }
+      await composer.fill("Giúp mình soạn danh sách việc nhà.");
+      await composer.press("Enter");
+      await expect(page.getByText("done. i handled:", { exact: false }).last()).toContainText(
+        "Giúp mình soạn danh sách việc nhà.",
+      );
+      await expect(next).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByTestId("transcript")).toBeVisible();
+      await expect(next).toHaveCount(0);
+      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
+      let asked = false;
+      await page.route("**/rpc/threads/send", async (route) => {
+        asked = String(route.request().postDataJSON().json.text).includes("Gợi ý đúng ba việc");
+        await route.continue();
+      });
+      expect(asked).toBe(false);
+      await page.locator('[data-onboarding-target="suggest"]').click();
+      await expect.poll(() => asked).toBe(true);
+      if (width === 390) {
+        await page.getByRole("button", { name: "Mở thanh điều hướng" }).click();
+      }
+      await page.getByTestId("user-menu-trigger").click();
+      await page.getByTestId("button-guide-menu").click();
+      const guide = page.getByRole("dialog", { name: "Hướng dẫn các nút" });
+      await expect(guide.getByRole("button", { name: "Cơ bản" })).toBeVisible();
+      await expect(guide.getByRole("button", { name: "Nâng cao" })).toBeVisible();
+      await shot("11-help-guide");
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await context.close();
+      if (video)
+        await testInfo.attach("wake-journey", {
+          path: await video.path(),
+          contentType: "video/webm",
+        });
+    }
   });
-  let startedFirstDay = false;
-  await page.route("**/rpc/onboarding/startFirstDay", async (route) => {
-    startedFirstDay = true;
-    await route.continue();
-  });
-
-  await signup(page, `skip-first-day-${Date.now()}@rakazo.test`, "password12", "Skip User");
-  const interview = page.getByTestId("signup-interview");
-  await interview.getByRole("button", { name: "Run my shop", exact: true }).click();
-  await interview.getByRole("button", { name: "Zalo", exact: true }).click();
-  await interview.getByTestId("first-day-skip").click();
-
-  await expect.poll(() => submitted).toEqual([{ role: "shop", source: "Zalo" }]);
-  await page.waitForURL(/\/app\//, { timeout: 20_000 });
-  expect(startedFirstDay).toBe(false);
-  await expect(page.locator('[data-onboarding-target="starter"]')).toHaveCount(3);
-  await expect(page.getByTestId("onboarding-guide")).toHaveCount(0);
-  await captureScreenshot(page, testInfo, "first-day-skip-welcome-card");
-});
+}

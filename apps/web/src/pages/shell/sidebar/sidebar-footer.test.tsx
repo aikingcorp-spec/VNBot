@@ -466,11 +466,11 @@ it("ends with Quit and stop bots where the desktop app offers it", async () => {
   expect(onQuitAndStopBots).toHaveBeenCalledOnce();
 });
 
-it("restarts the guide from the account menu", async () => {
+it("opens the guide from the account menu", async () => {
   const restart = vi.fn();
   await render(undefined, undefined, undefined, undefined, undefined, restart);
   const action = [...document.querySelectorAll("button")].find(
-    ({ textContent }) => textContent === "Restart the guide",
+    ({ textContent }) => textContent === "Button guide",
   );
   expect(action).toBeDefined();
   await act(async () => action?.click());
