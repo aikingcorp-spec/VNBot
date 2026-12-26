@@ -40,7 +40,11 @@ export const DEAD_JOB_RETENTION_DAYS = 7;
 const DEAD_JOB_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 const DEAD_JOB_PRUNE_BATCH = 1_000;
 const DEAD_JOB_PRUNE_MAX_BATCHES = 50;
-const CLEANUP_TASKS = ["computer.machine-cleanup", "computer.disk-cleanup"];
+const CLEANUP_TASKS = [
+  "computer.machine-cleanup",
+  "computer.disk-cleanup",
+  "computer.member-cleanup",
+];
 
 /**
  * A worker that dies during a job's last attempt leaves it locked and never fails it, so nothing is
