@@ -630,6 +630,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     sidebar: { ...sidebar, isMobile: isMobileSidebar, setMobileSidebarOpen },
     menus: { mobileOpen: mobileSidebarOpen, createMenuOpen, setCreateMenuOpen },
     computerOpen,
+    running: composerRunning,
   });
   if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
@@ -989,7 +990,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       ) : null}
     </BotsSidebarLayout>
   );
-
   return (
     <SpaceRpcProvider spaceId={openSpaceId}>
       <InboundOriginProvider value={bootstrapMe?.inboundOrigin}>

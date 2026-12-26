@@ -180,3 +180,17 @@ it("keeps arbitrary tool ids and recorded labels off the default status", () => 
   expect(failedRecordedStep(raw)).toBe("Couldn't finish");
   expect(stoppedRecordedStep(raw)).toBe("Stopped");
 });
+
+it("gives every built-in tool a plain status line without raw names, commands or paths", () => {
+  for (const name of builtinToolNames()) {
+    const label = usingKnownTool(name, `Running: rm -rf /home/example/${name}`);
+    expect(label.length, name).toBeGreaterThan(0);
+    expect(label, name).not.toContain("_");
+    expect(label, name).not.toContain("/home/example");
+    expect(label, name).not.toContain("rm -rf");
+    expect(label, name).not.toBe("Working…");
+  }
+  expect(usingKnownTool("web_fetch", "Reading page: https://example.com/bang-gia")).toBe(
+    "Reading the pricing page",
+  );
+});

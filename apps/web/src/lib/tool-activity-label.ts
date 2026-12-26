@@ -272,15 +272,26 @@ export function usingKnownTool(toolId: string, activity?: string): string {
   switch ((described && describedTools[described]) || toolId) {
     case "shell":
     case "user_computer_shell":
+    case "sandbox":
       return t`Running a task`;
     case "read_file":
+    case "read_note":
       return t`Reading a file`;
     case "write_file":
-      return t`Writing a file`;
+    case "create_note":
+    case "save_page":
+    case "save_collection":
+      return t`Writing a draft`;
     case "list_files":
+    case "search_notes":
+    case "collections":
+    case "task_catalog":
       return t`Looking through files`;
     case "attach_file":
       return t`Attaching a file`;
+    case "open_path":
+    case "launch_app":
+      return t`Opening an app`;
     case "browser_navigate":
     case "browser_snapshot":
     case "web_fetch":
@@ -293,23 +304,132 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Using the page`;
     case "computer_observe":
     case "user_computer_observe":
+    case "user_computer_list":
       return t`Looking at the screen`;
     case "computer_act":
     case "user_computer_act":
+    case "request_takeover":
       return t`Operating the computer`;
     case "remember":
+    case "save_memory":
+    case "reflect_memory":
+    case "suggest_team_learning":
+    case "suggest_approval_rule":
       return t`Saving a note to memory`;
     case "recall_memory":
+    case "read_memory_archive":
+    case "search_history":
+    case "read_history":
+    case "forget_memory":
+    case "delete_shared_memory":
       return t`Checking what I remember`;
     case "list_fleet":
+    case "spawn_bot":
+    case "update_bot":
+    case "archive_bot":
+    case "organize_bot":
+    case "set_child_instructions":
+    case "set_child_bot_model":
+    case "create_space":
+    case "create_group":
+    case "update_group":
       return t`Checking your bots`;
     case "render_plot":
       return t`Rendering a chart`;
+    case "generate_image":
+    case "generate_video":
+      return t`Creating media`;
+    case "show_products":
+      return t`Showing products`;
     case "create_child_routine":
     case "create_routine":
+    case "schedule_create":
+    case "schedule_list":
+    case "schedule_update":
+    case "schedule_cancel":
+    case "schedule_events":
+    case "routine_items":
       return t`Setting up the schedule`;
     case "run_subagent":
+    case "stop_subagent":
+    case "message_bot":
+    case "handoff_to_bot":
+    case "connect_agent":
+    case "respond_agent_connection":
+    case "message_agent":
+    case "post_to_group":
+    case "broadcast_team_chat_reply":
+    case "delete_team_chat_message":
+    case "get_team_chat_message_link":
+    case "cloud_agent_launch":
+    case "cloud_agent_status":
+    case "cloud_agent_reply":
+    case "cloud_agent_cancel":
       return t`Asking another bot to help`;
+    case "read_email":
+    case "search_mac_mail":
+    case "draft_mac_mail":
+    case "send_email":
+    case "delete_email":
+    case "claim_email_address":
+    case "read_mac_messages":
+    case "send_mac_message":
+      return t`Checking messages`;
+    case "list_calendars":
+    case "list_calendar_events":
+    case "create_calendar_event":
+    case "workspace_calendar":
+    case "list_reminders":
+    case "create_reminder":
+    case "complete_reminder":
+      return t`Checking your calendar`;
+    case "board_tickets":
+    case "ticket_get":
+    case "ticket_create":
+    case "ticket_update":
+    case "ticket_comment":
+    case "scratchpad_list":
+    case "scratchpad_add":
+    case "scratchpad_update":
+    case "scratchpad_remove":
+      return t`Updating your task list`;
+    case "skill_read":
+    case "skill_create":
+    case "skill_update":
+    case "skill_delete":
+      return t`Reading instructions`;
+    case "request_secret":
+    case "generate_secret":
+    case "list_secrets":
+    case "secret_request":
+    case "forget_secret":
+    case "connect_credential_proxy":
+      return t`Checking sign-in details`;
+    case "connect_app":
+    case "add_mcp_server":
+    case "remove_mcp_server":
+    case "service_call":
+      return t`Connecting to an app`;
+    case "ask_user":
+    case "message_user":
+    case "feedback":
+    case "update_preferences":
+      return t`Preparing a question for you`;
+    case "place_call":
+    case "call_user":
+    case "end_call":
+    case "read_phone_call":
+    case "read_meeting_transcript":
+    case "phone_app_usage":
+      return t`Checking call details`;
+    case "search_contacts":
+    case "get_current_location":
+      return t`Looking up details`;
+    case "read_usage":
+    case "request_purchase":
+    case "purchase_status":
+    case "paid_request":
+      return t`Checking usage details`;
     default:
       return t`Working…`;
   }

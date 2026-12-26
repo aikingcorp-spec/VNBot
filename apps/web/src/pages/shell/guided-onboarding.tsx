@@ -664,7 +664,7 @@ export function GuidedOnboarding({
         setWaitingAfter(activated ? step : undefined);
         setOpening(activated);
         if (!missing) setCompleted(completed + 1);
-        setIndex(guideSteps.findIndex((candidate) => candidate === step) + 1);
+        setIndex(guideSteps.indexOf(step) + 1);
       }}
     />
   );

@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, FieldError } from "@rakazo/ui-web";
+import { Button, toast } from "@rakazo/ui-web";
 import { Sparkles } from "lucide-react";
+import { IconTooltip } from "../../../components/IconTooltip";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
 import { ASK_FOR_IDEAS } from "./ask-for-ideas.prompt";
@@ -16,6 +17,7 @@ export function AskForIdeas({
 }) {
   const { i18n, t } = useLingui();
   const queries = useSpaceQueries();
+  const label = t`Suggest something for me`;
   const suggestion = useSave({
     save: (clientNonce: string, rpc) =>
       rpc.threads.send({
@@ -25,22 +27,24 @@ export function AskForIdeas({
         clientNonce,
       }),
     stale: [queries.threads.get.queryKey({ input: target })],
+    onFailed: (error) => {
+      toast.error(errorText(error, t`Could not ask your bot for ideas`));
+    },
   });
   return (
-    <div className="pointer-events-auto flex flex-col items-start gap-1 px-3 pb-2">
+    <IconTooltip label={label}>
       <Button
         data-onboarding-target="suggest"
         variant="outline"
-        size="sm"
+        size="touch"
+        aria-label={label}
         disabled={disabled || suggestion.pending}
         onClick={() => suggestion.run(crypto.randomUUID())}
+        className="pointer-events-auto mb-1 min-w-11 shrink-0 rounded-full border-border bg-background/95 px-3 text-body-sm font-medium text-foreground shadow-none backdrop-blur hover:bg-accent dark:bg-card/95 sm:gap-1.5 sm:px-3.5"
       >
-        <Sparkles aria-hidden="true" />
-        {t`Suggest something for me`}
+        <Sparkles aria-hidden="true" className="size-4 shrink-0" />
+        <span className="hidden whitespace-nowrap sm:inline">{label}</span>
       </Button>
-      {suggestion.error ? (
-        <FieldError>{errorText(suggestion.error, t`Could not ask your bot for ideas`)}</FieldError>
-      ) : null}
-    </div>
+    </IconTooltip>
   );
 }

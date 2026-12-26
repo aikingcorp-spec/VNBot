@@ -14,13 +14,16 @@ export function onboardingNextStep({
   history,
   completed,
   canAddBot,
+  running = false,
 }: {
   messages: readonly ThreadMessage[];
   userId: string;
   history: History;
   completed: ReadonlySet<OnboardingChecklistStepId>;
   canAddBot: boolean;
+  running?: boolean;
 }): { replyId: string; step: NextStep } | undefined {
+  if (running || messages.some((message) => message.id.startsWith("progress:"))) return undefined;
   const requests = messages.filter(
     (message) => message.role === "user" && message.author?.id === userId,
   );
@@ -93,6 +96,7 @@ export function OnboardingNextStep({
   botId,
   userId,
   snapshot,
+  running = false,
   completed,
   canAddBot,
   onTeach,
@@ -100,6 +104,7 @@ export function OnboardingNextStep({
   botId: string;
   userId: string;
   snapshot: Pick<ThreadSnapshot, "messages" | "run">;
+  running?: boolean;
   completed: ReadonlySet<OnboardingChecklistStepId>;
   canAddBot: boolean;
   onTeach: (step: Exclude<NextStep, "correct">) => void;
@@ -107,13 +112,14 @@ export function OnboardingNextStep({
   const { t } = useLingui();
   const key = `rakazo:onboarding-next-step:${userId}:${botId}`;
   const [history, setHistory] = useState(() => readHistory(key));
-  if (snapshot.run && snapshot.run.status !== "completed") return null;
+  if (running || (snapshot.run && snapshot.run.status !== "completed")) return null;
   const next = onboardingNextStep({
     messages: snapshot.messages,
     userId,
     history,
     completed,
     canAddBot,
+    running,
   });
   if (!next) return null;
   const prompts: Record<NextStep, string> = {
@@ -143,29 +149,30 @@ export function OnboardingNextStep({
     }
   }
   return (
-    <div
-      role="region"
-      aria-label={t`Suggested next step`}
-      className="mx-3 mb-2 rounded-xl border bg-card p-3"
-    >
-      <p className="text-body">{prompts[step]}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            acknowledge(true);
-            if (step === "correct") {
-              offerComposerText(`bot:${botId}`, `${t`Next time, please remember to`} `);
-            } else onTeach(step);
-          }}
-        >
-          {actions[step]}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => acknowledge(false)}>
-          <Trans>Maybe later</Trans>
-        </Button>
-      </div>
+    <div className="px-3 pb-2 md:px-[max(1.5rem,calc((100%_-_60rem)/2))]">
+      <section
+        aria-label={t`Suggested next step`}
+        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-3.5 py-2.5 text-card-foreground shadow-xs"
+      >
+        <p className="text-body">{prompts[step]}</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              acknowledge(true);
+              if (step === "correct") {
+                offerComposerText(`bot:${botId}`, `${t`Next time, please remember to`} `);
+              } else onTeach(step);
+            }}
+          >
+            {actions[step]}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => acknowledge(false)}>
+            <Trans>Maybe later</Trans>
+          </Button>
+        </div>
+      </section>
     </div>
   );
 }

@@ -72,6 +72,7 @@ export function useOnboardingGuide({
   sidebar,
   menus,
   computerOpen,
+  running = false,
 }: {
   botId: string | undefined;
   target: string | undefined;
@@ -107,6 +108,7 @@ export function useOnboardingGuide({
     setCreateMenuOpen: (open: boolean) => void;
   };
   computerOpen: boolean;
+  running?: boolean;
 }) {
   const { t } = useLingui();
   const location = useLocation();
@@ -281,6 +283,7 @@ export function useOnboardingGuide({
           key={`${userId}:${botId}`}
           botId={botId}
           userId={userId}
+          running={running}
           snapshot={{ messages: snapshot.messages, run: snapshot.run ?? null }}
           completed={
             new Set(checklist.data.steps.filter((step) => step.completed).map((step) => step.id))

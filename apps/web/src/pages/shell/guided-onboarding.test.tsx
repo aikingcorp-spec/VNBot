@@ -768,5 +768,52 @@ function describeNextSteps() {
     expect(
       onboardingNextStep({ ...baseline, history: { refusals: 1, replyId: reply.id, tried: [] } }),
     ).toBeUndefined();
+    expect(onboardingNextStep({ ...baseline, running: true })).toBeUndefined();
+    expect(
+      onboardingNextStep({
+        ...baseline,
+        messages: [
+          request,
+          reply,
+          {
+            ...reply,
+            id: "progress:1",
+            seq: 4,
+            blocks: [{ kind: "progress", text: "Reading…", activity: true }],
+          },
+        ],
+      }),
+    ).toBeUndefined();
+    expect(
+      onboardingNextStep({
+        ...baseline,
+        messages: [
+          request,
+          {
+            ...reply,
+            blocks: [{ kind: "ask", text: "Want me to save this?", status: "pending" }],
+          },
+        ],
+      }),
+    ).toBeUndefined();
+    const sixRequests = Array.from({ length: 6 }, (_, index) => ({
+      ...request,
+      id: `req-${index}`,
+      seq: index * 2 + 1,
+      blocks: [{ kind: "text" as const, text: `Task ${index}` }],
+    }));
+    expect(
+      onboardingNextStep({
+        ...baseline,
+        messages: [...sixRequests, { ...reply, seq: 99 }],
+      }),
+    ).toBeUndefined();
+    expect(
+      onboardingNextStep({
+        ...baseline,
+        canAddBot: false,
+        history: { refusals: 0, tried: ["correct", "routine", "app"] },
+      }),
+    ).toBeUndefined();
   });
 }
