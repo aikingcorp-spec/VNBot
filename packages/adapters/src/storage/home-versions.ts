@@ -12,7 +12,9 @@ const RECENT_HOME_VERSIONS = 2;
  * first save is from before anything that went wrong later that day.
  */
 const HOME_VERSION_DAYS = 7;
-const DAY_MS = 24 * 60 * 60_000;
+export function homeVersionDay(date: Date) {
+  return Math.floor(date.getTime() / (24 * 60 * 60_000));
+}
 /** Only a computer that is not running can have its home replaced. */
 const IDLE_STATES = ["stopped", "suspended", "error"];
 
@@ -113,11 +115,11 @@ export function keptHomeRevisions(
   const kept = new Set<string>(current ? [current] : []);
   const newest = [...versions].sort((a, b) => b.savedAt.getTime() - a.savedAt.getTime());
   for (const version of newest.slice(0, RECENT_HOME_VERSIONS)) kept.add(version.revision);
-  const firstDay = Math.floor(now.getTime() / DAY_MS) - (HOME_VERSION_DAYS - 1);
+  const firstDay = homeVersionDay(now) - (HOME_VERSION_DAYS - 1);
   const firstOfDay = new Map<number, HomeVersion>();
   // Newest first, so the last one seen for a day is its first save.
   for (const version of newest) {
-    const day = Math.floor(version.savedAt.getTime() / DAY_MS);
+    const day = homeVersionDay(version.savedAt);
     if (day >= firstDay) firstOfDay.set(day, version);
   }
   for (const version of firstOfDay.values()) kept.add(version.revision);
@@ -320,4 +322,40 @@ export function restoreHomeVersion(
       throw new HomeRestoreChangedError();
     });
   });
+}
+
+export async function storedHomeRevisions(
+  prisma: Pick<PrismaClient, "computer">,
+  storageIds: readonly string[],
+  onUnmeasured?: (homeKey: string, storageId: string, revision: string) => Promise<void>,
+) {
+  const kept = new Map<string, Set<string>>();
+  for (let start = 0; start < storageIds.length; start += 1000) {
+    const batch = storageIds.slice(start, start + 1000);
+    const rows = await runAsSystem("find which stored agent homes still exist", () =>
+      prisma.computer.findMany({
+        where: { homeStorageId: { in: batch } },
+        select: {
+          homeKey: true,
+          homeArchiveBytes: true,
+          homeStorageId: true,
+          homeStorageRevision: true,
+          homeVersions: {
+            where: { storageId: { in: batch } },
+            select: { storageId: true, revision: true },
+          },
+        },
+      }),
+    );
+    for (const row of rows) {
+      if (!row.homeStorageId) continue;
+      if (row.homeStorageRevision && row.homeArchiveBytes === 0n)
+        await onUnmeasured?.(row.homeKey, row.homeStorageId, row.homeStorageRevision);
+      const revisions = new Set(row.homeStorageRevision ? [row.homeStorageRevision] : []);
+      for (const version of row.homeVersions)
+        if (version.storageId === row.homeStorageId) revisions.add(version.revision);
+      kept.set(row.homeStorageId, revisions);
+    }
+  }
+  return kept;
 }

@@ -310,6 +310,7 @@ export function SidebarRoster({
                       ? t`Error`
                       : compactRosterStatusLabel(item.chat.status)
                     : null;
+                const accessibleStatusLabel = compactStatusLabel ?? workStatusLabel;
                 const previewLine =
                   workStatusLabel ??
                   (item.kind === "bot"
@@ -367,7 +368,7 @@ export function SidebarRoster({
                       mini || tiles
                         ? [
                             item.chat.unread ? `roster-unread-${item.kind}-${item.chat.id}` : null,
-                            compactStatusLabel
+                            accessibleStatusLabel
                               ? `roster-status-${item.kind}-${item.chat.id}`
                               : null,
                           ]
@@ -485,12 +486,12 @@ export function SidebarRoster({
                             className="absolute -end-0.5 bottom-0 size-2 rounded-full bg-destructive ring-2 ring-sidebar"
                           />
                         ) : null}
-                        {compactStatusLabel ? (
+                        {accessibleStatusLabel ? (
                           <span
                             className="sr-only"
                             id={`roster-status-${item.kind}-${item.chat.id}`}
                           >
-                            {compactStatusLabel}
+                            {accessibleStatusLabel}
                           </span>
                         ) : null}
                         {item.chat.unread ? (
@@ -554,6 +555,9 @@ export function SidebarRoster({
                                 <Trans> (unread)</Trans>
                               </span>
                             ) : null}
+                            {workStatusLabel && (compact || previewLine !== workStatusLabel) ? (
+                              <span className="sr-only"> {workStatusLabel}</span>
+                            ) : null}
                           </div>
                           <div className="flex shrink-0 items-center gap-1.5">
                             {item.woke ? (
@@ -594,9 +598,7 @@ export function SidebarRoster({
                               className={`mt-0.5 flex items-center gap-1 text-label ${
                                 rowError
                                   ? "font-medium text-destructive"
-                                  : workStatusLabel
-                                    ? "font-semibold text-status-working"
-                                    : "font-medium text-foreground/75"
+                                  : "font-medium text-foreground/75"
                               }`}
                             >
                               {rowError ? <CircleAlert size={12} aria-hidden="true" /> : null}
@@ -606,13 +608,11 @@ export function SidebarRoster({
                         ) : (
                           <div
                             dir="auto"
-                            data-roster-preview={!workStatusLabel ? "true" : undefined}
+                            data-roster-preview="true"
                             className={`mt-1 truncate text-label ${
-                              workStatusLabel
-                                ? "font-semibold text-status-working"
-                                : item.chat.unread
-                                  ? "font-medium text-foreground/75"
-                                  : "text-muted-foreground"
+                              item.chat.unread
+                                ? "font-medium text-foreground/75"
+                                : "text-muted-foreground"
                             }`}
                           >
                             {rosterLine}
@@ -665,11 +665,9 @@ export function SidebarRoster({
                                 className={`line-clamp-2 text-body-sm ${
                                   rowError
                                     ? "text-destructive"
-                                    : workStatusLabel
-                                      ? "font-medium text-status-working"
-                                      : compactStatusLabel
-                                        ? "font-medium text-foreground"
-                                        : "text-muted-foreground"
+                                    : compactStatusLabel
+                                      ? "font-medium text-foreground"
+                                      : "text-muted-foreground"
                                 }`}
                               >
                                 {compactStatusLabel ?? previewLine}

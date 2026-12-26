@@ -66,6 +66,7 @@ export class MeetingService {
       jobs: JobPublisher;
       events: ThreadEvents;
       spaceIds?: ReadonlySet<string>;
+      liveVoice?: boolean;
       buildJoin?: (input: MeetingJoinRequest) => Promise<MeetingJoinRequest> | MeetingJoinRequest;
     },
   ) {
@@ -74,6 +75,10 @@ export class MeetingService {
 
   enabled(spaceId: string) {
     return Boolean(this.deps.provider) && (this.deps.spaceIds?.has(spaceId) ?? true);
+  }
+
+  voiceAvailable(spaceId: string) {
+    return this.enabled(spaceId) && this.deps.liveVoice === true;
   }
 
   async visible(actor: Actor, botId?: string) {

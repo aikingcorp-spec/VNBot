@@ -17,12 +17,14 @@ function direction() {
 
 export function useSidebarResize({
   railWidth,
+  disabled = false,
   userId,
   collapsed,
   onCollapsedChange,
   onPreviewCollapsedChange,
 }: {
   railWidth: number;
+  disabled?: boolean;
   userId: string | null | undefined;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
@@ -56,6 +58,14 @@ export function useSidebarResize({
     drag.current = null;
     setDragWidth(null);
   }, [userId]);
+
+  // A shell shortcut can change the mode independently of the pointer preview.
+  useLayoutEffect(() => {
+    if (drag.current && collapsed !== drag.current.mini) {
+      drag.current = null;
+      setDragWidth(null);
+    }
+  }, [collapsed]);
 
   useLayoutEffect(() => {
     setMaxWidth(maximumBotsSidebarWidth(window.innerWidth - railWidth));
@@ -102,6 +112,14 @@ export function useSidebarResize({
     drag.current = null;
     setDragWidth(null);
   }
+
+  useEffect(() => {
+    if (disabled && drag.current) {
+      onPreviewCollapsedChange(drag.current.initialCollapsed);
+      drag.current = null;
+      setDragWidth(null);
+    }
+  }, [disabled, onPreviewCollapsedChange]);
 
   const handleProps: HTMLAttributes<HTMLElement> = {
     role: "separator",
@@ -167,7 +185,11 @@ export function useSidebarResize({
       } else if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         onCollapsedChange(!collapsed);
+      } else {
+        return;
       }
+      drag.current = null;
+      setDragWidth(null);
     },
   };
 

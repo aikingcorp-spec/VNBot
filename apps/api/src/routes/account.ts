@@ -2,22 +2,18 @@ import { ORPCError } from "@orpc/server";
 import {
   changeUserTimezone,
   createReleaseFreshness,
-  credentialProviderOriginsFor,
   deviceWorkScope,
-  incomingCallThreadWhere,
   meetingCalendarScope,
   nativeCalendarScope,
   PushSessionEndedError,
-  settleCallRequest,
 } from "@rakazo/adapters";
-import type { Actor, Me, SpaceChangeKind } from "@rakazo/contracts";
-import { toggleStoredLab } from "@rakazo/contracts";
+import type { Actor, Me } from "@rakazo/contracts";
+import { SpaceChangeKind, toggleStoredLab } from "@rakazo/contracts";
 import {
   abortableDelay,
   approvalModeFromPreference,
   approvalPreferenceFromMode,
   ClientError,
-  callRequestClientNonce,
   mergeDismissedChangelogIds,
   PRODUCT_CHANGELOG,
   RetryAfterError,
@@ -68,7 +64,7 @@ import { cloudOperationsSignals } from "../auth/cloud-operations-signals.js";
 import type { BillingService } from "../billing/billing.js";
 import { commerceBenefits } from "../billing/commerce.js";
 import { refreshTrialMark, trialBrowser } from "../billing/trial-start.js";
-import { incomingCallStream } from "../calls/incoming-call-stream.js";
+import { declineIncomingCall, incomingCallStream } from "../calls/incoming-call-stream.js";
 import { selectVoice } from "../calls/select-voice.js";
 import {
   disconnectVoiceCredential,
@@ -105,6 +101,8 @@ import {
   loadAutoReviewSettings,
 } from "./auto-review-settings.js";
 import type { RouterContext } from "./context.js";
+import type { ChangeScopes } from "./notification-resume.js";
+import { resumeChanges } from "./notification-resume.js";
 import {
   HEARTBEAT,
   meDto,
@@ -116,7 +114,9 @@ import {
 
 export function accountRoutes(ctx: RouterContext) {
   const { deps, os, authed } = ctx;
-  const releaseFreshness = createReleaseFreshness({ revision: deps.env?.gitSha });
+  const releaseFreshness = createReleaseFreshness({
+    revision: deps.env?.releaseCheckEnabled ? deps.env.gitSha : undefined,
+  });
   const voiceCatalogCache = createVoiceCatalogCache();
   const preferencesChanged = (userId: string) =>
     deps.events.publishSpaceChange?.(accountPreferencesChangesScope(userId), "preferences");
@@ -617,140 +617,110 @@ export function accountRoutes(ctx: RouterContext) {
         } = deps.events;
         if (!followChatAlerts) throw new ORPCError("NOT_FOUND");
         const { spaceId, userId } = context.actor;
-        const spaceChanges = async function* (
-          signal: AbortSignal,
-          special?:
-            | "meetingCalendar"
-            | "nativeCalendar"
-            | "deviceWork"
-            | "pages"
-            | "deploymentModel"
-            | "preferences"
-            | "botShares"
-            | "integrationInventory"
-            | "vault",
-        ): AsyncGenerator<{ spaceChange: SpaceChangeKind }> {
-          if (!followSpaceChanges) return;
-          let scope = spaceId;
-          if (special === "meetingCalendar") {
-            if (!deps.meetingCalendar) return;
-            scope = meetingCalendarScope(spaceId, userId);
-          } else if (special === "nativeCalendar") {
-            if (!context.nativeSessionId) return;
-            scope = nativeCalendarScope({ spaceId, userId, sessionId: context.nativeSessionId });
-          } else if (special === "deviceWork") {
-            scope = deviceWorkScope(userId);
-          } else if (special === "pages") {
-            scope = pageChangesScope(userId);
-          } else if (special === "deploymentModel") {
-            scope = deploymentModelChangesScope;
-          } else if (special === "preferences") {
-            scope = accountPreferencesChangesScope(userId);
-          } else if (special === "botShares") {
-            scope = botSharesChangesScope(userId);
-          } else if (special === "integrationInventory") {
-            scope = integrationInventoryScope(userId);
-          } else if (special === "vault") {
-            scope = vaultChangesScope(userId);
-          }
-          // The app re-reads what these cover only on signals, so a failure ends the stream and
-          // the app reconnects and re-reads. Alerts keep flowing for a while first, so a lasting
-          // failure costs one reconnect every half minute rather than a tight loop.
-          try {
-            for await (const spaceChange of followSpaceChanges(scope, signal)) {
-              if (
-                special
-                  ? spaceChange === special ||
-                    (special === "preferences" && spaceChange === "memory") ||
-                    (special === "deploymentModel" && spaceChange === "botTemplates")
-                  : spaceChange !== "meetingCalendar" &&
-                    spaceChange !== "nativeCalendar" &&
-                    spaceChange !== "deviceWork" &&
-                    spaceChange !== "deploymentModel" &&
-                    spaceChange !== "botTemplates" &&
-                    spaceChange !== "preferences" &&
-                    spaceChange !== "botShares" &&
-                    spaceChange !== "integrationInventory" &&
-                    spaceChange !== "vault" &&
-                    spaceChange !== "cloudOperations"
-              )
-                yield { spaceChange };
+        const scopes: ChangeScopes = new Map([
+          [integrationInventoryScope(userId), new Set(["integrationInventory"])],
+        ]);
+        if (!context.spacePaused) {
+          const local = new Set(SpaceChangeKind.options);
+          scopes.set(spaceId, local);
+          const separate = (kind: SpaceChangeKind, scope?: string) => {
+            local.delete(kind);
+            if (scope) scopes.set(scope, new Set([kind]));
+          };
+          separate("integrationInventory");
+          separate("botShares", botSharesChangesScope(userId));
+          separate("cloudOperations");
+          separate("pages", pageChangesScope(userId));
+          separate(
+            "meetingCalendar",
+            deps.meetingCalendar ? meetingCalendarScope(spaceId, userId) : undefined,
+          );
+          separate(
+            "nativeCalendar",
+            context.nativeSessionId
+              ? nativeCalendarScope({ spaceId, userId, sessionId: context.nativeSessionId })
+              : undefined,
+          );
+          separate(
+            "deviceWork",
+            context.nativeSessionId && !context.desktopDevice ? deviceWorkScope(userId) : undefined,
+          );
+          // A person can still disconnect a vault after a deployment disables its provider.
+          separate("vault", vaultChangesScope(userId));
+          separate("preferences", accountPreferencesChangesScope(userId));
+          scopes.get(accountPreferencesChangesScope(userId))?.add("memory");
+          local.delete("deploymentModel");
+          local.delete("botTemplates");
+          scopes.set(deploymentModelChangesScope, new Set(["deploymentModel", "botTemplates"]));
+        }
+
+        const changes = async function* (signal: AbortSignal) {
+          async function* guarded<T>(source: AsyncGenerator<T>) {
+            try {
+              yield* source;
+            } catch (error) {
+              // Keep alerts flowing during a brief outage and avoid a tight reconnect loop.
+              await abortableDelay(SIGNAL_FAILURE_HOLD_MS, signal);
+              throw error;
             }
-          } catch (error) {
-            await abortableDelay(SIGNAL_FAILURE_HOLD_MS, signal);
-            throw error;
           }
+          if (input?.cursor !== undefined && deps.realtime?.changesSince) {
+            yield* guarded(
+              resumeChanges(deps.realtime, scopes, userId, input.cursor, signal, {
+                clientAttempt: input.resume?.attempt,
+                clientReason: input.resume?.reason,
+                spacePaused: Boolean(context.spacePaused),
+                rosterEnabled: Boolean(followRosterChanges),
+              }),
+            );
+            return;
+          }
+          getLogger().info("notifications.subscribe.opened", {
+            "notifications.mode": "legacy_full",
+            "notifications.reason": input?.cursor === undefined ? "no_cursor" : "no_replay_support",
+            "notifications.client_attempt": input?.resume?.attempt,
+            "notifications.client_reason": input?.resume?.reason,
+            "notifications.space_paused": Boolean(context.spacePaused),
+            "notifications.roster_enabled": Boolean(followRosterChanges),
+          });
+          async function* follow(scope: string, kinds: Set<SpaceChangeKind>) {
+            if (!followSpaceChanges) return;
+            for await (const spaceChange of followSpaceChanges(scope, signal)) {
+              if (kinds.has(spaceChange)) yield { spaceChange };
+            }
+          }
+          yield* mergeStreams(
+            ...Array.from(scopes, ([scope, kinds]) => guarded(follow(scope, kinds))),
+            userChanges(userId, followOrganizationChanges, "organizations", signal),
+          );
         };
         const alerts = !context.spacePaused && input?.desktopAlerts;
         const desktop = desktopPresence(deps, context, alerts);
         const frames = withHeartbeats(context, (signal) =>
-          context.spacePaused
-            ? mergeStreams(
-                userChanges(userId, followRosterChanges, "roster", signal),
-                spaceChanges(signal, "integrationInventory"),
-                userChanges(userId, followOrganizationChanges, "organizations", signal),
-              )
-            : mergeStreams(
-                followChatAlerts(userId, spaceId, signal, desktop.onListening),
-                userChanges(userId, followRosterChanges, "roster", signal),
-                spaceChanges(signal),
-                ...(input?.cloudOperations ? [cloudOperationsSignals(deps, context, signal)] : []),
-                spaceChanges(signal, "meetingCalendar"),
-                spaceChanges(signal, "nativeCalendar"),
-                // Only a paired phone acts on it; it reads its work with its own credential.
-                ...(context.nativeSessionId && !context.desktopDevice
-                  ? [spaceChanges(signal, "deviceWork")]
-                  : []),
-                spaceChanges(signal, "pages"),
-                spaceChanges(signal, "deploymentModel"),
-                spaceChanges(signal, "preferences"),
-                spaceChanges(signal, "botShares"),
-                spaceChanges(signal, "integrationInventory"),
-                // Only provider logins change the vault behind the person's back.
-                ...(credentialProviderOriginsFor(userId).length
-                  ? [spaceChanges(signal, "vault")]
-                  : []),
-                userChanges(userId, followOrganizationChanges, "organizations", signal),
-              ),
+          mergeStreams(
+            ...(!context.spacePaused
+              ? [followChatAlerts(userId, spaceId, signal, desktop.onListening)]
+              : []),
+            userChanges(userId, followRosterChanges, "roster", signal),
+            ...(!context.spacePaused && input?.cloudOperations
+              ? [cloudOperationsSignals(deps, context, signal)]
+              : []),
+            changes(signal),
+          ),
         );
         for await (const next of desktop.follow(frames)) {
           if (next === HEARTBEAT) yield { type: "heartbeat" as const };
           else if (next === "chat") yield { type: "roster" as const, chatOnly: true as const };
+          else if (next === "own") yield { type: "roster" as const, own: true };
           else if (typeof next === "string") yield { type: next };
+          else if ("checkpoint" in next)
+            yield { type: "heartbeat" as const, cursor: next.checkpoint };
           else if ("spaceChange" in next) yield { type: next.spaceChange };
           else if (next.spaceId === spaceId) yield { type: "alert" as const, alert: next };
         }
       }),
       subscribeCalls: incomingCallStream(ctx),
-      declineIncomingCall: authed.notifications.declineIncomingCall.handler(
-        async ({ context, input }) => {
-          if (!deps.env?.phoneCallsEnabled) throw new ORPCError("NOT_FOUND");
-          // A locked device has only the call id, and may be viewing a different Space.
-          const settled = await runAsSystem(
-            "decline the signed-in call owner's incoming call",
-            async () => {
-              const message = await deps.prisma.message.findFirst({
-                where: {
-                  clientNonce: callRequestClientNonce(input.callId),
-                  role: "bot",
-                  thread: incomingCallThreadWhere(context.actor.userId),
-                },
-                select: { threadId: true },
-              });
-              if (!message) throw new ORPCError("NOT_FOUND");
-              return settleCallRequest(deps, {
-                threadId: message.threadId,
-                userId: context.actor.userId,
-                callId: input.callId,
-                from: ["ringing"],
-                status: "declined",
-              });
-            },
-          );
-          if (settled?.status !== "declined") throw new ORPCError("CONFLICT");
-          return { ok: true as const };
-        },
-      ),
+      declineIncomingCall: declineIncomingCall(ctx),
       registerCallPush: authed.notifications.registerCallPush.handler(
         async ({ context, input }) => {
           if (!context.sessionId) throw new ORPCError("UNAUTHORIZED");
@@ -881,6 +851,7 @@ export function accountRoutes(ctx: RouterContext) {
           sttBaseUrl: input.sttBaseUrl,
           sttApiKey: input.sttApiKey,
           ttsModel: input.ttsModel,
+          transcriptionEnabled: input.transcriptionEnabled,
           sttModel: input.sttModel,
           transcriptionVocabulary: input.transcriptionVocabulary,
           scope: input.scope,

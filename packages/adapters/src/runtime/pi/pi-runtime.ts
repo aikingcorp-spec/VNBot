@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Agent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Context } from "@earendil-works/pi-ai";
 import type {
@@ -9,6 +10,7 @@ import type {
   ModelCallObserver,
 } from "@rakazo/adapter-kit";
 import { ModelAccountError, ModelOutputError, TransientModelError } from "@rakazo/adapter-kit";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 import { MODEL_IMAGE_INPUT_ERROR, normalizeRunError } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import { deliverFinishedShells } from "../../computers/sandbox/shell-command-stream.js";
@@ -17,9 +19,10 @@ import { withCloudflareAuth } from "../../models/endpoints/cloudflare-ai-gateway
 import { turnMedia } from "../../models/endpoints/turn-media.js";
 import { CUT_REPLY_CONTINUATION_PROMPT } from "../../runs/assembly/continuation.prompt.js";
 import { uniqueToolCallIdStream } from "../../runs/turn/tool-call-ids.js";
-import type { ComputerModeCheckpoint } from "../../runs/turn/turn-checkpoint.js";
+import type { ComputerModeCheckpoint, TurnCheckpoint } from "../../runs/turn/turn-checkpoint.js";
 import { restoreTurnCheckpoint, serializeTurnCheckpoint } from "../../runs/turn/turn-checkpoint.js";
 import { ContextBudgetError } from "../context/context-selection.js";
+import { projectReplayedToolResults } from "../context/replayed-tool-results.js";
 import type { RuntimeContextDecision } from "../context/runtime-context.js";
 import { createRuntimeContextPolicy, withLeadingUser } from "../context/runtime-context.js";
 import { turnHistorySignals } from "../context/turn-cache.js";
@@ -51,6 +54,7 @@ import type { PiSessionRecorder } from "./pi-session.js";
 import { PiJsonlSessionRecorder } from "./pi-session.js";
 import { conversationSessionId, reliableModelStream } from "./stream/pi-runtime-stream.js";
 import { withPiThinkingActivity } from "./stream/pi-thinking-activity.js";
+import { RunChecklist } from "./tools/checklist.js";
 import {
   COMPUTER_MODE_TOOLS,
   computerTarget,
@@ -63,11 +67,14 @@ import type { ToolCallBudget, ToolHost } from "./tools/pi-runtime-tools.js";
 import {
   createQueue,
   maxToolCallsPerTurn,
+  prepareAgentTools,
   releaseToolCallBudget,
-  toAgentTools,
   toolCallBudgetFor,
 } from "./tools/pi-runtime-tools.js";
 import { turnBudget } from "./tools/turn-budget.js";
+import type { Upstream } from "./usage/pi-cache-observation.js";
+import { cacheObservation } from "./usage/pi-cache-observation.js";
+import { effectivePiCacheRetention } from "./usage/pi-cache-retention.js";
 import { withPiTelemetry } from "./usage/pi-telemetry.js";
 import { observedPiStream } from "./usage/pi-usage.js";
 
@@ -252,6 +259,10 @@ export class PiAgentRuntime implements AgentRuntime {
             }
           : undefined;
         const host: ToolHost = {
+          checklist:
+            request.checklist && (!saved || saved.checklist)
+              ? new RunChecklist(saved?.checklist)
+              : undefined,
           queue,
           context,
           modelFetch: this.modelFetch,
@@ -276,8 +287,9 @@ export class PiAgentRuntime implements AgentRuntime {
         resumeHost = host;
         const output = createTurnOutput(host, saved?.quotaContinuation);
         host.hasNarrated = output.hasNarrated;
-        const allTools = toAgentTools(toolDefs, host);
-        const prepared = await preparePiTurn(host, allTools, this.sessionRecorder);
+        const { tools: allTools, definitions } = prepareAgentTools(toolDefs, host);
+        const prepared = await preparePiTurn(host, allTools, this.sessionRecorder, definitions);
+        request.onResponseStage?.("pi_prepared");
         const {
           toolsByAgentName,
           history,
@@ -288,17 +300,29 @@ export class PiAgentRuntime implements AgentRuntime {
         } = prepared;
         let tools = allTools;
         const thinkingLevel = thinkingLevelFor(model, request.model.thinkingLevel);
-        let contextPolicy = createRuntimeContextPolicy(request, context, {
-          credentialScope: apiKey,
-          imageTokens: estimatePiImageTokens,
-          toolResultRecoveryNotice: host.toolResultRecovery?.notice,
-        });
-        const contextPolicyFor = (target: RuntimeModelTarget) =>
+        const contextPolicyFor = (
+          target: RuntimeModelTarget,
+          checkpointProof?: TurnCheckpoint["cacheProof"],
+        ) =>
           createRuntimeContextPolicy({ ...request, model: target.config }, context, {
+            checkpointProof,
             credentialScope: target.credentials?.accessToken ?? target.apiKey,
             imageTokens: estimatePiImageTokens,
             toolResultRecoveryNotice: host.toolResultRecovery?.notice,
           });
+        let contextPolicy = contextPolicyFor(host.activeModel, saved?.cacheProof);
+        const replayBudget = Number(process.env.RAKAZO_REPLAYED_TOOL_TEXT_BUDGET_BYTES ?? 0);
+        const wireContext = (prepared: Context) =>
+          withLeadingUser(
+            host.toolResultRecovery && Number.isSafeInteger(replayBudget) && replayBudget > 0
+              ? projectReplayedToolResults(
+                  prepared,
+                  host.toolResultRecovery,
+                  replayBudget,
+                  request.verbatimMcpServers,
+                )
+              : prepared,
+          );
         let sentContext: { context: Context; sourceLength: number } | undefined;
         const prepareContext = (
           ctx: Context,
@@ -309,7 +333,7 @@ export class PiAgentRuntime implements AgentRuntime {
             const prepared = contextPolicy.prepareContext(ctx, target.model, outputTokens);
             // The checkpoint keeps what the policy chose; the opening turn is added to each call.
             sentContext = { context: prepared, sourceLength: ctx.messages.length };
-            return withLeadingUser(prepared);
+            return wireContext(prepared);
           } catch (error) {
             if (error instanceof ContextBudgetError) {
               getLogger().warn("model.context_limit.exceeded", {
@@ -325,11 +349,12 @@ export class PiAgentRuntime implements AgentRuntime {
         const usageHooks = {
           imageTokens: estimatePiImageTokens,
           recordUsage: request.onUsage,
-          onUsage: (usage: AgentUsage) => {
-            contextPolicy.onUsage(usage);
+          staticInstructionsLength: prepared.staticInstructionsLength,
+          onUsage: (usage: AgentUsage, upstream?: Upstream) => {
+            contextPolicy.onUsage(usage, upstream);
             const decision = contextPolicy.getDecision();
             if (decision?.turnReuse) {
-              const { previousInputTokens, ...diagnostic } = decision.turnReuse;
+              const { previousInputTokens, previousUpstream, ...diagnostic } = decision.turnReuse;
               getLogger().info("model.turn_cache", {
                 ...diagnostic,
                 userTriggered: request.userTriggered,
@@ -340,12 +365,13 @@ export class PiAgentRuntime implements AgentRuntime {
                 droppedMessages: decision.droppedMessages,
                 truncatedToolResults: decision.truncatedToolResults,
                 // Log numeric buckets together. Keys containing "token" are secret-redacted.
-                promptUsage: {
-                  previousTotal: previousInputTokens,
-                  uncached: usage.inputTokens,
-                  read: usage.cacheReadTokens,
-                  write: usage.cacheWriteTokens,
-                },
+                ...cacheObservation(
+                  activeStreamTarget.model,
+                  usage,
+                  previousInputTokens,
+                  previousUpstream,
+                  upstream,
+                ),
               });
             }
             if (decision)
@@ -380,6 +406,30 @@ export class PiAgentRuntime implements AgentRuntime {
             let accepted = false;
             if (prepared.hasCurrentImages && !target.model.input.includes("image")) {
               throw new Error(MODEL_IMAGE_INPUT_ERROR);
+            }
+            // Scope the session after fallback selects the connection, independently of history.
+            const config = target.config;
+            if (
+              config.provider === OPENAI_COMPATIBLE_PROVIDER_ID &&
+              config.cacheCapabilities?.sessionAffinity
+            ) {
+              const sessionId = createHash("sha256")
+                .update(
+                  JSON.stringify([
+                    context?.spaceId,
+                    context?.userId,
+                    request.threadId,
+                    request.botId,
+                    config.connectionId,
+                    config.baseUrl,
+                  ]),
+                )
+                .digest("hex");
+              options = {
+                ...options,
+                sessionId,
+                headers: { "x-session-id": sessionId, ...options?.headers },
+              };
             }
             return withPiThinkingActivity(
               reliableModelStream(
@@ -434,7 +484,12 @@ export class PiAgentRuntime implements AgentRuntime {
                     },
                   );
                 },
-                target.config.cacheCapabilities?.retentionMode,
+                effectivePiCacheRetention(
+                  target.model,
+                  target.config.cacheCapabilities?.retentionMode,
+                  request.preferLongAnthropicCache,
+                ),
+                () => request.onResponseStage?.("model_fetch"),
               ),
               setThinking,
             );
@@ -454,7 +509,7 @@ export class PiAgentRuntime implements AgentRuntime {
             const policy = contextPolicyFor(target);
             const prepared = policy.prepareContext(ctx, target.model, outputTokens);
             return {
-              context: { ...ctx, ...withLeadingUser(prepared) },
+              context: { ...ctx, ...wireContext(prepared) },
               bounded: policy.getDecision()?.strategy !== "current",
             };
           },
@@ -495,8 +550,8 @@ export class PiAgentRuntime implements AgentRuntime {
           host.models = target.models;
           host.model = target.model;
           host.apiKey = target.credentials?.accessToken ?? target.apiKey;
-          contextPolicy = contextPolicyFor(target);
           if (agent) {
+            contextPolicy = contextPolicyFor(target);
             agent.state.model = target.model;
             agent.state.thinkingLevel = thinkingLevelFor(target.model, target.config.thinkingLevel);
           }
@@ -571,15 +626,17 @@ export class PiAgentRuntime implements AgentRuntime {
         agent = new Agent({
           sessionId: conversationSessionId(request.threadId, request.botId),
           steeringMode: "all",
-          streamFn: (_m, ctx, options) =>
-            uniqueToolCallIdStream(
+          streamFn: (_m, ctx, options) => {
+            request.onResponseStage?.("model_request");
+            return uniqueToolCallIdStream(
               fallbackAwareModelStream(
                 fallbackState,
                 ctx,
                 withAutomatedLabels({ ...options, fetch: this.modelFetch ?? options?.fetch }),
               ),
               toolCallIds,
-            ),
+            );
+          },
           getApiKey:
             hasBackups || computer
               ? async () => activeStreamTarget.credentials?.accessToken ?? activeStreamTarget.apiKey
@@ -635,7 +692,8 @@ export class PiAgentRuntime implements AgentRuntime {
             if (turn.toolResults.length > 0 && !signal.aborted) {
               const next = budget.afterTools();
               if (next?.action === "end") return next;
-              if (next) agent.steer({ role: "user", content: next.content, timestamp: Date.now() });
+              const content = next?.content ?? host.checklist?.reminder(host.toolCallBudget.count);
+              if (content) agent.steer({ role: "user", content, timestamp: Date.now() });
             }
             // Steered, so the output reaches the next model request like a tool result. A
             // follow-up waits until the model stops and then costs one model turn each.
@@ -695,7 +753,7 @@ export class PiAgentRuntime implements AgentRuntime {
             (saved?.backupModel || !sameModelTarget(active, request.model))
               ? turnModelSelection(active)
               : undefined;
-          return buildTurnCheckpoint({
+          const checkpoint = buildTurnCheckpoint({
             sentContext,
             stateMessages: agent.state.messages,
             scriptExecution: host.scriptExecution,
@@ -713,6 +771,11 @@ export class PiAgentRuntime implements AgentRuntime {
             turnMessageIds: prepared.turnMessageIds,
             foundConnectorTools: host.foundConnectorTools,
           });
+          return {
+            ...checkpoint,
+            checklist: host.checklist?.state,
+            cacheProof: contextPolicy.checkpointProof(),
+          };
         };
         host.captureCheckpoint = async (toolCallId, executionId) => {
           if (!request.onCheckpoint) return;
@@ -841,6 +904,10 @@ export class PiAgentRuntime implements AgentRuntime {
                 contextPolicy.turnCache(),
               );
           if (transcript) request.onTranscript(transcript);
+        } else if (request.onTranscript && request.sourceMessageId && prepared.turnMessageIds) {
+          getLogger().info("model.turn_transcript_skipped", {
+            reason: budgetExceeded ? "budget" : "tool-terminated",
+          });
         }
         queue.push(streamed.trim() ? { type: "done", text: streamed } : { type: "done" });
       } catch (error) {

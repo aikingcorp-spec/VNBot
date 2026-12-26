@@ -5,6 +5,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResizableSidePanel } from "./resizable-side-panel";
+import { panelClosesOnEscape } from "./right-panel-state";
 
 vi.mock("./sidebar/sidebar-layout", () => ({ useLeadingPanelWidth: () => sidebarWidth }));
 
@@ -113,23 +114,35 @@ describe("ResizableSidePanel", () => {
 });
 
 describe("ResizableSidePanel keyboard", () => {
-  function Harness({ panel }: { panel: "settings" | "routine" }) {
+  type TestPanel = "settings" | "routine" | "helper";
+
+  function Harness({ panel }: { panel: TestPanel }) {
     const [open, setOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     return (
       <>
-        <button type="button" data-testid="opener" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          data-testid="opener"
+          aria-controls={panel === "helper" && open ? "helper-panel" : undefined}
+          onClick={() => setOpen(true)}
+        >
           Bot
         </button>
         <input data-testid="elsewhere" />
         <ResizableSidePanel
           open={open}
           panel={panel}
-          onEscape={panel === "settings" ? () => setOpen(false) : undefined}
+          onEscape={panelClosesOnEscape(panel, false) ? () => setOpen(false) : undefined}
         >
           {open ? (
             <>
-              <button type="button" data-testid="close" onClick={() => setOpen(false)}>
+              <button
+                type="button"
+                id={panel === "helper" ? "helper-panel" : undefined}
+                data-testid="close"
+                onClick={() => setOpen(false)}
+              >
                 Close panel
               </button>
               <textarea data-testid="field" />
@@ -162,7 +175,7 @@ describe("ResizableSidePanel keyboard", () => {
     });
     return event;
   }
-  function openFromButton(panel: "settings" | "routine") {
+  function openFromButton(panel: TestPanel) {
     sidebarWidth = 0;
     window.innerWidth = 1500;
     act(() => root.render(<Harness panel={panel} />));
@@ -190,6 +203,15 @@ describe("ResizableSidePanel keyboard", () => {
     expect(pressEscape(byId("close")).defaultPrevented).toBe(true);
     expect(panelOpen()).toBe(false);
     expect(document.activeElement).toBe(byId("opener"));
+  });
+
+  it("closes helper details on Escape from its trigger", () => {
+    openFromButton("helper");
+    const trigger = byId("opener");
+    trigger.focus();
+    expect(pressEscape(trigger).defaultPrevented).toBe(true);
+    expect(panelOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("returns focus to the opener when the close button is used", () => {

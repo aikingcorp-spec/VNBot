@@ -1,8 +1,11 @@
-import { execFile } from "node:child_process";
-import { writeFile } from "node:fs/promises";
+import { execFile, spawn } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { withAbort } from "@rakazo/core";
 import { redactProcessLogChunk } from "../native-process.js";
+import type { NativeRuntimeService } from "../native-runtime.js";
 import { smokeLog } from "../native-smoke.js";
+import { spawnInWindowsJob } from "../windows/process-job.js";
 
 export function runNativeCommand(
   executable: string,
@@ -49,6 +52,89 @@ export function runNativeCommand(
       },
     );
   });
+}
+
+/** A migration can start Prisma and other children while keeping the database open. */
+export function ownedNativeCommand(input: {
+  node: string;
+  args: string[];
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  timeoutMs: number;
+  logFile: string;
+  onOutput(stdout: string): void;
+}): NativeRuntimeService {
+  let owned:
+    | {
+        pid: number | undefined;
+        closed: Promise<number | null>;
+        job?: ReturnType<typeof spawnInWindowsJob>["job"];
+      }
+    | undefined;
+  return {
+    async start(signal) {
+      signal.throwIfAborted();
+      await mkdir(path.dirname(input.logFile), { recursive: true });
+      signal.throwIfAborted();
+      const options = { cwd: input.cwd, env: input.env, windowsHide: true };
+      const launch =
+        process.platform === "win32"
+          ? spawnInWindowsJob(input.node, input.node, input.args, {
+              ...options,
+              stdio: ["ignore", "pipe", "pipe"],
+            })
+          : { child: spawn(input.node, input.args, { ...options, detached: true }) };
+      const { child } = launch;
+      child.stdin?.end();
+      const closed = new Promise<number | null>((resolve) => child.once("close", resolve));
+      child.on("error", () => {});
+      const job = "job" in launch ? launch.job : undefined;
+      owned = { pid: child.pid, closed, job };
+      let stdout = "";
+      let stderr = "";
+      const limit = 1024 * 1024;
+      child.stdout?.setEncoding("utf8").on("data", (chunk: string) => {
+        stdout = (stdout + chunk).slice(-limit);
+      });
+      child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
+        stderr = (stderr + chunk).slice(-limit);
+      });
+      const deadline = AbortSignal.any([signal, AbortSignal.timeout(input.timeoutMs)]);
+      let code: number | null = null;
+      try {
+        code = await withAbort(closed, deadline);
+        await job?.wait(deadline);
+        deadline.throwIfAborted();
+        if (code !== 0)
+          throw new Error("Native command failed.", {
+            cause: Object.assign(new Error("Migration exited."), { code }),
+          });
+        input.onOutput(stdout);
+      } finally {
+        await writeFile(
+          input.logFile,
+          redactProcessLogChunk(`${stdout}${stderr}\n[exit code=${code ?? "-"}]\n`),
+        ).catch(() => undefined);
+      }
+    },
+    async stop() {
+      const current = owned;
+      if (!current) return;
+      const deadline = AbortSignal.timeout(5_000);
+      if (current.job) {
+        await current.job.terminate(deadline);
+      } else if (current.pid) {
+        try {
+          process.kill(-current.pid, "SIGKILL");
+        } catch (error) {
+          if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) throw error;
+        }
+      }
+      await withAbort(current.closed, deadline);
+      current.job?.close();
+      owned = undefined;
+    },
+  };
 }
 
 /** The migrate command's exit code when the disk has no room for its copy of the data. */

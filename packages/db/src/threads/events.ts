@@ -1,20 +1,13 @@
 import type { ProductAnalytics, RealtimeFanout } from "@rakazo/adapter-kit";
 import type { ChatAlert, MessageBlock, ProductEvent, SpaceChangeKind } from "@rakazo/contracts";
-import {
-  AnalyticsTrigger,
-  hasThinkingActivityMarker,
-  STEP_SCREENSHOT_MIME_TYPES,
-  ThreadActivityPayloadSchema,
-} from "@rakazo/contracts";
+import { STEP_SCREENSHOT_MIME_TYPES } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   callIdFromClientNonce,
   isConversationalRun,
-  isRunTerminalEvent,
   messageBypassesTakeoverWait,
   messageSteersRun,
   messagingChannelId,
-  normalizeRunError,
   QUEUE_HOLDING_RUN_STATUSES,
   sanitizeJsonValue,
   splitToolHistory,
@@ -31,7 +24,6 @@ import { draftRecordingsOfLease } from "../bots/teaching-recordings.js";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
-import { isRecordNotFound } from "../database/prisma-errors.js";
 import { createRowId } from "../database/row-id.js";
 import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -59,6 +51,7 @@ import {
 } from "../spaces/organization-changes.js";
 import { followSpaceChanges, publishSpaceChange } from "../spaces/space-changes.js";
 import { SpaceDeletionInProgressError, spaceTakesWork } from "../spaces/spaces.js";
+import { captureRunAnalytics } from "./run-analytics.js";
 import type { ChatAlerts } from "./chat-alerts.js";
 import { createChatAlerts } from "./chat-alerts.js";
 import { completedRunBlocks, pinRoutineReplyFromRun } from "./completed-reply.js";
@@ -66,6 +59,7 @@ import {
   followIncomingCallSignals,
   followThreadEvents,
   mapProductEvent,
+  notifyAppendedEvent,
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
@@ -73,7 +67,6 @@ import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {
   assertRunCanWriteHistory,
-  assertRunIsCancelled,
   createThreadMessageInTransaction,
   loadMessageAuthor,
   partialReplyClientNonce,
@@ -102,6 +95,8 @@ import {
   releaseUserControl,
 } from "./thread-takeover.js";
 
+import { appendEventInTransaction, isActivityEvent } from "./append-event.js";
+export { appendEventInTransaction };
 export { THREAD_LOCK_TRANSACTION_OPTIONS };
 
 export interface AppendEventInput {
@@ -208,6 +203,7 @@ export type FinalizeRunInput = FinalizeRunBase &
         markUnread?: boolean;
         /** Only an explicit false permits team-chat files. Older completions lack this decision. */
         explicitSilence?: boolean;
+        enqueueReplyBackups?: (tx: Prisma.TransactionClient) => Promise<void>;
         routineScript?: string;
         routineItemNotes?: readonly RoutineItemNote[];
         /** The runtime's record of the turn as sent, kept with the reply's tool history. */
@@ -354,7 +350,7 @@ export async function clearThread(
       data: { nextMessageSeq: { increment: 0 } },
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
-    await clearThreadReads(tx, input.threadId);
+    await clearThreadReads(tx, input.threadId, thread.nextMessageSeq);
     const { threadIds, activeRuns } = await runsForChatClear(tx, input);
     const now = new Date();
     const runIds = (await cancelRunsInTransaction(tx, activeRuns, now)).map((run) => run.id);
@@ -720,13 +716,7 @@ export async function appendEvent(
   ) {
     void captureRunAnalytics(prisma, analytics, input.runId, input.type);
   }
-  await notifyCommittedEvent(
-    prisma,
-    realtime,
-    input.threadId,
-    event.seq,
-    event.firstResponse ? input.runId : undefined,
-  );
+  await notifyAppendedEvent(prisma, realtime, input, event);
   return mapProductEvent(event);
 }
 
@@ -892,6 +882,7 @@ async function finalizeRunOnce(
       },
     });
     if (terminal.count !== 1) return null;
+    if (input.outcome === "completed") await input.enqueueReplyBackups?.(tx);
     await tx.externalEffect.deleteMany({
       where: {
         runId: input.runId,
@@ -996,130 +987,4 @@ async function finalizeRunOnce(
       messageId,
     };
   }, FINALIZE_TRANSACTION_OPTIONS);
-}
-
-export async function appendEventInTransaction(
-  tx: Prisma.TransactionClient,
-  input: AppendEventInput,
-) {
-  const activity = isActivityEvent(input);
-  const thread = await tx.thread
-    .update({
-      where: { id: input.threadId },
-      data: { nextEventSeq: { increment: 1 } },
-      select: { nextEventSeq: true },
-    })
-    .catch((error: unknown) => {
-      // Deleting the bot or space cascades the thread and its runs away under
-      // in-flight work; that run has no history left to write to.
-      if (input.runId && isRecordNotFound(error)) throw new RunHistoryWriteError();
-      throw error;
-    });
-  // run.cancelled is appended after the run row already reads cancelled, so it
-  // asserts the terminal status where every other event needs a writable run.
-  const run =
-    input.type === "run.cancelled"
-      ? await assertRunIsCancelled(tx, input.runId)
-      : await assertRunCanWriteHistory(tx, input.runId, {
-          allowCancelled: input.allowCancelledRun,
-          lease: input.lease,
-        });
-  if (activity && (run?.status !== "running" || run.leaseOwner !== input.lease?.owner)) {
-    throw new RunHistoryWriteError();
-  }
-  const firstResponseAt = run?.firstResponseAt;
-  // A queued run can end before clients see it start. Sweeps can also append out of end order.
-  const terminal = isRunTerminalEvent(input);
-  const waiting =
-    input.type === "run.waiting_input" || input.type === "computer.takeover.requested";
-  const payload = sanitizeJsonValue(
-    run && (terminal || waiting) && run.createdAt
-      ? {
-          ...input.payload,
-          trigger: run.trigger,
-          runCreatedAt: run.createdAt.toISOString(),
-          ...(terminal ? { completedAt: run.completedAt?.toISOString() ?? null } : {}),
-        }
-      : input.payload,
-  );
-  const event = await tx.event.create({
-    data: {
-      spaceId: input.spaceId,
-      threadId: input.threadId,
-      botId: input.botId,
-      seq: thread.nextEventSeq - 1,
-      type: input.type,
-      payload: payload as Prisma.InputJsonValue,
-      runId: input.runId,
-    },
-  });
-  const firstResponse = Boolean(
-    input.runId &&
-      !firstResponseAt &&
-      isRunResponse(input.type, input.payload) &&
-      (
-        await tx.run.updateMany({
-          where: { id: input.runId, firstResponseAt: null },
-          data: { firstResponseAt: event.createdAt },
-        })
-      ).count === 1,
-  );
-  return { ...event, firstResponse };
-}
-
-/** Thinking markers come only from the run's current lease holder. */
-function isActivityEvent(input: AppendEventInput): boolean {
-  if (input.type !== "thread.meta" || !hasThinkingActivityMarker(input.payload)) return false;
-  ThreadActivityPayloadSchema.parse(input.payload);
-  if (!input.runId || !input.lease) throw new RunHistoryWriteError();
-  return true;
-}
-
-async function captureRunAnalytics(
-  prisma: PrismaClient,
-  analytics: ProductAnalytics | undefined,
-  runId: string,
-  type: "run.started" | "run.completed" | "run.failed",
-): Promise<void> {
-  if (!analytics) return;
-  try {
-    const run = await prisma.run.findUnique({
-      where: { id: runId },
-      select: {
-        userId: true,
-        trigger: true,
-        error: true,
-        startedAt: true,
-        completedAt: true,
-        createdAt: true,
-      },
-    });
-    if (!run) return;
-    const trigger = AnalyticsTrigger.safeParse(run.trigger);
-    if (!trigger.success) return;
-    const identity = {
-      id: runId,
-      at: (type === "run.started" ? run.startedAt : run.completedAt) ?? run.createdAt,
-    };
-    if (type === "run.failed")
-      analytics.capture(
-        run.userId,
-        {
-          name: "run_failed",
-          trigger: trigger.data,
-          // Only the coarse kind leaves the database; the error text itself never does.
-          errorKind: normalizeRunError(run.error ?? "").kind ?? "other",
-        },
-        identity,
-      );
-    else
-      analytics.capture(
-        run.userId,
-        { name: type === "run.started" ? "run_started" : "run_completed", trigger: trigger.data },
-        identity,
-      );
-  } catch {
-    // Measurement must never turn a committed run into a failed request or worker job.
-    getLogger().warn("Run analytics unavailable.");
-  }
 }

@@ -1,8 +1,8 @@
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import { deadlineSignal, pollUntil, retry, withAbort } from "@rakazo/core";
+import { anySignal, deadlineSignal, pollUntil, retry, withAbort } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { BOOT_CLAIM_STALE_MS } from "./computer-execution-lease.js";
+import { BOOT_CLAIM_STALE_MS, keepBootClaim } from "./computer-execution-lease.js";
 
 const BOOT_WAIT_LOOKS = 41;
 const BOOT_WAIT_MS = 250;
@@ -21,7 +21,7 @@ export async function confirmedRunning(
   try {
     return await retry(
       async () => {
-        const running = await sandbox.isRunning?.(ref, context);
+        const running = await sandbox.isRunning?.(ref, { ...context, forExecution: true });
         // Some status reads ignore the signal and answer after the run was cancelled.
         context.signal.throwIfAborted();
         return running;
@@ -136,4 +136,21 @@ export async function computerOwnerLocale(
     getLogger().warn("computer.owner_locale_unavailable", { error });
     return {};
   }
+}
+
+export async function withRestoreClaim(
+  renew: () => Promise<boolean>,
+  context: AdapterContext,
+  restore: (active: AdapterContext) => Promise<void>,
+) {
+  const finished = new AbortController();
+  const lost = new AbortController();
+  const renewing = keepBootClaim(renew, finished.signal, lost);
+  try {
+    await restore({ ...context, signal: anySignal([context.signal, lost.signal]) });
+  } finally {
+    finished.abort();
+    await renewing;
+  }
+  lost.signal.throwIfAborted();
 }

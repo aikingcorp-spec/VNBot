@@ -9,6 +9,8 @@ export const VoiceCatalogEntrySchema = z.object({
   name: z.string(),
   description: z.string(),
   transcribe: z.boolean(),
+  /** The connection can be used for speech without sending it recordings. */
+  optionalTranscription: z.boolean().optional(),
   /** The connection accepts vocabulary hints for transcription. */
   transcriptionVocabulary: z.boolean().optional(),
   keyless: z.boolean().optional(),
@@ -105,6 +107,10 @@ export const VoiceStatusSchema = z.object({
    * going on turn by turn at the expense of this provider's key.
    */
   realtimeOnly: z.boolean().optional(),
+  /** Why the server's included voice cannot go live: never set up for it, or too little allowance. */
+  realtimeBlock: z.enum(["setup", "allowance"]).optional(),
+  /** Set when the Space's own voice settings apply instead of the account's. */
+  scope: z.literal("space").optional(),
   provider: z.string().nullable(),
   voiceId: z.string(),
 });

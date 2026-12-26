@@ -556,6 +556,44 @@ describe("markUpArtifact", () => {
   });
 });
 
+it.each(["lost commit response", "quota refusal"])(
+  "cleans up uploads safely on %s",
+  async (failure) => {
+    const remove = vi.fn().mockResolvedValue(undefined);
+    const artifacts = { put: async () => ({ id: "stored" }), remove } as unknown as ArtifactStore;
+    const tx = {
+      $queryRaw: vi
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([
+          { computerBytes: 0n, usedBytes: 5n, limitBytes: failure === "quota refusal" ? 4n : null },
+        ]),
+      artifact: { create: async () => ({ id: "saved" }) },
+    };
+    const prisma = {
+      $transaction: async (work: (client: typeof tx) => Promise<unknown>) => {
+        await work(tx);
+        throw new Error("lost commit response");
+      },
+    } as unknown as PrismaClient;
+    const result = createOwnedArtifact({ prisma, artifacts }, actor, {
+      botId: "bot-1",
+      groupId: "group-1",
+      name: "notes.txt",
+      mimeType: "text/plain",
+      contentBase64: "YXVkaW8=",
+    });
+    if (failure === "quota refusal") {
+      await expect(result).rejects.toMatchObject({ code: "STORAGE_LIMIT_EXCEEDED" });
+      expect(remove).toHaveBeenCalledWith("stored", expect.anything());
+    } else {
+      await expect(result).rejects.toThrow("lost commit response");
+      expect(remove).not.toHaveBeenCalled();
+    }
+  },
+);
+
 describe("configured artifact upload limit", () => {
   it("normalizes uploads before validation/storage", async () => {
     const reachedStorage = new Error("reached storage");

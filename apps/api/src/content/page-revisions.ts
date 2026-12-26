@@ -31,11 +31,16 @@ const DAY_MS = 86_400_000;
 export async function getPageRevisionRecipient(deps: RouterDeps, actor: Actor, pageId: string) {
   if (!deps.pageRevisions)
     throw new ClientError("SERVICE_UNAVAILABLE", "Page revisions are unavailable");
-  const scope = await readPageReview(deps.prisma, actor, pageId, async (tx, { page, shared }) => {
-    if (shared) throw new IsolationError();
-    if (!page.bot || !(await canPageRequestRevision(tx, page))) throw new IsolationError();
-    return { spaceId: page.spaceId, userId: page.userId, botId: page.bot.id };
-  });
+  const scope = await readPageReview(
+    deps.prisma,
+    actor,
+    pageId,
+    async (tx, { page, grant, shared }) => {
+      if (shared || grant?.id === null) throw new IsolationError();
+      if (!page.bot || !(await canPageRequestRevision(tx, page))) throw new IsolationError();
+      return { spaceId: page.spaceId, userId: page.userId, botId: page.bot.id };
+    },
+  );
   return deps.pageRevisions.recipient(pageId, scope);
 }
 
@@ -72,6 +77,8 @@ export async function askPageRevision(
         },
       });
       if (!comment || comment.version < (grant?.firstVersion ?? 1)) throw new IsolationError();
+      if (grant?.id === null)
+        throw new ClientError("FORBIDDEN", "Only people added to this page can ask its bot");
       const previous = comment.requests[0];
       if (previous && !retryOf) return null;
       if (retryOf && retryOf !== previous?.id) {

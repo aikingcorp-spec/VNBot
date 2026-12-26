@@ -576,6 +576,18 @@ export function useComputerState({
     screenReconnects.current.for(computerBotIdRef.current ?? "").reset();
   }
 
+  function restartComputerScreen(botId: string) {
+    cacheComputerFor(botId, { screenUrl: null });
+    if (computerBotIdRef.current !== botId) return;
+    if (computerRef.current && computerRef.current.botId !== botId) return;
+    if (screenRef.current.botId && screenRef.current.botId !== botId) return;
+    screenRequest.current += 1;
+    liveSingleUseUrl.current = null;
+    setHeldScreen(null);
+    setScreenFrameKey((key) => key + 1);
+    setScreenUrl(null, botId);
+  }
+
   return {
     computer,
     computerRef,
@@ -612,6 +624,7 @@ export function useComputerState({
     setScreenLoadError,
     screenAwaitsRetry,
     resetScreenReconnect,
+    restartComputerScreen,
     computerVisible,
     refreshComputerScreen,
     ownControlLease,

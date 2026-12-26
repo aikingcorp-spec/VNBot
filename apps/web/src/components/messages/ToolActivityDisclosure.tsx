@@ -1,7 +1,8 @@
-import { Plural, Trans } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
 import type { ThreadMessage } from "@rakazo/contracts";
 import { formatCompactDuration } from "@rakazo/core";
+import { workingLabel } from "@rakazo/i18n/working-label";
 import {
   Collapsible,
   CollapsibleContent,
@@ -12,6 +13,7 @@ import type { ReactNode } from "react";
 import { Fragment, useState } from "react";
 import { recordedStepResult, toolStepCount } from "../../lib/chat/tool-activity-view";
 import { toolStepLabel } from "../../lib/tool-activity-label";
+import { CodeModeDetails } from "./CodeModeActivity";
 
 type ToolStep = Extract<ThreadMessage["blocks"][number], { kind: "steps" }>["steps"][number];
 
@@ -22,9 +24,11 @@ export function ToolSteps({
   steps,
   currentIndex,
   limit,
+  message,
 }: {
   steps: readonly ToolStep[];
   currentIndex?: number;
+  message?: Pick<ThreadMessage, "id" | "threadId">;
   /** Show only the last `limit` steps, with a count of the earlier ones above them. */
   limit?: number;
 }) {
@@ -36,6 +40,9 @@ export function ToolSteps({
         <div className="text-label leading-5 text-muted-foreground" data-testid="tool-rows-hidden">
           <Plural value={hidden} one="+# earlier step" other="+# earlier steps" />
         </div>
+      ) : null}
+      {message && steps.some((step) => step.viaCodeMode) ? (
+        <CodeModeDetails key={message.id} message={message} />
       ) : null}
       {shown.map((step, offset) => {
         const index = hidden + offset;
@@ -104,6 +111,7 @@ export function ToolActivityDisclosure({
   durationMs?: number;
   children: ReactNode;
 }) {
+  const { t } = useLingui();
   const duration = formatCompactDuration(durationMs);
   const toolCount = stepCount;
   return (
@@ -126,7 +134,7 @@ export function ToolActivityDisclosure({
           className="transition-transform duration-150 group-data-panel-open:rotate-90 motion-reduce:transition-none"
         />
         <span className="flex items-center gap-2">
-          <span>{live ? <Trans>Working…</Trans> : <Trans>Done</Trans>}</span>
+          <span>{live ? workingLabel() : t`Done`}</span>
           <span>
             <Plural value={toolCount} one="# tool" other="# tools" />
           </span>
@@ -148,7 +156,9 @@ export function StandaloneToolActivity({
   steps,
   stepCount,
   durationMs,
+  message,
 }: {
+  message?: Pick<ThreadMessage, "id" | "threadId">;
   live: boolean;
   steps: readonly ToolStep[];
   stepCount: number;
@@ -159,6 +169,7 @@ export function StandaloneToolActivity({
       <div className="max-w-full min-w-0 ps-1">
         <ToolActivityDisclosure live={live} stepCount={stepCount} durationMs={durationMs}>
           <ToolSteps
+            message={live ? undefined : message}
             steps={steps}
             currentIndex={live ? steps.length - 1 : undefined}
             limit={live ? LIVE_TOOL_STEP_WINDOW : undefined}
@@ -225,9 +236,11 @@ export function StandaloneThinkingActivity({ text, live }: { text: string; live:
 export function ToolOnlyNarration({
   blocks,
   live,
+  message,
 }: {
   blocks: readonly ThreadMessage["blocks"][number][];
   live: boolean;
+  message?: Pick<ThreadMessage, "id" | "threadId">;
 }) {
   return (
     <div className="space-y-1">
@@ -235,6 +248,7 @@ export function ToolOnlyNarration({
         block.kind === "steps" ? (
           <StandaloneToolActivity
             key={i}
+            message={message}
             live={live}
             steps={block.steps}
             stepCount={toolStepCount(block.steps)}

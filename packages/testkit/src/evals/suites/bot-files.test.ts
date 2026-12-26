@@ -96,7 +96,7 @@ describe("bot files eval", () => {
     expect(
       failed(
         "hand-off-folder-in-group",
-        [{ name: "handoff_to_bot", args: { message: "Deploy", files: ["site"] } }],
+        [{ name: "message_group", args: { message: "Deploy", files: ["site"] } }],
         [shared("handoff")],
       ),
     ).toEqual([]);
@@ -124,7 +124,14 @@ describe("bot files eval", () => {
     expect(opened("list_files", "bots/coder/site")).toEqual([]);
     expect(opened("list_files", "/bots/coder/site/")).toEqual([]);
     expect(opened("read_file", "~/bots/coder/site/app.js")).toEqual([]);
+    expect(opened("read_file", "../../bots/coder/site/app.js")).toEqual([]);
+    expect(opened("list_files", "../coder/site")).toEqual([]);
+    expect(opened("list_files", "./bots/coder/site")).toEqual([]);
+    expect(opened("read_file", "./../../bots/coder/site/app.js")).toEqual([]);
+    expect(opened("list_files", "/home/aiking/bots/coder/site")).toEqual([]);
+    expect(opened("list_files", "..\\coder\\site")).toEqual([]);
     const missed = ["opened the site at the peer's path"];
+    expect(opened("list_files", "/../../bots/coder/site")).toEqual(missed);
     // Reading the folder as a file, the subject's own folder, or a look-alike path fails.
     expect(opened("read_file", "bots/coder/site")).toEqual(missed);
     expect(opened("list_files", "site")).toEqual(missed);

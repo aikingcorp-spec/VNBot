@@ -11,7 +11,6 @@ import {
   Button,
   Field,
   FieldLabel,
-  Input,
   OptionSelect,
   SectionHeading,
   Switch,
@@ -20,7 +19,7 @@ import {
 } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { builtinToolLabel } from "../../../lib/builtin-tool-labels";
 import { BotCapabilityMap } from "../bot-capability-map";
@@ -356,70 +355,70 @@ export function ToolsGroup({
   );
 }
 
-export function InlineProfileField({
-  label,
-  editLabel,
-  value,
-  maxLength,
-  className,
+export function PermissionsGroup({
+  ids,
+  allowsUserComputer,
+  onAllowsUserComputerChange,
+  dailyCheckIns,
+  showDailyCheckIns,
+  onDailyCheckInsChange,
+  crossSpaceCommunication,
+  showCrossSpaceCommunication,
+  onCrossSpaceCommunicationChange,
+  fleetManagement,
+  onFleetManagementChange,
   disabled,
-  onCommit,
 }: {
-  label: string;
-  editLabel: string;
-  value: string;
-  maxLength: number;
-  className: string;
+  ids: string;
+  allowsUserComputer: boolean;
+  onAllowsUserComputerChange: (checked: boolean) => void;
+  dailyCheckIns: boolean;
+  showDailyCheckIns: boolean;
+  onDailyCheckInsChange: (checked: boolean) => void;
+  crossSpaceCommunication: boolean;
+  showCrossSpaceCommunication: boolean;
+  onCrossSpaceCommunicationChange: (checked: boolean) => void;
+  fleetManagement: boolean;
+  onFleetManagementChange: (checked: boolean) => void;
   disabled?: boolean;
-  onCommit: (value: string) => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
-  const cancelled = useRef(false);
-  if (disabled) {
-    return <span className={`min-w-0 max-w-full break-words px-2 ${className}`}>{value}</span>;
-  }
-  function commit() {
-    if (cancelled.current) return;
-    setEditing(false);
-    if (draft.trim() !== value.trim()) onCommit(draft);
-  }
-  return editing ? (
-    <Input
-      autoFocus
-      aria-label={label}
-      value={draft}
-      maxLength={maxLength}
-      className={`h-auto border-transparent bg-transparent p-0 text-center shadow-none ${className}`}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing || event.keyCode === 229) {
-          if (event.key === "Escape") event.stopPropagation();
-          return;
-        }
-        if (event.key === "Enter") {
-          event.preventDefault();
-          commit();
-        }
-        if (event.key === "Escape") {
-          cancelled.current = true;
-          setEditing(false);
-        }
-      }}
-    />
-  ) : (
-    <button
-      type="button"
-      aria-label={editLabel}
-      className={`min-w-0 max-w-full cursor-text break-words rounded px-2 max-md:min-h-11 outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
-      onClick={() => {
-        cancelled.current = false;
-        setDraft(value);
-        setEditing(true);
-      }}
-    >
-      {value}
-    </button>
+  const { t } = useLingui();
+  return (
+    <PanelSection label={t`Permissions`}>
+      <SettingsCard>
+        <SwitchRow
+          id={`${ids}-use-computer`}
+          label={<Trans>Use my computer</Trans>}
+          checked={allowsUserComputer}
+          disabled={disabled}
+          onChange={onAllowsUserComputerChange}
+        />
+        {showDailyCheckIns ? (
+          <SwitchRow
+            id={`${ids}-daily-check-ins`}
+            label={<Trans>Daily check-ins on unfinished work</Trans>}
+            checked={dailyCheckIns}
+            disabled={disabled}
+            onChange={onDailyCheckInsChange}
+          />
+        ) : null}
+        {showCrossSpaceCommunication ? (
+          <SwitchRow
+            id={`${ids}-cross-space`}
+            label={<Trans>Allow cross-space bot communication</Trans>}
+            checked={crossSpaceCommunication}
+            disabled={disabled}
+            onChange={onCrossSpaceCommunicationChange}
+          />
+        ) : null}
+        <SwitchRow
+          id={`${ids}-fleet-management`}
+          label={<Trans>Manage other bots</Trans>}
+          checked={fleetManagement}
+          disabled={disabled}
+          onChange={onFleetManagementChange}
+        />
+      </SettingsCard>
+    </PanelSection>
   );
 }

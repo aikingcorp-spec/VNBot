@@ -33,7 +33,7 @@ export type CopiedTable = {
   leaves?: string;
 };
 
-export type SkippedTable = {
+type SkippedTable = {
   skip: string;
   /** Rows of the moving Spaces or members left behind, counted for the report. */
   count?: string;
@@ -42,7 +42,7 @@ export type SkippedTable = {
   optional?: true;
 };
 
-export type TablePlan = CopiedTable | SkippedTable;
+type TablePlan = CopiedTable | SkippedTable;
 
 export function isSkipped(plan: TablePlan): plan is SkippedTable {
   return "skip" in plan;
@@ -305,6 +305,16 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   meeting_calendar_bookings: {
     space: `"connectionId" IN (SELECT mcc.id FROM meeting_calendar_connections mcc WHERE mcc."spaceId" = ANY($1))`,
   },
+  external_trigger_accounts: {
+    ...bySpace,
+    secrets: [
+      {
+        column: "credentialsCiphertext",
+        recordId: (row) => `app-trigger:${row.spaceId}:${row.userId}`,
+      },
+    ],
+  },
+  external_triggers: bySpace,
 
   // Left behind
   meeting_connections: {
@@ -358,6 +368,8 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   work_activity_start_tokens: { skip: DEVICE, count: OWN },
   user_devices: { skip: DEVICE, count: OWN },
   user_device_connections: { skip: DEVICE },
+  browser_sync_connections: { skip: DEVICE, ...leftWith(IN_SPACES) },
+  browser_sync_sites: { skip: DEVICE, ...leftWith(IN_SPACES) },
   device_grants: { skip: DEVICE },
   device_invocations: { skip: QUEUED, ...leftWith(IN_SPACES) },
   scim_connection_bindings: { skip: INSTALL },
@@ -456,7 +468,7 @@ export const SOFT_REFERENCES: ReadonlyArray<{ table: string; column: string; tar
   { table: "bots", column: "webhookSecretId", target: "secrets" },
 ];
 
-export const SCOPES = ["space", "organization", "user"] as const;
+const SCOPES = ["space", "organization", "user"] as const;
 export type Scope = (typeof SCOPES)[number];
 
 /** The condition that selects a copied table's rows, for the given parts. */

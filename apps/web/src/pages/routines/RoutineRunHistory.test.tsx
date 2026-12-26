@@ -450,3 +450,44 @@ it("keeps credential values out of opened routine diagnostics", async () => {
     await view.close();
   }
 });
+
+it("cannot cancel a run update by loading older runs during the refresh", async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const finish = deferred<RoutineHistory>();
+  const previous = ["4", "3", "2", "1"].map((id) => ({
+    ...run,
+    id,
+    createdAt: "2026-01-01T12:00:00Z",
+    messageId: null,
+  }));
+  const cursor = { id: "1", createdAt: "2026-01-01T12:00:00Z" };
+  routines.history
+    .mockResolvedValueOnce(
+      page([{ ...run, status: "running", completedAt: null }, ...previous], cursor),
+    )
+    .mockReturnValueOnce(finish.promise)
+    .mockResolvedValue(
+      page([{ ...run, id: "older", createdAt: "2025-12-31T12:00:00Z", messageId: null }]),
+    );
+  const view = await mounted({ client });
+  try {
+    expect(view.container.textContent).toContain("Running");
+    const refresh = spaceChanged("runs", client);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(routines.history).toHaveBeenCalledTimes(2);
+    await act(async () => view.button("Load older runs")?.click());
+    await act(async () => {
+      finish.resolve(page([run, ...previous], cursor));
+      await refresh;
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(view.container.textContent).not.toContain("Running");
+    expect(view.rows()).toHaveLength(5);
+    await act(async () => view.button("Load older runs")?.click());
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(view.rows()).toHaveLength(6);
+  } finally {
+    await view.close();
+  }
+});

@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useDraft } from "@rakazo/chat-ui/hooks";
 import type { ConversationMode, ScratchpadItem } from "@rakazo/contracts";
 import { shownOpenWork } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
@@ -42,9 +43,10 @@ export function ScratchpadSection({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const pendingDelete = items.find((item) => item.id === deleteId);
   const [showAll, setShowAll] = useState(false);
-  const [{ adding, draft }, setEditor] = useState({ adding: false, draft: "" });
+  const [adding, setAdding] = useState(false);
   // Long open work pushes Settings down the page, so it can be folded; the choice is kept on this device.
   const folded = openWorkFoldedPreference.use();
+  const draft = useDraft("", botId);
 
   function setItems(update: (current: ScratchpadItem[]) => ScratchpadItem[]) {
     return writeSaved(queryClient, list.queryKey, (current) => update(current ?? []));
@@ -57,15 +59,16 @@ export function ScratchpadSection({
     },
     save: async (input: Change, rpc) => {
       if ("title" in input) {
+        const unchanged = draft.beginSave();
         const created = await rpc.scratchpad.create({
           botId,
           title: input.title,
           conversationMode,
         });
-        // A later edit may already be in the field when this request completes.
-        setEditor((current) =>
-          current.draft === input.title ? { adding: false, draft: "" } : current,
-        );
+        if (unchanged()) {
+          draft.reset("");
+          setAdding(false);
+        }
         await setItems((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       } else if ("status" in input) {
         const updated = await rpc.scratchpad.update({
@@ -102,10 +105,12 @@ export function ScratchpadSection({
   }
 
   function addItem() {
-    if (draft.trim()) run({ title: draft });
+    const title = draft.value.trim();
+    if (!title) return;
+    run({ title });
   }
 
-  if (!items.length && !error && !adding && !draft.trim()) return null;
+  if (!items.length && !error && !adding && !draft.value.trim()) return null;
 
   return (
     <Collapsible
@@ -134,7 +139,7 @@ export function ScratchpadSection({
           onClick={() => {
             // Adding into a folded section opens it, so the new field is never hidden.
             if (folded) openWorkFoldedPreference.set(false);
-            setEditor((current) => ({ ...current, adding: folded || !current.adding }));
+            setAdding((current) => folded || !current);
           }}
         >
           <Plus className="size-4" />
@@ -232,14 +237,14 @@ export function ScratchpadSection({
             >
               <Input
                 autoFocus
-                value={draft}
-                onChange={(event) => setEditor({ adding: true, draft: event.target.value })}
+                value={draft.value}
+                onChange={(event) => draft.set(event.target.value)}
                 placeholder={t`Add item`}
                 aria-label={t`New open-work item`}
                 maxLength={200}
                 className="min-w-0 flex-1"
               />
-              <Button type="submit" variant="secondary" disabled={busy || !draft.trim()}>
+              <Button type="submit" variant="secondary" disabled={busy || !draft.value.trim()}>
                 <Trans>Add</Trans>
               </Button>
               <p className="w-full text-body-sm text-muted-foreground">

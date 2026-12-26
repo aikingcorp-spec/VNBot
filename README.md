@@ -148,4 +148,142 @@ Phần mã lấy từ Rakazo vẫn giữ giấy phép Apache 2.0 gốc ([LICENSE
 - **Bring your own model**: ChatGPT, Claude, Gemini, local models and other compatible providers.
 - **Develop**: Node.js 24 (24.24.0 or later) and pnpm 12, then `pnpm install && pnpm dev`. Conventions are in [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+On first run the desktop app asks whether to run VNBot on this computer or connect to an existing
+server. **This computer** can run without Docker on Apple silicon Macs with macOS 26 or later
+when the build includes a server bundle. Fresh setups use this path: the app downloads the server
+and computer runtime as needed. Existing Docker setups are offered a move while Docker is running;
+choosing **Keep Docker** leaves them on Docker.
+
+Other builds and platforms use Docker Compose to install and start the published images (the same
+files as `infra/compose/install-images.sh`) under the app's data directory. This path needs Docker
+Desktop, OrbStack, or Docker Engine. Without one, setup offers the Docker Desktop download, opens
+an installed Docker app that is not running, and continues on its own once Docker answers. Installed
+builds pin the image tag to their own version; unpackaged builds pull `edge`. Developers running
+`pnpm dev` should pick **Existing instance** with `http://127.0.0.1:5173` instead. Public servers
+must use HTTPS; HTTP is accepted only for loopback and private LAN addresses (not link-local). The
+app verifies VNBot's health endpoint before saving, and later launches go straight to that
+instance. The Docker stack keeps running after the app quits; the Docker-free server stops with the app.
+**Quit and Stop Bots** in the application menu stops the managed stack and quits; switching to
+another server also stops it.
+
+On Linux x64, [download the AppImage](https://vnbot.run).
+
+The AppImage needs FUSE 2 (`libfuse.so.2`). Distributions
+that only include FUSE 3, such as Fedora Silverblue or Ubuntu 24.04, show
+`dlopen(): error loading libfuse.so.2`. Install the FUSE 2 library (`fuse-libs` on Fedora,
+`libfuse2t64` on Ubuntu 24.04, `libfuse2` on older Ubuntu and Debian), or run the AppImage without
+FUSE:
+
+```bash
+chmod +x VNBot-*.AppImage
+./VNBot-*.AppImage --appimage-extract-and-run
+```
+
+The Docker path of **This computer** looks for the `docker` CLI and does not detect Podman. To try another
+Docker-compatible CLI that supports the `compose` commands, set `RAKAZO_DOCKER_BINARY` to its path
+before starting the app.
+
+Use **Change VNBot Server…** in the application menu to reconnect. Closing that window without
+saving returns to the previous instance. For development automation, set `RAKAZO_WEB_URL` to point
+the shell somewhere else without changing the saved instance, or `RAKAZO_FORCE_SETUP=1` to run
+setup again.
+
+Mobile build and release instructions live in [docs/mobile-release.md](./docs/mobile-release.md).
+
+## UI language
+
+The web (and Electron-hosted) UI supports English, Deutsch, 한국어, Türkçe, हिन्दी,
+Português (Brasil), 简体中文, 繁體中文, Español, Русский, Français, עברית, Nederlands, 日本語, Polski, ไทย, and Tiếng Việt under
+**Settings → Language**. The Expo app ships the same 17 languages under
+**Account → Language**. A device language or
+`EXPO_PUBLIC_DEFAULT_UI_LOCALE` still selects the starting catalog before a saved choice.
+Native Electron setup and menus also support the web UI's languages, following the saved app
+choice or, on first launch, the system language.
+
+## Development
+
+```text
+apps/       web, api, worker, desktop, mobile, and public website
+packages/   domain, contracts, persistence, adapters, UI, and test tooling
+infra/      local services and computer images
+docs/       architecture, operations, and release guides
+```
+
+Common checks:
+
+```bash
+pnpm lint
+pnpm check
+pnpm test
+pnpm test:integration
+pnpm test:e2e
+```
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for the development workflow and test matrix.
+
+## Documentation
+
+Chinese guides cover [self-hosting](./docs/zh-CN/self-host.md), [models](./docs/zh-CN/self-host-models.md),
+[backups](./docs/zh-CN/self-host-backups.md), [upgrading](./docs/zh-CN/self-host-upgrading.md), and
+[restricted networks](./docs/zh-CN/self-host-restricted-network.md).
+
+- [Architecture overview](./docs/architecture.md)
+- [Bot API](./docs/bot-api.md), [MCP server](./docs/mcp-server.md) and [CLI](./docs/cli.md)
+- [Self-hosting](./docs/self-host.md)
+- [Self-host configuration](./docs/self-host-configuration.md)
+- [Self-host secrets](./docs/self-host-secrets.md)
+- [Sign-in and accounts](./docs/self-host-accounts.md)
+- [Models](./docs/self-host-models.md)
+- [Tools and integrations](./docs/self-host-integrations.md)
+- [External credential providers](./docs/external-credentials.md)
+- [Diagnose a slow reply](./docs/response-timing.md)
+- [Credential proxy for bot shells](./docs/self-host-credential-proxy.md)
+- [Computer providers](./docs/self-host-sandbox-providers.md)
+- [Docker computers](./docs/self-host-docker-computers.md)
+- [Kubernetes / k3s installation](./docs/self-host-kubernetes.md) ([한국어](./docs/ko-KR/self-host-kubernetes.md))
+- [Storage and encryption](./docs/self-host-storage.md)
+- [Production deployment](./docs/self-host-production.md)
+- [Run VNBot as separate services](./docs/self-host-split.md)
+- [Backup and restore](./docs/self-host-backups.md)
+- [Upgrading](./docs/self-host-upgrading.md)
+- [Logs and monitoring](./docs/self-host-observability.md)
+- [Audit log](./docs/self-host-audit-log.md)
+- [Apps and clients](./docs/self-host-clients.md)
+- [Billing](./docs/self-host-billing.md)
+- [Computer runtime and isolation](./docs/computer-runtime.md)
+- [Desktop releases](./docs/desktop-release.md)
+- [Mobile releases](./docs/mobile-release.md)
+- [Performance testing](./docs/performance.md)
+- [Bots that manage bots](./docs/fleet-management.md)
+
+## Thanks
+
+- [Inbox Zero](https://getinboxzero.com/)
+- [ConnectorMap](https://connectormap.luinbytes.dev/)
+- [CodeRabbit](https://www.coderabbit.ai/)
+- [Greptile](https://www.greptile.com/)
+- [Snyk](https://snyk.io/)
+- [Incredibuild](https://www.incredibuild.com/)
+- [OpenSourceAlternatives.to](https://www.opensourcealternatives.to/)
+- [Enclave](https://enclave.ai/)
+
+## Stack
+
+- TypeScript
+- React 19, Vite, and Tailwind CSS
+- Electron and Expo
+- Hono and oRPC
+- PostgreSQL and Prisma
+- Better Auth
+- Graphile Worker
+- Pi
+- Docker, E2B, Daytona, CreateOS, and Boat
+- Composio, Pipedream Connect, MCP, and OpenAPI integrations
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull
+request. For security vulnerabilities, follow [SECURITY.md](./SECURITY.md) instead of filing a public
+issue.
+
 VNBot is built on [Rakazo](https://github.com/elie222/rakazo) (Apache-2.0, see [LICENSE-APACHE](LICENSE-APACHE)). VNBot itself is released under the [GNU AGPL-3.0](LICENSE): if you distribute a modified version, or let others use one over a network, you must publish its source under the same license.

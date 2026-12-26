@@ -1,6 +1,8 @@
 import type { Bot, Me, RakazoDesktopPointAskState } from "@rakazo/contracts";
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { LiveVoiceBlock } from "../../../lib/calls/live-voice-readiness";
+import { useLiveVoiceReadiness } from "../../../lib/calls/live-voice-readiness";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import { queryClient, spaceQueries } from "../../../lib/query/query";
 import type { PointAskUi } from "./point-ask-lazy";
@@ -31,16 +33,13 @@ export function usePointAsk({
   activeBotId,
   navigate,
   me,
-  live,
+  busy = false,
 }: {
   bots: readonly Bot[];
   activeBotId: string | undefined;
   navigate: (path: string) => void;
-  live?: {
-    voiceStatus: { realtime?: boolean; ready: boolean } | null;
-    realtimeVoice: { enabled: boolean; credentialId: string | null } | null;
-    busy: boolean;
-  };
+  /** A call is already in progress. */
+  busy?: boolean;
   me: Me | null | undefined;
 }) {
   const bridge = desktopBridge()?.pointAsk;
@@ -91,24 +90,34 @@ export function usePointAsk({
     void queryClient.invalidateQueries({ queryKey: voice.status.queryKey() });
     void queryClient.invalidateQueries({ queryKey: voice.realtime.status.queryKey() });
   }, [bridge, session, me?.phoneCallsEnabled, me?.userId, me?.spaceId]);
+  const voice = spaceQueries(me?.userId ?? null, me?.spaceId ?? null).voice;
+  const readiness = useLiveVoiceReadiness(
+    voice,
+    {
+      callsEnabled: me ? me.phoneCallsEnabled === true : undefined,
+      enabled: Boolean(bridge && me?.phoneCallsEnabled),
+    },
+    queryClient,
+  );
   if (!bridge) return null;
   const active = bots.find((bot) => bot.id === activeBotId);
-  const liveBlock = !me?.phoneCallsEnabled
-    ? "disabled"
-    : !state.startLive && active?.ownerId !== me.userId
-      ? "owner"
-      : live?.busy
-        ? "busy"
-        : undefined;
-  const canControl = !liveBlock;
+  const liveBlock: LiveVoiceBlock | "owner" | "busy" | undefined =
+    readiness.block === "callsOff"
+      ? readiness.block
+      : !state.startLive && active?.ownerId !== me?.userId
+        ? "owner"
+        : busy
+          ? "busy"
+          : readiness.block;
   return {
     ...ui,
     liveBlock,
-    live: Boolean(canControl && live?.voiceStatus?.realtime && live.voiceStatus.ready),
-    pointCredentialId:
-      canControl && !state.startLive && live?.realtimeVoice?.enabled
-        ? (live.realtimeVoice.credentialId ?? undefined)
-        : undefined,
+    liveSpaceVoice: readiness.space,
+    recheckLive: () => {
+      void queryClient.invalidateQueries({ queryKey: voice.status.queryKey() });
+      void queryClient.invalidateQueries({ queryKey: voice.realtime.status.queryKey() });
+    },
+    pointCredentialId: liveBlock ? undefined : readiness.credentialId,
     bridge,
     state,
     bots,

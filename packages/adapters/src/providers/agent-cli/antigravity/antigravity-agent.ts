@@ -1,4 +1,7 @@
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { privateProfile } from "../../../cli-models/cli-process.js";
@@ -9,10 +12,32 @@ const PROFILE_DIRECTORY = ".vnbot-antigravity";
 
 export const ANTIGRAVITY_SIGN_IN_COMMAND = `agy acp --gemini-dir "$HOME/${PROFILE_DIRECTORY}" --login`;
 
+// Older agy versions reject --agent before the ACP handshake. Check the command's
+// own flags first, since --help takes precedence over unknown flags.
+function supportsAgent(
+  cwd: string,
+  env: Record<string, string>,
+  profile: string,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile(
+      "agy",
+      ["acp", "--gemini-dir", profile, "--agent", "vnbot", "--help"],
+      { cwd, env, timeout: 3000, windowsHide: true },
+      (_error, stdout, stderr) => {
+        const help = `${stdout}\n${stderr}`;
+        if (/flags? provided but not defined: -{1,2}agent\b/i.test(help)) return resolve(false);
+        // An inconclusive check must not turn off the workspace restriction.
+        resolve(!/--process-per-session\b/.test(help) || /--agent\b/.test(help));
+      },
+    );
+  });
+}
+
 /**
  * The operator signs in through `agy acp --login` using the same profile as the bots. Every
- * session turns off the CLI's built-in tools, loads Rakazo's tool server up front so its calls
- * carry the server's name, and appends Rakazo's instructions to the CLI's system prompt.
+ * session turns off the CLI's built-in tools, loads VNBot's tool server up front so its calls
+ * carry the server's name, and appends VNBot's instructions to the CLI's system prompt.
  */
 export const antigravityAgent: AcpAgentDescriptor = {
   id: ANTIGRAVITY_CLI_PROVIDER_ID,
@@ -22,7 +47,7 @@ export const antigravityAgent: AcpAgentDescriptor = {
   notInstalled:
     "The Antigravity CLI is not installed on this server. Install it for the user that runs the VNBot worker.",
   signIn: `Run \`${ANTIGRAVITY_SIGN_IN_COMMAND}\` as the user that runs the VNBot worker.`,
-  async launch({ env }) {
+  async launch({ cwd, env }) {
     const profile = await privateProfile(PROFILE_DIRECTORY, "Antigravity");
     const cliBinDir = join(homedir(), ".antigravity", "antigravity", "bin");
     const pathKey =
@@ -42,7 +67,19 @@ export const antigravityAgent: AcpAgentDescriptor = {
       ? { ...env, [pathKey]: [...parts, ...missing].join(delimiter) }
       : env;
     // The CLI advertises HTTP MCP support only with a process per session.
-    return { args: ["acp", "--gemini-dir", profile, "--process-per-session"], env: nextEnv };
+    const args = ["acp", "--gemini-dir", profile, "--process-per-session"];
+    if (await supportsAgent(cwd, nextEnv, profile)) {
+      // Parallel turns share the workspace. Publish only a complete agent definition.
+      const agents = join(cwd, ".agents", "agents");
+      await mkdir(agents, { recursive: true, mode: 0o700 });
+      const temporary = join(agents, randomUUID());
+      await writeFile(temporary, "---\nname: vnbot\ndescription: VNBot\ntools: []\n---\n", {
+        mode: 0o600,
+      });
+      await rename(temporary, join(agents, "vnbot.md"));
+      args.push("--agent", "vnbot");
+    }
+    return { args, env: nextEnv };
   },
   sessionMeta: ({ instructions, toolServer }) => ({
     antigravity: {

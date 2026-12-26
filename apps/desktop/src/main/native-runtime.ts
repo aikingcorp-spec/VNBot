@@ -7,7 +7,8 @@ export interface NativeRuntimeService {
   /** Resolves only after readiness, rejects on failure or cancellation. */
   start(signal: AbortSignal): Promise<void>;
   /** Stops owned processes and waits for exit. Must also clean up a failed start. */
-  stop(): Promise<void>;
+  stop(signal?: NodeJS.Signals, graceMs?: number): Promise<void>;
+  forceStop?(): Promise<void>;
 }
 
 export interface NativeRuntimeOptions {
@@ -18,7 +19,7 @@ export interface NativeRuntimeOptions {
   ) => void;
   postgres: NativeRuntimeService;
   /** Use the approved upstream migration entry point, never a second migration runner. */
-  migrate(signal: AbortSignal): Promise<void>;
+  migrate: ((signal: AbortSignal) => Promise<void>) | NativeRuntimeService;
   api: NativeRuntimeService;
   worker: NativeRuntimeService;
   onWorkerState?: (state: WorkerState) => void;
@@ -82,6 +83,10 @@ export class NativeRuntime {
 
   status(): NativeRuntimeStatus {
     return this.state;
+  }
+
+  hasProcesses() {
+    return this.owned.length > 0;
   }
 
   workerStatus(): WorkerState {
@@ -214,7 +219,7 @@ export class NativeRuntime {
     return pending;
   }
 
-  stop(): Promise<void> {
+  stop(force = false): Promise<void> {
     if (this.stopping) return this.stopping;
     this.controller?.abort();
     const recovery = this.workerRecovery;
@@ -228,7 +233,7 @@ export class NativeRuntime {
       await recovery?.pending;
       await supervisorRecovery?.pending;
       try {
-        await this.cleanup();
+        await this.cleanup(force);
         this.state = "stopped";
         this.workerState = "unhealthy";
         this.supervisorState = "unhealthy";
@@ -258,7 +263,13 @@ export class NativeRuntime {
       await this.startService(this.options.postgres, signal);
       this.options.onStartStage?.("migrate");
       smokeLog("RAKAZO_DESKTOP_SMOKE service=migrate");
-      await this.options.migrate(signal);
+      const migrate = this.options.migrate;
+      if (typeof migrate === "function") await migrate(signal);
+      else {
+        await this.startService(migrate, signal);
+        await migrate.stop();
+        this.owned.pop();
+      }
       signal.throwIfAborted();
       if (this.options.supervisor) {
         this.options.onStartStage?.("supervisor");
@@ -290,7 +301,7 @@ export class NativeRuntime {
       recovery?.controller.abort();
       await recovery?.pending;
       this.supervisorState = "unhealthy";
-      await bestEffort("clean up a failed native start", this.cleanup());
+      if (!this.stopping) await bestEffort("clean up a failed native start", this.cleanup());
       // Child output and connection strings must not escape through UI errors.
       throw new Error("Native runtime could not start.", { cause: error });
     }
@@ -303,12 +314,13 @@ export class NativeRuntime {
     signal.throwIfAborted();
   }
 
-  private async cleanup(): Promise<void> {
+  private async cleanup(force = false): Promise<void> {
     // Do not stop Postgres while a dependent process might still be writing.
     while (this.owned.length) {
       const service = this.owned[this.owned.length - 1];
       if (!service) break;
-      await service.stop();
+      if (force && service.forceStop) await service.forceStop();
+      else await service.stop();
       this.owned.pop();
     }
   }

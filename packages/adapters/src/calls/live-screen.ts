@@ -1,32 +1,14 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-live";
-import type { ActionApprovalRule } from "@rakazo/core";
-import {
-  ClientError,
-  deadlineSignal,
-  newClientId,
-  requestDeadline,
-  resolveActionApprovalForTools,
-  withAbort,
-} from "@rakazo/core";
+import { ClientError, deadlineSignal, newClientId, requestDeadline, withAbort } from "@rakazo/core";
 import { looksLikeCredential } from "@rakazo/core/credentials";
-import type { PrismaClient } from "@rakazo/db";
-import {
-  accountPreferencesChangesScope,
-  listApprovalRules,
-  runAsTenant,
-  spaceChangesTopic,
-} from "@rakazo/db";
+import { accountPreferencesChangesScope, runAsTenant, spaceChangesTopic } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { z } from "zod";
 import type { HostComputerRequest } from "../computers/host/host-computer-protocol.js";
-import {
-  hasScreenControl,
-  USER_COMPUTER_SCREEN_TOOLS,
-  userComputerAppName,
-} from "../computers/host/user-computer-tools.js";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
+import { controlRows } from "../computers/screens/control-rows.js";
 import type {
   HostScreenActResult,
   HostScreenObservation,
@@ -34,6 +16,7 @@ import type {
 } from "../computers/screens/host-screen.js";
 import {
   EXPIRED_LIVE_GRANT_MESSAGE,
+  FOREGROUND_APPROVAL_MS,
   HOST_SCREEN_MAX_TREE_CHARS,
   LIVE_SCREEN_ACTION_MS,
   LIVE_SCREEN_READ_MS,
@@ -46,16 +29,18 @@ import {
   DISCONNECTED_MESSAGE,
   UserDeviceOfflineError,
 } from "../devices/transport/desktop-forwarding.js";
-import { lastDeviceValue, screenApprovalId } from "../runs/tools/run-tools-user-computer.js";
+import { lastDeviceValue } from "../runs/tools/run-tools-user-computer.js";
+import { LiveScreenDenied } from "./live-screen-approval.js";
 import {
+  asksToOpen,
   canNavigate,
-  controlRows,
   inspectControls,
   liveDestination,
   liveView,
   mentionsName,
   needsConfirmation,
   observe,
+  onlyMatch,
   requestedControl,
   requestedFill,
   screenCommand,
@@ -93,73 +78,9 @@ function failureReason(error: unknown) {
   }
 }
 
-export class LiveScreenDenied extends ClientError {
-  constructor(standalone = false) {
-    super(
-      "FORBIDDEN",
-      standalone
-        ? "Live control is unavailable on this computer."
-        : "Allow this app in a bot chat before using live control.",
-    );
-  }
-}
-
-export async function liveScreenApprovalId(
-  prisma: PrismaClient,
-  devices: UserDeviceGateway,
-  actor: Actor,
-  botId: string | undefined,
-  target: LiveScreenTarget,
-  approvalId?: string,
-) {
-  const { app, deviceId } = target;
-  if ((!app && botId !== undefined) || app.length > 200 || !deviceId || deviceId.length > 64)
-    return;
-  const [bot, device, pairedSince, rules] = await Promise.all([
-    botId === undefined
-      ? undefined
-      : prisma.bot.findFirst({
-          where: {
-            id: botId,
-            userId: actor.userId,
-            spaceId: actor.spaceId,
-            conversationMode: "private",
-          },
-          select: { id: true },
-        }),
-    devices.connected(actor.userId, deviceId),
-    devices.pairedSince(actor.userId, deviceId),
-    listApprovalRules(prisma, actor),
-  ]);
-  if (
-    (botId !== undefined && !bot) ||
-    !device ||
-    device.deviceId !== deviceId ||
-    !hasScreenControl(device.platform) ||
-    !pairedSince
-  )
-    return;
-  const resolved = resolveActionApprovalForTools({
-    tools: [...USER_COMPUTER_SCREEN_TOOLS].map((name) => ({ name })),
-    rules: rules as ActionApprovalRule[],
-  });
-  if (resolved.decision === "deny") return;
-  // Standalone permission comes from the live desktop session, checked before opening audio.
-  if (botId === undefined) return target.liveGrant;
-  if (device.platform === "darwin")
-    return screenApprovalId(
-      prisma,
-      actor,
-      pairedSince,
-      { bundleId: app },
-      { deviceId, approvalId },
-    );
-  if (userComputerAppName(app) !== app) return;
-  return screenApprovalId(prisma, actor, pairedSince, app.toLowerCase(), { deviceId, approvalId });
-}
-
 /** Each turn has one consumable view. Speech and app changes invalidate old targets. */
 export function liveScreenSession(input: {
+  botName?: string;
   devices: UserDeviceGateway;
   actor: Actor;
   botId: string;
@@ -175,12 +96,9 @@ export function liveScreenSession(input: {
   approval: (request?: ScreenApproval) => void;
   refused: (error: ClientError) => void;
 }) {
-  const {
-    devices,
-    actor,
-    botId,
-    target: { deviceId },
-  } = input;
+  const { devices, actor, botId } = input;
+  const requester = { botId, botName: input.botName, liveGrant: input.target.liveGrant };
+  const { deviceId } = input.target;
   let app = input.target.app;
   let selection = input.target.selection;
   let current: AbortController | undefined;
@@ -361,18 +279,19 @@ export function liveScreenSession(input: {
     signal.throwIfAborted();
   }
 
-  async function requestWindow<T>(request: HostComputerRequest, signal: AbortSignal) {
-    // An action includes a follow-up read. Never replay it if the desktop fails to respond.
-    // A search can need both a locator and a compact snapshot, plus the device round trip.
-    // Reopened desktop windows may need time to publish the first accessibility tree.
+  async function requestWindow<T>(
+    request: HostComputerRequest,
+    signal: AbortSignal,
+    consent = false,
+  ) {
     const extendedRead = request.method === "screenObserve" && (request.query || input.onApp);
     const deadline = requestDeadline(
       request.method === "screenSession" && request.switchTo
-        ? 9_500 // Allow the native eight-second launch deadline plus transport.
+        ? 9_500 + FOREGROUND_APPROVAL_MS // An app switch can also require consent.
         : extendedRead
           ? 2 * LIVE_SCREEN_READ_MS + 1000
           : request.method === "screenAct"
-            ? LIVE_SCREEN_ACTION_MS
+            ? LIVE_SCREEN_ACTION_MS + (consent ? FOREGROUND_APPROVAL_MS : 0)
             : LIVE_SCREEN_READ_MS,
       WINDOW_TIMEOUT_MESSAGE,
       signal,
@@ -394,9 +313,8 @@ export function liveScreenSession(input: {
     const readStarted = performance.now();
     const observation = await requestWindow<HostScreenObservation>(
       {
-        botId,
+        ...requester,
         app: targetApp,
-        liveGrant: input.target.liveGrant,
         method: "screenObserve",
         ...(query ? { query } : {}),
       },
@@ -470,7 +388,7 @@ export function liveScreenSession(input: {
     watching?.abort();
     view = undefined;
     await requireAccess(signal);
-    if (!app) return SCREEN_REPLIES.unavailable;
+    if (!app) return JSON.stringify({ revision, error: SCREEN_REPLIES.noApp });
     const prepared = draft?.turn === turn ? draft : undefined;
     if (prepared) draft = undefined;
     const reusable = prepared && !action.query && prepared.app === app;
@@ -490,12 +408,15 @@ export function liveScreenSession(input: {
       | z.infer<typeof liveFill>,
     signal: AbortSignal,
   ) {
-    const snapshot = view?.snapshot;
-    if (!snapshot) return;
+    if (!view?.snapshot) return;
+    const { snapshot, backgroundPressElements } = view;
+    const consent =
+      backgroundPressElements !== undefined &&
+      action.kind !== "fill" &&
+      !(action.kind === "click" && backgroundPressElements.includes(action.element));
     watching?.abort();
     view = undefined;
     await requireAccess(signal);
-    const request = { botId, app, liveGrant: input.target.liveGrant };
     const first = !acted;
     if (first) {
       acted = true;
@@ -505,8 +426,9 @@ export function liveScreenSession(input: {
     }
     const dispatched = performance.now();
     const result = await requestWindow<HostScreenActResult>(
-      { ...request, method: "screenAct", snapshot, actions: [action] },
+      { ...requester, app, method: "screenAct", snapshot, actions: [action] },
       signal,
+      consent,
     );
     if (first && result.completed > 0)
       getLogger().info("live_screen.first_result", {
@@ -558,7 +480,7 @@ export function liveScreenSession(input: {
   });
   async function desktopApp(signal: AbortSignal, switchTo?: ScreenDestination) {
     const result = await requestWindow<unknown>(
-      { botId, method: "screenSession", liveGrant: input.target.liveGrant, switchTo },
+      { ...requester, method: "screenSession", switchTo },
       signal,
     );
     const next = (!switchTo && !app ? waiting : activeApp).safeParse(result).data;
@@ -832,18 +754,26 @@ export function liveScreenSession(input: {
         return remainingCalls === -1 ? SCREEN_REPLIES.limit : undefined;
       const { revision: requested, intent, ...raw } = args;
       // The desktop grants automation. A model can only narrow that permission.
-      const automatic = handsFree && currentResponse && !!finalText.trim();
-      const navigate = automatic && intent === "navigate";
+      const isAutomatic = () => handsFree && currentResponse && !!finalText.trim();
+      // The words can arrive after the step they asked for, so this is asked again when they do.
+      const mayNavigate = () => isAutomatic() && intent === "navigate";
+      // Going to another app does not depend on what the current one shows, or on reading it.
+      if (pending && raw.kind === "switch" && input.onApp) {
+        reading?.abort();
+        pending = undefined;
+      }
       if (pending) {
         if (!currentResponse) return;
         const result = await pending;
-        return signal.aborted ? undefined : result;
+        if (signal.aborted) return;
+        // Before any app is chosen there was nothing to read, so go on with the step itself.
+        // The first read can run out of time while the computer starts its reader.
+        if (app) return result === SCREEN_REPLIES.unavailable ? SCREEN_REPLIES.stale : result;
       }
       if (
         input.onApp &&
         raw.kind === "switch" &&
         currentResponse &&
-        requested === revision &&
         typeof raw.app === "string" &&
         raw.app.trim() &&
         raw.app.length <= 120 &&
@@ -854,9 +784,7 @@ export function liveScreenSession(input: {
         const matches = () =>
           intent !== "confirm" &&
           !switched &&
-          (requestText === `switch to ${name.toLowerCase()}` ||
-            requestText === `open ${name.toLowerCase()}` ||
-            requestText === `go to ${name.toLowerCase()}`);
+          (asksToOpen(requestText, name) || (mayNavigate() && mentionsName(requestText, name)));
         busy = true;
         try {
           // Re-selecting the current grant needs only a fresh observation.
@@ -865,11 +793,7 @@ export function liveScreenSession(input: {
             lastDestination = name.toLowerCase();
             return await run({ kind: "observe" }, signal);
           }
-          if (
-            !(navigate && mentionsName(requestText, name)) &&
-            !matches() &&
-            !(await confirm(name, undefined, signal, matches, true))
-          )
+          if (!matches() && !(await confirm(name, undefined, signal, matches, true)))
             return signal.aborted ? undefined : SCREEN_REPLIES.declined;
           await runAsTenant(actor, () => requireAccess(signal));
           switched = true;
@@ -921,7 +845,7 @@ export function liveScreenSession(input: {
         if (!currentResponse || !input.onApp) return;
         busy = true;
         try {
-          const request = navigate ? requestText : undefined;
+          const request = mayNavigate() ? requestText : undefined;
           return await run({ kind: "inspect", raw, request }, signal);
         } finally {
           if (current === turn) busy = false;
@@ -934,13 +858,21 @@ export function liveScreenSession(input: {
       previewed = true;
       try {
         if (action.kind !== "observe") {
-          const rows = controlRows(view.tree);
+          let rows = controlRows(view.tree);
           const matches = rows.filter((row) => row.element === action.element);
-          const control = matches[0];
-          if (!control || matches.length !== 1) return SCREEN_REPLIES.stale;
+          let control = matches[0]!;
+          if (matches.length !== 1) return SCREEN_REPLIES.stale;
           if (action.kind !== "scroll") {
             const label = control.label;
-            if (
+            if (view.treeComplete !== true && action.kind === "click" && label?.trim()) {
+              // A long page is read in part. Search all of it for this one name instead.
+              await run({ kind: "observe", query: label.slice(0, 200) }, signal);
+              const only = onlyMatch(view, label, control.role);
+              if (signal.aborted) return;
+              if (!only) return SCREEN_REPLIES.ambiguous;
+              ({ rows, control } = only);
+              action.element = control.element;
+            } else if (
               view.treeComplete !== true ||
               !label?.trim() ||
               rows.some(
@@ -951,7 +883,7 @@ export function liveScreenSession(input: {
             if (action.kind === "click" && action.label !== undefined && action.label !== label)
               return SCREEN_REPLIES.stale;
             if (
-              automatic &&
+              isAutomatic() &&
               intent === "draft" &&
               action.kind === "set" &&
               view.canFill &&
@@ -963,13 +895,12 @@ export function liveScreenSession(input: {
               if (fill.success) return await run(fill.data, signal);
             }
             const direct =
-              action.kind === "click" && !acted && intent !== "confirm"
-                ? () => requestedControl(requestText, rows) === control
+              action.kind === "click" && intent !== "confirm"
+                ? () =>
+                    (!acted && requestedControl(requestText, rows) === control) ||
+                    (mayNavigate() && canNavigate(requestText, control.role, label))
                 : undefined;
-            const skipPrompt =
-              navigate && action.kind === "click" && canNavigate(requestText, control.role, label);
             if (
-              !skipPrompt &&
               !direct?.() &&
               !(await confirm(
                 label,

@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
 import {
+  isRunTerminalEvent,
   isThreadSnapshotEvent,
   needsThreadSnapshotAfterEvent,
   reconcileRefreshedThread,
@@ -11,6 +12,7 @@ import { Button, Spinner, toast } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useEffect, useRef, useState } from "react";
+import { endReply } from "../../../lib/platform/reply-timing";
 import { prependThreadMessagePage } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
 import { Transcript } from "../chat/transcript";
@@ -68,6 +70,9 @@ export function SideChatPanel({
           );
       },
       onEvent: (event) => {
+        if (event.runId && isRunTerminalEvent(event)) {
+          endReply(event.runId, event.type === "run.completed");
+        }
         if (needsThreadSnapshotAfterEvent(event))
           void refresh().catch((error) =>
             toast.error(errorText(error, t`Couldn’t load the side chat.`)),
@@ -158,6 +163,9 @@ export function SideChatPanel({
           />
           <ChatComposerArea
             {...composerProps}
+            mentionTargets={composerProps.mentionTargets?.filter(
+              (target) => target.kind !== "person",
+            )}
             startSideChat={undefined}
             composer={{
               ...composer,

@@ -14,6 +14,7 @@ import { expect, it, vi } from "vitest";
 import { bootSystemCode } from "../diagnostic-report.js";
 import { desktopMcpEnv, desktopMcpStdioAllowedCommands } from "../mcp-stdio-defaults.js";
 import { CURRENT_NATIVE_DIRECTORY } from "../native-postgres-layout.js";
+import { NativeRuntime } from "../native-runtime.js";
 import { nativeWeb } from "../native-web.js";
 import { writePrivateFile } from "../setup/setup-store.js";
 import { runNativeCommand, updateFailure } from "./native-command.js";
@@ -34,6 +35,7 @@ import {
   selectDesktopStack,
 } from "./native-stack.js";
 import { Service, spawnProcess } from "./native-stack-processes.js";
+import { nativeStackServices } from "./native-stack-services.js";
 import { stackAddressVerifier } from "./stack-identity-request.js";
 
 const device = {
@@ -746,6 +748,51 @@ it("reports whether NativeStackController has running processes", () => {
   });
   expect(stack.hasProcesses()).toBe(false);
   expect(stack.managedStackRunning()).toBe(false);
+});
+
+it("saves computers after the API exits on quit and leaves them running on a restart", async () => {
+  const root = await tempProfile();
+  const events: string[] = [];
+  let quitting = false;
+  const service = (name: string) => ({
+    async start() {},
+    async stop(signal: NodeJS.Signals = "SIGTERM") {
+      await Promise.resolve();
+      events.push(`${name}:${signal}`);
+    },
+  });
+  const runtime = new NativeRuntime({
+    origin: "http://127.0.0.1:4321",
+    postgres: service("postgres"),
+    supervisor: service("supervisor"),
+    migrate: async () => {},
+    ...nativeStackServices({
+      web: service("web"),
+      api: service("api"),
+      worker: service("worker"),
+      health: path.join(root, "health"),
+      saveComputers: () => quitting,
+    }),
+  });
+  try {
+    await runtime.start();
+    await runtime.stop();
+    expect(events).toContain("worker:SIGTERM");
+    events.length = 0;
+    await runtime.start();
+    quitting = true;
+    await runtime.stop();
+    expect(events).toEqual([
+      "web:SIGTERM",
+      "api:SIGTERM",
+      "worker:SIGUSR2",
+      "supervisor:SIGTERM",
+      "postgres:SIGTERM",
+    ]);
+  } finally {
+    await runtime.stop();
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 it("enables curated stdio MCP commands per platform while honouring operator overrides", () => {

@@ -38,6 +38,7 @@ import {
   mcpAppLogo,
   mcpEndpointRequiresOAuthClient,
   mcpPresetLogo,
+  sharedGoogleClientSource,
 } from "@rakazo/core";
 import type { McpServer as McpServerRow, PrismaClient } from "@rakazo/db";
 import {
@@ -73,7 +74,7 @@ import type { McpSecretMaterial } from "./mcp-material.js";
 import { legacyMcpArgs } from "./mcp-material.js";
 
 /** Who is looking: their Space, the organization they manage there, and this deployment's OAuth callback URL. */
-export type McpViewer = {
+type McpViewer = {
   spaceId: string;
   managedOrganizationId: string | null;
   oauthRedirectUri: string;
@@ -242,17 +243,21 @@ export function filterValidMcpServerDtos(dtos: McpServer[]): McpServer[] {
   // A failed registration probe can predate the parent's client. Let the account
   // start sign-in instead of blocking it behind a second client setup form.
   const byId = new Map(valid.map((server) => [server.id, server]));
+  const personal = valid.filter((row) => row.enabled && !row.organization && !row.accountOfId);
   for (const account of valid) {
     if (
-      !account.accountOfId ||
       account.health.code !== MCP_OAUTH_CLIENT_REQUIRED ||
       account.oauthClientId ||
       account.organization ||
       account.headerKeys.length
     )
       continue;
-    const parent = byId.get(account.accountOfId);
-    if (parent && !parent.organization && canReuseMcpOAuthClient(parent, account.endpoint)) {
+    const parent = account.accountOfId ? byId.get(account.accountOfId) : undefined;
+    if (
+      account.accountOfId
+        ? parent && !parent.organization && canReuseMcpOAuthClient(parent, account.endpoint)
+        : sharedGoogleClientSource(account.endpoint, personal)
+    ) {
       account.health = {
         status: "unknown",
         message: null,

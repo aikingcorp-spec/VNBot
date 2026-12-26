@@ -217,6 +217,7 @@ test("bots can be reordered by drag or keyboard and keep that order", async ({ p
     .dragTo(sidebar.locator(`[data-roster-bot-id="${chiefId}"]`));
   releaseRejectedReorder();
   await queuedReorderSaved;
+  // Only the later move applies: the rejected one is not sent again with it.
   await expect.poll(order).toEqual([beta.id, chiefId, alpha.id]);
   await page.reload();
   await expect.poll(order).toEqual([beta.id, chiefId, alpha.id]);
@@ -243,9 +244,6 @@ test("dragging a bot near the sidebar edge scrolls to an off-screen section", as
     });
     if (index === 1) sourceBotId = bot.id;
     if (index === 8) destinationSectionId = section.id;
-  }
-  for (let index = 1; index <= 2; index += 1) {
-    await rpc(page, "bots/create", { name: `Edge Filler ${index}`, computerMode: "team" });
   }
   await page.reload();
 

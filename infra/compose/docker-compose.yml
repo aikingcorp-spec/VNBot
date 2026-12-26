@@ -13,6 +13,7 @@ x-app-environment: &app-environment # Runtime
   DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
   REALTIME_DATABASE_URL:
   DB_POOL_MAX:
+  DB_POOL_IDLE_MS:
   COMMERCE_CONFIG_PATH:
   COMMERCE_DEMO:
   DATA_DIR: /data
@@ -39,6 +40,8 @@ x-app-environment: &app-environment # Runtime
   OBJECT_STORAGE_CERTIFICATE:
   OBJECT_STORAGE_FEDERATED_TOKEN_FILE:
   HOME_STORAGE:
+  HOME_STORAGE_COMPRESSION:
+  HOME_STORAGE_INCREMENTAL:
   REMOTE_DISK_PROVIDER:
   REMOTE_DISK_API_KEY:
   REMOTE_DISK_REGION:
@@ -120,6 +123,7 @@ x-app-environment: &app-environment # Runtime
   OTEL_SERVICE_NAME:
   OTEL_CAPTURE_CONTENT:
   EXPERIMENTS:
+  BROWSER_SYNC_ENABLED:
   ANALYTICS_PROVIDER:
   ANALYTICS_HOST:
   ANALYTICS_KEY:
@@ -135,6 +139,7 @@ x-app-environment: &app-environment # Runtime
   TYPESAFE_API_KEY:
   MAX_TOOL_CALLS_PER_TURN:
   CODE_MODE_DENO:
+  CODE_MODE_BOT_IDS:
   MODEL_STREAM_MAX_RETRIES:
   MODEL_STREAM_TIMEOUT_MS:
   MODEL_CONNECT_TIMEOUT_MS:
@@ -148,6 +153,7 @@ x-app-environment: &app-environment # Runtime
   RAKAZO_LOCAL_VISION_MODELS:
   RAKAZO_LOCAL_REASONING_MODELS:
   RAKAZO_LOCAL_CONTEXT_WINDOW:
+  RAKAZO_REPLAYED_TOOL_TEXT_BUDGET_BYTES:
   RAKAZO_LOCAL_MAX_TOKENS:
   RAKAZO_LOCAL_TOKENS_PER_MINUTE:
   RAKAZO_LOCAL_PROMPT_CACHE:
@@ -266,6 +272,11 @@ x-app-environment: &app-environment # Runtime
   GOOGLE_CLOUD_PROJECT:
   GCLOUD_PROJECT:
   GOOGLE_CLOUD_LOCATION:
+  GMAIL_OAUTH_CLIENT_ID:
+  GMAIL_OAUTH_CLIENT_SECRET:
+  GMAIL_PUBSUB_TOPIC:
+  GMAIL_PUBSUB_AUDIENCE:
+  GMAIL_PUBSUB_SERVICE_ACCOUNT:
   # Computers and cloud agents
   COMPUTER_SETTINGS_ENABLED:
   VNBOT_ACCOUNT_COMPUTERS_WITHOUT_DEFAULT:
@@ -347,6 +358,7 @@ x-app-environment: &app-environment # Runtime
   KEENABLE_API_KEY:
   PARALLEL_API_KEY:
   COMPOSIO_API_KEY:
+  COMPOSIO_WEBHOOK_SECRET:
   PLUGIN_GITHUB_TOKEN:
   PIPEDREAM_CLIENT_ID:
   PIPEDREAM_CLIENT_SECRET:
@@ -388,6 +400,7 @@ x-app-environment: &app-environment # Runtime
   TELEGRAM_BOT_TOKEN:
   TELEGRAM_WEBHOOK_SECRET_TOKEN:
   TELEGRAM_GROUPS:
+  TELEGRAM_BUSINESS_MODE:
   LARK_APP_ID:
   LARK_APP_SECRET:
   LARK_VERIFICATION_TOKEN:
@@ -466,7 +479,7 @@ services:
       SUPERVISOR_HOST: "0.0.0.0"
       SUPERVISOR_PORT: "7091"
       DOCKER_SOCKET: /var/run/docker.sock
-      RAKAZO_COMPUTER_IMAGE: rakazo/computer:local
+      RAKAZO_COMPUTER_IMAGE: ghcr.io/aikingcorp-spec/vnbot/computer:local
       RAKAZO_COMPUTER_MEMORY: ${RAKAZO_COMPUTER_MEMORY:-2g}
       RAKAZO_COMPUTER_SWAP: ${RAKAZO_COMPUTER_SWAP:-0}
       RAKAZO_COMPUTER_CPUS: ${RAKAZO_COMPUTER_CPUS:-2}
@@ -500,7 +513,7 @@ services:
         condition: service_completed_successfully
 
   computer:
-    image: rakazo/computer:local
+    image: ghcr.io/aikingcorp-spec/vnbot/computer:local
     build:
       context: ../sandboxes/computer
     command: ["true"]
@@ -580,10 +593,12 @@ services:
       WEB_ORIGIN:
       RAKAZO_EXTRA_AUTH_ORIGINS:
       AUTH_PASSWORD_ENABLED: ${AUTH_PASSWORD_ENABLED:-true}
+      AUTH_SOCIAL_ENABLED: ${AUTH_SOCIAL_ENABLED:-}
       AUTH_EMAIL_CODE_ONLY: ${AUTH_EMAIL_CODE_ONLY:-false}
       AUTH_BREACHED_PASSWORD_CHECK_ENABLED: ${AUTH_BREACHED_PASSWORD_CHECK_ENABLED:-false}
       PASSKEY_APPLE_APP_IDS:
       PASSKEY_ANDROID_CERT_SHA256:
+      PASSKEY_ANDROID_PACKAGE:
       # Proxies whose X-Forwarded-For is believed. Unset trusts this stack's own networks: the web
       # proxy and a reverse proxy on the host. See docs/self-host-production.md#client-addresses.
       TRUSTED_PROXIES:
@@ -619,6 +634,7 @@ services:
       RAKAZO_REMOTE_CONNECTOR:
       RAKAZO_REMOTE_NAME_SUFFIX:
       RAKAZO_GIT_SHA:
+      RELEASE_CHECK_ENABLED:
       SENTRY_BROWSER_DSN: ${SENTRY_BROWSER_DSN:-}
       PRIVACY_POLICY_URL:
       INBOUND_EMAIL_SECRET:
@@ -655,6 +671,7 @@ services:
       DEVICE_RECOGNITION_PUBLIC_KEY:
       DEVICE_RECOGNITION_SECRET_KEY:
       DEVICE_RECOGNITION_REGION:
+      PLUGIN_REGISTRIES_ENABLED:
       PLUGIN_SHARE_CARDS_URL:
       TEAM_CHAT_BOT_ID:
       SLACK_RAKAZO_BOT_ID:

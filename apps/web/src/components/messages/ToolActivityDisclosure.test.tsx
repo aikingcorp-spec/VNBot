@@ -64,6 +64,17 @@ function mountCard() {
 }
 
 describe("ToolActivityDisclosure", () => {
+  it("offers script details only for recorded Code Mode steps", () => {
+    const message = { id: "message", threadId: "thread" };
+    const step = { label: "Shell", count: 1 };
+    const plain = renderToStaticMarkup(<ToolSteps message={message} steps={[step]} />);
+    const codeMode = renderToStaticMarkup(
+      <ToolSteps message={message} steps={[{ ...step, viaCodeMode: true }]} />,
+    );
+    expect(plain).not.toContain("Code Mode for this run");
+    expect(codeMode).toContain("Code Mode for this run");
+  });
+
   it("labels a finished card with the tool count and duration", () => {
     const html = markup({ live: false, stepCount: 2, durationMs: 12000 });
     expect(visibleText(html)).toContain("Done 2 tools 12s");

@@ -134,6 +134,10 @@
           "to": "pl.lproj"
         },
         {
+          "from": "assets/vi.lproj",
+          "to": "vi.lproj"
+        },
+        {
           "from": "build/server-bundle.json",
           "to": "server-bundle.json"
         },

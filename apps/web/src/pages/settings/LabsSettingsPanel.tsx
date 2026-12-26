@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { LabFeature } from "@rakazo/contracts";
+import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
 import { SettingsGroup, SettingsSwitchRow } from "../../components/settings/SettingsRows";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
@@ -38,7 +39,7 @@ export function LabsSettingsPanel({
   );
 }
 
-export function useLabCopy() {
+function useLabCopy() {
   const { t, i18n } = useLingui();
   const copy: Record<LabFeature, { title: string; description: string }> = {
     mail: {
@@ -57,12 +58,8 @@ export function useLabCopy() {
           : t`Let your bots start work when assigned a task. The board stays available when this is off.`,
     },
     collections: {
-      title: t`CRM`,
+      title: workspaceAppLabel("collections"),
       description: t`Track contacts, deals, projects, and custom lists your bots keep up to date`,
-    },
-    brief_updates: {
-      title: t`Short texts`,
-      description: t`A bot setting to reply in a few short messages, like texting, with its working kept out of the chat`,
     },
   };
 

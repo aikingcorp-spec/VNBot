@@ -10,6 +10,7 @@ import { backupChoiceKey, modelRoleConnectionId, usableModelId } from "@rakazo/c
 import type { PrismaClient } from "@rakazo/db";
 import {
   appliedModelRole,
+  cachedRead,
   getModelRole,
   holdsUnspentCreditGrant,
   modelRoleTarget,
@@ -128,6 +129,14 @@ export async function effectiveModelRole(
         },
         (candidate) => !candidate.primary && candidate.backups.length === 0,
       );
+  return withModelDefaults(own, role, defaults);
+}
+
+export function withModelDefaults(
+  own: ModelRoleSettings,
+  role: ModelRole,
+  defaults: DeploymentModelDefaults,
+): EffectiveModelRole {
   if (own.primary) return { ...own, primarySource: "member" };
   const deployment = deploymentModelRole(role, defaults);
   return {
@@ -230,27 +239,33 @@ export async function memberOrganizationMainModel(
   prisma: PrismaClient,
   scope: { userId: string; spaceId: string },
 ): Promise<MemberMainModel | null> {
-  const organization = await prisma.spaceMember.findUnique({
-    where: { spaceId_userId: { spaceId: scope.spaceId, userId: scope.userId } },
-    select: {
-      organizationModelConnectionId: true,
-      organizationModelProvider: true,
-      organizationModelId: true,
+  return cachedRead(
+    prisma,
+    `memberOrganizationMainModel:${scope.spaceId}:${scope.userId}`,
+    async () => {
+      const organization = await prisma.spaceMember.findUnique({
+        where: { spaceId_userId: { spaceId: scope.spaceId, userId: scope.userId } },
+        select: {
+          organizationModelConnectionId: true,
+          organizationModelProvider: true,
+          organizationModelId: true,
+        },
+      });
+      if (
+        organization?.organizationModelConnectionId &&
+        organization.organizationModelProvider &&
+        organization.organizationModelId
+      ) {
+        return {
+          provider: organization.organizationModelProvider,
+          modelId: organization.organizationModelId,
+          credential: null,
+          organizationConnectionId: organization.organizationModelConnectionId,
+        };
+      }
+      return null;
     },
-  });
-  if (
-    organization?.organizationModelConnectionId &&
-    organization.organizationModelProvider &&
-    organization.organizationModelId
-  ) {
-    return {
-      provider: organization.organizationModelProvider,
-      modelId: organization.organizationModelId,
-      credential: null,
-      organizationConnectionId: organization.organizationModelConnectionId,
-    };
-  }
-  return null;
+  );
 }
 
 /** The member's main model and the connection that serves it, resolved as validation does. */
@@ -261,14 +276,28 @@ export async function resolveMemberMainModel(
   requested?: SettingsScope,
   displayModelIds?: ConnectedModelResolution["displayModelIds"],
 ): Promise<MemberMainModel | null> {
+  return (await resolveMainModelSettings(deps, scope, requested, displayModelIds)).main;
+}
+
+/** Keep the ordered backups from the same read that selected this turn's primary. */
+export async function resolveMainModelSettings(
+  deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
+  scope: { userId: string; spaceId: string },
+  requested?: SettingsScope,
+  displayModelIds?: ConnectedModelResolution["displayModelIds"],
+): Promise<{ main: MemberMainModel | null; mainRole?: ModelRoleSettings }> {
   // An organization connection is chosen per Space.
   const organization =
     requested === "account" ? null : await memberOrganizationMainModel(deps.prisma, scope);
-  if (organization) return organization;
+  if (organization) return { main: organization };
+  const own = await appliedModelRole(deps.prisma, scope, "main", requested);
   const readMain = async (effectiveScope: typeof scope, borrowed: boolean) => {
-    const { primary } = await appliedModelRole(deps.prisma, effectiveScope, "main", requested);
+    const selected = borrowed ? await appliedModelRole(deps.prisma, effectiveScope, "main") : own;
+    // A member can inherit a primary without giving up their own ordered backups.
+    const mainRole = own.primary || own.backups.length ? own : selected;
+    const { primary } = selected;
     if (!primary || (borrowed && connectableAgentClis().some((cli) => cli.id === primary.provider)))
-      return null;
+      return { main: null, mainRole };
     const credential = primary.creditOfferingId
       ? null
       : await findConnectedModelCredential(
@@ -283,7 +312,7 @@ export async function resolveMemberMainModel(
             displayModelIds: borrowed ? undefined : displayModelIds,
           },
         );
-    return { ...primary, credential };
+    return { main: { ...primary, credential }, mainRole };
   };
   if (requested) return readMain(scope, false);
   const { value } = await resolveWithSpaceOwnerFallback(
@@ -291,11 +320,10 @@ export async function resolveMemberMainModel(
     scope,
     "borrow space owner main model",
     readMain,
-    (candidate) =>
-      !candidate ||
-      (!candidate.creditOfferingId && !candidate.credentialId && !candidate.credential),
+    ({ main }) => !main || (!main.creditOfferingId && !main.credentialId && !main.credential),
   );
-  return value;
+  // When neither primary is usable, the backup resolver can still inherit an owner-only backup.
+  return !value.main && !own.primary && !own.backups.length ? { main: null } : value;
 }
 
 /** Select configuration without loading secrets or applying a runtime-specific fallback. */

@@ -15,7 +15,7 @@ SIGNUP_ALLOWLIST=you@example.com,@company.com
 Server configuration belongs in the operator's environment. App accounts cannot change signup policy,
 server integration credentials, or deployment updates, and cannot read deployment security logs.
 
-The first account to sign up gets no special rights. Two kinds of admin exist, and neither can
+Ordinary signup grants no server privileges. For a fresh installation, see [First-account setup link](#first-account-setup-link). Two kinds of admin exist, and neither can
 change server configuration:
 
 - **Server admins** are the accounts named in `RAKAZO_ADMIN_EMAILS`, comma-separated, once their
@@ -72,6 +72,61 @@ also removes its SSO links, passkeys and paired devices.
 
 Allowlisted signup requires mailbox verification and email delivery, including the first account.
 Without email delivery, use the server-side account bootstrap described below; public signup never marks an address verified or assigns server permissions.
+
+## First-account setup link
+
+For a fresh browser-accessible installation, configure its HTTPS address (or a local loopback
+address) and set these values before starting the stack:
+
+```dotenv
+SIGNUPS_ENABLED=false
+VNBOT_FIRST_ACCOUNT_SETUP=true
+```
+
+Open the application's address to see the setup screen. On the server, run this command privately
+from the directory where you installed the published images:
+
+```sh
+bash install-images.sh --setup-link
+```
+
+Use the host console, such as the browser terminal in your hosting panel, to run the command.
+If you imported the standalone Docker Compose file, use the filename and project name of the
+running stack. For the default file and project name:
+
+```sh
+docker compose -f docker-compose.standalone.yml exec -T api sh /run/rakazo-secrets/start node dist/cli/first-account-link.js
+```
+
+If your hosting panel has a terminal for the `api` container, run
+`sh /run/rakazo-secrets/start node dist/cli/first-account-link.js` there.
+
+Open the link in your browser and set your email and password. The link grants permission to create
+the first account. Keep it private and out of shared logs. It expires after 15 minutes. Running the
+command again replaces the previous link. Setup closes permanently after the account is created.
+Check the address before you submit it: setup uses it as typed and sends nothing to confirm it. If it
+is wrong, [create another account](#installations-without-email) from the server, make that one a
+[server admin](#server-admin-setup) and delete the first. Do this before you configure email: the
+bots of an account take mail from its address as their owner's, confirmed or not.
+Public signups remain closed. The first account has its own workspace and is a
+[server admin](#server-admin-setup), so it can open **Admin** without running the admin CLI. Anyone
+who can run the command above already has that access.
+If the server has no [deployment model](./self-host-models.md#deployment-model), onboarding then asks
+you to connect a model, which only your account uses. To give everyone a model, open
+`/admin/defaults` at the server's address first and
+[set the default](./self-host-models.md#default-for-everyone). When you return to the app, onboarding
+continues.
+Open setup in a browser, then use the same account to sign in on desktop or mobile.
+
+Once the server can [send email](#verification-and-password-recovery-email), confirm the first
+account's address. Until then, password reset links and sign-in codes for it are not sent, and the
+API log records each one it withholds. In a browser or the desktop app where you are signed in to
+that account, choose **Add another account**, enter the same address, leave the password empty and
+enter the code you receive. If no code arrives, check the address and the email settings. If you
+forget the password first, [reset it from the server](#reset-a-password-without-email).
+
+Only accounts made with a setup link are held this way. An account created by an older release or
+with the commands below is not, so check its address before you configure email.
 
 ## Installations without email
 
@@ -243,9 +298,7 @@ Provider emails are verified when `email_verified` is the boolean `true` or the 
 in any capitalization. Any other value, including `false` and a missing claim, stays unverified
 on every sign-in, and an unverified claim never changes the account's email. If your provider
 omits `email_verified` and proves the email in a claim of its own, name that claim in
-`OIDC_EMAIL_VERIFIED_CLAIM`; it is read the same way, only when `email_verified` is absent. For
-Microsoft Entra ID, add the optional ID token claims `email` and `xms_edov` under **Token
-configuration** and set `OIDC_EMAIL_VERIFIED_CLAIM=xms_edov`.
+`OIDC_EMAIL_VERIFIED_CLAIM`. VNBot reads it the same way, only when `email_verified` is absent.
 
 Sign-in never links accounts by email, except to claim an account
 [directory provisioning](#directory-provisioning-scim) created.
@@ -285,6 +338,46 @@ start while discovery is temporarily unavailable: the provider remains registere
 returns a temporary error, and background retries recover without restarting. Discovery is lazy
 on first use, refreshed in the background, and failures back off up to one minute. Availability
 reflects discovery, not a guarantee that the provider's token endpoint is currently reachable.
+
+### Provider setup
+
+Use the public redirect URI above and set `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` on the API.
+After setup, sign in with a test account and try **Sign in again** in account settings. Claims
+can vary with the provider version and tenant settings.
+
+**Microsoft Entra ID**
+
+1. In **App registrations**, register a single-tenant app with a **Web** redirect URI.
+2. Set `OIDC_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0` with your directory
+   ID. The `common` and `organizations` endpoints lack the fixed issuer VNBot requires.
+3. Create a client secret under **Certificates & secrets**. Replace it and restart the API
+   before it expires.
+4. Under **Token configuration**, add the optional ID token claims `email`, `xms_edov` and
+   `auth_time`. Set `OIDC_EMAIL_VERIFIED_CLAIM=xms_edov`. Without `auth_time`, **Sign in
+   again** fails and you can use an emailed code to confirm account deletion.
+5. To control access in Entra, enable **Assignment required** on the **Enterprise application**
+   and assign people or groups. For the account picker, see [Sign-in hints](#sign-in-hints).
+
+**Authentik**
+
+1. Create an application with an **OAuth2/OpenID Provider**, client type **Confidential**,
+   and a strict redirect URI.
+2. Copy the **OpenID Configuration Issuer** into `OIDC_ISSUER` exactly, including the trailing
+   slash, for example `https://auth.example.com/application/o/vnbot/`.
+3. Keep the default `openid`, `email` and `profile` scope mappings. Check that the email
+   mapping sends `email_verified: true` only for trusted addresses. Unverified addresses
+   cannot pass the signup allowlist.
+4. Choose the **Subject mode** before the first sign-in and keep it. Changing it gives people
+   new identities under the same issuer. They lose access through SSO and the old link
+   keeps **Link SSO** hidden.
+5. To control access in Authentik, bind groups or policies to the application.
+
+Set `OIDC_ALLOW_SIGNUP_BYPASS=true` only if those provider restrictions should replace the
+VNBot signup allowlist. Closed registration still applies.
+
+**Removing people.** VNBot checks the provider when a session starts. To revoke existing access
+when you disable someone, configure [SCIM](#directory-provisioning-scim) or deactivate the
+account with `account-status.js`. Signing out of VNBot leaves the provider session open.
 
 ### Sign-in hints
 
@@ -370,6 +463,11 @@ server state and a nonce. The App Store requires an Apple option on a build that
 Existing accounts connect Google, Apple, or generic OpenID Connect through authenticated
 linking in account settings. Matching provider and account emails never implicitly link them:
 historical provider verification does not prove current control of a mailbox hosted elsewhere.
+The exception is a mailbox the provider hosts (Gmail or the signed-in Workspace domain for Google,
+Apple's own mailboxes and relay addresses for Apple): signing in there joins an existing account
+with the same address once that account's email is verified. An account with a server admin grant,
+or a first account whose address is not confirmed yet, is never joined this way: sign in to it and
+link the provider in account settings, before turning password sign-in off.
 
 Linking requires the provider's verified email to match the verified VNBot email. A different
 provider address, including Apple's Hide My Email relay address, cannot be linked to that account.
@@ -449,6 +547,9 @@ deployments. On web, a browser offers them where it has a platform authenticator
 desktop app uses the system passkey sheet, which only serves the domain the release is
 associated with (`app.vnbot.run`), so it hides passkeys for other servers.
 
+Adding a passkey and signing in with one both need a fingerprint, face or PIN check. A security
+key without a PIN is refused until you set one on it.
+
 Native apps can use a domain's passkeys only when the domain vouches for them and the app was
 built for that domain. The iOS app's associated domain comes from `EXPO_PUBLIC_API_URL` at build
 time. A macOS desktop build takes it from `RAKAZO_PASSKEY_RP_ID` (default `app.vnbot.run`): set
@@ -469,6 +570,9 @@ PASSKEY_APPLE_APP_IDS=ABCDE12345.com.rakazo.app,ABCDE12345.dev.rakazo.desktop
 # Android: SHA-256 fingerprints of the app signing certificates, comma-separated.
 # Served as /.well-known/assetlinks.json and accepted as passkey origins.
 PASSKEY_ANDROID_CERT_SHA256=AA:BB:...:FF
+# Android: the app's package. Set it only when you build the app under your own package;
+# defaults to com.rakazo.app.
+PASSKEY_ANDROID_PACKAGE=org.example.chat
 ```
 
 Until a platform's setting is set, the native app on that platform hides passkeys for this

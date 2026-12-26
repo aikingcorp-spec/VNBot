@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { BackupWarning } from "../../../components/computers/BackupWarning";
 import { useThisComputer } from "../../../components/computers/ComputerDeviceSettings";
+import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import { ComputersUnavailableHint } from "../../../components/computers/ComputersUnavailableHint";
 import {
   computersAreUnavailable,
@@ -38,6 +39,7 @@ type ComputerPanelProps = {
   onRecoveryDismissed: () => void;
   onOpenComputerSettings: () => void;
   onOpen: () => void;
+  onComputerRestarted?: () => Promise<void>;
   cleaningUpDisk?: boolean;
   onCleanUpDisk?: () => void;
   onDismissDiskWarning?: () => void;
@@ -102,6 +104,7 @@ function ComputerPreview({
   onRecoveryDismissed,
   onOpenComputerSettings,
   onOpen,
+  onComputerRestarted,
 }: Omit<ComputerPanelProps, "cleaningUpDisk" | "onCleanUpDisk" | "onDismissDiskWarning">) {
   // A clickable preview invites a boot that costs money, so an idle computer only wakes from its button.
   const idle =
@@ -142,7 +145,7 @@ function ComputerPreview({
   }
   const hasLiveScreen =
     computer?.state === "running" && Boolean(embeddedScreenUrl) && !computerScreenError;
-  const canOpen = !computerScreenError && !showingRecoveryHint;
+  const canOpen = !computerScreenError && !showingRecoveryHint && !computerBooting;
   // The Open pill replaces the status text on hover; fade it so they never overlap.
   const hideOnHover = canOpen
     ? "transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
@@ -216,6 +219,21 @@ function ComputerPreview({
               <Trans>Open</Trans>
             </span>
           </button>
+        ) : null}
+        {onComputerRestarted &&
+        !computerScreenError &&
+        !computerOpen &&
+        !computerBooting &&
+        computer?.state === "running" ? (
+          <div className="absolute end-2 top-2 z-10">
+            <ComputerRestartButton
+              botId={bot.id}
+              computer={computer}
+              onChanged={onComputerRestarted}
+              variant="menu"
+              className="bg-background/90 text-muted-foreground shadow-md ring-1 ring-foreground/10 hover:bg-background"
+            />
+          </div>
         ) : null}
       </div>
     </div>

@@ -4,6 +4,10 @@ import type { RouterContext } from "../routes/context.js";
 
 export function analyticsRoutes({ deps, authed }: RouterContext) {
   return {
+    desktopCheckout: authed.analytics.desktopCheckout.handler(async ({ context, input }) => {
+      deps.analytics?.capture(context.actor.userId, { name: "desktop_checkout", ...input });
+      return { ok: true as const };
+    }),
     voiceTiming: authed.analytics.voiceTiming.handler(async ({ context, input }) => {
       deps.analytics?.capture(context.actor.userId, { name: "voice_timing", ...input });
       return { ok: true as const };

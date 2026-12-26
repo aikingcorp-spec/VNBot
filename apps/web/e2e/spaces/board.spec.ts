@@ -39,9 +39,8 @@ test(
     await expect(page).toHaveURL(/\/app\/board$/);
     await expect(rail.getByRole("link", { name: "Tasks" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("board-columns")).toBeVisible();
-    await expect(
-      page.getByText("Track work from start to finish here.", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("No tasks yet", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ask a bot" })).toBeVisible();
     await expect(page.getByRole("button", { name: "New task" })).toBeVisible();
     const board = page.getByTestId("board-columns");
     expect(await board.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
@@ -144,9 +143,7 @@ test("board hides finished work and can archive and restore a ticket", async ({
   await page.getByTestId("app-rail").getByRole("link", { name: "Tasks" }).click();
 
   const title = "Review daily intake";
-  await expect(
-    page.getByText("Track work from start to finish here.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("No tasks yet", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ask a bot" })).toHaveCount(0);
   await page.getByRole("button", { name: "New task", exact: true }).click();
   const create = page.getByRole("dialog", { name: "New task" });

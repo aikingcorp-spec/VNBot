@@ -1,7 +1,9 @@
 import type {
   CacheCapabilities as ConnectionCacheCapabilities,
+  CodeModeActivity,
   HistoryToolStep,
   ModelApiProtocol,
+  ThinkingLevel,
 } from "@rakazo/contracts";
 import type { ConnectorRoute, ConnectorTool } from "./connectors.js";
 
@@ -131,6 +133,8 @@ export interface AgentRunModel {
   allowPrivateEndpoint?: boolean;
   /** Whether this custom connection accepts standard reasoning_effort. */
   reasoning?: boolean;
+  /** Efforts reported by this connection for the selected model. */
+  thinkingLevels?: ThinkingLevel[];
   /** Whether this custom connection accepts image input. */
   acceptsImages?: boolean;
   /** Maximum number of image inputs the model connection accepts in one request. */
@@ -171,6 +175,22 @@ export type AgentContextStrategy = "current" | "retrieval" | "snapshots" | "cach
 export const DEFAULT_CONTEXT_STRATEGY: AgentContextStrategy = "retrieval";
 
 export interface AgentRunRequest {
+  onResponseStage?: (
+    stage:
+      | "context_ready"
+      | "model_request"
+      | "prompt_version_ready"
+      | "steering_start"
+      | "steering_done"
+      | "pi_prepared"
+      | "model_fetch"
+      | "first_delta"
+      | "first_text"
+      | "runtime_done"
+      | "checkpoint_start"
+      | "checkpoint_done",
+  ) => void;
+  recordCodeMode?: (entry: CodeModeActivity) => Promise<void>;
   routineScript?: { code?: string; save: (code: string) => void };
   /** Awaited producer-side accounting, independent of event-consumer cancellation. */
   onUsage?: (event: Extract<AgentRuntimeEvent, { type: "usage" }>) => void | Promise<void>;
@@ -190,6 +210,8 @@ export interface AgentRunRequest {
   usageOperationKind?: UsageOperationKind;
   /** Distinguishes user turns from automatic work in cache measurements. */
   userTriggered?: boolean;
+  /** A standalone request to compact the live session, before adding turn context. */
+  compactSession?: boolean;
   botId: string;
   threadId: string;
   runId: string;
@@ -202,6 +224,19 @@ export interface AgentRunRequest {
    */
   promptSpeaker?: string;
   instructions: string;
+  /**
+   * Character length of the leading shared-platform prefix of `instructions`, before per-bot,
+   * per-space and per-chat blocks. Providers with explicit cache breakpoints can mark this
+   * boundary so the shared prefix stays warm across users.
+   */
+  staticInstructionsLength?: number;
+  /** Fingerprints of dynamic instructions for cache diagnostics. Never sent to the model. */
+  instructionDigests?: Record<string, string>;
+  /**
+   * Request 1-hour Anthropic prompt-cache retention when the model supports it and the
+   * connection has not set an explicit retention mode (for routines whose next run is 6–55m away).
+   */
+  preferLongAnthropicCache?: boolean;
   history: Array<{
     id?: string;
     createdAt?: string;
@@ -226,8 +261,8 @@ export interface AgentRunRequest {
      * wrote it replays the turn from it, so the request starts as the earlier one did.
      */
     transcript?: string;
-    /** Groups a stored reply with its own published progress and settled approval cards. */
-    turn?: { runId: string; kind: "reply" | "progress" | "approval" };
+    /** Groups a stored reply with its own progress, approvals and published tool outputs. */
+    turn?: { runId: string; kind: "reply" | "progress" | "approval" | "outbound" };
   }>;
   currentTurnImages?: AgentInputImage[];
   loadTurnMedia?: (
@@ -259,6 +294,8 @@ export interface AgentRunRequest {
   resumeFromCheckpoint?: string;
   /** Opaque runtime transcript, persisted only on the server. */
   turnCheckpoint?: string;
+  /** Offer a checklist scoped to this run. */
+  checklist?: boolean;
   /** Cheap per-call capture; serialize only when persisting that call’s human pause. */
   onCheckpoint?: (capture: () => string, executionId: string) => Promise<void>;
   /**
@@ -434,6 +471,8 @@ export type AgentRuntimeEvent =
       executionId: string;
       /** The model reached this deferred built-in through use_tool. */
       viaUseTool?: boolean;
+      /** Recorded for activity and approvals, never replayed as a direct call. */
+      viaCodeMode?: boolean;
       /** Which model response made the call; calls from one response share it. */
       response?: number;
     }
@@ -443,6 +482,7 @@ export type AgentRuntimeEvent =
       text: string;
       detail?: string;
       detailMarkdown?: true;
+      multiple?: true;
       actions?: Array<{ id: string; label: string }>;
     }
   | { type: "takeover"; reason: string; executionId?: string }

@@ -6,17 +6,21 @@ export type Panel =
   | "create-group"
   | "group-settings"
   | "side-chat"
+  | "helper"
   | null;
 export type RightPanelState = { panel: Panel; routineId?: string };
 
 /**
  * Whether `ResizableSidePanel` should close `panel` on Escape.
- * Covers read-only bot views (settings, pages, routines) when the computer window is not on top;
+ * Covers read-only bot views and helper details when the computer window is not on top;
  * form panels (`routine`, `create-group`) stay open so unsaved input isn't discarded, and
  * `group-settings` handles Escape itself around in-flight saves.
  */
 export function panelClosesOnEscape(panel: Panel, computerOpen: boolean): boolean {
-  return !computerOpen && (panel === "settings" || panel === "pages" || panel === "routines");
+  return (
+    !computerOpen &&
+    (panel === "helper" || panel === "settings" || panel === "pages" || panel === "routines")
+  );
 }
 
 /** Panels that are safe to remember across reloads. */
@@ -74,8 +78,8 @@ function restoredPanel(panel: string | null): Panel {
 }
 
 export function writeRightPanelState(key: string, panel: Panel, routineId?: string) {
-  // Keep the last durable preference while create-group is open.
-  if (panel === "create-group") return;
+  // Keep the last durable preference while a temporary panel is open.
+  if (panel === "create-group" || panel === "helper") return;
   try {
     localStorage.setItem(
       key,

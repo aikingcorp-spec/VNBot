@@ -39,6 +39,7 @@ model User {
   cloudOperationsKeys CloudOperationsKey[]
   integrationProviderConfigs UserIntegrationProviderConfig[]
   botTemplateShares BotTemplateShare[]
+  browserSyncConnections BrowserSyncConnection[]
   oauthClients OauthClient[]
   oauthRefreshTokens OauthRefreshToken[]
   oauthAccessTokens OauthAccessToken[]
@@ -81,8 +82,9 @@ model User {
   /// Null lets each client keep its previous device preference.
   composerModelPicker          Boolean?
   streamReplies                Boolean?
+  shortReplies                 Boolean                      @default(true)
   unifiedInbox                 Boolean                       @default(true)
-  notificationSounds           Boolean                       @default(false)
+  notificationSounds           Boolean                       @default(true)
   /// Chat links leave the app without the external-link prompt.
   openLinksWithoutPrompt       Boolean                       @default(true)
   /// IANA timezone such as "Pacific/Auckland". Null until set; bots then get UTC only.
@@ -99,8 +101,6 @@ model User {
   pendingCreditsConnect       Int?
   /// When an organization this person owns first subscribed; uses up every trial kind.
   billingTrialUsedAt          DateTime?
-  /// Assigned only when a new trial enters the onboarding experiment.
-  trialModelPicker             String?
   /// When an organization this person owns was given free own-key days; uses up only that
   /// trial, and survives the organization the days belonged to.
   byokTrialUsedAt             DateTime?
@@ -119,6 +119,7 @@ model User {
   computerSize                String?
   /// Operator-set recorded hosted model usage ceiling, including pending reservations.
   modelCreditCapMicros        BigInt?
+  botEmailOwnerApprovals Boolean @default(true)
   botEmailDailyLimit          Int                          @default(10)
   /// Allows replies to authenticated incoming senders; never arbitrary outbound recipients.
   botEmailRepliesEnabled      Boolean                      @default(false)
@@ -1628,6 +1629,8 @@ model Space {
   phoneCalls                  PhoneCall[]
   botShareLinks               BotShareLink[]
   botShareClaims              BotShareClaim[]              @relation("BotShareClaimSpace")
+  browserSyncConnections      BrowserSyncConnection[]
+  browserSyncSites            BrowserSyncSite[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -1827,6 +1830,8 @@ model UserModelCredential {
   provider    String
   label       String
   secretId    String
+  /// The secretId whose pre-expiry warning notification was already sent, so each sign-in notifies at most once.
+  signInExpiryNotifiedSecretId String?
   supportsImages Boolean              @default(false)
   createdAt   DateTime               @default(now())
   updatedAt   DateTime               @updatedAt
@@ -1891,6 +1896,7 @@ model UserVoiceCredential {
   user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   provider    String
   secretId    String
+  transcriptionEnabled Boolean      @default(true)
   createdAt   DateTime               @default(now())
   updatedAt   DateTime               @updatedAt
   preferences SpaceVoicePreference[]
@@ -1979,6 +1985,8 @@ model Bot {
   computerSwitching Boolean           @default(false)
   browserEgress     Json?
   voiceId           String?
+  speakInInternalMeetings Boolean @default(false)
+  speakInExternalMeetings Boolean @default(false)
   autoSpeak         Boolean           @default(false)
   modelProvider     String?
   modelId           String?
@@ -2176,7 +2184,8 @@ model Thread {
 }
 
 /// One member's personal state for a chat: how far they've read, and whether they've snoozed
-/// it. Named for its first use (reads). No row means caught up and not snoozed.
+/// or muted it. Named for its first use (reads). No row means caught up, not snoozed, and
+/// muted only if a bot's own notification setting is off.
 /// Leaving the Space deletes it with the membership.
 model ThreadRead {
   threadId    String
@@ -2189,6 +2198,9 @@ model ThreadRead {
   lastReadSeq Int         @default(-1)
   /// Hidden from this member's chat list until then; once past, the chat shows as woken until opened.
   snoozedUntil DateTime?
+  /// No pushes or alerts for news here. Null until the member chooses: then a bot's chat follows
+  /// its `notifyOnFinish`, and a group is not muted.
+  muted        Boolean?
 
   @@id([threadId, userId])
   @@index([spaceId, userId])
@@ -2292,6 +2304,7 @@ model Task {
   /// UTF-16 length of the saved instructions before any watch data was appended.
   routinePromptLength Int?
   routineScript String?
+  codeModeActivity String?
   status    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2619,6 +2632,7 @@ model NativeCalendarRequest {
 }
 
 model ExternalEffect {
+  approvedEmailRecipients String[] @default([])
   id             String   @id @default(cuid())
   deviceInvocation DeviceInvocation?
   spaceId        String
@@ -2678,6 +2692,8 @@ model Routine {
   emailSenders   String?
   /// Conditions by trigger (`RoutineEventFiltersSchema`); a trigger without one starts on every event.
   eventFilters   Json      @default("{}")
+  /// Canonical event subscriptions (`RoutineSubscriptionsSchema`).
+  subscriptions  Json      @default("[]")
   spaceEvents    Json      @default("[]")
   modelProvider  String?
   modelId        String?
@@ -2730,6 +2746,7 @@ model RoutineItem {
 
 /// A bot's inbound email name. The row outlives its bot, so a name is never handed out twice.
 model BotEmailAddress {
+  allowedRecipients String[] @default([])
   name      String   @id
   botId     String?  @unique
   bot       Bot?     @relation(fields: [botId], references: [id], onDelete: SetNull)
@@ -3156,6 +3173,8 @@ model Computer {
   homeRevisionAt          DateTime?
   /// A sleep attempt newer than the saved workspace needs its original provider disk.
   homeBackupPendingAt     DateTime?
+  /// Last oversized portable export. Only opportunistic run saves respect the retry deadline.
+  homeSaveLimit           Json?
   /// Last use by a person or bot, independent of maintenance and storage writes.
   lastInteractionAt       DateTime?
   /// Full provider disk in place of a machine. A pending save never authorizes a restore.
@@ -3172,11 +3191,15 @@ model Computer {
   /// The machine at `providerRef` came from a start whose restore never finished, so it holds no
   /// full copy of the saved home: nothing is saved from it, and the next start restores it.
   restorePending          Boolean                  @default(false)
+  /// A failed workspace import should not allocate another billed guest on every run.
+  restoreRetryAt          DateTime?
   /// Object storage only: random id naming the home's objects, its data key (wrapped by the
   /// space key) and the revision stored there. Deleting the computer deletes the key.
   homeStorageId           String?                  @unique
   homeStorageKey          String?
   homeStorageRevision     String?
+  /// Aggregate sizes from the verified archive, scoped to its revision. No paths or contents.
+  homeInventory           Json?
   /// Changes on each restore, even when the restored revision was previously current.
   homeRestoreId           String?
   /// Remote disk storage (e.g. Archil): provider id, durable disk id, and the active mount
@@ -3197,6 +3220,8 @@ model Computer {
   controlFence            Int                      @default(0)
   screenUrl               String?
   runningSince            DateTime?
+  lastForegroundAt        DateTime?
+  awakeUntil              DateTime?
   /// Chosen for this computer alone before sizes were set per account and Space. Anything
   /// but Standard still wins until a size choice that covers the computer resets it.
   size                    String                   @default("standard")
@@ -3369,6 +3394,8 @@ model DevSandbox {
   state            String              @default("provisioning")
   /// Count of in-flight exec/save operations; expiry cleanup refuses to delete while > 0 and unexpired.
   activeOperations Int                 @default(0)
+  /// Shared by overlapping operations until a new claim replaces an idle or expired group.
+  claimGeneration  Int                 @default(0)
   /// Expiry of the latest in-flight operation claim; prevents crashed workers from stranding a sandbox.
   busyUntil        DateTime?
   /// Start of the current metered compute stretch (paired with ComputerRun).
@@ -3442,6 +3469,10 @@ model Page {
   icon           String?
   iconColor      String?
   visibility     String        @default("private")
+  /// "view" or "edit" for everyone in the Space, beside the people granted; only with visibility "people".
+  spaceAccess    String?
+  /// The first version Space members may see, as firstVersion is for a grant.
+  spaceFirstVersion Int?
   shareTokenHash String?       @unique
   /// The link token itself, sealed in the secret store so the owner can copy the link again.
   shareSecretId  String?       @unique
@@ -3646,6 +3677,8 @@ model PageGrant {
   /// Retains the binding when the account is deleted. It takes a fresh grant to share the address again.
   bound          Boolean @default(false)
   firstVersion   Int
+  /// "view", or "edit" to change records in the lists the page connects to, where the page allows it.
+  access         String  @default("view")
 
   @@unique([pageId, recipientEmail])
   @@index([userId, pageId])
@@ -4154,6 +4187,8 @@ model VaultCredential {
   auth       Json
   ciphertext String
   policy     String   @default("allow")
+  /// Fixed collection grant across all Spaces, including future ones (`["*"]` for any-bot shared collections). Empty for unshared providers and local items.
+  providerBotIds String[] @default([])
   /// Spaces where only the owner's bots in `bots` may use it; none chosen means none may.
   limits     VaultCredentialLimit[]
   bots       VaultCredentialBot[]
@@ -4893,6 +4928,7 @@ model MeetingCalendarRule {
 }
 
 model MeetingCalendarBooking {
+  internalMeeting Boolean @default(false)
   connectionId String
   connection   MeetingCalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   eventId      String
@@ -5010,4 +5046,98 @@ model BotSkill {
   @@id([botId, skillId])
   @@index([skillId])
   @@map("bot_skills")
+}
+
+/// One Chrome browser paired to continuously sync encrypted site sessions into a Space.
+/// Gated by BROWSER_SYNC_ENABLED (default off) for self-hosted and private deployments.
+model BrowserSyncConnection {
+  id            String            @id @default(cuid())
+  spaceId       String
+  space         Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  tokenHash     String            @unique
+  /// "allowlist" syncs only allowedHosts; "all" syncs every http(s) site except excludedHosts.
+  mode          String            @default("allowlist")
+  allowedHosts  String[]          @default([])
+  excludedHosts String[]          @default([])
+  paused        Boolean           @default(false)
+  revision      Int               @default(0)
+  pairedAt      DateTime?
+  lastSyncedAt  DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  sites         BrowserSyncSite[]
+
+  @@unique([id, spaceId])
+  @@index([spaceId, revokedAt])
+  @@index([userId, revokedAt])
+  @@map("browser_sync_connections")
+}
+
+/// Encrypted session snapshot (cookies, localStorage, IndexedDB) for one synced site.
+model BrowserSyncSite {
+  id           String                @id @default(cuid())
+  connectionId String
+  connection   BrowserSyncConnection @relation(fields: [connectionId, spaceId], references: [id, spaceId], onDelete: Cascade)
+  spaceId      String
+  space        Space                 @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  siteKey      String
+  origin       String
+  /// AES-256-GCM sealed JSON payload bound to connectionId + siteKey.
+  ciphertext   String
+  cookieCount  Int                   @default(0)
+  storageCount Int                   @default(0)
+  revision     Int                   @default(1)
+  updatedAt    DateTime              @updatedAt
+
+  @@unique([connectionId, siteKey])
+  @@index([spaceId, connectionId])
+  @@map("browser_sync_sites")
+}
+
+/// Connected external account for a push trigger provider (e.g. direct Gmail OAuth).
+model ExternalTriggerAccount {
+  id                    String            @id @default(cuid())
+  spaceId               String
+  userId                String
+  provider              String
+  app                   String
+  externalAccountId     String
+  label                 String
+  /// Sealed JSON credentials (e.g. OAuth refresh token), encrypted with the deployment key.
+  credentialsCiphertext String
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  triggers              ExternalTrigger[]
+
+  @@unique([spaceId, userId, provider, app, externalAccountId])
+  @@index([provider, app, externalAccountId])
+  @@map("external_trigger_accounts")
+}
+
+/// Ref-counted upstream push subscription (e.g. Gmail users.watch) backing one or more routines.
+model ExternalTrigger {
+  id         String                 @id @default(cuid())
+  spaceId    String
+  userId     String
+  provider   String
+  app        String
+  event      String
+  accountId  String
+  account    ExternalTriggerAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  externalId String
+  cursor     String?
+  expiresAt  DateTime?
+  status     String                 @default("active")
+  lastError  String?
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+
+  @@unique([spaceId, userId, provider, app, event, accountId])
+  @@index([status, expiresAt])
+  @@index([provider, app, event, externalId])
+  @@map("external_triggers")
 }

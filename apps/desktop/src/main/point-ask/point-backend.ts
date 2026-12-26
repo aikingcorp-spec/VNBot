@@ -7,6 +7,7 @@ import type { HostScreenScope, ScreenDestination } from "@rakazo/adapters/host-s
 import { deadlineSignal, isPrivateSurface, sliceWellFormed } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import { app, screen } from "electron";
+import { t } from "../i18n.js";
 import type { LinuxDesktop, LinuxWindow } from "./linux.js";
 import {
   hyprctl,
@@ -39,6 +40,7 @@ export type PointBackend = {
   switchApp?(
     name: ScreenDestination,
     signal: AbortSignal,
+    botName?: string,
   ): Promise<{ pid: number; appId: string; name: string; windowId?: string } | undefined>;
   application?: HostScreenScope["application"];
   fill?: HostScreenScope["fill"];
@@ -54,6 +56,8 @@ export type PointBackend = {
   ): Promise<Rect | undefined>;
   haptic?(): void;
   remember?(): Promise<void>;
+  /** True until a slow helper can answer; reads made meanwhile wait for it. */
+  starting?(): boolean;
   restore?(): Promise<void>;
   warm?(): void;
   stop(): void;
@@ -166,8 +170,13 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
   const toDevice = (point: Point) => (scale ? scale.toDevice(point) : point);
   const place = (rect: Rect) => (scale ? scale.fromDeviceRect(rect) : rect);
   return {
-    async switchApp(name, signal) {
-      const reply = await helper.request({ op: "switchApp", name }, signal);
+    async switchApp(name, signal, botName) {
+      const reply = await helper.request(
+        typeof name === "string"
+          ? { op: "switchApp", name, bot: botName }
+          : { op: "openMaps", route: name.route },
+        signal,
+      );
       if (
         reply.status !== "ok" ||
         !finite(reply.pid) ||
@@ -238,12 +247,14 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
           },
         }),
     async remember() {
-      // Windows compiles the helper before it can answer even the first focus request.
+      // Windows compiles the helper before it can answer. The picker opens without waiting for a
+      // slow start, and its first read waits instead.
       await bestEffort(
         "point.front",
-        helper.request({ op: "front" }, deadlineSignal(scale ? 10_000 : 800)),
+        helper.request({ op: "front" }, deadlineSignal(scale ? 2_000 : 800)),
       );
     },
+    ...(scale ? { starting: () => helper.starting() } : {}),
     async restore() {
       await bestEffort("point.restore", helper.request({ op: "restore" }, deadlineSignal(500)));
     },
@@ -430,6 +441,8 @@ export function linuxBackend(deps: {
 
 const MAX_REPLY = 256 * 1024;
 const STUCK_MS = 400;
+/** Windows compiles its helper on every start, which can take a busy computer this long. */
+export const WINDOWS_START_MS = 45_000;
 
 type Pending = {
   resolve: (reply: Record<string, unknown>) => void;
@@ -437,9 +450,16 @@ type Pending = {
   cleanup: () => void;
 };
 
-export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
+export function createLineHelper(
+  start: () => ChildProcessWithoutNullStreams,
+  startMsOrOnStop: number | (() => void) = 0,
+) {
+  const startMs = typeof startMsOrOnStop === "number" ? startMsOrOnStop : 0;
+  const onStop = typeof startMsOrOnStop === "function" ? startMsOrOnStop : undefined;
   let child: ChildProcessWithoutNullStreams | null = null;
   let nextId = 1;
+  /** When a helper that has not answered yet counts as stuck; null once it has. */
+  let startsBy: number | null = null;
   const pending = new Map<number, Pending>();
 
   function stop() {
@@ -450,6 +470,7 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
       request.reject(new Error("stopped"));
     }
     pending.clear();
+    if (running) onStop?.();
     if (running && running.exitCode === null && !running.killed) running.kill();
   }
 
@@ -462,6 +483,9 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
     }
     if (!reply || typeof reply !== "object" || !("id" in reply) || typeof reply.id !== "number")
       return;
+    startsBy = null;
+    // Request ids start at one. Zero is the control helper's takeover signal.
+    if (reply.id === 0 && onStop) return stop();
     const request = pending.get(reply.id);
     if (!request) return;
     pending.delete(reply.id);
@@ -474,6 +498,7 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
     if (child) stop();
     const started = start();
     child = started;
+    startsBy = Date.now() + startMs;
     const ended = () => {
       if (child === started) stop();
     };
@@ -499,6 +524,8 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
     return started;
   }
   return {
+    /** Whether the helper still has to give its first answer. */
+    starting: () => child === null || startsBy !== null,
     request(message: Record<string, unknown>, signal: AbortSignal) {
       return new Promise<Record<string, unknown>>((resolve, reject) => {
         if (signal.aborted) return reject(new Error("aborted"));
@@ -509,11 +536,20 @@ export function createLineHelper(start: () => ChildProcessWithoutNullStreams) {
           if (!pending.has(id)) return;
           // Dropping a late reply is enough for reads. A queued write must
           // not run after Stop or a switch to another app.
-          if (message.op === "fill") return stop();
+          if (
+            message.op === "fill" ||
+            message.op === "control" ||
+            message.op === "switchApp" ||
+            message.op === "openMaps"
+          )
+            return stop();
           reject(new Error("aborted"));
-          const stuck = setTimeout(() => {
-            if (pending.has(id)) stop();
-          }, STUCK_MS);
+          const stuck = setTimeout(
+            () => {
+              if (pending.has(id)) stop();
+            },
+            Math.max(STUCK_MS, (startsBy ?? 0) - Date.now()),
+          );
           const settle = () => clearTimeout(stuck);
           pending.set(id, { resolve: settle, reject: settle, cleanup() {} });
         };
@@ -537,6 +573,18 @@ function pointHelperPath(file: string): string {
     : file === "vnbot-point"
       ? path.join(app.getAppPath(), "build", "point", file)
       : path.join(app.getAppPath(), "native", "point", file);
+}
+
+export function macControlHelper(
+  pid: number,
+  windowId: number,
+): LineHelper & { lifetime: AbortSignal } {
+  const lifetime = new AbortController();
+  const helper = createLineHelper(
+    () => quiet(pointHelperPath("vnbot-point"), ["--control", String(pid), String(windowId)]),
+    () => lifetime.abort(),
+  );
+  return { ...helper, lifetime: lifetime.signal };
 }
 
 export async function* liveWindowFrames(pid: number, windowId: number, signal: AbortSignal) {
@@ -593,6 +641,12 @@ function quiet(file: string, args: string[]) {
     if (process.env[key]) env[key] = process.env[key];
   if (process.platform === "win32" && process.env.PSModulePath)
     env.PSModulePath = process.env.PSModulePath;
+  if (process.platform === "darwin") {
+    env.VNBOT_CONTROL_TITLE = t("Allow VNBot to control this app briefly?");
+    env.VNBOT_CONTROL_LATER = t("Later");
+    env.VNBOT_CONTROL_ALLOW = t("Allow");
+    env.VNBOT_CONTROL_UNNAMED = t("Unnamed bot");
+  }
   return spawn(file, args, { stdio: "pipe", windowsHide: true, env });
 }
 
@@ -625,16 +679,18 @@ export function createPointBackend(deps: {
       "v1.0",
       "powershell.exe",
     );
-    const helper = createLineHelper(() =>
-      quiet(powershell, [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        script,
-        String(process.pid),
-      ]),
+    const helper = createLineHelper(
+      () =>
+        quiet(powershell, [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          script,
+          String(process.pid),
+        ]),
+      WINDOWS_START_MS,
     );
     return helperBackend(helper, {
       toDevice: (point) => screen.dipToScreenPoint(point),

@@ -18,6 +18,7 @@ import { Button, Spinner } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ComputerMaintenanceActions } from "../../../components/computers/ComputerMaintenanceActions";
+import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import { computersAreUnavailable } from "../../../components/computers/ComputersUnavailableHint";
 import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
 import { bootComputerOnce, embeddableScreenUrl } from "../../../lib/computers/computer-screen";
@@ -98,6 +99,7 @@ export function useComputerControls({
     setScreenLoadError,
     screenAwaitsRetry,
     resetScreenReconnect,
+    restartComputerScreen,
     computerVisible,
     refreshComputerScreen,
     refreshOwnControlScreen,
@@ -124,9 +126,10 @@ export function useComputerControls({
   useEffect(() => {
     setScreenLoadError(null);
   }, [computerBot?.id, screenUrl]);
-  const computerBootEpoch = useRef(0);
+  const computerBoot = useRef<{ botId: string } | null>(null);
   const [refusedBootBotId, setRefusedBootBotId] = useState<string | null>(null);
   const controlRequests = useRef(new Set<string>());
+  const skippedPanelScreenRead = useRef<string | null>(null);
 
   async function bootComputer({
     botId: targetBotId,
@@ -141,8 +144,9 @@ export function useComputerControls({
     if (takeControl) controlRequests.current.add(targetBotId);
     setScreenUrlLoadedBotId(null);
     screenAwaitsRetry.current = false;
-    const epoch = ++computerBootEpoch.current;
-    const stillThisBoot = () => computerBootEpoch.current === epoch;
+    const boot = { botId: targetBotId };
+    computerBoot.current = boot;
+    const stillThisBoot = () => computerBoot.current === boot;
     const stillThisBot = () =>
       computerBotIdRef.current === targetBotId || activeBotId.current === targetBotId;
     const cached = computerCacheRef.current.get(targetBotId);
@@ -238,6 +242,27 @@ export function useComputerControls({
     if (readScreen) await refreshComputerScreen(targetBotId);
   }
 
+  async function afterComputerRestart(botId: string) {
+    if (computerBoot.current?.botId === botId) computerBoot.current = null;
+    bootsInFlight.current.delete(botId);
+    setBootingBotId((current) => (current === botId ? null : current));
+    setRefusedBootBotId((current) => (current === botId ? null : current));
+    if (
+      computerBotIdRef.current === botId &&
+      (!computerRef.current || computerRef.current.botId === botId)
+    ) {
+      skippedPanelScreenRead.current = panel === "settings" && screenUrl ? botId : null;
+      setComputerError(null);
+      setComputerErrorFromScreen(false);
+      setScreenLoadError(null);
+      setScreenUrlLoadedBotId((current) => (current === botId ? null : current));
+      screenAwaitsRetry.current = false;
+      resetScreenReconnect();
+    }
+    restartComputerScreen(botId);
+    await refreshComputerFor(botId);
+  }
+
   const [cleaningUpDisk, setCleaningUpDisk] = useState(false);
   function dismissDiskWarning(targetBotId: string) {
     const current = computerRef.current;
@@ -284,6 +309,10 @@ export function useComputerControls({
       : undefined;
   useEffect(() => {
     if (!panelScreenBotId || activeBotId.current !== panelScreenBotId) return;
+    if (skippedPanelScreenRead.current === panelScreenBotId) {
+      skippedPanelScreenRead.current = null;
+      return;
+    }
     if (screenAwaitsRetry.current) return;
     void refreshComputerScreen(panelScreenBotId).catch(() => undefined);
   }, [panelScreenBotId]);
@@ -602,9 +631,17 @@ export function useComputerControls({
         <ComputerMaintenanceActions
           botId={computerBot.id}
           computer={computer}
+          onRestarted={() => afterComputerRestart(computerBot.id)}
           onChanged={async () => {
             await refreshComputerFor(computerBot.id);
           }}
+        />
+      ) : computerBot && computer && !allowanceUsed ? (
+        <ComputerRestartButton
+          botId={computerBot.id}
+          computer={computer}
+          onChanged={() => afterComputerRestart(computerBot.id)}
+          variant="menu"
         />
       ) : null}
     </div>
@@ -643,6 +680,13 @@ export function useComputerControls({
         {slowBoot || bootPhase ? (
           <span className="text-label text-muted-foreground">{t`This can take a few minutes.`}</span>
         ) : null}
+        {computerBot && computer ? (
+          <ComputerRestartButton
+            botId={computerBot.id}
+            computer={computer}
+            onChanged={() => afterComputerRestart(computerBot.id)}
+          />
+        ) : null}
       </span>
     ) : null;
   const computerPreviewScreen =
@@ -674,6 +718,7 @@ export function useComputerControls({
       ...screenProps,
       bot,
       computerOpen,
+      onComputerRestarted: () => afterComputerRestart(bot.id),
       embeddedScreenUrl: panel === "settings" ? embeddedScreenUrl : null,
       showingRecoveryHint,
       showComputerRecoveryHint,
@@ -691,6 +736,7 @@ export function useComputerControls({
       ? {
           ...screenProps,
           bot: computerBot,
+          onComputerRestarted: () => afterComputerRestart(computerBot.id),
           computerViewport: state.computerViewport,
           hasControl,
           onRelease: releaseComputer,

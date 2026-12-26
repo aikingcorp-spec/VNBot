@@ -4,6 +4,7 @@ import {
   COMPUTER_DAMAGED_ERROR,
   COMPUTER_DISK_TOO_LARGE_ERROR,
   COMPUTER_PLAN_SIZE_UNAVAILABLE,
+  COMPUTER_OWN_ACCOUNT_ERROR,
   COMPUTER_PROVIDER_UNAVAILABLE_ERROR,
   COMPUTER_RATE_LIMIT_ERROR,
   COMPUTER_RECOVERY_REQUIRED_ERROR,
@@ -13,9 +14,12 @@ import {
   isDrainingModelInstance,
   providerQuotaResetAt,
   TRIAL_COMPUTER_OVERLOADED,
+  providerRateLimitResetAt,
 } from "@rakazo/contracts";
 import { stuckWorkStatusMessages } from "./stuck-work.js";
 
+import { displayedRunErrorDetails, parseJson } from "./run-error-details.js";
+export { displayedRunErrorDetails };
 export const MISSING_TOOL_FINAL_RESPONSE_ERROR =
   "The tools finished, but the model did not write a final answer. Rephrase the request and try again.";
 
@@ -48,6 +52,8 @@ export const MISSING_MODEL_RUN_ERROR = "Connect a model in Settings before runni
 /** A sign-in that cannot be renewed. Worded so `isModelCredentialRejected` moves a run to its backup model. */
 export const MODEL_SIGN_IN_EXPIRED_ERROR =
   "The sign-in token expired or was revoked. Connect that model provider again.";
+const MODEL_SIGN_IN_EXPIRED_SUMMARY =
+  "Your model provider signed you out. Sign in again to keep using it.";
 
 /** A deployment model run while the organization has not chosen Rakazo credits. */
 export const HOSTED_MODEL_CREDITS_REQUIRED_ERROR =
@@ -155,7 +161,6 @@ const currentRunError = (text: string) =>
 /** App advice whose fix is connecting a model. */
 const MODEL_CONNECTION_RUN_ERRORS = new Set([
   MISSING_MODEL_RUN_ERROR,
-  MODEL_SIGN_IN_EXPIRED_ERROR,
   HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
   MODEL_CREDITS_EXHAUSTED_ERROR,
   LEGACY_MISSING_MODEL_ERROR,
@@ -169,6 +174,7 @@ const APP_RUN_ERRORS = new Set([
   MODEL_CREDIT_CAP_REACHED_ERROR,
   COMPUTER_RATE_LIMIT_ERROR,
   COMPUTER_PROVIDER_UNAVAILABLE_ERROR,
+  COMPUTER_OWN_ACCOUNT_ERROR,
   COMPUTER_UNRESPONSIVE_ERROR,
   TRIAL_COMPUTER_OVERLOADED,
   COMPUTER_PLAN_SIZE_UNAVAILABLE,
@@ -318,6 +324,9 @@ export function isMalformedToolCallArguments(details: string): boolean {
 const MODEL_GARBLED_OUTPUT =
   /^(?:(?:Provider (?:finish_reason|stopped with)|Unhandled stop reason): (?:MALFORMED_(?:RESPONSE|FUNCTION_CALL)|(?:network_)?error)$|Provider returned an empty response\b|[Tt]ool call validation failed\b|Parsing failed\. The model generated output that could not be parsed\b|Upstream request failed: \[api_error\] Upstream response was not valid JSON\b|(?:[\w.]+Error: )?unexpected tokens remaining in message header:)/;
 
+/** The provider's own rules refused this request; the same one is refused again. */
+const MODEL_REQUEST_BLOCKED = /^(?:Codex error: )?Request blocked\.?$/i;
+
 /** The provider cut off the model's reply, such as a half-written tool call, at its output limit. */
 const MODEL_OUTPUT_LIMIT_REACHED = /\bcut ?off by max_(?:completion_|output_)?tokens\b/i;
 
@@ -355,7 +364,7 @@ function isOutputLimitParam(value: unknown): boolean {
   return typeof value === "string" && /^max_(?:completion_|output_)?tokens$/.test(value);
 }
 
-export type RunErrorRecovery = "connection" | "model" | "plan";
+export type RunErrorRecovery = "connection" | "signIn" | "model" | "plan";
 
 /**
  * Whether a failed reply the server allows to run again should offer that. A failure with a fix
@@ -373,7 +382,8 @@ export function isPausedModelEndpoint(status: number | undefined, message: strin
 /**
  * Keep provider diagnostics available without exposing them in the visible summary. `recovery`
  * is the one action that fixes the failure: "connection" opens the model connections (a
- * rejected or capped key, or no model at all) and "model" picks another model (a provider out
+ * rejected or capped key, or no model at all), "signIn" renews the connection whose sign-in
+ * expired, "model" picks another model (a provider out
  * of quota or credits, refusing the model to the account, or unable to serve it), and "plan"
  * opens billing (computer hours spent). Transient failures carry none: their summary already
  * says to try again.
@@ -487,6 +497,9 @@ function classifyRunError(
       details,
       recovery: "plan",
     };
+  if (trimmed === MODEL_SIGN_IN_EXPIRED_ERROR) {
+    return { summary: translate(MODEL_SIGN_IN_EXPIRED_SUMMARY), details, recovery: "signIn" };
+  }
   // Preserve only known recovery advice: provider diagnostics can also be plain text.
   if (APP_RUN_ERRORS.has(trimmed)) {
     if (MODEL_OUTPUT_RUN_ERRORS.has(trimmed)) return { summary: details, details, kind: "output" };
@@ -558,6 +571,18 @@ function classifyRunError(
       providerMessage: message,
     };
   }
+  if (MODEL_REQUEST_BLOCKED.test(message)) {
+    return {
+      summary: translate(
+        "The model provider blocked this request. Rephrase it or choose another model.",
+      ),
+      details,
+      recovery: "model",
+      kind: "output",
+      ...(status !== undefined ? { status } : {}),
+      providerMessage: message,
+    };
+  }
   const malformedToolCall =
     isMalformedToolCallArguments(message) ||
     (message !== trimmed && isMalformedToolCallArguments(trimmed));
@@ -614,7 +639,18 @@ function classifyRunError(
     );
   // A 429 that resets hours from now is a quota to wait out, not a short rate window.
   const quotaResetAt = status === 429 ? providerQuotaResetAt(trimmed, now) : undefined;
-  if (isPausedModelEndpoint(status, message)) {
+  if (status === 429 && payload.code === "model_cooldown") {
+    kind = "rate";
+    resetAt = providerRateLimitResetAt(trimmed, now);
+    summary = resetAt
+      ? translate("This model is temporarily unavailable. Try again after {time}.", {
+          time: new Intl.DateTimeFormat(locale, {
+            dateStyle: "medium",
+            timeStyle: "long",
+          }).format(resetAt),
+        })
+      : translate("{provider} is rate limiting requests. Try again shortly.", { provider });
+  } else if (isPausedModelEndpoint(status, message)) {
     recovery = "model";
     kind = "model";
     summary = translate(
@@ -826,6 +862,23 @@ export function providerRejection(details: string) {
   };
 }
 
+/** A skipped backup never received the request. */
+export function modelBillingFailure(
+  error: string | null | undefined,
+): "primary" | "backup" | undefined {
+  if (error) {
+    const fallback = parseModelFallbackFailure(error);
+    if (providerRejection(fallback?.primaryError ?? error).status === 402) return "primary";
+    if (
+      fallback?.backups.some(
+        (b) => b.status === "failed" && providerRejection(b.reason).status === 402,
+      )
+    )
+      return "backup";
+  }
+  return undefined;
+}
+
 function providerRequestLimit({
   status,
   message,
@@ -902,50 +955,8 @@ function diagnosticSignal(value: unknown): string {
   }
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    // Plain text is handled by the caller; malformed HTTP envelopes still get a safe summary.
-    return undefined;
-  }
-}
-
 function asRecord(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-
-const DISPLAYED_SECRET_KEY = /(?<![\w-])sk-[A-Za-z0-9_-]{20,}/g;
-
-function redactEmbeddedDiagnostics(literal: string): string {
-  if (!literal.includes('\\"')) return literal;
-  const decoded = parseJson(literal);
-  if (typeof decoded !== "string") return literal;
-  const safe = displayedRunErrorDetails(decoded);
-  return safe === decoded ? literal : JSON.stringify(safe);
-}
-
-export function displayedRunErrorDetails(details: string): string {
-  // Gateways can encode a second error envelope inside a JSON string.
-  const text = details.includes('\\"')
-    ? details.replace(/\\.|"(?:\\.|[^"\\])*"/g, redactEmbeddedDiagnostics)
-    : details;
-  // A second pass over a masked bearer value must preserve escaped closing quotes.
-  return text
-    .replace(
-      /Headers\.append: (\\?")[\s\S]*?(?:\1 is an invalid header value\.|$)/g,
-      "Headers.append: $1[redacted]$1 is an invalid header value.",
-    )
-    .replace(
-      /"(?=[A-Za-z0-9_-]*(?:password|passwd|secret|token|authorization|apikey|api_key|api-key|cookie|credential))([A-Za-z0-9_-]+)"\s*:\s*"(?:\\.|[^"\\])*"/gi,
-      '"$1":"[redacted]"',
-    )
-    .replace(/\bBearer\s+(?:\[redacted\](?=\\+")|[^\s"',;&]+)/gi, "Bearer [redacted]")
-    .replace(
-      /\b(api[ _-]?key|password|passwd|secret|token|access_token|refresh_token|authorization|cookie|credential)\s*[:=]\s*(?:(?:basic|bearer|digest|token)\s+)?\S+/gi,
-      "$1=[redacted]",
-    )
-    .replace(DISPLAYED_SECRET_KEY, "[redacted]");
 }

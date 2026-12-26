@@ -48,6 +48,20 @@ test("phone settings show the full-screen section list and one section at a time
   expect(await settings.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   await expect(settings.getByRole("button", { name: "Close user settings" })).toBeVisible();
 
+  // Changing the language at this width updates both the section and the phone list.
+  await page.setViewportSize({ width: 640, height: 700 });
+  await settings.getByTestId("ui-locale-select").click();
+  await page.getByRole("option", { name: "Tiếng Việt", exact: true }).click();
+  await expect(settings.getByRole("heading", { name: "Chung", exact: true })).toBeVisible();
+  await settings.getByRole("button", { name: "Quay lại", exact: true }).click();
+  await expect(nav.getByTestId("settings-nav-general")).toHaveText("Chung");
+  await expect.poll(() => nav.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  await captureScreenshot(page, testInfo, "settings-phone-vietnamese");
+  await nav.getByTestId("settings-nav-general").click();
+  await settings.getByTestId("ui-locale-select").click();
+  await page.getByRole("option", { name: "English", exact: true }).click();
+  await expect(settings.getByRole("heading", { name: "General", exact: true })).toBeVisible();
+
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(nav).toBeVisible();
   await expect(content).toBeVisible();
@@ -356,13 +370,13 @@ test("desktop notification sound starts off and saves the account choice", async
   );
   await completeOnboarding(page);
   const settings = await openUserSettings(page);
-  const sound = settings.getByRole("switch", { name: "Sound for alerts that need attention" });
+  const sound = settings.getByRole("switch", { name: "Notification sounds" });
   await expect(sound).toBeEnabled();
-  await expect(sound).not.toBeChecked();
+  await expect(sound).toBeChecked();
   await sound.scrollIntoViewIfNeeded();
   await captureScreenshot(page, testInfo, "desktop-notification-sound");
   await sound.click();
-  await expect(sound).toBeChecked();
+  await expect(sound).not.toBeChecked();
   await page.reload();
-  await expect(sound).toBeChecked();
+  await expect(sound).not.toBeChecked();
 });

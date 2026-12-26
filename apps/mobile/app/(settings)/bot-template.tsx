@@ -124,7 +124,11 @@ function TemplateDetail({
     },
     onFailed: (cause, { existingId, update }) => {
       if (!navigation.isFocused()) return;
-      if (isBotTemplateChanged(cause)) {
+      if (existingId) {
+        Alert.alert(t`Could not load bot`, errorText(cause, t`Try again.`));
+        // The listed bot may have been deleted since the template opened.
+        onChanged();
+      } else if (isBotTemplateChanged(cause)) {
         Alert.alert(t`This template was just updated. Check it again.`);
         onChanged();
       } else if (update) Alert.alert(t`Không cập nhật được bot`, errorText(cause, t`Thử lại`));

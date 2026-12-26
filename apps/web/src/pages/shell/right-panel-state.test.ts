@@ -38,6 +38,7 @@ describe("right panel preferences", () => {
     '{"panel":"unknown"}',
     '{"panel":{}}',
     '{"panel":"create-group"}',
+    '{"panel":"helper"}',
   ])("ignores malformed preference %s", (value) => {
     vi.stubGlobal("localStorage", { getItem: () => value });
     expect(readRightPanelState("state")).toEqual({ panel: null });
@@ -54,7 +55,7 @@ describe("right panel preferences", () => {
     expect(readRightPanelState("state")).toEqual({ panel: null });
     expect(() => writeRightPanelState("state", "settings")).not.toThrow();
   });
-  it("skips the ephemeral create-group panel and builds scoped keys", () => {
+  it.each(["create-group", "helper"] as const)("skips the temporary %s panel", (panel) => {
     const entries = new Map<string, string>();
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => entries.get(key) ?? null,
@@ -63,7 +64,7 @@ describe("right panel preferences", () => {
     const key = rightPanelStorageKey("user-a", "space-a", "bot", "bot-a");
     expect(key).toBe("rakazo:right-panel-state:user-a:space-a:bot:bot-a");
     writeRightPanelState(key, "settings");
-    writeRightPanelState(key, "create-group");
+    writeRightPanelState(key, panel);
     expect(readRightPanelState(key)).toEqual({ panel: "settings" });
   });
 
@@ -71,6 +72,8 @@ describe("right panel preferences", () => {
     expect(panelClosesOnEscape("settings", false)).toBe(true);
     expect(panelClosesOnEscape("pages", false)).toBe(true);
     expect(panelClosesOnEscape("routines", false)).toBe(true);
+    expect(panelClosesOnEscape("helper", false)).toBe(true);
+    expect(panelClosesOnEscape("helper", true)).toBe(false);
     expect(panelClosesOnEscape("pages", true)).toBe(false);
     expect(panelClosesOnEscape("routine", false)).toBe(false);
     expect(panelClosesOnEscape("create-group", false)).toBe(false);

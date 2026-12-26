@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
     ipcRenderer.invoke("desktop.cliSignIn", provider, action, code),
   diagnostics: (retry) => ipcRenderer.invoke("desktop.diagnostics", retry),
   nativeWindowFrame: process.platform === "win32",
+  openCheckout: (url) => ipcRenderer.invoke("desktop.checkout.open", url),
   clipboard: {
     writeText: (text) => ipcRenderer.invoke("desktop.clipboard.write", text),
   },
@@ -91,6 +92,8 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
   settings: {
     onOpen: queuedSignal("desktop.settings.open"),
     onComputer: queuedSignal("desktop.settings.computer"),
+    onVoice: queuedSignal("desktop.settings.voice"),
+    onLeave: subscribe("desktop.settings.leave"),
   },
   device: {
     state: () => ipcRenderer.invoke("desktop.device.state"),
@@ -173,6 +176,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
           sent: (session) => ipcRenderer.invoke("desktop.pointAsk.sent", session),
           close: () => ipcRenderer.invoke("desktop.pointAsk.close"),
           openInApp: (botId) => ipcRenderer.invoke("desktop.pointAsk.openInApp", botId),
+          openSettings: (section) => ipcRenderer.invoke("desktop.pointAsk.openSettings", section),
         },
       }
     : {}),
@@ -187,6 +191,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
     check: () => ipcRenderer.invoke("desktop.update.check"),
     download: () => ipcRenderer.invoke("desktop.update.download"),
     install: () => ipcRenderer.invoke("desktop.update.install"),
+    onChange: subscribe("desktop.update.changed"),
   },
   oauth: {
     open: (url) => ipcRenderer.invoke("desktop.oauth.open", url),

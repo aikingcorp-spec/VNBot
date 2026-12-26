@@ -6,13 +6,28 @@ import { OMITTED_ROWS } from "./host-screen.prompt.js";
 const HOST_SCREEN_MAX_ACTIONS = 24;
 export const LIVE_SCREEN_READ_MS = 1500;
 export const LIVE_SCREEN_ACTION_MS = 3000;
+export const FOREGROUND_APPROVAL_MS = 15_000;
 /** Tree text the model reads per window; the driver walks at most this many elements. */
 export const HOST_SCREEN_MAX_TREE_CHARS = 40_000;
 export const HOST_SCREEN_MAX_ELEMENTS = 400;
+/** Live control acts only on what it can name, and an ordinary web page has more than the above. */
+export const LIVE_SCREEN_MAX_ELEMENTS = 1200;
 /** Long screenshot edge. Larger images cost model tokens without making text easier to read. */
 export const HOST_SCREEN_MAX_IMAGE_DIMENSION = 1_568;
 
-export const screenDestination = z.string().trim().min(1).max(120);
+const place = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .regex(/^[\p{L}\p{M}\p{N} .,'’&-]+$/u);
+export const screenDestination = z.union([
+  z.string().trim().min(1).max(120),
+  z.strictObject({
+    kind: z.literal("googleMaps"),
+    route: z.strictObject({ origin: place, destination: place }).optional(),
+  }),
+]);
 export type ScreenDestination = z.infer<typeof screenDestination>;
 
 const app = z.string().trim().min(1).max(200);
@@ -115,11 +130,13 @@ export function windowsScreenActionError(actions: readonly HostScreenAction[]): 
 export const hostScreenMethods = {
   screenObserve: {
     app,
+    botName: z.string().max(256).optional(),
     liveGrant: z.string().min(1).max(64).optional(),
     query: z.string().trim().min(1).max(200).optional(),
   },
   screenAct: {
     app,
+    botName: z.string().max(256).optional(),
     liveGrant: z.string().min(1).max(64).optional(),
     snapshot: z.string().min(1).max(512).optional(),
     actions: z.array(hostScreenAction).min(1).max(HOST_SCREEN_MAX_ACTIONS),
@@ -131,6 +148,8 @@ export interface HostScreenObservation {
   bundleId?: string;
   canWatch?: boolean;
   canPressKey?: boolean;
+  /** When supplied, other actions may need local foreground consent. */
+  backgroundPressElements?: number[];
   canFill?: boolean;
   guideWindow?: string;
   app: string;
@@ -139,6 +158,8 @@ export interface HostScreenObservation {
   tree: string;
   /** Only a complete live view can establish that a control is unique. */
   treeComplete?: boolean;
+  /** A live search that listed every match, so it can establish the same on a long page. */
+  matchesComplete?: boolean;
   /** Live actions must address the same window and accessibility snapshot. */
   snapshot?: string;
   /** Window-local screenshot. Click and scroll coordinates are pixels of this image. */
@@ -154,6 +175,8 @@ export interface HostScreenActResult {
 
 export type HostScreenScope = {
   botId: string;
+  botName?: string;
+  runId?: string;
   signal: AbortSignal;
   live?: boolean;
   liveGrant?: string;
@@ -184,6 +207,7 @@ export interface HostScreen {
     grant: string,
     signal: AbortSignal,
     switchTo?: ScreenDestination,
+    botName?: string,
   ): Promise<{ app: string; name: string; handsFree?: boolean } | undefined>;
   hasLiveGrant?(grant: string, app: string): boolean;
   watch?(scope: HostScreenScope, app: string): AsyncIterable<string>;

@@ -1,11 +1,13 @@
 import type { LiveScreenTarget, LiveVoiceClientMessage } from "@rakazo/contracts/voice-live";
 import { looksLikeCredential } from "@rakazo/core/credentials";
 import { z } from "zod";
+import { controlRows } from "../computers/screens/control-rows.js";
 import type { ScreenDestination } from "../computers/screens/host-screen.js";
 import {
   HOST_SCREEN_MAX_TREE_CHARS,
   hostScreenMethods,
   liveFill,
+  screenDestination,
 } from "../computers/screens/host-screen.js";
 import { SCREEN_REPLIES } from "./live-voice.prompt.js";
 
@@ -36,19 +38,65 @@ export function selectedScreenTarget(
 export function liveDestination(text: string): ScreenDestination | undefined {
   const command = text.trim().replace(/[.!?]+$/, "");
   if (looksLikeCredential(command)) return;
+  const maps = command.match(
+    /^(?:(?:open|go to|show) google maps(?: (?:in|and) (?:google )?chrome)?|open (?:google )?chrome,? (?:and |then )?(?:open|go to) google maps)(?: from (.+?) to (.+))?$/i,
+  );
+  if (maps) {
+    return screenDestination.safeParse({
+      kind: "googleMaps",
+      route: maps[1] ? { origin: maps[1], destination: maps[2] } : undefined,
+    }).data;
+  }
   const name = command.match(
     /^(?:open|switch to|go to) ([\p{L}\p{N}][\p{L}\p{N} -]{0,79})$/iu,
   )?.[1];
   if (!name || /\b(?:and|then|in|with|from|to)\b/i.test(name)) return;
+  if (/^chrome$/i.test(name)) return "Google Chrome";
   return name;
 }
+
+/** What Vietnamese callers put around a request without changing it. */
+const POLITE_START = /^(?:(?:em|bạn|bot|ơi|à|này|hãy|giúp|giùm|cho|anh|chị|mình|tôi) )+/u;
+const POLITE_END = /(?: (?:giúp|giùm|hộ|cho|anh|chị|mình|tôi|em|với|nhé|nha|nhá|đi|lên|ra|ạ))+$/u;
+
+/** The words of a request, in lower case and without punctuation or politeness. */
+function plainRequest(request: string) {
+  return request
+    .toLowerCase()
+    .replace(/[,.!?]+(?=\s|$)/g, "")
+    .trim()
+    .replace(POLITE_START, "")
+    .replace(POLITE_END, "");
+}
+
+/** The whole request is to go to this app, so asking again on screen adds nothing. */
+export function asksToOpen(request: string, app: string) {
+  const name = app.trim().toLowerCase();
+  const plain = plainRequest(request);
+  return [
+    "switch to",
+    "open",
+    "go to",
+    "mở",
+    "mở app",
+    "mở ứng dụng",
+    "vào",
+    "chuyển sang",
+    "chuyển qua",
+  ].some((verb) => plain === `${verb} ${name}` || request === `${verb} ${name}`);
+}
+
+const CLICK_VERBS =
+  /^(?:bấm|nhấn|ấn|nhấp|click|chọn)(?: vào)?(?: (?:nút|tab|mục|thẻ|liên kết|link))? /u;
 
 export const liveView = z.object({
   tree: z.string().max(HOST_SCREEN_MAX_TREE_CHARS),
   snapshot: z.string().min(1).max(512),
   treeComplete: z.boolean().optional(),
+  matchesComplete: z.boolean().optional(),
   canWatch: z.boolean().optional(),
   canPressKey: z.boolean().optional(),
+  backgroundPressElements: z.array(z.number().int()).optional(),
   canFill: z.boolean().optional(),
   guideWindow: z.string().max(4096).optional(),
 });
@@ -69,32 +117,6 @@ export const screenCommand = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export function controlRows(tree: string) {
-  return tree.split("\n").flatMap((line) => {
-    const row = line.match(/^\s*- \[(\d+)\] (\S+)(.*)$/);
-    if (!row) return [];
-    const [, number, role, rest] = row;
-    // Editable values are user content. Only the description after the value names the field.
-    const field = /^(AXComboBox|AXTextField|AXSearchField|AXCheckBox)$/.test(role!);
-    const raw = rest?.trimStart();
-    const quoted = field ? raw?.replace(/^=\s*"(?:[^"\\]|\\.)*"\s+/, "") : raw;
-    let label: string | undefined;
-    // macOS exposes some controls by accessibility description instead of title.
-    if ((role === "AXButton" || field) && quoted?.startsWith("(")) {
-      label = quoted.match(/^\(([^()[\]]+)\)(?=\s*\[|$)/)?.[1];
-    } else if (quoted?.startsWith('"')) {
-      const literal = quoted.match(/^"(?:[^"\\]|\\.)*"(?=\s|$)/)?.[0];
-      if (!literal) return [];
-      try {
-        label = JSON.parse(literal) as string;
-      } catch {
-        return [];
-      }
-    }
-    return [{ element: Number(number), role: role!.replace(/^AX/, ""), label }];
-  });
-}
-
 // Dictation can insert commas between words. Normalize both sides so two
 // labels that differ only in punctuation still require the caller to choose.
 export function spokenLabel(text: string) {
@@ -102,6 +124,19 @@ export function spokenLabel(text: string) {
     .trim()
     .toLowerCase()
     .replace(/(\p{L}), +(?=\p{L})/gu, "$1 ");
+}
+
+/** The one control with this name, when a search over the whole window says there is no other. */
+export function onlyMatch(
+  view: { tree: string; matchesComplete?: boolean } | undefined,
+  label: string,
+  role: string,
+) {
+  if (!view?.matchesComplete) return;
+  const rows = controlRows(view.tree);
+  const same = rows.filter((row) => spokenLabel(row.label ?? "") === spokenLabel(label));
+  const control = same[0];
+  return same.length === 1 && control?.role === role ? { rows, control } : undefined;
 }
 
 // Someone nearby can say a control's name too, so these always ask on screen.
@@ -114,10 +149,13 @@ export function needsConfirmation(label: string) {
 
 export function requestedControl(requestText: string, rows: ReturnType<typeof controlRows>) {
   const spoken = spokenLabel(requestText);
+  const plain = spokenLabel(plainRequest(requestText));
+  const vietnamese = CLICK_VERBS.test(plain) ? plain.replace(CLICK_VERBS, "") : undefined;
   const matches = rows.filter(({ label, role }) => {
     const name = label && spokenLabel(label);
     if (!name?.trim() || needsConfirmation(name)) return false;
     return (
+      vietnamese === name ||
       spoken === `click ${name}` ||
       spoken === `click the ${name} ${role.toLowerCase()}` ||
       (role.toLowerCase() === "tab" && spoken === `select the ${name} tab`)

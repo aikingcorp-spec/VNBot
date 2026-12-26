@@ -7,13 +7,14 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { BillingAccount, PrismaClient, syncBillingSnapshot } from "@rakazo/db";
+import type { BillingAccount, PrismaClient } from "@rakazo/db";
 import {
   creditAccount,
   hasBillingAccess,
   needsBillingPortal,
   publishOrganizationChange,
   releaseByokTrialCheckouts,
+  syncBillingSnapshot,
 } from "@rakazo/db";
 import { withCheckoutLease } from "./checkout-lease.js";
 
@@ -31,11 +32,6 @@ export function createStoreBilling(deps: {
   organizationBeingDeleted: (id: string) => Promise<boolean>;
   billingAccountFor: (actor: Actor, id: string) => Promise<BillingAccount>;
   sync: (customerId: string) => Promise<void>;
-  syncSnapshot: (
-    customerId: string,
-    load: () => Promise<BillingSubscriptionSnapshot | null>,
-    store: Parameters<typeof syncBillingSnapshot>[3],
-  ) => ReturnType<typeof syncBillingSnapshot>;
 }) {
   const {
     prisma,
@@ -81,11 +77,16 @@ export function createStoreBilling(deps: {
         await provider.expireOpenCheckouts(account.customerId);
         await sync(account.customerId);
       }
-      const result = await deps.syncSnapshot(account.customerId, async () => current.snapshot, {
-        accountId,
-        token,
-        replaces: current.linkedPurchaseToken,
-      });
+      const result = await syncBillingSnapshot(
+        prisma,
+        account.customerId,
+        async () => current.snapshot,
+        {
+          accountId,
+          token,
+          replaces: current.linkedPurchaseToken,
+        },
+      );
       if (!result?.applied) {
         if (actor)
           throw new ClientError(

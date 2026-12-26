@@ -227,41 +227,52 @@ it("stays off and reports it when turning this computer on fails", async () => {
   expect(toastError).toHaveBeenCalledWith("Could not pair this computer");
 });
 
-it("turns this computer on and off for the app-managed local server", async () => {
+it("pairs the local server without changing where bots run", async () => {
   vi.mocked(listUserDevices).mockResolvedValue(listed([]));
-  const me = { canChooseHostComputer: true, computerHost: "docker" };
-  vi.mocked(rpc.me).mockImplementation(async () => me as Awaited<ReturnType<typeof rpc.me>>);
+  vi.mocked(rpc.me).mockResolvedValue({
+    canChooseHostComputer: true,
+    computerHost: "docker",
+  } as Awaited<ReturnType<typeof rpc.me>>);
   const computer = {
     managesHostChoice: true,
-    requestAccess: vi.fn(async () => {
-      me.computerHost = "this-mac";
-      return true;
-    }),
-    revokeAccess: vi.fn(async () => {
-      me.computerHost = "docker";
-    }),
-    onConfigure: () => () => undefined,
+    retryIsolation: vi.fn(),
+    requestAccess: vi.fn(),
+    revokeAccess: vi.fn(),
+  };
+  let allowed = false;
+  const device = {
+    state: vi.fn(async () => ({ allowed, deviceId: "local" })),
+    setAllowed: async (value: boolean) => {
+      allowed = value;
+    },
   };
   window.rakazoDesktop = {
-    platform: "darwin",
+    platform: "win32",
     computer,
-    device: { state: async () => null, setAllowed: vi.fn() },
+    device,
   } as unknown as RakazoDesktop;
   await renderSettings();
   const toggle = host.querySelector<HTMLInputElement>('[data-testid="this-computer-toggle"]')!;
   expect(toggle.checked).toBe(false);
 
   await act(async () => toggle.click());
-  expect(computer.requestAccess).toHaveBeenCalled();
+  expect(allowed).toBe(true);
   expect(toggle.checked).toBe(true);
 
+  device.state.mockRejectedValue(new Error("offline"));
   await act(async () => toggle.click());
-  expect(computer.revokeAccess).toHaveBeenCalled();
-  expect(toggle.checked).toBe(false);
+  expect(allowed).toBe(false);
+  expect(host.querySelector('[data-testid="this-computer-toggle"]')).toBeNull();
+  expect(computer.requestAccess).not.toHaveBeenCalled();
+  expect(computer.revokeAccess).not.toHaveBeenCalled();
 });
 
 it("keeps local mode changes in General settings", async () => {
   vi.mocked(listUserDevices).mockResolvedValue(listed([]));
+  vi.mocked(rpc.me).mockResolvedValue({
+    canChooseHostComputer: true,
+    computerHost: "this-mac",
+  } as Awaited<ReturnType<typeof rpc.me>>);
   window.rakazoDesktop = {
     platform: "linux",
     computer: {

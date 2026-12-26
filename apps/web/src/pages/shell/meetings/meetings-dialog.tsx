@@ -27,10 +27,12 @@ import { canRecordMeeting } from "./recording-support";
 export default function MeetingsDialog({
   bot,
   showCalendar,
+  onToggleCalendar,
   onClose,
 }: {
   bot: MeetingBot;
   showCalendar: boolean;
+  onToggleCalendar: () => void;
   onClose: () => void;
 }) {
   const canRecord = canRecordMeeting();
@@ -100,7 +102,9 @@ export default function MeetingsDialog({
               noValidate
               onSubmit={(event) => {
                 event.preventDefault();
-                if (url.trim() && !busy) join.run(url.trim());
+                if (!url.trim() || busy) return;
+                leave.reset();
+                join.run(url.trim());
               }}
             >
               <label htmlFor="meeting-link" className="font-medium">
@@ -150,7 +154,7 @@ export default function MeetingsDialog({
             />
           ) : null}
           {(list.data?.calendarAvailable ?? list.data?.enabled) ? (
-            <MeetingCalendar botId={botId} initiallyOpen={showCalendar} />
+            <MeetingCalendar botId={botId} open={showCalendar} onToggle={onToggleCalendar} />
           ) : null}
           {canRecord ? (
             <Button variant="outline" size="lg" onClick={() => setDestination(bot)}>
@@ -196,7 +200,10 @@ export default function MeetingsDialog({
                       <Button
                         variant="outline"
                         disabled={busy}
-                        onClick={() => leave.run(meeting.id)}
+                        onClick={() => {
+                          join.reset();
+                          leave.run(meeting.id);
+                        }}
                       >
                         <Trans>Leave meeting</Trans>
                       </Button>

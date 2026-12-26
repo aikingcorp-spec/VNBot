@@ -17,7 +17,7 @@ services:
   # computers from. pull_policy build means Compose builds it and a registry is
   # never contacted for the `local` tag.
   computer:
-    image: ${RAKAZO_COMPUTER_IMAGE:-rakazo/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-local}
+    image: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-local}
     build:
       context: ../sandboxes/computer
     pull_policy: build
@@ -84,7 +84,7 @@ services:
       SUPERVISOR_HOST: "0.0.0.0"
       SUPERVISOR_PORT: "7091"
       DOCKER_SOCKET: /var/run/docker.sock
-      RAKAZO_COMPUTER_IMAGE: ${RAKAZO_COMPUTER_IMAGE:-rakazo/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-local}
+      RAKAZO_COMPUTER_IMAGE: ${RAKAZO_COMPUTER_IMAGE:-ghcr.io/aikingcorp-spec/vnbot/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-local}
       RAKAZO_COMPUTER_MEMORY: ${RAKAZO_COMPUTER_MEMORY:-2g}
       RAKAZO_COMPUTER_SWAP: ${RAKAZO_COMPUTER_SWAP:-0}
       RAKAZO_COMPUTER_CPUS: ${RAKAZO_COMPUTER_CPUS:-2}

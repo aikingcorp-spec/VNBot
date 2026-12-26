@@ -176,13 +176,13 @@ it.each(["/app/board", "/app/board?view=table"])(
     api.tickets.list.mockReset().mockReturnValue(firstList.promise);
     const page = await renderBoard(undefined, undefined, entry);
     try {
-      expect(page.container.textContent).not.toContain("Track work from start to finish here.");
+      expect(page.container.textContent).not.toContain("No tasks yet");
       expect(page.container.querySelector('[role="status"][aria-label="Loading"]')).not.toBeNull();
 
       await act(async () => firstList.resolve({ tickets: [] }));
       await settle();
       expect(page.container.querySelector('[data-slot="spinner"]')).toBeNull();
-      expect(page.container.textContent).toContain("Track work from start to finish here.");
+      expect(page.container.textContent).toContain("No tasks yet");
     } finally {
       await page.cleanup();
       vi.unstubAllGlobals();
@@ -200,7 +200,7 @@ it("does not show loading or an empty board after the first ticket list fails", 
       "Tickets unavailable",
     );
     expect(page.container.querySelector('[data-slot="spinner"]')).toBeNull();
-    expect(page.container.textContent).not.toContain("Track work from start to finish here.");
+    expect(page.container.textContent).not.toContain("No tasks yet");
   } finally {
     await page.cleanup();
     vi.unstubAllGlobals();
@@ -324,7 +324,7 @@ it("offers work in Vietnamese and separates assignment from running", async () =
   api.tickets.list.mockResolvedValue({ tickets: [] });
   const page = await renderBoard();
   try {
-    expect(page.container.textContent).toContain("Track work from start to finish here.");
+    expect(page.container.textContent).toContain("Chưa có phiếu việc");
     const button = [...page.container.querySelectorAll("button")].find(
       (node) => node.textContent === "Tạo phiếu việc",
     )!;
@@ -364,7 +364,7 @@ it("creates a ticket without a status picker", async () => {
   api.tickets.create.mockResolvedValue({});
   const page = await renderBoard();
   try {
-    expect(page.container.textContent).toContain("Track work from start to finish here.");
+    expect(page.container.textContent).toContain("No tasks yet");
     await act(async () =>
       Array.from(page.container.querySelectorAll("button"))
         .find((button) => button.textContent === "New task")!
@@ -568,7 +568,7 @@ it("reopens with cached tickets and refreshes them in the background", async () 
     // Painted from the cache while the refresh is still out.
     expect(page.container.textContent).toContain("Cached");
     expect(page.container.querySelector('[data-slot="spinner"]')).toBeNull();
-    expect(page.container.textContent).not.toContain("Track work from start to finish here.");
+    expect(page.container.textContent).not.toContain("No tasks yet");
     await act(async () => finish?.resolve({ tickets: [ticket("Fresh", "ticket-1")] }));
     await act(async () => {
       await vi.waitFor(() => expect(page.container.textContent).toContain("Fresh"));

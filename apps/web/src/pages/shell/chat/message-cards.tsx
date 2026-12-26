@@ -2,7 +2,8 @@ import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { mcpApprovalSetup, useAppConnectAccount } from "@rakazo/chat-ui/hooks";
 import { useLinkPrompt } from "@rakazo/chat-ui/web";
-import type { McpServer, MessageBlock } from "@rakazo/contracts";
+import type { BotAvatarSet, McpServer, MessageBlock } from "@rakazo/contracts";
+import type { ChildBotBlock } from "@rakazo/core";
 import {
   APP_CONNECT_DESCRIPTIONS,
   appConnectedInput,
@@ -17,14 +18,23 @@ import {
   waitForDeviceFlow,
   waitForSignIn,
 } from "@rakazo/core";
-import { Button, Dialog, DialogClose, DialogContent, DialogTitle, Input } from "@rakazo/ui-web";
+import {
+  BotAvatar,
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  Input,
+} from "@rakazo/ui-web";
 import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
 import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { UserRound, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BuiCard, SuccessPop } from "../../../components/ai/primitives";
 import { ErrorNotice } from "../../../components/ErrorNotice";
 import { AppLogo } from "../../../components/integrations/AppLogo";
+import { useBotNameColor } from "../../../lib/bots/use-bot-name-color";
 import { useCopyText } from "../../../lib/copy-text";
 import { watchAppDenial } from "../../../lib/integrations/app-authorization";
 import { connectMcpEndpoint, connectMcpOauth } from "../../../lib/integrations/mcp-connect";
@@ -870,5 +880,51 @@ export function SkillSavedCard({
       )}
       {save.error && <ErrorNotice error={errorDetails(save.error)} />}
     </div>
+  );
+}
+
+/** A bot named inline in its color. A deleted, archived, or missing bot keeps only its name. */
+export function BotMention({
+  block,
+  color,
+  avatarSet,
+  onOpenBot,
+}: {
+  block: ChildBotBlock;
+  color: string | undefined;
+  avatarSet?: BotAvatarSet;
+  onOpenBot: (botId: string) => void;
+}) {
+  const nameColor = useBotNameColor();
+  const live = block.status === "created" && color;
+  const name = (
+    <span
+      dir="auto"
+      className="font-medium"
+      style={live ? { color: nameColor(block.botId, color) } : undefined}
+    >
+      {block.name}
+    </span>
+  );
+  if (!live) {
+    return (
+      <span data-testid="bot-mention" className="inline-flex items-baseline gap-1.5">
+        <UserRound className="size-4 self-center text-muted-foreground" aria-hidden="true" />
+        {name}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      data-testid="bot-mention"
+      onClick={() => onOpenBot(block.botId)}
+      className="-mx-1 inline-flex items-baseline gap-1.5 rounded-md px-1 transition-colors hover:bg-accent"
+    >
+      <span className="self-center">
+        <BotAvatar avatarSet={avatarSet} color={color} identity={block.botId} size={18} />
+      </span>
+      {name}
+    </button>
   );
 }

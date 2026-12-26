@@ -113,6 +113,7 @@ test("launches with a narrow preload bridge and an isolated renderer", async () 
     "monitoring",
     "nativeWindowFrame",
     "oauth",
+    "openCheckout",
     "passkeys",
     "phoneAccess",
     "platform",

@@ -25,6 +25,43 @@ export async function signalPageUsers(
   ]);
 }
 
+/** Everyone who may open a page now: its owner, the people granted and, when shared with it, its Space. */
+export async function pageReaderIds(
+  db: Pick<PrismaClient, "page" | "spaceMember">,
+  pageId: string,
+): Promise<string[]> {
+  return (await pageRecipients(db, pageId)).readers;
+}
+
+async function pageRecipients(db: Pick<PrismaClient, "page" | "spaceMember">, pageId: string) {
+  const page = await db.page.findUnique({
+    where: { id: pageId },
+    select: {
+      userId: true,
+      spaceId: true,
+      visibility: true,
+      spaceAccess: true,
+      spaceGrants: { select: { spaceId: true } },
+      grants: { where: { user: verifiedPageAccount }, select: { userId: true } },
+    },
+  });
+  if (!page) return { readers: [], spaces: [] };
+  const spaces = page.spaceGrants;
+  if (page.visibility !== "people") return { readers: [page.userId], spaces };
+  const members = page.spaceAccess
+    ? await db.spaceMember.findMany({
+        where: { spaceId: page.spaceId },
+        select: { userId: true },
+      })
+    : [];
+  const readers = [
+    page.userId,
+    ...page.grants.flatMap(({ userId }) => (userId ? [userId] : [])),
+    ...members.map(({ userId }) => userId),
+  ];
+  return { readers, spaces };
+}
+
 export async function signalPage(
   prisma: PrismaClient,
   events: ThreadEvents,
@@ -35,31 +72,13 @@ export async function signalPage(
   await bestEffort(
     "signal page reviewers",
     (async () => {
-      const page = await runAsSystem("find recipients of a page change", () =>
-        retryWhileDatabaseUnavailable(
-          () =>
-            prisma.page.findUnique({
-              where: { id: pageId },
-              select: {
-                userId: true,
-                spaceGrants: { select: { spaceId: true } },
-                grants: {
-                  where: { page: { visibility: "people" }, user: verifiedPageAccount },
-                  select: { userId: true },
-                },
-              },
-            }),
-          { source: "page signal", waitMs: 15_000 },
-        ),
+      const { readers, spaces } = await runAsSystem("find recipients of a page change", () =>
+        retryWhileDatabaseUnavailable(() => pageRecipients(prisma, pageId), {
+          source: "page signal",
+          waitMs: 15_000,
+        }),
       );
-      await signalPageUsers(
-        events,
-        [
-          ...formerUsers,
-          ...(page ? [page.userId, ...page.grants.map(({ userId }) => userId)] : []),
-        ],
-        page?.spaceGrants,
-      );
+      await signalPageUsers(events, [...formerUsers, ...readers], spaces);
     })(),
   );
 }

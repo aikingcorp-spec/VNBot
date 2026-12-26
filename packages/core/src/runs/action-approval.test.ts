@@ -333,7 +333,7 @@ describe("resolveActionApprovalDetail", () => {
 describe("isOwnerStartedRun", () => {
   it.each([
     ["user", false, true],
-    ["call_end", false, true],
+    ["call_end", false, false],
     ["follow_up", true, true],
     ["follow_up", false, false],
     ["routine", false, true],
@@ -668,11 +668,6 @@ describe("planActionGate", () => {
   it("in Never ask runs it for the owner's own run and refuses it when outside text could steer it", () => {
     expect(gate("never", { mandatory: true, steerable: false })).toBe("allow");
     expect(gate("never", { mandatory: true, steerable: true })).toBe("deny");
-  });
-
-  it("asks in Never ask for a call that speaks as the owner, and still refuses a block", () => {
-    expect(gate("never", { mandatory: true, everyMode: true, steerable: false })).toBe("ask");
-    expect(gate("never", { mandatory: true, everyMode: true, resolved: blocked })).toBe("deny");
   });
 
   it("only lets the approval model check a read outside content may have chosen", () => {
@@ -1226,7 +1221,7 @@ describe("savedContextWriteNeedsReview", () => {
   const readOutside = async () => true;
   const readNothing = async () => false;
 
-  it.each(["remember", "save_memory", "suggest_team_learning", "skill_create", "skill_update"])(
+  it.each(["remember", "save_memory", "suggest_team_learning", "skill_manage"])(
     "reviews %s only once outside content entered the run",
     async (name) => {
       await expect(savedContextWriteNeedsReview(name, readOutside)).resolves.toBe(true);
@@ -1404,9 +1399,8 @@ describe("toolResultTaintsRun", () => {
       "save_memory",
       "suggest_team_learning",
       "delete_shared_memory",
-      "skill_create",
+      "skill_manage",
       "skill_read",
-      "skill_update",
       "skill_delete",
       "write_file",
       "show_products",

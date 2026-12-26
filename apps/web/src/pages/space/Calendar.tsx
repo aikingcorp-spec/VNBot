@@ -1,3 +1,4 @@
+import type { I18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { CalendarEntry, CalendarEntryStatus } from "@rakazo/contracts";
 import {
@@ -53,6 +54,7 @@ import { Link } from "react-router-dom";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { IconTooltip } from "../../components/IconTooltip";
 import { Notice } from "../../components/Notice";
+import { AskBotButton } from "../../components/spaces/AskBotButton";
 import { WindowChrome } from "../../components/WindowChrome";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -88,14 +90,12 @@ function parseEndInputToIso(value: string, allDay: boolean): string | null {
   return iso && allDay ? addDaysLocal(new Date(iso), 1).toISOString() : iso;
 }
 
-function formatEntryTime(entry: CalendarEntry, allDayLabel: string): string {
+function formatEntryTime(entry: CalendarEntry, allDayLabel: string, i18n: I18n): string {
   if (entry.allDay) return allDayLabel;
-  const start = new Date(entry.startsAt);
-  const startLabel = start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const time = { hour: "numeric", minute: "2-digit" } as const;
+  const startLabel = i18n.date(entry.startsAt, time);
   if (!entry.endsAt) return startLabel;
-  const end = new Date(entry.endsAt);
-  const endLabel = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  return `${startLabel} - ${endLabel}`;
+  return `${startLabel} - ${i18n.date(entry.endsAt, time)}`;
 }
 
 function entryPillClasses(entry: CalendarEntry): string {
@@ -157,6 +157,7 @@ export function CalendarPage() {
     }),
     refetchOnWindowFocus: "always",
   });
+  const botsQuery = useQuery(queries.bots.list.queryOptions());
 
   useEffect(
     () =>
@@ -272,7 +273,7 @@ export function CalendarPage() {
             </ToggleGroupItem>
           </ToggleGroup>
 
-          {!(rangeQuery.isSuccess && entries.length === 0) ? (
+          {!(mode === "agenda" && rangeQuery.isSuccess && entries.length === 0) ? (
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus data-icon="inline-start" aria-hidden="true" />
               <Trans>New</Trans>
@@ -296,7 +297,7 @@ export function CalendarPage() {
           <div className="flex flex-1 items-center justify-center py-12">
             <Spinner />
           </div>
-        ) : mode === "month" && entries.length > 0 ? (
+        ) : mode === "month" ? (
           <div className="flex min-h-0 flex-1 flex-col bg-background">
             <div className="grid shrink-0 grid-cols-7 border-b border-border bg-muted/30">
               {range.days.slice(0, 7).map((day) => (
@@ -359,7 +360,7 @@ export function CalendarPage() {
                 <CalendarIcon aria-hidden="true" />
               </EmptyMedia>
               <EmptyTitle>
-                <Trans>Plan your appointments and events here.</Trans>
+                <Trans>Nothing scheduled</Trans>
               </EmptyTitle>
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center gap-2">
@@ -367,6 +368,10 @@ export function CalendarPage() {
                 <Plus data-icon="inline-start" aria-hidden="true" />
                 <Trans>New event</Trans>
               </Button>
+              <AskBotButton
+                bots={botsQuery.data ?? []}
+                prompt={t`Schedule an event on my calendar for `}
+              />
             </EmptyContent>
           </Empty>
         ) : (
@@ -378,7 +383,7 @@ export function CalendarPage() {
               return (
                 <section key={key} className="flex flex-col gap-2">
                   <div className="text-label font-medium text-muted-foreground">
-                    {day.toLocaleDateString(undefined, {
+                    {i18n.date(day, {
                       weekday: "long",
                       month: "short",
                       day: "numeric",
@@ -417,7 +422,7 @@ export function CalendarPage() {
                                 : t`Entry`}
                           </Badge>
                           <span className="text-body-sm tabular-nums text-muted-foreground">
-                            {formatEntryTime(entry, t`All day`)}
+                            {formatEntryTime(entry, t`All day`, i18n)}
                           </span>
                         </div>
                       </button>
@@ -438,7 +443,7 @@ export function CalendarPage() {
 
       {selectedEntry ? (
         <CalendarEntryDetailDialog
-          entry={selectedEntry}
+          entry={entries.find((item) => item.id === selectedEntry.id) ?? selectedEntry}
           collectionsEnabled={collectionsEnabled}
           onClose={() => setSelectedEntry(null)}
           onChanged={() => {
@@ -500,7 +505,7 @@ function CreateCalendarEntryDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !create.pending && onOpenChange(next)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -608,7 +613,7 @@ function CalendarEntryDetailDialog({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const statusLabels: Record<CalendarEntryStatus, string> = {
     planned: t`Planned`,
     done: t`Done`,
@@ -616,20 +621,30 @@ function CalendarEntryDetailDialog({
   };
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [title, setTitle] = useState(entry.title);
-  const [allDay, setAllDay] = useState(entry.allDay);
-  const [startsAt, setStartsAt] = useState(() =>
-    entry.allDay ? toLocalDateInput(entry.startsAt) : toLocalDateTimeInput(entry.startsAt),
-  );
-  const [endsAt, setEndsAt] = useState(() =>
-    entry.endsAt
-      ? entry.allDay
-        ? localDateKey(entryLastDay(entry.startsAt, entry.endsAt))
-        : toLocalDateTimeInput(entry.endsAt)
-      : "",
-  );
-  const [status, setStatus] = useState<CalendarEntryStatus>(entry.status ?? "planned");
-  const [notes, setNotes] = useState(entry.notes ?? "");
+  const [title, setTitle] = useState("");
+  const [allDay, setAllDay] = useState(false);
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [status, setStatus] = useState<CalendarEntryStatus>("planned");
+  const [notes, setNotes] = useState("");
+
+  function beginEdit() {
+    setTitle(entry.title);
+    setAllDay(entry.allDay);
+    setStartsAt(
+      entry.allDay ? toLocalDateInput(entry.startsAt) : toLocalDateTimeInput(entry.startsAt),
+    );
+    setEndsAt(
+      entry.endsAt
+        ? entry.allDay
+          ? localDateKey(entryLastDay(entry.startsAt, entry.endsAt))
+          : toLocalDateTimeInput(entry.endsAt)
+        : "",
+    );
+    setStatus(entry.status ?? "planned");
+    setNotes(entry.notes ?? "");
+    setEditing(true);
+  }
 
   const update = useSave({
     save: async (_: undefined, client) => {
@@ -669,7 +684,7 @@ function CalendarEntryDetailDialog({
 
   return (
     <>
-      <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <Dialog open onOpenChange={(open) => !open && !update.pending && onClose()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editing ? t`Edit entry` : entry.title}</DialogTitle>
@@ -679,14 +694,14 @@ function CalendarEntryDetailDialog({
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
                 <span>
-                  {new Date(entry.startsAt).toLocaleDateString(undefined, {
+                  {i18n.date(entry.startsAt, {
                     weekday: "short",
                     month: "short",
                     day: "numeric",
                     year: "numeric",
                   })}
                 </span>
-                <span>{formatEntryTime(entry, t`All day`)}</span>
+                <span>{formatEntryTime(entry, t`All day`, i18n)}</span>
                 {entry.status ? (
                   <Badge variant="secondary">{statusLabels[entry.status]}</Badge>
                 ) : null}
@@ -705,7 +720,7 @@ function CalendarEntryDetailDialog({
                       onClick={onClose}
                     >
                       <ExternalLink data-icon="inline-start" aria-hidden="true" />
-                      <Trans>Open in CRM</Trans>
+                      <Trans>Open in Collections</Trans>
                     </Link>
                   ) : null}
                   {entry.routineId && entry.botId ? (
@@ -721,7 +736,7 @@ function CalendarEntryDetailDialog({
                 </div>
 
                 {entry.editable && entry.recordId ? (
-                  <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+                  <Button variant="secondary" size="sm" onClick={beginEdit}>
                     <Pencil data-icon="inline-start" aria-hidden="true" />
                     <Trans>Edit</Trans>
                   </Button>
@@ -843,6 +858,7 @@ function CalendarEntryDetailDialog({
 
       <ConfirmDialog
         open={confirmDelete}
+        busy={remove.pending}
         onCancel={() => setConfirmDelete(false)}
         title={<Trans>Delete calendar entry?</Trans>}
         description={<Trans>This removes the entry from your calendar.</Trans>}

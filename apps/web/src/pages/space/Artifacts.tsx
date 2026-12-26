@@ -925,6 +925,7 @@ function ArtifactPreview({
         <SandboxedHtmlViewer
           html={new TextDecoder("utf-8").decode(bytes)}
           title={artifact.name}
+          allowPrint
           onEscape={onEscape}
         />
       );

@@ -142,6 +142,7 @@ export function CreateBotDialog({
               </FieldLabel>
               <OptionSelect
                 id={spaceSelectId}
+                disabled={submitting}
                 value={spaceId}
                 onValueChange={setSpaceId}
                 options={spaces.map((space) => ({ value: space.id, label: space.name }))}
@@ -153,6 +154,7 @@ export function CreateBotDialog({
             ref={nameRef}
             aria-label={t`Name`}
             placeholder={t`Name your Bot`}
+            disabled={submitting}
             value={name}
             maxLength={BOT_NAME_MAX_LENGTH}
             onChange={(event) => setName(event.target.value)}
@@ -167,12 +169,16 @@ export function CreateBotDialog({
               {error}
             </p>
           ) : null}
-          <BotLookPicker
-            value={appearance.color}
-            creating
-            avatarSet={avatarSet}
-            onChange={(color) => setLook((current) => ({ ...current, color }))}
-          />
+          <fieldset disabled={submitting} className="contents">
+            <BotLookPicker
+              value={appearance.color}
+              creating
+              avatarSet={avatarSet}
+              onChange={(color) => {
+                if (!submitting) setLook((current) => ({ ...current, color }));
+              }}
+            />
+          </fieldset>
           <DialogFooter>
             {onImport ? (
               <Button

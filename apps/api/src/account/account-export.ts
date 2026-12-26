@@ -52,7 +52,7 @@ const RECORD_CHUNK_BYTES = 64 * 1024;
 /** Files go to deflate in slices this size, so the archive limit is checked between them. */
 const FILE_SLICE_BYTES = 1024 * 1024;
 /** Keep file offsets and sizes within 32 bits. The ZIP64 footer extends only the entry count. */
-export const ACCOUNT_EXPORT_MAX_ARCHIVE_BYTES = 2 ** 32 - 64 * 1024 * 1024;
+const ACCOUNT_EXPORT_MAX_ARCHIVE_BYTES = 2 ** 32 - 64 * 1024 * 1024;
 
 /**
  * Streams a zip of `files` in order. Pull-based: the next file or chunk is read only when the

@@ -1,15 +1,5 @@
 import { randomBytes } from "node:crypto";
-import {
-  access,
-  lstat,
-  mkdir,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  stat,
-} from "node:fs/promises";
+import { access, lstat, mkdir, readdir, readFile, realpath, rename, stat } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { managedLoopbackHost } from "@rakazo/adapters/host-computer-server";
@@ -23,7 +13,6 @@ import {
 } from "@rakazo/auth/identity-exchange-config";
 import { createRemoteDeviceKey } from "@rakazo/auth/remote-device-key";
 import type { DesktopLocalStackState } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging";
 import {
   isNativePostgresVersion,
   nativeBundleFiles,
@@ -50,9 +39,10 @@ import { postgresReady } from "../postgres-ready.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import { prepareWindowsNativeBundle } from "../windows-links.js";
 import { allocateLoopbackPort, portFreeOnLoopback } from "./local-stack.js";
-import { runNativeCommand, updateFailure } from "./native-command.js";
+import { ownedNativeCommand, runNativeCommand, updateFailure } from "./native-command.js";
 import { childEnvironment, nativeEnvironment, workerEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
+import { nativeStackServices } from "./native-stack-services.js";
 import { startManagedSupervisor } from "./native-supervisor.js";
 import { verifyNativeStackOrigin } from "./stack-identity-request.js";
 
@@ -508,6 +498,7 @@ export class NativeStackController {
   private stage: BootStage = "profile";
   private systemCode?: string;
   private runtime: NativeRuntime | undefined;
+  private stopComputers = false;
   private pending: Promise<DesktopLocalStackState> | undefined;
   private cancellation: AbortController | undefined;
   private url = "http://127.0.0.1:8080";
@@ -553,10 +544,7 @@ export class NativeStackController {
   }
 
   hasProcesses() {
-    const status = this.runtime?.status();
-    return (
-      status === "starting" || status === "ready" || status === "degraded" || status === "stopping"
-    );
+    return this.pending !== undefined || (this.runtime?.hasProcesses() ?? false);
   }
 
   managedStackRunning() {
@@ -652,6 +640,7 @@ export class NativeStackController {
   }
 
   start(): Promise<DesktopLocalStackState> {
+    if (this.stopping) return this.stopping;
     if (this.pending) return this.pending;
     if (this.runtime?.status() === "degraded") return this.retryWorker().then(() => this.current);
     const controller = new AbortController();
@@ -661,7 +650,7 @@ export class NativeStackController {
     const pending = this.boot(controller.signal)
       .catch(async (error: unknown) => {
         this.systemCode = bootSystemCode(error);
-        await this.runtime?.stop().catch(() => undefined);
+        if (!controller.signal.aborted) await this.runtime?.stop().catch(() => undefined);
         this.update(
           controller.signal.aborted ? "idle" : "failed",
           controller.signal.aborted ? null : safeMessage(error, this.stage),
@@ -680,22 +669,41 @@ export class NativeStackController {
     this.cancellation?.abort();
   }
 
-  private quitStop: Promise<void> | "done" | null = null;
+  private quitStop: Promise<void> | null = null;
+  private stopping: Promise<DesktopLocalStackState> | undefined;
 
   stopBeforeQuit() {
-    if (this.quitStop === "done") return null;
     if (this.quitStop !== null) return this.quitStop;
-    if (!this.hasProcesses() && !this.pending) return null;
-    this.quitStop = bestEffort("stop native stack before quitting", this.stop()).then(() => {
-      this.quitStop = "done";
-    });
+    if (!this.hasProcesses()) return null;
+    this.quitStop = this.stop()
+      .catch(() => this.stop())
+      .catch(() => this.stop(true))
+      .then(() => undefined)
+      .finally(() => {
+        this.quitStop = null;
+      });
     return this.quitStop;
   }
 
-  async stop() {
+  stop(force = false): Promise<DesktopLocalStackState> {
+    if (this.stopping) return this.stopping;
+    const stopping = this.stopNative(force).finally(() => {
+      this.stopping = undefined;
+    });
+    this.stopping = stopping;
+    return stopping;
+  }
+
+  private async stopNative(force: boolean) {
+    this.stopComputers = true;
     this.abort();
     await this.pending;
-    await this.runtime?.stop();
+    try {
+      await this.runtime?.stop(force);
+    } catch (error) {
+      this.update("failed", t("VNBot could not stop work on this computer. Try again."));
+      throw error;
+    }
     this.update("idle");
     return this.current;
   }
@@ -704,6 +712,7 @@ export class NativeStackController {
     if (await this.matchesDesiredStack()) return this.current;
     this.stage = "cleanup";
     await this.runtime?.stop();
+    this.stopComputers = false;
     this.stage = "profile";
     this.update("preparing");
     await archiveLegacy039Profile(this.input.profile);
@@ -850,6 +859,7 @@ export class NativeStackController {
         env: name === "worker" ? workerEnvironment(serviceEnv) : serviceEnv,
         ready,
         onUnexpectedExit,
+        workerIpcShutdown: name === "worker" && process.platform === "win32",
         logFile: path.join(logsDir, `${name}.log`),
         startupTimeoutMs: FIRST_START_TIMEOUT_MS,
       });
@@ -879,6 +889,25 @@ export class NativeStackController {
       (readySignal) => poll(readySignal, () => workerHeartbeatIsFresh(this.workerHealth)),
       () => runtime.workerExited(),
     );
+    const migrate = ownedNativeCommand({
+      node,
+      args: [
+        path.join(jsBundle, "apps", "api", "dist", "cli", "migrate-database.js"),
+        "--keep-update-copy",
+        ...(process.platform === "linux" ? [] : ["--desktop-computer-host"]),
+      ],
+      cwd: jsBundle,
+      env: {
+        ...env,
+        DATABASE_MIGRATION_URL: database("postgres", prepared.secrets.owner),
+        ...(process.platform === "win32" ? { JITI_FS_CACHE: "0" } : {}),
+      },
+      timeoutMs: MIGRATE_TIMEOUT_MS,
+      logFile: path.join(logsDir, "migrate.log"),
+      onOutput: (output) => {
+        openDockerDesktop = output.split(/\r?\n/).includes("desktop-computer-host=docker");
+      },
+    });
     const runtime = new NativeRuntime({
       onStartStage: (stage) => {
         this.stage = stage;
@@ -918,8 +947,13 @@ export class NativeStackController {
         stop: async () => {
           await ownedSupervisor?.stop();
         },
+        forceStop: async () => {
+          if (ownedSupervisor?.forceStop) await ownedSupervisor.forceStop();
+          else await ownedSupervisor?.stop();
+        },
       },
       postgres: createPostgresProcess({
+        node,
         bin: path.join(bundle, "pg", "bin"),
         dataDir: prepared.dataDir,
         options: [
@@ -937,47 +971,21 @@ export class NativeStackController {
         ready: (readySignal) => poll(readySignal, () => postgresReady(pgPort, readySignal)),
         startupTimeoutMs: FIRST_START_TIMEOUT_MS,
       }),
-      migrate: async (readySignal) => {
-        await mkdir(logsDir, { recursive: true });
-        const migrationEnv = {
-          ...env,
-          DATABASE_MIGRATION_URL: database("postgres", prepared.secrets.owner),
-          // Keep the verified Windows runtime free of files generated by the config loader.
-          ...(process.platform === "win32" ? { JITI_FS_CACHE: "0" } : {}),
-        };
-        const output = await runNativeCommand(
-          node,
-          [
-            path.join(jsBundle, "apps", "api", "dist", "cli", "migrate-database.js"),
-            "--keep-update-copy",
-            ...(process.platform === "linux" ? [] : ["--desktop-computer-host"]),
-          ],
-          jsBundle,
-          migrationEnv,
-          readySignal,
-          { timeoutMs: MIGRATE_TIMEOUT_MS, logFile: path.join(logsDir, "migrate.log") },
-        ).catch((error: unknown) => {
+      migrate: {
+        start: (signal) => migrate.start(signal).catch((error: unknown) => {
           throw updateFailure(error);
-        });
-        openDockerDesktop = output.split(/\r?\n/).includes("desktop-computer-host=docker");
+        }),
+        stop: () => migrate.stop(),
       },
-      api: {
-        async start(readySignal) {
-          await api.start(readySignal);
-          await web.start(readySignal);
-        },
-        async stop() {
-          await web.stop();
-          await api.stop();
-        },
-      },
-      worker: {
-        async start(readySignal) {
-          await rm(health, { force: true });
-          await worker.start(readySignal);
-        },
-        stop: () => worker.stop(),
-      },
+      ...nativeStackServices({
+        api,
+        web,
+        worker,
+        health,
+        saveComputers: () => this.stopComputers,
+        stopWorkerAndSave:
+          process.platform === "win32" ? (graceMs) => worker.stopAndSaveComputers(graceMs) : undefined,
+      }),
     });
     this.runtime = runtime;
     this.update("starting");

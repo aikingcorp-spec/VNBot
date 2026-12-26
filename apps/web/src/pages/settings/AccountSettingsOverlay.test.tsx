@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { AccountSecurity, BotAvatarSet } from "@rakazo/contracts";
-import { localTimezone } from "@rakazo/core";
+import { APP_LOCALE_LABELS, localTimezone } from "@rakazo/core";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
 import type * as UiWeb from "@rakazo/ui-web";
@@ -136,8 +136,9 @@ vi.mock("../../components/ServerUpdateSection", () => ({
 vi.mock("../../lib/auth/auth", () => ({
   authClient: { changePassword: vi.fn(), updateUser: vi.fn() },
 }));
+const activeLanguage = vi.hoisted(() => ({ current: "en" }));
 vi.mock("../../lib/locale/i18n", () => ({
-  getActiveUiLocale: () => "en",
+  getActiveUiLocale: () => activeLanguage.current,
   setUiLocale: (locale: string) => Promise.resolve(locale),
 }));
 
@@ -168,6 +169,25 @@ it("keeps the installation update section beside the desktop section", async () 
   } finally {
     await act(async () => root.unmount());
     container.remove();
+  }
+});
+
+it("tracks a language change that finishes after settings reopen", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const render = () => root.render(<GeneralSettingsPanels name="Test" />);
+  const picker = () => container.querySelector('[data-testid="ui-locale-select"]');
+  try {
+    await act(async () => render());
+    expect(picker()?.textContent).toBe(APP_LOCALE_LABELS.en);
+    activeLanguage.current = "de";
+    // Lingui renders the reopened panel when the earlier request activates.
+    await act(async () => render());
+    expect(picker()?.textContent).toBe(APP_LOCALE_LABELS.de);
+  } finally {
+    activeLanguage.current = "en";
+    await act(async () => root.unmount());
     vi.unstubAllGlobals();
   }
 });

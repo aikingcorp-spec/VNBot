@@ -13,7 +13,7 @@ import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import { failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
-import { modelCreditBillingEnabled, runtimeFallbackModel } from "../turn/run-model.js";
+import { runtimeFallbackModel } from "../turn/run-model.js";
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import type { RunRecords, SavedTurn } from "./run-assembly-records.js";
 
@@ -27,19 +27,18 @@ export async function startTurnModel(
   const { bot, main, modelChoice, modelLocked, lockedTurnError, overrideCredential, settings } =
     parts.records;
   const runDeployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
+  const billingEnabled = deps.billingEnabled ?? settings?.modelCreditsEnabled === true;
   const defaults = {
     settings,
     deployment: runDeployment,
-    unspentCreditGrant:
-      (await modelCreditBillingEnabled(deps)) &&
-      (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
+    unspentCreditGrant: billingEnabled && (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
   };
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
   const pinError =
     !pinnedTurnModels &&
     (run.modelPinned || modelLocked) &&
     !(
-      (await modelCreditBillingEnabled(deps)) &&
+      billingEnabled &&
       (modelChoice.modelProvider === runDeployment?.provider ||
         (modelChoice.modelProvider &&
           modelChoice.modelId &&
@@ -60,9 +59,7 @@ export async function startTurnModel(
         override: modelChoice,
         overrideCredential,
         main,
-        hostedProvider: (await modelCreditBillingEnabled(deps))
-          ? resolveDeploymentModel().provider
-          : undefined,
+        hostedProvider: billingEnabled ? resolveDeploymentModel().provider : undefined,
         defaults,
       });
   const selectedProvider = selected.provider ?? runtimeFallback?.provider;
@@ -114,9 +111,10 @@ export async function startTurnModel(
     modelLocked ||
       selected.fixedPersonalConnection ||
       selected.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
+    parts.records.mainRole,
   );
   const started = await startRunModel(
-    deps,
+    { ...deps, billingEnabled },
     run,
     {
       provider: selectedProvider,
@@ -145,13 +143,25 @@ export async function startTurnModel(
   runSecrets.push(...resolved.redact);
   // A pin stays as it was created. Unpinned runs still record the model they
   // used; modelPinned is what keeps that record from becoming the next choice.
-  if (!run.modelPinned) {
-    await deps.prisma.run.updateMany({
-      where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
-      data: { modelProvider: runModelProvider, modelId: runModelId },
-    });
-  }
-  return { scripted, backups, runModelProvider, runModelId, credential, thinkingLevel, resolved };
+  // Start the write now and await it before opening the model stream so it overlaps later reads.
+  const recordModelWrite: Promise<void> = !run.modelPinned
+    ? deps.prisma.run
+        .updateMany({
+          where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
+          data: { modelProvider: runModelProvider, modelId: runModelId },
+        })
+        .then(() => undefined)
+    : Promise.resolve();
+  return {
+    scripted,
+    backups,
+    runModelProvider,
+    runModelId,
+    credential,
+    thinkingLevel,
+    resolved,
+    recordModelWrite,
+  };
 }
 
 export type StartedTurnModel = NonNullable<Awaited<ReturnType<typeof startTurnModel>>>;

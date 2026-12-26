@@ -19,7 +19,7 @@ export { normalizeServerUrl } from "@rakazo/contracts/network-host";
 
 export const SETUP_FILE_NAME = "setup.json";
 
-export type StartupTarget =
+type StartupTarget =
   | { kind: "app"; url: string; source: "env" | "saved" }
   | { kind: "setup" };
 
@@ -228,6 +228,19 @@ export function sessionPartitionForServerUrl(targetUrl: string): string | null {
     return `persist:rakazo-${digest}`;
   } catch {
     return null;
+  }
+}
+
+/** Never include a checkout URL in errors or logs. */
+export async function openCheckout(target: unknown, launch: (url: string) => Promise<void>) {
+  if (typeof target !== "string") return false;
+  try {
+    const url = new URL(target);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+    await launch(url.href);
+    return true;
+  } catch {
+    return false;
   }
 }
 

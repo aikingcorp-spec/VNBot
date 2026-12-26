@@ -75,6 +75,7 @@ function registerPointAsk(deps: {
   permissions: ScreenPermissionApi;
   resumeSetup: () => void;
   configureComputer: () => void;
+  configureVoice: () => void;
   openInApp: (botId: string) => void;
 }) {
   const platform = process.platform;
@@ -109,10 +110,10 @@ function registerPointAsk(deps: {
 
   function liveDeviceId(url: string | undefined) {
     if (!url || !supportsLive) return;
-    if (desktop.currentSetup?.mode === "new")
-      return desktop.hostComputer?.isEnabled() && url === desktop.localStack.webUrl()
-        ? "this-computer"
-        : undefined;
+    if (desktop.currentSetup?.mode === "new") {
+      if (url !== desktop.localStack.webUrl()) return;
+      if (desktop.hostComputer?.isEnabled()) return "this-computer";
+    }
     const device = desktop.userDevices?.state(new URL(url).origin);
     return device?.allowed ? device.deviceId : undefined;
   }
@@ -441,6 +442,12 @@ function registerPointAsk(deps: {
     point.close("closed");
     deps.openInApp(id);
   });
+  handleIpc("desktop.pointAsk.openSettings", (_event, section) => {
+    if (section !== "voice" && section !== "computer") return;
+    point.close("closed");
+    if (section === "voice") deps.configureVoice();
+    else deps.configureComputer();
+  });
 
   powerMonitor.on("lock-screen", () => point.close("locked"));
   powerMonitor.on("suspend", () => point.close("suspended"));
@@ -506,6 +513,7 @@ export function registerTrayAndPointAsk(
   const pointAsk = registerPointAsk({
     permissions,
     configureComputer: () => showApp((win) => win.webContents.send("desktop.settings.computer")),
+    configureVoice: () => showApp((win) => win.webContents.send("desktop.settings.voice")),
     resumeSetup: () => showApp((win) => win.webContents.send("desktop.pointAskSettings.open")),
     openInApp: (botId) =>
       showApp((win) =>

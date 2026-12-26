@@ -23,7 +23,7 @@ export interface DockerImportTarget {
   onLine: (line: string) => void;
 }
 
-export const STACK_CHOICE_FILE = ".desktop-stack-choice";
+const STACK_CHOICE_FILE = ".desktop-stack-choice";
 export type StackChoice = "native" | "docker";
 
 export async function readStackChoice(stackDir: string): Promise<StackChoice | null> {
@@ -108,7 +108,7 @@ END $$;
 // Inside the Docker database container, which knows its own owner and database names.
 const DUMP_SCRIPT = 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom';
 
-export interface PipedCommand {
+interface PipedCommand {
   command: string;
   args: string[];
   env: Record<string, string>;
@@ -172,7 +172,7 @@ export const pipeCommands: PipeCommands = (from, to, options) =>
     }
   });
 
-export interface DockerMoveDeps {
+interface DockerMoveDeps {
   stackDir: string;
   platform: string;
   env: NodeJS.ProcessEnv;

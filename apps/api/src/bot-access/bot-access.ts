@@ -23,13 +23,14 @@ import {
   spacePaused,
   visibleBotWhere,
 } from "@rakazo/db";
+import { listedBotAvatar } from "../bots/bot-avatar-file.js";
 import { clientErrorStatus } from "../client-error-status.js";
 import type { createRouter } from "../router.js";
 import { handleRpcError } from "../rpc-errors.js";
 import { ownSentTask, TASK_EVENTS } from "../threads/thread-send.js";
 
 /** Live task streams and waits one key may hold open in one process. */
-export const MAX_OPEN_FOLLOWS_PER_KEY = 20;
+const MAX_OPEN_FOLLOWS_PER_KEY = 20;
 
 /** The person a request's API key acts for. */
 export type KeyCaller = {
@@ -42,7 +43,7 @@ export type KeyCaller = {
 export type BotCaller = KeyCaller | McpOAuthGrant;
 
 /** Why a request was refused before it reached a bot, answered as each surface's own error. */
-export class ApiKeyRefusal extends ClientError {
+class ApiKeyRefusal extends ClientError {
   constructor(
     kind: "UNAUTHORIZED" | "TOO_MANY_REQUESTS",
     message: string,
@@ -483,6 +484,11 @@ export function createBotAccess(deps: BotAccessDeps) {
   return {
     assertCanFollow,
     authenticate,
+    async avatar(caller: KeyCaller, spaceId: string, botId: string) {
+      if (caller.spaceId !== spaceId || (caller.botId !== null && caller.botId !== botId))
+        return new Response(null, { status: 404 });
+      return listedBotAvatar(prisma, caller.userId, spaceId, botId);
+    },
     listBots,
     resolveBot,
     createTask,

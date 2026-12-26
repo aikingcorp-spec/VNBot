@@ -24,6 +24,10 @@ export const UpdateBotInput = z
     expectedInstructions: z.string().max(BOT_INSTRUCTIONS_MAX_LENGTH).optional(),
     /** Ignored; installed mobile apps may still send it. */
     selfUpdateInstructions: z.boolean().optional(),
+    /**
+     * Unmutes (true) or mutes (false) the bot's chat for the caller, like `threads.mute`. A value
+     * that matches the caller's current setting records nothing; installed apps still send it.
+     */
     notifyOnFinish: z.boolean().optional(),
     color: BotAvatarValueSchema.optional(),
     /** The exact stored value the avatar editor opened, including older encodings. */
@@ -36,6 +40,8 @@ export const UpdateBotInput = z
     sectionId: Id.nullable().optional(),
     voiceId: z.string().max(120).nullable().optional(),
     autoSpeak: z.boolean().optional(),
+    speakInInternalMeetings: z.boolean().optional(),
+    speakInExternalMeetings: z.boolean().optional(),
     modelProvider: z.string().trim().min(1).max(80).nullable().optional(),
     modelId: z.string().trim().min(1).max(200).nullable().optional(),
     /** The connection to run the model on; a model change without it clears the pin. */

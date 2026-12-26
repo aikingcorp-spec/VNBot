@@ -12,9 +12,9 @@ import { errorText } from "../../lib/query/user-error";
 import { Notice } from "../Notice";
 import { SettingsGroup, SettingsRow, SettingsSwitchRow } from "../settings/SettingsRows";
 
-type ThisComputer = { allowed: boolean; setAllowed: (allowed: boolean) => Promise<unknown> };
+type ThisComputer = { allowed: boolean; setAllowed?: (allowed: boolean) => Promise<unknown> };
 
-/** A remote server pairs this computer; the app-managed local stack runs bots on it directly. */
+/** Only the explicit host chooser can enable direct execution. */
 async function thisComputerAccess(
   desktop: RakazoDesktop | undefined,
 ): Promise<ThisComputer | null> {
@@ -22,15 +22,13 @@ async function thisComputerAccess(
   const paired = await device?.state().catch(() => null);
   if (device && paired) return { allowed: paired.allowed, setAllowed: device.setAllowed };
   const computer = desktop?.computer;
-  // VNBot's native bridge exposes the full mode picker in General, including Docker recovery.
-  // Older desktop bridges have only the binary local access control.
-  if (!computer?.managesHostChoice || computer.retryIsolation) return null;
+  if (!computer?.managesHostChoice) return null;
   const me = await rpc.me();
-  if (!me.canChooseHostComputer) return null;
-  return {
-    allowed: me.computerHost === "this-mac",
-    setAllowed: (allowed) => (allowed ? computer.requestAccess() : computer.revokeAccess()),
-  };
+  if (!me.canChooseHostComputer || me.computerHost !== "this-mac") return null;
+  // VNBot's native bridge puts mode changes in the host chooser.
+  return computer.retryIsolation
+    ? { allowed: true }
+    : { allowed: true, setAllowed: () => computer.revokeAccess() };
 }
 
 /**
@@ -50,7 +48,7 @@ export function userDevicesQuery(userId: string | null) {
   });
 }
 
-function thisComputerQuery(userId: string | null) {
+export function thisComputerQuery(userId: string | null) {
   const desktop = desktopBridge();
   return queryOptions({
     queryKey: [`user:${userId ?? ""}`, "thisComputer"],
@@ -84,6 +82,7 @@ export function ComputerDeviceSettings() {
     plainHttp,
     queryKey: thisComputerKey,
   } = useThisComputer();
+  const setAllowed = thisComputer?.setAllowed;
   const queryClient = useQueryClient();
   const userId = useQueryUserId();
   const devicesQuery = userDevicesQuery(userId);
@@ -115,7 +114,7 @@ export function ComputerDeviceSettings() {
         <p className="px-4 py-3 text-body-sm text-muted-foreground">
           <Trans>Plain HTTP does not pair this computer. Use HTTPS, or a loopback server.</Trans>
         </p>
-      ) : thisComputer ? (
+      ) : thisComputer && setAllowed ? (
         <SettingsSwitchRow
           label={<Trans>Let bots use this computer</Trans>}
           data-testid="this-computer-toggle"
@@ -123,7 +122,7 @@ export function ComputerDeviceSettings() {
           disabled={pending}
           onCheckedChange={(allowed) =>
             change.run({
-              action: () => thisComputer.setAllowed(allowed),
+              action: () => setAllowed(allowed),
               failure: t`Could not change`,
             })
           }

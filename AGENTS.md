@@ -33,6 +33,11 @@ The repository checks in CI enforce most conventions and name the primitive to u
 - Model instructions live in `*.prompt.ts`, tool names and schemas in `*.tool-definition.ts`.
 - UI uses the components in `packages/ui-web` and the tokens in `@rakazo/ui-tokens`. New UI strings ship with their Vietnamese translation; other languages follow through the catalog workflow.
 - Commit and PR text describes VNBot behavior. A PR says What, Why, Changes, Risk when there is one, and Tested.
+- Keep code simple: reuse existing primitives and one source of truth, no speculative abstractions or unused flexibility. Comment only when the code cannot explain why. Group files into topic folders.
+- Add a test only for a behavior no existing test would catch breaking; call functions directly instead of mocking modules. Tests are deterministic and offline. Process-starting tests go in `vitest.processes.json`.
+- Do not write tests that: exercise plain Zod, framework, or runtime primitives with no custom logic; mirror static copy or RN styles; echo arguments through mocks on thin wrappers; or duplicate coverage already in shared package or `.postgres.test.ts` suites.
+- Leave the desktop and web E2E suites to CI; run the tests that cover your change locally.
+- Marketing pages (`apps/www`) may name vendors and need no new tests; check them visually and leave builds to CI.
 
 If the `engineering-conventions` skill is installed, it has the full rules by area; use it before changing server code, a provider, visible UI, desktop IPC or a check.
 

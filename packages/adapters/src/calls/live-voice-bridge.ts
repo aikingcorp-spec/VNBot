@@ -9,10 +9,11 @@ import type {
 import type { Actor } from "@rakazo/contracts";
 import type {
   LiveVoiceClientMessage,
+  LiveVoicePlayer,
   LiveVoiceResume,
   LiveVoiceServerMessage,
 } from "@rakazo/contracts/voice-live";
-import { VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
+import { LIVE_VOICE_PLAYERS, VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
 import { ClientError, callClientNonce, newClientId } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
@@ -25,7 +26,8 @@ import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
-import { LiveScreenDenied, liveScreenApprovalId, liveScreenSession } from "./live-screen.js";
+import { liveScreenSession } from "./live-screen.js";
+import { LiveScreenDenied, liveScreenApprovalId } from "./live-screen-approval.js";
 import { selectedScreenTarget } from "./live-screen-controls.js";
 import {
   LIVE_VOICE_DELEGATION_REPLIES,
@@ -43,6 +45,8 @@ import type { OpenedLiveVoice } from "./live-voice-model.js";
 import { LiveVoiceModel } from "./live-voice-model.js";
 import { liveVoiceNewsText, repeatsLiveModel, repliesToCaller } from "./live-voice-news.js";
 import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.js";
+import { LiveVoicePlayback } from "./live-voice-playback.js";
+import { parseJsonObject, rejectUpgrade, toFetchRequest } from "./live-voice-upgrade.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";
 
 const MAX_CLIENT_MESSAGE_BYTES = 512 * 1024;
@@ -87,38 +91,6 @@ interface LiveVoiceCall {
 
 const callKey = (actor: Actor, callId: string) => `${actor.userId}:${callId}`;
 
-function toFetchRequest(request: IncomingMessage, spaceId?: string): Request {
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(request.headers)) {
-    if (Array.isArray(value)) {
-      for (const entry of value) headers.append(key, entry);
-    } else if (value !== undefined) {
-      headers.set(key, value);
-    }
-  }
-  if (spaceId) headers.set("x-rakazo-space-id", spaceId);
-  const host = request.headers.host ?? "localhost";
-  const url = `http://${host}${request.url ?? "/"}`;
-  return new Request(url, { method: "GET", headers });
-}
-
-function rejectUpgrade(socket: Duplex, status: number, message: string): void {
-  if (!socket.destroyed) {
-    socket.end(`HTTP/1.1 ${status} ${message}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
-  }
-}
-
-function parseJsonObject(raw: string): Record<string, unknown> | null {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Carries browser/desktop WebSocket connections for in-app live speech-to-speech calls
  * (`/api/voice/live`), bridging 24 kHz PCM16 audio to whichever realtime `VoiceProvider`
@@ -158,11 +130,13 @@ export class LiveVoiceBridge {
       return true;
     }
 
-    const accountControl = parsed.searchParams.has("pointBotId");
+    const ownAccount = parsed.searchParams.get("pointAccount") === "1";
+    const accountControl = ownAccount || parsed.searchParams.has("pointBotId");
     const botId = parsed.searchParams.get(accountControl ? "pointBotId" : "botId")?.trim() ?? "";
     const screen = accountControl || parsed.searchParams.get("screen") === "1";
     // Disconnecting must stop screen control, even if a client requests call recovery.
-    if ((!botId && (!screen || accountControl)) || (screen && parsed.searchParams.has("resume"))) {
+    const nameless = !botId && (!screen || (accountControl && !ownAccount));
+    if (nameless || (screen && parsed.searchParams.has("resume"))) {
       rejectUpgrade(socket, 400, "Bad Request");
       return true;
     }
@@ -186,6 +160,9 @@ export class LiveVoiceBridge {
     const spaceId = rawSpaceId || undefined;
     const rawResume = screen ? null : parsed.searchParams.get("resume");
     const resume = rawResume === "offer" || rawResume === "return" ? rawResume : undefined;
+
+    const rawPlayer = parsed.searchParams.get("player");
+    const player = LIVE_VOICE_PLAYERS.find((name) => name === rawPlayer);
 
     let fetchReq: Request;
     try {
@@ -241,6 +218,7 @@ export class LiveVoiceBridge {
             callId,
             language,
             resume,
+            player,
             screen,
             accountControl,
           });
@@ -303,6 +281,7 @@ export class LiveVoiceBridge {
       callId: string;
       language?: string;
       resume?: LiveVoiceResume;
+      player?: LiveVoicePlayer;
       screen: boolean;
       accountControl: boolean;
     },
@@ -333,6 +312,8 @@ export class LiveVoiceBridge {
       model.instruct(instruction);
     };
     const floor = new LiveVoiceFloor();
+    const playback = new LiveVoicePlayback();
+    let provider = "account-control";
     /** Chat writes of the call, one after another so they keep the order of the conversation. */
     let transcriptChain = Promise.resolve();
 
@@ -351,6 +332,7 @@ export class LiveVoiceBridge {
       },
       other: (message) => {
         if (message.type === "playback_ready") playbackReady();
+        else if (message.type === "gap") playback.callerHeardGap(message.ms, message.lateMs);
         else takeScreenMessage?.(message);
       },
       away: () => {
@@ -390,6 +372,9 @@ export class LiveVoiceBridge {
       const closing = model?.close();
       const providerClosed = closing && bestEffort("live-voice.close-provider", closing);
       closed = true;
+      // Only a player that reports gaps tells a smooth call from one nobody measured.
+      const played = params.player && playback.summary();
+      if (played) log.info("live voice playback", { player: params.player, provider, ...played });
       delegations?.end();
       floor.end();
       if (durationTimer) {
@@ -459,7 +444,7 @@ export class LiveVoiceBridge {
             const caller = { timeZone: user?.timezone, language: params.language };
             /** The facts of the call, for its first session or for one that takes over. */
             const callContext = (goingOn?: { said: string; working: boolean }) =>
-              [liveVoiceCallContext(new Date(), caller, goingOn), chat, opening?.context]
+              [liveVoiceCallContext(new Date(), caller, goingOn), opening?.context]
                 .filter(Boolean)
                 .join("\n\n");
             return {
@@ -677,12 +662,25 @@ export class LiveVoiceBridge {
         await handOver(toolCallId, requestText);
       };
 
+      const cutOffSpeech = () => {
+        playback.cutOff();
+        device.send({ type: "speech_started" });
+      };
+
       const onProviderEvent = (event: RealtimeVoiceEvent) => {
         if (closed) return;
         switch (event.type) {
           case "audio":
             floor.modelSpoke(event.payload);
-            device.send({ type: "audio", payload: event.payload }, model?.owesWords);
+            playback.modelSpoke(event.payload, event.pauseMs);
+            device.send(
+              {
+                type: "audio",
+                payload: event.payload,
+                ...(event.pauseMs === undefined ? {} : { pauseMs: event.pauseMs }),
+              },
+              model?.owesWords,
+            );
             return;
           case "speech_partial":
             screen?.preview(event.delta);
@@ -691,19 +689,19 @@ export class LiveVoiceBridge {
             screen?.begin();
             hasUserSpoken = true;
             floor.callerStarted();
-            device.send({ type: "speech_started" });
+            cutOffSpeech();
             return;
           case "party_speaking":
             wordsAt = Date.now();
             floor.callerSpoke();
-            if (floor.stopReplay()) device.send({ type: "speech_started" });
+            if (floor.stopReplay()) cutOffSpeech();
             delegations?.speaking();
             return;
           case "transcript": {
             const speaker = event.speaker === "party" ? "user" : "bot";
             if (speaker === "user" && (!screen || event.currentFinal)) {
               if (!hasUserSpoken) screen?.begin();
-              screen?.transcript(event.text);
+              screen?.transcript(event.turnText ?? event.text);
               hasUserSpoken = true;
             }
             if (speaker === "user") {
@@ -735,7 +733,6 @@ export class LiveVoiceBridge {
         }
       };
 
-      let provider = "account-control";
       if (!params.accountControl) {
         model = new LiveVoiceModel({
           request: {
@@ -801,21 +798,12 @@ export class LiveVoiceBridge {
             // Pin the matching row, never its decision. Recheck revocation without scanning history per frame.
             let approvalId: string | undefined;
             const authorize = async () => {
-              if (!setup)
-                return !!(await liveScreenApprovalId(
-                  this.deps.prisma,
-                  devices,
-                  actor,
-                  undefined,
-                  target,
-                ));
-              const [thread, grant, preference] = await Promise.all([
-                this.deps.resolveBotThread(actor, setup.bot.id),
+              const [grant, preference, thread] = await Promise.all([
                 liveScreenApprovalId(
                   this.deps.prisma,
                   devices,
                   actor,
-                  setup.bot.id,
+                  setup?.bot.id,
                   target,
                   approvalId,
                 ),
@@ -825,11 +813,12 @@ export class LiveVoiceBridge {
                       select: { credentialId: true },
                     })
                   : null,
-                this.deps.assertCanSend?.(actor, setup.bot.id),
+                setup && this.deps.resolveBotThread(actor, setup.bot.id),
+                setup && this.deps.assertCanSend?.(actor, setup.bot.id),
               ]);
               if (params.accountControl && preference?.credentialId !== parsed.credentialId)
                 return false;
-              if (!grant || thread?.threadId !== setup.threadId) return false;
+              if (!grant || thread?.threadId !== setup?.threadId) return false;
               approvalId = grant;
               return true;
             };
@@ -845,6 +834,7 @@ export class LiveVoiceBridge {
                 devices,
                 actor,
                 botId: setup?.bot.id ?? newClientId(),
+                botName: setup?.bot.name,
                 onApp: setup ? undefined : (name) => device.send({ type: "active_app", name }),
                 onDirect: !setup && session?.interrupt ? () => session.interrupt?.() : undefined,
                 onResult: (text) => device.send({ type: "transcript", speaker: "bot", text }),
@@ -917,6 +907,11 @@ export class LiveVoiceBridge {
             if (nextTyped > now + 250) return;
             nextTyped = Math.max(now, nextTyped) + 250;
             onProviderEvent({ type: "speech_started" });
+            return;
+          }
+          if (params.accountControl && parsed.type === "heard") {
+            if (typeof parsed.text === "string" && parsed.text.length <= 2000)
+              screen.transcript(parsed.text);
             return;
           }
           if (parsed.type === "recognizing" && !setup && typeof parsed.turn === "number") {

@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
+import { botAllowsUserComputer } from "@rakazo/contracts";
 import type { SkillRecord } from "@rakazo/core";
-import { expandSkillReferencesInPrompt } from "@rakazo/core";
+import { expandSkillReferencesInPrompt, extractForcedSkillName } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { runSkillCatalog } from "../tools/skill-tools.js";
 import { advisoryLock } from "../locks/advisory-lock.js";
 
 function promptFingerprint(text: string): string {
@@ -76,6 +78,7 @@ export async function botsWithEventRoutines(
 
 /** Why a routine can't use its owner's computer. */
 export type OwnerComputerRefusal =
+  | "bot_disabled"
   | "in_chat"
   | "watch"
   | "other_owner"
@@ -98,12 +101,14 @@ export function ownerComputerRefusal(routine: {
   watch: unknown;
   groupThread: boolean;
   botEventRoutines: boolean;
+  botAllowsComputer: boolean;
   /** The approved fingerprint; undefined while it is being approved. */
   approved?: string | null;
   /** The fingerprint of the text a run gets; null when it names a skill. */
   current: string | null;
 }): OwnerComputerRefusal | null {
-  if (routine.inChat) return "in_chat";
+  if (!routine.botAllowsComputer) return "bot_disabled";
+  if (routine.inChat !== false) return "in_chat";
   if (routine.watch !== null) return "watch";
   if (routine.userId !== routine.ownerId || routine.botUserId !== routine.ownerId)
     return "other_owner";
@@ -129,6 +134,7 @@ export async function routineRunUsesOwnerComputer(
     taskId: string;
     threadId: string;
   },
+  assembledPrompt?: string,
 ): Promise<boolean> {
   if (run.trigger !== "routine" || !run.routineId) return false;
   const routine = await prisma.routine.findUnique({
@@ -136,17 +142,23 @@ export async function routineRunUsesOwnerComputer(
     select: {
       userId: true,
       botId: true,
+      prompt: true,
+      spaceId: true,
       inChat: true,
       watch: true,
       computerPromptHash: true,
-      bot: { select: { userId: true } },
+      bot: { select: { userId: true, disabledBuiltinTools: true } },
     },
   });
   if (!routine?.computerPromptHash) return false;
-  const [task, eventRoutines, thread] = await Promise.all([
+  // Assembly checks its own catalog. A device call must see any skills added since then.
+  const [task, eventRoutines, thread, skills] = await Promise.all([
     prisma.task.findUnique({ where: { id: run.taskId }, select: { prompt: true } }),
     botsWithEventRoutines(prisma, [run.botId]),
     prisma.thread.findUnique({ where: { id: run.threadId }, select: { groupId: true } }),
+    assembledPrompt && (assembledPrompt.includes("@") || extractForcedSkillName(assembledPrompt))
+      ? runSkillCatalog(prisma, { spaceId: routine.spaceId, botId: run.botId, chatUserId: run.userId })
+      : [],
   ]);
   const refused =
     routine.botId !== run.botId
@@ -155,13 +167,14 @@ export async function routineRunUsesOwnerComputer(
           ownerId: run.userId,
           userId: routine.userId,
           botUserId: routine.bot.userId,
+          botAllowsComputer: botAllowsUserComputer(routine.bot.disabledBuiltinTools),
           inChat: routine.inChat,
           watch: routine.watch,
           groupThread: !thread || thread.groupId !== null,
           botEventRoutines: eventRoutines.size > 0,
           approved: routine.computerPromptHash,
           // With computer access the assembler uses this exact text and skips skill expansion.
-          current: task ? promptFingerprint(task.prompt) : null,
+          current: task && task.prompt === routine.prompt && (assembledPrompt === undefined || assembledPrompt === task.prompt) ? routineComputerFingerprint(task.prompt, skills) : null,
         });
   if (refused) {
     // The switch is on but this run won't get the computer, so say why.

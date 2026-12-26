@@ -10,6 +10,7 @@ import {
 } from "../../runs/turn/tool-step-calls.js";
 import { USE_TOOL } from "../../tools/builtin.tool-definition.js";
 import {
+  CODE_MODE_ACTIVITY,
   earlierImagesNote,
   imageNotKeptNote,
   REPLAYED_SCREENSHOT_LEAD,
@@ -17,8 +18,9 @@ import {
   toolNotAvailableNote,
 } from "../context/history-replay.prompt.js";
 import { neutralizeSpeakerLabels } from "../context/history-speakers.js";
-import type { TurnCacheMiss } from "../context/turn-cache.js";
+import type { TurnCache, TurnCacheMiss } from "../context/turn-cache.js";
 import { turnCache, turnCacheMiss } from "../context/turn-cache.js";
+import type { StoredTurn } from "./pi-runtime-transcript.js";
 import { readTurnTranscript } from "./pi-runtime-transcript.js";
 import { codeModeTool } from "./tools/code-mode/code-mode.tool-definition.js";
 import { normalizeAgentToolName } from "./tools/pi-runtime-tool-names.js";
@@ -36,7 +38,7 @@ export function toPiImages(images: AgentRunRequest["currentTurnImages"]) {
  * Bump when the shape of replayed history changes (roles, labels, tool steps, images), so runs
  * record which replay format they used. Part of the prompt version.
  */
-export const HISTORY_FORMAT_VERSION = 10;
+export const HISTORY_FORMAT_VERSION = 11;
 
 /**
  * Provider, api and model stamped on replayed own replies. None matches a real model, so Pi
@@ -220,6 +222,7 @@ function replayedToolReply(
       ...common,
     });
   let text = "";
+  let notedScript = false;
   let calls = 0;
   for (const segment of segments) {
     if ("text" in segment) {
@@ -229,17 +232,26 @@ function replayedToolReply(
     for (const step of segment.steps) {
       if (!shown.has(step)) continue;
       const note = typeof step.note === "string" ? step.note.trim() : "";
+      const direct = (step.calls ?? []).filter((call) => !call.viaCodeMode);
+      if (direct.length < step.count && !notedScript) {
+        text = [text, CODE_MODE_ACTIVITY].filter(Boolean).join("\n");
+        notedScript = true;
+      }
       const said = [
         text,
         note.length > REPLAYED_NOTE_MAX_CHARS ? `${note.slice(0, REPLAYED_NOTE_MAX_CHARS)}…` : note,
       ]
         .filter(Boolean)
         .join("\n\n");
+      if (!direct.length) {
+        text = said;
+        continue;
+      }
       text = "";
       const name = replayedToolName(step.tool!);
       // A tool reached through use_tool replays as the use_tool call the model makes for it.
       const viaUseTool = deferred.has(name);
-      const kept = (step.calls ?? []).slice(0, TOOL_STEP_CALLS_KEPT - calls);
+      const kept = direct.slice(0, TOOL_STEP_CALLS_KEPT - calls);
       const toolCalls: ToolCall[] = kept.map((call) => {
         const args = replayedArguments(call.arguments);
         return {
@@ -282,6 +294,11 @@ function replayedToolReply(
   return messages;
 }
 
+// A UI-only system notice has no model message and cannot interrupt a saved turn.
+export function isEmptySystemNotice(message: HistoryEntry) {
+  return message.role === "system" && !message.content.trim();
+}
+
 export function isTurnInterim(message: HistoryEntry, runId: string) {
   return message.turn?.runId === runId && message.turn.kind !== "reply";
 }
@@ -303,7 +320,7 @@ function matchTurn(
     if (!message?.id || covered.has(first)) return;
     if (remaining.delete(message.id)) continue;
     if (owner?.kind !== "reply" || !isTurnInterim(message, owner.runId)) return;
-    interim.push(message);
+    if (message.content.trim()) interim.push(message);
   }
   return { first, interim: interim.reverse() };
 }
@@ -350,16 +367,27 @@ function withUpdates(messages: Message[], interim: HistoryEntry[]) {
  */
 function replayOrder(history: HistoryEntry[]) {
   const prior = [...history];
-  const records = new Map<HistoryEntry, ReturnType<typeof readTurnTranscript>>();
+  const records = new Map<HistoryEntry, StoredTurn | undefined>();
+  const prefixes = new Map<string, TurnCache>();
+  const links = new Map<HistoryEntry, { id: string; afterReply: string }>();
   for (const entry of prior) {
-    if (entry.role === "assistant" && !entry.speaker && entry.transcript)
-      records.set(entry, readTurnTranscript(entry.transcript));
+    if (entry.role !== "assistant" || entry.speaker || !entry.transcript) continue;
+    const record = readTurnTranscript(entry.transcript);
+    if (record && "promptId" in record) {
+      prefixes.set(record.promptId, record.cache);
+      if (record.afterReply)
+        links.set(entry, { id: record.promptId, afterReply: record.afterReply });
+    } else {
+      records.set(entry, record);
+      const prompt = record?.prompt;
+      if (prompt?.afterReply && record?.represents[0] === prompt.id)
+        links.set(entry, { id: prompt.id, afterReply: prompt.afterReply });
+    }
   }
   const positions = new Map(prior.map((m, i) => [m.id, i]));
   for (let index = prior.length - 1; index >= 0; index--) {
-    const turn = records.get(prior[index]!);
-    const prompt = turn?.prompt;
-    if (!prompt?.afterReply || turn?.represents[0] !== prompt.id) continue;
+    const prompt = links.get(prior[index]!);
+    if (!prompt) continue;
     const source = positions.get(prompt.id);
     const after = positions.get(prompt.afterReply);
     if (source === undefined || after === undefined || source >= after || after >= index) continue;
@@ -367,21 +395,33 @@ function replayOrder(history: HistoryEntry[]) {
     // Shared spaces label even the sender's own prompt. Its stored ID identifies
     // the input. A speaker label only disqualifies a reply from another bot.
     if (message.role !== "user") continue;
-    // Only cross saved replies and the updates belonging to each one.
+    // Only cross saved replies and their own updates or explicitly linked prompts.
     let boundary = after;
-    while (boundary > source && records.get(prior[boundary]!)) {
+    while (boundary > source) {
+      const crossed = links.get(prior[boundary]!);
+      if (!crossed && !records.get(prior[boundary]!)) break;
       const owner = prior[boundary]!.turn;
       boundary--;
       if (owner?.kind === "reply") {
         while (boundary > source && isTurnInterim(prior[boundary]!, owner.runId)) boundary--;
       }
+      // Another request can arrive later but run first. Its transcript must
+      // place that exact prompt immediately after the preceding saved reply.
+      if (
+        boundary > source + 1 &&
+        crossed &&
+        prior[boundary]!.role === "user" &&
+        prior[boundary]!.id === crossed.id &&
+        prior[boundary - 1]!.id === crossed.afterReply
+      )
+        boundary--;
     }
     if (boundary !== source) continue;
     prior.splice(source, 1);
     prior.splice(after, 0, message);
     for (let i = source; i <= after; i++) positions.set(prior[i]!.id, i);
   }
-  return { prior, records, positions };
+  return { prior, records, positions, prefixes };
 }
 
 /**
@@ -394,8 +434,8 @@ function storedTurns(
   offered: ReadonlySet<string>,
   deferred: ReadonlySet<string>,
 ) {
-  const { prior, records, positions } = replayOrder(history);
-  const turns = new Map<number, NonNullable<ReturnType<typeof readTurnTranscript>>>();
+  const { prior, records, positions, prefixes } = replayOrder(history);
+  const turns = new Map<number, StoredTurn>();
   const covered = new Set<number>();
   const misses = new Map<number, TurnCacheMiss>();
   for (const [index, entry] of prior.entries()) {
@@ -470,7 +510,7 @@ function storedTurns(
     for (let at = match.first; at <= index; at += 1) covered.add(at);
     turns.set(index, { ...turn, messages: withUpdates(turn.messages, match.interim) });
   }
-  return { prior, turns, covered, misses };
+  return { prior, turns, covered, misses, prefixes };
 }
 
 /** What the model reads for a message by someone other than this bot or the human of a direct chat. */
@@ -509,10 +549,9 @@ export function toHistory(
       break;
     }
   }
-  const prior =
-    duplicatePromptIndex < 0
-      ? history
-      : history.filter((_, index) => index !== duplicatePromptIndex);
+  const prior = history.filter(
+    (message, index) => index !== duplicatePromptIndex && !isEmptySystemNotice(message),
+  );
   const stored = storedTurns(prior, offered, deferred);
   return stored.prior.flatMap((m, index): HistoryMessage[] => {
     const created = m.createdAt ? Date.parse(m.createdAt) : Number.NaN;
@@ -558,7 +597,6 @@ export function toHistory(
         },
       ];
     }
-    if (m.role === "system" && !m.content.trim()) return [];
     const text =
       m.role === "system"
         ? `System note: ${neutralizeSpeakerLabels(m.content)}`
@@ -566,10 +604,12 @@ export function toHistory(
           ? speakerText(m.speaker, m.content)
           : m.content;
     // Pictures ride on the human's turn only, never on a bot's.
+    const prefix = m.role === "user" && m.id && stored.prefixes.get(m.id);
     const images = m.role === "assistant" ? [] : toPiImages(m.images);
     return [
       {
         role: "user" as const,
+        ...(prefix && { [turnCache]: prefix }),
         content: images.length
           ? [
               ...(text.trim() ? [{ type: "text" as const, text }] : []),

@@ -326,6 +326,8 @@ async function persistOwnedArtifactRow(
   context: ReturnType<typeof createAdapterContext>,
   memberUserId: string | null,
 ) {
+  // Once the callback returns, a lost commit response can hide a committed row.
+  let mayHaveCommitted = false;
   const { row, replay } = await withResolvedArtifactVersion(
     deps.prisma,
     {
@@ -375,9 +377,11 @@ async function persistOwnedArtifactRow(
       });
       // The accounting trigger holds the organization counter lock until commit.
       if (input.userUpload) await checkArtifactCapacity(tx, actor.spaceId, stored.size);
+      mayHaveCommitted = true;
       return { row: created, replay: false };
     },
   ).catch(async (error) => {
+    if (mayHaveCommitted) throw error;
     await deps.artifacts.remove(stored.storageKey, context).catch(() => undefined);
     throw error;
   });

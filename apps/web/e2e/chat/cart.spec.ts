@@ -111,6 +111,7 @@ for (const theme of ["light", "dark"] as const) {
     await sheet.getByRole("button", { name: "Remove Trail tumbler from cart" }).click();
     await removed;
     expect(cart).toContainEqual(replacement);
+    await expect(cartButton).toHaveAttribute("aria-label", "Cart (2)");
     // The modal sheet hides the header from assistive technology until it closes.
     await expect(sheet.getByRole("listitem")).toHaveCount(2);
     await page.keyboard.press("Escape");

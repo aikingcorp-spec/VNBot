@@ -130,6 +130,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanE
   mcpOAuthDefaultClients: McpOAuthDefaultClients;
   deploymentLabs: LabFeature[];
   phoneCallsEnabled: boolean;
+  browserSyncEnabled?: boolean;
   phoneCallRingSeconds: number;
   phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
@@ -175,6 +176,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     digitaloceanActionGatewayToken: source.DIGITALOCEAN_ACTION_GATEWAY_TOKEN,
     deploymentLabs: deploymentLabsFromEnv(source),
     ...phoneCallSettings(source),
+    browserSyncEnabled: source.BROWSER_SYNC_ENABLED === "true",
     maxUploadSizeBytes: uploadSizeFromEnv(source),
     maxBotOutputBytes: botOutputSizeFromEnv(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
@@ -323,6 +325,7 @@ type SetByRunRuntime =
   | "dataDir"
   | "deploymentLabs"
   | "phoneCallsEnabled"
+  | "browserSyncEnabled"
   | "phoneCallRingSeconds"
   | "phoneCallCooldownMinutes"
   | "inboundEmailDomain"
@@ -450,6 +453,7 @@ export function createRunRuntime(
     dataDir: env.dataDir,
     deploymentLabs: env.deploymentLabs,
     phoneCallsEnabled: env.phoneCallsEnabled,
+    browserSyncEnabled: env.browserSyncEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
     phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,
     inboundEmailDomain: env.inboundEmailDomain,
@@ -540,6 +544,8 @@ export function createRunReconciler(
     | "reconcileHomeStorage"
     | "reconcileDeadJobs"
     | "reconcileAccountingNotices"
+    | "reconcileAbandonedWorkers"
+    | "reconcileAppTriggers"
   > = {},
   chat: { messagingDelivery?: MessagingDelivery; teamChat?: TeamChat } = {},
 ) {

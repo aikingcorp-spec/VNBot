@@ -7,6 +7,7 @@ import {
   sameCompatibleModelEndpoint,
   toggleEnabledModelId,
 } from "@rakazo/core";
+import { modelProtocolChoices } from "@rakazo/i18n/model-provider";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -14,7 +15,7 @@ import { native, useThemedStyles } from "../../lib/native/native";
 import { HeaderRowsEditor } from "../integrations/header-rows-editor";
 import { NativeActionButton } from "../native/native-action-button";
 import { NativeSwitch } from "../native/native-switch";
-import { SettingsRow } from "../settings/settings-group";
+import { SettingsRow, SettingsSwitch } from "../settings/settings-group";
 import { ListSearchInput } from "../ui/list-search-input";
 import { MenuPickerMenu } from "../ui/menu-picker";
 import { Checkmark } from "../ui/row-accessories";
@@ -33,6 +34,8 @@ type CompatibleEndpointFormProps = {
   showConnectionOptions: boolean;
   apiProtocol: ModelApiProtocol;
   onChangeProtocol: (next: ModelApiProtocol) => void;
+  sessionAffinity: boolean;
+  onChangeSessionAffinity: (next: boolean) => void;
   probeError: string | null;
   onRetryProbe: () => void;
   search: ReturnType<typeof useListSearch<string>>;
@@ -62,6 +65,8 @@ export function CompatibleEndpointForm({
   showConnectionOptions,
   apiProtocol,
   onChangeProtocol,
+  sessionAffinity,
+  onChangeSessionAffinity,
   probeError,
   onRetryProbe,
   search,
@@ -79,11 +84,8 @@ export function CompatibleEndpointForm({
 }: CompatibleEndpointFormProps) {
   const styles = useThemedStyles(createModelsStyles);
   const { t } = useLingui();
-  const protocolChoices: { key: ModelApiProtocol; label: string }[] = [
-    { key: "chat-completions", label: t`Chat Completions` },
-    { key: "responses", label: t`Responses` },
-    { key: "anthropic-messages", label: t`Anthropic Messages` },
-  ];
+  const manual = t`Other model…`;
+  const protocolChoices = modelProtocolChoices();
   const apiProtocolLabel = protocolChoices.find((choice) => choice.key === apiProtocol)?.label;
   // Typing an id belongs to the server it was chosen for.
   const [typingAt, setTypingAt] = useState<string | null>(null);
@@ -105,6 +107,7 @@ export function CompatibleEndpointForm({
             autoCorrect={false}
             editable={!busy}
             onChangeText={onChangeBaseUrl}
+            onBlur={() => onChangeBaseUrl(baseUrl)}
             placeholder={t`http://127.0.0.1:8000/v1`}
             placeholderTextColor={native.tertiaryLabel}
             style={styles.keyInput}
@@ -257,6 +260,12 @@ export function CompatibleEndpointForm({
                   />
                 </View>
               </MenuPickerMenu>
+              <SettingsSwitch
+                label={t`Send a stable session ID per chat`}
+                value={sessionAffinity}
+                disabled={busy}
+                onChange={onChangeSessionAffinity}
+              />
               <HeaderRowsEditor
                 rows={headerRows}
                 onChange={onChangeHeaderRows}

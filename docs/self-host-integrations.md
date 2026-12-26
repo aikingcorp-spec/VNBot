@@ -19,6 +19,23 @@ encryption-key fallback also applies here. Anonymous access has service limits; 
 to the bot without switching providers. Per-bot disabled web tools remain disabled. Set
 `WEB_PROVIDER=keyless-http` (or remove the setting) to return to the default.
 
+Use a comma-separated list to try backups in order. For example, set
+`WEB_PROVIDER=parallel,brave,keyless-http` and configure a Brave key in `WEB_SEARCH_API_KEY`.
+Search moves to the next provider after rate limits, temporary HTTP errors, or provider timeouts.
+It also moves on when SearXNG finds nothing and reports that some of its engines failed.
+Page reading follows the configured readers in the same order, with local Readability available
+as a final fallback. Brave uses local Readability for page reading. Each list can include only
+one of Brave, Exa, or Octen because those providers use the same key setting.
+
+Each attempted search service receives the query. Each attempted remote page reader receives
+the URL. A successful empty result ends the search, as do cancellation and permanent errors.
+Bots keep their disabled-tool settings. Remove `WEB_PROVIDER` to restore the default.
+
+To try cited research and other tools exposed by [Parallel MCP](https://docs.parallel.ai/integrations/mcp/quickstart),
+add it in [Integrations](./integrations.md#add-your-own-tools) and choose which bots can
+use it. Parallel offers separate authenticated [Shopping](https://docs.parallel.ai/shopping-search/shopping-search-quickstart)
+and [Flights](https://docs.parallel.ai/flight-search/flight-search-quickstart) APIs.
+
 To choose [Keenable](https://docs.keenable.ai) instead, set `WEB_PROVIDER=keenable` and restart
 both the API and worker. The same bot tools then return search snippets and extracted page
 markdown through HTTPS MCP at `https://api.keenable.ai/mcp`, without an account or API key. This
@@ -50,8 +67,11 @@ For [Hindsight](https://github.com/vectorize-io/hindsight) 1.0 or later, the key
 the server has no authentication. Hindsight needs its own LLM provider to extract facts. VNBot
 creates a bank per bot and, for the Shared scope, one per Space. Bank names use the reserved
 `rakazo-` prefix and fixed-length hashes of the identifiers so legacy identifiers cannot collide.
-It does not configure banks, so set extraction missions in Hindsight if you want them. VNBot sends each finished turn (unless **Learn from conversations** is off) and the
-facts bots save; banks under **Recall from banks** are only read. A bank under **Recall from banks**
+Set extraction missions in Hindsight if you want them. To use **Sessions**, enable document text
+storage on Hindsight 1.4 or newer. Leave **Use Sessions** off for banks that only store facts.
+VNBot sends each finished turn when **Learn from conversations** is on.
+Bots can still save individual facts when **Learn from conversations** is off.
+Banks under **Recall from banks** are only read. A bank under **Recall from banks**
 must be on the same Hindsight server or Cloud account; an app that runs Hindsight embedded on its
 own machine keeps its banks there. All names starting with `rakazo-` are reserved and cannot be
 listed there, including banks created by another app using that prefix.
@@ -157,6 +177,17 @@ organization. [Composio Connect](https://docs.composio.dev/docs/composio-connect
 personal MCP connection at `https://connect.composio.dev/mcp`. It supports browser sign-in for
 compatible MCP clients and a consumer key for header-based clients.
 
+Browsing and importing plugins reads public repositories through the GitHub API, which gives
+anonymous callers a small hourly quota per address. If plugin previews start to fail, set
+`PLUGIN_GITHUB_TOKEN` on the API. The token is sent only to `api.github.com`.
+Anyone who can browse or import plugins triggers requests using this token, so use only
+a classic token with no scopes to avoid granting private repo or other access.
+
+The API reads the Cursor and xAI plugin registries from GitHub when it starts, and again when
+someone browses plugins. Set `PLUGIN_REGISTRIES_ENABLED=false` on the API to stop both. Their
+plugins leave the list; built-in skill packs and approved submissions stay. Previewing or
+importing a plugin hosted on GitHub still contacts GitHub.
+
 A call on a shared mailbox is refused when the Outlook sign-in does not request the matching
 `.Shared` permission, and a connection made through Composio's default Outlook setup has been seen
 to lack it. To let a bot read or send from one, create an Outlook auth config in the Composio
@@ -186,7 +217,7 @@ Webhooks arrive at `/api/v1/messaging/webhook/<provider>`.
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | iMessage and SMS (Sendblue) | `SENDBLUE_API_KEY_ID`, `SENDBLUE_API_SECRET`, `SENDBLUE_SIGNING_SECRET`, `SENDBLUE_PHONE_NUMBER`                                                                                                   |
 | WhatsApp Business Cloud     | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`; optional `WHATSAPP_API_URL`, `WHATSAPP_BOT_USERNAME`                                          |
-| Telegram                    | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET_TOKEN`; `TELEGRAM_GROUPS=off` for direct chats only                                                                                                 |
+| Telegram                    | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET_TOKEN`; `TELEGRAM_GROUPS=off` for direct chats only; `TELEGRAM_BUSINESS_MODE=on` for Telegram Business chats                                        |
 | iMessage (Photon)           | `PHOTON_PROJECT_ID`, `PHOTON_PROJECT_SECRET`; `PHOTON_WEBHOOK_SECRET` to receive by webhook instead of the stream; more projects as `PHOTON_PROJECT_ID_<NAME>` plus `PHOTON_PROJECT_SECRET_<NAME>` |
 | Feishu/Lark                 | `LARK_APP_ID`, `LARK_APP_SECRET`, `LARK_VERIFICATION_TOKEN`; `LARK_ENCRYPT_KEY` when event encryption is on; `LARK_DOMAIN` (`feishu`, the default, or `lark`)                                      |
 | Microsoft Teams             | `TEAMS_APP_ID`, `TEAMS_APP_PASSWORD`, `TEAMS_APP_TENANT_ID` (single-tenant, direct messages only)                                                                                                  |

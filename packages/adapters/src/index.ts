@@ -28,6 +28,8 @@ export * from "./bots/group-handoff.js";
 export * from "./bots/teaching-session.js";
 export * from "./browser/browser-emulator.js";
 export * from "./browser/browser-provider-factory.js";
+export * from "./browser/browser-sync-hydrate.js";
+export * from "./browser/browser-sync-store.js";
 export * from "./browser/browser-tools.js";
 export * from "./browser/fake-browser.js";
 export * from "./browser/page-browser-session.js";
@@ -59,6 +61,7 @@ export * from "./codex-realtime-voice.js";
 export * from "./computers/bot-computer-switch.js";
 export * from "./computers/browser-egress-access.js";
 export * from "./computers/computer-disk.js";
+export * from "./computers/computer-execution-lease.js";
 export * from "./computers/computer-idle.js";
 export * from "./computers/computer-lifecycle.js";
 export type {
@@ -67,6 +70,8 @@ export type {
   SettingsComputerProvider,
 } from "./computers/computer-provider-descriptor.js";
 export * from "./computers/computer-provider-registry.js";
+export { needsOriginalDisk } from "./computers/computer-recovery.js";
+export * from "./computers/computer-shutdown.js";
 export * from "./computers/computer-update.js";
 export * from "./computers/computer-wake.js";
 export * from "./computers/computer-workspace.js";
@@ -115,6 +120,7 @@ export * from "./email/email-emulator.js";
 export * from "./email/email-provider.js";
 export * from "./email/inbound-email.js";
 export * from "./email/lifecycle-email.js";
+export * from "./events/space-events.js";
 export * from "./ingress/ingress-factory.js";
 export { isMcpPresetConnected, mcpPresetCatalogItems } from "./integrations/connect-app.js";
 export * from "./integrations/connection-cleanup.js";
@@ -224,6 +230,7 @@ export * from "./models/model-roles.js";
 export * from "./models/model-secret.js";
 export * from "./models/model-selection.js";
 export * from "./models/model-settings.js";
+export * from "./models/model-sign-in-expiry-notice.js";
 export * from "./models/model-vision.js";
 export { MODEL_CANNOT_SEE_MESSAGE } from "./models/model-vision.prompt.js";
 export { dispatcherFetch } from "./network/undici-fetch.js";
@@ -274,6 +281,7 @@ export * from "./providers/computer/none/none-sandbox.js";
 export * from "./providers/computer/novita/novita-sandbox.js";
 export * from "./providers/computer/novita/novita-template.js";
 export * from "./providers/computer/railway/railway-sandbox.js";
+export { vaultProvider } from "./providers/credential/configured.js";
 export * from "./providers/decision/typesafe/jev-auto-review.js";
 export * from "./providers/email/resend/resend-email.js";
 export * from "./providers/email/smtp/smtp-email.js";
@@ -297,6 +305,15 @@ export * from "./providers/phone-verification/zalo-zbs/emulator.js";
 export * from "./providers/phone-verification/zalo-zbs/sender.js";
 export * from "./providers/phone-verification/zalo-zbs/tokens.js";
 export * from "./providers/secret-store/infisical/infisical-secret-store.js";
+export {
+  AppTriggerRegistry,
+  configuredAppTriggerRegistry,
+} from "./providers/triggers/configured.js";
+export {
+  type GmailTriggerConfig,
+  GmailTriggerProvider,
+  gmailTriggerConfigFromEnv,
+} from "./providers/triggers/gmail/gmail-trigger.js";
 export * from "./providers/voice/cartesia/cartesia-voice.js";
 export * from "./providers/voice/elevenlabs/elevenlabs-voice.js";
 export * from "./providers/voice/fish-audio/fish-audio-voice.js";
@@ -340,7 +357,6 @@ export * from "./runs/assembly/run-runtime.js";
 export { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
 export * from "./runs/executor/executor.js";
 export * from "./runs/labs-env.js";
-export { resumeQuotaWait } from "./runs/lifecycle/quota-wait.js";
 export { notifyMemberMessage, notifyMemorySuggestion } from "./runs/lifecycle/run-notifications.js";
 export { loadRunOrigin } from "./runs/lifecycle/run-origin.js";
 export * from "./runs/lifecycle/thread-stop.js";
@@ -424,11 +440,13 @@ export {
   vaultItemsUnderOlderKeys,
 } from "./secrets/vault/vault-values.js";
 export * from "./secrets/wrapped-env.js";
+export * from "./server/cloud-accounts.js";
 export * from "./server/release-freshness.js";
 export * from "./server/server-foundation.js";
 export { backUpArtifactRemoval, removeStoredArtifacts } from "./storage/artifact-cleanup.js";
 export * from "./storage/artifact-store-factory.js";
 export * from "./storage/artifacts.js";
+export { backupKeys, backupObjects, restoreObjects } from "./storage/backup-objects.js";
 export * from "./storage/create-home-store.js";
 export { createObjectStorage } from "./storage/create-object-storage.js";
 export * from "./storage/home.js";
@@ -459,6 +477,8 @@ export * from "./tools/fleet-tools.js";
 export { isLazyCatalogControlRoute } from "./tools/lazy-tool-catalog.js";
 export * from "./tools/schedule-tools.js";
 export * from "./tools/skill-tools.js";
+export { AppTriggerService } from "./triggers/app-triggers.js";
+export { formatAppTriggerPrompt } from "./triggers/app-triggers.prompt.js";
 export * from "./voice/voice-factory.js";
 export { VoiceProviderRefusedError, VoiceProviderUnavailableError } from "./voice/voice-http.js";
 export * from "./voice/voice-model-connection.js";

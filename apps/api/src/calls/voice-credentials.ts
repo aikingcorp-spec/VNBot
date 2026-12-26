@@ -34,6 +34,7 @@ export function voiceCredentialPlaintext(input: {
   sttApiKey?: string;
   ttsModel?: string;
   sttModel?: string;
+  transcriptionEnabled?: boolean;
   transcriptionVocabulary?: string;
   /** The stored secret for this provider; blank fields keep its key and models. */
   previousPlaintext?: string;
@@ -64,6 +65,7 @@ export function voiceCredentialPlaintext(input: {
         sttApiKey: input.sttApiKey,
         ttsModel: input.ttsModel,
         sttModel: input.sttModel,
+        transcriptionEnabled: input.transcriptionEnabled,
         transcriptionVocabulary: input.transcriptionVocabulary,
       },
       input.previousPlaintext,

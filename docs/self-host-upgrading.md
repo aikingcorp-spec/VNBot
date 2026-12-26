@@ -5,9 +5,17 @@ for you.
 
 English | [简体中文](./zh-CN/self-host-upgrading.md)
 
+## Knowing you are behind
+
+When the server was built from an official commit (`GIT_SHA` is set, as in published images), the
+`/admin` page shows how many days that build is behind the newest stable release. The API looks
+this up from the public GitHub API at most once every six hours, only when an admin opens the page.
+Without network access the lookup fails quietly and no notice appears. Set
+`RELEASE_CHECK_ENABLED=false` on the API to turn the lookup off.
+
 ## Upgrade
 
-Before upgrading an older installation, inspect the effective image names with `docker compose --env-file .env -f infra/compose/docker-compose.prod.yml config --images` (use the same Compose files as your deployment). If a VNBot service still uses `ghcr.io/elie222/rakazo/` or `ghcr.io/rakazobot/rakazo/`, change just that prefix to `ghcr.io/aikingcorp-spec/vnbot/` in the setting or override that supplies it. Verify the intended release is available before restarting. Keep your keys, image tags and volumes.
+Before upgrading an older installation, inspect the effective image names with `docker compose --env-file .env -f infra/compose/docker-compose.prod.yml config --images` (use the same Compose files as your deployment). If a VNBot service still uses `ghcr.io/aikingcorp-spec/vnbot/` or `ghcr.io/rakazobot/rakazo/`, change just that prefix to `ghcr.io/aikingcorp-spec/vnbot/` in the setting or override that supplies it. Verify the intended release is available before restarting. Keep your keys, image tags and volumes.
 
 A Compose deployment on a published release tag upgrades by moving that tag:
 

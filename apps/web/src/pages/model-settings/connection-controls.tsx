@@ -1,5 +1,7 @@
+import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DesktopCliSignInAction, DesktopCliSignInStatus } from "@rakazo/contracts";
+import { daysUntilSignInExpiry } from "@rakazo/core";
 import { cliSelfHostSetupAdvice } from "@rakazo/i18n/model-provider";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import {
@@ -194,10 +196,26 @@ export function ConnectionControls({
   useEffect(() => {
     if (keyShownFor) document.getElementById("model-api-key")?.focus();
   }, [keyShownFor]);
+  const expiringDays =
+    credential?.signInExpiresAt && !credential.reconnectRequired
+      ? daysUntilSignInExpiry(credential.signInExpiresAt)
+      : null;
   return !isOpenAiCompatible ? (
     <>
-      {subscriptionSignIn && (credential?.authKind !== "oauth" || credential.reconnectRequired) ? (
+      {subscriptionSignIn &&
+      (credential?.authKind !== "oauth" ||
+        credential.reconnectRequired ||
+        Boolean(credential.signInExpiresAt)) ? (
         <div className="mt-5 first:mt-0">
+          {expiringDays !== null && !oauth ? (
+            <Notice tone="warning" className="mb-3">
+              {expiringDays <= 0
+                ? t`Your sign-in ends today.`
+                : expiringDays === 1
+                  ? t`Your sign-in ends tomorrow.`
+                  : t`Your sign-in ends in ${ph({ days: expiringDays })} days.`}
+            </Notice>
+          ) : null}
           <SubscriptionSignInSteps
             oauth={oauth}
             setup={selected?.signInSetup}

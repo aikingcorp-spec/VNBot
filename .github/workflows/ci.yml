@@ -61,6 +61,27 @@ jobs:
     with:
       runner: ubuntu-latest
 
+  windows-renderer:
+    name: Desktop renderer (Windows)
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          filter: "@rakazo/web..."
+      - run: pnpm db:generate
+        env:
+          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
+      - run: pnpm --filter @rakazo/web build
+        env:
+          RAKAZO_ALLOW_DEV_SECRETS: "1"
+          RAKAZO_DESKTOP_RELEASE: "1"
+
   # Desktop + its workspace deps only. A full-workspace install on Windows also links supervisor
   # (dockerode → cpu-features) and spends about a minute on a node-gyp rebuild that fails without
   # Visual Studio and is unused by these tests. Electron's binary is cached separately from the
@@ -365,3 +386,20 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "$SSH_USER@$SSH_HOST" "deploy-main $GITHUB_SHA"
+
+  deployment-blocked:
+    name: Production deployment blocked
+    needs: [tests, publish-server-image, deploy-production]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      vars.PRODUCTION_DEPLOY_ENABLED == 'true' && needs.deploy-production.result == 'skipped'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Report the failed prerequisite
+        env:
+          TESTS: ${{ needs.tests.result }}
+          IMAGE: ${{ needs.publish-server-image.result }}
+        run: |
+          echo "::error::Production deployment skipped for $GITHUB_SHA (tests $TESTS, image $IMAGE)."
+          exit 1

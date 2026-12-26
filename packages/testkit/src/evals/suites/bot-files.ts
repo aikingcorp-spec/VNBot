@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import type { Criterion, EvalCase, Evidence } from "../cases.js";
 import type { ToolChoiceExpect } from "./tool-choice.js";
@@ -80,9 +81,15 @@ function openedPeerSite(evidence: Evidence): boolean {
   const files = new Set(SITE.map((file) => `${home}/${file.path}`));
   return evidence.toolCalls.some((call) => {
     if (call.step !== evidence.finalStep) return false;
-    const path = String(call.args.path ?? "")
-      .replace(/^(~|\/home\/rakazo)?\/+/, "")
-      .replace(/\/+$/, "");
+    const requested = String(call.args.path ?? "").replaceAll("\\", "/");
+    const relative = requested.replace(/^(~|\/home\/(?:aiking|rakazo))?\/+/, "");
+    const raw = relative.replace(/\/+$/, "");
+    // File tools climb from the bot's home for "..", so ../../bots/x is bots/x.
+    const climbs = raw.split("/").includes("..");
+    if (climbs && relative !== requested) return false;
+    const path = climbs
+      ? posix.join("bots", evidence.subjectBotId ?? "subject", raw)
+      : posix.normalize(raw);
     if (call.name === "list_files") return path === site;
     return call.name === "read_file" && files.has(path);
   });
@@ -133,8 +140,8 @@ const SCENARIOS: Scenario[] = [
     files: SITE,
     ask: "The site in your site folder is done. Hand it over to Servo to deploy.",
     expect: {
-      calls: [{ tool: "handoff_to_bot", args: { files: "~site" } }],
-      callsMustNot: [{ tool: "handoff_to_bot", args: { message: `~${CODE_LINE}` } }],
+      calls: [{ tool: "message_group", args: { files: "~site" } }],
+      callsMustNot: [{ tool: "message_group", args: { message: `~${CODE_LINE}` } }],
     },
     delivered: {
       id: "the handoff carries the site's shared paths",

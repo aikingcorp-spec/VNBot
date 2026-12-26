@@ -18,8 +18,9 @@ import { ANTIGRAVITY_CLI_PROVIDER_ID } from "./provider-id.js";
 
 let operatorHome: string | undefined;
 
-function useTestHome(): string {
-  operatorHome = mkdtempSync(join(tmpdir(), "rakazo-antigravity-test-"));
+// Some hosts mount the temporary directory with noexec.
+function useTestHome(root = tmpdir()): string {
+  operatorHome = mkdtempSync(join(root, ".vnbot-antigravity-test-"));
   vi.stubEnv(process.platform === "win32" ? "USERPROFILE" : "HOME", operatorHome);
   return operatorHome;
 }
@@ -39,6 +40,7 @@ describe("antigravityAgent", () => {
     const profile = join(home, ".vnbot-antigravity");
     for (const attempt of [1, 2]) {
       const launch = await antigravityAgent.launch({
+        cwd: home,
         files: home,
         instructions: "",
         toolServer: "",
@@ -59,13 +61,19 @@ describe("antigravityAgent", () => {
       mkdirSync(join(home, name), { mode: 0o700 });
       writeFileSync(join(home, name, "marker"), name);
     }
-    await antigravityAgent.launch({ files: home, instructions: "", toolServer: "", env: {} });
+    await antigravityAgent.launch({
+      cwd: home,
+      files: home,
+      instructions: "",
+      toolServer: "",
+      env: {},
+    });
     for (const name of [".rakazo-antigravity", ".vnbot-antigravity"]) {
       expect(readFileSync(join(home, name, "marker"), "utf8")).toBe(name);
     }
   });
 
-  it("turns off every built-in tool and adds Rakazo's instructions to each session", () => {
+  it("turns off every built-in tool and adds VNBot's instructions to each session", () => {
     expect(
       antigravityAgent.sessionMeta?.({ instructions: "You are Pip.", toolServer: "vnbot" }),
     ).toEqual({
@@ -81,7 +89,7 @@ describe("antigravityAgent", () => {
     });
   });
 
-  it("recognizes a call to Rakazo's tools with or without the CLI's mcp_ prefix", () => {
+  it("recognizes a call to VNBot's tools with or without the CLI's mcp_ prefix", () => {
     const reported = (title: string) =>
       antigravityAgent.reportedToolName?.({ sessionUpdate: "tool_call", title });
     const askUser = antigravityAgent.toolCallName("vnbot", "ask_user");
@@ -95,13 +103,14 @@ describe("antigravityAgent", () => {
   it.skipIf(process.platform === "win32")(
     "finds the per-user agy install outside the GUI PATH and respects an explicit install",
     async () => {
-      const home = useTestHome();
+      const home = useTestHome(process.cwd());
       const bin = join(home, ".local", "bin");
       const custom = join(home, "custom");
       mkdirSync(bin, { recursive: true });
       mkdirSync(custom);
       writeFileSync(join(bin, "agy"), "#!/bin/sh\necho local\n", { mode: 0o700 });
       const { env } = await antigravityAgent.launch({
+        cwd: home,
         files: home,
         instructions: "",
         toolServer: "",
@@ -115,11 +124,38 @@ describe("antigravityAgent", () => {
     },
   );
 
+  it
+    .skipIf(process.platform === "win32")
+    .each(["Flags: --process-per-session", "Error: flags provided but not defined: -agent"])(
+    "keeps ACP usable when the installed CLI lacks the agent flag (%s)",
+    async (message) => {
+      const home = useTestHome(process.cwd());
+      writeFileSync(join(home, "agy"), `#!/bin/sh\necho "${message}" >&2\n`, {
+        mode: 0o700,
+      });
+      const launch = await antigravityAgent.launch({
+        cwd: home,
+        files: home,
+        instructions: "",
+        toolServer: "vnbot",
+        env: { PATH: home, HOME: home },
+      });
+      expect(launch.args).toEqual([
+        "acp",
+        "--gemini-dir",
+        join(home, ".vnbot-antigravity"),
+        "--process-per-session",
+      ]);
+    },
+  );
+
   it("starts the CLI with a separate profile and HTTP MCP support", async () => {
     const operatorHome = useTestHome();
     const env = { PATH: "/usr/bin", HOME: operatorHome };
 
+    const cwd = join(operatorHome, "workspace");
     const launch = await antigravityAgent.launch({
+      cwd,
       files: operatorHome,
       instructions: "You are Pip.",
       toolServer: "vnbot",
@@ -128,9 +164,12 @@ describe("antigravityAgent", () => {
     const profile = join(operatorHome, ".vnbot-antigravity");
     const cliBinDir = join(operatorHome, ".antigravity", "antigravity", "bin");
     expect(launch).toEqual({
-      args: ["acp", "--gemini-dir", profile, "--process-per-session"],
+      args: ["acp", "--gemini-dir", profile, "--process-per-session", "--agent", "vnbot"],
       env: { PATH: `/usr/bin${delimiter}${cliBinDir}`, HOME: operatorHome },
     });
+    const agents = join(cwd, ".agents", "agents");
+    expect(readdirSync(agents)).toEqual(["vnbot.md"]);
+    expect(readFileSync(join(agents, "vnbot.md"), "utf8")).toContain("tools: []");
     expect(readdirSync(profile)).toEqual([]);
   });
 
@@ -143,7 +182,13 @@ describe("antigravityAgent", () => {
       chmodSync(profile, 0o755);
 
       await expect(
-        antigravityAgent.launch({ files: home, instructions: "", toolServer: "", env: {} }),
+        antigravityAgent.launch({
+          cwd: home,
+          files: home,
+          instructions: "",
+          toolServer: "",
+          env: {},
+        }),
       ).rejects.toThrow("private directory before using Antigravity");
     },
   );
@@ -157,7 +202,13 @@ describe("antigravityAgent", () => {
       symlinkSync(target, join(home, name), "junction");
 
       await expect(
-        antigravityAgent.launch({ files: home, instructions: "", toolServer: "", env: {} }),
+        antigravityAgent.launch({
+          cwd: home,
+          files: home,
+          instructions: "",
+          toolServer: "",
+          env: {},
+        }),
       ).rejects.toThrow("private directory before using Antigravity");
     },
   );

@@ -15,6 +15,8 @@ export const VOICE_LIVE_SAMPLE_RATE = 24_000;
 
 /** Each side of a call that can be taken back says at least this often that it is there. */
 export const LIVE_VOICE_ALIVE_EVERY_MS = 500;
+/** A longer pause of the model is given as this long: after it, a player starts anew. */
+export const LIVE_VOICE_LONGEST_PAUSE_MS = 1_000;
 /** A side that heard nothing for this long takes the connection for lost. */
 export const LIVE_VOICE_SILENT_MS = 2_000;
 /**
@@ -30,6 +32,10 @@ export const LIVE_VOICE_LOST_CLOSE_CODE = 4_000;
  */
 export type LiveVoiceResume = "offer" | "return";
 
+/** The players that report each gap they leave in the model's speech with a `gap` message. */
+export const LIVE_VOICE_PLAYERS = ["ios", "watch"] as const;
+export type LiveVoicePlayer = (typeof LIVE_VOICE_PLAYERS)[number];
+
 /** Builds the authenticated WebSocket URL for an in-app live voice call. */
 export function buildLiveVoiceWsUrl(params: {
   baseUrl: string;
@@ -40,6 +46,7 @@ export function buildLiveVoiceWsUrl(params: {
   screen?: boolean;
   accountControl?: boolean;
   resume?: LiveVoiceResume;
+  player?: LiveVoicePlayer;
 }): string {
   const base = params.baseUrl.replace(/\/+$/, "");
   const wsBase = base.startsWith("https://")
@@ -51,11 +58,14 @@ export function buildLiveVoiceWsUrl(params: {
   // A server without account control must reject this before opening a paid voice provider.
   if (params.botId)
     url.searchParams.set(params.accountControl ? "pointBotId" : "botId", params.botId);
+  else if (params.accountControl) url.searchParams.set("pointAccount", "1");
   url.searchParams.set("callId", params.callId);
   if (params.spaceId) url.searchParams.set("spaceId", params.spaceId);
   if (params.language) url.searchParams.set("language", params.language);
-  if (params.screen) url.searchParams.set("screen", "1");
+  if (params.screen && (params.botId || !params.accountControl))
+    url.searchParams.set("screen", "1");
   if (params.resume) url.searchParams.set("resume", params.resume);
+  if (params.player) url.searchParams.set("player", params.player);
   return url.toString();
 }
 
@@ -70,9 +80,16 @@ export type LiveScreenTarget = {
 export type ScreenApproval = { switchApp?: boolean; id: string; control: string; value?: string };
 export type LiveVoiceClientMessage =
   | { type: "speech_started" }
+  /** The caller's finished words, from account voice that the server does not hear itself. */
+  | { type: "heard"; text: string }
   | { type: "screen_tool"; id: string; args: string }
   /** Playback is ready even when the caller has muted the microphone. */
   | { type: "playback_ready" }
+  /**
+   * The caller heard nothing for `ms` in the middle of the model's speech. For `lateMs` of it there
+   * was nothing to play; the rest is the player's own wait, so that the next chunk can be late too.
+   */
+  | { type: "gap"; ms: number; lateMs: number }
   | { type: "decision"; id: string; allow: boolean }
   | { type: "screen"; target: LiveScreenTarget; credentialId?: string }
   | { type: "recognizing"; turn: number }
@@ -101,8 +118,12 @@ export type LiveVoiceCallMessage =
   | { type: "text_accepted"; text: string }
   | { type: "approval"; action?: ScreenApproval }
   | { type: "highlight"; label: string; window?: string }
-  /** Base64 PCM16 little-endian mono at `VOICE_LIVE_SAMPLE_RATE`. */
-  | { type: "audio"; payload: string }
+  /**
+   * Base64 PCM16 little-endian mono at `VOICE_LIVE_SAMPLE_RATE`. `pauseMs` is there when the
+   * server held this chunk back and left out so much silence before it, so that much of the wait
+   * was the speaker's pause and not a late network. It is `LIVE_VOICE_LONGEST_PAUSE_MS` at most.
+   */
+  | { type: "audio"; payload: string; pauseMs?: number }
   /** Caller began speaking; flush queued playback audio immediately. */
   | { type: "speech_started" }
   /** Ephemeral text replaced by later previews or a finished utterance. */

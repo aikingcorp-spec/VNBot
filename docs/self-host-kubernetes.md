@@ -36,7 +36,7 @@ new storage design. Do not apply it to namespaces containing existing data.
 Before starting, confirm:
 
 - Kubernetes **1.35+**, the stable `ValidatingAdmissionPolicy` API, and cluster-admin
-  access for initial setup. The policies pin the Pod Security baseline to v1.35.
+  access for initial setup. The policies pin the Pod Security restricted profile to v1.35.
 - The `local-path` storage class, CoreDNS in `kube-system` with `k8s-app=kube-dns`,
   and Traefik there with `app.kubernetes.io/name=traefik`. Adapt selectors for your cluster.
 - A network plugin that enforces NetworkPolicy. k3s network-policy enforcement must
@@ -70,7 +70,7 @@ the first account without opening it temporarily.
 Account email is off by default (`EMAIL_PROVIDER=none`). If you enable SMTP using
 [sign-in and accounts](./self-host-accounts.md), credentials alone are not enough:
 the API and worker external egress rules do not allow SMTP. Before enabling it,
-append a separate egress rule to both `rakazo-api` and `rakazo-worker` in `network-policy.yaml` for your mail
+append a separate egress rule to both `rakazo-api` and `rakazo-worker` in `base/foundation/network-policy.yaml` for your mail
 server's destination IP/CIDR and the TCP port in `SMTP_URL` (for example, 465).
 Append after all existing rules so the cluster-API replacement at `spec.egress.5`
 keeps its position. Keep the destination and port in the same rule; do not remove the existing private

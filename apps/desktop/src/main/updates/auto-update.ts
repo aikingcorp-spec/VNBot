@@ -11,7 +11,7 @@ export const MIN_CHECK_INTERVAL_MS = 60_000;
 
 export const DEBIAN_DOWNLOAD_URL = DESKTOP_INSTALLERS_PAGE;
 
-export interface UpdaterEnvironment {
+interface UpdaterEnvironment {
   packaged: boolean;
   version: string;
   disabled?: boolean;
@@ -57,7 +57,7 @@ export function initialUpdateState(env: UpdaterEnvironment): DesktopUpdateState 
   };
 }
 
-export type UpdaterFailure =
+type UpdaterFailure =
   | { kind: "no-releases"; message: string }
   | { kind: "offline"; message: null }
   | { kind: "read-only"; message: string }
@@ -146,6 +146,7 @@ export type UpdaterEvent =
   | { type: "download-start" }
   | { type: "progress"; percent: number }
   | { type: "downloaded"; version: string }
+  | { type: "install-start" }
   | { type: "failed"; error: unknown; userInitiated: boolean; installFailed?: boolean };
 
 export function reduceUpdateState(
@@ -154,15 +155,16 @@ export function reduceUpdateState(
   now: string,
 ): DesktopUpdateState {
   if (state.phase === "unsupported") return state;
+  const installable = state.phase === "ready" || state.phase === "installing";
   switch (event.type) {
     case "check-start":
       // A verified download in flight must not be reset by a stray updater event.
-      if (state.phase === "available" || state.phase === "downloading" || state.phase === "ready") {
+      if (state.phase === "available" || state.phase === "downloading" || installable) {
         return state;
       }
       return { ...state, phase: "checking", percent: null, message: null };
     case "available":
-      if (state.phase === "downloading" || state.phase === "ready") return state;
+      if (state.phase === "downloading" || installable) return state;
       return {
         ...state,
         phase: "available",
@@ -172,7 +174,7 @@ export function reduceUpdateState(
         checkedAt: now,
       };
     case "not-available":
-      if (state.phase === "downloading" || state.phase === "ready") return state;
+      if (state.phase === "downloading" || installable) return state;
       return {
         ...state,
         phase: "idle",
@@ -182,7 +184,7 @@ export function reduceUpdateState(
         checkedAt: now,
       };
     case "download-start":
-      if (state.phase === "ready") return state;
+      if (installable) return state;
       return { ...state, phase: "downloading", percent: 0, message: null };
     case "progress":
       // Only advance while a download is expected; late progress after error/idle
@@ -194,6 +196,7 @@ export function reduceUpdateState(
         percent: Math.max(0, Math.min(100, Math.round(event.percent))),
       };
     case "downloaded":
+      if (state.phase === "installing") return state;
       return {
         ...state,
         phase: "ready",
@@ -201,14 +204,18 @@ export function reduceUpdateState(
         percent: 100,
         message: null,
       };
+    case "install-start":
+      if (state.phase !== "ready") return state;
+      return { ...state, phase: "installing", message: null };
     case "failed": {
       // electron-updater can emit late errors after a verified download; keep installable
-      // state. A synchronous install failure can retry the same verified download.
-      if (state.phase === "ready" && event.installFailed !== true) return state;
+      // state. An install failure can retry the same verified download.
+      if (installable && event.installFailed !== true) return state;
       const failure = classifyUpdaterFailure(event.error);
-      if (state.phase === "ready" && event.installFailed === true) {
+      if (installable && event.installFailed === true) {
         return {
           ...state,
+          phase: "ready",
           message: failure.message ?? t("The update could not be completed. Try again later."),
         };
       }
@@ -255,7 +262,7 @@ export function reduceUpdateState(
   }
 }
 
-export interface ShouldCheckOptions {
+interface ShouldCheckOptions {
   /** Manual checks may retry after a prior empty feed; unpackaged installs stay frozen. */
   userInitiated?: boolean;
   environmentSupportsUpdates?: boolean;
@@ -289,14 +296,14 @@ export interface ElectronAutoUpdater {
   getFeedURL?: () => string | null | undefined;
 }
 
-export interface DownloadedUpdate {
+interface DownloadedUpdate {
   version: string;
   downloadedFile: string;
   feedUrl?: string;
 }
 
 /** Rejects to keep a downloaded update from ever installing. */
-export type DownloadVerifier = (update: DownloadedUpdate) => Promise<void>;
+type DownloadVerifier = (update: DownloadedUpdate) => Promise<void>;
 
 interface UpdateClock {
   now: () => number;
@@ -357,6 +364,7 @@ export class DesktopUpdateController {
     private readonly onInstallFailure?: () => void,
     private readonly verifyDownload?: DownloadVerifier,
     private readonly confirmRestart?: () => Promise<boolean>,
+    private readonly prepareInstall?: () => Promise<string | null>,
   ) {
     this.current = initialUpdateState(environment);
   }
@@ -605,7 +613,17 @@ export class DesktopUpdateController {
       if (this.confirmRestart && !(await this.confirmRestart())) return this.current;
       if (this.current.phase !== "ready") return this.current;
       this.installStarted = true;
-      this.set({ ...this.current, message: null });
+      this.push({ type: "install-start" });
+      if (this.prepareInstall) {
+        const message = await this.prepareInstall();
+        if (!this.installStarted) return this.current;
+        if (message !== null) {
+          this.installStarted = false;
+          this.set({ ...this.current, phase: "ready", message });
+          this.onInstallFailure?.();
+          return this.current;
+        }
+      }
       updater.quitAndInstall();
     } catch (error) {
       this.fail(error);

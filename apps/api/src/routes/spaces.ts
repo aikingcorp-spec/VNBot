@@ -790,6 +790,7 @@ async function memberSpaceNavigation(
           sectionId: bot.sectionId,
           unread: bot.unread,
           snoozedUntil: bot.snoozedUntil,
+          muted: bot.muted,
           preview: bot.preview,
           status: bot.status,
           threadStatus: bot.threadStatus,
@@ -809,6 +810,7 @@ async function memberSpaceNavigation(
           preview: group.preview,
           unread: group.unread,
           snoozedUntil: group.snoozedUntil,
+          muted: group.muted,
           updatedAt: group.updatedAt,
         })),
         externalConversations: externalConversations.filter(

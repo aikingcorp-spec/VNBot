@@ -31,7 +31,7 @@ type ModelConnectOutcome =
 type ModelConnectTry = { surface?: AnalyticsSurface; attempt?: number };
 
 /** The app a try began in, as its client reports it. */
-export type ModelConnectClient = { surface?: AnalyticsSurface; appVersion?: string };
+type ModelConnectClient = { surface?: AnalyticsSurface; appVersion?: string };
 
 type ModelConnectRecorder = (provider: string | undefined, outcome: ModelConnectOutcome) => void;
 
@@ -143,7 +143,7 @@ export function modelConnectErrorKind(error: unknown): AnalyticsErrorKind {
 }
 
 /** What a measured sign-in's try carries on every event. */
-export function signInTry(measure: PiOAuthMeasure | undefined): ModelConnectTry {
+function signInTry(measure: PiOAuthMeasure | undefined): ModelConnectTry {
   const surface = AnalyticsSurface.safeParse(measure?.surface);
   return {
     ...(surface.success ? { surface: surface.data } : {}),

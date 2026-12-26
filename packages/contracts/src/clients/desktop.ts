@@ -187,6 +187,8 @@ export type DesktopCliSignInStatus =
   | "done";
 
 export interface RakazoDesktop {
+  /** Older releases intercept browser navigation without reporting launch failures. */
+  openCheckout?: (url: string) => Promise<boolean>;
   /** Optional for older desktop releases. Returns false when the native write is refused. */
   clipboard?: {
     writeText: (text: string) => Promise<boolean>;
@@ -328,6 +330,9 @@ export interface RakazoDesktop {
   /** Absent on older desktop releases, which have no Settings… menu item. */
   settings?: {
     onComputer?: (listener: () => void) => () => void;
+    onVoice?: (listener: () => void) => () => void;
+    /** Quick Ask wants the chat, so Settings steps aside. Absent on older releases. */
+    onLeave?: (listener: () => void) => () => void;
     /** The app menu's Settings… item; the OS claims Cmd+, before any page keydown can. */
     onOpen: (listener: () => void) => () => void;
   };

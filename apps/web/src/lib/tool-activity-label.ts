@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { formatCron, humanizeToolName } from "@rakazo/core";
 import { cronLabels, cronUnitLabel } from "@rakazo/i18n/cron";
+import { workingLabel } from "@rakazo/i18n/working-label";
 import { builtinToolLabel, builtinToolNames } from "./builtin-tool-labels";
 import { timeZoneLabel } from "./locale/local-timezone";
 
@@ -259,7 +260,7 @@ export function toolStepLabel(label: string): string {
 
 /** Normal progress uses local labels; custom tool names stay in explicit details. */
 export function usingKnownTool(toolId: string): string {
-  if (!builtinToolNames().includes(toolId)) return t`Working…`;
+  if (!builtinToolNames().includes(toolId)) return workingLabel();
   if (toolId === "shell" || toolId === "user_computer_shell") return t`Running a task`;
   if (toolId === "read_file") return t`Reading a file`;
   if (toolId === "write_file") return t`Writing a file`;
@@ -277,7 +278,7 @@ function compactStepTool(label: string): string | undefined {
 
 export function usingRecordedStep(label: string): string {
   const id = builtinToolOfStepLabel(label);
-  return id ? usingKnownTool(id) : t`Working…`;
+  return id ? usingKnownTool(id) : workingLabel();
 }
 
 export function finishedRecordedStep(label: string): string {

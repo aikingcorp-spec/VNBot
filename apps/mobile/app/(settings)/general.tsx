@@ -2,7 +2,6 @@ import { useLingui } from "@lingui/react/macro";
 import type { AccountChatPreferencesPatch } from "@rakazo/contracts";
 import { canCreateAvatarDesigner } from "@rakazo/contracts";
 import { APP_LOCALE_LABELS, avatarDesignerRequest } from "@rakazo/core";
-import { appIconLabel } from "@rakazo/i18n/app-icon";
 import { avatarRequestText } from "@rakazo/i18n/avatar-label";
 import { serverAdminCopy } from "@rakazo/i18n/server-admin";
 import * as Clipboard from "expo-clipboard";
@@ -166,6 +165,7 @@ export default function General() {
     DEFAULT_LIVE_NOTIFICATION_SETTINGS,
   );
   const [notificationsReady, setNotificationsReady] = useState(Platform.OS !== "android");
+  const liveRequested = useRef(notifications.liveConnection);
   const notificationQueue = useRef<ReturnType<
     typeof createQueuedSave<LiveNotificationSettings>
   > | null>(null);
@@ -230,7 +230,10 @@ export default function General() {
 
   function updateNotifications(next: LiveNotificationSettings) {
     notificationQueue.current ??= createQueuedSave(notifications, {
-      onChange: setNotifications,
+      onChange: (settings) => {
+        liveRequested.current = settings.liveConnection;
+        setNotifications(settings);
+      },
       equals: (a, b) =>
         a.liveConnection === b.liveConnection &&
         a.messages === b.messages &&
@@ -245,10 +248,15 @@ export default function General() {
         );
       },
       onSaved: async (settings) => {
-        if (settings.liveConnection && !(await canPostPromotedNotifications())) {
+        if (
+          settings.liveConnection &&
+          !(await canPostPromotedNotifications()) &&
+          liveRequested.current
+        ) {
           await openPromotedNotificationSettings();
         }
         await registerPushToken();
+        setNotificationError(null);
       },
       onError: (cause) => setNotificationError(errorText(cause, t`Could not update notifications`)),
     });
@@ -259,7 +267,7 @@ export default function General() {
   const soundSwitch =
     me?.chatPreferences?.notificationSounds === undefined ? null : (
       <SettingsSwitch
-        label={t`Sound for alerts that need attention`}
+        label={t`Notification sounds`}
         value={me.chatPreferences.notificationSounds}
         disabled={chatSaveDisabled}
         onChange={(notificationSounds) => chatSave.run({ notificationSounds })}
@@ -417,6 +425,14 @@ export default function General() {
         </SettingsGroup>
       ) : null}
       <SettingsGroup>
+        {me?.chatPreferences?.shortReplies !== undefined ? (
+          <SettingsSwitch
+            label={t`Short replies in new chats`}
+            value={me.chatPreferences.shortReplies}
+            disabled={chatSaveDisabled}
+            onChange={(shortReplies) => chatSave.run({ shortReplies })}
+          />
+        ) : null}
         <SettingsSwitch
           label={t`Stream replies`}
           value={me?.chatPreferences?.streamReplies ?? deviceStreamReplies}
@@ -448,6 +464,15 @@ export default function General() {
           value={loadRemoteImages}
           onChange={(checked) => void setRemoteImagesPreference(checked ? "on" : "off")}
         />
+        {me?.chatPreferences?.openLinksWithoutPrompt === undefined ? null : (
+          <SettingsSwitch
+            label={t`Open links without asking`}
+            detail={t`A link from a bot can lead somewhere other than it shows.`}
+            value={me.chatPreferences.openLinksWithoutPrompt}
+            disabled={chatSaveDisabled}
+            onChange={(openLinksWithoutPrompt) => chatSave.run({ openLinksWithoutPrompt })}
+          />
+        )}
         <SettingsRow
           accessibilityRole="button"
           chevron="right"

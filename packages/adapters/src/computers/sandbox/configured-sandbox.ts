@@ -14,6 +14,7 @@ import type {
   ProcessEvent,
   SandboxDestroyOptions,
   SandboxProvider,
+  SandboxStopOptions,
   ScreenRequest,
   SecretStore,
   TerminalRequest,
@@ -21,6 +22,7 @@ import type {
   WorkspaceDirectoryRequest,
   WorkspaceExportLimits,
 } from "@rakazo/adapter-kit";
+import { SandboxProviderAccountError } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
@@ -32,7 +34,14 @@ import {
 } from "../computer-provider-registry.js";
 import { ComputerRecoveryRequiredError } from "../computer-recovery.js";
 import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
-import type { ComputerGrant } from "../sign-in/computer-sign-in.js";
+import {
+  parseStoredComputerSettings,
+  type StoredComputerSettings,
+} from "./stored-computer-settings.js";
+export {
+  parseStoredComputerSettings,
+  type StoredComputerSettings,
+} from "./stored-computer-settings.js";
 import { SandboxConnectionRequiredError, sandboxNotFoundError } from "./sandbox-errors.js";
 import { createSandboxProvider } from "./sandbox-factory.js";
 import { sandboxKindCapabilities } from "./sandbox-kind-capabilities.js";
@@ -42,19 +51,6 @@ export const COMPUTER_PROVIDER_SECRET_KIND = "computer-provider";
 export const DEPLOYMENT_COMPUTER_PROVIDER_RECORD = "deployment-computer-provider";
 /** Settings change rarely; other instances pick up a change within this window. */
 const SETTINGS_TTL_MS = 5_000;
-export interface StoredComputerSettings {
-  provider: string;
-  values: Record<string, string>;
-  verifiedWithoutDefault?: true;
-  /** Retain other deployment connections for computers already running there. */
-  connections?: Record<string, Record<string, string>>;
-  /** An account's sign-in to the provider, which stands in for `values`. */
-  grant?: ComputerGrant;
-  /** Ciphertext identifies a credential version without retaining another plaintext copy. */
-  ciphertext?: string;
-  /** The account's secret row holding these settings. */
-  secretId?: string;
-}
 type OwnerSettings = StoredComputerSettings & {
   owner?: Pick<AdapterContext, "userId" | "spaceId">;
 };
@@ -79,61 +75,6 @@ function checkOwner(settings: OwnerSettings | null, actor?: AdapterContext, clea
 export interface ComputerProviderSelection {
   provider: string;
   settings: StoredComputerSettings | null;
-}
-export function parseStoredComputerSettings(plaintext: string): StoredComputerSettings | null {
-  try {
-    const value = JSON.parse(plaintext);
-    if (
-      typeof value.provider !== "string" ||
-      !value.values ||
-      typeof value.values !== "object" ||
-      Array.isArray(value.values) ||
-      Object.values(value.values).some((v) => typeof v !== "string")
-    )
-      return null;
-    const grant = parseGrant(value.grant);
-    if (grant === null) return null;
-    const descriptor = computerProviderDescriptor(value.provider);
-    if (grant && !descriptor.signIn) return null;
-    if (!grant) descriptor.verify(value.values);
-    const connections: Record<string, Record<string, string>> = {};
-    if (value.connections) {
-      for (const [id, values] of Object.entries(value.connections)) {
-        if (
-          !values ||
-          typeof values !== "object" ||
-          Array.isArray(values) ||
-          Object.values(values).some((entry) => typeof entry !== "string")
-        )
-          return null;
-        computerProviderDescriptor(id).verify(values as Record<string, string>);
-        connections[id] = values as Record<string, string>;
-      }
-    }
-    return {
-      provider: value.provider,
-      values: value.values,
-      ...(grant ? { grant } : {}),
-      ...(value.verifiedWithoutDefault === true ? { verifiedWithoutDefault: true as const } : {}),
-      ...(Object.keys(connections).length ? { connections } : {}),
-    };
-  } catch {
-    return null;
-  }
-}
-/** Undefined when absent, null when malformed. */
-function parseGrant(value: unknown): ComputerGrant | null | undefined {
-  if (value === undefined) return undefined;
-  if (!value || typeof value !== "object") return null;
-  const { accessToken, refreshToken, expiresAt } = value as Record<string, unknown>;
-  if (typeof accessToken !== "string") return null;
-  if (refreshToken !== undefined && typeof refreshToken !== "string") return null;
-  if (expiresAt !== undefined && typeof expiresAt !== "number") return null;
-  return {
-    accessToken,
-    ...(refreshToken ? { refreshToken } : {}),
-    ...(expiresAt !== undefined ? { expiresAt } : {}),
-  };
 }
 /**
  * `strict` callers route computers, so a store that cannot be read right now fails the call
@@ -256,7 +197,21 @@ export async function refreshComputerProvider(sandbox: SandboxProvider) {
 
 /** Resolve settings per operation; retain only the adapter for each current ciphertext. */
 export class ConfiguredSandbox implements SandboxProvider {
-  readonly pageBrowser?: SandboxProvider["pageBrowser"];
+  readonly pageBrowser: NonNullable<SandboxProvider["pageBrowser"]> = async (
+    computer,
+    request,
+    context,
+  ) => {
+    const provider = await this.route(computer, context);
+    return provider.pageBrowser
+      ? provider.pageBrowser(computer, request, context)
+      : {
+          ok: false,
+          uncertain: false,
+          fallback: "computer_act",
+          error: "Page browser is unavailable on this computer.",
+        };
+  };
   readonly configureBrowserEgress: NonNullable<SandboxProvider["configureBrowserEgress"]> = async (
     computer,
     route,
@@ -309,19 +264,6 @@ export class ConfiguredSandbox implements SandboxProvider {
       // Evict cached owner settings so a revoked account connection stops immediately.
       this.owners.clear();
     });
-    // Bots are offered page tools only where the deployment's own computers have them.
-    if (primary.pageBrowser)
-      this.pageBrowser = async (computer, request, context) => {
-        const provider = await this.route(computer, context);
-        return provider.pageBrowser
-          ? provider.pageBrowser(computer, request, context)
-          : {
-              ok: false,
-              uncertain: false,
-              fallback: "computer_act",
-              error: "Page browser is unavailable on this computer.",
-            };
-      };
   }
   /** Rereads everything now; a save on this instance calls it so its change applies at once. */
   async refresh() {
@@ -548,6 +490,10 @@ export class ConfiguredSandbox implements SandboxProvider {
     ).describe();
   }
 
+  async offersPageBrowser(homeKey: string, context?: AdapterContext) {
+    return Boolean((await this.target(homeKey, context)).pageBrowser);
+  }
+
   async previewComputer(homeKey: string, context: AdapterContext) {
     const target = await this.target(homeKey, context, true).catch((error: unknown) => {
       if (error instanceof ClientError && error.kind === "FORBIDDEN") return null;
@@ -559,7 +505,7 @@ export class ConfiguredSandbox implements SandboxProvider {
     return {
       kind: (await target.provisionKind?.(homeKey, context)) ?? id,
       graphical: capabilities.graphical,
-      pageBrowser: Boolean(this.pageBrowser && target.pageBrowser),
+      pageBrowser: Boolean(target.pageBrowser),
       canOffer: await target.canOfferComputer?.(homeKey, context),
     };
   }
@@ -610,8 +556,14 @@ export class ConfiguredSandbox implements SandboxProvider {
         ? request.providerRef
         : undefined;
     if (request.resumeOnly && !providerRef) throw new ComputerRecoveryRequiredError();
-    const ref = await target.provision({ ...request, providerRef }, context);
-    this.rememberOwnConnection(`${request.botId}:${ref.kind}:${ref.providerRef}`, own);
+    const ref = await target
+      .provision({ ...request, providerRef }, context)
+      .catch((error: unknown) => {
+        if (own && error instanceof SandboxProviderAccountError)
+          throw new SandboxProviderAccountError({ cause: error.cause, ownAccount: true });
+        throw error;
+      });
+    this.rememberOwnConnection(`${request.botId}:${ref.kind}:${ref.providerRef}`, Boolean(own));
     return own ? { ...ref, ownConnection: true } : ref;
   }
 
@@ -636,7 +588,7 @@ export class ConfiguredSandbox implements SandboxProvider {
   }
 
   async storageCap(computer: ComputerRef, context: AdapterContext) {
-    return (await this.route(computer)).storageCap?.(computer, context);
+    return (await this.route(computer, context)).storageCap?.(computer, context);
   }
 
   async environment(computer: ComputerRef, context: AdapterContext) {
@@ -817,11 +769,7 @@ export class ConfiguredSandbox implements SandboxProvider {
     );
   }
 
-  async stop(
-    computer: ComputerRef,
-    context: AdapterContext,
-    options?: { discardUnsaved?: boolean },
-  ) {
+  async stop(computer: ComputerRef, context: AdapterContext, options?: SandboxStopOptions) {
     return (await this.route(computer, context, { cleanup: true })).stop(
       computer,
       context,

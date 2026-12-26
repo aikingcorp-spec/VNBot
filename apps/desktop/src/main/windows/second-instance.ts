@@ -1,6 +1,6 @@
 import type { App, BrowserWindow } from "electron";
 import { desktop, POINT_ASK_ARGUMENT } from "../desktop-state.js";
-import { sessionPartitionForServerUrl } from "../setup/setup-config.js";
+import { openCheckout, sessionPartitionForServerUrl } from "../setup/setup-config.js";
 import type { ParsedDeepLink, ParsedMcpOAuthLink, ParsedSsoLink } from "./deep-link.js";
 import {
   extractDeepLinkFromArgv,
@@ -53,6 +53,7 @@ export function registerDeepLinkHandlers(
   let startupReady = false;
   let ask = initialArgv.includes(POINT_ASK_ARGUMENT);
   let pointAsk: (() => void) | undefined;
+  let checkout: { window: BrowserWindow } | undefined;
 
   // The browser was in front; nothing of the link waits for a window, so the handover is immediate.
   function returnSso(link: ParsedSsoLink) {
@@ -100,12 +101,21 @@ export function registerDeepLinkHandlers(
       applyPending();
       return;
     }
-    const revealed = revealWindow();
-    if (link === null) return;
-    pending = link;
-    if (!revealed && startupReady && !isOpening()) reopen();
-    applyPending();
+    if (link !== null) pending = link;
+    if (!revealWindow() && startupReady && !isOpening()) reopen();
+    if (link !== null) applyPending();
   }
+
+  function returnCheckout() {
+    if (desktop.quitting) return;
+    const owner = checkout?.window;
+    checkout = undefined;
+    if (!owner || owner.isDestroyed()) return receive(null);
+    if (owner === desktop.mainWindow) clearTimeout(desktop.warmWindowTimer);
+    revealSecondInstanceWindow(owner);
+  }
+
+  const isCheckoutReturn = (url: string) => url === "vnbot://billing" || url === "vnbot://billing/";
 
   function activatePointAsk() {
     if (pointAsk) pointAsk();
@@ -114,6 +124,7 @@ export function registerDeepLinkHandlers(
 
   app.on("second-instance", (_event, argv) => {
     if (argv.includes(POINT_ASK_ARGUMENT)) return activatePointAsk();
+    if (argv.some(isCheckoutReturn)) return returnCheckout();
     const sso = extractSsoLinkFromArgv(argv);
     if (sso !== null) returnSso(sso);
     else {
@@ -123,6 +134,11 @@ export function registerDeepLinkHandlers(
     }
   });
   app.on("open-url", (event, url) => {
+    if (isCheckoutReturn(url)) {
+      event.preventDefault();
+      returnCheckout();
+      return;
+    }
     const sso = parseSsoLink(url);
     if (sso !== null) {
       event.preventDefault();
@@ -141,6 +157,19 @@ export function registerDeepLinkHandlers(
     receive(link);
   });
   return {
+    openCheckout(window: BrowserWindow, target: unknown, launch: (url: string) => Promise<void>) {
+      return openCheckout(target, async (url) => {
+        const previous = checkout;
+        const attempt = { window };
+        checkout = attempt;
+        try {
+          await launch(url);
+        } catch (error) {
+          if (checkout === attempt) checkout = previous;
+          throw error;
+        }
+      });
+    },
     activatePointAsk,
     applyPending,
     registerActivate() {

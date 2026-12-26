@@ -32,7 +32,8 @@ export interface BackgroundJobPayloads {
   "routine.wakeup": { routineId: string; scheduledFor: string };
   /** Run a failed routine run once more; the payload names the failed run. */
   "routine.retry": { runId: string };
-  "computer.sleep": { computerId: string; allowanceDeadline?: boolean };
+  "computer.checkpoint": { computerId: string; target: string };
+  "computer.sleep": { computerId: string; allowanceDeadline?: boolean; renewHold?: boolean };
   "computer.idle-trial-cleanup": { computerId: string };
   "computer.disk-cleanup": z.infer<typeof diskCleanup>;
   /** Tell an API caller's callback address that its task settled; rechecks until it does. */
@@ -58,14 +59,7 @@ export interface BackgroundJobPayloads {
   "phone_call.wake": { callId: string; threadId: string };
   "history.compact": { threadId: string; userId?: string };
   /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
-  "memory.purge-history": {
-    spaceId: string;
-    userId: string;
-    botId: string;
-    threadId: string;
-    generations: number[];
-    connectionIdentity: string;
-  };
+  "memory.purge-history": z.infer<typeof memoryPurge>;
   /**
    * `messageIds`: what the person sent while the run worked, which the run also answered.
    * `pending`: cleanup captured before submission. `unconfirmed` keeps checking through the
@@ -87,6 +81,8 @@ export interface BackgroundJobPayloads {
       source: { spaceId: string; userId: string; botId: string; threadId: string };
     };
   };
+  /** A separate task keeps older workers from dropping the destination check during a deploy. */
+  "memory.submit-turn": z.infer<typeof memorySubmission>;
   /** Backup for one recorded outgoing chat message, and the conversation queued behind it. */
   "messaging.send": { outboundId: string };
   /**
@@ -332,6 +328,26 @@ const diskCleanup = z.union([
     restoreTag: z.string().uuid(),
   }),
 ]);
+const memorySubmission = z.object({
+  runId: z.string().min(1),
+  messageIds: z.array(z.string().min(1)).optional(),
+  target: z.object({
+    connectionIdentity: z.string().min(1),
+    generation: z.number().int().min(0),
+    scope: z.enum(["isolated", "shared"]),
+    storage: z.enum(["turn", "session"]).optional(),
+  }),
+});
+
+const memoryPurge = z.object({
+  spaceId: z.string().min(1),
+  userId: z.string().min(1),
+  botId: z.string().min(1),
+  threadId: z.string().min(1),
+  generations: z.array(z.number().int().min(0)).min(1),
+  connectionIdentity: z.string().min(1),
+  recheck: z.literal(true).optional(),
+});
 
 const payloadSchemas = {
   "computer.disk-cleanup": diskCleanup,
@@ -353,7 +369,12 @@ const payloadSchemas = {
   }),
   "routine.retry": z.object({ runId: z.string().min(1) }),
   "computer.update": z.object({ updateId: z.string().min(1) }),
+  "computer.checkpoint": z.object({
+    computerId: z.string().min(1),
+    target: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
   "computer.sleep": z.object({
+    renewHold: z.boolean().optional(),
     computerId: z.string().min(1),
     allowanceDeadline: z.boolean().optional(),
   }),
@@ -380,14 +401,8 @@ const payloadSchemas = {
     threadId: z.string().min(1),
     userId: z.string().min(1).optional(),
   }),
-  "memory.purge-history": z.object({
-    spaceId: z.string().min(1),
-    userId: z.string().min(1),
-    botId: z.string().min(1),
-    threadId: z.string().min(1),
-    generations: z.array(z.number().int().min(0)).min(1),
-    connectionIdentity: z.string().min(1),
-  }),
+  "memory.purge-history": memoryPurge,
+  "memory.submit-turn": memorySubmission,
   "memory.retain-turn": z.object({
     runId: z.string().min(1),
     messageIds: z.array(z.string().min(1)).optional(),
@@ -833,7 +848,8 @@ export function memoryPurgeHistoryJob(
   return {
     name: "memory.purge-history",
     payload,
-    replaceKey: `memory.purge-history:${JSON.stringify([payload.spaceId, payload.botId, payload.threadId, payload.generations, payload.connectionIdentity])}`,
+    ...(payload.recheck && { availableAt: new Date(Date.now() + 120_000) }),
+    replaceKey: `memory.purge-history:${payload.recheck ? "recheck:" : ""}${JSON.stringify([payload.spaceId, payload.botId, payload.threadId, payload.generations, payload.connectionIdentity])}`,
     maxAttempts: 12,
   };
 }

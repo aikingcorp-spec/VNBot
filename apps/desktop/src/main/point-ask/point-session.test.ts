@@ -22,7 +22,7 @@ function setup() {
       calls.push({ point, done: result.resolve, signal });
       return result.promise;
     },
-    timeoutMs: 300,
+    timeoutMs: () => 300,
     events,
   });
   return { session, calls, events };

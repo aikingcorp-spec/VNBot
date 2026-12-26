@@ -3,12 +3,9 @@ import type { ComputerState } from "@rakazo/contracts";
 import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
 import { RELEASED_CONTROL } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import { mayHaveRefusedSaveOnDisk } from "./computer-disk.js";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 
-/**
- * A stop was not confirmed, or the system stayed damaged after its automatic recovery, so this
- * computer remains isolated until recovery.
- */
 export class ComputerRecoveryRequiredError extends Error {
   constructor() {
     super(COMPUTER_RECOVERY_REQUIRED_ERROR);
@@ -16,24 +13,42 @@ export class ComputerRecoveryRequiredError extends Error {
   }
 }
 
-export function needsOriginalDisk(computer: {
+type DiskState = {
+  id?: string;
+  state?: string;
+  backupSkippedReason?: string | null;
+  homeSaveLimit?: unknown;
   kind: string;
   providerRef: string | null;
-  state: string;
-  restorePending: boolean;
-  homeRevision: string;
-  homeBackupPendingAt: Date | null;
-  backupSkippedReason: string | null;
-}) {
-  return (
-    sandboxKindCapabilities(computer.kind).tracksHomeBackup === true &&
-    !!computer.providerRef &&
+  homeRevision?: string;
+  homeRevisionAt?: Date | null;
+  homeBackupPendingAt?: Date | null;
+  homeStorageRevision?: string | null;
+  homeDiskId?: string | null;
+  restorePending?: boolean;
+};
+
+export function needsOriginalDisk(computer: DiskState) {
+  if (
+    sandboxKindCapabilities(computer.kind).tracksHomeBackup &&
+    computer.providerRef &&
     !computer.restorePending &&
     (computer.state === "running" ||
       computer.state === "suspending" ||
       computer.homeRevision === "empty" ||
-      !!computer.homeBackupPendingAt ||
-      !!computer.backupSkippedReason)
+      computer.homeBackupPendingAt ||
+      computer.backupSkippedReason)
+  )
+    return true;
+  return Boolean(
+    computer.providerRef &&
+      ((computer.homeRevision === "empty" && !computer.homeStorageRevision) ||
+        mayHaveRefusedSaveOnDisk(computer) ||
+        (computer.homeBackupPendingAt &&
+          (!computer.homeRevisionAt || computer.homeBackupPendingAt > computer.homeRevisionAt))) &&
+      !computer.homeDiskId &&
+      !computer.restorePending &&
+      sandboxKindCapabilities(computer.kind).serverHomeMount !== "always",
   );
 }
 
@@ -58,7 +73,7 @@ export function provisionRollback(
 }
 
 export function failedProvision(
-  existing: { state: string; providerRef: string | null; kind: string; restorePending: boolean },
+  existing: DiskState & { state: string; restorePending: boolean },
   input: {
     provisioned: ComputerRef | undefined;
     reconnecting: boolean;
@@ -68,19 +83,23 @@ export function failedProvision(
     unsafeStop: boolean;
     rollbackFailed: boolean;
     retainForRetry?: boolean;
-    reclaimed: boolean;
   },
 ) {
   const { provisioned: ref, reconnecting, incomplete, damaged, unsafeStop, rollbackFailed } = input;
+  // A rejected replacement still belongs to its cleanup job. Adopting it would lose the
+  // original reference and let a later start import an empty home.
+  const preserveOriginal = rollbackFailed && needsOriginalDisk(existing);
+  const rejected = preserveOriginal && ref && needsWorkspaceRestore(existing, ref);
   // A failed cleanup normally leaves a replacement under its cleanup job. Take responsibility
   // for it when there was no live workspace, or when resuming it would be unsafe.
   const kept =
-    input.retainForRetry || (rollbackFailed && (!reconnecting || (unsafeStop && ref?.fresh)))
+    input.retainForRetry ||
+    (rollbackFailed && !preserveOriginal && (!reconnecting || (unsafeStop && ref?.fresh)))
       ? ref
       : undefined;
   const releaseControl = damaged && !rollbackFailed;
   let state: ComputerState;
-  if (damaged || ((reconnecting || rollbackFailed) && unsafeStop)) {
+  if (rejected || damaged || ((reconnecting || rollbackFailed) && unsafeStop)) {
     state = "quarantined";
   } else if (
     input.pendingRevoke &&
@@ -109,7 +128,7 @@ export function failedProvision(
             providerRef: kept.providerRef,
             kind: kept.kind,
             ownConnection: kept.ownConnection === true,
-            restorePending: needsWorkspaceRestore(existing, kept, input.reclaimed),
+            restorePending: needsWorkspaceRestore(existing, kept),
           }
         : {}),
       // Never save an incomplete or damaged machine over the stored workspace.
@@ -119,14 +138,11 @@ export function failedProvision(
   };
 }
 
-// A reclaimed boot may have died partway through restoring even the same machine.
 export function needsWorkspaceRestore(
   existing: { providerRef: string | null; kind: string; restorePending: boolean },
   ref: ComputerRef,
-  reclaimed: boolean,
 ) {
   return (
-    reclaimed ||
     existing.restorePending ||
     ref.fresh === true ||
     !existing.providerRef ||

@@ -145,7 +145,12 @@ export const modelsRpc = {
           apiProtocol: ModelApiProtocolSchema.optional(),
         }),
       )
-      .output(z.object({ models: z.array(z.string()) })),
+      .output(
+        z.object({
+          models: z.array(z.string()),
+          modelLabels: ModelCredentialSchema.shape.modelLabels,
+        }),
+      ),
     probeCatalog: oc
       .input(
         z.object({
@@ -255,6 +260,8 @@ export const modelsRpc = {
           credentialId: Id.nullable(),
           voiceId: z.string(),
           voices: z.array(z.string()),
+          /** Who receives the audio, for the question before a call. */
+          recipient: z.string().optional(),
         }),
       ),
       configure: oc
@@ -267,11 +274,14 @@ export const modelsRpc = {
         .output(z.object({ ok: z.literal(true) })),
       connect: oc
         .input(
-          z.object({
-            botId: Id,
-            offer: z.string().min(1).max(131072),
-            pointCredentialId: Id.optional(),
-          }),
+          z
+            .object({
+              /** Left out only for live control of the computer, which speaks as VNBot. */
+              botId: Id.optional(),
+              offer: z.string().min(1).max(131072),
+              pointCredentialId: Id.optional(),
+            })
+            .refine((input) => input.botId || input.pointCredentialId),
         )
         .output(z.object({ answer: z.string().max(131072) })),
     },
@@ -299,6 +309,7 @@ export const modelsRpc = {
             /** Sent only to the transcription server; blank keeps the saved one. */
             sttApiKey: z.string().max(4096).optional(),
             ttsModel: z.string().max(200).optional(),
+            transcriptionEnabled: z.boolean().optional(),
             sttModel: z.string().max(200).optional(),
             /** Omitted keeps the hint for the same server. Blank clears it. */
             transcriptionVocabulary: z

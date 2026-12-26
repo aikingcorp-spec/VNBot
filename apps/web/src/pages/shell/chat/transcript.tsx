@@ -8,8 +8,10 @@ import {
   expandPeerReplies,
   groupVoiceChats,
   isComposingProgress,
+  isOwnMessage,
   isPeerReceiptBlocks,
   liveActivityLine,
+  otherAuthor,
   peerExchangeLines,
   projectBotMentions,
   projectMessageReactions,
@@ -19,6 +21,7 @@ import {
   voiceChatHoldsMessage,
 } from "@rakazo/core";
 import { modelRetryLabel } from "@rakazo/i18n/run-error";
+import { workingFallback, workingLabel as genericWorkingLabel } from "@rakazo/i18n/working-label";
 import { Button, Spinner } from "@rakazo/ui-web";
 import { ArrowDown, Reply } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -56,7 +59,6 @@ import {
   stoppedRecordedStep,
   toolActivityLine,
   usingKnownTool,
-  usingRecordedStep,
 } from "../../../lib/tool-activity-label";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { PointPanelContext } from "../point-ask/point-panel-context";
@@ -64,6 +66,8 @@ import { isEditableTarget } from "../shell-shortcuts";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
 import type { GalleryImage } from "./image-gallery";
 import { galleryImageKey, ImageGalleryProvider } from "./image-gallery";
+import { helperRowKey } from "./helper-details";
+import { isHandoff, messageFrame } from "./message-frame";
 import { MessageReactionChips } from "./message-reaction-chips";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
@@ -71,22 +75,13 @@ import type { TranscriptProps } from "./transcript-props";
 import { useReplyAnnouncement } from "./use-reply-announcement";
 import { useReplySwipe } from "./use-reply-swipe";
 
-/** Bubbles stop at a readable line length instead of stretching with wide windows. */
-export function bubbleFrameWidth(role: ThreadMessage["role"]) {
-  return role === "user"
-    ? "max-w-[min(84%,calc(100%_-_8rem),39rem)] [@media(hover:none)]:max-w-[min(84%,39rem)]"
-    : "max-w-[min(88%,calc(100%_-_8rem),39rem)] [@media(hover:none)]:max-w-[min(88%,39rem)]";
-}
-
-const SYSTEM_LINE_FRAME =
-  "relative mx-auto w-full min-w-0 max-w-[min(88%,max(14rem,calc(100%_-_16rem)),39rem)] [@media(hover:none)]:max-w-[min(88%,39rem)]";
-
 /** Rows drawn in the frame a chat opens; the rest mount right after without blocking input. */
 const FIRST_FRAME_ROWS = 20;
 const PAGE_PREVIEW_SCROLL = "[data-page-preview-scroll]";
 
 export const Transcript = memo(function Transcript({
   scrollRef,
+  floatingHeader = false,
   scrollRequest,
   onScrollRequestHandled,
   followRequest,
@@ -119,6 +114,7 @@ export const Transcript = memo(function Transcript({
   sideChats,
   onOpenPeerMessages,
   memberName,
+  mentionTargets,
   peerBot,
   onRefresh,
   onBotChanged,
@@ -168,6 +164,8 @@ export const Transcript = memo(function Transcript({
     () => expandPeerReplies(transcript, expandedPeerMarkers),
     [transcript, expandedPeerMarkers],
   );
+  // With other people in the chat, a direct chat's bot is one of several speakers and needs its name.
+  const hasOtherPeople = messages.some((message) => otherAuthor(message.author, meId));
   const announcement = useReplyAnnouncement(
     messages,
     (message) =>
@@ -275,9 +273,9 @@ export const Transcript = memo(function Transcript({
     return { visibleReceipts, items };
   }, [reactionView.visibleMessages, showToolActivity]);
   const exchanges = peerExchangeLines({ ...transcript, messages: visibleReceipts });
-  const shownMessages = visibleReceipts.filter(
-    (message) => !exchanges.lineOf.has(message.id) || exchanges.lines.has(message.id),
-  );
+  const inOwnRow = (message: ThreadMessage) =>
+    !exchanges.lineOf.has(message.id) || exchanges.lines.has(message.id);
+  const shownMessages = visibleReceipts.filter(inOwnRow);
   const pointPanel = use(PointPanelContext);
   const separatorIds = pointPanel ? new Set<string>() : timeSeparatorIds(shownMessages);
   const unreadDividerId = pointPanel
@@ -295,37 +293,37 @@ export const Transcript = memo(function Transcript({
           pointPanel.inExchange(message, pointPanel.since),
         ),
       )
-    : items;
+    : items.filter((item) => item.kind === "voiceChat" || inOwnRow(item.message));
   const shownItems = showTail ? exchangeItems.slice(-FIRST_FRAME_ROWS) : exchangeItems;
-  const continuedSenderIds = continuedSenderMessageIds(shownItems, separatorIds, unreadDividerId);
+  const continuedSenderIds = continuedSenderMessageIds(
+    shownItems,
+    separatorIds,
+    unreadDividerId,
+    (message) => !isHandoff(message),
+  );
   const work = currentWork(messages, showToolActivity);
   const activity = liveActivityLine(messages);
   const retrying = activity?.modelRetry;
   const retryLabel = modelRetryLabel(activity);
-  const workingLabel = retryLabel
-    ? retryLabel
-    : work.kind === "detail"
+  const activityText = activity?.text.trim();
+  const workingLabel =
+    retryLabel ??
+    (work.kind === "detail"
       ? toolActivityLine(work.line)
       : work.kind === "tool"
         ? usingKnownTool(work.toolId)
-        : work.kind === "step"
-          ? usingRecordedStep(work.label)
-          : work.kind === "finished"
-            ? finishedRecordedStep(work.label)
-            : work.kind === "failed"
-              ? failedRecordedStep(work.label)
-              : work.kind === "stopped"
-                ? stoppedRecordedStep(work.label)
-                : workingRoutine
-                  ? t`Running ${workingRoutine}…`
-                  : t`Working…`;
-  const activityLine = retryLabel
-    ? workingLabel
-    : work.kind === "detail"
-      ? work.line
-      : work.kind === "tool"
-        ? workingLabel
-        : undefined;
+        : work.kind === "finished"
+          ? finishedRecordedStep(work.label)
+          : work.kind === "failed"
+            ? failedRecordedStep(work.label)
+            : work.kind === "stopped"
+              ? stoppedRecordedStep(work.label)
+              : activityText && !workingRoutine
+                ? genericWorkingLabel()
+                : workingFallback(messages, workingRoutine));
+  const activityLine =
+    retryLabel ??
+    (work.kind === "detail" ? work.line : work.kind === "tool" ? workingLabel : undefined);
   const [quoteDraft, setQuoteDraft] = useState<{
     message: ThreadMessage;
     text: string;
@@ -340,7 +338,7 @@ export const Transcript = memo(function Transcript({
       !quoteDraft ||
       !selection ||
       selection.isCollapsed ||
-      !selection.rangeCount ||
+      selection.rangeCount !== 1 ||
       isDetachedRange(quoteDraft.range) ||
       quoteDraft.range.toString() !== quoteDraft.rangeText
     ) {
@@ -379,7 +377,7 @@ export const Transcript = memo(function Transcript({
 
   const evaluateSelection = useCallback(() => {
     const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+    if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
       setQuoteDraft(null);
       return;
     }
@@ -785,9 +783,10 @@ export const Transcript = memo(function Transcript({
             const message = item.message;
             const peerReceipt = isPeerReceiptBlocks(message.blocks);
             const swipe = peerReceipt ? undefined : replySwipe(message);
+            const own = isOwnMessage(message, meId);
             const messageReactions = reactionView.reactions.get(message.id);
             return (
-              <Fragment key={message.id}>
+              <Fragment key={helperRowKey(message)}>
                 {separatorIds.has(message.id) ? (
                   <TimeSeparator createdAt={message.createdAt} locale={i18n.locale || "en"} />
                 ) : null}
@@ -808,7 +807,7 @@ export const Transcript = memo(function Transcript({
                     className={
                       peerReceipt
                         ? undefined
-                        : `relative flex ${message.role === "user" ? "justify-end" : "justify-start"}`
+                        : `relative flex ${own ? "justify-end" : "justify-start"}`
                     }
                   >
                     <div
@@ -817,33 +816,7 @@ export const Transcript = memo(function Transcript({
                       className={
                         peerReceipt
                           ? undefined
-                          : message.blocks.some(
-                                (block) => block.kind === "ask" || block.kind === "tool_question",
-                              )
-                            ? "relative w-full min-w-0 max-w-[min(calc(100%_-_8rem),36rem)] [@media(hover:none)]:max-w-xl"
-                            : // A connection card is narrower; its actions sit right beside it.
-                              message.blocks.some((block) => block.kind === "mcp_approval")
-                              ? "relative w-full min-w-0 max-w-[min(calc(100%_-_8rem),440px)] [@media(hover:none)]:max-w-[440px]"
-                              : // A line about the chat itself sits in its middle, with room for actions on both sides.
-                                message.blocks.length > 0 &&
-                                  message.blocks.every((block) => block.kind === "routine_event")
-                                ? SYSTEM_LINE_FRAME
-                                : // Product cards scroll across the transcript, wider than a bubble, but
-                                  // still leave room for the actions beside them.
-                                  message.blocks.some((block) => block.kind === "products")
-                                  ? "relative w-full min-w-0 max-w-[calc(100%_-_8rem)] [@media(hover:none)]:max-w-none"
-                                  : `relative ${
-                                      message.blocks.some(
-                                        (block) =>
-                                          block.kind === "app_connect" ||
-                                          block.kind === "page" ||
-                                          block.kind === "computer" ||
-                                          block.kind === "phone_call" ||
-                                          block.kind === "routine_event",
-                                      ) || pageView.pages.has(message.id)
-                                        ? "w-full"
-                                        : "w-fit"
-                                    } min-w-0 ${bubbleFrameWidth(message.role)}`
+                          : messageFrame(message, pageView.pages.has(message.id), meId)
                       }
                     >
                       {swipe ? (
@@ -867,16 +840,20 @@ export const Transcript = memo(function Transcript({
                         onOpenBot={onOpenBot}
                         onOpenPeerMessages={onOpenPeerMessages}
                         peerExchange={exchanges.lines.get(message.id)}
-                        hideSenderLabel={continuedSenderIds.has(message.id)}
+                        hideSenderLabel={isHandoff(message) || continuedSenderIds.has(message.id)}
                         onAnswer={onAnswer}
                         speakerName={
                           peerReceipt
                             ? undefined
                             : message.role === "bot"
-                              ? memberName?.(message.botId)
+                              ? (memberName?.(message.botId) ??
+                                (hasOtherPeople && message.botId
+                                  ? peerBot(message.botId)?.name
+                                  : undefined))
                               : undefined
                         }
                         memberName={memberName}
+                        mentionTargets={mentionTargets}
                         peerBot={peerBot}
                         replyParent={
                           message.replyToMessageId
@@ -908,7 +885,7 @@ export const Transcript = memo(function Transcript({
                   {!peerReceipt ? (
                     <MessageReactionChips
                       reactions={messageReactions}
-                      align={message.role === "user" ? "end" : "start"}
+                      align={own ? "end" : "start"}
                     />
                   ) : null}
                 </div>
@@ -936,7 +913,14 @@ export const Transcript = memo(function Transcript({
       <span role="status" data-testid="reply-announcement" className="sr-only">
         {announcement}
       </span>
-      {quoteDraft ? <QuoteSelectionButton range={quoteDraft.range} onQuote={applyQuote} /> : null}
+      {quoteDraft ? (
+        <QuoteSelectionButton
+          floatingHeader={floatingHeader}
+          range={quoteDraft.range}
+          scrollRef={scrollRef}
+          onQuote={applyQuote}
+        />
+      ) : null}
       <Button
         ref={jumpButtonRef}
         variant="floating"
@@ -958,9 +942,3 @@ export const Transcript = memo(function Transcript({
 function isHeld(element: HTMLElement, heldAt: number | null): boolean {
   return heldAt !== null && Math.abs(element.scrollTop - heldAt) < 1;
 }
-
-/**
- * Floating Quote action anchored to the selection's bounding rect. Measures
- * itself after mount so it can flip below the selection when there is no room
- * above and stay clamped inside the viewport; re-anchors on scroll/resize.
- */

@@ -9,8 +9,13 @@ These settings change downloads; model and remote-computer providers still need 
 | Cannot fetch Compose files         | `RAKAZO_DOWNLOAD_BASE`, `--local`, or `RAKAZO_DOWNLOAD_SKIP_EXISTING=1`                  |
 | Cannot pull app or computer images | `RAKAZO_IMAGE`, `RAKAZO_IMAGE_TAG`, `RAKAZO_COMPUTER_IMAGE`, `RAKAZO_COMPUTER_IMAGE_TAG` |
 | Cannot pull Postgres or busybox    | `POSTGRES_IMAGE`, `BUSYBOX_IMAGE`, or Docker daemon `registry-mirrors`                   |
+| Cannot load plugin registries      | `PLUGIN_REGISTRIES_ENABLED=false` (see [Integrations](./self-host-integrations.md))      |
 
 English | [简体中文](./zh-CN/self-host-restricted-network.md)
+
+Opening `/admin` makes the API ask the public GitHub API how far behind the build is. Set
+`RELEASE_CHECK_ENABLED=false` in `.env` to stop that request; see
+[knowing you are behind](./self-host-upgrading.md#knowing-you-are-behind).
 
 ## Installer script
 

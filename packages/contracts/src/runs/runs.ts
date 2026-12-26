@@ -15,6 +15,10 @@ export const PREPAID_COMPUTER_EXHAUSTED =
 export const COMPUTER_PROVIDER_UNAVAILABLE_ERROR =
   "Computers are unavailable right now. Try again later.";
 
+/** The computer provider account a person connected themselves refuses to start computers. */
+export const COMPUTER_OWN_ACCOUNT_ERROR =
+  "Your computer provider account needs an active plan or more credit.";
+
 /** A running computer did not answer a request; its work may or may not have happened. */
 export const TRIAL_COMPUTER_OVERLOADED =
   "Máy bot dùng thử có cấu hình nhỏ. Hãy nâng gói để chạy tác vụ nặng.";
@@ -45,6 +49,9 @@ export function isComputerAllowanceUsed(message: string | null | undefined): boo
     message === PREPAID_COMPUTER_EXHAUSTED
   );
 }
+
+/** Exact token a silent run must emit as its entire final assistant reply. */
+export const NO_RESPONSE = "NO_RESPONSE";
 
 export const RUN_TRIGGERS = [
   "user",

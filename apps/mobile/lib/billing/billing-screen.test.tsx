@@ -13,6 +13,8 @@ import { queryClient } from "../query/query";
 const mocks = vi.hoisted(() => ({
   selectedSpace: "space-1",
   focused: true,
+  session: { generation: 1, ready: 1 },
+  sessionChanged: new Set<() => void>(),
   locale: "en-US",
   rpc: vi.fn(),
   alert: vi.fn(),
@@ -107,6 +109,7 @@ beforeEach(() => {
   queryClient.clear();
   mocks.selectedSpace = "space-1";
   mocks.focused = true;
+  mocks.session = { generation: 1, ready: 1 };
   mocks.locale = "en-US";
   mocks.purchasesAllowed = true;
   container = document.createElement("div");

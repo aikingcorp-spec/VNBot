@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import type { ComputerBackup } from "@rakazo/contracts";
+import { ComputerHomeInventorySchema } from "@rakazo/contracts";
 import { retry } from "@rakazo/core";
 import type {
   ContentKeyRing,
@@ -14,6 +16,7 @@ import {
   ciphertextKeyId,
   decryptText,
   encryptText,
+  readJsonColumn,
   runAsSystem,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
@@ -32,6 +35,7 @@ import {
   pruneHomeVersions,
   recordHomeVersion,
   restoreHomeVersion,
+  storedHomeRevisions,
 } from "./home-versions.js";
 
 /** Where a home's revisions are stored and the key that seals them. */
@@ -40,9 +44,16 @@ export interface StoredHome {
   storageId: string;
   /** The current revision, or null before the first save. */
   revision: string | null;
+  inventory?: (ComputerBackup & { revision: string }) | null;
   key: DataKey;
   restoreId: string | null;
 }
+
+export type ExportClaim = {
+  state: "suspending";
+  providerRef?: string;
+  updatedAt: { gte: Date; lt: Date };
+};
 
 export type MountedHomeCheckpoint = { lease: HeldLease; at: Date; screenGeneration: number };
 type HomePublication = {
@@ -71,6 +82,8 @@ export interface AgentHomeRecords {
     from: string | null,
     to: string,
     publication?: HomePublication,
+    inventory?: ComputerBackup,
+    claim?: ExportClaim,
     archiveBytes?: number,
   ): Promise<boolean>;
   /** Forgets the versions no longer kept and returns their revisions, never the current one. */
@@ -122,6 +135,7 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
           state: true,
           kind: true,
           homeStorageRevision: true,
+          homeInventory: true,
           homeRestoreId: true,
           homeRevisionAt: true,
           updatedAt: true,
@@ -201,6 +215,12 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
     return {
       storageId: row.homeStorageId,
       revision: row.homeStorageRevision,
+      inventory: readJsonColumn(
+        ComputerHomeInventorySchema.nullable(),
+        row.homeInventory,
+        { table: "computers", column: "homeInventory", id: row.id },
+        { fallback: null },
+      ),
       restoreId: row.homeRestoreId,
       key: await this.unwrap({
         ...row,
@@ -232,6 +252,8 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
     from: string | null,
     to: string,
     publication?: HomePublication,
+    inventory?: ComputerBackup,
+    claim?: ExportClaim,
     archiveBytes = 0,
   ) {
     const checkpoint = publication?.checkpoint;
@@ -262,11 +284,16 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
       {
         homeStorageId: storageId,
         homeStorageRevision: from,
+        // updateKeepingClaim also compares the latest row stamp. Keep the original
+        // claim in AND so a retry cannot adopt a newer suspension on the same disk.
+        ...(claim && { AND: [claim] }),
         ...(publication && { homeRestoreId: publication.restoreId }),
         ...(checkpoint && { state: "running", screenGeneration: checkpoint.screenGeneration }),
       },
       {
         homeStorageRevision: publication?.recoveryOf ? from : to,
+        ...(inventory &&
+          !publication?.recoveryOf && { homeInventory: { ...inventory, revision: to } }),
         ...(!publication?.recoveryOf && { homeArchiveBytes: BigInt(archiveBytes) }),
         ...(checkpoint && { homeRevision: to, homeRevisionAt: checkpoint.at }),
       },
@@ -322,56 +349,22 @@ export class PrismaAgentHomeRecords implements AgentHomeRecords {
     storageIds: readonly string[],
     measure?: (storageId: string, revision: string) => Promise<number>,
   ) {
-    const kept = new Map<string, Set<string>>();
-    for (let start = 0; start < storageIds.length; start += 1000) {
-      const batch = storageIds.slice(start, start + 1000);
-      const rows = await runAsSystem("find which stored agent homes still exist", () =>
-        this.prisma.computer.findMany({
-          where: { homeStorageId: { in: batch } },
-          select: {
-            homeKey: true,
-            homeArchiveBytes: true,
-            homeStorageId: true,
-            homeStorageRevision: true,
-            homeVersions: {
-              where: { storageId: { in: batch } },
-              select: { storageId: true, revision: true },
-            },
-          },
-        }),
+    return storedHomeRevisions(this.prisma, storageIds, async (homeKey, storageId, revision) => {
+      if (!measure) return;
+      const bytes = await bestEffort("measure legacy home archive", measure(storageId, revision));
+      if (!bytes) return;
+      await this.updateKeepingClaim(
+        "account for a previously unmeasured home",
+        homeKey,
+        { homeStorageId: storageId, homeStorageRevision: revision, homeArchiveBytes: 0n },
+        { homeArchiveBytes: BigInt(bytes) },
+        (tx) =>
+          tx.computerHomeVersion.updateMany({
+            where: { storageId, revision },
+            data: { archiveBytes: BigInt(bytes) },
+          }),
       );
-      for (const row of rows) {
-        if (!row.homeStorageId) continue;
-        if (measure && row.homeStorageRevision && row.homeArchiveBytes === 0n) {
-          const revision = row.homeStorageRevision;
-          const bytes = await bestEffort(
-            "measure legacy home archive",
-            measure(row.homeStorageId, revision),
-          );
-          if (bytes)
-            await this.updateKeepingClaim(
-              "account for a previously unmeasured home",
-              row.homeKey,
-              {
-                homeStorageId: row.homeStorageId,
-                homeStorageRevision: revision,
-                homeArchiveBytes: 0n,
-              },
-              { homeArchiveBytes: BigInt(bytes) },
-              (tx) =>
-                tx.computerHomeVersion.updateMany({
-                  where: { storageId: row.homeStorageId!, revision },
-                  data: { archiveBytes: BigInt(bytes) },
-                }),
-            );
-        }
-        const revisions = new Set(row.homeStorageRevision ? [row.homeStorageRevision] : []);
-        for (const version of row.homeVersions)
-          if (version.storageId === row.homeStorageId) revisions.add(version.revision);
-        kept.set(row.homeStorageId, revisions);
-      }
-    }
-    return kept;
+    });
   }
 
   /** A wrapped key copied to another computer row, or another space, fails to unwrap. */

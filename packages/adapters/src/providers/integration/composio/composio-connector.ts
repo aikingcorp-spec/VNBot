@@ -28,7 +28,6 @@ import {
   scopedAccountCallError,
 } from "./composio-account-tools.js";
 import { resolveComposioAppAction } from "./composio-app-action.js";
-import { COMPOSIO_MULTI_EXECUTE_TOOL } from "./composio-batch.js";
 import type { ToolkitDirectoryEntry } from "./composio-catalog-cache.js";
 import {
   composioToolkitDirectory,
@@ -36,6 +35,7 @@ import {
   mergeCatalogWithConnected,
 } from "./composio-catalog-cache.js";
 import { composioSlugKey } from "./composio-connection-state.js";
+import { personalDiscovery } from "./composio-discovery.js";
 import {
   collectLogIds,
   composioResultError,
@@ -50,22 +50,20 @@ import {
   withRecoveryHint,
 } from "./composio-errors.js";
 import {
-  composioFileInputs,
-  isComposioSessionTool,
-  returnsToolSchemas,
-  withComputerFileInputs,
-} from "./composio-file-inputs.js";
-import type { ComposioFileUploader } from "./composio-file-staging.js";
+  accountPinCount,
+  ComposioExecutionInputs,
+  expandComposioMultiExecute,
+} from "./composio-execution.js";
+import { returnsToolSchemas, withComputerFileInputs } from "./composio-file-inputs.js";
 import {
-  ComposioFileFieldCache,
   rewriteDiscoveredToolSchemas,
-  rewriteFileUploadableSchema,
   stageComposioDownloadResults,
-  stageComposioUploadArgs,
 } from "./composio-file-staging.js";
 import { COMPOSIO_CONNECTOR_CAPABILITIES, ComposioReads } from "./composio-reads.js";
-import { asConnectorTools, asObject } from "./composio-tool-mapping.js";
+import { asConnectorTools } from "./composio-tool-mapping.js";
 
+export type { ComposioExecutionCall } from "./composio-execution.js";
+export { expandComposioMultiExecute } from "./composio-execution.js";
 export type { PluginConnectionRow } from "./composio-connection-state.js";
 export {
   AUTHORIZATION_WINDOW_MS,
@@ -186,120 +184,6 @@ export function executeSessionKey(
 
 /** Connected-account listings are per user and toolkit; this bounds a runaway cursor. */
 const MAX_ACCOUNT_PAGES = 20;
-/** Folder listings treat a missing path as the account root. */
-const DROPBOX_FOLDER_LIST_TOOLS = new Set(["DROPBOX_LIST_FILES_IN_FOLDER", "DROPBOX_LIST_FOLDERS"]);
-
-function resolveToolkitSlugForTool(toolSlug: string, toolkits: string[]): string {
-  const key = composioSlugKey(toolSlug);
-  let bestMatch: string | undefined;
-  let bestPrefixLen = -1;
-  for (const toolkit of toolkits) {
-    const prefix = `${composioSlugKey(toolkit)}_`;
-    if (key.startsWith(prefix) && prefix.length > bestPrefixLen) {
-      bestMatch = toolkit;
-      bestPrefixLen = prefix.length;
-    }
-  }
-  if (bestMatch) return bestMatch.toLowerCase();
-  const firstSegment = toolSlug.split("_")[0]?.trim();
-  return (firstSegment || toolSlug).toLowerCase();
-}
-
-export type ComposioExecutionCall = {
-  tool: string;
-  args: Record<string, unknown>;
-  account?: string;
-};
-
-/**
- * `COMPOSIO_MULTI_EXECUTE_TOOL` nests each tool under `tools[]`. Dropbox folder
- * listing reads `arguments.path` and otherwise returns the account root, so a
- * path passed beside `arguments` or as a JSON string never selects the folder.
- * Those listing tools run directly with the folder path on the listing call.
- */
-export function expandComposioMultiExecute(
-  tool: string,
-  args: Record<string, unknown>,
-): ComposioExecutionCall[] {
-  if (tool !== COMPOSIO_MULTI_EXECUTE_TOOL || !Array.isArray(args.tools)) {
-    return [{ tool, args }];
-  }
-  const calls: ComposioExecutionCall[] = [];
-  let pending: unknown[] = [];
-  const flushPending = () => {
-    if (pending.length === 0) return;
-    calls.push({ tool, args: { ...args, tools: pending } });
-    pending = [];
-  };
-  for (const item of args.tools) {
-    const listing = dropboxFolderListCall(item);
-    if (listing) {
-      flushPending();
-      calls.push(listing);
-    } else {
-      pending.push(item);
-    }
-  }
-  flushPending();
-  if (calls.length === 0 || (calls.length === 1 && calls[0]?.tool === tool)) {
-    return [{ tool, args }];
-  }
-  return calls;
-}
-
-function accountPinCount(
-  connectedAccounts: Record<string, string[]>,
-  tool: string,
-  account: string,
-): number {
-  const toolKey = composioSlugKey(tool);
-  const pin = Object.entries(connectedAccounts).find(
-    ([toolkit, ids]) => toolKey.startsWith(`${composioSlugKey(toolkit)}_`) && ids.includes(account),
-  );
-  return pin?.[1].length ?? 0;
-}
-
-function dropboxFolderListCall(item: unknown): ComposioExecutionCall | undefined {
-  if (!item || typeof item !== "object" || Array.isArray(item)) return undefined;
-  const record = item as Record<string, unknown>;
-  const slug = typeof record.tool_slug === "string" ? record.tool_slug.trim() : "";
-  if (!slug || !DROPBOX_FOLDER_LIST_TOOLS.has(slug.toUpperCase())) return undefined;
-  const toolArgs = objectArguments(record.arguments);
-  if (!toolArgs) {
-    throw new Error("Dropbox folder listing arguments must be a JSON object.");
-  }
-  const path = nonEmptyPath(record.path);
-  if (path && !nonEmptyPath(toolArgs.path)) toolArgs.path = path;
-  const account = typeof record.account === "string" ? record.account.trim() : "";
-  return account ? { tool: slug, args: toolArgs, account } : { tool: slug, args: toolArgs };
-}
-
-function objectArguments(value: unknown): Record<string, unknown> | undefined {
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return {};
-    try {
-      const parsed = JSON.parse(trimmed) as unknown;
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return { ...(parsed as Record<string, unknown>) };
-      }
-    } catch {
-      return undefined;
-    }
-    return undefined;
-  }
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    return { ...(value as Record<string, unknown>) };
-  }
-  return {};
-}
-
-function nonEmptyPath(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
-
 export class ComposioConnector implements ComposioProvider {
   private client: ComposioClient | undefined;
   private readonly apiKey: string | undefined;
@@ -324,11 +208,15 @@ export class ComposioConnector implements ComposioProvider {
     );
     return active.includes(accountId) ? (await this.sdk()).tools : undefined;
   });
+  private readonly discovery = personalDiscovery(
+    () => this.sessionFor("__rakazo_catalog__"),
+    (userId, connections) => this.sessionForExecute(userId, connections),
+  );
   private readonly catalogSessions = new Map<string, string>();
   private readonly executeSessions = new Map<string, { sessionId: string; key: string }>();
   private readonly reads = new ComposioReads(() => this.sdk());
   declaredReads = this.reads.declaredReads.bind(this.reads);
-  private readonly fileFieldCache = new ComposioFileFieldCache();
+  private readonly inputs = new ComposioExecutionInputs(() => this.sdk());
 
   describe() {
     return {
@@ -495,6 +383,7 @@ export class ComposioConnector implements ComposioProvider {
 
   async warmDirectory(): Promise<void> {
     await this.directory();
+    await this.discovery.warm();
   }
 
   private async canonicalizeToolkits(toolkits: string[]): Promise<string[]> {
@@ -632,28 +521,7 @@ export class ComposioConnector implements ComposioProvider {
 
   private workspaceSchemaCache(context: AdapterContext) {
     if (!context.workspaceFiles || context.readComputerFile) return undefined;
-    return (slug: string, fields: Set<string>) => this.fileFieldCache.set(slug, fields);
-  }
-
-  private readonly prepareComputerInputs = composioFileInputs(() => this.sdk());
-
-  private async prepareFileInputs(
-    tool: string,
-    args: Record<string, unknown>,
-    context: AdapterContext,
-  ) {
-    if (context.readComputerFile || !context.workspaceFiles)
-      return this.prepareComputerInputs(tool, args, context);
-    const composio = await this.sdk();
-    const upload: ComposioFileUploader = composio.files?.upload
-      ? composio.files.upload.bind(composio.files)
-      : async ({ file }) => {
-          throw new Error(
-            `Cannot upload "${file.name}": Composio file upload is unavailable on this SDK client.`,
-          );
-        };
-    const toolkits = context.connectedConnections?.map(({ externalId }) => externalId) ?? [];
-    return this.stageExecutionItemArgs({ tool, args }, toolkits, context, upload);
+    return (slug: string, fields: Set<string>) => this.inputs.fileFieldCache.set(slug, fields);
   }
 
   private readonly accountTools = composioAccountTools(
@@ -672,7 +540,7 @@ export class ComposioConnector implements ComposioProvider {
         return undefined;
       }
     },
-    (tool, args, context) => this.prepareFileInputs(tool, args, context),
+    (tool, args, context) => this.inputs.prepareFileInputs(tool, args, context),
   );
 
   async resolveCall(call: ConnectorCall, context: AdapterContext) {
@@ -686,7 +554,11 @@ export class ComposioConnector implements ComposioProvider {
 
   async discoverTools(context: AdapterContext): Promise<ConnectorTool[]> {
     const [personal, shared] = await Promise.all([
-      this.discoverPersonalTools(context),
+      context.workspaceFiles &&
+      !context.readComputerFile &&
+      (context.mcpDiscovery !== "deferred" || context.pinnedWatch)
+        ? this.discoverPersonalTools(context)
+        : this.discovery.discover(context),
       this.accountTools.discoverTools(context),
     ]);
     return [...personal, ...shared];
@@ -707,81 +579,6 @@ export class ComposioConnector implements ComposioProvider {
       });
       return [];
     }
-  }
-
-  private async resolveFileUploadFields(
-    toolSlug: string,
-    args: Record<string, unknown>,
-    signal: AbortSignal,
-  ): Promise<Set<string>> {
-    if (isComposioSessionTool(toolSlug)) return new Set();
-    const cached = this.fileFieldCache.get(toolSlug);
-    if (cached !== undefined) return cached;
-    if (Object.keys(args).length === 0) return new Set();
-    const composio = await this.sdk();
-    const detail = asObject(await composio.getClient().tools.retrieve(toolSlug, {}, { signal }));
-    const rawSchema =
-      asObject(detail?.input_parameters) ??
-      asObject(detail?.inputParameters) ??
-      asObject(detail?.input_schema) ??
-      asObject(detail?.inputSchema) ??
-      asObject(detail?.parameters);
-    const fileFields = rawSchema
-      ? rewriteFileUploadableSchema(rawSchema).fileFields
-      : new Set<string>();
-    this.fileFieldCache.set(toolSlug, fileFields);
-    return fileFields;
-  }
-
-  private async stageExecutionItemArgs(
-    item: ComposioExecutionCall,
-    toolkits: string[],
-    context: AdapterContext,
-    uploadFile: ComposioFileUploader,
-  ): Promise<Record<string, unknown>> {
-    if (item.tool === COMPOSIO_MULTI_EXECUTE_TOOL && Array.isArray(item.args.tools)) {
-      let changed = false;
-      const nextTools = await Promise.all(
-        item.args.tools.map(async (entry) => {
-          const record = asObject(entry);
-          const slug = typeof record?.tool_slug === "string" ? record.tool_slug.trim() : "";
-          if (!record || !slug) return entry;
-          const parsedArgs = objectArguments(record.arguments);
-          if (!parsedArgs || Object.keys(parsedArgs).length === 0) return entry;
-          const staged = await this.stageSingleToolArgs(
-            slug,
-            parsedArgs,
-            toolkits,
-            context,
-            uploadFile,
-          );
-          if (staged === parsedArgs) return entry;
-          changed = true;
-          return { ...record, arguments: staged };
-        }),
-      );
-      return changed ? { ...item.args, tools: nextTools } : item.args;
-    }
-    return this.stageSingleToolArgs(item.tool, item.args, toolkits, context, uploadFile);
-  }
-
-  private async stageSingleToolArgs(
-    toolSlug: string,
-    args: Record<string, unknown>,
-    toolkits: string[],
-    context: AdapterContext,
-    uploadFile: ComposioFileUploader,
-  ): Promise<Record<string, unknown>> {
-    const fileFields = await this.resolveFileUploadFields(toolSlug, args, context.signal);
-    if (fileFields.size === 0) return args;
-    return stageComposioUploadArgs({
-      toolSlug,
-      toolkitSlug: resolveToolkitSlugForTool(toolSlug, toolkits),
-      args,
-      fileFields,
-      workspaceFiles: context.workspaceFiles,
-      uploadFile,
-    });
   }
 
   async *execute(call: ConnectorCall, context: AdapterContext): AsyncIterable<ConnectorEvent> {
@@ -831,7 +628,7 @@ export class ComposioConnector implements ComposioProvider {
       }
       // Every file uploads before any call runs, so a bad path fails the batch without side effects.
       for (const item of planned) {
-        item.args = await this.prepareFileInputs(item.tool, item.args, context);
+        item.args = await this.inputs.prepareFileInputs(item.tool, item.args, context);
       }
       for (const item of planned) {
         context.signal.throwIfAborted();
@@ -857,7 +654,7 @@ export class ComposioConnector implements ComposioProvider {
         }
         if (returnsToolSchemas(item.tool) && context.workspaceFiles && !context.readComputerFile) {
           const rewrittenData = rewriteDiscoveredToolSchemas(result.data, (slug, fields) =>
-            this.fileFieldCache.set(slug, fields),
+            this.inputs.fileFieldCache.set(slug, fields),
           );
           executed.push(
             rewrittenData === result.data ? result : { ...result, data: rewrittenData },

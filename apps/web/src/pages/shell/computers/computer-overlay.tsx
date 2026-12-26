@@ -6,6 +6,7 @@ import { computerLabel } from "@rakazo/i18n/computer-usage";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
 import { TeachCaptureOverlay } from "../../../components/teach/TeachCaptureOverlay";
 import { TeachComputerOverlayControl } from "../../../components/teach/TeachComputerOverlay";
@@ -47,6 +48,7 @@ type ComputerOverlayProps = {
   onTakeControl: () => void;
   onStart: () => void;
   onRefreshTeaching: () => Promise<void>;
+  onComputerRestarted?: () => Promise<void>;
   onClose: () => void;
 };
 
@@ -73,6 +75,7 @@ export function ComputerOverlay({
   onTakeControl,
   onStart,
   onRefreshTeaching,
+  onComputerRestarted,
   onClose,
 }: ComputerOverlayProps) {
   // The picture is taken on the server from the running computer, so it does not wait for the frame
@@ -90,7 +93,7 @@ export function ComputerOverlay({
       >
         <div
           data-testid="computer-chrome"
-          className="app-no-drag flex items-center justify-between gap-4 border-b border-sidebar-border px-[18px] py-3.5"
+          className="app-no-drag flex items-center justify-between gap-2 border-b border-sidebar-border px-3 py-3.5 sm:gap-4 sm:px-[18px]"
           style={
             windowChromeKind(desktopBridge()) === "darwin"
               ? { paddingLeft: DARWIN_WINDOW_CONTROLS_WIDTH_PX + 18 }
@@ -170,6 +173,14 @@ export function ComputerOverlay({
             ) : null}
             {canSaveScreenshot ? (
               <SaveScreenshotButton key={`screenshot-${bot.id}`} botId={bot.id} />
+            ) : null}
+            {onComputerRestarted && !computerScreenError && computer?.state === "running" ? (
+              <ComputerRestartButton
+                botId={bot.id}
+                computer={computer}
+                onChanged={onComputerRestarted}
+                variant="menu"
+              />
             ) : null}
             <Button
               variant="ghost"

@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { workingLabel } from "@rakazo/i18n/working-label";
 
 export function rosterHasUndismissedRunError(
   runErrorId: string | null | undefined,
@@ -7,7 +8,7 @@ export function rosterHasUndismissedRunError(
   return Boolean(runErrorId && !dismissedRunErrorIds.has(runErrorId));
 }
 
-/** Short sidebar label while a bot is queued, starting, or running. Null keeps the message preview. */
+/** Short accessible status label while a bot is queued, starting, or running. */
 export function rosterWorkStatusLabel(status: string): string | null {
   switch (status) {
     case "queued":
@@ -15,7 +16,7 @@ export function rosterWorkStatusLabel(status: string): string | null {
     case "leased":
       return t`Starting…`;
     case "running":
-      return t`Working…`;
+      return workingLabel();
     default:
       return null;
   }
@@ -23,8 +24,6 @@ export function rosterWorkStatusLabel(status: string): string | null {
 
 /** Compact rows keep actionable status visible in place of the message preview. */
 export function compactRosterStatusLabel(status: string): string | null {
-  const workStatus = rosterWorkStatusLabel(status);
-  if (workStatus) return workStatus;
   switch (status) {
     case "waiting_input":
       return t`Needs an answer`;
