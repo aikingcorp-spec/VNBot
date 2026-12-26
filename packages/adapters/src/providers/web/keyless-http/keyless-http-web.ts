@@ -122,14 +122,26 @@ export class KeylessHttpWebProvider implements WebProvider {
   async fetch(request: WebFetchRequest, context: AdapterContext): Promise<WebFetchResult> {
     const maxChars = clampMaxChars(request.maxChars);
     const offset = clampOffset(request.offset);
+    const withinSite = sameSiteRedirects(request.url);
+    let elsewhere: string | undefined;
     const response = await fetchSafeWebBytes(request.url, {
-      allowRedirect: sameSiteRedirects(request.url),
+      allowRedirect: (next) => {
+        if (withinSite(next)) return true;
+        elsewhere = next.href;
+        return false;
+      },
       fetch: this.fetchImpl,
       resolveHostname: this.resolveHostname,
       timeoutMs: this.fetchTimeoutMs,
       maxBytes: this.maxBufferBytes,
       userAgent: this.userAgent,
       signal: request.signal ?? context.signal,
+    }).catch((error: unknown) => {
+      if (!elsewhere) throw error;
+      // A short link or a moved site: opening the new address is a request of its own.
+      throw new Error(
+        `This page is now at another site. Fetch that address to read it: ${elsewhere.slice(0, 2000)}`,
+      );
     });
     const { url, contentType } = response;
     // The bytes decide, not the label: servers often send pictures as octet-stream.

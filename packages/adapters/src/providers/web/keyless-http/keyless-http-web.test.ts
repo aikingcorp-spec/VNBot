@@ -144,7 +144,10 @@ describe("keyless HTTP web provider", () => {
 
     await expect(
       webFetchFromTool(provider, ctx, { url: "https://first.github.io/start" }),
-    ).resolves.toEqual({ error: "Redirect leaves the allowed site" });
+    ).resolves.toEqual({
+      error:
+        "This page is now at another site. Fetch that address to read it: https://second.github.io/guide",
+    });
     expect(resolved).toEqual(["first.github.io", "docs.first.github.io"]);
     expect(fetched).toEqual([
       "https://first.github.io/start",
