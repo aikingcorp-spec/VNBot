@@ -287,6 +287,7 @@ export function createPrepaidOrderPricer(
       | "vatRatePercent"
     >,
     change: ReturnType<typeof prepaidPlanChange>,
+    settlingAt?: Date,
   ) => {
     const expired = order.expiresAt <= now;
     const released = order.campaign && expired && order.listAmountMinor;
@@ -315,14 +316,25 @@ export function createPrepaidOrderPricer(
         now.getTime() - order.createdAt.getTime() > PREPAID_ORDER_TTL_MS ||
         (await refundedSince(tx, organizationId, order.createdAt))
       ) {
-        remaining ??= prepaidRemainingValue(tx, organizationId, now);
+        remaining ??= prepaidRemainingValue(tx, organizationId, settlingAt ?? now);
         creditMinor = Math.min(creditMinor, await remaining);
       }
+    }
+    // Only settlement holds the account lock. A renewal or another purchase since the
+    // quote can make the periods we replace worth more than the quote, even more than
+    // the whole new plan. Keep the quoted floor only while it is still valid.
+    let surplusMinor = 0;
+    if (settlingAt && change === "upgrade") {
+      remaining ??= prepaidRemainingValue(tx, organizationId, settlingAt);
+      creditMinor = Math.max(creditMinor, await remaining);
+      surplusMinor = Math.max(0, creditMinor - planPrice);
+      creditMinor = Math.min(creditMinor, planPrice);
     }
     return {
       campaign,
       vatRatePercent,
       planPrice,
+      surplusMinor,
       amountMinor: planPrice - creditMinor,
       creditMinor,
       lastSpend,
@@ -623,14 +635,24 @@ export async function recordPrepaidTransfer(
           pricedAt = paidAt(transfer.occurredAt, pricedAt);
         }
 
+        // Different delivery channels can give the same transfer different event IDs.
+        // Serialize both matches even before we know which order the money belongs to.
+        const referenceCode = transfer.referenceCode?.trim() || null;
+        const minute = transfer.occurredAt && Math.floor(+transfer.occurredAt / 60_000);
+        if (referenceCode) {
+          const key = JSON.stringify([provider, "reference", referenceCode]);
+          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+        }
+        if (minute != null && !unmatchedPaymentId) {
+          const key = JSON.stringify([provider, minute, transfer.amountMinor]);
+          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+        }
         const existingEvent = await tx.billingPayment.findFirst({
           where: {
             ...(unmatchedPaymentId && { id: { not: unmatchedPaymentId } }),
             OR: [
               { provider, providerEventId: transfer.providerEventId },
-              ...(order && transfer.referenceCode
-                ? [{ orderId: order.id, referenceCode: transfer.referenceCode }]
-                : []),
+              ...(referenceCode ? [{ provider, referenceCode }] : []),
             ],
           },
           select: { orderId: true },
@@ -640,7 +662,7 @@ export async function recordPrepaidTransfer(
             outcome: "duplicate_event" as const,
             granted: false as const,
             orderId: existingEvent.orderId,
-            organizationId: order?.organizationId ?? null,
+            organizationId: order?.id === existingEvent.orderId ? order.organizationId : null,
           };
         }
 
@@ -652,7 +674,7 @@ export async function recordPrepaidTransfer(
           currency: transfer.currency.toLowerCase(),
           direction: transfer.direction,
           content: transfer.content,
-          referenceCode: transfer.referenceCode ?? null,
+          referenceCode,
           gateway: transfer.gateway ?? null,
           accountNumber: transfer.accountNumber ?? null,
           occurredAt: transfer.occurredAt ?? null,
@@ -666,7 +688,26 @@ export async function recordPrepaidTransfer(
               })
             : tx.billingPayment.create({ data: { ...paymentBase, orderId, outcome } });
 
+        // Without two distinct bank references, equal payments in the same bank
+        // minute need a statement check. Keep both reports for manual assignment.
+        const ambiguous =
+          !unmatchedPaymentId &&
+          minute != null &&
+          (await tx.billingPayment.findFirst({
+            where: {
+              provider,
+              direction: transfer.direction,
+              currency: paymentBase.currency,
+              amountMinor: transfer.amountMinor,
+              accountNumber: paymentBase.accountNumber,
+              occurredAt: { gte: new Date(minute * 60_000), lt: new Date((minute + 1) * 60_000) },
+              ...(referenceCode && { referenceCode: null }),
+              OR: [{ content: transfer.content }, ...(matchedCode ? [{ matchedCode }] : [])],
+            },
+            select: { id: true },
+          }));
         if (
+          ambiguous ||
           !order ||
           transfer.direction !== "in" ||
           order.currency.toLowerCase() !== transfer.currency.toLowerCase() ||
@@ -720,8 +761,15 @@ export async function recordPrepaidTransfer(
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
         }
         const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, pricedAt);
-        const { campaign, vatRatePercent, planPrice, amountMinor, creditMinor, lastSpend } =
-          await priceOrder(order, change);
+        const {
+          campaign,
+          vatRatePercent,
+          planPrice,
+          amountMinor,
+          creditMinor,
+          lastSpend,
+          surplusMinor,
+        } = await priceOrder(order, change, now);
 
         const newReceivedMinor = order.receivedMinor + transfer.amountMinor;
         if (newReceivedMinor < amountMinor) {
@@ -789,7 +837,7 @@ export async function recordPrepaidTransfer(
         const regularEnd = addBillingPeriod(orderPeriodStart, interval);
         const periodMinutes = (regularEnd.getTime() - orderPeriodStart.getTime()) / 60_000;
         const extraMinutes = Math.floor(
-          ((newReceivedMinor - amountMinor) * periodMinutes) / planPrice,
+          ((newReceivedMinor - amountMinor + surplusMinor) * periodMinutes) / planPrice,
         );
         const orderPeriodEnd = new Date(regularEnd.getTime() + extraMinutes * 60_000);
 

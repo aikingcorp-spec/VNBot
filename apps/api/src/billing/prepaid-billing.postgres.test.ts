@@ -1505,7 +1505,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         billing.settlePrepaidTransfer({
           orderCode: code,
           amountMinor,
-          referenceCode,
+          referenceCode: `${code}-${referenceCode}`,
           providerEventId: `${code}-${id}`,
           accountNumber: "0123456789",
           direction: "in",
@@ -1540,14 +1540,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         periodEndsAt: expectedEnd,
       });
       expect(await pay(upgrade.code, due, "second")).toMatchObject({ outcome: "duplicate_order" });
-      expect(await pay(competing.code, competing.amount, "competing")).toMatchObject({
-        outcome: "underpaid",
-        amountMinor: 5_990_000,
-      });
       expect(await billing.status(actor)).toMatchObject({ currentPeriodEndsAt: expectedEnd });
-      // A fresh quote against the newly paid month can spend its own value immediately.
-      const yearly = await billing.createOrder(actor, { tier: "pro", interval: "year" });
-      expect(await pay(yearly.code, yearly.amount, "yearly")).toMatchObject({ outcome: "applied" });
+      // Both quotes now replace the newly paid month, never the original Starter credit.
+      const replacement = 599_000 + Math.floor((bonus * 599) / (30 * 24 * 60)) * 1000;
+      expect(await pay(competing.code, competing.amount, "competing")).toMatchObject({
+        outcome: "applied",
+        amountMinor: 5_990_000 - replacement,
+      });
     },
   );
 
@@ -3466,8 +3465,9 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     expect(invoices.find((invoice) => invoice.id === monthly.id)?.amount).toBe(monthly.amount);
     expect(reopened.payment.qrUrl).toContain(`amount=${reopened.amount}`);
     expect(await sendWebhook(yearly.code, yearly.amount)).toMatchObject({
-      outcome: "underpaid",
-      amountMinor: yearly.amount + (yearly.credit ?? 0),
+      // The lapsed credit was spent, but the new monthly payment now funds the year.
+      outcome: "applied",
+      amountMinor: yearly.amount + (yearly.credit ?? 0) - (monthly.amount + (monthly.credit ?? 0)),
     });
   });
 
