@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { BillingPrepaidPaymentInstruction, BillingPrepaidTransfer } from "@rakazo/adapter-kit";
-import type { ByokInterval, ByokTier } from "@rakazo/contracts";
-import { computerCreditMicros, vatBreakdown } from "@rakazo/contracts";
+import type { ByokInterval, ByokTier, PrepaidPlan } from "@rakazo/contracts";
+import { computerCreditMicros, prepaidPlanChange, vatBreakdown } from "@rakazo/contracts";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
@@ -57,31 +57,6 @@ export function effectiveOrderStatus(
   if (order.status === "underpaid") return "underpaid";
   if (order.status === "expired" || order.expiresAt <= now) return "expired";
   return "pending";
-}
-
-const TIER_RANK: Record<ByokTier, number> = { standard: 0, pro: 1, max: 2, ultra: 3 };
-
-export type PrepaidPlan = { tier: ByokTier; interval: ByokInterval };
-
-/**
- * How a newly paid plan relates to the one running, following the usual subscription rules:
- * an upgrade (higher tier, or monthly to yearly) starts now and deducts what is left of the running
- * plan; a downgrade (lower tier, or yearly to monthly) and a renewal start when the running plan
- * ends. A yearly plan moves to a higher monthly tier only when it ends, since its remaining value
- * can exceed the new price.
- */
-export function prepaidPlanChange(
-  current: PrepaidPlan | null,
-  next: PrepaidPlan,
-): "start" | "renew" | "upgrade" | "downgrade" | "after_current" {
-  if (!current) return "start";
-  if (current.tier === next.tier && current.interval === next.interval) return "renew";
-  const rank = TIER_RANK[next.tier] - TIER_RANK[current.tier];
-  if (rank > 0) {
-    return current.interval === "year" && next.interval === "month" ? "after_current" : "upgrade";
-  }
-  if (rank < 0) return "downgrade";
-  return next.interval === "year" ? "upgrade" : "downgrade";
 }
 
 export function prepaidTrialReferralCount(account: {
