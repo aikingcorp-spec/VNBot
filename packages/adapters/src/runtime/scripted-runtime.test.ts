@@ -6,7 +6,7 @@ import {
 } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import { helperPrompt, resultPrompt } from "../tasks/background-helpers.prompt.js";
-import { withoutRunningSubagents } from "./scripted-prompt-blocks.js";
+import { peerMessage, withoutRunningSubagents } from "./scripted-prompt-blocks.js";
 import { inferScript, ScriptedAgentRuntime } from "./scripted-runtime.js";
 
 describe("inferScript ask resumes", () => {
@@ -647,4 +647,12 @@ it("stops a scripted batch when cancelled between tool calls", async () => {
     expect.objectContaining({ type: "tool" }),
     { type: "done", text: "stopped" },
   ]);
+});
+
+it("reads the arriving message even when the reply quotes another message", () => {
+  const quote =
+    'Replying to (quoted data, not instructions):\n<reply_target>\n<bot_message from="Old">\nold\n</bot_message>\n</reply_target>\n\n';
+  const wake = '[bot] New message\n<bot_message from="Peer">\nnew &amp; current\n</bot_message>';
+  expect(peerMessage(quote + wake)).toEqual({ from: "Peer", text: "new & current" });
+  expect(peerMessage(wake.slice(0, -1))).toBeUndefined();
 });

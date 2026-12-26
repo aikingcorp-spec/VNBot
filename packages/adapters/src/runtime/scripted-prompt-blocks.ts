@@ -21,15 +21,20 @@ export const REPLY_CONTEXT =
  * delivery that threads back to this bot's own message opens with that message quoted.
  */
 export function peerMessage(prompt: string): { from: string; text: string } | undefined {
-  if (!prompt.replace(REPLY_CONTEXT, "").startsWith(BOT_MESSAGE_WAKE_CUE)) return undefined;
-  const match = /<bot_message from="([^"]*)">\n([\s\S]*?)\n<\/bot_message>/.exec(prompt);
-  if (!match) return undefined;
-  const text = match[2]!
+  const wake = prompt.replace(REPLY_CONTEXT, "");
+  if (!wake.startsWith(BOT_MESSAGE_WAKE_CUE)) return undefined;
+  const header = /^<bot_message from="([^"\n]*)">\n/m.exec(wake);
+  if (!header) return undefined;
+  const start = header.index + header[0].length;
+  const end = wake.indexOf("\n</bot_message>", start);
+  if (end < 0) return undefined;
+  const text = wake
+    .slice(start, end)
     .replaceAll("&lt;", "<")
     .replaceAll("&gt;", ">")
     .replaceAll("&amp;", "&")
     .trim();
-  return { from: match[1] || "Peer", text };
+  return { from: header[1] || "Peer", text };
 }
 
 /** A delegated result or status to relay: who sent it and its last paragraph. */

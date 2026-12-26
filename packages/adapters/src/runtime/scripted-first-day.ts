@@ -12,8 +12,9 @@ function isVietnameseRun(prompt: string, systemPrompt?: string): boolean {
 
 function extractOwnerLine(prompt: string): string {
   const beforeTags = (prompt.split(/<current_time>|<first_day_follow_up/)[0] ?? prompt).trim();
-  const answerMatch = /\nAnswer:\s*([\s\S]+)$/.exec(beforeTags);
-  if (answerMatch?.[1]) return answerMatch[1].trim();
+  const marker = "\nAnswer:";
+  const answer = beforeTags.lastIndexOf(marker);
+  if (answer >= 0) return beforeTags.slice(answer + marker.length).trim();
   const lines = beforeTags
     .split("\n")
     .map((line) => line.trim())

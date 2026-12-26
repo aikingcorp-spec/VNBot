@@ -553,7 +553,11 @@ export function GuidedOnboarding({
   const interrupted = useRef(false);
   const done = (id: OnboardingChecklistStepId) =>
     progress.data?.steps.some((step) => step.id === id && step.completed);
-  const guideSteps = singleStep ? [singleStep] : level === "basic" ? basicSteps : advancedSteps;
+  const guideSteps: readonly GuideStep[] = singleStep
+    ? [singleStep]
+    : level === "basic"
+      ? basicSteps
+      : advancedSteps;
   const cloudCredits =
     (place?.inCloud || !place?.portal) &&
     me.billingEnabled &&
