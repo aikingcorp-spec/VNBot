@@ -123,6 +123,35 @@ describe("keyless HTTP web provider", () => {
     });
   });
 
+  it("keeps direct reads within the requested site across every redirect", async () => {
+    const resolved: string[] = [];
+    const fetched: string[] = [];
+    const provider = new KeylessHttpWebProvider({
+      resolveHostname: async (host) => {
+        resolved.push(host);
+        return publicResolver();
+      },
+      fetch: async (input) => {
+        fetched.push(String(input));
+        const location = ["https://docs.first.github.io/guide", "https://second.github.io/guide"][
+          fetched.length - 1
+        ];
+        return location
+          ? new Response(null, { status: 302, headers: { location } })
+          : new Response("Guide");
+      },
+    });
+
+    await expect(
+      webFetchFromTool(provider, ctx, { url: "https://first.github.io/start" }),
+    ).resolves.toEqual({ error: "Redirect leaves the allowed site" });
+    expect(resolved).toEqual(["first.github.io", "docs.first.github.io"]);
+    expect(fetched).toEqual([
+      "https://first.github.io/start",
+      "https://docs.first.github.io/guide",
+    ]);
+  });
+
   it.each(["text/plain; charset=UTF-8", "application/json", "application/problem+json"])(
     "uses the final response MIME type %s after a redirect",
     async (contentType) => {

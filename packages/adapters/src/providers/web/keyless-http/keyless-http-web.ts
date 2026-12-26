@@ -17,7 +17,12 @@ import {
   pageWindow,
 } from "../../../web/web-limits.js";
 import type { ResolveHostname } from "../../../web/web-ssrf.js";
-import { decodeWebText, fetchSafeWebBytes, fetchSafeWebText } from "../../../web/web-ssrf.js";
+import {
+  decodeWebText,
+  fetchSafeWebBytes,
+  fetchSafeWebText,
+  sameSiteRedirects,
+} from "../../../web/web-ssrf.js";
 
 export {
   clampMaxChars,
@@ -118,6 +123,7 @@ export class KeylessHttpWebProvider implements WebProvider {
     const maxChars = clampMaxChars(request.maxChars);
     const offset = clampOffset(request.offset);
     const response = await fetchSafeWebBytes(request.url, {
+      allowRedirect: sameSiteRedirects(request.url),
       fetch: this.fetchImpl,
       resolveHostname: this.resolveHostname,
       timeoutMs: this.fetchTimeoutMs,

@@ -7,6 +7,7 @@ import {
   readBoundedResponseBytes,
   withAbort,
 } from "@rakazo/core";
+import { urlSite } from "@rakazo/core/egress";
 import type { Dispatcher } from "undici";
 import type { ResolvedAddress, ResolveHostname } from "../network/network-address.js";
 import { egressRefused, privateAddressReason } from "../network/network-address.js";
@@ -113,6 +114,12 @@ type SafeWebResponse<Body> = {
   body: Body;
   contentType: string | null;
 };
+
+/** Keep each hop within the site approved for this read. */
+export function sameSiteRedirects(url: string): (next: URL) => boolean {
+  const site = urlSite(url);
+  return (next) => site !== undefined && urlSite(next.href) === site;
+}
 
 export async function fetchSafeWebText(
   url: string,
