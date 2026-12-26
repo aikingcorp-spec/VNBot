@@ -50,17 +50,17 @@ export async function uploadedAttachmentText(page: Page, upload: Response) {
 
 export async function exploreAfterInterview(page: Page) {
   const interview = page.getByTestId("signup-interview");
-  const wake = page.getByRole("button", { name: "Skip the example" });
+  const wake = page.getByRole("button", { name: /^(Skip the example|Bỏ qua ví dụ)$/ });
   const modelHeading = page.getByRole("heading", { name: "Connect a model" });
   const chief = page.getByText("Chief").first();
   await interview.or(wake).or(modelHeading).or(chief).first().waitFor({ timeout: 20_000 });
   if (await wake.isVisible()) {
     await wake.click();
-    await page.getByRole("button", { name: "I use another AI" }).click();
+    await page.getByRole("button", { name: /^(I use another AI|Mình dùng AI khác)$/ }).click();
     return;
   }
   if (!(await interview.isVisible())) return;
-  const skip = interview.getByRole("button", { name: "Skip", exact: true });
+  const skip = interview.getByRole("button", { name: /^(Skip|Bỏ qua)$/ });
   await skip.click();
   await skip.click();
 }
