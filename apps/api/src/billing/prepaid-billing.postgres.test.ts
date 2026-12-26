@@ -2562,6 +2562,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       where: { id: second.userId },
       data: { email: ` ${first.actor.email!.toUpperCase()}\u200B ` },
     });
+    await expect(service.status(second.actor)).resolves.toMatchObject({ trialAvailable: false });
     await refused(second.actor, "+84987654321");
   });
 

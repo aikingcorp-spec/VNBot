@@ -43,6 +43,7 @@ import {
   activeFreeByokTier,
   billingAccountForOrganization,
   byokFreeUntil,
+  canOfferPhoneTrial,
   createBillingAccount,
   creditAccount,
   effectiveBillingStatus,
@@ -627,7 +628,10 @@ export function createBillingService(
           ? { canPay: isOwner || (!!member && organizationRole(member.role) === "admin") }
           : {}),
         trialAvailable:
-          defaultMonthlyPrice !== null && byokTrialAvailable(account, credits, hadTrial),
+          defaultMonthlyPrice !== null &&
+          byokTrialAvailable(account, credits, hadTrial) &&
+          (!phoneTrialRequired ||
+            (isOwner && (await canOfferPhoneTrial(prisma, actor.userId, organizationId)))),
         trialDays: days,
         state: (effectiveStatus ?? "none") as BillingStatus["state"],
         price:
