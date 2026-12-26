@@ -2578,6 +2578,68 @@ describe("Team Computer wake", () => {
     }
   });
 
+  it("retries brief database errors when keeping a slow start alive", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    const ready = deferred();
+    const preparing = deferred();
+    try {
+      const harness = wakeHarness("stopped");
+      harness.sandbox.destroy = vi.fn().mockResolvedValue(undefined);
+      harness.sandbox.stop = vi.fn().mockResolvedValue(undefined);
+      const writes = vi.mocked(harness.prisma.computer.updateMany);
+      const baseWrite = writes.getMockImplementation()!;
+      let failedOnce = false;
+      writes.mockImplementation(async (args) => {
+        if (!failedOnce && args.where?.state === "booting" && args.data?.updatedAt) {
+          failedOnce = true;
+          throw new Error("transient connection drop");
+        }
+        return baseWrite(args);
+      });
+      vi.mocked(harness.sandbox.prepare).mockImplementationOnce(async () => {
+        preparing.resolve();
+        await ready.promise;
+      });
+      const starting = boot(harness);
+      await preparing.promise;
+      await vi.advanceTimersByTimeAsync(EXECUTION_LEASE_MS + 1);
+      expect(failedOnce).toBe(true);
+      ready.resolve();
+      await starting;
+      expect(activation(harness)).toMatchObject({ state: "running" });
+    } finally {
+      ready.resolve();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps rolling back after a worker pause delays the renewal stamp", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    try {
+      const harness = wakeHarness("stopped");
+      harness.sandbox.destroy = vi.fn().mockResolvedValue(undefined);
+      harness.sandbox.stop = vi.fn().mockResolvedValue(undefined);
+      const writes = vi.mocked(harness.prisma.computer.updateMany);
+      const baseWrite = writes.getMockImplementation()!;
+      let pausedOnce = false;
+      writes.mockImplementation(async (args) => {
+        if (!pausedOnce && args.where?.state === "booting" && args.data?.updatedAt) {
+          pausedOnce = true;
+          const result = await baseWrite(args);
+          vi.setSystemTime(Date.now() + EXECUTION_LEASE_MS / 2 + 5_000);
+          return result;
+        }
+        return baseWrite(args);
+      });
+      vi.mocked(harness.sandbox.prepare).mockRejectedValueOnce(new Error("setup failed"));
+      await expect(boot(harness)).rejects.toThrow("setup failed");
+      expect(pausedOnce).toBe(true);
+      expect(writes.mock.calls.at(-1)?.[0].data).toMatchObject({ state: "error" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   function activation(harness: ReturnType<typeof wakeHarness>) {
     const calls = vi.mocked(harness.prisma.computer.updateMany).mock.calls;
     return calls.map(([args]) => args).find((args) => args.data.state === "running")?.data;
