@@ -23,9 +23,9 @@ afterAll(async () => {
   await pool.end();
 });
 
-function spaceMembers(role: string | null) {
+function spaceMembers(role: string | null, organizationRole = "member") {
   vi.spyOn(prisma.spaceMember, "findUnique").mockImplementation(
-    vi.fn().mockResolvedValue(role === null ? null : { role }),
+    vi.fn().mockResolvedValue(role === null ? null : { role, member: { role: organizationRole } }),
   );
   return prisma;
 }
@@ -40,7 +40,8 @@ describe("space guest access", () => {
     expect(isGuestOnlyMembership([`owner,${GUEST_ROLE}`])).toBe(false);
   });
 
-  it("treats only the guest space role as a guest", async () => {
+  it("recognizes a guest by the Space role or the organization role beside it", async () => {
+    expect(await isSpaceGuest(spaceMembers("member", GUEST_ROLE), scope)).toBe(true);
     expect(await isSpaceGuest(spaceMembers(GUEST_ROLE), scope)).toBe(true);
     expect(await isSpaceGuest(spaceMembers("member"), scope)).toBe(false);
     expect(await isSpaceGuest(spaceMembers("owner"), scope)).toBe(false);

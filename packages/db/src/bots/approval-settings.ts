@@ -96,6 +96,17 @@ export class ApprovalRulesChangedError extends ClientError {
   }
 }
 
+/** Whether this person may answer an approval once for good in this Space. */
+export async function canAllowPermanently(
+  prisma: Pick<PrismaClient, "space" | "spaceMember">,
+  scope: Scope,
+): Promise<boolean> {
+  return (
+    (await organizationPolicyForSpace(prisma, scope.spaceId)).allowPermanentApprovals &&
+    !(await isSpaceGuest(prisma, scope))
+  );
+}
+
 async function approvalWriteTarget(
   tx: ConfirmationsTx,
   scope: Scope,

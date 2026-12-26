@@ -1,23 +1,9 @@
+import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "./database/client.js";
 import { GUEST_ROLE } from "./guest-role.js";
 
 type SpaceMemberReader = Pick<PrismaClient, "spaceMember">;
 type OwnerReader = Pick<PrismaClient, "space" | "member">;
-
-/**
- * The acting user's role in a Space, read from `space_members` at the time of the action.
- * Never take a role or Space id from the client instead.
- */
-export async function spaceMemberRole(
-  prisma: SpaceMemberReader,
-  scope: { spaceId: string; userId: string },
-): Promise<string | null> {
-  const row = await prisma.spaceMember.findUnique({
-    where: { spaceId_userId: { spaceId: scope.spaceId, userId: scope.userId } },
-    select: { role: true },
-  });
-  return row?.role ?? null;
-}
 
 /** No memberships is a local account. A guest-only account has nothing but guest roles. */
 export function isGuestOnlyMembership(roles: readonly string[]): boolean {
@@ -28,17 +14,30 @@ export function isGuestOnlyMembership(roles: readonly string[]): boolean {
   });
 }
 
+/**
+ * Whether the acting user is only a guest where this Space belongs, read at the time of the
+ * action and never taken from the client. An invited guest is a plain member of the Space itself;
+ * the organization membership beside it is what says guest.
+ */
 export async function isSpaceGuest(
   prisma: SpaceMemberReader,
   scope: { spaceId: string; userId: string },
 ): Promise<boolean> {
-  return (await spaceMemberRole(prisma, scope)) === GUEST_ROLE;
+  const row = await prisma.spaceMember.findUnique({
+    where: { spaceId_userId: { spaceId: scope.spaceId, userId: scope.userId } },
+    select: { role: true, member: { select: { role: true } } },
+  });
+  return row?.role === GUEST_ROLE || row?.member?.role === GUEST_ROLE;
 }
 
 /** A host-Space guest asked to change something only the Space's own members may change. */
-export class GuestForbiddenError extends Error {
+export class GuestForbiddenError extends ClientError {
   constructor() {
-    super("Space guests cannot change this setting");
+    super(
+      "FORBIDDEN",
+      "Bạn là khách trong không gian này nên bot sẽ hỏi bạn từng lần. Khách không đổi được mục này.",
+      "SPACE_GUEST",
+    );
     this.name = "GuestForbiddenError";
   }
 }
