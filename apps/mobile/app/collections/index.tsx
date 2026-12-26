@@ -106,7 +106,7 @@ export default function CollectionsScreen() {
       }
     },
     stale: [listRead.queryKey, rpcQuery("pins/list", {}).queryKey.slice(0, -1)],
-    onFailed: (cause) => Alert.alert(t`Lists`, errorText(cause, t`Try again.`)),
+    onFailed: (cause) => Alert.alert(t`CRM`, errorText(cause, t`Try again.`)),
   });
 
   const deleteCollection = useSave({
@@ -134,7 +134,7 @@ export default function CollectionsScreen() {
   }
 
   useScreenHeader({
-    title: activeCollection?.name ?? t`Lists`,
+    title: activeCollection?.name ?? t`CRM`,
     actions: !listQuery.data
       ? null
       : activeCollection

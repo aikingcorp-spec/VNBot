@@ -1306,7 +1306,7 @@ it("opens the shared Board without opting the account into automatic assignments
 
   account.me = { ...account.me, labs: ["mail", "calendar", "board", "collections"] };
   const on = titles(await renderAccount());
-  expect(on).toEqual(expect.arrayContaining(["Mail", "Calendar", "Tasks", "Lists"]));
+  expect(on).toEqual(expect.arrayContaining(["Mail", "Calendar", "Tasks", "CRM"]));
   expect(on).not.toContain("mail");
   expect(on).not.toContain("calendar");
   expect(on).not.toContain("collections");

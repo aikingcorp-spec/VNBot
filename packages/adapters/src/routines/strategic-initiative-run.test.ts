@@ -70,7 +70,10 @@ async function context(
       computerUse: {},
     },
     abortController: new AbortController(),
-    computer: { lazy: { throwIfFailed: () => {} }, checkpoint: { flush: vi.fn() } },
+    computer: {
+      lazy: { throwIfFailed: () => {} },
+      checkpoint: { flush: vi.fn(), hasLocalChanges: () => false },
+    },
     tools: { approvedReplays: { assertDrained: () => {} } },
     source: {},
     trust: { receivedOutsideMessage: async () => options.outsideMessage ?? false },

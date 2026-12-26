@@ -1172,7 +1172,7 @@ describe("provider connection screen", () => {
       'button[aria-label="1. Turn on device code sign-in in security settings"]',
     );
     await act(async () => setupLink!.click());
-    expect(mocks.openURL).toHaveBeenCalledWith("https://example.com/security");
+    expect(mocks.openBrowser).toHaveBeenCalledWith("https://example.com/security");
     expect(mocks.rpc).not.toHaveBeenCalledWith("models/beginOAuth", expect.anything());
     mocks.openBrowser.mockClear();
     mocks.openBrowser.mockRejectedValueOnce(new Error("Browser unavailable"));
