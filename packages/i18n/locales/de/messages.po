@@ -15,6 +15,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
+msgid "Get permission to record. Everyone in this space can read the transcript."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
 msgid "Open VNBot on the web to connect meetings for this Space."
 msgstr ""
 
@@ -56,12 +61,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Auto-join calendar meetings"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
-msgid "Get permission to record. Everyone in this space can read the transcript."
-msgstr ""
+msgstr "Kalendertermine automatisch beitreten"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
@@ -372,6 +372,11 @@ msgstr "Noch {0}"
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. placeholder {0}: recurrence.count
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "{0} occurrences"
+msgstr "{0} Wiederholungen"
 
 #. placeholder {0}: usd(media.leftCents / 100)
 #. placeholder {1}: usd(media.limitCents / 100)
@@ -1716,6 +1721,7 @@ msgstr "Akteur"
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/components/integrations/mcp-server-account-screen.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/pages/PagePeople.tsx
@@ -1868,6 +1874,10 @@ msgstr "Weiteres {name}-Konto hinzufügen"
 msgid "Add another account"
 msgstr "Weiteres Konto hinzufügen"
 
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Add calendar event?"
+msgstr "Kalendertermin hinzufügen?"
+
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "Add client"
 msgstr "Client hinzufügen"
@@ -1969,6 +1979,10 @@ msgstr "Anbieter hinzufügen"
 msgid "Add records to the \"{0}\" list: "
 msgstr "Füge Einträge zur Liste „{0}“ hinzu: "
 
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Add reminder?"
+msgstr "Erinnerung hinzufügen?"
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -2040,7 +2054,7 @@ msgstr "Workspace hinzufügen"
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Added"
-msgstr ""
+msgstr "Hinzugefügt"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/skills.tsx
@@ -2216,6 +2230,7 @@ msgstr ""
 
 #: apps/mobile/app/calendar/index.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "All day"
 msgstr "Ganztägig"
@@ -2272,19 +2287,20 @@ msgstr "Alle Aufgaben"
 msgid "All time"
 msgstr "Gesamter Zeitraum"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Allow"
-msgstr ""
-
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/settings/ai-consent.ts
 #: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: packages/i18n/src/approval-action.ts
+msgid "Allow"
+msgstr "Erlauben"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Allow"
 msgstr "Erlauben"
 
@@ -3185,7 +3201,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Avatar"
-msgstr ""
+msgstr "Avatar"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Avatar"
@@ -3415,12 +3431,12 @@ msgstr "Basic Auth"
 msgid "Basic auth ({username})"
 msgstr "Basic Auth ({username})"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Beanie"
+msgstr "Mütze"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Beanie"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Beanie"
 msgstr "Mütze"
 
@@ -3488,13 +3504,13 @@ msgstr "In der Desktopumgebung festlegen"
 msgid "Birds"
 msgstr ""
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Block"
-msgstr ""
-
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: packages/i18n/src/approval-action.ts
+msgid "Block"
+msgstr "Blockieren"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Block"
 msgstr "Blockieren"
 
@@ -3525,13 +3541,13 @@ msgstr "Board"
 msgid "Board tickets"
 msgstr ""
 
-#: apps/mobile/components/thread/products-block.tsx
-#: apps/web/src/pages/shell/chat/products-block.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Book"
 msgstr ""
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/mobile/components/thread/products-block.tsx
+#: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Book"
 msgstr ""
 
@@ -3548,6 +3564,12 @@ msgstr "Live-Desktop wird gestartet…"
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
 msgid "bot"
+msgstr "Bot"
+
+#. js-lingui-explicit-id
+#: apps/web/src/lib/platform/browser-notifications.ts
+#: packages/i18n/src/identity-display.ts
+msgid "Bot"
 msgstr "Bot"
 
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -3578,12 +3600,6 @@ msgstr "Bot"
 #: apps/web/src/pages/space/board-views.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/search.ts
-msgid "Bot"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: apps/web/src/lib/platform/browser-notifications.ts
-#: packages/i18n/src/identity-display.ts
 msgid "Bot"
 msgstr "Bot"
 
@@ -3908,7 +3924,7 @@ msgstr "Zwischengespeichert"
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Calendar"
-msgstr ""
+msgstr "Kalender"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/calendar/index.tsx
@@ -4021,7 +4037,7 @@ msgstr "Aufrufe: {calls}, Token: {tokens}"
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Camera"
-msgstr ""
+msgstr "Kamera"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Camera"
@@ -4153,6 +4169,7 @@ msgstr "Kann keine Bilder lesen"
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -4264,7 +4281,7 @@ msgstr "abgebrochen"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Cancelled"
-msgstr ""
+msgstr "Abgebrochen"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -4866,7 +4883,7 @@ msgstr "Wenn du eine Beitrittsoption wählst, werden Transkripte mit diesem Spac
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Chosen bots"
-msgstr ""
+msgstr "Ausgewählte Bots"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
@@ -5393,6 +5410,7 @@ msgid "Compare plans"
 msgstr ""
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "Abschließen"
@@ -5404,6 +5422,10 @@ msgstr ""
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Complete reminder"
 msgstr ""
+
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Complete reminder?"
+msgstr "Erinnerung abschließen?"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
@@ -5813,7 +5835,7 @@ msgstr "Verbinde dein eigenes kostenloses Linq-Konto in der Web- oder Desktop-Ap
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Connected"
-msgstr ""
+msgstr "Verbunden"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
@@ -6891,7 +6913,7 @@ msgstr "Bots konnten nicht geladen werden."
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Could not load bots. Reload to try again."
-msgstr ""
+msgstr "Bots konnten nicht geladen werden. Lade neu, um es erneut zu versuchen."
 
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
@@ -8793,7 +8815,7 @@ msgstr "Dunkelmodus"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
 msgid "Data"
-msgstr ""
+msgstr "Daten"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -9588,7 +9610,7 @@ msgstr "Du hast noch kein Konto?"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Done"
-msgstr ""
+msgstr "Fertig"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/mobile/app/(settings)/vault.tsx
@@ -10614,7 +10636,7 @@ msgstr "fehlgeschlagen"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Failed"
-msgstr ""
+msgstr "Fehlgeschlagen"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
@@ -10818,12 +10840,12 @@ msgstr "Fertig."
 msgid "Finishing MCP connection…"
 msgstr "MCP-Verbindung wird abgeschlossen…"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Flower"
+msgstr "Blume"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Flower"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Flower"
 msgstr "Blume"
 
@@ -11369,12 +11391,12 @@ msgstr "Header"
 msgid "Heading after sign-in"
 msgstr "Überschrift nach der Anmeldung"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Headphones"
+msgstr "Kopfhörer"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Headphones"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Headphones"
 msgstr "Kopfhörer"
 
@@ -11688,7 +11710,7 @@ msgstr "Bild"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Image input is not configured for this model."
-msgstr ""
+msgstr "Bildeingabe ist für dieses Modell nicht konfiguriert."
 
 #: packages/i18n/src/user-error.ts
 msgid "Image input is not configured for this model."
@@ -13570,7 +13592,7 @@ msgstr "Menüleiste"
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 #: packages/i18n/src/search.ts
 msgid "Message"
-msgstr ""
+msgstr "Nachricht"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -14085,7 +14107,7 @@ msgstr "Benötigt eine E-Mail-Adresse"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Needs an OAuth client ID"
-msgstr ""
+msgstr "Benötigt eine OAuth-Client-ID"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 #: packages/i18n/src/user-error.ts
@@ -14119,7 +14141,7 @@ msgstr "Eingabe nötig"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Needs sign-in"
-msgstr ""
+msgstr "Anmeldung erforderlich"
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
@@ -14504,7 +14526,7 @@ msgstr "Noch keine Bot-Postfächer"
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "No bots"
-msgstr ""
+msgstr "Keine Bots"
 
 #: apps/web/src/components/integrations/agent-access.tsx
 msgid "No bots"
@@ -14891,7 +14913,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "None"
-msgstr ""
+msgstr "Keine"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -14949,7 +14971,7 @@ msgstr "Noch nicht geprüft"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Not connected"
-msgstr ""
+msgstr "Nicht verbunden"
 
 #: apps/mobile/lib/vault/credential-providers.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
@@ -15056,7 +15078,7 @@ msgstr "Wird von VNBot nicht verwendet"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Not working"
-msgstr ""
+msgstr "Funktioniert nicht"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not working"
@@ -15722,12 +15744,12 @@ msgstr ""
 msgid "Organizing the sidebar"
 msgstr ""
 
+#: packages/i18n/src/app-icon.ts
+msgid "Original"
+msgstr "Original"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Original"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Original"
 msgstr "Original"
 
@@ -16820,12 +16842,12 @@ msgstr ""
 msgid "Questions, approvals, takeover"
 msgstr "Fragen, Freigaben, Übernahme"
 
-#: apps/mobile/components/thread/failed-send-bubble.tsx
-msgid "Queued"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
+msgid "Queued"
+msgstr "In Warteschlange"
+
+#: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Queued"
 msgstr "In Warteschlange"
 
@@ -16887,6 +16909,10 @@ msgstr "Vorlesen"
 msgid "Read and write files"
 msgstr ""
 
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Read calendar events?"
+msgstr "Kalendertermine lesen?"
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read email"
 msgstr ""
@@ -16927,6 +16953,10 @@ msgstr ""
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read phone call"
 msgstr ""
+
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Read reminders?"
+msgstr "Erinnerungen lesen?"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
@@ -17708,6 +17738,16 @@ msgctxt "approval card field"
 msgid "Repeats"
 msgstr ""
 
+#. placeholder {0}: recurrence.interval
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Repeats every {0} day(s)"
+msgstr "Wiederholt sich alle {0} Tag(e)"
+
+#. placeholder {0}: recurrence.interval
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Repeats every {0} week(s)"
+msgstr "Wiederholt sich alle {0} Woche(n)"
+
 #: apps/web/src/components/cloud-accounts/CloudAccountSettings.tsx
 msgid "Replace"
 msgstr "Ersetzen"
@@ -18356,7 +18396,7 @@ msgstr "läuft"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Running"
-msgstr ""
+msgstr "Läuft"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/components/thread/special-message-card.tsx
@@ -18744,7 +18784,7 @@ msgstr "Wird gespeichert..."
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Saving…"
-msgstr ""
+msgstr "Wird gespeichert…"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/components/models/cli-connection-section.tsx
@@ -19126,12 +19166,12 @@ msgstr "Nachrichten auswählen"
 msgid "Select text"
 msgstr "Text auswählen"
 
-#: apps/web/src/components/billing/CreditChoice.tsx
-msgid "Selected"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
+msgid "Selected"
+msgstr "Ausgewählt"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Selected"
 msgstr "Ausgewählt"
 
@@ -20192,7 +20232,7 @@ msgstr "Irrelevante Erinnerungen überspringen"
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Skipped"
-msgstr ""
+msgstr "Übersprungen"
 
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -20422,12 +20462,12 @@ msgstr "Ausgabenlimit"
 msgid "Split view"
 msgstr "Geteilte Ansicht"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Sprout"
+msgstr "Spross"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Sprout"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Sprout"
 msgstr "Spross"
 
@@ -20540,13 +20580,13 @@ msgstr "{count} Std. verspätet gestartet"
 msgid "Started {count}m late"
 msgstr "{count} Min. verspätet gestartet"
 
-#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
-#: apps/web/src/pages/settings/MessagingRows.tsx
-msgid "Starting"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
+msgid "Starting"
+msgstr "Startet"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/settings/MessagingRows.tsx
 msgid "Starting"
 msgstr "Startet"
 
@@ -21775,7 +21815,7 @@ msgstr "Das beschränkt nur die Bots dieses Space. Deine anderen Spaces entschei
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
-msgstr ""
+msgstr "Dieses Modell kann keine Bilder lesen. Wähle ein Modell, das Bilder unterstützt."
 
 #: packages/i18n/src/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
@@ -23458,7 +23498,7 @@ msgstr "Für den Bot sichtbar"
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "VNBot"
-msgstr ""
+msgstr "VNBot"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "VNBot"
@@ -23978,6 +24018,7 @@ msgstr "Arbeitet auf deinem Computer"
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
+#: apps/web/src/lib/chat/roster-status.ts
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/auth/PasswordReset.tsx
 #: packages/i18n/src/chat/working-label.ts

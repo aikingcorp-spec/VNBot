@@ -15,11 +15,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
-msgid "Auto-join calendar meetings"
-msgstr "Tự động tham gia cuộc họp trong lịch"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "Hãy xin phép trước khi ghi âm. Mọi người trong Không gian này đều đọc được bản chép lời."
 
@@ -62,6 +57,11 @@ msgstr "Khóa kết nối cuộc họp không còn dùng được. Hãy kết n�
 #: packages/i18n/src/meeting.ts
 msgid "VNBot could not confirm the bot left. Remove it from the meeting and check for recordings with your meeting provider."
 msgstr "VNBot chưa xác nhận được bot đã rời cuộc họp. Hãy mời bot ra khỏi cuộc họp và kiểm tra bản ghi ở dịch vụ họp."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Auto-join calendar meetings"
+msgstr "Tự động tham gia cuộc họp trong lịch"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
@@ -372,6 +372,11 @@ msgstr "Còn {0}"
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. placeholder {0}: recurrence.count
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "{0} occurrences"
+msgstr "{0} lần lặp lại"
 
 #. placeholder {0}: usd(media.leftCents / 100)
 #. placeholder {1}: usd(media.limitCents / 100)
@@ -1716,6 +1721,7 @@ msgstr "Người thực hiện"
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/components/integrations/mcp-server-account-screen.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/pages/PagePeople.tsx
@@ -1868,6 +1874,10 @@ msgstr "Thêm {name} khác"
 msgid "Add another account"
 msgstr "Thêm tài khoản khác"
 
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Add calendar event?"
+msgstr "Thêm sự kiện lịch?"
+
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "Add client"
 msgstr "Thêm client"
@@ -1968,6 +1978,10 @@ msgstr "Thêm nhà cung cấp"
 #: apps/web/src/pages/space/Collections.tsx
 msgid "Add records to the \"{0}\" list: "
 msgstr "Thêm bản ghi vào danh sách \"{0}\": "
+
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Add reminder?"
+msgstr "Thêm lời nhắc?"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
@@ -2216,6 +2230,7 @@ msgstr "Tất cả bot trong {0}"
 
 #: apps/mobile/app/calendar/index.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "All day"
 msgstr "Cả ngày"
@@ -2272,19 +2287,20 @@ msgstr "Tất cả phiếu việc"
 msgid "All time"
 msgstr "Từ trước đến nay"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Allow"
-msgstr "Cho phép"
-
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/settings/ai-consent.ts
 #: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: packages/i18n/src/approval-action.ts
+msgid "Allow"
+msgstr "Cho phép"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Allow"
 msgstr "Cho phép"
 
@@ -3488,13 +3504,13 @@ msgstr "Thiết lập phím tắt trên máy"
 msgid "Birds"
 msgstr "Chim"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Block"
 msgstr "Chặn"
 
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: packages/i18n/src/approval-action.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Block"
 msgstr "Chặn"
 
@@ -4153,6 +4169,7 @@ msgstr "Không đọc được ảnh"
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -5393,6 +5410,7 @@ msgid "Compare plans"
 msgstr "So sánh các gói"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "Hoàn tất"
@@ -5404,6 +5422,10 @@ msgstr "Hoàn tất thanh toán trên trang này?"
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Complete reminder"
 msgstr "Hoàn tất lời nhắc"
+
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Complete reminder?"
+msgstr "Đánh dấu hoàn thành lời nhắc?"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
@@ -16820,14 +16842,14 @@ msgstr "Câu {question}/3"
 msgid "Questions, approvals, takeover"
 msgstr "Câu hỏi, phê duyệt, tiếp quản"
 
-#: apps/mobile/components/thread/failed-send-bubble.tsx
-msgid "Queued"
-msgstr "Đang chờ gửi"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "Đang xếp hàng"
+
+#: apps/mobile/components/thread/failed-send-bubble.tsx
+msgid "Queued"
+msgstr "Đang chờ gửi"
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Quit and stop bots"
@@ -16887,6 +16909,10 @@ msgstr "Đọc to"
 msgid "Read and write files"
 msgstr "Đọc và ghi tệp"
 
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Read calendar events?"
+msgstr "Đọc sự kiện lịch?"
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read email"
 msgstr "Đọc email"
@@ -16927,6 +16953,10 @@ msgstr "Đọc ghi chú"
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read phone call"
 msgstr "Đọc nội dung cuộc gọi"
+
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Read reminders?"
+msgstr "Đọc lời nhắc?"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
@@ -17707,6 +17737,16 @@ msgstr "Bị lặp trong tệp"
 msgctxt "approval card field"
 msgid "Repeats"
 msgstr "Lặp lại"
+
+#. placeholder {0}: recurrence.interval
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Repeats every {0} day(s)"
+msgstr "Lặp lại mỗi {0} ngày"
+
+#. placeholder {0}: recurrence.interval
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Repeats every {0} week(s)"
+msgstr "Lặp lại mỗi {0} tuần"
 
 #: apps/web/src/components/cloud-accounts/CloudAccountSettings.tsx
 msgid "Replace"
@@ -23978,6 +24018,7 @@ msgstr "Đang thao tác trên máy của bạn"
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
+#: apps/web/src/lib/chat/roster-status.ts
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/auth/PasswordReset.tsx
 #: packages/i18n/src/chat/working-label.ts

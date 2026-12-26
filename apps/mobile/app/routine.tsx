@@ -527,14 +527,16 @@ function RoutineEditor({
   }
   function addTrigger(key: string) {
     if (key === "schedule") update({ schedules: [...draft.schedules, defaultCronPreset()] });
-    if (key === "email") update({ emailSenders: "owner" });
-    if (key === "webhook") update({ webhookEnabled: true });
+    // A bot that outside events start never gets the owner's computer.
+    // Turned off, not left unset, so the save revokes the approval as web does.
+    if (key === "email") update({ emailSenders: "owner", useComputer: false });
+    if (key === "webhook") update({ webhookEnabled: true, useComputer: false });
     if (key === "event") {
       const current = draft.spaceEvents ?? routineSpaceEvents(source);
-      update({ spaceEvents: [...current, { topic: "" }] });
+      update({ spaceEvents: [...current, { topic: "" }], useComputer: false });
     }
     if (key.startsWith("chat:")) {
-      update({ messageProvider: key.slice("chat:".length) });
+      update({ messageProvider: key.slice("chat:".length), useComputer: false });
     }
   }
   return (
@@ -762,7 +764,11 @@ function RoutineEditor({
           onChange={(rememberItems) => update({ rememberItems })}
         />
       </SettingsGroup>
-      {base?.useComputer !== undefined ? (
+      {/* Only the owner, with a computer paired, sees it; a watch's runs never get the computer. */}
+      {base?.useComputer !== undefined &&
+      !base.inChat &&
+      !kept.watch &&
+      !routineDraftEventTriggered(draft, source) ? (
         <SettingsGroup>
           <SettingsSwitch
             key="computer"

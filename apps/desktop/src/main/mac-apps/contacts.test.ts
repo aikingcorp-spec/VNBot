@@ -6,13 +6,14 @@ import type { MacHelperAnswer } from "./mac-helper.js";
 const search = { action: "search_contacts", input: { query: "Ada" } };
 const ada = { name: "Ada Lovelace", emails: ["ada@example.test"], phones: [] };
 
-function context(commands: Record<string, MacHelperAnswer> = {}) {
+function context(commands: Record<string, MacHelperAnswer> = {}, confirmed = true) {
   const helper = vi.fn(
     async (command: string): Promise<MacHelperAnswer> =>
       commands[command] ??
       (command === "access" ? { ok: true, data: true } : { ok: false, error: "failed" }),
   );
-  return { helper } satisfies MacAppContext;
+  const confirm = vi.fn(async () => confirmed);
+  return { helper, confirm } satisfies MacAppContext;
 }
 
 async function run(operation: unknown, ctx: MacAppContext) {
@@ -21,16 +22,27 @@ async function run(operation: unknown, ctx: MacAppContext) {
 }
 
 describe("contactsHandler", () => {
-  it("searches the original contact query", async () => {
+  it("shows controls visibly and searches the original contact query", async () => {
     const query = "Ada\r\nWork\u202e123";
     const ctx = context({ search: { ok: true, data: [] } });
     await run({ action: "search_contacts", input: { query } }, ctx);
+    expect(ctx.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: "Ada ↵ Work\\u{202e}123" }),
+    );
     expect(ctx.helper).toHaveBeenCalledWith("search", expect.objectContaining({ query }));
   });
 
-  it("reports a refused permission as denied", async () => {
+  it("reports a refused permission as denied before asking the person", async () => {
     const ctx = context({ access: { ok: false, error: "denied" } });
     expect(await run(search, ctx)).toEqual({ status: "denied" });
+    expect(ctx.confirm).not.toHaveBeenCalled();
+  });
+
+  it("searches only after the person allows it, showing what is searched", async () => {
+    const ctx = context({ search: { ok: true, data: [ada] } }, false);
+    expect(await run(search, ctx)).toEqual({ status: "cancelled" });
+    expect(ctx.confirm).toHaveBeenCalledWith(expect.objectContaining({ detail: "Ada" }));
+    expect(ctx.helper).not.toHaveBeenCalledWith("search", expect.anything());
   });
 
   it("returns only well-formed contacts and says when more matched", async () => {

@@ -8,7 +8,14 @@ import type { AppTriggerRoutineSubscription } from "@rakazo/contracts";
 import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { assertLeaseHeld, LeaseHeldError, runAsSystem, runAsTenant, withLease } from "@rakazo/db";
+import {
+  assertLeaseHeld,
+  assertSpaceNotPaused,
+  LeaseHeldError,
+  runAsSystem,
+  runAsTenant,
+  withLease,
+} from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
@@ -292,7 +299,11 @@ export class AppTriggerService {
       throw new ClientError("FORBIDDEN", "You no longer have access to this Space.");
     }
     const actor = { spaceId: verified.spaceId, userId };
-    return runAsTenant(actor, () => this.completeOAuth(actor, input));
+    return runAsTenant(actor, async () => {
+      // The request was admitted in the caller's default Space, not the one the state names.
+      await assertSpaceNotPaused(this.prisma, actor.spaceId);
+      return this.completeOAuth(actor, input);
+    });
   }
 
   async disconnectAccount(actor: { spaceId: string; userId: string }, accountId: string) {

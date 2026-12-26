@@ -15,6 +15,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
+msgid "Get permission to record. Everyone in this space can read the transcript."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
 msgid "Open VNBot on the web to connect meetings for this Space."
 msgstr ""
 
@@ -56,12 +61,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Auto-join calendar meetings"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
-msgid "Get permission to record. Everyone in this space can read the transcript."
-msgstr ""
+msgstr "Takvimdeki toplantılara otomatik katıl"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
@@ -372,6 +372,11 @@ msgstr "{0} kaldı"
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. placeholder {0}: recurrence.count
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "{0} occurrences"
+msgstr "{0} tekrar"
 
 #. placeholder {0}: usd(media.leftCents / 100)
 #. placeholder {1}: usd(media.limitCents / 100)
@@ -1716,6 +1721,7 @@ msgstr "Eylemi yapan"
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/components/integrations/mcp-server-account-screen.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/pages/PagePeople.tsx
@@ -1868,6 +1874,10 @@ msgstr "Başka bir {name} ekle"
 msgid "Add another account"
 msgstr "Başka bir hesap ekle"
 
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Add calendar event?"
+msgstr "Takvim etkinliği eklensin mi?"
+
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "Add client"
 msgstr "İstemci ekle"
@@ -1969,6 +1979,10 @@ msgstr "Sağlayıcı ekle"
 msgid "Add records to the \"{0}\" list: "
 msgstr "\"{0}\" listesine kayıt ekle: "
 
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Add reminder?"
+msgstr "Anımsatıcı eklensin mi?"
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -2040,7 +2054,7 @@ msgstr "Çalışma alanı ekle"
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Added"
-msgstr ""
+msgstr "Eklendi"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/skills.tsx
@@ -2216,6 +2230,7 @@ msgstr ""
 
 #: apps/mobile/app/calendar/index.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "All day"
 msgstr "Tüm gün"
@@ -2272,19 +2287,20 @@ msgstr "Tüm görevler"
 msgid "All time"
 msgstr "Tüm zamanlar"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Allow"
-msgstr ""
-
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/settings/ai-consent.ts
 #: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: packages/i18n/src/approval-action.ts
+msgid "Allow"
+msgstr "İzin ver"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Allow"
 msgstr "İzin ver"
 
@@ -3185,7 +3201,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Avatar"
-msgstr ""
+msgstr "Avatar"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Avatar"
@@ -3415,12 +3431,12 @@ msgstr "Temel kimlik doğrulama"
 msgid "Basic auth ({username})"
 msgstr "Temel kimlik doğrulama ({username})"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Beanie"
+msgstr "Bere"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Beanie"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Beanie"
 msgstr "Bere"
 
@@ -3488,13 +3504,13 @@ msgstr "Masaüstü ortamında ata"
 msgid "Birds"
 msgstr ""
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Block"
-msgstr ""
-
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: packages/i18n/src/approval-action.ts
+msgid "Block"
+msgstr "Engelle"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Block"
 msgstr "Engelle"
 
@@ -3525,13 +3541,13 @@ msgstr "Pano"
 msgid "Board tickets"
 msgstr ""
 
-#: apps/mobile/components/thread/products-block.tsx
-#: apps/web/src/pages/shell/chat/products-block.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Book"
 msgstr ""
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/mobile/components/thread/products-block.tsx
+#: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Book"
 msgstr ""
 
@@ -3549,6 +3565,12 @@ msgstr "Canlı masaüstü başlatılıyor…"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 msgid "bot"
 msgstr "bot"
+
+#. js-lingui-explicit-id
+#: apps/web/src/lib/platform/browser-notifications.ts
+#: packages/i18n/src/identity-display.ts
+msgid "Bot"
+msgstr "Bot"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/app/(settings)/team-conversation.tsx
@@ -3578,12 +3600,6 @@ msgstr "bot"
 #: apps/web/src/pages/space/board-views.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/search.ts
-msgid "Bot"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: apps/web/src/lib/platform/browser-notifications.ts
-#: packages/i18n/src/identity-display.ts
 msgid "Bot"
 msgstr "Bot"
 
@@ -3908,7 +3924,7 @@ msgstr "Önbellekte"
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Calendar"
-msgstr ""
+msgstr "Takvim"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/calendar/index.tsx
@@ -4021,7 +4037,7 @@ msgstr "Çağrılar: {calls}, token: {tokens}"
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Camera"
-msgstr ""
+msgstr "Kamera"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Camera"
@@ -4153,6 +4169,7 @@ msgstr "Görselleri okuyamaz"
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -4264,7 +4281,7 @@ msgstr "iptal edildi"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Cancelled"
-msgstr ""
+msgstr "İptal edildi"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -4866,7 +4883,7 @@ msgstr "Bir katılım seçeneği seçmek dökümleri bu Alanla paylaşır."
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Chosen bots"
-msgstr ""
+msgstr "Seçili botlar"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
@@ -5393,6 +5410,7 @@ msgid "Compare plans"
 msgstr ""
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "Tamamlandı"
@@ -5404,6 +5422,10 @@ msgstr ""
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Complete reminder"
 msgstr ""
+
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Complete reminder?"
+msgstr "Anımsatıcı tamamlansın mı?"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
@@ -5813,7 +5835,7 @@ msgstr "Web veya masaüstü uygulamasında kendi ücretsiz Linq hesabını bağl
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Connected"
-msgstr ""
+msgstr "Bağlandı"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
@@ -6891,7 +6913,7 @@ msgstr "Botlar yüklenemedi."
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Could not load bots. Reload to try again."
-msgstr ""
+msgstr "Botlar yüklenemedi. Tekrar denemek için sayfayı yenile."
 
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
@@ -8793,7 +8815,7 @@ msgstr "Koyu mod"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
 msgid "Data"
-msgstr ""
+msgstr "Veriler"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -9588,7 +9610,7 @@ msgstr "Hesabın yok mu?"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Done"
-msgstr ""
+msgstr "Bitti"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/mobile/app/(settings)/vault.tsx
@@ -10614,7 +10636,7 @@ msgstr "başarısız"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Failed"
-msgstr ""
+msgstr "Başarısız"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
@@ -10818,12 +10840,12 @@ msgstr "Tamamlandı."
 msgid "Finishing MCP connection…"
 msgstr "MCP bağlantısı tamamlanıyor…"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Flower"
+msgstr "Çiçek"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Flower"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Flower"
 msgstr "Çiçek"
 
@@ -11369,12 +11391,12 @@ msgstr "Üstbilgiler"
 msgid "Heading after sign-in"
 msgstr "Oturum açtıktan sonraki başlık"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Headphones"
+msgstr "Kulaklık"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Headphones"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Headphones"
 msgstr "Kulaklık"
 
@@ -11688,7 +11710,7 @@ msgstr "Görsel"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Image input is not configured for this model."
-msgstr ""
+msgstr "Bu model için görüntü girişi yapılandırılmamış."
 
 #: packages/i18n/src/user-error.ts
 msgid "Image input is not configured for this model."
@@ -13570,7 +13592,7 @@ msgstr "Menü çubuğu"
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 #: packages/i18n/src/search.ts
 msgid "Message"
-msgstr ""
+msgstr "Mesaj"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -14085,7 +14107,7 @@ msgstr "E-posta adresi gerekiyor"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Needs an OAuth client ID"
-msgstr ""
+msgstr "OAuth istemci kimliği gerekli"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 #: packages/i18n/src/user-error.ts
@@ -14119,7 +14141,7 @@ msgstr "Yanıt bekliyor"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Needs sign-in"
-msgstr ""
+msgstr "Oturum açılması gerekiyor"
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
@@ -14504,7 +14526,7 @@ msgstr "Henüz bot posta kutusu yok"
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "No bots"
-msgstr ""
+msgstr "Bot yok"
 
 #: apps/web/src/components/integrations/agent-access.tsx
 msgid "No bots"
@@ -14891,7 +14913,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "None"
-msgstr ""
+msgstr "Yok"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -14949,7 +14971,7 @@ msgstr "Henüz kontrol edilmedi"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Not connected"
-msgstr ""
+msgstr "Bağlı değil"
 
 #: apps/mobile/lib/vault/credential-providers.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
@@ -15056,7 +15078,7 @@ msgstr "VNBot tarafından kullanılmıyor"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Not working"
-msgstr ""
+msgstr "Çalışmıyor"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not working"
@@ -15722,12 +15744,12 @@ msgstr ""
 msgid "Organizing the sidebar"
 msgstr ""
 
+#: packages/i18n/src/app-icon.ts
+msgid "Original"
+msgstr "Orijinal"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Original"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Original"
 msgstr "Orijinal"
 
@@ -16820,12 +16842,12 @@ msgstr ""
 msgid "Questions, approvals, takeover"
 msgstr "Sorular, onaylar, kontrolü devralma"
 
-#: apps/mobile/components/thread/failed-send-bubble.tsx
-msgid "Queued"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
+msgid "Queued"
+msgstr "Sırada"
+
+#: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Queued"
 msgstr "Sırada"
 
@@ -16887,6 +16909,10 @@ msgstr "Sesli oku"
 msgid "Read and write files"
 msgstr ""
 
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Read calendar events?"
+msgstr "Takvim etkinlikleri okunsun mu?"
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read email"
 msgstr ""
@@ -16927,6 +16953,10 @@ msgstr ""
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read phone call"
 msgstr ""
+
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Read reminders?"
+msgstr "Anımsatıcılar okunsun mu?"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
@@ -17708,6 +17738,16 @@ msgctxt "approval card field"
 msgid "Repeats"
 msgstr ""
 
+#. placeholder {0}: recurrence.interval
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Repeats every {0} day(s)"
+msgstr "Her {0} günde bir tekrarlanır"
+
+#. placeholder {0}: recurrence.interval
+#: apps/mobile/lib/personal-calendar/device-calendar.ts
+msgid "Repeats every {0} week(s)"
+msgstr "Her {0} haftada bir tekrarlanır"
+
 #: apps/web/src/components/cloud-accounts/CloudAccountSettings.tsx
 msgid "Replace"
 msgstr "Değiştir"
@@ -18356,7 +18396,7 @@ msgstr "çalışıyor"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Running"
-msgstr ""
+msgstr "Çalışıyor"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/components/thread/special-message-card.tsx
@@ -18744,7 +18784,7 @@ msgstr "Kaydediliyor..."
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Saving…"
-msgstr ""
+msgstr "Kaydediliyor…"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/components/models/cli-connection-section.tsx
@@ -19126,12 +19166,12 @@ msgstr "Mesajları seç"
 msgid "Select text"
 msgstr "Metni seç"
 
-#: apps/web/src/components/billing/CreditChoice.tsx
-msgid "Selected"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
+msgid "Selected"
+msgstr "Seçildi"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Selected"
 msgstr "Seçildi"
 
@@ -20192,7 +20232,7 @@ msgstr "İlgisiz hafıza kayıtlarını atla"
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Skipped"
-msgstr ""
+msgstr "Atlandı"
 
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -20422,12 +20462,12 @@ msgstr "Harcama limiti"
 msgid "Split view"
 msgstr "Bölünmüş görünüm"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Sprout"
+msgstr "Filiz"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
-msgid "Sprout"
-msgstr ""
-
-#: packages/i18n/src/app-icon.ts
 msgid "Sprout"
 msgstr "Filiz"
 
@@ -20540,13 +20580,13 @@ msgstr "{count} sa gecikmeyle başladı"
 msgid "Started {count}m late"
 msgstr "{count} dk gecikmeyle başladı"
 
-#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
-#: apps/web/src/pages/settings/MessagingRows.tsx
-msgid "Starting"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
+msgid "Starting"
+msgstr "Başlıyor"
+
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/settings/MessagingRows.tsx
 msgid "Starting"
 msgstr "Başlıyor"
 
@@ -21775,7 +21815,7 @@ msgstr "Bu yalnızca bu alanın botlarını sınırlar. Diğer alanların kendi 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
-msgstr ""
+msgstr "Bu model görüntüleri okuyamıyor. Görüntüleri destekleyen bir model seçin."
 
 #: packages/i18n/src/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
@@ -23458,7 +23498,7 @@ msgstr "Bot tarafından görülebilir"
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "VNBot"
-msgstr ""
+msgstr "VNBot"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "VNBot"
@@ -23978,6 +24018,7 @@ msgstr "Bilgisayarında çalışıyor"
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
+#: apps/web/src/lib/chat/roster-status.ts
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/auth/PasswordReset.tsx
 #: packages/i18n/src/chat/working-label.ts

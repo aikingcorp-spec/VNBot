@@ -1,4 +1,5 @@
 import { LocationFix, LocationOperation } from "@rakazo/contracts";
+import { t } from "../i18n.js";
 import type { MacAppHandler } from "./mac-apps.js";
 import { helperFailure, UNAVAILABLE } from "./mac-apps.js";
 
@@ -10,12 +11,14 @@ const isFresh = ({ capturedAt }: LocationFix) => {
   return age <= MAX_FIX_AGE_MS && age >= -MAX_CLOCK_SKEW_MS;
 };
 
-/** The Mac's current position from Location Services, read only. */
+/** The Mac's current position from Location Services, read only once the person shares it. */
 export const locationHandler: MacAppHandler = {
-  async prepare(operation, { helper }) {
+  async prepare(operation, { helper, confirm }) {
     if (!LocationOperation.safeParse(operation).success) return UNAVAILABLE;
     const access = await helper("access");
     if (!access.ok) return helperFailure(access);
+    if (!(await confirm({ title: t("Share your location?"), detail: "", action: t("Share") })))
+      return { status: "cancelled" };
     return {
       perform: async () => {
         const answer = await helper("current");

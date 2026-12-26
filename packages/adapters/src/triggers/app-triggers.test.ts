@@ -285,7 +285,9 @@ describe("AppTriggerService", () => {
       externalAccountId: "alice@example.test",
       label: "alice@example.test",
     }));
+    const findSpace = vi.fn(async () => ({ pausedAt: null as Date | null }));
     const prisma = {
+      space: { findUnique: findSpace },
       spaceMember: {
         findFirst: vi.fn(async () => ({ id: "member-1" })),
       },
@@ -321,6 +323,19 @@ describe("AppTriggerService", () => {
         create: expect.objectContaining({ spaceId: "space-other", userId: "user-1" }),
       }),
     );
+
+    // A paused Space takes no new account, even when the caller's default Space is active.
+    findSpace.mockResolvedValueOnce({ pausedAt: new Date() });
+    await expect(
+      service.completeOAuthFromBrowser("user-1", {
+        provider: "gmail",
+        state,
+        code: "code-2",
+        redirectUri: "https://api.example.test/api/v1/triggers/oauth/gmail/callback",
+      }),
+    ).rejects.toThrow();
+    expect(provider.exchangeOAuthCode).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledTimes(1);
 
     // Tampered state is rejected
     await expect(

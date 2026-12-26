@@ -219,6 +219,15 @@ export function routinesRoutes(ctx: RouterContext) {
         "This bot doesn't have permission to use your computer.",
       );
     }
+    if (refused === "event_routines") {
+      throw new ClientError(
+        "BAD_REQUEST",
+        "A bot with webhook, email, git or chat app triggers can't use your computer.",
+      );
+    }
+    if (refused === "text_changed") {
+      throw new ClientError("BAD_REQUEST", "A routine that uses a skill can't use your computer.");
+    }
     if (refused || fingerprint === null) {
       throw new ClientError("BAD_REQUEST", "This routine can't use your computer.");
     }
