@@ -1259,6 +1259,27 @@ dbTests("gifted and bought computer credits", () => {
     await expect(refund(order.id, order.amount / 2)).rejects.toThrow(upgrade.code);
   });
 
+  it("keeps identical legacy reports with blank memos assignable only once", async () => {
+    const a = await monthly((await tenant()).actor);
+    const b = await monthly((await tenant()).actor);
+    const provider = sepay.describe().id;
+    const referenceCode = randomUUID();
+    const assign = async (code: string) => {
+      const report = { ...transfer(null, a.amount), referenceCode, content: "" };
+      const { orderCode, ...details } = report;
+      const payment = await prisma.billingPayment.create({
+        data: { ...details, matchedCode: orderCode, provider, outcome: "unmatched" },
+      });
+      return recordPrepaidTransfer(prisma, {
+        provider,
+        transfer: { ...report, orderCode: code },
+        unmatchedPaymentId: payment.id,
+      });
+    };
+    expect((await assign(a.code)).granted).toBe(true);
+    expect((await assign(b.code)).granted).toBe(false);
+  });
+
   it("holds an ambiguous second report for the operator until confirmed", async () => {
     const buyer = await tenant();
     const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });

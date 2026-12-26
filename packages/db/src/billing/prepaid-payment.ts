@@ -28,14 +28,16 @@ export async function matchPrepaidPayment(
     now: Date;
   },
 ) {
-  const { provider, transfer, matchedCode, unmatchedPaymentId } = input;
-  const { now } = input;
+  const { provider, transfer, matchedCode, unmatchedPaymentId, now } = input;
+  let reportedCode = matchedCode;
   let pricedAt = now;
   if (unmatchedPaymentId) {
     if (!order) throw new ClientError("NOT_FOUND", "Không tìm thấy đơn thanh toán.");
     if (order.status === "paid") throw new ClientError("CONFLICT", "Đơn này đã được thanh toán.");
-    const [payment] = await tx.$queryRaw<{ receivedAt: Date; occurredAt: Date | null }[]>`
-      SELECT "receivedAt", "occurredAt" FROM billing_payments
+    const [payment] = await tx.$queryRaw<
+      { receivedAt: Date; occurredAt: Date | null; matchedCode: string | null }[]
+    >`
+      SELECT "receivedAt", "occurredAt", "matchedCode" FROM billing_payments
       WHERE id = ${unmatchedPaymentId} AND provider = ${provider}
         AND outcome = 'unmatched' AND direction = 'in'
       FOR UPDATE`;
@@ -45,6 +47,7 @@ export async function matchPrepaidPayment(
       (await tx.billingRefundRecord.count({ where: { paymentId: unmatchedPaymentId } }))
     )
       throw new ClientError("CONFLICT", "Khoản tiền này đã được dùng hoặc đã hoàn lại.");
+    reportedCode = payment.matchedCode;
     // The buyer paid when the money arrived, not when an operator found the order.
     pricedAt = paidAt(payment.occurredAt, payment.receivedAt);
   } else {
@@ -116,7 +119,11 @@ export async function matchPrepaidPayment(
     (p) =>
       p.id !== unmatchedPaymentId &&
       p.amountMinor === transfer.amountMinor &&
-      (p.matchedCode === matchedCode ||
+      // A manual assignment replaces the reported code. A new destination does
+      // not distinguish two otherwise identical bank reports.
+      ((!reportedCode && unmatchedPaymentId) ||
+        p.matchedCode === reportedCode ||
+        p.matchedCode === matchedCode ||
         (transfer.content.trim() && p.content === transfer.content)) &&
       (!unmatchedPaymentId || p.outcome !== "unmatched"),
   );

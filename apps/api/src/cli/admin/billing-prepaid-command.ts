@@ -329,6 +329,7 @@ async function listPrepaidPaymentsToReconcile({ prisma }: AdminContext, days: nu
             currency: true,
             content: true,
             referenceCode: true,
+            matchedCode: true,
             receivedAt: true,
             order: { select: { orderCode: true, organizationId: true } },
           },
@@ -359,7 +360,7 @@ async function listPrepaidPaymentsToReconcile({ prisma }: AdminContext, days: nu
     ),
     ...payments.map(
       (payment) =>
-        `${payment.receivedAt.toISOString()}  ${payment.outcome}  ${payment.amountMinor} ${payment.currency.toUpperCase()}  order ${payment.order?.orderCode ?? "-"}  ref ${payment.referenceCode ?? "-"}  content "${payment.content}"  payment ${payment.id}`,
+        `${payment.receivedAt.toISOString()}  ${payment.outcome}  ${payment.amountMinor} ${payment.currency.toUpperCase()}  order ${payment.order?.orderCode ?? payment.matchedCode ?? "-"}  ref ${payment.referenceCode ?? "-"}  content "${payment.content}"  payment ${payment.id}`,
     ),
     ...overpaid.map(
       (order) =>
