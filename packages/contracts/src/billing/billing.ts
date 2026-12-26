@@ -564,7 +564,7 @@ export const BillingOrderSchema = z.object({
   /** Set for a top-up: the credits it buys. Its tier and interval mean nothing. */
   credits: z.number().int().positive().optional(),
   interval: ByokIntervalSchema,
-  amount: z.number().int().positive(),
+  amount: z.number().int().nonnegative(),
   receivedAmount: z.number().int().nonnegative(),
   overpaidAmount: z.number().int().positive().optional(),
   currency: z.string(),
@@ -607,7 +607,7 @@ export const BillingInvoiceSchema = z.object({
   /** Set for a top-up: the credits it buys. Its tier and interval mean nothing. */
   credits: z.number().int().positive().optional(),
   interval: ByokIntervalSchema,
-  amount: z.number().int().positive(),
+  amount: z.number().int().nonnegative(),
   receivedAmount: z.number().int().nonnegative(),
   currency: z.string(),
   status: BillingOrderStatusSchema,

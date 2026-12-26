@@ -70,7 +70,7 @@ function byokTierOf(
  * is not a reset: when the plan renews nothing, `resetsAt` stays null.
  */
 export async function sandboxAllowancePlan(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   organizationId: string,
   now = new Date(),
 ): Promise<{

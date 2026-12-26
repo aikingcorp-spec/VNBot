@@ -177,7 +177,10 @@ function needsRepricing(order: DbBillingOrder, now: Date) {
   );
 }
 
-function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
+function toInvoiceDto(
+  order: DbBillingOrder & { invoiceAmount: number },
+  now: Date,
+): BillingInvoice {
   const tier = orderTier(order.tier);
   const interval = orderInterval(order.interval);
   return {
@@ -187,7 +190,7 @@ function toInvoiceDto(order: DbBillingOrder, now: Date): BillingInvoice {
     tierName: tierName(tier),
     ...topUpTerms(order),
     interval,
-    amount: order.amountMinor,
+    amount: order.invoiceAmount,
     receivedAmount: order.receivedMinor,
     currency: order.currency,
     status: effectiveOrderStatus(order, now),

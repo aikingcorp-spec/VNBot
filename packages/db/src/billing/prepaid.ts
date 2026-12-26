@@ -4,13 +4,13 @@ import type { ByokInterval, ByokTier, PrepaidPlan } from "@rakazo/contracts";
 import { computerCreditMicros, prepaidPlanChange, vatBreakdown } from "@rakazo/contracts";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
-import { ClientError } from "@rakazo/core";
 import type { BillingOrder, PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "./billing.js";
 import { grantComputerCredits, planAllowanceMicros } from "./credit-wallet.js";
+import { lastInstalmentTime, matchPrepaidPayment, sameAccount } from "./prepaid-payment.js";
 import { rewardFriendPlan } from "./referral-credits.js";
 
 /** Suggested window shown on the payment screen; late verified transfers still grant access. */
@@ -46,6 +46,11 @@ export function addBillingPeriod(start: Date, interval: ByokInterval): Date {
       start.getUTCMilliseconds(),
     ),
   );
+}
+
+export function prepaidExtraMinutes(start: Date, regularEnd: Date, price: number, surplus: number) {
+  const minutes = (+regularEnd - +start) / 60_000;
+  return Math.floor((Math.max(0, surplus) * minutes) / price);
 }
 
 /** Computes effective display status for an order (pending orders past `expiresAt` show as expired). */
@@ -123,6 +128,7 @@ export async function prepaidRemainingValue(
         amountMinor: true,
         receivedMinor: true,
         creditMinor: true,
+        regularMinutes: true,
         interval: true,
         periodStartsAt: true,
         periodEndsAt: true,
@@ -154,6 +160,7 @@ export function remainingPrepaidPeriodValue(
     amountMinor: number;
     receivedMinor: number;
     creditMinor: number;
+    regularMinutes?: number | null;
     /** What is left of the money received, where some was sent back. */
     keptMinor?: number;
     interval: string;
@@ -167,31 +174,25 @@ export function remainingPrepaidPeriodValue(
     if (!order.periodStartsAt || !order.periodEndsAt) continue;
     const keptMinor = Math.min(order.keptMinor ?? order.receivedMinor, order.receivedMinor);
     if (order.keptMinor !== undefined && keptMinor <= 0) continue;
-    const paid = order.receivedMinor + order.creditMinor;
-    const kept = paid > 0 ? (keptMinor + order.creditMinor) / paid : 1;
+    // A surplus refund already shortened the period. Only a refund below the
+    // regular price reduces the value per minute as well.
+    const price = order.amountMinor + order.creditMinor;
+    const kept =
+      price > 0 ? (Math.min(keptMinor, order.amountMinor) + order.creditMinor) / price : 1;
     // Bonus minutes carry the same price per minute as the regular period.
     const regularEnd =
       order.receivedMinor > order.amountMinor
         ? addBillingPeriod(order.periodStartsAt, planInterval(order.interval))
         : order.periodEndsAt;
-    const length = regularEnd.getTime() - order.periodStartsAt.getTime();
+    const length = order.regularMinutes
+      ? order.regularMinutes * 60_000
+      : regularEnd.getTime() - order.periodStartsAt.getTime();
     if (length <= 0) continue;
     const left =
       order.periodEndsAt.getTime() - Math.max(now.getTime(), order.periodStartsAt.getTime());
     value += ((order.amountMinor + order.creditMinor) * kept * left) / length;
   }
   return Math.floor(value / 1000) * 1000;
-}
-
-/** Receiving accounts typed by hand may differ only in spaces or letter case. */
-function sameAccount(expected: string, received: string | null | undefined): boolean {
-  const plain = (value: string) => value.replace(/\s+/g, "").toUpperCase();
-  return plain(expected) === plain(received ?? "");
-}
-
-/** When the buyer paid by the bank's clock, never later than we heard of it. */
-function paidAt(occurredAt: Date | null | undefined, receivedAt: Date) {
-  return occurredAt && occurredAt < receivedAt ? occurredAt : receivedAt;
 }
 
 /** Payments an order was paid with, unlike extra transfers that came after it. */
@@ -262,6 +263,7 @@ export function createPrepaidOrderPricer(
       | "vatRatePercent"
     >,
     change: ReturnType<typeof prepaidPlanChange>,
+    settlingAt?: Date,
   ) => {
     const expired = order.expiresAt <= now;
     const released = order.campaign && expired && order.listAmountMinor;
@@ -290,14 +292,25 @@ export function createPrepaidOrderPricer(
         now.getTime() - order.createdAt.getTime() > PREPAID_ORDER_TTL_MS ||
         (await refundedSince(tx, organizationId, order.createdAt))
       ) {
-        remaining ??= prepaidRemainingValue(tx, organizationId, now);
+        remaining ??= prepaidRemainingValue(tx, organizationId, settlingAt ?? now);
         creditMinor = Math.min(creditMinor, await remaining);
       }
+    }
+    // Only settlement holds the account lock. A renewal or another purchase since the
+    // quote can make the periods we replace worth more than the quote, even more than
+    // the whole new plan. Keep the quoted floor only while it is still valid.
+    let surplusMinor = 0;
+    if (settlingAt && change === "upgrade") {
+      remaining ??= prepaidRemainingValue(tx, organizationId, settlingAt);
+      creditMinor = Math.max(creditMinor, await remaining);
+      surplusMinor = Math.max(0, creditMinor - planPrice);
+      creditMinor = Math.min(creditMinor, planPrice);
     }
     return {
       campaign,
       vatRatePercent,
       planPrice,
+      surplusMinor,
       amountMinor: planPrice - creditMinor,
       creditMinor,
       lastSpend,
@@ -462,14 +475,25 @@ export async function listPrepaidOrdersForOrganization(
   prisma: PrismaClient,
   organizationId: string,
   limit = 50,
-): Promise<BillingOrder[]> {
-  return runAsSystem("list organization prepaid billing orders", () =>
-    prisma.billingOrder.findMany({
+) {
+  return runAsSystem("list organization prepaid billing orders", async () => {
+    const orders = await prisma.billingOrder.findMany({
       where: { organizationId },
       orderBy: { createdAt: "desc" },
       take: limit,
-    }),
-  );
+    });
+    const records = await prisma.billingAccountingRecord.findMany({
+      where: {
+        orderId: { in: orders.filter((order) => order.status === "paid").map((order) => order.id) },
+      },
+      select: { orderId: true, amountMinor: true },
+    });
+    const amounts = new Map(records.map((r) => [r.orderId, r.amountMinor]));
+    return orders.map((order) => ({
+      ...order,
+      invoiceAmount: amounts.get(order.id) ?? order.amountMinor,
+    }));
+  });
 }
 
 export type RecordPrepaidTransferResult =
@@ -552,7 +576,7 @@ export async function recordPrepaidTransfer(
   },
 ): Promise<RecordPrepaidTransferResult> {
   const now = input.now ?? new Date();
-  const { provider, transfer, unmatchedPaymentId } = input;
+  const { transfer } = input;
   const matchedCode = transfer.orderCode?.trim().toUpperCase() || null;
 
   try {
@@ -562,7 +586,7 @@ export async function recordPrepaidTransfer(
 
         // Lock matching order first (when present) so concurrent webhooks for the same order
         // serialize cleanly before inspecting payment dedupe and order state.
-        let order: BillingOrder | null = null;
+        let candidate: BillingOrder | null = null;
         if (matchedCode && transfer.direction === "in") {
           const lockedOrder = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
             SELECT id
@@ -571,102 +595,13 @@ export async function recordPrepaidTransfer(
             FOR UPDATE
           `);
           if (lockedOrder[0]?.id) {
-            order = await tx.billingOrder.findUnique({ where: { id: lockedOrder[0].id } });
+            candidate = await tx.billingOrder.findUnique({ where: { id: lockedOrder[0].id } });
           }
         }
 
-        let pricedAt = input.now ?? new Date();
-        if (unmatchedPaymentId) {
-          if (!order) throw new ClientError("NOT_FOUND", "Không tìm thấy đơn thanh toán.");
-          if (order.status === "paid")
-            throw new ClientError("CONFLICT", "Đơn này đã được thanh toán.");
-          const [payment] = await tx.$queryRaw<{ receivedAt: Date; occurredAt: Date | null }[]>`
-            SELECT "receivedAt", "occurredAt" FROM billing_payments
-            WHERE id = ${unmatchedPaymentId} AND provider = ${provider}
-              AND outcome = 'unmatched' AND direction = 'in'
-            FOR UPDATE`;
-          // Read once the lock is held, so a refund that was just being recorded is seen.
-          if (
-            !payment ||
-            (await tx.billingRefundRecord.count({ where: { paymentId: unmatchedPaymentId } }))
-          )
-            throw new ClientError("CONFLICT", "Khoản tiền này đã được dùng hoặc đã hoàn lại.");
-          // The buyer paid when the money arrived, not when an operator found the order.
-          pricedAt = paidAt(payment.occurredAt, payment.receivedAt);
-        } else {
-          // The bank can report a transfer long after it was made.
-          pricedAt = paidAt(transfer.occurredAt, pricedAt);
-        }
-
-        const existingEvent = await tx.billingPayment.findFirst({
-          where: {
-            ...(unmatchedPaymentId && { id: { not: unmatchedPaymentId } }),
-            OR: [
-              { provider, providerEventId: transfer.providerEventId },
-              ...(order && transfer.referenceCode
-                ? [{ orderId: order.id, referenceCode: transfer.referenceCode }]
-                : []),
-            ],
-          },
-          select: { orderId: true },
-        });
-        if (existingEvent) {
-          return {
-            outcome: "duplicate_event" as const,
-            granted: false as const,
-            orderId: existingEvent.orderId,
-            organizationId: order?.organizationId ?? null,
-          };
-        }
-
-        const paymentBase = {
-          provider,
-          providerEventId: transfer.providerEventId,
-          matchedCode,
-          amountMinor: transfer.amountMinor,
-          currency: transfer.currency.toLowerCase(),
-          direction: transfer.direction,
-          content: transfer.content,
-          referenceCode: transfer.referenceCode ?? null,
-          gateway: transfer.gateway ?? null,
-          accountNumber: transfer.accountNumber ?? null,
-          occurredAt: transfer.occurredAt ?? null,
-          receivedAt: now,
-        };
-        const savePayment = (outcome: string, orderId: string | null) =>
-          unmatchedPaymentId
-            ? tx.billingPayment.update({
-                where: { id: unmatchedPaymentId },
-                data: { orderId, matchedCode, outcome },
-              })
-            : tx.billingPayment.create({ data: { ...paymentBase, orderId, outcome } });
-
-        if (
-          !order ||
-          transfer.direction !== "in" ||
-          order.currency.toLowerCase() !== transfer.currency.toLowerCase() ||
-          (order.accountNumber && !sameAccount(order.accountNumber, transfer.accountNumber))
-        ) {
-          if (unmatchedPaymentId)
-            throw new ClientError("CONFLICT", "Khoản tiền này không khớp tài khoản nhận của đơn.");
-          await savePayment("unmatched", null);
-          return {
-            outcome: "unmatched" as const,
-            granted: false as const,
-            orderId: null,
-            organizationId: null,
-          };
-        }
-
-        if (order.status === "paid") {
-          await savePayment("duplicate_order", order.id);
-          return {
-            outcome: "duplicate_order" as const,
-            granted: false as const,
-            orderId: order.id,
-            organizationId: order.organizationId,
-          };
-        }
+        const match = await matchPrepaidPayment(tx, candidate, { ...input, matchedCode, now });
+        if (match.outcome !== "matched") return match;
+        const { order, savePayment } = match;
 
         // Lock the account first: whether the running plan still has value decides what is due.
         await tx.$executeRaw(Prisma.sql`
@@ -694,9 +629,17 @@ export async function recordPrepaidTransfer(
         if (order.campaign && order.listAmountMinor) {
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
         }
+        const pricedAt = await lastInstalmentTime(tx, order, match.pricedAt);
         const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, pricedAt);
-        const { campaign, vatRatePercent, planPrice, amountMinor, creditMinor, lastSpend } =
-          await priceOrder(order, change);
+        const {
+          campaign,
+          vatRatePercent,
+          planPrice,
+          amountMinor,
+          creditMinor,
+          lastSpend,
+          surplusMinor,
+        } = await priceOrder(order, change, now);
 
         const newReceivedMinor = order.receivedMinor + transfer.amountMinor;
         if (newReceivedMinor < amountMinor) {
@@ -723,6 +666,19 @@ export async function recordPrepaidTransfer(
           };
         }
 
+        const recordPayment = async (orderId: string) => {
+          await savePayment("applied", orderId);
+          // The invoice covers all cash converted to time or credits. Keep the order's
+          // base amount separate for proration and any later return of surplus money.
+          if (newReceivedMinor > amountMinor) {
+            await tx.billingAccountingRecord.update({
+              where: { orderId },
+              data: { amountMinor: newReceivedMinor },
+            });
+          }
+          await input.scheduleAccountingNotice?.(tx, orderId);
+        };
+
         if (order.credits !== null) {
           const creditCents = prepaidConfig()?.creditCents;
           if (!creditCents) throw new Error("A paid top-up needs the value of a credit");
@@ -738,7 +694,6 @@ export async function recordPrepaidTransfer(
               paidAt: now,
             },
           });
-          await savePayment("applied", order.id);
           await grantComputerCredits(tx, {
             organizationId: order.organizationId,
             kind: "bought",
@@ -747,7 +702,7 @@ export async function recordPrepaidTransfer(
             orderId: order.id,
             now,
           });
-          await input.scheduleAccountingNotice?.(tx, order.id);
+          await recordPayment(order.id);
           return {
             outcome: "credits" as const,
             granted: true as const,
@@ -760,11 +715,21 @@ export async function recordPrepaidTransfer(
         // An upgrade restarts the cycle today; a renewal, a downgrade, and a yearly plan moving to
         // a higher monthly tier start when everything already paid for ends.
         const startsNow = change === "start" || change === "upgrade";
+        // A delayed payment can take the last place after another QR was issued.
+        // Honor a timely quote at our expense without redeeming a further month.
+        const exhausted =
+          campaign &&
+          order.foundingMonths &&
+          (await tx.billingOrder.count({
+            where: { organizationId: order.organizationId, status: "paid", campaign },
+          })) >= order.foundingMonths;
         const orderPeriodStart = startsNow ? now : (account.currentPeriodEndsAt ?? now);
         const regularEnd = addBillingPeriod(orderPeriodStart, interval);
-        const periodMinutes = (regularEnd.getTime() - orderPeriodStart.getTime()) / 60_000;
-        const extraMinutes = Math.floor(
-          ((newReceivedMinor - amountMinor) * periodMinutes) / planPrice,
+        const extraMinutes = prepaidExtraMinutes(
+          orderPeriodStart,
+          regularEnd,
+          planPrice,
+          newReceivedMinor - amountMinor + surplusMinor,
         );
         const orderPeriodEnd = new Date(regularEnd.getTime() + extraMinutes * 60_000);
 
@@ -821,7 +786,7 @@ export async function recordPrepaidTransfer(
         await tx.billingOrder.update({
           where: { id: order.id },
           data: {
-            campaign,
+            campaign: exhausted ? null : campaign,
             vatRatePercent,
             status: "paid",
             allowanceMicros: planAllowanceMicros(tier),
@@ -831,10 +796,12 @@ export async function recordPrepaidTransfer(
             paidAt: now,
             periodStartsAt: orderPeriodStart,
             periodEndsAt: orderPeriodEnd,
+            regularMinutes: (+regularEnd - +orderPeriodStart) / 60_000,
+            surplusCreditMinor: surplusMinor,
           },
         });
 
-        await savePayment("applied", order.id);
+        await recordPayment(order.id);
 
         const inviterId = await rewardFriendPlan(tx, {
           organizationId: order.organizationId,
@@ -846,7 +813,6 @@ export async function recordPrepaidTransfer(
           orderId: order.id,
           endsAt: orderPeriodEnd,
         });
-        await input.scheduleAccountingNotice?.(tx, order.id);
         // The plan this order pays for takes over when its period starts.
         if (!startsNow) {
           await input.scheduleOrderStart?.(tx, {
