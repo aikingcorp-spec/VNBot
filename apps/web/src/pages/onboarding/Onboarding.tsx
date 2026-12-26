@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { MODEL_SIGNUP_OPTIONS } from "@rakazo/core";
+import { MODEL_PLAN_OPTIONS, MODEL_SIGNUP_OPTIONS } from "@rakazo/core";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AccountMenu } from "../../components/account/AccountMenu";
@@ -206,25 +206,14 @@ export function OnboardingPage() {
   if (accountRead === "loading" || step === "loading" || (step === "bot" && !error))
     return <PageLoading />;
 
-  const subscription = model.providerOptions.main.find(
+  const offered = new Set<string>(model.providerOptions.main.map(({ value }) => value));
+  const plans = MODEL_PLAN_OPTIONS.filter(
     ({ value }) =>
+      offered.has(value) &&
       Array.isArray(catalog) &&
-      catalog.some((entry) => entry.provider === value.split(":")[0] && entry.signIn) &&
-      !value.endsWith(":key"),
+      catalog.some((entry) => entry.provider === value.split(":")[0] && entry.signIn),
   );
-  const subscriptionName = subscription?.label
-    ?.replace(/^Gói đăng ký\s+/i, "")
-    .replace(/\s+subscription$/i, "")
-    .trim();
-  const recommendedEntry = MODEL_SIGNUP_OPTIONS.find((option) =>
-    model.providerOptions.main.some(({ value }) => value === option.value),
-  );
-  const recommended = recommendedEntry
-    ? {
-        ...recommendedEntry,
-        costNote: t`Some AI options have limited free access. Check which one you select and its price before starting.`,
-      }
-    : undefined;
+  const keyService = MODEL_SIGNUP_OPTIONS.find((option) => offered.has(option.value));
 
   return (
     <div className="min-h-full bg-background px-6 py-12" data-rakazo-surface="onboarding">
@@ -248,14 +237,10 @@ export function OnboardingPage() {
               userId={surveyUser}
               connected={connected}
               visible={!showProviders || connected}
-              subscription={subscriptionName}
-              recommended={recommended}
-              onSubscription={() => {
-                if (subscription) model.chooseProvider(subscription.value);
-                setShowProviders(true);
-              }}
-              onRecommended={() => {
-                if (recommended) model.chooseProvider(recommended.value);
+              plans={plans}
+              keyService={keyService}
+              onChoose={(value) => {
+                model.chooseProvider(value);
                 setShowProviders(true);
               }}
               onProviders={() => setShowProviders(true)}

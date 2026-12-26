@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
+import { modelMark } from "@rakazo/core";
 import { BotAvatar, Button, defaultVnbotAvatarValue, SectionHeading } from "@rakazo/ui-web";
 import {
   Brain,
@@ -12,16 +13,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { ModelMarkIcon } from "../../components/models/ModelMarkIcon";
 import "./wake-your-bot.css";
 
 type Stage = "asleep" | "example" | "account" | "no-account" | "connected";
 
-type RecommendedAiOption = {
-  value: string;
-  name: string;
-  signupUrl: string;
-  costNote: string;
-};
+type AiService = { value: string; name: string; signupUrl: string };
 
 /** One bot identity from the very first screen to Chief's chat: Forge Orange with Nón. */
 export const FIRST_BOT_ONBOARDING_COLOR = defaultVnbotAvatarValue(
@@ -40,21 +37,20 @@ export function WakeYourBot({
   userId,
   visible,
   connected,
-  subscription,
-  recommended,
-  onSubscription,
-  onRecommended,
+  plans,
+  keyService,
+  onChoose,
   onProviders,
   onContinue,
 }: {
   userId: string;
   visible: boolean;
   connected: boolean;
-  /** Short service name for the user's paid plan (e.g. "ChatGPT"), never with double "gói". */
-  subscription?: string;
-  recommended?: RecommendedAiOption;
-  onSubscription: () => void;
-  onRecommended?: () => void;
+  /** AI plans the person signs in to. */
+  plans: readonly AiService[];
+  /** A service that gives a key to paste instead. */
+  keyService?: AiService;
+  onChoose: (value: string) => void;
   onProviders: () => void;
   onContinue: () => void;
 }) {
@@ -102,8 +98,8 @@ export function WakeYourBot({
   const titles: Record<Stage, string> = {
     asleep: t`Wake your bot`,
     example: t`Example: getting ready for Sunday`,
-    account: t`Give your bot an AI account`,
-    "no-account": t`Get an AI account`,
+    account: t`Your bot needs an AI plan to work`,
+    "no-account": t`Choose an AI plan for your bot`,
     connected: t`Your bot is awake!`,
   };
 
@@ -492,90 +488,59 @@ export function WakeYourBot({
         <>
           <p className="max-w-[400px] text-body text-muted-foreground">
             <Trans>
-              VNBot gives your bot a desk, a computer and a memory. Your AI account is its brain.
+              VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan,
+              which you pay to the AI company, not to VNBot.
             </Trans>
           </p>
           <div className="grid w-full max-w-[380px] gap-2.5">
-            {subscription ? (
-              <Button onClick={onSubscription}>
-                <Trans>I pay for {subscription}</Trans>
+            {plans.map(({ value, name }) => (
+              <Button key={value} variant="outline" onClick={() => onChoose(value)}>
+                <ServiceMark value={value} />
+                <Trans>I have a {name} plan</Trans>
               </Button>
-            ) : null}
+            ))}
             <Button variant="outline" onClick={onProviders}>
-              <Trans>I have another AI account or key</Trans>
+              {OTHER_MARKS.map((value) => (
+                <ServiceMark key={value} value={value} />
+              ))}
+              <Trans>I use another AI</Trans>
             </Button>
             <Button variant="ghost" onClick={() => setStage("no-account")}>
-              <Trans>I don’t have an AI account yet</Trans>
+              <Trans>I don’t have an AI plan yet</Trans>
             </Button>
           </div>
         </>
       ) : null}
 
       {stage === "no-account" ? (
-        <div className="flex w-full max-w-[400px] flex-col gap-4">
-          {recommended ? (
-            <div className="rounded-2xl border border-border bg-card p-4 text-left shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-body-lg font-medium text-foreground">{recommended.name}</span>
-                <span className="rounded-full border border-border/70 bg-background px-2.5 py-0.5 text-caption font-medium text-muted-foreground">
-                  <Trans>Easiest start</Trans>
-                </span>
-              </div>
-              <p className="mt-1.5 text-body-sm text-muted-foreground">{recommended.costNote}</p>
-              <ol className="mt-3 space-y-2 text-body-sm text-foreground">
-                <li className="flex gap-2">
-                  <span className="font-medium text-muted-foreground">1.</span>
-                  <span>
-                    <Trans>Open the sign-up page and sign in to create a key.</Trans>
-                  </span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="font-medium text-muted-foreground">2.</span>
-                  <span>
-                    <Trans>Copy that key and come back here to paste it in.</Trans>
-                  </span>
-                </li>
-              </ol>
-              <a
-                href={recommended.signupUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-flex items-center gap-1.5 text-body-sm font-medium text-primary underline underline-offset-4"
-              >
-                <Trans>Open {recommended.name}</Trans>
-                <ExternalLink aria-hidden="true" className="size-3.5" />
-              </a>
-            </div>
-          ) : (
-            <p className="text-body text-muted-foreground">
-              <Trans>
-                Pick an AI service to create an account on its website. Some offer limited free
-                access to try first.
-              </Trans>
-            </p>
-          )}
-          <p className="text-body-sm text-muted-foreground">
+        <div className="flex w-full max-w-[400px] flex-col gap-3">
+          <p className="text-body text-muted-foreground">
             <Trans>
-              You pay the AI service directly. VNBot doesn’t charge for your AI account.
+              Without one your bot can’t start working. Sign up on the AI company’s page, then come
+              back here to connect it.
             </Trans>
           </p>
-          <div className="grid w-full gap-2">
-            <Button onClick={recommended && onRecommended ? onRecommended : onProviders}>
-              {recommended ? (
-                <Trans>I copied my key, paste it now</Trans>
-              ) : (
-                <Trans>See AI services</Trans>
-              )}
-            </Button>
-            {recommended ? (
-              <Button variant="outline" onClick={onProviders}>
-                <Trans>Other ways</Trans>
-              </Button>
-            ) : null}
-            <Button variant="ghost" onClick={() => setStage("account")}>
-              <Trans>Back</Trans>
-            </Button>
-          </div>
+          {plans.map((plan) => (
+            <ServiceCard
+              key={plan.value}
+              service={plan}
+              note={t`Monthly plan. Once you have it, just sign in, nothing to copy.`}
+              onReady={() => onChoose(plan.value)}
+            />
+          ))}
+          {keyService ? (
+            <ServiceCard
+              service={keyService}
+              note={t`Limited free use to try first. You copy a key from their page and paste it here.`}
+              onReady={() => onChoose(keyService.value)}
+            />
+          ) : null}
+          <Button variant="outline" onClick={onProviders}>
+            <Trans>See other AI services</Trans>
+          </Button>
+          <Button variant="ghost" onClick={() => setStage("account")}>
+            <Trans>Back</Trans>
+          </Button>
         </div>
       ) : null}
 
@@ -590,5 +555,48 @@ export function WakeYourBot({
         </>
       ) : null}
     </section>
+  );
+}
+
+/** Shown beside "another AI" so people see at a glance that theirs may be there. */
+const OTHER_MARKS = ["google", "openrouter"];
+
+function ServiceMark({ value }: { value: string }) {
+  const provider = value.split(":")[0] ?? value;
+  return <ModelMarkIcon mark={modelMark({ provider })} className="size-4 shrink-0" />;
+}
+
+function ServiceCard({
+  service,
+  note,
+  onReady,
+}: {
+  service: AiService;
+  note: string;
+  onReady: () => void;
+}) {
+  const { name, signupUrl, value } = service;
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 text-left shadow-xs">
+      <div className="flex items-center gap-2 text-body-lg font-medium text-foreground">
+        <ServiceMark value={value} />
+        {name}
+      </div>
+      <p className="mt-1 text-body-sm text-muted-foreground">{note}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <a
+          href={signupUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-body-sm font-medium text-primary underline underline-offset-4"
+        >
+          <Trans>Open {name}</Trans>
+          <ExternalLink aria-hidden="true" className="size-3.5" />
+        </a>
+        <Button size="sm" onClick={onReady}>
+          <Trans>I have it, connect</Trans>
+        </Button>
+      </div>
+    </div>
   );
 }

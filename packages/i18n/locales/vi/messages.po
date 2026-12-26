@@ -23607,44 +23607,8 @@ msgid "Desk, computer, memory and brain are all lit up. Ready when you are."
 msgstr "Bàn làm việc, máy tính, trí nhớ và bộ não đều sáng đèn. Sẵn sàng làm việc cùng bạn."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "Easiest start"
-msgstr "Dễ bắt đầu nhất"
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "Open the sign-up page and sign in to create a key."
-msgstr "Mở trang đăng ký và đăng nhập để tạo khóa."
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "Copy that key and come back here to paste it in."
-msgstr "Sao chép khóa đó rồi quay lại đây dán vào."
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Open {0}"
 msgstr "Mở {0}"
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "Pick an AI service to create an account on its website. Some offer limited free access to try first."
-msgstr "Chọn một dịch vụ AI để tạo tài khoản trên trang của họ. Một số dịch vụ cho dùng thử miễn phí có giới hạn."
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "I copied my key, paste it now"
-msgstr "Mình đã có khóa, dán vào ngay"
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "Other ways"
-msgstr "Cách khác"
-
-#: apps/web/src/pages/onboarding/Onboarding.tsx
-msgid "Some AI options have limited free access. Check which one you select and its price before starting."
-msgstr "Một số lựa chọn cho dùng miễn phí có giới hạn. Bạn xem giá của loại AI mình chọn trước khi dùng nhé."
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "Give your bot an AI account"
-msgstr "Kết nối tài khoản AI cho bot"
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "Get an AI account"
-msgstr "Tạo tài khoản AI"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot is awake!"
@@ -23669,30 +23633,6 @@ msgstr "Sáu người, có một người ăn chay."
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Here’s a shopping list for six. I’ve grouped the vegetarian dishes so they’re easy to find."
 msgstr "Mình lên danh sách đi chợ cho sáu người rồi. Món chay mình để riêng cho bạn dễ tìm."
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "VNBot gives your bot a desk, a computer and a memory. Your AI account is its brain."
-msgstr "VNBot cho bot bàn làm việc, máy tính và trí nhớ. Tài khoản AI của bạn là bộ não của bot."
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "I pay for {subscription}"
-msgstr "Mình đang trả tiền cho {subscription}"
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "I have another AI account or key"
-msgstr "Mình có tài khoản AI hoặc khóa riêng khác"
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "I don’t have an AI account yet"
-msgstr "Mình chưa có tài khoản AI"
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "You pay the AI service directly. VNBot doesn’t charge for your AI account."
-msgstr "Bạn trả phí AI trực tiếp cho dịch vụ bạn chọn. VNBot không thu khoản này."
-
-#: apps/web/src/pages/onboarding/wake-your-bot.tsx
-msgid "See AI services"
-msgstr "Xem các dịch vụ AI"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Connect your AI account"
@@ -24053,3 +23993,47 @@ msgstr "Gợi ý cho nhóm ba việc nhỏ bạn làm được, dựa trên nh�
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
 msgstr "Chưa tải được thông tin tài khoản của bạn."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Your bot needs an AI plan to work"
+msgstr "Bot cần một gói AI để làm việc"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Choose an AI plan for your bot"
+msgstr "Chọn gói AI cho bot"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
+msgstr "VNBot cho bot bàn làm việc, máy tính và trí nhớ. Bộ não của bot là gói AI của bạn, bạn trả tiền cho hãng AI chứ không trả cho VNBot."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I have a {name} plan"
+msgstr "Mình có gói {name}"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I use another AI"
+msgstr "Mình dùng AI khác"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I don’t have an AI plan yet"
+msgstr "Mình chưa có gói AI nào"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Without one your bot can’t start working. Sign up on the AI company’s page, then come back here to connect it."
+msgstr "Chưa có gói AI thì bot chưa làm việc được. Bạn đăng ký trên trang của hãng rồi quay lại đây kết nối."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Monthly plan. Once you have it, just sign in, nothing to copy."
+msgstr "Gói trả theo tháng. Có gói rồi chỉ cần đăng nhập, không phải sao chép gì."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Limited free use to try first. You copy a key from their page and paste it here."
+msgstr "Cho dùng thử miễn phí có giới hạn. Bạn sao chép một mã khóa trên trang của họ rồi dán vào đây."
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "See other AI services"
+msgstr "Xem các AI khác"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I have it, connect"
+msgstr "Có rồi, kết nối"

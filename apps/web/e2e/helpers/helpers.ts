@@ -56,7 +56,7 @@ export async function exploreAfterInterview(page: Page) {
   await interview.or(wake).or(modelHeading).or(chief).first().waitFor({ timeout: 20_000 });
   if (await wake.isVisible()) {
     await wake.click();
-    await page.getByRole("button", { name: "I have another AI account or key" }).click();
+    await page.getByRole("button", { name: "I use another AI" }).click();
     return;
   }
   if (!(await interview.isVisible())) return;

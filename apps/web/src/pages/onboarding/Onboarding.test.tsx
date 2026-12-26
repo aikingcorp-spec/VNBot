@@ -764,9 +764,9 @@ it("lets a new account wake their bot and find an AI account before the intervie
   expect(
     host.querySelector('[data-testid="wake-brain-node"]')?.getAttribute("data-lit"),
   ).toBeNull();
-  await click("I don’t have an AI account yet");
-  expect(host.querySelector("h1")?.textContent).toBe("Get an AI account");
-  await click("See AI services");
+  await click("I don’t have an AI plan yet");
+  expect(host.querySelector("h1")?.textContent).toBe("Choose an AI plan for your bot");
+  await click("See other AI services");
   expect(host.querySelector('[data-testid="onboarding-ai-provider-list"]')).toBeTruthy();
   expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
   await act(async () =>
@@ -774,7 +774,7 @@ it("lets a new account wake their bot and find an AI account before the intervie
       .querySelector<HTMLButtonElement>('[data-testid="onboarding-ai-provider-list"] button')
       ?.click(),
   );
-  expect(document.activeElement?.textContent).toBe("Get an AI account");
+  expect(document.activeElement?.textContent).toBe("Choose an AI plan for your bot");
 });
 
 it("does not show the interview or launch the guide for an existing account", async () => {

@@ -33,7 +33,7 @@ test("onboarding cannot continue with an empty or failed model catalog", async (
     if (next === "failed") {
       unavailable = next;
       await page.reload();
-      await page.getByRole("button", { name: "I have another AI account or key" }).click();
+      await page.getByRole("button", { name: "I use another AI" }).click();
     }
     await expect(page.getByRole("heading", { name: "Connect your AI account" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
