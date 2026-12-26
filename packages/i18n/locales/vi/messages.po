@@ -604,6 +604,7 @@ msgid "{count} more"
 msgstr "Thêm {count}"
 
 #: apps/mobile/components/inbox/unread-jump-overlay.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-header.tsx
 msgid "{count} need attention"
 msgstr "{count} cần chú ý"
 
