@@ -951,9 +951,11 @@ export function computerRoutes(ctx: RouterContext) {
             },
           });
           await touchRunningComputer(
-            { sandbox: deps.sandbox, jobs: deps.jobs },
+            { prisma: deps.prisma, sandbox: deps.sandbox, jobs: deps.jobs },
             {
               id: bot.computer.id,
+              spaceId: bot.computer.spaceId,
+              ownConnection: bot.computer.ownConnection,
               homeKey: bot.computer.homeKey,
               providerRef: bot.computer.providerRef,
               kind: bot.computer.kind,

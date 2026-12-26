@@ -29,6 +29,7 @@ export type AppContract = typeof accountRpc &
   typeof cloudOperationsRpc &
   typeof spacesRpc &
   typeof serverRpc &
+  typeof browserSyncRpc &
   typeof computersRpc &
   typeof devicesRpc &
   typeof modelsRpc &

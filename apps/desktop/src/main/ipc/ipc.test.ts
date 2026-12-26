@@ -54,7 +54,11 @@ it("pairs the managed sandbox like a connected server and retires its grant for 
   app.frame.url = `${url}/app`;
   appWindowTargets.set(app.win, url);
   desktop.currentSetup = { mode: "new", serverUrl: url };
-  desktop.localStack = { ...localStack, webUrl: () => url, matchesDesiredStack: async () => true };
+  desktop.localStack = {
+    ...localStack,
+    webUrl: () => url,
+    matchesDesiredStack: async () => true,
+  } as typeof localStack;
   let direct = false;
   const setAllowed = vi.fn(async () => {});
   desktop.userDevices = { setAllowed } as unknown as typeof userDevices;

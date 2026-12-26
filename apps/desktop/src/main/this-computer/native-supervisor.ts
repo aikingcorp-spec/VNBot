@@ -264,7 +264,7 @@ export async function startManagedSupervisor(input: {
   onUnexpectedExit?: () => void;
   logFile?: string;
   allocatePort?: () => Promise<number>;
-  createProcess?: typeof createNativeProcess;
+  createProcess?: (input: Parameters<typeof createNativeProcess>[0]) => NativeRuntimeService;
   fetch?: typeof fetch;
   startupTimeoutMs?: number;
   signal?: AbortSignal;

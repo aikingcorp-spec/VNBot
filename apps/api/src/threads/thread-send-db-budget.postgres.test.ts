@@ -23,7 +23,12 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     // reads the live and expired lots, debits the wallet and the selected lots, and inserts
     // the pending ledger entry. The trace counts transaction and tenant setup commands too.
     expect(result.totalCommands).toBeLessThanOrEqual(138);
-    expect(result.duplicateExtraCommands).toBeLessThanOrEqual(5);
+    // Admission and the reservation each read the account, its lots and the member budget, so a
+    // balance spent in between is seen.
+    expect(
+      result.duplicateExtraCommands,
+      result.duplicates.map(({ table, count }) => `${table} x${count}`).join(", "),
+    ).toBeLessThanOrEqual(10);
     expect(result.emptyRelationCommands).toBe(0);
   });
 
