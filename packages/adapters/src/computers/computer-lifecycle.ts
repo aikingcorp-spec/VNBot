@@ -30,10 +30,10 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { configureComputerBrowser } from "../browser/computer-browser-install.js";
 import { LocalAgentHomeStore, resolveAgentHomePath } from "../storage/home.js";
 import {
-  computerOwnerLocale,
-  confirmedRunning,
   ComputerPlanSizeUnavailableError,
   ComputerSizeUnknownError,
+  computerOwnerLocale,
+  confirmedRunning,
   createBootClaimWriter,
   hydrateComputerHome,
   readComputerSize,
@@ -876,10 +876,8 @@ export async function provisionComputer(
     }
     const restoreFailed = !restoreTag && workspaceRestore.inProgress && !context.signal.aborted;
     const restoreExhausted = restoreFailed && !!existing.restoreRetryAt;
-    const damaged =
-      restoreExhausted ||
-      error instanceof ComputerRecoveryRequiredError ||
-      (recoverySpent && isSandboxDamagedError(error));
+    const damaged = restoreExhausted || (recoverySpent && isSandboxDamagedError(error));
+    const recoveryRequired = error instanceof ComputerRecoveryRequiredError;
     const keepLive =
       reconnecting && !browserSetupPending && !(error instanceof ComputerConcurrencyLimitError);
     const retainForRetry =
@@ -888,7 +886,7 @@ export async function provisionComputer(
       !existing.providerRef &&
       provisioned?.fresh === true &&
       !isSandboxDamagedError(error);
-    const rollback = provisionRollback(provisioned, keepLive, damaged);
+    const rollback = provisionRollback(provisioned, keepLive, damaged || recoveryRequired);
     // Fence the provider side effects too. A stale failure must never stop the new owner's
     // guest, and a claim near expiry needs time to finish cleanup before another boot.
     if (rollback && !(await renewBootClaim())) throw error;
@@ -908,6 +906,7 @@ export async function provisionComputer(
       pendingRevoke: Boolean(pendingRevoke),
       incomplete,
       damaged,
+      recoveryRequired,
       unsafeStop: isSandboxUnsafeStopError(error) || isSandboxUnsafeStopError(rollbackError),
       rollbackFailed: Boolean(rollbackError),
       retainForRetry,

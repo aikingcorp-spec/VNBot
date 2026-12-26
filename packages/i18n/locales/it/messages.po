@@ -2660,6 +2660,7 @@ msgid "Anyone at @{ownerDomain}"
 msgstr "Chiunque su @{ownerDomain}"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+#: packages/i18n/src/user-error.ts
 msgid "Anyone can register at this email provider. Use only your exact sender address."
 msgstr ""
 
@@ -21814,6 +21815,10 @@ msgid "Thinking…"
 msgstr "Sta pensando…"
 
 #: packages/i18n/src/user-error.ts
+msgid "This account is being updated. Try again."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
 msgstr "Questo account è disattivato"
 
@@ -22275,6 +22280,10 @@ msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "This sign-in link has expired. Connect the account again."
 msgstr ""
 
 #: apps/web/src/pages/auth/Auth.tsx
@@ -24410,6 +24419,10 @@ msgstr "Puoi restare connesso a un massimo di {MAX_SIGNED_IN_ACCOUNTS} account. 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."
 msgstr "Puoi provare VNBot con i tuoi crediti. Quando finiscono, collega la tua AI o acquista altri crediti."
+
+#: packages/i18n/src/user-error.ts
+msgid "You can't erase this computer."
+msgstr ""
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"

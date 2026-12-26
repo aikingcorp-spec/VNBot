@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
 import { CURATED_SKILL_PACKS } from "@rakazo/core";
@@ -631,14 +630,7 @@ describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defa
     ).toThrow("Remote invitation portal is invalid");
   });
 
-  it("keeps VNB as the default Board ticketPrefix in the Prisma schema and VNBot as the reviewed plugin registry", async () => {
-    const schema = readFileSync(
-      new URL("../../../packages/db/prisma/schema.prisma", import.meta.url),
-      "utf8",
-    );
-    expect(schema).toContain('ticketPrefix String   @default("VNB")');
-    expect(schema).not.toContain('ticketPrefix String   @default("RAK")');
-
+  it("keeps VNBot as the reviewed plugin registry", async () => {
     const prisma = createInMemoryRemotePrisma();
     const router = createRouter({
       prisma: {

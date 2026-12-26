@@ -147,6 +147,7 @@ export function failedProvision(
     pendingRevoke: boolean;
     incomplete: boolean;
     damaged: boolean;
+    recoveryRequired?: boolean;
     unsafeStop: boolean;
     rollbackFailed: boolean;
     retainForRetry?: boolean;
@@ -164,9 +165,11 @@ export function failedProvision(
     (rollbackFailed && !preserveOriginal && (!reconnecting || (unsafeStop && ref?.fresh)))
       ? ref
       : undefined;
-  const releaseControl = damaged && !rollbackFailed;
+  // Refusing a replacement isolates the computer without marking the original disk for restore.
+  const quarantine = damaged || input.recoveryRequired === true;
+  const releaseControl = quarantine && !rollbackFailed;
   let state: ComputerState;
-  if (rejected || damaged || ((reconnecting || rollbackFailed) && unsafeStop)) {
+  if (rejected || quarantine || ((reconnecting || rollbackFailed) && unsafeStop)) {
     state = "quarantined";
   } else if (
     input.pendingRevoke &&

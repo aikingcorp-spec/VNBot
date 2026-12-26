@@ -2661,6 +2661,7 @@ msgid "Anyone at @{ownerDomain}"
 msgstr "Будь-хто з @{ownerDomain}"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+#: packages/i18n/src/user-error.ts
 msgid "Anyone can register at this email provider. Use only your exact sender address."
 msgstr ""
 
@@ -21815,6 +21816,10 @@ msgid "Thinking…"
 msgstr "Обдумовую…"
 
 #: packages/i18n/src/user-error.ts
+msgid "This account is being updated. Try again."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
 msgstr "Цей обліковий запис деактивовано"
 
@@ -22276,6 +22281,10 @@ msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "This sign-in link has expired. Connect the account again."
 msgstr ""
 
 #: apps/web/src/pages/auth/Auth.tsx
@@ -24411,6 +24420,10 @@ msgstr "Ви можете залишатися в системі щонайбі�
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."
 msgstr "Ви можете спробувати VNBot за свої кредити. Коли вони закінчаться, під'єднайте власний AI або придбайте більше кредитів."
+
+#: packages/i18n/src/user-error.ts
+msgid "You can't erase this computer."
+msgstr ""
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"

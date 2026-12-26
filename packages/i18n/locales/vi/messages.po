@@ -2666,6 +2666,7 @@ msgid "Anyone at @{ownerDomain}"
 msgstr "Mọi người có email @{ownerDomain}"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+#: packages/i18n/src/user-error.ts
 msgid "Anyone can register at this email provider. Use only your exact sender address."
 msgstr "Ai cũng có thể đăng ký tại nhà cung cấp email này. Chỉ dùng địa chỉ email chính xác của bạn."
 
@@ -21820,6 +21821,10 @@ msgid "Thinking…"
 msgstr "Đang suy nghĩ…"
 
 #: packages/i18n/src/user-error.ts
+msgid "This account is being updated. Try again."
+msgstr "Tài khoản này đang được cập nhật. Hãy thử lại."
+
+#: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
 msgstr "Tài khoản này đã bị vô hiệu hóa"
 
@@ -22282,6 +22287,10 @@ msgstr "Liên kết chia sẻ này đã hết hạn."
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."
 msgstr "Máy dùng chung không dùng được trong chat riêng. Chủ bot hoặc chủ Không gian có thể đổi chế độ trò chuyện trong cài đặt bot."
+
+#: packages/i18n/src/user-error.ts
+msgid "This sign-in link has expired. Connect the account again."
+msgstr "Liên kết đăng nhập đã hết hạn. Hãy kết nối lại tài khoản."
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "This sign-in method isn’t linked. Continue with email and leave the password blank to get a code."
@@ -24416,6 +24425,10 @@ msgstr "Bạn có thể đăng nhập cùng lúc tối đa {MAX_SIGNED_IN_ACCOUN
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."
 msgstr "Bạn có thể dùng tín dụng để thử VNBot. Khi hết tín dụng, hãy kết nối AI của bạn hoặc mua thêm tín dụng."
+
+#: packages/i18n/src/user-error.ts
+msgid "You can't erase this computer."
+msgstr "Bạn không có quyền xóa sạch máy này."
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"

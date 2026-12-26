@@ -265,6 +265,15 @@ export class HostComputerSandbox implements SandboxProvider {
   ): Promise<PageBrowserResult> {
     if (request.command === "hydrate_session")
       return Promise.reject(new SandboxRequestRejectedError());
+    // The desktop app drives its browser itself and has no script runner.
+    if (request.command === "run")
+      return Promise.resolve({
+        ok: false,
+        uncertain: false,
+        url: "",
+        title: "",
+        error: "browser_run is unavailable on this computer. Use browser_act.",
+      });
     return this.one<PageBrowserResult>(
       {
         method: "pageBrowser",

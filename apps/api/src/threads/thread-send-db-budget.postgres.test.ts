@@ -15,6 +15,7 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     });
 
     expect(result.totalCommands).toBeGreaterThan(0);
+    // A cold history cache reads row versions before it reads the messages themselves.
     // VNBot checks organization membership and pending access grants, then reads the credit
     // account, its free plan tiers, and the live and lapsed lot totals for admission.
     // Before fetch, it checks hosted funding and personal-key priority, reads the payer and
@@ -22,7 +23,7 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     // looks up the call ID and member budget, reconciles legacy purchases and call holds,
     // reads the live and expired lots, debits the wallet and the selected lots, and inserts
     // the pending ledger entry. The trace counts transaction and tenant setup commands too.
-    expect(result.totalCommands).toBeLessThanOrEqual(138);
+    expect(result.totalCommands).toBeLessThanOrEqual(139);
     // Admission and the reservation each read the account, its lots and the member budget, so a
     // balance spent in between is seen.
     expect(
@@ -42,7 +43,7 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     expect(result.totalCommands).toBeGreaterThan(0);
     // VNBot reads the Space membership's organization model override and the account's
     // main role, then checks connection ownership and reads the stored personal credential.
-    expect(result.totalCommands).toBeLessThanOrEqual(104);
+    expect(result.totalCommands).toBeLessThanOrEqual(105);
     expect(result.duplicateExtraCommands).toBeLessThanOrEqual(6);
     expect(result.emptyRelationCommands).toBe(0);
   });

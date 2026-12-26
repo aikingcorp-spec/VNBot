@@ -83,12 +83,27 @@ const browserStep = z.union([
     roots: z.array(z.string()).optional(),
   }),
   z.object({
-    kind: z.enum(["fill", "type"]),
+    kind: z.literal("fill"),
     ref: z.string(),
     text: z.string(),
     origin: z.string().optional(),
     field: z.enum(["username", "password", "card", "code"]).optional(),
   }),
+  z.object({
+    kind: z.literal("type"),
+    ref: z.string().optional(),
+    text: z.string(),
+    origin: z.string().optional(),
+    field: z.enum(["username", "password", "card", "code"]).optional(),
+  }),
+  z.object({
+    kind: z.literal("scroll"),
+    ref: z.string().optional(),
+    direction: z.enum(["up", "down", "left", "right"]).optional(),
+    amount: z.number().optional(),
+  }),
+  z.object({ kind: z.literal("press"), key: z.string() }),
+  z.object({ kind: z.literal("wait"), ms: z.number().optional() }),
   z.object({
     kind: z.literal("fill"),
     ref: z.undefined().optional(),

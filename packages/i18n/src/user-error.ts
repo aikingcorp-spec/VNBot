@@ -27,6 +27,17 @@ import {
 } from "@rakazo/core";
 import { translateRunError } from "@rakazo/i18n/run-error";
 
+/** Refusals the server words in English, by that wording. */
+const SERVER_REFUSALS: Record<string, () => string> = {
+  "You can't erase this computer.": () => t`You can't erase this computer.`,
+  "Anyone can register at this email provider. Use only your exact sender address.": () =>
+    t`Anyone can register at this email provider. Use only your exact sender address.`,
+  "Invalid or expired authorization state.": () =>
+    t`This sign-in link has expired. Connect the account again.`,
+  "This trigger account is being updated. Try again.": () =>
+    t`This account is being updated. Try again.`,
+};
+
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback?: string, source?: "provider"): string {
   const message =
@@ -68,6 +79,8 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
     return t`This call is no longer ringing.`;
   if (typeof message === "string" && message.trim() === COMPUTER_RECOVERY_REQUIRED_ERROR)
     return translateRunError(COMPUTER_RECOVERY_REQUIRED_ERROR);
+  const known = typeof message === "string" ? SERVER_REFUSALS[message.trim()]?.() : undefined;
+  if (known) return known;
   if (errorCode(error) === CONNECTOR_AUTH_UNAVAILABLE)
     return t`This app needs its own sign-in setup to connect.`;
   if (errorCode(error) === MCP_OAUTH_CLIENT_REQUIRED) return t`Needs an OAuth client ID`;
