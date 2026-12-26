@@ -67,7 +67,7 @@ export function useComputerControls({
     options?: { readScreen?: boolean },
   ) => Promise<ThreadSnapshot>;
   refreshGroupThread: (groupId: string) => Promise<ThreadSnapshot>;
-  onUpgrade: () => void;
+  onUpgrade?: () => void;
   onSendError: (message: string) => void;
 }) {
   const { t } = useLingui();
@@ -556,9 +556,15 @@ export function useComputerControls({
       ) : null}
       <p className="text-destructive">{computerFailure}</p>
       {allowanceUsed ? (
-        <Button variant="outline" size="sm" onClick={onUpgrade}>
-          <Trans>Upgrade</Trans>
-        </Button>
+        onUpgrade ? (
+          <Button variant="outline" size="sm" onClick={onUpgrade}>
+            <Trans>Upgrade</Trans>
+          </Button>
+        ) : (
+          <p className="text-muted-foreground">
+            <Trans>Ask your organization owner or an admin.</Trans>
+          </p>
+        )
       ) : (
         <Button
           variant="outline"

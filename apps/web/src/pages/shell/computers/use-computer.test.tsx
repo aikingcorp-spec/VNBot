@@ -1066,42 +1066,49 @@ it("reads the screen for the live event of a takeover that failed", async () => 
   expect(state.computerError).toBeTruthy();
 });
 
-it("offers Upgrade instead of a retry once the computer hours are spent", async () => {
-  const onUpgrade = vi.fn();
-  function Controls() {
-    state = useComputerState({
-      rpc: {} as never,
-      panel: null,
-      activeId: undefined,
-      activeBotId: { current: undefined },
-    });
-    const controls = useComputerControls({
-      rpc: {} as never,
-      state,
-      panel: null,
-      active: undefined,
-      bots: [],
-      botsRef: { current: [] },
-      activeBotId: { current: undefined },
-      activeGroupId: { current: undefined },
-      runStatus: undefined,
-      sandboxProvider: undefined,
-      refreshThread: vi.fn(),
-      refreshGroupThread: vi.fn(),
-      onUpgrade,
-      onSendError: vi.fn(),
-    });
-    return <>{controls.computerScreenError}</>;
-  }
-  await act(async () => root.render(<Controls />));
-  await act(async () => state.setComputerError(COMPUTER_ALLOWANCE_USED_ERROR));
-  const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent);
-  expect(buttons).toEqual(["Upgrade"]);
-  await act(async () => container.querySelector("button")!.click());
-  expect(onUpgrade).toHaveBeenCalledOnce();
-  await act(async () => state.commitComputer({ state: "running", kind: "browser" } as never));
-  expect(container.textContent).not.toContain("Upgrade");
-});
+it.each([true, false])(
+  "offers a way forward when the computer hours are spent (can pay: %s)",
+  async (canPay) => {
+    const onUpgrade = vi.fn();
+    function Controls() {
+      state = useComputerState({
+        rpc: {} as never,
+        panel: null,
+        activeId: undefined,
+        activeBotId: { current: undefined },
+      });
+      const controls = useComputerControls({
+        rpc: {} as never,
+        state,
+        panel: null,
+        active: undefined,
+        bots: [],
+        botsRef: { current: [] },
+        activeBotId: { current: undefined },
+        activeGroupId: { current: undefined },
+        runStatus: undefined,
+        sandboxProvider: undefined,
+        refreshThread: vi.fn(),
+        refreshGroupThread: vi.fn(),
+        onUpgrade: canPay ? onUpgrade : undefined,
+        onSendError: vi.fn(),
+      });
+      return <>{controls.computerScreenError}</>;
+    }
+    await act(async () => root.render(<Controls />));
+    await act(async () => state.setComputerError(COMPUTER_ALLOWANCE_USED_ERROR));
+    const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent);
+    expect(buttons).toEqual(canPay ? ["Upgrade"] : []);
+    if (canPay) {
+      await act(async () => container.querySelector("button")!.click());
+      expect(onUpgrade).toHaveBeenCalledOnce();
+    } else {
+      expect(container.textContent).toContain("Ask your organization owner or an admin.");
+    }
+    await act(async () => state.commitComputer({ state: "running", kind: "browser" } as never));
+    expect(container.textContent).not.toContain("Upgrade");
+  },
+);
 
 it.each([true, false])(
   "explains a boot refused in a private chat (status says so: %s)",

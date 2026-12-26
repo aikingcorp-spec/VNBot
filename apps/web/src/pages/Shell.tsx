@@ -7,6 +7,7 @@ import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useBilling } from "../components/billing/SubscriptionGate";
 import { CallCard } from "../components/call/CallCard";
 import { LazyIncomingCall } from "../components/call/LazyIncomingCall";
 import { ComputerUpdateProgress } from "../components/computers/ComputerUpdateProgress";
@@ -446,6 +447,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     editRoutine,
     resetRoutineTarget,
   });
+  const billing = useBilling().status;
+  const canPay = billing ? (billing.canPay ?? billing.canManage) : false;
   const computerControls = useComputerControls({
     rpc,
     state: computerState,
@@ -464,7 +467,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       me.spaceId === (selectedSpaceId() ?? bootstrapMe?.spaceId),
     refreshThread,
     refreshGroupThread: (id) => refreshGroupThreadRef.current(id),
-    onUpgrade: () => openSettings("billing"),
+    onUpgrade: canPay ? () => openSettings("billing") : undefined,
     onSendError: (message) => composer.setSendError(message),
   });
   const composerOptions = {
