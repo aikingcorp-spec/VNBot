@@ -158,11 +158,16 @@ test("new account skips first-day research with Later and gets the welcome card 
   });
   for (const path of ["me", "bootstrap"] as const) {
     await page.route(`**/rpc/${path}`, async (route) => {
-      const response = await route.fetch();
-      const body = (await response.json()) as { json?: Record<string, unknown> };
-      const me = path === "me" ? body.json : body.json?.me;
-      if (me) Object.assign(me, { needsModel: false });
-      await route.fulfill({ response, json: body });
+      try {
+        const response = await route.fetch();
+        const body = (await response.json()) as { json?: Record<string, unknown> };
+        const me = path === "me" ? body.json : body.json?.me;
+        if (me) Object.assign(me, { needsModel: false });
+        await route.fulfill({ response, json: body });
+      } catch {
+        // A page change drops the read it had in flight; the next page asks again.
+        await route.abort().catch(() => {});
+      }
     });
   }
   const submitted: unknown[] = [];
