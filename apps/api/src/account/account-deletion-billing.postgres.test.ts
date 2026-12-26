@@ -116,7 +116,11 @@ describePostgres("account deletion billing ordering (PostgreSQL)", () => {
       prisma,
       sandbox: { destroy: vi.fn() },
       home: {},
-      jobs: { cancel: vi.fn() } as unknown as JobPublisher,
+      jobs: {
+        cancel: vi.fn(),
+        enqueue: vi.fn(),
+        enqueueManyIn: vi.fn(),
+      } as unknown as JobPublisher,
       artifacts: { remove: vi.fn() } as unknown as ArtifactStore,
       dataDir: root,
       billing,
