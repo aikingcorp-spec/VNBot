@@ -155,8 +155,10 @@ export function ChatComposerArea({
     } else openSettings("models");
   };
   const pointProps = point?.composerProps?.(point.state, point.active, active, inGroup);
+  // An untargeted message would start a separate run for every bot in the group.
+  const ideaBot = (activeSnapshot?.members ?? activeGroup?.members)?.[0];
   const suggestionTarget = inGroup
-    ? groupId && { groupId }
+    ? groupId && ideaBot && { groupId, mentions: [ideaBot.botId] as [string] }
     : active && { botId: active.id, sideThreadId: composer.sideThreadId ?? undefined };
   const showTemplateTask = Boolean(
     !point &&
@@ -285,7 +287,13 @@ export function ChatComposerArea({
             key={`ideas:${draftKey}`}
             target={suggestionTarget}
             threadId={activeSnapshot?.threadId}
-            disabled={running || composer.sending || composer.stopping || recordingSkill}
+            disabled={
+              running ||
+              Boolean(activeSnapshot?.activeRuns?.length) ||
+              composer.sending ||
+              composer.stopping ||
+              recordingSkill
+            }
           />
         </div>
       ) : (

@@ -4,14 +4,14 @@ import { Sparkles } from "lucide-react";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
-import { ASK_FOR_IDEAS } from "./ask-for-ideas.prompt";
+import { ASK_FOR_GROUP_IDEAS, ASK_FOR_IDEAS } from "./ask-for-ideas.prompt";
 
 export function AskForIdeas({
   target,
   threadId,
   disabled,
 }: {
-  target: { botId: string; sideThreadId?: string } | { groupId: string };
+  target: { botId: string; sideThreadId?: string } | { groupId: string; mentions: [string] };
   threadId?: string;
   disabled: boolean;
 }) {
@@ -23,7 +23,7 @@ export function AskForIdeas({
       rpc.threads.send({
         ...target,
         expectedThreadId: threadId,
-        text: i18n._(ASK_FOR_IDEAS),
+        text: i18n._("groupId" in target ? ASK_FOR_GROUP_IDEAS : ASK_FOR_IDEAS),
         clientNonce,
       }),
     stale: [queries.threads.get.queryKey({ input: target })],
