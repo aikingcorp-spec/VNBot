@@ -175,7 +175,7 @@ for (const width of [390, 1280]) {
       await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
       let asked = false;
       await page.route("**/rpc/threads/send", async (route) => {
-        asked = String(route.request().postDataJSON().json.text).includes("Gợi ý đúng ba việc");
+        asked = String(route.request().postDataJSON().json.text).includes("Gợi ý cho mình ba việc");
         await route.continue();
       });
       expect(asked).toBe(false);

@@ -80,7 +80,7 @@ it.each([false, true])(
           ...(group ? { groupId: "group-1", mentions: ["chief-1"] } : { botId: "chief-1" }),
           expectedThreadId: "thread-1",
           text: expect.stringContaining(
-            group ? "only what’s been shared here" : "everyday examples",
+            group ? "what we’ve shared here" : "what you know about me",
           ),
         }),
       );

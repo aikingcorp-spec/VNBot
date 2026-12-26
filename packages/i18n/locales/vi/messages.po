@@ -23819,8 +23819,8 @@ msgid "Could not ask your bot for ideas"
 msgstr "Chưa nhờ bot gợi ý được"
 
 #: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
-msgid "Suggest exactly three things you could do for me now. Use what I’ve told you, the work we’ve done together, and the apps you can access. If you don’t know me yet, give everyday examples. Otherwise, prefer small jobs I haven’t tried. Keep each idea to one sentence and wait for me to choose before doing any of them."
-msgstr "Gợi ý đúng ba việc bạn có thể giúp mình làm ngay. Dựa vào những gì mình đã kể, những việc mình và bạn đã làm, và các ứng dụng bạn dùng được. Nếu chưa biết nhiều về mình thì cho mình vài ví dụ gần gũi. Nếu biết rồi thì ưu tiên việc nhỏ mình chưa thử. Mỗi gợi ý một câu và đợi mình chọn rồi mới làm nhé."
+msgid "Suggest three things you could do for me right now, based on what you know about me. Wait for me to choose before you start."
+msgstr "Gợi ý cho mình ba việc bạn làm được ngay, dựa trên những gì bạn biết về mình nhé. Mình chọn rồi hãy làm."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Looking through files"
@@ -24047,8 +24047,8 @@ msgid "Checking notes"
 msgstr "Đang xem ghi chú"
 
 #: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
-msgid "Suggest three small tasks for this group, using only what’s been shared here. If there’s little to go on, give three general examples. One sentence each, then wait for us to choose."
-msgstr "Gợi ý ba việc nhỏ cho nhóm dựa trên những gì mọi người đã chia sẻ ở đây thôi nhé. Nếu chưa rõ thì cho nhóm ba ví dụ dễ thử. Mỗi việc một câu, đợi nhóm chọn rồi hãy làm."
+msgid "Suggest three small things you could do for this group, based on what we’ve shared here. Wait for us to choose before you start."
+msgstr "Gợi ý cho nhóm ba việc nhỏ bạn làm được, dựa trên những gì mọi người đã nhắn ở đây nhé. Cả nhóm chọn rồi hãy làm."
 
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
