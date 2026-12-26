@@ -84,6 +84,9 @@ export function CompanyInvoiceForm({ order }: { order: BillingOrder }) {
         key={issued ? "issued" : cleared ? "cleared" : "draft"}
         className="mt-3 space-y-3 text-left"
         noValidate
+        onChange={() => {
+          if (!save.pending && save.input) save.reset();
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           if (issued) return;
@@ -144,9 +147,16 @@ export function CompanyInvoiceForm({ order }: { order: BillingOrder }) {
           <p role="alert">{t`Could not save the VAT invoice details. Please try again.`}</p>
         )}
         {!issued && (
-          <Button type="submit" variant="outline" disabled={save.pending}>
-            {t`Save invoice details`}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="outline" disabled={save.pending}>
+              {t`Save invoice details`}
+            </Button>
+            {!save.pending && !save.error && save.input && (
+              <span role="status" className="text-muted-foreground">
+                {t`VAT invoice details saved`}
+              </span>
+            )}
+          </div>
         )}
         {erasable && (
           <Button type="button" variant="ghost" onClick={() => setConfirmingErase(true)}>

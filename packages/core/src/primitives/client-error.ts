@@ -37,7 +37,15 @@ export class ClientError extends Error {
 }
 
 export class RetryAfterError extends ClientError {
-  constructor(readonly retryAfterSeconds: number) {
-    super("TOO_MANY_REQUESTS", `Vui lòng thử lại sau ${retryAfterSeconds} giây.`);
+  constructor(
+    readonly retryAfterSeconds: number,
+    details?: Readonly<Record<string, unknown>>,
+  ) {
+    super(
+      "TOO_MANY_REQUESTS",
+      `Vui lòng thử lại sau ${retryAfterSeconds} giây.`,
+      "TOO_MANY_REQUESTS",
+      { details },
+    );
   }
 }

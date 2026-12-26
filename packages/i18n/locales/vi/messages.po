@@ -23411,3 +23411,45 @@ msgstr "Nguồn UTM"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Where customers heard about VNBot"
 msgstr "Khách biết đến qua đâu"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+#: apps/web/src/pages/shell/computers/use-computer-controls.tsx
+msgid "Ask your organization owner or an admin."
+msgstr "Hãy nhờ chủ tổ chức hoặc quản trị viên hỗ trợ."
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Connect a model to start a run."
+msgstr "Kết nối một mô hình AI để bot bắt đầu làm việc."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Could not switch to this space."
+msgstr "Không thể chuyển sang không gian này."
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "See the exact amount on the payment page."
+msgstr "Số tiền cần chuyển sẽ hiển thị trên trang thanh toán."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "The extra amount bought additional credits."
+msgstr "Số tiền chuyển dư đã được quy đổi thành credits bổ sung."
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "The extra amount extended your plan."
+msgstr "Số tiền chuyển dư đã được dùng để cộng thêm thời gian sử dụng gói."
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "The new plan starts as soon as VNBot confirms full payment."
+msgstr "Gói mới bắt đầu ngay khi VNBot xác nhận đã nhận đủ tiền."
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "The value left on your current plan is deducted."
+msgstr "Giá trị thời gian còn lại của gói hiện tại được trừ vào số tiền cần trả."
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "This account or phone number may have already used a free trial."
+msgstr "Tài khoản này hoặc số điện thoại này có thể đã dùng thử rồi."
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "Verification attempts left ({checksLeft})."
+msgstr "Bạn còn {checksLeft} lượt nhập mã."

@@ -17,6 +17,7 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button, Spinner } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useBilling } from "../../../components/billing/SubscriptionGate";
 import { ComputerMaintenanceActions } from "../../../components/computers/ComputerMaintenanceActions";
 import { computersAreUnavailable } from "../../../components/computers/ComputersUnavailableHint";
 import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
@@ -71,6 +72,7 @@ export function useComputerControls({
   onSendError: (message: string) => void;
 }) {
   const { t } = useLingui();
+  const billing = useBilling().status;
   const {
     computer,
     commitComputer,
@@ -556,9 +558,15 @@ export function useComputerControls({
       ) : null}
       <p className="text-destructive">{computerFailure}</p>
       {allowanceUsed ? (
-        <Button variant="outline" size="sm" onClick={onUpgrade}>
-          <Trans>Upgrade</Trans>
-        </Button>
+        (billing?.canPay ?? billing?.canManage) ? (
+          <Button variant="outline" size="sm" onClick={onUpgrade}>
+            <Trans>Upgrade</Trans>
+          </Button>
+        ) : (
+          <p className="text-muted-foreground">
+            <Trans>Ask your organization owner or an admin.</Trans>
+          </p>
+        )
       ) : (
         <Button
           variant="outline"
