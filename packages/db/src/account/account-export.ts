@@ -1,10 +1,13 @@
 import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contracts";
 import {
+  CollectionFieldSchema,
+  CollectionViewSchema,
   PageIconColorSchema,
   ReplyQuotesSchema,
   RoutineEventFiltersSchema,
   RoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
+import { z } from "zod";
 import { conversationModeOf } from "../bots/member-threads.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {
@@ -12,6 +15,7 @@ import {
   readJsonColumn,
   reportJsonColumnOnce,
 } from "../database/json-column.js";
+import { MIGRATED_BOARD_COLLECTION_KIND } from "../database/migrate-boards-to-collections.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import { codeModeForMessages } from "../threads/code-mode.js";
 import { readStateFor } from "../threads/thread-reads.js";
@@ -666,65 +670,64 @@ async function* spaceRecords(
       createdAt: iso(skill.createdAt),
     };
 
-  if (!owner) return;
-  const board = await prisma.board.findUnique({ where: { spaceId } });
-  if (!board) return;
-  yield { type: "board", id: board.id, name: board.name, ticketPrefix: board.ticketPrefix };
-  for (let number = 0; ; ) {
-    const tickets = await prisma.ticket.findMany({
-      where: { boardId: board.id, spaceId, number: { gt: number } },
-      orderBy: { number: "asc" },
-      take: PAGE,
-    });
-    for (const ticket of tickets) {
-      yield {
-        type: "ticket",
-        id: ticket.id,
-        number: ticket.number,
-        title: ticket.title,
-        description: ticket.description,
-        status: ticket.status,
-        priority: ticket.priority,
-        assigneeBotId: ownBot(ticket.assigneeBotId),
-        createdByBotId: ownBot(ticket.createdByBotId),
-        createdByExporter: ticket.createdByUserId === userId,
-        createdAt: iso(ticket.createdAt),
-        updatedAt: iso(ticket.updatedAt),
-        completedAt: isoOrNull(ticket.completedAt),
-        archivedAt: isoOrNull(ticket.archivedAt),
-      };
-      for (let cursor: { createdAt: Date; id: string } | null = null; ; ) {
-        const comments: Awaited<ReturnType<typeof prisma.ticketComment.findMany>> =
-          await prisma.ticketComment.findMany({
-            where: {
-              ticketId: ticket.id,
-              ...(cursor
-                ? {
-                    OR: [
-                      { createdAt: { gt: cursor.createdAt } },
-                      { createdAt: cursor.createdAt, id: { gt: cursor.id } },
-                    ],
-                  }
-                : {}),
-            },
-            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-            take: PAGE,
-          });
-        for (const comment of comments)
-          yield {
-            type: "ticket_comment",
-            id: comment.id,
-            ticketId: ticket.id,
-            authorBotId: ownBot(comment.authorBotId),
-            authoredByExporter: comment.authorUserId === userId,
-            body: comment.body,
-            createdAt: iso(comment.createdAt),
-          };
-        if (comments.length < PAGE) break;
-        cursor = comments.at(-1)!;
-      }
+  const boards = await prisma.collection.findMany({
+    where: {
+      spaceId,
+      kind: MIGRATED_BOARD_COLLECTION_KIND,
+      OR: [{ memberUserId: userId }, ...(owner ? [{ memberUserId: null }] : [])],
+    },
+    orderBy: { id: "asc" },
+  });
+  for (const board of boards) {
+    const row = { table: "collections", id: board.id };
+    yield {
+      type: "board_collection",
+      id: board.id,
+      name: board.name,
+      memberOnly: board.memberUserId !== null,
+      fields: readJsonColumn(
+        z.array(CollectionFieldSchema),
+        board.fields,
+        { ...row, column: "fields" },
+        "reject",
+      ),
+      views: readJsonColumn(
+        z.array(CollectionViewSchema),
+        board.views,
+        { ...row, column: "views" },
+        "reject",
+      ),
+      createdByBotId: ownBot(board.createdByBotId),
+      createdByExporter: board.createdByUserId === userId,
+      createdAt: iso(board.createdAt),
+      updatedAt: iso(board.updatedAt),
+      archivedAt: isoOrNull(board.archivedAt),
+    };
+    for (let cursor = ""; ; ) {
+      const records = await prisma.collectionRecord.findMany({
+        where: { spaceId, collectionId: board.id, id: { gt: cursor } },
+        orderBy: { id: "asc" },
+        take: PAGE,
+      });
+      for (const record of records)
+        yield {
+          type: "board_record",
+          id: record.id,
+          collectionId: board.id,
+          values: readJsonColumn(
+            z.record(z.string(), z.json()),
+            record.values,
+            { table: "collection_records", column: "values", id: record.id },
+            "reject",
+          ),
+          createdByBotId: ownBot(record.createdByBotId),
+          createdByExporter: record.createdByUserId === userId,
+          createdAt: iso(record.createdAt),
+          updatedAt: iso(record.updatedAt),
+          archivedAt: isoOrNull(record.archivedAt),
+        };
+      if (records.length < PAGE) break;
+      cursor = records.at(-1)!.id;
     }
-    if (tickets.length < PAGE) break;
-    number = tickets.at(-1)!.number;
   }
 }

@@ -155,10 +155,8 @@ export async function createRunContext(
   const {
     approvedEffectReplays,
     connectorTools,
-    initiallyTainted,
     myChatsAllowed,
     initialOutsideText,
-    searchResultUrls,
     strategicBuiltins,
     tools,
     trustLoaders,
@@ -188,12 +186,9 @@ export async function createRunContext(
     toolCallStreak: { key: undefined, count: 0 },
     overLimitActionCalls: 0,
     toolResults: new Map(),
-    tainted: initiallyTainted,
-    taintedBeyondOwnComputer: initiallyTainted,
     outsideText: initialOutsideText,
     // A resumed turn replaces this with the baseline its saved prompt was built from.
     ownInstructionsBaseline: bot.instructions ?? "",
-    earlierAttempt: undefined,
     walletHosts: new Set(),
     vaultUses: new Set(),
     handedOff: false,
@@ -287,7 +282,7 @@ export async function createRunContext(
         ? parts.records.routineItems
         : undefined,
     },
-    trust: { ...trustLoaders, searchResultUrls, productListingUrls: new Set() },
+    trust: { ...trustLoaders, productListingUrls: new Set() },
     memory: {
       native: parts.turnContext.nativeMemoryEnabled,
       semantic: parts.turnContext.semanticMemoryEnabled ? semanticMemory : null,
@@ -385,15 +380,8 @@ export async function buildTurnPrompt(
   const { takeoverResume } = hold.takeover;
   const { checkpointModelResolver, savedComputerMode } = parts.saved;
   let { turnCheckpoint } = parts.saved;
-  const {
-    agentSkills,
-    nonOwnerChatRun,
-    ownerComputerRoutine,
-    savedSkills,
-    task,
-    thread,
-    conversationThread,
-  } = parts.records;
+  const { agentSkills, nonOwnerChatRun, savedSkills, task, thread, conversationThread } =
+    parts.records;
   const { connectedPlugins } = parts.connected;
   const { compactedHistory, people, speakers } = parts.thread;
   const {
@@ -416,17 +404,9 @@ export async function buildTurnPrompt(
   } = parts.capabilities;
   const { approvedEffects, tools } = parts.tools;
   const { ctx } = parts;
-  // A routine with its owner's computer runs the exact text they approved
-  // and reads no app or skill names, which others can change after the owner approved it.
-  const pluginLine = ownerComputerRoutine
-    ? undefined
-    : connectedPluginsInstruction(connectedPlugins);
-  const runSavedSkills = nonOwnerChatRun || ownerComputerRoutine ? [] : savedSkills;
-  const runAgentSkills = ownerComputerRoutine
-    ? []
-    : nonOwnerChatRun
-      ? builtinAgentSkillRecords()
-      : agentSkills;
+  const pluginLine = connectedPluginsInstruction(connectedPlugins);
+  const runSavedSkills = nonOwnerChatRun ? [] : savedSkills;
+  const runAgentSkills = nonOwnerChatRun ? builtinAgentSkillRecords() : agentSkills;
   const taughtSkillIndex = runSavedSkills.slice(0, 20);
   const taughtSkillsLine = taughtSkillsInstruction(
     taughtSkillIndex.map((skill) => ({
@@ -529,7 +509,7 @@ export async function buildTurnPrompt(
     parts.promptHistory && Boolean(turnCheckpoint) === Boolean(parts.saved.turnCheckpoint)
       ? parts.promptHistory
       : loadPromptHistory(hold, { ...parts, saved: { ...parts.saved, turnCheckpoint } }),
-    conversationThread.groupId || ownerComputerRoutine || !parts.tools.hasOtherGroups
+    conversationThread.groupId || !parts.tools.hasOtherGroups
       ? undefined
       : timing.measure("prompt_directory", () => loadBotGroupDirectory(deps.prisma, run)),
     timing.measure("prompt_metadata", () =>
@@ -559,7 +539,7 @@ export async function buildTurnPrompt(
               }),
             )
           : Promise.resolve(undefined),
-        (people || parts.records.privateMemberUserId) && !ownerComputerRoutine
+        people || parts.records.privateMemberUserId
           ? loadSharedSpaceNote(
               deps.prisma,
               run.spaceId,
@@ -599,7 +579,7 @@ export async function buildTurnPrompt(
   let lateRoutineNote: string | undefined;
   if (run.trigger === "routine" && run.routineId) {
     routineNote = routineRunInstruction(
-      ownerComputerRoutine ? undefined : routine?.name,
+      routine?.name,
       parts.records.historyReach === "recent",
       routine ? routineEnded(routine) : false,
     );

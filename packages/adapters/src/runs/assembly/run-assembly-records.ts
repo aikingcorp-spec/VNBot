@@ -275,7 +275,7 @@ export async function loadRunRecords(
   const unknownChannelSourceId =
     messagingChannelRun && !channelId ? messagingSource?.id : undefined;
   const ownerComputerRoutine = await routineRunUsesOwnerComputer(deps.prisma, run);
-  const historyReach = ownerComputerRoutine ? "none" : runHistoryReach(run);
+  const historyReach = runHistoryReach(run);
   // Skip fetching and decrypting toolHistory whenever the trigger or channel already rules out replay.
   const mayReplayToolHistory = runReplaysToolHistory(run.trigger, {
     fromUser: true,
@@ -292,11 +292,8 @@ export async function loadRunRecords(
     // Two members are enough to tell a shared Space from a personal one.
     include: { space: { select: { memberships: { select: { id: true }, take: 2 } } } },
   });
-  const historyLimit = ownerComputerRoutine
-    ? 0
-    : historyReach === "recent"
-      ? ROUTINE_RECENT_MESSAGES
-      : LEGACY_HISTORY_WINDOW_SIZE;
+  const historyLimit =
+    historyReach === "recent" ? ROUTINE_RECENT_MESSAGES : LEGACY_HISTORY_WINDOW_SIZE;
   const historyGroupTurn =
     run.trigger === BACKGROUND_HELPER_TRIGGER
       ? undefined
@@ -508,8 +505,6 @@ export async function loadRunRecords(
     run.trigger === "routine" &&
     run.routineId &&
     run.routine?.rememberItems &&
-    !run.routine.computerPromptHash &&
-    !ownerComputerRoutine &&
     !nonOwnerChatRun &&
     tracksRoutineItemsIn(conversationThread, run.botId)
       ? { routineId: run.routineId, spaceId: run.spaceId, botId: run.botId, userId: run.userId }
@@ -519,7 +514,6 @@ export async function loadRunRecords(
     nonOwnerChat: nonOwnerChatRun,
   });
   const effectiveLabs = resolveLabs(owner?.labs, deps.deploymentLabs);
-  const ticketBoardEnabled = hasLab(effectiveLabs, "board");
   const calendarEnabled = hasLab(effectiveLabs, "calendar");
   // Encoded forms too: read_file redacts with these values before any shell command runs.
   // Read here only to hide the values and to tell the model the variables' names: no
@@ -631,7 +625,6 @@ export async function loadRunRecords(
       BUILTIN_AGENT_TOOL_NAMES,
     ),
     replaysToolHistory,
-    ticketBoardEnabled,
     calendarEnabled,
     agentEnvironmentInstruction,
     shellProxyInstruction,
@@ -738,10 +731,7 @@ export async function connectRun(
       ),
     );
 
-  const connector =
-    run.trigger === "created" || parts.records.ownerComputerRoutine || nonOwnerMessagingRun
-      ? undefined
-      : deps.connector;
+  const connector = run.trigger === "created" || nonOwnerMessagingRun ? undefined : deps.connector;
   // Pinned watches call discoverTools directly without mcpDiscovery; saved routine scripts
   // persist their deferred connector tool bindings alongside the script.
   const mcpDiscovery = parts.records.checkpointNeedsDirectTools ? "resume" : "deferred";

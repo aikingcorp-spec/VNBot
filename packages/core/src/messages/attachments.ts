@@ -348,7 +348,7 @@ function blockHistoryText(block: MessageBlock): string {
     return `[you called the user about: ${block.reason}; ${outcome}]${block.status === "answered" ? `\n${block.opening}` : ""}`;
   }
   // What the call reached stays out of history: its outcome and transcript are the far end's
-  // words, read on demand through read_phone_call so they taint the run that reads them.
+  // words, read on demand through read_phone_call.
   if (block.kind === "phone_call") {
     const state =
       block.status === "ended" ? `ended (${block.endReason ?? "completed"})` : block.status;

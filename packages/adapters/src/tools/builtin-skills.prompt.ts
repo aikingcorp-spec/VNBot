@@ -1,10 +1,7 @@
 import { buildSkillMd } from "@rakazo/core";
 import { VNBOT_HELP_INDEX_URL } from "../platform-identity.js";
 
-/**
- * Exact web_fetch URLs that skip a site approval.
- * Only the guide index. A chapter on the same host still uses the normal site check.
- */
+/** Guide entry points used by the built-in skill and its offline fixtures. */
 export const RAKAZO_DOCS_URLS: readonly string[] = [VNBOT_HELP_INDEX_URL];
 
 /**

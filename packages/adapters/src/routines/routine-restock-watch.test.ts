@@ -323,7 +323,7 @@ describe("restock watch ticks", () => {
     );
   });
 
-  it("runs with a restock note, so the run starts tainted", async () => {
+  it("runs with a restock note", async () => {
     const { run } = tick(200, page("InStock"));
     const result = await run();
     expect(result).toMatchObject({ run: true, state: { outcome: "changed" } });

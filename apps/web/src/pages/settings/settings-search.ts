@@ -69,12 +69,7 @@ export function useSettingsSearch(
         add(t`Detect call language automatically`);
         break;
       case "labs":
-        for (const feature of labs)
-          add(
-            copy[feature].title,
-            copy[feature].description,
-            ...(feature === "board" ? ["Kanban"] : []),
-          );
+        for (const feature of labs) add(copy[feature].title, copy[feature].description);
         break;
     }
     return rows;

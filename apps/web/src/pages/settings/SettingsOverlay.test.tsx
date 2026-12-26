@@ -201,7 +201,7 @@ async function render(props: Partial<React.ComponentProps<typeof SettingsOverlay
             timezone={null}
             onTimezoneChange={async () => undefined}
             labs={[]}
-            labsAvailable={["board"]}
+            labsAvailable={["calendar"]}
             onLabToggle={async () => undefined}
             onClose={() => undefined}
             section="general"
@@ -530,7 +530,7 @@ it("hides Labs when the deployment turns every feature on", async () => {
   try {
     expect(container.querySelector('[data-testid="settings-nav-labs"]')).toBeNull();
     expect(shown()).toBe("general");
-    await rerender({ section: "labs", labsAvailable: ["board"] });
+    await rerender({ section: "labs", labsAvailable: ["calendar"] });
     expect(container.querySelector('[data-testid="settings-nav-labs"]')).not.toBeNull();
     expect(shown()).toBe("labs");
   } finally {
@@ -850,65 +850,14 @@ it("moves focus to the matching setting after its page mounts", async () => {
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
         input,
-        "kanban",
+        "calendar",
       );
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => container.querySelector<HTMLButtonElement>("nav button")!.click());
     expect(onSectionChange).toHaveBeenCalledWith("labs");
     await rerender({ section: "labs" });
-    const toggle = container.querySelector('[data-testid="lab-board-toggle"]');
-    expect(toggle).not.toBeNull();
-    expect(document.activeElement).toBe(toggle);
-  } finally {
-    await cleanup();
-  }
-});
-
-it("finds a desktop shortcut from a different section and clears search on selection", async () => {
-  vi.stubGlobal("rakazoDesktop", { pointAskSettings: {} });
-  const onSectionChange = vi.fn();
-  const { container, cleanup } = await render({ section: "spaces", onSectionChange });
-  try {
-    const input = container.querySelector<HTMLInputElement>('input[type="search"]')!;
-    const nav = container.querySelector("nav")!;
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    const search = (query: string) =>
-      act(async () => {
-        set.call(input, query);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-    await search("no-such-setting");
-    expect(nav.querySelector("button")).toBeNull();
-    await search("SHORTCUT");
-    expect(nav.querySelectorAll("button")).toHaveLength(1);
-    await act(async () => {
-      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    });
-    expect(onSectionChange).toHaveBeenCalledWith("general");
-    expect(input.value).toBe("");
-    expect(nav.querySelectorAll("button").length).toBeGreaterThan(1);
-  } finally {
-    await cleanup();
-  }
-});
-
-it("moves focus to the matching setting after its page mounts", async () => {
-  const onSectionChange = vi.fn();
-  const { container, rerender, cleanup } = await render({ section: "general", onSectionChange });
-  try {
-    const input = container.querySelector<HTMLInputElement>('input[type="search"]')!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-        input,
-        "kanban",
-      );
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => container.querySelector<HTMLButtonElement>("nav button")!.click());
-    expect(onSectionChange).toHaveBeenCalledWith("labs");
-    await rerender({ section: "labs" });
-    const toggle = container.querySelector('[data-testid="lab-board-toggle"]');
+    const toggle = container.querySelector('[data-testid="lab-calendar-toggle"]');
     expect(toggle).not.toBeNull();
     expect(document.activeElement).toBe(toggle);
   } finally {

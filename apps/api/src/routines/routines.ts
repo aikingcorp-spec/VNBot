@@ -3,7 +3,6 @@ import { routineWakeupJob } from "@rakazo/adapter-kit";
 import type { OwnerComputerRefusal } from "@rakazo/adapters";
 import {
   advisoryLock,
-  botsWithEventRoutines,
   firstWatchCheck,
   ownerComputerRefusal,
   parsePlaybook,
@@ -12,7 +11,6 @@ import {
   routineComputerFingerprint,
   routineGroupThreadId,
   routineRunModelPin,
-  runSkillCatalog,
 } from "@rakazo/adapters";
 import type { Actor, CreateRoutineInput, Routine } from "@rakazo/contracts";
 import {
@@ -29,7 +27,6 @@ import type { SkillRecord } from "@rakazo/core";
 import {
   ClientError,
   displayName,
-  extractForcedSkillName,
   formatSkillRunPrompt,
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
@@ -238,7 +235,6 @@ const SWITCH_HIDDEN: ReadonlySet<OwnerComputerRefusal> = new Set([
   "other_owner",
   "group",
   "bot_disabled",
-  "event_routines",
 ]);
 
 /**
@@ -255,7 +251,7 @@ async function computerSwitches(
   if (own.length === 0 || !deps.userDevices) return new Map();
   const botIds = [...new Set(own.map((row) => row.botId))];
   const threadIds = [...new Set(own.flatMap((row) => (row.threadId ? [row.threadId] : [])))];
-  const [bots, groupThreads, pairedSince, eventBots] = await Promise.all([
+  const [bots, groupThreads, pairedSince] = await Promise.all([
     deps.prisma.bot.findMany({
       where: { id: { in: botIds } },
       select: { id: true, userId: true, disabledBuiltinTools: true },
@@ -265,7 +261,6 @@ async function computerSwitches(
       select: { id: true },
     }),
     deps.userDevices.pairedSince(actor.userId),
-    botsWithEventRoutines(deps.prisma, botIds),
   ]);
   if (!pairedSince) return new Map();
   const botOwners = new Map(knownBotOwners);
@@ -275,43 +270,16 @@ async function computerSwitches(
     botComputerAllowed.set(bot.id, botAllowsUserComputer(bot.disabledBuiltinTools));
   }
   const groups = new Set(groupThreads.map((thread) => thread.id));
-  const botsWithSkillPrompts = new Set(
-    own
-      .filter(
-        (row) =>
-          row.computerPromptHash &&
-          (row.prompt.includes("@") || extractForcedSkillName(row.prompt)),
-      )
-      .map((row) => row.botId),
-  );
-  const skills = new Map(
-    await Promise.all(
-      [...botsWithSkillPrompts].map(
-        async (botId) =>
-          [
-            botId,
-            await runSkillCatalog(deps.prisma, {
-              botId,
-              spaceId: actor.spaceId,
-              chatUserId: actor.userId,
-            }),
-          ] as const,
-      ),
-    ),
-  );
   const switches = new Map<string, boolean>();
   for (const row of own) {
     const refused = ownerComputerRefusal({
       ownerId: actor.userId,
       userId: row.userId,
       botUserId: botOwners.get(row.botId) ?? "",
-      inChat: row.inChat,
-      watch: row.watch,
       groupThread: row.threadId !== null && groups.has(row.threadId),
-      botEventRoutines: eventBots.has(row.botId),
       botAllowsComputer: botComputerAllowed.get(row.botId) ?? false,
       approved: row.computerPromptHash,
-      current: routineComputerFingerprint(row.prompt, skills.get(row.botId) ?? []),
+      current: routineComputerFingerprint(row.prompt),
     });
     if (refused && SWITCH_HIDDEN.has(refused)) continue;
     switches.set(row.id, Boolean(row.computerPromptHash) && refused === null);

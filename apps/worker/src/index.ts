@@ -52,7 +52,6 @@ import {
   createRunReconciler,
   createRunRuntime,
   createRunSandbox,
-  createTicketChangeNotifier,
   drainRunAttempts,
   emailProviderConfigFromEnv,
   GraphileJobPublisher,
@@ -95,10 +94,10 @@ import {
 import { resolveEncryptionKey, resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import {
   accountPreferencesChangesScope,
-  createBoardEvents,
   createDb,
   databaseCapacityBackoffMs,
   databaseOutage,
+  migrateBoardsToCollections,
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
@@ -143,12 +142,12 @@ async function main() {
     runningExperiments: process.env.EXPERIMENTS,
   });
   const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
+  await migrateBoardsToCollections(prisma);
   // Fail at boot rather than on the first catalog read, which would fail a run.
   liveModelCatalogEnabled(process.env);
   const env = runRuntimeEnvFromProcess(process.env);
   // Read per request by model connections; refuse a bad value at boot like the API does.
   openAiCompatAllowPublicHosts();
-  const boardEvents = createBoardEvents(realtime);
   const runtime =
     process.env.AGENT_RUNTIME === "scripted"
       ? new ScriptedAgentRuntime()
@@ -246,12 +245,6 @@ async function main() {
     pollInboundMessages: false,
     legacy: legacyMessaging,
   });
-  const ticketChanges = createTicketChangeNotifier({
-    boardEvents,
-    jobs,
-    prisma,
-    deploymentLabs: env.deploymentLabs,
-  });
   // One provider instance so emulator launches and polls share the same Map.
   const cloudAgent = createCloudAgentConnection();
   const paymentWallet = await createPaymentWalletProvider();
@@ -335,7 +328,6 @@ async function main() {
     notifications,
     jobs,
     events,
-    onTicketChange: ticketChanges,
     email,
     lifecycleEmail,
     accountingNotice: accountingNotices?.deliver,

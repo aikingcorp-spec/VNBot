@@ -373,11 +373,6 @@ msgstr "残り{0}"
 msgid "{0} MB"
 msgstr "{0} MB"
 
-#. placeholder {0}: recurrence.count
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "{0} occurrences"
-msgstr "{0}回"
-
 #. placeholder {0}: usd(media.leftCents / 100)
 #. placeholder {1}: usd(media.limitCents / 100)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -1484,15 +1479,10 @@ msgstr "選択したワークスペースのファイルの一部をインポー
 msgid "A separate Space for each department"
 msgstr ""
 
-#: packages/i18n/src/workspace-apps.ts
-msgid "A shared task list and kanban board your bots can work on"
-msgstr "ボットが作業できる共有タスクリストとかんばんボード"
-
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
 msgstr "VNBotを利用するにはサブスクリプションが必要です。"
 
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "A unified calendar of dated records, routines, and meetings"
 msgstr "日付付きのレコード、ルーティン、会議をまとめて確認できるカレンダー"
@@ -1558,7 +1548,6 @@ msgstr ""
 #: apps/mobile/components/inbox/inbox-header.tsx
 #: apps/mobile/components/inbox/inbox-toolbar.tsx
 #: apps/web/src/components/account/AccountMenu.tsx
-#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/settings-search.ts
@@ -1648,7 +1637,6 @@ msgstr "アクション"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
-#: apps/web/src/pages/space/board-views.tsx
 msgid "Actions for {0}"
 msgstr "{0}の操作"
 
@@ -1721,7 +1709,6 @@ msgstr "実行者"
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/components/integrations/mcp-server-account-screen.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/pages/PagePeople.tsx
@@ -1874,10 +1861,6 @@ msgstr "{name}をさらに追加"
 msgid "Add another account"
 msgstr "別のアカウントを追加"
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Add calendar event?"
-msgstr "カレンダーの予定を追加しますか？"
-
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "Add client"
 msgstr "クライアントを追加"
@@ -1979,10 +1962,6 @@ msgstr "プロバイダーを追加"
 msgid "Add records to the \"{0}\" list: "
 msgstr "「{0}」リストにレコードを追加: "
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Add reminder?"
-msgstr "リマインダーを追加しますか？"
-
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -2072,6 +2051,10 @@ msgstr "追加済み: {name}"
 
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Adding a note does not start a run."
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Adding to scratchpad"
 msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
@@ -2230,7 +2213,6 @@ msgstr ""
 
 #: apps/mobile/app/calendar/index.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "All day"
 msgstr "終日"
@@ -2276,11 +2258,6 @@ msgstr "すべてのスペース"
 msgid "All statuses"
 msgstr "すべてのステータス"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "All tasks"
-msgstr "すべてのタスク"
-
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -2289,7 +2266,6 @@ msgstr "全期間"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/settings/ai-consent.ts
 #: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
@@ -2719,6 +2695,7 @@ msgstr ""
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/(settings)/voice.tsx
+#: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/lib/vault/vault.ts
@@ -2731,9 +2708,11 @@ msgstr ""
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/plugins/source-form.tsx
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+#: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "API key"
 msgstr "APIキー"
@@ -2764,6 +2743,10 @@ msgstr "APIトークン"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "API URL"
 msgstr "API URL"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "App"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
@@ -2905,12 +2888,6 @@ msgstr "アーカイブ (e)"
 msgid "Archive bot"
 msgstr ""
 
-#: apps/mobile/lib/board/board-list.ios.tsx
-#: apps/mobile/lib/board/board-list.tsx
-#: apps/web/src/pages/space/board-views.tsx
-msgid "Archive task"
-msgstr "タスクをアーカイブ"
-
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
 msgid "archived"
@@ -2918,15 +2895,17 @@ msgstr "アーカイブ済み"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/vault.tsx
-#: apps/mobile/app/board.tsx
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/web/src/components/vault/VaultItemAccess.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Archived"
 msgstr "アーカイブ済み"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Archiving a bot"
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Arguments"
@@ -3008,6 +2987,14 @@ msgstr "共有設定へのアクセスについては、サーバーの運用者
 msgid "Ask your server operator to enable these apps."
 msgstr "これらのアプリを有効にするよう、サーバーの運用者に依頼してください。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking the bot"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking you a question"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks before sending, spending or changing anything in your apps."
@@ -3027,22 +3014,6 @@ msgstr "スリープ中"
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Assign an MCP server to this bot first"
 msgstr "先にこのボットにMCPサーバーを割り当ててください"
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Assign to bot"
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Assignment saved. Check the bot's chat for activity."
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Assignment saved. Finished tickets do not start a new run."
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Assignment saved. The bot's run was queued."
-msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "Assistant"
@@ -3131,6 +3102,7 @@ msgstr "認証サーバー"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Auto"
 msgstr "自動"
 
@@ -3261,7 +3233,6 @@ msgstr "外出先"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
@@ -3304,7 +3275,6 @@ msgstr "最新に戻る"
 msgid "Back to list"
 msgstr "一覧に戻る"
 
-#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Back to meetings"
@@ -3515,9 +3485,7 @@ msgid "Block"
 msgstr "ブロック"
 
 #: apps/mobile/app/(settings)/approvals.tsx
-#: apps/mobile/lib/board/board.ts
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: apps/web/src/pages/space/ticket-status.ts
 msgid "Blocked"
 msgstr "ブロック中"
 
@@ -3597,7 +3565,6 @@ msgstr "ボット"
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
-#: apps/web/src/pages/space/board-views.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/search.ts
 msgid "Bot"
@@ -3700,10 +3667,6 @@ msgstr "質問するボット"
 
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Bot token"
-msgstr ""
-
-#: apps/web/src/pages/space/board-views.tsx
-msgid "Bot unavailable"
 msgstr ""
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
@@ -3845,6 +3808,10 @@ msgid "Browser routing"
 msgstr "ブラウザーの経路"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Browser run"
+msgstr ""
+
+#: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Browser snapshot"
 msgstr ""
 
@@ -3928,7 +3895,6 @@ msgstr "カレンダー"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/calendar/index.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
 #: packages/i18n/src/workspace-apps.ts
@@ -4003,6 +3969,10 @@ msgstr "{0}と通話"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Call you"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Calling you"
 msgstr ""
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
@@ -4169,7 +4139,6 @@ msgstr "画像を読み取れません"
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -4272,6 +4241,14 @@ msgstr "送信をキャンセル"
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr "キャンセル済み"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Canceling cloud agent"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Canceling schedule"
+msgstr ""
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CloudAgentCard.tsx
@@ -4435,10 +4412,6 @@ msgstr "変更履歴"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "変更はコンピューターの次回起動時に適用されます。追加のブラウザは初回使用時にダウンロードされ、サインインは個別に行います。"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "Changing the bot or status does not stop a run. To stop it, open the bot's chat."
-msgstr ""
-
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "変更中…"
@@ -4510,11 +4483,6 @@ msgstr "チャット設定"
 #: apps/web/src/pages/shell/composer/composer-mentions.tsx
 msgid "Chat Settings"
 msgstr "チャット設定"
-
-#. placeholder {0}: ownerBot.name
-#: apps/web/src/pages/space/Board.tsx
-msgid "Chat with {0}"
-msgstr "{0}とチャット"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Chat with your bots from other apps."
@@ -4607,6 +4575,22 @@ msgstr "接続を確認して、もう一度お試しください。"
 msgid "Check your email"
 msgstr "メールを確認してください"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking calendar events"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking calendars"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking cloud agent status"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking collections"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
 msgid "Checking computer setup…"
@@ -4625,7 +4609,63 @@ msgid "Checking local CLI…"
 msgstr "ローカル CLI を確認中…"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking memory"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking phone usage"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking purchase status"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking reminders"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking routine items"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking saved secrets"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking scheduled runs"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking schedules"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking scratchpad"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking tasks and skills"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking usage"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking workspace calendar"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking your bots"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your computers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your location"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4789,8 +4829,8 @@ msgid "Choose a voice for your provider first."
 msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
-msgid "Choose account"
-msgstr "アカウントを選択"
+msgid "Choose an app"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an event"
@@ -5093,6 +5133,7 @@ msgstr "クライアントシークレット（任意）"
 #: apps/mobile/app/share.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/components/native/sheet-close-button.ios.tsx
 #: apps/mobile/components/native/sheet-close-button.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
@@ -5361,7 +5402,6 @@ msgstr "コマンドメニュー"
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 #: apps/web/src/lib/pages/pages.ts
-#: apps/web/src/pages/space/Board.tsx
 msgid "Comment"
 msgstr "コメント"
 
@@ -5381,10 +5421,6 @@ msgstr "次へのコメント: {excerpt}"
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Comments"
 msgstr "コメント"
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Comments do not start a run"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -5410,7 +5446,6 @@ msgid "Compare plans"
 msgstr ""
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "完了"
@@ -5423,15 +5458,15 @@ msgstr ""
 msgid "Complete reminder"
 msgstr ""
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Complete reminder?"
-msgstr "リマインダーを完了しますか？"
-
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 msgid "Completed"
 msgstr "完了"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Completing a reminder"
+msgstr ""
 
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Compose"
@@ -5481,6 +5516,14 @@ msgstr ""
 #: packages/i18n/src/computer-usage.ts
 msgid "Computer browser"
 msgstr "コンピューターのブラウザ"
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Computer erased"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Computer erased, but the screen could not refresh. Reconnect to try again."
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 #: packages/i18n/src/computer-preview.ts
@@ -5673,9 +5716,7 @@ msgstr "接続"
 
 #. placeholder {0}: data.calendarLabel
 #. placeholder {0}: list.data.calendarLabel
-#. placeholder {0}: provider.name
 #: apps/mobile/app/meeting-calendar.tsx
-#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Connect {0}"
 msgstr "{0}を接続"
@@ -5748,6 +5789,7 @@ msgstr "保存する前に、アカウントを接続してアプリイベント
 
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Connect an app"
 msgstr "アプリを接続"
 
@@ -5847,6 +5889,7 @@ msgstr "接続済み"
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -5868,6 +5911,14 @@ msgstr "別のオーナーが接続済み"
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Connected from {0}"
 msgstr "接続元: {0}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Connecting a credential proxy"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Connecting an app"
+msgstr ""
 
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
@@ -6043,6 +6094,10 @@ msgstr "メールで続行"
 msgid "Continue with passkey"
 msgstr "パスキーで続行"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Continuing the call"
+msgstr ""
+
 #: apps/mobile/components/computers/computer-keyboard-bar.tsx
 msgid "Control"
 msgstr "Control"
@@ -6138,6 +6193,10 @@ msgstr "{label} をコピー"
 msgid "Copy {name}"
 msgstr "{name}をコピー"
 
+#: apps/mobile/components/media/table-preview.tsx
+msgid "Copy cell"
+msgstr ""
+
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Copy checkout link"
 msgstr "購入手続きのリンクをコピー"
@@ -6176,6 +6235,10 @@ msgstr "エクスポート用プロンプトをコピー"
 #: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 msgid "Copy failed"
 msgstr "コピーに失敗しました"
+
+#: apps/mobile/components/thread/routine-event-row.tsx
+msgid "Copy Git URL"
+msgstr ""
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -6308,10 +6371,6 @@ msgstr "このサーバーを承認できませんでした"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "ボットをアーカイブできませんでした"
-
-#: apps/mobile/app/board.tsx
-msgid "Could not archive the task"
-msgstr "タスクをアーカイブできませんでした"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -6586,10 +6645,6 @@ msgstr "セクションを作成できませんでした"
 msgid "Could not create space"
 msgstr "スペースを作成できませんでした"
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Could not create task"
-msgstr "タスクを作成できませんでした"
-
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Could not create the bot"
 msgstr "ボットを作成できませんでした"
@@ -6776,6 +6831,10 @@ msgstr "ツールを有効にできませんでした"
 msgid "Could not end the call"
 msgstr "通話を終了できませんでした"
 
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Could not erase computer"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Could not export audio. The recording is still here."
@@ -6905,10 +6964,6 @@ msgstr "ボットのアクセス権を読み込めませんでした"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Could not load bots"
 msgstr "ボットを読み込めませんでした"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Could not load bots."
-msgstr "ボットを読み込めませんでした。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -7186,10 +7241,6 @@ msgstr "スキルを読み込めませんでした"
 msgid "Could not log out. Try again."
 msgstr "ログアウトできませんでした。もう一度お試しください。"
 
-#: apps/mobile/app/board.tsx
-msgid "Could not move the task"
-msgstr "タスクを移動できませんでした"
-
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/billing/prepaid-plans.tsx
 #: apps/web/src/components/billing/CreditChoice.tsx
@@ -7340,10 +7391,6 @@ msgstr "利用枠を更新できませんでした"
 msgid "Could not refresh allowance."
 msgstr "利用枠を更新できませんでした。"
 
-#: apps/mobile/lib/board/board.ts
-msgid "Could not refresh tasks. {detail}"
-msgstr "タスクを更新できませんでした。{detail}"
-
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
 msgstr "プラグインを却下できませんでした"
@@ -7468,10 +7515,6 @@ msgstr "チャットを復元できませんでした。もう一度お試しく
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "Could not restore files"
 msgstr "ファイルを復元できませんでした"
-
-#: apps/mobile/app/board.tsx
-msgid "Could not restore the task"
-msgstr "タスクを復元できませんでした"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -7957,6 +8000,7 @@ msgid "Could not update calendar"
 msgstr "カレンダーを更新できませんでした"
 
 #: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 #: apps/mobile/lib/thread/thread-read.ts
@@ -8296,7 +8340,6 @@ msgstr "件数は保存済みの接続状態と有効なMCPサーバーに基づ
 #: apps/mobile/app/new-organization.tsx
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/inbox-header.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 #: apps/mobile/lib/inbox/use-inbox-header.ts
@@ -8339,14 +8382,9 @@ msgid "Create a {name} OAuth web client with this redirect URI, then enter its c
 msgstr "このリダイレクトURIで{name}のOAuthウェブクライアントを作成し、そのクライアントIDとシークレットを入力してください。"
 
 #: apps/mobile/app/mail/index.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Create a bot"
 msgstr "ボットを作成"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Create a bot first to assign tasks."
-msgstr "タスクを割り当てるには、まずボットを作成してください。"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -8384,18 +8422,9 @@ msgstr "2つ目のボットを作成"
 msgid "Create a section and move {0} into it."
 msgstr "セクションを作成して{0}を移動します。"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Create a task on the Tasks board for "
-msgstr "タスクボードにタスクを作成してください。内容: "
-
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Create account"
 msgstr "アカウントを作成"
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Create and assign"
-msgstr ""
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/lib/builtin-tool-labels.ts
@@ -8506,9 +8535,25 @@ msgstr "作成済み"
 msgid "Created routine \"{name}\""
 msgstr "ルーティン「{name}」を作成しました"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a bot"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a calendar event"
+msgstr ""
+
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Creating a new connection code immediately revokes the current Chrome token and deletes all synced sessions."
 msgstr "新しい接続コードを作成すると、現在のChromeトークンは直ちに無効になり、同期済みのセッションはすべて削除されます。"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a note"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a reminder"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Creating group: {detail}"
@@ -8609,6 +8654,10 @@ msgstr "クレジット: {spent}、保留中: {held}、予算: {limit}"
 #: packages/i18n/src/workspace-apps.ts
 msgid "CRM"
 msgstr "CRM"
+
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "CRM in sidebar"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "Cron"
@@ -9230,11 +9279,19 @@ msgid "Deleted routine \"{name}\""
 msgstr "ルーティン「{name}」を削除しました"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting email"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Deleting shared memory: {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Deleting skill: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting team chat message"
 msgstr ""
 
 #: apps/mobile/components/bots/bot-deletion-progress.tsx
@@ -9270,15 +9327,9 @@ msgstr "拒否"
 msgid "Deployment support from AIKING"
 msgstr ""
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/lib/tool-activity-label.ts
-#: apps/web/src/pages/space/Board.tsx
 msgid "Description"
 msgstr "説明"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Description (optional)"
-msgstr "説明（任意）"
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Deselect all"
@@ -9618,12 +9669,12 @@ msgstr "完了"
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/mobile/components/cards/ImportSetupCard.tsx
 #: apps/mobile/components/inbox/inbox-header.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/mobile/components/messages/select-text-sheet.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/thread/routine-event-row.tsx
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
-#: apps/mobile/lib/board/board.ts
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/mobile/lib/inbox/use-inbox-header.ts
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -9640,7 +9691,6 @@ msgstr "完了"
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
-#: apps/web/src/pages/space/ticket-status.ts
 msgid "Done"
 msgstr "完了"
 
@@ -9746,6 +9796,10 @@ msgstr "下書きの準備完了"
 #: apps/mobile/app/page-review.tsx
 msgid "Draft revision"
 msgstr "改訂版の下書き"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Drafting an email"
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Drag, drop, or paste an image"
@@ -10094,6 +10148,10 @@ msgstr ""
 msgid "Ending"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Ending the call"
+msgstr ""
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/components/routines/routine-end-date.tsx
@@ -10297,6 +10355,22 @@ msgstr "環境変数"
 #: packages/i18n/src/import-need.ts
 msgid "Environment variables: {names}"
 msgstr "環境変数: {names}"
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Erase"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Erase computer"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Erase computer?"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Erasing…"
+msgstr ""
 
 #: apps/web/src/lib/chat/roster-status.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
@@ -10750,11 +10824,6 @@ msgstr "作成者で絞り込む"
 msgid "Filter members"
 msgstr "メンバーを絞り込む"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Filter tasks"
-msgstr "タスクを絞り込む"
-
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
@@ -10835,6 +10904,10 @@ msgstr ""
 #: apps/web/src/lib/platform/browser-notifications.ts
 msgid "Finished."
 msgstr "完了しました。"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Finishing computer work"
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "Finishing MCP connection…"
@@ -11015,6 +11088,7 @@ msgstr "すべての機能を無料で利用"
 msgid "Full name"
 msgstr "氏名"
 
+#: apps/web/src/components/messages/ArtifactFileCard.tsx
 #: apps/web/src/components/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "フルスクリーン"
@@ -11069,6 +11143,18 @@ msgstr ""
 msgid "Generated"
 msgstr "生成済み"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Generating a secret"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Generating an image"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Generating video"
+msgstr ""
+
 #: packages/i18n/src/billing.ts
 msgid "Get {duration} of extra trial time and {credits} more credits when a friend uses this link and verifies their phone number to start a trial."
 msgstr ""
@@ -11119,6 +11205,10 @@ msgstr ""
 msgid "Get notified when this Bot finishes or needs input"
 msgstr "このボットが完了したときや入力が必要なときに通知を受け取る"
 
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Get permission to record and transcribe. Saved locally."
+msgstr ""
+
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
@@ -11138,8 +11228,19 @@ msgstr ""
 msgid "Get ticket"
 msgstr ""
 
+#: apps/mobile/components/cards/AppConnectCard.tsx
+#: apps/mobile/components/integrations/add-custom-integration.tsx
+#: apps/web/src/pages/plugins/source-form.tsx
+#: apps/web/src/pages/shell/chat/message-cards.tsx
+msgid "Get your API key"
+msgstr ""
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Get your project key"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Getting message link"
 msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
@@ -11167,6 +11268,7 @@ msgstr ""
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/chat/routine-event-row.tsx
 msgid "Git event"
 msgstr "Gitイベント"
 
@@ -11458,6 +11560,7 @@ msgid "Hidden from the bot"
 msgstr "ボットには非表示"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Hide"
 msgstr "非表示"
 
@@ -11468,6 +11571,10 @@ msgstr "{field}を非表示"
 #: apps/mobile/components/thread/agent-event-label.tsx
 msgid "Hide {label}"
 msgstr "{label}を非表示"
+
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgid "Hide chat"
+msgstr ""
 
 #: apps/mobile/components/inbox/inbox-header.tsx
 msgid "Hide chats"
@@ -11517,9 +11624,7 @@ msgstr "トリガー設定を隠す"
 msgid "Hide webhook key"
 msgstr "Webhookキーを非表示"
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-#: apps/web/src/pages/space/ticket-priority.ts
 #: packages/i18n/src/thinking-level.ts
 msgid "High"
 msgstr "高"
@@ -11804,17 +11909,10 @@ msgstr "チャット内"
 msgid "In chat list"
 msgstr "チャット一覧内"
 
-#: apps/mobile/lib/board/board.ts
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
-#: apps/web/src/pages/space/ticket-status.ts
 msgid "In progress"
 msgstr "進行中"
-
-#: apps/mobile/lib/board/board.ts
-#: apps/web/src/pages/space/ticket-status.ts
-msgid "In review"
-msgstr "レビュー中"
 
 #: apps/web/src/components/pages/OpenPage.tsx
 msgid "In sidebar"
@@ -11847,8 +11945,13 @@ msgid "In your browser, sign in and paste this code when asked. Then return to V
 msgstr "ブラウザでログインし、求められたらこのコードを貼り付けてください。その後、VNBotに戻ってください。"
 
 #: apps/mobile/app/meetings.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "In-person meeting"
 msgstr "対面の会議"
+
+#: apps/mobile/app/meetings.tsx
+msgid "In-person recording is unavailable."
+msgstr ""
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -12272,10 +12375,6 @@ msgstr "自分のみ"
 msgid "just now"
 msgstr "たった今"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "Kanban"
-msgstr "かんばん"
-
 #. Keeps the account's current timezone instead of switching
 #: apps/mobile/lib/i18n/device-timezone.ts
 #: apps/web/src/pages/shell/timezone-prompt.tsx
@@ -12653,10 +12752,6 @@ msgstr ""
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "領域を選択するときに、VNBotが画像を含められるようにします。この権限がなくてもテキストは選択できます。"
 
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
-msgid "Let your bots start work when assigned a task. The board stays available when this is off."
-msgstr ""
-
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Liên kết mời"
 msgstr ""
@@ -12822,10 +12917,6 @@ msgstr "このデバイスでのライブの承認"
 msgid "Live control"
 msgstr "ライブ操作"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "Live task updates are unavailable."
-msgstr "タスクのリアルタイム更新は利用できません。"
-
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Live update settings"
 msgstr "ライブアップデート設定"
@@ -12875,6 +12966,10 @@ msgstr "アクティビティを読み込み中…"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Loading calendar…"
 msgstr "カレンダーを読み込み中…"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Loading events…"
+msgstr ""
 
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 #: apps/mobile/components/media/image-attachment-deck.tsx
@@ -12932,6 +13027,10 @@ msgstr "プレビューを読み込み中…"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
+msgid "Loading recordings…"
+msgstr ""
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Loading recordings…"
 msgstr ""
 
@@ -13096,14 +13195,16 @@ msgstr ""
 msgid "Looking at the screen"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking at your computer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
 msgstr "キーが含まれているようです"
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-#: apps/web/src/pages/space/ticket-priority.ts
 #: packages/i18n/src/thinking-level.ts
 msgid "Low"
 msgstr "低"
@@ -13132,7 +13233,6 @@ msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/mail/index.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Mail"
@@ -13202,6 +13302,14 @@ msgstr "非公開にする"
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Make shared"
 msgstr "共有にする"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Making a paid request"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Making an authenticated request"
+msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -13481,7 +13589,7 @@ msgid "Meeting link"
 msgstr "会議のリンク"
 
 #: apps/mobile/app/(settings)/profile.tsx
-#: apps/mobile/app/meetings.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 msgid "Meeting recordings"
@@ -13693,6 +13801,18 @@ msgstr "補助モデルまたは予備のモデルがこのプロバイダーを
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Messaging"
 msgstr "メッセージ"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Messaging a bot"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Messaging a group"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Messaging another agent"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -13936,6 +14056,10 @@ msgstr "その他の承認オプション"
 msgid "More apps"
 msgstr "その他のアプリ"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "More apps…"
+msgstr ""
+
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "More models"
@@ -13971,7 +14095,6 @@ msgstr "共有メモリに移動します。"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
-#: apps/mobile/lib/board/board-list.ios.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Move to"
 msgstr "移動先"
@@ -14312,6 +14435,10 @@ msgstr "新しいプライベートスペース"
 msgid "New record"
 msgstr "新しいレコード"
 
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "New recording"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -14340,12 +14467,6 @@ msgstr "新しいスキル"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "New space"
 msgstr "新しいスペース"
-
-#: apps/mobile/app/board.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "New task"
-msgstr "新しいタスク"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "New trials today"
@@ -14683,11 +14804,6 @@ msgstr "一致するモデルはありません"
 msgid "No matching records"
 msgstr "一致するレコードはありません"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "No matching tasks"
-msgstr "一致するタスクはありません"
-
 #: apps/mobile/components/bots/bot-member-picker.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "No members yet"
@@ -14876,14 +14992,6 @@ msgstr ""
 msgid "No submissions"
 msgstr "申請はありません"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "No tasks yet"
-msgstr "タスクはまだありません"
-
-#: apps/mobile/app/board.tsx
-msgid "No tasks yet."
-msgstr "タスクはまだありません。"
-
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
 msgstr "トリガーなし"
@@ -14929,11 +15037,6 @@ msgstr "なし"
 #: packages/i18n/src/routine-approval.ts
 msgid "None"
 msgstr "なし"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-#: apps/web/src/pages/space/ticket-priority.ts
-msgid "Normal"
-msgstr "通常"
 
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
@@ -15053,6 +15156,10 @@ msgstr "保存されていません。送信するにはアプリを開いたま
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent"
 msgstr "未送信"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Not sent to chat"
+msgstr ""
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. No model"
@@ -15543,11 +15650,6 @@ msgstr "ファイルを添付したり返信したりするには、先にサイ
 msgid "Open System Settings"
 msgstr "システム設定を開く"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Open tasks"
-msgstr "未完了のタスク"
-
 #: apps/web/src/pages/shell/guided-onboarding.tsx
 msgid "Open the app catalog to connect an app your bot can use."
 msgstr ""
@@ -15617,11 +15719,23 @@ msgid "Opening a file"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Opening a page"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Opening an app"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Opening page: {detail}"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
+msgid "Opening recording…"
+msgstr ""
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Opening recording…"
 msgstr ""
 
@@ -15832,7 +15946,6 @@ msgstr "専用コンピューター"
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/space-members.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
@@ -16424,6 +16537,10 @@ msgstr ""
 msgid "Places remaining: {slots}"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Placing a phone call"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Plain HTTP does not pair this computer. Use HTTPS, or a loopback server."
 msgstr "通常のHTTPではこのコンピューターをペアリングできません。HTTPSまたはループバックサーバーを使用してください。"
@@ -16582,6 +16699,10 @@ msgstr "新しいショートカットを押すか、Esc でキャンセル"
 msgid "Press the shortcut in another app, click what you want to ask about, then type your question."
 msgstr "他のアプリでショートカットを押し、質問したいものをクリックしてから、質問を入力してください。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Pressing phone keys"
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
@@ -16656,12 +16777,6 @@ msgstr ""
 msgid "Prices exclude VAT (+{vat}%)."
 msgstr ""
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-#: apps/web/src/pages/space/board-views.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Priority"
-msgstr "優先度"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Privacy"
 msgstr "プライバシー"
@@ -16678,6 +16793,10 @@ msgstr "プライバシーポリシー"
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Private"
 msgstr "非公開"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Private chat with {name}"
+msgstr ""
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -16802,6 +16921,10 @@ msgstr "改訂版を公開"
 msgid "Published in revision {version}"
 msgstr "改訂版 {version} で公開済み"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Publishing an event"
+msgstr ""
+
 #: packages/i18n/src/routine-event-messages.ts
 msgid "pull request"
 msgstr "プルリクエスト"
@@ -16909,10 +17032,6 @@ msgstr "読み上げ"
 msgid "Read and write files"
 msgstr ""
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Read calendar events?"
-msgstr "カレンダーの予定を読み取りますか？"
-
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read email"
 msgstr ""
@@ -16954,10 +17073,6 @@ msgstr ""
 msgid "Read phone call"
 msgstr ""
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Read reminders?"
-msgstr "リマインダーを読み取りますか？"
-
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Read replies aloud"
@@ -16971,7 +17086,6 @@ msgstr ""
 msgid "Read usage"
 msgstr ""
 
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
 msgstr "ボットのメールを読み、返信や承認を行えます"
@@ -16989,7 +17103,39 @@ msgid "Reading a file"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading a note"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading a page"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading call transcript"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading chat history"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading email"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading Mail"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading meeting transcript"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Reading memory archive"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading messages"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -17247,8 +17393,11 @@ msgstr ""
 msgid "Reflect memory"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reflecting on memory"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
-#: apps/mobile/app/board.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/SessionFallbacks.tsx
@@ -17649,6 +17798,18 @@ msgid "Removes everyone you added"
 msgstr "追加したユーザー全員が削除されます"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing a secret"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing from memory"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing from scratchpad"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Removing MCP server: {detail}"
 msgstr ""
 
@@ -17737,16 +17898,6 @@ msgstr "ファイル内で重複"
 msgctxt "approval card field"
 msgid "Repeats"
 msgstr ""
-
-#. placeholder {0}: recurrence.interval
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Repeats every {0} day(s)"
-msgstr "{0}日ごとに繰り返し"
-
-#. placeholder {0}: recurrence.interval
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Repeats every {0} week(s)"
-msgstr "{0}週間ごとに繰り返し"
 
 #: apps/web/src/components/cloud-accounts/CloudAccountSettings.tsx
 msgid "Replace"
@@ -17859,9 +18010,17 @@ msgstr "{replyToAddress}に返信…"
 msgid "Reply to cloud agent"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Replying in team chat"
+msgstr ""
+
 #: apps/web/src/pages/shell/composer/composer.tsx
 msgid "Replying to {replyName}"
 msgstr "{replyName}に返信中"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Replying to cloud agent"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Report unchanged checks"
@@ -17894,6 +18053,22 @@ msgstr ""
 #: apps/mobile/lib/computers/use-computer-boot.ts
 msgid "Request timed out"
 msgstr "リクエストがタイムアウトしました"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Requesting a purchase"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Requesting a secret"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Requesting an agent connection"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Requesting control"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -17991,6 +18166,10 @@ msgstr "解決済み"
 msgid "Respond to agent connection"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Responding to connection request"
+msgstr ""
+
 #: packages/i18n/src/model-provider.ts
 msgid "Responses"
 msgstr "Responses"
@@ -18069,12 +18248,6 @@ msgstr "前回の保存を復元"
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "Restore last save?"
 msgstr "前回の保存を復元しますか？"
-
-#: apps/mobile/lib/board/board-list.ios.tsx
-#: apps/mobile/lib/board/board-list.tsx
-#: apps/web/src/pages/space/board-views.tsx
-msgid "Restore task"
-msgstr "タスクを復元"
 
 #: apps/mobile/components/cards/change-undo.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -18412,11 +18585,27 @@ msgid "Running {routine}…"
 msgstr "{routine}を実行中…"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Running a browser script"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Running a script"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Running a task"
 msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Running computers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Running diagnostics"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Running in a sandbox"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -18605,7 +18794,6 @@ msgstr ""
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -18770,7 +18958,15 @@ msgid "Saving a note to memory"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Saving collection"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Saving shared memory: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Saving to memory"
 msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
@@ -18787,6 +18983,7 @@ msgid "Saving…"
 msgstr "保存中…"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/mobile/components/models/cli-connection-section.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -18873,6 +19070,10 @@ msgstr "スケジュール済みのルーティン"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Scheduled tasks"
 msgstr "スケジュール済みのタスク"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Scheduling a routine"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Scheduling routine: {detail}"
@@ -19060,7 +19261,23 @@ msgid "Search: {0}"
 msgstr "検索: {0}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching chat history"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching contacts"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching Mail"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Searching memory archive"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching notes"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -19213,6 +19430,7 @@ msgstr ""
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/mobile/components/media/image-markup.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -19350,6 +19568,18 @@ msgstr "Enterで送信"
 #: packages/i18n/src/routine-event-messages.ts
 msgid "sender"
 msgstr "送信者"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Sending a message"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Sending an email"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Sending feedback"
+msgstr ""
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Sending timed out. Check your connection and try again."
@@ -19523,6 +19753,10 @@ msgstr "VNBotをセットアップ"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting a bot's model"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up an email address"
 msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
@@ -19741,6 +19975,10 @@ msgstr "共有ボット"
 msgid "Shared by {0}"
 msgstr ""
 
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Shared chat with {name}"
+msgstr ""
+
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Shared logins"
@@ -19796,6 +20034,7 @@ msgstr "購入手続きの前に、下書きを短くするか商品を削除し
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Show"
 msgstr "表示"
 
@@ -19822,14 +20061,13 @@ msgstr "すべて表示"
 msgid "Show all accounts in inbox"
 msgstr "すべてのアカウントを受信トレイに表示"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Show all tasks"
-msgstr "すべてのタスクを表示"
-
 #: apps/web/src/pages/shell/sidebar/sidebar-header.tsx
 msgid "Show bots"
 msgstr "ボットを表示"
+
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgid "Show chat"
+msgstr ""
 
 #: apps/mobile/components/thread/header/chat-route-header.tsx
 msgid "Show chats"
@@ -20590,6 +20828,10 @@ msgstr "開始中"
 msgid "Starting"
 msgstr "開始中"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Starting a cloud agent"
+msgstr ""
+
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Starting microphone…"
 msgstr "マイクを起動しています…"
@@ -20626,8 +20868,6 @@ msgstr "都道府県・地域"
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
-#: apps/web/src/pages/space/board-views.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: packages/i18n/src/routine-approval.ts
@@ -20725,6 +20965,10 @@ msgstr ""
 #: apps/web/src/lib/platform/browser-notifications.ts
 msgid "Stopped."
 msgstr "停止しました。"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Stopping helper"
+msgstr ""
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Storage"
@@ -20836,6 +21080,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Suggesting a team learning"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Suggesting an approval rule"
 msgstr ""
 
 #: apps/mobile/components/bots/memory-suggestions.tsx
@@ -20973,6 +21221,10 @@ msgstr "アカウントを切り替えると未送信のメッセージが削除
 msgid "Switching servers deletes unsent messages."
 msgstr "サーバーを切り替えると未送信のメッセージが削除されます。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Switching to computer mode"
+msgstr ""
+
 #: apps/mobile/components/settings/space-bots-model.tsx
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
 msgid "Switching…"
@@ -21002,7 +21254,6 @@ msgid "Tab"
 msgstr "Tab"
 
 #: apps/web/src/components/messages/markdown-copy.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Collections.tsx
 msgid "Table"
 msgstr "テーブル"
@@ -21064,29 +21315,12 @@ msgid "Target"
 msgstr "ターゲット"
 
 #: apps/web/src/lib/tool-activity-label.ts
-#: apps/web/src/pages/space/board-views.tsx
 msgid "Task"
 msgstr "タスク"
-
-#: apps/mobile/lib/board/board-list.tsx
-msgid "Task actions"
-msgstr "タスクの操作"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Task catalog"
 msgstr ""
-
-#: apps/mobile/app/_layout.tsx
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
-#: apps/web/src/pages/space/Board.tsx
-#: packages/i18n/src/workspace-apps.ts
-msgid "Tasks"
-msgstr "タスク"
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Tasks view"
-msgstr "タスクの表示"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tất cả"
@@ -21899,6 +22133,10 @@ msgstr "このペアリングコードは無効です。コンピューターで
 msgid "This password appeared in a data breach. Choose another."
 msgstr "このパスワードはデータ漏洩で流出しています。別のパスワードを選んでください。"
 
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx
 msgid "This permanently deletes the routine and its run history."
@@ -22122,18 +22360,6 @@ msgstr ""
 msgid "Thursday"
 msgstr "木曜日"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "Ticket saved. Automatic assignment from the board is off for this bot. Send the task in chat."
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Ticket saved. No run was queued. Check the assignment and ticket status."
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Ticket status updated. To stop a run, open the bot's chat."
-msgstr ""
-
 #: packages/i18n/src/app-icon.ts
 msgid "Tie"
 msgstr "ネクタイ"
@@ -22176,12 +22402,10 @@ msgstr "実行タイミングが異なる場合があります"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/web/src/components/views/table-view.tsx
 #: apps/web/src/lib/tool-activity-label.ts
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Title"
@@ -22214,11 +22438,6 @@ msgstr "追加予定"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "To control an app by voice, let bots use this computer."
 msgstr "音声でアプリを操作するには、ボットにこのコンピューターの使用を許可してください。"
-
-#: apps/mobile/lib/board/board.ts
-#: apps/web/src/pages/space/ticket-status.ts
-msgid "To do"
-msgstr "未着手"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "To turn this off, use Withdraw all permissions in Account → AI data sharing."
@@ -22348,7 +22567,6 @@ msgstr "トピックの追跡"
 msgid "Total"
 msgstr "合計"
 
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Track contacts, deals, projects, and custom lists your bots keep up to date"
 msgstr "ボットが最新の状態に保つ連絡先、商談、プロジェクト、カスタムリストを管理"
@@ -22524,7 +22742,6 @@ msgstr ""
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
-#: apps/mobile/app/board.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/calendar/index.tsx
 #: apps/mobile/app/collections/index.tsx
@@ -22538,6 +22755,7 @@ msgstr ""
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/bot-profile-menu.tsx
+#: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/account-switching.ts
 #: apps/mobile/components/inbox/inbox-list-header.tsx
 #: apps/mobile/components/inbox/organization-menu.tsx
@@ -22552,7 +22770,6 @@ msgstr ""
 #: apps/mobile/components/thread/thread-header.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/components/thread/thread-screen.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -22637,7 +22854,6 @@ msgstr "回答を入力"
 #: apps/web/src/components/views/board-view.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 #: apps/web/src/pages/shell/sidebar/use-sidebar-view.ts
-#: apps/web/src/pages/space/board-views.tsx
 msgid "Unassigned"
 msgstr "未割り当て"
 
@@ -22943,7 +23159,23 @@ msgid "Updating {name}’s Computer"
 msgstr "{name}のコンピューターを更新中"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating bot settings"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating group: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating preferences"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating schedule"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating scratchpad"
 msgstr ""
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -22980,11 +23212,6 @@ msgstr "今すぐアップグレード"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Upload"
 msgstr "アップロード"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-#: apps/web/src/pages/space/ticket-priority.ts
-msgid "Urgent"
-msgstr "緊急"
 
 #: apps/web/src/pages/routines/routine-editor/inbound-key-rows.tsx
 msgid "URL"
@@ -23308,6 +23535,10 @@ msgstr "APIキーを使用中"
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "自分の API キーを使用中。無料プランは{freeUntil}に終了します。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Using your computer"
+msgstr ""
+
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "UTM source"
 msgstr ""
@@ -23630,6 +23861,10 @@ msgstr "Chromeのペアリングを待機中です。接続コードをChrome拡
 msgid "Waiting for microphone audio…"
 msgstr ""
 
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Waiting for microphone audio…"
+msgstr ""
+
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
 msgstr ""
@@ -23658,6 +23893,10 @@ msgstr "プロバイダーの応答を待っています"
 #: apps/web/src/lib/chat/roster-status.ts
 msgid "Waiting in line…"
 msgstr "順番待ち…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Waiting on hold"
+msgstr ""
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Waiting sound"
@@ -23708,6 +23947,7 @@ msgstr "Web、デスクトップ、モバイルアプリ"
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
+#: apps/web/src/pages/shell/chat/routine-event-row.tsx
 msgid "Webhook"
 msgstr "Webhook"
 
@@ -23985,11 +24225,6 @@ msgstr ""
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Woke"
 msgstr "再表示"
-
-#: apps/mobile/lib/board/board.ts
-#: apps/web/src/pages/space/ticket-status.ts
-msgid "Won't do"
-msgstr "対応しない"
 
 #: packages/i18n/src/account/signup-survey.ts
 msgid "Work"

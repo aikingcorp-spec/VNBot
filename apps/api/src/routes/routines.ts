@@ -1,7 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
 import {
-  botsWithEventRoutines,
   captureRoutineCreated,
   eventFiltersAfterUpdate,
   firstWatchCheck,
@@ -21,7 +20,6 @@ import {
   routineEndInZone,
   routineNoticeTarget,
   runBeforeEnd,
-  runSkillCatalog,
   stableStringify,
   stopThreadRuns,
   TRANSFERRED_WATCH_ERROR,
@@ -54,7 +52,6 @@ import {
 import {
   ACTIVE_RUN_STATUSES,
   ClientError,
-  extractForcedSkillName,
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
   isPublicEmailDomain,
@@ -181,35 +178,23 @@ export function routinesRoutes(ctx: RouterContext) {
     botDisabledBuiltinTools: readonly string[] | undefined;
     threadId: string | null;
     prompt: string | undefined;
-    inChat: boolean;
-    watch: unknown;
-    eventTriggered: boolean;
   }): Promise<string> {
     const { prompt } = routine;
     if (prompt === undefined || !(await deps.userDevices?.pairedSince(routine.userId))) {
       throw new ClientError("BAD_REQUEST", "This routine can't use your computer.");
     }
-    const [eventBots, thread, skills] = await Promise.all([
-      botsWithEventRoutines(deps.prisma, [routine.botId], routine.id),
-      routine.threadId
-        ? deps.prisma.thread.findUnique({
-            where: { id: routine.threadId },
-            select: { groupId: true },
-          })
-        : null,
-      prompt.includes("@") || extractForcedSkillName(prompt)
-        ? runSkillCatalog(deps.prisma, { ...routine, chatUserId: routine.userId })
-        : [],
-    ]);
-    const fingerprint = routineComputerFingerprint(prompt, skills);
+    const thread = routine.threadId
+      ? await deps.prisma.thread.findUnique({
+          where: { id: routine.threadId },
+          select: { groupId: true },
+        })
+      : null;
+    const fingerprint = routineComputerFingerprint(prompt);
     const refused = ownerComputerRefusal({
       ownerId: routine.userId,
       userId: routine.userId,
       botUserId: routine.botUserId,
-      inChat: routine.inChat,
-      watch: routine.watch,
-      groupThread: routine.threadId !== null && (!thread || thread.groupId !== null),
-      botEventRoutines: routine.eventTriggered || eventBots.has(routine.botId),
+      groupThread: Boolean(thread?.groupId),
       botAllowsComputer: botAllowsUserComputer(routine.botDisabledBuiltinTools),
       current: fingerprint,
     });
@@ -219,16 +204,7 @@ export function routinesRoutes(ctx: RouterContext) {
         "This bot doesn't have permission to use your computer.",
       );
     }
-    if (refused === "event_routines") {
-      throw new ClientError(
-        "BAD_REQUEST",
-        "A bot with webhook, email, git or chat app triggers can't use your computer.",
-      );
-    }
-    if (refused === "text_changed") {
-      throw new ClientError("BAD_REQUEST", "A routine that uses a skill can't use your computer.");
-    }
-    if (refused || fingerprint === null) {
+    if (refused) {
       throw new ClientError("BAD_REQUEST", "This routine can't use your computer.");
     }
     return fingerprint;
@@ -738,16 +714,19 @@ export function routinesRoutes(ctx: RouterContext) {
               : isOneShotRoutineCrons(crons)
                 ? (armedOneShotAt ?? existing.nextRunAt)
                 : (recalculatedNextRunAt ?? existing.nextRunAt);
-        const eventTriggered =
-          hasRoutineEvents({ webhookEnabled, githubEnabled, messageProvider, emailSenders }) ||
-          nextNonLegacy.length > 0;
         const endError = routineEndError(
           {
             endsAt,
             crons,
             watch: keepsUnreadableWatch ? existing.watch : watch,
             nextRunAt,
-            events: eventTriggered,
+            events:
+              hasRoutineEvents({
+                webhookEnabled,
+                githubEnabled,
+                messageProvider,
+                emailSenders,
+              }) || nextNonLegacy.length > 0,
           },
           {
             end: input.endsAt !== undefined && endChanged,
@@ -767,9 +746,6 @@ export function routinesRoutes(ctx: RouterContext) {
                   prompt: input.prompt,
                   botUserId: bot.userId,
                   botDisabledBuiltinTools: bot.disabledBuiltinTools,
-                  inChat: inChat ?? existing.inChat,
-                  watch: keepsUnreadableWatch ? existing.watch : watch,
-                  eventTriggered,
                 })
               : null;
         const writesSchedule = nextRunAt?.getTime() !== existing.nextRunAt?.getTime();

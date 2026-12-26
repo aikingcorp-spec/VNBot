@@ -418,7 +418,7 @@ describe("a routine run's prompt", () => {
   it("tells the bot it is one scheduled run, before the routine's own words", async () => {
     const { runtimeRun } = await failRun({ error: new Error("Invalid API key") });
     expect(prompt(runtimeRun)).toMatch(
-      /^This is one scheduled run of your routine "Inbox sweep": do the work now, and do not schedule it again\.[^\n]*\n\nSweep the inbox/,
+      /^This is one scheduled run of your routine "Inbox sweep": do the work now without creating a duplicate standing routine\.[^\n]*\n\nSweep the inbox/,
     );
   });
 
@@ -428,7 +428,7 @@ describe("a routine run's prompt", () => {
       routineGone: true,
     });
     expect(prompt(runtimeRun)).toMatch(
-      /^This is one scheduled run of your routine: do the work now, and do not schedule it again\.[^\n]*\n\nSweep the inbox/,
+      /^This is one scheduled run of your routine: do the work now without creating a duplicate standing routine\.[^\n]*\n\nSweep the inbox/,
     );
   });
 

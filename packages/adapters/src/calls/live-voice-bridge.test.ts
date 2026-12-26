@@ -21,9 +21,6 @@ it.each([false, true])(
         spaceSettingOverride: { findUnique: async () => null },
         actionApprovalRule: { findMany: async () => [] },
         userActionApprovalRule: { findMany: async () => [] },
-        externalEffect: {
-          findMany: async () => [{ id: "prior-approval", request: { app: "Notes" } }],
-        },
         userRealtimeVoicePreference: { findUnique: async () => ({ credentialId }) },
       },
       userDevices: {

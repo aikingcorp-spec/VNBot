@@ -48,7 +48,6 @@ import type {
   ProviderCatalogCache,
   PushTokenStore,
   RemoteConnectorDependencies,
-  TicketChangeNotifier,
   UserCloudAgents,
   UserDeviceGateway,
   verifyModelServesAgents,
@@ -58,7 +57,7 @@ import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters
 import type { Auth } from "@rakazo/auth";
 import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
 import type { RemoteAccessProvider } from "@rakazo/core";
-import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { cloudOperationsEnabled } from "./auth/cloud-operations.js";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
@@ -73,7 +72,6 @@ import type { ProductUpdateProbe } from "./product-update.js";
 import type { RemoteRegistryResult } from "./remote-registry-client.js";
 import { accountRoutes } from "./routes/account.js";
 import { availabilityRoutes } from "./routes/availability.js";
-import { boardsRoutes } from "./routes/boards.js";
 import { botAvatarRoutes } from "./routes/bot-avatars.js";
 import { botsRoutes } from "./routes/bots.js";
 import { browserSyncRoutes } from "./routes/browser-sync.js";
@@ -157,8 +155,6 @@ export interface RouterDeps {
   }) => Promise<string | null>;
   events: ThreadEvents;
   realtime?: RealtimeFanout;
-  boardEvents: BoardEvents;
-  ticketChanges: TicketChangeNotifier;
   auth: Auth;
   jobs: JobPublisher;
   pageRevisions?: Pick<ReturnType<typeof createPageRevisions>, "start" | "recipient">;
@@ -330,7 +326,6 @@ export function createRouter(deps: RouterDeps) {
     ...cloudAccountRoutes(ctx),
     ...memoryRoutes(ctx),
     ...routinesRoutes(ctx),
-    ...boardsRoutes(ctx),
     ...capabilitiesRoutes(ctx),
     ...mcpRoutes(ctx),
     ...onboardingRoutes(ctx),

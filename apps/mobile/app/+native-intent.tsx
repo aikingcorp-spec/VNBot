@@ -19,6 +19,7 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
   // The in-app browser already handed this to the sign-in that opened it; stay put.
   if (browserCallbacks.has(screen)) return "";
   if (!isSettingsLink(path)) closeSettingsSheet();
+  if (screen === "board") return "/collections";
   return isShare ? "/share" : systemLink(path, screen);
 }
 

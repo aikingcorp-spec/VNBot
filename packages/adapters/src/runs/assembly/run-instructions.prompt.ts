@@ -523,16 +523,11 @@ export const RAKAZO_PLATFORM_INSTRUCTION = VNBOT_PLATFORM_IDENTITY;
 
 const CURRENT_TURN_DATA_LABEL = "Current turn data from VNBot";
 
-export function currentTurnDataPrompt(
-  durableMemory?: string,
-  openScratchpad?: string,
-  referencedTickets?: string,
-) {
-  if (!durableMemory && !openScratchpad && !referencedTickets) return undefined;
+export function currentTurnDataPrompt(durableMemory?: string, openScratchpad?: string) {
+  if (!durableMemory && !openScratchpad) return undefined;
   return `${CURRENT_TURN_DATA_LABEL} (JSON):\n${JSON.stringify({
     durableMemory: durableMemory ?? null,
     openScratchpad: openScratchpad ?? null,
-    referencedTickets,
   })}`;
 }
 
@@ -545,7 +540,6 @@ export function splitUserTurnInstructions(parts: {
   groupContext: string | undefined;
   messagingContext: string | undefined;
   currentTurnDataInPrompt?: boolean;
-  redactedTicketContext?: string | undefined;
   hasHistoricalContext: boolean;
   historyRetrievalEnabled?: boolean;
   /** search_history offers scope my_chats (see historyMyChatsAllowed). */
@@ -683,7 +677,6 @@ export function splitUserTurnInstructions(parts: {
     parts.taughtSkillsLine,
     parts.groupContext,
     parts.messagingContext,
-    parts.redactedTicketContext,
   ];
   return { shared, scoped };
 }

@@ -4,7 +4,6 @@ import { USER_CLOUD_AGENT_KEY_PREFIX } from "../../cloud-agents/cloud-agent-fact
 import { cloudAgentAccess } from "../../cloud-agents/cloud-agent-service.js";
 import { grantedPhones } from "../../devices/registry/paired-phones.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
-import { routineComputerFingerprint } from "../../routines/routine-owner-computer.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import type { UserComputerState } from "../tools/run-tools-user-computer.js";
 import {
@@ -29,12 +28,7 @@ export async function loadDeviceAccess(
     messagingChannelRun: nonOwnerChatRun,
     runUserId: run.userId,
     botUserId: bot.userId,
-    // A manual snapshot can already contain a skill body. Check the entire text as well.
-    ownerComputerRoutine:
-      records.ownerComputerRoutine &&
-      !!run.routine?.computerPromptHash &&
-      run.routine.computerPromptHash ===
-        routineComputerFingerprint(records.task.prompt, records.agentSkills),
+    ownerComputerRoutine: records.ownerComputerRoutine,
   });
   let userComputer: UserComputerState;
   let userComputerShell = false;

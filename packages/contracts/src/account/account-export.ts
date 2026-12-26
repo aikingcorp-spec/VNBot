@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { CollectionFieldSchema, CollectionViewSchema } from "../artifacts/collections.js";
 import { PageIconColorSchema, PageSourceSchema, PageTitleSchema } from "../artifacts/pages.js";
 import { BotSchema } from "../bots/bot.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
@@ -323,6 +324,30 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
     content: z.string(),
     files: json.nullable(),
     createdAt: IsoDate,
+  }),
+  z.object({
+    type: z.literal("board_collection"),
+    id: Id,
+    name: z.string(),
+    memberOnly: z.boolean(),
+    fields: z.array(CollectionFieldSchema),
+    views: z.array(CollectionViewSchema),
+    createdByBotId: Id.nullable(),
+    createdByExporter: z.boolean(),
+    createdAt: IsoDate,
+    updatedAt: IsoDate,
+    archivedAt: IsoDate.nullable(),
+  }),
+  z.object({
+    type: z.literal("board_record"),
+    id: Id,
+    collectionId: Id,
+    values: z.record(z.string(), json),
+    createdByBotId: Id.nullable(),
+    createdByExporter: z.boolean(),
+    createdAt: IsoDate,
+    updatedAt: IsoDate,
+    archivedAt: IsoDate.nullable(),
   }),
   /** Only in spaces the user owns. */
   z.object({

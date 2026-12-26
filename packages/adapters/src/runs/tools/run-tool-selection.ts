@@ -17,10 +17,7 @@ import { READ_USAGE } from "../../billing/read-usage.tool-definition.js";
 import { selectCloudAgentTools } from "../../cloud-agents/cloud-agent-tools-select.js";
 import { isKnownSandboxKind } from "../../computers/computer-providers.js";
 import { DEV_SANDBOX_TOOL } from "../../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
-import {
-  USER_COMPUTER_SCREEN_TOOLS,
-  USER_COMPUTER_TOOLS,
-} from "../../computers/host/user-computer-tools.js";
+import { USER_COMPUTER_SCREEN_TOOLS } from "../../computers/host/user-computer-tools.js";
 import {
   CONNECT_CREDENTIAL_PROXY,
   connectCredentialProxyTool,
@@ -51,11 +48,7 @@ import {
 } from "../../tools/builtin-memory.tool-definition.js";
 import { scheduleCreateWithTeammates } from "../../tools/builtin-work.tool-definition.js";
 import { uniquifyInstalledToolName } from "../../tools/lazy-tool-catalog.js";
-import {
-  filterBuiltinToolsForRun,
-  filterBuiltinToolsForThread,
-  ROUTINE_RUN_HIDDEN_TOOLS,
-} from "../../tools/schedule-tools.js";
+import { filterBuiltinToolsForThread } from "../../tools/schedule-tools.js";
 import { FIRST_DAY_PROPOSALS_TOOL } from "./first-day-proposals.tool-definition.js";
 import {
   backgroundRunToolUnavailableReason,
@@ -65,7 +58,6 @@ import {
   devSandboxUnavailableReason,
   disabledBuiltinToolUnavailableReason,
   groupMessageBotUnavailableReason,
-  routineRunToolUnavailableReason,
 } from "./run-tool-selection.prompt.js";
 
 export const READ_ONLY_AGENT_TOOLS = new Set([
@@ -100,8 +92,6 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "schedule_list",
   "schedule_events",
   "scratchpad_list",
-  "board_tickets",
-  "ticket_get",
   "collections",
   "skill_read",
   "web_search",
@@ -110,20 +100,6 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "list_secrets",
   "cloud_agent_status",
   "purchase_status",
-]);
-
-/**
- * All a routine with its owner's computer is offered: the owner's computer, the web and the owner's
- * own answers. Everything else could hand it text the owner did not approve (mail, files, memory,
- * history, tickets, skills, connectors, other bots) or reach stored state. Once the run reads the
- * web, the owner's computer asks before every call (see userComputerGate).
- */
-const OWN_PROMPT_ONLY_TOOLS: ReadonlySet<string> = new Set([
-  "user_computer_list",
-  ...USER_COMPUTER_TOOLS,
-  "web_search",
-  "web_fetch",
-  "ask_user",
 ]);
 
 /** The bot's own inbox, offered only in its owner's runs outside groups and channels. */
@@ -232,9 +208,6 @@ export const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "browser_run",
   "emit_event",
   "spawn_bot",
-  "ticket_create",
-  "ticket_update",
-  "ticket_comment",
   ...FLEET_WRITE_TOOL_NAMES,
 ]);
 
@@ -259,7 +232,6 @@ export const NON_OWNER_CHAT_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 export function selectBuiltinToolsForRun(options: {
-  ticketBoardEnabled?: boolean;
   calendarEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   /** place_call: the owner's own chat, with telephony and a realtime voice connection. */
@@ -269,7 +241,6 @@ export function selectBuiltinToolsForRun(options: {
   historyRetrievalEnabled?: boolean;
   /** See historyMyChatsAllowed; otherwise search_history offers only this chat. */
   historyMyChats?: boolean;
-  ownPromptOnly?: boolean;
   meetingTranscriptsAvailable?: boolean;
   /** What the team chat conversation this run answers in supports; absent outside one. */
   teamChatCapabilities?: {
@@ -386,15 +357,12 @@ export function selectBuiltinToolsForRun(options: {
   });
   const offered = selectCloudAgentTools(
     selectMemoryTools(
-      filterBuiltinToolsForRun(
-        filterBuiltinToolsForThread(
-          filterPageBrowserTools(
-            filterImageReturningComputerTools(builtins, options.graphicalToolsAllowed),
-            options.pageBrowserAllowed ?? options.graphicalToolsAllowed,
-          ),
-          options.groupId,
+      filterBuiltinToolsForThread(
+        filterPageBrowserTools(
+          filterImageReturningComputerTools(builtins, options.graphicalToolsAllowed),
+          options.pageBrowserAllowed ?? options.graphicalToolsAllowed,
         ),
-        options.trigger,
+        options.groupId,
       ),
       options.semanticMemoryEnabled,
       Boolean(options.semanticMemoryForgets),
@@ -406,7 +374,6 @@ export function selectBuiltinToolsForRun(options: {
   ).filter(
     (tool) =>
       !disabled.has(tool.name) &&
-      (!options.ownPromptOnly || OWN_PROMPT_ONLY_TOOLS.has(tool.name)) &&
       (tool.name !== "browser_run" || !disabled.has("shell")) &&
       (options.computerAvailable !== false || !COMPUTER_TOOL_NAMES.has(tool.name)) &&
       ((ownerStartedRun && options.devSandboxesAvailable === true) ||
@@ -439,8 +406,6 @@ export function selectBuiltinToolsForRun(options: {
         tool.name !== "message_group") &&
       (!options.privateChat || !PRIVATE_CHAT_HIDDEN_TOOLS.has(tool.name)) &&
       (options.privateChat || tool.name !== "suggest_team_learning") &&
-      (options.ticketBoardEnabled ||
-        (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
       (options.calendarEnabled || tool.name !== "workspace_calendar") &&
       (!isBackgroundRunTrigger(options.trigger) || !BACKGROUND_DROPPED_TOOL_NAMES.has(tool.name)) &&
       (options.voiceCall || tool.name !== "end_call") &&
@@ -548,9 +513,7 @@ export function unavailableBuiltinToolReasons(
     } else if (options.groupId && name === "message_bot") {
       reasons[name] = groupMessageBotUnavailableReason(offeredNames.has("message_group"));
     } else if (isBackgroundRunTrigger(options.trigger) && BACKGROUND_DROPPED_TOOL_NAMES.has(name)) {
-      reasons[name] = backgroundRunToolUnavailableReason(name, offeredNames.has("ticket_comment"));
-    } else if (options.trigger === "routine" && ROUTINE_RUN_HIDDEN_TOOLS.has(name)) {
-      reasons[name] = routineRunToolUnavailableReason(name);
+      reasons[name] = backgroundRunToolUnavailableReason(name);
     }
   }
   return reasons;
@@ -601,18 +564,16 @@ const FOLLOW_UP_TOOL_NAMES = [
 ];
 
 /**
- * Whether this run can set its own follow-ups. Only a conversation the owner started can tell
- * what is still open with them; a routine, webhook, channel, subagent or hand-off from another
- * bot cannot.
+ * Whether this run can set its own follow-ups. Runs the owner started (including their routines)
+ * can track open items and schedule follow-ups; webhooks, channels, subagents, and hand-offs from
+ * other bots cannot.
  */
 export function followUpsOffered(
   tools: readonly { name: string }[],
   ownerStartedRun: boolean,
-  trigger: string,
 ): boolean {
   return (
     ownerStartedRun &&
-    trigger !== "routine" &&
     FOLLOW_UP_TOOL_NAMES.every((name) => tools.some((tool) => tool.name === name))
   );
 }

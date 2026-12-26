@@ -11,7 +11,7 @@ const httpsUrls = (text: string) =>
   [...text.matchAll(/https:\/\/[^\s)]+/g)].map((match) => match[0].replace(/[.,;:]+$/, ""));
 
 describe("VNBot guide contract", () => {
-  it("trusts only the exact guide index", () => {
+  it("uses the published guide index", () => {
     expect(RAKAZO_DOCS_URLS).toEqual([VNBOT_HELP_INDEX_URL]);
     expect(VNBOT_HELP_INDEX_URL).toBe("https://vnbot.run/help.md");
     expect(RAKAZO_DOCS_URLS).not.toContain("https://vnbot.run/help/mo-hinh.md");

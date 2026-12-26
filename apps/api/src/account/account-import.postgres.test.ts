@@ -604,21 +604,15 @@ describePostgres("account import (PostgreSQL)", () => {
       messageProvider: "slack",
       eventFilters: { chat: { contains: ["invoice"] }, watch: { where: { status: ["urgent"] } } },
     });
+    expect(await system.collectionRecord.findFirstOrThrow({ where: { spaceId } })).toMatchObject({
+      createdByUserId: userId,
+      values: { ticket_id: "ADA-3", title: "Ship it", comments: expect.stringContaining("On it") },
+    });
     expect(await system.agentSkill.findFirstOrThrow({ where: { spaceId } })).toMatchObject({
       name: "triage",
       source: "user",
       allSpaces: false,
     });
-    const board = await system.board.findUniqueOrThrow({
-      where: { spaceId },
-      include: { tickets: { include: { comments: true } } },
-    });
-    expect(board.nextNumber).toBe(4);
-    expect(board.tickets[0]).toMatchObject({
-      assigneeBotId: child.id,
-      createdByUserId: userId,
-    });
-    expect(board.tickets[0]!.comments[0]).toMatchObject({ authorUserId: userId, body: "On it" });
   });
 
   it("keeps a private bot private, an archived one too, and an older archive's bot shared", async () => {

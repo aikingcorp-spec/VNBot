@@ -68,6 +68,12 @@ describe("settings links", () => {
   it.each([true, false])("opens the share target for cold/warm arrivals (%s)", (initial) => {
     expect(redirectSystemPath({ path: "vnbot://expo-sharing", initial })).toBe("/share");
   });
+  it.each(["vnbot:///board", "vnbot://board", "/board"])(
+    "lands old board link %s on Collections",
+    (path) => {
+      expect(redirectSystemPath({ path, initial: false })).toBe("/collections");
+    },
+  );
   it.each([MOBILE_MCP_OAUTH_CALLBACK_URL, MOBILE_MEETING_CALENDAR_CALLBACK_URL])(
     "keeps the current screen when a browser sign-in returns to %s",
     (callback) => {

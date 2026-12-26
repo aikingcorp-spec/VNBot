@@ -16,8 +16,6 @@ interface SessionState {
 
 const signedIn: SessionState = { isPending: false, data: { user: { id: "user-1" } }, error: null };
 const capability = vi.hoisted(() => ({
-  enabled: false,
-  boardLoaded: vi.fn(),
   shellThrows: false,
   logOut: vi.fn(),
   screen: vi.fn(async () => ({ ok: true })),
@@ -28,7 +26,7 @@ const capability = vi.hoisted(() => ({
   remoteEnter: vi.fn(),
 }));
 vi.mock("./lib/bootstrap", () => ({
-  getLabs: () => (capability.enabled ? ["board"] : []),
+  getLabs: () => [],
   subscribeLabs: () => () => {},
 }));
 vi.mock("./lib/auth/auth", () => ({
@@ -89,10 +87,6 @@ vi.mock("./components/call/CallLayout", async () => {
 vi.mock("./components/messages/markdown-link-prompt", () => ({
   MarkdownLinkPrompt: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("./pages/space/Board", () => {
-  capability.boardLoaded();
-  return { BoardPage: () => <div>Board page</div> };
-});
 vi.mock("./pages/integrations/IntegrationSetup", () => ({ IntegrationSetupPage: () => null }));
 vi.mock("./pages/integrations/McpOAuthCallback", () => ({
   McpOAuthCallbackPage: () => <div>MCP callback</div>,
@@ -175,6 +169,7 @@ it.each([
         </MemoryRouter>,
       ),
     );
+    await act(async () => vi.dynamicImportSettled());
     await vi.waitFor(() =>
       expect(container.querySelector("a[download]")?.getAttribute("href")).toBe(url),
     );
@@ -186,25 +181,31 @@ it.each([
   }
 });
 
-it("loads the board chunk with Labs disabled", async () => {
+it.each(["/app/board", "/board"])("redirects %s to Collections", async (entry) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
-  const render = () => (
-    <MemoryRouter initialEntries={["/app/board"]}>
-      <App />
-    </MemoryRouter>
-  );
+  function CurrentUrl() {
+    const { pathname } = useLocation();
+    return <output>{pathname}</output>;
+  }
   try {
-    await act(async () => root.render(render()));
-    expect(capability.boardLoaded).toHaveBeenCalledOnce();
-    expect(container.textContent).toBe("Board page");
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={[entry]}>
+          <CurrentUrl />
+          <App />
+        </MemoryRouter>,
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(container.querySelector("output")?.textContent).toBe("/app/collections"),
+    );
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
   }
 });
-
 it.each([
   ["hands a mobile sign-in back to the app", "mobile-session-1", "MCP callback"],
   ["sends a signed-out browser sign-in to sign in first", "session-1", "Auth in"],

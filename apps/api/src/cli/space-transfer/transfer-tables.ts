@@ -31,6 +31,8 @@ export type CopiedTable = {
   /** Space keys: unwrapped with the source's master keys and wrapped with the destination's. */
   rewrap?: true;
   leaves?: string;
+  /** Table has a deferred drop migration and may no longer exist once dropped. */
+  optional?: true;
 };
 
 type SkippedTable = {
@@ -197,9 +199,6 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   scratchpad_items: bySpace,
   taught_skills: bySpace,
   agent_imports: bySpace,
-  boards: bySpace,
-  tickets: bySpace,
-  ticket_comments: bySpace,
   external_conversations: bySpace,
   external_messages: {
     space: `"externalConversationId" IN (SELECT e.id FROM external_conversations e WHERE e."spaceId" = ANY($1))`,
@@ -227,6 +226,9 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   artifacts: bySpace,
   pages: bySpace,
   sidebar_pins: bySpace,
+  boards: { ...bySpace, optional: true },
+  tickets: { ...bySpace, optional: true },
+  ticket_comments: { ...bySpace, optional: true },
   collections: bySpace,
   collection_records: bySpace,
   collection_record_keys: bySpace,

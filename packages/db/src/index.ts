@@ -9,8 +9,6 @@ export * from "./account/rate-limit.js";
 export * from "./account/security-events.js";
 export * from "./account/sessions.js";
 export * from "./artifacts/artifact-versions.js";
-export * from "./artifacts/board.js";
-export * from "./artifacts/board-live.js";
 export * from "./artifacts/calendar.js";
 export * from "./artifacts/collection-reads.js";
 export * from "./artifacts/collections.js";
@@ -44,8 +42,8 @@ export * from "./bots/bot-instructions.js";
 export * from "./bots/bot-repository.js";
 export * from "./bots/bot-shares.js";
 export * from "./bots/bot-update.js";
-export * from "./bots/content-access.js";
 export * from "./bots/business-chats.js";
+export * from "./bots/content-access.js";
 export * from "./bots/member-threads.js";
 export * from "./bots/memory-config.js";
 export * from "./bots/memory-suggestions.js";
@@ -61,6 +59,7 @@ export * from "./database/database-outage.js";
 export * from "./database/deferred-migrations.js";
 export * from "./database/json-column.js";
 export * from "./database/leases.js";
+export * from "./database/migrate-boards-to-collections.js";
 export * from "./database/prisma-errors.js";
 export {
   finishQueryTiming,

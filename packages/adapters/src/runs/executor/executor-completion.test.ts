@@ -308,7 +308,6 @@ describe("background ticket runs", () => {
     expect(runSendsFinishNotification("tickets")).toBe(false);
     expect(runSendsFinishNotification("user")).toBe(true);
     expect(runReplyGuidance("tickets")).toBe(TICKET_SILENT_REPLY_GUIDANCE);
-    expect(runReplyGuidance("tickets")).toContain("ticket_comment");
   });
 
   it("sends no finish notice for a background helper; the turn passing on its result does", () => {

@@ -567,16 +567,6 @@ describe("routines.update", () => {
     expect(update.mock.calls[0]![0].data.watch).toMatchObject({ installId: "first" });
   });
 
-  it("binds a replacement tool before the first scheduled check", async () => {
-    const { call, update } = fixture(false, false, {
-      crons: [],
-      watch: { kind: "tool", tool: "list_old", installId: "old" },
-    });
-    const watch = { kind: "tool", tool: "list_items", everyMinutes: 30 };
-    expect((await call({ runAt: undefined, watch })).status).toBe(200);
-    expect(update.mock.calls[0]![0].data.watch).toMatchObject({ installId: "first" });
-  });
-
   it("re-arms a watch when its condition changes without clearing the last reading", async () => {
     const nextRunAt = new Date(Date.now() + 60_000);
     const { call, update } = fixture(false, false, {

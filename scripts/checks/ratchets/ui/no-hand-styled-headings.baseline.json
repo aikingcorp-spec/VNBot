@@ -21,6 +21,5 @@
   "apps/web/src/pages/bot-share/BotSharePage.tsx": 1,
   "apps/web/src/pages/onboarding/model-step.tsx": 1,
   "apps/web/src/pages/plugins/AdminPluginsPage.tsx": 1,
-  "apps/web/src/pages/space/Artifacts.tsx": 1,
-  "apps/web/src/pages/space/Board.tsx": 1
+  "apps/web/src/pages/space/Artifacts.tsx": 1
 }

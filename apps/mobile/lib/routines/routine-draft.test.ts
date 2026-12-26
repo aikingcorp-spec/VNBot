@@ -112,21 +112,6 @@ describe("routineSaveRequest", () => {
     ).toEqual({ update: { routineId: hooked.id, useComputer: true, prompt: hooked.prompt } });
   });
 
-  it("revokes computer access when an app event is added to a scheduled routine", () => {
-    const own = { ...routine, useComputer: true };
-    const trigger = {
-      kind: "app" as const,
-      provider: "gmail",
-      app: "gmail",
-      event: "message.received",
-      accountId: "acc-1",
-    };
-    const draft = { ...draftFromRoutine(own), appTriggers: [trigger] };
-    expect(routineSaveRequest(draft, own, "bot-1", "UTC")).toEqual({
-      update: { routineId: own.id, subscriptions: [trigger], useComputer: false },
-    });
-  });
-
   it("approves again the prompt shown when a save edits it while Use my computer is on", () => {
     const own = { ...routine, useComputer: true };
     const draft = draftFromRoutine(own);

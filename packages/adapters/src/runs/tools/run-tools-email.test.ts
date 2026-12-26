@@ -1,8 +1,4 @@
-import {
-  toolRequiresApproval,
-  toolRequiresExplicitApproval,
-  toolResultTaintsRun,
-} from "@rakazo/core";
+import { toolRequiresApproval, toolRequiresExplicitApproval } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import { botEmailInstruction } from "../assembly/run-instructions.prompt.js";
 import { selectBuiltinToolsForRun } from "./run-tool-selection.js";
@@ -364,7 +360,6 @@ describe("read_email", () => {
     expect(names(true)).toContain("read_email");
     expect(names(false)).not.toContain("read_email");
     // What it returns is someone else's mail, so the run counts as having read outside content.
-    expect(toolResultTaintsRun("read_email")).toBe(true);
   });
 });
 
@@ -411,7 +406,6 @@ describe("delete_email", () => {
     expect(names(true)).toContain("delete_email");
     expect(names(false)).not.toContain("delete_email");
     expect(toolRequiresApproval("delete_email", false)).toBe(true);
-    expect(toolResultTaintsRun("delete_email")).toBe(false);
   });
 });
 
@@ -441,7 +435,7 @@ describe("claim_email_address", () => {
       domain?: string;
       runUserId?: string;
       raceTo?: string;
-      tainted?: boolean;
+      outsideText?: string;
       approved?: boolean;
     } = {},
   ) {
@@ -474,7 +468,7 @@ describe("claim_email_address", () => {
       },
       bot: { id: "bot-1", userId: "owner-1" },
       run: { userId: options.runUserId ?? "owner-1" },
-      state: { tainted: Boolean(options.tainted) },
+      state: { outsideText: options.outsideText ?? "" },
       runId: "run-1",
       trust: { receivedOutsideMessage: async () => false },
     };
@@ -504,7 +498,7 @@ describe("claim_email_address", () => {
   });
 
   it("claims after outside content too; the approval mode decides whether it asks", async () => {
-    const { call } = claimRun({ tainted: true });
+    const { call } = claimRun({ outsideText: "External page content" });
 
     expect(await call({ name: "scout" })).toEqual({ address: "scout@bots.test" });
   });
@@ -559,9 +553,9 @@ describe("claim_email_address", () => {
     expect(names({ trigger: "user", emailClaimable: true })).toContain("read_email");
     expect(names({ trigger: "user", emailClaimable: true })).toContain("send_email");
     expect(names({ trigger: "webhook", emailClaimable: true })).not.toContain("read_email");
-    expect(toolRequiresExplicitApproval("claim_email_address")).toBe(true);
+    expect(toolRequiresApproval("claim_email_address", false)).toBe(true);
+    expect(toolRequiresExplicitApproval("claim_email_address")).toBe(false);
     // Its result is the bot's own address, so a later preference change in the run still works.
-    expect(toolResultTaintsRun("claim_email_address")).toBe(false);
   });
 });
 
@@ -1083,6 +1077,5 @@ describe("send_email", () => {
     expect(names(false)).not.toContain("send_email");
     expect(toolRequiresApproval("send_email", false)).toBe(true);
     expect(toolRequiresExplicitApproval("send_email")).toBe(false);
-    expect(toolResultTaintsRun("send_email")).toBe(false);
   });
 });

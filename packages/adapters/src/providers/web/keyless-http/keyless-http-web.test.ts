@@ -4,7 +4,6 @@ import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { deferred } from "@rakazo/core/test-async";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { guideChaptersFromIndexFetch } from "../../../guide-navigation.js";
 import { IMAGE_MODEL_CANNOT_SEE } from "../../../media/tool-result-image.prompt.js";
 import { webWithProviderFallbacks } from "../../../web/web-fetch-fallback.js";
 import {

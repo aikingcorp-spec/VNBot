@@ -203,7 +203,6 @@ it("opens integrations and keeps the existing account actions and links", async 
     "Artifacts",
     "Mail",
     "Calendar",
-    "Tasks",
     "CRM",
     "Download VNBot",
     "Docs",
@@ -249,13 +248,6 @@ it("triggers onFeedback when Send feedback is clicked", async () => {
   await act(async () => button.click());
   expect(onFeedback).toHaveBeenCalledOnce();
 });
-it("shows the shared board in the mobile menu without enabling bot automation", async () => {
-  await render("Demo User", undefined, undefined, [
-    { id: "board", webPath: "/app/board", mobilePath: "/board" },
-  ]);
-  expect(document.querySelector('[data-slot="popover-content"]')?.textContent).toContain("Tasks");
-});
-
 it("omits Board when unavailable", async () => {
   await render();
   expect(document.querySelector('[data-slot="popover-content"]')?.textContent).not.toContain(

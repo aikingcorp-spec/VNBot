@@ -62,6 +62,17 @@ export async function heldBackMigrations(
       const previous = new Set(previousMigrations);
       for (const name of pending) if (!previous.has(name)) held.add(name);
     }
+    const boardDrop = "20270316010000_drop_legacy_boards";
+    if (pending.includes(boardDrop) && !done.has("20270316005900_track_board_copy"))
+      held.add(boardDrop);
+    if (pending.includes(boardDrop) && !held.has(boardDrop)) {
+      // Seeing a release twice does not prove its worker ever started.
+      await client.query("SET row_security = off");
+      const { rows } = await client.query<{ pending: boolean }>(
+        "SELECT legacy_boards_pending() AS pending",
+      );
+      if (rows[0]?.pending !== false) held.add(boardDrop);
+    }
     return [...held];
   } finally {
     await client.end();

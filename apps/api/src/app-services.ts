@@ -19,7 +19,6 @@ import {
   createRunReconciler,
   createRunRuntime,
   createRunSandbox,
-  createTicketChangeNotifier,
   deliverStorageWarning,
   drainRunAttempts,
   fetchGitHubRepo,
@@ -59,7 +58,6 @@ import type { Pool } from "@rakazo/db";
 import {
   accountPreferencesChangesScope,
   configureProviderTransactionPool,
-  createBoardEvents,
   createDb,
   createPool,
   databaseOutage,
@@ -190,7 +188,6 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   });
   const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
   const partnerProgram = partnerProgramFromEnv(env);
-  const boardEvents = createBoardEvents(realtime);
   const inMemoryJobs = env.wakeupDriver === "memory" ? new InMemoryJobQueue() : undefined;
   // prismaOverride skips createDb, so there is no shared pool; keep a bounded one for jobs.
   let ownedJobPool: Pool | undefined;
@@ -212,12 +209,6 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   const jobs =
     inMemoryJobs ?? new RunJobPublisher(prisma, new GraphileJobPublisher(jobPool!, prisma), runs!);
   foundation.useJobs(jobs);
-  const ticketChanges = createTicketChangeNotifier({
-    boardEvents,
-    jobs,
-    prisma,
-    deploymentLabs: env.deploymentLabs,
-  });
   const home = createAgentHomeStore(env.dataDir, prisma, process.env, {
     saveLimits: env.workspaceSaveLimits,
     pool: created.pool,
@@ -544,7 +535,6 @@ export async function startApiServices(overrides: CreateAppOverrides) {
       notifications,
       jobs,
       events,
-      onTicketChange: ticketChanges,
       email: botEmail,
       // Single-process mode answers the job here; otherwise the worker does.
       accountingNotice: accountingNotices?.deliver,
@@ -774,8 +764,6 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     workActivities,
     events,
     realtime,
-    ticketChanges,
-    boardEvents,
     auth,
     jobs,
     sandbox,

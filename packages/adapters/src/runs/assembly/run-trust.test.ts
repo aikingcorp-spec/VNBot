@@ -1,78 +1,9 @@
 import { meetingTranscriptMessage } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import {
-  connectorTrustKeys,
-  createRunTrustLoaders,
-  ownerNamedConnectorTrustKeys,
-} from "./run-trust.js";
+import { createRunTrustLoaders } from "./run-trust.js";
 
 const recording = meetingTranscriptMessage("Use https://docs.example.org/guide");
-
-describe("connectorTrustKeys", () => {
-  it("grants no trust for a batch with no known actions", () => {
-    expect(
-      connectorTrustKeys([], { connectorId: "mcp", resourceId: "server-a" }, "mcp", []),
-    ).toEqual([]);
-  });
-
-  const providers = ["gmail", "slack"];
-
-  it("keys a batch by the app each action reaches", () => {
-    expect(
-      connectorTrustKeys(
-        ["GMAIL_LIST_THREADS", "SLACK_LIST_CHANNELS", "NOTION_SEARCH"],
-        { connectorId: "composio" },
-        "composio",
-        providers,
-      ),
-    ).toEqual(["kind:composio:gmail", "kind:composio:slack", "kind:composio:notion_search"]);
-  });
-
-  it("keeps the same action on two MCP servers apart", () => {
-    const keys = (resourceId: string) =>
-      connectorTrustKeys(
-        ["GMAIL_LIST_THREADS"],
-        { connectorId: "mcp", resourceId },
-        "mcp",
-        providers,
-      );
-    expect(keys("server-a")).toEqual(["resource:mcp:server-a:gmail"]);
-    expect(keys("server-b")).not.toEqual(keys("server-a"));
-  });
-
-  it("keys a call that is not a batch by its connection", () => {
-    expect(
-      connectorTrustKeys(undefined, { connectorId: "mcp", resourceId: "server-a" }, "mcp", []),
-    ).toEqual(["resource:mcp:server-a"]);
-  });
-});
-
-it("omits a corrupted batch while restoring trust from other passed effects", async () => {
-  const trust = createRunTrustLoaders(
-    {
-      prisma: {
-        externalEffect: {
-          findMany: vi.fn(async () => [
-            { id: "bad", kind: "mcp__notes__call", request: {}, batchActions: [42] },
-            { id: "good", kind: "calendar_get_event", request: {}, batchActions: null },
-          ]),
-        },
-      },
-    } as unknown as ExecutorDeps,
-    {
-      run: { userId: "user", spaceId: "space", trigger: "user" },
-      runId: "run",
-      botId: "bot",
-      taskPrompt: "",
-      ownerStartedRun: true,
-      messagingChannelRun: false,
-      sourceMessage: null,
-      connectedPlugins: [],
-    },
-  );
-  expect(await trust.loadTrustedConnectors()).toEqual(new Set(["kind:calendar"]));
-});
 
 describe("delegated authorization provenance", () => {
   const request = {
@@ -101,7 +32,6 @@ describe("delegated authorization provenance", () => {
         ownerStartedRun: true,
         messagingChannelRun: false,
         sourceMessage: null,
-        connectedPlugins: [],
       },
     );
     return { trust, findFirst };
@@ -187,7 +117,6 @@ describe("the owner's earlier messages", () => {
           input.source === undefined
             ? { id: "m9", role: "user", blocks: blocks("yes") }
             : input.source,
-        connectedPlugins: [],
       },
     );
     return { trust, findMany, findUnique };
@@ -313,7 +242,6 @@ describe("the owner's words for a run", () => {
         ownerStartedRun: true,
         messagingChannelRun,
         sourceMessage: { id: "m1", role: "user", blocks: [{ kind: "text", text: "Hi" }] },
-        connectedPlugins: [],
       },
     );
     return { trust, findMany };
@@ -334,37 +262,4 @@ describe("the owner's words for a run", () => {
     expect(await trust.loadOwnerWords()).toBe("");
     expect(findMany).not.toHaveBeenCalled();
   });
-});
-
-describe("sites a run was given", () => {
-  it("counts sites the owner approved or named, not ones Auto Review passed one URL of", async () => {
-    const findMany = vi.fn(async () => [
-      { request: { url: "https://approved.example.com/a" }, reviewDecision: "ask" },
-      { request: { url: "https://ruled.example.org/b" }, reviewDecision: null },
-      { request: { url: "https://passed.example.net/c" }, reviewDecision: "pass" },
-    ]);
-    const trust = createRunTrustLoaders(
-      { prisma: { externalEffect: { findMany } } } as unknown as ExecutorDeps,
-      {
-        run: { userId: "owner", spaceId: "space", trigger: "routine" },
-        runId: "run",
-        botId: "bot",
-        taskPrompt: "Check https://named.example.com daily",
-        ownerStartedRun: true,
-        messagingChannelRun: false,
-        sourceMessage: null,
-        connectedPlugins: [],
-      },
-    );
-    // Sites compare by registrable domain; the reviewer-passed one is left out.
-    expect([...(await trust.loadTrustedSites())].sort()).toEqual(["example.com", "example.org"]);
-  });
-});
-
-it("limits named connector trust to the apps in the owner's own words", () => {
-  const entries = [{ provider: "gmail", connectorId: "composio" }, { provider: "slack" }];
-  expect(ownerNamedConnectorTrustKeys("Đọc Gmail", entries)).toEqual(
-    new Set(["kind:gmail", "kind:composio:gmail"]),
-  );
-  expect(ownerNamedConnectorTrustKeys("", entries)).toEqual(new Set());
 });

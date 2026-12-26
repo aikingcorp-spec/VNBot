@@ -178,6 +178,8 @@ export type SpaceSource =
   | "browser_sync_connections"
   | "routine_items"
   | "page_reader_states"
+  | "tickets"
+  | "ticket_comments"
   | "collection_records"
   | "messaging_outbound"
   | "tasks"
@@ -222,6 +224,8 @@ export const ROW_OWNER: Record<SpaceSource, string> = {
   browser_sync_connections: "userId",
   routine_items: "routineId",
   page_reader_states: "userId",
+  tickets: "boardId",
+  ticket_comments: "ticketId",
   collection_records: "collectionId",
   messaging_outbound: "idempotencyKey",
   tasks: "threadId",
@@ -259,6 +263,8 @@ const ROW_CONTEXT: Record<SpaceSource, string> = {
   phone_calls: `SELECT "spaceId", "userId" AS owner FROM phone_calls WHERE id = $1`,
   bot_email_messages: `SELECT "spaceId", "botId" AS owner FROM bot_email_messages WHERE id = $1`,
   page_reader_states: `SELECT "spaceId", "userId" AS owner FROM page_reader_states WHERE id = $1`,
+  tickets: `SELECT "spaceId", "boardId" AS owner FROM tickets WHERE id = $1`,
+  ticket_comments: `SELECT "spaceId", "ticketId" AS owner FROM ticket_comments WHERE id = $1`,
   collection_records: `SELECT "spaceId", "collectionId" AS owner FROM collection_records WHERE id = $1`,
   messaging_outbound: `SELECT '${OUTBOUND_KEY_SCOPE}' AS "spaceId", ${OUTBOUND_OWNER_SQL} AS owner FROM messaging_outbound WHERE id = $1`,
   tasks: `SELECT "spaceId", "threadId" AS owner FROM tasks WHERE id = $1`,

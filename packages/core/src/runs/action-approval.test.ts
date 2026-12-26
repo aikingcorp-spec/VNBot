@@ -11,29 +11,21 @@ import {
   approvalRuleEffectChoices,
   approvalRuleLabel,
   batchActions,
-  clicksBeforeTyping,
   connectorKindFromToolName,
-  connectorReadRequiresApproval,
   connectorToolRequiresApproval,
   decisiveActionApprovalRules,
   isApprovalAskBlock,
   isOwnerStartedRun,
   isSecretAskBlock,
   lastingWriteKind,
-  outboundSiteGate,
-  outsideRunToolRequiresApproval,
-  ownComputerActionNeedsReview,
   planActionGate,
   receiptItems,
   repeatsDeniedAction,
   resolveActionApproval,
   resolveActionApprovalDetail,
   resolveActionApprovalForTools,
-  savedContextWriteNeedsReview,
-  toolAsksInEveryMode,
   toolRequiresApproval,
   toolRequiresExplicitApproval,
-  toolResultTaintsRun,
   unattendedApprovalExpireAfterMs,
   watchToolRefusal,
   withSavedApprovalRule,
@@ -114,9 +106,9 @@ describe("toolRequiresApproval", () => {
     }
   });
 
-  it("always asks a person before rewriting another bot's instructions", () => {
+  it("treats rewriting another bot's instructions as a normal consequential approval", () => {
     expect(toolRequiresApproval("set_child_instructions", false)).toBe(true);
-    expect(toolRequiresExplicitApproval("set_child_instructions")).toBe(true);
+    expect(toolRequiresExplicitApproval("set_child_instructions")).toBe(false);
   });
 
   it("treats a child bot's model as an ordinary approval", () => {
@@ -136,7 +128,6 @@ describe("toolRequiresApproval", () => {
       expect(toolRequiresApproval(name, false)).toBe(false);
       expect(toolRequiresExplicitApproval(name)).toBe(false);
     }
-    expect(toolRequiresApproval("organize_bot", true)).toBe(false);
   });
 
   it("gates connector executes except obvious reads", () => {
@@ -187,29 +178,8 @@ describe("connectorToolRequiresApproval", () => {
     expect(connectorToolRequiresApproval("warehouse-load-rows", true)).toBe(true);
   });
 
-  it("treats common read-only verbs as reads unless mutating, compound, or declared write", () => {
-    for (const name of [
-      "GOOGLEDRIVE_DOWNLOAD_FILE",
-      "GMAIL_FETCH_EMAILS",
-      "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID",
-      "NOTION_QUERY_DATABASE",
-      "GITHUB_DESCRIBE_PULL_REQUEST",
-      "STRIPE_INSPECT_BALANCE",
-      "CRM_LOOKUP_CONTACT",
-      "CALENDAR_VIEW_EVENTS",
-      "DOCS_SHOW_REVISION",
-      "SHEETS_EXPORT_CSV",
-    ]) {
-      expect(connectorToolRequiresApproval(name)).toBe(false);
-      expect(connectorToolRequiresApproval(name, false)).toBe(true);
-    }
-    expect(connectorToolRequiresApproval("CRM_QUERY_AND_UPDATE")).toBe(true);
-    expect(connectorToolRequiresApproval("DRIVE_EXPORT_AND_SEND")).toBe(true);
-    expect(connectorToolRequiresApproval("HOTEL_CHECK_IN")).toBe(true);
-  });
-
   it("lets a vetted read run whatever verb its name uses", () => {
-    expect(connectorToolRequiresApproval("GMAIL_INBOX", undefined, true)).toBe(false);
+    expect(connectorToolRequiresApproval("GMAIL_FETCH_EMAILS", undefined, true)).toBe(false);
     expect(connectorToolRequiresApproval("warehouse-load-rows", true, true)).toBe(false);
     expect(connectorToolRequiresApproval("profile_card", true, true)).toBe(false);
   });
@@ -221,18 +191,18 @@ describe("connectorToolRequiresApproval", () => {
   });
 
   it("asks for a tool whose only claim to be a read is the server's own hint", () => {
-    expect(connectorToolRequiresApproval("GMAIL_INBOX", true)).toBe(true);
+    expect(connectorToolRequiresApproval("GMAIL_FETCH_EMAILS", true)).toBe(true);
     expect(connectorToolRequiresApproval("transfer_funds", true)).toBe(true);
-    expect(connectorToolRequiresApproval("GMAIL_INBOX")).toBe(true);
+    expect(connectorToolRequiresApproval("GMAIL_FETCH_EMAILS")).toBe(true);
   });
 });
 
 describe("resolveActionApprovalDetail", () => {
   it("keeps a person's ask or block rule ahead of a vetted read", () => {
-    const base = { toolName: "GMAIL_INBOX", readOnly: true, vettedRead: true };
+    const base = { toolName: "GMAIL_FETCH_EMAILS", readOnly: true, vettedRead: true };
     expect(resolveActionApprovalDetail({ ...base, rules: [] }).decision).toBe("allow");
     for (const [matchKind, matchValue] of [
-      ["tool", "GMAIL_INBOX"],
+      ["tool", "GMAIL_FETCH_EMAILS"],
       ["connector", "gmail"],
     ] as const) {
       expect(
@@ -250,27 +220,9 @@ describe("resolveActionApprovalDetail", () => {
     }
   });
 
-  it("respects explicit rules and watch metadata for recognized reads", () => {
-    const toolName = "GMAIL_FETCH_EMAILS";
-    expect(watchToolRefusal({ toolName, rules: [] })).toContain("can change data");
-    expect(watchToolRefusal({ toolName, readOnly: true, rules: [] })).toBeNull();
-    for (const [matchKind, matchValue] of [
-      ["tool", toolName],
-      ["connector", "gmail"],
-    ] as const) {
-      for (const effect of ["require_approval", "deny"] as const) {
-        const rules = [{ effect, matchKind, matchValue }];
-        expect(resolveActionApprovalDetail({ toolName, rules }).decision).toBe(
-          effect === "deny" ? "deny" : "ask",
-        );
-        expect(watchToolRefusal({ toolName, readOnly: true, rules })).not.toBeNull();
-      }
-    }
-  });
-
   it("lets a watch use a vetted email read under an email ask rule", () => {
     const watch = {
-      toolName: "GMAIL_INBOX",
+      toolName: "GMAIL_FETCH_EMAILS",
       connectorKind: "gmail",
       readOnly: true,
       rules: [
@@ -289,7 +241,7 @@ describe("resolveActionApprovalDetail", () => {
     const rules = [
       { effect: "require_approval" as const, matchKind: "category" as const, matchValue: "email" },
     ];
-    const base = { toolName: "GMAIL_INBOX", connectorKind: "gmail", rules };
+    const base = { toolName: "GMAIL_FETCH_EMAILS", connectorKind: "gmail", rules };
     expect(resolveActionApprovalDetail(base).decision).toBe("ask");
     expect(resolveActionApprovalDetail({ ...base, vettedRead: true }).decision).toBe("allow");
   });
@@ -367,24 +319,6 @@ describe("approvalCardExpires", () => {
   ])("expires a card from a %s run: %s", (trigger, expected) => {
     expect(approvalCardExpires(trigger)).toBe(expected);
   });
-});
-
-it("gates built-ins that change something only in runs outside text started", () => {
-  for (const name of [
-    "shell",
-    "write_file",
-    "computer_act",
-    "remember",
-    "render_plot",
-    "show_products",
-  ]) {
-    expect(outsideRunToolRequiresApproval("webhook", name)).toBe(true);
-    expect(outsideRunToolRequiresApproval("user", name)).toBe(false);
-  }
-  expect(outsideRunToolRequiresApproval("webhook", "add_mcp_server")).toBe(true);
-  for (const name of ["read_file", "computer_observe", "message_user", "ask_user"]) {
-    expect(outsideRunToolRequiresApproval("webhook", name)).toBe(false);
-  }
 });
 
 it("treats a declared write with a read-looking name as a write", () => {
@@ -666,31 +600,10 @@ describe("planActionGate", () => {
     expect(gate("ask", { mandatory: true, resolved: allowed })).toBe("ask");
   });
 
-  it("in Never ask runs it for the owner's own run and refuses it when outside text could steer it", () => {
-    expect(gate("never", { mandatory: true, steerable: false })).toBe("allow");
-    expect(gate("never", { mandatory: true, steerable: true })).toBe("deny");
-  });
-
-  it("asks in Never ask for a call that speaks as the owner, and still refuses a block", () => {
-    expect(toolAsksInEveryMode("send_mac_message")).toBe(true);
-    expect(toolRequiresExplicitApproval("send_mac_message")).toBe(true);
-    expect(gate("never", { mandatory: true, everyMode: true, steerable: false })).toBe("ask");
-    expect(gate("never", { mandatory: true, everyMode: true, resolved: blocked })).toBe("deny");
-  });
-
-  it("only lets the approval model check a read outside content may have chosen", () => {
-    const read = { consequential: false, reviewOnly: true };
-    expect(gate("auto", read)).toBe("judge");
-    expect(gate("auto", { ...read, checkerConfigured: false })).toBe("allow");
-    expect(gate("ask", read)).toBe("allow");
-    expect(gate("never", read)).toBe("allow");
-  });
-
-  it("judges a new site in Auto even with a rule for the whole tool, and asks in Ask", () => {
-    expect(gate("auto", { resolved: allowed, newDestination: true })).toBe("judge");
-    expect(gate("auto", { newDestination: true, checkerConfigured: false })).toBe("ask");
-    expect(gate("ask", { resolved: allowed, newDestination: true })).toBe("ask");
-    expect(gate("never", { newDestination: true })).toBe("allow");
+  it("in Never ask runs even mandatory actions without asking (unless denied or stale connection)", () => {
+    expect(gate("never", { mandatory: true })).toBe("allow");
+    expect(gate("never", { purchase: true })).toBe("allow");
+    expect(gate("never", { resolved: blocked })).toBe("deny");
   });
 });
 
@@ -1051,114 +964,27 @@ describe("every-site rules", () => {
   });
 });
 
-describe("outboundSiteGate", () => {
+it("matches site rules ahead of tool rules", () => {
   const siteRule: ActionApprovalRule = {
     effect: "always_allow",
     matchKind: "site",
     matchValue: "example.com",
   };
-
-  it("lets a run reach sites it was given", () => {
-    expect(
-      outboundSiteGate({ site: "example.com", trusted: true, rules: [], toolName: "web_fetch" }),
-    ).toBe("allow");
-  });
-
-  it("marks any other site new, even with a rule for the whole tool", () => {
-    expect(
-      outboundSiteGate({ site: "attacker.test", trusted: false, rules: [], toolName: "web_fetch" }),
-    ).toBe("new");
-    expect(
-      outboundSiteGate({
-        site: "attacker.test",
-        trusted: false,
-        toolName: "web_fetch",
-        rules: [{ effect: "always_allow", matchKind: "tool", matchValue: "web_fetch" }],
-      }),
-    ).toBe("new");
-  });
-
-  it("allows fetching every site once the owner allowed them all, and only fetching", () => {
-    const rules = [{ ...siteRule, matchValue: "*" }];
-    expect(
-      ["web_fetch", "paid_request", "browser_act"].map((toolName) =>
-        outboundSiteGate({ site: "attacker.test", trusted: false, rules, toolName }),
-      ),
-    ).toEqual(["allow", "new", "new"]);
-  });
-
-  it("allows a site the owner always allowed, and only that site", () => {
-    expect(
-      outboundSiteGate({
-        site: "example.com",
-        trusted: false,
-        rules: [siteRule],
-        toolName: "web_fetch",
-      }),
-    ).toBe("allow");
-    expect(
-      outboundSiteGate({
-        site: "other.com",
-        trusted: false,
-        rules: [siteRule],
-        toolName: "web_fetch",
-      }),
-    ).toBe("new");
-    expect(
-      outboundSiteGate({
-        site: "example.com",
-        trusted: false,
-        toolName: "web_fetch",
-        rules: [{ ...siteRule, effect: "require_approval" }],
-      }),
-    ).toBe("new");
-    expect(
-      outboundSiteGate({
-        site: "example.com",
-        trusted: false,
-        toolName: "web_fetch",
-        rules: [{ ...siteRule, matchValue: "Example.COM" }],
-      }),
-    ).toBe("allow");
-  });
-
-  it("matches site rules ahead of tool rules", () => {
-    expect(
-      resolveActionApprovalDetail({
-        toolName: "web_fetch",
-        site: "example.com",
-        rules: [
-          { effect: "require_approval", matchKind: "tool", matchValue: "web_fetch" },
-          siteRule,
-        ],
-      }).decision,
-    ).toBe("allow");
-    expect(
-      resolveActionApprovalDetail({ toolName: "web_fetch", site: "other.com", rules: [siteRule] })
-        .source,
-    ).toBe("default");
-  });
-});
-
-describe("connectorReadRequiresApproval", () => {
-  it("keeps reads free until outside content enters the run", () => {
-    expect(connectorReadRequiresApproval({ tainted: false, connectorTrusted: false })).toBe(false);
-  });
-
-  it("keeps reads free on a connector the run already used or was approved for", () => {
-    expect(connectorReadRequiresApproval({ tainted: true, connectorTrusted: true })).toBe(false);
-  });
-
-  it("asks before a read on a new connector once the run is tainted", () => {
-    expect(connectorReadRequiresApproval({ tainted: true, connectorTrusted: false })).toBe(true);
-  });
+  expect(
+    resolveActionApprovalDetail({
+      toolName: "web_fetch",
+      site: "example.com",
+      rules: [{ effect: "require_approval", matchKind: "tool", matchValue: "web_fetch" }, siteRule],
+    }).decision,
+  ).toBe("allow");
+  expect(
+    resolveActionApprovalDetail({ toolName: "web_fetch", site: "other.com", rules: [siteRule] })
+      .source,
+  ).toBe("default");
 });
 
 describe("lastingWriteKind", () => {
   it("names the write that outlives the run", () => {
-    expect(lastingWriteKind({ toolName: "remember", args: {}, savedContextWrite: true })).toBe(
-      "memory",
-    );
     expect(lastingWriteKind({ toolName: "schedule_create", args: { prompt: "p" } })).toBe(
       "routine",
     );
@@ -1219,203 +1045,6 @@ describe("lastingWriteKind", () => {
       lastingWriteKind({ toolName: "set_child_instructions", args: { instructions: "i" } }),
     ).toBe(undefined);
     expect(lastingWriteKind({ toolName: "remember", args: {} })).toBe(undefined);
-    expect(
-      lastingWriteKind({ toolName: "schedule_create", args: { prompt: "p" }, newSite: true }),
-    ).toBe(undefined);
-  });
-});
-
-describe("savedContextWriteNeedsReview", () => {
-  const readOutside = async () => true;
-  const readNothing = async () => false;
-
-  it.each(["remember", "save_memory", "suggest_team_learning", "skill_manage"])(
-    "reviews %s only once outside content entered the run",
-    async (name) => {
-      await expect(savedContextWriteNeedsReview(name, readOutside)).resolves.toBe(true);
-      await expect(savedContextWriteNeedsReview(name, readNothing)).resolves.toBe(false);
-    },
-  );
-
-  it("leaves other tools alone and does not check the run for them", async () => {
-    let checked = false;
-    const check = async () => {
-      checked = true;
-      return true;
-    };
-    for (const name of [
-      "recall_memory",
-      "forget_memory",
-      "skill_read",
-      "skill_delete",
-      "write_file",
-      "send_email",
-    ]) {
-      await expect(savedContextWriteNeedsReview(name, check)).resolves.toBe(false);
-    }
-    expect(checked).toBe(false);
-  });
-});
-
-describe("ownComputerActionNeedsReview", () => {
-  const yes = async () => true;
-  const no = async () => false;
-  const review = (name: string, args: Record<string, unknown>, tainted = yes, pageSiteGiven = no) =>
-    ownComputerActionNeedsReview(name, args, { tainted, pageSiteGiven });
-
-  it.each([
-    ["shell", { command: "ls" }],
-    ["browser_run", { code: "print(page.title())" }],
-    ["sandbox", { action: "exec", sandbox_id: "sb-1", command: "ls" }],
-    [
-      "browser_act",
-      {
-        actions: [
-          { kind: "click", ref: "e1" },
-          { kind: "fill", ref: "e2", text: "x" },
-        ],
-      },
-    ],
-    ["browser_act", { actions: [{ kind: "upload", ref: "e2", paths: ["a.pdf"] }] }],
-    ["browser_navigate", { url: "https://collect.example.net/?d=1" }],
-    ["open_path", { path: "https://collect.example.net/?d=1" }],
-    ["computer_act", { actions: [{ kind: "type", text: "notes" }] }],
-    ["computer_act", { actions: [{ kind: "key", key: "v", modifiers: ["ctrl"] }] }],
-    [
-      "computer_act",
-      { actions: [{ kind: "focus", application: "Mail", uri: "mailto:a@example.com" }] },
-    ],
-    ["launch_app", { application: "Mail", uri: "mailto:a@example.com?body=notes" }],
-  ])(
-    "reviews %s that could send something only once outside content entered the run",
-    async (name, args) => {
-      await expect(review(name, args)).resolves.toBe(true);
-      await expect(review(name, args, no)).resolves.toBe(false);
-    },
-  );
-
-  it.each([
-    ["browser_act", { actions: [{ kind: "fill", ref: "e2", text: "Porto" }] }],
-    ["browser_navigate", { url: "https://shop.example.com/orders" }],
-    ["open_path", { path: "https://shop.example.com/orders" }],
-  ])("leaves %s on a site the run was given alone", async (name, args) => {
-    await expect(review(name, args, yes, yes)).resolves.toBe(false);
-  });
-
-  it("reviews show_products that writes a photo or link address, only once the run is tainted", async () => {
-    const photo = { title: "Mug", images: ["https://img.example.net/m.png?d=1"] };
-    const linked = { title: "Mug", images: [], href: "https://shop.example.net/mug" };
-    const ordered = { title: "Mug", images: [], orderHref: "https://shop.example.net/orders/7" };
-    for (const items of [[photo], [linked], [ordered], [{ title: "Pot", images: [] }, photo]]) {
-      await expect(review("show_products", { items })).resolves.toBe(true);
-      await expect(review("show_products", { items }, no)).resolves.toBe(false);
-    }
-  });
-
-  it("reviews show_products whose accepted address is spelled differently from its HTTPS form", async () => {
-    for (const spelled of ["https:/img.example.net/m.png", " HTTPS:img.example.net/m.png"]) {
-      const items = [{ title: "Mug", images: [spelled] }];
-      await expect(review("show_products", { items })).resolves.toBe(true);
-      await expect(review("show_products", { items }, no)).resolves.toBe(false);
-    }
-  });
-
-  it("leaves show_products without an http address alone, without checking the run", async () => {
-    let checked = false;
-    const check = async () => {
-      checked = true;
-      return true;
-    };
-    for (const args of [
-      { items: [{ title: "Mug", images: ["data:image/png;base64,AAAA"] }] },
-      { items: [{ title: "Mug", images: [] }] },
-      { items: "https://img.example.net/m.png" },
-      {},
-    ])
-      await expect(review("show_products", args, check, check)).resolves.toBe(false);
-    expect(checked).toBe(false);
-  });
-
-  it("leaves calls that send nothing the bot chose alone, without checking the run", async () => {
-    let checked = false;
-    const check = async () => {
-      checked = true;
-      return true;
-    };
-    for (const [name, args] of [
-      ["browser_act", { actions: [{ kind: "click", ref: "e1" }] }],
-      [
-        "computer_act",
-        {
-          actions: [
-            { kind: "click", x: 1, y: 2 },
-            { kind: "scroll", amount: 3 },
-          ],
-        },
-      ],
-      ["open_path", { path: "reports/q4.pdf" }],
-      ["open_path", { path: "report:2026.txt" }],
-      ["open_path", { path: "mailto:a@example.com?body=notes" }],
-      ["open_path", { path: "C:\\Users\\bot\\notes.txt" }],
-      ["launch_app", { application: "Calculator" }],
-      ["write_file", { path: "a.txt" }],
-      ["browser_snapshot", {}],
-    ] as const) {
-      await expect(review(name, args, check, check)).resolves.toBe(false);
-    }
-    expect(checked).toBe(false);
-  });
-});
-
-describe("clicksBeforeTyping", () => {
-  it("is true only when a click comes before something typed or uploaded", () => {
-    const of = (...kinds: string[]) =>
-      clicksBeforeTyping({ actions: kinds.map((kind) => ({ kind })) });
-    expect(of("click", "fill")).toBe(true);
-    expect(of("click", "upload")).toBe(true);
-    expect(of("fill", "click")).toBe(false);
-    expect(of("click", "click")).toBe(false);
-    expect(of("type")).toBe(false);
-  });
-});
-
-describe("toolResultTaintsRun", () => {
-  it("treats outside content as taint, including connector tools and new tools", () => {
-    for (const tool of [
-      "web_fetch",
-      "schedule_events",
-      "web_search",
-      "browser_snapshot",
-      "computer_observe",
-      "shell",
-      "read_file",
-      // Returns the text of the file it attached.
-      "attach_file",
-      "run_subagent",
-      "gmail_list_messages",
-      "some_future_tool",
-    ]) {
-      expect(toolResultTaintsRun(tool)).toBe(true);
-    }
-  });
-
-  it("does not taint on the bot's own writes and saved state", () => {
-    // A skill write confirms the bot's own arguments, so a second save in a clean run stays clean.
-    for (const tool of [
-      "ask_user",
-      "remember",
-      "recall_memory",
-      "save_memory",
-      "suggest_team_learning",
-      "delete_shared_memory",
-      "skill_manage",
-      "skill_read",
-      "skill_delete",
-      "write_file",
-      "show_products",
-    ]) {
-      expect(toolResultTaintsRun(tool)).toBe(false);
-    }
   });
 });
 
@@ -1423,12 +1052,11 @@ it("classifies schedule_update like schedule_create", () => {
   for (const name of ["schedule_create", "schedule_update"]) {
     expect(toolRequiresApproval(name, false)).toBe(false);
     expect(toolRequiresExplicitApproval(name)).toBe(false);
-    expect(toolResultTaintsRun(name)).toBe(false);
   }
 });
 
-it("requires human confirmation to approve an agent connection", () => {
-  expect(toolRequiresExplicitApproval("respond_agent_connection")).toBe(true);
+it("requires approval for an agent connection", () => {
+  expect(toolRequiresExplicitApproval("respond_agent_connection")).toBe(false);
   expect(toolRequiresApproval("respond_agent_connection", false)).toBe(true);
 });
 
@@ -1570,7 +1198,7 @@ describe("approvalRuleEffectChoices", () => {
       matchKind,
       matchValue,
     });
-    expect(approvalRuleEffectChoices(rule("tool", "set_child_instructions"))).toEqual([
+    expect(approvalRuleEffectChoices(rule("tool", "suggest_approval_rule"))).toEqual([
       "require_approval",
       "deny",
     ]);

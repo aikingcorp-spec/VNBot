@@ -8,11 +8,7 @@ import {
   runIdentityInstruction,
 } from "../../runs/assembly/run-instructions.prompt.js";
 import { selectBuiltinToolsForRun } from "../../runs/tools/run-tool-selection.js";
-import {
-  historyReplaysOutsideContent,
-  keptTurnTranscript,
-  newestHistoryResults,
-} from "../../runs/turn/tool-step-calls.js";
+import { keptTurnTranscript, newestHistoryResults } from "../../runs/turn/tool-step-calls.js";
 import type { TurnDiagnostic } from "../context/turn-cache.js";
 import { turnCacheMiss } from "../context/turn-cache.js";
 import { AnthropicCache } from "./anthropic-cache.test-support.js";
@@ -501,7 +497,6 @@ describe("Pi turn transcript", () => {
     ];
     const fallback = [{ ...history[3]!, segments }];
     expect([...newestHistoryResults(fallback)]).toEqual(["Authorized summary"]);
-    expect(historyReplaysOutsideContent(fallback)).toBe(true);
   });
 
   it("preserves a long prefix renewed by an image after the older request expires", async () => {
@@ -605,7 +600,7 @@ describe("Pi turn transcript", () => {
       const snapshots = Array.from({ length: count }, (_, i) => [
         { id: `toolu_${i}`, file: String(i) },
       ]);
-      const { bodies, history, diagnostics } = await conversation(
+      const { bodies, diagnostics } = await conversation(
         [
           { ask: "Inspect the pages.", steps: [...snapshots, "Done."] },
           { ask: "Compare them.", steps: ["Compared."] },
@@ -627,7 +622,6 @@ describe("Pi turn transcript", () => {
               routeChanged: false,
             },
       );
-      expect(historyReplaysOutsideContent(history)).toBe(true);
       const sent = bodies[0]!.at(-1)!.messages;
       const followUp = bodies[1]![0]!.messages;
       expect(content(sent)).toContain("0".repeat(4000));
@@ -1228,7 +1222,7 @@ describe("stored turn safety", () => {
     expect(kept).not.toContain("sig");
   });
 
-  it("hands Auto Review and taint the whole results a stored turn replays", () => {
+  it("hands Auto Review the whole results a stored turn replays", () => {
     const history: AgentRunRequest["history"] = [
       {
         id: "reply",
@@ -1238,7 +1232,6 @@ describe("stored turn safety", () => {
       },
     ];
     expect([...newestHistoryResults(history)]).toEqual(["Page text"]);
-    expect(historyReplaysOutsideContent(history)).toBe(true);
   });
 
   it("preserves a plain prompt across progress without expanding interrupted tool results", () => {

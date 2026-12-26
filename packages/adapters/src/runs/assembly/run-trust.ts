@@ -2,26 +2,18 @@ import type { MessageBlock } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import {
   BACKGROUND_HELPER_TRIGGER,
-  connectorKindFromToolName,
   containsMeetingTranscript,
   HELPER_RESULT_TRIGGER,
   inboundRoutinePrompts,
   isQuestionAskBlock,
   resolveAskChoice,
-  SITE_SENDING_TOOLS,
-  siteAlwaysAllowed,
 } from "@rakazo/core";
-import { sitesInText, urlSite } from "@rakazo/core/egress";
 import {
   findAutoReviewPreference,
-  JsonColumnMismatchError,
   listApprovalRules,
   readMessageBlocks,
-  reportJsonColumnOnce,
-  storedBatchActions,
   storedMessageBlocks,
 } from "@rakazo/db";
-import { approvalRequestRoute } from "../../approvals/approval-effect.js";
 import {
   REVIEW_OWNER_MESSAGES,
   REVIEW_OWNER_MESSAGES_WINDOW_MS,
@@ -30,104 +22,10 @@ import type { EffectiveModelRole } from "../../models/model-roles.js";
 import { effectiveApprovalModel } from "../../models/model-roles.js";
 import { routineTaskInstructions } from "../../routines/routine-watch.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import { CATALOG_APPROVAL_TOOL, PASSED_EFFECT_STATUSES } from "../lifecycle/run-effects.js";
 import { loadRunOrigin } from "../lifecycle/run-origin.js";
-import { BUILTIN_AGENT_TOOL_NAMES } from "../tools/run-tool-selection.js";
 import { modelCreditBillingEnabled } from "../turn/run-model.js";
 
-/**
- * The connection a connector call reaches, for read trust. Installed APIs are told apart by their
- * resource, since their tool names share a prefix; other connectors by their tool-name kind.
- */
-function connectorTrustKey(
-  route: { connectorId?: string; resourceId?: string } | undefined,
-  connectorKind: string,
-): string {
-  return route?.connectorId && route.resourceId
-    ? `resource:${route.connectorId}:${route.resourceId}`
-    : `kind:${connectorKind}`;
-}
-
-/**
- * Read trust for each app a batch reaches, since every batch shares one tool: a Gmail batch must
- * not make a later Slack read trusted, nor one server's batch a batch on another server. An action
- * outside every connected app keys by its own name.
- */
-export function connectorTrustKeys(
-  batchActions: readonly string[] | undefined,
-  route: { connectorId?: string; resourceId?: string } | undefined,
-  connectorKind: string,
-  providers: string[],
-): string[] {
-  const connection = connectorTrustKey(route, connectorKind);
-  // An empty batch has no known actions. Only a tool without batch metadata trusts its connection.
-  if (!batchActions) return [connection];
-  const apps = providers.map((provider) => provider.toLowerCase());
-  return batchActions.map((name) => {
-    const action = name.toLowerCase();
-    const app = apps
-      .filter((kind) => action === kind || action.startsWith(`${kind}_`))
-      .sort((left, right) => right.length - left.length)[0];
-    return `${connection}:${app ?? action}`;
-  });
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function ownerMentionsLabel(ownerWords: string, rawLabel: string | undefined): boolean {
-  if (!ownerWords || !rawLabel) return false;
-  const label = rawLabel.trim();
-  if (label.length < 3) return false;
-  const tokens = label
-    .split(/[\s_-]+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (tokens.length === 0) return false;
-  const spaced = tokens.map(escapeRegExp).join("[\\s_-]+");
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${spaced})(?![\\p{L}\\p{N}_])`, "iu");
-  return pattern.test(ownerWords);
-}
-
-/**
- * Connected apps and MCP/API resources explicitly named in the owner's own prompt or routine
- * instructions are already intended for this run, just like owner-named sites in loadTrustedSites.
- * Unmentioned connectors stay untrusted once outside content enters the run.
- */
-export function ownerNamedConnectorTrustKeys(
-  ownerWords: string,
-  connectedPlugins: readonly { provider: string; connectorId?: string; displayName?: string }[],
-  connectorRoutes: readonly {
-    connectorId?: string;
-    resourceId?: string;
-    catalogGroup?: string;
-  }[] = [],
-): Set<string> {
-  const trusted = new Set<string>();
-  if (!ownerWords.trim()) return trusted;
-  for (const plugin of connectedPlugins) {
-    const provider = plugin.provider.trim().toLowerCase();
-    if (!provider) continue;
-    const matched =
-      ownerMentionsLabel(ownerWords, plugin.displayName) ||
-      ownerMentionsLabel(ownerWords, provider);
-    if (!matched) continue;
-    trusted.add(`kind:${provider}`);
-    const connectorId = plugin.connectorId?.trim().toLowerCase();
-    if (connectorId) trusted.add(`kind:${connectorId}:${provider}`);
-  }
-  for (const route of connectorRoutes) {
-    if (!route.connectorId || !route.resourceId || !route.catalogGroup) continue;
-    const baseName = route.catalogGroup.split(" (")[0]?.trim();
-    if (ownerMentionsLabel(ownerWords, baseName)) {
-      trusted.add(`resource:${route.connectorId}:${route.resourceId}`);
-    }
-  }
-  return trusted;
-}
-
-/** Approval and trust lookups a run's tool calls share, each loaded at most once. */
+/** A run can cache restrictions, but a new organization policy can revoke a grant mid-run. */
 export function createRunTrustLoaders(
   deps: ExecutorDeps,
   input: {
@@ -147,12 +45,6 @@ export function createRunTrustLoaders(
     sourceMessage: { id: string; role: string; blocks: unknown } | null;
     /** The owner's own chat-app message that started a messaging run; absent for anyone else. */
     ownerChatMessageBlocks?: MessageBlock[];
-    connectedPlugins: readonly { provider: string; connectorId?: string; displayName?: string }[];
-    connectorRoutes?: readonly {
-      connectorId?: string;
-      resourceId?: string;
-      catalogGroup?: string;
-    }[];
   },
 ) {
   const {
@@ -164,8 +56,6 @@ export function createRunTrustLoaders(
     messagingChannelRun,
     sourceMessage,
     ownerChatMessageBlocks,
-    connectedPlugins,
-    connectorRoutes,
   } = input;
   let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;
   const loadApprovalRules = () => {
@@ -254,7 +144,7 @@ export function createRunTrustLoaders(
       }),
     );
   };
-  // The owner's own words for this run: the message they sent (in Rakazo or their own chat app),
+  // The owner's own words for this run: the message they sent (in VNBot or their own chat app),
   // or the instructions of the routine that started it, then what they typed into its cards. Never a bot, channel or webhook message,
   // or a tool result. These name the sites a run is given, and are all Auto Review sees of a new
   // site's run and of a memory save after outside content.
@@ -341,73 +231,6 @@ export function createRunTrustLoaders(
     })();
     return earlierOwnerMessagesPromise;
   };
-  let trustedSitesPromise: Promise<Set<string>> | undefined;
-  const loadTrustedSites = () => {
-    trustedSitesPromise ??= deps.prisma.externalEffect
-      .findMany({
-        where: {
-          runId,
-          kind: { in: [...SITE_SENDING_TOOLS] },
-          status: { in: PASSED_EFFECT_STATUSES },
-        },
-        select: { request: true, reviewDecision: true },
-      })
-      .then(async (rows) => {
-        const sites = sitesInText(await loadOwnerWords());
-        for (const row of rows) {
-          // Auto Review passed that one URL on what it carried; the owner never gave the site.
-          if (row.reviewDecision === "pass") continue;
-          const url = (row.request as { url?: unknown } | null)?.url;
-          const site = typeof url === "string" ? urlSite(url) : undefined;
-          if (site) sites.add(site);
-        }
-        return sites;
-      });
-    return trustedSitesPromise;
-  };
-  const routineNamesNewSite = async (prompt: string) => {
-    const trusted = await loadTrustedSites();
-    const rules = await loadApprovalRules();
-    return [...sitesInText(prompt)].some(
-      (site) => !trusted.has(site) && !siteAlwaysAllowed(rules, site),
-    );
-  };
-  let trustedConnectorsPromise: Promise<Set<string>> | undefined;
-  const loadTrustedConnectors = () => {
-    const providers = connectedPlugins.map((plugin) => plugin.provider);
-    trustedConnectorsPromise ??= deps.prisma.externalEffect
-      .findMany({
-        where: { runId, status: { in: PASSED_EFFECT_STATUSES } },
-        select: { id: true, kind: true, request: true, batchActions: true },
-      })
-      .then(
-        (rows) =>
-          new Set(
-            rows
-              .filter((row) => !BUILTIN_AGENT_TOOL_NAMES.has(row.kind))
-              .flatMap((row) => {
-                try {
-                  return connectorTrustKeys(
-                    storedBatchActions(row.batchActions, row.id)?.map((action) =>
-                      typeof action === "string" ? action : action.path,
-                    ),
-                    approvalRequestRoute(row.request, CATALOG_APPROVAL_TOOL),
-                    connectorKindFromToolName(row.kind, providers),
-                    providers,
-                  );
-                } catch (error) {
-                  if (!(error instanceof JsonColumnMismatchError)) throw error;
-                  reportJsonColumnOnce(
-                    "Skipping connector trust for invalid batch actions",
-                    error.row,
-                  );
-                  return [];
-                }
-              }),
-          ),
-      );
-    return trustedConnectorsPromise;
-  };
   // Channel and webhook text this run took in mid-turn is not the owner's. Rows queued
   // before origins were recorded are recognized by their channel message.
   const receivedOutsideMessage = async () =>
@@ -431,9 +254,6 @@ export function createRunTrustLoaders(
     loadAutoReviewPreference,
     loadOwnerWords,
     loadEarlierOwnerMessages,
-    loadTrustedSites,
-    routineNamesNewSite,
-    loadTrustedConnectors,
     receivedOutsideMessage,
   };
 }

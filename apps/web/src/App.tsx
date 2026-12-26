@@ -75,7 +75,12 @@ import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { lazyComponent } from "./lib/platform/preload-recovery";
 import { collectionsRailPreference } from "./lib/preferences/collections-rail-pref";
 import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
-import { QueryUserProvider, setQueryUser, useQueryUserId, useSpaceQueries } from "./lib/query/query";
+import {
+  QueryUserProvider,
+  setQueryUser,
+  useQueryUserId,
+  useSpaceQueries,
+} from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
 import { errorCode } from "./lib/query/user-error";
 import { readRememberedCloud, rememberCloud } from "./lib/remembered-computer";
@@ -152,9 +157,6 @@ const NotFoundPage = lazyComponent(() =>
 );
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/space/Artifacts").then((module) => module.ArtifactsPage),
-);
-const BoardPage = lazyComponent(() =>
-  import("./pages/space/Board").then((module) => module.BoardPage),
 );
 const CalendarPage = lazyComponent(() =>
   import("./pages/space/Calendar").then((module) => module.CalendarPage),
@@ -532,7 +534,6 @@ function SessionApp() {
   const workspaceApps = useWorkspaceApps();
   const mailEnabled = workspaceApps.some((app) => app.id === "mail");
   const calendarEnabled = workspaceApps.some((app) => app.id === "calendar");
-  const boardEnabled = workspaceApps.some((app) => app.id === "board");
   const webAppIsRefused = useSyncExternalStore(subscribeWebAppRefusal, webAppRefused, () => false);
   const session = authClient.useSession();
   const { pathname, search } = useLocation();
@@ -929,11 +930,7 @@ function SessionApp() {
                       <Route path="/app/calendar" element={<CalendarPage />} />
                     </Route>
                   ) : null}
-                  {boardEnabled ? (
-                    <Route element={<CallLayout />}>
-                      <Route path="/app/board" element={<BoardPage />} />
-                    </Route>
-                  ) : null}
+                  <Route path="/app/board" element={<Navigate to="/app/collections" replace />} />
                   <Route element={<CallLayout />}>
                     <Route path="/app/collections" element={<CollectionsPage />} />
                     <Route path="/app/collections/:collectionId" element={<CollectionsPage />} />
@@ -947,6 +944,7 @@ function SessionApp() {
                   <Route path="/app/c/:conversationId" element={<ConversationAsksPage />} />
                 </Route>
               </Route>
+              <Route path="/board" element={<Navigate to="/app/collections" replace />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>

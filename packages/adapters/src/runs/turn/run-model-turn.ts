@@ -24,7 +24,7 @@ import { snapshotReply } from "../assembly/reply-snapshot.js";
 import type { AssembledTurn } from "../assembly/run-assembly.js";
 import { recordPendingWorkspaceSave } from "../assembly/run-computer.js";
 import type { RunContext } from "../assembly/run-context.js";
-import { markReadOutsideContent, saveTurnCheckpoint } from "../assembly/run-context.js";
+import { recordOutsideText, saveTurnCheckpoint } from "../assembly/run-context.js";
 import {
   botEmailInstruction,
   currentTurnDataPrompt,
@@ -191,7 +191,6 @@ function modelTurnRequest(
     groupReplyOptional,
     memoryDocuments,
     scratchpadContext,
-    ticketContext,
     turnBlocks,
   } = turn.turnContext;
   const { scripted } = turn.model;
@@ -252,11 +251,8 @@ function modelTurnRequest(
     ? redactSecrets(scratchpadContext, runSecrets)
     : undefined;
   // Keep these snapshots on the live turn. Replayed history comes from stored chat messages.
-  const redactedTicketContext = ticketContext
-    ? redactSecrets(ticketContext, runSecrets)
-    : undefined;
   const turnData = currentTurnDataInPrompt
-    ? currentTurnDataPrompt(redactedMemoryContext, redactedScratchpadContext, redactedTicketContext)
+    ? currentTurnDataPrompt(redactedMemoryContext, redactedScratchpadContext)
     : undefined;
   return {
     botId: bot.id,
@@ -324,7 +320,6 @@ function modelTurnRequest(
         : groupContext,
       messagingContext,
       currentTurnDataInPrompt,
-      redactedTicketContext: currentTurnDataInPrompt ? undefined : redactedTicketContext,
       hasHistoricalContext,
       // A background helper is not offered the history tools, so it gets no guidance on them.
       historyRetrievalEnabled:
@@ -361,7 +356,6 @@ function modelTurnRequest(
           sourceMessage?.role === "user",
           turn.records.nonOwnerChatRun,
         ),
-        run.trigger,
       ),
       backgroundHelpersAllowed: backgroundHelpersAllowed({
         trigger: run.trigger,
@@ -535,8 +529,7 @@ function modelTurnRequest(
         },
       );
       for (const message of messages) {
-        if (containsMeetingTranscript(message.text))
-          await markReadOutsideContent(ctx, message.text);
+        if (containsMeetingTranscript(message.text)) recordOutsideText(ctx, message.text);
       }
       return messages;
     },

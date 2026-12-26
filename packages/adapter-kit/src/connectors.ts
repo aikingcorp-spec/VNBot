@@ -61,8 +61,6 @@ export interface ToolBatch {
   arguments: string;
   /** The same wrapper may accept one action object in place of an array. */
   acceptsSingle?: boolean;
-  /** Only the provider's action catalog can confirm reads inside this batch. */
-  requiresDeclaredRead?: boolean;
   /** Resolve exact actions before approval and scope saved rules to this connection. */
   approvalScope?: {
     connectionId: string;

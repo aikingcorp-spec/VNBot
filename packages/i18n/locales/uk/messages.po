@@ -368,11 +368,6 @@ msgstr "залишилось {0}"
 msgid "{0} MB"
 msgstr "{0} МБ"
 
-#. placeholder {0}: recurrence.count
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "{0} occurrences"
-msgstr "{0} збігів"
-
 #. placeholder {0}: usd(media.leftCents / 100)
 #. placeholder {1}: usd(media.limitCents / 100)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -1479,15 +1474,10 @@ msgstr "Не вдалося імпортувати один із вибрани�
 msgid "A separate Space for each department"
 msgstr ""
 
-#: packages/i18n/src/workspace-apps.ts
-msgid "A shared task list and kanban board your bots can work on"
-msgstr "Спільний список завдань і канбан-дошка, з якими можуть працювати ваші боти"
-
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
 msgstr "Для користування VNBot потрібна підписка."
 
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "A unified calendar of dated records, routines, and meetings"
 msgstr "Єдиний календар для записів із датами, рутин і зустрічей"
@@ -1553,7 +1543,6 @@ msgstr ""
 #: apps/mobile/components/inbox/inbox-header.tsx
 #: apps/mobile/components/inbox/inbox-toolbar.tsx
 #: apps/web/src/components/account/AccountMenu.tsx
-#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/settings-search.ts
@@ -1643,7 +1632,6 @@ msgstr "Дія"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
-#: apps/web/src/pages/space/board-views.tsx
 msgid "Actions for {0}"
 msgstr "Дії для {0}"
 
@@ -1716,7 +1704,6 @@ msgstr "Виконавець"
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/components/integrations/mcp-server-account-screen.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/pages/PagePeople.tsx
@@ -1869,10 +1856,6 @@ msgstr "Додати ще {name}"
 msgid "Add another account"
 msgstr "Додати ще один обліковий запис"
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Add calendar event?"
-msgstr "Додати подію в календар?"
-
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "Add client"
 msgstr "Додати клієнт"
@@ -1974,10 +1957,6 @@ msgstr "Додати постачальника"
 msgid "Add records to the \"{0}\" list: "
 msgstr "Додайте записи до списку «{0}»: "
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Add reminder?"
-msgstr "Додати нагадування?"
-
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -2067,6 +2046,10 @@ msgstr "Додано: {name}"
 
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Adding a note does not start a run."
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Adding to scratchpad"
 msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
@@ -2225,7 +2208,6 @@ msgstr ""
 
 #: apps/mobile/app/calendar/index.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "All day"
 msgstr "Увесь день"
@@ -2271,11 +2253,6 @@ msgstr "Усі простори"
 msgid "All statuses"
 msgstr "Усі статуси"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "All tasks"
-msgstr "Усі завдання"
-
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -2284,7 +2261,6 @@ msgstr "За весь час"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/settings/ai-consent.ts
 #: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
@@ -2714,6 +2690,7 @@ msgstr ""
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/(settings)/voice.tsx
+#: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/lib/vault/vault.ts
@@ -2726,9 +2703,11 @@ msgstr ""
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/plugins/source-form.tsx
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+#: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "API key"
 msgstr "Ключ API"
@@ -2759,6 +2738,10 @@ msgstr "Токен API"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "API URL"
 msgstr "URL API"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "App"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
@@ -2900,12 +2883,6 @@ msgstr "Архівувати (e)"
 msgid "Archive bot"
 msgstr ""
 
-#: apps/mobile/lib/board/board-list.ios.tsx
-#: apps/mobile/lib/board/board-list.tsx
-#: apps/web/src/pages/space/board-views.tsx
-msgid "Archive task"
-msgstr "Архівувати завдання"
-
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
 msgid "archived"
@@ -2913,15 +2890,17 @@ msgstr "заархівовано"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/vault.tsx
-#: apps/mobile/app/board.tsx
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/web/src/components/vault/VaultItemAccess.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Archived"
 msgstr "Архівовано"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Archiving a bot"
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Arguments"
@@ -3003,6 +2982,14 @@ msgstr "Попросіть оператора сервера надати дос
 msgid "Ask your server operator to enable these apps."
 msgstr "Попросіть оператора сервера ввімкнути ці застосунки."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking the bot"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking you a question"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks before sending, spending or changing anything in your apps."
@@ -3022,22 +3009,6 @@ msgstr "Спить"
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Assign an MCP server to this bot first"
 msgstr "Спершу призначте цьому ботові сервер MCP"
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Assign to bot"
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Assignment saved. Check the bot's chat for activity."
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Assignment saved. Finished tickets do not start a new run."
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Assignment saved. The bot's run was queued."
-msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "Assistant"
@@ -3126,6 +3097,7 @@ msgstr "Сервер авторизації"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Auto"
 msgstr "Авто"
 
@@ -3256,7 +3228,6 @@ msgstr "Поза домом"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
@@ -3299,7 +3270,6 @@ msgstr "До останніх"
 msgid "Back to list"
 msgstr "Повернутися до списку"
 
-#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Back to meetings"
@@ -3510,9 +3480,7 @@ msgid "Block"
 msgstr "Блокувати"
 
 #: apps/mobile/app/(settings)/approvals.tsx
-#: apps/mobile/lib/board/board.ts
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: apps/web/src/pages/space/ticket-status.ts
 msgid "Blocked"
 msgstr "Заблоковано"
 
@@ -3592,7 +3560,6 @@ msgstr "Бот"
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
-#: apps/web/src/pages/space/board-views.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/search.ts
 msgid "Bot"
@@ -3695,10 +3662,6 @@ msgstr "Бот для запитання"
 
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Bot token"
-msgstr ""
-
-#: apps/web/src/pages/space/board-views.tsx
-msgid "Bot unavailable"
 msgstr ""
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
@@ -3840,6 +3803,10 @@ msgid "Browser routing"
 msgstr "Маршрутизація браузера"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Browser run"
+msgstr ""
+
+#: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Browser snapshot"
 msgstr ""
 
@@ -3923,7 +3890,6 @@ msgstr "Календар"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/calendar/index.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
 #: packages/i18n/src/workspace-apps.ts
@@ -3998,6 +3964,10 @@ msgstr "Виклик із {0}"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Call you"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Calling you"
 msgstr ""
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
@@ -4164,7 +4134,6 @@ msgstr "Не читає зображення"
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -4267,6 +4236,14 @@ msgstr "Скасувати надсилання"
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Canceled"
 msgstr "Скасовано"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Canceling cloud agent"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Canceling schedule"
+msgstr ""
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CloudAgentCard.tsx
@@ -4430,10 +4407,6 @@ msgstr "Журнал змін"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "Зміни набудуть чинності під час наступного запуску комп'ютера. Додаткові браузери завантажуються під час першого використання й мають окремі входи."
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "Changing the bot or status does not stop a run. To stop it, open the bot's chat."
-msgstr ""
-
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "Змінюємо…"
@@ -4505,11 +4478,6 @@ msgstr "Налаштування чату"
 #: apps/web/src/pages/shell/composer/composer-mentions.tsx
 msgid "Chat Settings"
 msgstr "Налаштування чату"
-
-#. placeholder {0}: ownerBot.name
-#: apps/web/src/pages/space/Board.tsx
-msgid "Chat with {0}"
-msgstr "Чат із {0}"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Chat with your bots from other apps."
@@ -4602,6 +4570,22 @@ msgstr "Перевірте з'єднання й спробуйте ще раз."
 msgid "Check your email"
 msgstr "Перевірте пошту"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking calendar events"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking calendars"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking cloud agent status"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking collections"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
 msgid "Checking computer setup…"
@@ -4620,7 +4604,63 @@ msgid "Checking local CLI…"
 msgstr "Перевірка локального CLI…"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking memory"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking phone usage"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking purchase status"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking reminders"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking routine items"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking saved secrets"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking scheduled runs"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking schedules"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking scratchpad"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking tasks and skills"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking usage"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking workspace calendar"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking your bots"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your computers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your location"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4784,8 +4824,8 @@ msgid "Choose a voice for your provider first."
 msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
-msgid "Choose account"
-msgstr "Виберіть обліковий запис"
+msgid "Choose an app"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an event"
@@ -5088,6 +5128,7 @@ msgstr "Секрет клієнта (необов'язково)"
 #: apps/mobile/app/share.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/components/native/sheet-close-button.ios.tsx
 #: apps/mobile/components/native/sheet-close-button.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
@@ -5356,7 +5397,6 @@ msgstr "Меню команд"
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 #: apps/web/src/lib/pages/pages.ts
-#: apps/web/src/pages/space/Board.tsx
 msgid "Comment"
 msgstr "Коментар"
 
@@ -5376,10 +5416,6 @@ msgstr "Коментар до: {excerpt}"
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Comments"
 msgstr "Коментарі"
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Comments do not start a run"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -5405,7 +5441,6 @@ msgid "Compare plans"
 msgstr ""
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Complete"
 msgstr "Завершити"
@@ -5418,15 +5453,15 @@ msgstr ""
 msgid "Complete reminder"
 msgstr ""
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Complete reminder?"
-msgstr "Завершити нагадування?"
-
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 msgid "Completed"
 msgstr "Завершено"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Completing a reminder"
+msgstr ""
 
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Compose"
@@ -5476,6 +5511,14 @@ msgstr ""
 #: packages/i18n/src/computer-usage.ts
 msgid "Computer browser"
 msgstr "Браузер комп'ютера"
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Computer erased"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Computer erased, but the screen could not refresh. Reconnect to try again."
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 #: packages/i18n/src/computer-preview.ts
@@ -5668,9 +5711,7 @@ msgstr "Під'єднати"
 
 #. placeholder {0}: data.calendarLabel
 #. placeholder {0}: list.data.calendarLabel
-#. placeholder {0}: provider.name
 #: apps/mobile/app/meeting-calendar.tsx
-#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Connect {0}"
 msgstr "Під'єднати {0}"
@@ -5743,6 +5784,7 @@ msgstr "Перед збереженням під'єднайте облікови
 
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Connect an app"
 msgstr "Під'єднайте застосунок"
 
@@ -5842,6 +5884,7 @@ msgstr "Під'єднано"
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -5863,6 +5906,14 @@ msgstr "Під'єднано іншим власником"
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Connected from {0}"
 msgstr "Підключено з {0}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Connecting a credential proxy"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Connecting an app"
+msgstr ""
 
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
@@ -6038,6 +6089,10 @@ msgstr "Продовжити з поштою"
 msgid "Continue with passkey"
 msgstr "Продовжити з ключем доступу"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Continuing the call"
+msgstr ""
+
 #: apps/mobile/components/computers/computer-keyboard-bar.tsx
 msgid "Control"
 msgstr "Керування"
@@ -6133,6 +6188,10 @@ msgstr "Копіювати {label}"
 msgid "Copy {name}"
 msgstr "Копіювати {name}"
 
+#: apps/mobile/components/media/table-preview.tsx
+msgid "Copy cell"
+msgstr ""
+
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Copy checkout link"
 msgstr "Копіювати посилання на оформлення замовлення"
@@ -6171,6 +6230,10 @@ msgstr "Копіювати промпт для експорту"
 #: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 msgid "Copy failed"
 msgstr "Не вдалося скопіювати"
+
+#: apps/mobile/components/thread/routine-event-row.tsx
+msgid "Copy Git URL"
+msgstr ""
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -6303,10 +6366,6 @@ msgstr "Не вдалося схвалити цей сервер"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "Не вдалося заархівувати бота"
-
-#: apps/mobile/app/board.tsx
-msgid "Could not archive the task"
-msgstr "Не вдалося архівувати завдання"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -6581,10 +6640,6 @@ msgstr "Не вдалося створити розділ"
 msgid "Could not create space"
 msgstr "Не вдалося створити простір"
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Could not create task"
-msgstr "Не вдалося створити завдання"
-
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Could not create the bot"
 msgstr "Не вдалося створити бота"
@@ -6771,6 +6826,10 @@ msgstr "Не вдалося ввімкнути інструменти"
 msgid "Could not end the call"
 msgstr "Не вдалося завершити виклик"
 
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Could not erase computer"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Could not export audio. The recording is still here."
@@ -6900,10 +6959,6 @@ msgstr "Не вдалося завантажити доступ бота"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Could not load bots"
 msgstr "Не вдалося завантажити ботів"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Could not load bots."
-msgstr "Не вдалося завантажити ботів."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -7181,10 +7236,6 @@ msgstr "Не вдалося завантажити ваші навички"
 msgid "Could not log out. Try again."
 msgstr "Не вдалося вийти. Спробуйте ще раз."
 
-#: apps/mobile/app/board.tsx
-msgid "Could not move the task"
-msgstr "Не вдалося перемістити завдання"
-
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/billing/prepaid-plans.tsx
 #: apps/web/src/components/billing/CreditChoice.tsx
@@ -7335,10 +7386,6 @@ msgstr "Не вдалося оновити дані про ліміт"
 msgid "Could not refresh allowance."
 msgstr "Не вдалося оновити дані про ліміт."
 
-#: apps/mobile/lib/board/board.ts
-msgid "Could not refresh tasks. {detail}"
-msgstr "Не вдалося оновити завдання. {detail}"
-
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not reject plugin"
 msgstr "Не вдалося відхилити плагін"
@@ -7463,10 +7510,6 @@ msgstr "Не вдалося відновити чат. Спробуйте ще �
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "Could not restore files"
 msgstr "Не вдалося відновити файли"
-
-#: apps/mobile/app/board.tsx
-msgid "Could not restore the task"
-msgstr "Не вдалося відновити завдання"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -7952,6 +7995,7 @@ msgid "Could not update calendar"
 msgstr "Не вдалося оновити календар"
 
 #: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 #: apps/mobile/lib/thread/thread-read.ts
@@ -8291,7 +8335,6 @@ msgstr "Підрахунок ґрунтується на збереженому 
 #: apps/mobile/app/new-organization.tsx
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/inbox-header.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 #: apps/mobile/lib/inbox/use-inbox-header.ts
@@ -8334,14 +8377,9 @@ msgid "Create a {name} OAuth web client with this redirect URI, then enter its c
 msgstr "Створіть вебклієнт OAuth {name} із цим URI перенаправлення, а потім введіть його ID клієнта й секрет."
 
 #: apps/mobile/app/mail/index.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Create a bot"
 msgstr "Створити бота"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Create a bot first to assign tasks."
-msgstr "Щоб призначати завдання, спершу створіть бота."
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -8379,18 +8417,9 @@ msgstr "Створіть другого бота"
 msgid "Create a section and move {0} into it."
 msgstr "Створіть розділ і перемістіть туди {0}."
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Create a task on the Tasks board for "
-msgstr "Створи завдання на дошці «Завдання» для "
-
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Create account"
 msgstr "Створити обліковий запис"
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Create and assign"
-msgstr ""
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/lib/builtin-tool-labels.ts
@@ -8501,9 +8530,25 @@ msgstr "Створено"
 msgid "Created routine \"{name}\""
 msgstr "Створено рутину «{name}»"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a bot"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a calendar event"
+msgstr ""
+
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Creating a new connection code immediately revokes the current Chrome token and deletes all synced sessions."
 msgstr "Створення нового коду підключення негайно скасовує поточний токен Chrome і видаляє всі синхронізовані сеанси."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a note"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a reminder"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Creating group: {detail}"
@@ -8604,6 +8649,10 @@ msgstr "Кредити: {spent}, зарезервовано: {held}, бюдже�
 #: packages/i18n/src/workspace-apps.ts
 msgid "CRM"
 msgstr "CRM"
+
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "CRM in sidebar"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "Cron"
@@ -9225,11 +9274,19 @@ msgid "Deleted routine \"{name}\""
 msgstr "Видалено рутину «{name}»"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting email"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Deleting shared memory: {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Deleting skill: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting team chat message"
 msgstr ""
 
 #: apps/mobile/components/bots/bot-deletion-progress.tsx
@@ -9265,15 +9322,9 @@ msgstr "Відхилити"
 msgid "Deployment support from AIKING"
 msgstr ""
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/lib/tool-activity-label.ts
-#: apps/web/src/pages/space/Board.tsx
 msgid "Description"
 msgstr "Опис"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Description (optional)"
-msgstr "Опис (необов'язково)"
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Deselect all"
@@ -9613,12 +9664,12 @@ msgstr "Готово"
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/mobile/components/cards/ImportSetupCard.tsx
 #: apps/mobile/components/inbox/inbox-header.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/mobile/components/messages/select-text-sheet.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/thread/routine-event-row.tsx
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
-#: apps/mobile/lib/board/board.ts
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/mobile/lib/inbox/use-inbox-header.ts
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -9635,7 +9686,6 @@ msgstr "Готово"
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
-#: apps/web/src/pages/space/ticket-status.ts
 msgid "Done"
 msgstr "Готово"
 
@@ -9741,6 +9791,10 @@ msgstr "Чернетка готова"
 #: apps/mobile/app/page-review.tsx
 msgid "Draft revision"
 msgstr "Підготувати виправлення"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Drafting an email"
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Drag, drop, or paste an image"
@@ -10089,6 +10143,10 @@ msgstr ""
 msgid "Ending"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Ending the call"
+msgstr ""
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/components/routines/routine-end-date.tsx
@@ -10292,6 +10350,22 @@ msgstr "Змінні середовища"
 #: packages/i18n/src/import-need.ts
 msgid "Environment variables: {names}"
 msgstr "Змінні середовища: {names}"
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Erase"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Erase computer"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Erase computer?"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "Erasing…"
+msgstr ""
 
 #: apps/web/src/lib/chat/roster-status.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
@@ -10745,11 +10819,6 @@ msgstr "Фільтрувати за автором"
 msgid "Filter members"
 msgstr "Фільтрувати учасників"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Filter tasks"
-msgstr "Фільтр завдань"
-
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
@@ -10830,6 +10899,10 @@ msgstr ""
 #: apps/web/src/lib/platform/browser-notifications.ts
 msgid "Finished."
 msgstr "Завершено."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Finishing computer work"
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "Finishing MCP connection…"
@@ -11010,6 +11083,7 @@ msgstr "Повний доступ, платити нічого"
 msgid "Full name"
 msgstr "Повне ім'я"
 
+#: apps/web/src/components/messages/ArtifactFileCard.tsx
 #: apps/web/src/components/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "На весь екран"
@@ -11064,6 +11138,18 @@ msgstr ""
 msgid "Generated"
 msgstr "Згенеровано"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Generating a secret"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Generating an image"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Generating video"
+msgstr ""
+
 #: packages/i18n/src/billing.ts
 msgid "Get {duration} of extra trial time and {credits} more credits when a friend uses this link and verifies their phone number to start a trial."
 msgstr ""
@@ -11114,6 +11200,10 @@ msgstr ""
 msgid "Get notified when this Bot finishes or needs input"
 msgstr "Отримувати сповіщення, коли цей бот завершить роботу або потребуватиме вас"
 
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Get permission to record and transcribe. Saved locally."
+msgstr ""
+
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
@@ -11133,8 +11223,19 @@ msgstr ""
 msgid "Get ticket"
 msgstr ""
 
+#: apps/mobile/components/cards/AppConnectCard.tsx
+#: apps/mobile/components/integrations/add-custom-integration.tsx
+#: apps/web/src/pages/plugins/source-form.tsx
+#: apps/web/src/pages/shell/chat/message-cards.tsx
+msgid "Get your API key"
+msgstr ""
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Get your project key"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Getting message link"
 msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
@@ -11162,6 +11263,7 @@ msgstr ""
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/chat/routine-event-row.tsx
 msgid "Git event"
 msgstr "Подія Git"
 
@@ -11453,6 +11555,7 @@ msgid "Hidden from the bot"
 msgstr "Приховано від бота"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Hide"
 msgstr "Сховати"
 
@@ -11463,6 +11566,10 @@ msgstr "Сховати {field}"
 #: apps/mobile/components/thread/agent-event-label.tsx
 msgid "Hide {label}"
 msgstr "Сховати {label}"
+
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgid "Hide chat"
+msgstr ""
 
 #: apps/mobile/components/inbox/inbox-header.tsx
 msgid "Hide chats"
@@ -11512,9 +11619,7 @@ msgstr "Сховати налаштування тригера"
 msgid "Hide webhook key"
 msgstr "Сховати ключ вебхука"
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-#: apps/web/src/pages/space/ticket-priority.ts
 #: packages/i18n/src/thinking-level.ts
 msgid "High"
 msgstr "Високий"
@@ -11799,17 +11904,10 @@ msgstr "У чаті"
 msgid "In chat list"
 msgstr "У списку чатів"
 
-#: apps/mobile/lib/board/board.ts
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
-#: apps/web/src/pages/space/ticket-status.ts
 msgid "In progress"
 msgstr "Виконується"
-
-#: apps/mobile/lib/board/board.ts
-#: apps/web/src/pages/space/ticket-status.ts
-msgid "In review"
-msgstr "На перевірці"
 
 #: apps/web/src/components/pages/OpenPage.tsx
 msgid "In sidebar"
@@ -11842,8 +11940,13 @@ msgid "In your browser, sign in and paste this code when asked. Then return to V
 msgstr "Увійдіть у браузері й вставте цей код, коли попросять. Потім поверніться в VNBot."
 
 #: apps/mobile/app/meetings.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "In-person meeting"
 msgstr "Очна зустріч"
+
+#: apps/mobile/app/meetings.tsx
+msgid "In-person recording is unavailable."
+msgstr ""
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -12267,10 +12370,6 @@ msgstr "Лише я"
 msgid "just now"
 msgstr "щойно"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "Kanban"
-msgstr "Канбан"
-
 #. Keeps the account's current timezone instead of switching
 #: apps/mobile/lib/i18n/device-timezone.ts
 #: apps/web/src/pages/shell/timezone-prompt.tsx
@@ -12648,10 +12747,6 @@ msgstr ""
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "Дозвольте VNBot додавати зображення, коли ви вибираєте область. Вибирати текст можна й без цього дозволу."
 
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
-msgid "Let your bots start work when assigned a task. The board stays available when this is off."
-msgstr ""
-
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Liên kết mời"
 msgstr ""
@@ -12817,10 +12912,6 @@ msgstr "Схвалення Live на цьому пристрої"
 msgid "Live control"
 msgstr "Керування наживо"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "Live task updates are unavailable."
-msgstr "Оновлення завдань у реальному часі недоступні."
-
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Live update settings"
 msgstr "Налаштування живих оновлень"
@@ -12870,6 +12961,10 @@ msgstr "Завантажуємо активність…"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Loading calendar…"
 msgstr "Завантажуємо календар…"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Loading events…"
+msgstr ""
 
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 #: apps/mobile/components/media/image-attachment-deck.tsx
@@ -12927,6 +13022,10 @@ msgstr "Завантажуємо перегляд…"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
+msgid "Loading recordings…"
+msgstr ""
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Loading recordings…"
 msgstr ""
 
@@ -13091,14 +13190,16 @@ msgstr ""
 msgid "Looking at the screen"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking at your computer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
 msgstr "Схоже, містить ключ"
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-#: apps/web/src/pages/space/ticket-priority.ts
 #: packages/i18n/src/thinking-level.ts
 msgid "Low"
 msgstr "Низький"
@@ -13127,7 +13228,6 @@ msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/mail/index.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Mail"
@@ -13197,6 +13297,14 @@ msgstr "Зробити приватним"
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Make shared"
 msgstr "Зробити спільним"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Making a paid request"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Making an authenticated request"
+msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -13476,7 +13584,7 @@ msgid "Meeting link"
 msgstr "Посилання на зустріч"
 
 #: apps/mobile/app/(settings)/profile.tsx
-#: apps/mobile/app/meetings.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 msgid "Meeting recordings"
@@ -13688,6 +13796,18 @@ msgstr "Повідомлення, файли, інструкції ботів, �
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Messaging"
 msgstr "Обмін повідомленнями"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Messaging a bot"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Messaging a group"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Messaging another agent"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -13931,6 +14051,10 @@ msgstr "Більше варіантів схвалення"
 msgid "More apps"
 msgstr "Більше застосунків"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "More apps…"
+msgstr ""
+
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "More models"
@@ -13966,7 +14090,6 @@ msgstr "Перенесіть їх у спільну пам'ять."
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
-#: apps/mobile/lib/board/board-list.ios.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Move to"
 msgstr "Перемістити до"
@@ -14307,6 +14430,10 @@ msgstr "Новий приватний простір"
 msgid "New record"
 msgstr "Новий запис"
 
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "New recording"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -14335,12 +14462,6 @@ msgstr "Нова навичка"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "New space"
 msgstr "Новий простір"
-
-#: apps/mobile/app/board.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "New task"
-msgstr "Нове завдання"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "New trials today"
@@ -14678,11 +14799,6 @@ msgstr "Немає відповідних моделей"
 msgid "No matching records"
 msgstr "Немає відповідних записів"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "No matching tasks"
-msgstr "Немає відповідних завдань"
-
 #: apps/mobile/components/bots/bot-member-picker.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "No members yet"
@@ -14871,14 +14987,6 @@ msgstr ""
 msgid "No submissions"
 msgstr "Немає подань"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "No tasks yet"
-msgstr "Завдань поки немає"
-
-#: apps/mobile/app/board.tsx
-msgid "No tasks yet."
-msgstr "Завдань поки немає."
-
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
 msgstr "Без тригера"
@@ -14924,11 +15032,6 @@ msgstr "Немає"
 #: packages/i18n/src/routine-approval.ts
 msgid "None"
 msgstr "Немає"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-#: apps/web/src/pages/space/ticket-priority.ts
-msgid "Normal"
-msgstr "Звичайний"
 
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
@@ -15048,6 +15151,10 @@ msgstr "Не збережено. Залиште застосунок відкр�
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent"
 msgstr "Не надіслано"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Not sent to chat"
+msgstr ""
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. No model"
@@ -15538,11 +15645,6 @@ msgstr "Спершу відкрийте бічний чат, щоб прикрі
 msgid "Open System Settings"
 msgstr "Відкрити системні налаштування"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Open tasks"
-msgstr "Відкриті завдання"
-
 #: apps/web/src/pages/shell/guided-onboarding.tsx
 msgid "Open the app catalog to connect an app your bot can use."
 msgstr ""
@@ -15612,11 +15714,23 @@ msgid "Opening a file"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Opening a page"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Opening an app"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Opening page: {detail}"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
+msgid "Opening recording…"
+msgstr ""
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Opening recording…"
 msgstr ""
 
@@ -15827,7 +15941,6 @@ msgstr "Власний комп'ютер"
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/space-members.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
@@ -16419,6 +16532,10 @@ msgstr ""
 msgid "Places remaining: {slots}"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Placing a phone call"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Plain HTTP does not pair this computer. Use HTTPS, or a loopback server."
 msgstr "Звичайний HTTP не спаровує цей комп'ютер. Використовуйте HTTPS або локальний сервер."
@@ -16577,6 +16694,10 @@ msgstr "Натисніть нове скорочення або Esc для ск�
 msgid "Press the shortcut in another app, click what you want to ask about, then type your question."
 msgstr "Натисніть скорочення в іншому застосунку, клацніть те, про що хочете запитати, потім введіть своє запитання."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Pressing phone keys"
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
@@ -16651,12 +16772,6 @@ msgstr ""
 msgid "Prices exclude VAT (+{vat}%)."
 msgstr ""
 
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-#: apps/web/src/pages/space/board-views.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Priority"
-msgstr "Пріоритет"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Privacy"
 msgstr "Приватність"
@@ -16673,6 +16788,10 @@ msgstr "Політика конфіденційності"
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Private"
 msgstr "Приватний"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Private chat with {name}"
+msgstr ""
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -16797,6 +16916,10 @@ msgstr "Опублікувати виправлення"
 msgid "Published in revision {version}"
 msgstr "Опубліковано у виправленні {version}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Publishing an event"
+msgstr ""
+
 #: packages/i18n/src/routine-event-messages.ts
 msgid "pull request"
 msgstr "pull-запит"
@@ -16904,10 +17027,6 @@ msgstr "Читати вголос"
 msgid "Read and write files"
 msgstr ""
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Read calendar events?"
-msgstr "Читати події календаря?"
-
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read email"
 msgstr ""
@@ -16949,10 +17068,6 @@ msgstr ""
 msgid "Read phone call"
 msgstr ""
 
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Read reminders?"
-msgstr "Читати нагадування?"
-
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Read replies aloud"
@@ -16966,7 +17081,6 @@ msgstr ""
 msgid "Read usage"
 msgstr ""
 
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
 msgstr "Читайте листування ваших ботів, відповідайте на листи й схвалюйте їх надсилання"
@@ -16984,7 +17098,39 @@ msgid "Reading a file"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading a note"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading a page"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading call transcript"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading chat history"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading email"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading Mail"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading meeting transcript"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Reading memory archive"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading messages"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -17242,8 +17388,11 @@ msgstr ""
 msgid "Reflect memory"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reflecting on memory"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
-#: apps/mobile/app/board.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/SessionFallbacks.tsx
@@ -17644,6 +17793,18 @@ msgid "Removes everyone you added"
 msgstr "Вилучає всіх, кого ви додали"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing a secret"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing from memory"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing from scratchpad"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Removing MCP server: {detail}"
 msgstr ""
 
@@ -17732,16 +17893,6 @@ msgstr "Повторюється у файлі"
 msgctxt "approval card field"
 msgid "Repeats"
 msgstr ""
-
-#. placeholder {0}: recurrence.interval
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Repeats every {0} day(s)"
-msgstr "Повторюється кожні {0} день (днів)"
-
-#. placeholder {0}: recurrence.interval
-#: apps/mobile/lib/personal-calendar/device-calendar.ts
-msgid "Repeats every {0} week(s)"
-msgstr "Повторюється кожні {0} тиждень (тижнів)"
 
 #: apps/web/src/components/cloud-accounts/CloudAccountSettings.tsx
 msgid "Replace"
@@ -17854,9 +18005,17 @@ msgstr "Відповісти на адресу {replyToAddress}…"
 msgid "Reply to cloud agent"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Replying in team chat"
+msgstr ""
+
 #: apps/web/src/pages/shell/composer/composer.tsx
 msgid "Replying to {replyName}"
 msgstr "Відповідь для {replyName}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Replying to cloud agent"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Report unchanged checks"
@@ -17889,6 +18048,22 @@ msgstr ""
 #: apps/mobile/lib/computers/use-computer-boot.ts
 msgid "Request timed out"
 msgstr "Час очікування запиту вичерпано"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Requesting a purchase"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Requesting a secret"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Requesting an agent connection"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Requesting control"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -17986,6 +18161,10 @@ msgstr "Вирішено"
 msgid "Respond to agent connection"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Responding to connection request"
+msgstr ""
+
 #: packages/i18n/src/model-provider.ts
 msgid "Responses"
 msgstr "Відповіді"
@@ -18064,12 +18243,6 @@ msgstr "Відновити останнє збереження"
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "Restore last save?"
 msgstr "Відновити останнє збереження?"
-
-#: apps/mobile/lib/board/board-list.ios.tsx
-#: apps/mobile/lib/board/board-list.tsx
-#: apps/web/src/pages/space/board-views.tsx
-msgid "Restore task"
-msgstr "Відновити завдання"
 
 #: apps/mobile/components/cards/change-undo.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -18407,11 +18580,27 @@ msgid "Running {routine}…"
 msgstr "Виконується {routine}…"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Running a browser script"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Running a script"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Running a task"
 msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Running computers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Running diagnostics"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Running in a sandbox"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -18600,7 +18789,6 @@ msgstr ""
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -18765,7 +18953,15 @@ msgid "Saving a note to memory"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Saving collection"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Saving shared memory: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Saving to memory"
 msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
@@ -18782,6 +18978,7 @@ msgid "Saving…"
 msgstr "Зберігаємо…"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/mobile/components/models/cli-connection-section.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -18868,6 +19065,10 @@ msgstr "Заплановані рутини"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Scheduled tasks"
 msgstr "Заплановані завдання"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Scheduling a routine"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Scheduling routine: {detail}"
@@ -19055,7 +19256,23 @@ msgid "Search: {0}"
 msgstr "Пошук: {0}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching chat history"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching contacts"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching Mail"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Searching memory archive"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching notes"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -19208,6 +19425,7 @@ msgstr ""
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/mobile/components/media/image-markup.tsx
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -19345,6 +19563,18 @@ msgstr "Надсилати через Enter"
 #: packages/i18n/src/routine-event-messages.ts
 msgid "sender"
 msgstr "відправник"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Sending a message"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Sending an email"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Sending feedback"
+msgstr ""
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Sending timed out. Check your connection and try again."
@@ -19518,6 +19748,10 @@ msgstr "Налаштувати VNBot"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting a bot's model"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up an email address"
 msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
@@ -19736,6 +19970,10 @@ msgstr "Спільні боти"
 msgid "Shared by {0}"
 msgstr ""
 
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Shared chat with {name}"
+msgstr ""
+
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Shared logins"
@@ -19791,6 +20029,7 @@ msgstr "Скоротіть чернетку або вилучіть позиці
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Show"
 msgstr "Показати"
 
@@ -19817,14 +20056,13 @@ msgstr "Показати все"
 msgid "Show all accounts in inbox"
 msgstr "Показувати всі облікові записи у вхідних"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "Show all tasks"
-msgstr "Показати всі завдання"
-
 #: apps/web/src/pages/shell/sidebar/sidebar-header.tsx
 msgid "Show bots"
 msgstr "Показати ботів"
+
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgid "Show chat"
+msgstr ""
 
 #: apps/mobile/components/thread/header/chat-route-header.tsx
 msgid "Show chats"
@@ -20585,6 +20823,10 @@ msgstr "Запускаємо"
 msgid "Starting"
 msgstr "Запускаємо"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Starting a cloud agent"
+msgstr ""
+
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Starting microphone…"
 msgstr "Запуск мікрофона…"
@@ -20621,8 +20863,6 @@ msgstr "Область або регіон"
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
-#: apps/web/src/pages/space/board-views.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: packages/i18n/src/routine-approval.ts
@@ -20720,6 +20960,10 @@ msgstr ""
 #: apps/web/src/lib/platform/browser-notifications.ts
 msgid "Stopped."
 msgstr "Зупинено."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Stopping helper"
+msgstr ""
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Storage"
@@ -20831,6 +21075,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Suggesting a team learning"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Suggesting an approval rule"
 msgstr ""
 
 #: apps/mobile/components/bots/memory-suggestions.tsx
@@ -20968,6 +21216,10 @@ msgstr "Перемикання облікового запису видаляє 
 msgid "Switching servers deletes unsent messages."
 msgstr "Перемикання серверів видаляє ненадіслані повідомлення."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Switching to computer mode"
+msgstr ""
+
 #: apps/mobile/components/settings/space-bots-model.tsx
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
 msgid "Switching…"
@@ -20997,7 +21249,6 @@ msgid "Tab"
 msgstr "Tab"
 
 #: apps/web/src/components/messages/markdown-copy.tsx
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Collections.tsx
 msgid "Table"
 msgstr "Таблиця"
@@ -21059,29 +21310,12 @@ msgid "Target"
 msgstr "Ціль"
 
 #: apps/web/src/lib/tool-activity-label.ts
-#: apps/web/src/pages/space/board-views.tsx
 msgid "Task"
 msgstr "Завдання"
-
-#: apps/mobile/lib/board/board-list.tsx
-msgid "Task actions"
-msgstr "Дії із завданням"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Task catalog"
 msgstr ""
-
-#: apps/mobile/app/_layout.tsx
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
-#: apps/web/src/pages/space/Board.tsx
-#: packages/i18n/src/workspace-apps.ts
-msgid "Tasks"
-msgstr "Завдання"
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Tasks view"
-msgstr "Вигляд завдань"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tất cả"
@@ -21894,6 +22128,10 @@ msgstr "Код спарювання недійсний. Створіть нов�
 msgid "This password appeared in a data breach. Choose another."
 msgstr "Цей пароль з'явився у витоку даних. Виберіть інший."
 
+#: apps/web/src/components/computers/ComputerRestartButton.tsx
+msgid "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx
 msgid "This permanently deletes the routine and its run history."
@@ -22117,18 +22355,6 @@ msgstr ""
 msgid "Thursday"
 msgstr "Четвер"
 
-#: apps/web/src/pages/space/Board.tsx
-msgid "Ticket saved. Automatic assignment from the board is off for this bot. Send the task in chat."
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Ticket saved. No run was queued. Check the assignment and ticket status."
-msgstr ""
-
-#: apps/web/src/pages/space/Board.tsx
-msgid "Ticket status updated. To stop a run, open the bot's chat."
-msgstr ""
-
 #: packages/i18n/src/app-icon.ts
 msgid "Tie"
 msgstr "Краватка"
@@ -22171,12 +22397,10 @@ msgstr "Час може відрізнятися"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
 #: apps/web/src/components/views/table-view.tsx
 #: apps/web/src/lib/tool-activity-label.ts
-#: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Title"
@@ -22209,11 +22433,6 @@ msgstr "Додати"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "To control an app by voice, let bots use this computer."
 msgstr "Щоб керувати застосунком голосом, дозвольте ботам користуватися цим комп'ютером."
-
-#: apps/mobile/lib/board/board.ts
-#: apps/web/src/pages/space/ticket-status.ts
-msgid "To do"
-msgstr "Зробити"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "To turn this off, use Withdraw all permissions in Account → AI data sharing."
@@ -22343,7 +22562,6 @@ msgstr "Стеження за темою"
 msgid "Total"
 msgstr "Усього"
 
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Track contacts, deals, projects, and custom lists your bots keep up to date"
 msgstr "Відстежуйте контакти, угоди, проєкти та власні списки, які ваші боти підтримують актуальними"
@@ -22519,7 +22737,6 @@ msgstr ""
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
-#: apps/mobile/app/board.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/calendar/index.tsx
 #: apps/mobile/app/collections/index.tsx
@@ -22533,6 +22750,7 @@ msgstr ""
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/bot-profile-menu.tsx
+#: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/account-switching.ts
 #: apps/mobile/components/inbox/inbox-list-header.tsx
 #: apps/mobile/components/inbox/organization-menu.tsx
@@ -22547,7 +22765,6 @@ msgstr ""
 #: apps/mobile/components/thread/thread-header.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/components/thread/thread-screen.tsx
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -22632,7 +22849,6 @@ msgstr "Введіть свою відповідь"
 #: apps/web/src/components/views/board-view.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 #: apps/web/src/pages/shell/sidebar/use-sidebar-view.ts
-#: apps/web/src/pages/space/board-views.tsx
 msgid "Unassigned"
 msgstr "Без призначення"
 
@@ -22938,7 +23154,23 @@ msgid "Updating {name}’s Computer"
 msgstr "Оновлюємо комп'ютер {name}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating bot settings"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating group: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating preferences"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating schedule"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating scratchpad"
 msgstr ""
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -22975,11 +23207,6 @@ msgstr "Покращити зараз"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Upload"
 msgstr "Завантажити"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-#: apps/web/src/pages/space/ticket-priority.ts
-msgid "Urgent"
-msgstr "Терміново"
 
 #: apps/web/src/pages/routines/routine-editor/inbound-key-rows.tsx
 msgid "URL"
@@ -23303,6 +23530,10 @@ msgstr "З вашим ключем API"
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "З вашим ключем API. Безплатний тариф завершується {freeUntil}."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Using your computer"
+msgstr ""
+
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "UTM source"
 msgstr ""
@@ -23625,6 +23856,10 @@ msgstr "Очікування на підключення Chrome. Вставте 
 msgid "Waiting for microphone audio…"
 msgstr ""
 
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Waiting for microphone audio…"
+msgstr ""
+
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
 msgstr ""
@@ -23653,6 +23888,10 @@ msgstr "Очікуємо вашого постачальника"
 #: apps/web/src/lib/chat/roster-status.ts
 msgid "Waiting in line…"
 msgstr "Стоїмо в черзі…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Waiting on hold"
+msgstr ""
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Waiting sound"
@@ -23703,6 +23942,7 @@ msgstr "Вебзастосунок, застосунок для комп'юте�
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
+#: apps/web/src/pages/shell/chat/routine-event-row.tsx
 msgid "Webhook"
 msgstr "Вебхук"
 
@@ -23980,11 +24220,6 @@ msgstr ""
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Woke"
 msgstr "Прокинувся"
-
-#: apps/mobile/lib/board/board.ts
-#: apps/web/src/pages/space/ticket-status.ts
-msgid "Won't do"
-msgstr "Не робитиму"
 
 #: packages/i18n/src/account/signup-survey.ts
 msgid "Work"

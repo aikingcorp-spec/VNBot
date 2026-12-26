@@ -2,7 +2,16 @@ import { t } from "@lingui/core/macro";
 import type { BuiltinToolName } from "@rakazo/contracts";
 import { humanizeToolName } from "@rakazo/core";
 
-type RetiredToolName = "skill_create" | "skill_update" | "handoff_to_bot" | "post_to_group";
+type RetiredToolName =
+  | "skill_create"
+  | "skill_update"
+  | "handoff_to_bot"
+  | "post_to_group"
+  | "board_tickets"
+  | "ticket_get"
+  | "ticket_create"
+  | "ticket_update"
+  | "ticket_comment";
 
 // Lazy so a language change is picked up at render time; the typed keys fail the build when a
 // built-in tool is added without a label.
@@ -23,6 +32,7 @@ const LABELS: Record<BuiltinToolName | RetiredToolName, () => string> = {
   browser_navigate: () => t`Browser navigate`,
   browser_snapshot: () => t`Browser snapshot`,
   browser_act: () => t`Browser act`,
+  browser_run: () => t`Browser run`,
   list_files: () => t`List files`,
   read_file: () => t`Read file`,
   write_file: () => t`Write file`,

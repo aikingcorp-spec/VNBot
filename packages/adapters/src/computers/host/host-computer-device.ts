@@ -106,10 +106,6 @@ export function withHostComputerScreen(
       if (deviceId !== undefined) return devices?.pairedSince(userId, deviceId) ?? null;
       return (await devices?.pairedSince(userId)) ?? enabledSince(userId);
     },
-    // Its approvals outlast a pause, so one given for a computer removed since must not count here.
-    async approvalDevice(userId) {
-      return (await devices?.pairedSince(userId)) ? undefined : HOST_COMPUTER_DEVICE_ID;
-    },
     async *request<T>(
       userId: string,
       request: HostComputerRequest,

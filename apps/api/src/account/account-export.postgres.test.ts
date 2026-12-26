@@ -317,6 +317,27 @@ describePostgres("account export (PostgreSQL)", () => {
           version: 2,
         },
       });
+      for (const memberUserId of [null, other]) {
+        const board = await prisma.collection.create({
+          data: {
+            spaceId: ownedSpace,
+            name: memberUserId ? "Hidden board" : "Team board",
+            kind: "migrated_board",
+            memberUserId,
+            fields: [],
+            views: [],
+          },
+        });
+        await prisma.collectionRecord.create({
+          data: {
+            spaceId: ownedSpace,
+            collectionId: board.id,
+            createdByUserId: exporter,
+            values: { title: "Ticket", comments: memberUserId ? "Private reply" : "Team reply" },
+            archivedAt: new Date("2026-06-01T00:00:00.000Z"),
+          },
+        });
+      }
       await prisma.agentSkill.createMany({
         data: [
           { spaceId: ownedSpace, userId: exporter, name: "Mine", description: "", content: "x" },
@@ -330,23 +351,6 @@ describePostgres("account export (PostgreSQL)", () => {
           },
         ],
       });
-      for (const spaceId of [ownedSpace, sharedSpace]) {
-        const board = await prisma.board.create({ data: { spaceId, name: `Board ${spaceId}` } });
-        const ticket = await prisma.ticket.create({
-          data: {
-            boardId: board.id,
-            spaceId,
-            number: 1,
-            title: `Ticket in ${spaceId}`,
-            assigneeBotId: spaceId === ownedSpace ? `mine-${suffix}` : `theirs-${suffix}`,
-            createdByUserId: spaceId === ownedSpace ? exporter : other,
-            archivedAt: spaceId === ownedSpace ? new Date("2026-06-01T00:00:00.000Z") : null,
-          },
-        });
-        await prisma.ticketComment.create({
-          data: { ticketId: ticket.id, spaceId, authorUserId: exporter, body: "Looks good" },
-        });
-      }
     }),
   );
 
@@ -523,9 +527,8 @@ describePostgres("account export (PostgreSQL)", () => {
       "memory_document",
       "memory_revision",
       "agent_skill",
-      "board",
-      "ticket",
-      "ticket_comment",
+      "board_collection",
+      "board_record",
     ]);
     const owns = <T extends AccountExportRecord["type"]>(type: T) =>
       owned.filter(
@@ -557,6 +560,8 @@ describePostgres("account export (PostgreSQL)", () => {
     expect(decode(accountExportPaths.records(ownedSpace))).not.toContain(`share-hash-${suffix}`);
     const archive = decode(accountExportPaths.records(ownedSpace));
     expect(archive).toContain("return 492");
+    expect(archive).toContain("Team reply");
+    expect(archive).not.toContain("Private reply");
     expect(archive).not.toContain('"runId"');
     expect(owns("memory_document")[0]!.content).toBe("Remember TANGERINE");
     expect(owns("memory_revision")[0]!.content).toBe("Remember TANGERINE");
@@ -781,6 +786,10 @@ describePostgres("account export (PostgreSQL)", () => {
               return record.content.includes("TANGERINE") ? [`revision ${record.content}`] : [];
             case "agent_skill":
               return [`skill ${record.name}`];
+            case "board_collection":
+              return [record.name + String(record.memberOnly)];
+            case "board_record":
+              return [JSON.stringify([record.values, record.createdByExporter, record.archivedAt])];
             case "board":
               return [`board ${record.name}`];
             case "ticket":

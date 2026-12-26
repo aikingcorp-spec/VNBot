@@ -1,6 +1,6 @@
 import { queryTimingSnapshot } from "@rakazo/db";
 
-type ContextTask = "image_messages" | "recall" | "images" | "memory" | "scratchpad" | "tickets";
+type ContextTask = "image_messages" | "recall" | "images" | "memory" | "scratchpad";
 type ParallelTask =
   | ContextTask
   | "connect"
@@ -56,9 +56,7 @@ export function assemblyTiming(now = () => performance.now()) {
         const end = now();
         fields[`run.assembly_${name}_ms`] = Math.round(end - started);
         if (name === "connector_discovery") discoveryEnd = end;
-        if (
-          ["image_messages", "recall", "images", "memory", "scratchpad", "tickets"].includes(name)
-        ) {
+        if (["image_messages", "recall", "images", "memory", "scratchpad"].includes(name)) {
           contextEnd = Math.max(contextEnd, end);
         }
       }

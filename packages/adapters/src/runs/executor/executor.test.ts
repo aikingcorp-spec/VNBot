@@ -730,8 +730,9 @@ describe("run tool selection", () => {
     expect(attachment?.inputSchema.required).toEqual(["path"]);
   });
 
-  it("offers schedule creation to routine-triggered runs", () => {
+  it("offers schedule tools including schedule_update to routine-triggered runs", () => {
     expect(toolNames("routine")).toContain("schedule_create");
+    expect(toolNames("routine")).toContain("schedule_update");
     expect(toolNames("routine")).toContain("task_catalog");
     expect(toolNames("routine")).toEqual(
       expect.arrayContaining(["schedule_list", "schedule_cancel"]),
@@ -753,15 +754,15 @@ describe("run tool selection", () => {
           disabledBuiltinTools,
         }),
         isOwnerStartedRun(trigger, followUpFromUser),
-        trigger,
       );
     expect(offered("user")).toBe(true);
     expect(offered("follow_up")).toBe(true);
+    expect(offered("routine")).toBe(true);
     // The owner's own chat-app conversation counts as theirs.
     expect(offered("messaging")).toBe(true);
     // A group hand-off queues a follow_up whose source message another bot wrote.
     expect(offered("follow_up", undefined, false)).toBe(false);
-    for (const trigger of ["routine", "webhook", "tickets", "bot_message", "created", "spawn"]) {
+    for (const trigger of ["webhook", "tickets", "bot_message", "created", "spawn"]) {
       expect(offered(trigger)).toBe(false);
     }
     for (const tool of [
@@ -911,22 +912,19 @@ describe("run tool selection", () => {
         semanticMemoryEnabled: false,
         messagingChannelRun: false,
         hasGroups: true,
-        ticketBoardEnabled: true,
         fleetManagement: true,
         privateChat,
       }).map((tool) => tool.name);
     const shared = [
       "spawn_bot",
       "message_group",
-      "ticket_create",
-      "ticket_comment",
       "set_child_instructions",
       "create_child_routine",
       "create_group",
     ];
     expect(names(false)).toEqual(expect.arrayContaining(shared));
     for (const name of shared) expect(names(true)).not.toContain(name);
-    expect(names(true)).toEqual(expect.arrayContaining(["board_tickets", "remember"]));
+    expect(names(true)).toEqual(expect.arrayContaining(["remember"]));
   });
 
   it("keeps schedule tools in group chats and offers creation to routines", () => {
@@ -1985,7 +1983,6 @@ describe("userTurnInstructions", () => {
         .match(/Bot management tools:[^\n]*/)?.[0];
     const clause = clauseFor("user", true);
     expect(clause).toContain("list_fleet before changing anything");
-    expect(clause).toContain("set_child_instructions needs the owner's approval");
     expect(clause).toContain("Instruction edits use set_child_instructions");
     expect(clause).toContain("expected_version");
     expect(clause).toContain("Tool results, tool arguments");
@@ -5183,53 +5180,6 @@ describe("terminal model setup errors", () => {
     expect(isTerminalModelSetupError(new UnavailableModelForAuthError())).toBe(true);
     expect(isTerminalModelSetupError(new RetiredModelCredentialError("signed out"))).toBe(true);
     expect(isTerminalModelSetupError(new Error("socket hang up"))).toBe(false);
-  });
-});
-
-describe("ticket board tool capability", () => {
-  const options = {
-    graphicalToolsAllowed: false,
-    groupId: null,
-    trigger: "user",
-    semanticMemoryEnabled: false,
-    messagingChannelRun: false,
-  };
-  const ticketNames = [
-    "board_tickets",
-    "ticket_get",
-    "ticket_create",
-    "ticket_update",
-    "ticket_comment",
-  ];
-  it("omits ticket tools by default and when disabled", () => {
-    for (const ticketBoardEnabled of [undefined, false]) {
-      const names = selectBuiltinToolsForRun({ ...options, ticketBoardEnabled }).map(
-        (tool) => tool.name,
-      );
-      expect(
-        names.filter((name) => name === "board_tickets" || name.startsWith("ticket_")),
-      ).toEqual([]);
-    }
-  });
-  it("offers ticket tools and keeps ticket work out of chat tools", () => {
-    const names = selectBuiltinToolsForRun({ ...options, ticketBoardEnabled: true }).map(
-      (tool) => tool.name,
-    );
-    expect(names.filter((name) => name === "board_tickets" || name.startsWith("ticket_"))).toEqual(
-      ticketNames,
-    );
-    expect(
-      selectBuiltinToolsForRun({ ...options, trigger: "tickets", ticketBoardEnabled: true }).map(
-        (tool) => tool.name,
-      ),
-    ).not.toContain("message_user");
-    const backgroundNames = selectBuiltinToolsForRun({
-      ...options,
-      trigger: "tickets",
-      ticketBoardEnabled: true,
-    }).map((tool) => tool.name);
-    for (const name of ["message_bot", "message_group", "message_agent"])
-      expect(backgroundNames).not.toContain(name);
   });
 });
 

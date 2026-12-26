@@ -10,20 +10,6 @@ import {
 import { threadTarget } from "../threads/thread-send.js";
 import { ArtifactSchema, ArtifactWithContentSchema } from "./artifacts.js";
 import {
-  BoardSchema,
-  CommentTicketInput,
-  CreateTicketInput,
-  GetTicketInput,
-  ListTicketsInput,
-  ListTicketsOutput,
-  MoveTicketInput,
-  RenameBoardInput,
-  TicketCommentSchema,
-  TicketSaveOutput,
-  TicketSchema,
-  UpdateTicketInput,
-} from "./board.js";
-import {
   CalendarEntrySchema,
   CalendarRangeInput,
   CreateCalendarEntryInput,
@@ -99,20 +85,6 @@ import {
 import { SidebarPinSchema, SidebarPinTargetInput } from "./sidebar-pins.js";
 
 export const artifactsRpc = {
-  boards: {
-    list: oc.output(z.array(BoardSchema)),
-    get: oc.output(BoardSchema),
-    rename: oc.input(RenameBoardInput).output(BoardSchema),
-  },
-  tickets: {
-    list: oc.input(ListTicketsInput).output(ListTicketsOutput),
-    get: oc.input(GetTicketInput).output(TicketSchema),
-    create: oc.input(CreateTicketInput).output(TicketSaveOutput),
-    update: oc.input(UpdateTicketInput).output(TicketSaveOutput),
-    move: oc.input(MoveTicketInput).output(TicketSchema),
-    comment: oc.input(CommentTicketInput).output(TicketCommentSchema),
-    comments: oc.input(z.object({ ticketId: Id })).output(z.array(TicketCommentSchema)),
-  },
   artifacts: {
     list: oc.input(botId).output(z.array(ArtifactSchema)),
     listSpace: oc

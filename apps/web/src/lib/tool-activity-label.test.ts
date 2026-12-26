@@ -78,21 +78,13 @@ describe("tool status lines", () => {
       ),
       "utf8",
     );
-    const body = source.slice(source.indexOf("export function describeToolActivity"));
-    const returned = [
-      ...body.slice(0, body.indexOf("\n}\n")).matchAll(/return\s+(?:`([^`]*)`|"([^"]*)")/gu),
-    ].flatMap((match) => {
-      const line = match[1] ?? match[2] ?? "";
-      if (line.startsWith("${label}:")) {
-        const skillLabels = body.match(
-          /const label = record\.action === "create" \? "([^"]+)" : "([^"]+)";/u,
-        );
-        if (!skillLabels) throw new Error("Could not read the server's skill activity labels");
-        return skillLabels.slice(1).map((label) => label + ": x");
-      }
-      return line.replace(/\$\{[^}]*\}/gu, "x");
-    });
-    expect(returned.length).toBeGreaterThan(30);
+    const body = source.slice(source.indexOf("const BUILTIN_TOOL_ACTIVITY"));
+    const returned = [...body.matchAll(/`([A-Z][^`]*)`|"([A-Z][^"]*)"/gu)]
+      .map((match) => match[1] ?? match[2] ?? "")
+      // The skill labels are the start of one templated line.
+      .map((line) => (/^(?:Creating|Updating) skill$/u.test(line) ? `${line}: x` : line))
+      .map((line) => line.replace(/\$\{[^}]*\}/gu, "x"));
+    expect(returned.length).toBeGreaterThan(100);
     for (const line of returned) expect(isToolActivityLine(line), line).toBe(true);
     expect(isToolActivityLine("Running tools")).toBe(true);
   });

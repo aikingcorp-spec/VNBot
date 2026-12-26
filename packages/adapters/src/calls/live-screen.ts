@@ -267,7 +267,7 @@ export function liveScreenSession(input: {
       )
         return;
       if (!(await input.authorize())) {
-        if (!signal.aborted) input.refused(new LiveScreenDenied(!!input.onApp));
+        if (!signal.aborted) input.refused(new LiveScreenDenied());
         return;
       }
       if (!signal.aborted) image(frame);
@@ -276,7 +276,7 @@ export function liveScreenSession(input: {
 
   async function requireAccess(signal: AbortSignal) {
     signal.throwIfAborted();
-    if (!(await input.authorize())) throw new LiveScreenDenied(!!input.onApp);
+    if (!(await input.authorize())) throw new LiveScreenDenied();
     signal.throwIfAborted();
   }
 

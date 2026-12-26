@@ -74,7 +74,6 @@ async function render(path: string, apps: readonly WorkspaceAppDescriptor[]) {
                 <Route path="/app/collapsed" element={collapsedSidebarHeader} />
                 <Route path="/app/mail" element={<p>mail</p>} />
                 <Route path="/app/calendar" element={<p>calendar</p>} />
-                <Route path="/app/board" element={<p>board</p>} />
                 <Route path="/app/collections" element={<p>collections</p>} />
                 <Route path="/app/collections/:id" element={<p>collection</p>} />
               </Route>
@@ -96,16 +95,13 @@ it("marks the section on screen", async () => {
   await render("/app", WORKSPACE_APPS);
   expect(host.textContent).toContain("chats");
   expect(current()).toBe("Chats");
-  await render("/app/board", WORKSPACE_APPS);
-  expect(host.textContent).toContain("board");
-  expect(current()).toBe("Tasks");
-  await render("/app/board/", WORKSPACE_APPS);
-  expect(current()).toBe("Tasks");
   await render("/app/mail", WORKSPACE_APPS);
   expect(host.textContent).toContain("mail");
   expect(current()).toBe("Mail");
   await render("/app/calendar", WORKSPACE_APPS);
   expect(host.textContent).toContain("calendar");
+  expect(current()).toBe("Calendar");
+  await render("/app/calendar/", WORKSPACE_APPS);
   expect(current()).toBe("Calendar");
   await render("/app/collections/col-1", WORKSPACE_APPS);
   expect(host.textContent).toContain("collection");
@@ -197,7 +193,7 @@ it("starts the collapsed bots sidebar level with the rail's first tile below the
 
 it("shows rail tooltips promptly without waiting for the app-wide delay", async () => {
   vi.useFakeTimers();
-  await render("/app/board", WORKSPACE_APPS);
+  await render("/app/collections", WORKSPACE_APPS);
   const calendar = host.querySelector('[data-testid="app-rail"] a[aria-label="Calendar"]')!;
   await act(async () => {
     calendar.dispatchEvent(new MouseEvent("pointerenter", { bubbles: true }));

@@ -474,7 +474,6 @@ describe("composio tool mapping", () => {
     ]);
     for (const tool of tools.slice(0, 2)) {
       expect(tool.batch).toMatchObject({
-        requiresDeclaredRead: true,
         items: "tools",
         action: "tool_slug",
         arguments: "arguments",

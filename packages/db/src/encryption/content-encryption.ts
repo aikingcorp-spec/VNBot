@@ -212,6 +212,19 @@ export const ENCRYPTED_MODELS: Record<string, ModelSpec> = {
     space: { parent: "external_conversations" },
     ownerRelation: "externalConversation",
   },
+  // Legacy rows are opened through raw SQL until the deferred board drop.
+  Ticket: {
+    table: "tickets",
+    fields: { title: {}, description: {} },
+    space: { column: "spaceId" },
+    ownerRelation: "board",
+  },
+  TicketComment: {
+    table: "ticket_comments",
+    fields: { body: {} },
+    space: { column: "spaceId" },
+    ownerRelation: "ticket",
+  },
   CollectionRecord: {
     table: "collection_records",
     fields: { values: { plainKeys: NO_PLAINTEXT_KEYS } },

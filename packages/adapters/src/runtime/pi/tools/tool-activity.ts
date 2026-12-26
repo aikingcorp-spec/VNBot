@@ -120,11 +120,6 @@ const BUILTIN_TOOL_ACTIVITY: Record<BuiltinToolName, ActivityFormatter> = {
 
   // Work, scratchpad, collections & schedules
   task_catalog: "Checking tasks and skills",
-  board_tickets: "Checking the task board",
-  ticket_get: "Reading a task",
-  ticket_create: "Creating a task",
-  ticket_update: "Updating a task",
-  ticket_comment: "Commenting on a task",
   routine_items: "Checking routine items",
   scratchpad_list: "Checking scratchpad",
   scratchpad_add: "Adding to scratchpad",
