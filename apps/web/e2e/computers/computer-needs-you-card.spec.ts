@@ -41,6 +41,14 @@ test("needs-you computer card opens a group member bot computer", async ({ page 
   await expect(page.getByTestId("computer-viewport")).toBeVisible();
   await expectSidebarEdgeClickReachesComputer(page);
   await captureScreenshot(page, testInfo, "computer-needs-you-card-group-open");
+
+  // On a phone every control stays on the screen, so the person can always leave.
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const button of await page.getByTestId("computer-chrome").getByRole("button").all())
+    await expect(button).toBeInViewport({ ratio: 1 });
+  await captureScreenshot(page, testInfo, "computer-needs-you-card-group-phone");
+  await page.getByRole("button", { name: "Close computer" }).click();
+  await expect(page.getByTestId("computer-viewport")).toBeHidden();
 });
 
 // The expanded bots sidebar's resize edge sits at x = 308-316px; the computer covers it.

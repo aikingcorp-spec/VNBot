@@ -22,7 +22,12 @@ export function memberUsageSummary(usage: NonNullable<OrganizationMember["monthl
   const credits = usage.reservedUsd
     ? t`Credits: ${spent}, held: ${held}, budget: ${limit}`
     : t`Credits: ${spent}, budget: ${limit}`;
-  return [activity, costs, unpriced ? t`Unpriced calls: ${unpriced}` : null, credits]
+  return [
+    activity,
+    costs,
+    unpriced ? t`Unpriced calls: ${unpriced}` : null,
+    usage.withoutCredits ? null : credits,
+  ]
     .filter(Boolean)
     .join("\n");
 }

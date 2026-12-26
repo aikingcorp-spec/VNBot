@@ -94,6 +94,8 @@ describe("isTechnicalErrorMessage", () => {
       "Voice failed (500)",
       "connect ECONNREFUSED 127.0.0.1:3000",
       "VALIDATION_ERROR",
+      "Cannot parse response body, please check the response body and content-type.",
+      "Invalid RPC response format.",
       "Response body exceeds 262144 bytes",
       "JSON Parse error: Unexpected character: <",
     ]) {

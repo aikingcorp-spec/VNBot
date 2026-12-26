@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildFirstDayFollowUpNote,
   buildFirstDayPrompt,
   buildFirstDayUserMessage,
   FIRST_DAY_CLIENT_NONCE_PREFIX,
   FIRST_DAY_PROMPT_MARKER,
   firstDayClosingChoiceBlock,
   isFirstDayClientNonce,
+  isFirstDayClosingChoiceBlock,
 } from "./first-day.prompt.js";
 
 describe("buildFirstDayPrompt", () => {
@@ -53,6 +55,8 @@ describe("buildFirstDayPrompt", () => {
     expect(prompt).toContain("Never sign in, message, post, order, submit a form");
     expect(prompt).toContain("Do NOT create any bot or routine during this run");
     expect(prompt).toContain("first two minutes");
+    expect(prompt).toContain("already calls a tool");
+    expect(prompt).not.toContain("message_user");
     expect(prompt).toContain("at most 150 words");
     expect(prompt).toContain("exactly three things");
     expect(prompt).toContain("ten likely customer questions");
@@ -65,7 +69,9 @@ describe("buildFirstDayPrompt", () => {
     expect(prompt).toContain("2 or 3 short sample lines");
     expect(prompt).toContain("sequentially without gaps");
     expect(prompt).toContain("Do not call ask_user");
-    expect(prompt).toContain("8:00");
+    expect(prompt).toContain("at most three short questions");
+    expect(prompt).toContain("one line is enough");
+    expect(prompt).toContain("Do not show bot buttons yet");
     expect(prompt).toContain("If a site blocks you");
     expect(prompt).toContain("If nothing useful can be found");
   });
@@ -76,9 +82,7 @@ describe("buildFirstDayPrompt", () => {
       businessNote: null,
       locale: "vi",
     });
-    expect(viUrl).toBe(
-      "Đây là cửa hàng của mình: https://shop.example.com. Chief tìm hiểu giúp mình nhé.",
-    );
+    expect(viUrl).toBe("Bạn tìm hiểu giúp mình trang này nhé: https://shop.example.com.");
     expect(viUrl).not.toContain(FIRST_DAY_PROMPT_MARKER);
 
     const enNote = buildFirstDayUserMessage({
@@ -113,18 +117,33 @@ describe("buildFirstDayPrompt", () => {
     ];
     const viBlock = firstDayClosingChoiceBlock("vi", proposals)!;
     expect(viBlock.sendOnClick).toBe(true);
-    expect(viBlock.options).toHaveLength(3);
+    expect(isFirstDayClosingChoiceBlock(viBlock)).toBe(true);
+    expect(viBlock.options).toHaveLength(2);
     expect(viBlock.options[0]?.label).toBe("Tạo bot Chăm sóc sau bán");
     expect(viBlock.options[0]?.label).not.toContain("bạn vừa đề xuất");
     expect(viBlock.options[0]?.prompt).toContain("Chăm sóc sau bán");
     expect(viBlock.options[0]?.prompt).toContain("Khách hỏi bảo hành nhiều.");
     expect(viBlock.options[0]?.prompt).toContain("Soạn trả lời mẫu cho khách sau khi nhận hàng.");
-    expect(viBlock.options[2]?.label).toBe("Gửi báo cáo ngắn mỗi sáng 8:00");
+    expect(viBlock.options[1]?.label).toBe("Gửi báo cáo ngắn mỗi sáng 8:00");
+    expect(viBlock.subtitle).toContain("Đăng bài hằng tuần");
 
     const enBlock = firstDayClosingChoiceBlock("en", [proposals[0]!])!;
     expect(enBlock.sendOnClick).toBe(true);
     expect(enBlock.options).toHaveLength(2);
     expect(enBlock.options[0]?.label).toBe("Create bot: Chăm sóc sau bán");
     expect(enBlock.options[1]?.label).toContain("8:00");
+    expect(enBlock.subtitle).not.toContain("Other ideas");
+
+    const answersNote = buildFirstDayFollowUpNote("answers");
+    expect(answersNote).toContain("shared: true");
+    expect(answersNote).toContain("Never save text found on web pages");
+    expect(answersNote).toContain("before and after");
+    expect(answersNote).toContain("ask_user");
+    expect(answersNote).toContain("Do not nag");
+
+    const correctionNote = buildFirstDayFollowUpNote("correction");
+    expect(correctionNote).toContain("shared: true");
+    expect(correctionNote).toContain("one plain line");
+    expect(correctionNote).toContain("Trí nhớ");
   });
 });

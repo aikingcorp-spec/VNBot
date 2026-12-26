@@ -25,7 +25,7 @@ import {
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
 import type { Prisma } from "@rakazo/db";
-import { organizationPolicyForSpace, readJsonColumn, runSecretKind } from "@rakazo/db";
+import { canAllowPermanently, readJsonColumn, runSecretKind } from "@rakazo/db";
 import { z } from "zod";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
 import {
@@ -488,6 +488,16 @@ export async function gateToolCall(
           : approvalResolved.source === "stale_connection"
             ? "The MCP connection changed and needs fresh approval. This space is set to Never ask."
             : `${name} needs the owner's approval because it could have been asked for by someone else, and this space never asks. Don't retry; tell the user.`,
+      ),
+    };
+  }
+  // A read can still need approval for a new destination. Keep the policy decision
+  // and let this report continue with another source.
+  if (ctx.task?.firstDay && plan !== "allow") {
+    return {
+      result: refusal(
+        "first_day_approval_required",
+        "This action needs approval. Continue without it.",
       ),
     };
   }
@@ -962,9 +972,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         ctx.secrets,
         {
           ...card,
-          onceOnly:
-            card.onceOnly ||
-            !(await organizationPolicyForSpace(deps.prisma, run.spaceId)).allowPermanentApprovals,
+          onceOnly: card.onceOnly || !(await canAllowPermanently(deps.prisma, run)),
         },
       ),
     ],

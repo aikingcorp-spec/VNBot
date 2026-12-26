@@ -104,6 +104,18 @@ export const MAIN_MODEL_PROVIDER_OPTIONS: ReadonlyArray<{
   { provider: "google" },
 ];
 
+/** AI plans a person signs in to, with where to buy one. Their price lives on that page only. */
+export const MODEL_PLAN_OPTIONS = [
+  { value: "openai-codex", name: "ChatGPT", signupUrl: "https://chatgpt.com/pricing" },
+  { value: "anthropic:sign-in", name: "Claude", signupUrl: "https://claude.com/pricing" },
+] as const;
+
+/** Services that give a key to paste, in recommendation order when they are available. */
+export const MODEL_SIGNUP_OPTIONS = [
+  { value: "google", name: "Google AI Studio", signupUrl: "https://aistudio.google.com/apikey" },
+  { value: "openrouter", name: "OpenRouter", signupUrl: "https://openrouter.ai/keys" },
+] as const;
+
 const DEFAULT_PROVIDER_COUNT = POPULAR_MODEL_PROVIDER_IDS.length;
 const POPULAR_MODEL_PROVIDER_IDS_LIST: readonly string[] = POPULAR_MODEL_PROVIDER_IDS;
 

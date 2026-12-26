@@ -477,6 +477,45 @@ describePostgres("account export (PostgreSQL)", () => {
     expect(decode(accountExportPaths.records(sharedSpace))).not.toContain(other);
   });
 
+  it("reads single-version files in batches while retaining older versions", async () => {
+    const files = Array.from({ length: 401 }, (_, index) => ({
+      id: `bulk-${suffix}-${index}`,
+      spaceId: ownedSpace,
+      userId: exporter,
+      name: `note-${index}`,
+      mimeType: "text/plain",
+      size: 1,
+      hash: "test",
+      storageKey: `stored-${index}`,
+    }));
+    await runAsSystem("export fixture", () => prisma.artifact.createMany({ data: files }));
+    try {
+      let reads = 0;
+      const reader = prisma.$extends({
+        query: {
+          artifact: {
+            async $allOperations({ args, query }) {
+              reads++;
+              return query(args);
+            },
+          },
+        },
+      });
+      const source = await readAccountExport(reader as unknown as PrismaClient, exporter);
+      const owned = source.spaces.find((space) => space.id === ownedSpace)!;
+      const written: string[] = [];
+      for await (const record of owned.records())
+        if (record.type === "artifact") written.push(record.id);
+      expect(written).toHaveLength(files.length + 2);
+      expect(new Set(written).size).toBe(written.length);
+      expect(reads).toBeLessThanOrEqual(8);
+    } finally {
+      await runAsSystem("export fixture", () =>
+        prisma.artifact.deleteMany({ where: { id: { in: files.map((f) => f.id) } } }),
+      );
+    }
+  });
+
   it("lists only files whose records it wrote, even if one is saved meanwhile", async () => {
     const source = await readAccountExport(prisma, exporter);
     const owned = source.spaces.find((space) => space.id === ownedSpace)!;

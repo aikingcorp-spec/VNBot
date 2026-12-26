@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { RakazoDesktop } from "@rakazo/contracts";
+import type { Bot, RakazoDesktop } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -31,7 +31,7 @@ afterEach(() => {
 
 const noop = () => undefined;
 
-function renderHeader(mini = false) {
+function renderHeader(mini = false, bots: Bot[] = []) {
   act(() =>
     root.render(
       <MemoryRouter>
@@ -42,7 +42,7 @@ function renderHeader(mini = false) {
           activityMode={false}
           toggleActivityMode={noop}
           setBotsSidebarCollapsedPref={noop}
-          bots={[]}
+          bots={bots}
           setMobileSidebarOpen={noop}
           setPanel={noop}
           navigate={noop}
@@ -94,4 +94,23 @@ it("shows frameless Linux controls with the rail disabled", () => {
   ]);
 
   expect(renderHeader(true).classList).toContain("pt-5");
+});
+
+it("counts the chats that wait on the person, and nothing else", () => {
+  const chat = (status: string, extra = {}) => ({ status, unread: false, ...extra }) as Bot;
+  const later = new Date(Date.now() + 60_000).toISOString();
+  renderHeader(false, [
+    chat("waiting_input"),
+    chat("waiting_takeover"),
+    chat("failed", { unread: true }),
+    chat("failed"),
+    chat("running", { unread: true }),
+    chat("completed", { unread: true }),
+    chat("waiting_input", { snoozedUntil: later }),
+  ]);
+  const bell = host.querySelector('[aria-label="Activity"]');
+  expect(bell?.querySelector('[data-testid="activity-attention"]')?.textContent).toBe("3");
+  expect(bell?.getAttribute("aria-description")).toBe("3 need attention");
+  renderHeader(false, [chat("completed")]);
+  expect(host.querySelector('[data-testid="activity-attention"]')).toBeNull();
 });

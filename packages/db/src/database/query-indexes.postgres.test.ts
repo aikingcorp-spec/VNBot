@@ -108,4 +108,14 @@ postgres("hot query indexes (PostgreSQL)", () => {
       client.release();
     }
   });
+
+  // Other indexes of these tables also start with the Space, so an empty table's plan may use any.
+  it.each(["artifacts", "page_images"])("finds a stored file of %s by its key", async (table) => {
+    const { rows } = await pool.query<{ definition: string }>(
+      `SELECT pg_get_indexdef(indexrelid) AS definition FROM pg_index
+       WHERE indexrelid = to_regclass($1) AND indisvalid`,
+      [`"${table}_spaceId_storageKey_idx"`],
+    );
+    expect(rows[0]?.definition).toContain('("spaceId", "storageKey")');
+  });
 });

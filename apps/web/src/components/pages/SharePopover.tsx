@@ -19,7 +19,7 @@ import { IconTooltip } from "../IconTooltip";
 
 const TILE = "grid size-8 shrink-0 place-items-center rounded-sm bg-foreground/[0.04]";
 const LINK_PILL =
-  "flex h-8 min-w-0 flex-1 items-center justify-center gap-2 rounded-full ring-[0.5px] ring-border px-3 text-body font-normal text-foreground outline-none hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-8 min-w-0 flex-auto items-center justify-center gap-2 rounded-full ring-[0.5px] ring-border px-3 text-body font-normal text-foreground outline-none hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Two overlapping rounded squares: the Copy link glyph. */
 function CopyGlyph() {
@@ -175,7 +175,7 @@ export function SharePopover({
             value={visibility}
             disabled={pending}
             onValueChange={(value) => onVisibilityChange(value as PageVisibility)}
-            className="-mx-1.5 gap-0.5"
+            className="-mx-1.5 grid-cols-1 gap-0.5"
           >
             {options.map((option) => (
               // biome-ignore lint/a11y/noLabelWithoutControl: the radio inside is the control.
@@ -187,7 +187,7 @@ export function SharePopover({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-body tracking-[0.14px]">{option.title}</span>
                   {option.detail ? (
-                    <span className="truncate text-label text-foreground/60">{option.detail}</span>
+                    <span className="text-label text-foreground/60">{option.detail}</span>
                   ) : null}
                 </span>
                 <RadioGroupItem value={option.value} className="me-1.5" />
@@ -212,7 +212,7 @@ function ShareLink({ shareUrl }: { shareUrl: string }) {
   const [copied, copy, copyFailed] = useCopyText();
   return (
     <div className="mt-0.5 flex flex-col gap-2 px-4">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="ghost"
           className={`${LINK_PILL} ${copied ? "text-success" : ""}`}

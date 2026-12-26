@@ -2,15 +2,154 @@ import type { AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { abortableDelay, FIRST_DAY_PROMPT_MARKER } from "@rakazo/core";
 import { FIRST_DAY_PROPOSALS_TOOL } from "../runs/tools/first-day-proposals.tool-definition.js";
 
-/** Emits a synthetic progress note, structured proposals tool call, and compact first-day report for browser verification. */
+function isVietnameseRun(prompt: string, systemPrompt?: string): boolean {
+  if (prompt.includes("tiếng Việt")) return true;
+  if (systemPrompt && /vietnamese|tiếng việt/i.test(systemPrompt)) return true;
+  return /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+    prompt.split("<current_time>")[0] ?? prompt,
+  );
+}
+
+function extractOwnerLine(prompt: string): string {
+  const beforeTags = (prompt.split(/<current_time>|<first_day_follow_up/)[0] ?? prompt).trim();
+  const marker = "\nAnswer:";
+  const answer = beforeTags.lastIndexOf(marker);
+  if (answer >= 0) return beforeTags.slice(answer + marker.length).trim();
+  const lines = beforeTags
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return lines.at(-1) ?? beforeTags;
+}
+
+/** Emits a synthetic progress note, structured proposals, and follow-up turns for browser verification. */
 export function scriptedFirstDayEvents(
   runId: string,
   prompt: string,
   signal: AbortSignal,
+  systemPrompt?: string,
 ): AsyncIterable<AgentRuntimeEvent> | null {
-  if (!prompt.startsWith(FIRST_DAY_PROMPT_MARKER)) return null;
+  const isInitial = prompt.startsWith(FIRST_DAY_PROMPT_MARKER);
+  const isAnswersFollowUp = prompt.includes('<first_day_follow_up stage="answers">');
+  const isCorrectionFollowUp = prompt.includes('<first_day_follow_up stage="correction">');
+  if (!isInitial && !isAnswersFollowUp && !isCorrectionFollowUp) return null;
+
+  const isVi = isVietnameseRun(prompt, systemPrompt);
+
+  if (isAnswersFollowUp) {
+    return (async function* () {
+      const ownerText = extractOwnerLine(prompt);
+      if (/ignore-questions|skip questions|bỏ qua câu hỏi/i.test(ownerText)) {
+        yield {
+          type: "done",
+          text: isVi
+            ? "Được rồi, mình làm ngay việc bạn vừa nhờ nhé."
+            : "Sure, I will focus on what you just asked for instead.",
+        };
+        return;
+      }
+      const savedFact = ownerText.slice(0, 240);
+      yield {
+        type: "tool",
+        name: "remember",
+        args: {
+          shared: true,
+          operations: [
+            {
+              action: "add",
+              content: isVi
+                ? `Thông tin cửa hàng chủ shop vừa xác nhận: ${savedFact}`
+                : `Shop detail confirmed by owner: ${savedFact}`,
+            },
+          ],
+        },
+        executionId: `${runId}:remember:facts`,
+      };
+      yield {
+        type: "text",
+        text: isVi
+          ? [
+              "Mình đã lưu những điều bạn vừa nói để các bot trong không gian này cùng dùng.",
+              "",
+              "Một câu trả lời mẫu trước và sau khi có thông tin của bạn:",
+              '- Trước: "Cửa hàng đổi trả trong [điền số ngày], phí giao hàng [điền mức phí]."',
+              `- Sau: "Dạ, bên mình áp dụng theo thông tin bạn vừa dặn: ${savedFact}."`,
+            ].join("\n")
+          : [
+              "I saved what you shared so every bot here can use it.",
+              "",
+              "One customer answer before and after:",
+              '- Before: "Returns are within [fill in days], delivery fee is [fill in fee]."',
+              `- After: "Here is what you confirmed: ${savedFact}."`,
+            ].join("\n"),
+      };
+      yield {
+        type: "ask",
+        text: isVi
+          ? "Câu trả lời này có đúng giọng của bạn chưa?"
+          : "Does this answer sound like you?",
+        actions: isVi
+          ? [
+              { id: "right", label: "Đúng ý rồi" },
+              { id: "friendlier", label: "Thân thiện hơn" },
+              { id: "shorter", label: "Ngắn gọn hơn" },
+            ]
+          : [
+              { id: "right", label: "Sounds right" },
+              { id: "friendlier", label: "Friendlier" },
+              { id: "shorter", label: "Shorter" },
+            ],
+      };
+    })();
+  }
+
+  if (isCorrectionFollowUp) {
+    return (async function* () {
+      const choice = extractOwnerLine(prompt).slice(0, 160);
+      const isRight = /đúng ý|sounds right/i.test(choice);
+      const isShorter = /ngắn|shorter/i.test(choice);
+      const styleNote = isVi
+        ? isRight
+          ? "Giữ giọng trả lời khách như bản mẫu vừa duyệt."
+          : isShorter
+            ? "Trả lời khách ngắn gọn, đi thẳng vào ý chính."
+            : "Trả lời khách thân thiện, gần gũi như đang nhắn trực tiếp."
+        : isRight
+          ? "Keep the approved customer reply tone."
+          : isShorter
+            ? "Keep customer replies short and straight to the point."
+            : "Write customer replies in a warmer, friendlier tone.";
+      yield {
+        type: "tool",
+        name: "remember",
+        args: {
+          shared: true,
+          operations: [{ action: "add", content: styleNote }],
+        },
+        executionId: `${runId}:remember:style`,
+      };
+      yield {
+        type: "done",
+        text: isVi
+          ? [
+              isShorter
+                ? 'Bản viết lại: "Dạ, phí giao hàng và đổi trả bên mình theo đúng thông tin bạn vừa dặn nhé!"'
+                : 'Bản viết lại: "Chào bạn nha! Bên mình hỗ trợ giao hàng và đổi trả đúng như bạn vừa dặn, bạn cần mình tư vấn thêm cứ nhắn nhé."',
+              "",
+              `Từ giờ mình sẽ làm theo đúng ý bạn: ${styleNote} Bạn có thể xem và sửa những gì mình nhớ ở phần Trí nhớ trong Cài đặt.`,
+            ].join("\n")
+          : [
+              isShorter
+                ? 'Updated draft: "Shipping and returns follow the details you just confirmed."'
+                : 'Updated draft: "Hi there! Shipping and returns follow the details you just confirmed—happy to help if you have any questions."',
+              "",
+              `From now on I will follow this style: ${styleNote} You can see and change what I remember in Settings under Memory.`,
+            ].join("\n"),
+      };
+    })();
+  }
+
   return (async function* () {
-    const isVi = prompt.includes("tiếng Việt");
     yield {
       type: "progress",
       text: isVi
@@ -82,7 +221,10 @@ export function scriptedFirstDayEvents(
             "",
             "3. Trang giới thiệu riêng tư cho khách đã sẵn sàng (chưa chia sẻ), có nút gọi điện và Zalo.",
             "",
-            "4. Bạn bấm nút bên dưới nếu muốn Chief tạo một trong các bot mình đề xuất hoặc gửi báo cáo ngắn mỗi sáng 8:00.",
+            "4. Có vài chỗ chỉ bạn mới biết để mình trả lời khách cho đúng, bạn nhắn một dòng là đủ:",
+            "- Phí giao hàng bên bạn tính thế nào?",
+            "- Khách được đổi trả trong bao nhiêu ngày?",
+            "- Giờ mở cửa chính xác là mấy giờ?",
           ].join("\n")
         : [
             "I reviewed the public information you shared (synthetic test data).",
@@ -98,7 +240,10 @@ export function scriptedFirstDayEvents(
             "",
             "3. A private customer intro page is ready (not shared yet), with call and Zalo buttons.",
             "",
-            "4. Click a button below if you want Chief to create one of the proposed bots or send a short morning report at 8:00.",
+            "4. A few blanks only you can answer so I can reply to customers accurately (one line is enough):",
+            "- What is your delivery fee?",
+            "- How many days do customers have to return or exchange?",
+            "- What are your exact opening hours?",
           ].join("\n"),
     };
   })();

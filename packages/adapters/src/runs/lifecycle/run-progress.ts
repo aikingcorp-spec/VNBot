@@ -172,6 +172,7 @@ export async function publishInterimMessage(ctx: RunContext, text: string, markU
   );
   reply.midTurnUserTexts.push(text);
   reply.publishedMidTurnUserMessage = true;
+  if (ctx.task?.firstDay) reply.firstDayProgressAt = Date.now();
   // Text held back earlier is older than what the person now has, so it is no reply.
   reply.lastDiscardedMidTurnNarration = "";
   if (run.trigger === "messaging" && !ctx.source.channelId) {

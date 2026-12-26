@@ -49,6 +49,7 @@ const TECHNICAL_MESSAGE = [
   /\d+ bytes\b/,
   /unexpected token|is not a function|cannot read propert|undefined is not|null is not an object|json parse error/i,
   /^input validation failed\b/i, // oRPC's generic schema-rejection banner names no field
+  /^(?:cannot parse response body|invalid rpc response format|unexpected redirect response)\b/i, // a proxy's page in place of an answer
   /^(?:internal server error|bad gateway|service unavailable|gateway timeout)$/i, // bare HTTP reason phrases
 ];
 

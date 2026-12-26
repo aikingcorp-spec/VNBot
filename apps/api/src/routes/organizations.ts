@@ -173,8 +173,24 @@ export function organizationsRoutes(ctx: RouterContext) {
               organizationId: input.organizationId,
               userId: context.actor.userId,
             });
+            const members =
+              deps.billing && !deps.billing.modelCreditsEnabled
+                ? listed.members.map((member) =>
+                    member.monthlyUsage
+                      ? {
+                          ...member,
+                          monthlyUsage: {
+                            ...member.monthlyUsage,
+                            editable: false,
+                            withoutCredits: true,
+                          },
+                        }
+                      : member,
+                  )
+                : listed.members;
             return {
               ...listed,
+              members,
               invitations: listed.invitations.map((invitation) => ({
                 id: invitation.id,
                 email: invitation.email,

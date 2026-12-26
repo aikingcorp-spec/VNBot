@@ -88,7 +88,7 @@ async function createFirstBot(
       instructions: "",
       notifyOnFinish: true,
       replyMode: deps.experiments?.variant("first-bot-reply-mode", actor.userId) ?? "chat",
-      color: BOT_COLOR_LIST.find((color) => color.id === "orange")?.hex,
+      color: `${BOT_COLOR_LIST.find((color) => color.id === "orange")?.hex ?? "#FF781C"}::shape_0`,
       spawnKey: FIRST_BOT_SPAWN_KEY,
     });
   } catch (error) {

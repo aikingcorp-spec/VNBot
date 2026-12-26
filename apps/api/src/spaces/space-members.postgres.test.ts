@@ -247,6 +247,22 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         },
       }),
     ).resolves.toMatchObject({ role: "guest" });
+
+    // What a guest allows on their own account never answers for the bots of the Space's people.
+    const allowed = { effect: "always_allow", matchKind: "tool", matchValue: "send_email" };
+    expect((await call(invitee.actor, "approvalRules/set", allowed)).status).toBe(200);
+    expect((await call(invitee.actor, "autoReview/set", { mode: "never" })).status).toBe(200);
+    const asGuest = inSpace(invitee.actor, home);
+    await expect(call(asGuest, "approvalRules/effective", {})).resolves.toMatchObject({
+      status: 200,
+      json: { target: { scope: "account" }, rules: [], mode: "ask" },
+    });
+    expect((await call(asGuest, "approvalRules/set", allowed)).status).toBe(403);
+    expect((await call(asGuest, "autoReview/set", { mode: "never" })).status).toBe(403);
+    await expect(call(invitee.actor, "approvalRules/effective", {})).resolves.toMatchObject({
+      json: { mode: "never", rules: [allowed] },
+    });
+
     const inbox = await call(invitee.actor, "spaces/list", { inbox: true });
     expect(inbox.json.spaces).toEqual(
       expect.arrayContaining([

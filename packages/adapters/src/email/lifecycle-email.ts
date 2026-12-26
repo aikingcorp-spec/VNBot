@@ -202,7 +202,11 @@ export function createLifecycleEmailSender(deps: {
           where: { space: { organizationId }, status: "completed", completedAt: window },
         }),
         prisma.message.count({
-          where: { thread: { space: { organizationId } }, role: "assistant", createdAt: window },
+          where: {
+            thread: { space: { organizationId } },
+            role: { in: ["bot", "assistant"] },
+            createdAt: window,
+          },
         }),
       ]);
       const retentionDeadline = prepaidRetentionEndsAt(billing);

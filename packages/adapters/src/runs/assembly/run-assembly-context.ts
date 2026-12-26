@@ -1,6 +1,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { meetingSummaryInstruction, recordedSpeech } from "@rakazo/contracts";
+import { FIRST_BOT_SPAWN_KEY, meetingSummaryInstruction, recordedSpeech } from "@rakazo/contracts";
 import {
+  buildFirstDayFollowUpNote,
   expandSkillReferencesInPrompt,
   formatSkillRunPrompt,
   formatSkillsCatalogInstruction,
@@ -37,6 +38,7 @@ import { builtinAgentSkillRecords } from "../../tools/skill-tools.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { buildApprovalContinuation } from "../lifecycle/run-effects.js";
 import { createReplyState } from "../lifecycle/run-progress.js";
+import { resolveFirstDayFollowUp } from "../tools/first-day-follow-up.js";
 import { approvalRuleCallArgs, SUGGEST_APPROVAL_RULE } from "../tools/run-tools-approval-rules.js";
 import { offlineUserComputerCalls } from "../tools/run-tools-user-computer.js";
 import { withLatestStepScreenshot, withRecentTurnImages } from "../turn/run-turn-images.js";
@@ -442,7 +444,31 @@ export async function buildTurnPrompt(
         },
       );
   const lateSince = current.lateSince ?? firstLateSince;
+  const firstDayFollowUp =
+    parts.records.bot.spawnKey === FIRST_BOT_SPAWN_KEY &&
+    !task.firstDay &&
+    run.trigger === "user" &&
+    ownerStartedRun &&
+    !nonOwnerChatRun &&
+    !conversationThread.groupId
+      ? await bestEffort(
+          "check first-day follow-up state",
+          resolveFirstDayFollowUp(deps.prisma, {
+            spaceId: run.spaceId,
+            threadId: thread.id,
+            botId: run.botId,
+            runId: run.id,
+            userId: run.userId,
+            trigger: run.trigger,
+            ownerStartedRun,
+            messagingChannelRun: nonOwnerChatRun,
+            groupId: conversationThread.groupId ?? null,
+            isFirstDayTask: Boolean(task.firstDay),
+          }),
+        )
+      : null;
   const routineOffer =
+    !firstDayFollowUp &&
     tools.some((tool) => tool.name === "ask_user") &&
     tools.some((tool) => tool.name === "schedule_create")
       ? bestEffort(
@@ -565,6 +591,7 @@ export async function buildTurnPrompt(
       : `<user_computer>\n${userComputerTurnInstruction(userComputerConnected)}\n</user_computer>`,
     lateRoutineNote,
     sharedSpaceNote,
+    firstDayFollowUp ? buildFirstDayFollowUpNote(firstDayFollowUp.stage) : undefined,
     (await routineOffer) ? FIRST_ROUTINE_OFFER_NOTE : undefined,
     parts.ctx.tools.routineItems
       ? routineItemsPrompt(

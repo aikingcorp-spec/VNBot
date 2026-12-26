@@ -133,7 +133,7 @@ export function ModelRow({
 }) {
   return (
     <>
-      <div ref={containerRef}>
+      <div ref={containerRef} data-onboarding-target="chat-model">
         <ChatModelPicker
           id={`${ids}-model`}
           choices={choices}

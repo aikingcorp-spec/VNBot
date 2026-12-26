@@ -331,10 +331,15 @@ async function dispatchTool(
   if (ctx.tools.disabled.has(name)) {
     return refuse(refusal("tool_disabled", "This tool is disabled for this bot."));
   }
-  // A routine with its owner's computer may run only what it was offered, whatever name the
-  // runtime emits. It is offered no catalog or connector tool, so no call of its remaps either.
-  if (ctx.source.ownerComputerRoutine && !ctx.tools.offered.some((tool) => tool.name === name)) {
+  // Restricted runs cannot reach hidden tools even if the runtime emits their names.
+  if (
+    (ctx.source.ownerComputerRoutine || ctx.task?.firstDay) &&
+    !ctx.tools.offered.some((tool) => tool.name === name)
+  ) {
     return refuse(refusal("tool_not_offered", `${name} is not available in this run.`));
+  }
+  if (ctx.task?.firstDay && name === "save_page" && args.pageId !== undefined) {
+    return refuse(refusal("first_day_new_page_only", "Save a new private page for this report."));
   }
   // Only offered tools reach the model, but a runtime can still emit any name, and a connector
   // tool named like a local one still runs the local handler.

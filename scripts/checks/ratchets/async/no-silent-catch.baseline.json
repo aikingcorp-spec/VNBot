@@ -15,7 +15,7 @@
   "apps/api/src/routes/connections.ts": 1,
   "apps/api/src/routes/shared.ts": 2,
   "apps/api/src/routes/spaces.ts": 1,
-  "apps/api/src/routes/threads.ts": 2,
+  "apps/api/src/routes/threads.ts": 1,
   "apps/api/src/telemetry/monitoring.ts": 1,
   "apps/api/src/threads/thread-image-admission.ts": 1,
   "apps/desktop/src/main/devices/user-device.ts": 5,
@@ -248,6 +248,5 @@
   "packages/db/src/database/database-access.ts": 1,
   "packages/db/src/database/row-security.ts": 1,
   "packages/db/src/encryption/content-keys.ts": 1,
-  "packages/db/src/threads/event-stream.ts": 1,
-  "packages/db/src/threads/events.ts": 1
+  "packages/db/src/threads/event-stream.ts": 1
 }

@@ -39,7 +39,7 @@ export function BrowsingPane({
 }) {
   if (items === null) {
     return (
-      <div className="grid flex-1 place-items-center text-body text-muted-foreground/80">
+      <div className="grid flex-1 place-items-center px-6 text-center text-body text-muted-foreground/80">
         {loadError ?? <Spinner aria-label={t`Loading…`} />}
       </div>
     );

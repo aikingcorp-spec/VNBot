@@ -1,9 +1,11 @@
 import type { AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import {
+  abortableDelay,
   createStreamingRedactor,
   isBackgroundRunTrigger,
   redactSecrets,
   redactSecretsAfter,
+  translateServerCopy,
 } from "@rakazo/core";
 import { RunHistoryWriteError, recordUsage, runLeaseTopic } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
@@ -44,6 +46,34 @@ export type RuntimeEvent<T extends AgentRuntimeEvent["type"]> = Extract<
   AgentRuntimeEvent,
   { type: T }
 >;
+
+const FIRST_DAY_PROGRESS_INTERVAL_MS = 120_000;
+const firstDayProgressCopy = "I’m still working on your first-day report.";
+const firstDayProgressCatalog = {
+  vi: { [firstDayProgressCopy]: "Mình vẫn đang chuẩn bị báo cáo ngày đầu cho bạn." },
+};
+
+async function remindDuringFirstDay(ctx: RunContext, signal: AbortSignal) {
+  const startedAt = Date.now();
+  let lastReminderAt = startedAt;
+  while (!signal.aborted) {
+    const lastUpdate = Math.max(lastReminderAt, ctx.state.reply.firstDayProgressAt ?? startedAt);
+    await abortableDelay(
+      Math.max(0, lastUpdate + FIRST_DAY_PROGRESS_INTERVAL_MS - Date.now()),
+      signal,
+    );
+    if (signal.aborted || !ctx.state.lease.valid) return;
+    if ((ctx.state.reply.firstDayProgressAt ?? startedAt) > lastUpdate) continue;
+    lastReminderAt = Date.now();
+    await bestEffort(
+      "send first-day progress reminder",
+      publishInterimMessage(
+        ctx,
+        translateServerCopy(ctx.userLocale ?? "vi", firstDayProgressCatalog, firstDayProgressCopy),
+      ),
+    );
+  }
+}
 
 /**
  * Stream the runtime's events into the thread. Returns true when the attempt stopped before
@@ -120,6 +150,13 @@ export async function consumeRunEvents(
   // until the next event or heartbeat.
   let watching = true;
   const watch = watchRunLease(ctx, () => watching);
+  const reminders = ctx.task?.firstDay && !ctx.scripted ? new AbortController() : undefined;
+  const progress = reminders
+    ? bestEffort(
+        "first-day progress",
+        remindDuringFirstDay(ctx, AbortSignal.any([reminders.signal, ctx.abortController.signal])),
+      )
+    : undefined;
   try {
     for await (const event of withRuntimeCleanup(events, ctx.abortController)) {
       if (ctx.state.approval.pausePending) return true;
@@ -219,6 +256,8 @@ export async function consumeRunEvents(
     }
     return false;
   } finally {
+    reminders?.abort();
+    await progress;
     watching = false;
     await watch.stop();
     // Run completion clears thinking too; never let this replace the turn's own outcome.

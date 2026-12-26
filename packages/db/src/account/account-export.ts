@@ -374,8 +374,21 @@ async function* spaceRecords(
       orderBy: { id: "asc" },
       take: PAGE,
     });
+    if (!roots.length) break;
+    // Most files have a single version. One lookup per batch keeps those files out of
+    // the per-family pagination while still streaming large version histories.
+    const families = await prisma.artifact.groupBy({
+      by: ["rootArtifactId"],
+      where: {
+        ...tenant,
+        memberUserId: null,
+        rootArtifactId: { in: roots.map((root) => root.id) },
+      },
+    });
+    const versioned = new Set(families.map((row) => row.rootArtifactId));
     for (const root of roots) {
       yield artifactRecord(root);
+      if (!versioned.has(root.id)) continue;
       for (let version = 0; ; ) {
         const versions = await prisma.artifact.findMany({
           where: {

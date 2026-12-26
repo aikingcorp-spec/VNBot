@@ -3,7 +3,7 @@ import { ATTACHMENT_IMAGE_MAX_EDGE, ATTACHMENT_MAX_BYTES } from "@rakazo/contrac
 import { getLogger } from "@rakazo/logging";
 import { detectImageMimeType } from "../media/image-mime-type.js";
 import type { SafeWebFetchOptions } from "../web/web-ssrf.js";
-import { fetchSafeWebBytes } from "../web/web-ssrf.js";
+import { fetchSafeWebBytes, sameSiteRedirects } from "../web/web-ssrf.js";
 
 export const PAGE_IMAGE_SOURCE_MAX_BYTES = ATTACHMENT_MAX_BYTES;
 const MAX_INPUT_PIXELS = 50_000_000;
@@ -53,6 +53,7 @@ export async function fetchPageImage(
   try {
     const { body } = await fetchSafeWebBytes(url, {
       ...options,
+      allowRedirect: sameSiteRedirects(url),
       timeoutMs: 15_000,
       maxRedirects: 5,
       maxBytes: PAGE_IMAGE_SOURCE_MAX_BYTES,

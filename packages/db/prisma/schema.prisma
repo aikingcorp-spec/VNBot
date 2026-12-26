@@ -167,6 +167,8 @@ model User {
   botEmailSends               BotEmailSend[]
   signupSurvey                SignupSurvey?
   guidedOnboarding            Boolean @default(false)
+  /// Null for accounts predating the button guide offer.
+  buttonGuideDismissed        Boolean? @default(false)
   computerRuns                ComputerRun[]
   devices                     UserDevice[]
   phoneLines                  PhoneLine[]
@@ -3423,6 +3425,7 @@ model Artifact {
   @@unique([spaceId, userId, clientNonce])
   @@index([spaceId, botId])
   @@index([spaceId, botId, memberUserId])
+  @@index([spaceId, storageKey])
   @@index([groupId])
   @@index([rootArtifactId])
   // artifacts_family_version_key is raw SQL: Prisma cannot express COALESCE indexes.
@@ -3624,6 +3627,7 @@ model PageImage {
   createdAt DateTime @default(now())
 
   @@unique([pageId, hash])
+  @@index([spaceId, storageKey])
   @@map("page_images")
 }
 
