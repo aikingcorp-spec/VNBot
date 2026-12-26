@@ -1213,6 +1213,52 @@ dbTests("gifted and bought computer credits", () => {
     await check(0);
   });
 
+  it("reports all the value carried into an upgrade that cost no extra money", async () => {
+    const buyer = await tenant();
+    const order = await service.createOrder(buyer.actor, { tier: "pro", interval: "month" });
+    const first = await buy(buyer, "standard");
+    await buy(buyer, "standard");
+    await buy(buyer, "standard");
+    await pay(order.code, order.amount);
+    const total = first.amount * 3;
+    const paid = await service.getOrder(buyer.actor, order.id);
+    expect(paid.periodEndsAt).toBe(at(77.5 * DAY).toISOString());
+    expect((await service.listInvoices(buyer.actor)).find((i) => i.id === order.id)?.amount).toBe(
+      order.amount,
+    );
+    vi.setSystemTime(at(HOUR));
+    const next = await service.createOrder(buyer.actor, { tier: "pro", interval: "year" });
+    expect(next.credit).toBe(total + order.amount - 1000);
+    const result = await refund(order.id, order.amount);
+    expect(result.text).toContain(`${total} đ`);
+  });
+
+  it("preserves the length and price of a queued overpayment moved to a shorter month", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const { actor } = await tenant();
+    const overpay = async () => {
+      const order = await monthly(actor);
+      await pay(order.code, 2 * order.amount);
+      return order;
+    };
+    const first = await overpay();
+    const next = await overpay();
+    await refund(first.id, first.amount);
+    expect
+      .soft((await service.createOrder(actor, { tier: "pro", interval: "year" })).credit)
+      .toBe(first.amount * 3);
+    await refund(next.id, next.amount);
+    expect((await service.status(actor)).currentPeriodEndsAt).toBe(at(62 * DAY).toISOString());
+  });
+
+  it("does not let a partial return leave surplus time in a live upgrade", async () => {
+    const buyer = await tenant();
+    const order = await monthly(buyer.actor);
+    await pay(order.code, order.amount * 1.5);
+    const upgrade = await buy(buyer, "pro");
+    await expect(refund(order.id, order.amount / 2)).rejects.toThrow(upgrade.code);
+  });
+
   it("holds an ambiguous second report for the operator until confirmed", async () => {
     const buyer = await tenant();
     const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });

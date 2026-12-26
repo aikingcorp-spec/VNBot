@@ -153,6 +153,7 @@ export async function prepaidRemainingValue(
         amountMinor: true,
         receivedMinor: true,
         creditMinor: true,
+        regularMinutes: true,
         interval: true,
         periodStartsAt: true,
         periodEndsAt: true,
@@ -184,6 +185,7 @@ export function remainingPrepaidPeriodValue(
     amountMinor: number;
     receivedMinor: number;
     creditMinor: number;
+    regularMinutes?: number | null;
     /** What is left of the money received, where some was sent back. */
     keptMinor?: number;
     interval: string;
@@ -207,7 +209,9 @@ export function remainingPrepaidPeriodValue(
       order.receivedMinor > order.amountMinor
         ? addBillingPeriod(order.periodStartsAt, planInterval(order.interval))
         : order.periodEndsAt;
-    const length = regularEnd.getTime() - order.periodStartsAt.getTime();
+    const length = order.regularMinutes
+      ? order.regularMinutes * 60_000
+      : regularEnd.getTime() - order.periodStartsAt.getTime();
     if (length <= 0) continue;
     const left =
       order.periodEndsAt.getTime() - Math.max(now.getTime(), order.periodStartsAt.getTime());
@@ -817,6 +821,8 @@ export async function recordPrepaidTransfer(
             paidAt: now,
             periodStartsAt: orderPeriodStart,
             periodEndsAt: orderPeriodEnd,
+            regularMinutes: (+regularEnd - +orderPeriodStart) / 60_000,
+            surplusCreditMinor: surplusMinor,
           },
         });
 

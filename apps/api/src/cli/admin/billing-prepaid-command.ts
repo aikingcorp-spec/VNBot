@@ -469,16 +469,20 @@ async function returnOrderMoney(
     if (!paid || paid.receivedMinor <= paid.amountMinor || kept + amountVnd <= paid.amountMinor)
       return null;
     const time =
-      paid.credits === null ? await refundSurplusMinutes(tx, paid, kept, amountVnd) : null;
+      paid.credits === null
+        ? await refundSurplusMinutes(tx, paid, kept, amountVnd).catch(refundError)
+        : null;
     const topUp =
       paid.credits === null ? null : await refundSurplusCredits(tx, paid, kept, amountVnd);
     return { organizationId: paid.organizationId, time, topUp };
   }
   const credits = await withdrawOrderCredits(tx, orderId);
-  const plan = await endRefundedPlan(tx, orderId).catch((error: unknown) => {
-    throw error instanceof ClientError ? new AdminCommandError(error.message) : error;
-  });
+  const plan = await endRefundedPlan(tx, orderId).catch(refundError);
   return { organizationId: plan?.organizationId, credits: credits.length, plan };
+}
+
+function refundError(error: unknown): never {
+  throw error instanceof ClientError ? new AdminCommandError(error.message) : error;
 }
 
 /** Keep any credits that already paid for a run, so replay cannot debit another purchase. */
