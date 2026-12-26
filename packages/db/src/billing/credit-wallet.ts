@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
-import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { monthlyAnniversary } from "./monthly-anniversary.js";
@@ -208,7 +207,7 @@ const covers = (now: Date) => (period: PlanPeriod) => period.since <= now && per
  * `record` the periods are kept.
  */
 export async function computerCreditWallet(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     organizationId: string;
     plan: PlanPeriod;
