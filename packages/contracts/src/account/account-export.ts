@@ -22,6 +22,7 @@ import { ReplyQuotesSchema, ThreadMessageSchema } from "../threads/thread-messag
  * Content is decrypted. Ids are the source install's; an import gives every row a new id and
  * rewrites references, including ids inside message blocks. Credentials, integrations, runs,
  * billing, computers and page links are not exported: they belong to the source install.
+ * Browser pairings and page sharing are exported as metadata and configured again after import.
  */
 /** A page version number, within the database's 32-bit column. */
 const PageVersionNumber = z.number().int().positive().max(2_147_483_647);
@@ -50,7 +51,23 @@ export const AccountExportManifestSchema = z.object({
   format: z.literal(ACCOUNT_EXPORT_FORMAT),
   version: z.literal(ACCOUNT_EXPORT_VERSION),
   exportedAt: IsoDate,
-  user: z.object({ name: z.string(), email: z.string(), timezone: z.string().nullable() }),
+  user: z.object({
+    name: z.string(),
+    email: z.string(),
+    timezone: z.string().nullable(),
+    signupSurvey: z
+      .object({
+        reason: z.string().nullable(),
+        role: z.string().nullable(),
+        use: z.string().nullable(),
+        teamSize: z.string().nullable(),
+        source: z.string().nullable(),
+        businessUrl: z.string().nullable(),
+        businessNote: z.string().nullable(),
+      })
+      .nullable()
+      .optional(),
+  }),
   spaces: z.array(z.object({ id: Id, name: z.string(), createdAt: IsoDate })),
 });
 export type AccountExportManifest = z.infer<typeof AccountExportManifestSchema>;
@@ -58,6 +75,20 @@ export type AccountExportManifest = z.infer<typeof AccountExportManifestSchema>;
 const json = z.json();
 
 export const AccountExportRecordSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("browser_sync_connection"),
+    id: Id,
+    name: z.string(),
+    mode: z.string(),
+    allowedHosts: z.array(z.string()),
+    excludedHosts: z.array(z.string()),
+    paused: z.boolean(),
+    pairedAt: IsoDate.nullable(),
+    lastSyncedAt: IsoDate.nullable(),
+    revokedAt: IsoDate.nullable(),
+    createdAt: IsoDate,
+    updatedAt: IsoDate,
+  }),
   z.object({
     type: z.literal("bot_section"),
     id: Id,
@@ -87,6 +118,8 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
     memoryScope: z.string().nullable(),
     voiceId: z.string().nullable(),
     autoSpeak: z.boolean(),
+    speakInInternalMeetings: z.boolean().optional(),
+    speakInExternalMeetings: z.boolean().optional(),
     modelProvider: z.string().nullable(),
     modelId: z.string().nullable(),
     thinkingLevel: z.string().nullable(),
@@ -157,6 +190,27 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
     iconColor: PageIconColorSchema.nullable().optional(),
     pinnedAt: IsoDate.nullable(),
     currentVersion: PageVersionNumber,
+    sharing: z
+      .object({
+        visibility: z.string(),
+        spaceAccess: z.string().nullable(),
+        spaceFirstVersion: PageVersionNumber.nullable(),
+        grants: z.array(
+          z.object({
+            recipientEmail: z.string(),
+            access: z.string(),
+            firstVersion: PageVersionNumber,
+          }),
+        ),
+        spaceGrants: z.array(
+          z.object({
+            spaceId: Id,
+            interact: z.boolean(),
+            firstVersion: PageVersionNumber,
+          }),
+        ),
+      })
+      .optional(),
     createdAt: IsoDate,
     updatedAt: IsoDate,
   }),

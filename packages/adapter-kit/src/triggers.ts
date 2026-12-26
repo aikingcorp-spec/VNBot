@@ -94,6 +94,7 @@ export interface AppTriggerProvider {
   listTriggers(): readonly AppTriggerDescriptor[];
   subscribe(input: AppTriggerSubscribeInput): Promise<AppTriggerSubscriptionResult>;
   unsubscribe(input: AppTriggerUnsubscribeInput): Promise<void>;
+  revokeGrant?(credentials: Record<string, unknown>, signal?: AbortSignal): Promise<void>;
   renew?(input: AppTriggerRenewInput): Promise<AppTriggerSubscriptionResult>;
   verifyAndParseWebhook(input: {
     rawBody: string;

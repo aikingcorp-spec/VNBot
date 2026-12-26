@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { AppTriggerProvider } from "@rakazo/adapter-kit";
-import { asSystem, createDb, provisionMessagingIdentity, runAsSystem } from "@rakazo/db";
+import { deferred } from "@rakazo/core/test-async";
+import {
+  asSystem,
+  createDb,
+  provisionMessagingIdentity,
+  runAsSystem,
+  runAsTenant,
+} from "@rakazo/db";
 import { expect, it, vi } from "vitest";
 import { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
@@ -78,6 +85,103 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       expect(await system.externalTrigger.count({ where: { userId } })).toBe(0);
     } finally {
       await system.user.deleteMany({ where: { id: userId } });
+      await prisma.$disconnect();
+      await pool.end();
+    }
+  },
+);
+
+it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
+  "revokes only after the last connection is removed, even without watches",
+  async () => {
+    const { prisma, pool } = createDb(databaseUrl!);
+    const system = asSystem(prisma);
+    const provision = () =>
+      runAsSystem("test fixture", () =>
+        provisionMessagingIdentity(prisma, { provider: "test", address: `grant-${randomUUID()}` }),
+      );
+    const first = await provision();
+    const second = await provision();
+    const externalAccountId = `${first.userId}@example.test`;
+    const connect = async ({ spaceId, userId }: { spaceId: string; userId: string }) => {
+      const { ciphertext } = await new EncryptedSecretStore(KEY).put(
+        JSON.stringify({ refreshToken: "example-refresh" }),
+        {
+          operationId: "test",
+          traceId: "test",
+          spaceId,
+          userId,
+          signal: new AbortController().signal,
+        },
+        { recordId: `app-trigger:${spaceId}:${userId}` },
+      );
+      return system.externalTriggerAccount.create({
+        data: {
+          spaceId,
+          userId,
+          provider: "test",
+          app: "mail",
+          externalAccountId,
+          label: externalAccountId,
+          credentialsCiphertext: ciphertext,
+        },
+      });
+    };
+    const finishRevoking = deferred();
+    const revokeGrant = vi.fn(async () => {
+      await finishRevoking.promise;
+      throw new Error("Provider temporarily unavailable");
+    });
+    const registry = new AppTriggerRegistry().register({
+      describe: () => ({ id: "test", capabilities: { apps: ["mail"] } }),
+      buildOAuthUrl: () => "https://provider.example.test/authorize",
+      exchangeOAuthCode: async () => ({
+        externalAccountId,
+        label: externalAccountId,
+        credentials: { refreshToken: "example-refresh" },
+      }),
+      revokeGrant,
+    } as unknown as AppTriggerProvider);
+    const service = new AppTriggerService(prisma, registry, {
+      encryptionKey: KEY,
+      apiOrigin: "https://api.example.test",
+    });
+
+    try {
+      const removed = await connect(first);
+      const kept = await connect(second);
+      await runAsTenant(first, () => service.disconnectAccount(first, removed.id));
+      expect(revokeGrant).not.toHaveBeenCalled();
+      expect(
+        await system.externalTriggerAccount.findUnique({ where: { id: kept.id } }),
+      ).not.toBeNull();
+
+      const oauth = { provider: "test", redirectUri: "https://api.example.test/callback" };
+      const { state } = await service.beginOAuth(first, oauth);
+      const reconnect = () =>
+        runAsTenant(first, () =>
+          service.completeOAuth(first, { ...oauth, state, code: "example" }),
+        );
+      const teardown = service.disconnectTriggersForScope({ spaceId: second.spaceId });
+      try {
+        await vi.waitFor(() => expect(revokeGrant).toHaveBeenCalled());
+        await expect(reconnect()).rejects.toThrow("This trigger account is being updated");
+      } finally {
+        finishRevoking.resolve();
+        await teardown;
+      }
+      expect(revokeGrant).toHaveBeenCalledExactlyOnceWith(
+        { refreshToken: "example-refresh" },
+        expect.any(AbortSignal),
+      );
+      expect(await system.externalTriggerAccount.count({ where: { externalAccountId } })).toBe(0);
+
+      const last = await reconnect();
+      await runAsTenant(first, () => service.disconnectAccount(first, last.id));
+      expect(revokeGrant).toHaveBeenCalledTimes(2);
+      expect(await system.externalTriggerAccount.count({ where: { externalAccountId } })).toBe(0);
+    } finally {
+      await system.user.deleteMany({ where: { id: { in: [first.userId, second.userId] } } });
       await prisma.$disconnect();
       await pool.end();
     }

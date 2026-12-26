@@ -1,4 +1,9 @@
-import type { LoginFieldInput, MessageReaction, ThreadMessage } from "@rakazo/contracts";
+import type {
+  CardAnswer,
+  LoginFieldInput,
+  MessageReaction,
+  ThreadMessage,
+} from "@rakazo/contracts";
 import type { ComposerMention, FoldedTranscript } from "@rakazo/core";
 import type { RefObject } from "react";
 import type { PendingSend } from "../../../lib/composer/pending-send";
@@ -32,7 +37,7 @@ export type ComposerActions = {
   transcriptProps: {
     onAnswer: (
       message: ThreadMessage,
-      text: string,
+      text: CardAnswer["answer"],
       fields?: LoginFieldInput[],
       dismiss?: boolean,
       remember?: false,
@@ -52,7 +57,7 @@ export type ComposerActions = {
   stopRun: () => Promise<void>;
   answerMessage: (
     message: ThreadMessage,
-    text: string,
+    text: CardAnswer["answer"],
     fields?: LoginFieldInput[],
     dismiss?: boolean,
     remember?: false,

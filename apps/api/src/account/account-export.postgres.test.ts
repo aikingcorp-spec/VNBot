@@ -105,11 +105,41 @@ describePostgres("account export (PostgreSQL)", () => {
         data: { role: "owner" },
       });
 
+      await prisma.signupSurvey.createMany({
+        data: [
+          { userId: exporter, role: "owner", businessNote: "Repairs bicycles" },
+          { userId: other, role: "staff", businessNote: "Other person's answer" },
+        ],
+      });
+      await prisma.browserSyncConnection.createMany({
+        data: [
+          {
+            spaceId: ownedSpace,
+            userId: exporter,
+            name: "Office browser",
+            tokenHash: `browser-hash-${suffix}`,
+            allowedHosts: ["example.test"],
+            excludedHosts: ["accounts.example.test"],
+            pairedAt: now,
+            revokedAt: now,
+          },
+          {
+            spaceId: sharedSpace,
+            userId: other,
+            name: "Other browser",
+            tokenHash: `other-browser-hash-${suffix}`,
+          },
+        ],
+      });
       const bot = (id: string, spaceId: string, userId: string, conversationMode = "shared") =>
         prisma.bot.create({
           data: { id, spaceId, userId, name: id, color: "blue", conversationMode },
         });
       await bot(`mine-${suffix}`, ownedSpace, exporter, "private");
+      await prisma.bot.update({
+        where: { id: `mine-${suffix}` },
+        data: { speakInInternalMeetings: true, speakInExternalMeetings: true },
+      });
       await bot(`mine-shared-${suffix}`, sharedSpace, exporter);
       await bot(`theirs-${suffix}`, sharedSpace, other);
       const thread = await prisma.thread.create({
@@ -181,6 +211,7 @@ describePostgres("account export (PostgreSQL)", () => {
           pinnedAt: now,
           visibility: "link",
           shareTokenHash: `share-hash-${suffix}`,
+          grants: { create: { recipientEmail: "guest@example.test", firstVersion: 2 } },
           versions: {
             create: [1, 2].map((version) => ({
               version,
@@ -444,7 +475,39 @@ describePostgres("account export (PostgreSQL)", () => {
         .map((line) => AccountExportRecordSchema.parse(JSON.parse(line)));
 
     const owned = records(ownedSpace);
+    expect(manifest.user.signupSurvey).toMatchObject({
+      role: "owner",
+      businessNote: "Repairs bicycles",
+    });
+    expect(owned).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "browser_sync_connection",
+          name: "Office browser",
+          mode: "allowlist",
+          allowedHosts: ["example.test"],
+          excludedHosts: ["accounts.example.test"],
+          pairedAt: expect.any(String),
+          revokedAt: expect.any(String),
+        }),
+        expect.objectContaining({
+          type: "bot",
+          speakInInternalMeetings: true,
+          speakInExternalMeetings: true,
+        }),
+        expect.objectContaining({
+          type: "page",
+          sharing: expect.objectContaining({
+            visibility: "link",
+            grants: [{ recipientEmail: "guest@example.test", firstVersion: 2, access: "view" }],
+          }),
+        }),
+      ]),
+    );
+    expect(decode(accountExportPaths.records(ownedSpace))).not.toContain(`browser-hash-${suffix}`);
+    expect(decode(accountExportPaths.records(sharedSpace))).not.toContain("Other browser");
     expect(owned.map((record) => record.type)).toEqual([
+      "browser_sync_connection",
       "bot",
       "page",
       "page_version",
@@ -743,6 +806,14 @@ describePostgres("account export (PostgreSQL)", () => {
       ).toEqual(["private"]);
       const again = await download(importer);
       const imported = new Map(result.spaces.map((space) => [space.name, space.id]));
+      const importedRecords = records(again, imported.get("Mine")!);
+      expect(importedRecords.some((record) => record.type === "browser_sync_connection")).toBe(
+        false,
+      );
+      expect(importedRecords.find((record) => record.type === "bot")).toMatchObject({
+        speakInInternalMeetings: true,
+        speakInExternalMeetings: true,
+      });
       expect(content(records(again, imported.get("Mine")!))).toEqual(
         content(records(archive, ownedSpace)),
       );

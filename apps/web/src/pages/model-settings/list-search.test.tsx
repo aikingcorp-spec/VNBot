@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { messages as viMessages } from "@rakazo/i18n/locales/vi/messages.po";
@@ -108,7 +109,7 @@ it("searches role models and providers together, including provider names and mo
 
 it("keeps the translated manual action distinct from a discovered model with the same title", async () => {
   const manual = "Mô hình khác…";
-  i18n.loadAndActivate({ locale: "vi", messages: viMessages });
+  i18n.loadAndActivate({ locale: "vi", messages: viMessages as Messages });
   const onChange = vi.fn();
   await act(async () =>
     root.render(

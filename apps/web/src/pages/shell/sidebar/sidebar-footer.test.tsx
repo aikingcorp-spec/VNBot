@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import type { DesktopUpdateState, WorkspaceAppDescriptor } from "@rakazo/contracts";
 import { WORKSPACE_APPS } from "@rakazo/contracts";
@@ -171,7 +173,7 @@ it.each([
   ["downloading", "Đang tải bản cập nhật… 50%"],
   ["installing", "Đang khởi động lại để cập nhật…"],
 ] as const)("labels %s progress in Vietnamese", async (phase, label) => {
-  i18n.loadAndActivate({ locale: "vi", messages: viMessages });
+  i18n.loadAndActivate({ locale: "vi", messages: viMessages as Messages });
   bridge(phase, 50);
   await render();
   expect(host.querySelector(`[aria-label="${label}"]`)).not.toBeNull();

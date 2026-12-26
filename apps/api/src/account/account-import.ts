@@ -364,6 +364,7 @@ class AccountImporter implements ArchiveSink {
   }
 
   private async importRecord(record: AccountExportRecord) {
+    if (record.type === "browser_sync_connection") return;
     const space = this.current!;
     const { prisma } = this.deps;
     const { spaceId } = space;
@@ -784,6 +785,8 @@ class AccountImporter implements ArchiveSink {
             memoryScope: record.memoryScope,
             voiceId: record.voiceId,
             autoSpeak: record.autoSpeak,
+            speakInInternalMeetings: record.speakInInternalMeetings ?? false,
+            speakInExternalMeetings: record.speakInExternalMeetings ?? false,
             teamChatAmbientEnabled: record.teamChatAmbientEnabled,
             teamChatRules: record.teamChatRules,
             crossSpaceCommunication: record.crossSpaceCommunication,

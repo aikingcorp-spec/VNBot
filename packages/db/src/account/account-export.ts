@@ -12,7 +12,7 @@ import {
   readJsonColumn,
   reportJsonColumnOnce,
 } from "../database/json-column.js";
-import { runAsTenant } from "../database/row-security.js";
+import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import { codeModeForMessages } from "../threads/code-mode.js";
 import { readStateFor } from "../threads/thread-reads.js";
 
@@ -83,7 +83,22 @@ export async function readAccountExport(
   const [user, memberships] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { name: true, email: true, timezone: true },
+      select: {
+        name: true,
+        email: true,
+        timezone: true,
+        signupSurvey: {
+          select: {
+            reason: true,
+            role: true,
+            use: true,
+            teamSize: true,
+            source: true,
+            businessUrl: true,
+            businessNote: true,
+          },
+        },
+      },
     }),
     prisma.spaceMember.findMany({
       where: { userId, space: { deletingAt: null } },
@@ -147,6 +162,40 @@ async function* spaceRecords(
   { owner, written }: { owner: boolean; written: Written },
 ): AsyncGenerator<AccountExportRecord> {
   const { spaceId, userId } = tenant;
+  for (let cursor = ""; ; ) {
+    const connections = await prisma.browserSyncConnection.findMany({
+      where: { ...tenant, id: { gt: cursor } },
+      orderBy: { id: "asc" },
+      take: PAGE,
+      select: {
+        id: true,
+        name: true,
+        mode: true,
+        allowedHosts: true,
+        excludedHosts: true,
+        paused: true,
+        pairedAt: true,
+        lastSyncedAt: true,
+        revokedAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+    for (const connection of connections) {
+      yield {
+        type: "browser_sync_connection",
+        ...connection,
+        pairedAt: isoOrNull(connection.pairedAt),
+        lastSyncedAt: isoOrNull(connection.lastSyncedAt),
+        revokedAt: isoOrNull(connection.revokedAt),
+        createdAt: iso(connection.createdAt),
+        updatedAt: iso(connection.updatedAt),
+      };
+    }
+    if (connections.length < PAGE) break;
+    cursor = connections.at(-1)!.id;
+  }
+
   const sections = await prisma.botSection.findMany({
     where: tenant,
     orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
@@ -193,6 +242,8 @@ async function* spaceRecords(
       parentBotId: ownBot(bot.parentBotId),
       memoryScope: bot.memoryScope,
       voiceId: bot.voiceId,
+      speakInInternalMeetings: bot.speakInInternalMeetings,
+      speakInExternalMeetings: bot.speakInExternalMeetings,
       autoSpeak: bot.autoSpeak,
       modelProvider: bot.modelProvider,
       modelId: bot.modelId,
@@ -232,13 +283,37 @@ async function* spaceRecords(
     };
 
   for (let cursor = ""; ; ) {
-    const pages = await prisma.page.findMany({
-      // Like files, a page from a private chat would come back reachable from shared chats.
-      where: { ...tenant, id: { gt: cursor }, memberUserId: null },
-      orderBy: { id: "asc" },
-      take: PAGE,
-      include: { sidebarPins: { where: { userId }, select: { createdAt: true } } },
-    });
+    const pages = await runAsSystem("export sharing settings for the owner's pages", () =>
+      prisma.page.findMany({
+        // Like files, a page from a private chat would come back reachable from shared chats.
+        where: { ...tenant, id: { gt: cursor }, memberUserId: null },
+        orderBy: { id: "asc" },
+        take: PAGE,
+        select: {
+          id: true,
+          botId: true,
+          groupId: true,
+          title: true,
+          icon: true,
+          iconColor: true,
+          currentVersion: true,
+          createdAt: true,
+          updatedAt: true,
+          visibility: true,
+          spaceAccess: true,
+          spaceFirstVersion: true,
+          sidebarPins: { where: { userId }, select: { createdAt: true } },
+          grants: {
+            orderBy: { recipientEmail: "asc" },
+            select: { recipientEmail: true, access: true, firstVersion: true },
+          },
+          spaceGrants: {
+            orderBy: { spaceId: "asc" },
+            select: { spaceId: true, interact: true, firstVersion: true },
+          },
+        },
+      }),
+    );
     for (const page of pages) {
       yield {
         type: "page",
@@ -250,6 +325,13 @@ async function* spaceRecords(
         iconColor: PageIconColorSchema.safeParse(page.iconColor).data ?? null,
         pinnedAt: isoOrNull(page.sidebarPins[0]?.createdAt ?? null),
         currentVersion: page.currentVersion,
+        sharing: {
+          visibility: page.visibility,
+          spaceAccess: page.spaceAccess,
+          spaceFirstVersion: page.spaceFirstVersion,
+          grants: page.grants,
+          spaceGrants: page.spaceGrants,
+        },
         createdAt: iso(page.createdAt),
         updatedAt: iso(page.updatedAt),
       };

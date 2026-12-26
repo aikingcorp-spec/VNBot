@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type {
   AdapterContext,
   AppTriggerProvider,
@@ -8,13 +8,22 @@ import type { AppTriggerRoutineSubscription } from "@rakazo/contracts";
 import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem, runAsTenant } from "@rakazo/db";
+import { assertLeaseHeld, LeaseHeldError, runAsSystem, runAsTenant, withLease } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 
 const OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
 const RENEW_BEFORE_MS = 24 * 60 * 60 * 1000;
+
+type ExternalAccount = { provider: string; app: string; externalAccountId: string };
+
+function grantLeaseKey({ provider, app, externalAccountId }: ExternalAccount) {
+  const digest = createHash("sha256")
+    .update(JSON.stringify([provider, app, externalAccountId]))
+    .digest("hex");
+  return `app-trigger-grant:${digest}`;
+}
 
 function secretContext(spaceId: string, userId: string): AdapterContext {
   return {
@@ -92,35 +101,7 @@ export class AppTriggerService {
       );
       if (!discovered) continue;
       for (const account of discovered) {
-        const ciphertext = await this.sealCredentials(
-          actor.spaceId,
-          actor.userId,
-          account.credentials ?? {},
-        );
-        await this.prisma.externalTriggerAccount.upsert({
-          where: {
-            spaceId_userId_provider_app_externalAccountId: {
-              spaceId: actor.spaceId,
-              userId: actor.userId,
-              provider: providerId,
-              app: account.app,
-              externalAccountId: account.externalAccountId,
-            },
-          },
-          create: {
-            spaceId: actor.spaceId,
-            userId: actor.userId,
-            provider: providerId,
-            app: account.app,
-            externalAccountId: account.externalAccountId,
-            label: account.label,
-            credentialsCiphertext: ciphertext,
-          },
-          update: {
-            label: account.label,
-            credentialsCiphertext: ciphertext,
-          },
-        });
+        await this.storeAccount(actor, { ...account, provider: providerId }, provider);
       }
     }
     return this.prisma.externalTriggerAccount.findMany({
@@ -236,42 +217,52 @@ export class AppTriggerService {
       redirectUri: input.redirectUri,
     });
     const app = provider.describe().capabilities.apps[0] ?? input.provider;
-    const ciphertext = await this.sealCredentials(
+    return this.storeAccount(actor, { ...exchanged, provider: input.provider, app }, provider);
+  }
+
+  private async storeAccount(
+    actor: { spaceId: string; userId: string },
+    account: ExternalAccount & { label: string; credentials?: Record<string, unknown> },
+    provider: AppTriggerProvider,
+  ) {
+    const { label, credentials, ...externalAccount } = account;
+    const identity = { spaceId: actor.spaceId, userId: actor.userId, ...externalAccount };
+    const credentialsCiphertext = await this.sealCredentials(
       actor.spaceId,
       actor.userId,
-      exchanged.credentials,
+      credentials ?? {},
     );
-    return this.prisma.externalTriggerAccount.upsert({
-      where: {
-        spaceId_userId_provider_app_externalAccountId: {
-          spaceId: actor.spaceId,
-          userId: actor.userId,
-          provider: input.provider,
-          app,
-          externalAccountId: exchanged.externalAccountId,
+    const write = (client: Pick<PrismaClient, "externalTriggerAccount">) =>
+      client.externalTriggerAccount.upsert({
+        where: { spaceId_userId_provider_app_externalAccountId: identity },
+        create: { ...identity, label, credentialsCiphertext },
+        update: { label, credentialsCiphertext },
+        select: {
+          id: true,
+          provider: true,
+          app: true,
+          externalAccountId: true,
+          label: true,
         },
-      },
-      create: {
-        spaceId: actor.spaceId,
-        userId: actor.userId,
-        provider: input.provider,
-        app,
-        externalAccountId: exchanged.externalAccountId,
-        label: exchanged.label,
-        credentialsCiphertext: ciphertext,
-      },
-      update: {
-        label: exchanged.label,
-        credentialsCiphertext: ciphertext,
-      },
-      select: {
-        id: true,
-        provider: true,
-        app: true,
-        externalAccountId: true,
-        label: true,
-      },
-    });
+      });
+    if (!provider.revokeGrant) return write(this.prisma);
+    try {
+      return await withLease(
+        this.prisma,
+        grantLeaseKey(externalAccount),
+        { ttlMs: 30_000 },
+        (lease) =>
+          this.prisma.$transaction(async (tx) => {
+            await assertLeaseHeld(tx, lease);
+            return write(tx);
+          }),
+      );
+    } catch (error) {
+      if (error instanceof LeaseHeldError) {
+        throw new ClientError("CONFLICT", "This trigger account is being updated. Try again.");
+      }
+      throw error;
+    }
   }
 
   /**
@@ -311,12 +302,13 @@ export class AppTriggerService {
     });
     if (!account) throw new ClientError("NOT_FOUND", "Connected trigger account not found.");
     for (const trigger of account.triggers) {
-      await this.unsubscribeIfLastGlobal(
-        { ...trigger, account: { externalAccountId: account.externalAccountId } },
-        account.credentialsCiphertext,
+      await bestEffort(
+        "stop watch for disconnected app trigger account",
+        this.unsubscribeIfLastGlobal({ ...trigger, account }, account.credentialsCiphertext),
       );
     }
-    await this.prisma.externalTriggerAccount.delete({ where: { id: account.id } });
+    const deleted = await this.prisma.externalTriggerAccount.delete({ where: { id: account.id } });
+    await this.revokeUnusedGrants([deleted]);
   }
 
   /**
@@ -588,34 +580,75 @@ export class AppTriggerService {
   async disconnectTriggersForScope(scope: { spaceId?: string; userId?: string }): Promise<void> {
     if (!scope.spaceId && !scope.userId) return;
     await runAsSystem("app trigger teardown", async () => {
-      const triggers = await this.prisma.externalTrigger.findMany({
-        where: {
-          ...(scope.spaceId ? { spaceId: scope.spaceId } : {}),
-          ...(scope.userId ? { userId: scope.userId } : {}),
-        },
-        include: { account: true },
-      });
+      const where = {
+        ...(scope.spaceId ? { spaceId: scope.spaceId } : {}),
+        ...(scope.userId ? { userId: scope.userId } : {}),
+      };
+      const [triggers, accounts] = await Promise.all([
+        this.prisma.externalTrigger.findMany({ where, include: { account: true } }),
+        this.prisma.externalTriggerAccount.findMany({ where, orderBy: { updatedAt: "desc" } }),
+      ]);
       const excludeIds = triggers.map((t) => t.id);
       const stoppedExternalIds = new Set<string>();
       for (const trigger of triggers) {
         const key = `${trigger.provider}:${trigger.app}:${trigger.event}:${trigger.externalId}`;
         if (!stoppedExternalIds.has(key)) {
-          await this.unsubscribeIfLastGlobal(
-            trigger,
-            trigger.account.credentialsCiphertext,
-            excludeIds,
+          await bestEffort(
+            "stop watch for removed app trigger account",
+            this.unsubscribeIfLastGlobal(
+              trigger,
+              trigger.account.credentialsCiphertext,
+              excludeIds,
+            ),
           );
           stoppedExternalIds.add(key);
         }
-        await this.prisma.externalTrigger.delete({ where: { id: trigger.id } });
       }
       await this.prisma.externalTriggerAccount.deleteMany({
-        where: {
-          ...(scope.spaceId ? { spaceId: scope.spaceId } : {}),
-          ...(scope.userId ? { userId: scope.userId } : {}),
-        },
+        where: { id: { in: accounts.map(({ id }) => id) } },
       });
+      await this.revokeUnusedGrants(accounts);
     });
+  }
+
+  private async revokeUnusedGrants(
+    accounts: ReadonlyArray<{
+      spaceId: string;
+      userId: string;
+      provider: string;
+      app: string;
+      externalAccountId: string;
+      credentialsCiphertext: string;
+    }>,
+  ): Promise<void> {
+    const checked = new Set<string>();
+    for (const account of accounts) {
+      const provider = this.registry.get(account.provider);
+      if (!provider?.revokeGrant) continue;
+      const where = {
+        provider: account.provider,
+        app: account.app,
+        externalAccountId: account.externalAccountId,
+      };
+      const key = grantLeaseKey(where);
+      if (checked.has(key)) continue;
+      checked.add(key);
+      await bestEffort(
+        "revoke unused app trigger grant",
+        runAsSystem("app trigger grant refcount", async () => {
+          const credentials = await this.unsealCredentials(
+            account.spaceId,
+            account.userId,
+            account.credentialsCiphertext,
+          );
+          await withLease(this.prisma, key, { ttlMs: 30_000 }, async ({ signal }) => {
+            if (await this.prisma.externalTriggerAccount.count({ where })) return;
+            signal.throwIfAborted();
+            await provider.revokeGrant?.(credentials, signal);
+          });
+        }),
+      );
+    }
   }
 
   private async unsubscribeIfLastGlobal(

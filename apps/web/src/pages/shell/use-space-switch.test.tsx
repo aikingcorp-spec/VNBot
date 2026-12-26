@@ -156,6 +156,7 @@ describe("creation during navigation", () => {
         {
           name: "Example",
           color: "blue",
+          avatarSet: "organic",
           ...(move === "popstate" || move === "unmount" ? { spaceId: "other" } : {}),
         },
         { bots: { create: state.create } } as unknown as RpcClient,

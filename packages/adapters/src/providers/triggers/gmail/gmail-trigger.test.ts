@@ -106,6 +106,20 @@ describe("GmailTriggerProvider", () => {
     );
   });
 
+  it("posts the refresh token to Google's revocation endpoint", async () => {
+    const provider = new GmailTriggerProvider(config, {
+      fetch: async (url, init) => {
+        expect(String(url)).toBe("https://oauth2.googleapis.com/revoke");
+        expect(init?.method).toBe("POST");
+        expect(String(init?.body)).toBe("token=example%2Brefresh");
+        return new Response(null, { status: 400 });
+      },
+    });
+    await expect(provider.revokeGrant({ refreshToken: "example+refresh" })).rejects.toThrow(
+      "Gmail grant revocation failed (400)",
+    );
+  });
+
   it("verifies Google OIDC JWT, fetches history delta, and emits normalized events", async () => {
     const fetchMock = vi.fn(async (url: string | URL) => {
       const href = String(url);

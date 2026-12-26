@@ -10,6 +10,7 @@ import type {
   AppTriggerWebhookOutcome,
   NormalizedAppTriggerEvent,
 } from "@rakazo/adapter-kit";
+import { deadlineSignal } from "@rakazo/core";
 import * as z from "zod";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -64,6 +65,12 @@ export function gmailTriggerConfigFromEnv(env: {
     pushAudience,
     pushServiceAccount,
   };
+}
+
+function requireRefreshToken(credentials: Record<string, unknown>): string {
+  const token = typeof credentials.refreshToken === "string" ? credentials.refreshToken.trim() : "";
+  if (!token) throw new Error("Gmail credentials missing refreshToken");
+  return token;
 }
 
 const tokenResponseSchema = z.object({
@@ -285,6 +292,17 @@ export class GmailTriggerProvider implements AppTriggerProvider {
     }
   }
 
+  async revokeGrant(credentials: Record<string, unknown>, signal?: AbortSignal): Promise<void> {
+    const response = await this.http("https://oauth2.googleapis.com/revoke", {
+      method: "POST",
+      body: new URLSearchParams({ token: requireRefreshToken(credentials) }),
+      redirect: "error",
+      signal: deadlineSignal(REQUEST_TIMEOUT_MS, signal),
+    });
+    await response.body?.cancel();
+    if (!response.ok) throw new Error(`Gmail grant revocation failed (${response.status})`);
+  }
+
   async verifyAndParseWebhook(input: {
     rawBody: string;
     headers: Headers;
@@ -479,9 +497,7 @@ export class GmailTriggerProvider implements AppTriggerProvider {
   }
 
   private async refreshAccessToken(credentials: Record<string, unknown>): Promise<string> {
-    const refreshToken =
-      typeof credentials.refreshToken === "string" ? credentials.refreshToken.trim() : "";
-    if (!refreshToken) throw new Error("Gmail credentials missing refreshToken");
+    const refreshToken = requireRefreshToken(credentials);
     const body = new URLSearchParams({
       client_id: this.config.clientId,
       client_secret: this.config.clientSecret,

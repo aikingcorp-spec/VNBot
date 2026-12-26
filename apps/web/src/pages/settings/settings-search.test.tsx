@@ -9,7 +9,7 @@ let search: ReturnType<typeof useSettingsSearch>;
 
 function Panel({ ready, language = false }: { ready: boolean; language?: boolean }) {
   search = useSettingsSearch(
-    [{ id: "general", label: "General", icon: () => null }],
+    [{ id: "general", label: "General", group: "Account", icon: () => null }],
     [],
     false,
     "general",

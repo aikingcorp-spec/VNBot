@@ -218,7 +218,6 @@ describe("AppTriggerService", () => {
     );
 
     const count = vi.fn(async () => 0);
-    const del = vi.fn(async () => undefined);
     const deleteMany = vi.fn(async () => ({ count: 2 }));
     const prisma = {
       externalTrigger: {
@@ -247,9 +246,11 @@ describe("AppTriggerService", () => {
           },
         ]),
         count,
-        delete: del,
       },
-      externalTriggerAccount: { deleteMany },
+      externalTriggerAccount: {
+        findMany: vi.fn(async () => [{ id: "acc-1" }, { id: "acc-2" }]),
+        deleteMany,
+      },
     } as unknown as PrismaClient;
 
     const service = new AppTriggerService(prisma, registry, {
@@ -262,8 +263,9 @@ describe("AppTriggerService", () => {
       where: expect.objectContaining({ id: { notIn: ["trig-1", "trig-2"] } }),
     });
     expect(provider.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(del).toHaveBeenCalledTimes(2);
-    expect(deleteMany).toHaveBeenCalledTimes(1);
+    expect(deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: { in: ["acc-1", "acc-2"] } },
+    });
   });
 
   it("completes browser OAuth callbacks in the initiating Space using signed state", async () => {
