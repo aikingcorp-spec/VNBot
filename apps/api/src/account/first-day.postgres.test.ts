@@ -140,7 +140,7 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
     const storedBlocks = storedMessageBlocks(messages[0]!);
     const serializedMessages = JSON.stringify(storedBlocks);
     expect(serializedMessages).toContain(
-      "Đây là cửa hàng của mình: https://shop.example.com/. Chief tìm hiểu giúp mình nhé.",
+      "Bạn tìm hiểu giúp mình trang này nhé: https://shop.example.com/.",
     );
     expect(serializedMessages).not.toContain(FIRST_DAY_PROMPT_MARKER);
     expect(serializedMessages).not.toContain("<untrusted_business_data>");
@@ -164,7 +164,7 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
       firstDay: run.task.firstDay,
       sourceBlocks: storedBlocks,
     });
-    expect(preview.promptSnippet).toContain("Đây là cửa hàng của mình");
+    expect(preview.promptSnippet).toContain("Bạn tìm hiểu giúp mình trang này nhé");
     expect(preview.promptSnippet).not.toContain(FIRST_DAY_PROMPT_MARKER);
     expect(preview.promptSnippet).not.toContain("<untrusted_business_data>");
 

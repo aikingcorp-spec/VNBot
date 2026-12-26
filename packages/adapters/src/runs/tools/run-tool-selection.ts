@@ -244,7 +244,6 @@ const FIRST_DAY_TOOL_NAMES = new Set([
   "browser_act",
   "web_search",
   "web_fetch",
-  "message_user",
   "save_page",
   FIRST_DAY_PROPOSALS_TOOL,
 ]);

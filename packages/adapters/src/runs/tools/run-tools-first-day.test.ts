@@ -26,7 +26,7 @@ it("disables creation tools only during first-day runs, validates proposals, and
       "browser_act",
       "browser_navigate",
       "browser_snapshot",
-      "message_user",
+
       "save_page",
       "web_fetch",
       "web_search",

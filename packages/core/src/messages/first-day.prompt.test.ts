@@ -55,6 +55,8 @@ describe("buildFirstDayPrompt", () => {
     expect(prompt).toContain("Never sign in, message, post, order, submit a form");
     expect(prompt).toContain("Do NOT create any bot or routine during this run");
     expect(prompt).toContain("first two minutes");
+    expect(prompt).toContain("already calls a tool");
+    expect(prompt).not.toContain("message_user");
     expect(prompt).toContain("at most 150 words");
     expect(prompt).toContain("exactly three things");
     expect(prompt).toContain("ten likely customer questions");
@@ -80,9 +82,7 @@ describe("buildFirstDayPrompt", () => {
       businessNote: null,
       locale: "vi",
     });
-    expect(viUrl).toBe(
-      "Đây là cửa hàng của mình: https://shop.example.com. Chief tìm hiểu giúp mình nhé.",
-    );
+    expect(viUrl).toBe("Bạn tìm hiểu giúp mình trang này nhé: https://shop.example.com.");
     expect(viUrl).not.toContain(FIRST_DAY_PROMPT_MARKER);
 
     const enNote = buildFirstDayUserMessage({

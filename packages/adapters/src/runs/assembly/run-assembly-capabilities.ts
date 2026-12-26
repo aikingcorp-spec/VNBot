@@ -453,7 +453,9 @@ export async function resolveRunCapabilities(
     browser.describe(parts.computer.preview).capabilities.page &&
     !heldForTakeover;
   const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);
-  const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
+  const replyMode = parts.records.task.firstDay
+    ? "chat"
+    : runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const emailName = deps.inboundEmailDomain
     ? await deps.prisma.botEmailAddress.findUnique({
         where: { botId: bot.id },

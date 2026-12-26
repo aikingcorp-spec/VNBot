@@ -158,6 +158,7 @@ export async function conversationRetentionMessages(
 ): Promise<string[] | undefined> {
   const { run, thread } = ctx;
   if (
+    ctx.task?.firstDay ||
     !retainsConversationTurn({
       trigger: run.trigger,
       sourceMessageId: run.sourceMessageId,
