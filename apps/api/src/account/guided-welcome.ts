@@ -4,33 +4,21 @@ import { translateServerCopy } from "@rakazo/core";
 
 const catalogs = {
   vi: {
-    "If anything is missing, just ask me.": "Thiếu gì thì bạn cứ hỏi mình.",
-    "Help me make a first pass at this work: {goal}":
-      "Bạn giúp mình thử làm một phần việc này nhé: {goal}",
+    "Help me get started with this: {goal}": "Bạn giúp mình bắt đầu việc này nhé: {goal}",
+    "Please help me {task} and ask me if you need anything.":
+      "Bạn giúp mình {task} nhé, thiếu gì thì hỏi mình một câu.",
     "Hi! I can help you study.": "Chào bạn! Bot có thể giúp bạn học.",
     "Make a study plan": "Lập kế hoạch học",
-    "Help me plan my study time for a topic.": "Bạn giúp mình lên kế hoạch học một chủ đề nhé.",
-    "Quiz me on my notes": "Tạo câu hỏi ôn tập",
-    "Make a short quiz from my notes.": "Bạn tạo một bài ôn tập ngắn từ ghi chú của mình nhé.",
+    "Make a quiz from my notes": "Tạo câu hỏi ôn tập",
     "Compare sources on a topic": "So sánh nguồn tài liệu",
-    "Help me compare two sources on a topic.":
-      "Bạn giúp mình so sánh hai nguồn tài liệu về một chủ đề nhé.",
     "Hi! I can help with everyday things.": "Chào bạn! Bot có thể giúp bạn lo việc hằng ngày.",
     "Plan meals for the week": "Lên thực đơn trong tuần",
-    "Help me make a weekly meal plan.": "Bạn giúp mình lên thực đơn cho cả tuần nhé.",
     "Make a packing list": "Lập danh sách đồ cần mang",
-    "Make me a packing list for a trip.": "Bạn lập giúp mình danh sách đồ cần mang đi xa nhé.",
     "Plan a family outing": "Lên kế hoạch đi chơi cùng gia đình",
-    "Help me plan a family outing.": "Bạn giúp mình lên kế hoạch đi chơi cùng gia đình nhé.",
     "Hi! I can help with technical work.": "Chào bạn! Bot có thể giúp bạn làm việc kỹ thuật.",
     "Explain an error message": "Giải thích thông báo lỗi",
-    "Help me figure out what an error message means.": "Bạn giúp mình hiểu một thông báo lỗi nhé.",
     "Draft a testing checklist": "Lập danh sách kiểm thử",
-    "Help me make a test checklist for a change.":
-      "Bạn giúp mình lập danh sách kiểm thử cho một thay đổi nhé.",
     "Turn rough notes into a guide": "Viết hướng dẫn từ ghi chú",
-    "Help me turn rough notes into a short guide for a teammate.":
-      "Bạn giúp mình viết hướng dẫn ngắn cho đồng nghiệp từ ghi chú nhé.",
     "Hi! I can help with your shop.": "Chào bạn! Bot có thể giúp bạn quản lý cửa hàng.",
     "Hi! I can help you take care of customers.":
       "Chào bạn! Bot có thể giúp bạn chăm sóc khách hàng.",
@@ -57,170 +45,61 @@ const catalogs = {
     "Plan my week": "Lên kế hoạch cho tuần này",
     "Draft a reply to an email": "Soạn thư trả lời email",
     "Turn notes into a to-do list": "Chuyển ghi chú thành danh sách việc cần làm",
-    "My shop sells ..., and customers often ask about ... (price, delivery fee, returns). Please draft short, friendly replies.":
-      "Cửa hàng mình bán …, khách hay hỏi … (giá, phí giao hàng, đổi trả). Bạn soạn giúp mình vài câu trả lời ngắn gọn, thân thiện nhé.",
-    "My shop sells ..., takes orders via ..., and delivers by .... Please make a checklist for handling each order.":
-      "Cửa hàng mình bán …, nhận đơn qua …, giao hàng bằng …. Bạn lập giúp mình danh sách kiểm tra cho mỗi đơn hàng nhé.",
-    "My main product is ..., priced around ..., and what makes it stand out is .... Please write an easy-to-read description for customers.":
-      "Mình bán …, giá khoảng …, điểm nổi bật là …. Bạn viết giúp mình mô tả dễ đọc cho khách nhé.",
-    "I sell ..., this customer asked or bought about ... days ago, and I want to follow up without being pushy. Please draft a message.":
-      "Mình bán …, khách đã mua hoặc hỏi giá khoảng … ngày trước, muốn nhắn hỏi thăm nhẹ nhàng. Bạn soạn giúp mình nhé.",
-    "We sell ..., customers reach us via ..., and the most common issue is .... Please make a daily customer care checklist.":
-      "Bên mình bán …, khách hay liên hệ qua …, vấn đề hay gặp là …. Bạn lập giúp mình danh sách việc cần theo dõi hằng ngày nhé.",
-    "The customer is unhappy about ..., and our policy is .... Please draft a calm reply that keeps the relationship.":
-      "Khách đang phàn nàn về …, cách xử lý của bên mình là …. Bạn soạn giúp mình câu trả lời bình tĩnh và giữ được khách nhé.",
-    "We sell ..., our main customers are ..., and the tone I want is .... Please plan seven days of posts.":
-      "Bên mình bán …, khách chính là …, giọng văn mình muốn là …. Bạn lên giúp mình lịch bài đăng 7 ngày nhé.",
-    "The product I want to post about is ..., the price or offer is ..., and customers often hesitate because .... Please draft a natural post.":
-      "Sản phẩm mình muốn đăng là …, giá/ưu đãi …, khách hay băn khoăn …. Bạn viết giúp mình một bài tự nhiên nhé.",
-    "My work is about ..., customers mostly watch on ..., and they care most about .... Please suggest three easy short video topics.":
-      "Mình làm về …, khách hay xem trên …, điều khách quan tâm nhất là …. Bạn gợi ý 3 chủ đề video ngắn dễ quay nhé.",
-    "This meeting was about ..., the attendees were ..., and the decision needed is .... I will paste the notes below:":
-      "Cuộc họp này về …, người tham gia gồm …, việc cần chốt là …. Mình dán ghi chú bên dưới nhé:\n",
-    "I need to track expenses for ..., the main categories are ..., and I want to review it ... (weekly/monthly). Please make a simple template.":
-      "Mình cần theo dõi chi phí cho …, các khoản chính gồm …, muốn xem theo … (tuần/tháng). Bạn tạo mẫu đơn giản giúp mình nhé.",
-    "I want to email ..., the main point is ..., and I need everyone to ... by .... Please draft it.":
-      "Mình muốn gửi cho …, nội dung chính là …, cần mọi người làm gì trước ngày …. Bạn soạn giúp mình nhé.",
-    "This week my main tasks are ..., the most important one is ..., and my free time each day is about .... Please help me plan the week.":
-      "Tuần này mình có các việc chính là …, việc quan trọng nhất là …, thời gian mỗi ngày khoảng …. Bạn sắp giúp mình nhé.",
-    "The sender is ..., I want to reply by ..., in a ... (polite/friendly) tone. I will paste the email below:":
-      "Người gửi là …, mình muốn trả lời theo hướng …, giọng văn … (lịch sự/thân mật). Mình dán email bên dưới nhé:\n",
-    "These notes are about ..., and my top priority is .... I will paste the notes below:":
-      "Mình có ghi chú về …, ưu tiên việc nào trước là …. Mình dán ghi chú bên dưới nhé:\n",
   },
 };
 
-type StarterOption = { label: string; draft: string };
-
-const general: { greeting: string; options: StarterOption[] } = {
+const general: { greeting: string; options: string[] } = {
   greeting: "Hi! Pick something to start with.",
-  options: [
-    {
-      label: "Plan my week",
-      draft:
-        "This week my main tasks are ..., the most important one is ..., and my free time each day is about .... Please help me plan the week.",
-    },
-    {
-      label: "Draft a reply to an email",
-      draft:
-        "The sender is ..., I want to reply by ..., in a ... (polite/friendly) tone. I will paste the email below:",
-    },
-    {
-      label: "Turn notes into a to-do list",
-      draft: "These notes are about ..., and my top priority is .... I will paste the notes below:",
-    },
-  ],
+  options: ["Plan my week", "Draft a reply to an email", "Turn notes into a to-do list"],
 };
 
-const byRole: Record<SignupSurveyRole, { greeting: string; options: StarterOption[] }> = {
+const byRole: Record<SignupSurveyRole, { greeting: string; options: string[] }> = {
   shop: {
     greeting: "Hi! I can help with your shop.",
     options: [
-      {
-        label: "Draft answers to customer questions",
-        draft:
-          "My shop sells ..., and customers often ask about ... (price, delivery fee, returns). Please draft short, friendly replies.",
-      },
-      {
-        label: "Make an order checklist",
-        draft:
-          "My shop sells ..., takes orders via ..., and delivers by .... Please make a checklist for handling each order.",
-      },
-      {
-        label: "Write a product description",
-        draft:
-          "My main product is ..., priced around ..., and what makes it stand out is .... Please write an easy-to-read description for customers.",
-      },
+      "Draft answers to customer questions",
+      "Make an order checklist",
+      "Write a product description",
     ],
   },
   sales: {
     greeting: "Hi! I can help you take care of customers.",
     options: [
-      {
-        label: "Draft a message to follow up with a customer",
-        draft:
-          "I sell ..., this customer asked or bought about ... days ago, and I want to follow up without being pushy. Please draft a message.",
-      },
-      {
-        label: "Make a customer care checklist",
-        draft:
-          "We sell ..., customers reach us via ..., and the most common issue is .... Please make a daily customer care checklist.",
-      },
-      {
-        label: "Draft a reply to a customer complaint",
-        draft:
-          "The customer is unhappy about ..., and our policy is .... Please draft a calm reply that keeps the relationship.",
-      },
+      "Draft a message to follow up with a customer",
+      "Make a customer care checklist",
+      "Draft a reply to a customer complaint",
     ],
   },
   marketing: {
     greeting: "Hi! I can help you plan and write content.",
     options: [
-      {
-        label: "Plan a week of posts",
-        draft:
-          "We sell ..., our main customers are ..., and the tone I want is .... Please plan seven days of posts.",
-      },
-      {
-        label: "Draft a product post",
-        draft:
-          "The product I want to post about is ..., the price or offer is ..., and customers often hesitate because .... Please draft a natural post.",
-      },
-      {
-        label: "Suggest three topics for a short video",
-        draft:
-          "My work is about ..., customers mostly watch on ..., and they care most about .... Please suggest three easy short video topics.",
-      },
+      "Plan a week of posts",
+      "Draft a product post",
+      "Suggest three topics for a short video",
     ],
   },
   office: {
     greeting: "Hi! I can help you with office work.",
     options: [
-      {
-        label: "Summarize meeting notes",
-        draft:
-          "This meeting was about ..., the attendees were ..., and the decision needed is .... I will paste the notes below:",
-      },
-      {
-        label: "Make an expense tracking template",
-        draft:
-          "I need to track expenses for ..., the main categories are ..., and I want to review it ... (weekly/monthly). Please make a simple template.",
-      },
-      {
-        label: "Draft an email to my team",
-        draft:
-          "I want to email ..., the main point is ..., and I need everyone to ... by .... Please draft it.",
-      },
+      "Summarize meeting notes",
+      "Make an expense tracking template",
+      "Draft an email to my team",
     ],
   },
   study: {
     greeting: "Hi! I can help you study.",
-    options: [
-      { label: "Make a study plan", draft: "Help me plan my study time for a topic." },
-      { label: "Quiz me on my notes", draft: "Make a short quiz from my notes." },
-      { label: "Compare sources on a topic", draft: "Help me compare two sources on a topic." },
-    ],
+    options: ["Make a study plan", "Make a quiz from my notes", "Compare sources on a topic"],
   },
   personal: {
     greeting: "Hi! I can help with everyday things.",
-    options: [
-      { label: "Plan meals for the week", draft: "Help me make a weekly meal plan." },
-      { label: "Make a packing list", draft: "Make me a packing list for a trip." },
-      { label: "Plan a family outing", draft: "Help me plan a family outing." },
-    ],
+    options: ["Plan meals for the week", "Make a packing list", "Plan a family outing"],
   },
   technical: {
     greeting: "Hi! I can help with technical work.",
     options: [
-      {
-        label: "Explain an error message",
-        draft: "Help me figure out what an error message means.",
-      },
-      { label: "Draft a testing checklist", draft: "Help me make a test checklist for a change." },
-      {
-        label: "Turn rough notes into a guide",
-        draft: "Help me turn rough notes into a short guide for a teammate.",
-      },
+      "Explain an error message",
+      "Draft a testing checklist",
+      "Turn rough notes into a guide",
     ],
   },
   other: general,
@@ -244,17 +123,11 @@ export function guidedWelcome(
     translateServerCopy(locale, catalogs, message, values);
   const team = survey.teamSize ? teamCopy[survey.teamSize] : undefined;
   const goal = survey.reason?.trim();
-  const starters =
+
+  const custom =
     role.data === "other" && goal
-      ? [
-          {
-            label: "Help me make a first pass at this work: {goal}",
-            draft: "Help me make a first pass at this work: {goal}",
-          },
-          ...options.slice(1),
-        ]
-      : options;
-  const ask = t("If anything is missing, just ask me.");
+      ? t("Help me get started with this: {goal}", { goal })
+      : undefined;
   return {
     kind: "choice",
     sendOnClick: true,
@@ -263,19 +136,19 @@ export function guidedWelcome(
     subtitle: survey.reason
       ? t("You’d like help with: {goal}", { goal: survey.reason })
       : undefined,
-    options: starters.map(({ label, draft }, index) => ({
-      id: ["day", "inbox", "research"][index] ?? "day",
-      letter: String.fromCharCode(65 + index),
-      label: t(label, goal ? { goal } : undefined),
-      prompt: [
-        t(draft, goal ? { goal } : undefined),
-        goal && draft !== "Help me make a first pass at this work: {goal}"
-          ? t("You’d like help with: {goal}", { goal })
-          : undefined,
-        ask,
-      ]
-        .filter(Boolean)
-        .join(" "),
-    })),
+
+    options: options.map((option, index) => {
+      const label = t(option);
+      const task = label.charAt(0).toLowerCase() + label.slice(1);
+      return {
+        id: ["day", "inbox", "research"][index] ?? "day",
+        letter: String.fromCharCode(65 + index),
+        label: index === 0 && custom ? custom : label,
+        prompt:
+          index === 0 && custom
+            ? custom
+            : t("Please help me {task} and ask me if you need anything.", { task }),
+      };
+    }),
   };
 }
