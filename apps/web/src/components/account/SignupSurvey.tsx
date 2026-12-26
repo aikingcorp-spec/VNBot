@@ -31,6 +31,7 @@ type Draft = {
   step: Step;
   answers: SignupSurveyAnswers;
   otherSource?: boolean;
+  linkOpen?: boolean;
   mode?: OnboardingMode;
 };
 
@@ -52,6 +53,9 @@ function readDraft(userId: string): Draft {
         step: value.step === "link" ? "source" : value.step,
         answers: answers.data,
         otherSource: Boolean(value.otherSource),
+        linkOpen:
+          value.linkOpen === true ||
+          (value.linkOpen === undefined && Boolean(answers.data.businessUrl)),
         mode: parseOnboardingMode(value.mode),
       };
     }
@@ -116,8 +120,10 @@ function WalkthroughSignupSurvey({
       : { ...saved, answers: { ...saved.answers, businessUrl: undefined } };
   });
   const [linkError, setLinkError] = useState<string | null>(null);
-  const [linkOpen, setLinkOpen] = useState(() => Boolean(draft.answers.businessUrl));
+  const linkOpen = canResearch && Boolean(draft.linkOpen);
   const { step, answers, otherSource } = draft;
+  const link = linkOpen ? answers.businessUrl?.trim() : undefined;
+  const hasCustomInput = Boolean(answers.reason?.trim() || link);
   const queries = useSpaceQueries();
   const survey = useSave<{ answers: SignupSurveyAnswers; mode: OnboardingMode }>({
     save: (input, rpc) => rpc.onboarding.signupSurvey(input.answers),
@@ -203,9 +209,8 @@ function WalkthroughSignupSurvey({
   }
 
   function selectRole(role: SignupSurveyRole) {
-    const raw = answers.businessUrl?.trim();
-    if (raw) {
-      const checked = validateFirstDayUrl(raw);
+    if (link) {
+      const checked = validateFirstDayUrl(link);
       if (!checked.ok) {
         setLinkError(t`Enter a public link that starts with http:// or https://.`);
         return;
@@ -298,7 +303,14 @@ function WalkthroughSignupSurvey({
             />
           </Field>
           {canResearch ? (
-            <Disclosure summary={t`Start from a link`} open={linkOpen} onOpenChange={setLinkOpen}>
+            <Disclosure
+              summary={t`Start from a link`}
+              open={linkOpen}
+              onOpenChange={(open) => {
+                setLinkError(null);
+                update({ ...draft, linkOpen: open, mode: undefined });
+              }}
+            >
               <Field>
                 <FieldLabel htmlFor={linkId}>
                   <Trans>Public link to a site, shop or profile</Trans>
@@ -325,14 +337,10 @@ function WalkthroughSignupSurvey({
           ) : null}
           {linkError ? <FieldError>{linkError}</FieldError> : null}
           <Button
-            variant={answers.reason?.trim() || answers.businessUrl?.trim() ? "default" : "ghost"}
+            variant={hasCustomInput ? "default" : "ghost"}
             onClick={() => selectRole(answers.reason?.trim() ? "other" : "unspecified")}
           >
-            {answers.reason?.trim() || answers.businessUrl?.trim() ? (
-              <Trans>Continue</Trans>
-            ) : (
-              <Trans>Skip</Trans>
-            )}
+            {hasCustomInput ? <Trans>Continue</Trans> : <Trans>Skip</Trans>}
           </Button>
         </>
       ) : (
@@ -393,7 +401,7 @@ function WalkthroughSignupSurvey({
             <Button
               variant="ghost"
               disabled={survey.pending}
-              onClick={() => update({ ...draft, step: "role" })}
+              onClick={() => update({ ...draft, step: "role", mode: undefined })}
             >
               <Trans>Back</Trans>
             </Button>

@@ -664,7 +664,7 @@ it("starts research from an optional public link and records the referral source
   expect(navigation).toEqual({ startFirstDay: "chief-1" });
 });
 
-it("refuses non-public links and can start without one", async () => {
+it("refuses non-public links and skips research when the person closes the link field", async () => {
   const host = document.body.appendChild(document.createElement("div"));
   const root = mountRoot(host);
   const saveSurvey = vi.mocked(rpc.onboarding.signupSurvey);
@@ -717,7 +717,8 @@ it("refuses non-public links and can start without one", async () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("public link");
     expect(saveSurvey).not.toHaveBeenCalled();
   }
-  await setUrl("");
+  await setUrl("https://example.com/unused");
+  await click("Start from a link");
   await click("Study and research");
   vi.mocked(rpc.onboarding.startFirstDay).mockClear();
   await click("Skip");
