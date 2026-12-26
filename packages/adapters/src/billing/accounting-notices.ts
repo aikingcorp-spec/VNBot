@@ -106,10 +106,12 @@ export function createAccountingNotices(
   if (!z.email().safeParse(recipient).success)
     throw new Error("BILLING_ACCOUNTING_EMAIL must be a single email address");
 
+  const refunded = orderFullyRefunded(Prisma.sql`a."orderId"`, Prisma.sql`a."orderCode"`);
+
   async function queue(tx: Prisma.TransactionClient, orderId: string) {
     const [row] = await tx.$queryRaw<BillingAccountingRecord[]>`
-      SELECT * FROM billing_accounting_records
-      WHERE "orderId" = ${orderId} AND "erasedAt" IS NULL
+      SELECT * FROM billing_accounting_records a
+      WHERE "orderId" = ${orderId} AND "erasedAt" IS NULL AND NOT ${refunded}
         AND revision > COALESCE("notifiedRevision", -1)
       FOR UPDATE`;
     if (!row) return undefined;
@@ -146,15 +148,21 @@ export function createAccountingNotices(
         body: string;
         firstDeliveryAt: Date | null;
         siblings: string[];
+        refunded: boolean;
       }[]
     >`
-      SELECT subject, body, "firstDeliveryAt", ARRAY(
+      SELECT subject, body, "firstDeliveryAt", EXISTS (
+        SELECT 1 FROM billing_accounting_records a WHERE a."orderId" = n."orderId" AND ${refunded}
+      ) AS refunded, ARRAY(
         SELECT key FROM billing_accounting_notices WHERE "orderId" = n."orderId"
       ) AS siblings
       FROM billing_accounting_notices n WHERE key = ${key} AND body IS NOT NULL`;
     if (!notice) return;
-    if (notice.siblings.some((sibling) => revisionOf(sibling) > revisionOf(key))) {
-      // The newer mail says everything this one would.
+    if (
+      notice.refunded ||
+      notice.siblings.some((sibling) => revisionOf(sibling) > revisionOf(key))
+    ) {
+      // A refund or a newer revision makes the queued notice obsolete.
       await prisma.$executeRaw`
         UPDATE billing_accounting_notices SET body = NULL, recipient = NULL WHERE key = ${key}`;
       return;
@@ -217,8 +225,8 @@ export function createAccountingNotices(
       "schedule notices for transfers settled by the previous release",
       async () => {
         const orders = await prisma.$queryRaw<{ orderId: string }[]>`
-        SELECT "orderId" FROM billing_accounting_records
-        WHERE revision > COALESCE("notifiedRevision", -1) AND "erasedAt" IS NULL
+        SELECT "orderId" FROM billing_accounting_records a
+        WHERE NOT ${refunded} AND revision > COALESCE("notifiedRevision", -1) AND "erasedAt" IS NULL
         ORDER BY "paidAt", "orderId" LIMIT 100`;
         for (const { orderId } of orders)
           kick(await prisma.$transaction((tx) => queue(tx, orderId)));
@@ -259,7 +267,7 @@ export function createAccountingNotices(
               chr(10) ORDER BY "paidAt", "orderId"), 'Không có đơn chờ xuất hóa đơn.'), ${recipient}
           FROM billing_accounting_records a
           WHERE "paidAt" <= ${summaryAt} AND ("issuedAt" IS NULL OR "issuedAt" > ${summaryAt})
-            AND NOT ${orderFullyRefunded(Prisma.sql`a."orderId"`, Prisma.sql`a."orderCode"`)}
+            AND NOT ${refunded}
           ON CONFLICT (key) DO NOTHING`;
         if (inserted) await jobs.enqueueIn(tx, noticeJob(key, BACKUP_DELAY_MS));
         return inserted;
