@@ -15,6 +15,11 @@ it("disables creation tools only during first-day runs, validates proposals, and
     hasTeammates: true,
     firstDay: true,
   }).map((tool) => tool.name);
+  expect(firstDayToolsList).not.toContain("remember");
+  expect(firstDayToolsList).not.toContain("save_memory");
+  expect(firstDayToolsList).not.toContain("ask_user");
+  expect(firstDayToolsList).not.toContain("shell");
+  expect(firstDayToolsList).not.toContain("computer_act");
   expect(firstDayToolsList.sort()).toEqual(
     [
       FIRST_DAY_PROPOSALS_TOOL,
