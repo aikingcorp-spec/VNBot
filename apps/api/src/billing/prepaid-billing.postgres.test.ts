@@ -1947,6 +1947,34 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       return { jobs, email, notices, actor, order, queue };
     }
 
+    it("replaces a queued notice after a partial refund changes the pending invoice", async () => {
+      const { notices, email, order, queue } = await paidOrder("partial-notice");
+      const key = await queue();
+      const context = {
+        prisma,
+        pool: db.pool,
+        env: { realtimeDatabaseUrl: process.env.DATABASE_URL! },
+      } as AdminContext;
+      await parseAdminArgs([
+        "billing",
+        "refund-record",
+        order.id,
+        "1000",
+        "--reason",
+        "Synthetic",
+      ])!.run(context);
+      await notices.deliver({ key });
+      expect.soft(email.sent).toHaveLength(0);
+      const corrected = await queue();
+      expect(corrected).toBeTruthy();
+      await notices.deliver({ key: corrected });
+      const amount = new Intl.NumberFormat("vi-VN", {
+        style: "currency",
+        currency: order.currency,
+      }).format(order.amount - 1000);
+      expect(email.sent[0]?.text).toContain(`Sau VAT: ${amount}`);
+    });
+
     it("skips a fully refunded invoice in queued mail and both operator lookups", async () => {
       const { notices, email, order, queue } = await paidOrder("refunded-notice");
       const key = await queue();

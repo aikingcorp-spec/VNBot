@@ -1190,6 +1190,29 @@ dbTests("gifted and bought computer credits", () => {
     expect((await service.getOrder(actor, order.id)).receivedAmount).toBe(report.amountMinor);
   });
 
+  it("matches the buyer's invoice and pending VAT record to money kept across the base price", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const { actor } = await tenant();
+    const order = await monthly(actor);
+    await pay(order.code, order.amount * 2);
+    const check = async (amount: number) => {
+      expect.soft((await service.listInvoices(actor))[0]?.amount).toBe(amount);
+      expect
+        .soft(
+          await prisma.billingAccountingRecord.findUniqueOrThrow({ where: { orderId: order.id } }),
+        )
+        .toMatchObject({ amountMinor: amount, vatRatePercent: 8 });
+    };
+    await check(2 * order.amount);
+    await refund(order.id, order.amount * 1.5);
+    await check(order.amount / 2);
+    await refund(order.id, 1000);
+    await check(order.amount / 2 - 1000);
+    expect((await service.status(actor)).currentPeriodEndsAt).toBe(at(31 * DAY).toISOString());
+    await refund(order.id, order.amount / 2 - 1000);
+    await check(0);
+  });
+
   it("holds an ambiguous second report for the operator until confirmed", async () => {
     const buyer = await tenant();
     const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });

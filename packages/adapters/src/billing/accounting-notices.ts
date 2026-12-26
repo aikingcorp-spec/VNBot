@@ -148,18 +148,19 @@ export function createAccountingNotices(
         body: string;
         firstDeliveryAt: Date | null;
         siblings: string[];
-        refunded: boolean;
+        obsolete: boolean;
       }[]
     >`
       SELECT subject, body, "firstDeliveryAt", EXISTS (
-        SELECT 1 FROM billing_accounting_records a WHERE a."orderId" = n."orderId" AND ${refunded}
-      ) AS refunded, ARRAY(
+        SELECT 1 FROM billing_accounting_records a WHERE a."orderId" = n."orderId"
+          AND (${refunded} OR a.revision > ${key.startsWith(DAILY) ? 0 : revisionOf(key)})
+      ) AS obsolete, ARRAY(
         SELECT key FROM billing_accounting_notices WHERE "orderId" = n."orderId"
       ) AS siblings
       FROM billing_accounting_notices n WHERE key = ${key} AND body IS NOT NULL`;
     if (!notice) return;
     if (
-      notice.refunded ||
+      notice.obsolete ||
       notice.siblings.some((sibling) => revisionOf(sibling) > revisionOf(key))
     ) {
       // A refund or a newer revision makes the queued notice obsolete.

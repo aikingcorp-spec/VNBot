@@ -460,6 +460,10 @@ async function returnOrderMoney(
   await tx.$queryRaw`
     SELECT "orderId" FROM billing_accounting_records WHERE "orderId" = ${orderId} FOR UPDATE`;
   const kept = await orderMoneyKept(tx, { id: orderId, code });
+  await tx.billingAccountingRecord.updateMany({
+    where: { orderId, issuedAt: null },
+    data: { amountMinor: kept, revision: { increment: 1 } },
+  });
   if (kept > 0) {
     const paid = await tx.billingOrder.findUnique({ where: { id: orderId } });
     if (!paid || paid.receivedMinor <= paid.amountMinor || kept + amountVnd <= paid.amountMinor)
@@ -468,10 +472,6 @@ async function returnOrderMoney(
       paid.credits === null ? await refundSurplusMinutes(tx, paid, kept, amountVnd) : null;
     const topUp =
       paid.credits === null ? null : await refundSurplusCredits(tx, paid, kept, amountVnd);
-    await tx.billingAccountingRecord.updateMany({
-      where: { orderId, issuedAt: null },
-      data: { amountMinor: Math.max(kept, paid.amountMinor) },
-    });
     return { organizationId: paid.organizationId, time, topUp };
   }
   const credits = await withdrawOrderCredits(tx, orderId);

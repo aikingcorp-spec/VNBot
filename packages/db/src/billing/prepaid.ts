@@ -496,14 +496,25 @@ export async function listPrepaidOrdersForOrganization(
   prisma: PrismaClient,
   organizationId: string,
   limit = 50,
-): Promise<BillingOrder[]> {
-  return runAsSystem("list organization prepaid billing orders", () =>
-    prisma.billingOrder.findMany({
+) {
+  return runAsSystem("list organization prepaid billing orders", async () => {
+    const orders = await prisma.billingOrder.findMany({
       where: { organizationId },
       orderBy: { createdAt: "desc" },
       take: limit,
-    }),
-  );
+    });
+    const records = await prisma.billingAccountingRecord.findMany({
+      where: {
+        orderId: { in: orders.filter((order) => order.status === "paid").map((order) => order.id) },
+      },
+      select: { orderId: true, amountMinor: true },
+    });
+    const amounts = new Map(records.map((r) => [r.orderId, r.amountMinor]));
+    return orders.map((order) => ({
+      ...order,
+      invoiceAmount: amounts.get(order.id) ?? order.amountMinor,
+    }));
+  });
 }
 
 export type RecordPrepaidTransferResult =
