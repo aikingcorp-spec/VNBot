@@ -909,7 +909,6 @@
   "packages/db/src/billing/phone-verification.ts:PHONE_CODE_MAX_PER_PHONE_HOUR",
   "packages/db/src/billing/phone-verification.ts:PHONE_CODE_MAX_WRONG_CHECKS",
   "packages/db/src/billing/phone-verification.ts:VerifyPhoneTrialResult",
-  "packages/db/src/billing/prepaid.ts:PrepaidPlan",
   "packages/db/src/billing/prepaid.ts:prepaidRemainingValue",
   "packages/db/src/billing/provider-transactions.ts:ProviderTransactionGate",
   "packages/db/src/billing/sandbox-allowance.ts:SandboxRunHours",

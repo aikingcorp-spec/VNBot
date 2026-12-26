@@ -6,7 +6,7 @@ import { followStream } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import { formatBillingAmount, formatBillingDate } from "@rakazo/i18n/billing";
 import { bestEffort } from "@rakazo/logging/best-effort";
-import { Badge, Button, Card, CardContent, CardHeader, Skeleton } from "@rakazo/ui-web";
+import { Badge, Button, Card, CardContent, CardHeader, Skeleton, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -120,7 +120,6 @@ function PaymentOrder() {
 
   const [copiedField, setCopiedField] = useState<CopyField | null>(null);
   const [elapsedExpiry, setElapsedExpiry] = useState<string>();
-  const [planSpaceError, setPlanSpaceError] = useState(false);
 
   useTimeout(
     () => setCopiedField(null),
@@ -217,7 +216,7 @@ function PaymentOrder() {
   function openPlans() {
     const spaceId = paymentSpaceId(params);
     if (spaceId && spaceId !== selectedSpaceId() && !selectSpace(spaceId)) {
-      setPlanSpaceError(true);
+      toast.error(t`Could not switch to this space.`);
       return;
     }
     navigate(next ? `/app?plans&next=${encodeURIComponent(next)}` : "/app?plans");
@@ -385,11 +384,6 @@ function PaymentOrder() {
                 {errorText(recreateOrder.error, t`Could not create a new payment order`)}
               </p>
             ) : null}
-            {planSpaceError && (
-              <p role="alert" className="text-destructive">
-                {t`Could not switch to this space.`}
-              </p>
-            )}
             {topUpNeedsPlan ? (
               <Button type="button" className="w-full" onClick={openPlans}>
                 <Trans>Choose a plan</Trans>

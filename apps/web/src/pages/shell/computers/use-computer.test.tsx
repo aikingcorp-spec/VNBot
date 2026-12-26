@@ -14,6 +14,8 @@ vi.mock("@rakazo/ui-web", () => ({
   Button: (props: ComponentProps<"button">) => <button type="button" {...props} />,
   Spinner: () => null,
 }));
+const billing = vi.hoisted(() => ({ status: null as { canPay: boolean } | null }));
+vi.mock("../../../components/billing/SubscriptionGate", () => ({ useBilling: () => billing }));
 vi.mock("../../../components/computers/ComputerMaintenanceActions", () => ({
   ComputerMaintenanceActions: () => <button type="button">Restore last save</button>,
 }));
@@ -1070,6 +1072,7 @@ it.each([true, false])(
   "offers a way forward when the computer hours are spent (can pay: %s)",
   async (canPay) => {
     const onUpgrade = vi.fn();
+    billing.status = { canPay };
     function Controls() {
       state = useComputerState({
         rpc: {} as never,
@@ -1090,7 +1093,7 @@ it.each([true, false])(
         sandboxProvider: undefined,
         refreshThread: vi.fn(),
         refreshGroupThread: vi.fn(),
-        onUpgrade: canPay ? onUpgrade : undefined,
+        onUpgrade,
         onSendError: vi.fn(),
       });
       return <>{controls.computerScreenError}</>;
