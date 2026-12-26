@@ -493,7 +493,7 @@ test("an invite stays with its own account through sign-in, then opens that spac
   expect(await (await familySent).json()).toMatchObject({ json: { runIds: [] } });
 
   // A group in the shared space: each bot's reply is named and in its own color.
-  const group = await post<{ id: string }>("groups/create", {
+  const group = await post("groups/create", {
     name: "Household",
     botIds: [bot.id, planner.id],
   });
