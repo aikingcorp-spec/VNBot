@@ -288,16 +288,27 @@ for (let i = 0; i < sectionIds.length; i++) {
 }
 
 // 4. Generate clean Markdown for bots & standalone new chapter .md files
+// Repeat until stable so removing one tag cannot leave another behind.
+function stripTags(text) {
+  let previous;
+  let result = text;
+  do {
+    previous = result;
+    result = result.replace(/<[^>]+>/g, "");
+  } while (result !== previous);
+  return result;
+}
+
 function htmlToSimpleMd(fragment) {
   let s = fragment;
   s = s.replace(/<details><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi, "\n\n### $1\n\n$2\n\n");
   s = s.replace(/<div class="chhead"><span class="chnum">([^<]+)<\/span><div><h2>([\s\S]*?)<\/h2>[\s\S]*?<\/div><\/div>/gi, "\n## $1. $2\n\n");
   s = s.replace(/<h3>([\s\S]*?)<\/h3>/gi, "\n### $1\n\n");
-  s = s.replace(/<pre><code>([\s\S]*?)<\/code><\/pre>/gi, (_, code) => `\n\`\`\`sh\n${code.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")}\n\`\`\`\n`);
+  s = s.replace(/<pre><code>([\s\S]*?)<\/code><\/pre>/gi, (_, code) => `\n\`\`\`sh\n${code.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")}\n\`\`\`\n`);
   s = s.replace(/<table[^>]*>([\s\S]*?)<\/table>/gi, (_, tbl) => {
     const rows = [...tbl.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((r) =>
       [...r[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) =>
-        c[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(),
+        stripTags(c[1]).replace(/\s+/g, " ").trim(),
       ),
     );
     if (!rows.length) return "";
@@ -318,13 +329,13 @@ function htmlToSimpleMd(fragment) {
   s = s.replace(/<span class="ui">([\s\S]*?)<\/span>/gi, "**$1**");
   s = s.replace(/<br\s*\/?>/gi, "\n");
   s = s.replace(/<\/p>/gi, "\n\n");
-  s = s.replace(/<[^>]+>/g, "");
+  s = stripTags(s);
   s = s
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
   return s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
