@@ -57,7 +57,7 @@ export class ScriptedAgentRuntime implements AgentRuntime {
         request.runId,
         request.prompt,
         controller.signal,
-        request.systemPrompt,
+        request.instructions,
       );
       if (firstDay) {
         yield* firstDay;

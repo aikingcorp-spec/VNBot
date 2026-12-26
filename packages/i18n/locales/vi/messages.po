@@ -23784,23 +23784,23 @@ msgstr "Nhờ bot gợi ý ba việc nên làm ngay."
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want your bot to do something differently next time?"
-msgstr "Lần sau bạn muốn bot làm khác đi ở đâu?"
+msgstr "Chưa ưng chỗ nào? Nói một câu, bot nhớ cho lần sau."
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Would you like your bot to do this again on a schedule?"
-msgstr "Bạn muốn bot làm lại việc này theo lịch không?"
+msgstr "Việc này làm đều được đấy. Hẹn giờ cho bot tự làm nhé?"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want to connect an app so your bot can do more of this work?"
-msgstr "Bạn muốn kết nối ứng dụng để bot làm thêm phần việc này không?"
+msgstr "Kết nối ứng dụng thì bot tự làm được nhiều hơn. Kết nối luôn nhé?"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Got a different kind of work? You can give it to a second bot."
-msgstr "Bạn có việc thuộc mảng khác? Bạn có thể giao riêng cho bot thứ hai."
+msgstr "Bạn có mảng việc khác? Giao riêng cho một bot nữa nhé."
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
-msgstr "Nói với bot cần đổi gì"
+msgstr "Góp ý cho bot"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Set a schedule"
@@ -23833,10 +23833,6 @@ msgstr "Đang xem các tệp"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Attaching a file"
 msgstr "Đang đính kèm tệp"
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgid "Reading the pricing page"
-msgstr "Đang đọc trang giá"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Looking for information online"
@@ -23905,3 +23901,23 @@ msgstr "Đang tra thông tin"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking usage details"
 msgstr "Đang xem mức sử dụng"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading {site}"
+msgstr "Đang đọc trang {site}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up your bots"
+msgstr "Đang sắp xếp các bot"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking the schedule"
+msgstr "Đang xem lịch hẹn giờ"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Writing a message"
+msgstr "Đang soạn tin"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating your calendar"
+msgstr "Đang cập nhật lịch của bạn"

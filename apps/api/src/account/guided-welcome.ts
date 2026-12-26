@@ -4,8 +4,7 @@ import { translateServerCopy } from "@rakazo/core";
 
 const catalogs = {
   vi: {
-    "Ask me one short question if you need something essential. Otherwise, get started.":
-      "Nếu thiếu thông tin cần thiết, hỏi mình một câu ngắn. Nếu đã đủ, bạn bắt đầu luôn nhé.",
+    "If anything is missing, just ask me.": "Thiếu gì thì bạn cứ hỏi mình.",
     "Help me make a first pass at this work: {goal}":
       "Bạn giúp mình thử làm một phần việc này nhé: {goal}",
     "Hi! I can help you study.": "Chào bạn! Bot có thể giúp bạn học.",
@@ -255,9 +254,7 @@ export function guidedWelcome(
           ...options.slice(1),
         ]
       : options;
-  const ask = t(
-    "Ask me one short question if you need something essential. Otherwise, get started.",
-  );
+  const ask = t("If anything is missing, just ask me.");
   return {
     kind: "choice",
     sendOnClick: true,
@@ -278,7 +275,7 @@ export function guidedWelcome(
         ask,
       ]
         .filter(Boolean)
-        .join("\n\n"),
+        .join(" "),
     })),
   };
 }

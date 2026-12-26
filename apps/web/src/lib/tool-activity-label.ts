@@ -257,6 +257,14 @@ export function toolStepLabel(label: string): string {
   return name ? builtinToolLabel(name) : label;
 }
 
+/** The site a page belongs to, without its path or query, which can hold private details. */
+function siteName(activity: string | undefined): string | undefined {
+  const url = activity?.match(/^(?:Reading|Opening) page: (https?:\/\/\S+)/u)?.[1];
+  if (!url || !URL.canParse(url)) return undefined;
+  const host = new URL(url).hostname.replace(/^www\./u, "");
+  return host.includes(".") && host.length <= 40 ? host : undefined;
+}
+
 /** The default status uses only local phrases, even when a connector reports arbitrary detail. */
 export function usingKnownTool(toolId: string, activity?: string): string {
   const described = activity?.match(
@@ -294,10 +302,10 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Opening an app`;
     case "browser_navigate":
     case "browser_snapshot":
-    case "web_fetch":
-      return /\b(?:pricing|prices|bang-gia|gia)\b/iu.test(activity ?? "")
-        ? t`Reading the pricing page`
-        : t`Reading the page`;
+    case "web_fetch": {
+      const site = siteName(activity);
+      return site ? t`Reading ${site}` : t`Reading the page`;
+    }
     case "web_search":
       return t`Looking for information online`;
     case "browser_act":
@@ -324,6 +332,7 @@ export function usingKnownTool(toolId: string, activity?: string): string {
     case "delete_shared_memory":
       return t`Checking what I remember`;
     case "list_fleet":
+      return t`Checking your bots`;
     case "spawn_bot":
     case "update_bot":
     case "archive_bot":
@@ -333,7 +342,7 @@ export function usingKnownTool(toolId: string, activity?: string): string {
     case "create_space":
     case "create_group":
     case "update_group":
-      return t`Checking your bots`;
+      return t`Setting up your bots`;
     case "render_plot":
       return t`Rendering a chart`;
     case "generate_image":
@@ -344,12 +353,13 @@ export function usingKnownTool(toolId: string, activity?: string): string {
     case "create_child_routine":
     case "create_routine":
     case "schedule_create":
-    case "schedule_list":
     case "schedule_update":
     case "schedule_cancel":
+      return t`Setting up the schedule`;
+    case "schedule_list":
     case "schedule_events":
     case "routine_items":
-      return t`Setting up the schedule`;
+      return t`Checking the schedule`;
     case "run_subagent":
     case "stop_subagent":
     case "message_bot":
@@ -368,21 +378,23 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Asking another bot to help`;
     case "read_email":
     case "search_mac_mail":
-    case "draft_mac_mail":
-    case "send_email":
     case "delete_email":
     case "claim_email_address":
     case "read_mac_messages":
-    case "send_mac_message":
       return t`Checking messages`;
+    case "draft_mac_mail":
+    case "send_email":
+    case "send_mac_message":
+      return t`Writing a message`;
     case "list_calendars":
     case "list_calendar_events":
-    case "create_calendar_event":
     case "workspace_calendar":
     case "list_reminders":
+      return t`Checking your calendar`;
+    case "create_calendar_event":
     case "create_reminder":
     case "complete_reminder":
-      return t`Checking your calendar`;
+      return t`Updating your calendar`;
     case "board_tickets":
     case "ticket_get":
     case "ticket_create":

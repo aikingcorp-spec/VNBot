@@ -112,7 +112,7 @@ export async function resolveFirstDayFollowUp(
 
   const botMessages = await prisma.message.findMany({
     where: { threadId: input.threadId, role: "bot" },
-    select: { runId: true, blocks: true },
+    select: { id: true, runId: true, blocks: true },
   });
   let hasAnsweredAsk = false;
   for (const message of botMessages) {
