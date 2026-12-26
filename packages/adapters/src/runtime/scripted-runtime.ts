@@ -49,7 +49,12 @@ export class ScriptedAgentRuntime implements AgentRuntime {
     try {
       const referenceOnly =
         containsMeetingTranscript(request.prompt) || helperOutcome(request.prompt) !== undefined;
-      const firstDay = scriptedFirstDayEvents(request.runId, request.prompt, controller.signal);
+      const firstDay = scriptedFirstDayEvents(
+        request.runId,
+        request.prompt,
+        controller.signal,
+        request.systemPrompt,
+      );
       if (firstDay) {
         yield* firstDay;
         return;

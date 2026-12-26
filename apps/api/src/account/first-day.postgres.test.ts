@@ -224,7 +224,14 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
         reason: "Khách hỏi bảo hành nhiều.",
         firstTask: "Soạn mẫu trả lời sau bán.",
       },
+      {
+        name: "Đăng bài hằng tuần",
+        reason: "Ưu đãi cũ chưa gỡ.",
+        firstTask: "Chuẩn bị bài đăng thay thế.",
+      },
     ])!;
+    expect(block.options).toHaveLength(2);
+    expect(block.subtitle).toContain("Đăng bài hằng tuần");
     const message = await runAsSystem("seed closing choice message", () =>
       f.prisma.$transaction((tx) =>
         createThreadMessageInTransaction(tx, {
