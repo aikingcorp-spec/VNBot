@@ -49,7 +49,7 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
   async function seedUserAndChief() {
     const prisma = handles!.prisma;
     const system = asSystem(prisma);
-    const userId = `first-day-${randomUUID()}`;
+    const userId = `${randomUUID()}-first-day`;
     const email = `${userId}@example.test`;
     userIds.push(userId);
     const seeded = await runAsSystem("seed first-day user and Chief", async () => {

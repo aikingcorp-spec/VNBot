@@ -8,13 +8,13 @@ import type { PrismaClient } from "@rakazo/db";
 import { storedMessageBlocks } from "@rakazo/db";
 import { firstDayProposalNotes } from "./first-day-proposals.tool-definition.js";
 
-export type FirstDayFollowUpState = {
+type FirstDayFollowUpState = {
   firstDayRunId: string;
   stage: FirstDayFollowUpStage;
   proposals: FirstDayBotProposal[];
 };
 
-export type FirstDayFollowUpInput = {
+type FirstDayFollowUpInput = {
   spaceId: string;
   threadId: string;
   botId: string;
@@ -31,7 +31,7 @@ export type FirstDayFollowUpInput = {
  * Reads structured bot proposals persisted by a completed first-day run in the same Space/thread.
  * Returns an empty array when the run recorded none (fallback: no closing buttons).
  */
-export async function loadFirstDayProposals(
+async function loadFirstDayProposals(
   prisma: Pick<PrismaClient, "event">,
   scope: { spaceId: string; threadId: string; botId: string; runId: string },
 ): Promise<FirstDayBotProposal[]> {

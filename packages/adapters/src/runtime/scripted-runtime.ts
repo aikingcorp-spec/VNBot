@@ -7,7 +7,6 @@ import type {
 import {
   APPROVED_ACTION_NOT_RUN_ERROR,
   abortableDelay,
-  BOT_MESSAGE_WAKE_CUE,
   containsMeetingTranscript,
   inferHandoffTargetName,
   MODEL_CONTEXT_TOO_SMALL_ERROR,
@@ -19,7 +18,12 @@ import {
 
 import { BACKGROUND_HELPER_TASK_CUE } from "../tasks/background-helpers.prompt.js";
 import { jsonObject, scriptedFirstDayEvents } from "./scripted-first-day.js";
-import { REPLY_CONTEXT, withoutRunningSubagents } from "./scripted-prompt-blocks.js";
+import {
+  delegatedReport,
+  peerMessage,
+  REPLY_CONTEXT,
+  withoutRunningSubagents,
+} from "./scripted-prompt-blocks.js";
 import { scriptedTurns } from "./scripted-turns.js";
 
 const running = new Map<string, AbortController>();
@@ -987,35 +991,6 @@ function namedSpace(prompt: string) {
     .exec(prompt)?.[1]
     ?.replace(/[.!?]+$/, "")
     .trim();
-}
-
-/**
- * The sender and body of a bot-message wake prompt, without the wake instructions around it. A
- * delivery that threads back to this bot's own message opens with that message quoted.
- */
-function peerMessage(prompt: string): { from: string; text: string } | undefined {
-  if (!prompt.replace(REPLY_CONTEXT, "").startsWith(BOT_MESSAGE_WAKE_CUE)) return undefined;
-  const match = /<bot_message from="([^"]*)">\n([\s\S]*?)\n<\/bot_message>/.exec(prompt);
-  if (!match) return undefined;
-  const text = match[2]!
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&amp;", "&")
-    .trim();
-  return { from: match[1] || "Peer", text };
-}
-
-/** A delegated result or status to relay: who sent it and its last paragraph. */
-function delegatedReport(prompt: string): { from: string; gist: string } | undefined {
-  if (!/^This is a (?:result|status) for work you delegated\./m.test(prompt)) return undefined;
-  const message = peerMessage(prompt);
-  if (!message?.text) return undefined;
-  const gist =
-    message.text
-      .split(/\n\s*\n/)
-      .at(-1)
-      ?.trim() || message.text;
-  return { from: message.from, gist };
 }
 
 function summarize(prompt: string): string {

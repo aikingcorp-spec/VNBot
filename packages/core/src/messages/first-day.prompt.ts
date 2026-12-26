@@ -7,7 +7,7 @@ export const FIRST_DAY_PROMPT_MARKER = "VNBot first-day briefing";
 /** Event type carrying structured bot proposals from the first-day run to the closing buttons. */
 export const FIRST_DAY_PROPOSALS_EVENT_TYPE = "first_day.proposals";
 /** Option id identifying the daily morning report button on the closing choice card. */
-export const FIRST_DAY_MORNING_REPORT_OPTION_ID = "morning-report";
+const FIRST_DAY_MORNING_REPORT_OPTION_ID = "morning-report";
 /** Client-nonce prefix used only for idempotency on startFirstDay, never for authorization or gating. */
 export const FIRST_DAY_CLIENT_NONCE_PREFIX = "first-day:";
 
