@@ -1111,6 +1111,9 @@ dbTests("gifted and bought computer credits", () => {
       );
       expect(order.amountMinor).toBeGreaterThanOrEqual(0);
       expect(order.receivedMinor).toBe(next.amount);
+      expect(
+        await prisma.billingAccountingRecord.findUniqueOrThrow({ where: { orderId: order.id } }),
+      ).toMatchObject({ amountMinor: next.amount });
     },
   );
 
@@ -1147,6 +1150,53 @@ dbTests("gifted and bought computer credits", () => {
     expect(
       await prisma.billingPayment.count({ where: { referenceCode: report.referenceCode } }),
     ).toBe(1);
+  });
+
+  it("uses the latest bank time for instalments reported in reverse", async () => {
+    await configure(undefined, {
+      vatRates: [
+        { ratePercent: 8, effectiveAt: "2030-01-01T00:00:00Z" },
+        { ratePercent: 10, effectiveAt: at(DAY + HOUR).toISOString() },
+      ],
+    });
+    const { actor } = await tenant();
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    vi.setSystemTime(at(2 * DAY));
+    await service.settlePrepaidTransfer(transfer(order.code, 60_000, at(DAY + HOUR + 1)));
+    await service.settlePrepaidTransfer(transfer(order.code, 50_000, at(DAY + HOUR - 1)));
+    expect(
+      await prisma.billingAccountingRecord.findUniqueOrThrow({ where: { orderId: order.id } }),
+    ).toMatchObject({ amountMinor: 110_000, vatRatePercent: 10 });
+  });
+
+  it("honors a timely extra quote without redeeming another campaign month", async () => {
+    const founding = {
+      id: randomUUID(),
+      months: 3,
+      endsAt: at(20 * DAY).toISOString(),
+      redemptionLimit: 5,
+      monthlyVnd: { standard: 80_000, pro: 160_000 },
+    };
+    await configure(undefined, { founding });
+    const buyer = await tenant();
+    await buy(buyer, "standard");
+    await buy(buyer, "standard");
+    const make = () => service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    const third = await make();
+    vi.setSystemTime(at(DAY + 1));
+    const next = await make();
+    expect(next.id).not.toBe(third.id);
+    await service.settlePrepaidTransfer(transfer(third.code, third.amount, at(DAY - 1)));
+    expect(await pay(next.code, next.amount)).toMatchObject({
+      outcome: "applied",
+      amountMinor: next.amount,
+    });
+    expect(
+      await prisma.billingOrder.count({
+        where: { organizationId: buyer.id, campaign: founding.id, status: "paid" },
+      }),
+    ).toBe(3);
+    expect((await make()).amount).toBe(108_000);
   });
 
   it("a refunded period kept by a later one is not deducted from an upgrade", async () => {

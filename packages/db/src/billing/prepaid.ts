@@ -760,6 +760,25 @@ export async function recordPrepaidTransfer(
         if (order.campaign && order.listAmountMinor) {
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
         }
+        // The last instalment by bank time determines the price, even when a report
+        // arrives out of sequence. A returned instalment no longer helps pay this order.
+        if (order.receivedMinor > 0) {
+          const prior = await tx.billingPayment.findMany({
+            where: { orderId: order.id, ...ORDER_MONEY },
+            select: {
+              occurredAt: true,
+              receivedAt: true,
+              amountMinor: true,
+              refunds: { select: { amountVnd: true } },
+            },
+          });
+          for (const payment of prior) {
+            if (payment.refunds.reduce((sum, r) => sum + r.amountVnd, 0) >= payment.amountMinor)
+              continue;
+            const at = paidAt(payment.occurredAt, payment.receivedAt);
+            if (at > pricedAt) pricedAt = at;
+          }
+        }
         const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, pricedAt);
         const {
           campaign,
@@ -796,6 +815,19 @@ export async function recordPrepaidTransfer(
           };
         }
 
+        const recordPayment = async (orderId: string) => {
+          await savePayment("applied", orderId);
+          // The invoice covers all cash converted to time or credits. Keep the order's
+          // base amount separate for proration and any later return of surplus money.
+          if (newReceivedMinor > amountMinor) {
+            await tx.billingAccountingRecord.update({
+              where: { orderId },
+              data: { amountMinor: newReceivedMinor },
+            });
+          }
+          await input.scheduleAccountingNotice?.(tx, orderId);
+        };
+
         if (order.credits !== null) {
           const creditCents = prepaidConfig()?.creditCents;
           if (!creditCents) throw new Error("A paid top-up needs the value of a credit");
@@ -811,7 +843,6 @@ export async function recordPrepaidTransfer(
               paidAt: now,
             },
           });
-          await savePayment("applied", order.id);
           await grantComputerCredits(tx, {
             organizationId: order.organizationId,
             kind: "bought",
@@ -820,7 +851,7 @@ export async function recordPrepaidTransfer(
             orderId: order.id,
             now,
           });
-          await input.scheduleAccountingNotice?.(tx, order.id);
+          await recordPayment(order.id);
           return {
             outcome: "credits" as const,
             granted: true as const,
@@ -833,6 +864,14 @@ export async function recordPrepaidTransfer(
         // An upgrade restarts the cycle today; a renewal, a downgrade, and a yearly plan moving to
         // a higher monthly tier start when everything already paid for ends.
         const startsNow = change === "start" || change === "upgrade";
+        // A delayed payment can take the last place after another QR was issued.
+        // Honor a timely quote at our expense without redeeming a further month.
+        const exhausted =
+          campaign &&
+          order.foundingMonths &&
+          (await tx.billingOrder.count({
+            where: { organizationId: order.organizationId, status: "paid", campaign },
+          })) >= order.foundingMonths;
         const orderPeriodStart = startsNow ? now : (account.currentPeriodEndsAt ?? now);
         const regularEnd = addBillingPeriod(orderPeriodStart, interval);
         const periodMinutes = (regularEnd.getTime() - orderPeriodStart.getTime()) / 60_000;
@@ -894,7 +933,7 @@ export async function recordPrepaidTransfer(
         await tx.billingOrder.update({
           where: { id: order.id },
           data: {
-            campaign,
+            campaign: exhausted ? null : campaign,
             vatRatePercent,
             status: "paid",
             allowanceMicros: planAllowanceMicros(tier),
@@ -907,7 +946,7 @@ export async function recordPrepaidTransfer(
           },
         });
 
-        await savePayment("applied", order.id);
+        await recordPayment(order.id);
 
         const inviterId = await rewardFriendPlan(tx, {
           organizationId: order.organizationId,
@@ -919,7 +958,6 @@ export async function recordPrepaidTransfer(
           orderId: order.id,
           endsAt: orderPeriodEnd,
         });
-        await input.scheduleAccountingNotice?.(tx, order.id);
         // The plan this order pays for takes over when its period starts.
         if (!startsNow) {
           await input.scheduleOrderStart?.(tx, {
