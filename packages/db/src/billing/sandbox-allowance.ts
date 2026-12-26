@@ -443,7 +443,7 @@ function runningComputerLimit(plan: ComputerPlan | undefined) {
   return limit;
 }
 
-export class ComputerConcurrencyLimitError extends SandboxAllowanceUsedError {
+class ComputerConcurrencyLimitError extends SandboxAllowanceUsedError {
   constructor() {
     super(COMPUTER_CONCURRENCY_LIMIT);
   }
