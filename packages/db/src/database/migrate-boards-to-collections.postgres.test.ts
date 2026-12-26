@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { listCollections } from "../artifacts/collections.js";
+import { listCollectionRecords, listCollections } from "../artifacts/collections.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import { LocalKeyProvider, masterKeysFromEnv } from "../encryption/content-keys.js";
 import { provisionMessagingIdentity } from "../messaging/messaging.js";
@@ -92,11 +92,12 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
         expect(board.createdByUserId).toBe(userId);
         const actor = { spaceId, userId: randomUUID() };
         const other = await runAsTenant(actor, () => listCollections(prisma, actor));
-        expect(
-          await runAsTenant(actor, () =>
-            prisma.collectionRecord.count({ where: { spaceId, collectionId: board.id } }),
+        // Another member of the Space cannot open the private board's records either.
+        await expect(
+          runAsTenant(actor, () =>
+            listCollectionRecords(prisma, actor, { collectionId: board.id }),
           ),
-        ).toBe(0);
+        ).rejects.toThrow();
         expect(other.map((c) => c.id)).not.toContain(board.id);
         expect(other.some((c) => c.kind === "migrated_board")).toBe(true);
         const where = { spaceId, collectionId: board.id };
