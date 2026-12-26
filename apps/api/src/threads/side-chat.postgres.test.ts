@@ -1,17 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
+import { stepScreenshotMimeType } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
   clearThread,
   createDb,
+  createThreadEvents,
   createThreadMessage,
   IsolationError,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createOwnedArtifact } from "../content/artifacts.js";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -53,6 +55,53 @@ describe.skipIf(!enabled)("side questions (PostgreSQL)", () => {
     await system.messagingIdentity.deleteMany({ where: { userId } });
     await system.organization.deleteMany({ where: { id: spaceId } });
     await system.user.deleteMany({ where: { id: userId } });
+  });
+
+  it("keeps a reply and its screenshot together until cleanup can be scheduled", async () => {
+    const { spaceId, userId, botId, threadId } = identity;
+    const actor = { userId, spaceId, email: "btw@example.test", isDeploymentOwner: false };
+    const runId = randomUUID();
+    const storageKey = randomUUID();
+    const message = await system.message.create({
+      data: { threadId, seq: 0, role: "bot", blocks: [], botId, runId },
+    });
+    const screenshot = await system.artifact.create({
+      data: {
+        spaceId,
+        userId,
+        botId,
+        runId,
+        name: "step.png",
+        mimeType: stepScreenshotMimeType("image/png"),
+        hash: "test",
+        size: 4,
+        storageKey,
+      },
+    });
+    const enqueueManyIn = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Queue offline"))
+      .mockResolvedValue(undefined);
+    const remove = vi.fn().mockResolvedValue(undefined);
+    const cancel = vi.fn().mockResolvedValue(undefined);
+    const router = createRouter({
+      prisma,
+      env: {},
+      events: createThreadEvents(prisma),
+      jobs: { enqueueManyIn, cancel },
+      artifacts: { remove },
+      memoryProviders: { resolve: async () => null },
+    } as unknown as RouterDeps);
+    const { threads } = createRouterClient(router, { context: { actor } });
+    await expect(threads.clear({ botId })).rejects.toThrow();
+    expect(await system.message.count({ where: { id: message.id } })).toBe(1);
+    expect(await system.artifact.count({ where: { id: screenshot.id } })).toBe(1);
+    expect(remove).not.toHaveBeenCalled();
+    await threads.clear({ botId });
+    expect(await system.message.count({ where: { id: message.id } })).toBe(0);
+    expect(await system.artifact.count({ where: { id: screenshot.id } })).toBe(0);
+    expect(remove).toHaveBeenCalledWith(storageKey, expect.anything());
+    expect(cancel).toHaveBeenCalledWith(`artifact.remove:${spaceId}:${storageKey}`);
   });
 
   it("isolates side messages and deletes them with their anchor", async () => {
