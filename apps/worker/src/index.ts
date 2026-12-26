@@ -23,8 +23,8 @@ await unwrapEnvFromKeyManager();
 registerPiBundledModules();
 
 import {
-  allowAccountWithoutDefault,
   AppTriggerService,
+  allowAccountWithoutDefault,
   apnsVoipConfig,
   CodexCatalogCache,
   closeServerFoundation,
@@ -34,8 +34,8 @@ import {
   configuredMessaging,
   configuredPhoneCalls,
   contentKeyProviderFromEnv,
-  createAccountingNotices,
   createAbandonedWorkerSweeper,
+  createAccountingNotices,
   createAgentHomeStore,
   createArtifactStore,
   createCloudAgentConnection,
@@ -75,9 +75,9 @@ import {
   runRuntimeEnvFromProcess,
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
+  sandboxKindsWhere,
   sandboxProviderOptionsFromEnv,
   shutdownPiTelemetry,
-  sandboxKindsWhere,
   startServerFoundation,
   stopRunningComputers,
   UserDevices,

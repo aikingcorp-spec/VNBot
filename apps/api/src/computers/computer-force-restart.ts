@@ -1,7 +1,7 @@
 import { computerControlExpireJobKey, SandboxAllowanceUsedError } from "@rakazo/adapter-kit";
 import {
-  computerAllowance,
   ComputerBusyError,
+  computerAllowance,
   EXECUTION_LEASE_MS,
   endTeachingWithLease,
   isAbandonedLifecycleClaim,
@@ -21,8 +21,8 @@ import {
 } from "@rakazo/core";
 import {
   computerServesBot,
-  hasLiveForeignRunLease,
   expireComputerExecutionLeases,
+  hasLiveForeignRunLease,
   IsolationError,
   recordComputerRunEnd,
   runsOnComputer,

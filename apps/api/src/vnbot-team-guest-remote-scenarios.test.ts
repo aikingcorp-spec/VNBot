@@ -581,10 +581,13 @@ describe("VNBot 0.5.1 Team portal, guest boundaries, remote URLs, and brand defa
     expect(ownerMe.mcpStdioEnabled).toBe(true);
     expect(ownerMe.botAvatarSet).toBe("organic");
     expect(ownerMe.serverAdminSetup).toBeDefined();
-    const portal = await meDto({
-      ...buildDeps(OWNER),
-      issueRemoteEnter: vi.fn(),
-    }, OWNER);
+    const portal = await meDto(
+      {
+        ...buildDeps(OWNER),
+        issueRemoteEnter: vi.fn(),
+      },
+      OWNER,
+    );
     expect(portal.serverAdminSetup).toBeUndefined();
 
     const guestMe = await meDto(buildDeps(INVITED_MEMBER), INVITED_MEMBER);

@@ -1,6 +1,6 @@
 import type {
-  CacheCapabilities as ConnectionCacheCapabilities,
   CodeModeActivity,
+  CacheCapabilities as ConnectionCacheCapabilities,
   HistoryToolStep,
   ModelApiProtocol,
   ThinkingLevel,

@@ -109,8 +109,6 @@ const APPROVAL_REQUIRED_BUILTIN_TOOLS = new Set<string>([
   "create_space",
   "set_child_bot_model",
 ]);
-// Speaks as the owner to someone else, so no mode or rule sends it without them.
-const ASKS_IN_EVERY_MODE_BUILTIN_TOOLS = new Set(["send_mac_message"]);
 const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   // Permanent: the owner sees the exact address before it is theirs for good.
   "claim_email_address",
@@ -121,7 +119,7 @@ const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   "respond_agent_connection",
   "set_child_instructions",
   "suggest_approval_rule",
-  ...ASKS_IN_EVERY_MODE_BUILTIN_TOOLS,
+  "send_mac_message",
 ]);
 
 const READ_ONLY_CONNECTOR_PATTERN =
@@ -265,9 +263,9 @@ export function toolRequiresExplicitApproval(toolName: string): boolean {
   return EXPLICIT_APPROVAL_BUILTIN_TOOLS.has(toolName);
 }
 
-/** Asks even in Never ask: the call speaks as the owner (see toolRequiresExplicitApproval). */
+/** Asks even in Never ask: the call speaks as the owner to someone else. */
 export function toolAsksInEveryMode(toolName: string): boolean {
-  return ASKS_IN_EVERY_MODE_BUILTIN_TOOLS.has(toolName);
+  return toolName === "send_mac_message";
 }
 
 const MCP_CONTINUATION_RULE_NAME =

@@ -17,9 +17,10 @@ export function workerShutdown(deps: {
   // A second signal must not exit while the first request is still flushing its reply.
   return (message: unknown, fromParent = false) => {
     if (message !== "shutdown" && message !== "shutdown-with-computers") return;
-    return (stopping ??= finish(
+    stopping ??= finish(
       message === "shutdown-with-computers",
       fromParent ? deps.send : undefined,
-    ).catch(deps.failed));
+    ).catch(deps.failed);
+    return stopping;
   };
 }

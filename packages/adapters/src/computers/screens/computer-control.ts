@@ -8,8 +8,8 @@ import { wakeRun } from "../../runs/wakeups/wake-run.js";
 import { isAbandonedLifecycleClaim } from "../computer-execution-lease.js";
 import { loadComputer } from "../computer-idle-policy.js";
 import { needsOriginalDisk } from "../computer-recovery.js";
-import { sandboxKindCapabilities } from "../sandbox/sandbox-kind-capabilities.js";
 import { isSandboxGoneError } from "../sandbox/sandbox-errors.js";
+import { sandboxKindCapabilities } from "../sandbox/sandbox-kind-capabilities.js";
 import { toComputerRef } from "./computer-support.js";
 
 // Who holds a computer's user control is decided in one place, next to the computer rows.

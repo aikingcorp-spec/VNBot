@@ -46,8 +46,8 @@ import { LiveVoiceModel } from "./live-voice-model.js";
 import { liveVoiceNewsText, repeatsLiveModel, repliesToCaller } from "./live-voice-news.js";
 import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.js";
 import { LiveVoicePlayback } from "./live-voice-playback.js";
-import { parseJsonObject, rejectUpgrade, toFetchRequest } from "./live-voice-upgrade.js";
 import { LiveVoiceRuns } from "./live-voice-run.js";
+import { parseJsonObject, rejectUpgrade, toFetchRequest } from "./live-voice-upgrade.js";
 
 const MAX_CLIENT_MESSAGE_BYTES = 512 * 1024;
 const AUTH_TIMEOUT_MS = 10_000;

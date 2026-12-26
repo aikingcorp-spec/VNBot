@@ -124,7 +124,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     isDeploymentOwner: false,
     isAdmin: admin,
     cloudOperationsRole: (await cloudOperationsMember(deps, actor.userId, user))?.role,
-    serverAdminSetup: isHostedCentralPortal(deps) ? undefined : serverAdminSetup(user, admins, configured),
+    serverAdminSetup: isHostedCentralPortal(deps)
+      ? undefined
+      : serverAdminSetup(user, admins, configured),
     isMachineOwner,
     canCreateSpace,
     needsModel: setup.needsModel,

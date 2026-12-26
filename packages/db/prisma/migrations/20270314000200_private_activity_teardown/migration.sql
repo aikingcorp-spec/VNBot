@@ -1,12 +1,3 @@
--- Provider teardown normally removes the account first. Also cover a concurrent connection
--- and deletion paths outside the API. The watches already cascade from the account.
-ALTER TABLE "external_trigger_accounts"
-  ADD CONSTRAINT "external_trigger_accounts_spaceId_fkey"
-    FOREIGN KEY ("spaceId") REFERENCES "spaces"("id") ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT "external_trigger_accounts_userId_fkey"
-    FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-CREATE INDEX "external_trigger_accounts_userId_idx" ON "external_trigger_accounts"("userId");
-
 -- Shared chats and their runs can outlive the author's account. Their private activity and
 -- per-send grants must not pass to the remaining members with the chat.
 CREATE INDEX "external_effects_approved_recipients_run_idx" ON "external_effects"("runId")

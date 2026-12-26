@@ -2,9 +2,9 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { PrismaClient } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PrismaClient } from "@rakazo/db";
 import { resolveSocialSignIn } from "./auth/social-sign-in.js";
 import { loadEnv, parseExtraAuthOrigins, withEnvOverrides } from "./env.js";
 
@@ -838,32 +838,43 @@ describe("social sign-in environment", () => {
 
   it("keeps hosted and email-code-only restrictions when social sign-in is requested", () => {
     const social = {
-      ...base, GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret",
-      AUTH_PASSWORD_ENABLED: "false", AUTH_SOCIAL_ENABLED: "true",
+      ...base,
+      GOOGLE_CLIENT_ID: "client",
+      GOOGLE_CLIENT_SECRET: "secret",
+      AUTH_PASSWORD_ENABLED: "false",
+      AUTH_SOCIAL_ENABLED: "true",
     };
     expect(() => loadEnv({ ...social, CLOUD_AGENT_SPACE_ID: "space" })).toThrow(/requires OIDC/);
-    expect(() => loadEnv({ ...social, AUTH_EMAIL_CODE_ONLY: "true" })).toThrow(/AUTH_EMAIL_CODE_ONLY/);
+    expect(() => loadEnv({ ...social, AUTH_EMAIL_CODE_ONLY: "true" })).toThrow(
+      /AUTH_EMAIL_CODE_ONLY/,
+    );
     expect(() => loadEnv({ ...social, AUTH_SOCIAL_ENABLED: "yes" })).toThrow(/AUTH_SOCIAL_ENABLED/);
   });
 
   it("restricts self-hosted SSO to OIDC unless opted in or protecting the owner's only login", async () => {
     const server = {
-      ...base, ...apple, GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret",
-      OIDC_ISSUER: "https://identity.example.test", OIDC_CLIENT_ID: "client",
-      OIDC_CLIENT_SECRET: "secret", AUTH_PASSWORD_ENABLED: "false",
+      ...base,
+      ...apple,
+      GOOGLE_CLIENT_ID: "client",
+      GOOGLE_CLIENT_SECRET: "secret",
+      OIDC_ISSUER: "https://identity.example.test",
+      OIDC_CLIENT_ID: "client",
+      OIDC_CLIENT_SECRET: "secret",
+      AUTH_PASSWORD_ENABLED: "false",
     };
     const logins: string[] = [];
     const prisma = {
       member: { findFirst: async () => ({ userId: "owner", role: "owner" }) },
-      account: { findMany: async () => logins.map(providerId => ({ providerId })) },
+      account: { findMany: async () => logins.map((providerId) => ({ providerId })) },
     } as unknown as PrismaClient;
     const resolve = (AUTH_SOCIAL_ENABLED?: string) =>
       resolveSocialSignIn(loadEnv({ ...server, AUTH_SOCIAL_ENABLED }), prisma);
     expect((await resolve()).social).toBeUndefined();
-    expect((await resolve("true")).social?.providers.map(p => p.id)).toEqual(["google", "apple"]);
+    expect((await resolve("true")).social?.providers.map((p) => p.id)).toEqual(["google", "apple"]);
     logins.push("google");
     expect(await resolve()).toMatchObject({
-      social: { providers: [{ id: "google" }] }, socialSignInOwnerId: "owner",
+      social: { providers: [{ id: "google" }] },
+      socialSignInOwnerId: "owner",
     });
     expect((await resolve("false")).social).toBeUndefined();
     logins.push("oidc");

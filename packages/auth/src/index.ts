@@ -35,6 +35,7 @@ import { accountSecurity, sessionForAuthHook, signedBearer } from "./account-sec
 import { accountSwitching } from "./account-switching.js";
 import { apiKeyMethods, apiKeys, syncApiKeyRateLimit } from "./api-keys.js";
 import { createAppleClientSecretCache } from "./apple-client-secret.js";
+import { authHooks, CREDENTIAL_PATHS, revokePageApps } from "./auth-hooks.js";
 import { breachedPasswordCheck } from "./breached-password.js";
 import type { DirectoryEnrollment } from "./directory.js";
 import { DEACTIVATED_AT_FIELD, directoryAdmission } from "./directory.js";
@@ -72,7 +73,6 @@ import type { TokenKey } from "./token-storage.js";
 import { encryptStoredOAuthTokens } from "./token-storage.js";
 import { CODE_SIGN_IN_PATH, SEND_SIGN_IN_CODE_PATH, unprovenAddress } from "./unproven-address.js";
 
-import { authHooks, CREDENTIAL_PATHS, revokePageApps } from "./auth-hooks.js";
 export { hashPassword, verifyPassword } from "better-auth/crypto";
 export { agentImportEmail } from "./agent-import-email.js";
 export type { VerifiedApiKey } from "./api-keys.js";
@@ -241,8 +241,15 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       env.social?.providers.length)
   )
     throw new Error("Email-code-only sign-in requires mail delivery and no other sign-in provider");
-  if (env.passwordAuth === false && !env.oidc && !env.emailCodeOnly && !env.social?.providers.length)
-    throw new Error("Disabling password auth requires OIDC, social sign-in or email-code-only configuration");
+  if (
+    env.passwordAuth === false &&
+    !env.oidc &&
+    !env.emailCodeOnly &&
+    !env.social?.providers.length
+  )
+    throw new Error(
+      "Disabling password auth requires OIDC, social sign-in or email-code-only configuration",
+    );
   // A failed lookup still sends the email, in the asking browser's language.
   const emailLocaleOf: EmailLocaleOf = async (account, headers) => {
     try {
@@ -427,9 +434,11 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         const builtinSocial = providerId === "google" || providerId === "apple";
         if (!builtinSocial && providerId !== "oidc") return;
         if (
-          builtinSocial && env.socialSignInOwnerId &&
+          builtinSocial &&
+          env.socialSignInOwnerId &&
           (source.action !== "sign-in" || user.id !== env.socialSignInOwnerId)
-        ) return { error: "account_not_linked" };
+        )
+          return { error: "account_not_linked" };
         const verified = user.emailVerified === true;
         const email = String(user.email ?? "").toLowerCase();
         if (isMessagingEmail(email)) return { error: "EMAIL_NOT_AVAILABLE" };

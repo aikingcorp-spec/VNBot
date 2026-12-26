@@ -411,7 +411,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   }
   const social = source.AUTH_SOCIAL_ENABLED === "false" ? undefined : configuredSocial;
   if (!passwordAuth && !issuer && !emailCodeOnly && !social)
-    throw new Error("AUTH_PASSWORD_ENABLED=false requires OIDC, social sign-in or email-code-only configuration");
+    throw new Error(
+      "AUTH_PASSWORD_ENABLED=false requires OIDC, social sign-in or email-code-only configuration",
+    );
   const setup = source.VNBOT_FIRST_ACCOUNT_SETUP || source.RAKAZO_FIRST_ACCOUNT_SETUP;
   if (setup && setup !== "true" && setup !== "false")
     throw new Error("VNBOT_FIRST_ACCOUNT_SETUP must be true or false");

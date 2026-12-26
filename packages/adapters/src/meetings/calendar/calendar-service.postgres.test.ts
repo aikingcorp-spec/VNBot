@@ -79,7 +79,12 @@ postgres("meeting calendar reconciliation (PostgreSQL)", () => {
         });
         for (const { userId } of [first, second]) {
           await prisma.user.create({
-            data: { id: userId, name: "Calendar fixture", emailVerified: true, email: `${userId}@rakazo.test` },
+            data: {
+              id: userId,
+              name: "Calendar fixture",
+              emailVerified: true,
+              email: `${userId}@rakazo.test`,
+            },
           });
           await prisma.member.create({
             data: { id: randomUUID(), organizationId: org, userId, role: "member", createdAt: now },

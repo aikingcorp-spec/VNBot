@@ -62,8 +62,6 @@ import {
 import { COMPOSIO_CONNECTOR_CAPABILITIES, ComposioReads } from "./composio-reads.js";
 import { asConnectorTools } from "./composio-tool-mapping.js";
 
-export type { ComposioExecutionCall } from "./composio-execution.js";
-export { expandComposioMultiExecute } from "./composio-execution.js";
 export type { PluginConnectionRow } from "./composio-connection-state.js";
 export {
   AUTHORIZATION_WINDOW_MS,
@@ -82,6 +80,8 @@ export {
   withRecoveryHint,
   withSharedAccessHint,
 } from "./composio-errors.js";
+export type { ComposioExecutionCall } from "./composio-execution.js";
+export { expandComposioMultiExecute } from "./composio-execution.js";
 export { asConnectorTools } from "./composio-tool-mapping.js";
 
 function rethrowSanitizedIntegrationError(error: unknown): never {

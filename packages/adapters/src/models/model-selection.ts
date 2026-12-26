@@ -1,8 +1,8 @@
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { Actor, ThinkingLevel } from "@rakazo/contracts";
 import {
-  canonicalPiProviderId,
   ConnectionSetupError,
+  canonicalPiProviderId,
   selectCompatibleModelCredential,
   usableModelId,
 } from "@rakazo/contracts";
@@ -76,8 +76,8 @@ export {
   selectDefaultCredentialId,
   spaceCanRunCatalogModel,
   subscriptionSignInChoice,
-  UnavailableModelForAuthError,
   UNKNOWN_PROVIDER_MODEL,
+  UnavailableModelForAuthError,
   validateCreditOfferingChoice,
   validateModelAuthAvailability,
   validateStoredModelAuth,

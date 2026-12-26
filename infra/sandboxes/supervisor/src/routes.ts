@@ -15,6 +15,7 @@ import {
   xdotoolCommand,
 } from "./computer-spec.js";
 import { computerImage, screenNetworkMode, supervisorToken } from "./context.js";
+import { createComputerRoute, identityHeaders } from "./create-computer-route.js";
 import { computerEgressReport } from "./egress.js";
 import {
   applyContainerActions,
@@ -62,8 +63,6 @@ import {
   toSandboxInput,
   workspaceTarget,
 } from "./supervisor-logic.js";
-
-import { createComputerRoute, identityHeaders } from "./create-computer-route.js";
 
 const app = new Hono();
 

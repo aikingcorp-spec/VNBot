@@ -6179,7 +6179,10 @@ describe("user_computer_shell", () => {
       ["it starts running in chat", { inChat: true }],
       ["it starts watching files", { watch: { kind: "files" } }],
       ["its saved prompt changes", { prompt: "Other instructions" }],
-      ["the bot loses computer access", { bot: { userId: "user-1", disabledBuiltinTools: ["user_computer_shell"] } }],
+      [
+        "the bot loses computer access",
+        { bot: { userId: "user-1", disabledBuiltinTools: ["user_computer_shell"] } },
+      ],
       ["another member adds an event routine", null],
     ] as const)("stops device calls when %s mid-run", async (_label, change) => {
       const { gateway, requests } = devices();
@@ -6192,7 +6195,9 @@ describe("user_computer_shell", () => {
         });
       } else {
         f.prisma.routine.findMany.mockImplementation(async () =>
-          f.runtimeRun.mock.calls.length ? [{ botId: "bot-1", name: "Event", prompt: "Event" }] : [],
+          f.runtimeRun.mock.calls.length
+            ? [{ botId: "bot-1", name: "Event", prompt: "Event" }]
+            : [],
         );
       }
       f.setCalls([call("ls")]);

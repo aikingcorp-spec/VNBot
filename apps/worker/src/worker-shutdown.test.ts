@@ -16,7 +16,9 @@ it("saves computers before replying and waits for delivery even if a signal arri
       sent.resolve(done);
     },
     exit: () => events.push("exit"),
-    failed: async (error) => { throw error; },
+    failed: async (error) => {
+      throw error;
+    },
   });
   const done = shutdown("shutdown-with-computers", true);
   expect(events).toEqual(["save"]);
@@ -36,8 +38,12 @@ it("reports a failed save without confirming it or exiting cleanly", async () =>
   const exit = vi.fn();
   const failed = vi.fn(async () => {});
   const shutdown = workerShutdown({
-    stop: async () => { throw failure; },
-    send, exit, failed,
+    stop: async () => {
+      throw failure;
+    },
+    send,
+    exit,
+    failed,
   });
   await shutdown("shutdown-with-computers", true);
   expect(send).not.toHaveBeenCalled();

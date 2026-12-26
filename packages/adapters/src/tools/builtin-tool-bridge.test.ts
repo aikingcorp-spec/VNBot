@@ -5,8 +5,8 @@ import {
   BUILTIN_AGENT_TOOL_NAMES,
   selectBuiltinToolsForRun,
 } from "../runs/tools/run-tool-selection.js";
-import { describeToolActivity } from "../runtime/pi/tools/tool-activity.js";
 import { toAgentTools } from "../runtime/pi/tools/pi-runtime-tools.js";
+import { describeToolActivity } from "../runtime/pi/tools/tool-activity.js";
 import { hostFor } from "../runtime/pi/tools/tool-host.fixture.js";
 import { agentConnectionTools, FIND_TOOL, USE_TOOL } from "./builtin.tool-definition.js";
 import {

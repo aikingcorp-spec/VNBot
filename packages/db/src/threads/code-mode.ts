@@ -109,7 +109,7 @@ export async function codeModeForMessages(
     ),
   );
   for (const { id, runId } of messages) {
-    const entries = runId && byRun.get(runId);
+    const entries = runId ? byRun.get(runId) : undefined;
     if (entries?.length) result.set(id, entries);
   }
   return result;

@@ -19,9 +19,7 @@ export { normalizeServerUrl } from "@rakazo/contracts/network-host";
 
 export const SETUP_FILE_NAME = "setup.json";
 
-type StartupTarget =
-  | { kind: "app"; url: string; source: "env" | "saved" }
-  | { kind: "setup" };
+type StartupTarget = { kind: "app"; url: string; source: "env" | "saved" } | { kind: "setup" };
 
 /**
  * Managed ("new") setups may only open the configured local stack origin.

@@ -23,7 +23,8 @@ export const JA_MESSAGES: Record<string, string> = {
   "Quit {name}": "{name}を終了",
   "Quit and Stop Bots": "終了してボットを停止",
   "VNBot is saving work on this computer…": "VNBot がこのコンピューターで作業内容を保存しています…",
-  "VNBot will close this message when it finishes.": "保存が完了すると、VNBot がこのメッセージを閉じます。",
+  "VNBot will close this message when it finishes.":
+    "保存が完了すると、VNBot がこのメッセージを閉じます。",
   "VNBot could not stop work on this computer. Try again.":
     "VNBot はこのコンピューターでの作業を停止できませんでした。もう一度お試しください。",
   "VNBot could not stop work on this computer. The update is ready to try again.":
@@ -110,7 +111,8 @@ export const JA_MESSAGES: Record<string, string> = {
     "ボットがこのコンピュータを経由してウェブを閲覧することを許可しますか？",
   "Approved sites": "許可済みのサイト",
   Cancel: "キャンセル",
-  "Allow VNBot to control this app briefly?": "VNBot がこのアプリを一時的に操作することを許可しますか？",
+  "Allow VNBot to control this app briefly?":
+    "VNBot がこのアプリを一時的に操作することを許可しますか？",
   "Unnamed bot": "名前のないボット",
   Allow: "許可",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":

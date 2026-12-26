@@ -12,9 +12,9 @@ import {
   requeueComputerRun,
 } from "../lifecycle/run-lifecycle.js";
 import { takeoverCheckpointOf } from "../turn/takeover-resume.js";
-import { missingCatalogRequirements, selectedRequirements } from "./catalog-requirements.js";
 import type { AssemblyTiming } from "./assembly-timing.js";
 import { assemblyTiming } from "./assembly-timing.js";
+import { missingCatalogRequirements, selectedRequirements } from "./catalog-requirements.js";
 import {
   preloadRunMetadata,
   prepareRunComputer,

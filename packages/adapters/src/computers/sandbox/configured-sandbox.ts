@@ -34,14 +34,14 @@ import {
 } from "../computer-provider-registry.js";
 import { ComputerRecoveryRequiredError } from "../computer-recovery.js";
 import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
-import {
-  parseStoredComputerSettings,
-  type StoredComputerSettings,
-} from "./stored-computer-settings.js";
+import type { StoredComputerSettings } from "./stored-computer-settings.js";
+import { parseStoredComputerSettings } from "./stored-computer-settings.js";
+
 export {
   parseStoredComputerSettings,
   type StoredComputerSettings,
 } from "./stored-computer-settings.js";
+
 import { SandboxConnectionRequiredError, sandboxNotFoundError } from "./sandbox-errors.js";
 import { createSandboxProvider } from "./sandbox-factory.js";
 import { sandboxKindCapabilities } from "./sandbox-kind-capabilities.js";

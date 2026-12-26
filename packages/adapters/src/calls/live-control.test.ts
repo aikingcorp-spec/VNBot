@@ -5,8 +5,8 @@ import type { RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
 import { buildLiveVoiceWsUrl } from "@rakazo/contracts/voice-live";
 import { expect, it, vi } from "vitest";
 import { WebSocket, WebSocketServer } from "ws";
-import { openGoogleRealtimeSession } from "../providers/voice/google/google-realtime.js";
 import { controlRows } from "../computers/screens/control-rows.js";
+import { openGoogleRealtimeSession } from "../providers/voice/google/google-realtime.js";
 import { asksToOpen, requestedControl } from "./live-screen-controls.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 

@@ -47,8 +47,8 @@ import {
   sleepComputerIfIdle,
 } from "../../computers/computer-idle.js";
 import { retryDiskCleanup } from "../../computers/computer-snapshots.js";
-import { checkpointRunComputerWorkspace } from "../../computers/computer-workspace.js";
 import { performComputerUpdate } from "../../computers/computer-update.js";
+import { checkpointRunComputerWorkspace } from "../../computers/computer-workspace.js";
 import {
   cleanupDevSandbox,
   deleteDevSandboxMachine,

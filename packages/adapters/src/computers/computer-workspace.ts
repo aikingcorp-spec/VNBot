@@ -60,18 +60,17 @@ import type { StreamAttempt } from "./stored-file-export.js";
 import { keepExported, nextStreamAttempt, StoredFileExport } from "./stored-file-export.js";
 import { ExportCacheMiss, WorkspaceExport } from "./workspace-export.js";
 
-export { RestoreFiles } from "./restore-files.js";
 export {
   shouldSkipPortableWorkspaceFile,
   WORKSPACE_SAVE_LIMITS,
 } from "../storage/workspace-save-policy.js";
-
 export {
   batchesOf,
   PORTABLE_TRANSFER_BATCH_BYTES,
   PortableFileBatcher,
   writePortableFilesInBatches,
 } from "./portable-file-batches.js";
+export { RestoreFiles } from "./restore-files.js";
 
 /** The computer already reads and writes the stored home directly, so there is nothing to copy. */
 export async function homeIsMounted(

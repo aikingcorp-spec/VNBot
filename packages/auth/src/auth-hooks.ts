@@ -27,15 +27,16 @@ import {
   requireEmailInvite,
   sessionNotInvited,
 } from "./email-allowlist.js";
+import type { AuthEnv } from "./index.js";
 import { reserveMailboxAttempt } from "./mailbox-rate-limit.js";
-import { isCurrentOidcAccount, type oidcDiscovery } from "./oidc.js";
+import type { oidcDiscovery } from "./oidc.js";
+import { isCurrentOidcAccount } from "./oidc.js";
 import type { signupAdmission } from "./signup/admission.js";
 import { isBuiltinAuthorizationURL, requestProviderId } from "./social.js";
 import type { TokenKey } from "./token-storage.js";
 import { openIdToken, sealIdToken } from "./token-storage.js";
 import { CODE_SIGN_IN_PATH, SEND_SIGN_IN_CODE_PATH } from "./unproven-address.js";
 
-import type { AuthEnv } from "./index.js";
 type AuthSession = Parameters<NonNullable<AuthEnv["afterDeleteSession"]>>[0];
 export const CREDENTIAL_PATHS = [
   "/sign-in/email",
