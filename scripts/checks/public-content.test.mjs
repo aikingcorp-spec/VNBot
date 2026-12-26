@@ -91,13 +91,17 @@ test("quoted and formatted amounts keep the same privacy check", () => {
 });
 
 function git(...args) {
-  const { status, stdout } = spawnSync("git", args, {
+  const { error, status, stdout } = spawnSync("git", args, {
     cwd: new URL("../../", import.meta.url),
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
   });
+  if (error?.code === "ENOBUFS")
+    assert.fail(`Git ${args[0]} exceeded the public-tree output buffer.`);
   if (status !== 0)
-    assert.fail("Could not inspect the public tree. Check the checkout and diff size.");
+    assert.fail(
+      `Could not inspect the public tree with git ${args[0]}. Fetch the base and commit history.`,
+    );
   return stdout;
 }
 
@@ -278,6 +282,8 @@ test("documents stay private even with generic names, hidden extensions or a ren
   assert.equal(checkChangePath("README.md", "M"), undefined);
   assert.ok(checkChangePath("README.md", "A"));
   assert.ok(checkChangePath("docs/build-a-plugin.md", "A"));
+  assert.equal(checkChangePath("docs/bot-api.md", "A"), undefined);
+  assert.ok(checkChangePath("docs/bot-api.md", "T"));
   assert.ok(checkChangePath("docs/evals/history-findings.md", "M"));
   assert.ok(checkChangePath("docs/internal-roadmap.md", "M"));
   assert.ok(checkChangePath("docs/computer.pdf", "M"));

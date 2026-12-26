@@ -205,6 +205,20 @@ describe.skipIf(!enabled)("lists on a page (PostgreSQL)", () => {
     await expect(read(editor.actor, pageId)).rejects.toThrow();
   });
 
+  it("closes the lists to people invited from outside while the Space is paused", async () => {
+    const pageId = await savePage({ allow: everything });
+    const editor = await person();
+    await share(pageId);
+    await invite(pageId, editor.email, "edit");
+    await system.space.update({ where: { id: owner.spaceId }, data: { pausedAt: new Date() } });
+
+    await expect(read(editor.actor, pageId)).rejects.toThrow();
+    await expect(create(editor.actor, pageId, { title: "x" })).rejects.toThrow();
+
+    await system.space.update({ where: { id: owner.spaceId }, data: { pausedAt: null } });
+    expect(await read(editor.actor, pageId)).toMatchObject({ records: [{}] });
+  });
+
   it("opens to everyone in the Space as shared, and to nobody outside it", async () => {
     const pageId = await savePage({ allow: ["create"] });
     const member = await person();

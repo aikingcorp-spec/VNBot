@@ -30,7 +30,11 @@ import {
   shouldEnqueueCompaction,
 } from "../../runtime/context/history-compaction.js";
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
-import { handbackSaveTarget, replySaveTimeout } from "../assembly/run-computer.js";
+import {
+  handbackSaveTarget,
+  recordPendingWorkspaceSave,
+  replySaveTimeout,
+} from "../assembly/run-computer.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { redactBlocks } from "../assembly/run-messages.js";
 import {
@@ -117,22 +121,20 @@ export async function completeRun(
   await applyScriptedTurns(ctx);
 
   const checkpoint = ctx.computer.checkpoint;
-  const target =
-    ctx.computer.lazy.ready &&
-    checkpoint.hasLocalChanges() &&
-    deps.home.describe?.().id === "object-storage"
-      ? await handbackSaveTarget(ctx)
+  const target = checkpoint.hasLocalChanges() ? await handbackSaveTarget(ctx) : undefined;
+  const backup =
+    target && deps.home.describe?.().id === "object-storage"
+      ? {
+          name: "computer.checkpoint" as const,
+          payload: { computerId: ctx.computer.stored.id, target },
+          replaceKey: `computer.checkpoint:${runId}`,
+          availableAt: new Date(Date.now() + replySaveTimeout(deps.home) + 60_000),
+        }
       : undefined;
-  const backup = target
-    ? {
-        name: "computer.checkpoint" as const,
-        payload: { computerId: ctx.computer.stored.id, target },
-        replaceKey: `computer.checkpoint:${runId}`,
-        availableAt: new Date(Date.now() + replySaveTimeout(deps.home) + 60_000),
-      }
-    : undefined;
   if (!backup) {
     mark?.("checkpoint_start");
+    if (target)
+      await bestEffort("run.save_pending_workspace", recordPendingWorkspaceSave(ctx, target));
     await checkpoint.flush();
     mark?.("checkpoint_done");
     ctx.state.terminalCheckpointComplete = true;

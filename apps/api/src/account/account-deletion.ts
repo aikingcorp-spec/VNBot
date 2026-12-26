@@ -228,6 +228,11 @@ export async function deleteAccountContent(
         where: { proposerUserId: userId, spaceId: { notIn: spaceIds } },
       });
       await tx.thread.deleteMany({ where: privateRows });
+      // A shared thread can outlive the account that ran a script there.
+      await tx.task.updateMany({
+        where: { userId, codeModeActivity: { not: null } },
+        data: { codeModeActivity: null },
+      });
       // Nothing cascades from the member, so their own collections and lessons go here too.
       await tx.collection.deleteMany({ where: privateRows });
       await tx.taughtSkill.deleteMany({ where: privateRows });

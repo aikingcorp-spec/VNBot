@@ -3,7 +3,13 @@ import type { BrowserWindow, MenuItemConstructorOptions } from "electron";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { desktop } from "../desktop-state.js";
 import { destroySetupWindow } from "../setup/setup-window.js";
-import { applicationMenuInstaller, followUpdateState, installUpdate } from "./app-menu.js";
+import { NativeStackController } from "../this-computer/native-stack.js";
+import {
+  applicationMenuInstaller,
+  followUpdateState,
+  installUpdate,
+  prepareWindowsUpdate,
+} from "./app-menu.js";
 import { pageAppDeepLink, parseDeepLink } from "./deep-link.js";
 import { openClosedPageServer, switchToListedServer } from "./server-switch.js";
 
@@ -317,6 +323,37 @@ it("waits for a pending stack stop before installing an update", async () => {
   stopped.resolve();
   await installing;
   expect(install).toHaveBeenCalledOnce();
+});
+
+it("shows a slow Windows shutdown and reports a timed-out stack stop to the updater", async () => {
+  vi.useFakeTimers();
+  const savedStack = desktop.localStack;
+  const stack = new NativeStackController({
+    profile: "unused",
+    bundle: "unused",
+    env: {},
+    onState() {},
+  });
+  const stopped = deferred<ReturnType<typeof stack.state>>();
+  vi.spyOn(stack, "hasProcesses").mockReturnValue(true);
+  vi.spyOn(stack, "stop").mockReturnValue(stopped.promise);
+  const deadline = new AbortController();
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+  mocks.showMessageBox.mockResolvedValue({ response: 0 });
+  desktop.localStack = stack;
+  try {
+    const preparing = prepareWindowsUpdate();
+    await vi.advanceTimersByTimeAsync(3_000);
+    const progress = mocks.showMessageBox.mock.calls[0]?.[0];
+    expect(progress?.signal?.aborted).toBe(false);
+    deadline.abort();
+    await expect(preparing).resolves.toContain("The update is ready to try again.");
+    expect(progress?.signal?.aborted).toBe(true);
+  } finally {
+    stopped.resolve(stack.state());
+    desktop.localStack = savedStack;
+    vi.useRealTimers();
+  }
 });
 
 it("signals update progress and clears it from a window that stops being the app window", () => {

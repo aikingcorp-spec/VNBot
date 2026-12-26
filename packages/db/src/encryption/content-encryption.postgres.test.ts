@@ -219,7 +219,9 @@ describePostgres("content encryption (PostgreSQL)", () => {
         (await raw.query('SELECT "codeModeActivity" FROM tasks WHERE id=$1', [task.id])).rows[0]
           .codeModeActivity,
       ).toMatch(/^rkz1:/);
-      expect(await prisma.task.findUniqueOrThrow({ where: { id: task.id } })).not.toHaveProperty("codeModeActivity");
+      expect(await prisma.task.findUniqueOrThrow({ where: { id: task.id } })).not.toHaveProperty(
+        "codeModeActivity",
+      );
       expect(await readCodeModeActivity(prisma, scope, message.id, threadId)).toEqual([item]);
       expect(
         await readCodeModeActivity(prisma, { ...scope, userId: "other" }, message.id, threadId),
@@ -236,6 +238,55 @@ describePostgres("content encryption (PostgreSQL)", () => {
           })
         ).codeModeActivity,
       ).toBeNull();
+    }));
+
+  it("keeps routine kinds queryable without exposing filters or paired browser names", () =>
+    runAsSystem("encrypted sync fixture", async () => {
+      const subscriptions = [
+        {
+          kind: "app",
+          provider: "test",
+          app: "mail",
+          event: "received",
+          accountId: "account",
+          contains: ["private phrase"],
+        },
+      ];
+      const routine = await prisma.routine.create({
+        data: { ...scope, name: "Test", prompt: "Test", crons: [], subscriptions },
+      });
+      const name = "Personal browser";
+      const browser = await prisma.browserSyncConnection.create({
+        data: { spaceId, userId, name, tokenHash: `fixture-${suffix}` },
+      });
+      const stored = async () =>
+        (
+          await raw.query(
+            "SELECT r.subscriptions, b.name FROM routines r, browser_sync_connections b WHERE r.id = $1 AND b.id = $2",
+            [routine.id, browser.id],
+          )
+        ).rows[0];
+      expect(JSON.stringify(await stored())).not.toContain("private phrase");
+      expect((await stored()).name).toMatch(/^rkz1:/);
+      expect(
+        await prisma.routine.findFirst({
+          where: { id: routine.id, subscriptions: { array_contains: [{ kind: "app" }] } },
+          select: { subscriptions: true },
+        }),
+      ).toEqual({ subscriptions });
+      await migrateContent(prisma, { mode: "decrypt" });
+      expect(await stored()).toEqual({ subscriptions, name });
+      await migrateContent(prisma, { mode: "encrypt" });
+      expect(JSON.stringify(await stored())).not.toContain("private phrase");
+      expect((await stored()).name).toMatch(/^rkz1:/);
+      expect(
+        await prisma.browserSyncConnection.findUnique({
+          where: { id: browser.id },
+          select: { name: true },
+        }),
+      ).toEqual({ name });
+      await prisma.routine.delete({ where: { id: routine.id } });
+      await prisma.browserSyncConnection.delete({ where: { id: browser.id } });
     }));
 
   it("seals saved scripts on completion and only opens them for explicit run lookups", () =>

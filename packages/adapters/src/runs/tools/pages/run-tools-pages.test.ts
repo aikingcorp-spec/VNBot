@@ -7,17 +7,17 @@ import {
 import sharp from "sharp";
 import type { Mock } from "vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TOOL_RESULT_TEXT_LIMIT } from "../../runtime/pi/pi-runtime-limits.js";
-import type { RunContext } from "../assembly/run-context.js";
+import { TOOL_RESULT_TEXT_LIMIT } from "../../../runtime/pi/pi-runtime-limits.js";
+import type { RunContext } from "../../assembly/run-context.js";
 
 const publishMessage = vi.fn();
-vi.mock("../assembly/run-messages.js", async (importActual) => ({
-  ...(await importActual<typeof import("../assembly/run-messages.js")>()),
+vi.mock("../../assembly/run-messages.js", async (importActual) => ({
+  ...(await importActual<typeof import("../../assembly/run-messages.js")>()),
   publishMessage: (...args: unknown[]) => publishMessage(...args),
 }));
 
 const { holdSharedPageSave, pageTools } = await import("./run-tools-pages.js");
-const { redactBlocks } = await import("../assembly/run-messages.js");
+const { redactBlocks } = await import("../../assembly/run-messages.js");
 
 const source = (heading: string) =>
   `const App = () => (\n  <Page title="${heading}">\n    <Text>Hi</Text>\n  </Page>\n);\nexport default App;\n`;

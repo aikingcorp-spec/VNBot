@@ -2,9 +2,11 @@ import { t } from "@lingui/core/macro";
 import type { BuiltinToolName } from "@rakazo/contracts";
 import { humanizeToolName } from "@rakazo/core";
 
+type RetiredToolName = "skill_create" | "skill_update" | "handoff_to_bot" | "post_to_group";
+
 // Lazy so a language change is picked up at render time; the typed keys fail the build when a
 // built-in tool is added without a label.
-const LABELS: Record<BuiltinToolName, () => string> = {
+const LABELS: Record<BuiltinToolName | RetiredToolName, () => string> = {
   stop_subagent: () => t`Stop subagent`,
   search_notes: () => t`Search notes`,
   create_note: () => t`Create note`,
@@ -85,6 +87,7 @@ const LABELS: Record<BuiltinToolName, () => string> = {
   schedule_cancel: () => t`Cancel schedule`,
   end_call: () => t`End call`,
   call_user: () => t`Call you`,
+  skill_manage: () => t`Manage skills`,
   skill_read: () => t`Read skill`,
   skill_create: () => t`Create skill`,
   skill_update: () => t`Update skill`,
@@ -94,6 +97,9 @@ const LABELS: Record<BuiltinToolName, () => string> = {
   spawn_bot: () => t`Create bot`,
   update_bot: () => t`Update bot`,
   archive_bot: () => t`Archive bot`,
+  message_group: () => t`Message group`,
+  emit_event: () => t`Send event`,
+  diagnose: () => t`Diagnose`,
   message_bot: () => t`Message bot`,
   handoff_to_bot: () => t`Hand off to bot`,
   connect_agent: () => t`Connect agent`,

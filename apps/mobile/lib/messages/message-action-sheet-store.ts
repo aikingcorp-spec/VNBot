@@ -1,5 +1,7 @@
+export type MessageAction = { text: string; onPress: () => void; destructive?: boolean };
+
 export type MessageActionSheet = {
-  actions: { text: string; onPress: () => void }[];
+  actions: MessageAction[];
   title?: string;
   selected?: number;
   colorScheme: "light" | "dark";

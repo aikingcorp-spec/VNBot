@@ -8,26 +8,14 @@ import {
   withTransactionRetry,
 } from "../database/transaction-retry.js";
 import { conversationRunsWhere } from "../runs/cancel-runs.js";
-import { SCRIPT_RETENTION_MS } from "../threads/code-mode.js";
-import { parseRetentionDays } from "./retention-days.js";
+import { codeModeCutoff } from "../threads/code-mode.js";
+
+export { chatHistoryRetentionDays } from "./retention-days.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const THREAD_PAGE_SIZE = 200;
 /** Rows one transaction deletes, so a very old chat is cleared over several short ones. */
 const CHUNK_SIZE = 500;
-
-/**
- * Days to keep chat messages, or null to keep them forever (the default). A value that is set but
- * is not a whole number of days is an error, so a typo never leaves history kept while the
- * operator believes it is pruned.
- */
-export function chatHistoryRetentionDays(source: NodeJS.ProcessEnv = process.env): number | null {
-  return parseRetentionDays(
-    "CHAT_HISTORY_RETENTION_DAYS",
-    source.CHAT_HISTORY_RETENTION_DAYS,
-    null,
-  );
-}
 
 /**
  * Deletes one chunk of a chat's messages and events older than `cutoff`. Messages go as an
@@ -187,11 +175,10 @@ export function createChatHistoryPruner(
     "chat.history",
     (at) =>
       runAsSystem("prune chat history", async () => {
-        const ttl = retentionDays === null ? SCRIPT_RETENTION_MS : Math.min(SCRIPT_RETENTION_MS, retentionDays * DAY_MS);
         const expired = await prisma.task.updateMany({
           where: {
             codeModeActivity: { not: null },
-            createdAt: { lt: new Date(at.getTime() - ttl) },
+            createdAt: { lt: codeModeCutoff(at, retentionDays) },
           },
           data: { codeModeActivity: null },
         });

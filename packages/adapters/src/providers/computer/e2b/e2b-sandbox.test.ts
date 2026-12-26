@@ -531,7 +531,7 @@ describe("E2B computer backend", () => {
     await provider.prepare(computer, context);
     await provider.prepare(computer, context);
 
-    const setup = command.mock.calls.filter(([value]) => !value.includes("rakazo-page-browser"));
+    const setup = command.mock.calls.filter(([value]) => !value.includes("vnbot-page-browser"));
     expect(setup).toHaveLength(2);
     expect(setup.every(([value]) => value.includes("apt-get"))).toBe(true);
     // Each start installs the page tools, so a computer that predates them gets them too.

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
-import { asSystem, runAsTenant } from "../database/row-security.js";
+import { asSystem, runAsSystem, runAsTenant } from "../database/row-security.js";
+import { provisionMessagingIdentity } from "../messaging/messaging.js";
 import { reserveBotEmailSend } from "./bot-email-sends.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -178,6 +179,29 @@ describePostgres("bot email send limits (PostgreSQL)", () => {
       blocked: ["reports@example.test"],
       ownerApprovals: true,
     });
+  });
+
+  it("forgets the recipients one owner approved when the bot passes to someone else", async () => {
+    const system = asSystem(prisma);
+    const identity = await runAsSystem("test fixture", () =>
+      provisionMessagingIdentity(prisma, { provider: "test", address: `${userId}-bot` }),
+    );
+    const where = { name: `${userId}-bot` };
+    const allowed = async () =>
+      (await system.botEmailAddress.findUniqueOrThrow({ where })).allowedRecipients;
+    try {
+      await system.botEmailAddress.create({
+        data: { ...where, botId: identity.botId, allowedRecipients: ["friend@example.test"] },
+      });
+      await system.bot.update({ where: { id: identity.botId }, data: { name: "Renamed" } });
+      expect(await allowed()).toEqual(["friend@example.test"]);
+      await system.bot.update({ where: { id: identity.botId }, data: { userId } });
+      expect(await allowed()).toEqual([]);
+    } finally {
+      await system.botEmailAddress.deleteMany({ where });
+      await system.bot.deleteMany({ where: { id: identity.botId } });
+      await system.user.deleteMany({ where: { id: identity.userId } });
+    }
   });
 
   it("uses a rolling window and applies manual increases without clearing previous usage", async () => {

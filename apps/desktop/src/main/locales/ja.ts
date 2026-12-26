@@ -22,6 +22,12 @@ export const JA_MESSAGES: Record<string, string> = {
   "{count} unread chats": "未読のチャットが{count}件",
   "Quit {name}": "{name}を終了",
   "Quit and Stop Bots": "終了してボットを停止",
+  "VNBot is saving work on this computer…": "VNBot がこのコンピューターで作業内容を保存しています…",
+  "VNBot will close this message when it finishes.": "保存が完了すると、VNBot がこのメッセージを閉じます。",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot はこのコンピューターでの作業を停止できませんでした。もう一度お試しください。",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot はこのコンピューターでの作業を停止できませんでした。アップデートのインストールを再試行できます。",
   File: "ファイル",
   Exit: "終了",
   Quit: "終了",

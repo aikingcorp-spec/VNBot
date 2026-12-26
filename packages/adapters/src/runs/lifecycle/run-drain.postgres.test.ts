@@ -20,6 +20,7 @@ import {
   createDb,
   createThreadEvents,
   loadRunTurnCheckpoint,
+  loadRunTurnState,
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
@@ -672,6 +673,12 @@ describePostgres("a stopping process and the runs it is executing (PostgreSQL)",
           );
         }
         try {
+          // A hard kill here gives this process no opportunity to write a handback.
+          const pending = await runAsSystem("run drain fixture", () =>
+            loadRunTurnState(prisma, run),
+          );
+          expect(pending.pendingWorkspaceSave).toBeTruthy();
+          expect(pending.turnCheckpoint).toBeUndefined();
           vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
           worker.signalStop();
           vi.advanceTimersByTime(CHECKPOINT_DRAIN_MS - 1);

@@ -15955,14 +15955,6 @@ msgstr ""
 msgid "Rain hat"
 msgstr ""
 
-#: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "VNBot is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
-msgstr "VNBot को सेल्फ़-होस्ट करना मुफ़्त है। अगर आप इसका समर्थन करना चाहते हैं, तो सब्सक्राइबर मदद के लिए support@rakazo.com पर ईमेल कर सकते हैं।"
-
-#: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for VNBot."
-msgstr "rakazo-shared और bot- से शुरू होने वाली ID, VNBot के लिए आरक्षित हैं।"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Ranger"

@@ -112,7 +112,7 @@ describe("the existing desktop forwarding wire format", () => {
           // no frames expected
         }
       };
-      await expect(consume()).rejects.toThrow("Rakazo could not reach your computer");
+      await expect(consume()).rejects.toThrow("VNBot could not reach your computer");
       expect(warn).toHaveBeenNthCalledWith(1, "user device request forward failed", {
         "device.id": route.deviceId,
         "connection.id": route.connectionId,
@@ -122,7 +122,7 @@ describe("the existing desktop forwarding wire format", () => {
         error: networkError,
       });
 
-      await expect(consume()).rejects.toThrow("Rakazo could not reach your computer");
+      await expect(consume()).rejects.toThrow("VNBot could not reach your computer");
       expect(warn).toHaveBeenNthCalledWith(2, "user device request forward failed", {
         "device.id": route.deviceId,
         "connection.id": route.connectionId,

@@ -700,7 +700,10 @@ describe("DesktopUpdateController", () => {
     await vi.waitFor(() => expect(prepareInstall).toHaveBeenCalledOnce());
     expect(fake.updater.quitAndInstall).not.toHaveBeenCalled();
     stopped.resolve("Could not stop work.");
-    await expect(installing).resolves.toMatchObject({ phase: "ready", message: "Could not stop work." });
+    await expect(installing).resolves.toMatchObject({
+      phase: "ready",
+      message: "Could not stop work.",
+    });
     expect(fake.updater.quitAndInstall).not.toHaveBeenCalled();
     await controller.install();
     expect(fake.updater.quitAndInstall).toHaveBeenCalledOnce();

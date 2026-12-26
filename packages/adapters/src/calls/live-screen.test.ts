@@ -293,14 +293,31 @@ it("waits for the caller to choose an app before reading any windows", async () 
 const destinations = [
   ["Open Browser.", "Browser"],
   ["Open Google Maps.", { kind: "googleMaps" }],
-  ["Open Chrome, then go to Google Maps from Times Square to Central Park.", {
-    kind: "googleMaps",
-    route: { origin: "Times Square", destination: "Central Park" },
-  }],
-  ["Mở Google Maps từ Hà Nội đến Hải Phòng.", {
-    kind: "googleMaps",
-    route: { origin: "Hà Nội", destination: "Hải Phòng" },
-  }],
+  [
+    "Open Google Maps from A to B.",
+    { kind: "googleMaps", route: { origin: "A", destination: "B" } },
+  ],
+  [
+    "Open Chrome and go to Google Maps from Times Square to Central Park.",
+    {
+      kind: "googleMaps",
+      route: { origin: "Times Square", destination: "Central Park" },
+    },
+  ],
+  [
+    "Open Chrome, then go to Google Maps from Times Square to Central Park.",
+    {
+      kind: "googleMaps",
+      route: { origin: "Times Square", destination: "Central Park" },
+    },
+  ],
+  [
+    "Mở Google Maps từ Hà Nội đến Hải Phòng.",
+    {
+      kind: "googleMaps",
+      route: { origin: "Hà Nội", destination: "Hải Phòng" },
+    },
+  ],
 ] as const;
 
 it.each(destinations)("replaces a pending model guess with %s", async (text, switchTo) => {
@@ -320,7 +337,8 @@ it.each(destinations)("replaces a pending model guess with %s", async (text, swi
   };
   session.begin();
   await context.promise;
-  const guess = session.tool({ kind: "switch", app: "Google Maps", revision: 1 }, true);
+  const app = text.startsWith("Open Google Maps") ? "Google Maps" : "Chrome";
+  const guess = session.tool({ kind: "switch", app, revision: 1 }, true);
   expect(approval).toHaveBeenCalledOnce();
   session.transcript(text);
   await guess;
@@ -334,6 +352,33 @@ it.each(destinations)("replaces a pending model guess with %s", async (text, swi
     },
   ]);
   expect(onApp).toHaveBeenCalledOnce();
+});
+
+it("uses the spoken route for a pending Maps switch without direct interruption", async () => {
+  const { session, devices, view, context, requests, approval } = fixture(
+    false,
+    undefined,
+    undefined,
+    vi.fn(),
+  );
+  devices.request = async function* <T>(_owner: string, request: HostComputerRequest) {
+    requests.push(request);
+    yield (request.method === "screenSession" ? { app: "browser", name: "Browser" } : view) as T;
+  };
+  session.begin();
+  await context.promise;
+  const opening = session.tool({ kind: "switch", app: "Google Maps", revision: 1 }, true);
+  expect(approval).toHaveBeenCalledOnce();
+  session.transcript("Open Google Maps from East Station to West Park.");
+  expect(JSON.parse((await opening)!)).toMatchObject({ app: "browser" });
+  expect(requests).toMatchObject([
+    { method: "screenObserve" },
+    {
+      method: "screenSession",
+      switchTo: { kind: "googleMaps", route: { origin: "East Station", destination: "West Park" } },
+    },
+    { method: "screenObserve", app: "browser" },
+  ]);
 });
 
 it("leaves ambiguous final clicks to the normal control flow", async () => {
@@ -378,9 +423,9 @@ it("rejects links and compound app commands", () => {
     liveDestination("Open Google Maps in Chrome from A to B?redirect=https://example.org"),
   ).toBeUndefined();
   expect(liveDestination("Open Chrome and send an email")).toBeUndefined();
+  expect(liveDestination("Open Google Maps from A to " + "B".repeat(121))).toBeUndefined();
+  expect(liveDestination("Open Google Maps from A to ghp_" + "a".repeat(36))).toBeUndefined();
 });
-
-
 
 it("refreshes the current Live app without asking to switch or changing the grant", async () => {
   const { session, context, requests, approval } = fixture(false, undefined, undefined, vi.fn());
@@ -816,21 +861,31 @@ it.each([
   });
 });
 
-it.each(["Send", "Buy", "Share", "Confirm", "Place order", "Delete message", "Gửi", "Xác nhận", "Thanh toán", "Chia sẻ", "Chia  sẻ", "Gửi"])(
-  "asks on screen before pressing %s even when its name is spoken exactly",
-  async (label) => {
-    const { session, view, approval, requests, context } = fixture();
-    view.tree = `- [1] AXButton "${label}"`;
-    session.begin();
-    await context.promise;
-    session.transcript(`Click ${label}`);
-    const pending = session.tool(click);
-    expect(approval.mock.calls[0]?.[0].control).toBe(label);
-    session.decide(approval.mock.calls[0]?.[0].id, false);
-    await pending;
-    expect(requests.some((r) => r.method === "screenAct")).toBe(false);
-  },
-);
+it.each([
+  "Send",
+  "Buy",
+  "Share",
+  "Confirm",
+  "Place order",
+  "Delete message",
+  "Gửi",
+  "Xác nhận",
+  "Thanh toán",
+  "Chia sẻ",
+  "Chia  sẻ",
+  "Gửi",
+])("asks on screen before pressing %s even when its name is spoken exactly", async (label) => {
+  const { session, view, approval, requests, context } = fixture();
+  view.tree = `- [1] AXButton "${label}"`;
+  session.begin();
+  await context.promise;
+  session.transcript(`Click ${label}`);
+  const pending = session.tool(click);
+  expect(approval.mock.calls[0]?.[0].control).toBe(label);
+  session.decide(approval.mock.calls[0]?.[0].id, false);
+  await pending;
+  expect(requests.some((r) => r.method === "screenAct")).toBe(false);
+});
 
 it("requires a one-use decision for an indirect click and revokes it on interruption", async () => {
   const { session, approval, requests, context } = fixture();

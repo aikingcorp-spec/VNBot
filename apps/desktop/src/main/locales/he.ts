@@ -22,6 +22,12 @@ export const HE_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} צ׳אטים שלא נקראו",
   "Quit {name}": "יציאה מ-{name}",
   "Quit and Stop Bots": "יציאה ועצירת הבוטים",
+  "VNBot is saving work on this computer…": "VNBot שומר את העבודה במחשב הזה…",
+  "VNBot will close this message when it finishes.": "VNBot יסגור את ההודעה כשיסיים.",
+  "VNBot could not stop work on this computer. Try again.":
+    "ל־VNBot לא הייתה אפשרות לעצור את העבודה במחשב הזה. אפשר לנסות שוב.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "ל־VNBot לא הייתה אפשרות לעצור את העבודה במחשב הזה. אפשר לנסות שוב להתקין את העדכון.",
   File: "קובץ",
   Exit: "יציאה",
   Quit: "יציאה",

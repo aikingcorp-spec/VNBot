@@ -22,6 +22,12 @@ export const TH_MESSAGES: Record<string, string> = {
   "{count} unread chats": "แชทที่ยังไม่ได้อ่าน {count} รายการ",
   "Quit {name}": "ออกจาก {name}",
   "Quit and Stop Bots": "ออกและหยุดบอท",
+  "VNBot is saving work on this computer…": "VNBot กำลังบันทึกงานบนคอมพิวเตอร์เครื่องนี้…",
+  "VNBot will close this message when it finishes.": "VNBot จะปิดข้อความนี้เมื่อทำเสร็จ",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot หยุดงานบนคอมพิวเตอร์เครื่องนี้ไม่ได้ โปรดลองอีกครั้ง",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot หยุดงานบนคอมพิวเตอร์เครื่องนี้ไม่ได้ คุณลองติดตั้งอัปเดตอีกครั้งได้",
   File: "ไฟล์",
   Exit: "ออก",
   Quit: "ออก",

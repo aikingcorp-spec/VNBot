@@ -915,9 +915,8 @@ export class NativeStackController {
             sourceEnv: this.input.env,
             signal,
             createProcess: (options) => {
-              const process = createNativeProcess(options);
-              ownedSupervisor = process;
-              return process;
+              ownedSupervisor = createNativeProcess(options);
+              return ownedSupervisor;
             },
           });
           this.update("starting");

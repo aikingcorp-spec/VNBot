@@ -5,8 +5,8 @@ import { expandSkillReferencesInPrompt, extractForcedSkillName } from "@rakazo/c
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { runSkillCatalog } from "../tools/skill-tools.js";
 import { advisoryLock } from "../locks/advisory-lock.js";
+import { runSkillCatalog } from "../tools/skill-tools.js";
 
 function promptFingerprint(text: string): string {
   return createHash("sha256").update(text).digest("hex");
@@ -42,7 +42,7 @@ export function lockOwnerComputerApproval(tx: Prisma.TransactionClient, userId: 
  * Those runs can leave text the bot's later runs read, so while any is on, no routine of that bot
  * gets its owner's computer.
  */
-function botEventRoutines(botIds: string[]) {
+function botEventRoutines(botIds: string[]): Prisma.RoutineWhereInput {
   return {
     botId: { in: botIds },
     OR: [
@@ -50,6 +50,7 @@ function botEventRoutines(botIds: string[]) {
       { githubEnabled: true },
       { messageProvider: { not: null } },
       { emailSenders: { not: null } },
+      { NOT: { subscriptions: { equals: [] } } },
     ],
   };
 }
@@ -157,7 +158,11 @@ export async function routineRunUsesOwnerComputer(
     botsWithEventRoutines(prisma, [run.botId]),
     prisma.thread.findUnique({ where: { id: run.threadId }, select: { groupId: true } }),
     assembledPrompt && (assembledPrompt.includes("@") || extractForcedSkillName(assembledPrompt))
-      ? runSkillCatalog(prisma, { spaceId: routine.spaceId, botId: run.botId, chatUserId: run.userId })
+      ? runSkillCatalog(prisma, {
+          spaceId: routine.spaceId,
+          botId: run.botId,
+          chatUserId: run.userId,
+        })
       : [],
   ]);
   const refused =
@@ -174,7 +179,12 @@ export async function routineRunUsesOwnerComputer(
           botEventRoutines: eventRoutines.size > 0,
           approved: routine.computerPromptHash,
           // With computer access the assembler uses this exact text and skips skill expansion.
-          current: task && task.prompt === routine.prompt && (assembledPrompt === undefined || assembledPrompt === task.prompt) ? routineComputerFingerprint(task.prompt, skills) : null,
+          current:
+            task &&
+            task.prompt === routine.prompt &&
+            (assembledPrompt === undefined || assembledPrompt === task.prompt)
+              ? routineComputerFingerprint(task.prompt, skills)
+              : null,
         });
   if (refused) {
     // The switch is on but this run won't get the computer, so say why.

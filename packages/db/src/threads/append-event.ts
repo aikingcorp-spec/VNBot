@@ -3,13 +3,12 @@ import { isRunTerminalEvent, sanitizeJsonValue } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { isRecordNotFound } from "../database/prisma-errors.js";
 import { isRunResponse } from "../runs/run-timing.js";
+import type { AppendEventInput } from "./events.js";
 import {
   assertRunCanWriteHistory,
   assertRunIsCancelled,
   RunHistoryWriteError,
 } from "./messages.js";
-
-import type { AppendEventInput } from "./events.js";
 export async function appendEventInTransaction(
   tx: Prisma.TransactionClient,
   input: AppendEventInput,

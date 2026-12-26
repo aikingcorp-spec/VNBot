@@ -4,7 +4,7 @@ import { productBuyText } from "@rakazo/i18n/product-buy";
 import { restockNotifyText } from "@rakazo/i18n/restock-notify";
 import { offerComposerText } from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
-import { useChatCart } from "./chat-cart";
+import { useChatCart } from "./cart/chat-cart";
 import { ProductsBlockView } from "./products-block";
 
 export function ProductMessage({

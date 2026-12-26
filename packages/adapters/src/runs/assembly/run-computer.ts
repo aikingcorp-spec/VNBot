@@ -15,7 +15,7 @@ import {
 } from "@rakazo/contracts";
 import { deadlineSignal } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { hasActiveComputerControl } from "@rakazo/db";
+import { hasActiveComputerControl, loadRunTurnCheckpoint, saveRunTurnCheckpoint } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { computerIdleSleepEnabled, providerKeepsHome } from "../../computers/computer-idle.js";
 import {
@@ -144,6 +144,23 @@ export async function handbackSaveTarget(ctx: RunContext) {
   )
     return workspaceSaveTarget(ctx.computer.stored.id, ref);
   return undefined;
+}
+
+// A worker killed during export cannot write a handback on its way out. Keep the
+// current transcript, if any, until the fenced terminal write retires both.
+export async function recordPendingWorkspaceSave(ctx: RunContext, target?: string) {
+  if (!ctx.state.lease.valid || !ctx.computer.checkpoint.hasLocalChanges()) return;
+  const pendingWorkspaceSave = target ?? (await handbackSaveTarget(ctx));
+  if (!pendingWorkspaceSave) return;
+  const { deps, run, workerId, fence } = ctx;
+  const blob = await loadRunTurnCheckpoint(deps.prisma, run);
+  await saveRunTurnCheckpoint(
+    deps.prisma,
+    run,
+    workerId,
+    fence,
+    blob ? JSON.stringify({ ...JSON.parse(blob), pendingWorkspaceSave }) : { pendingWorkspaceSave },
+  );
 }
 
 export function saveSignal(signal: AbortSignal, hold: RunHold) {

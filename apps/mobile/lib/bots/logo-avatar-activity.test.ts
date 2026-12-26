@@ -44,6 +44,19 @@ it("does not restore a stale snapshot as idle on reconnect", () => {
   expect(mobileLogoAvatarActivity.getActivity("bot-a", "running")).toBe("working");
   mobileLogoAvatarActivity.resetSource(feed.source);
 });
+it("restores each chat feed from its own snapshot when the same bot serves both", () => {
+  rememberMobileAvatarSnapshot(snapshot);
+  rememberMobileAvatarSnapshot(
+    { ...snapshot, threadId: "side-chat", cursor: 20, run: null },
+    newMobileAvatarSnapshotRequest(),
+    true,
+  );
+
+  expect(beginMobileAvatarFeed({ botId: "bot-a" }, 10).threadId).toBe("thread-a");
+  expect(beginMobileAvatarFeed({ botId: "bot-a", sideThreadId: "side-chat" }, 20).threadId).toBe(
+    "side-chat",
+  );
+});
 it("cannot bring an older response or a previous session into the next feed", () => {
   const older = newMobileAvatarSnapshotRequest(),
     newer = newMobileAvatarSnapshotRequest();

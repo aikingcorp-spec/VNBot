@@ -109,6 +109,7 @@ export function useThreadLiveSubscription({
   visible.current = foreground && focused;
   const previousChat = useRef<{
     botId?: string;
+    sideThreadId?: string;
     groupId?: string;
     chatThreadId?: string;
     sessionEpoch: number;
@@ -116,11 +117,12 @@ export function useThreadLiveSubscription({
 
   useEffect(() => {
     const previous = previousChat.current;
-    previousChat.current = { botId, groupId, chatThreadId, sessionEpoch };
+    previousChat.current = { botId, sideThreadId, groupId, chatThreadId, sessionEpoch };
     if (
       previous &&
       jumpGeneration &&
       (previous.botId !== botId ||
+        previous.sideThreadId !== sideThreadId ||
         previous.groupId !== groupId ||
         previous.sessionEpoch !== sessionEpoch ||
         (previous.chatThreadId && chatThreadId && previous.chatThreadId !== chatThreadId))
@@ -130,7 +132,7 @@ export function useThreadLiveSubscription({
     liveCursor.current = null;
     liveProjectionFloor.current = -1;
     completedRuns.current.clear();
-  }, [botId, chatThreadId, groupId, sessionEpoch]);
+  }, [botId, sideThreadId, chatThreadId, groupId, sessionEpoch]);
 
   useEffect(() => {
     feedbackBoundary.current = null;
@@ -204,7 +206,7 @@ export function useThreadLiveSubscription({
       boundary.pending.clear();
       if (feedbackBoundary.current === boundary) feedbackBoundary.current = null;
     };
-  }, [botId, chatThreadId, groupId, foreground, focused, readOnly, sessionEpoch]);
+  }, [botId, sideThreadId, chatThreadId, groupId, foreground, focused, readOnly, sessionEpoch]);
 
   useEffect(() => {
     // Resume the same chat from its applied cursor so pinned and expanded windows catch up.
@@ -440,6 +442,7 @@ export function useThreadLiveSubscription({
     };
   }, [
     botId,
+    sideThreadId,
     chatThreadId,
     groupId,
     foreground,

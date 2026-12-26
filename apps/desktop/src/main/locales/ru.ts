@@ -22,6 +22,12 @@ export const RU_MESSAGES: Record<string, string> = {
   "{count} unread chats": "Непрочитанных чатов: {count}",
   "Quit {name}": "Завершить {name}",
   "Quit and Stop Bots": "Выйти и остановить ботов",
+  "VNBot is saving work on this computer…": "VNBot сохраняет результаты работы на этом компьютере…",
+  "VNBot will close this message when it finishes.": "VNBot закроет это сообщение, когда закончит.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot не удалось остановить работу на этом компьютере. Попробуйте ещё раз.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot не удалось остановить работу на этом компьютере. Можно повторить установку обновления.",
   File: "Файл",
   Exit: "Выход",
   Quit: "Выйти",

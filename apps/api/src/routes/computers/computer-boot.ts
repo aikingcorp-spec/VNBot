@@ -11,10 +11,14 @@ import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { IsolationError, isRecordNotFound } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { acquireBootLease, computerStatus, getComputerBot } from "../computers/computer-control.js";
-import { hydrateComputerBrowserSync } from "./browser-sync.js";
-import type { RouterContext } from "./context.js";
-import { computerContext } from "./shared.js";
+import {
+  acquireBootLease,
+  computerStatus,
+  getComputerBot,
+} from "../../computers/computer-control.js";
+import { hydrateComputerBrowserSync } from "../browser-sync.js";
+import type { RouterContext } from "../context.js";
+import { computerContext } from "../shared.js";
 
 /** Boots (or reuses) the bot's computer under a fresh manual boot lease. */
 export async function bootNow(

@@ -14,6 +14,7 @@ import { resumingTurnCheckpointCalls } from "../turn/turn-checkpoint.js";
 import type { RunContext } from "./run-context.js";
 import {
   nextMutatingEffectOccurrence,
+  persistTurnCheckpoint,
   restoreTurnCheckpointEffects,
   saveTurnCheckpoint,
   saveTurnForHandback,
@@ -24,7 +25,7 @@ const saved = vi.hoisted(() => ({ blob: "" }));
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof DbModule>()),
   saveRunTurnCheckpoint: async (...args: unknown[]) => {
-    saved.blob = String(args[4]);
+    saved.blob = typeof args[4] === "string" ? args[4] : JSON.stringify(args[4]);
   },
 }));
 
@@ -315,6 +316,15 @@ it("carries a deferred save through another turn checkpoint until it is flushed"
   expect(restoreTurnCheckpointEffects(retry, saved.blob, model)).toBe(saved.blob);
   expect(await retry.computer.checkpoint.flush()).toBe(false);
   expect(JSON.parse(saved.blob).pendingWorkspaceSave).toBeUndefined();
+});
+
+it("keeps the guest when a helper pause retires an incompatible transcript", async () => {
+  const ctx = Object.assign(fixture(), { deps: {} });
+  const turn = checkpoint("browser_act");
+  await saveTurnCheckpoint(ctx, turn, undefined, "original-disk");
+  expect(restoreTurnCheckpointEffects(ctx, saved.blob, model)).toBeUndefined();
+  await persistTurnCheckpoint(ctx);
+  expect(JSON.parse(saved.blob)).toEqual({ pendingWorkspaceSave: "original-disk" });
 });
 
 it("resumes a pending checklist update only as the run-local tool", () => {

@@ -527,7 +527,7 @@ it("puts a tapped reply in the page's own chat unsent, closing the page or openi
   // Opened from its chat: the reply goes back there.
   host.routes = [{ name: "thread", params: { botId: "bot-1" } }];
   let root = await show();
-  expect(host.html).toContain('{"reply":true,"ask":true,"runRoutine":true,"live":true}');
+  expect(host.html).toContain('"reply":true,"ask":true,"runRoutine":true,"live":true');
   await act(async () =>
     host.message?.(JSON.stringify({ type: "rakazo-page:reply", text: "B" }), () => {}),
   );

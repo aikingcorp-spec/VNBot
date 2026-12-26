@@ -22,6 +22,13 @@ export const FR_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} discussions non lues",
   "Quit {name}": "Quitter {name}",
   "Quit and Stop Bots": "Quitter et arrêter les bots",
+  "VNBot is saving work on this computer…": "VNBot enregistre le travail sur cet ordinateur…",
+  "VNBot will close this message when it finishes.":
+    "VNBot fermera ce message une fois l’opération terminée.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot n’a pas pu arrêter le travail sur cet ordinateur. Réessayez.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot n’a pas pu arrêter le travail sur cet ordinateur. Vous pouvez réessayer d’installer la mise à jour.",
   File: "Fichier",
   Exit: "Quitter",
   Quit: "Quitter",

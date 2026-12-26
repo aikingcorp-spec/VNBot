@@ -17,7 +17,7 @@ import { useSpaceQueries } from "../../../lib/query/query";
 import { AvatarDownloadMenu } from "../bots/avatar-download-menu";
 import { canRecordMeeting } from "../meetings/recording-support";
 import { FriendInvitesDialog, InviteDialog } from "../organization-dialogs";
-import { ChatCartButton } from "./chat-cart";
+import { ChatCartButton } from "./cart/chat-cart";
 import { MessagePinsMenu } from "./message-pins";
 
 const MeetingsDialog = lazyOverlay(() =>

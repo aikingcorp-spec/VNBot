@@ -541,7 +541,10 @@ export function ModelRoleSettings({
           const dragged = drag?.key === modelRoleChoiceKey(choice);
           const isPrimary = Boolean(primary) && index === 0;
           const otherRows = rows.filter((row) => !sameModelRoleChoice(row, choice));
-          const name = modelLabel(choice);
+          const selectedOption = (isPrimary ? primaryOptions : options).find((option) =>
+            sameModelRoleChoice(choiceOf(option), choice),
+          );
+          const name = selectedOption?.label ?? modelLabel(choice);
           const offset = primary ? 0 : 1;
           const connection = connectionFor(choice);
           const onLevels = thinkingLevelsFor(choice);

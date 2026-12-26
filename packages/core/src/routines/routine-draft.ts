@@ -47,10 +47,7 @@ export function emptyRoutineDraft(): RoutineDraft {
   };
 }
 
-export function routineItemTrackingUpdate(
-  draft: RoutineDraft,
-  routine: Pick<Routine, "rememberItems">,
-) {
+function routineItemTrackingUpdate(draft: RoutineDraft, routine: Pick<Routine, "rememberItems">) {
   const rememberItems = draft.rememberItems ?? false;
   return rememberItems === (routine.rememberItems ?? false) ? {} : { rememberItems };
 }

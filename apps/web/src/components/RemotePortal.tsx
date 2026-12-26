@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useLatestGate } from "@rakazo/chat-ui/hooks";
 import type { RemotePortal } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -210,17 +211,12 @@ function RemotePortalPageBody({ choosing, cloud }: { choosing: boolean; cloud?: 
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
   const portalRef = useRef<RemotePortal | null>(null);
-  const enterGeneration = useRef(0);
+  const enter = useLatestGate(userId);
   const [listedUserId, setListedUserId] = useState(userId);
   const [state, setState] = useState<PortalState>({ kind: "loading" });
   portalRef.current = state.kind === "ready" ? state.portal : null;
   const [attempt, setAttempt] = useState(0);
   const [openError, setOpenError] = useState<string | null>(null);
-  useEffect(() => {
-    return () => {
-      enterGeneration.current += 1;
-    };
-  }, [userId]);
   useEffect(() => {
     let active = true;
     const requestedFor = userId;
@@ -242,7 +238,7 @@ function RemotePortalPageBody({ choosing, cloud }: { choosing: boolean; cloud?: 
   const open = useCallback(
     (deviceId: string) => {
       const requestedFor = userIdRef.current;
-      const generation = ++enterGeneration.current;
+      const isLatest = enter.begin();
       const origin = window.location.origin;
       const portal = portalRef.current;
       const slug =
@@ -253,7 +249,7 @@ function RemotePortalPageBody({ choosing, cloud }: { choosing: boolean; cloud?: 
       void rpc.remoteHosts
         .enter({ deviceId })
         .then((result) => {
-          if (generation !== enterGeneration.current || userIdRef.current !== requestedFor) return;
+          if (!isLatest() || userIdRef.current !== requestedFor) return;
           const href = openableHref(result.href);
           if (href === null) {
             setOpenError(t`Chưa mở được máy này. Vui lòng thử lại.`);
@@ -268,11 +264,11 @@ function RemotePortalPageBody({ choosing, cloud }: { choosing: boolean; cloud?: 
           );
         })
         .catch((error: unknown) => {
-          if (generation !== enterGeneration.current || userIdRef.current !== requestedFor) return;
+          if (!isLatest() || userIdRef.current !== requestedFor) return;
           setOpenError(errorText(error, t`Chưa mở được máy này. Vui lòng thử lại.`));
         });
     },
-    [t],
+    [enter, t],
   );
   const dismissInvited = useCallback(
     (deviceId: string) => {

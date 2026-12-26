@@ -29,7 +29,6 @@ import {
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
 import { webTokensForAppearance } from "@rakazo/ui-tokens";
 import { BotAvatar, buttonVariants, cn } from "@rakazo/ui-web";
-import { Users } from "lucide-react";
 import { memo, Suspense, use, useCallback, useEffect, useMemo } from "react";
 import { CollaborationMarker } from "../../../components/ai/CollaborationMarker";
 import { BuiCard } from "../../../components/ai/primitives";
@@ -75,6 +74,7 @@ import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
 import { HandoffRow } from "./handoff-row";
 import type { GalleryImage } from "./image-gallery";
 import { MessageImageRow } from "./image-gallery";
+import { UserMention } from "./mentions/user-mention";
 import {
   AppConnectCard,
   ArtifactImage,
@@ -86,6 +86,7 @@ import {
 } from "./message-cards";
 import { MessageHoverActions } from "./message-hover-actions";
 import { RoutineEventRow } from "./routine-event-row";
+
 const ProductMessage = lazyComponent(() =>
   import("./product-message").then((module) => module.ProductMessage),
 );
@@ -961,41 +962,3 @@ export const MessageView = memo(function MessageView({
     </>
   );
 });
-
-function UserMention({
-  target,
-  text,
-  onOpenBot,
-}: {
-  target: UserMentionTarget;
-  text: string;
-  onOpenBot: (botId: string) => void;
-}) {
-  // Chromium inserts newlines around block and flex children when copying or quoting a selection.
-  const chip =
-    "inline-block max-w-full truncate rounded-full bg-current/15 px-1.5 align-middle font-medium select-text";
-  const icon =
-    "me-1 inline-block align-middle leading-none [&_div]:inline-block [&_img]:inline-block [&_svg]:inline-block";
-  const label = <span dir="auto">{text}</span>;
-  return target.kind === "bot" ? (
-    <button
-      type="button"
-      className={cn(chip, "hover:bg-current/25")}
-      onClick={() => onOpenBot(target.id)}
-    >
-      <BotAvatar
-        className={icon}
-        identity={target.id}
-        color={target.color}
-        avatarSet={target.avatarSet}
-        size={15}
-      />
-      {label}
-    </button>
-  ) : (
-    <span className={chip}>
-      <Users aria-hidden="true" className={cn(icon, "size-4")} />
-      {label}
-    </span>
-  );
-}

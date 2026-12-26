@@ -45,7 +45,7 @@ async function connected(
   viewer: Viewer,
   { pageId, sourceId }: { pageId: string; sourceId: string },
 ) {
-  const { page, source, canEdit, inSpace, role } = await readPageReview(
+  const { page, source, canEdit, inSpace, role, open } = await readPageReview(
     prisma,
     viewer,
     pageId,
@@ -62,11 +62,16 @@ async function connected(
           where: { spaceId: page.spaceId, userId: viewer.userId },
         })) > 0,
       role: await pageOwnerRole(tx, page),
+      // The page can be open in another Space while the one its lists live in is paused.
+      open:
+        (await tx.space.count({
+          where: { id: page.spaceId, pausedAt: null, deletingAt: null },
+        })) > 0,
     }),
   );
   const bindings = source ? pageBindings(source.source) : {};
   const binding = Object.hasOwn(bindings, sourceId) ? bindings[sourceId] : undefined;
-  if (!binding || role === null) throw new IsolationError();
+  if (!binding || role === null || !open) throw new IsolationError();
   const actor = pageOwnerActor(page);
   const collection = await requireVisibleCollection(prisma, actor, binding.collection);
   if (!inSpace && collection.memberUserId === null && !isOwnerRole(role))

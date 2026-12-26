@@ -91,6 +91,19 @@ export const ENCRYPTED_MODELS: Record<string, ModelSpec> = {
     space: { column: "spaceId" },
     ownerRelation: "thread",
   },
+  Routine: {
+    table: "routines",
+    // Only the discriminator is queried by the event dispatcher.
+    fields: { subscriptions: { plainKeys: new Set(["kind"]) } },
+    space: { column: "spaceId" },
+    ownerRelation: "bot",
+  },
+  BrowserSyncConnection: {
+    table: "browser_sync_connections",
+    fields: { name: {} },
+    space: { column: "spaceId" },
+    ownerRelation: "user",
+  },
   RoutineItem: {
     table: "routine_items",
     fields: { itemKey: { hidden: true } },

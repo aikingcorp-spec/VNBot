@@ -109,7 +109,6 @@ export async function connectCloudAccount(
         userId: actor.userId,
         signal: signal ?? new AbortController().signal,
       },
-      deps.jobs,
     );
   } catch (error) {
     if (signal?.aborted || error instanceof ClientError) throw error;
@@ -137,6 +136,6 @@ export async function disconnectCloudAccount(
     await updateDeploymentModelSettings(deps, actor, { provider: null }, signal);
     void deps.events?.publishSpaceChange?.(deploymentModelChangesScope, "deploymentModel");
   }
-  await deps.integrationSettings?.remove(provider.integrationProvider, deps.jobs);
+  await deps.integrationSettings?.remove(provider.integrationProvider);
   return listCloudAccounts(deps, actor);
 }

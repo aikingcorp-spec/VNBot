@@ -252,6 +252,10 @@ function fixture({
   shutdownSignal?: AbortSignal;
 } = {}) {
   let taskPrompt = prompt;
+  const routineBot: { userId: string; disabledBuiltinTools: readonly string[] } = {
+    userId: botUserId,
+    disabledBuiltinTools: [],
+  };
   const tool: ConnectorTool = {
     name,
     description: "Read an item",
@@ -687,7 +691,7 @@ function fixture({
               inChat: false,
               watch: null,
               computerPromptHash: routineComputerFingerprint(prompt, []),
-              bot: { userId: botUserId, disabledBuiltinTools: [] },
+              bot: routineBot,
               ...routineRow,
             }
           : null,

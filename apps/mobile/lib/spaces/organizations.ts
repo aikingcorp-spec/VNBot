@@ -119,7 +119,7 @@ export function organizationSwitchActions(list: OrganizationList | undefined): M
 }
 
 /** Every organization row, the active one checked, even when it is the only one. */
-export function organizationActions(list: OrganizationList | undefined): MenuAction[] {
+function organizationActions(list: OrganizationList | undefined): MenuAction[] {
   if (!list) return [];
   const active = activeOrganization(list);
   return list.organizations.map((organization) => {

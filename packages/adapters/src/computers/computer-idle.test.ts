@@ -54,8 +54,8 @@ import {
 } from "./computer-idle.js";
 import { EXECUTION_LEASE_MS } from "./computer-lifecycle.js";
 import { computerProviderRegistry } from "./computer-provider-registry.js";
-import { ConfiguredSandbox } from "./sandbox/configured-sandbox.js";
 import { stopRunningComputers } from "./computer-shutdown.js";
+import { ConfiguredSandbox } from "./sandbox/configured-sandbox.js";
 import { SandboxPausedError } from "./sandbox/sandbox-errors.js";
 import { BrowserStillRunningError } from "./screens/computer-screens.js";
 
@@ -2207,7 +2207,7 @@ describe("monthly computer allowance", () => {
       billsWhileRunning: true,
       runningSince: new Date(now - 60_000),
       backgroundWorkProbeCode: 0,
-      computerHours: 37,
+      computerHours: 24,
     });
 
     await sleepComputerIfIdle(harness.deps, harness.computer.id);

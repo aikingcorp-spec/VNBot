@@ -10,7 +10,7 @@ import {
   statSync,
 } from "node:fs";
 import path from "node:path";
-import { withAbort } from "@rakazo/core";
+import { settleWithTimeout, withAbort } from "@rakazo/core";
 import type { NativeRuntimeService } from "./native-runtime.js";
 import { spawnInWindowsJob } from "./windows/process-job.js";
 
@@ -121,13 +121,20 @@ export function createNativeProcess(input: {
         requestedSave: boolean;
       }
     | undefined;
-  async function finishStop(graceMs: number, send: (child: ChildProcess) => void, force = false) {
+  async function finishStop(
+    graceMs: number,
+    send?: (child: ChildProcess) => void | Promise<void>,
+    force = false,
+  ) {
     const current = owned;
     if (!current) return;
     current.stopping = true;
-    if (!current.done) send(current.child);
     try {
-      await withAbort(current.exited, AbortSignal.timeout(graceMs));
+      const sent = !current.done ? send?.(current.child) : undefined;
+      await withAbort(
+        Promise.resolve(sent).then(() => current.exited),
+        AbortSignal.timeout(graceMs),
+      );
     } catch (error) {
       if (force || current.requestedSave) throw error;
       current.child.kill("SIGKILL");
@@ -228,18 +235,34 @@ export function createNativeProcess(input: {
       });
     },
     async stopAndSaveComputers(graceMs) {
-      if (!owned || (owned.done && !owned.requestedSave)) return this.stop();
-      if (!owned.requestedSave) {
-        if (!owned.child.connected)
+      const current = owned;
+      if (!current || (current.done && !current.requestedSave)) return this.stop();
+      if (!current.requestedSave) {
+        if (!current.child.connected)
           throw new Error("The worker is not accepting shutdown messages.");
-        owned.requestedSave = true;
-        await finishStop(graceMs, (child) => child.send("shutdown-with-computers", () => {}));
+        current.requestedSave = true;
+        await finishStop(
+          graceMs,
+          (child) =>
+            new Promise<void>((resolve, reject) => {
+              child.send("shutdown-with-computers", (error) => {
+                if (error) reject(error);
+                else resolve();
+              });
+            }),
+        );
       } else {
-        await finishStop(Math.min(graceMs, 5_000), () => {});
+        await finishStop(Math.min(graceMs, 5_000));
       }
     },
     async forceStop() {
-      await finishStop(input.stopTimeoutMs ?? 5_000, (child) => child.kill("SIGKILL"), true);
+      await finishStop(
+        input.stopTimeoutMs ?? 5_000,
+        (child) => {
+          child.kill("SIGKILL");
+        },
+        true,
+      );
     },
   };
 }
@@ -335,10 +358,10 @@ export function createPostgresProcess(input: {
           windowsHide: true,
           stdio: typeof output === "number" ? (["ignore", output, output] as const) : output,
         };
-        if (starting && input.node && process.platform === "win32") {
+        if (typeof output === "number" && input.node && process.platform === "win32") {
           const launch = spawnInWindowsJob(input.node, pgCtl, args, {
             ...options,
-            stdio: ["ignore", output as number, output as number],
+            stdio: ["ignore", output, output],
           });
           child = launch.child;
           clusterJob = launch.job;
@@ -374,7 +397,7 @@ export function createPostgresProcess(input: {
       if (signal?.aborted || timeout.aborted) {
         if (args[0] === "start") startupInterrupted = true;
         cancel();
-        await withAbort(exited, AbortSignal.timeout(2_000)).catch(() => undefined);
+        await settleWithTimeout(exited, 2_000);
       }
       throw error;
     }

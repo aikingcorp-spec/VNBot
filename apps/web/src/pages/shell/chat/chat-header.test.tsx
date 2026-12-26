@@ -78,6 +78,7 @@ function renderHeader({
       <MemoryRouter>
         <ChatHeader
           inGroup={inGroup}
+          meetingsEnabled={meetingsEnabled}
           active={
             inGroup ? undefined : ({ id: "bot-1", name: "Helper", color: BOT_COLORS[0] } as Bot)
           }
@@ -174,6 +175,7 @@ it.each([false, true])(
       return (
         <ChatHeader
           inGroup={false}
+          meetingsEnabled
           active={{ id: input.botId, name: "Helper", color: BOT_COLORS[0] } as Bot}
           activeGroup={undefined}
           activeSnapshot={null}

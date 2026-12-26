@@ -9,6 +9,7 @@ import {
   aiDataUsesForProcedure,
   cancelResponseBody,
   displayIdentityResult,
+  isRecord,
   isServerUnreachable,
   isUnreachableStatus,
   MAX_RPC_RESPONSE_BYTES,
@@ -903,7 +904,11 @@ async function request(
     ) {
       const snapshot = parsed.json as ThreadSnapshot;
       if (typeof snapshot?.threadId === "string" && typeof snapshot.cursor === "number")
-        rememberMobileAvatarSnapshot(snapshot, avatarSnapshotOrder);
+        rememberMobileAvatarSnapshot(
+          snapshot,
+          avatarSnapshotOrder,
+          isRecord(body) && typeof body.sideThreadId === "string",
+        );
     }
     return displayIdentityResult(proc.split("/"), parsed.json, identityLabels());
   } catch (error) {

@@ -118,9 +118,10 @@ export default function SpaceMembersScreen() {
       const initial = selectedSpaceId();
       const result = await send("spaces/members/leave", { spaceId });
       if (selectedSpaceId() !== spaceId) return initial;
-      if (!(await selectSpace(result.activeSpaceId)) && selectedSpaceId() === spaceId) {
+      const fallback = result.activeSpaceId ?? "";
+      if (!(await selectSpace(fallback)) && selectedSpaceId() === spaceId) {
         // Membership is already gone. Keep the fallback in memory even if storage fails.
-        await adoptDeletedSpaceFallback(result.activeSpaceId);
+        await adoptDeletedSpaceFallback(fallback);
       }
       return result.activeSpaceId;
     },

@@ -249,6 +249,36 @@ it("sets up the matching server inline before approving the original card", asyn
   expect(container.textContent).toContain("Connected");
 });
 
+it("leaves the original card pending if the browser and inline setup are cancelled", async () => {
+  const server = {
+    id: block.serverId,
+    name: block.name,
+    endpoint: block.endpoint,
+    transport: block.transport,
+    headerKeys: [],
+    oauthClientId: "demo",
+    revision: 3,
+  };
+  rpc
+    .mockRejectedValueOnce(Object.assign(new Error(), { code: MCP_OAUTH_CLIENT_REQUIRED }))
+    .mockResolvedValueOnce([server])
+    .mockResolvedValueOnce(signIn);
+  openAuthSessionAsync.mockResolvedValueOnce({ type: "cancel" });
+  await render({ block: oauthBlock });
+  await act(async () => button("Connect")!.click());
+  await act(async () => button("Save and sign in")!.click());
+  expect(button("Connect")).toBeUndefined();
+  expect(button("Save and sign in")!.disabled).toBe(false);
+  await act(async () => button("Cancel")!.click());
+  expect(button("Connect")!.disabled).toBe(false);
+  expect(container.textContent).not.toContain("Connected");
+  expect(rpc.mock.calls.map(([path]) => path)).toEqual([
+    "mcp/oauth/begin",
+    "mcp/servers/list",
+    "mcp/oauth/begin",
+  ]);
+});
+
 it.each([
   { id: block.serverId, endpoint: "https://changed.example.test" },
   { id: block.serverId, endpoint: block.endpoint, manageable: false },

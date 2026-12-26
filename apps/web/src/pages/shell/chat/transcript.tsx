@@ -21,7 +21,7 @@ import {
   voiceChatHoldsMessage,
 } from "@rakazo/core";
 import { modelRetryLabel } from "@rakazo/i18n/run-error";
-import { workingFallback, workingLabel as genericWorkingLabel } from "@rakazo/i18n/working-label";
+import { workingLabel as genericWorkingLabel, workingFallback } from "@rakazo/i18n/working-label";
 import { Button, Spinner } from "@rakazo/ui-web";
 import { ArrowDown, Reply } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -64,9 +64,9 @@ import { useEventListener } from "../../../lib/use-event-listener";
 import { PointPanelContext } from "../point-ask/point-panel-context";
 import { isEditableTarget } from "../shell-shortcuts";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
+import { helperRowKey } from "./helper-details";
 import type { GalleryImage } from "./image-gallery";
 import { galleryImageKey, ImageGalleryProvider } from "./image-gallery";
-import { helperRowKey } from "./helper-details";
 import { isHandoff, messageFrame } from "./message-frame";
 import { MessageReactionChips } from "./message-reaction-chips";
 import { MessageView } from "./message-view";

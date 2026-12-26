@@ -556,7 +556,13 @@ describe("background computer maintenance", () => {
         state: { notIn: ["booting", "suspending"] },
         controlLeaseId: expect.any(String),
       },
-      data: { state: "stopped", runningSince: null, providerRef: null },
+      data: {
+        state: "stopped",
+        awakeUntil: null,
+        lastForegroundAt: null,
+        runningSince: null,
+        providerRef: null,
+      },
     });
     expect(harness.jobs.enqueue).toHaveBeenCalledOnce();
   });
@@ -993,6 +999,7 @@ function takeoverQueue(
   };
   const computer = {
     findFirst: vi.fn(async () => null),
+    findUnique: vi.fn(async () => computerRow),
     updateMany: vi.fn(
       async (args?: {
         where?: { controlLeaseId?: unknown };

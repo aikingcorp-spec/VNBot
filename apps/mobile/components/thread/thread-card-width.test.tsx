@@ -1111,7 +1111,11 @@ describe("thread cards", () => {
       ),
     );
     const card = container.firstElementChild;
+    expect(card?.getAttribute("aria-label")).toBe("Example notes connection");
     expect(card?.textContent).toContain("Example notes");
+    expect(card?.textContent).toContain(
+      "https://mcp.example.test/a/very/long/endpoint/path/for/the/notes/server",
+    );
     expect(styleOf(card)).toMatchObject({ maxWidth: 576 });
     expect(styleOf(card).width).toBeUndefined();
   });

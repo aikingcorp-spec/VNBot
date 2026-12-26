@@ -5434,9 +5434,10 @@ msgstr "Kết nối {selectedProviderName}"
 msgid "Connect a model"
 msgstr "Kết nối mô hình"
 
-#: apps/mobile/components/cards/run-error-sheet.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
 msgid "Connect a model in Settings before running bots."
-msgstr "Vào Cài đặt và kết nối một mô hình trước khi chạy bot."
+msgstr "Bạn hãy kết nối mô hình trong Cài đặt trước khi chạy bot."
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Connect a voice provider"
@@ -16014,14 +16015,6 @@ msgstr "Quyền lợi"
 msgid "Rain hat"
 msgstr "Mũ đi mưa"
 
-#: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "VNBot is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
-msgstr "Bạn có thể tự lưu trữ VNBot miễn phí. Nếu có gói đăng ký và muốn ủng hộ VNBot, bạn có thể liên hệ bộ phận hỗ trợ."
-
-#: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for VNBot."
-msgstr "VNBot dành riêng mã này và các mã bắt đầu bằng bot-."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Ranger"
@@ -24201,3 +24194,39 @@ msgstr "Mở trong Bộ sưu tập"
 
 msgid "Installing Update…"
 msgstr "Đang cài đặt bản cập nhật…"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Manage skills"
+msgstr "Quản lý kỹ năng"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Message group"
+msgstr "Nhắn tin cho nhóm"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Send event"
+msgstr "Gửi sự kiện"
+
+#: apps/web/src/lib/builtin-tool-labels.ts
+msgid "Diagnose"
+msgstr "Kiểm tra sự cố"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Running on your computer"
+msgstr "Đang chạy trên máy của bạn"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking files"
+msgstr "Đang kiểm tra tệp"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Searching the web"
+msgstr "Đang tìm trên web"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Attaching a file"
+msgstr "Đang đính kèm tệp"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Opening a file"
+msgstr "Đang mở tệp"

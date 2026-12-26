@@ -304,6 +304,9 @@ export function createConnectorRuntime(
     integrationSettings,
     stack,
     userCloudAgents,
+    configuredIntegrationIds: [stack.composio, pipedream, digitalocean].flatMap((provider) =>
+      provider ? [provider.describe().id] : [],
+    ),
     networkFetch: network?.fetch,
   };
 }
@@ -593,12 +596,10 @@ export function createRunReconciler(
       securityEventRetentionDays(),
     ),
     reconcileAuditLog: createAuditLogReconciler(prisma, auditLogConfig()),
-    reconcileChatHistoryRetention:
-      chatHistoryDays === null
-        ? undefined
-        : createChatHistoryPruner(prisma, chatHistoryDays, {
-            onChange: (spaceId, kind) => deps.events.publishSpaceChange?.(spaceId, kind),
-          }),
+    // Script records expire even where chats are kept forever.
+    reconcileChatHistoryRetention: createChatHistoryPruner(prisma, chatHistoryDays, {
+      onChange: (spaceId, kind) => deps.events.publishSpaceChange?.(spaceId, kind),
+    }),
     reconcileNativeCalendarRetention: createRetentionPruner(
       "native_calendar_requests",
       (now) => pruneExpiredNativeCalendarRequests(prisma, now),

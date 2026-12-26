@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
+import { useLatestGate, useTimeout } from "@rakazo/chat-ui/hooks";
 import type { DesktopUpdateState } from "@rakazo/contracts";
 import { DESKTOP_INSTALLERS_PAGE } from "@rakazo/contracts";
 import { VNBOT_HELP } from "@rakazo/core";
@@ -17,7 +17,7 @@ function useDesktopUpdates() {
   const [error, setError] = useState<string | null>(null);
   const [failureSeq, setFailureSeq] = useState(0);
   const pending = useRef(false);
-  const revision = useRef(0);
+  const reads = useLatestGate(bridge);
   const missedChange = useRef(false);
   const lastMessage = useRef<string | null>(null);
   const hasChangeSignal = Boolean(bridge?.onChange);
@@ -27,10 +27,10 @@ function useDesktopUpdates() {
   async function refresh() {
     if (!bridge) return;
     if (pending.current) missedChange.current = true;
-    const started = ++revision.current;
+    const isLatest = reads.begin();
     try {
       const next = await bridge.state();
-      if (started === revision.current) {
+      if (isLatest()) {
         if (next.message && next.message !== lastMessage.current) {
           setFailureSeq((n) => n + 1);
         }
@@ -54,7 +54,7 @@ function useDesktopUpdates() {
     const stop = bridge?.onChange?.(() => void refresh());
     void refresh();
     return () => {
-      revision.current++;
+      reads.invalidate();
       stop?.();
     };
   }, [bridge]);
@@ -67,7 +67,7 @@ function useDesktopUpdates() {
   async function act(action: "check" | "install") {
     if (!bridge || pending.current) return;
     pending.current = true;
-    revision.current++;
+    reads.invalidate();
     setBusy(true);
     setError(null);
     if (action === "check") setConfirmedCheck(null);
@@ -91,7 +91,7 @@ function useDesktopUpdates() {
       setError(t`Could not complete the update. Try again.`);
       setFailureSeq((n) => n + 1);
     } finally {
-      revision.current++;
+      reads.invalidate();
       pending.current = false;
       setBusy(false);
       if (missedChange.current) {

@@ -5,10 +5,9 @@ import { SCREEN_RECONNECT_STABLE_MS } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { ComponentProps } from "react";
 import { act } from "react";
-import type { Root } from "react-dom/client";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SCREEN_FRAME_LOAD_TIMEOUT_MS, screenFrames } from "../../../lib/computers/computer-screen";
+import { createQueryRoot } from "../../../lib/query/query-root.test-support";
 
 vi.mock("@rakazo/ui-web", () => ({
   Button: (props: ComponentProps<"button">) => <button type="button" {...props} />,
@@ -24,7 +23,7 @@ import type { ComputerState } from "./use-computer";
 import { useComputerControls, useComputerState } from "./use-computer";
 
 let container: HTMLDivElement;
-let root: Root;
+let root: ReturnType<typeof createQueryRoot>;
 let state: ComputerState;
 let codes = 0;
 type ScreenAnswer = { url: string; singleUseSignIn?: { screen: string } };
@@ -81,6 +80,7 @@ async function report(rakazoScreen: string) {
 }
 
 beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
   codes = 0;
   activeId = "bot-1";
@@ -95,7 +95,7 @@ beforeEach(async () => {
   Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
   container = document.createElement("div");
   document.body.append(container);
-  root = createRoot(container);
+  root = createQueryRoot(container);
   await act(async () => root.render(<Harness />));
   // The screen is read only while the full computer window is open.
   await act(async () => state.setComputerOpen(true));
@@ -991,6 +991,38 @@ it("hands its lease back when the computer closes, and keeps it while open", asy
     { botId: "bot-1", leaseId: "lease-1" },
     { context: { keepalive: true } },
   );
+});
+
+it("forwards screen input activity on the next heartbeat while holding control", async () => {
+  const { heartbeat, takeControl } = await renderTakingControl();
+  const frameWindow = {};
+  const frame = { contentWindow: frameWindow } as unknown as HTMLIFrameElement;
+  await act(async () => {
+    state.setScreenFrame(frame);
+    await takeControl();
+  });
+  heartbeat.mockClear();
+
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      data: { rakazoScreen: "input" },
+      source: frameWindow as Window,
+    }),
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(15_000);
+  });
+  expect(heartbeat).toHaveBeenCalledWith({
+    botId: "bot-1",
+    controlLeaseId: "lease-1",
+    userInput: true,
+  });
+
+  heartbeat.mockClear();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(15_000);
+  });
+  expect(heartbeat).toHaveBeenCalledWith({ botId: "bot-1" });
 });
 
 it("hands its lease back when the app leaves an open computer", async () => {

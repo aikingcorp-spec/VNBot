@@ -51,7 +51,7 @@ import {
 } from "../spaces/organization-changes.js";
 import { followSpaceChanges, publishSpaceChange } from "../spaces/space-changes.js";
 import { SpaceDeletionInProgressError, spaceTakesWork } from "../spaces/spaces.js";
-import { captureRunAnalytics } from "./run-analytics.js";
+import { appendEventInTransaction, isActivityEvent } from "./append-event.js";
 import type { ChatAlerts } from "./chat-alerts.js";
 import { createChatAlerts } from "./chat-alerts.js";
 import { completedRunBlocks, pinRoutineReplyFromRun } from "./completed-reply.js";
@@ -72,6 +72,7 @@ import {
   partialReplyClientNonce,
   RunHistoryWriteError,
 } from "./messages.js";
+import { captureRunAnalytics } from "./run-analytics.js";
 import type { AnswerRunInput, PauseRunForInput, RunSecretWriter } from "./thread-ask.js";
 import { answerRunInput, pauseRunForInput } from "./thread-ask.js";
 import { clearThreadReads } from "./thread-reads.js";
@@ -95,9 +96,7 @@ import {
   releaseUserControl,
 } from "./thread-takeover.js";
 
-import { appendEventInTransaction, isActivityEvent } from "./append-event.js";
-export { appendEventInTransaction };
-export { THREAD_LOCK_TRANSACTION_OPTIONS };
+export { appendEventInTransaction, THREAD_LOCK_TRANSACTION_OPTIONS };
 
 export interface AppendEventInput {
   spaceId: string;

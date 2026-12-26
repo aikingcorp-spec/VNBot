@@ -9,8 +9,8 @@ import {
 } from "@rakazo/chat-ui/native";
 import type { ProductItem } from "@rakazo/contracts";
 import {
-  productBuyTarget,
   productLinkHref,
+  productListingTarget,
   productPhotos,
   productRestockCard,
   productStoreName,
@@ -171,7 +171,7 @@ function ProductCard({
   const { t } = useLingui();
   const open = useNativeLinkConfirm();
   const order = productLinkHref(item.orderHref);
-  const buy = productBuyTarget(item) ? onBuy : undefined;
+  const buy = productListingTarget(item) ? onBuy : undefined;
   // Swiping between a product's photos would fight the swipe between products, so the card shows
   // the first photo that loads.
   const photo = productPhotos(item).find(loads);
@@ -250,14 +250,18 @@ function ProductCard({
         buy && (
           <View style={styles.actions}>
             <NativeActionButton
-              label={t`Buy`}
-              accessibilityLabel={t`Buy ${ph({ title: item.title })}`}
-              prominence="secondary"
+              label={item.isHotel ? t`Book` : t`Buy`}
+              accessibilityLabel={
+                item.isHotel
+                  ? t`Book ${ph({ title: item.title })}`
+                  : t`Buy ${ph({ title: item.title })}`
+              }
+              prominence={item.isHotel ? "primary" : "secondary"}
               size="compact"
               disabled={buyDisabled}
               onPress={() => buy(item)}
             />
-            {inCart !== undefined && (
+            {inCart !== undefined && !item.isHotel && (
               <NativeActionButton
                 label={inCart ? t`In cart` : t`Add to cart`}
                 accessibilityLabel={

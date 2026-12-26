@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { useLatestGate } from "@rakazo/chat-ui/hooks";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@rakazo/ui-web/components/ui/dropdown-menu";
 import { ChevronDown, Globe } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { getActiveUiLocale, setUiLocale } from "../lib/locale/i18n";
 import type { UiLocale } from "../lib/locale/ui-locale";
 import { PICKER_LOCALES, UI_LOCALE_LABELS } from "../lib/locale/ui-locale";
@@ -23,16 +24,16 @@ export default function LanguageSwitchMenu({ className }: { className: string })
   const { t } = useLingui();
   const [locale, setLocale] = useState<UiLocale>(() => getActiveUiLocale());
   const [open, setOpen] = useState(true);
-  const requestRef = useRef(0);
+  const requests = useLatestGate();
   const label = UI_LOCALE_LABELS[locale];
 
   function choose(next: UiLocale) {
     setOpen(false);
     if (next === locale) return;
-    const requestId = ++requestRef.current;
+    const isLatest = requests.begin();
     setLocale(next);
     void setUiLocale(next).then((activated) => {
-      if (requestId !== requestRef.current) return;
+      if (!isLatest()) return;
       setLocale(activated);
     });
   }

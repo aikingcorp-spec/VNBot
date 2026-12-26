@@ -51,7 +51,7 @@ export function ComputerPanel({
   onDismissDiskWarning,
   ...props
 }: ComputerPanelProps) {
-  const backup = props.computer?.backupWarning;
+  const backup = props.computer?.backupLimit ?? props.computer?.backupWarning;
   const percent = props.computer?.diskFullPercent;
   const warn = percent !== undefined && onCleanUpDisk && onDismissDiskWarning;
   // The preview keeps its place either way, so the warning never remounts the live screen.

@@ -12,6 +12,7 @@ import {
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  codeModeRecorder,
   createDb,
   createThreadMessage,
   LocalKeyProvider,
@@ -124,7 +125,41 @@ describePostgres("account export (PostgreSQL)", () => {
         role: "user",
         blocks: [{ kind: "text", text: "The codeword is MARIGOLD" }],
       });
+      const scope = {
+        spaceId: ownedSpace,
+        userId: exporter,
+        botId: `mine-${suffix}`,
+        threadId: thread.id,
+      };
+      const task = await prisma.task.create({
+        data: { ...scope, prompt: "test", status: "completed" },
+      });
+      const run = await prisma.run.create({
+        data: {
+          ...scope,
+          taskId: task.id,
+          trigger: "user",
+          status: "completed",
+          leaseOwner: "worker",
+          leaseFence: 1,
+        },
+      });
+      await codeModeRecorder(
+        prisma,
+        run,
+        "worker",
+        1,
+      )({
+        source: "return 492",
+        replay: false,
+        calls: [],
+        durationMs: 1,
+        inputBytes: 0,
+        outputBytes: 3,
+        outcome: "returned",
+      });
       const reply = await createThreadMessage(prisma, {
+        runId: run.id,
         threadId: thread.id,
         role: "bot",
         botId: `mine-${suffix}`,
@@ -457,6 +492,9 @@ describePostgres("account export (PostgreSQL)", () => {
     ]);
     // A page's link belongs to this install, so nothing of it leaves.
     expect(decode(accountExportPaths.records(ownedSpace))).not.toContain(`share-hash-${suffix}`);
+    const archive = decode(accountExportPaths.records(ownedSpace));
+    expect(archive).toContain("return 492");
+    expect(archive).not.toContain('"runId"');
     expect(owns("memory_document")[0]!.content).toBe("Remember TANGERINE");
     expect(owns("memory_revision")[0]!.content).toBe("Remember TANGERINE");
     expect(owns("artifact").map((artifact) => artifact.version)).toEqual([1, 2]);

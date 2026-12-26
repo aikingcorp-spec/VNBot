@@ -22,6 +22,12 @@ export const AR_MESSAGES: Record<string, string> = {
   "{count} unread chats": "محادثات غير مقروءة: {count}",
   "Quit {name}": "إنهاء {name}",
   "Quit and Stop Bots": "إنهاء وإيقاف البوتات",
+  "VNBot is saving work on this computer…": "يحفظ VNBot العمل على هذا الكمبيوتر…",
+  "VNBot will close this message when it finishes.": "سيغلق VNBot هذه الرسالة عند الانتهاء.",
+  "VNBot could not stop work on this computer. Try again.":
+    "تعذّر على VNBot إيقاف العمل على هذا الكمبيوتر. حاول مرة أخرى.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "تعذّر على VNBot إيقاف العمل على هذا الكمبيوتر. يمكنك إعادة محاولة تثبيت التحديث.",
   File: "ملف",
   Exit: "خروج",
   Quit: "إنهاء",

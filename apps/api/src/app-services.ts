@@ -3,8 +3,6 @@ import type {
   AgentRuntime,
   BillingProvider,
   BrowserProvider,
-  ConnectorProvider,
-  ManagedConnectorProvider,
   MessagingSurface,
   NotificationProvider,
   PhoneVerificationSender,
@@ -14,7 +12,7 @@ import type {
   WebProvider,
 } from "@rakazo/adapter-kit";
 import type {
-  ComposioProvider,
+  ConnectorRuntimeOverrides,
   PluginRepoFetcher,
   PluginTextReader,
   RemoteConnectorDependencies,
@@ -31,7 +29,6 @@ import {
   createCloudAgentConnection,
   createConnectorRuntime,
   createDeadJobPruner,
-  createDubPartnerProgram,
   createLifecycleEmailSender,
   createMediaGenerationProvider,
   createMeetingServices,
@@ -56,6 +53,7 @@ import {
   PiAgentRuntime,
   PiOAuthLogins,
   PostgresRealtimeFanout,
+  partnerProgramFromEnv,
   piSessionsRoot,
   RemoteDiskAgentHomeStore,
   RunJobPublisher,
@@ -101,13 +99,14 @@ import {
 } from "@rakazo/logging";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { finishStalledOrganizationDeletions } from "./account/account-deletion.js";
+import { startRemoteAccess } from "./app-remote.js";
 import { authLibraryLogger } from "./auth/auth-library-failures.js";
 import { organizationEnrollment, scimDirectory } from "./auth/directory-route.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
+import { resolveSocialSignIn } from "./auth/social-sign-in.js";
 import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
 import { createBillingService } from "./billing/billing.js";
 import { startBillingSweeps } from "./billing/billing-sweeps.js";
-import { resolveSocialSignIn } from "./auth/social-sign-in.js";
 import { configurePhoneTrial } from "./billing/phone-trial.js";
 import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
@@ -137,46 +136,38 @@ import { routerEnv } from "./router.js";
 import { organizationLoginBrowser } from "./spaces/organization-login-browser.js";
 import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
 import { createAppTriggerService } from "./webhooks/webhook.js";
-
-import { startRemoteAccess } from "./app-remote.js";
-export type CreateAppOverrides = Partial<AppEnv> & {
-  prisma?: PrismaClient;
-  realtime?: RealtimeFanout;
-  sandbox?: SandboxProvider;
-  composio?: ComposioProvider;
-  /** Test-only connector providers registered beside the configured ones. */
-  connectors?: ConnectorProvider[];
-  pipedream?: ManagedConnectorProvider;
-  messaging?: MessagingSurface;
-  email?: TransactionalEmailProvider;
-  notifications?: NotificationProvider;
-  billing?: BillingProvider;
-  phoneVerification?: PhoneVerificationSender;
-  remoteConnectors?: RemoteConnectorDependencies;
-  pluginRepoFetcher?: PluginRepoFetcher;
-  pluginMarketplaceRead?: PluginTextReader;
-  modelConnectionFetch?: typeof fetch;
-  logger?: Logger;
-  runtime?: AgentRuntime;
-  contextStrategy?: AgentContextStrategy;
-  /** Test-only stand-in for desktops connected to this server. */
-  userDevices?: UserDeviceGateway;
-  /** Test-only present moment the agent is told. */
-  now?: () => Date;
-  /** Test-only web search and fetch. */
-  web?: WebProvider;
-  /** Test-only page browser. */
-  browser?: BrowserProvider;
-};
+export type CreateAppOverrides = Partial<AppEnv> &
+  Omit<ConnectorRuntimeOverrides, "network" | "personalIntegrationKey"> & {
+    prisma?: PrismaClient;
+    realtime?: RealtimeFanout;
+    sandbox?: SandboxProvider;
+    messaging?: MessagingSurface;
+    email?: TransactionalEmailProvider;
+    notifications?: NotificationProvider;
+    billing?: BillingProvider;
+    phoneVerification?: PhoneVerificationSender;
+    remoteConnectors?: RemoteConnectorDependencies;
+    pluginRepoFetcher?: PluginRepoFetcher;
+    pluginMarketplaceRead?: PluginTextReader;
+    modelConnectionFetch?: typeof fetch;
+    logger?: Logger;
+    runtime?: AgentRuntime;
+    contextStrategy?: AgentContextStrategy;
+    /** Test-only stand-in for desktops connected to this server. */
+    userDevices?: UserDeviceGateway;
+    /** Test-only present moment the agent is told. */
+    now?: () => Date;
+    /** Test-only web search and fetch. */
+    web?: WebProvider;
+    /** Test-only page browser. */
+    browser?: BrowserProvider;
+  };
 
 export async function startApiServices(overrides: CreateAppOverrides) {
   const {
     prisma: prismaOverride,
     realtime: realtimeOverride,
     sandbox: sandboxOverride,
-    composio: composioOverride,
-    connectors: connectorOverrides = [],
-    pipedream: pipedreamOverride,
     messaging: messagingOverride,
     email: emailOverride,
     notifications: notificationsOverride,
@@ -237,7 +228,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     runningExperiments: env.experiments,
   });
   const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
-  const partnerProgram = env.dubApiKey ? createDubPartnerProgram(env.dubApiKey) : undefined;
+  const partnerProgram = partnerProgramFromEnv(env);
   const boardEvents = createBoardEvents(realtime);
   const inMemoryJobs = env.wakeupDriver === "memory" ? new InMemoryJobQueue() : undefined;
   // prismaOverride skips createDb, so there is no shared pool; keep a bounded one for jobs.
@@ -399,14 +390,12 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     runtimeEnv,
     { prisma, secrets, events, jobs },
     {
+      ...overrides,
       network: remoteConnectors,
-      composio: composioOverride,
-      pipedream: pipedreamOverride,
-      connectors: connectorOverrides,
       personalIntegrationKey: !hostedCentralPortal,
     },
   );
-  const { mcpOAuth, mcp, pipedream, integrationSettings, stack, userCloudAgents } = connectors;
+  const { mcpOAuth, mcp, integrationSettings, stack, userCloudAgents } = connectors;
   foundation.useIntegrationSettings(integrationSettings);
   const baseRuntime =
     runtimeOverride ??
@@ -884,7 +873,6 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     seatPool,
     seatUrl,
     stack,
-    pipedream,
     connectors,
     phoneCalls,
     deviceUpgrade,

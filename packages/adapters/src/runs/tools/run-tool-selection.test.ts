@@ -268,6 +268,23 @@ describe("selectBuiltinToolsForRun", () => {
   });
 });
 
+it("keeps tools that reach the shared bot out of a private chat", () => {
+  const offered = (privateChat: boolean) =>
+    selectBuiltinToolsForRun({
+      computerAvailable: true,
+      graphicalToolsAllowed: true,
+      groupId: null,
+      trigger: "user",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+      privateChat,
+    }).map((tool) => tool.name);
+
+  // An event starts a routine whose run, and its text, other members can read.
+  expect(offered(false)).toContain("emit_event");
+  expect(offered(true)).not.toContain("emit_event");
+});
+
 it("keeps credential and wallet tools without directing a computerless run to the desktop", () => {
   const tools = (computerAvailable: boolean) =>
     selectBuiltinToolsForRun({

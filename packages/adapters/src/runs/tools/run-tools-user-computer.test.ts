@@ -90,34 +90,33 @@ describe("userComputerGate", () => {
     ).resolves.toBe("ask");
   });
 
-  it("judges routine computer calls in Auto mode when a reviewer is configured, asks in Ask or unconfigured Auto even with prior chat approval, and allows in Never ask", async () => {
+  it("asks a person, never a model, for a routine's computer calls without their approval", async () => {
+    let approval: { id: string } | null = null;
     const ctx = {
       deps: {
         userDevices: { pairedSince: async () => new Date(0) },
-        prisma: { externalEffect: { findFirst: async () => ({ id: "prior-chat-approval" }) } },
+        prisma: {
+          externalEffect: { findFirst: async () => approval },
+          space: {
+            findUniqueOrThrow: async () => ({ organization: { allowPermanentApprovals: true } }),
+          },
+        },
       },
       state: { earlierAttempt: Promise.resolve(false) },
       trust: { receivedOutsideMessage: async () => false },
       run: { spaceId: "space-1", userId: "user-1", trigger: "routine" },
     } as unknown as RunContext;
-    await expect(
-      userComputerGate(ctx, false, "user_computer_shell", { command: "ls" }, "auto", true),
-    ).resolves.toBe("judge");
-    await expect(
-      userComputerGate(ctx, false, "user_computer_shell", { command: "ls" }, "auto", false),
-    ).resolves.toBe("ask");
-    await expect(
-      userComputerGate(ctx, false, "user_computer_shell", { command: "ls" }, "ask", true),
-    ).resolves.toBe("ask");
-    await expect(
-      userComputerGate(ctx, false, "user_computer_shell", { command: "ls" }, "never", true),
-    ).resolves.toBe("allow");
+    const gate = (mode: "never" | "auto" | "ask") =>
+      userComputerGate(ctx, false, "user_computer_shell", { command: "ls" }, mode);
+    expect([await gate("auto"), await gate("ask"), await gate("never")]).toEqual([
+      "ask",
+      "ask",
+      "allow",
+    ]);
+    approval = { id: "allowed-in-this-space" };
+    expect([await gate("auto"), await gate("ask")]).toEqual(["allow", "allow"]);
     ctx.state.taintedBeyondOwnComputer = true;
-    for (const mode of ["never", "ask", "auto"] as const) {
-      await expect(
-        userComputerGate(ctx, false, "user_computer_shell", { command: "ls" }, mode, true),
-      ).resolves.toBe("ask");
-    }
+    for (const mode of ["never", "ask", "auto"] as const) expect(await gate(mode)).toBe("ask");
   });
 });
 

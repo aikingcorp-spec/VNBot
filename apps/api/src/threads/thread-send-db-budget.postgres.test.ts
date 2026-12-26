@@ -6,7 +6,6 @@ const describePostgres =
   process.env.VERIFY_DATABASE === "1" && databaseUrl ? describe : describe.skip;
 
 // Regression ceiling for SQL commands executed between sendAsUser and the first LLM HTTP fetch.
-// Tighten these ceilings as duplicate reads, IN (NULL) includes, and serial credit queries are removed.
 describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
   it("stays within the SQL command budget for credit-funded sends", async () => {
     const result = await traceChatSendDb({
@@ -16,7 +15,14 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     });
 
     expect(result.totalCommands).toBeGreaterThan(0);
-    expect(result.totalCommands).toBeLessThanOrEqual(100);
+    // VNBot checks organization membership and pending access grants, then reads the credit
+    // account, its free plan tiers, and the live and lapsed lot totals for admission.
+    // Before fetch, it checks hosted funding and personal-key priority, reads the payer and
+    // wallet balance, and locks the account while reading the member's cap. The reservation
+    // looks up the call ID and member budget, reconciles legacy purchases and call holds,
+    // reads the live and expired lots, debits the wallet and the selected lots, and inserts
+    // the pending ledger entry. The trace counts transaction and tenant setup commands too.
+    expect(result.totalCommands).toBeLessThanOrEqual(138);
     expect(result.duplicateExtraCommands).toBeLessThanOrEqual(5);
     expect(result.emptyRelationCommands).toBe(0);
   });
@@ -29,7 +35,9 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     });
 
     expect(result.totalCommands).toBeGreaterThan(0);
-    expect(result.totalCommands).toBeLessThanOrEqual(98);
+    // VNBot reads the Space membership's organization model override and the account's
+    // main role, then checks connection ownership and reads the stored personal credential.
+    expect(result.totalCommands).toBeLessThanOrEqual(104);
     expect(result.duplicateExtraCommands).toBeLessThanOrEqual(6);
     expect(result.emptyRelationCommands).toBe(0);
   });

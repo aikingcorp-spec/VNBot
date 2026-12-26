@@ -680,7 +680,10 @@ export async function persistTurnCheckpoint(ctx: RunContext, executionId?: strin
     await saveTurnCheckpoint(ctx, capture(), snapshotReply(ctx.state.reply));
   } else if (effects.storedTurnCheckpoint) {
     // Helper calls have no saved turn. An earlier pause's turn must not resume this one.
-    await dropRunTurnCheckpoint(deps.prisma, run, workerId, fence);
+    const pendingWorkspaceSave = ctx.computer.checkpoint.pendingTarget();
+    if (pendingWorkspaceSave)
+      await saveRunTurnCheckpoint(deps.prisma, run, workerId, fence, { pendingWorkspaceSave });
+    else await dropRunTurnCheckpoint(deps.prisma, run, workerId, fence);
     effects.storedTurnCheckpoint = false;
   }
 }
@@ -716,6 +719,9 @@ export function restoreTurnCheckpointEffects(
   const effects = ctx.state.effects;
   try {
     const saved = restoreTurnCheckpoint(turnCheckpoint, model);
+    // The files still need saving even when this turn can no longer use the same tools.
+    if (typeof saved.pendingWorkspaceSave === "string")
+      ctx.computer.checkpoint.resume(saved.pendingWorkspaceSave);
     // An opted-out run starts fresh so a saved turn cannot bring its item context back.
     if (saved.routineItemsEnabled && !ctx.tools.routineItems) return undefined;
     for (const message of saved.messages) {
@@ -804,8 +810,6 @@ export function restoreTurnCheckpointEffects(
     ctx.state.ownInstructionsBaseline = saved.ownInstructionsBaseline;
     const { reply } = ctx.state;
     restoreReply(reply, saved.reply, ctx.runId);
-    if (typeof saved.pendingWorkspaceSave === "string")
-      ctx.computer.checkpoint.resume(saved.pendingWorkspaceSave);
     // The first progress event replaces the wait status. The runtime only streams the suffix.
     if (saved.quotaContinuation) reply.pendingProgress = reply.redactor.push(reply.assembled);
     if (ctx.tools.routineItems) {

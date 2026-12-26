@@ -19,10 +19,11 @@ import remarkParse from "remark-parse";
 import type { PluggableList } from "unified";
 import { unified } from "unified";
 import type { HastNode } from "./table-utils";
+import { preserveSkippedTableText } from "./table-utils";
 import type { LinkifiedTextProps, UserPart } from "./user-markdown";
 import "./markdown.web.css";
 import "./markdown-table.css";
-import { droppedTableHtmlText, linkLabel } from "@rakazo/contracts";
+import { linkLabel } from "@rakazo/contracts";
 import { cssVariableName, pageIconBars } from "@rakazo/ui-tokens";
 import {
   AlertDialog,
@@ -69,24 +70,6 @@ import { isMermaidFence, mermaidSvgImage } from "./mermaid";
 import { useMermaidSvg } from "./mermaid.web";
 import { PAGE_ICON } from "./page-icon";
 import { majorityDirection } from "./text-direction";
-
-function preserveSkippedTableText() {
-  return (tree: HastNode) => {
-    const walk = (node: HastNode, inTableCell = false) => {
-      const insideCell = inTableCell || node.tagName === "th" || node.tagName === "td";
-      if (!node.children) return;
-      node.children = node.children.flatMap((child) => {
-        if (insideCell && child.type === "raw") {
-          const value = droppedTableHtmlText(child.value ?? "");
-          return value === null ? child : { type: "text", value };
-        }
-        walk(child, insideCell);
-        return child;
-      });
-    };
-    walk(tree);
-  };
-}
 
 /** Count visible inline content, including emphasis and the shortened labels of bare URLs. */
 function directionText(node: HastNode): string {

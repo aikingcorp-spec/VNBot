@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RunContext } from "../assembly/run-context.js";
+import type { RunContext } from "../../assembly/run-context.js";
 import { listAccessLines, pageListProblem } from "./run-tools-page-lists.js";
 
 const rows = [

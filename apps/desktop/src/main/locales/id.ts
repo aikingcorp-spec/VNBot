@@ -22,6 +22,13 @@ export const ID_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} obrolan belum dibaca",
   "Quit {name}": "Keluar dari {name}",
   "Quit and Stop Bots": "Keluar dan Hentikan Bot",
+  "VNBot is saving work on this computer…": "VNBot sedang menyimpan pekerjaan di komputer ini…",
+  "VNBot will close this message when it finishes.":
+    "VNBot akan menutup pesan ini setelah selesai.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot tidak dapat menghentikan pekerjaan di komputer ini. Coba lagi.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot tidak dapat menghentikan pekerjaan di komputer ini. Anda dapat mencoba memasang pembaruan lagi.",
   File: "File",
   Exit: "Keluar",
   Quit: "Keluar",

@@ -17,6 +17,7 @@ import {
   SITE_SENDING_TOOLS,
   savedContextWriteNeedsReview,
   textEditsGiven,
+  toolAsksInEveryMode,
   toolRequiresApproval,
   toolRequiresExplicitApproval,
   writesRoutinePrompt,
@@ -455,12 +456,13 @@ export async function gateToolCall(
         : false));
   const denied = approvalResolved.decision === "deny";
   const plan = USER_COMPUTER_TOOLS.has(name)
-    ? await userComputerGate(ctx, denied, name, args, mode, checkerConfigured)
+    ? await userComputerGate(ctx, denied, name, args, mode)
     : planActionGate({
         resolved: approvalResolved,
         // A suggested rule changes what the owner approves, so it waits for them even in Never ask.
         mode: name === SUGGEST_APPROVAL_RULE && mode === "never" ? "ask" : mode,
         mandatory: mandatoryInAnyRun,
+        everyMode: toolAsksInEveryMode(name),
         steerable:
           mode === "never" &&
           (outsideScreenshot ||
@@ -676,8 +678,7 @@ export async function gateToolCall(
       connectorKind,
       newSiteUrl: siteGate === "new" ? fetchUrl : newPageUrl,
       savedContextWrite: savedContextWriteReviewed,
-      ownComputerAction:
-        (ownComputerActionReviewed && !newPageUrl) || USER_COMPUTER_TOOLS.has(name),
+      ownComputerAction: ownComputerActionReviewed && !newPageUrl,
       // Only a page the gate knows this call types into; one that may have changed shows none.
       pageUrl: name === "browser_act" ? pageUrl : undefined,
       matchingRules: approvalResolved.matchingRules,

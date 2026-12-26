@@ -31,7 +31,6 @@ describe("notifications.subscribe space change signals", () => {
     const followSpaceChanges = vi.fn(async function* (scope: string) {
       if (scope !== actor.spaceId) return;
       yield "computerUpdates" as const;
-      yield "pages" as const;
       yield "runs" as const;
       yield "routines" as const;
     });
@@ -45,7 +44,6 @@ describe("notifications.subscribe space change signals", () => {
     try {
       const iterator = (await client.notifications.subscribe({}))[Symbol.asyncIterator]();
       expect((await iterator.next()).value).toEqual({ type: "computerUpdates" });
-      expect((await iterator.next()).value).toEqual({ type: "pages" });
       expect((await iterator.next()).value).toEqual({ type: "runs" });
       expect((await iterator.next()).value).toEqual({ type: "routines" });
       expect(followSpaceChanges).toHaveBeenCalledWith(actor.spaceId, expect.any(AbortSignal));

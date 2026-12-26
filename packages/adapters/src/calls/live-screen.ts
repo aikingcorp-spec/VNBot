@@ -784,25 +784,35 @@ export function liveScreenSession(input: {
       ) {
         const name = raw.app.trim();
         if (lastDestination === name.toLowerCase()) return;
+        // Account voice sessions cannot interrupt the model for a direct action.
+        // Even there, only the caller can supply a route, never the model.
+        const maps = () => {
+          if (switched || !/^google maps$/i.test(name)) return;
+          const destination = liveDestination(finalText);
+          if (typeof destination === "object") return destination;
+        };
         const matches = () =>
           intent !== "confirm" &&
           !switched &&
-          (asksToOpen(requestText, name) || (mayNavigate() && mentionsName(requestText, name)));
+          (Boolean(maps()) ||
+            asksToOpen(requestText, name) ||
+            (mayNavigate() && mentionsName(requestText, name)));
         busy = true;
         try {
           // Re-selecting the current grant needs only a fresh observation.
-          if (name.toLowerCase() === app.toLowerCase()) {
+          if (name.toLowerCase() === app.toLowerCase() && !maps()) {
             switched = true;
             lastDestination = name.toLowerCase();
             return await run({ kind: "observe" }, signal);
           }
           if (!matches() && !(await confirm(name, undefined, signal, matches, true)))
             return signal.aborted ? undefined : SCREEN_REPLIES.declined;
+          const destination = maps() ?? name;
           await runAsTenant(actor, () => requireAccess(signal));
           switched = true;
           watching?.abort();
           view = undefined;
-          const next = await desktopApp(signal, name);
+          const next = await desktopApp(signal, destination);
           if (signal.aborted) return;
           if (!next) return SCREEN_REPLIES.switchFailed;
           lastDestination = name.toLowerCase();

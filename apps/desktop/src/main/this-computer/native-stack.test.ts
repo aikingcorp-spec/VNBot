@@ -750,6 +750,30 @@ it("reports whether NativeStackController has running processes", () => {
   expect(stack.managedStackRunning()).toBe(false);
 });
 
+it("keeps quit pending for retained processes and forces them to end after two failures", async () => {
+  const stack = new NativeStackController({
+    profile: "unused",
+    bundle: "unused",
+    env: {},
+    onState() {},
+  });
+  const running = vi.spyOn(stack, "hasProcesses").mockReturnValue(true);
+  const stop = vi
+    .spyOn(stack, "stop")
+    .mockRejectedValueOnce(new Error("first stop failed"))
+    .mockRejectedValueOnce(new Error("second stop failed"))
+    .mockImplementationOnce(async () => {
+      running.mockReturnValue(false);
+      return stack.state();
+    });
+  const pending = stack.stopBeforeQuit();
+  expect(pending).not.toBeNull();
+  expect(stack.stopBeforeQuit()).toBe(pending);
+  await pending;
+  expect(stop.mock.calls).toEqual([[], [], [true]]);
+  expect(stack.stopBeforeQuit()).toBeNull();
+});
+
 it("saves computers after the API exits on quit and leaves them running on a restart", async () => {
   const root = await tempProfile();
   const events: string[] = [];

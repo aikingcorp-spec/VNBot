@@ -605,7 +605,7 @@ export async function selectRunTools(
     privateMemberUserId,
   } = parts.records;
   const { connectedPlugins, semanticMemory } = parts.connected;
-  const { discovered, groupReplyOptional, history, semanticMemoryEnabled } = parts.turnContext;
+  const { discovered, history, semanticMemoryEnabled } = parts.turnContext;
   const {
     cloudAgentEnabled,
     cloudAgentCleanupEnabled,
@@ -725,11 +725,9 @@ export async function selectRunTools(
       paymentWalletEnabled,
       messagingChannelRun: nonOwnerChatRun,
       voiceCall,
-      // Every member already got a message that names nobody, so a handoff only repeats it.
       // First-day runs may propose bots and routines, never create them before a click.
       disabledBuiltinTools: [
         ...(bot.disabledBuiltinTools ?? []),
-        ...(groupReplyOptional ? ["message_group"] : []),
         ...(task.firstDay ? ["spawn_bot", "schedule_create", "create_child_routine"] : []),
       ],
       fleetManagement: bot.fleetManagement,

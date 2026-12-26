@@ -15,7 +15,7 @@ import {
 } from "./native-postgres-layout.js";
 import { createNativeProcess, redactProcessLogChunk } from "./native-process.js";
 import { NativeRuntime } from "./native-runtime.js";
-import { ownedNativeCommand } from "./this-computer/native-command.js";
+import { nativeDatabaseMigration, ownedNativeCommand } from "./this-computer/native-command.js";
 
 function fixture(overrides: { workerFails?: boolean; stopFails?: boolean } = {}) {
   const events: string[] = [];
@@ -271,6 +271,23 @@ describe("native lifecycle contract", () => {
     }
   });
 
+  it("reports a failed save when the worker exits cleanly without acknowledging the request", async () => {
+    const worker = createNativeProcess({
+      executable: process.execPath,
+      args: ["-e", 'process.on("message", () => process.exit(0))'],
+      cwd: tmpdir(),
+      env: {},
+      workerIpcShutdown: true,
+      ready: async () => {},
+    });
+    try {
+      await worker.start(new AbortController().signal);
+      await expect(worker.stopAndSaveComputers(2_000)).rejects.toThrow("did not finish saving");
+    } finally {
+      await worker.forceStop?.();
+    }
+  });
+
   it("stops a migration's descendant before allowing PostgreSQL to stop", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "vnbot-migration-"));
     const portFile = path.join(dir, "port");
@@ -323,6 +340,28 @@ describe("native lifecycle contract", () => {
     } finally {
       await runtime.stop(true);
       await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("runs the native update with a recovery copy and preserves the out-of-space result", async () => {
+    const bundle = await mkdtemp(path.join(tmpdir(), "vnbot-update-copy-"));
+    const entry = path.join(bundle, "apps/api/dist/cli/migrate-database.js");
+    const migration = nativeDatabaseMigration({
+      node: process.execPath,
+      bundle,
+      env: {},
+      logFile: path.join(bundle, "migrate.log"),
+      onDockerSelected() {},
+    });
+    try {
+      await mkdir(path.dirname(entry), { recursive: true });
+      await writeFile(entry, 'process.exit(process.argv.includes("--keep-update-copy") ? 28 : 1);');
+      await expect(migration.start(new AbortController().signal)).rejects.toMatchObject({
+        code: "ENOSPC",
+      });
+    } finally {
+      await migration.stop();
+      await rm(bundle, { recursive: true, force: true });
     }
   });
 

@@ -40,6 +40,7 @@ model User {
   integrationProviderConfigs UserIntegrationProviderConfig[]
   botTemplateShares BotTemplateShare[]
   browserSyncConnections BrowserSyncConnection[]
+  externalTriggerAccounts ExternalTriggerAccount[]
   oauthClients OauthClient[]
   oauthRefreshTokens OauthRefreshToken[]
   oauthAccessTokens OauthAccessToken[]
@@ -1631,6 +1632,7 @@ model Space {
   botShareClaims              BotShareClaim[]              @relation("BotShareClaimSpace")
   browserSyncConnections      BrowserSyncConnection[]
   browserSyncSites            BrowserSyncSite[]
+  externalTriggerAccounts     ExternalTriggerAccount[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -5102,7 +5104,9 @@ model BrowserSyncSite {
 model ExternalTriggerAccount {
   id                    String            @id @default(cuid())
   spaceId               String
+  space                 Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   userId                String
+  user                  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   provider              String
   app                   String
   externalAccountId     String
@@ -5115,6 +5119,7 @@ model ExternalTriggerAccount {
 
   @@unique([spaceId, userId, provider, app, externalAccountId])
   @@index([provider, app, externalAccountId])
+  @@index([userId])
   @@map("external_trigger_accounts")
 }
 

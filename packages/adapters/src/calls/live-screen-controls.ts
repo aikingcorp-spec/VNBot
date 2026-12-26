@@ -38,9 +38,10 @@ export function selectedScreenTarget(
 export function liveDestination(text: string): ScreenDestination | undefined {
   const command = text.trim().replace(/[.!?]+$/, "");
   if (looksLikeCredential(command)) return;
-  const maps = command.match(
-    /^(?:(?:open|go to|show) google maps(?: (?:in|and) (?:google )?chrome)?|open (?:google )?chrome,? (?:and |then )?(?:open|go to) google maps)(?: from (.+?) to (.+))?$/i,
-  ) ?? command.match(/^(?:mở|vào) google maps(?: từ (.+?) đến (.+))?$/iu);
+  const maps =
+    command.match(
+      /^(?:(?:open|go to|show) google maps(?: (?:in|and) (?:google )?chrome)?|open (?:google )?chrome,? (?:and |then )?(?:open|go to) google maps)(?: from (.+?) to (.+))?$/i,
+    ) ?? command.match(/^(?:mở|vào) google maps(?: từ (.+?) đến (.+))?$/iu);
   if (maps) {
     return screenDestination.safeParse({
       kind: "googleMaps",

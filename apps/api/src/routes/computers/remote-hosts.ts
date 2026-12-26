@@ -11,15 +11,15 @@ import {
   runAsSystem,
   setRemoteHost,
 } from "@rakazo/db";
-import { remoteOwnerId } from "../local-presence.js";
+import { remoteOwnerId } from "../../local-presence.js";
 import {
   localRemoteActor,
   pinnedRegistrationId,
   presentLocalComputer,
   remoteProviderForDeployment,
-} from "../remote-presence.js";
-import type { RouterDeps } from "../router.js";
-import type { RouterContext } from "./context.js";
+} from "../../remote-presence.js";
+import type { RouterDeps } from "../../router.js";
+import type { RouterContext } from "../context.js";
 
 function policyOf(env: RouterDeps["env"] | undefined) {
   return remoteSeatPolicy({

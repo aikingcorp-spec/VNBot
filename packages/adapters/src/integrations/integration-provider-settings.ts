@@ -326,6 +326,13 @@ export class IntegrationProviderSettings {
     this.cache.delete(config.provider);
   }
 
+  /** Removes the saved credential and leaves any deployment fallback available. */
+  async remove(id: string): Promise<void> {
+    if (!this.has(id)) return;
+    await this.prisma.integrationProviderConfig.deleteMany({ where: { id } });
+    this.cache.delete(id);
+  }
+
   /**
    * Connected app slugs from the provider whose app ids match plugin slugs, with the refs of
    * the signed-in accounts when the provider lists them. `refsFailed` says that listing was

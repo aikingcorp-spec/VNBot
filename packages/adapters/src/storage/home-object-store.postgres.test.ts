@@ -11,7 +11,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
 } from "@rakazo/db";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { withHomeEvictionLock } from "./home-cache-lock.js";
 import {
   HomeSaveConflictError,
@@ -29,22 +29,27 @@ describePostgres("agent home storage records (PostgreSQL)", () => {
   let db: ReturnType<typeof createDb>;
   let system: PrismaClient;
   let identity: { userId: string; spaceId: string };
-  const address = `home-records-${randomUUID()}@rakazo.test`;
+  let address: string;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     db = createDb(url!);
     system = asSystem(db.prisma);
+  });
+  beforeEach(async () => {
+    address = `home-records-${randomUUID()}@rakazo.test`;
     identity = await runAsSystem("home storage records fixture", () =>
       provisionMessagingIdentity(db.prisma, { provider: "email", address }),
     );
   });
 
-  afterAll(async () => {
+  afterEach(async () => {
     if (identity) {
       await system.messagingIdentity.deleteMany({ where: { address } });
       await system.organization.deleteMany({ where: { id: identity.spaceId } });
       await system.user.deleteMany({ where: { id: identity.userId } });
     }
+  });
+  afterAll(async () => {
     if (db) {
       await db.prisma.$disconnect();
       await db.pool.end();

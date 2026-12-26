@@ -86,7 +86,10 @@ export default function AndroidMessageActionSheetHost() {
                 ]}
               >
                 <ListItem.HeadlineContent>
-                  <Text color={tokens.foreground} style={{ typography: "bodyLarge" }}>
+                  <Text
+                    color={action.destructive ? tokens.destructive : tokens.foreground}
+                    style={{ typography: "bodyLarge" }}
+                  >
                     {action.text}
                   </Text>
                 </ListItem.HeadlineContent>

@@ -476,7 +476,7 @@ export async function provisionComputer(
   let recoverySpent = false;
   let incomplete = mayBeReplacement;
   let browserSetupPending = false;
-  let restoring = false;
+  const workspaceRestore = { inProgress: false };
   try {
     if (refusedRunning) {
       provisioned = refusedRunning;
@@ -601,7 +601,7 @@ export async function provisionComputer(
           !(await renewBootClaim())
         )
           throw busy("restore_claim_lost");
-        restoring = true;
+        workspaceRestore.inProgress = true;
         const restoreStarted = performance.now();
         try {
           await withRestoreClaim(renewBootClaim, context, (active) =>
@@ -609,7 +609,7 @@ export async function provisionComputer(
               restoreComputerWorkspace(deps.home, deps.sandbox, existing.homeKey, current, active),
             ),
           );
-          restoring = false;
+          workspaceRestore.inProgress = false;
         } finally {
           timings.restoreMs += Math.round(performance.now() - restoreStarted);
         }
@@ -879,7 +879,7 @@ export async function provisionComputer(
         );
       throw error;
     }
-    const restoreFailed = !restoreTag && restoring && !context.signal.aborted;
+    const restoreFailed = !restoreTag && workspaceRestore.inProgress && !context.signal.aborted;
     const restoreExhausted = restoreFailed && !!existing.restoreRetryAt;
     const damaged =
       restoreExhausted ||
@@ -926,7 +926,7 @@ export async function provisionComputer(
             ? stoppedComputer({ machine: "gone", control: "keep" })
             : {
                 ...data,
-                ...(restoreFailed && !restoreExhausted && { restoreRetryAt: new Date() }),
+                restoreRetryAt: restoreFailed && !restoreExhausted ? new Date() : undefined,
               },
         });
         recordedFailure = recorded.count === 1;

@@ -14,6 +14,24 @@ export interface HastNode {
   children?: HastNode[];
 }
 
+export function preserveSkippedTableText() {
+  return (tree: HastNode) => {
+    const walk = (node: HastNode, inTableCell = false) => {
+      const insideCell = inTableCell || node.tagName === "th" || node.tagName === "td";
+      if (!node.children) return;
+      node.children = node.children.flatMap((child) => {
+        if (insideCell && child.type === "raw") {
+          const value = droppedTableHtmlText(child.value ?? "");
+          return value === null ? child : { type: "text", value };
+        }
+        walk(child, insideCell);
+        return child;
+      });
+    };
+    walk(tree);
+  };
+}
+
 export type TableAlign = "left" | "center" | "right" | null;
 
 export type ExtractedTable = {

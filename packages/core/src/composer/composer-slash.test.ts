@@ -44,7 +44,7 @@ describe("composerSlashOptions", () => {
       composerSlashOptions({ start: 0, end: 1, query: "" }, skills, withoutSideChat).actions.map(
         (a) => a.id,
       ),
-    ).toEqual(["chat-settings", "settings-general", "settings-usage"]);
+    ).toEqual(["chat-settings", "settings-general", "settings-usage", "diagnose"]);
     expect(
       composerSlashOptions({ start: 0, end: 4, query: "btw" }, skills, withoutSideChat).actions,
     ).toEqual([]);

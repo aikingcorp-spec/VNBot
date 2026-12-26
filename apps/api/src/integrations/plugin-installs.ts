@@ -52,7 +52,7 @@ type PluginInstallOAuthInspection = {
   authorizationServer: string | null;
 };
 
-type PluginInstallDeps = {
+export type PluginInstallDeps = {
   prisma: PrismaClient;
   secrets: SecretStore;
   fetcher?: PluginRepoFetcher;

@@ -104,7 +104,6 @@ import {
   createLocalComputerChoice,
   saveLocalComputerHost,
 } from "./this-computer/local-settings.js";
-import { resumeAfterShutdown } from "./this-computer/native-shutdown-progress.js";
 import { prepareLocalSignup } from "./this-computer/local-signup.js";
 import {
   LocalStackController,
@@ -114,6 +113,7 @@ import {
   stackDir,
   stackResourceDir,
 } from "./this-computer/local-stack.js";
+import { resumeAfterShutdown } from "./this-computer/native-shutdown-progress.js";
 import {
   NativeStackController,
   nativeBundleDirectory,

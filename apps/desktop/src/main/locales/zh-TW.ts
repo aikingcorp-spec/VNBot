@@ -22,6 +22,11 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} 則未讀聊天",
   "Quit {name}": "結束 {name}",
   "Quit and Stop Bots": "結束並停止機器人",
+  "VNBot is saving work on this computer…": "VNBot 正在儲存這台電腦上的工作…",
+  "VNBot will close this message when it finishes.": "完成後，VNBot 會關閉這則訊息。",
+  "VNBot could not stop work on this computer. Try again.": "VNBot 無法停止這台電腦上的工作。請再試一次。",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot 無法停止這台電腦上的工作。你可以再試一次安裝更新。",
   File: "檔案",
   Exit: "結束",
   Quit: "結束",

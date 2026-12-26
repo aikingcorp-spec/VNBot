@@ -7,7 +7,7 @@ import { AttachmentPlaybackPausedContext } from "../../../lib/pages/attachment-p
 import type { ChatTarget } from "../../../lib/query/query";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import type { PointAsk } from "../point-ask/use-point-ask";
-import { ChatCartProvider } from "./chat-cart";
+import { ChatCartProvider } from "./cart/chat-cart";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
 

@@ -263,6 +263,8 @@ export class HostComputerSandbox implements SandboxProvider {
     request: PageBrowserCommand,
     context: AdapterContext,
   ): Promise<PageBrowserResult> {
+    if (request.command === "hydrate_session")
+      return Promise.reject(new SandboxRequestRejectedError());
     return this.one<PageBrowserResult>(
       {
         method: "pageBrowser",

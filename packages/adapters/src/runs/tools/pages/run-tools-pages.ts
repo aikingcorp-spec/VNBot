@@ -39,21 +39,21 @@ import {
 import { isPageIcon } from "@rakazo/page-kit/icon-names";
 import { checkPageSource, PAGE_KIT_GUIDE, PAGE_LISTS_GUIDE } from "@rakazo/page-kit/validate";
 import { z } from "zod";
-import { MAX_APPROVAL_DETAIL_LENGTH } from "../../approvals/approval-ask.js";
-import { argumentGiven } from "../../bots/update-bot-patch.js";
-import { declaredRead } from "../../routines/routine-watch.js";
-import { TOOL_RESULT_TEXT_LIMIT } from "../../runtime/pi/pi-runtime-limits.js";
-import { editText } from "../../tools/text-edits.js";
-import type { RunContext } from "../assembly/run-context.js";
+import { MAX_APPROVAL_DETAIL_LENGTH } from "../../../approvals/approval-ask.js";
+import { argumentGiven } from "../../../bots/update-bot-patch.js";
+import { declaredRead } from "../../../routines/routine-watch.js";
+import { TOOL_RESULT_TEXT_LIMIT } from "../../../runtime/pi/pi-runtime-limits.js";
+import { editText } from "../../../tools/text-edits.js";
+import type { RunContext } from "../../assembly/run-context.js";
 import {
   chatResourceScope,
   conversationGroupId,
   markReadOutsideContent,
   neverAsks,
-} from "../assembly/run-context.js";
-import { publishMessage } from "../assembly/run-messages.js";
-import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
+} from "../../assembly/run-context.js";
+import { publishMessage } from "../../assembly/run-messages.js";
+import type { ToolCall, ToolHandlers } from "../run-tool-gate.js";
+import type { ToolRequest } from "../run-tool-request.js";
 import type { PageImageSources } from "./run-tools-page-images.js";
 import {
   keptPageImageNames,

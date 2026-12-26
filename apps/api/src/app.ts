@@ -20,6 +20,8 @@ import { logRouteMiss, requestLogging } from "@rakazo/logging/hono";
 import { Hono } from "hono";
 import { mountAccountImportRoute } from "./account/account-import-route.js";
 import { mountExportRoutes } from "./account/export-routes.js";
+import type { CreateAppOverrides } from "./app-services.js";
+import { startApiServices } from "./app-services.js";
 import { mountAuthCapabilities } from "./auth/auth-capabilities.js";
 import { emptyAuthBodyAsJson, withAuthLibraryFailures } from "./auth/auth-library-failures.js";
 import { preventSessionResponseCaching, requestSessions } from "./auth/request-session.js";
@@ -67,7 +69,6 @@ import { desktopSsoRoutes } from "./telemetry/desktop-sso.js";
 import { monitoringRoutes } from "./telemetry/monitoring.js";
 import { mountWebhookHttpRoutes } from "./webhooks/webhook.js";
 
-import { type CreateAppOverrides, startApiServices } from "./app-services.js";
 // A stop that hands runs back is allowed 30 seconds before the process is killed.
 const REQUEST_DRAIN_MS = 20_000;
 
@@ -120,7 +121,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     seatPool,
     seatUrl,
     stack,
-    pipedream,
     connectors,
     phoneCalls,
     deviceUpgrade,
@@ -497,9 +497,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       () => ({
         runtime: env.agentRuntime,
         sandbox: env.sandboxProvider,
-        integrations: [stack.composio, pipedream, connectors.digitalocean].flatMap((provider) =>
-          provider ? [provider.describe().id] : [],
-        ),
+        integrations: connectors.configuredIntegrationIds,
         messaging: Boolean(messaging),
         email: email?.describe().id ?? null,
         billing: billingProvider?.describe().id ?? null,

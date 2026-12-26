@@ -82,18 +82,22 @@ test(
     failScreen = true;
     await preview.hover();
     await preview.getByTestId("computer-preview-open").click();
-    await expect(page.getByRole("button", { name: "Close computer" })).toBeVisible();
-    await expect(page.getByRole("alert")).toContainText("temporarily busy");
+    const fullScreen = page.getByTestId("computer-viewport");
+    await expect(fullScreen.getByRole("button", { name: "Close computer" })).toBeVisible();
+    await expect(fullScreen.getByRole("alert")).toContainText("temporarily busy");
     await captureScreenshot(page, testInfo, "computer-full-screen-connection-error");
 
-    await openRestoreConfirmation(page, page.getByRole("alert"));
+    await openRestoreConfirmation(page, fullScreen.getByRole("alert"));
     await expect(page.getByRole("alertdialog")).toContainText("Restore last save?");
     await captureScreenshot(page, testInfo, "computer-full-screen-recover-confirm");
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     failScreen = false;
-    await page.getByRole("button", { name: "Reconnect" }).click();
-    await expect(page.locator('iframe[title="Bot screen"]')).toHaveAttribute("src", screenUrl);
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await fullScreen.getByRole("button", { name: "Reconnect" }).click();
+    await expect(fullScreen.locator('iframe[title="Bot screen"]')).toHaveAttribute(
+      "src",
+      screenUrl,
+    );
+    await expect(fullScreen.getByRole("alert")).toHaveCount(0);
   },
 );
 
@@ -210,13 +214,14 @@ test("a takeover failure does not diagnose a screen connection failure", async (
   await expect(preview.locator("iframe")).toBeVisible();
   await preview.hover();
   await preview.getByTestId("computer-preview-open").click();
-  await page.getByRole("button", { name: "Take control", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("Could not take control");
+  const fullScreen = page.getByTestId("computer-viewport");
+  await fullScreen.getByRole("button", { name: "Take control", exact: true }).click();
+  await expect(fullScreen.getByRole("alert")).toContainText("Could not take control");
   await expect(
     page.getByText("Could not connect to the computer screen", { exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("alert").getByRole("button", { name: "Restore last save", exact: true }),
+    fullScreen.getByRole("alert").getByRole("button", { name: "Restore last save", exact: true }),
   ).toHaveCount(0);
   await captureScreenshot(page, testInfo, "computer-takeover-error");
 });

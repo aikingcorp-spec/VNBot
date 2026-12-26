@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { withAbort } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
 import { redactProcessLogChunk } from "../native-process.js";
 import type { NativeRuntimeService } from "../native-runtime.js";
 import { smokeLog } from "../native-smoke.js";
@@ -137,10 +138,13 @@ export function ownedNativeCommand(input: {
           });
         input.onOutput(stdout);
       } finally {
-        await writeFile(
-          input.logFile,
-          redactProcessLogChunk(`${stdout}${stderr}\n[exit code=${code ?? "-"}]\n`),
-        ).catch(() => undefined);
+        await bestEffort(
+          "write native command log",
+          writeFile(
+            input.logFile,
+            redactProcessLogChunk(`${stdout}${stderr}\n[exit code=${code ?? "-"}]\n`),
+          ),
+        );
       }
     },
     async stop() {

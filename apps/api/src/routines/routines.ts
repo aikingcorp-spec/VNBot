@@ -3,6 +3,7 @@ import { routineWakeupJob } from "@rakazo/adapter-kit";
 import type { OwnerComputerRefusal } from "@rakazo/adapters";
 import {
   advisoryLock,
+  botsWithEventRoutines,
   firstWatchCheck,
   ownerComputerRefusal,
   parsePlaybook,
@@ -11,6 +12,7 @@ import {
   routineComputerFingerprint,
   routineGroupThreadId,
   routineRunModelPin,
+  runSkillCatalog,
 } from "@rakazo/adapters";
 import type { Actor, CreateRoutineInput, Routine } from "@rakazo/contracts";
 import {
@@ -27,6 +29,7 @@ import type { SkillRecord } from "@rakazo/core";
 import {
   ClientError,
   displayName,
+  extractForcedSkillName,
   formatSkillRunPrompt,
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
@@ -112,7 +115,7 @@ export function routineRowData(
     sendToMessagingApp: input.sendToMessagingApp,
     rememberItems: input.rememberItems,
     active: input.active,
-    // compat-shim(after v0.42.0): dual-write canonical subscriptions alongside legacy columns.
+    // compat-shim(after v0.7.1): dual-write canonical subscriptions alongside legacy columns.
     subscriptions: events.subscriptions as Prisma.InputJsonValue,
     webhookEnabled: events.webhookEnabled,
     githubEnabled: events.githubEnabled,
@@ -179,7 +182,7 @@ export function mapRoutine(row: {
     row.subscriptions !== undefined
       ? (RoutineSubscriptionsSchema.safeParse(row.subscriptions).data ?? [])
       : [];
-  // compat-shim(after v0.42.0): derive legacy kinds from legacy columns during mixed deploys while
+  // compat-shim(after v0.7.1): derive legacy kinds from legacy columns during mixed deploys while
   // preserving canonical `kind: "event"` subscriptions from `row.subscriptions`.
   const subscriptions = mergeSubscriptionsWithLegacy(storedSubscriptions, {
     webhookEnabled: row.webhookEnabled,
@@ -235,6 +238,7 @@ const SWITCH_HIDDEN: ReadonlySet<OwnerComputerRefusal> = new Set([
   "other_owner",
   "group",
   "bot_disabled",
+  "event_routines",
 ]);
 
 /**
@@ -251,7 +255,7 @@ async function computerSwitches(
   if (own.length === 0 || !deps.userDevices) return new Map();
   const botIds = [...new Set(own.map((row) => row.botId))];
   const threadIds = [...new Set(own.flatMap((row) => (row.threadId ? [row.threadId] : [])))];
-  const [bots, groupThreads, pairedSince] = await Promise.all([
+  const [bots, groupThreads, pairedSince, eventBots] = await Promise.all([
     deps.prisma.bot.findMany({
       where: { id: { in: botIds } },
       select: { id: true, userId: true, disabledBuiltinTools: true },
@@ -261,6 +265,7 @@ async function computerSwitches(
       select: { id: true },
     }),
     deps.userDevices.pairedSince(actor.userId),
+    botsWithEventRoutines(deps.prisma, botIds),
   ]);
   if (!pairedSince) return new Map();
   const botOwners = new Map(knownBotOwners);
@@ -270,16 +275,43 @@ async function computerSwitches(
     botComputerAllowed.set(bot.id, botAllowsUserComputer(bot.disabledBuiltinTools));
   }
   const groups = new Set(groupThreads.map((thread) => thread.id));
+  const botsWithSkillPrompts = new Set(
+    own
+      .filter(
+        (row) =>
+          row.computerPromptHash &&
+          (row.prompt.includes("@") || extractForcedSkillName(row.prompt)),
+      )
+      .map((row) => row.botId),
+  );
+  const skills = new Map(
+    await Promise.all(
+      [...botsWithSkillPrompts].map(
+        async (botId) =>
+          [
+            botId,
+            await runSkillCatalog(deps.prisma, {
+              botId,
+              spaceId: actor.spaceId,
+              chatUserId: actor.userId,
+            }),
+          ] as const,
+      ),
+    ),
+  );
   const switches = new Map<string, boolean>();
   for (const row of own) {
     const refused = ownerComputerRefusal({
       ownerId: actor.userId,
       userId: row.userId,
       botUserId: botOwners.get(row.botId) ?? "",
+      inChat: row.inChat,
+      watch: row.watch,
       groupThread: row.threadId !== null && groups.has(row.threadId),
-      botAllowsComputer: botComputerAllowed.get(row.botId) ?? true,
+      botEventRoutines: eventBots.has(row.botId),
+      botAllowsComputer: botComputerAllowed.get(row.botId) ?? false,
       approved: row.computerPromptHash,
-      current: routineComputerFingerprint(row.prompt),
+      current: routineComputerFingerprint(row.prompt, skills.get(row.botId) ?? []),
     });
     if (refused && SWITCH_HIDDEN.has(refused)) continue;
     switches.set(row.id, Boolean(row.computerPromptHash) && refused === null);

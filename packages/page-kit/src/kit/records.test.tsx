@@ -198,7 +198,7 @@ describe("useCollection", () => {
     }
     render(<Shown />);
     expect(posted).toEqual([]);
-    expect(host.textContent).toContain("Open this page in Rakazo to see this list.");
+    expect(host.textContent).toContain("Open this page in VNBot to see this list.");
   });
 });
 

@@ -22,6 +22,13 @@ export const TR_MESSAGES: Record<string, string> = {
   "{count} unread chats": "Okunmamış {count} sohbet",
   "Quit {name}": "{name} Uygulamasından Çık",
   "Quit and Stop Bots": "Çık ve Botları Durdur",
+  "VNBot is saving work on this computer…": "VNBot bu bilgisayardaki çalışmaları kaydediyor…",
+  "VNBot will close this message when it finishes.":
+    "VNBot işlemi bitirdiğinde bu mesajı kapatacak.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot bu bilgisayardaki çalışmaları durduramadı. Tekrar deneyin.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot bu bilgisayardaki çalışmaları durduramadı. Güncellemeyi yüklemeyi tekrar deneyebilirsiniz.",
   File: "Dosya",
   Exit: "Çıkış",
   Quit: "Çık",

@@ -81,7 +81,17 @@ describe("tool status lines", () => {
     const body = source.slice(source.indexOf("export function describeToolActivity"));
     const returned = [
       ...body.slice(0, body.indexOf("\n}\n")).matchAll(/return\s+(?:`([^`]*)`|"([^"]*)")/gu),
-    ].map((match) => (match[1] ?? match[2] ?? "").replace(/\$\{[^}]*\}/gu, "x"));
+    ].flatMap((match) => {
+      const line = match[1] ?? match[2] ?? "";
+      if (line.startsWith("${label}:")) {
+        const skillLabels = body.match(
+          /const label = record\.action === "create" \? "([^"]+)" : "([^"]+)";/u,
+        );
+        if (!skillLabels) throw new Error("Could not read the server's skill activity labels");
+        return skillLabels.slice(1).map((label) => label + ": x");
+      }
+      return line.replace(/\$\{[^}]*\}/gu, "x");
+    });
     expect(returned.length).toBeGreaterThan(30);
     for (const line of returned) expect(isToolActivityLine(line), line).toBe(true);
     expect(isToolActivityLine("Running tools")).toBe(true);

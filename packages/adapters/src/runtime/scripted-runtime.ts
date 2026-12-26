@@ -13,6 +13,7 @@ import {
 } from "@rakazo/core";
 
 import { BACKGROUND_HELPER_TASK_CUE } from "../tasks/background-helpers.prompt.js";
+import { scriptedFailure } from "./scripted-failure.js";
 import { jsonObject, scriptedFirstDayEvents } from "./scripted-first-day.js";
 import { REPLY_CONTEXT, withoutRunningSubagents } from "./scripted-prompt-blocks.js";
 import { scriptedTurns } from "./scripted-turns.js";

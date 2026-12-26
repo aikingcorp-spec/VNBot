@@ -16,6 +16,14 @@ const LINES: readonly Line[] = [
   [/^Searching memory archive$/u, () => t`Searching memory archive`],
   [/^Reading memory archive$/u, () => t`Reading memory archive`],
   [/^Suggesting a team learning$/u, () => t`Suggesting a team learning`],
+  [/^Running a command$/u, () => t`Running a task`],
+  [/^Running on your computer$/u, () => t`Running on your computer`],
+  [/^Checking files$/u, () => t`Checking files`],
+  [/^Searching the web$/u, () => t`Searching the web`],
+  [/^Reading a file$/u, () => t`Reading a file`],
+  [/^Writing a file$/u, () => t`Writing a file`],
+  [/^Attaching a file$/u, () => t`Attaching a file`],
+  [/^Opening a file$/u, () => t`Opening a file`],
   [/^Running on your computer: (.*)$/su, (detail) => t`Running on your computer: ${detail}`],
   [/^Running: (.*)$/su, (detail) => t`Running: ${detail}`],
   [/^Rendering a chart$/u, () => t`Rendering a chart`],
@@ -274,11 +282,6 @@ function compactStepTool(label: string): string | undefined {
   const id = builtinToolOfStepLabel(label);
   if (!id) return undefined;
   return id === "shell" || id === "user_computer_shell" ? t`Task` : builtinToolLabel(id);
-}
-
-export function usingRecordedStep(label: string): string {
-  const id = builtinToolOfStepLabel(label);
-  return id ? usingKnownTool(id) : workingLabel();
 }
 
 export function finishedRecordedStep(label: string): string {

@@ -22,6 +22,12 @@ export const NL_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} ongelezen chats",
   "Quit {name}": "Stop {name}",
   "Quit and Stop Bots": "Afsluiten en bots stoppen",
+  "VNBot is saving work on this computer…": "VNBot slaat het werk op deze computer op…",
+  "VNBot will close this message when it finishes.": "VNBot sluit dit bericht zodra het klaar is.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot kon het werk op deze computer niet stoppen. Probeer het opnieuw.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot kon het werk op deze computer niet stoppen. Je kunt de update opnieuw proberen te installeren.",
   File: "Archief",
   Exit: "Afsluiten",
   Quit: "Stop",

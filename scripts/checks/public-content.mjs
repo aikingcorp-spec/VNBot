@@ -50,7 +50,44 @@ export function checkText(text) {
     return "Remove internal business material from the public change.";
 }
 
-// Published guides may be corrected in place so they stay true. Adding a document still fails, and
+// Product guides, runnable deployment examples and assets shipped in this distribution.
+// Each entry still goes through the public path and content checks.
+const publicProductFiles = new Set([
+  "apps/chrome/popup.html",
+  "docs/architecture.md",
+  "docs/bot-api.md",
+  "docs/cli.md",
+  "docs/code-mode.md",
+  "docs/examples/kubernetes/base/app/kustomization.yaml",
+  "docs/examples/kubernetes/base/app/storage.yaml",
+  "docs/examples/kubernetes/base/app/workloads.yaml",
+  "docs/examples/kubernetes/base/bootstrap/bootstrap.yaml",
+  "docs/examples/kubernetes/base/bootstrap/kustomization.yaml",
+  "docs/examples/kubernetes/base/foundation/kustomization.yaml",
+  "docs/examples/kubernetes/base/foundation/limits.yaml",
+  "docs/examples/kubernetes/base/foundation/namespaces.yaml",
+  "docs/examples/kubernetes/base/foundation/network-policy.yaml",
+  "docs/examples/kubernetes/base/foundation/postgres.yaml",
+  "docs/examples/kubernetes/base/foundation/rbac.yaml",
+  "docs/examples/kubernetes/base/foundation/sandbox-policy.yaml",
+  "docs/examples/kubernetes/base/foundation/services.yaml",
+  "docs/examples/kubernetes/base/migrate/kustomization.yaml",
+  "docs/examples/kubernetes/base/migrate/migrate.yaml",
+  "docs/examples/kubernetes/config.env.example",
+  "docs/examples/kubernetes/kustomization.yaml",
+  "docs/external-credentials.md",
+  "docs/mcp-server.md",
+  "docs/response-timing.md",
+  "docs/self-host-credential-proxy.md",
+  "docs/self-host-split.md",
+  "examples/credential-provider-gateway/README.md",
+  "examples/vaultwarden-credential-provider/README.md",
+  "patches/README.md",
+  "scripts/checks/README.md",
+  "scripts/formal-models/README.md",
+]);
+
+// Published guides may be corrected in place so they stay true. New guides require an explicit entry above, and
 // checkText still reads every changed line. Working notes such as docs/evals stay closed.
 const correctableDocument =
   /^(?:(?:CHANGELOG|CLAUDE|CONTRIBUTING|PRODUCT|README|SECURITY|SETUP_PROMPT|VISION)\.md|docs\/(?:(?:deployment|ko-KR|th-TH|zh-CN)\/)?[a-zA-Z0-9.-]+\.md|examples\/plugins\/(?:[a-z-]+\/)?README\.md|\.agents\/skills\/(?:release|translate)\/SKILL\.md|\.github\/prompts\/[a-z-]+\.md|(?:infra\/railway|packages\/ui-tokens\/assets|apps\/desktop\/assets|apps\/mobile\/e2e)\/README\.md)$/;
@@ -59,6 +96,7 @@ const correctableDocument =
 export function checkChangePath(file, status) {
   const problem = checkPath(file) || checkText(file);
   if (problem) return problem;
+  if ((status === "A" || status === "M") && publicProductFiles.has(file)) return;
   if (status === "M" && correctableDocument.test(file)) return;
   const path = file
     .replaceAll("\\", "/")

@@ -22,6 +22,13 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} conversas não lidas",
   "Quit {name}": "Encerrar {name}",
   "Quit and Stop Bots": "Sair e parar bots",
+  "VNBot is saving work on this computer…": "O VNBot está salvando o trabalho neste computador…",
+  "VNBot will close this message when it finishes.":
+    "O VNBot vai fechar esta mensagem quando terminar.",
+  "VNBot could not stop work on this computer. Try again.":
+    "O VNBot não conseguiu interromper o trabalho neste computador. Tente de novo.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "O VNBot não conseguiu interromper o trabalho neste computador. Você pode tentar instalar a atualização de novo.",
   File: "Arquivo",
   Exit: "Sair",
   Quit: "Sair",

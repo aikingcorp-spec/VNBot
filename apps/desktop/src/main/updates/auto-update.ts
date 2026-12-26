@@ -419,6 +419,7 @@ export class DesktopUpdateController {
         updater.autoInstallOnAppQuit =
           this.verifyDownload === undefined &&
           this.confirmRestart === undefined &&
+          this.prepareInstall === undefined &&
           this.environment.installedVersion === undefined;
         updater.allowPrerelease = false;
         updater.allowDowngrade = false;
@@ -640,7 +641,8 @@ export class DesktopUpdateController {
    */
   installBeforeQuit(): Promise<void> | null {
     const updater = this.loadedUpdater;
-    if (this.environment.installedVersion === undefined || updater === null) return null;
+    if (this.prepareInstall || this.environment.installedVersion === undefined || updater === null)
+      return null;
     // One attempt per quit: a failed staging lets the app quit instead of trying again.
     if (this.quitInstallSettled !== null) return null;
     if (this.installStarted || this.current.phase !== "ready") return null;
@@ -666,7 +668,13 @@ export class DesktopUpdateController {
   /** Stands in for the updater's own install-on-quit once a verifier has passed the download. */
   installOnQuit() {
     const updater = this.loadedUpdater;
-    if (this.confirmRestart || this.verifyDownload === undefined || updater === null) return;
+    if (
+      this.confirmRestart ||
+      this.prepareInstall ||
+      this.verifyDownload === undefined ||
+      updater === null
+    )
+      return;
     if (this.installStarted || this.current.phase !== "ready") return;
     this.installStarted = true;
     try {

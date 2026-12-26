@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { messages as viMessages } from "@rakazo/i18n/locales/vi/messages.po";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
@@ -26,6 +29,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+  i18n.activate("en");
 });
 const providers = Array.from({ length: 11 }, (_, index) => ({
   id: `provider-${index}`,
@@ -100,6 +104,27 @@ it("searches role models and providers together, including provider names and mo
   expect(options()).toEqual(["Model"]);
   await act(async () => document.querySelector<HTMLElement>("[cmdk-item]")!.click());
   expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "café-model" }));
+});
+
+it("keeps the translated manual action distinct from a discovered model with the same title", async () => {
+  const manual = "Mô hình khác…";
+  i18n.loadAndActivate({ locale: "vi", messages: viMessages });
+  const onChange = vi.fn();
+  await act(async () =>
+    root.render(
+      <FoundModelPicker
+        models={["chat", `${manual} (chat)`]}
+        labels={{ chat: manual }}
+        value=""
+        otherValue="manual"
+        onChange={onChange}
+      />,
+    ),
+  );
+  await click(i18n._(msg`Choose a model`));
+  expect(options()).toEqual([`${manual} (chat) (2)`, `${manual} (chat)`, manual]);
+  await act(async () => document.querySelector<HTMLElement>("[cmdk-item]")!.click());
+  expect(onChange).toHaveBeenCalledWith("chat");
 });
 
 it("searches Onboarding's discovered models and keeps manual model entry available", async () => {

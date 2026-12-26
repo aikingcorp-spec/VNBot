@@ -18,3 +18,16 @@ export function parseRetentionDays<T extends number | null>(
     throw new Error(`${name} must be a whole number of days from 1 to ${MAX_RETENTION_DAYS}`);
   return days;
 }
+
+/**
+ * Days to keep chat messages, or null to keep them forever (the default). A value that is set but
+ * is not a whole number of days is an error, so a typo never leaves history kept while the
+ * operator believes it is pruned.
+ */
+export function chatHistoryRetentionDays(source: NodeJS.ProcessEnv = process.env): number | null {
+  return parseRetentionDays(
+    "CHAT_HISTORY_RETENTION_DAYS",
+    source.CHAT_HISTORY_RETENTION_DAYS,
+    null,
+  );
+}

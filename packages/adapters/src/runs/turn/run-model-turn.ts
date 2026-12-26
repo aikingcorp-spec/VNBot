@@ -7,13 +7,7 @@ import {
   isAppConnectionFollowUp,
   redactSecrets,
 } from "@rakazo/core";
-import {
-  codeModeRecorder,
-  isDatabaseUnavailable,
-  loadRunTurnCheckpoint,
-  recordUsage,
-  saveRunTurnCheckpoint,
-} from "@rakazo/db";
+import { codeModeRecorder, isDatabaseUnavailable, recordUsage } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { MEDIA_CONNECTION_GUIDANCE } from "../../media/media-connection.prompt.js";
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
@@ -27,7 +21,7 @@ import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
 import { promptVersion } from "../assembly/prompt-version.js";
 import { snapshotReply } from "../assembly/reply-snapshot.js";
 import type { AssembledTurn } from "../assembly/run-assembly.js";
-import { handbackSaveTarget } from "../assembly/run-computer.js";
+import { recordPendingWorkspaceSave } from "../assembly/run-computer.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent, saveTurnCheckpoint } from "../assembly/run-context.js";
 import {
@@ -106,12 +100,8 @@ export async function runModelTurn(
   // when this worker still owns it.
   const interruptedByShutdown = async () => {
     if (!deps.shutdownSignal?.aborted) return false;
-    if (
-      !state.terminalCheckpointComplete &&
-      state.lease.valid &&
-      ctx.computer.checkpoint.hasLocalChanges()
-    )
-      await bestEffort("run.save_interrupted_workspace", saveInterruptedWorkspace(ctx));
+    if (!state.terminalCheckpointComplete)
+      await bestEffort("run.save_interrupted_workspace", recordPendingWorkspaceSave(ctx));
     return true;
   };
   let versionWrite: Promise<unknown> | undefined;
@@ -156,6 +146,7 @@ export async function runModelTurn(
     // The drain deadline can expire during the failed turn's save too.
     if (!state.terminalCheckpointComplete && !deps.shutdownSignal?.aborted) {
       allowFinalSave();
+      await bestEffort("run.save_failed_turn_workspace", recordPendingWorkspaceSave(ctx));
       await ctx.computer.checkpoint.flush().catch(() => undefined);
     }
     if (await interruptedByShutdown()) return;
@@ -542,22 +533,6 @@ async function keepTurnForComputerRetry(ctx: RunContext, executionId: string) {
   await bestEffort(
     "run.computer_failure_checkpoint",
     saveTurnCheckpoint(ctx, capture(), snapshotReply(ctx.state.reply)),
-  );
-}
-
-// A terminal save can time out without a resumable model step. Preserve any
-// existing transcript and never invent one just to carry the disk fingerprint.
-async function saveInterruptedWorkspace(ctx: RunContext) {
-  const pendingWorkspaceSave = await handbackSaveTarget(ctx);
-  if (!pendingWorkspaceSave) return;
-  const { deps, run, workerId, fence } = ctx;
-  const blob = await loadRunTurnCheckpoint(deps.prisma, run);
-  await saveRunTurnCheckpoint(
-    deps.prisma,
-    run,
-    workerId,
-    fence,
-    blob ? JSON.stringify({ ...JSON.parse(blob), pendingWorkspaceSave }) : { pendingWorkspaceSave },
   );
 }
 

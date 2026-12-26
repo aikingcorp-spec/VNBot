@@ -16,7 +16,7 @@ vi.mock("../../../lib/query/rpc", () => {
   const rpc = {
     // No earlier versions of the computer's files to restore.
     botShares: { exportFile: vi.fn(), canCreate: vi.fn(async () => false) },
-    computer: { homeVersions: vi.fn(async () => []) },
+    computer: { homeVersions: vi.fn(async () => []), status: vi.fn(async () => null) },
     bots: {
       get: vi.fn(),
       update: vi.fn(),

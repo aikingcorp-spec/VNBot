@@ -242,7 +242,9 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     !args[7]?.creditOfferingId
   )
     throw new UnavailableModelForAuthError("Selected personal connection is unavailable");
+  const creditOfferingId = args[7]?.creditOfferingId;
   if (
+    !creditOfferingId &&
     !args[3] &&
     !selectedConnection &&
     billingEnabled &&
@@ -252,7 +254,6 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     // Funded managed backups use deployment credentials just like the primary.
     args[7] = { ...args[7], requireStoredSecret: false };
   }
-  const creditOfferingId = args[7]?.creditOfferingId;
   if (creditOfferingId) {
     if (
       args[3] ||

@@ -10,7 +10,7 @@ import { Alert, StyleSheet, Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import { signInToMcpServer } from "../../lib/integrations/mcp-oauth";
 import { useMobileTokens } from "../../lib/native/native";
-import { useSave } from "../../lib/query/query";
+import { rpcQuery, useSave } from "../../lib/query/query";
 import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
 import { McpOAuthClientSetup } from "../integrations/mcp-oauth-client-setup";
 import { PluginIcon } from "../integrations/plugin-icon";
@@ -73,7 +73,10 @@ export function McpApprovalCard({
           if (controller.signal.aborted || result === "cancelled") return "pending";
         } catch (error) {
           if (controller.signal.aborted) return "pending";
-          return mcpApprovalSetup(error, block, () => send("mcp/servers/list", undefined));
+          const server = await mcpApprovalSetup(error, block, () =>
+            send("mcp/servers/list", undefined),
+          );
+          return controller.signal.aborted ? "pending" : server;
         }
       }
       await send("mcp/assignments/approve", input);
@@ -90,16 +93,17 @@ export function McpApprovalCard({
       ),
   });
   useEffect(() => {
+    setSetup(null);
     if (block.status === "connected" || block.status === "dismissed") return;
     setLocalStatus((current) =>
       current === "connected" || current === "dismissed" ? "pending" : current,
     );
     return () => signIn.current?.abort();
-  }, [block.status]);
+  }, [block.status, block.serverId, block.endpoint, botId, threadId, messageId, readOnly]);
   const status = block.status && block.status !== "pending" ? block.status : localStatus;
   const summary = block.endpoint ?? `stdio (${block.transport})`;
 
-  function submit(action: "approve" | "dismiss") {
+  function submit(action: "approve" | "dismiss" | "finish") {
     if (!readOnly && status === "pending") answer.run(action);
   }
 
@@ -147,10 +151,10 @@ export function McpApprovalCard({
         <McpOAuthClientSetup
           server={setup}
           card={card}
-          stale={[["rpc", "mcp/servers/list"]]}
+          stale={[rpcQuery("mcp/servers/list").queryKey]}
           onDone={() => {
             setSetup(null);
-            answer.run("finish");
+            submit("finish");
           }}
           onCancel={() => setSetup(null)}
         />

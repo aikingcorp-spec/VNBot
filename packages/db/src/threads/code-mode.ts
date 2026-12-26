@@ -1,9 +1,20 @@
 import { CodeModeActivity } from "@rakazo/contracts";
 import { z } from "zod";
 import type { PrismaClient } from "../database/client.js";
-import { contentEncryptionOf, ENCRYPTED_MODELS } from "../encryption/content-encryption.js";
+import { contentEncryptionOf } from "../encryption/content-encryption.js";
+import { chatHistoryRetentionDays } from "../history/retention-days.js";
 
-export const SCRIPT_RETENTION_MS = 7 * 86400000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SCRIPT_RETENTION_MS = 7 * DAY_MS;
+
+export function codeModeCutoff(at: Date, retentionDays = chatHistoryRetentionDays()) {
+  const ttl =
+    retentionDays === null
+      ? SCRIPT_RETENTION_MS
+      : Math.min(SCRIPT_RETENTION_MS, retentionDays * DAY_MS);
+  return new Date(at.getTime() - ttl);
+}
+
 const records = z.array(CodeModeActivity.extend({ runId: z.string() }));
 function parseCodeModeActivity(text: string | null) {
   if (!text) return [];
@@ -27,11 +38,7 @@ export function codeModeRecorder(
   };
   let items: z.infer<typeof records> | undefined;
   return async (entry: CodeModeActivity) => {
-    if (
-      !contentEncryptionOf(prisma)?.ring.encryptWrites ||
-      !ENCRYPTED_MODELS.Task?.fields.codeModeActivity?.hidden
-    )
-      return;
+    if (!contentEncryptionOf(prisma)?.ring.encryptWrites) return;
     if (!items) {
       const task = await prisma.task.findFirst({ where, select: { codeModeActivity: true } });
       if (!task) return;
@@ -50,23 +57,60 @@ export async function readCodeModeActivity(
   messageId: string,
   threadId: string,
 ) {
-  const { spaceId, userId } = owner;
-  const message = await prisma.message.findFirst({
-    where: { id: messageId, threadId, thread: { spaceId, userId, groupId: null } },
-    select: { runId: true },
-  });
-  if (!message?.runId) return [];
-  const run = await prisma.run.findFirst({
+  const byMessage = await codeModeForMessages(prisma, owner, threadId, [messageId]);
+  return byMessage.get(messageId) ?? [];
+}
+
+// Use the same authorization and expiry for an account archive as a single activity lookup.
+export async function codeModeForMessages(
+  prisma: PrismaClient,
+  { spaceId, userId }: { spaceId: string; userId: string },
+  threadId: string,
+  messageIds: string[],
+) {
+  const result = new Map<string, CodeModeActivity[]>();
+  if (!messageIds.length) return result;
+  const messages = await prisma.message.findMany({
     where: {
-      id: message.runId,
+      id: { in: messageIds },
+      threadId,
+      thread: { spaceId, userId, groupId: null },
+      runId: { not: null },
+    },
+    select: { id: true, runId: true },
+  });
+  const ids = messages.flatMap(({ runId }) => (runId ? [runId] : []));
+  if (!ids.length) return result;
+  const runs = await prisma.run.findMany({
+    where: {
+      id: { in: ids },
       spaceId,
       userId,
       threadId,
-      task: { createdAt: { gte: new Date(Date.now() - SCRIPT_RETENTION_MS) } },
+      task: {
+        spaceId,
+        userId,
+        threadId,
+        createdAt: { gte: codeModeCutoff(new Date()) },
+        codeModeActivity: { not: null },
+      },
     },
-    select: { task: { select: { codeModeActivity: true } } },
+    select: { id: true, task: { select: { codeModeActivity: true } } },
   });
-  return parseCodeModeActivity(run?.task.codeModeActivity ?? null)
-    .filter((record) => record.runId === message.runId)
-    .map(({ runId, ...entry }) => entry);
+  const byRun = new Map(
+    runs.map(
+      ({ id, task }) =>
+        [
+          id,
+          parseCodeModeActivity(task.codeModeActivity)
+            .filter((record) => record.runId === id)
+            .map(({ runId, ...entry }) => entry),
+        ] as const,
+    ),
+  );
+  for (const { id, runId } of messages) {
+    const entries = runId && byRun.get(runId);
+    if (entries?.length) result.set(id, entries);
+  }
+  return result;
 }

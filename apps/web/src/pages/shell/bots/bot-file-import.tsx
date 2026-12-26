@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useLatestGate } from "@rakazo/chat-ui/hooks";
 import type { Bot, BotFile, BotSharePreviewItem } from "@rakazo/contracts";
 import { BOT_FILE_MAX_BYTES, BotFileSchema } from "@rakazo/contracts";
 import { newClientId } from "@rakazo/core";
 import { BotAvatar, Button, SectionHeading } from "@rakazo/ui-web";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { SnapshotContent } from "../../../components/bot-shares/snapshot-content";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useSpaceRpc } from "../../../lib/query/space-rpc";
@@ -18,14 +19,14 @@ export function BotFileImport(actions: Actions) {
   );
   const rpc = useSpaceRpc();
   const [error, setError] = useState("");
-  const read = useRef(0);
+  const reads = useLatestGate(rpc);
   const [inputKey, setInputKey] = useState(0);
   function reset() {
     void select(undefined);
     setInputKey((key) => key + 1);
   }
   async function select(input: File | undefined) {
-    const current = ++read.current;
+    const isLatest = reads.begin();
     setReview(null);
     setError("");
     if (!input) return;
@@ -35,7 +36,7 @@ export function BotFileImport(actions: Actions) {
     }
     try {
       const parsed = BotFileSchema.safeParse(JSON.parse(await input.text()));
-      if (current !== read.current) return;
+      if (!isLatest()) return;
       if (parsed.success) {
         const file = parsed.data;
         const snapshot = file.snapshot;
@@ -44,7 +45,7 @@ export function BotFileImport(actions: Actions) {
           (snapshot.official || snapshot.plugins?.length || snapshot.skills.some((s) => s.basedOn))
             ? await rpc.botShares.previewFile({ file })
             : snapshot;
-        if (current === read.current) setReview({ file, preview });
+        if (isLatest()) setReview({ file, preview });
       } else
         setError(
           parsed.error.issues.some((issue) => issue.path.join(".") === "snapshot.version")
@@ -52,7 +53,7 @@ export function BotFileImport(actions: Actions) {
             : t`File bot không hợp lệ.`,
         );
     } catch (cause) {
-      if (current === read.current)
+      if (isLatest())
         setError(
           cause instanceof SyntaxError
             ? t`File bot không hợp lệ.`

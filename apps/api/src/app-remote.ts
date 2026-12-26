@@ -9,7 +9,7 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { listRemoteHosts, runAsSystem, setRemoteHost } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { createConnectorTokenHold } from "./connector-tokens.js";
 import type { AppEnv } from "./env.js";
 import { soleSignedInAccount, startLocalPresence } from "./local-presence.js";
@@ -87,7 +87,7 @@ export function startRemoteAccess(env: AppEnv, prisma: PrismaClient) {
           }),
         onError: (error) => getLogger().error("remote access connector unavailable", error),
         onStop: () => {
-          void remoteRegistry?.present(true).catch(() => undefined);
+          void bestEffort("update remote computer presence", remoteRegistry?.present(true));
         },
       })
     : undefined;

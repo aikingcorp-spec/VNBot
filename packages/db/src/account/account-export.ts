@@ -3,6 +3,7 @@ import {
   PageIconColorSchema,
   ReplyQuotesSchema,
   RoutineEventFiltersSchema,
+  RoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import { conversationModeOf } from "../bots/member-threads.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
@@ -12,6 +13,7 @@ import {
   reportJsonColumnOnce,
 } from "../database/json-column.js";
 import { runAsTenant } from "../database/row-security.js";
+import { codeModeForMessages } from "../threads/code-mode.js";
 import { readStateFor } from "../threads/thread-reads.js";
 
 const PAGE = 200;
@@ -319,6 +321,7 @@ async function* spaceRecords(
           take: PAGE,
           select: {
             id: true,
+            runId: true,
             seq: true,
             role: true,
             blocks: true,
@@ -330,10 +333,17 @@ async function* spaceRecords(
             createdAt: true,
           },
         });
-        for (const { replyQuotes, pinnedAt, ...message } of messages)
+        const activity = await codeModeForMessages(
+          prisma,
+          tenant,
+          thread.id,
+          messages.filter((message) => message.runId && message.role === "bot").map(({ id }) => id),
+        );
+        for (const { replyQuotes, pinnedAt, runId: _runId, ...message } of messages)
           yield {
             type: "message",
             ...message,
+            ...(activity.has(message.id) ? { codeModeActivity: activity.get(message.id) } : {}),
             ...exportedReplyQuotes(message.id, replyQuotes),
             ...(pinnedAt ? { pinnedAt: iso(pinnedAt) } : {}),
             blocks: json(message.blocks),
@@ -519,6 +529,14 @@ async function* spaceRecords(
       sendToMessagingApp: routine.sendToMessagingApp,
       inChat: routine.inChat,
       messageProvider: routine.messageProvider,
+      ...{
+        subscriptions: readJsonColumn(
+          RoutineSubscriptionsSchema,
+          routine.subscriptions,
+          { table: "routines", column: "subscriptions", id: routine.id },
+          { fallback: [] },
+        ),
+      },
       // An import brings routines in paused, so a condition that cannot be read is left for the
       // owner to set again rather than stopping the archive.
       eventFilters: readJsonColumn(

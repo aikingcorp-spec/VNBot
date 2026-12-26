@@ -29,14 +29,12 @@ function parseStringList(raw: string | null): string[] {
 
 export const accountOrder = createDevicePreference<readonly string[]>({
   key: "rakazo.inbox.account-order",
-  initialValue: [],
   parse: parseStringList,
   serialize: (keys) => (keys.length ? JSON.stringify(keys) : null),
 });
 
 export const collapsedAccounts = createDevicePreference<ReadonlySet<string>>({
   key: "rakazo.inbox.collapsed-accounts",
-  initialValue: new Set<string>(),
   parse: (raw) => new Set(parseStringList(raw)),
   serialize: (keys) => (keys.size ? JSON.stringify([...keys]) : null),
 });

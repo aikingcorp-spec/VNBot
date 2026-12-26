@@ -85,14 +85,15 @@ import {
   takeComputerControl,
   waitingTakeoverRun,
   withViewOnly,
-} from "../computers/computer-control.js";
-import { restartComputer } from "../computers/computer-force-restart.js";
-import { scrollPoint } from "../computers/computer-input.js";
-import { hydrateComputerBrowserSync } from "./browser-sync.js";
-import type { RouterContext } from "./context.js";
-import { computerContext } from "./shared.js";
+} from "../../computers/computer-control.js";
+import { restartComputer } from "../../computers/computer-force-restart.js";
+import { scrollPoint } from "../../computers/computer-input.js";
+import { hydrateComputerBrowserSync } from "../browser-sync.js";
+import type { RouterContext } from "../context.js";
+import { computerContext } from "../shared.js";
 
 import { bootNow } from "./computer-boot.js";
+
 const MAX_COMPUTER_TEXT_FILE_BYTES = 2 * 1024 * 1024;
 
 /** Each command writes a running and a done event, so this keeps about 100 commands. */
