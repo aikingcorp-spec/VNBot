@@ -1,9 +1,10 @@
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { spawn } from "node:child_process";
-import { createRequire } from "node:module";
+import { createRequire as createNodeRequire } from "node:module";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const require = createRequire(import.meta.url);
+// The bundle already declares `createRequire` and `require`.
+const requireNative = createNodeRequire(import.meta.url);
 
 const LAUNCH = `
   const { spawn } = require("node:child_process");
@@ -20,7 +21,7 @@ const LAUNCH = `
 `;
 
 function createJob() {
-  const koffi = require("koffi") as typeof import("koffi").default;
+  const koffi = requireNative("koffi") as typeof import("koffi").default;
   const kernel = koffi.load("kernel32.dll");
   const create = kernel.func("void * __stdcall CreateJobObjectW(void *, void *)");
   const set = kernel.func("int __stdcall SetInformationJobObject(void *, int, void *, uint32_t)");
