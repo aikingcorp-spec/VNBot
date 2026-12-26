@@ -13,7 +13,23 @@ for (const width of [390, 1280]) {
     });
     const page = await context.newPage();
     const video = page.video();
+    const altAppearance = width === 390 ? "light" : "dark";
     const shot = (name: string) => captureScreenshot(page, testInfo, `${width}-${name}`);
+    const shotBoth = async (name: string) => {
+      await shot(name);
+      await page.evaluate((theme) => {
+        document.documentElement.dataset.theme = theme;
+        localStorage.setItem("rakazo.uiAppearance", theme);
+      }, altAppearance);
+      await shot(`${name}-${altAppearance}`);
+      await page.evaluate(
+        (theme) => {
+          document.documentElement.dataset.theme = theme;
+          localStorage.setItem("rakazo.uiAppearance", theme);
+        },
+        width === 390 ? "dark" : "light",
+      );
+    };
     const heading = (name: string) => page.getByRole("heading", { name, exact: true });
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     let connected = false;
@@ -43,33 +59,39 @@ for (const width of [390, 1280]) {
     });
     try {
       await signup(page, `wake-${width}-${Date.now()}@example.test`, "password12", "Demo User");
-      await expect(heading("Đánh thức bot của bạn")).toBeFocused();
-      await shot("01-asleep");
       const wake = button("Đánh thức bot của bạn");
-      await wake.focus();
+      await expect(wake).toBeFocused();
+      await shotBoth("01-asleep");
       await wake.press("Enter");
-      await expect(heading("Ví dụ: Chuẩn bị cho Chủ nhật")).toBeVisible();
+      await expect(heading("Ví dụ: chuẩn bị cho Chủ nhật")).toBeVisible();
       await expect(page.getByText("Chủ nhật nhà mình có khách.", { exact: false })).toBeVisible();
       await shot("02-example");
+      await expect(page.getByText("Bữa trưa Chủ nhật")).toBeVisible({ timeout: 15_000 });
+      await shotBoth("02b-example-card");
       await button("Bỏ qua ví dụ").click();
       await expect(heading("Kết nối tài khoản AI cho bot")).toBeVisible();
-      await shot("03-account");
-      await button("Tôi chưa có tài khoản AI").click();
+      const bodyText = await page.locator("body").textContent();
+      expect(bodyText).not.toMatch(/gói Gói/i);
+      expect(bodyText).not.toContain("mã kết nối");
+      await shotBoth("03-account");
+      await button("Mình chưa có tài khoản AI").click();
       await expect(heading("Tạo tài khoản AI")).toBeVisible();
-      await shot("04-no-account");
+      await expect(button("Cách khác")).toBeVisible();
+      await shotBoth("04-no-account");
       expect(attempted).toBe(0);
-      await button("Xem các dịch vụ AI").click();
+      await button("Cách khác").click();
       await expect(heading("Kết nối tài khoản AI của bạn")).toBeVisible();
       await shot("05-providers");
       await button("OpenAI API").click();
       await page.getByLabel(/API key|Khóa API|Khoá API|Khóa truy cập/i).fill("synthetic-key");
       await button("Tiếp tục").click();
       await expect(heading("Bot của bạn thức rồi!")).toBeVisible();
-      await shot("06-awake");
+      await expect(page.getByTestId("wake-brain-node")).toHaveAttribute("data-lit", "true");
+      await shotBoth("06-awake");
       await button("Tiếp tục").click();
       await expect(heading("Dạo này việc gì làm bạn tốn thời gian nhất?")).toBeVisible();
-      await shot("07-first-job");
-      await button("Việc cá nhân và gia đình").click();
+      await shotBoth("07-first-job");
+      await page.getByRole("button", { name: /Việc cá nhân và gia đình/ }).click();
       await expect(heading("Bạn biết đến VNBot qua đâu?")).toBeVisible();
       await page.reload();
       await expect(heading("Bạn biết đến VNBot qua đâu?")).toBeVisible();
@@ -79,16 +101,26 @@ for (const width of [390, 1280]) {
       await page.waitForURL(/\/app\//);
       const starters = page.locator('[data-onboarding-target="starter"]');
       await expect(starters).toHaveCount(3);
-      await shot("09-starters");
+      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
+      await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
+      await shotBoth("09-starters");
       const next = page.getByRole("region", { name: "Gợi ý bước tiếp theo" });
       await page.getByRole("button", { name: /Lên thực đơn trong tuần/ }).click();
+      await expect(page.getByText("done. i handled:", { exact: false }).last()).toContainText(
+        "lên thực đơn",
+      );
       await expect(next).toHaveCount(1);
-      await shot("10-next-step");
+      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
+      await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
+      await shotBoth("10-next-step");
       await next.getByRole("button", { name: "Để sau" }).click();
       const composer = page.getByTestId("composer-bar").locator("textarea");
       for (const text of ["Giúp mình lên lịch đọc sách.", "Giúp mình sắp xếp ghi chú."]) {
         await composer.fill(text);
         await composer.press("Enter");
+        await expect(page.getByText("done. i handled:", { exact: false }).last()).toContainText(
+          text,
+        );
         await expect(next).toHaveCount(1);
         await next.getByRole("button", { name: "Để sau" }).click();
       }
@@ -101,13 +133,14 @@ for (const width of [390, 1280]) {
       await page.reload();
       await expect(page.getByTestId("transcript")).toBeVisible();
       await expect(next).toHaveCount(0);
+      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
       let asked = false;
       await page.route("**/rpc/threads/send", async (route) => {
         asked = String(route.request().postDataJSON().json.text).includes("Gợi ý đúng ba việc");
         await route.continue();
       });
       expect(asked).toBe(false);
-      await button("Gợi ý cho tôi").click();
+      await page.locator('[data-onboarding-target="suggest"]').click();
       await expect.poll(() => asked).toBe(true);
       if (width === 390) {
         await page.getByRole("button", { name: "Mở thanh điều hướng" }).click();

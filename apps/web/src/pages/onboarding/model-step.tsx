@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@rakazo/ui-web";
 import { SparklesIcon } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { FoundModelPicker } from "../../components/models/FoundModelPicker";
 import { ModelHeadersEditor } from "../../components/models/ModelHeadersEditor";
 import { ModelMarkIcon } from "../../components/models/ModelMarkIcon";
@@ -41,6 +41,10 @@ export function ModelStep({
 }) {
   const { t } = useLingui();
   const [showMoreProviders, setShowMoreProviders] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    heading.current?.focus();
+  }, []);
   const {
     acceptsKey,
     accountId,
@@ -92,7 +96,11 @@ export function ModelStep({
           <Trans>Back</Trans>
         </Button>
       ) : null}
-      <h1 className="text-display font-medium text-foreground">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-display font-medium text-foreground outline-none"
+      >
         {onBack ? t`Connect your AI account` : t`Connect a model`}
       </h1>
       {onSkip ? (

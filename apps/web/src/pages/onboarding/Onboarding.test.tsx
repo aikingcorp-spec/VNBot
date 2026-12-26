@@ -613,7 +613,9 @@ it("starts research from an optional public link and records the referral source
     return <h1>Chat</h1>;
   }
   const click = async (label: string) => {
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    const button = [...host.querySelectorAll("button")].find((item) =>
+      item.textContent?.includes(label),
+    );
     expect(button, `button ${label}`).toBeDefined();
     await act(async () => button?.click());
   };
@@ -674,7 +676,9 @@ it("refuses non-public links and can start without one", async () => {
     return <h1>Chat</h1>;
   }
   const click = async (label: string) => {
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    const button = [...host.querySelectorAll("button")].find((item) =>
+      item.textContent?.includes(label),
+    );
     expect(button, `button ${label}`).toBeDefined();
     await act(async () => button?.click());
   };
@@ -752,10 +756,16 @@ it("lets a new account wake their bot and find an AI account before the intervie
       button?.click();
     });
   expect(host.querySelector("h1")?.textContent).toBe("Wake your bot");
+  expect(document.activeElement?.tagName).toBe("BUTTON");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Wake your bot");
+  expect(host.querySelector('[data-testid="onboarding-ai-provider-list"]')).toBeNull();
   await click("Skip the example");
+  expect(
+    host.querySelector('[data-testid="wake-brain-node"]')?.getAttribute("data-lit"),
+  ).toBeNull();
   await click("I don’t have an AI account yet");
   expect(host.querySelector("h1")?.textContent).toBe("Get an AI account");
-  await click("See AI services");
+  await click("Other ways");
   expect(host.querySelector('[data-testid="onboarding-ai-provider-list"]')).toBeTruthy();
   expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
 });

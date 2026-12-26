@@ -77,6 +77,7 @@ export function OnboardingPage() {
         setBillingEnabled(me.billingEnabled);
         interviewUser.current = me.userId;
         const guided = Boolean(me.needsGuidedOnboarding);
+        setGuidedEligible(guided);
         guidedEligibleRef.current = guided;
         const pendingMode = urlMode ?? (me.userId ? pendingOnboardingMode(me.userId) : undefined);
         setMode(pendingMode);
@@ -190,6 +191,28 @@ export function OnboardingPage() {
       catalog.some((entry) => entry.provider === value.split(":")[0] && entry.signIn) &&
       !value.endsWith(":key"),
   );
+  const subscriptionName = subscription?.label
+    ?.replace(/^Gói đăng ký\s+/i, "")
+    .replace(/\s+subscription$/i, "")
+    .trim();
+  const recommendedEntry =
+    model.providerOptions.main.find(({ value }) => value === "google") ??
+    model.providerOptions.main.find(({ value }) => value === "openrouter");
+  const recommended = recommendedEntry
+    ? recommendedEntry.value === "google"
+      ? {
+          value: recommendedEntry.value,
+          name: "Google AI Studio",
+          signupUrl: "https://aistudio.google.com/apikey",
+          costNote: t`Has a limited free tier to try first; pay Google only if you use more.`,
+        }
+      : {
+          value: recommendedEntry.value,
+          name: recommendedEntry.label,
+          signupUrl: "https://openrouter.ai/keys",
+          costNote: t`Lets you try several free models first; pay the service directly if you add credit.`,
+        }
+    : undefined;
 
   return (
     <div className="min-h-full bg-background px-6 py-12" data-rakazo-surface="onboarding">
@@ -211,9 +234,14 @@ export function OnboardingPage() {
               key={surveyUser}
               userId={surveyUser}
               connected={connected}
-              subscription={subscription?.label}
+              subscription={subscriptionName}
+              recommended={recommended}
               onSubscription={() => {
                 if (subscription) model.chooseProvider(subscription.value);
+                setShowProviders(true);
+              }}
+              onRecommended={() => {
+                if (recommended) model.chooseProvider(recommended.value);
                 setShowProviders(true);
               }}
               onProviders={() => setShowProviders(true)}

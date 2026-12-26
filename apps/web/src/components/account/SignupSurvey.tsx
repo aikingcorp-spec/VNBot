@@ -2,12 +2,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SignupSurvey as SignupSurveyAnswers, SignupSurveyRole } from "@rakazo/contracts";
 import {
   SIGNUP_SURVEY_BUSINESS_URL_MAX,
-  SIGNUP_SURVEY_SOURCE_MAX,
   SIGNUP_SURVEY_REASON_MAX,
+  SIGNUP_SURVEY_SOURCE_MAX,
   SignupSurveySchema,
   validateFirstDayUrl,
 } from "@rakazo/contracts";
 import {
+  BotAvatar,
   Button,
   Disclosure,
   Field,
@@ -17,9 +18,11 @@ import {
   SectionHeading,
   Textarea,
 } from "@rakazo/ui-web";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { FileText, GraduationCap, Home, PenLine, ShoppingBag, Wrench } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
+import { FIRST_BOT_ONBOARDING_COLOR } from "../../pages/onboarding/wake-your-bot";
 
 const steps = ["role", "source"] as const;
 type Step = (typeof steps)[number];
@@ -93,6 +96,8 @@ function WalkthroughSignupSurvey({
   const linkId = useId();
   const reasonId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const avatarWrap = useRef<HTMLDivElement>(null);
+  const [lookIndex, setLookIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(() => Boolean(draft.answers.businessUrl));
@@ -104,15 +109,63 @@ function WalkthroughSignupSurvey({
     stale: [queries.me.queryKey(), queries.bootstrap.queryKey({ input: {} })],
     onSaved: (_, input) => onDone(input.mode),
   });
-  useLayoutEffect(() => heading.current?.focus(), [step]);
+  useLayoutEffect(() => heading.current?.focus({ preventScroll: true }), [step]);
+
+  // Turn the bot's eyes toward the card currently hovered, focused or touched.
+  useEffect(() => {
+    const el = avatarWrap.current;
+    if (!el) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const eyes = el.querySelector<SVGElement>('[data-avatar-gaze="eyes"]');
+    const head = el.querySelector<SVGElement>('[data-avatar-gaze="head"]');
+    if (reduced || lookIndex === null) {
+      if (eyes) eyes.style.transform = "";
+      if (head) head.style.transform = "";
+      return;
+    }
+    const col = lookIndex % 2 === 0 ? -1 : 1;
+    const row = Math.floor(lookIndex / 2);
+    if (eyes) eyes.style.transform = `translate(${col * 11}px, ${4 + row * 4}px)`;
+    if (head) head.style.transform = `translate(${col * 4}px, ${1 + row * 1.5}px)`;
+  }, [lookIndex]);
 
   const roles = [
-    ["office", t`Office work`],
-    ["sales", t`Selling and helping customers`],
-    ["marketing", t`Creating content`],
-    ["study", t`Study and research`],
-    ["personal", t`Personal and family`],
-    ["technical", t`Technical work`],
+    {
+      role: "office",
+      label: t`Office work`,
+      example: t`meeting summaries, draft emails`,
+      Icon: FileText,
+    },
+    {
+      role: "sales",
+      label: t`Selling and helping customers`,
+      example: t`price replies, order notes`,
+      Icon: ShoppingBag,
+    },
+    {
+      role: "marketing",
+      label: t`Creating content`,
+      example: t`weekly posts, photo ideas`,
+      Icon: PenLine,
+    },
+    {
+      role: "study",
+      label: t`Study and research`,
+      example: t`study plans, comparing sources`,
+      Icon: GraduationCap,
+    },
+    {
+      role: "personal",
+      label: t`Personal and family`,
+      example: t`weekly meal plan, outing schedule`,
+      Icon: Home,
+    },
+    {
+      role: "technical",
+      label: t`Technical work`,
+      example: t`error explanations, test checklists`,
+      Icon: Wrench,
+    },
   ] as const;
 
   const sourceChannels = [
@@ -162,9 +215,24 @@ function WalkthroughSignupSurvey({
   return (
     <section
       data-testid="signup-interview"
-      className="mx-auto flex min-h-[65dvh] max-w-[440px] flex-col justify-center gap-4 py-8"
+      className="mx-auto flex min-h-[70dvh] max-w-[520px] flex-col justify-center gap-4 py-6"
     >
-      <SectionHeading as="h1" variant="heading" ref={heading} tabIndex={-1}>
+      <div ref={avatarWrap} className="mx-auto mb-1">
+        <BotAvatar
+          identity="chief"
+          avatarSet="vnbot"
+          color={FIRST_BOT_ONBOARDING_COLOR}
+          size={84}
+          activity="idle"
+        />
+      </div>
+      <SectionHeading
+        as="h1"
+        variant="heading"
+        ref={heading}
+        tabIndex={-1}
+        className="text-center outline-none"
+      >
         {step === "role" ? (
           <Trans>What’s taking most of your time these days?</Trans>
         ) : (
@@ -173,16 +241,30 @@ function WalkthroughSignupSurvey({
       </SectionHeading>
       {step === "role" ? (
         <>
-          <div className="grid grid-cols-2 gap-2">
-            {roles.map(([role, label]) => (
-              <Button
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {roles.map(({ role, label, example, Icon }, index) => (
+              <button
                 key={role}
-                variant="outline"
-                className="h-auto min-h-10 whitespace-normal"
+                type="button"
+                onPointerEnter={() => setLookIndex(index)}
+                onPointerLeave={() => setLookIndex(null)}
+                onFocus={() => setLookIndex(index)}
+                onBlur={() => setLookIndex(null)}
+                onTouchStart={() => setLookIndex(index)}
                 onClick={() => selectRole(role)}
+                className="group flex items-start gap-3 rounded-2xl border border-border bg-card p-3 text-left transition-colors hover:border-foreground/30 hover:bg-accent/50 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                {label}
-              </Button>
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/60 bg-background text-foreground/80 transition-colors group-hover:border-primary/30 group-hover:bg-primary/15 group-hover:text-primary group-focus-visible:border-primary/30 group-focus-visible:bg-primary/15 group-focus-visible:text-primary"
+                >
+                  <Icon className="size-4" strokeWidth={1.85} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-body font-medium text-foreground">{label}</span>
+                  <span className="mt-0.5 block text-body-sm text-muted-foreground">{example}</span>
+                </span>
+              </button>
             ))}
           </div>
           <Field>
@@ -237,12 +319,16 @@ function WalkthroughSignupSurvey({
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2">
-            {sourceChannels.map(([source, label]) => (
+          <div className="grid grid-cols-2 gap-2.5">
+            {sourceChannels.map(([source, label], index) => (
               <Button
                 key={source}
                 variant="outline"
                 disabled={survey.pending}
+                onPointerEnter={() => setLookIndex(index)}
+                onPointerLeave={() => setLookIndex(null)}
+                onFocus={() => setLookIndex(index)}
+                onBlur={() => setLookIndex(null)}
                 onClick={() => submit(source)}
               >
                 {label}
