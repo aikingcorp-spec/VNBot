@@ -42,7 +42,7 @@ import {
   waitForComputerReady,
   waitForSuspendToSettle,
 } from "./computer-boot-checks.js";
-import { rollbackProvisionedComputer } from "./computer-boot-rollback.js";
+import { keepBootClaim, rollbackProvisionedComputer } from "./computer-boot-rollback.js";
 import {
   BOOT_CLAIM_STALE_MS,
   ComputerBusyError,
@@ -485,6 +485,11 @@ export async function provisionComputer(
     bootClaim = { ...bootClaim, updatedAt };
     return true;
   };
+  // Manual starts have no run heartbeat. Renew their claim through slow provider calls and
+  // preparation, then join the last renewal before activation or rollback uses its stamp.
+  const prepared = new AbortController();
+  const lost = new AbortController();
+  const renewing = keepBootClaim(renewBootClaim, prepared.signal, lost);
   let provisioned: ComputerRef | undefined;
   let recoverySpent = false;
   let incomplete = false;
@@ -723,6 +728,9 @@ export async function provisionComputer(
       checkSize,
       replacement || (checkSize && observedStopped),
     );
+    prepared.abort();
+    await renewing;
+    lost.signal.throwIfAborted();
     // Store the running machine and cancel its cleanup job atomically.
     const activated = await deps.prisma.$transaction(async (tx) => {
       if (await exceedsPlanSize(ref, tx)) throw new ComputerPlanSizeUnavailableError();
@@ -809,6 +817,8 @@ export async function provisionComputer(
     logProvisioned(ref, replacement ? "create" : ref.started ? "resume" : "reuse");
     return { ...ref, startSize: size, ...(trial ? { trial: true } : {}) };
   } catch (error) {
+    prepared.abort();
+    await renewing;
     log.warn("computer.provision_failed", {
       provider: existing.kind,
       durationMs: Math.round(performance.now() - started),
@@ -919,14 +929,21 @@ export async function provisionComputer(
       retainForRetry,
       reclaimed: reclaimStamp !== null,
     });
+    const pendingPause = !restoreTag && kept && rollbackError && data.state === "error";
     let released = false;
     try {
       await deps.prisma.$transaction(async (tx) => {
         const recorded = await tx.computer.updateMany({
           where: bootClaim,
-          data: restoreTag ? stoppedComputer({ machine: "gone", control: "keep" }) : data,
+          data: restoreTag
+            ? stoppedComputer({ machine: "gone", control: "keep" })
+            : pendingPause
+              ? { ...data, pausePending: true, runningSince: null }
+              : data,
         });
         released = releaseControl && recorded.count === 1;
+        if (pendingPause && recorded.count === 1)
+          await deps.jobs.enqueueIn(tx, computerAllowanceCheckJob(computerId));
         // Stored, so its record goes too. One this write did not store keeps its record.
         if (!restoreTag && kept && recorded.count === 1)
           await deps.jobs.cancelIn(tx, machineCleanupJobKey(kept.kind, kept.providerRef));

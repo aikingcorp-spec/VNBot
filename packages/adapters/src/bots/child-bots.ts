@@ -4,7 +4,12 @@ import type {
   JobPublisher,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import { isSandboxProviderOutage, routineJobKey, runJobKey } from "@rakazo/adapter-kit";
+import {
+  isSandboxProviderOutage,
+  machineCleanupJob,
+  routineJobKey,
+  runJobKey,
+} from "@rakazo/adapter-kit";
 import type { Actor, Bot, ComputerMode } from "@rakazo/contracts";
 import {
   BOT_DESCRIPTION_MAX_LENGTH,
@@ -475,9 +480,15 @@ export async function destroyBot(
   const sharedComputer = await releaseTeamComputerScreen(deps, bot, dedicated?.id, context, {
     cancelRunWork: true,
   });
+  let removed = false;
   if (ref) {
-    if (options.strictTeardown) await deps.sandbox.destroy(ref, context, { requireRemoval: true });
-    else await deps.sandbox.destroy(ref, context).catch(() => undefined);
+    try {
+      await deps.sandbox.destroy(ref, context, { requireRemoval: true });
+      removed = true;
+    } catch (error) {
+      if (options.strictTeardown) throw error;
+      getLogger().warn("bot.computer_removal_pending", { provider: ref.kind, error });
+    }
   }
   if (options.strictTeardown) await deps.messagingInstallations?.removeForBot(bot);
   // Keep the bot deletion transaction from committing if raw transcript cleanup fails.
@@ -566,7 +577,27 @@ export async function destroyBot(
           where: { id: webhookSecretId, kind: "webhook", spaceId: bot.spaceId },
         });
       }
-      if (dedicated) await tx.computer.delete({ where: { id: dedicated.id } });
+      if (dedicated) {
+        // Use the reference returned by deletion in case a start finished during teardown.
+        const deleted = await tx.computer.delete({ where: { id: dedicated.id } });
+        if (
+          deleted.providerRef &&
+          !sandboxKindCapabilities(deleted.kind).runsOnUserMachine &&
+          (!removed || deleted.providerRef !== ref?.providerRef || deleted.kind !== ref?.kind)
+        ) {
+          await deps.jobs.enqueueIn(
+            tx,
+            machineCleanupJob(
+              {
+                provider: deleted.kind,
+                machineId: deleted.providerRef,
+                homeKey: deleted.homeKey,
+              },
+              new Date(),
+            ),
+          );
+        }
+      }
       const artifactKeys = [
         ...botArtifacts.map((artifact) => artifact.storageKey),
         ...groupCleanup.artifactKeys,

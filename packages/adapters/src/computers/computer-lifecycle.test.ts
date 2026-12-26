@@ -74,6 +74,7 @@ function jobQueue() {
     enqueue: vi.fn().mockResolvedValue(undefined),
     cancel: vi.fn().mockResolvedValue(undefined),
     cancelIn,
+    enqueueIn: vi.fn(),
   } as unknown as JobPublisher & { cancelIn: typeof cancelIn };
 }
 
@@ -1604,8 +1605,8 @@ describe("computer provisioning", () => {
             .fn()
             .mockResolvedValueOnce({ count: 1 })
             .mockImplementation(async ({ data }) => {
-              // Only the mark comes before the restore.
-              if (data.restorePending !== true)
+              // The mark and claim renewals may precede the restore.
+              if (data.state === "running")
                 expect(await sandbox.readFile(ref, "notes/keep.txt", context)).toEqual(saved);
               return { count: 1 };
             }),
@@ -2052,6 +2053,7 @@ describe("computer provisioning", () => {
           },
           data: {
             state: unsafeStop ? "quarantined" : "error",
+            ...(!unsafeStop && { pausePending: true, runningSince: null }),
             providerRef: "new-provider-1",
             kind: "e2b",
             // Routing reads where the kept machine was made from this row.
@@ -2516,6 +2518,32 @@ describe("Team Computer wake", () => {
     expect(releaseScreen).not.toHaveBeenCalled();
     expect(stop).not.toHaveBeenCalled();
     expect(destroy).not.toHaveBeenCalled();
+  });
+
+  it("keeps a manual start alive during a slow preparation", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    const ready = deferred();
+    const preparing = deferred();
+    try {
+      const harness = wakeHarness("stopped");
+      vi.mocked(harness.sandbox.prepare).mockImplementationOnce(async () => {
+        preparing.resolve();
+        await ready.promise;
+      });
+      const starting = boot(harness);
+      await preparing.promise;
+      await vi.advanceTimersByTimeAsync(EXECUTION_LEASE_MS + 1);
+      const writes = vi.mocked(harness.prisma.computer.updateMany);
+      const stamp = writes.mock.calls.at(-1)?.[0].data.updatedAt;
+      expect(stamp).toBeInstanceOf(Date);
+      expect((stamp as Date).getTime()).toBeGreaterThan(Date.now() - EXECUTION_LEASE_MS);
+      ready.resolve();
+      await starting;
+      expect(writes.mock.calls.at(-1)?.[0].where?.updatedAt).toEqual(stamp);
+    } finally {
+      ready.resolve();
+      vi.useRealTimers();
+    }
   });
 
   it("renews a long Team rollback and stops cleanup if another start takes over", async () => {
