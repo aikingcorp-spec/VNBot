@@ -1152,6 +1152,17 @@ dbTests("gifted and bought computer credits", () => {
     ).toBe(1);
   });
 
+  it("keeps a late top-up beside the balance at plan expiry", async () => {
+    const { actor, id } = await tenant("standard");
+    const order = await service.createTopUpOrder(actor, 100);
+    await grant(id, "bought", 50);
+    vi.setSystemTime(at(32 * DAY));
+    await pay(order.code, order.amount);
+    expect((await service.status(actor)).keptCredits).toBe(150);
+    await refund(order.id, order.amount);
+    expect((await service.status(actor)).keptCredits).toBe(50);
+  });
+
   it("uses the latest bank time for instalments reported in reverse", async () => {
     await configure(undefined, {
       vatRates: [
