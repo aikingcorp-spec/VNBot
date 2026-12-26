@@ -230,6 +230,18 @@ function paidAt(occurredAt: Date | null | undefined, receivedAt: Date) {
 /** Payments an order was paid with, unlike extra transfers that came after it. */
 const ORDER_MONEY = { outcome: { in: ["applied", "underpaid"] } };
 
+/** Missing bank time cannot distinguish two reports of the same payment. */
+function sameBankMinute(at: Date | null | undefined): Prisma.BillingPaymentWhereInput | undefined {
+  if (!at) return undefined;
+  const start = Math.floor(+at / 60_000) * 60_000;
+  return {
+    OR: [
+      { occurredAt: null },
+      { occurredAt: { gte: new Date(start), lt: new Date(start + 60_000) } },
+    ],
+  };
+}
+
 /** Rebuilding a QR may change the amount, but must preserve how the transfer is matched. */
 export function matchesPrepaidOrder(
   order: Pick<BillingOrder, "accountNumber" | "bankCode" | "transferContent" | "orderCode">,
@@ -646,13 +658,12 @@ export async function recordPrepaidTransfer(
         // Different delivery channels can give the same transfer different event IDs.
         // Serialize both matches even before we know which order the money belongs to.
         const referenceCode = transfer.referenceCode?.trim() || null;
-        const minute = transfer.occurredAt && Math.floor(+transfer.occurredAt / 60_000);
         if (referenceCode) {
           const key = JSON.stringify([provider, "reference", referenceCode]);
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
         }
-        if (minute != null && !unmatchedPaymentId) {
-          const key = JSON.stringify([provider, minute, transfer.amountMinor]);
+        if (!unmatchedPaymentId && transfer.direction === "in") {
+          const key = JSON.stringify([provider, transfer.content, transfer.amountMinor]);
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
         }
         const existingEvent = await tx.billingPayment.findFirst({
@@ -670,7 +681,8 @@ export async function recordPrepaidTransfer(
             outcome: "duplicate_event" as const,
             granted: false as const,
             orderId: existingEvent.orderId,
-            organizationId: order?.id === existingEvent.orderId ? order.organizationId : null,
+            organizationId:
+              order && order.id === existingEvent.orderId ? order.organizationId : null,
           };
         }
 
@@ -700,7 +712,7 @@ export async function recordPrepaidTransfer(
         // minute need a statement check. Keep both reports for manual assignment.
         const ambiguous =
           !unmatchedPaymentId &&
-          minute != null &&
+          transfer.direction === "in" &&
           (await tx.billingPayment.findFirst({
             where: {
               provider,
@@ -708,7 +720,7 @@ export async function recordPrepaidTransfer(
               currency: paymentBase.currency,
               amountMinor: transfer.amountMinor,
               accountNumber: paymentBase.accountNumber,
-              occurredAt: { gte: new Date(minute * 60_000), lt: new Date((minute + 1) * 60_000) },
+              AND: sameBankMinute(transfer.occurredAt),
               ...(referenceCode && { referenceCode: null }),
               OR: [{ content: transfer.content }, ...(matchedCode ? [{ matchedCode }] : [])],
             },

@@ -1139,6 +1139,21 @@ dbTests("gifted and bought computer credits", () => {
     ).toMatchObject({ outcome: "applied" });
   });
 
+  it("reviews an ambiguous second report without bank time when only one channel supplied a reference", async () => {
+    const { actor } = await tenant();
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    const half = transfer(order.code, order.amount / 2);
+    await service.settlePrepaidTransfer({ ...half, referenceCode: randomUUID() });
+    expect(
+      await service.settlePrepaidTransfer({
+        ...half,
+        providerEventId: randomUUID(),
+        occurredAt: undefined,
+      }),
+    ).toMatchObject({ outcome: "unmatched" });
+    expect((await service.getOrder(actor, order.id)).receivedAmount).toBe(half.amountMinor);
+  });
+
   it("records one bank reference once before an order is known", async () => {
     const report = { ...transfer(null, 12345), referenceCode: randomUUID() };
     const results = await Promise.all(
