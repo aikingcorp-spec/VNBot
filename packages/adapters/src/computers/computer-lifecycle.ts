@@ -26,7 +26,6 @@ import {
   computerServesBot,
   parseComputerMode,
   planComputerStart,
-  recordComputerRunEnd,
   recordComputerRunStart,
   runAsSystemInTransaction,
 } from "@rakazo/db";
@@ -42,7 +41,12 @@ import {
   waitForComputerReady,
   waitForSuspendToSettle,
 } from "./computer-boot-checks.js";
-import { keepBootClaim, rollbackProvisionedComputer } from "./computer-boot-rollback.js";
+import {
+  createBootClaim,
+  keepBootClaim,
+  recordSizeRefusal,
+  rollbackProvisionedComputer,
+} from "./computer-boot-rollback.js";
 import {
   BOOT_CLAIM_STALE_MS,
   ComputerBusyError,
@@ -468,28 +472,18 @@ export async function provisionComputer(
     throw busy("claim_lost");
   }
   const restoreTag = existing.savedDiskRef ? randomUUID() : undefined;
-  let bootClaim = {
+  const bootClaim = createBootClaim(deps.prisma, {
     id: computerId,
-    state: "booting" as const,
+    state: "booting",
     updatedAt: claimStamp,
     ...previousRef,
     maintenanceId: existing.maintenanceId ?? null,
-  };
-  const renewBootClaim = async () => {
-    const updatedAt = new Date(Math.max(Date.now(), bootClaim.updatedAt.getTime() + 1));
-    const renewed = await deps.prisma.computer.updateMany({
-      where: bootClaim,
-      data: { updatedAt },
-    });
-    if (!renewed.count || Date.now() - updatedAt.getTime() >= BOOT_CLAIM_STALE_MS / 2) return false;
-    bootClaim = { ...bootClaim, updatedAt };
-    return true;
-  };
+  });
   // Manual starts have no run heartbeat. Renew their claim through slow provider calls and
   // preparation, then join the last renewal before activation or rollback uses its stamp.
   const prepared = new AbortController();
   const lost = new AbortController();
-  const renewing = keepBootClaim(renewBootClaim, prepared.signal, lost);
+  const renewing = keepBootClaim(bootClaim.renewStatus, prepared.signal, lost);
   let provisioned: ComputerRef | undefined;
   let recoverySpent = false;
   let incomplete = false;
@@ -570,7 +564,7 @@ export async function provisionComputer(
     const provision = async () => {
       const machine = await requestMachine();
       // A slow provider may have returned the same guest a successor has already resumed.
-      if (isAbandonedLifecycleClaim(bootClaim.updatedAt) && !(await renewBootClaim()))
+      if (isAbandonedLifecycleClaim(bootClaim.current().updatedAt) && !(await bootClaim.renew()))
         throw busy("boot_claim_lost");
       return machine;
     };
@@ -586,10 +580,12 @@ export async function provisionComputer(
       if (restoreTag) return;
       if (reclaimStamp === null && !(next.fresh === true && sameDisk)) return;
       incomplete = true;
-      const claim = await deps.prisma.computer.updateMany({
-        where: bootClaim,
-        data: { restorePending: true, updatedAt: bootClaim.updatedAt },
-      });
+      const claim = await bootClaim.serialize((where) =>
+        deps.prisma.computer.updateMany({
+          where,
+          data: { restorePending: true, updatedAt: where.updatedAt },
+        }),
+      );
       if (claim.count !== 1) throw busy("restore_claim_lost");
     };
     // Damage can surface in any setup command, not only in prepare, so all of setup is retried.
@@ -671,7 +667,9 @@ export async function provisionComputer(
       const recovery = damageRecovery(existing, ref);
       if (
         recovery === "quarantine" ||
-        !(await claimAutoRecovery(deps.prisma, existing, bootClaim.updatedAt))
+        !(await bootClaim.serialize((where) =>
+          claimAutoRecovery(deps.prisma, existing, where.updatedAt),
+        ))
       ) {
         recoverySpent = true;
         throw error;
@@ -765,7 +763,7 @@ export async function provisionComputer(
       }
       const stored = await tx.computer.updateMany({
         where: {
-          ...bootClaim,
+          ...bootClaim.current(),
           ...(sandboxKindCapabilities(existing.kind).diskSnapshots && {
             pendingHomeFiles: { equals: existing.pendingHomeFiles },
             homeStorageRevision: existing.homeStorageRevision,
@@ -847,61 +845,10 @@ export async function provisionComputer(
       (error instanceof ComputerPlanSizeUnavailableError ||
         error instanceof ComputerSizeUnknownError)
     ) {
-      if (!(await renewBootClaim())) throw error;
-      const ref = provisioned;
-      const pauseError = await rollbackProvisionedComputer(
-        deps.sandbox,
-        ref,
-        context,
-        error,
-        true,
-        renewBootClaim,
-      );
-      const pending = pauseError !== undefined;
-      const machine = {
-        providerRef: ref.providerRef,
-        kind: ref.kind,
-        ownConnection: ref.ownConnection === true,
-        restorePending: needsWorkspaceRestore(existing, ref, reclaimStamp !== null),
-      };
-      const attached = await deps.prisma.$transaction(async (tx) => {
-        const { sizing } = computerStretch(
-          existing,
-          pending && !ref.size
-            ? { ...ref, size: (await planComputerStart(tx, computerId, false)).size }
-            : ref,
-          true,
-          observedStopped || machine.restorePending,
-        );
-        const kept = await tx.computer.updateMany({
-          where: bootClaim,
-          data: {
-            ...stoppedComputer({ machine: "kept", control: "release" }),
-            ...machine,
-            pausePending: pending,
-            // The provider may still be running, but this start never became usable.
-            ...(pending && { state: "running", ...sizing, runningSizeSince: null }),
-          },
-        });
-        if (!kept.count) return false;
-        await deps.jobs.cancelIn(tx, machineCleanupJobKey(ref.kind, ref.providerRef));
-        const wasStopped = observedStopped || ref.started === true;
-        await recordComputerRunEnd(tx, existing, wasStopped ? "gone" : "stopped");
-        if (pending) await deps.jobs.enqueueIn(tx, computerAllowanceCheckJob(computerId));
-        return true;
+      await recordSizeRefusal(deps, bootClaim, existing, provisioned, context, error, {
+        observedStopped,
+        reclaimed: reclaimStamp !== null,
       });
-      if (pending) log.error("computer.plan_size_pause_failed", pauseError);
-      if (attached && !pending) {
-        await bestEffort(
-          "announce paused computer",
-          announceComputerStatus(deps, existing, "suspended"),
-        );
-      }
-      if (attached)
-        await bestEffort(
-          "end teaching after computer pause",
-          endTeachingWithLease(deps, existing.spaceId, existing.controlLeaseId),
-        );
       throw error;
     }
     // The one automatic recovery was spent or failed, so this machine waits for Recover.
@@ -921,7 +868,7 @@ export async function provisionComputer(
     const rollback = provisionRollback(provisioned, keepLive, damaged);
     // Fence the provider side effects too. A stale failure must never stop the new owner's
     // guest, and a claim near expiry needs time to finish cleanup before another boot.
-    if (rollback && !(await renewBootClaim())) throw error;
+    if (rollback && !(await bootClaim.renew())) throw error;
     const rollbackError = rollback
       ? await rollbackProvisionedComputer(
           deps.sandbox,
@@ -929,7 +876,7 @@ export async function provisionComputer(
           context,
           error,
           retainForRetry,
-          renewBootClaim,
+          bootClaim.renew,
         )
       : undefined;
     const { kept, releaseControl, data } = failedProvision(existing, {
@@ -948,7 +895,7 @@ export async function provisionComputer(
     try {
       await deps.prisma.$transaction(async (tx) => {
         const recorded = await tx.computer.updateMany({
-          where: bootClaim,
+          where: bootClaim.current(),
           data: restoreTag
             ? stoppedComputer({ machine: "gone", control: "keep" })
             : pendingPause

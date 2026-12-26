@@ -905,7 +905,6 @@
   "packages/db/src/billing/model-credit-lots.ts:setExpiredCredits",
   "packages/db/src/billing/phone-verification.ts:IssuePhoneChallengeResult",
   "packages/db/src/billing/phone-verification.ts:PHONE_CODE_LENGTH",
-  "packages/db/src/billing/phone-verification.ts:PHONE_CODE_MAX_PER_ACCOUNT_24H",
   "packages/db/src/billing/phone-verification.ts:PHONE_CODE_MAX_PER_PHONE_HOUR",
   "packages/db/src/billing/phone-verification.ts:PHONE_CODE_MAX_WRONG_CHECKS",
   "packages/db/src/billing/phone-verification.ts:VerifyPhoneTrialResult",

@@ -357,4 +357,56 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     await cleanup();
     expect(sandbox.boxes.has(machine.machineId)).toBe(false);
   });
+
+  it("keeps error state on an interrupted reconnect when stopping fails, then suspends on retry", async () => {
+    await start();
+    await prisma.computer.update({
+      where: { id: computerId },
+      data: { state: "booting", updatedAt: new Date(0) },
+    });
+    await createIdleComputerSweeper({ prisma, jobs })();
+    expect(await row()).toMatchObject({ state: "error", pausePending: true });
+
+    const stopSpy = vi
+      .spyOn(sandbox, "stop")
+      .mockRejectedValue(new Error("provider temporarily offline"));
+    await expect(stopPending()).rejects.toThrow();
+    expect(await row()).toMatchObject({ state: "error", pausePending: true });
+
+    stopSpy.mockRestore();
+    await stopPending();
+    expect(await row()).toMatchObject({ state: "suspended", pausePending: false });
+    expect(sandbox.boxes.get(machine.machineId)?.running).toBe(false);
+  });
+
+  it("never removes a team computer when deleting one of its member bots", async () => {
+    await start();
+    const otherBot = await prisma.bot.create({
+      data: {
+        spaceId: identity.spaceId,
+        userId: identity.userId,
+        name: "Other Member",
+        color: "test",
+        computerId,
+        thread: { create: { spaceId: identity.spaceId, userId: identity.userId } },
+      },
+    });
+    await destroyBot(
+      { prisma, sandbox, jobs, home: new LocalAgentHomeStore(dataDir), dataDir },
+      otherBot,
+      {
+        operationId: "delete-member",
+        traceId: "delete-member",
+        spaceId: identity.spaceId,
+        userId: identity.userId,
+        botId: otherBot.id,
+        signal: new AbortController().signal,
+      },
+      { deleteMemories: true },
+    );
+    expect(await row()).toMatchObject({ state: "running", providerRef: machine.machineId });
+    expect(await queued()).toBe(false);
+    expect(sandbox.deleteMachine).not.toHaveBeenCalled();
+    expect(sandbox.boxes.get(machine.machineId)?.running).toBe(true);
+  });
 });

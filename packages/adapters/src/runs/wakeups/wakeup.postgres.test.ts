@@ -1093,6 +1093,55 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
     }
   });
 
+  it("recovers exhausted computer cleanup tasks instead of pruning them", async () => {
+    const publisher = new GraphileJobPublisher(testPool());
+    const computerId = `comp-prune-${Date.now()}`;
+    const keys = [
+      `computer:machine:${computerId}`,
+      `computer:disk:${computerId}`,
+      `computer:member:${computerId}`,
+    ];
+    try {
+      await publisher.enqueue({
+        name: "computer.machine-cleanup",
+        payload: { provider: "fake", machineId: computerId },
+        replaceKey: keys[0],
+      } as BackgroundJob);
+      await publisher.enqueue({
+        name: "computer.disk-cleanup",
+        payload: { provider: "fake", diskId: computerId },
+        replaceKey: keys[1],
+      } as BackgroundJob);
+      await publisher.enqueue({
+        name: "computer.member-cleanup",
+        payload: { computerId },
+        replaceKey: keys[2],
+      } as BackgroundJob);
+      await testPool().query(
+        `update graphile_worker._private_jobs
+         set attempts = max_attempts,
+             run_at = now() - interval '30 days',
+             updated_at = now() - interval '30 days'
+         where key = any($1::text[])`,
+        [keys],
+      );
+
+      await createDeadJobPruner(testPool(), { intervalMs: 0 })();
+
+      const rows = await testPool().query<{ key: string; attempts: number }>(
+        "select key, attempts from graphile_worker._private_jobs where key = any($1::text[]) order by key",
+        [keys],
+      );
+      expect(rows.rows).toHaveLength(3);
+      for (const row of rows.rows) expect(row.attempts).toBe(0);
+    } finally {
+      await testPool().query("delete from graphile_worker._private_jobs where key = any($1)", [
+        keys,
+      ]);
+      await publisher.close();
+    }
+  });
+
   it("says once that a job gave up, without its payload", async () => {
     const publisher = new GraphileJobPublisher(testPool());
     const host = new GraphileJobWorkerHost(testPool(), { concurrency: 1, pollInterval: 25 });

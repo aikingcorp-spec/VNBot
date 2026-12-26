@@ -14,6 +14,7 @@ import { sleepComputerIfIdle } from "./computer-idle.js";
 import {
   acquireComputerExecutionLease,
   ComputerBusyError,
+  EXECUTION_LEASE_MS,
   holdComputerExecutionLeaseForTakeover,
   provisionComputer,
   releaseComputerExecutionLease,
@@ -1459,4 +1460,187 @@ describePostgres("Team Computer takeover recovery (PostgreSQL)", () => {
       }
     },
   );
+
+  it("serializes replacement marking with boot claim renewals", async () => {
+    await prisma.run.updateMany({
+      where: { botId: identity.botId, status: "running" },
+      data: { status: "completed" },
+    });
+    await prisma.computerExecutionLease.updateMany({
+      where: { computerId },
+      data: { expiresAt: new Date(0) },
+    });
+    const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-claim-mark-"));
+    const sandbox = new FakeSandboxProvider();
+    const jobs = {
+      enqueue: vi.fn().mockResolvedValue(undefined),
+      cancel: vi.fn().mockResolvedValue(undefined),
+      cancelIn: vi.fn().mockResolvedValue(undefined),
+      enqueueIn: vi.fn().mockResolvedValue(undefined),
+    } as unknown as JobPublisher;
+    const deps = {
+      prisma,
+      sandbox,
+      home: new LocalAgentHomeStore(dataDir),
+      jobs,
+      events: { append: vi.fn() } as unknown as ThreadEvents,
+      dataDir,
+    };
+    const context = {
+      operationId: "run",
+      traceId: "run",
+      spaceId: identity.spaceId,
+      userId: identity.userId,
+      botId: identity.botId,
+      signal: new AbortController().signal,
+    } satisfies AdapterContext;
+    try {
+      const { homeKey } = await prisma.computer.findUniqueOrThrow({
+        where: { id: computerId },
+        select: { homeKey: true },
+      });
+      vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+      vi.setSystemTime(new Date("2030-01-01T00:00:00Z"));
+      await prisma.computer.update({
+        where: { id: computerId },
+        data: { kind: "fake", state: "stopped", providerRef: `fake-${homeKey}` },
+      });
+      const origProvision = sandbox.provision.bind(sandbox);
+      vi.spyOn(sandbox, "provision").mockImplementationOnce(async (req, ctx) => {
+        const ref = await origProvision(req, ctx);
+        vi.advanceTimersByTime(EXECUTION_LEASE_MS / 5 + 100);
+        return ref;
+      });
+      const origUpdateMany = prisma.computer.updateMany.bind(prisma.computer);
+      let sawRenewal = false;
+      let sawMark = false;
+      vi.spyOn(prisma.computer, "updateMany").mockImplementation((async (args) => {
+        if (args.where?.state === "booting" && args.data?.updatedAt && !args.data?.restorePending) {
+          sawRenewal = true;
+        }
+        if (args.data?.restorePending === true) sawMark = true;
+        return origUpdateMany(args);
+      }) as typeof prisma.computer.updateMany);
+
+      await provisionComputer(deps, computerId, context);
+      expect(sawRenewal).toBe(true);
+      expect(sawMark).toBe(true);
+      expect((await prisma.computer.findUniqueOrThrow({ where: { id: computerId } })).state).toBe(
+        "running",
+      );
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps a slow start alive across brief renewal errors and slow rollback pauses", async () => {
+    await prisma.run.updateMany({
+      where: { botId: identity.botId, status: "running" },
+      data: { status: "completed" },
+    });
+    await prisma.computerExecutionLease.updateMany({
+      where: { computerId },
+      data: { expiresAt: new Date(0) },
+    });
+    const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-claim-renew-"));
+    const sandbox = new FakeSandboxProvider();
+    const jobs = {
+      enqueue: vi.fn().mockResolvedValue(undefined),
+      cancel: vi.fn().mockResolvedValue(undefined),
+      cancelIn: vi.fn().mockResolvedValue(undefined),
+      enqueueIn: vi.fn().mockResolvedValue(undefined),
+    } as unknown as JobPublisher;
+    const deps = {
+      prisma,
+      sandbox,
+      home: new LocalAgentHomeStore(dataDir),
+      jobs,
+      events: { append: vi.fn() } as unknown as ThreadEvents,
+      dataDir,
+    };
+    const context = {
+      operationId: "run",
+      traceId: "run",
+      spaceId: identity.spaceId,
+      userId: identity.userId,
+      botId: identity.botId,
+      signal: new AbortController().signal,
+    } satisfies AdapterContext;
+    try {
+      await prisma.computer.update({
+        where: { id: computerId },
+        data: { kind: "fake", state: "stopped", providerRef: null, restorePending: false },
+      });
+      const origUpdateMany = prisma.computer.updateMany.bind(prisma.computer);
+      let failRenewOnce = true;
+      let renewed = deferred();
+      vi.spyOn(prisma.computer, "updateMany").mockImplementation((async (args) => {
+        if (failRenewOnce && args.where?.state === "booting" && args.data?.updatedAt) {
+          failRenewOnce = false;
+          throw new Error("transient connection drop");
+        }
+        const res = await origUpdateMany(args);
+        if (args.where?.state === "booting" && args.data?.updatedAt && res.count === 1) {
+          renewed.resolve();
+        }
+        return res;
+      }) as typeof prisma.computer.updateMany);
+
+      vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+      vi.setSystemTime(new Date("2030-01-01T00:10:00Z"));
+      const prepareReached = deferred();
+      const prepareGate = deferred();
+      vi.spyOn(sandbox, "prepare").mockImplementationOnce(async () => {
+        prepareReached.resolve();
+        await prepareGate.promise;
+      });
+      const slowStart = provisionComputer(deps, computerId, context);
+      await prepareReached.promise;
+      // First tick triggers the transient failure; retry lands within 10s.
+      await vi.advanceTimersByTimeAsync(EXECUTION_LEASE_MS / 5 + 100);
+      await vi.advanceTimersByTimeAsync(15_000);
+      await renewed.promise;
+      for (let i = 0; i < 5; i++) {
+        renewed = deferred();
+        await vi.advanceTimersByTimeAsync(EXECUTION_LEASE_MS / 5 + 5_000);
+        await renewed.promise;
+        const c = await prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
+        expect(Date.now() - c.updatedAt.getTime()).toBeLessThan(EXECUTION_LEASE_MS / 2);
+      }
+      expect((await prisma.computer.findUniqueOrThrow({ where: { id: computerId } })).state).toBe(
+        "booting",
+      );
+      prepareGate.resolve();
+      await slowStart;
+      expect((await prisma.computer.findUniqueOrThrow({ where: { id: computerId } })).state).toBe(
+        "running",
+      );
+
+      // Slow worker pause during failed-start rollback still records "error" cleanly.
+      vi.useRealTimers();
+      await sleepComputerIfIdle(deps, computerId);
+      vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+      vi.setSystemTime(new Date("2030-01-01T00:20:00Z"));
+      vi.spyOn(sandbox, "prepare").mockRejectedValueOnce(new Error("setup failed"));
+      let pausedRollbackOnce = false;
+      vi.spyOn(prisma.computer, "updateMany").mockImplementation((async (args) => {
+        const res = await origUpdateMany(args);
+        if (!pausedRollbackOnce && args.where?.state === "booting" && args.data?.updatedAt) {
+          pausedRollbackOnce = true;
+          vi.setSystemTime(Date.now() + EXECUTION_LEASE_MS / 2 + 5_000);
+        }
+        return res;
+      }) as typeof prisma.computer.updateMany);
+      await expect(provisionComputer(deps, computerId, context)).rejects.toThrow("setup failed");
+      expect((await prisma.computer.findUniqueOrThrow({ where: { id: computerId } })).state).toBe(
+        "error",
+      );
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
 });
