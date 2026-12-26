@@ -328,6 +328,9 @@ export interface RakazoDesktop {
   /** Absent on older desktop releases, which have no Settings… menu item. */
   settings?: {
     onComputer?: (listener: () => void) => () => void;
+    onVoice?: (listener: () => void) => () => void;
+    /** Quick Ask wants the chat, so Settings steps aside. Absent on older releases. */
+    onLeave?: (listener: () => void) => () => void;
     /** The app menu's Settings… item; the OS claims Cmd+, before any page keydown can. */
     onOpen: (listener: () => void) => () => void;
   };

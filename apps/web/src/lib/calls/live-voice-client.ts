@@ -585,7 +585,13 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
             },
             listenOnly: (error) => options.onMicError(microphoneMessage(error, vi)),
             speechStarted: () => link.send({ type: "speech_started" }),
-            transcript: options.onTranscript,
+            transcript: (role, text) => {
+              if (role === "user") {
+                if (stopCommand.test(text.trim())) return teardown({});
+                link.send({ type: "heard", text: text.slice(0, 2000) });
+              }
+              options.onTranscript(role, text);
+            },
             delegate: async (id, args) => link.send({ type: "screen_tool", id, args }),
             error: () =>
               teardown({

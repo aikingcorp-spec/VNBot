@@ -11,10 +11,10 @@ let root: Root;
 let settings: ReturnType<typeof useShellSettings>;
 const setOverlay = vi.fn<(overlay: ShellOverlay) => void>();
 
-function Probe({ overrides }: { overrides: string[] }) {
+function Probe({ overrides, overlay = null }: { overrides: string[]; overlay?: ShellOverlay }) {
   settings = useShellSettings({
-    approvalOverrides: () => Promise.resolve(overrides),
-    overlay: null,
+    spaceOverrides: () => Promise.resolve(overrides),
+    overlay,
     setOverlay,
     searchParams: new URLSearchParams(),
     setSearchParams: vi.fn(),
@@ -46,4 +46,53 @@ it("keeps one openApprovalSettings across renders and still reads the latest sta
     section: "space",
     spaceId: "space-1",
   });
+});
+
+it.each([
+  [[], { section: "voice", spaceId: null }],
+  [["voice"], { section: "space", spaceId: "space-1" }],
+])(
+  "opens the voice settings that apply when the desktop asks, with overrides %j",
+  async (overrides, target) => {
+    let open = () => {};
+    vi.stubGlobal("rakazoDesktop", {
+      settings: {
+        onOpen: () => () => {},
+        onVoice: (listener: () => void) => {
+          open = listener;
+          return () => {};
+        },
+      },
+    });
+    try {
+      await act(() => root.render(<Probe overrides={overrides} />));
+      await act(async () => open());
+      expect(setOverlay).toHaveBeenCalledWith({ kind: "settings", ...target });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
+
+it.each([
+  [{ kind: "settings", section: "general", spaceId: null } as ShellOverlay, 1],
+  [null, 0],
+])("closes Settings when Quick Ask wants the chat, with %j open", async (overlay, closed) => {
+  let leave = () => {};
+  vi.stubGlobal("rakazoDesktop", {
+    settings: {
+      onOpen: () => () => {},
+      onLeave: (listener: () => void) => {
+        leave = listener;
+        return () => {};
+      },
+    },
+  });
+  try {
+    await act(() => root.render(<Probe overrides={[]} overlay={overlay} />));
+    await act(async () => leave());
+    expect(setOverlay.mock.calls).toEqual(Array.from({ length: closed }, () => [null]));
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

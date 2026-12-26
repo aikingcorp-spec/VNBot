@@ -25,6 +25,12 @@ it.each(["win32", "darwin"])(
       shortcut: false,
       accelerator: "Alt+Space",
     });
+    client.setQueryData(spaceQueries(null, null).voice.realtime.status.queryKey(), {
+      enabled: false,
+      credentialId: null,
+      voiceId: "cove",
+      voices: ["cove"],
+    });
     async function show(allowed: boolean, realtime: boolean) {
       client.setQueryData(["user:", "thisComputer"], { allowed });
       client.setQueryData(spaceQueries(null, null).voice.status.queryKey(), {
@@ -66,6 +72,8 @@ it.each(["win32", "darwin"])(
         voiceId: "cove",
         voices: ["cove"],
       });
+      expect(await show(true, true)).toHaveLength(0);
+      expect(host.textContent).toContain("Start Live");
       expect(await show(true, false)).toHaveLength(0);
       expect(host.textContent).toContain("Start Live");
       expect(await show(false, false)).toHaveLength(1);

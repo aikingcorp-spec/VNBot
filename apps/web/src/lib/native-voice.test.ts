@@ -223,7 +223,10 @@ it("uses the original live text path for a natural request with account voice", 
     }
     event({ type: "session.started" });
     event({ type: "turn.done", turn: { role: "user", transcript: "Chỗ nào để lưu nhỉ?" } });
-    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "speech_started" });
+    expect(send.mock.calls.slice(-2).map(([packet]) => JSON.parse(packet))).toEqual([
+      { type: "speech_started" },
+      { type: "heard", text: "Chỗ nào để lưu nhỉ?" },
+    ]);
     event({
       type: "delegation.created",
       item: {

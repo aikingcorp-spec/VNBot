@@ -4,7 +4,8 @@ import { expect, it, vi } from "vitest";
 import type { HostComputerRequest } from "../computers/host/host-computer-protocol.js";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
 import { HOST_SCREEN_MAX_TREE_CHARS } from "../computers/screens/host-screen.js";
-import { liveScreenApprovalId, liveScreenSession } from "./live-screen.js";
+import { liveScreenSession } from "./live-screen.js";
+import { liveScreenApprovalId } from "./live-screen-approval.js";
 import { liveDestination } from "./live-screen-controls.js";
 
 const actor = {
@@ -755,8 +756,8 @@ it("searches a truncated view with a bounded query", async () => {
   expect(JSON.parse(cached!)).toMatchObject({ revision: 2, treeComplete: false });
   expect(await session.tool({ ...click, revision: 2 })).toMatch(/ambiguous/i);
   expect(requests.at(-1)).toMatchObject({ method: "screenObserve", query: "Green" });
-  const unfiltered = await session.tool({ kind: "observe", revision: 2 });
-  expect(JSON.parse(unfiltered!)).toMatchObject({ revision: 3, treeComplete: true });
+  const unfiltered = await session.tool({ kind: "observe", revision: 3 });
+  expect(JSON.parse(unfiltered!)).toMatchObject({ revision: 4, treeComplete: true });
 });
 
 it("previews a unique spoken control even if speech precedes the tree, without acting", async () => {
@@ -979,7 +980,7 @@ it.each([false, undefined])(
     await session.tool(click);
     await session.tool({ ...click, kind: "set", value: "Draft" });
     expect(approval).not.toHaveBeenCalled();
-    expect(requests).toHaveLength(1);
+    expect(requests.every((r) => r.method === "screenObserve")).toBe(true);
   },
 );
 
@@ -1573,5 +1574,39 @@ it.each([
   expect(prompt).toBeDefined();
   session.decide(prompt.id, false);
   await pending;
+  expect(requests.some((r) => r.method === "screenAct")).toBe(false);
+});
+
+it("clicks a control on a long page once a search of all of it finds no other", async () => {
+  const { session, view, context, approval, requests, finish } = fixture();
+  view.treeComplete = false;
+  session.begin();
+  await context.promise;
+  Object.assign(view, { tree: '- [7] AXButton "Green"', matchesComplete: true });
+  const pending = session.tool({ kind: "click", element: 1, revision: 1 }, true);
+  await vi.waitFor(() => expect(approval).toHaveBeenCalled());
+  session.decide(approval.mock.calls[0]?.[0].id, true);
+  finish.resolve();
+  await pending;
+  const sent = requests.map((r) => [
+    r.method,
+    r.method === "screenObserve" ? r.query : r.method === "screenAct" ? r.actions : undefined,
+  ]);
+  expect(sent).toEqual([
+    ["screenObserve", undefined],
+    ["screenObserve", "Green"],
+    ["screenAct", [{ kind: "click", element: 7 }]],
+  ]);
+});
+
+it("never clicks when the rest of a long page has the same name", async () => {
+  const { session, view, context, approval, requests } = fixture();
+  view.treeComplete = false;
+  session.begin();
+  await context.promise;
+  const tree = '- [7] AXButton "Green"\n- [8] AXLink "Green"';
+  Object.assign(view, { tree, matchesComplete: true });
+  await session.tool({ kind: "click", element: 1, revision: 1 }, true);
+  expect(approval).not.toHaveBeenCalled();
   expect(requests.some((r) => r.method === "screenAct")).toBe(false);
 });

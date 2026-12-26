@@ -25,6 +25,7 @@ import {
   replaceComposerDraft,
 } from "../../../lib/composer/composer-draft";
 import { createPageSession, PagesProvider } from "../../../lib/pages/pages";
+import { spokenAsk } from "../point-ask/spoken-ask";
 import { Composer, LARGE_PASTE_THRESHOLD } from "./composer";
 import { FileDropZoneContext } from "./use-composer-file-drop";
 import { COMPOSER_GROW_TIMING } from "./use-composer-layout";
@@ -201,6 +202,37 @@ it.each(["pill", "panel"] as const)(
     expect(shown()).toEqual(["Talk hands-free"]);
     type(textarea, "why");
     expect(shown()).toEqual(["Send"]);
+  },
+);
+
+it.each(["pill", "panel"] as const)(
+  "in the %s, sends spoken words with the pick, unless typed words wait for review",
+  async (point) => {
+    const send = vi.fn(async () => true);
+    const spoken = vi.spyOn(spokenAsk, "start");
+    let onFinal!: (text: string) => void;
+    const listen = vi.spyOn(dictation, "listen").mockImplementation(async (options) => {
+      onFinal = options.onFinal;
+    });
+    try {
+      renderComposer(send, {
+        draftKey: "",
+        pickKeys: "first",
+        point,
+        phoneCallsEnabled: true,
+      });
+      const talk = () =>
+        container
+          ?.querySelector<HTMLButtonElement>('button[aria-label="Talk hands-free"]')
+          ?.click();
+      act(talk);
+      await act(async () => onFinal("what is this"));
+      expect(send).toHaveBeenCalledExactlyOnceWith("what is this", [], expect.any(String));
+      expect(spoken).toHaveBeenCalledExactlyOnceWith((send.mock.calls[0] as unknown[])[2]);
+    } finally {
+      spoken.mockRestore();
+      listen.mockRestore();
+    }
   },
 );
 

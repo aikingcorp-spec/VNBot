@@ -12,6 +12,7 @@ import { t } from "../i18n.js";
 import type { LiveWindowTarget, ScreenPermissionApi } from "../this-computer/host-screen.js";
 import type { LinuxPlacer } from "./linux-placer.js";
 import type { PointBackend } from "./point-backend.js";
+import { WINDOWS_START_MS } from "./point-backend.js";
 import type { Shot, ShotSize } from "./point-capture.js";
 import { capturePointRegion, MIN_REGION } from "./point-capture.js";
 import type { Point, PointDisplay, Rect } from "./point-geometry.js";
@@ -148,6 +149,7 @@ export function createPointController(host: PointHost) {
   let phase: RakazoDesktopPointAskState["phase"] | null = null;
   let notice: string | null = null;
   let firstUseHint = false;
+  let preparing = false;
   let noticeTimer: NodeJS.Timeout | undefined;
   let bots: RakazoDesktopPointBot[] = [];
   let botId: string | null = null;
@@ -214,6 +216,7 @@ export function createPointController(host: PointHost) {
   function showNotice(message: string | null, forMs?: number) {
     clearTimeout(noticeTimer);
     firstUseHint = false;
+    preparing = false;
     notice = message;
     render();
     if (message && forMs) noticeTimer = setTimeout(() => showNotice(null), forMs);
@@ -268,7 +271,7 @@ export function createPointController(host: PointHost) {
   function onHover(outcome: HitOutcome | null) {
     hover = outcome;
     const snap = outcome?.kind === "target" ? JSON.stringify(outcome.target.rect) : null;
-    if (snap && notice && !firstUseHint) showNotice(null);
+    if ((snap || (outcome && preparing)) && notice && !firstUseHint) showNotice(null);
     if (snap && snap !== lastSnap) backend?.haptic?.();
     lastSnap = snap;
     render();
@@ -376,7 +379,14 @@ export function createPointController(host: PointHost) {
             : await backend.hit(point, signal);
         return acceptHit(raw, { ownPids, newKey: randomUUID, point, appOnly: !!launch });
       },
-      timeoutMs: platform === "win32" ? 3000 : platform === "linux" ? 1200 : 500,
+      timeoutMs: () =>
+        backend?.starting?.()
+          ? WINDOWS_START_MS
+          : platform === "win32"
+            ? 3000
+            : platform === "linux"
+              ? 1200
+              : 500,
       events: {
         hover: live((outcome) => {
           if (launch !== "pointer") onHover(outcome);
@@ -432,6 +442,9 @@ export function createPointController(host: PointHost) {
     if (!unavailable && firstUse) {
       showNotice(t("Click something to ask about it, or drag to select an area."), 5000);
       firstUseHint = true;
+    } else if (backend?.starting?.()) {
+      showNotice(t("Getting ready…"));
+      preparing = true;
     } else showNotice(unavailable);
   }
 

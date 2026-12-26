@@ -765,6 +765,22 @@ it.each([
   },
 );
 
+it("does not ask for a new code when none was sent", async () => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue(codeCapabilities);
+  vi.mocked(authClient.emailOtp.sendVerificationOtp).mockResolvedValue({
+    data: null,
+    error: {
+      code: "IDENTITY_EXCHANGE_REJECTED",
+      status: 401,
+      message: "private issuer diagnostics",
+    },
+  } as never);
+  await render();
+  await enter(host.querySelector('input[name="email"]'), "person@example.test");
+  await submit();
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe("Could not send code");
+});
+
 it("keeps the 0.5.1 h-12 height on the sign-in email field and submit button via size='xl'", async () => {
   vi.mocked(fetchAuthCapabilities).mockResolvedValue(codeCapabilities);
   await render();

@@ -7,7 +7,7 @@ import type { SettingsSection, ShellOverlay } from "./shell-overlay-url";
 
 /** Opening settings, the space they edit, and routing an import's setup checklist to its fix. */
 export function useShellSettings({
-  approvalOverrides,
+  spaceOverrides,
   overlay,
   setOverlay,
   searchParams,
@@ -18,7 +18,7 @@ export function useShellSettings({
   refreshActiveThread,
 }: {
   /** The settings the shown space keeps its own copy of. */
-  approvalOverrides: () => Promise<string[]>;
+  spaceOverrides: () => Promise<string[]>;
   overlay: ShellOverlay;
   setOverlay: (overlay: ShellOverlay) => void;
   searchParams: URLSearchParams;
@@ -55,21 +55,24 @@ export function useShellSettings({
   function openSpaceSettings(spaceId: string) {
     openSettings("space", spaceId);
   }
-  // An approval card's answers save to the space's own approvals when it keeps its own.
-  function showApprovalSettings() {
-    void approvalOverrides()
+  // What applies here is the space's own copy when it keeps one, so that is the copy to change.
+  function showAppliedSettings(section: "confirmations" | "voice") {
+    void spaceOverrides()
       .catch((): string[] => [])
       .then((overrides) =>
-        currentSpaceId && overrides.includes("confirmations")
+        currentSpaceId && overrides.includes(section)
           ? openSpaceSettings(currentSpaceId)
-          : openSettings("confirmations"),
+          : openSettings(section),
       );
   }
   // Every message receives this, so a new function each render would redraw the whole
   // transcript on every streamed chunk.
-  const showApprovalSettingsRef = useRef(showApprovalSettings);
-  showApprovalSettingsRef.current = showApprovalSettings;
-  const openApprovalSettings = useCallback(() => showApprovalSettingsRef.current(), []);
+  const showAppliedSettingsRef = useRef(showAppliedSettings);
+  showAppliedSettingsRef.current = showAppliedSettings;
+  const openApprovalSettings = useCallback(
+    () => showAppliedSettingsRef.current("confirmations"),
+    [],
+  );
   // The app menu owns Cmd+, because macOS takes it before the page sees a keydown.
   const openSettingsRef = useRef(openSettings);
   openSettingsRef.current = openSettings;
@@ -79,6 +82,17 @@ export function useShellSettings({
     () => desktopBridge()?.settings?.onComputer?.(() => openSettingsRef.current("general")),
     [],
   );
+
+  useEffect(
+    () => desktopBridge()?.settings?.onVoice?.(() => showAppliedSettingsRef.current("voice")),
+    [],
+  );
+
+  const leaveSettingsRef = useRef(() => {});
+  leaveSettingsRef.current = () => {
+    if (overlay?.kind === "settings") setOverlay(null);
+  };
+  useEffect(() => desktopBridge()?.settings?.onLeave?.(() => leaveSettingsRef.current()), []);
 
   // An import's setup checklist re-checks on each thread refresh, so refresh once setup closes.
   const importSetupOpen = useRef(false);
