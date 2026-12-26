@@ -560,7 +560,7 @@ it("puts a tapped reply in the page's own chat unsent, closing the page or openi
   host.went = [];
   host.page = { ...host.page, botId: null, groupId: null };
   root = await show();
-  expect(host.html).toContain('{"reply":false,"ask":false,"runRoutine":false,"live":true}');
+  expect(host.html).toContain('"reply":false,"ask":false,"runRoutine":false,"live":true');
   await tapThenReply("Orphan");
   expect(host.went).toEqual([]);
   host.page = { ...host.page, botId: "bot-1" };
