@@ -76,19 +76,30 @@ export function clearSignupInterview(userId: string) {
 
 export function SignupSurvey({
   userId,
+  canResearch,
   onDone,
 }: {
   userId: string;
+  canResearch: boolean;
   onDone: (mode: OnboardingMode) => void;
 }) {
-  return <WalkthroughSignupSurvey key={userId} userId={userId} onDone={onDone} />;
+  return (
+    <WalkthroughSignupSurvey
+      key={userId}
+      userId={userId}
+      canResearch={canResearch}
+      onDone={onDone}
+    />
+  );
 }
 
 function WalkthroughSignupSurvey({
   userId,
+  canResearch,
   onDone,
 }: {
   userId: string;
+  canResearch: boolean;
   onDone: (mode: OnboardingMode) => void;
 }) {
   const { t } = useLingui();
@@ -98,7 +109,12 @@ function WalkthroughSignupSurvey({
   const heading = useRef<HTMLHeadingElement>(null);
   const avatarWrap = useRef<HTMLDivElement>(null);
   const [lookIndex, setLookIndex] = useState<number | null>(null);
-  const [draft, setDraft] = useState(() => readDraft(userId));
+  const [draft, setDraft] = useState(() => {
+    const saved = readDraft(userId);
+    return canResearch
+      ? saved
+      : { ...saved, answers: { ...saved.answers, businessUrl: undefined } };
+  });
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(() => Boolean(draft.answers.businessUrl));
   const { step, answers, otherSource } = draft;
@@ -281,30 +297,32 @@ function WalkthroughSignupSurvey({
               }
             />
           </Field>
-          <Disclosure summary={t`Start from a link`} open={linkOpen} onOpenChange={setLinkOpen}>
-            <Field>
-              <FieldLabel htmlFor={linkId}>
-                <Trans>Public link to a site, shop or profile</Trans>
-              </FieldLabel>
-              <Input
-                id={linkId}
-                type="url"
-                inputMode="url"
-                value={answers.businessUrl ?? ""}
-                maxLength={SIGNUP_SURVEY_BUSINESS_URL_MAX}
-                onChange={(event) => {
-                  setLinkError(null);
-                  update({ ...draft, answers: { ...answers, businessUrl: event.target.value } });
-                }}
-              />
-            </Field>
-            <p className="mt-2 text-body-sm text-muted-foreground">
-              <Trans>
-                Your bot uses your AI account to read the link and asks you to confirm what it
-                finds.
-              </Trans>
-            </p>
-          </Disclosure>
+          {canResearch ? (
+            <Disclosure summary={t`Start from a link`} open={linkOpen} onOpenChange={setLinkOpen}>
+              <Field>
+                <FieldLabel htmlFor={linkId}>
+                  <Trans>Public link to a site, shop or profile</Trans>
+                </FieldLabel>
+                <Input
+                  id={linkId}
+                  type="url"
+                  inputMode="url"
+                  value={answers.businessUrl ?? ""}
+                  maxLength={SIGNUP_SURVEY_BUSINESS_URL_MAX}
+                  onChange={(event) => {
+                    setLinkError(null);
+                    update({ ...draft, answers: { ...answers, businessUrl: event.target.value } });
+                  }}
+                />
+              </Field>
+              <p className="mt-2 text-body-sm text-muted-foreground">
+                <Trans>
+                  Your bot uses your AI account to read the link and asks you to confirm what it
+                  finds.
+                </Trans>
+              </p>
+            </Disclosure>
+          ) : null}
           {linkError ? <FieldError>{linkError}</FieldError> : null}
           <Button
             variant={answers.reason?.trim() || answers.businessUrl?.trim() ? "default" : "ghost"}

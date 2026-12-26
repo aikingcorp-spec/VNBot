@@ -92,7 +92,7 @@ export function ModelStep({
   return (
     <div data-testid="onboarding-ai-provider-list">
       {onBack ? (
-        <Button variant="ghost" onClick={onBack}>
+        <Button variant="ghost" disabled={model.savingModel} onClick={onBack}>
           <Trans>Back</Trans>
         </Button>
       ) : null}
@@ -120,6 +120,7 @@ export function ModelStep({
                 <button
                   key={option.value}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => chooseProvider(option.value)}
                   className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-body font-medium transition-colors ${
                     active
@@ -132,7 +133,7 @@ export function ModelStep({
                   ) : (
                     <ModelMarkIcon mark={mark} className="h-4 w-4 shrink-0" />
                   )}
-                  <span className="truncate">{option.label}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
                 </button>
               );
             })}
@@ -335,7 +336,11 @@ export function ModelStep({
           ) : null}
         </>
       ) : null}
-      {error ? <p className="mt-3 text-body text-destructive">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-3 text-body text-destructive">
+          {error}
+        </p>
+      ) : null}
       <Button
         className="mt-6"
         disabled={!credits && !canSaveModel}

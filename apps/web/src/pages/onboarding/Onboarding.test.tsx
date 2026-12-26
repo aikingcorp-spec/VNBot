@@ -765,9 +765,15 @@ it("lets a new account wake their bot and find an AI account before the intervie
   ).toBeNull();
   await click("I don’t have an AI account yet");
   expect(host.querySelector("h1")?.textContent).toBe("Get an AI account");
-  await click("Other ways");
+  await click("See AI services");
   expect(host.querySelector('[data-testid="onboarding-ai-provider-list"]')).toBeTruthy();
   expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="onboarding-ai-provider-list"] button')
+      ?.click(),
+  );
+  expect(document.activeElement?.textContent).toBe("Get an AI account");
 });
 
 it("does not show the interview or launch the guide for an existing account", async () => {
@@ -826,4 +832,38 @@ it("ignores an invalid mode query parameter on /onboarding/model", async () => {
   );
   expect(host.querySelector("h1")?.textContent).toBe("Connect a model");
   expect(host.querySelector('[data-testid="onboarding-model-skip"]')).toBeNull();
+});
+
+it("does not create Chief or start a job when account eligibility cannot be read", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  vi.mocked(rpc.onboarding.startFirstDay).mockClear();
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding?mode=first-day"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () => account.reject(new Error("offline")));
+  expect(rpc.onboarding.firstBot).not.toHaveBeenCalled();
+  expect(rpc.onboarding.startFirstDay).not.toHaveBeenCalled();
+  const retry = [...host.querySelectorAll("button")].find(
+    (button) => button.textContent === "Try again",
+  );
+  expect(retry).toBeDefined();
+  await act(async () => retry?.click());
+  await act(async () =>
+    account.resolve({
+      userId: "new",
+      needsGuidedOnboarding: true,
+      needsModel: false,
+      memberComputerDisabled: true,
+      billingEnabled: false,
+    }),
+  );
+  expect(host.querySelector("h1")?.textContent).toContain("taking most of your time");
+  expect(host.textContent).not.toContain("Start from a link");
 });

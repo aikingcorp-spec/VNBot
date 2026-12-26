@@ -23635,12 +23635,8 @@ msgid "Other ways"
 msgstr "Cách khác"
 
 #: apps/web/src/pages/onboarding/Onboarding.tsx
-msgid "Has a limited free tier to try first; pay Google only if you use more."
-msgstr "Có gói miễn phí giới hạn để dùng thử; bạn chỉ trả cho Google khi dùng nhiều hơn."
-
-#: apps/web/src/pages/onboarding/Onboarding.tsx
-msgid "Lets you try several free models first; pay the service directly if you add credit."
-msgstr "Cho dùng thử một số bản miễn phí trước; bạn chỉ trả trực tiếp cho dịch vụ này nếu nạp thêm."
+msgid "Some AI options have limited free access. Check which one you select and its price before starting."
+msgstr "Một số lựa chọn cho dùng miễn phí có giới hạn. Bạn xem giá của loại AI mình chọn trước khi dùng nhé."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Give your bot an AI account"
@@ -23784,7 +23780,7 @@ msgstr "Nhờ bot gợi ý ba việc nên làm ngay."
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want your bot to do something differently next time?"
-msgstr "Chưa ưng chỗ nào? Nói một câu, bot nhớ cho lần sau."
+msgstr "Chưa ưng chỗ nào? Dặn bot cách làm cho lần sau nhé."
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Would you like your bot to do this again on a schedule?"
@@ -24053,3 +24049,7 @@ msgstr "Đang xem ghi chú"
 #: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
 msgid "Suggest three small tasks for this group, using only what’s been shared here. If there’s little to go on, give three general examples. One sentence each, then wait for us to choose."
 msgstr "Gợi ý ba việc nhỏ cho nhóm dựa trên những gì mọi người đã chia sẻ ở đây thôi nhé. Nếu chưa rõ thì cho nhóm ba ví dụ dễ thử. Mỗi việc một câu, đợi nhóm chọn rồi hãy làm."
+
+#: apps/web/src/pages/onboarding/Onboarding.tsx
+msgid "Could not load your account"
+msgstr "Chưa tải được thông tin tài khoản của bạn."

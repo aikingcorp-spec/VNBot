@@ -317,6 +317,7 @@ export function useOnboardingModel({
     signInLabel,
     endpointPreset,
     canSaveModel,
+    savingModel: connect.pending,
     providerOptions,
     providerItems,
     modelItems,

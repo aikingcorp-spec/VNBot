@@ -104,6 +104,12 @@ export const MAIN_MODEL_PROVIDER_OPTIONS: ReadonlyArray<{
   { provider: "google" },
 ];
 
+/** Account setup links, in recommendation order when these services are available. */
+export const MODEL_SIGNUP_OPTIONS = [
+  { value: "google", name: "Google AI Studio", signupUrl: "https://aistudio.google.com/apikey" },
+  { value: "openrouter", name: "OpenRouter", signupUrl: "https://openrouter.ai/keys" },
+] as const;
+
 const DEFAULT_PROVIDER_COUNT = POPULAR_MODEL_PROVIDER_IDS.length;
 const POPULAR_MODEL_PROVIDER_IDS_LIST: readonly string[] = POPULAR_MODEL_PROVIDER_IDS;
 

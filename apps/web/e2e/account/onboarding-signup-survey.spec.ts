@@ -16,6 +16,15 @@ for (const width of [390, 1280]) {
     const altAppearance = width === 390 ? "light" : "dark";
     const shot = (name: string) => captureScreenshot(page, testInfo, `${width}-${name}`);
     const shotBoth = async (name: string) => {
+      // Test reflow at phone width and the effective desktop viewport at 200% zoom.
+      await page.setViewportSize(
+        width === 390 ? { width: 360, height: 800 } : { width: 640, height: 422 },
+      );
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        name,
+      ).toBe(true);
+      await page.setViewportSize({ width, height: 844 });
       await shot(name);
       await page.evaluate((theme) => {
         document.documentElement.dataset.theme = theme;
@@ -82,6 +91,17 @@ for (const width of [390, 1280]) {
       await button("Cách khác").click();
       await expect(heading("Kết nối tài khoản AI của bạn")).toBeVisible();
       await shot("05-providers");
+      const subscriptions = page.getByRole("button", { name: /^Gói đăng ký / });
+      await expect(subscriptions.first()).toBeVisible();
+      expect(
+        await subscriptions.evaluateAll((buttons) =>
+          buttons.every((button) =>
+            Array.from(button.querySelectorAll("span")).every(
+              (label) => label.scrollWidth <= label.clientWidth,
+            ),
+          ),
+        ),
+      ).toBe(true);
       await button("OpenAI API").click();
       await page.getByLabel(/API key|Khóa API|Khoá API|Khóa truy cập/i).fill("synthetic-key");
       await button("Tiếp tục").click();
@@ -112,9 +132,27 @@ for (const width of [390, 1280]) {
       await expect(next).toHaveCount(1);
       await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
       await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
+      await expect(
+        page.getByText(
+          "Bạn giúp mình lên thực đơn trong tuần nhé, thiếu gì thì hỏi mình một câu.",
+          { exact: true },
+        ),
+      ).toBeVisible();
       await shotBoth("10-next-step");
-      await next.getByRole("button", { name: "Để sau" }).click();
       const composer = page.getByTestId("composer-bar").locator("textarea");
+      if (width === 1280) {
+        await next.getByRole("button", { name: "Góp ý cho bot" }).press("Enter");
+        await expect(composer).toBeFocused();
+        await expect(composer).toHaveValue("Lần sau bạn nhớ giúp mình ");
+        await composer.press("End");
+        await page.keyboard.insertText("ghi rõ khẩu phần nhé.");
+        await composer.press("Enter");
+        await expect(page.getByText("done. i handled:", { exact: false }).last()).toContainText(
+          "ghi rõ khẩu phần nhé.",
+        );
+        await expect(next).toHaveCount(1);
+      }
+      await next.getByRole("button", { name: "Để sau" }).click();
       for (const text of ["Giúp mình lên lịch đọc sách.", "Giúp mình sắp xếp ghi chú."]) {
         await composer.fill(text);
         await composer.press("Enter");
@@ -130,6 +168,7 @@ for (const width of [390, 1280]) {
         "Giúp mình soạn danh sách việc nhà.",
       );
       await expect(next).toHaveCount(0);
+      await page.evaluate(() => localStorage.clear());
       await page.reload();
       await expect(page.getByTestId("transcript")).toBeVisible();
       await expect(next).toHaveCount(0);

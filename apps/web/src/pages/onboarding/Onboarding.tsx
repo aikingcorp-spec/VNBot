@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { MODEL_SIGNUP_OPTIONS } from "@rakazo/core";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AccountMenu } from "../../components/account/AccountMenu";
@@ -40,7 +41,9 @@ export function OnboardingPage() {
   const [creatingBot, setCreatingBot] = useState(false);
   const [surveyUser, setSurveyUser] = useState<string | null>(null);
   const [guidedEligible, setGuidedEligible] = useState(false);
-  const [accountRead, setAccountRead] = useState(false);
+  const [accountRead, setAccountRead] = useState<"loading" | "failed" | "ready">("loading");
+  const [accountAttempt, setAccountAttempt] = useState(0);
+  const [canResearch, setCanResearch] = useState(false);
   const [showProviders, setShowProviders] = useState(false);
   const [connected, setConnected] = useState(false);
   const guidedEligibleRef = useRef(false);
@@ -79,11 +82,16 @@ export function OnboardingPage() {
         const guided = Boolean(me.needsGuidedOnboarding);
         setGuidedEligible(guided);
         guidedEligibleRef.current = guided;
-        const pendingMode = urlMode ?? (me.userId ? pendingOnboardingMode(me.userId) : undefined);
+        setCanResearch(!me.memberComputerDisabled);
+        const savedMode = me.userId ? pendingOnboardingMode(me.userId) : undefined;
+        const pendingMode =
+          savedMode === "first-day" && me.memberComputerDisabled
+            ? "skip"
+            : (savedMode ?? (urlMode === "skip" ? urlMode : undefined));
         setMode(pendingMode);
         modeRef.current = pendingMode;
         if (guided) setSurveyUser(me.userId);
-        setAccountRead(true);
+        setAccountRead("ready");
         // Connect the user's own AI first; the interview and first-day run happen after.
         const hostedAi =
           me.billingEnabled &&
@@ -98,14 +106,13 @@ export function OnboardingPage() {
       })
       .catch(() => {
         if (signal.aborted) return;
-        setAccountRead(true);
-        if (!linkedStep || linkedStep === "survey") goTo("bot");
+        setAccountRead("failed");
       });
     return () => {
       leaving.abort();
       modelProbe.invalidate();
     };
-  }, []);
+  }, [accountAttempt]);
 
   useEffect(() => {
     if (step !== "model") return;
@@ -183,7 +190,21 @@ export function OnboardingPage() {
     void createFirstBot();
   }, [step]);
 
-  if (!accountRead || step === "loading" || (step === "bot" && !error)) return <PageLoading />;
+  if (accountRead === "failed")
+    return (
+      <div className="mx-auto max-w-[560px] px-6 py-12" data-rakazo-surface="onboarding">
+        <AccountMenu signingOut={signingOut} onLogOut={() => void logOut()} />
+        <FirstBotRetry
+          error={t`Could not load your account`}
+          onRetry={() => {
+            setAccountRead("loading");
+            setAccountAttempt((attempt) => attempt + 1);
+          }}
+        />
+      </div>
+    );
+  if (accountRead === "loading" || step === "loading" || (step === "bot" && !error))
+    return <PageLoading />;
 
   const subscription = model.providerOptions.main.find(
     ({ value }) =>
@@ -195,23 +216,14 @@ export function OnboardingPage() {
     ?.replace(/^Gói đăng ký\s+/i, "")
     .replace(/\s+subscription$/i, "")
     .trim();
-  const recommendedEntry =
-    model.providerOptions.main.find(({ value }) => value === "google") ??
-    model.providerOptions.main.find(({ value }) => value === "openrouter");
+  const recommendedEntry = MODEL_SIGNUP_OPTIONS.find((option) =>
+    model.providerOptions.main.some(({ value }) => value === option.value),
+  );
   const recommended = recommendedEntry
-    ? recommendedEntry.value === "google"
-      ? {
-          value: recommendedEntry.value,
-          name: "Google AI Studio",
-          signupUrl: "https://aistudio.google.com/apikey",
-          costNote: t`Has a limited free tier to try first; pay Google only if you use more.`,
-        }
-      : {
-          value: recommendedEntry.value,
-          name: recommendedEntry.label,
-          signupUrl: "https://openrouter.ai/keys",
-          costNote: t`Lets you try several free models first; pay the service directly if you add credit.`,
-        }
+    ? {
+        ...recommendedEntry,
+        costNote: t`Some AI options have limited free access. Check which one you select and its price before starting.`,
+      }
     : undefined;
 
   return (
@@ -220,6 +232,7 @@ export function OnboardingPage() {
       <div className="mx-auto w-full max-w-[560px]">
         {step === "survey" && surveyUser ? (
           <SignupSurvey
+            canResearch={canResearch}
             userId={surveyUser}
             onDone={(nextMode) => {
               setMode(nextMode);
@@ -234,6 +247,7 @@ export function OnboardingPage() {
               key={surveyUser}
               userId={surveyUser}
               connected={connected}
+              visible={!showProviders || connected}
               subscription={subscriptionName}
               recommended={recommended}
               onSubscription={() => {
@@ -253,7 +267,15 @@ export function OnboardingPage() {
           <ModelStep
             model={model}
             fieldId={fieldId}
-            onBack={guidedEligible ? () => setShowProviders(false) : undefined}
+            onBack={
+              guidedEligible
+                ? () => {
+                    model.cancelOAuthAttempt();
+                    model.setError(null);
+                    setShowProviders(false);
+                  }
+                : undefined
+            }
             onSkip={guidedEligible ? undefined : mode === "skip" ? () => goTo("bot") : undefined}
             catalogStatus={Array.isArray(catalog) ? (catalog.length ? "ready" : "empty") : catalog}
             retryCatalog={() => {

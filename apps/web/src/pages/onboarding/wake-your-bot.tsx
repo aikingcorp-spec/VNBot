@@ -38,6 +38,7 @@ function hasSeenExample(userId: string) {
 
 export function WakeYourBot({
   userId,
+  visible,
   connected,
   subscription,
   recommended,
@@ -47,6 +48,7 @@ export function WakeYourBot({
   onContinue,
 }: {
   userId: string;
+  visible: boolean;
   connected: boolean;
   /** Short service name for the user's paid plan (e.g. "ChatGPT"), never with double "gói". */
   subscription?: string;
@@ -68,9 +70,10 @@ export function WakeYourBot({
   const stage = connected ? "connected" : current;
 
   useLayoutEffect(() => {
+    if (!visible) return;
     if (stage === "asleep") wakeButton.current?.focus({ preventScroll: true });
     else heading.current?.focus({ preventScroll: true });
-  }, [stage]);
+  }, [stage, visible]);
 
   function finishExample() {
     try {
@@ -433,7 +436,7 @@ export function WakeYourBot({
           </div>
 
           {/* Desk & Computer (always lit) */}
-          <div className="flex w-full justify-center gap-2 sm:order-1 sm:w-auto sm:flex-col sm:items-end sm:gap-2.5">
+          <div className="flex w-full flex-wrap justify-center gap-2 sm:order-1 sm:w-auto sm:flex-col sm:items-end sm:gap-2.5">
             <div className="wyb-node wyb-node-lit wyb-node-lit-delayed-1 flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-label font-medium">
               <LayoutGrid aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
               <span>
@@ -449,7 +452,7 @@ export function WakeYourBot({
           </div>
 
           {/* Brain (dark until connected!) & Memory (lit) */}
-          <div className="flex w-full justify-center gap-2 sm:order-3 sm:w-auto sm:flex-col sm:items-start sm:gap-2.5">
+          <div className="flex w-full flex-wrap justify-center gap-2 sm:order-3 sm:w-auto sm:flex-col sm:items-start sm:gap-2.5">
             <div
               data-testid="wake-brain-node"
               data-lit={connected || undefined}
@@ -564,9 +567,11 @@ export function WakeYourBot({
                 <Trans>See AI services</Trans>
               )}
             </Button>
-            <Button variant="outline" onClick={onProviders}>
-              <Trans>Other ways</Trans>
-            </Button>
+            {recommended ? (
+              <Button variant="outline" onClick={onProviders}>
+                <Trans>Other ways</Trans>
+              </Button>
+            ) : null}
             <Button variant="ghost" onClick={() => setStage("account")}>
               <Trans>Back</Trans>
             </Button>
