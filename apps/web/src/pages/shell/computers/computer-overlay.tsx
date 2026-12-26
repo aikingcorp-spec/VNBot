@@ -90,7 +90,7 @@ export function ComputerOverlay({
       >
         <div
           data-testid="computer-chrome"
-          className="app-no-drag flex items-center justify-between gap-4 border-b border-sidebar-border px-[18px] py-3.5"
+          className="app-no-drag flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-sidebar-border px-[18px] py-3.5"
           style={
             windowChromeKind(desktopBridge()) === "darwin"
               ? { paddingLeft: DARWIN_WINDOW_CONTROLS_WIDTH_PX + 18 }
@@ -127,7 +127,7 @@ export function ComputerOverlay({
               </span>
             ) : null}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="order-last flex w-full flex-wrap items-center gap-2 empty:hidden sm:order-none sm:w-auto sm:gap-3">
             {composerRunning ? (
               <Button
                 type="button"
@@ -171,17 +171,17 @@ export function ComputerOverlay({
             {canSaveScreenshot ? (
               <SaveScreenshotButton key={`screenshot-${bot.id}`} botId={bot.id} />
             ) : null}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground"
-              data-computer-close=""
-              aria-label={t`Close computer`}
-              onClick={() => onClose()}
-            >
-              <X size={16} strokeWidth={1.8} />
-            </Button>
           </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            data-computer-close=""
+            aria-label={t`Close computer`}
+            onClick={() => onClose()}
+          >
+            <X size={16} strokeWidth={1.8} />
+          </Button>
         </div>
         {sendError ? (
           <div
