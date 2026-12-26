@@ -887,3 +887,42 @@ it("a lapsed buyer refused for too many people learns why and can reach the memb
   });
   act(() => root.unmount());
 });
+
+it("shows why an order was refused", async () => {
+  const reason = "Ưu đãi này đã hết lượt.";
+  billing.createOrder.mockRejectedValueOnce(new Error(reason));
+  const { container, root } = await renderChoice({ ...cloudStatus, canManage: true });
+  try {
+    const choose = await vi.waitFor(() => {
+      const button = [...container.querySelectorAll("button")].find((node) =>
+        node.textContent?.includes("Choose Standard"),
+      );
+      expect(button?.disabled).toBe(false);
+      return button!;
+    });
+    await act(async () => choose.click());
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(reason);
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+  }
+});
+
+it("tells a member without payment permission who can help", async () => {
+  const { container, root } = await renderChoice({
+    ...cloudStatus,
+    canPay: false,
+    canManage: false,
+  });
+  try {
+    expect(container.textContent).toContain("Ask your organization owner or an admin.");
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons.find((node) => node.textContent?.includes("Choose Standard"))?.disabled).toBe(
+      true,
+    );
+    expect(buttons.find((node) => node.textContent?.includes("Start trial"))?.disabled).toBe(true);
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+  }
+});
