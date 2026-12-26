@@ -23921,3 +23921,131 @@ msgstr "Đang soạn tin"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your calendar"
 msgstr "Đang cập nhật lịch của bạn"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Sending a message"
+msgstr "Đang gửi tin nhắn hoặc thư"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting a message"
+msgstr "Đang xóa tin nhắn hoặc thư"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up an email address"
+msgstr "Đang tạo địa chỉ email"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Getting a message link"
+msgstr "Đang lấy liên kết đến tin nhắn"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your task list"
+msgstr "Đang xem danh sách việc"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Cancelling a schedule"
+msgstr "Đang hủy lịch"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating a schedule"
+msgstr "Đang sửa lịch"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating instructions"
+msgstr "Đang cập nhật hướng dẫn"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting instructions"
+msgstr "Đang xóa hướng dẫn"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing a memory"
+msgstr "Đang xóa thông tin đã nhớ"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a bot"
+msgstr "Đang tạo bot"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Archiving a bot"
+msgstr "Đang lưu trữ bot"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a space"
+msgstr "Đang tạo không gian"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up a group"
+msgstr "Đang thiết lập nhóm"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating settings"
+msgstr "Đang cập nhật cài đặt"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Sending feedback"
+msgstr "Đang gửi góp ý"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading meeting notes"
+msgstr "Đang đọc nội dung cuộc họp"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Starting a call"
+msgstr "Đang gọi điện"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Ending a call"
+msgstr "Đang kết thúc cuộc gọi"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking app usage"
+msgstr "Đang xem thời gian dùng ứng dụng"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Handling a payment request"
+msgstr "Đang xử lý yêu cầu thanh toán"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Stopping another bot’s work"
+msgstr "Đang dừng việc của bot khác"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking another bot’s progress"
+msgstr "Đang xem tiến độ của bot khác"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Managing bot connections"
+msgstr "Đang xử lý kết nối giữa các bot"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking you to take over"
+msgstr "Đang nhờ bạn thao tác tiếp"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking available computers"
+msgstr "Đang xem các máy tính có thể dùng"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Disconnecting an app"
+msgstr "Đang ngắt kết nối ứng dụng"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Using an app"
+msgstr "Đang dùng ứng dụng"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Preparing a suggestion"
+msgstr "Đang chuẩn bị đề xuất"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Managing sign-in details"
+msgstr "Đang xử lý thông tin đăng nhập"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Opening a file or folder"
+msgstr "Đang mở tệp hoặc thư mục"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking notes"
+msgstr "Đang xem ghi chú"

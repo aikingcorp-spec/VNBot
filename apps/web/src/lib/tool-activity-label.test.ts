@@ -183,7 +183,7 @@ it("keeps arbitrary tool ids and recorded labels off the default status", () => 
 
 it("gives every built-in tool a plain status line without raw names, commands or paths", () => {
   for (const name of builtinToolNames()) {
-    const label = usingKnownTool(name, `Running: rm -rf /home/example/${name}`);
+    const label = usingKnownTool(name);
     expect(label.length, name).toBeGreaterThan(0);
     expect(label, name).not.toContain("_");
     expect(label, name).not.toContain("/home/example");
@@ -208,4 +208,39 @@ it("does not describe reading as doing, or doing as reading", () => {
   expect(usingKnownTool("read_email")).not.toBe(usingKnownTool("send_email"));
   expect(usingKnownTool("list_fleet")).not.toBe(usingKnownTool("spawn_bot"));
   expect(usingKnownTool("list_reminders")).not.toBe(usingKnownTool("create_reminder"));
+});
+
+it("shows only a short plain topic from a web search", () => {
+  expect(usingKnownTool("web_search", "Searching the web: món chay dễ làm")).toBe(
+    "Searching the web: món chay dễ làm",
+  );
+  for (const query of [
+    "https://example.test/x?token=fake",
+    "/home/private",
+    "<tag>text</tag>",
+    "password example",
+    "Bearer fake",
+    "api key sample",
+    "otp 123456",
+    "a".repeat(64),
+  ]) {
+    expect(usingKnownTool("web_search", "Searching the web: " + query)).toBe(
+      "Looking for information online",
+    );
+  }
+  expect(usingKnownTool("read_email", "Running: unrelated")).toBe("Checking messages");
+});
+
+it.each([
+  ["read_mac_mail", "Checking messages"],
+  ["send_email", "Sending a message"],
+  ["delete_email", "Deleting a message"],
+  ["draft_mac_mail", "Writing a message"],
+  ["ticket_get", "Checking your task list"],
+  ["schedule_cancel", "Cancelling a schedule"],
+  ["skill_update", "Updating instructions"],
+  ["forget_memory", "Removing a memory"],
+  ["spawn_bot", "Creating a bot"],
+])("names the action for %s", (tool, label) => {
+  expect(usingKnownTool(tool)).toBe(label);
 });
