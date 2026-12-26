@@ -161,7 +161,7 @@ describe("agent-desktop host screen", () => {
       query: "message EDITOR",
     });
     for (const command of ["find", "snapshot"])
-      expect(calls).toContainEqual(expect.arrayContaining([command, "--timeout-ms", "1500"]));
+      expect(calls).toContainEqual(expect.arrayContaining([command, "--timeout-ms", "4000"]));
     expect(observed.tree).toBe('- [721] textfield "Message editor"');
     await expect(
       screen.act(scope, "notepad", [{ kind: "set", element: 721, value: "Draft" }]),

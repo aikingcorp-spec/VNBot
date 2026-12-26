@@ -20,6 +20,7 @@ import {
   HOST_SCREEN_MAX_TREE_CHARS,
   LIVE_SCREEN_ACTION_MS,
   LIVE_SCREEN_READ_MS,
+  LIVE_SCREEN_SEARCH_MS,
   liveFill,
   PRIVATE_WINDOW_MESSAGE,
   SENSITIVE_WINDOW_MESSAGE,
@@ -284,15 +285,16 @@ export function liveScreenSession(input: {
     signal: AbortSignal,
     consent = false,
   ) {
-    const extendedRead = request.method === "screenObserve" && (request.query || input.onApp);
     const deadline = requestDeadline(
       request.method === "screenSession" && request.switchTo
         ? 9_500 + FOREGROUND_APPROVAL_MS // An app switch can also require consent.
-        : extendedRead
-          ? 2 * LIVE_SCREEN_READ_MS + 1000
-          : request.method === "screenAct"
-            ? LIVE_SCREEN_ACTION_MS + (consent ? FOREGROUND_APPROVAL_MS : 0)
-            : LIVE_SCREEN_READ_MS,
+        : request.method === "screenObserve" && request.query
+          ? 2 * LIVE_SCREEN_SEARCH_MS + 1000
+          : request.method === "screenObserve" && input.onApp
+            ? 2 * LIVE_SCREEN_READ_MS + 1000
+            : request.method === "screenAct"
+              ? LIVE_SCREEN_ACTION_MS + (consent ? FOREGROUND_APPROVAL_MS : 0)
+              : LIVE_SCREEN_READ_MS,
       WINDOW_TIMEOUT_MESSAGE,
       signal,
     );

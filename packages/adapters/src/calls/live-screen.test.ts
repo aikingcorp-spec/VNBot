@@ -1181,9 +1181,9 @@ it("allows a search fallback after the initial read budget, but still bounds a s
     };
     const search = session.tool({ kind: "observe", revision: 1, query: "Green" });
     const signal = await reading.promise;
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(8000);
     expect(signal.aborted).toBe(false);
-    await vi.advanceTimersByTimeAsync(2100);
+    await vi.advanceTimersByTimeAsync(1100);
     expect(signal.aborted).toBe(true);
     expect(await search).toMatch(/unavailable/i);
   } finally {
