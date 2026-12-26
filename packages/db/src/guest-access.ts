@@ -35,7 +35,7 @@ export class GuestForbiddenError extends ClientError {
   constructor() {
     super(
       "FORBIDDEN",
-      "Bạn là khách trong không gian này nên bot sẽ hỏi bạn từng lần. Khách không đổi được mục này.",
+      "Bạn là khách trong không gian này nên không đổi được mục này ở đây.",
       "SPACE_GUEST",
     );
     this.name = "GuestForbiddenError";

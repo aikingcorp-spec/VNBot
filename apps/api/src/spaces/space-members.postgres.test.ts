@@ -255,10 +255,8 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     const asGuest = inSpace(invitee.actor, home);
     await expect(call(asGuest, "approvalRules/effective", {})).resolves.toMatchObject({
       status: 200,
-      json: { target: { scope: "space" }, rules: [] },
+      json: { target: { scope: "account" }, rules: [], mode: "ask" },
     });
-    const guestMode = await call(asGuest, "approvalRules/effective", {});
-    expect(guestMode.json.mode).not.toBe("never");
     expect((await call(asGuest, "approvalRules/set", allowed)).status).toBe(403);
     expect((await call(asGuest, "autoReview/set", { mode: "never" })).status).toBe(403);
     await expect(call(invitee.actor, "approvalRules/effective", {})).resolves.toMatchObject({

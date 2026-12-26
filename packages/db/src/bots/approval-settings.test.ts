@@ -235,10 +235,21 @@ describe("approval rules", () => {
 });
 
 describe("space guests", () => {
-  it("read the Space copy and cannot write confirmation rules", async () => {
-    const client = confirmationsClient({ role: "guest" });
+  it("keep only their stricter choices and cannot write confirmation rules", async () => {
+    // Settings saved in the Space before, even ones that allow everything, no longer apply.
+    const client = confirmationsClient({ role: "guest", overridden: true });
+    const block = { ...rule, matchValue: "delete", effect: "deny" };
+    client.userActionApprovalRule.findMany.mockResolvedValue([rule, block]);
+    client.userActionAutoReviewPreference.findUnique.mockResolvedValue({
+      enabled: true,
+      skipApprovals: true,
+    });
 
-    await listApprovalRules(client.prisma, scope);
+    await expect(listApprovalRules(client.prisma, scope)).resolves.toEqual([block]);
+    await expect(findAutoReviewPreference(client.prisma, scope)).resolves.toEqual({
+      enabled: false,
+      skipApprovals: false,
+    });
     await expect(saveApprovalRule(client.prisma, scope, rule)).rejects.toBeInstanceOf(
       GuestForbiddenError,
     );
@@ -254,8 +265,7 @@ describe("space guests", () => {
       ),
     ).rejects.toBeInstanceOf(GuestForbiddenError);
 
-    expect(client.actionApprovalRule.findMany).toHaveBeenCalled();
-    expect(client.userActionApprovalRule.findMany).not.toHaveBeenCalled();
+    expect(client.actionApprovalRule.findMany).not.toHaveBeenCalled();
     expect(client.userActionApprovalRule.upsert).not.toHaveBeenCalled();
     expect(client.actionApprovalRule.upsert).not.toHaveBeenCalled();
     expect(client.userActionAutoReviewPreference.upsert).not.toHaveBeenCalled();
