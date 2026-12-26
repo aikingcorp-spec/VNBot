@@ -642,6 +642,8 @@ export function paymentOverdue(status: BillingStatus): boolean {
 /** An owner whose stopped or unfinished subscription is fixed in the billing portal. */
 export function billingPortalOffered(status: BillingStatus): boolean {
   return (
+    // Bank transfer plans have no portal: choosing a plan again is how they resume.
+    !status.prepaid &&
     status.canManage &&
     status.hasCustomer &&
     (paymentOverdue(status) ||

@@ -141,6 +141,7 @@ it("renders the QR, bank transfer details, and switches to paid on realtime orga
     paidAt: "2030-01-01T12:02:00.000Z",
     periodStartsAt: "2030-01-01T12:02:00.000Z",
     periodEndsAt: "2030-01-31T12:02:00.000Z",
+    credit: 180_000,
   };
   mocks.getOrder.mockResolvedValueOnce(pendingOrder).mockResolvedValueOnce(paidOrder);
 
@@ -162,6 +163,10 @@ it("renders the QR, bank transfer details, and switches to paid on realtime orga
     expect(container.querySelector('[data-testid="prepaid-payment-paid"]')).not.toBeNull(),
   );
   expect(container.textContent).toContain("Payment confirmed");
+  // What the old plan was worth explains why the amount paid is under the price beside it.
+  expect(container.querySelector('[data-testid="prepaid-payment-credit"]')?.textContent).toContain(
+    "180",
+  );
   await unmount();
 });
 

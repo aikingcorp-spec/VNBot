@@ -447,11 +447,16 @@ export async function setBotAccess(
           })),
         });
       }
-      afterCommit = await onRestricted?.(tx, [
+      const retained = [
         locked.userId,
         ...spaceMembers.filter((member) => isOwnerRole(member.role)).map((member) => member.userId),
         ...deduped.keys(),
-      ]);
+      ];
+      // A chat app linked while the bot was open to its person ends with their access.
+      const lost = { botId: input.botId, userId: { notIn: retained } };
+      await tx.messagingLinkCode.deleteMany({ where: lost });
+      await tx.messagingIdentity.deleteMany({ where: lost });
+      afterCommit = await onRestricted?.(tx, retained);
     } else {
       await tx.bot.update({
         where: { id: input.botId },

@@ -246,6 +246,14 @@ function PaymentOrder() {
         })
       : null;
   const tierName = order?.tierName ?? "";
+  const creditNote = order?.credit ? (
+    <p data-testid="prepaid-payment-credit" className="text-body-sm text-muted-foreground">
+      <Trans>
+        {formatBillingAmount(order.credit, order.currency, locale)} off for the time left on your
+        current plan.
+      </Trans>
+    </p>
+  ) : null;
   const intervalLabel = order?.credits
     ? ""
     : order?.interval === "year"
@@ -334,6 +342,7 @@ function PaymentOrder() {
                 vatRatePercent={order.vatRatePercent}
                 foundingMonths={order.foundingMonths}
               />
+              {creditNote}
               {order.receivedAmount > order.amount && (
                 <p role="status" className="text-body-sm text-muted-foreground">
                   {order.credits
@@ -463,17 +472,7 @@ function PaymentOrder() {
                 <Trans>Còn thiếu {remainingAmount.toLocaleString("vi-VN")} đ</Trans>
               </p>
             ) : null}
-            {order.credit ? (
-              <p
-                data-testid="prepaid-payment-credit"
-                className="text-body-sm text-muted-foreground"
-              >
-                <Trans>
-                  {formatBillingAmount(order.credit, order.currency, locale)} off for the time left
-                  on your current plan.
-                </Trans>
-              </p>
-            ) : null}
+            {creditNote}
             {order.startsAt ? (
               <p
                 data-testid="prepaid-payment-starts"

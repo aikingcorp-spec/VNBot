@@ -599,6 +599,7 @@ it.each<Partial<BillingStatus>>([
   { hasCustomer: false },
   { state: "none" },
   { state: "trialing" },
+  { prepaid: true },
   { state: "active" },
 ])("hides Manage billing with %o", async (overrides) => {
   const { container, root } = await renderChoice({ ...portalStatus, ...overrides });

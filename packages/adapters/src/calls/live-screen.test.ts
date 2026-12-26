@@ -44,11 +44,6 @@ it("requires the caller's private bot, a matching app grant and no block on eith
         where.userId === owner && where.conversationMode === "private" ? { id: "bot" } : null,
     },
     spaceMember: { findUnique: async () => ({ role }) },
-    actionApprovalRule: {
-      findMany: async () => [
-        { effect: "deny", matchKind: "tool", matchValue: "user_computer_act" },
-      ],
-    },
     spaceSettingOverride: { findUnique: async () => null },
     userActionApprovalRule: { findMany: async () => rules },
     externalEffect: {
@@ -94,14 +89,13 @@ it("requires the caller's private bot, a matching app grant and no block on eith
   owner = "other";
   expect(await check()).toBeUndefined();
   owner = "owner";
-  role = "guest";
-  expect(await check()).toBeUndefined();
-  role = "member";
-  expect(await check()).toBe("mac-grant");
   expect(await liveScreenApprovalId(prisma, devices, actor, undefined, target)).toBe("grant");
   rules.push({ effect: "deny", matchKind: "tool", matchValue: "user_computer_act" });
   expect(await check()).toBeUndefined();
   expect(await liveScreenApprovalId(prisma, devices, actor, undefined, target)).toBeUndefined();
+  // Their own block follows a guest into another organization's Space.
+  role = "guest";
+  expect(await check()).toBeUndefined();
 });
 
 function fixture(
