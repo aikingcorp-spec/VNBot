@@ -53,6 +53,7 @@ import { useEventListener } from "../../../lib/use-event-listener";
 import { ComposerReplyPreview } from "../chat/chat-context";
 import type { PendingAttachment } from "../chat/chat-shared";
 import { previewMessageText } from "../chat/chat-shared";
+import { spokenAsk } from "../point-ask/spoken-ask";
 import { isApplePlatform, isEditableTarget, primaryModifier } from "../shell-shortcuts";
 import { ComposerDock, noDock } from "./composer-dock";
 import { ComposerError } from "./composer-error";
@@ -280,13 +281,12 @@ const ComposerBody = memo(function Composer({
   const pageSession = usePageSession();
   const citations = usePageCitations(draftKey, pageSession, markEdited);
   const hasExtras =
-    citations.items.length > 0 ||
-    selectedSkills.length > 0 ||
-    Boolean(pickKeys || pendingAttachments.length);
-  const hasDraft = draft.trim().length > 0 || hasExtras;
+    citations.items.length > 0 || selectedSkills.length > 0 || pendingAttachments.length > 0;
+  const hasDraft = draft.trim().length > 0 || hasExtras || Boolean(pickKeys);
   const talk = useHoldToTalk({
     draftKey,
-    hasDraft,
+    // What was picked on screen is what the question is about, so it goes with the words.
+    hasDraft: draft.trim().length > 0 || hasExtras,
     transcribe: dictationTranscribe,
     disabled: disabled || onCall || !canDictate,
     onText: (text, reviewRequired) => {
@@ -300,6 +300,7 @@ const ComposerBody = memo(function Composer({
       queuedDictation.current = editRevision.current;
       if (reviewFirst) return;
       retryNonce.current = newClientId();
+      if (point) spokenAsk.start(retryNonce.current);
       setDictationSendDue(editRevision.current);
     },
   });

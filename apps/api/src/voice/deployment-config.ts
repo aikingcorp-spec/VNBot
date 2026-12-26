@@ -8,6 +8,7 @@ import {
   voiceDeploymentModelSupported,
   voiceTranscriptionUsageUnit,
 } from "@rakazo/adapters";
+import type { VoiceStatus } from "@rakazo/contracts";
 import { MIN_VOICE_API_KEY_LENGTH } from "@rakazo/contracts";
 import { z } from "zod";
 
@@ -77,7 +78,7 @@ export function deploymentSupportsRealtime(deployment: DeploymentVoice): boolean
 
 /** Applies deployment allowance and realtime policy to a default voice status. */
 export function deploymentVoiceStatus<
-  T extends { ready: boolean; transcribe: boolean; realtime?: boolean },
+  T extends Pick<VoiceStatus, "ready" | "transcribe" | "realtime" | "realtimeBlock">,
 >(
   status: T,
   included: {
@@ -87,16 +88,15 @@ export function deploymentVoiceStatus<
     live: boolean;
   },
 ): T {
+  const supported = deploymentSupportsRealtime(included.deployment);
+  const realtime = supported && included.live && included.synthesize && included.transcribe;
   return {
     ...status,
     ...(included.deployment.liveFallbacks?.length ? { liveFallbacks: true } : {}),
     ready: status.ready && included.synthesize,
     transcribe: status.transcribe && included.transcribe,
-    realtime:
-      included.live &&
-      included.synthesize &&
-      included.transcribe &&
-      deploymentSupportsRealtime(included.deployment),
+    realtime,
+    ...(realtime ? {} : { realtimeBlock: supported ? "allowance" : "setup" }),
   };
 }
 

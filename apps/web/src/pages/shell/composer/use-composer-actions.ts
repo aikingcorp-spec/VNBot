@@ -64,6 +64,7 @@ import { clearActiveThreadRuns, threadRunError } from "../../../lib/query/thread
 import { errorText } from "../../../lib/query/user-error";
 import { takeFocusPrompt } from "../bots/create-bot-in-space";
 import type { PendingAttachment } from "../chat/chat-shared";
+import { spokenAsk } from "../point-ask/spoken-ask";
 import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
 
@@ -742,6 +743,7 @@ export function useComposerActions({
         if (sent?.runId && botTarget) {
           const ids = sentRunIds.current;
           ids.add(sent.runId);
+          spokenAsk.sent(clientNonce, sent.runId);
           if (ids.size > 100) {
             const oldest = ids.values().next().value;
             if (oldest !== undefined) ids.delete(oldest);

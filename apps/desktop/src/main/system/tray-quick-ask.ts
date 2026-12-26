@@ -14,6 +14,8 @@ import { createBadgeHandler } from "./badge.js";
 
 const FOCUS_COMPOSER = `(() => {
   const focus = () => {
+    // A dialog keeps the keyboard, so the composer takes it once the dialog has gone.
+    if (document.querySelector('[data-slot="dialog-content"][data-open]')) return false;
     const composer = document.querySelector('textarea[name="chat-message"]:not(:disabled)');
     if (!composer) return false;
     composer.focus();
@@ -31,7 +33,7 @@ const FOCUS_COMPOSER = `(() => {
     });
     const timer = setTimeout(finish, 2500);
     observer.observe(document.documentElement, {
-      childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"],
+      childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "data-open"],
     });
   });
 })()`;
@@ -88,7 +90,10 @@ export function registerDesktopTrayQuickAsk(
       reopen(focusComposer);
     }
     if (isMac) app.focus({ steal: true });
-    if (focusComposer && win === desktop.mainWindow) focusDesktopComposer(win);
+    if (focusComposer && win && win === desktop.mainWindow) {
+      win.webContents.send("desktop.settings.leave");
+      focusDesktopComposer(win);
+    }
     return win;
   }
 

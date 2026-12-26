@@ -8,15 +8,19 @@ import {
   layoutScale,
   linuxBackend,
   scaled,
+  WINDOWS_START_MS,
 } from "./point-backend.js";
 
-function fakeHelper(answer: (request: Record<string, unknown>) => Record<string, unknown> | null) {
+function fakeHelper(
+  answer: (request: Record<string, unknown>) => Record<string, unknown> | null,
+  startMs = 0,
+) {
   const started: FakeChild[] = [];
   const helper = createLineHelper(() => {
     const child = new FakeChild(answer);
     started.push(child);
     return child as unknown as ChildProcessWithoutNullStreams;
-  });
+  }, startMs);
   return { helper, started };
 }
 
@@ -114,6 +118,29 @@ describe("native helper line protocol", () => {
     await expect(pending).rejects.toThrow("stopped");
     await expect(ask("hit")).resolves.toMatchObject({ status: "ok" });
     expect(started).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
+  it("lets a helper that is still starting finish, even when its first requests time out", async () => {
+    vi.useFakeTimers();
+    const { helper, started } = fakeHelper(() => null, WINDOWS_START_MS);
+    const first = new AbortController();
+    const early = helper.request({ op: "hit" }, first.signal);
+    first.abort();
+    await expect(early).rejects.toThrow("aborted");
+    vi.advanceTimersByTime(12_000);
+    expect(started[0]!.killed).toBe(false);
+    expect(helper.starting()).toBe(true);
+    started[0]!.stdout.write('{"id":1,"status":"ok"}\n');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(helper.starting()).toBe(false);
+
+    const second = new AbortController();
+    const stuck = helper.request({ op: "hit" }, second.signal);
+    second.abort();
+    await expect(stuck).rejects.toThrow("aborted");
+    vi.advanceTimersByTime(1_000);
+    expect(started[0]!.killed).toBe(true);
     vi.useRealTimers();
   });
 });
@@ -275,7 +302,7 @@ describe("helper backend scaling", () => {
       setTimeout(() => controller.abort(), ms);
       return controller.signal;
     });
-    const { helper, started } = fakeHelper(() => null);
+    const { helper, started } = fakeHelper(() => null, WINDOWS_START_MS);
     const backend = helperBackend(helper, scaled(1));
     try {
       const remember = backend.remember?.();

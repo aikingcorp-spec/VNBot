@@ -255,6 +255,8 @@ export const modelsRpc = {
           credentialId: Id.nullable(),
           voiceId: z.string(),
           voices: z.array(z.string()),
+          /** Who receives the audio, for the question before a call. */
+          recipient: z.string().optional(),
         }),
       ),
       configure: oc
@@ -267,11 +269,14 @@ export const modelsRpc = {
         .output(z.object({ ok: z.literal(true) })),
       connect: oc
         .input(
-          z.object({
-            botId: Id,
-            offer: z.string().min(1).max(131072),
-            pointCredentialId: Id.optional(),
-          }),
+          z
+            .object({
+              /** Left out only for live control of the computer, which speaks as VNBot. */
+              botId: Id.optional(),
+              offer: z.string().min(1).max(131072),
+              pointCredentialId: Id.optional(),
+            })
+            .refine((input) => input.botId || input.pointCredentialId),
         )
         .output(z.object({ answer: z.string().max(131072) })),
     },
