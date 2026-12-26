@@ -222,6 +222,31 @@ export const INVITED_TRIAL_WEEKS = 2;
 export const TRIAL_DAYS = 7;
 export const ByokIntervalSchema = z.enum(["month", "year"]);
 export type ByokInterval = z.infer<typeof ByokIntervalSchema>;
+
+const TIER_RANK: Record<ByokTier, number> = { standard: 0, pro: 1, max: 2, ultra: 3 };
+
+export type PrepaidPlan = { tier: ByokTier; interval: ByokInterval };
+
+/**
+ * How a newly paid plan relates to the one running, following the usual subscription rules:
+ * an upgrade (higher tier, or monthly to yearly) starts now and deducts what is left of the running
+ * plan; a downgrade (lower tier, or yearly to monthly) and a renewal start when the running plan
+ * ends. A yearly plan moves to a higher monthly tier only when it ends, since its remaining value
+ * can exceed the new price.
+ */
+export function prepaidPlanChange(
+  current: PrepaidPlan | null,
+  next: PrepaidPlan,
+): "start" | "renew" | "upgrade" | "downgrade" | "after_current" {
+  if (!current) return "start";
+  if (current.tier === next.tier && current.interval === next.interval) return "renew";
+  const rank = TIER_RANK[next.tier] - TIER_RANK[current.tier];
+  if (rank > 0) {
+    return current.interval === "year" && next.interval === "month" ? "after_current" : "upgrade";
+  }
+  if (rank < 0) return "downgrade";
+  return next.interval === "year" ? "upgrade" : "downgrade";
+}
 export const ByokPlanQuoteSchema = z.object({
   tier: ByokTierSchema,
   interval: ByokIntervalSchema,
@@ -523,6 +548,9 @@ export function keptCreditsNotice(status: BillingStatus): string | null {
 
 /** An upgrade refused because the running plan's remaining value covers the new plan's price. */
 export const PREPAID_PLAN_WORTH_MORE = "PREPAID_PLAN_WORTH_MORE";
+export const TOP_UP_PLAN_REQUIRED = "TOP_UP_PLAN_REQUIRED";
+export const TRIAL_START_UNAVAILABLE = "TRIAL_START_UNAVAILABLE";
+export const PHONE_CODE_INVALID = "PHONE_CODE_INVALID";
 
 export const BillingOrderStatusSchema = z.enum(["pending", "paid", "underpaid", "expired"]);
 export type BillingOrderStatus = z.infer<typeof BillingOrderStatusSchema>;
@@ -536,9 +564,11 @@ export const BillingOrderSchema = z.object({
   /** Set for a top-up: the credits it buys. Its tier and interval mean nothing. */
   credits: z.number().int().positive().optional(),
   interval: ByokIntervalSchema,
-  amount: z.number().int().positive(),
+  amount: z.number().int().nonnegative(),
   receivedAmount: z.number().int().nonnegative(),
   overpaidAmount: z.number().int().positive().optional(),
+  /** Transfers carrying this order's code that an operator still has to check. */
+  heldAmount: z.number().int().positive().optional(),
   currency: z.string(),
   status: BillingOrderStatusSchema,
   expiresAt: z.string(),
@@ -579,7 +609,7 @@ export const BillingInvoiceSchema = z.object({
   /** Set for a top-up: the credits it buys. Its tier and interval mean nothing. */
   credits: z.number().int().positive().optional(),
   interval: ByokIntervalSchema,
-  amount: z.number().int().positive(),
+  amount: z.number().int().nonnegative(),
   receivedAmount: z.number().int().nonnegative(),
   currency: z.string(),
   status: BillingOrderStatusSchema,

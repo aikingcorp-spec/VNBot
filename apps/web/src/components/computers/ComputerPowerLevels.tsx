@@ -35,8 +35,9 @@ export function ComputerPowerLevels({
 
   // Rounded down, so a level never promises more time than the credits left pay for.
   function lastsFor(creditsPerHour: number) {
+    if (credits.left <= 0) return t`Đã hết credits`;
     const total = Math.floor((credits.left / creditsPerHour) * 60);
-    if (total === 0) return t`Đã hết credits`;
+    if (total === 0) return t`Dưới 1 phút`;
     const hours = Math.floor(total / 60);
     const minutes = total % 60;
     if (hours === 0) return t`Dùng được khoảng ${minutes} phút`;

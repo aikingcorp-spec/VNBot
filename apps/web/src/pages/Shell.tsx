@@ -249,8 +249,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     },
   );
   useDesktopMacApps(rpc, shellSpaceId, inGroup ? undefined : active?.id);
-  const live = { voiceStatus, realtimeVoice, busy: Boolean(call) };
-  const pointAsk = usePointAsk({ bots, activeBotId: active?.id, navigate, me: bootstrapMe, live });
+  const point = { bots, activeBotId: active?.id, navigate, me: bootstrapMe, busy: Boolean(call) };
+  const pointAsk = usePointAsk(point);
   const read = useChatRead({
     snapshot: searchParams.get("m") ? null : snapshot,
     rpc,
@@ -367,7 +367,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openImportSetup,
     openAgentImport,
   } = useShellSettings({
-    approvalOverrides: () => queryClient.fetchQuery(queries.spaceSettings.overrides.queryOptions()),
+    spaceOverrides: () => queryClient.fetchQuery(queries.spaceSettings.overrides.queryOptions()),
     overlay,
     setOverlay,
     searchParams,
@@ -502,6 +502,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     sentRunIds: composer.sentRunIds,
     pendingSendBotId: composer.pendingSendBotId,
     openVoiceSettings: () => openSettings("voice"),
+    voice,
   });
   const routineList = useRoutineList({
     rpc,

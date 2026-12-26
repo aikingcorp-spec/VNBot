@@ -9,6 +9,8 @@ export const LIVE_SCREEN_ACTION_MS = 3000;
 /** Tree text the model reads per window; the driver walks at most this many elements. */
 export const HOST_SCREEN_MAX_TREE_CHARS = 40_000;
 export const HOST_SCREEN_MAX_ELEMENTS = 400;
+/** Live control acts only on what it can name, and an ordinary web page has more than the above. */
+export const LIVE_SCREEN_MAX_ELEMENTS = 1200;
 /** Long screenshot edge. Larger images cost model tokens without making text easier to read. */
 export const HOST_SCREEN_MAX_IMAGE_DIMENSION = 1_568;
 
@@ -139,6 +141,8 @@ export interface HostScreenObservation {
   tree: string;
   /** Only a complete live view can establish that a control is unique. */
   treeComplete?: boolean;
+  /** A live search that listed every match, so it can establish the same on a long page. */
+  matchesComplete?: boolean;
   /** Live actions must address the same window and accessibility snapshot. */
   snapshot?: string;
   /** Window-local screenshot. Click and scroll coordinates are pixels of this image. */

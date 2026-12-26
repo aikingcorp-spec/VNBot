@@ -22,6 +22,7 @@ import {
   HOST_SCREEN_MAX_ELEMENTS,
   HOST_SCREEN_MAX_IMAGE_DIMENSION,
   HostScreenError,
+  LIVE_SCREEN_MAX_ELEMENTS,
   SENSITIVE_WINDOW_MESSAGE,
   screenSnapshot,
 } from "./host-screen.js";
@@ -307,7 +308,7 @@ export function createCuaHostScreen(options: CuaHostScreenOptions): HostScreen {
         pid: found.pid,
         window_id: found.windowId,
         ...(live ? { include_screenshot: false } : {}),
-        max_elements: live ? 1200 : HOST_SCREEN_MAX_ELEMENTS,
+        max_elements: live ? LIVE_SCREEN_MAX_ELEMENTS : HOST_SCREEN_MAX_ELEMENTS,
         max_image_dimension: HOST_SCREEN_MAX_IMAGE_DIMENSION,
         ...(query ? { query } : {}),
       },

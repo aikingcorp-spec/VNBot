@@ -985,7 +985,7 @@ describe("sandbox idle", () => {
     await sweep();
 
     const abandonedBefore = new Date(now - ABANDONED_SUSPEND_CLAIM_MS);
-    expect(findMany).toHaveBeenCalledExactlyOnceWith({
+    expect(findMany).toHaveBeenLastCalledWith({
       where: {
         providerRef: { not: null },
         kind: { notIn: ["desktop"] },
@@ -1008,7 +1008,8 @@ describe("sandbox idle", () => {
     vi.stubEnv("SANDBOX_IDLE_MS", "0");
     vi.spyOn(Date, "now").mockReturnValue(now + 60 * 60 * 1000);
     await sweep();
-    expect(findMany).toHaveBeenCalledOnce();
+    expect(findMany).toHaveBeenCalledTimes(3);
+    expect(enqueue).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the disk when the provider has paused before the first save", async () => {

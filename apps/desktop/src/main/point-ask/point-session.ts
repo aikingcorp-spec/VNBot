@@ -6,7 +6,7 @@ import type { HitOutcome, PickTarget } from "./point-target.js";
 
 export function createPointSession(deps: {
   hitTest: (point: Point, signal: AbortSignal) => Promise<HitOutcome>;
-  timeoutMs: number;
+  timeoutMs: () => number;
   events: {
     hover: (outcome: HitOutcome | null) => void;
     picks: (picks: readonly PickTarget[]) => void;
@@ -52,7 +52,7 @@ export function createPointSession(deps: {
     latest = null;
     const controller = new AbortController();
     running = controller;
-    const timer = setTimeout(() => controller.abort(), deps.timeoutMs);
+    const timer = setTimeout(() => controller.abort(), deps.timeoutMs());
     let outcome: HitOutcome;
     try {
       outcome = await withAbort(deps.hitTest(point, controller.signal), controller.signal);

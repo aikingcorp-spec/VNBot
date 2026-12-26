@@ -116,3 +116,17 @@ export async function approveLiveControl(
   if (keys.length) await allow({ scope, version, keys });
   return grant;
 }
+
+/** The same question for account voice, which is billed to the person's own plan. */
+export async function accountLiveConsent(credentialId: string, name: string): Promise<LiveConsent> {
+  const digest = async (text: string) =>
+    [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+  return {
+    scope: await digest("account-voice"),
+    version: "account-1",
+    // Choosing the account in Voice settings already allowed it to receive audio.
+    recipients: [{ key: await digest(credentialId), name, allowed: true }],
+  };
+}

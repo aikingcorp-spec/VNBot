@@ -91,6 +91,8 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
   settings: {
     onOpen: queuedSignal("desktop.settings.open"),
     onComputer: queuedSignal("desktop.settings.computer"),
+    onVoice: queuedSignal("desktop.settings.voice"),
+    onLeave: subscribe("desktop.settings.leave"),
   },
   device: {
     state: () => ipcRenderer.invoke("desktop.device.state"),
@@ -173,6 +175,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
           sent: (session) => ipcRenderer.invoke("desktop.pointAsk.sent", session),
           close: () => ipcRenderer.invoke("desktop.pointAsk.close"),
           openInApp: (botId) => ipcRenderer.invoke("desktop.pointAsk.openInApp", botId),
+          openSettings: (section) => ipcRenderer.invoke("desktop.pointAsk.openSettings", section),
         },
       }
     : {}),

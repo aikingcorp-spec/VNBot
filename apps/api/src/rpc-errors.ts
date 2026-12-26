@@ -11,7 +11,7 @@ import {
   VoiceAccountError,
 } from "@rakazo/adapter-kit";
 import { ComputerRecoveryRequiredError } from "@rakazo/adapters";
-import { ConnectionSetupError } from "@rakazo/contracts";
+import { ConnectionSetupError, PHONE_CODE_INVALID } from "@rakazo/contracts";
 import { ClientError, RetryAfterError } from "@rakazo/core";
 import { databaseOutage, IsolationError, ProviderTransactionBusyError } from "@rakazo/db";
 import { enrichLogContext, getLogContext, getLogger, wasReportedError } from "@rakazo/logging";
@@ -91,9 +91,11 @@ export function handleRpcError(
   if (error instanceof ClientError) {
     const answer = new ORPCError(error.code, {
       status: clientErrorStatus(error.kind),
-      ...(error.code === "TRIAL_START_LIMIT" && { data: error.details }),
+      ...((error.code === "TRIAL_START_LIMIT" || error.code === PHONE_CODE_INVALID) && {
+        data: error.details,
+      }),
       ...(error instanceof RetryAfterError && {
-        data: { retryAfterSeconds: error.retryAfterSeconds },
+        data: { ...error.details, retryAfterSeconds: error.retryAfterSeconds },
       }),
       message: error.message,
       cause: error,

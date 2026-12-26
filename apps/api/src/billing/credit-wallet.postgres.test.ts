@@ -1079,6 +1079,378 @@ dbTests("gifted and bought computer credits", () => {
     }
   };
 
+  const transfer = (code: string | null, amountMinor: number, occurredAt = new Date()) => ({
+    providerEventId: randomUUID(),
+    orderCode: code,
+    content: code ?? "Transfer",
+    amountMinor,
+    currency: "vnd",
+    direction: "in" as const,
+    accountNumber: "0123456789",
+    occurredAt,
+  });
+
+  it.each([
+    ["pro", "month", 0, 1],
+    ["standard", "year", 0, 1],
+    ["pro", "month", 1, 2],
+  ] as const)(
+    "includes all replaced time when settling %s/%s after %i earlier months",
+    async (tier, interval, before, after) => {
+      const buyer = await tenant();
+      if (before) await buy(buyer, "standard");
+      const next = await service.createOrder(buyer.actor, { tier, interval });
+      for (let i = 0; i < after; i++) await buy(buyer, "standard");
+      expect(await pay(next.code, next.amount)).toMatchObject({ outcome: "applied" });
+      const order = await prisma.billingOrder.findUniqueOrThrow({ where: { id: next.id } });
+      const price = next.amount + (next.credit ?? 0);
+      const period = (interval === "month" ? 31 : 366) * DAY;
+      const value = next.amount + (before + after) * 108_000;
+      expect(+order.periodEndsAt! - +START).toBe(
+        period + Math.floor(((value - price) * (period / 60000)) / price) * 60000,
+      );
+      expect(order.amountMinor).toBeGreaterThanOrEqual(0);
+      expect(order.receivedMinor).toBe(next.amount);
+      expect(
+        await prisma.billingAccountingRecord.findUniqueOrThrow({ where: { orderId: order.id } }),
+      ).toMatchObject({ amountMinor: next.amount });
+    },
+  );
+
+  const monthly = (actor: Actor) =>
+    service.createOrder(actor, { tier: "standard", interval: "month" });
+
+  it("keeps a second order with a reused bank reference available for review", async () => {
+    const a = await monthly((await tenant()).actor);
+    const b = await monthly((await tenant()).actor);
+    const referenceCode = randomUUID();
+    await service.settlePrepaidTransfer({ ...transfer(a.code, a.amount), referenceCode });
+    const another = { ...transfer(b.code, b.amount), referenceCode: " " + referenceCode + " " };
+    expect.soft((await service.settlePrepaidTransfer(another)).outcome).toBe("unmatched");
+    const held = await prisma.billingPayment.findFirstOrThrow({
+      where: { providerEventId: another.providerEventId },
+    });
+    expect(held).toMatchObject({ outcome: "unmatched", orderId: null, matchedCode: b.code });
+    expect(
+      (
+        await recordPrepaidTransfer(prisma, {
+          provider: held.provider,
+          transfer: another,
+          unmatchedPaymentId: held.id,
+        })
+      ).granted,
+    ).toBe(true);
+  });
+
+  it("separates an unrelated feed entry with empty content from a coded payment", async () => {
+    const order = await monthly((await tenant()).actor);
+    await service.settlePrepaidTransfer({ ...transfer(null, order.amount), content: "" });
+    expect(
+      (await service.settlePrepaidTransfer({ ...transfer(order.code, order.amount), content: "" }))
+        .outcome,
+    ).toBe("applied");
+  });
+
+  it.each([true, false])(
+    "counts a concurrent report with missing fields once, feed first %s",
+    async (feedFirst) => {
+      const { actor } = await tenant();
+      const order = await monthly(actor);
+      const feed = { ...transfer(order.code, order.amount / 2), referenceCode: randomUUID() };
+      const webhook = {
+        ...transfer(order.code, order.amount / 2),
+        accountNumber: "0123 456789",
+        occurredAt: undefined,
+        referenceCode: "   ",
+      };
+      const results = await Promise.all(
+        (feedFirst ? [feed, webhook] : [webhook, feed]).map((report) =>
+          service.settlePrepaidTransfer(report),
+        ),
+      );
+      expect(results.map((r) => r.outcome).sort()).toEqual(["underpaid", "unmatched"]);
+      expect(await service.getOrder(actor, order.id)).toMatchObject({
+        status: "underpaid",
+        receivedAmount: order.amount / 2,
+      });
+    },
+  );
+
+  it("retains a trace of reports with the same reference and different event IDs", async () => {
+    const { actor } = await tenant();
+    const order = await monthly(actor);
+    const report = { ...transfer(order.code, order.amount / 2), referenceCode: randomUUID() };
+    await service.settlePrepaidTransfer(report);
+    const other = { ...report, providerEventId: randomUUID() };
+    await service.settlePrepaidTransfer(other);
+    await service.settlePrepaidTransfer(other);
+    expect(
+      await prisma.billingPayment.count({ where: { providerEventId: other.providerEventId } }),
+    ).toBe(1);
+    expect((await service.getOrder(actor, order.id)).receivedAmount).toBe(report.amountMinor);
+  });
+
+  it("matches the buyer's invoice and pending VAT record to money kept across the base price", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const { actor } = await tenant();
+    const order = await monthly(actor);
+    await pay(order.code, order.amount * 2);
+    const check = async (amount: number) => {
+      expect.soft((await service.listInvoices(actor))[0]?.amount).toBe(amount);
+      expect
+        .soft(
+          await prisma.billingAccountingRecord.findUniqueOrThrow({ where: { orderId: order.id } }),
+        )
+        .toMatchObject({ amountMinor: amount, vatRatePercent: 8 });
+    };
+    await check(2 * order.amount);
+    await refund(order.id, order.amount * 1.5);
+    await check(order.amount / 2);
+    await refund(order.id, 1000);
+    await check(order.amount / 2 - 1000);
+    expect((await service.status(actor)).currentPeriodEndsAt).toBe(at(31 * DAY).toISOString());
+    await refund(order.id, order.amount / 2 - 1000);
+    await check(0);
+  });
+
+  it("reports all the value carried into an upgrade that cost no extra money", async () => {
+    const buyer = await tenant();
+    const order = await service.createOrder(buyer.actor, { tier: "pro", interval: "month" });
+    const first = await buy(buyer, "standard");
+    await buy(buyer, "standard");
+    await buy(buyer, "standard");
+    await pay(order.code, order.amount);
+    const total = first.amount * 3;
+    const paid = await service.getOrder(buyer.actor, order.id);
+    expect(paid.periodEndsAt).toBe(at(77.5 * DAY).toISOString());
+    expect((await service.listInvoices(buyer.actor)).find((i) => i.id === order.id)?.amount).toBe(
+      order.amount,
+    );
+    vi.setSystemTime(at(HOUR));
+    const next = await service.createOrder(buyer.actor, { tier: "pro", interval: "year" });
+    expect(next.credit).toBe(total + order.amount - 1000);
+    const result = await refund(order.id, order.amount);
+    expect(result.text).toContain(`${total} đ`);
+  });
+
+  it("preserves the length and price of a queued overpayment moved to a shorter month", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const { actor } = await tenant();
+    const overpay = async () => {
+      const order = await monthly(actor);
+      await pay(order.code, 2 * order.amount);
+      return order;
+    };
+    const first = await overpay();
+    const next = await overpay();
+    await refund(first.id, first.amount);
+    expect
+      .soft((await service.createOrder(actor, { tier: "pro", interval: "year" })).credit)
+      .toBe(first.amount * 3);
+    await refund(next.id, next.amount);
+    expect((await service.status(actor)).currentPeriodEndsAt).toBe(at(62 * DAY).toISOString());
+  });
+
+  it("does not let a partial return leave surplus time in a live upgrade", async () => {
+    const buyer = await tenant();
+    const order = await monthly(buyer.actor);
+    await pay(order.code, order.amount * 1.5);
+    const upgrade = await buy(buyer, "pro");
+    await expect(refund(order.id, order.amount / 2)).rejects.toThrow(upgrade.code);
+  });
+
+  it("keeps identical legacy reports with blank memos assignable only once", async () => {
+    const a = await monthly((await tenant()).actor);
+    const b = await monthly((await tenant()).actor);
+    const provider = sepay.describe().id;
+    const referenceCode = randomUUID();
+    const assign = async (code: string) => {
+      const report = { ...transfer(null, a.amount), referenceCode, content: "" };
+      const { orderCode, ...details } = report;
+      const payment = await prisma.billingPayment.create({
+        data: { ...details, matchedCode: orderCode, provider, outcome: "unmatched" },
+      });
+      return recordPrepaidTransfer(prisma, {
+        provider,
+        transfer: { ...report, orderCode: code },
+        unmatchedPaymentId: payment.id,
+      });
+    };
+    expect((await assign(a.code)).granted).toBe(true);
+    expect((await assign(b.code)).granted).toBe(false);
+  });
+
+  it("holds an ambiguous second report for the operator until confirmed", async () => {
+    const buyer = await tenant();
+    const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    const first = transfer(order.code, order.amount / 2);
+    const second = { ...first, providerEventId: randomUUID(), occurredAt: at(1000) };
+    expect(await service.settlePrepaidTransfer({ ...first, providerEventId: "703" })).toMatchObject(
+      { outcome: "underpaid" },
+    );
+    expect(await service.settlePrepaidTransfer(second)).toMatchObject({ outcome: "unmatched" });
+    expect((await service.getOrder(buyer.actor, order.id)).receivedAmount).toBe(first.amountMinor);
+    const held = await prisma.billingPayment.findFirstOrThrow({
+      where: { providerEventId: second.providerEventId },
+    });
+    expect(
+      await recordPrepaidTransfer(prisma, {
+        provider: held.provider,
+        transfer: second,
+        unmatchedPaymentId: held.id,
+      }),
+    ).toMatchObject({ outcome: "applied" });
+  });
+
+  it("reviews an ambiguous second report without bank time when only one channel supplied a reference", async () => {
+    const { actor } = await tenant();
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    const half = transfer(order.code, order.amount / 2);
+    await service.settlePrepaidTransfer({ ...half, referenceCode: randomUUID() });
+    expect(
+      await service.settlePrepaidTransfer({
+        ...half,
+        providerEventId: randomUUID(),
+        occurredAt: undefined,
+      }),
+    ).toMatchObject({ outcome: "unmatched" });
+    expect((await service.getOrder(actor, order.id)).receivedAmount).toBe(half.amountMinor);
+  });
+
+  it("keeps only one assignable payment per identical bank report before an order is known", async () => {
+    const report = { ...transfer(null, 12345), referenceCode: randomUUID() };
+    const results = await Promise.all(
+      [report, { ...report, providerEventId: randomUUID() }].map((t) =>
+        service.settlePrepaidTransfer(t),
+      ),
+    );
+    expect(results.map((r) => r.outcome).sort()).toEqual(["duplicate_event", "unmatched"]);
+    expect(
+      await prisma.billingPayment.count({
+        where: { referenceCode: report.referenceCode, outcome: "unmatched" },
+      }),
+    ).toBe(1);
+  });
+
+  it("requires settling the upgrade before refunding the period it replaced", async () => {
+    const buyer = await tenant();
+    const first = await buy(buyer, "standard");
+    const upgrade = await buy(buyer, "pro");
+    await expect(refund(first.id, first.amount)).rejects.toThrow(upgrade.code);
+    expect(
+      await prisma.billingRefundRecord.count({ where: { payment: { orderId: first.id } } }),
+    ).toBe(0);
+    await refund(upgrade.id, upgrade.amount);
+    expect((await refund(first.id, first.amount)).text).toContain("Đã ghi nhận");
+  });
+
+  it("returns surplus minutes once and keeps the original plan value", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const buyer = await tenant();
+    const order = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    await pay(order.code, 2 * order.amount);
+    await refund(order.id, order.amount / 2);
+    expect((await service.status(buyer.actor)).currentPeriodEndsAt).toBe(
+      at(46.5 * DAY).toISOString(),
+    );
+    await refund(order.id, order.amount / 2);
+    expect((await service.status(buyer.actor)).currentPeriodEndsAt).toBe(
+      at(31 * DAY).toISOString(),
+    );
+    expect(
+      (await service.createOrder(buyer.actor, { tier: "pro", interval: "month" })).credit,
+    ).toBe(order.amount);
+  });
+
+  it("reports spent extra time and brings a queued renewal forward", async () => {
+    await migrateJobQueue(process.env.DATABASE_URL!);
+    const buyer = await tenant();
+    const first = await service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    await pay(first.code, first.amount * 2);
+    const renewal = await buy(buyer, "standard");
+    vi.setSystemTime(at(41 * DAY));
+    const result = await refund(first.id, first.amount);
+    expect(result.json).toMatchObject({ usedMinutes: 10 * 1440, removedMinutes: 21 * 1440 });
+    expect(await service.getOrder(buyer.actor, renewal.id)).toMatchObject({
+      periodStartsAt: at(41 * DAY).toISOString(),
+      periodEndsAt: at(72 * DAY).toISOString(),
+    });
+    expect((await service.status(buyer.actor)).currentPeriodEndsAt).toBe(
+      at(72 * DAY).toISOString(),
+    );
+  });
+
+  it("returns only the unused surplus credits and reports the spent share", async () => {
+    const { actor, id } = await tenant("standard");
+    const order = await service.createTopUpOrder(actor, 100);
+    await pay(order.code, 2 * order.amount);
+    await ran(id, 0, 20);
+    vi.setSystemTime(at(20 * HOUR));
+    expect(await balance(id, true)).toMatchObject({ bought: 60 });
+    const result = await refund(order.id, order.amount);
+    expect(await balance(id, true)).toMatchObject({ bought: 0 });
+    expect(result.text).toContain("40 credits");
+    expect(result.json).toMatchObject({ usedCredits: 40, removedCredits: 60 });
+  });
+
+  it("keeps a late top-up beside the balance at plan expiry", async () => {
+    const { actor, id } = await tenant("standard");
+    const order = await service.createTopUpOrder(actor, 100);
+    await grant(id, "bought", 50);
+    vi.setSystemTime(at(32 * DAY));
+    await pay(order.code, order.amount);
+    expect((await service.status(actor)).keptCredits).toBe(150);
+    await refund(order.id, order.amount);
+    expect((await service.status(actor)).keptCredits).toBe(50);
+  });
+
+  it("uses the latest bank time for instalments reported in reverse", async () => {
+    await configure(undefined, {
+      vatRates: [
+        { ratePercent: 8, effectiveAt: "2030-01-01T00:00:00Z" },
+        { ratePercent: 10, effectiveAt: at(DAY + HOUR).toISOString() },
+      ],
+    });
+    const { actor } = await tenant();
+    const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+    vi.setSystemTime(at(2 * DAY));
+    await service.settlePrepaidTransfer(transfer(order.code, 60_000, at(DAY + HOUR + 1)));
+    await service.settlePrepaidTransfer(transfer(order.code, 50_000, at(DAY + HOUR - 1)));
+    expect(
+      await prisma.billingAccountingRecord.findUniqueOrThrow({ where: { orderId: order.id } }),
+    ).toMatchObject({ amountMinor: 110_000, vatRatePercent: 10 });
+  });
+
+  it("honors a timely extra quote without redeeming another campaign month", async () => {
+    const founding = {
+      id: randomUUID(),
+      months: 3,
+      endsAt: at(20 * DAY).toISOString(),
+      redemptionLimit: 5,
+      monthlyVnd: { standard: 80_000, pro: 160_000 },
+    };
+    await configure(undefined, { founding });
+    const buyer = await tenant();
+    await buy(buyer, "standard");
+    await buy(buyer, "standard");
+    const make = () => service.createOrder(buyer.actor, { tier: "standard", interval: "month" });
+    const third = await make();
+    vi.setSystemTime(at(DAY + 1));
+    const next = await make();
+    expect(next.id).not.toBe(third.id);
+    await service.settlePrepaidTransfer(transfer(third.code, third.amount, at(DAY - 1)));
+    expect(await pay(next.code, next.amount)).toMatchObject({
+      outcome: "applied",
+      amountMinor: next.amount,
+    });
+    expect(
+      await prisma.billingOrder.count({
+        where: { organizationId: buyer.id, campaign: founding.id, status: "paid" },
+      }),
+    ).toBe(3);
+    expect((await make()).amount).toBe(108_000);
+  });
+
   it("a refunded period kept by a later one is not deducted from an upgrade", async () => {
     const buyer = await tenant();
     const first = await buy(buyer, "standard");

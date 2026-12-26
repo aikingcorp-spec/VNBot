@@ -42,6 +42,21 @@ export async function queuePrepaidComputerChecks(
   for (const { id } of computers) await jobs.enqueueIn(tx, computerAllowanceCheckJob(id));
 }
 
+export async function queuePrepaidReminders(
+  jobs: Pick<JobPublisher, "enqueueIn">,
+  tx: Prisma.TransactionClient,
+  { organizationId, orderId, endsAt }: { organizationId: string; orderId: string; endsAt: Date },
+) {
+  for (const day of PREPAID_REMINDER_DAYS)
+    await jobs.enqueueIn(
+      tx,
+      lifecycleEmailJob(
+        { kind: "plan-expiry", organizationId, orderId, day },
+        new Date(endsAt.getTime() + day * 86400000),
+      ),
+    );
+}
+
 export async function settleIncomingTransfer(
   deps: TransferSettlement,
   transfer: BillingPrepaidTransfer,
@@ -64,14 +79,7 @@ export async function settleIncomingTransfer(
           async schedulePeriodDeadlines(tx, { organizationId, orderId, endsAt }) {
             // An upgrade may change both the allowance and the paid-through date while a machine is up.
             await queuePrepaidComputerChecks(jobs, tx, organizationId);
-            for (const day of PREPAID_REMINDER_DAYS)
-              await jobs.enqueueIn(
-                tx,
-                lifecycleEmailJob(
-                  { kind: "plan-expiry", organizationId, orderId, day },
-                  new Date(endsAt.getTime() + day * 86400000),
-                ),
-              );
+            await queuePrepaidReminders(jobs, tx, { organizationId, orderId, endsAt });
           },
           scheduleOrderStart: (tx, start) =>
             jobs.enqueueIn(

@@ -9,7 +9,7 @@ import {
   SANDBOX_HOURLY_COST_MICROS,
   SANDBOX_SIZE_HOURLY_COST_MICROS,
 } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma } from "@rakazo/db";
 import {
   computerCreditWallet,
   MICROS_PER_DOLLAR,
@@ -20,11 +20,11 @@ import {
 } from "@rakazo/db";
 import { sandboxKindCapabilities } from "./sandbox-kind-capabilities.js";
 
-type AllowanceDeps = { prisma: PrismaClient; sandbox: SandboxProvider };
+type AllowanceDeps = { prisma: Prisma.TransactionClient; sandbox: SandboxProvider };
 
 /** Host computers and ones on the owner's own provider account cost the deployment nothing. */
 export function sandboxHourlyCostMicros(
-  sandbox: SandboxProvider,
+  sandbox: Pick<SandboxProvider, "billsWhileRunning">,
   computer: Pick<ComputerRef, "kind" | "ownConnection"> & { size?: string | null },
 ): number {
   if (computer.ownConnection || sandboxKindCapabilities(computer.kind).runsOnUserMachine) return 0;
@@ -54,10 +54,11 @@ export function sandboxDisplayedHourMicros(sandbox: SandboxProvider): number {
  * they are counted in.
  */
 export async function sandboxAllowance(
-  deps: AllowanceDeps,
+  deps: { prisma: Prisma.TransactionClient; sandbox: Pick<SandboxProvider, "billsWhileRunning"> },
   organizationId: string,
   now = new Date(),
   recordPeriod = false,
+  balanceAt = now,
 ): Promise<{
   limitMicros: number;
   usedMicros: number;
@@ -70,6 +71,7 @@ export async function sandboxAllowance(
     planLeftMicros: number;
     giftMicros: number;
     boughtMicros: number;
+    boughtByOrder: Map<string, number>;
     giftExpiresAt: Date | null;
   };
 } | null> {
@@ -99,6 +101,7 @@ export async function sandboxAllowance(
               rate: sandboxHourlyCostMicros(deps.sandbox, run) / 3_600_000,
             })),
           record: recordPeriod,
+          balanceAt,
           now,
         })
       : null;
@@ -175,7 +178,12 @@ export async function scheduleAllowanceDeadlines(
     "schedule computer stops across the prepaid organization's Spaces",
     () =>
       deps.prisma.computer.findMany({
-        where: { space: { organizationId: allowance.organizationId }, state: "running" },
+        where: {
+          space: { organizationId: allowance.organizationId },
+          state: "running",
+          pausePending: false,
+          ownConnection: false,
+        },
         select: { id: true, kind: true, runningSize: true },
       }),
   );
@@ -191,6 +199,7 @@ export async function scheduleAllowanceDeadlines(
   const at = new Date(
     Math.min(
       allowance.prepaidEndsAt.getTime(),
+      allowance.wallet?.giftExpiresAt?.getTime() ?? Infinity,
       Date.now() + Math.ceil((remaining * 3600000) / hourly),
     ),
   );
