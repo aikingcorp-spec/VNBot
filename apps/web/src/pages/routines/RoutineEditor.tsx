@@ -75,6 +75,7 @@ export function RoutineEditor({
   onRotateWebhook,
   onRevealWebhook,
   onHideWebhook,
+  onConnectApps,
 }: {
   bot: { id: string; name: string };
   draft: RoutineDraftState;
@@ -101,6 +102,7 @@ export function RoutineEditor({
   onRotateWebhook: () => Promise<void>;
   onRevealWebhook: () => Promise<void>;
   onHideWebhook: () => void;
+  onConnectApps?: () => void;
 }) {
   const { t } = useLingui();
   const fieldId = useId();
@@ -404,6 +406,7 @@ export function RoutineEditor({
                 idPrefix={`${fieldId}-app-${index}`}
                 value={appSub}
                 catalog={appTriggerCatalog}
+                onConnectApps={onConnectApps}
                 onChange={(next) =>
                   onChange({
                     ...draft,

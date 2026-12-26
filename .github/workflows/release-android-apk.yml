@@ -50,7 +50,7 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --filter @rakazo/mobile... --filter rakazo
       - name: Verify mobile project
         run: pnpm --filter @rakazo/mobile check
 

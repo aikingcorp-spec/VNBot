@@ -16,6 +16,7 @@ import {
   attachmentCountFromEnv,
   availableChatApps,
   botOutputSizeFromEnv,
+  filterCatalogResultsForOrigin,
   mcpSourcePresetsFor,
   messagingProviderName,
   PUBLIC_INTEGRATION_CATALOG_URL,
@@ -429,13 +430,16 @@ export function createRunRuntime(
       defaultListsServer(await connectors.mcpOAuthDefaults.load(), endpoint),
     searchPublicMcpCatalog:
       executorDeps.searchPublicMcpCatalog ??
-      ((query, signal) =>
-        searchIntegrationCatalog({
-          baseUrl: env.integrationsCatalogUrl ?? PUBLIC_INTEGRATION_CATALOG_URL,
-          query,
-          signal,
-          fetch: connectors.networkFetch,
-        })),
+      (async (query, signal) =>
+        filterCatalogResultsForOrigin(
+          await searchIntegrationCatalog({
+            baseUrl: env.integrationsCatalogUrl ?? PUBLIC_INTEGRATION_CATALOG_URL,
+            query,
+            signal,
+            fetch: connectors.networkFetch,
+          }),
+          env.webOrigin,
+        )),
     mcpEvents: connectors.mcpEvents,
     userCloudAgents: connectors.userCloudAgents,
     listConnectedPlugins: (userId) => connectors.integrationSettings.listConnectedPlugins(userId),
@@ -613,7 +617,7 @@ export function createRunReconciler(
       (now) => pruneRoutineItems(prisma, now),
       { intervalMs: 60_000 },
     ),
-    reconcileIdleComputers: createIdleComputerSweeper({ prisma, jobs }),
+    reconcileIdleComputers: createIdleComputerSweeper({ prisma, jobs, events: deps.events }),
     reconcileIdleTrialComputers: createIdleTrialComputerSweeper({ prisma, jobs }),
     reconcileEndedRoutines: () => deleteStrandedEndedRoutines({ prisma, events: deps.events }),
   });

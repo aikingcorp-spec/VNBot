@@ -11,13 +11,16 @@ import {
 } from "./messages.js";
 export async function appendEventInTransaction(
   tx: Prisma.TransactionClient,
-  input: AppendEventInput,
+  input: AppendEventInput & { visibleTurnCache?: string },
 ) {
   const activity = isActivityEvent(input);
   const thread = await tx.thread
     .update({
       where: { id: input.threadId },
-      data: { nextEventSeq: { increment: 1 } },
+      data: {
+        nextEventSeq: { increment: 1 },
+        ...(input.visibleTurnCache ? { visibleTurnCacheJson: input.visibleTurnCache } : {}),
+      },
       select: { nextEventSeq: true },
     })
     .catch((error: unknown) => {

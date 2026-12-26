@@ -1,7 +1,7 @@
 import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
 import type { RemoteDiskAgentHomeStore } from "@rakazo/adapters";
-import { sandboxKindsWhere } from "@rakazo/adapters";
+import { EMPTY_SAVED_HOME, sandboxKindsWhere } from "@rakazo/adapters";
 import type { HomeDeletionReason } from "@rakazo/auth";
 import { emailLocale, homeDeletionEmail } from "@rakazo/auth";
 import type { PrismaClient } from "@rakazo/db";
@@ -487,20 +487,7 @@ async function removeHome(deps: HomeRetentionDeps, computerId: string, signal: A
       return undefined;
     await tx.computer.update({
       where: { id: computerId },
-      data: {
-        savedDiskRef: null,
-        pendingHomeFiles: [],
-        homeStorageId: null,
-        homeStorageKey: null,
-        homeStorageRevision: null,
-        homeInventory: Prisma.DbNull,
-        homeArchiveBytes: 0n,
-        homeDiskProvider: null,
-        homeDiskId: null,
-        homeDiskMountTokenId: null,
-        homeRevision: "empty",
-        homeRevisionAt: null,
-      },
+      data: { ...EMPTY_SAVED_HOME, savedDiskRef: null, pendingHomeFiles: [], homeArchiveBytes: 0n },
     });
     await tx.computerHomeVersion.deleteMany({ where: { computerId } });
     await tx.homeDeletionNotice.delete({ where: { computerId } });

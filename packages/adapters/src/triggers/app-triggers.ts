@@ -1,17 +1,23 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type {
   AdapterContext,
+  AppTriggerDescriptor,
   AppTriggerProvider,
   NormalizedAppTriggerEvent,
 } from "@rakazo/adapter-kit";
 import type { AppTriggerRoutineSubscription } from "@rakazo/contracts";
-import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
+import {
+  AppTriggerConfigSchema,
+  appTriggerConfigHash,
+  RoutineSubscriptionsSchema,
+} from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   assertLeaseHeld,
   assertSpaceNotPaused,
   LeaseHeldError,
+  readJsonColumn,
   runAsSystem,
   runAsTenant,
   withLease,
@@ -98,13 +104,79 @@ export class AppTriggerService {
     return this.registry.get(providerId);
   }
 
+  /**
+   * Discover static and dynamic trigger definitions for one provider/app or a single trigger slug.
+   * Works identically across fixed-schema providers (Gmail, GitHub) and catalog providers
+   * (Composio, Pipedream).
+   */
+  async discoverTriggers(
+    actor: { spaceId: string; userId: string },
+    input: { provider?: string; app?: string; event?: string },
+  ): Promise<Array<AppTriggerDescriptor & { provider: string }>> {
+    const appFilter = input.app?.trim().toLowerCase() || undefined;
+    const eventFilter = input.event?.trim() || undefined;
+    const providers = input.provider?.trim()
+      ? [this.registry.get(input.provider.trim())].filter((p): p is AppTriggerProvider =>
+          Boolean(p),
+        )
+      : this.registry.list();
+
+    const results: Array<AppTriggerDescriptor & { provider: string }> = [];
+    for (const provider of providers) {
+      const providerId = provider.describe().id;
+      if (eventFilter) {
+        const staticMatch = provider
+          .listTriggers()
+          .find(
+            (t) =>
+              t.event.toLowerCase() === eventFilter.toLowerCase() &&
+              (!appFilter || t.app.toLowerCase() === appFilter),
+          );
+        if (staticMatch) {
+          results.push({ ...staticMatch, provider: providerId });
+          continue;
+        }
+        if (provider.getTriggerType) {
+          const dynamicMatch = await bestEffort(
+            `get trigger type (${providerId}:${eventFilter})`,
+            provider.getTriggerType(eventFilter),
+          );
+          if (dynamicMatch && (!appFilter || dynamicMatch.app.toLowerCase() === appFilter)) {
+            results.push({ ...dynamicMatch, provider: providerId });
+          }
+        }
+        continue;
+      }
+
+      const seen = new Set<string>();
+      for (const t of provider.listTriggers()) {
+        if (appFilter && t.app.toLowerCase() !== appFilter) continue;
+        seen.add(t.event);
+        results.push({ ...t, provider: providerId });
+      }
+      if (provider.listTriggerTypes) {
+        const dynamicList = await bestEffort(
+          `list trigger types (${providerId}:${appFilter ?? "all"})`,
+          provider.listTriggerTypes({ app: appFilter, userId: actor.userId }),
+        );
+        for (const t of dynamicList ?? []) {
+          if (appFilter && t.app.toLowerCase() !== appFilter) continue;
+          if (seen.has(t.event)) continue;
+          seen.add(t.event);
+          results.push({ ...t, provider: providerId });
+        }
+      }
+    }
+    return results;
+  }
+
   async listAccounts(actor: { spaceId: string; userId: string }) {
     for (const provider of this.registry.list()) {
       if (!provider.listConnectedAccounts) continue;
       const providerId = provider.describe().id;
       const discovered = await bestEffort(
         `sync connected trigger accounts (${providerId})`,
-        provider.listConnectedAccounts({ userId: actor.userId }),
+        provider.listConnectedAccounts({ spaceId: actor.spaceId, userId: actor.userId }),
       );
       if (!discovered) continue;
       for (const account of discovered) {
@@ -204,6 +276,7 @@ export class AppTriggerService {
       state: string;
       code: string;
       redirectUri: string;
+      installationId?: string;
     },
   ) {
     const provider = this.registry.get(input.provider);
@@ -222,6 +295,7 @@ export class AppTriggerService {
     const exchanged = await provider.exchangeOAuthCode({
       code: input.code,
       redirectUri: input.redirectUri,
+      ...(input.installationId ? { installationId: input.installationId } : {}),
     });
     const app = provider.describe().capabilities.apps[0] ?? input.provider;
     return this.storeAccount(actor, { ...exchanged, provider: input.provider, app }, provider);
@@ -283,6 +357,7 @@ export class AppTriggerService {
       state: string;
       code: string;
       redirectUri: string;
+      installationId?: string;
     },
   ) {
     const verified = this.verifyOAuthState(input.state);
@@ -342,23 +417,27 @@ export class AppTriggerService {
     ]);
 
     const accountById = new Map(accounts.map((a) => [a.id, a]));
-    const wanted = new Map<string, AppTriggerRoutineSubscription>();
+    const wanted = new Map<string, { sub: AppTriggerRoutineSubscription; configHash: string }>();
     for (const routine of routines) {
       const parsed = RoutineSubscriptionsSchema.safeParse(routine.subscriptions);
       if (!parsed.success) continue;
       for (const sub of parsed.data) {
         if (sub.kind !== "app") continue;
-        const key = `${sub.provider}:${sub.app}:${sub.event}:${sub.accountId}`;
-        if (!wanted.has(key)) wanted.set(key, sub);
+        const configHash = appTriggerConfigHash(sub.config);
+        const key = `${sub.provider}:${sub.app}:${sub.event}:${sub.accountId}:${configHash}`;
+        if (!wanted.has(key)) wanted.set(key, { sub, configHash });
       }
     }
 
     const existingByKey = new Map(
-      existingTriggers.map((t) => [`${t.provider}:${t.app}:${t.event}:${t.accountId}`, t]),
+      existingTriggers.map((t) => [
+        `${t.provider}:${t.app}:${t.event}:${t.accountId}:${t.configHash}`,
+        t,
+      ]),
     );
 
     // Subscribe newly needed triggers
-    for (const [key, sub] of wanted) {
+    for (const [key, { sub, configHash }] of wanted) {
       if (existingByKey.has(key)) continue;
       const provider = this.registry.get(sub.provider);
       const account = accountById.get(sub.accountId);
@@ -373,18 +452,20 @@ export class AppTriggerService {
         externalAccountId: account.externalAccountId,
         app: sub.app,
         event: sub.event,
+        ...(sub.config ? { config: sub.config } : {}),
         credentials,
         webhookUrl: this.webhookUrl(sub.provider),
       });
       await this.prisma.externalTrigger.upsert({
         where: {
-          spaceId_userId_provider_app_event_accountId: {
+          spaceId_userId_provider_app_event_accountId_configHash: {
             spaceId,
             userId,
             provider: sub.provider,
             app: sub.app,
             event: sub.event,
             accountId: account.id,
+            configHash,
           },
         },
         create: {
@@ -394,6 +475,8 @@ export class AppTriggerService {
           app: sub.app,
           event: sub.event,
           accountId: account.id,
+          configHash,
+          ...(sub.config ? { config: sub.config as Prisma.InputJsonValue } : {}),
           externalId: created.externalId,
           cursor: created.cursor ?? null,
           expiresAt: created.expiresAt ?? null,
@@ -401,6 +484,7 @@ export class AppTriggerService {
           lastError: null,
         },
         update: {
+          ...(sub.config ? { config: sub.config as Prisma.InputJsonValue } : {}),
           externalId: created.externalId,
           ...(created.cursor ? { cursor: created.cursor } : {}),
           expiresAt: created.expiresAt ?? null,
@@ -513,8 +597,32 @@ export class AppTriggerService {
                 t.account.credentialsCiphertext,
               ),
               cursor: t.cursor,
+              externalTriggerId: t.externalId,
+              configHash: t.configHash,
+              config: readJsonColumn(
+                AppTriggerConfigSchema.nullable(),
+                t.config ?? null,
+                { table: "external_triggers", column: "config", id: t.id },
+                { fallback: null },
+              ),
             })),
           );
+        },
+        saveCredentials: async (accountId, credentials) => {
+          const existing = await this.prisma.externalTriggerAccount.findUnique({
+            where: { id: accountId },
+            select: { spaceId: true, userId: true },
+          });
+          if (!existing) return;
+          const ciphertext = await this.sealCredentials(
+            existing.spaceId,
+            existing.userId,
+            credentials,
+          );
+          await this.prisma.externalTriggerAccount.update({
+            where: { id: accountId },
+            data: { credentialsCiphertext: ciphertext },
+          });
         },
       }),
     );

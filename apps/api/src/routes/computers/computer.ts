@@ -53,9 +53,9 @@ import {
 import { addScreenProxyCapability } from "@rakazo/core/node/screen-capability";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
+  botEventsVisibleWhere,
   expireComputerExecutionLeases,
   IsolationError,
-  isPrivateBot,
   isSpaceOwner,
   PrivateChatComputerOffError,
   parseComputerMode,
@@ -380,14 +380,7 @@ export function computerRoutes(ctx: RouterContext) {
         }
       }),
       reset: authed.computer.reset.handler(async ({ context, input }) => {
-        const status = await runComputerReplace(
-          deps,
-          context,
-          input.botId,
-          "reset",
-          "reset",
-          input.expectedComputerId,
-        );
+        const status = await runComputerReplace(deps, context, "reset", input);
         // Counted once the reset ran, so a refused request is not a repair.
         deps.analytics?.capture(context.actor.userId, {
           name: "computer_repair_started",
@@ -395,6 +388,9 @@ export function computerRoutes(ctx: RouterContext) {
         });
         return status;
       }),
+      erase: authed.computer.erase.handler(({ context, input }) =>
+        runComputerReplace(deps, context, "erase", input),
+      ),
       update: authed.computer.update.handler(async ({ context, input }) => {
         const bot = await computerBot(context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
@@ -747,7 +743,7 @@ export function computerRoutes(ctx: RouterContext) {
             botId: bot.id,
             type: "computer.command",
             // A private bot's commands here are the ones run on this member's own computer.
-            ...(isPrivateBot(bot) && { thread: { memberUserId: context.actor.userId } }),
+            ...botEventsVisibleWhere(bot, context.actor.userId),
           },
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take: COMPUTER_COMMAND_HISTORY_EVENTS,

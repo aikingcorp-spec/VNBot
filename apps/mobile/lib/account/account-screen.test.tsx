@@ -1159,6 +1159,7 @@ it.each([false, true])(
         "Artifacts",
         "Pages shared with you",
         "Tasks",
+        "CRM",
       ];
       expect(titles).toEqual([
         "tester@example.test",
@@ -1294,7 +1295,7 @@ it("opens the shared Board without opting the account into automatic assignments
   const off = await renderAccount();
   expect(titles(off)).toContain("Labs");
   expect(titles(off)).toContain("Tasks");
-  expect(titles(off)).not.toContain("CRM");
+  expect(titles(off)).toContain("CRM");
   await off.press("Tasks");
   expect(account.push).toHaveBeenCalledWith({
     pathname: "/board",
@@ -1304,7 +1305,7 @@ it("opens the shared Board without opting the account into automatic assignments
   expect(vi.mocked(rpc).mock.calls.some(([method]) => method === "preferences/update")).toBe(false);
   act(() => root?.unmount());
 
-  account.me = { ...account.me, labs: ["mail", "calendar", "board", "collections"] };
+  account.me = { ...account.me, labs: ["mail", "calendar", "board"] };
   const on = titles(await renderAccount());
   expect(on).toEqual(expect.arrayContaining(["Mail", "Calendar", "Tasks", "CRM"]));
   expect(on).not.toContain("mail");

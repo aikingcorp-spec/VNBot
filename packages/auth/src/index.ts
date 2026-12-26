@@ -14,7 +14,6 @@ import {
   isMessagingEmail,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
-  parseEnvFlag,
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { clearAccountIdentity, recordSecurityEvent } from "@rakazo/db";
@@ -35,7 +34,7 @@ import { accountSecurity, sessionForAuthHook, signedBearer } from "./account-sec
 import { accountSwitching } from "./account-switching.js";
 import { apiKeyMethods, apiKeys, syncApiKeyRateLimit } from "./api-keys.js";
 import { createAppleClientSecretCache } from "./apple-client-secret.js";
-import { authHooks, CREDENTIAL_PATHS, revokePageApps } from "./auth-hooks.js";
+import { authHooks, revokePageApps } from "./auth-hooks.js";
 import { breachedPasswordCheck } from "./breached-password.js";
 import type { DirectoryEnrollment } from "./directory.js";
 import { DEACTIVATED_AT_FIELD, directoryAdmission } from "./directory.js";
@@ -59,6 +58,7 @@ import type { OidcConfig } from "./oidc.js";
 import { oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
+import { authRateLimitOptions, emailRateLimit } from "./rate-limit.js";
 import { signupAdmission } from "./signup/admission.js";
 import { GUIDED_ONBOARDING_FIELD, SIGNUP_ATTRIBUTION_FIELDS } from "./signup/user-fields.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
@@ -71,7 +71,7 @@ import {
 import { socialCallbackProtection } from "./social-callback-protection.js";
 import type { TokenKey } from "./token-storage.js";
 import { encryptStoredOAuthTokens } from "./token-storage.js";
-import { CODE_SIGN_IN_PATH, SEND_SIGN_IN_CODE_PATH, unprovenAddress } from "./unproven-address.js";
+import { unprovenAddress } from "./unproven-address.js";
 
 export { hashPassword, verifyPassword } from "better-auth/crypto";
 export { agentImportEmail } from "./agent-import-email.js";
@@ -125,6 +125,7 @@ export {
   pluginSubmissionReceivedEmail,
   pluginSubmissionReviewedEmail,
 } from "./plugin-submission-email.js";
+export { authRateLimitOptions } from "./rate-limit.js";
 export { referralEmail } from "./referral-email.js";
 export {
   createRemoteDeviceKey,
@@ -199,38 +200,6 @@ export const SIGN_IN_CODE_EXPIRES_IN_SECONDS = 10 * 60;
  */
 export const CLIENT_IP_HEADER = "x-rakazo-client-ip";
 
-/**
- * Shared across API processes. Off outside production so tests can sign in freely, unless
- * `AUTH_RATE_LIMIT_ENABLED` says otherwise.
- */
-export function authRateLimitOptions(
-  nodeEnv = process.env.NODE_ENV,
-  override = process.env.AUTH_RATE_LIMIT_ENABLED,
-) {
-  const rule = { window: 15 * 60, max: 10 };
-  return {
-    enabled: parseEnvFlag("AUTH_RATE_LIMIT_ENABLED", override, nodeEnv === "production"),
-    storage: "database" as const,
-    customRules: {
-      ...Object.fromEntries(CREDENTIAL_PATHS.map((path) => [path, rule])),
-      // Mailbox reservations below enforce the strict limit without exhausting a shared NAT.
-      [SEND_SIGN_IN_CODE_PATH]: { window: 15 * 60, max: 1000 },
-      [CODE_SIGN_IN_PATH]: { window: 15 * 60, max: 1000 },
-      "/request-account-deletion": { window: 600, max: 3 },
-      "/request-identity-code": { window: 600, max: 3 },
-      "/confirm-identity": rule,
-      "/passkey/verify-authentication": rule,
-      "/passkey/verify-registration": rule,
-      // Sign-in pages request a challenge on load for passkey autofill.
-      "/passkey/generate-authenticate-options": { window: 60, max: 30 },
-      "/mobile-passkey/start": { window: 60, max: 30 },
-      "/mobile-passkey/exchange": rule,
-      "/phone-pairing/create": { window: 600, max: 10 },
-      "/phone-pairing/exchange": rule,
-    },
-  };
-}
-
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   if (
     env.emailCodeOnly &&
@@ -259,6 +228,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       return emailLocale(null, headers);
     }
   };
+  const rateLimit = authRateLimitOptions();
   const discovery = env.oidc ? oidcDiscovery(env.oidc) : undefined;
   const inviteOnly = env.emailAllowlist === true;
   const publicIssuerOtp = env.emailAllowlist === "team" && env.identityExchange?.kind === "issuer";
@@ -325,7 +295,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         },
       },
     },
-    rateLimit: authRateLimitOptions(),
+    rateLimit,
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     socialProviders: {
       ...(google
@@ -531,6 +501,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     },
     plugins: [
       ...(env.mcpOAuthPlugins ?? []),
+      ...(rateLimit.enabled ? [emailRateLimit(prisma)] : []),
       socialCallbackProtection(),
       unprovenAddress(),
       signedBearer,

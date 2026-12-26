@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AskActions } from "../../components/cards/AskActions";
 import type { MobileMessage } from "../api/mobile-types";
 import { messageRowLayout } from "../messages/message-row-layout";
+import { ThreadColumnLayoutContext } from "../thread/scroll/thread-column";
 import { answerThreadMessage } from "../thread/thread-answer";
 
 vi.mock("../native/haptics", () => ({
@@ -580,6 +581,25 @@ it("fills the message column only for secret asks, including answered and login 
     false,
   );
   await render({});
+  expect((container.firstElementChild as HTMLElement).style.width).toBe("90%");
+
+  // VNBot sizes ordinary asks relative to the available column, even in a split pane.
+  await act(async () =>
+    root.render(
+      <ThreadColumnLayoutContext.Provider
+        value={{ columnWidth: 382, insets: { left: 0, right: 84 } }}
+      >
+        <AskBlock
+          ask={{ kind: "ask", text: longTitle, status: "pending" } as Ask}
+          canAnswer
+          canDismiss
+          onAnswer={async () => undefined}
+          onDismiss={async () => undefined}
+          actionProps={{}}
+        />
+      </ThreadColumnLayoutContext.Provider>,
+    ),
+  );
   expect((container.firstElementChild as HTMLElement).style.width).toBe("90%");
 });
 

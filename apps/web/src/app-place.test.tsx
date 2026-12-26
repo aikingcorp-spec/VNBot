@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -9,6 +10,7 @@ import { rememberCloud } from "./lib/remembered-computer";
 
 const state = vi.hoisted(() => ({
   portal: true as boolean | null,
+  listCollections: vi.fn(async () => []),
   offer: false as CloudOffer | false | null,
 }));
 
@@ -32,10 +34,13 @@ vi.mock("./lib/preferences/remote-images-preference", () => ({
   remoteImagesPreference: { use: () => false },
 }));
 vi.mock("./lib/platform/performance", () => ({ markOnce: () => {}, markAfterPaint: () => {} }));
-vi.mock("./lib/query/rpc", () => ({
-  selectedSpaceId: () => null,
-  rpc: { analytics: { screen: vi.fn(async () => ({ ok: true })) } },
-}));
+vi.mock("./lib/query/rpc", () => {
+  const rpc = {
+    analytics: { screen: vi.fn(async () => ({ ok: true })) },
+    collections: { list: state.listCollections },
+  };
+  return { selectedSpaceId: () => null, rpc, createSpaceRpc: () => rpc, rpcForSpace: () => rpc };
+});
 vi.mock("./lib/remote-portal-capability", () => ({ useRemotePortal: () => state.portal }));
 vi.mock("./components/billing/SubscriptionGate", () => ({
   SubscriptionGate: ({
@@ -82,6 +87,7 @@ import { App } from "./App";
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   localStorage.clear();
+  state.listCollections.mockClear();
   state.portal = true;
   state.offer = false;
 });
@@ -94,11 +100,14 @@ afterEach(() => {
 async function open(path: string) {
   const container = document.createElement("div");
   const root = createRoot(container);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>,
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>,
     ),
   );
   return {
@@ -112,6 +121,7 @@ it("keeps a portal site's computer list exactly as before when the deployment do
   const view = await open("/app");
   expect(view.container.textContent).toBe("Portal");
   expect(view.gated()).toBe(false);
+  expect(state.listCollections).not.toHaveBeenCalled();
   await view.unmount();
 });
 

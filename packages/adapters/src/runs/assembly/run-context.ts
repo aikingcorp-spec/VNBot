@@ -36,7 +36,7 @@ import type {
   Task,
   Thread,
 } from "@rakazo/db";
-import { dropRunTurnCheckpoint, saveRunTurnCheckpoint } from "@rakazo/db";
+import { businessChatOfRun, dropRunTurnCheckpoint, saveRunTurnCheckpoint } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type {
   ApprovalPausedToolResult,
@@ -186,6 +186,8 @@ export interface ReplyState {
   redactor: ReturnType<typeof createStreamingRedactor>;
   /** The runtime's record of the turn as sent, stored with the final reply. */
   transcript?: string;
+  /** Verified visible-history prefix hint (digests only) for non-tool-replaying runs. */
+  visibleTurnCache?: string;
 }
 
 export interface ApprovalState {
@@ -346,6 +348,8 @@ export interface RunSource {
   ownerStartedRun: boolean;
   meetingChat: boolean;
   messagingChannelRun: boolean;
+  /** True when the run came from a shared messaging channel or a non-owner in team chat. */
+  nonOwnerMessagingRun?: boolean;
   channelId: string | undefined;
   historySearchBeforeSeq: number;
   /** See historyMyChatsAllowed; claimed outside steering still revokes it per call. */
@@ -407,8 +411,6 @@ export interface RunContext {
   thread: Thread;
   /** The member this chat is private to (a background helper inherits it), or null when shared. */
   privateMemberUserId: string | null;
-  /** Whether this run may use lists; off until the owner turns the lab on. */
-  collectionsEnabled: boolean;
   task: Task;
   /** Provider context for this run's calls; aborting the run aborts its signal. */
   context: AdapterContext;
@@ -755,7 +757,8 @@ export function restoreTurnCheckpointEffects(
         return undefined;
       available.add(computerMode === "main" ? "enter_computer_mode" : "leave_computer_mode");
     }
-    const missing = resumingTurnCheckpointCalls(saved).filter(
+    const resumingCalls = resumingTurnCheckpointCalls(saved);
+    const missing = resumingCalls.filter(
       (call) => !available.has(call.name) || offlineCalls?.has(call.id),
     );
     if (missing.length) {
@@ -830,6 +833,13 @@ export function restoreTurnCheckpointEffects(
 /** The group of the chat the run works for, which a helper's own thread does not carry. */
 export function conversationGroupId(ctx: Pick<RunContext, "fleetRun" | "thread">): string | null {
   return ctx.fleetRun ? ctx.fleetRun.groupId : ctx.thread.groupId;
+}
+
+/** The Business chat the run works for, looked up only where there can be one. */
+export async function conversationBusinessChat(ctx: Pick<RunContext, "deps" | "run" | "thread">) {
+  return ctx.thread.externalConversationId || ctx.thread.helperBotId
+    ? businessChatOfRun(ctx.deps.prisma, ctx.run.id)
+    : null;
 }
 
 /**

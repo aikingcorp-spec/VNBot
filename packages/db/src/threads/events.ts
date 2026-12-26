@@ -207,6 +207,7 @@ export type FinalizeRunInput = FinalizeRunBase &
         routineItemNotes?: readonly RoutineItemNote[];
         /** The runtime's record of the turn as sent, kept with the reply's tool history. */
         transcript?: string;
+        visibleTurnCache?: string;
       }
     | {
         outcome: "failed";
@@ -345,8 +346,8 @@ export async function clearThread(
             ? { memberBotId: input.botId, memberUserId: input.memberUserId }
             : { botId: input.botId }),
       },
-      // Takes the thread's row lock, as every message writer does; nothing in it changes.
-      data: { nextMessageSeq: { increment: 0 } },
+      // Takes the thread's row lock, as every message writer does, and clears any visible cache hint.
+      data: { nextMessageSeq: { increment: 0 }, visibleTurnCacheJson: null },
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
     await clearThreadReads(tx, input.threadId, thread.nextMessageSeq);
@@ -958,6 +959,7 @@ async function finalizeRunOnce(
       ...scope,
       type: input.outcome === "completed" ? "run.completed" : "run.failed",
       runId: input.runId,
+      visibleTurnCache: input.outcome === "completed" ? input.visibleTurnCache : undefined,
       payload:
         input.outcome === "completed"
           ? { explicitSilence: input.explicitSilence }
@@ -971,11 +973,8 @@ async function finalizeRunOnce(
         { id: input.runId, userId: writableRun.userId, spaceId: input.spaceId },
       ]);
     }
-    if (input.outcome === "completed") {
-      await settleCompletedRunSteering(tx, input.runId);
-    } else {
-      await releaseUnreadHandovers(tx, input.runId);
-    }
+    if (input.outcome === "completed") await settleCompletedRunSteering(tx, input.runId);
+    else await releaseUnreadHandovers(tx, input.runId);
     const continuationRunId = await createPendingSteeringRun(tx, input);
     await tx.bot.update({ where: { id: input.botId }, data: { updatedAt: now } });
     return {

@@ -26,6 +26,7 @@ export function workingFallback(
     case "browser_navigate":
     case "browser_snapshot":
     case "browser_act":
+    case "browser_run":
       return t`Last step · Web browsing`;
     case "read_file":
     case "write_file":

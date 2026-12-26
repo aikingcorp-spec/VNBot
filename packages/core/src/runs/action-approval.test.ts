@@ -1265,6 +1265,7 @@ describe("ownComputerActionNeedsReview", () => {
 
   it.each([
     ["shell", { command: "ls" }],
+    ["browser_run", { code: "print(page.title())" }],
     ["sandbox", { action: "exec", sandbox_id: "sb-1", command: "ls" }],
     [
       "browser_act",

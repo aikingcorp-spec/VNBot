@@ -81,6 +81,7 @@ async function runRoutine(
     onReply?: () => void;
     setupError?: Error;
     shutdownSignal?: AbortSignal;
+    checkpointShutdownSignal?: AbortSignal;
     /** User stop already flipped the run to cancelled before the turn ends. */
     cancelRun?: boolean;
     replacedAfterTools?: boolean;
@@ -390,6 +391,7 @@ async function runRoutine(
     shutdownSignal: options.shutdownSignal
       ? AbortSignal.any([options.shutdownSignal, shutdownRelay.signal])
       : undefined,
+    checkpointShutdownSignal: options.checkpointShutdownSignal,
   });
   const executor = createRunExecutor(executorInput);
 
@@ -1208,6 +1210,33 @@ describe("run computer provisioning", () => {
     });
 
     expect(runtimeRun).not.toHaveBeenCalled();
+    expect(finalizeRun).not.toHaveBeenCalled();
+    expect(run).toMatchObject({ status: "queued", leaseOwner: null, leaseExpiresAt: null });
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "run.continue", payload: { runId: "run-1" } }),
+    );
+  });
+
+  it("keeps a workspace restore running past the turn drain until the transfer drain ends", async () => {
+    const turnDrain = new AbortController();
+    const transferDrain = new AbortController();
+    let restoreSignalAbortedDuringRestore: boolean | undefined;
+    provisionComputer.mockImplementationOnce(async (_deps, _id, context, _holder, onProgress) => {
+      await onProgress?.("restoring");
+      turnDrain.abort();
+      restoreSignalAbortedDuringRestore = context.signal.aborted;
+      return { ...COMPUTER, started: true };
+    });
+
+    const { finalizeRun, run, enqueue } = await runRoutine(
+      [{ name: "list_files", args: { path: "" } }],
+      {
+        shutdownSignal: turnDrain.signal,
+        checkpointShutdownSignal: transferDrain.signal,
+      },
+    );
+
+    expect(restoreSignalAbortedDuringRestore).toBe(false);
     expect(finalizeRun).not.toHaveBeenCalled();
     expect(run).toMatchObject({ status: "queued", leaseOwner: null, leaseExpiresAt: null });
     expect(enqueue).toHaveBeenCalledWith(

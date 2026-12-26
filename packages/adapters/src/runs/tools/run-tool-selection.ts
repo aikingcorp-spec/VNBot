@@ -55,9 +55,7 @@ import {
   filterBuiltinToolsForRun,
   filterBuiltinToolsForThread,
   ROUTINE_RUN_HIDDEN_TOOLS,
-  SCHEDULE_TOOL_NAMES,
 } from "../../tools/schedule-tools.js";
-import { SKILL_TOOL_NAMES } from "../../tools/skill-tools.js";
 import { FIRST_DAY_PROPOSALS_TOOL } from "./first-day-proposals.tool-definition.js";
 import {
   backgroundRunToolUnavailableReason,
@@ -130,9 +128,6 @@ const OWN_PROMPT_ONLY_TOOLS: ReadonlySet<string> = new Set([
 
 /** The bot's own inbox, offered only in its owner's runs outside groups and channels. */
 const EMAIL_INBOX_TOOL_NAMES = new Set(["read_email", "delete_email"]);
-
-/** Offered only when the collections lab is enabled. */
-const COLLECTION_TOOL_NAMES = new Set(["collections", "save_collection"]);
 
 /** Offered only to a user who connected a wallet. */
 const PURCHASE_TOOL_NAMES = new Set(["request_purchase", "purchase_status", "paid_request"]);
@@ -234,6 +229,7 @@ export function offersAgentConnectionTools(options: {
 /** Tools that would carry a private chat's words into a place other members read. */
 export const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "message_group",
+  "browser_run",
   "emit_event",
   "spawn_bot",
   "ticket_create",
@@ -242,10 +238,29 @@ export const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   ...FLEET_WRITE_TOOL_NAMES,
 ]);
 
+/**
+ * Built-in tools a run started by someone other than the bot's owner (a shared channel or team
+ * chat) may use. Everything else—the bot's computer, private pages, bot profile and settings,
+ * secrets, personal apps, memory, routines, skills, billing, fleet, and stop_subagent (which lists
+ * helpers on the shared thread)—stays hidden by default so new built-ins cannot leak into shared
+ * channels. Delegated helpers inherit this same allowlist through loadRunOrigin.
+ */
+export const NON_OWNER_CHAT_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
+  "web_search",
+  "web_fetch",
+  "search_history",
+  "read_history",
+  "show_products",
+  "message_user",
+  "run_subagent",
+  BROADCAST_TEAM_CHAT_REPLY,
+  GET_TEAM_CHAT_MESSAGE_LINK,
+  DELETE_TEAM_CHAT_MESSAGE,
+]);
+
 export function selectBuiltinToolsForRun(options: {
   ticketBoardEnabled?: boolean;
   calendarEnabled?: boolean;
-  collectionsEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   /** place_call: the owner's own chat, with telephony and a realtime voice connection. */
   placeCallsEnabled?: boolean;
@@ -349,7 +364,9 @@ export function selectBuiltinToolsForRun(options: {
       const description = descriptionWithoutComputer(tool.name);
       if (description) return { ...tool, description };
     }
-    if (options.peerIntent === "request" || options.peerIntent === "question") {
+    if (options.trigger === "bot_message") {
+      // Keep delegated tool surfaces identical across peer intents (request/question/result/status)
+      // so switching intents on the same thread does not invalidate prompt caches.
       if (tool.name === "message_bot" && options.onlyRequester) return { ...tool, deferred: true };
       if (tool.name === "message_user") return messageUserFromDelegatedTurn;
     }
@@ -390,6 +407,7 @@ export function selectBuiltinToolsForRun(options: {
     (tool) =>
       !disabled.has(tool.name) &&
       (!options.ownPromptOnly || OWN_PROMPT_ONLY_TOOLS.has(tool.name)) &&
+      (tool.name !== "browser_run" || !disabled.has("shell")) &&
       (options.computerAvailable !== false || !COMPUTER_TOOL_NAMES.has(tool.name)) &&
       ((ownerStartedRun && options.devSandboxesAvailable === true) ||
         tool.name !== DEV_SANDBOX_TOOL) &&
@@ -424,7 +442,6 @@ export function selectBuiltinToolsForRun(options: {
       (options.ticketBoardEnabled ||
         (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
       (options.calendarEnabled || tool.name !== "workspace_calendar") &&
-      (options.collectionsEnabled || !COLLECTION_TOOL_NAMES.has(tool.name)) &&
       (!isBackgroundRunTrigger(options.trigger) || !BACKGROUND_DROPPED_TOOL_NAMES.has(tool.name)) &&
       (options.voiceCall || tool.name !== "end_call") &&
       (emailMailbox || !EMAIL_INBOX_TOOL_NAMES.has(tool.name)) &&
@@ -451,26 +468,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.teamChatCapabilities?.broadcastReply || tool.name !== BROADCAST_TEAM_CHAT_REPLY) &&
       (options.teamChatCapabilities?.messageLinks || tool.name !== GET_TEAM_CHAT_MESSAGE_LINK) &&
       (options.teamChatCapabilities?.deleteOwnMessage || tool.name !== DELETE_TEAM_CHAT_MESSAGE) &&
-      (!options.messagingChannelRun ||
-        (!SCHEDULE_TOOL_NAMES.has(tool.name) &&
-          !SKILL_TOOL_NAMES.has(tool.name) &&
-          !COLLECTION_TOOL_NAMES.has(tool.name) &&
-          ![
-            "remember",
-            "delete_shared_memory",
-            "suggest_team_learning",
-            "remove_mcp_server",
-            "save_memory",
-            "recall_memory",
-            "forget_memory",
-            "reflect_memory",
-            "task_catalog",
-            "board_tickets",
-            "workspace_calendar",
-            DEV_SANDBOX_TOOL,
-          ].includes(tool.name) &&
-          !tool.name.startsWith("scratchpad_") &&
-          !tool.name.startsWith("ticket_"))),
+      (!options.messagingChannelRun || NON_OWNER_CHAT_ALLOWED_TOOLS.has(tool.name)),
   );
   const routed =
     options.hasTeammates !== false && offered.some((tool) => tool.name === "create_child_routine")
@@ -539,8 +537,10 @@ export function unavailableBuiltinToolReasons(
     if (offeredNames.has(name)) continue;
     if (options.trigger === "created" && !CREATED_RUN_TOOL_NAMES.has(name)) {
       reasons[name] = createdRunToolUnavailableReason(name);
-    } else if (disabled.has(name)) {
-      reasons[name] = disabledBuiltinToolUnavailableReason(name);
+    } else if (disabled.has(name) || (name === "browser_run" && disabled.has("shell"))) {
+      reasons[name] = disabledBuiltinToolUnavailableReason(
+        name === "browser_run" && !disabled.has(name) ? "shell" : name,
+      );
     } else if (options.computerAvailable === false && COMPUTER_TOOL_NAMES.has(name)) {
       reasons[name] = computerUnavailableToolReason(name);
     } else if (name === DEV_SANDBOX_TOOL && options.sandboxProviderWithoutConnection) {
@@ -560,6 +560,7 @@ export const PAGE_BROWSER_TOOL_NAMES = new Set([
   "browser_navigate",
   "browser_snapshot",
   "browser_act",
+  "browser_run",
 ]);
 
 /** Built-in tools that run on, read from, or write to the bot's own computer. */

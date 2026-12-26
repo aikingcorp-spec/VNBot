@@ -25,9 +25,10 @@ describe("labs helpers", () => {
   });
 
   it("returns workspace apps in their fixed order", () => {
-    expect(enabledWorkspaceApps(["collections", "calendar", "board", "mail"])).toEqual(
+    expect(enabledWorkspaceApps(["calendar", "board", "mail"], { showCollections: true })).toEqual(
       WORKSPACE_APPS,
     );
+    expect(enabledWorkspaceApps(["calendar", "board", "mail"])).toEqual(WORKSPACE_APPS.slice(0, 3));
     expect(WORKSPACE_APPS.map((app) => app.id)).toEqual([
       "mail",
       "calendar",

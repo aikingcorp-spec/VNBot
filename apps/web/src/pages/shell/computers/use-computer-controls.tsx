@@ -31,6 +31,7 @@ import {
 import { errorText } from "../../../lib/query/user-error";
 import { useEventListener } from "../../../lib/use-event-listener";
 import type { Panel } from "../right-panel-state";
+import { hasOpenDismissOverlay, isComposingKey } from "../shell-shortcuts";
 import type { ComputerState } from "./use-computer";
 
 /** Booting, opening, taking over and releasing the computer, and what its views show. */
@@ -373,14 +374,20 @@ export function useComputerControls({
 
   useEventListener(computerOpen ? document : null, "keydown", (event) => {
     if (
-      event.key === "Escape" &&
-      !event.defaultPrevented &&
-      !event.isComposing &&
-      event.keyCode !== 229
+      event.key !== "Escape" ||
+      event.repeat ||
+      event.defaultPrevented ||
+      isComposingKey(event) ||
+      hasOpenDismissOverlay(document) ||
+      // The chat's own Escape. A field it closed is already out of the page, so its path tells.
+      event
+        .composedPath()
+        .some((node) => node instanceof HTMLElement && node.dataset.besideComputer)
     ) {
-      event.preventDefault();
-      setComputerOpen(false);
+      return;
     }
+    event.preventDefault();
+    setComputerOpen(false);
   });
 
   const hasControl = userHoldsComputerControl(computer, computerBot?.id);

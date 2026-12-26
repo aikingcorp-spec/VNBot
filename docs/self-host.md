@@ -87,6 +87,10 @@ run `bash install-images.sh`. Flags may be combined in either order: `--prepare-
 When `RAKAZO_IMAGE_TAG` is a release such as `v0.8.0`, the installer downloads the Compose files
 from that release instead of `main`.
 
+**Use local Docker computers only for personal, single-user installs.** For shared or production
+instances, [choose a remote computer provider](./self-host-sandbox-providers.md#quick-pick) before
+inviting users. You can still run Rakazo itself with Docker Compose.
+
 `SANDBOX_PROVIDER` defaults to `docker`. The images Compose file runs a sandbox supervisor
 (from the app image, on the internal network only) and pulls `ghcr.io/aikingcorp-spec/vnbot/computer`.
 Signup and local Docker computers work without an E2B account. Optional remote providers: set

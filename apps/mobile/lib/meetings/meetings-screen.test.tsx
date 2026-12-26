@@ -21,6 +21,9 @@ type Meetings = {
 
 const mocks = vi.hoisted(() => ({
   botId: "bot-1",
+  record: undefined as string | undefined,
+  bot: undefined as { id: string; spaceId: string; threadId: string; name: string } | undefined,
+  push: vi.fn(),
   signal: undefined as (() => unknown) | undefined,
   list: {
     data: undefined as Meetings | undefined,
@@ -38,6 +41,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("./recording-device", () => ({
   mobileMeetingDevice: vi.fn(),
   useRecordingAccount: () => 0,
+}));
+vi.mock("../../components/meetings/in-person-meeting", () => ({
+  InPersonMeeting: ({ bot }: { bot?: { name: string } }) => (
+    <div data-testid="in-person-meeting">{bot ? bot.name : "library"}</div>
+  ),
 }));
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("../calls/call-session", () => ({ useCallActive: () => false }));
@@ -60,8 +68,8 @@ vi.mock("@rakazo/i18n/meeting", () => ({
 }));
 vi.mock("expo-router", () => ({
   useIsFocused: () => true,
-  useLocalSearchParams: () => ({ botId: mocks.botId }),
-  useRouter: () => ({ push: vi.fn() }),
+  useLocalSearchParams: () => ({ botId: mocks.botId, record: mocks.record }),
+  useRouter: () => ({ push: mocks.push }),
 }));
 vi.mock("react-native", () => {
   const View = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
@@ -143,7 +151,11 @@ vi.mock("../query/query", async () => ({
 }));
 vi.mock("../query/screen-query", () => ({
   useScreenQuery: ({ queryKey: [method] }: { queryKey: string[] }) =>
-    method === "meetings/list" ? mocks.list : mocks.calendar,
+    method === "meetings/list"
+      ? mocks.list
+      : method === "bots/get"
+        ? { data: mocks.bot, isFetching: !mocks.bot }
+        : mocks.calendar,
 }));
 
 function render() {
@@ -153,6 +165,9 @@ function render() {
 
 beforeEach(() => {
   mocks.botId = "bot-1";
+  mocks.record = undefined;
+  mocks.bot = undefined;
+  mocks.push.mockReset();
   mocks.list.data = undefined;
   mocks.list.error = null;
   mocks.list.isFetching = false;
@@ -297,4 +312,21 @@ it("shows a provider cleanup warning alongside the action to open a saved transc
   };
   expect(render()).toContain("Check for the bot and recordings");
   expect(mocks.actions.has("Example meeting")).toBe(true);
+});
+
+it("pushes the in-person recorder onto the native stack instead of replacing meetings in place", () => {
+  mocks.bot = { id: "bot-1", spaceId: "space-1", threadId: "thread-1", name: "Notes" };
+  mocks.list.data = { enabled: true, meetings: [] };
+  expect(render()).toContain("Record in-person meeting");
+  mocks.actions.get("Record in-person meeting")?.();
+  expect(mocks.push).toHaveBeenCalledWith({
+    pathname: "/meetings",
+    params: { botId: "bot-1", record: "1" },
+  });
+
+  mocks.bot = undefined;
+  mocks.record = "1";
+  const pending = render();
+  expect(pending).toContain('role="progressbar"');
+  expect(pending).not.toContain("Join meeting");
 });

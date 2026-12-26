@@ -44,7 +44,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
   cliSignIn: (provider, action, code) =>
     ipcRenderer.invoke("desktop.cliSignIn", provider, action, code),
   diagnostics: (retry) => ipcRenderer.invoke("desktop.diagnostics", retry),
-  nativeWindowFrame: process.platform === "win32",
+  nativeWindowFrame: process.platform !== "darwin",
   openCheckout: (url) => ipcRenderer.invoke("desktop.checkout.open", url),
   clipboard: {
     writeText: (text) => ipcRenderer.invoke("desktop.clipboard.write", text),

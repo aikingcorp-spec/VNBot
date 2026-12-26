@@ -54,7 +54,15 @@ export function staysExternal(specifier) {
   );
 }
 
-const [pageRuntime, chartRuntime] = await Promise.all([buildPageRuntime(), buildChartRuntime()]);
+const promptVersion = promptSourceVersion(fileURLToPath(new URL("../", import.meta.url)));
+const isCli = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href);
+const cliArgs = isCli ? process.argv.slice(2) : [];
+// The desktop build writes both runtimes beside the server, so it always needs them.
+const skipViewerRuntimes =
+  isCli && cliArgs.includes("--no-viewer-runtimes") && process.env.VNBOT_INLINE_DEPS !== "1";
+const [pageRuntime, chartRuntime] = skipViewerRuntimes
+  ? [null, null]
+  : await Promise.all([buildPageRuntime(), buildChartRuntime()]);
 
 /** esbuild options for bundling `entry` into `outfile`, shared with the lazy-vendor check. */
 export function serverBuildOptions(entry, outfile, { inline = false } = {}) {
@@ -79,13 +87,13 @@ function serverBundleOptions(outDir, inline) {
     // Stack traces need only the mappings; embedded sources would sit in every process's heap.
     sourcesContent: false,
     define: {
-      __RAKAZO_PROMPT_SOURCE_VERSION__: JSON.stringify(
-        promptSourceVersion(fileURLToPath(new URL("../", import.meta.url))),
-      ),
-      ...(!inline && {
-        __RAKAZO_PAGE_RUNTIME__: JSON.stringify(pageRuntime),
-        __RAKAZO_CHART_RUNTIME__: JSON.stringify(chartRuntime),
-      }),
+      __RAKAZO_PROMPT_SOURCE_VERSION__: JSON.stringify(promptVersion),
+      ...(!inline && pageRuntime !== null
+        ? { __RAKAZO_PAGE_RUNTIME__: JSON.stringify(pageRuntime) }
+        : {}),
+      ...(!inline && chartRuntime !== null
+        ? { __RAKAZO_CHART_RUNTIME__: JSON.stringify(chartRuntime) }
+        : {}),
     },
     // No "module" condition: resolve externals the way Node will.
     conditions: ["node"],
@@ -225,13 +233,16 @@ export async function buildInlineServer(entries, outDir) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isCli) {
+  const entries = cliArgs.filter((arg) => arg !== "--no-viewer-runtimes");
   if (process.env.VNBOT_INLINE_DEPS === "1") {
-    await buildInlineServer(process.argv.slice(2), path.resolve("dist"));
+    await buildInlineServer(entries, path.resolve("dist"));
     process.exit(0);
   }
-  for (const entry of process.argv.slice(2)) {
-    const outfile = path.resolve("dist", path.relative("src", entry).replace(/\.ts$/, ".js"));
-    await build(serverBuildOptions(entry, outfile));
-  }
+  await Promise.all(
+    entries.map((entry) => {
+      const outfile = path.resolve("dist", path.relative("src", entry).replace(/\.ts$/, ".js"));
+      return build(serverBuildOptions(entry, outfile));
+    }),
+  );
 }

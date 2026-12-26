@@ -174,6 +174,12 @@ function routineChanges(draft: MobileRoutineDraft, routine: Routine) {
   const eventsChanged =
     JSON.stringify(nextEvents) !== JSON.stringify(savedEvents) ||
     JSON.stringify(nextApps) !== JSON.stringify(savedApps);
+  const addedOutsideTrigger =
+    nextApps.length > savedApps.length ||
+    nextEvents.length > savedEvents.length ||
+    (draft.webhookEnabled && !routine.webhookEnabled) ||
+    (draft.messageProvider && draft.messageProvider !== routine.messageProvider) ||
+    (draft.emailSenders && !routine.emailSenders);
   const validatedEvents = eventsChanged ? validateSpaceEvents(nextEvents) : null;
   const effectiveLegacy = {
     webhookEnabled: draft.webhookEnabled ?? routine.webhookEnabled,
@@ -221,7 +227,7 @@ function routineChanges(draft: MobileRoutineDraft, routine: Routine) {
       ),
     ),
     ...routineComputerUpdate(routine, {
-      useComputer: draft.useComputer,
+      useComputer: addedOutsideTrigger ? false : draft.useComputer,
       name: name ?? routine.name,
       prompt: prompt ?? routine.prompt,
       eventTriggered: routineDraftEventTriggered(draft, routine),
@@ -239,7 +245,8 @@ export function routineDraftChanged(draft: MobileRoutineDraft, routine: Routine 
         draft.emailSenders ||
         draft.webhookEnabled ||
         draft.messageProvider ||
-        draft.spaceEvents?.length,
+        draft.spaceEvents?.length ||
+        draft.appTriggers?.length,
     );
   }
   if (

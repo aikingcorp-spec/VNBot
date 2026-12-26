@@ -20,6 +20,7 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "browser_navigate",
   "browser_snapshot",
   "browser_act",
+  "browser_run",
   "list_files",
   "user_computer_list",
   "read_file",
@@ -488,6 +489,7 @@ function whatCouldSend(
   args: Record<string, unknown>,
 ): "page" | "other" | undefined {
   switch (toolName) {
+    case "browser_run":
     case "shell":
       return "other";
     case "sandbox":

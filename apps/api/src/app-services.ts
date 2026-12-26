@@ -1,24 +1,5 @@
-import type {
-  AgentContextStrategy,
-  AgentRuntime,
-  BillingProvider,
-  BrowserProvider,
-  MessagingSurface,
-  NotificationProvider,
-  PhoneVerificationSender,
-  RealtimeFanout,
-  SandboxProvider,
-  TransactionalEmailProvider,
-  WebProvider,
-} from "@rakazo/adapter-kit";
-import type {
-  ConnectorRuntimeOverrides,
-  PluginRepoFetcher,
-  PluginTextReader,
-  RemoteConnectorDependencies,
-  RunRuntimeEnv,
-  UserDeviceGateway,
-} from "@rakazo/adapters";
+import type { PhoneVerificationSender, SandboxProvider } from "@rakazo/adapter-kit";
+import type { ConnectorRuntimeOverrides, RunRuntimeEnv } from "@rakazo/adapters";
 import {
   CodexCatalogCache,
   configuredMessaging,
@@ -74,7 +55,7 @@ import {
 } from "@rakazo/auth";
 import type { ModelCredential } from "@rakazo/contracts";
 import { encryptionKeyWarning } from "@rakazo/core/node/secrets-guard";
-import type { Pool, PrismaClient } from "@rakazo/db";
+import type { Pool } from "@rakazo/db";
 import {
   accountPreferencesChangesScope,
   configureProviderTransactionPool,
@@ -89,7 +70,6 @@ import {
   remoteHostEntrance,
   runAsSystem,
 } from "@rakazo/db";
-import type { Logger } from "@rakazo/logging";
 import {
   bestEffort,
   createServiceLogger,
@@ -121,6 +101,7 @@ import { lifecycleEmailScheduler } from "./email/lifecycle-email.js";
 import { sendWelcomeEmail } from "./email/marketing-email.js";
 import type { AppEnv } from "./env.js";
 import { loadEnv, pluginEnvironment, withEnvOverrides } from "./env.js";
+import type { AppTestOverrides } from "./http/app-lifecycle.js";
 import { createClientIpResolver, defaultTrustedProxies } from "./http/client-ip.js";
 import { startPeriodicSweep } from "./http/periodic-sweep.js";
 import { moveMcpArgsIntoSecrets } from "./integrations/mcp-args-migration.js";
@@ -137,30 +118,9 @@ import { organizationLoginBrowser } from "./spaces/organization-login-browser.js
 import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
 import { createAppTriggerService } from "./webhooks/webhook.js";
 export type CreateAppOverrides = Partial<AppEnv> &
-  Omit<ConnectorRuntimeOverrides, "network" | "personalIntegrationKey"> & {
-    prisma?: PrismaClient;
-    realtime?: RealtimeFanout;
-    sandbox?: SandboxProvider;
-    messaging?: MessagingSurface;
-    email?: TransactionalEmailProvider;
-    notifications?: NotificationProvider;
-    billing?: BillingProvider;
+  AppTestOverrides &
+  Pick<ConnectorRuntimeOverrides, "composio" | "pipedream"> & {
     phoneVerification?: PhoneVerificationSender;
-    remoteConnectors?: RemoteConnectorDependencies;
-    pluginRepoFetcher?: PluginRepoFetcher;
-    pluginMarketplaceRead?: PluginTextReader;
-    modelConnectionFetch?: typeof fetch;
-    logger?: Logger;
-    runtime?: AgentRuntime;
-    contextStrategy?: AgentContextStrategy;
-    /** Test-only stand-in for desktops connected to this server. */
-    userDevices?: UserDeviceGateway;
-    /** Test-only present moment the agent is told. */
-    now?: () => Date;
-    /** Test-only web search and fetch. */
-    web?: WebProvider;
-    /** Test-only page browser. */
-    browser?: BrowserProvider;
   };
 
 export async function startApiServices(overrides: CreateAppOverrides) {
@@ -183,6 +143,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     userDevices: userDevicesOverride,
     web,
     browser,
+    cloudAgent: cloudAgentOverride,
     now,
     ...envOverrides
   } = overrides;
@@ -540,11 +501,14 @@ export async function startApiServices(overrides: CreateAppOverrides) {
       if (!shutdown.signal.aborted) getLogger().error("mcp server arguments move failed", error);
     });
   // One provider instance so emulator launches and polls share the same Map.
-  const cloudAgent = createCloudAgentConnection({
-    CLOUD_AGENT_PROVIDER: env.cloudAgentProvider,
-    CURSOR_API_KEY: env.cursorApiKey,
-    CLOUD_AGENT_SPACE_ID: env.cloudAgentSpaceId,
-  });
+  const cloudAgent =
+    cloudAgentOverride !== undefined
+      ? cloudAgentOverride
+      : createCloudAgentConnection({
+          CLOUD_AGENT_PROVIDER: env.cloudAgentProvider,
+          CURSOR_API_KEY: env.cursorApiKey,
+          CLOUD_AGENT_SPACE_ID: env.cloudAgentSpaceId,
+        });
   const paymentWallet = await createPaymentWalletProvider({
     PAYMENT_WALLET_PROVIDER: env.paymentWalletProvider,
     PAYMENT_WALLET_CLIENT_ID: env.paymentWalletClientId,

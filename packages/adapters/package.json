@@ -15,6 +15,7 @@
     "./device-recognition-test-support": "./src/providers/device-recognition/fingerprint/emulator.ts",
     "./host-computer-server": "./src/computers/host/host-computer-server.ts",
     "./host-screen": "./src/computers/screens/host-screen.ts",
+    "./job-queue-migrate": "./src/runs/wakeups/migrate-job-queue.ts",
     "./key-provider": "./src/secrets/key-provider-factory.ts",
     "./meeting-media": "./src/meetings/meeting-media-grant.ts",
     "./model-json": "./src/models/model-json.ts",

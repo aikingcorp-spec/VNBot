@@ -113,6 +113,7 @@ export async function createRunContext(
   const {
     bot,
     channelId,
+    nonOwnerMessagingRun,
     nonOwnerChatRun,
     peerMessage,
     privateMemberUserId,
@@ -243,6 +244,7 @@ export async function createRunContext(
       ownerStartedRun,
       meetingChat: parts.meetingChat,
       messagingChannelRun: nonOwnerChatRun,
+      nonOwnerMessagingRun,
       channelId,
       historySearchBeforeSeq,
       conversationThreadId: conversationThread.id,
@@ -286,7 +288,6 @@ export async function createRunContext(
         : undefined,
     },
     trust: { ...trustLoaders, searchResultUrls, productListingUrls: new Set() },
-    collectionsEnabled: parts.records.collectionsEnabled,
     memory: {
       native: parts.turnContext.nativeMemoryEnabled,
       semantic: parts.turnContext.semanticMemoryEnabled ? semanticMemory : null,

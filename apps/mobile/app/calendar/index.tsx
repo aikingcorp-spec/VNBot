@@ -1,8 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { CalendarEntry } from "@rakazo/contracts";
-import { hasLab } from "@rakazo/contracts";
 import { addDaysLocal, entryDayKeys, localDateOfDay, startOfDayLocal } from "@rakazo/core";
-import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -29,7 +27,7 @@ import { useSideInsets } from "../../lib/layout/side-insets";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
 import { useAppForeground } from "../../lib/platform/app-foreground";
-import { queryClient, refreshRpcQueries, rpcQuery, useSave } from "../../lib/query/query";
+import { refreshRpcQueries, rpcQuery, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 import { useBackToSettings } from "../../lib/settings/back-to-settings";
 
@@ -69,8 +67,6 @@ export default function CalendarScreen() {
     return { from: windowStart.toISOString(), to: to.toISOString(), toDate: to };
   }, [windowStart]);
 
-  const meQuery = useQuery(rpcQuery("me"), queryClient);
-  const collectionsEnabled = hasLab(meQuery.data?.labs, "collections");
 
   const rangeRead = rpcQuery("calendar/range", { from: range.from, to: range.to });
   const query = useScreenQuery(rangeRead);
@@ -152,7 +148,7 @@ export default function CalendarScreen() {
         onPress: () => remove.run(recordId),
       });
     }
-    if (entry.collectionId && collectionsEnabled) {
+    if (entry.collectionId) {
       const collectionId = entry.collectionId;
       buttons.push({
         text: t`Open in Lists`,

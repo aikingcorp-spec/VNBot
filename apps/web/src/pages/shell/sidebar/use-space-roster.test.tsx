@@ -665,7 +665,6 @@ describe("an enabled workspace app whose page is opening", () => {
 
   it("stays on a nested Collections page opened while a roster re-read is pending", async () => {
     await open("/app/home");
-    state.labs = ["collections"];
     const answerRoster = holdRoster();
     const refresh = shell.refreshBots();
     act(() => void shell.navigate("/app/collections/abc"));

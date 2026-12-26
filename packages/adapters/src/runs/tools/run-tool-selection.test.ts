@@ -4,6 +4,7 @@ import {
   BUILTIN_AGENT_TOOL_NAMES,
   COMPUTER_TOOL_NAMES,
   devSandboxAvailability,
+  NON_OWNER_CHAT_ALLOWED_TOOLS,
   selectBuiltinToolsForRun,
   unavailableBuiltinToolReasons,
 } from "./run-tool-selection.js";
@@ -266,6 +267,93 @@ describe("selectBuiltinToolsForRun", () => {
     expect(offered).toContain("save_page");
     expect(offered).toContain("user_computer_shell");
   });
+
+  it("restricts non-owner shared-channel runs to the explicit safe allowlist", () => {
+    const offered = selectBuiltinToolsForRun({
+      computerAvailable: true,
+      devSandboxesAvailable: true,
+      graphicalToolsAllowed: true,
+      computerScreenshotAllowed: true,
+      pageBrowserAllowed: true,
+      calendarEnabled: true,
+      historyRetrievalEnabled: true,
+      meetingTranscriptsAvailable: true,
+      teamChatCapabilities: {
+        broadcastReply: true,
+        messageLinks: true,
+        deleteOwnMessage: true,
+      },
+      nativeMemoryEnabled: true,
+      semanticMemoryEnabled: true,
+      semanticMemoryForgets: true,
+      semanticMemoryReflects: true,
+      cloudAgentEnabled: true,
+      cloudAgentCleanupEnabled: true,
+      paymentWalletEnabled: true,
+      mediaImagesEnabled: true,
+      mediaVideoEnabled: true,
+      paidServicesEnabled: true,
+      credentialProxy: "Proxy",
+      fleetManagement: true,
+      createBotsAllowed: true,
+      hasTeammates: true,
+      hasGroups: true,
+      userComputer: true,
+      userComputerScreen: true,
+      macApps: true,
+      phoneAppUsage: true,
+      emailInbox: true,
+      emailClaimable: true,
+      emailSend: true,
+      groupId: null,
+      trigger: "messaging",
+      messagingChannelRun: true,
+    }).map((tool) => tool.name);
+
+    for (const name of offered) expect(NON_OWNER_CHAT_ALLOWED_TOOLS.has(name)).toBe(true);
+    expect(offered.sort()).toEqual([...NON_OWNER_CHAT_ALLOWED_TOOLS].sort());
+    for (const blocked of [
+      "read_file",
+      "list_files",
+      "shell",
+      "browser_navigate",
+      "save_page",
+      "update_bot",
+      "archive_bot",
+      "spawn_bot",
+      "list_secrets",
+      "list_calendars",
+      "cloud_agent_status",
+      "purchase_status",
+      "connect_app",
+      "add_mcp_server",
+      "stop_subagent",
+    ]) {
+      expect(offered).not.toContain(blocked);
+    }
+  });
+
+  it("omits browser_run when shell is disabled", () => {
+    const offered = selectBuiltinToolsForRun({
+      groupId: null,
+      trigger: "user",
+      messagingChannelRun: false,
+      graphicalToolsAllowed: true,
+      semanticMemoryEnabled: false,
+      pageBrowserAllowed: true,
+      disabledBuiltinTools: ["shell"],
+    });
+    const names = offered.map((tool) => tool.name);
+    expect(names).not.toContain("shell");
+    expect(names).not.toContain("browser_run");
+    expect(names).toContain("browser_navigate");
+    expect(
+      unavailableBuiltinToolReasons(
+        { groupId: null, trigger: "user", disabledBuiltinTools: ["shell"] },
+        offered,
+      ).browser_run,
+    ).toContain("shell");
+  });
 });
 
 it("keeps tools that reach the shared bot out of a private chat", () => {
@@ -283,6 +371,8 @@ it("keeps tools that reach the shared bot out of a private chat", () => {
   // An event starts a routine whose run, and its text, other members can read.
   expect(offered(false)).toContain("emit_event");
   expect(offered(true)).not.toContain("emit_event");
+  expect(offered(false)).toContain("browser_run");
+  expect(offered(true)).not.toContain("browser_run");
 });
 
 it("keeps credential and wallet tools without directing a computerless run to the desktop", () => {

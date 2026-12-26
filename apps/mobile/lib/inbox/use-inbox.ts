@@ -14,6 +14,7 @@ import type {
   MobileMe,
   MobileSpace,
 } from "../api/mobile-types";
+import { currentSessionAccount } from "../api/server-sessions";
 import { currentSessionGeneration } from "../api/session";
 import type { LoadFailureKind } from "../api/user-error";
 import { errorText, loadFailureKind } from "../api/user-error";
@@ -25,9 +26,12 @@ import { checkDeviceTimezone } from "../i18n/device-timezone";
 import { getActiveUiLocale } from "../i18n/i18n";
 import { appBadgeGeneration } from "../notifications/app-badge";
 import { askForReviewIfDue } from "../platform/store-review";
+import { accountKey } from "../preferences/all-accounts";
 import { accountRpcQuery, queryClient, rpcQuery } from "../query/query";
 import { ensureOrganizations, organizationSwitchEpoch } from "../spaces/organizations";
 import { askFirstBot } from "./first-bot";
+import { inboxCache } from "./inbox-cache";
+import { currentActiveInboxBootstrap, writeCachedAccountInbox } from "./inbox-cache-disk";
 import { useInboxReads } from "./inbox-reads";
 import { retainInboxValue } from "./inbox-retention";
 import { beginHomeBotsRead } from "./publish-home-bots";
@@ -71,10 +75,13 @@ export function useInbox(
   const router = useRouter();
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
-  const [bots, setBots] = useState<MobileBot[]>([]);
-  const [groups, setGroups] = useState<MobileGroup[]>([]);
-  const [botSections, setBotSections] = useState<MobileBotSection[]>([]);
-  const [spaces, setSpaces] = useState<MobileSpace[]>([]);
+  const [bootstrap] = useState(() => currentActiveInboxBootstrap());
+  const [bots, setBots] = useState<MobileBot[]>(() => bootstrap?.bots ?? []);
+  const [groups, setGroups] = useState<MobileGroup[]>(() => bootstrap?.groups ?? []);
+  const [botSections, setBotSections] = useState<MobileBotSection[]>(
+    () => bootstrap?.botSections ?? [],
+  );
+  const [spaces, setSpaces] = useState<MobileSpace[]>(() => bootstrap?.spaces ?? []);
   // A cached inbox has no avatar set; the live load fills it in for the New bot preview.
   const [me, setMe] = useState<
     | (Pick<MobileMe, "userId" | "spaceId" | "name"> &
@@ -82,7 +89,7 @@ export function useInbox(
           Pick<MobileMe, "botAvatarSet" | "labs" | "accountCreatedAt" | "dismissedChangelogIds">
         >)
     | null
-  >(null);
+  >(() => bootstrap?.me ?? null);
   const [error, setError] = useState<string | null>(null);
   // Kept apart from action errors so a failed action never borrows the load's title.
   const [inboxLoading, setInboxLoading] = useState(false);
@@ -113,6 +120,10 @@ export function useInbox(
       organization === organizationSwitchEpoch() &&
       apiBase === currentApiBase();
     const isCurrent = () => requestId === inboxRequestId.current && sameSession();
+    const knownUserId = currentSessionAccount(apiBase)?.userId;
+    const startCacheKey = knownUserId ? accountKey({ apiBase, userId: knownUserId }) : null;
+    const startCacheEpoch = startCacheKey ? inboxCache.syncStart(startCacheKey) : null;
+    let committedLive = false;
     setError(null);
     setInboxLoading(true);
     try {
@@ -155,6 +166,25 @@ export function useInbox(
           .catch(() => undefined);
       }
       publish(navigation);
+      const cacheKey = accountKey({ apiBase, userId: nextMe.userId });
+      const cacheEpoch =
+        startCacheKey === cacheKey && startCacheEpoch !== null
+          ? startCacheEpoch
+          : inboxCache.epoch(cacheKey);
+      committedLive = inboxCache.commitLive(cacheKey, cacheEpoch, {
+        active: {
+          apiBase,
+          userId: nextMe.userId,
+          spaceId: navigation.current.id,
+          bots: navigation.current.bots,
+          groups: navigation.current.groups,
+          botSections: navigation.current.botSections,
+          spaces: navigation.spaces,
+          me: nextMe,
+          savedAt: Date.now(),
+        },
+      });
+      if (committedLive) writeCachedAccountInbox({ apiBase, userId: nextMe.userId }, cacheEpoch);
       setBots((current) => retainInboxValue(current, navigation.current.bots));
       setBotSections((current) => retainInboxValue(current, navigation.current.botSections));
       setGroups((current) => retainInboxValue(current, navigation.current.groups));
@@ -216,6 +246,9 @@ export function useInbox(
       // False when the server refused rather than failed: asking again only polls it.
       return isRetryableError(err);
     } finally {
+      if (!committedLive && startCacheKey && startCacheEpoch !== null) {
+        inboxCache.syncFail(startCacheKey, startCacheEpoch);
+      }
       if (requestId === inboxRequestId.current) setInboxLoading(false);
     }
   }, []);

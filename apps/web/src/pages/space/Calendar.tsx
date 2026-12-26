@@ -60,7 +60,6 @@ import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { errorText } from "../../lib/query/user-error";
-import { useWorkspaceApps } from "../../lib/use-lab";
 import { useAppRail } from "../shell/app-rail";
 
 type CalendarMode = "month" | "agenda";
@@ -129,8 +128,6 @@ function entryDotClasses(entry: CalendarEntry): string {
 export function CalendarPage() {
   const { t, i18n } = useLingui();
   const rail = useAppRail();
-  const workspaceApps = useWorkspaceApps();
-  const collectionsEnabled = workspaceApps.some((app) => app.id === "collections");
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<CalendarMode>("month");
@@ -444,7 +441,6 @@ export function CalendarPage() {
       {selectedEntry ? (
         <CalendarEntryDetailDialog
           entry={entries.find((item) => item.id === selectedEntry.id) ?? selectedEntry}
-          collectionsEnabled={collectionsEnabled}
           onClose={() => setSelectedEntry(null)}
           onChanged={() => {
             setSelectedEntry(null);
@@ -604,12 +600,10 @@ function CreateCalendarEntryDialog({
 
 function CalendarEntryDetailDialog({
   entry,
-  collectionsEnabled,
   onClose,
   onChanged,
 }: {
   entry: CalendarEntry;
-  collectionsEnabled: boolean;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -713,7 +707,7 @@ function CalendarEntryDetailDialog({
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <div className="flex items-center gap-2">
-                  {entry.collectionId && collectionsEnabled ? (
+                  {entry.collectionId ? (
                     <Link
                       to={`/app/collections/${encodeURIComponent(entry.collectionId)}`}
                       className={buttonVariants({ variant: "secondary", size: "sm" })}

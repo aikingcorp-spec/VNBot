@@ -678,7 +678,7 @@ export function PluginsOverlay({
               onOpenPlugin={openPlugin}
               publicTerm={publicTerm}
               onSearchPublic={setPublicTerm}
-              onOpenPreset={(preset) => beginSource("mcp", preset)}
+              onOpenPreset={(preset) => beginSource(preset.kind ?? "mcp", preset)}
               onOpenMcp={openCatalogServer}
             />
           )}
