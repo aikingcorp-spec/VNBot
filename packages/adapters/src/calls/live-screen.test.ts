@@ -290,7 +290,20 @@ it("waits for the caller to choose an app before reading any windows", async () 
   expect(onApp).toHaveBeenCalledWith("Notes");
 });
 
-it("replaces a pending model guess with the final spoken app name", async () => {
+const destinations = [
+  ["Open Browser.", "Browser"],
+  ["Open Google Maps.", { kind: "googleMaps" }],
+  ["Open Chrome, then go to Google Maps from Times Square to Central Park.", {
+    kind: "googleMaps",
+    route: { origin: "Times Square", destination: "Central Park" },
+  }],
+  ["Mở Google Maps từ Hà Nội đến Hải Phòng.", {
+    kind: "googleMaps",
+    route: { origin: "Hà Nội", destination: "Hải Phòng" },
+  }],
+] as const;
+
+it.each(destinations)("replaces a pending model guess with %s", async (text, switchTo) => {
   const onApp = vi.fn();
   const { session, devices, view, context, requests, approval } = fixture(
     false,
@@ -307,9 +320,9 @@ it("replaces a pending model guess with the final spoken app name", async () => 
   };
   session.begin();
   await context.promise;
-  const guess = session.tool({ kind: "switch", app: "Chrome", revision: 1 }, true);
+  const guess = session.tool({ kind: "switch", app: "Google Maps", revision: 1 }, true);
   expect(approval).toHaveBeenCalledOnce();
-  session.transcript("Open Browser.");
+  session.transcript(text);
   await guess;
   await flush();
   expect(approval).toHaveBeenLastCalledWith();
@@ -317,7 +330,7 @@ it("replaces a pending model guess with the final spoken app name", async () => 
     { method: "screenObserve" },
     {
       method: "screenSession",
-      switchTo: "Browser",
+      switchTo,
     },
   ]);
   expect(onApp).toHaveBeenCalledOnce();
@@ -341,29 +354,33 @@ it("leaves ambiguous final clicks to the normal control flow", async () => {
   expect(requests).toHaveLength(1);
 });
 
-it("opens the requested app without reading the previous window", async () => {
+it.each(destinations)("handles %s without reading the previous window", async (text, switchTo) => {
   const onApp = vi.fn();
   const { session, devices, requests } = fixture(false, undefined, undefined, onApp, vi.fn());
   devices.request = async function* <T>(_owner: string, request: HostComputerRequest) {
     requests.push(request);
     yield { app: "example.browser", name: "Browser" } as T;
   };
-  const text = "Open Browser.";
   session.begin(undefined, text);
   session.transcript(text);
   await flush();
   expect(requests).toMatchObject([
     {
       method: "screenSession",
-      switchTo: "Browser",
+      switchTo,
     },
   ]);
   expect(onApp).toHaveBeenCalledWith("Browser");
+});
+
+it("rejects links and compound app commands", () => {
   expect(
     liveDestination("Open Google Maps in Chrome from A to B?redirect=https://example.org"),
   ).toBeUndefined();
   expect(liveDestination("Open Chrome and send an email")).toBeUndefined();
 });
+
+
 
 it("refreshes the current Live app without asking to switch or changing the grant", async () => {
   const { session, context, requests, approval } = fixture(false, undefined, undefined, vi.fn());
@@ -799,7 +816,7 @@ it.each([
   });
 });
 
-it.each(["Send", "Confirm", "Place order", "Delete message", "Gửi", "Xác nhận", "Thanh toán"])(
+it.each(["Send", "Buy", "Share", "Confirm", "Place order", "Delete message", "Gửi", "Xác nhận", "Thanh toán", "Chia sẻ", "Chia  sẻ", "Gửi"])(
   "asks on screen before pressing %s even when its name is spoken exactly",
   async (label) => {
     const { session, view, approval, requests, context } = fixture();

@@ -535,6 +535,13 @@ it("keeps disconnected choices editable without displaying private model IDs", a
   await render("space");
   await open();
   expect(rowTexts().join(" ")).not.toContain(saved.modelId);
+  await click(host.querySelector('button[aria-label="Change model for Archie"]'));
+  const command = document.querySelector("[cmdk-root]")!;
+  await act(async () => {
+    command.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  await settle();
+  expect(clients.a["bots/update"]).not.toHaveBeenCalled();
   await pick("Change model for Digest", "Follow bot");
   await pick("Change model for Archie", "Follow main model");
   expect(clients.a["routines/update"]).toHaveBeenCalledWith(

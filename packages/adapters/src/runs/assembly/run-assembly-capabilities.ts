@@ -529,8 +529,10 @@ export async function resolveRunCapabilities(
   const pageBrowserAllowed =
     computerAvailable &&
     (graphical || (parts.computer.preview?.pageBrowser ?? Boolean(deps.sandbox.pageBrowser))) &&
+    !heldForTakeover &&
     browser.describe(parts.computer.preview).capabilities.page &&
-    !heldForTakeover;
+    (parts.computer.preview !== undefined ||
+      ((await deps.sandbox.offersPageBrowser?.(parts.computer.storedComputer.homeKey)) ?? true));
   const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const botEmail = emailName ? `${emailName.name}@${deps.inboundEmailDomain}` : null;

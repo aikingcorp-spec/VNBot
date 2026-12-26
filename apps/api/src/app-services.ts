@@ -107,6 +107,7 @@ import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
 import { createBillingService } from "./billing/billing.js";
 import { startBillingSweeps } from "./billing/billing-sweeps.js";
+import { resolveSocialSignIn } from "./auth/social-sign-in.js";
 import { configurePhoneTrial } from "./billing/phone-trial.js";
 import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
@@ -244,6 +245,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   if (!inMemoryJobs && !created.pool) {
     ownedJobPool = createPool(env.databaseUrl, {
       poolMax: parsePositiveInteger(process.env.DB_POOL_MAX, 4) + seatListener,
+      idleTimeoutMillis: parsePositiveInteger(process.env.DB_POOL_IDLE_MS, 0),
       applicationName: "rakazo-api-jobs",
     });
   }
@@ -466,6 +468,8 @@ export async function startApiServices(overrides: CreateAppOverrides) {
         prisma,
       )
     : undefined;
+  const { social, socialSignInOwnerId } = await resolveSocialSignIn(env, prisma);
+  env.social = social;
   const auth = createAuth(prisma, {
     enrollMember: organizationEnrollment(env.enrollmentOrganizationId, { prisma, events, billing }),
     mcpOAuthPlugins: mcpAuth?.plugins,
@@ -477,7 +481,8 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     emailCodeOnly: env.emailCodeOnly,
     breachedPasswordCheck: env.breachedPasswordCheck,
     oidc: env.oidc,
-    social: env.social,
+    social,
+    socialSignInOwnerId,
     identityExchange: env.identityExchange,
     enrollRemoteDevice: (input) => enrollRemoteDeviceKey(prisma, input),
     resolveRemoteEnter:

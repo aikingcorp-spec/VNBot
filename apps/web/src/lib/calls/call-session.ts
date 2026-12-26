@@ -671,14 +671,13 @@ export async function answerCallApproval(approval: CallApproval, answer: CardAns
     client.threads.answer({ botId, expectedThreadId, runId, messageId, approvalEffectId, answer }),
   );
   try {
-    await request.finally(callSends.track(callId, request));
+    await request.finally(callSends.track(previous.callId, request));
   } catch (error) {
     if (callId === previous.callId && approvalRunId === runId && awaitingReply)
       ({ approvalRunId, awaitingReply } = previous);
     throw error;
   }
 }
-
 function commit(next: ThreadSnapshot | null) {
   if (!next) return null;
   callThread.recordThreadId(next.threadId);

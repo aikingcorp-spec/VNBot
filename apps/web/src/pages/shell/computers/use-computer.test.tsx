@@ -108,6 +108,30 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("replaces the restarted screen even when the URL stays the same and an older read is pending", async () => {
+  await act(async () => state.setComputerBotId("bot-1"));
+  screenAnswer = () => singleUseScreen("reused");
+  await read();
+  const original = container.querySelector("iframe");
+  expect(original).not.toBeNull();
+
+  const stale = deferred<ScreenAnswer>();
+  screenUrl.mockReturnValueOnce(stale.promise);
+  await act(async () => {
+    const pending = state.refreshComputerScreen("bot-1");
+    state.restartComputerScreen("bot-1");
+    await state.refreshComputerScreen("bot-1");
+    stale.resolve(singleUseScreen("stale"));
+    await pending;
+  });
+
+  expect(code()).toBe("reused");
+  const replacement = container.querySelector("iframe");
+  expect(replacement).not.toBeNull();
+  expect(replacement).not.toBe(original);
+  expect(screenUrl).toHaveBeenCalledTimes(3);
+});
+
 it("shows a single-use screen's failure and waits for Retry rather than spend another code", async () => {
   await read();
   expect(code()).toBe("code-1");

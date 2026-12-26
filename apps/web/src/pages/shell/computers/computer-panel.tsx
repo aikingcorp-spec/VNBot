@@ -145,11 +145,12 @@ function ComputerPreview({
   }
   const hasLiveScreen =
     computer?.state === "running" && Boolean(embeddedScreenUrl) && !computerScreenError;
-  const canOpen = !computerScreenError && !showingRecoveryHint && !computerBooting;
+  const canOpen = !computerScreenError && !showingRecoveryHint;
   // The Open pill replaces the status text on hover; fade it so they never overlap.
-  const hideOnHover = canOpen
-    ? "transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
-    : "";
+  const hideOnHover =
+    canOpen && !computerBooting
+      ? "transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
+      : "";
   return (
     <div>
       <div
@@ -210,7 +211,11 @@ function ComputerPreview({
           <button
             type="button"
             data-testid="computer-preview-open"
-            className="absolute inset-0 flex cursor-pointer items-center justify-center bg-overlay/40 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            className={
+              computerBooting
+                ? "absolute end-2 top-2 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                : "absolute inset-0 flex cursor-pointer items-center justify-center bg-overlay/40 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            }
             aria-label={t`Open`}
             onClick={onOpen}
           >

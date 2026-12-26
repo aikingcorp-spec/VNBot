@@ -129,7 +129,7 @@ export function useComputerControls({
   const computerBoot = useRef<{ botId: string } | null>(null);
   const [refusedBootBotId, setRefusedBootBotId] = useState<string | null>(null);
   const controlRequests = useRef(new Set<string>());
-  const skippedPanelScreenRead = useRef<string | null>(null);
+  const restartScreenRead = useRef<{ botId: string } | null>(null);
 
   async function bootComputer({
     botId: targetBotId,
@@ -247,11 +247,12 @@ export function useComputerControls({
     bootsInFlight.current.delete(botId);
     setBootingBotId((current) => (current === botId ? null : current));
     setRefusedBootBotId((current) => (current === botId ? null : current));
+    const restart = { botId };
     if (
       computerBotIdRef.current === botId &&
       (!computerRef.current || computerRef.current.botId === botId)
     ) {
-      skippedPanelScreenRead.current = panel === "settings" && screenUrl ? botId : null;
+      restartScreenRead.current = restart;
       setComputerError(null);
       setComputerErrorFromScreen(false);
       setScreenLoadError(null);
@@ -260,7 +261,11 @@ export function useComputerControls({
       resetScreenReconnect();
     }
     restartComputerScreen(botId);
-    await refreshComputerFor(botId);
+    try {
+      await refreshComputerFor(botId);
+    } finally {
+      if (restartScreenRead.current === restart) restartScreenRead.current = null;
+    }
   }
 
   const [cleaningUpDisk, setCleaningUpDisk] = useState(false);
@@ -309,10 +314,7 @@ export function useComputerControls({
       : undefined;
   useEffect(() => {
     if (!panelScreenBotId || activeBotId.current !== panelScreenBotId) return;
-    if (skippedPanelScreenRead.current === panelScreenBotId) {
-      skippedPanelScreenRead.current = null;
-      return;
-    }
+    if (restartScreenRead.current?.botId === panelScreenBotId) return;
     if (screenAwaitsRetry.current) return;
     void refreshComputerScreen(panelScreenBotId).catch(() => undefined);
   }, [panelScreenBotId]);

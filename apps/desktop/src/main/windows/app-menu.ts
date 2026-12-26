@@ -8,6 +8,7 @@ import {
   showSetupWindow,
 } from "../setup/setup-window.js";
 import type { createLocalComputerChoice } from "../this-computer/local-settings.js";
+import { prepareNativeUpdate } from "../this-computer/native-shutdown-progress.js";
 import { NativeStackController } from "../this-computer/native-stack.js";
 import { quitAndStopBotsItem } from "../this-computer/stop-local-stack.js";
 import { updaterSupport } from "../updates/auto-update.js";
@@ -109,9 +110,20 @@ export async function confirmUpdateRestart() {
   return true;
 }
 
+export function prepareWindowsUpdate() {
+  const stack = desktop.localStack;
+  if (!(stack instanceof NativeStackController)) return Promise.resolve(null);
+  return prepareNativeUpdate(async () => {
+    await leftBehindStopSettled();
+    if (stack.hasProcesses()) await stack.stop();
+  });
+}
+
 export async function installUpdate() {
   if (desktop.desktopUpdater.state().phase !== "ready") return desktop.desktopUpdater.state();
-  await leftBehindStopSettled();
+  // The Windows installer waits for a native stack stop under its own deadline.
+  if (process.platform !== "win32" || !(desktop.localStack instanceof NativeStackController))
+    await leftBehindStopSettled();
   if (desktop.desktopUpdater.state().phase !== "ready") return desktop.desktopUpdater.state();
   // Another install already replaced the app on disk: open that one instead of this download.
   if (desktop.desktopUpdater.installedElsewhere()) {

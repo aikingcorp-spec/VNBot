@@ -131,9 +131,13 @@ export function createNativeProcess(input: {
     } catch (error) {
       if (force || current.requestedSave) throw error;
       current.child.kill("SIGKILL");
-      await withAbort(current.exited, AbortSignal.timeout(graceMs));
+      await withAbort(current.exited, AbortSignal.timeout(Math.min(graceMs, 5_000)));
     }
-    if (!force && current.requestedSave && (!current.savedComputers || current.child.exitCode !== 0))
+    if (
+      !force &&
+      current.requestedSave &&
+      (!current.savedComputers || current.child.exitCode !== 0)
+    )
       throw new Error("The worker did not finish saving computers.");
     if (owned === current) owned = undefined;
   }
@@ -153,11 +157,12 @@ export function createNativeProcess(input: {
         env: input.env,
         shell: false,
         windowsHide: true,
-        stdio: input.onMessage || input.workerIpcShutdown
-          ? [...baseStdio, "ipc"]
-          : output === "ignore"
-            ? "ignore"
-            : [...baseStdio],
+        stdio:
+          input.onMessage || input.workerIpcShutdown
+            ? [...baseStdio, "ipc"]
+            : output === "ignore"
+              ? "ignore"
+              : [...baseStdio],
       });
       if (output !== "ignore" && output !== "pipe-log") closeSync(output[1]);
       if (input.logFile) attachRedactedLogWriter(child, input.logFile);
@@ -225,7 +230,8 @@ export function createNativeProcess(input: {
     async stopAndSaveComputers(graceMs) {
       if (!owned || (owned.done && !owned.requestedSave)) return this.stop();
       if (!owned.requestedSave) {
-        if (!owned.child.connected) throw new Error("The worker is not accepting shutdown messages.");
+        if (!owned.child.connected)
+          throw new Error("The worker is not accepting shutdown messages.");
         owned.requestedSave = true;
         await finishStop(graceMs, (child) => child.send("shutdown-with-computers", () => {}));
       } else {
@@ -303,7 +309,8 @@ export function createPostgresProcess(input: {
       startupTimeoutMs: input.startupTimeoutMs,
       stopTimeoutMs: input.stopTimeoutMs,
     });
-    return { ...postgres, stop: () => postgres.stop("SIGINT") };
+    const stop = () => postgres.stop("SIGINT");
+    return { ...postgres, stop, forceStop: stop };
   }
   const pgCtl = path.join(input.bin, "pg_ctl.exe");
   let started = false;
@@ -426,9 +433,15 @@ export function createPostgresProcess(input: {
       release();
     },
     async forceStop() {
-      if (!clusterJob) return this.stop();
-      await clusterJob.terminate(AbortSignal.timeout(input.stopTimeoutMs ?? 5_000));
-      release();
+      try {
+        await this.stop();
+      } catch (error) {
+        if (!clusterJob) throw error;
+        await clusterJob.terminate(AbortSignal.timeout(input.stopTimeoutMs ?? 5_000));
+        if ((await control(["status", "-D", input.dataDir], input.stopTimeoutMs ?? 5_000)) !== 3)
+          throw error;
+        release();
+      }
     },
   };
 }

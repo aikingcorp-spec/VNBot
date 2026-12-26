@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import type { ComputerStatus } from "@rakazo/contracts";
 import { backupLimitNotice } from "@rakazo/i18n/computer-preview";
-import { Disclosure } from "@rakazo/ui-web";
+import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
 
 export function BackupWarning({
   backup,

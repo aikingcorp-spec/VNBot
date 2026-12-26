@@ -614,6 +614,21 @@ describe("run workspace checkpoint", () => {
     }
   });
 
+  it("keeps the original guest pending when a save answers after shutdown", async () => {
+    const controller = new AbortController();
+    const checkpoint = createRunWorkspaceCheckpoint(
+      async () => {
+        controller.abort();
+        return "late-revision";
+      },
+      computer,
+      controller.signal,
+    );
+    checkpoint.resume("original-disk");
+    await expect(checkpoint.flush()).rejects.toMatchObject({ name: "AbortError" });
+    expect(checkpoint.pendingTarget()).toBe("original-disk");
+  });
+
   it("still stops a cancelled run whose checkpoint fails", async () => {
     const controller = new AbortController();
     const aborted = new DOMException("Aborted", "AbortError");

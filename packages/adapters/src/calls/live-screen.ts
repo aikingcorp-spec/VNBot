@@ -689,11 +689,14 @@ export function liveScreenSession(input: {
         .replace(/[.!?]+$/, "")
         .toLowerCase();
       // A spoken app command never needs to wait for the previous app's tree.
-      if (pending && reading && input.onApp && input.onDirect && liveDestination(text)) {
+      const destination = liveDestination(text);
+      if (pending && reading && input.onApp && input.onDirect && destination) {
         reading.abort();
         pending = undefined;
       }
       // A tool call can arrive before the final transcript of the same utterance.
+      // A guessed app name cannot replace the caller's complete Maps route.
+      if (typeof destination === "object" && decision && tryDirect()) return;
       if (decision?.matches?.()) decision.finish(true);
       else tryDirect();
     },

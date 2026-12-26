@@ -1887,6 +1887,20 @@ describe("tickRoutineWatch on a computer", () => {
     expect(messages).toHaveLength(0);
   });
 
+  it.each([
+    { kind: "command", command: "pkill chrome; ls" },
+    { kind: "files", paths: ["inbox", "../other-bot"] },
+  ])("pauses a refused $kind watch before starting the computer", async (watch) => {
+    vi.mocked(provisionComputer).mockClear();
+    const { deps, routine, updateMany, execute } = setupComputer(watch);
+    await tickRoutineWatch(deps, routine, target, scheduledAt);
+    expect(provisionComputer).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ active: false }) }),
+    );
+  });
+
   it("refuses a command the desktop-protection guard refuses, without running it", async () => {
     vi.mocked(provisionComputer).mockResolvedValueOnce({
       id: "computer-1",

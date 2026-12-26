@@ -1,7 +1,9 @@
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import { setTimeout as sleep } from "node:timers/promises";
-import koffi from "koffi";
+
+const require = createRequire(import.meta.url);
 
 const LAUNCH = `
   const { spawn } = require("node:child_process");
@@ -18,6 +20,7 @@ const LAUNCH = `
 `;
 
 function createJob() {
+  const koffi = require("koffi") as typeof import("koffi").default;
   const kernel = koffi.load("kernel32.dll");
   const create = kernel.func("void * __stdcall CreateJobObjectW(void *, void *)");
   const set = kernel.func("int __stdcall SetInformationJobObject(void *, int, void *, uint32_t)");
@@ -48,7 +51,8 @@ function createJob() {
       const processHandle = open(0x0101, 0, pid); // PROCESS_SET_QUOTA | PROCESS_TERMINATE
       if (!processHandle) throw new Error("Could not open a Windows process.");
       try {
-        if (!assign(handle, processHandle)) throw new Error("Could not own a Windows process tree.");
+        if (!assign(handle, processHandle))
+          throw new Error("Could not own a Windows process tree.");
       } finally {
         close(processHandle);
       }
@@ -72,7 +76,9 @@ export function spawnInWindowsJob(
   node: string,
   command: string,
   args: string[],
-  options: SpawnOptions & { stdio: ["ignore", "pipe" | "ignore" | number, "pipe" | "ignore" | number] },
+  options: SpawnOptions & {
+    stdio: ["ignore", "pipe" | "ignore" | number, "pipe" | "ignore" | number];
+  },
 ): { child: ChildProcess; job: ReturnType<typeof createJob> } {
   const job = createJob();
   let child: ChildProcess | undefined;

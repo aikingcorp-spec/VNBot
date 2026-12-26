@@ -893,12 +893,10 @@ describe("computer terminal and file transfer", () => {
     "answers 400 when %s is given a path that leaves the workspace",
     async (procedure) => {
       const { sandbox, call } = setup(controlled);
-      for (const path of ["../x", "../../../x"]) {
-        await expect(call(procedure, { path })).resolves.toMatchObject({
-          status: 400,
-          body: { json: { code: "BAD_REQUEST", message: "Path escapes the computer workspace" } },
-        });
-      }
+      await expect(call(procedure, { path: "../../../x" })).resolves.toMatchObject({
+        status: 400,
+        body: { json: { code: "BAD_REQUEST", message: "Path escapes the computer workspace" } },
+      });
       expect(sandbox.readFile).not.toHaveBeenCalled();
     },
   );

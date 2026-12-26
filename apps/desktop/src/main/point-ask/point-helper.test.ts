@@ -53,6 +53,42 @@ class FakeChild extends EventEmitter {
 }
 
 describe("native helper line protocol", () => {
+  it("passes Maps and its route to the helper while keeping app-name switches", async () => {
+    const { helper, started } = fakeHelper(() => ({
+      status: "ok",
+      pid: 123,
+      appId: "com.google.Chrome",
+      app: "Google Chrome",
+      windowId: "w-123",
+    }));
+    const backend = helperBackend(helper, null);
+    const signal = new AbortController().signal;
+    const route = { origin: "Hà Nội", destination: "Đà Nẵng" };
+    await expect(backend.switchApp?.({ kind: "googleMaps", route }, signal)).resolves.toMatchObject(
+      {
+        windowId: "w-123",
+      },
+    );
+    await backend.switchApp?.("Notes", signal, "Bot");
+    expect(started[0]?.requests).toMatchObject([
+      { op: "openMaps", route },
+      { op: "switchApp", name: "Notes", bot: "Bot" },
+    ]);
+    helper.stop();
+  });
+
+  it("stops a queued Maps launch when Live control is canceled", async () => {
+    const { helper, started } = fakeHelper(() => null);
+    const cancellation = new AbortController();
+    const pending = helperBackend(helper, null).switchApp!(
+      { kind: "googleMaps" },
+      cancellation.signal,
+    );
+    cancellation.abort();
+    await expect(pending).rejects.toThrow();
+    expect(started[0]?.killed).toBe(true);
+  });
+
   it("signals takeover even after the last control reply was delivered", async () => {
     const child = new FakeChild(() => ({ status: "ok" }));
     const stopped = vi.fn();

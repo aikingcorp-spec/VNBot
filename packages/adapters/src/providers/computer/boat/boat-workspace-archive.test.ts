@@ -896,6 +896,12 @@ describe.skipIf(process.platform === "win32")("small files sent in packs", () =>
       Array.from({ length: 300 }, (_, i) => [`src/${i % 7}/file ${i}`, randomBytes(100_000)]),
     );
 
+  function expectSameFiles(found: Record<string, Buffer>, expected: Record<string, Buffer>) {
+    expect(Object.keys(found).sort()).toEqual(Object.keys(expected).sort());
+    for (const [name, bytes] of Object.entries(expected))
+      expect(found[name]!.equals(bytes), name).toBe(true);
+  }
+
   it("sends packs once, then only the ones around a change", async () => {
     const files: Record<string, Buffer> = {
       ...project(),
@@ -906,7 +912,7 @@ describe.skipIf(process.platform === "win32")("small files sent in packs", () =>
     const first = await computer.read();
     expect(first.bundles).toBeGreaterThan(2);
     const { dest, found } = await computer.restored(first.archive);
-    expect(found).toEqual(files);
+    expectSameFiles(found, files);
     expect((await stat(path.join(dest, "run.sh"))).mode & 0o777).toBe(0o700);
 
     const again = await computer.read();
@@ -928,7 +934,7 @@ describe.skipIf(process.platform === "win32")("small files sent in packs", () =>
     expect(computer.sentBytes()).toBeGreaterThan(0);
     // Only the packs the three changes are in, out of 30 MB.
     expect(computer.sentBytes()).toBeLessThan(16 * mib);
-    expect((await computer.restored(edited.archive)).found).toEqual(files);
+    expectSameFiles((await computer.restored(edited.archive)).found, files);
   });
 
   it("gives a small file the same path as a large one", async () => {

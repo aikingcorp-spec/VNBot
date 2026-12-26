@@ -675,6 +675,38 @@ describe("DesktopUpdateController", () => {
     expect(fake.updater.quitAndInstall).toHaveBeenCalledTimes(1);
   });
 
+  it("waits for the stack to stop and leaves the update ready if stopping fails", async () => {
+    const stopped = deferred<string | null>();
+    const prepareInstall = vi.fn().mockReturnValueOnce(stopped.promise).mockResolvedValueOnce(null);
+    const fake = fakeUpdater({
+      checkForUpdates: async () => {
+        fake.emit("checking-for-update");
+        fake.emit("update-available", { version: "0.2.0" });
+      },
+      downloadUpdate: vi.fn(async () => fake.emit("update-downloaded", { version: "0.2.0" })),
+    });
+    const controller = new DesktopUpdateController(
+      packaged,
+      async () => fake.updater,
+      clock,
+      undefined,
+      undefined,
+      async () => true,
+      prepareInstall,
+    );
+    await controller.check(false);
+    await vi.waitFor(() => expect(controller.state().phase).toBe("ready"));
+    const installing = controller.install();
+    await vi.waitFor(() => expect(prepareInstall).toHaveBeenCalledOnce());
+    expect(fake.updater.quitAndInstall).not.toHaveBeenCalled();
+    stopped.resolve("Could not stop work.");
+    await expect(installing).resolves.toMatchObject({ phase: "ready", message: "Could not stop work." });
+    expect(fake.updater.quitAndInstall).not.toHaveBeenCalled();
+    await controller.install();
+    expect(fake.updater.quitAndInstall).toHaveBeenCalledOnce();
+    expect(fake.updater.downloadUpdate).toHaveBeenCalledOnce();
+  });
+
   it("retries installation after a synchronous failure without downloading again", async () => {
     let fake: ReturnType<typeof fakeUpdater>;
     fake = fakeUpdater({

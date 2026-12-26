@@ -1,3 +1,4 @@
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import {
   activeBotId,
@@ -7,6 +8,18 @@ import {
   rpc,
   signup,
 } from "../helpers/helpers";
+
+async function openRestoreConfirmation(page: Page, surface: Locator) {
+  const direct = surface.getByRole("button", { name: "Restore last save", exact: true });
+  const actions = surface.getByRole("button", { name: "Computer actions" });
+  await expect(direct.or(actions)).toBeVisible();
+  if (await actions.isVisible()) {
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Restore last save", exact: true }).click();
+  } else {
+    await direct.click();
+  }
+}
 
 test(
   "screen connection failures stay visible and can be retried",
@@ -56,7 +69,7 @@ test(
     await expect(preview.getByTestId("computer-preview-open")).toHaveCount(0);
     await captureScreenshot(page, testInfo, "computer-screen-connection-error");
 
-    await preview.getByRole("button", { name: "Restore last save", exact: true }).click();
+    await openRestoreConfirmation(page, preview);
     await expect(page.getByRole("alertdialog")).toContainText("Restore last save?");
     await captureScreenshot(page, testInfo, "computer-screen-recover-confirm");
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -73,10 +86,7 @@ test(
     await expect(page.getByRole("alert")).toContainText("temporarily busy");
     await captureScreenshot(page, testInfo, "computer-full-screen-connection-error");
 
-    await page
-      .getByRole("alert")
-      .getByRole("button", { name: "Restore last save", exact: true })
-      .click();
+    await openRestoreConfirmation(page, page.getByRole("alert"));
     await expect(page.getByRole("alertdialog")).toContainText("Restore last save?");
     await captureScreenshot(page, testInfo, "computer-full-screen-recover-confirm");
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -105,14 +115,13 @@ test(
     });
     await openBotPanel(page);
     const preview = page.getByTestId("computer-preview");
-    await expect(preview.getByRole("alert")).toContainText("Could not connect to the computer screen");
+    await expect(preview.getByRole("alert")).toContainText(
+      "Could not connect to the computer screen",
+    );
     await expect(preview.getByRole("button", { name: "Reconnect" })).toBeVisible();
-    await expect(
-      preview.getByRole("button", { name: "Restore last save", exact: true }),
-    ).toBeVisible();
     await captureScreenshot(page, testInfo, "computer-screen-url-missing");
 
-    await preview.getByRole("button", { name: "Restore last save", exact: true }).click();
+    await openRestoreConfirmation(page, preview);
     const confirmation = page.getByRole("alertdialog");
     await expect(confirmation).toContainText("Restore last save?");
     // A control change re-reads the screen in the background; the open confirmation stays.
@@ -154,11 +163,15 @@ test("a healthy running computer is not diagnosed while its screen URL loads", a
   await reading;
   const preview = page.getByTestId("computer-preview");
   await expect(preview.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByText("Could not connect to the computer screen", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText("Could not connect to the computer screen", { exact: true }),
+  ).toHaveCount(0);
   await captureScreenshot(page, testInfo, "computer-screen-url-loading");
   await expect(preview.locator("iframe")).toHaveAttribute("src", screenUrl);
   await expect(preview.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByText("Could not connect to the computer screen", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText("Could not connect to the computer screen", { exact: true }),
+  ).toHaveCount(0);
   await captureScreenshot(page, testInfo, "computer-screen-url-loaded");
 });
 
@@ -199,7 +212,9 @@ test("a takeover failure does not diagnose a screen connection failure", async (
   await preview.getByTestId("computer-preview-open").click();
   await page.getByRole("button", { name: "Take control", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Could not take control");
-  await expect(page.getByText("Could not connect to the computer screen", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText("Could not connect to the computer screen", { exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("alert").getByRole("button", { name: "Restore last save", exact: true }),
   ).toHaveCount(0);

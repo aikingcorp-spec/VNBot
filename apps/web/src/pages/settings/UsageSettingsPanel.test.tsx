@@ -43,6 +43,21 @@ vi.mock("../../lib/query/query", async (importOriginal) => ({
         }),
       },
     },
+    models: {
+      credentials: {
+        queryOptions: () => ({
+          queryKey: ["models-credentials"],
+          queryFn: async () => [
+            {
+              provider: "openai-compatible",
+              modelId: "local-1",
+              enabledModelIds: ["local-1", "local-2", "shared"],
+              modelLabels: { "local-1": "Local Chat", shared: "East" },
+            },
+            { provider: "openai-compatible", modelId: "shared", modelLabels: { shared: "West" } },
+          ],
+        }),
+      },
       list: {
         queryOptions: () => ({
           queryKey: ["models-list"],

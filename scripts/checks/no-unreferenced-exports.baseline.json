@@ -355,7 +355,6 @@
   "packages/adapters/src/providers/computer/desktop/desktop-browser-cdp.ts:cdpModifiersMask",
   "packages/adapters/src/providers/computer/desktop/desktop-browser-cdp.ts:describeKey",
   "packages/adapters/src/providers/computer/desktop/desktop-sandbox-win32-path.ts:fileHandleFromFd",
-  "packages/adapters/src/providers/computer/digitalocean/digitalocean-api.ts:DigitalOceanApiError",
   "packages/adapters/src/providers/computer/digitalocean/digitalocean-api.ts:DigitalOceanSession",
   "packages/adapters/src/providers/computer/digitalocean/digitalocean-api.ts:ExecOutcome",
   "packages/adapters/src/providers/computer/digitalocean/digitalocean-sandbox.ts:DigitalOceanSandboxOptions",

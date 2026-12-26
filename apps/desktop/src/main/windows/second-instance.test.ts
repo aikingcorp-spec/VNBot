@@ -108,6 +108,25 @@ describe("desktop deep-link events", () => {
     expect(win.webContents.loadURL).not.toHaveBeenCalled();
   });
 
+  it.each(["openUrl", "launch"] as const)(
+    "returns checkout to its initiating window through %s",
+    async (event) => {
+      const events = listen();
+      const owner = fakeWindow({ isMinimized: () => true });
+      desktop.mainWindow = owner;
+      await expect(
+        events.openCheckout(owner, "https://checkout.example", async () => {}),
+      ).resolves.toBe(true);
+      const focusedLater = fakeWindow();
+      desktop.mainWindow = focusedLater;
+      events[event]("vnbot://billing/");
+      expect(owner.restore).toHaveBeenCalledOnce();
+      expect(owner.focus).toHaveBeenCalledOnce();
+      expect(focusedLater.focus).not.toHaveBeenCalled();
+      expect(owner.webContents.loadURL).not.toHaveBeenCalled();
+    },
+  );
+
   it("reopens a closed window on checkout return without racing startup or an existing open", () => {
     const events = listen();
     events.openUrl("vnbot://billing");

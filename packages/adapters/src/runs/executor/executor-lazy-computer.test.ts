@@ -1352,6 +1352,21 @@ describe("run computer provisioning", () => {
     expect(provisionComputer).not.toHaveBeenCalled();
   });
 
+  it("checks the selected computer's page support when it has no preview", async () => {
+    const provider = new FakeSandboxProvider();
+    const offersPageBrowser = vi.fn(async () => false);
+    const { runtimeRun } = await runRoutine([], {
+      provider: Object.assign(provider, { offersPageBrowser }),
+      browser: new ComputerBrowserProvider({ sandbox: provider, liveDriver: vi.fn() }),
+      homeKey: "home-1",
+      vision: true,
+    });
+    expect(offersPageBrowser).toHaveBeenCalledWith("home-1");
+    const names = runtimeRun.mock.calls[0]![0].tools.map((tool) => tool.name);
+    expect(names).toContain("computer_observe");
+    expect(names).not.toContain("browser_navigate");
+  });
+
   it("offers page tools on a graphical default only with a browser route", async () => {
     const primary = new FakeSandboxProvider();
     vi.spyOn(primary, "describe").mockReturnValue({ ...primary.describe(), id: "wuying" });

@@ -77,6 +77,7 @@ import {
   SpaceMemoryProviderResolver,
   sandboxProviderOptionsFromEnv,
   shutdownPiTelemetry,
+  sandboxKindsWhere,
   startServerFoundation,
   stopRunningComputers,
   UserDevices,
@@ -105,6 +106,7 @@ import { bestEffort, SERVICE_NAMES } from "@rakazo/logging";
 import { createRootLogger } from "@rakazo/logging/axiom";
 import { watchEventLoopStalls } from "@rakazo/logging/event-loop";
 import { MarkdownMemoryStore } from "@rakazo/memory";
+import { workerShutdown } from "./worker-shutdown.js";
 
 const logger = await createRootLogger(SERVICE_NAMES.worker);
 
@@ -445,10 +447,18 @@ async function main() {
         if (stopComputers) {
           // A stuck or failed job must not cost the computers their save.
           await Promise.race([bestEffort("drain jobs", drained), abortableDelay(60_000)]);
-          await bestEffort(
-            "stop running computers",
-            stopRunningComputers({ prisma, sandbox, home, jobs, events }),
-          );
+          await stopRunningComputers({ prisma, sandbox, home, jobs, events });
+          // A failed or timed-out save leaves the machine up for recovery. Do not acknowledge it.
+          const stillRunning = await prisma.computer.findFirst({
+            where: {
+              state: { in: ["running", "suspending"] },
+              providerRef: { not: null },
+              maintenanceId: null,
+              kind: { notIn: sandboxKindsWhere((kind) => kind.runsOnUserMachine) },
+            },
+            select: { id: true },
+          });
+          if (stillRunning) throw new Error("A bot computer did not finish saving and stopping.");
         } else await drained;
         await email?.drain?.();
         await messaging?.shutdown?.();
@@ -471,23 +481,22 @@ async function main() {
   };
   // Exit rather than wait on a hung job that was handed back, which another worker now retries.
   // process.exitCode keeps a crash that arrives while draining from exiting as a clean stop.
-  const stopForShutdown = () =>
-    stop().then(
-      () => process.exit(),
-      async (error) => {
-        logger.error("worker shutdown failed", error);
-        await logger.flush({ timeoutMs: 2_000 });
-        process.exit(1);
-      },
-    );
-  stopOnShutdownSignals(stopForShutdown);
-  // The desktop stack quits the worker with this signal so it also saves and stops its computers.
-  process.on(STOP_WITH_COMPUTERS_SIGNAL, () => {
-    stopComputers = true;
-    // Bot turns hand themselves back now and resume on the next launch.
-    runDrain.end();
-    void stopForShutdown();
+  const stopForShutdown = workerShutdown({
+    stop: (withComputers) => {
+      stopComputers = withComputers;
+      return withComputers ? stopNow() : stop();
+    },
+    send: process.send?.bind(process),
+    exit: () => process.exit(),
+    failed: async (error) => {
+      logger.error("worker shutdown failed", error);
+      await logger.flush({ timeoutMs: 2_000 });
+      process.exit(1);
+    },
   });
+  stopOnShutdownSignals(() => stopForShutdown("shutdown"));
+  process.on(STOP_WITH_COMPUTERS_SIGNAL, () => void stopForShutdown("shutdown-with-computers"));
+  if (process.send) process.on("message", (message) => void stopForShutdown(message, true));
   // graphile-worker fires completeJob()/failJobs() without awaiting them. When the
   // database is unavailable (53300, a saturated pool's checkout timeout, read-only
   // during a failover) that rejection is unhandled. Exiting on 53300 is a crash loop:

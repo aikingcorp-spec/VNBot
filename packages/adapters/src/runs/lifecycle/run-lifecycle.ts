@@ -110,6 +110,8 @@ export function createRunWorkspaceCheckpoint(
       save = "clean";
       try {
         await checkpoint(pending === "local" ? undefined : pending.target);
+        // A guest can finish after this attempt lost its lease or its drain deadline.
+        signal?.throwIfAborted();
         return true;
       } catch (error) {
         if (save === "clean") save = pending;

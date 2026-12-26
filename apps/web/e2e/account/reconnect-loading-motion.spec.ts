@@ -31,7 +31,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       await expect(label).toHaveCSS("background-image", /linear-gradient/);
     }
     const error = page.getByText("Can't reach the server.");
-    await expect(error).toBeHidden();
+    await expect(error).toBeVisible();
+    await expect(page.getByRole("button", { name: "Log out" })).toBeEnabled();
     await page.clock.fastForward(45_000);
     await expect(error).toBeVisible();
     await expect(page.getByRole("button", { name: "Retry now" })).toBeEnabled();

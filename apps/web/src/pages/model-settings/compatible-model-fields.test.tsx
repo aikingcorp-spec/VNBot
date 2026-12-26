@@ -44,6 +44,7 @@ function props(compatibleRows: string[], enabledModelIds: string[], modelId = ""
     setTypingAt: () => {},
     discoverModels: () => {},
     probeError: null,
+    probeLabels: undefined,
     probeModels: [],
     probing: false,
     selectionRevisionRef: { current: 0 },
@@ -56,7 +57,11 @@ function props(compatibleRows: string[], enabledModelIds: string[], modelId = ""
   };
 }
 
-async function renderFields(initialRows: string[], modelId = "") {
+async function renderFields(
+  initialRows: string[],
+  modelId = "",
+  probeLabels?: Record<string, string>,
+) {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -68,6 +73,7 @@ async function renderFields(initialRows: string[], modelId = "") {
     return (
       <CompatibleModelFields
         {...props(compatibleRows, enabled, modelId)}
+        probeLabels={probeLabels}
         setEnabledModelIds={(update) =>
           setEnabled((current) => (typeof update === "function" ? update(current) : update))
         }
@@ -121,6 +127,18 @@ it("leaves a short discovered list without a search field", async () => {
   try {
     expect(visibleRows(view.container)).toEqual(["model-1", "model-2", "model-3"]);
     expect(search()).toBeNull();
+  } finally {
+    await view.unmount();
+  }
+});
+
+it("finds a server model by name or id and shows its name", async () => {
+  const view = await renderFields(rows(12), "", { "model-7": "Fast Chat" });
+  try {
+    for (const query of ["Fast", "model-7"]) {
+      await typeInto(search() as HTMLInputElement, query);
+      expect(visibleRows(view.container)).toEqual(["Fast Chat"]);
+    }
   } finally {
     await view.unmount();
   }

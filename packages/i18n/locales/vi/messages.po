@@ -673,7 +673,7 @@ msgstr "{email} trên {server}"
 
 #: packages/i18n/src/computer-preview.ts
 msgid "{excess, plural, one {Backup skipped. Move at least # file out of the workspace.} other {Backup skipped. Move at least # files out of the workspace.}}"
-msgstr "{excess, plural, other {Đã bỏ qua sao lưu. Hãy chuyển ít nhất # tệp ra khỏi không gian làm việc.}}"
+msgstr "{excess, plural, other {Máy bot chưa được sao lưu. Hãy chuyển ít nhất # tệp ra khỏi thư mục làm việc.}}"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "{from} messaged {to}"
@@ -3224,15 +3224,15 @@ msgstr "Về đăng nhập"
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Backup skipped. Check for large files."
-msgstr "Đã bỏ qua sao lưu. Hãy kiểm tra xem có tệp nào quá lớn."
+msgstr "Máy bot chưa được sao lưu. Hãy kiểm tra xem có tệp nào quá lớn."
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Backup skipped. Move at least {size} out of the workspace."
-msgstr "Đã bỏ qua sao lưu. Hãy chuyển ít nhất {size} ra khỏi không gian làm việc."
+msgstr "Máy bot chưa được sao lưu. Hãy chuyển ít nhất {size} ra khỏi thư mục làm việc."
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Backup skipped. Too many files."
-msgstr "Đã bỏ qua sao lưu. Có quá nhiều tệp."
+msgstr "Máy bot chưa được sao lưu vì có quá nhiều tệp."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Back to VNBot"
@@ -8353,7 +8353,7 @@ msgstr "Tiêu đề HTTP tùy chỉnh"
 
 #: packages/i18n/src/billing.ts
 msgid "Custom models use current names. Usage is grouped by model ID across servers."
-msgstr "Mô hình tùy chỉnh dùng tên hiện tại. Số liệu sử dụng trên các máy chủ được gộp theo ID mô hình."
+msgstr "Mô hình tự thêm hiển thị theo tên hiện tại. Số liệu sử dụng được gộp theo mã mô hình trên các máy chủ."
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Custom server"
@@ -19633,7 +19633,7 @@ msgstr "Bắt đầu trò chuyện thoại"
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Start with old archives. Back them up elsewhere before removing them."
-msgstr "Hãy bắt đầu với các tệp lưu trữ cũ. Sao lưu ở nơi khác trước khi xóa."
+msgstr "Hãy bắt đầu với các tệp nén cũ. Lưu bản sao ở nơi khác trước khi xóa."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -24198,3 +24198,6 @@ msgstr "Đã hết thời gian chờ"
 
 msgid "Open in Collections"
 msgstr "Mở trong Bộ sưu tập"
+
+msgid "Installing Update…"
+msgstr "Đang cài đặt bản cập nhật…"

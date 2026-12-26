@@ -148,12 +148,7 @@ it("opens the app and clicks when Gemini acts before it writes down what was sai
     // Gemini promises no order between a step and the words that asked for it.
     const first = live.call({ kind: "switch", app: "Chrome", intent: "navigate", revision: 0 });
     live.say("Mở Chrome rồi vào tab Orders giúp anh");
-    expect(await first).not.toMatch(/unknown tool/i);
-    let view = JSON.parse(await live.call({ kind: "observe", revision: 0 }).catch(() => "{}"));
-    if (!live.device.some((r) => r.switchTo)) {
-      await live.call({ kind: "switch", app: "Chrome", intent: "navigate", revision: 0 });
-      view = JSON.parse(await live.call({ kind: "observe", revision: 0 }));
-    }
+    const view = JSON.parse(await first);
     expect(live.device).toContainEqual(expect.objectContaining({ switchTo: "Chrome" }));
     await live.call({ kind: "click", element: 2, intent: "navigate", revision: view.revision });
     expect(live.device).toContainEqual(

@@ -8,7 +8,6 @@ import {
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
 } from "@rakazo/core/node/secrets-guard";
-import { bestEffort } from "@rakazo/logging";
 import { SUPERVISOR_ENTRY } from "../../../scripts/native-bundle-contract.mjs";
 import { createNativeProcess } from "../native-process.js";
 import type { NativeRuntimeService } from "../native-runtime.js";
@@ -365,7 +364,7 @@ export async function startManagedSupervisor(input: {
   try {
     await service.start(startSignal);
   } catch (error) {
-    await bestEffort("stop the native supervisor after startup failed", service.stop());
+    await service.stop();
     if (input.signal?.aborted) throw error;
     smokeLog("RAKAZO_DESKTOP_SMOKE supervisor=fallback");
     return {

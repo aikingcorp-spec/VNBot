@@ -3,6 +3,7 @@ import type { ListedBot, Routine, SettingsScope, ThinkingLevel } from "@rakazo/c
 import {
   backupChoiceKey,
   connectedModelLabel,
+  modelRoleChoiceKey,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   ROUTINE_MENTION_BATCH_MAX,
 } from "@rakazo/contracts";
@@ -186,6 +187,7 @@ function SpaceModels({
   };
   // Bots can run on one connection of a provider that has several; routines run on the provider's.
   const botChoices = connectedModelChoices(credentials, catalog, { byConnection: true });
+  const botKeys = new Set(botChoices.map(modelRoleChoiceKey));
   const optionsFor = (choices: typeof botChoices): RoleModelOption[] =>
     choices.map((choice) => ({
       ...(catalogEntryFor(catalog, choice.provider, choice.modelId) ?? { billing: "" }),
@@ -292,12 +294,7 @@ function SpaceModels({
           const botThinking = displayedThinking(own, bot.thinkingLevel);
           // Keep missing pins selected so Enter cannot silently switch to the main model.
           const current = botModelSelection(botChoices, credentials, own);
-          const savedPin =
-            current?.provider === OPENAI_COMPATIBLE_PROVIDER_ID &&
-            !botChoices.some(
-              (choice) =>
-                choice.credentialId === current.credentialId && choice.modelId === current.modelId,
-            );
+          const savedPin = current && !botKeys.has(modelRoleChoiceKey(current));
           const botModelLabel = botModel
             ? label(botModel, !own && me.defaultCredentialId === null)
             : t`No model`;

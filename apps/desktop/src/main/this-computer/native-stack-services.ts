@@ -44,8 +44,7 @@ export function nativeStackServices(input: {
         if (!input.saveComputers()) return input.worker.stop();
         // A chat turn in the API could otherwise start a computer again during its save.
         await api.stop();
-        if (input.stopWorkerAndSave)
-          await input.stopWorkerAndSave(WORKER_SHUTDOWN_GRACE_MS);
+        if (input.stopWorkerAndSave) await input.stopWorkerAndSave(WORKER_SHUTDOWN_GRACE_MS);
         else await input.worker.stop(STOP_WITH_COMPUTERS_SIGNAL, WORKER_SHUTDOWN_GRACE_MS);
       },
       forceStop: () => input.worker.forceStop?.() ?? input.worker.stop(),

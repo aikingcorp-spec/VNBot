@@ -40,7 +40,7 @@ export function liveDestination(text: string): ScreenDestination | undefined {
   if (looksLikeCredential(command)) return;
   const maps = command.match(
     /^(?:(?:open|go to|show) google maps(?: (?:in|and) (?:google )?chrome)?|open (?:google )?chrome,? (?:and |then )?(?:open|go to) google maps)(?: from (.+?) to (.+))?$/i,
-  );
+  ) ?? command.match(/^(?:mở|vào) google maps(?: từ (.+?) đến (.+))?$/iu);
   if (maps) {
     return screenDestination.safeParse({
       kind: "googleMaps",
@@ -144,7 +144,7 @@ const SENSITIVE_CONTROL =
   /(?:^|[^\p{L}\p{N}])(?:send|buy|purchase|pay|checkout|order|transfer|confirm|delete|remove|erase|share|publish|post|submit|password|passcode|pin|gửi|mua|đặt hàng|thanh toán|chuyển khoản|chuyển tiền|xác nhận|xóa|xoá|chia sẻ|đăng bài|đăng tin|mật khẩu)(?![\p{L}\p{N}])/iu;
 
 export function needsConfirmation(label: string) {
-  return SENSITIVE_CONTROL.test(label);
+  return SENSITIVE_CONTROL.test(label.normalize("NFKC").replace(/\s+/gu, " "));
 }
 
 export function requestedControl(requestText: string, rows: ReturnType<typeof controlRows>) {

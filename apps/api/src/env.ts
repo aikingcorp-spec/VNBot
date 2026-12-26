@@ -97,6 +97,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   remoteAccess?: RemoteAccessEnv;
   /** Google and Apple sign-in. Absent when neither provider is configured. */
   social?: SocialAuthConfig;
+  /** SSO by default, except for an existing self-hosted owner without an OIDC login. */
+  socialOwnerFallback?: boolean;
   /** Bearer token the identity provider presents to provision accounts over SCIM. */
   scimBearerToken?: string;
   enrollmentOrganizationId?: string;
@@ -358,6 +360,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   }
   for (const key of [
     "AUTH_PASSWORD_ENABLED",
+    "AUTH_SOCIAL_ENABLED",
     "AUTH_EMAIL_CODE_ONLY",
     "AUTH_BREACHED_PASSWORD_CHECK_ENABLED",
     "BLOCK_DISPOSABLE_EMAILS",
@@ -377,7 +380,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   // Fail at boot rather than on the first review, which would quietly ask every time.
   autoReviewMinConfidence(source);
   liveModelCatalogEnabled(source);
-  const social = socialAuthFromFields({
+  const configuredSocial = socialAuthFromFields({
     googleClientId: optional(source.GOOGLE_CLIENT_ID),
     googleClientSecret: optional(source.GOOGLE_CLIENT_SECRET),
     appleClientId: optional(source.APPLE_CLIENT_ID),
@@ -395,7 +398,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       !optional(source.EMAIL_FROM) ||
       (optional(source.EMAIL_PROVIDER) ?? "smtp") !== "smtp" ||
       optional(source.RAKAZO_IDENTITY_EXCHANGE) ||
-      social?.providers.length)
+      configuredSocial?.providers.length)
   ) {
     throw new Error(
       "AUTH_EMAIL_CODE_ONLY requires password login off, SMTP delivery and no other sign-in provider",
@@ -406,8 +409,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     if (!mailbox.success || isMessagingEmail(mailbox.data))
       throw new Error("AUTH_EMAIL_CODE_ONLY requires a single owner address in SIGNUP_ALLOWLIST");
   }
-  if (!passwordAuth && !issuer && !emailCodeOnly)
-    throw new Error("AUTH_PASSWORD_ENABLED=false requires OIDC configuration");
+  const social = source.AUTH_SOCIAL_ENABLED === "false" ? undefined : configuredSocial;
+  if (!passwordAuth && !issuer && !emailCodeOnly && !social)
+    throw new Error("AUTH_PASSWORD_ENABLED=false requires OIDC, social sign-in or email-code-only configuration");
   const setup = source.VNBOT_FIRST_ACCOUNT_SETUP || source.RAKAZO_FIRST_ACCOUNT_SETUP;
   if (setup && setup !== "true" && setup !== "false")
     throw new Error("VNBOT_FIRST_ACCOUNT_SETUP must be true or false");
@@ -472,6 +476,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       remoteAccess ||
       pluginEnvironment(source).hostedDeployment,
   );
+  if (hostedDeployment && !passwordAuth && !oidc && !emailCodeOnly)
+    throw new Error("Hosted passwordless sign-in requires OIDC");
+  const socialOwnerFallback = Boolean(
+    !hostedDeployment && !passwordAuth && oidc && social && !source.AUTH_SOCIAL_ENABLED,
+  );
   let sandboxOptions: SandboxProviderOptions | undefined;
   return {
     passwordAuth,
@@ -480,6 +489,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     breachedPasswordCheck: source.AUTH_BREACHED_PASSWORD_CHECK_ENABLED === "true",
     oidc,
     social,
+    socialOwnerFallback,
     scimBearerToken,
     enrollmentOrganizationId,
     nodeEnv: source.NODE_ENV ?? "",

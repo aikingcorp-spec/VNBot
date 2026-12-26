@@ -39,7 +39,7 @@ import { postgresReady } from "../postgres-ready.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
 import { prepareWindowsNativeBundle } from "../windows-links.js";
 import { allocateLoopbackPort, portFreeOnLoopback } from "./local-stack.js";
-import { ownedNativeCommand, runNativeCommand, updateFailure } from "./native-command.js";
+import { nativeDatabaseMigration, runNativeCommand } from "./native-command.js";
 import { childEnvironment, nativeEnvironment, workerEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
 import { nativeStackServices } from "./native-stack-services.js";
@@ -366,12 +366,6 @@ export async function prepareCurrentNativeLayout(
   if (webPort !== preferred) await writePrivateFile(portFile, String(webPort));
   return { root, dataDir, webPort, secrets, needsInit };
 }
-
-/**
- * Upstream gives the same command ten minutes. A first start on Windows applies every migration
- * while antivirus scans each file, and cutting it off leaves a half-applied migration behind.
- */
-const MIGRATE_TIMEOUT_MS = 10 * 60_000;
 
 async function poll(signal: AbortSignal, check: () => Promise<boolean>) {
   while (!signal.aborted) {
@@ -889,25 +883,6 @@ export class NativeStackController {
       (readySignal) => poll(readySignal, () => workerHeartbeatIsFresh(this.workerHealth)),
       () => runtime.workerExited(),
     );
-    const migrate = ownedNativeCommand({
-      node,
-      args: [
-        path.join(jsBundle, "apps", "api", "dist", "cli", "migrate-database.js"),
-        "--keep-update-copy",
-        ...(process.platform === "linux" ? [] : ["--desktop-computer-host"]),
-      ],
-      cwd: jsBundle,
-      env: {
-        ...env,
-        DATABASE_MIGRATION_URL: database("postgres", prepared.secrets.owner),
-        ...(process.platform === "win32" ? { JITI_FS_CACHE: "0" } : {}),
-      },
-      timeoutMs: MIGRATE_TIMEOUT_MS,
-      logFile: path.join(logsDir, "migrate.log"),
-      onOutput: (output) => {
-        openDockerDesktop = output.split(/\r?\n/).includes("desktop-computer-host=docker");
-      },
-    });
     const runtime = new NativeRuntime({
       onStartStage: (stage) => {
         this.stage = stage;
@@ -939,6 +914,11 @@ export class NativeStackController {
             secrets: prepared.secrets,
             sourceEnv: this.input.env,
             signal,
+            createProcess: (options) => {
+              const process = createNativeProcess(options);
+              ownedSupervisor = process;
+              return process;
+            },
           });
           this.update("starting");
           ownedSupervisor = managedSupervisor.service;
@@ -971,12 +951,15 @@ export class NativeStackController {
         ready: (readySignal) => poll(readySignal, () => postgresReady(pgPort, readySignal)),
         startupTimeoutMs: FIRST_START_TIMEOUT_MS,
       }),
-      migrate: {
-        start: (signal) => migrate.start(signal).catch((error: unknown) => {
-          throw updateFailure(error);
-        }),
-        stop: () => migrate.stop(),
-      },
+      migrate: nativeDatabaseMigration({
+        node,
+        bundle: jsBundle,
+        env: { ...env, DATABASE_MIGRATION_URL: database("postgres", prepared.secrets.owner) },
+        logFile: path.join(logsDir, "migrate.log"),
+        onDockerSelected: () => {
+          openDockerDesktop = true;
+        },
+      }),
       ...nativeStackServices({
         api,
         web,
@@ -984,7 +967,9 @@ export class NativeStackController {
         health,
         saveComputers: () => this.stopComputers,
         stopWorkerAndSave:
-          process.platform === "win32" ? (graceMs) => worker.stopAndSaveComputers(graceMs) : undefined,
+          process.platform === "win32"
+            ? (graceMs) => worker.stopAndSaveComputers(graceMs)
+            : undefined,
       }),
     });
     this.runtime = runtime;

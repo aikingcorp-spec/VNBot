@@ -45,7 +45,7 @@ test("desktop can reopen checkout and return from a signed-out browser", async (
     await tab.goto(new URL("/integrations/callback?checkout=success", page.url()).href);
     await expect(tab.getByRole("link", { name: "Open VNBot" })).toHaveAttribute(
       "href",
-      "rakazo://billing",
+      "vnbot://billing",
     );
     await captureScreenshot(tab, testInfo, "desktop-checkout-return");
   } finally {

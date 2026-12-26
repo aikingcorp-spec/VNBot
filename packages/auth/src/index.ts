@@ -150,6 +150,7 @@ export interface AuthEnv extends RemoteDeviceEnrollment {
   identityExchange?: IdentityExchangeConfig;
   /** Google and Apple, each present only when its credentials are set. */
   social?: SocialAuthConfig;
+  socialSignInOwnerId?: string;
   secret: string;
   baseURL: string;
   webOrigin: string;
@@ -240,8 +241,8 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       env.social?.providers.length)
   )
     throw new Error("Email-code-only sign-in requires mail delivery and no other sign-in provider");
-  if (env.passwordAuth === false && !env.oidc && !env.emailCodeOnly)
-    throw new Error("Password auth requires OIDC when disabled");
+  if (env.passwordAuth === false && !env.oidc && !env.emailCodeOnly && !env.social?.providers.length)
+    throw new Error("Disabling password auth requires OIDC, social sign-in or email-code-only configuration");
   // A failed lookup still sends the email, in the asking browser's language.
   const emailLocaleOf: EmailLocaleOf = async (account, headers) => {
     try {
@@ -268,7 +269,6 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   const emailCodeSignIn =
     env.emailCodeOnly === true ||
     ((Boolean(env.email) || env.identityExchange?.kind === "local") && env.passwordAuth !== false);
-  // SSO-only deployments keep the identity provider as the only way in.
   const relyingParty =
     env.passwordAuth === false
       ? null
@@ -426,6 +426,10 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         }
         const builtinSocial = providerId === "google" || providerId === "apple";
         if (!builtinSocial && providerId !== "oidc") return;
+        if (
+          builtinSocial && env.socialSignInOwnerId &&
+          (source.action !== "sign-in" || user.id !== env.socialSignInOwnerId)
+        ) return { error: "account_not_linked" };
         const verified = user.emailVerified === true;
         const email = String(user.email ?? "").toLowerCase();
         if (isMessagingEmail(email)) return { error: "EMAIL_NOT_AVAILABLE" };
