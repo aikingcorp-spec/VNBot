@@ -28,21 +28,28 @@ export function shouldOfferGuide(
   );
   if (status.firstDay) {
     if (!status.firstDay.report) return false;
+    const closingMessage = messages.find((message) =>
+      message.blocks.some(
+        (block) =>
+          block.kind === "choice" &&
+          block.sendOnClick &&
+          block.options.some((option) => option.id === "morning-report"),
+      ),
+    );
+    if (!closingMessage && status.firstDay.hasProposals !== false) return false;
     if (!followedFirstDayHere) return true;
     if (status.botId !== botId) return false;
-    const sourceSeq = status.firstDay.sourceSeq;
-    return (
-      (sourceSeq !== null && userMessages.some((message) => message.seq > sourceSeq)) ||
-      messages.some((message) =>
-        message.blocks.some(
+    if (closingMessage) {
+      return (
+        userMessages.some((message) => message.seq > closingMessage.seq) ||
+        closingMessage.blocks.some(
           (block) =>
-            block.kind === "choice" &&
-            block.sendOnClick &&
-            block.options.some((option) => option.id === "morning-report") &&
-            Boolean(block.sentOptionIds?.length),
-        ),
-      )
-    );
+            block.kind === "choice" && block.sendOnClick && Boolean(block.sentOptionIds?.length),
+        )
+      );
+    }
+    const sourceSeq = status.firstDay.sourceSeq;
+    return sourceSeq !== null && userMessages.some((message) => message.seq > sourceSeq);
   }
   if (status.botId !== botId) return false;
   const welcome = messages.find((message) =>

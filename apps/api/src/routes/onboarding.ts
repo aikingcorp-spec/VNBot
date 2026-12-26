@@ -7,7 +7,7 @@ import {
   signupSurveyPersonProperties,
   validateFirstDayUrl,
 } from "@rakazo/contracts";
-import { buildFirstDayPrompt, ClientError } from "@rakazo/core";
+import { buildFirstDayPrompt, ClientError, FIRST_DAY_PROPOSALS_EVENT_TYPE } from "@rakazo/core";
 import { accountPreferencesChangesScope, assertThreadVisible } from "@rakazo/db";
 import { ensureFirstBot } from "../account/first-bot.js";
 import { firstDayUrlErrorMessage, startFirstDay } from "../account/first-day.js";
@@ -133,13 +133,32 @@ export function onboardingRoutes(ctx: RouterContext) {
         const run = await deps.prisma.run.findFirst({
           where: { spaceId, userId, botId: bot.id, task: { firstDay: true } },
           orderBy: { createdAt: "desc" },
-          select: { status: true, sourceMessage: { select: { seq: true } } },
+          select: { id: true, status: true, sourceMessage: { select: { seq: true } } },
         });
+        const proposalEvent =
+          run?.status === "completed"
+            ? await deps.prisma.event.findFirst({
+                where: {
+                  spaceId,
+                  botId: bot.id,
+                  runId: run.id,
+                  type: FIRST_DAY_PROPOSALS_EVENT_TYPE,
+                },
+                orderBy: { seq: "desc" },
+                select: { payload: true },
+              })
+            : null;
+        const proposalsRaw =
+          proposalEvent?.payload && typeof proposalEvent.payload === "object"
+            ? (proposalEvent.payload as { proposals?: unknown }).proposals
+            : undefined;
+        const hasProposals = Array.isArray(proposalsRaw) && proposalsRaw.length > 0;
         return {
           botId: bot.id,
           firstDay: {
             report: run?.status === "completed",
             sourceSeq: run?.sourceMessage?.seq ?? null,
+            ...(run?.status === "completed" ? { hasProposals } : {}),
           },
         };
       }),

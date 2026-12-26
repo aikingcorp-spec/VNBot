@@ -180,7 +180,13 @@ export const accountRpc = {
       z
         .object({
           botId: Id,
-          firstDay: z.object({ report: z.boolean(), sourceSeq: z.number().nullable() }).nullable(),
+          firstDay: z
+            .object({
+              report: z.boolean(),
+              sourceSeq: z.number().nullable(),
+              hasProposals: z.boolean().optional(),
+            })
+            .nullable(),
         })
         .nullable(),
     ),
