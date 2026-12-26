@@ -23381,8 +23381,8 @@ msgid "Pick a task or write your own so your bot knows what to do first."
 msgstr "Chọn hoặc viết một việc để bot biết nên bắt đầu từ đâu."
 
 #: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Send your bot a message to give it something to do."
-msgstr "Gửi tin nhắn để giao việc cho bot."
+msgid "Send a message telling your bot who it is for and what you want."
+msgstr "Gửi tin nhắn, nói rõ làm cho ai và bạn muốn gì."
 
 #: apps/web/src/pages/shell/guided-onboarding.tsx
 msgid "Add a bot when you want someone to handle a different kind of work."

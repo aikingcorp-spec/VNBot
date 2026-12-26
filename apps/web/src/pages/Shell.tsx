@@ -592,7 +592,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openCreatedBot(bot);
     void bestEffort("refresh bots after opening one", refreshBots());
   }
-
   const createBot = (input: CreateBotDialogInput, client: RpcClient) =>
     createBotInSpace(input, client, {
       navigationRevision,

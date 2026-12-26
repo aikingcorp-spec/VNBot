@@ -42,8 +42,8 @@ it.each(["basic", "advanced"] as const)(
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
     const button = document.body.appendChild(document.createElement("button"));
-    if (level === "basic") button.dataset.onboardingTarget = "app";
-    else button.dataset.testid = "settings-nav-memory";
+    if (level === "basic") button.dataset.testid = "settings-nav-memory";
+    else button.dataset.testid = "settings-nav-confirmations";
     const click = vi.fn();
     button.onclick = click;
     const rectangle = new DOMRect(20, 30, 130, 35);
@@ -84,13 +84,13 @@ it.each(["basic", "advanced"] as const)(
       expect(prepare).toHaveBeenCalledWith(level === "basic" ? "message" : "model", undefined);
       expect(guide()).toBeNull();
       await act(async () => vi.advanceTimersByTimeAsync(4000));
-      expect(guide()?.getAttribute("data-step")).toBe(level === "basic" ? "app" : "memory");
+      expect(guide()?.getAttribute("data-step")).toBe(level === "basic" ? "memory" : "approvals");
       expect(document.activeElement).toBe(button);
       await act(async () => button.click());
       expect(click).toHaveBeenCalledOnce();
       await act(async () => vi.advanceTimersByTimeAsync(0));
       await act(async () => vi.advanceTimersByTimeAsync(700));
-      expect(prepare.mock.lastCall?.[0]).toBe(level === "basic" ? "routine" : "approvals");
+      expect(prepare.mock.lastCall?.[0]).toBe(level === "basic" ? "app" : "group");
     } finally {
       await act(async () => root.unmount());
       client.clear();
@@ -106,7 +106,7 @@ it("shows the next step only after the screen a click opened is closed again", a
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const app = document.body.appendChild(document.createElement("button"));
-  app.dataset.onboardingTarget = "app";
+  app.dataset.testid = "settings-nav-memory";
   const rectangle = new DOMRect(20, 30, 130, 35);
   vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
   vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
@@ -135,7 +135,7 @@ it("shows the next step only after the screen a click opened is closed again", a
             me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
             sentMessage
             canUseComputer
-            isBusy={(after) => after === "app" && open}
+            isBusy={(after) => after === "memory" && open}
             prepare={prepare}
             closeSettings={vi.fn()}
             cancel={vi.fn()}
@@ -146,7 +146,7 @@ it("shows the next step only after the screen a click opened is closed again", a
   try {
     await show(false);
     await act(async () => vi.advanceTimersByTimeAsync(50));
-    expect(prepare.mock.calls).toEqual([["app", undefined]]);
+    expect(prepare.mock.calls).toEqual([["memory", undefined]]);
     // The control's own handler has not run yet when the guide sees the click.
     await act(async () => app.click());
     // A screen can also open a moment later; the next step waits for it.
@@ -157,8 +157,8 @@ it("shows the next step only after the screen a click opened is closed again", a
     expect(prepare).toHaveBeenCalledTimes(1);
     await show(false);
     expect(prepare.mock.calls).toEqual([
-      ["app", undefined],
-      ["routine", "app"],
+      ["memory", undefined],
+      ["app", "memory"],
     ]);
   } finally {
     await act(async () => root.unmount());
@@ -175,7 +175,7 @@ it("pauses without dimming or counting down while an unrelated dialog is open, a
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const app = shell.appendChild(document.createElement("button"));
-  app.dataset.onboardingTarget = "app";
+  app.dataset.testid = "settings-nav-memory";
   const rectangle = new DOMRect(20, 30, 130, 35);
   vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
   vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
@@ -216,7 +216,7 @@ it("pauses without dimming or counting down while an unrelated dialog is open, a
     );
     const guide = () => document.querySelector('[data-testid="onboarding-guide"]');
     await act(async () => vi.advanceTimersByTimeAsync(50));
-    expect(guide()?.getAttribute("data-step")).toBe("app");
+    expect(guide()?.getAttribute("data-step")).toBe("memory");
 
     // Simulate an unrelated modal dialog (e.g. timezone prompt) setting aria-hidden on the app.
     const blocker = document.createElement("div");
@@ -245,7 +245,7 @@ it("pauses without dimming or counting down while an unrelated dialog is open, a
       shell.removeAttribute("aria-hidden");
     });
     await act(async () => vi.advanceTimersByTimeAsync(50));
-    expect(guide()?.getAttribute("data-step")).toBe("app");
+    expect(guide()?.getAttribute("data-step")).toBe("memory");
     expect(cancel).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
@@ -261,7 +261,7 @@ it("renders Exit guide inside the open dialog while waiting for a screen the use
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const app = document.body.appendChild(document.createElement("button"));
-  app.dataset.onboardingTarget = "app";
+  app.dataset.testid = "settings-nav-memory";
   const rectangle = new DOMRect(20, 30, 130, 35);
   vi.spyOn(app, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
   vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rectangle);
@@ -291,7 +291,7 @@ it("renders Exit guide inside the open dialog while waiting for a screen the use
             me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
             sentMessage
             canUseComputer={false}
-            isBusy={(after) => after === "app" && open}
+            isBusy={(after) => after === "memory" && open}
             prepare={vi.fn()}
             closeSettings={vi.fn()}
             cancel={vi.fn()}
@@ -367,7 +367,7 @@ it("waits for the Space policy before choosing available advanced steps", async 
     await renderGuide();
     expect(prepare).not.toHaveBeenCalledWith("model", expect.anything());
     expect(prepare).not.toHaveBeenCalledWith("message", expect.anything());
-    expect(prepare).toHaveBeenCalledWith("memory", undefined);
+    expect(prepare).toHaveBeenCalledWith("approvals", undefined);
   } finally {
     await act(async () => root.unmount());
     client.clear();
@@ -541,11 +541,22 @@ it("offers the guide after the welcome card and the first user message", () => {
   expect(shouldOfferGuide(skipped, "chief", [welcome, firstMessage], "person", false)).toBe(true);
 });
 
-it("waits for a closing choice, a follow-up message, or a return after the final report", () => {
-  const status = { botId: "chief", firstDay: { report: true, sourceSeq: 2 } };
-  const closing: ThreadMessage = {
+it("waits for closing buttons to appear, then offers the guide after a click, later message, or return", () => {
+  const status = { botId: "chief", firstDay: { report: true, sourceSeq: 2, hasProposals: true } };
+  const closingPending: ThreadMessage = {
     ...welcome,
     seq: 3,
+    blocks: [
+      {
+        kind: "choice",
+        question: "Continue?",
+        sendOnClick: true,
+        options: [{ id: "morning-report", label: "Morning report", letter: "A" }],
+      },
+    ],
+  };
+  const closingClicked: ThreadMessage = {
+    ...closingPending,
     blocks: [
       {
         kind: "choice",
@@ -556,17 +567,45 @@ it("waits for a closing choice, a follow-up message, or a return after the final
       },
     ],
   };
+  // Before closing buttons appear, never interrupt the follow-up exchange.
   expect(shouldOfferGuide(status, "chief", [firstMessage], "person", true)).toBe(false);
-  expect(shouldOfferGuide(status, "chief", [firstMessage, closing], "person", true)).toBe(true);
-  expect(shouldOfferGuide(status, "chief", [{ ...firstMessage, seq: 4 }], "person", true)).toBe(
+  expect(shouldOfferGuide(status, "chief", [{ ...firstMessage, seq: 3 }], "person", true)).toBe(
+    false,
+  );
+  expect(shouldOfferGuide(status, "chief", [firstMessage], "person", false)).toBe(false);
+  // Once closing buttons are present: wait for click, a message after them, or returning later.
+  expect(shouldOfferGuide(status, "chief", [firstMessage, closingPending], "person", true)).toBe(
+    false,
+  );
+  expect(shouldOfferGuide(status, "chief", [firstMessage, closingClicked], "person", true)).toBe(
     true,
   );
-  expect(shouldOfferGuide(status, "chief", [firstMessage], "person", false)).toBe(true);
+  expect(
+    shouldOfferGuide(
+      status,
+      "chief",
+      [firstMessage, closingPending, { ...firstMessage, seq: 4 }],
+      "person",
+      true,
+    ),
+  ).toBe(true);
+  expect(shouldOfferGuide(status, "chief", [firstMessage, closingPending], "person", false)).toBe(
+    true,
+  );
+  // No proposals fallback: offer after report + a follow-up message or return.
+  const noProposals = {
+    botId: "chief",
+    firstDay: { report: true, sourceSeq: 2, hasProposals: false },
+  };
+  expect(shouldOfferGuide(noProposals, "chief", [firstMessage], "person", false)).toBe(true);
+  expect(
+    shouldOfferGuide(noProposals, "chief", [{ ...firstMessage, seq: 4 }], "person", true),
+  ).toBe(true);
   expect(
     shouldOfferGuide(
       { ...status, firstDay: { ...status.firstDay, report: false } },
       "chief",
-      [firstMessage, closing],
+      [firstMessage, closingClicked],
       "person",
       false,
     ),
@@ -581,9 +620,10 @@ it("goes on to the next step when that step opens the screen the person just clo
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const rectangle = new DOMRect(20, 30, 130, 35);
-  const controls = ["app", "routine"].map((name) => {
+  const controls = ["memory", "app"].map((name) => {
     const button = document.body.appendChild(document.createElement("button"));
-    button.dataset.onboardingTarget = name;
+    if (name === "memory") button.dataset.testid = "settings-nav-memory";
+    else button.dataset.onboardingTarget = name;
     vi.spyOn(button, "getClientRects").mockReturnValue([rectangle] as unknown as DOMRectList);
     vi.spyOn(button, "getBoundingClientRect").mockReturnValue(rectangle);
     return button;
@@ -612,7 +652,7 @@ it("goes on to the next step when that step opens the screen the person just clo
             me={{ userId: "new-user", spaceId: "space", needsModel: false } as Me}
             sentMessage
             canUseComputer={false}
-            isBusy={(after) => after === "app" && open}
+            isBusy={(after) => after === "memory" && open}
             prepare={vi.fn()}
             closeSettings={vi.fn()}
             cancel={vi.fn()}
@@ -626,14 +666,14 @@ it("goes on to the next step when that step opens the screen the person just clo
     document.querySelector<HTMLElement>('[data-testid="onboarding-guide"]')?.dataset.step;
   try {
     await show(false);
-    expect(step()).toBe("app");
+    expect(step()).toBe("memory");
     await act(async () => controls[0]?.click());
     await show(true);
     expect(step()).toBeUndefined();
     await show(false);
-    expect(step()).toBe("routine");
+    expect(step()).toBe("app");
     await show(true);
-    expect(step()).toBe("routine");
+    expect(step()).toBe("app");
   } finally {
     await act(async () => root.unmount());
     client.clear();

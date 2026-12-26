@@ -19,8 +19,8 @@ import type { SpaceQueries } from "../../lib/query/query";
 import { useSpacePolicy } from "../../lib/spaces/space-policy";
 import { useEventListener } from "../../lib/use-event-listener";
 
-const basicSteps = ["message", "bot", "app", "routine", "computer"] as const;
-const advancedSteps = ["model", "memory", "approvals", "group", "workspace", "credits"] as const;
+const basicSteps = ["message", "memory", "app", "bot", "routine"] as const;
+const advancedSteps = ["model", "approvals", "group", "workspace", "computer", "credits"] as const;
 export type GuideLevel = "basic" | "advanced";
 type GuideStep = (typeof basicSteps)[number] | (typeof advancedSteps)[number];
 
@@ -221,7 +221,7 @@ function Spotlight({
   const skip = useRef<HTMLButtonElement>(null);
   const description: Record<GuideStep | "starters", string> = {
     starters: t`Pick a task or write your own so your bot knows what to do first.`,
-    message: t`Send your bot a message to give it something to do.`,
+    message: t`Send a message telling your bot who it is for and what you want.`,
     bot: t`Add a bot when you want someone to handle a different kind of work.`,
     app: t`Connect an app so your bot can work with the tools you already use.`,
     routine: t`Schedule work here when you want your bot to do it regularly.`,
@@ -502,7 +502,7 @@ export function GuidedOnboarding({
   level,
   sentMessage,
   canUseComputer,
-  computerSeen,
+  computerSeen: _computerSeen,
   isBusy,
   prepare,
   closeSettings,
@@ -529,7 +529,6 @@ export function GuidedOnboarding({
     queries.onboarding.checklist.queryOptions({ input: { includeProgress: true } }),
   );
   const [index, setIndex] = useState(0);
-  const [computerAlreadySeen] = useState(computerSeen);
   const [completed, setCompleted] = useState(0);
   const [waitingAfter, setWaitingAfter] = useState<GuideStep>();
   // A pressed control can take a moment to open its menu or screen.
@@ -550,7 +549,7 @@ export function GuidedOnboarding({
     bot: !limits.botsLocked && !done("second_bot"),
     app: !done("connect_app"),
     routine: !done("create_routine"),
-    computer: canUseComputer && !computerAlreadySeen,
+    computer: canUseComputer,
     model: !limits.model && !me.needsModel,
     memory: true,
     approvals: true,
