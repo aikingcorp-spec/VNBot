@@ -45,7 +45,7 @@ test("the chat stays usable beside the fullscreen computer", async ({ page }, te
   await desktopInput.click();
   await page.keyboard.type("for the computer");
   await composer.click();
-  await page.keyboard.press("End");
+  await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(" as a note");
   await expect(desktopInput).toHaveValue("for the computer");
   await expect(composer).toHaveValue("write this to the destination crm as a note");

@@ -326,8 +326,9 @@ export function ChatComposerArea({
         </div>
       ) : null}
       {!point && suggestionTarget ? (
-        <div className="flex items-end gap-2 px-3 pb-4 pt-0 md:px-[max(1.5rem,calc((100%_-_60rem)/2))] md:pb-6">
-          <div className="min-w-0 flex-1 [&>div>div>fieldset]:p-0">{composerNode}</div>
+        <div className="flex flex-wrap items-end gap-2 px-3 pb-4 pt-0 md:px-[max(1.5rem,calc((100%_-_60rem)/2))] md:pb-6">
+          {/* A narrow chat puts the suggestion under the message box instead of squeezing it. */}
+          <div className="min-w-64 flex-1 [&>div>div>fieldset]:p-0">{composerNode}</div>
           <AskForIdeas
             key={`ideas:${draftKey}`}
             target={suggestionTarget}

@@ -573,7 +573,7 @@ export function GuidedOnboarding({
     memory: true,
     approvals: true,
     group: true,
-    workspace: Boolean(me.labsAvailable?.some((lab) => lab === "board" || lab === "calendar")),
+    workspace: Boolean(me.labsAvailable?.some((lab) => lab === "calendar")),
     credits: Boolean(cloudCredits || canUseComputer),
   };
   const finishedMessage = !available.message && prepared.current === "message" && index === 0;
