@@ -28,8 +28,12 @@ export function CallLayout() {
   const account = useQuery({
     ...queries.voice.realtime.status.queryOptions(),
     enabled: callsEnabled,
-  }).data;
-  const voice = useCallVoice(callsEnabled ? voiceStatus : null, account ?? null);
+  });
+  // As in the shell: a failed read again leaves the account voice unknown, and calls wait.
+  const voice = useCallVoice(
+    callsEnabled ? voiceStatus : null,
+    account.isError ? null : (account.data ?? null),
+  );
   return (
     <div className="flex h-full flex-col">
       <CallReturnBar />

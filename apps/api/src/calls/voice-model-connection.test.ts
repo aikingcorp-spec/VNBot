@@ -5,6 +5,7 @@ import * as db from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { openPhoneCallRealtime } from "../phone-calls/phone-call-voice.js";
 import { openInAppRealtime } from "./app-live-voice.js";
 import type { VoiceDeps } from "./voice.js";
 import {
@@ -319,6 +320,25 @@ describe("live calls on a ChatGPT sign-in", () => {
     await openInAppRealtime(deps, actor, request);
     expect(open).toHaveBeenCalledOnce();
     expect(resolve.mock.calls.map(([, owner]) => owner.userId)).toEqual(["boss"]);
+  });
+
+  it("never places a phone call on a voice borrowed from the Space owner", async () => {
+    const { deps, open } = callDeps([{ ...xaiModelCredential, provider: "openai-codex" }]);
+    await openPhoneCallRealtime(deps, actor as never, request);
+    expect(open).toHaveBeenCalledOnce();
+    const preference = await deps.prisma.userVoicePreference.findFirst();
+    Object.assign(deps.prisma.userVoicePreference, {
+      findFirst: vi.fn(async ({ where }: { where: { userId: string } }) =>
+        where.userId === "boss" ? preference : null,
+      ),
+    });
+    Object.assign(deps.prisma, {
+      spaceMember: { findFirst: vi.fn(async () => ({ userId: "boss" })) },
+    });
+    await expect(openPhoneCallRealtime(deps, actor as never, request)).rejects.toThrow(
+      "No voice connection of the user's own",
+    );
+    expect(open).toHaveBeenCalledOnce();
   });
 
   it("asks for consent to the service that hears the call, not the saved key's", async () => {

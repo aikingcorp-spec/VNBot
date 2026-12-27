@@ -1,4 +1,5 @@
 import type { AiConsentStatus, AiRecipient, LiveConsent, SettingsScope } from "@rakazo/contracts";
+import { AI_CONSENT_REQUIRED } from "@rakazo/contracts";
 import { ensureAiDataConsent } from "@rakazo/core";
 import { createSpaceRpc } from "../query/rpc";
 
@@ -57,6 +58,10 @@ export function promptDataConsent(
     emit();
   });
 }
+
+/** The person said no, rather than the question failing. */
+export const consentDeclined = (error: unknown) =>
+  error instanceof Error && error.message === AI_CONSENT_REQUIRED;
 
 /** Pin disclosure and its grant to the same Space as the pending speech request. */
 export async function ensureVoiceConsent(

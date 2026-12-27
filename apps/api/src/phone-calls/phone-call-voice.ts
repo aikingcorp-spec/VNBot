@@ -13,7 +13,7 @@ import { hasCredentialVoiceConsent } from "../voice/credential-consent.js";
 
 /**
  * Opens the call agent's live session on the owner's own voice connection. Phone calls never use
- * the deployment's voice, and need the owner's consent to send that provider both directions.
+ * the deployment's voice or one borrowed from the Space owner, and need the owner's consent to send that provider both directions.
  */
 export async function openPhoneCallRealtime(
   deps: VoiceDeps,
@@ -23,7 +23,8 @@ export async function openPhoneCallRealtime(
   const actor = { userId: owner.userId, spaceId: owner.spaceId };
   return runAsTenant(actor, async () => {
     const loaded = await loadDefaultVoiceCredential(deps, actor, undefined, request.signal);
-    if (!loaded || loaded.deployment) throw new Error("No voice connection of the user's own");
+    if (!loaded || loaded.deployment || loaded.borrowedFrom)
+      throw new Error("No voice connection of the user's own");
     const { provider: providerId } = loaded.cred;
     if (voiceCatalogEntry(providerId)?.realtimeOnly) {
       throw new Error("The voice provider only supports calls in the app");

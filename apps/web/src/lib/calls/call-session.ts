@@ -60,7 +60,7 @@ import type { LiveVoiceClient } from "./live-voice-client.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
 import { publishSignedInUser, watchOtherTabs } from "./signed-in-user.js";
 import { speaker } from "./tts.js";
-import { ensureVoiceConsent } from "./voice-consent";
+import { consentDeclined, ensureVoiceConsent } from "./voice-consent";
 
 let native: NativeVoice | null = null;
 let nativeLease: ReturnType<typeof setInterval> | null = null;
@@ -409,11 +409,13 @@ export function startCall(call: StartCallOptions): void {
             });
           })
           .catch(() => fallback());
-      // The server refuses a voice nobody agreed to share audio with, so ask before connecting.
-      // Without a backup to pay for, it also says why when the answer was no.
+      // Nothing listens, answers or connects until the voice's service is agreed to.
       void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, true).then(
         connect,
-        call.liveFallbacks ? neverStarted : connect,
+        (error) => {
+          if (!signal.aborted && !consentDeclined(error)) toast.error(t`Could not start the call`);
+          neverStarted();
+        },
       );
       return;
     }

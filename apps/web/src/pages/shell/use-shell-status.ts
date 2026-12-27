@@ -32,7 +32,9 @@ export function useShellStatus(queries: SpaceQueries, signedIn: boolean) {
   /** Undefined while it loads, null when it could not. */
   const voiceStatus: VoiceStatus | null | undefined =
     voice.data ?? (voice.isPending ? undefined : null);
-  const realtimeVoice = useQuery(queries.voice.realtime.status.queryOptions()).data ?? null;
+  // An answer that could not be read again may be out of date, and a call must not guess who pays.
+  const account = useQuery(queries.voice.realtime.status.queryOptions());
+  const realtimeVoice = account.isError ? null : (account.data ?? null);
   return {
     agentSkills,
     refreshAgentSkills,

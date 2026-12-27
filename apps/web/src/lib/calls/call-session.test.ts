@@ -33,7 +33,11 @@ import {
 } from "./dictation.js";
 import { startLiveVoiceSession } from "./live-voice-client.js";
 import { speaker } from "./tts.js";
-import { cancelVoiceConsent, pendingVoiceConsent } from "./voice-consent.js";
+import {
+  cancelVoiceConsent,
+  invalidateVoiceConsent,
+  pendingVoiceConsent,
+} from "./voice-consent.js";
 
 beforeAll(() => {
   i18n.load("en", {});
@@ -97,7 +101,7 @@ vi.mock("./tts.js", () => ({
 
 vi.mock("../query/rpc.js", () => {
   const client = {
-    aiConsent: { status: vi.fn().mockRejectedValue(new Error("offline")) },
+    aiConsent: { status: vi.fn() },
     voice: {
       realtime: {
         connect: vi.fn(async () => ({ answer: "fixture-answer" })),
@@ -151,6 +155,7 @@ describe("call session", () => {
     answer.mockResolvedValue({ ok: true } as never);
     followUp.mockResolvedValue({ runId: "run-1", taskId: "task-1" } as never);
     getThread.mockResolvedValue(snapshot([]) as never);
+    vi.mocked(rpc.aiConsent.status).mockResolvedValue({ scope: "mine", recipients: [] } as never);
     send.mockResolvedValue({ runId: "run-1", taskId: "task-1" } as never);
     endCallRpc.mockResolvedValue({ ok: true } as never);
   });
@@ -243,6 +248,7 @@ describe("call session", () => {
   });
 
   it("asks to share audio with the voice's service before a live call connects", async () => {
+    invalidateVoiceConsent();
     const recipient = { key: "chatgpt", name: "ChatGPT", use: "voice", detail: "", allowed: false };
     const status = { scope: "mine", version: "1", recipients: [recipient] };
     const allow = vi.fn(async () => ({ ok: true }));
@@ -256,12 +262,38 @@ describe("call session", () => {
       await vi.waitFor(() => expect(startLiveVoiceSession).toHaveBeenCalledOnce());
       expect(allow).toHaveBeenCalledWith(expect.objectContaining({ keys: ["chatgpt"] }));
     } finally {
-      vi.mocked(rpc.aiConsent.status).mockRejectedValue(new Error("offline"));
       cancelVoiceConsent();
     }
   });
 
+  it.each([false, true])(
+    "ends the call without listening when the answer is no (offline %s)",
+    async (offline) => {
+      invalidateVoiceConsent();
+      const recipient = { key: "openai", name: "OpenAI", use: "voice", detail: "", allowed: false };
+      const status = vi.mocked(rpc.aiConsent.status);
+      if (offline) status.mockRejectedValue(new Error("offline"));
+      else
+        status.mockResolvedValue({ scope: "mine", version: "1", recipients: [recipient] } as never);
+      const settle = vi.fn();
+      const answered = { callId: "call-1", opening: "Someone is on the terrace.", settle };
+      startCall({ botId: "call-bot", botName: "Ada", realtime: true, answered });
+      if (!offline) {
+        await vi.waitFor(() => expect(pendingVoiceConsent()).not.toBeNull());
+        pendingVoiceConsent()!.finish(false);
+      }
+      await vi.waitFor(() => expect(getSnapshot()).toBeNull());
+      expect(settle.mock.calls).toEqual([[false]]);
+      expect(startLiveVoiceSession).not.toHaveBeenCalled();
+      expect(listen).not.toHaveBeenCalled();
+      expect(speak).not.toHaveBeenCalled();
+      expect(toastError).toHaveBeenCalledTimes(offline ? 1 : 0);
+    },
+  );
+
   it("gives back a bot's call that ends at the question about a backup service", async () => {
+    invalidateVoiceConsent();
+    vi.mocked(rpc.aiConsent.status).mockRejectedValue(new Error("offline"));
     const settle = vi.fn();
     const answered = { callId: "call-1", opening: "Someone is on the terrace.", settle };
     startCall({
