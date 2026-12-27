@@ -304,6 +304,23 @@ describe("live calls on a ChatGPT sign-in", () => {
     });
   });
 
+  it("spends the Space Owner's sign-in on their voice, never the borrowing member's own", async () => {
+    const { deps, open } = callDeps([{ ...xaiModelCredential, provider: "openai-codex" }]);
+    const preference = await deps.prisma.userVoicePreference.findFirst();
+    Object.assign(deps.prisma.userVoicePreference, {
+      findFirst: vi.fn(async ({ where }: { where: { userId: string } }) =>
+        where.userId === "boss" ? preference : null,
+      ),
+    });
+    Object.assign(deps.prisma, {
+      spaceMember: { findFirst: vi.fn(async () => ({ userId: "boss" })) },
+    });
+    const resolve = vi.spyOn(adapters, "resolveModelConnectionKey");
+    await openInAppRealtime(deps, actor, request);
+    expect(open).toHaveBeenCalledOnce();
+    expect(resolve.mock.calls.map(([, owner]) => owner.userId)).toEqual(["boss"]);
+  });
+
   it("refuses renewal after the preferred subscription changes", async () => {
     const credentials = [{ ...xaiModelCredential, provider: "openai-codex" }];
     const { deps, open } = callDeps(credentials);

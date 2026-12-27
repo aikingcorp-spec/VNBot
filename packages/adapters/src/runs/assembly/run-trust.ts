@@ -42,6 +42,8 @@ export function createRunTrustLoaders(
       sourceMessageId?: string | null;
     };
     runId: string;
+    /** The chat run a helper works for; outside messages it took in count for the helper too. */
+    conversationRunId?: string;
     botId: string;
     taskPrompt: string;
     ownerStartedRun: boolean;
@@ -55,6 +57,7 @@ export function createRunTrustLoaders(
   const {
     run,
     runId,
+    conversationRunId = runId,
     botId,
     taskPrompt,
     ownerStartedRun,
@@ -267,7 +270,7 @@ export function createRunTrustLoaders(
     Boolean(
       await deps.prisma.steeringMessage.findFirst({
         where: {
-          runId,
+          runId: { in: [...new Set([runId, conversationRunId])] },
           claimedAt: { not: null },
           OR: [
             { originTrigger: { not: null }, NOT: { originTrigger: "messaging" } },

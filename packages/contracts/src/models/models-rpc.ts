@@ -284,6 +284,8 @@ export const modelsRpc = {
               botId: Id.optional(),
               offer: z.string().min(1).max(131072),
               pointCredentialId: Id.optional(),
+              /** The account voice the caller chose; a call never starts on another one. */
+              credentialId: Id.optional(),
             })
             .refine((input) => input.botId || input.pointCredentialId),
         )

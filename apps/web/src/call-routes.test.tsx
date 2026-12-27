@@ -70,7 +70,10 @@ vi.mock("./lib/bootstrap", () => ({
 vi.mock("./lib/query/rpc", () => {
   const client = {
     me: mocks.me,
-    voice: { status: mocks.voiceStatus },
+    voice: {
+      status: mocks.voiceStatus,
+      realtime: { status: async () => ({ enabled: false, credentialId: null }) },
+    },
     collections: { list: vi.fn(async () => []) },
   };
   const rpc = {

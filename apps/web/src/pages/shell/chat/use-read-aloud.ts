@@ -51,7 +51,7 @@ export function useReadAloud({
   pendingSendBotId: string | undefined;
   openVoiceSettings: () => void;
   /** The voice calls speak with, which also answers a question spoken in Point and Ask. */
-  voice?: { ready: boolean; deviceVoice?: SpeechSynthesisVoice };
+  voice?: { speaks: boolean; deviceVoice?: SpeechSynthesisVoice };
 }) {
   const openVoiceSettingsRef = useRef<(() => void) | null>(openVoiceSettings);
   useEffect(() => {
@@ -89,7 +89,7 @@ export function useReadAloud({
       return;
     }
     const spoken =
-      Boolean(voice?.ready) &&
+      Boolean(voice?.speaks) &&
       spokenAsk.answeredBy(lastBot?.runId ?? undefined, pendingSendBotId === active.id);
     // An active call owns the speaker; another chat's replies must not cut into it.
     if (callBotId !== undefined || (!active.autoSpeak && !spoken)) {
@@ -128,7 +128,7 @@ export function useReadAloud({
     active?.autoSpeak,
     active?.id,
     callBotId,
-    voice?.ready,
+    voice?.speaks,
     voice?.deviceVoice,
     pendingSendBotId,
     sentRunIds,

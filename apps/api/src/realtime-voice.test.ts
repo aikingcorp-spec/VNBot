@@ -165,6 +165,31 @@ describe("personal native voice", () => {
     expect(findOwner).not.toHaveBeenCalled();
     expect(f.secrets.load).not.toHaveBeenCalled();
   });
+  it("never starts a call on another account than the one the caller chose", async () => {
+    const f = fixture();
+    provider.create.mockClear();
+    const signal = new AbortController().signal;
+    const call = { botId: "owned-bot", offer: "v=0" };
+    await connectRealtimeVoice(
+      f.deps,
+      f.actor,
+      { ...call, credentialId: "owned-connection" },
+      signal,
+    );
+    expect(provider.create).toHaveBeenCalledOnce();
+    await expect(
+      connectRealtimeVoice(f.deps, f.actor, { ...call, credentialId: "earlier-choice" }, signal),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // Turned off meanwhile: the Space Owner's plan must not answer instead.
+    Object.assign(f.prisma, {
+      spaceMember: { findFirst: vi.fn(async () => ({ userId: "boss" })) },
+    });
+    f.prisma.userRealtimeVoicePreference.findUnique.mockResolvedValueOnce(null as never);
+    await expect(
+      connectRealtimeVoice(f.deps, f.actor, { ...call, credentialId: "owned-connection" }, signal),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(provider.create).toHaveBeenCalledOnce();
+  });
   it("does not replace a failed refresh with another secret", async () => {
     const f = fixture();
     provider.create.mockClear();

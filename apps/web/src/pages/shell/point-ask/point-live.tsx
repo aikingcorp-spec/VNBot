@@ -14,6 +14,7 @@ import { approvalText } from "./approval-text";
 
 export function PointLive({
   autoStart,
+  confirming = false,
   localSpeech,
   app,
   pointCredentialId: credentialId,
@@ -27,6 +28,8 @@ export function PointLive({
   close,
 }: {
   autoStart?: boolean;
+  /** The voice choice is being read again; starting by itself waits for it. */
+  confirming?: boolean;
   localSpeech?: boolean;
   app: string;
   pointCredentialId?: string;
@@ -62,17 +65,21 @@ export function PointLive({
     client.current?.close();
     client.current = null;
   }
+  useEffect(() => stop, []);
+  // Starts by itself once, and only on a voice choice that has just been read.
+  const autoStarted = useRef(false);
   useEffect(() => {
+    if (!autoStart || confirming || autoStarted.current) return;
     let mounted = true;
-    if (autoStart)
-      queueMicrotask(() => {
-        if (mounted) void start();
-      });
+    queueMicrotask(() => {
+      if (!mounted) return;
+      autoStarted.current = true;
+      void start();
+    });
     return () => {
       mounted = false;
-      stop();
     };
-  }, []);
+  }, [autoStart, confirming]);
 
   async function start() {
     if (active.current) return;

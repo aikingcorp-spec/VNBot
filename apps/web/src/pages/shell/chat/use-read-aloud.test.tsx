@@ -266,7 +266,7 @@ it("dismisses its toast when the shell unmounts", () => {
 const quiet = { id: "bot-b", autoSpeak: false } as unknown as Bot;
 
 it("reads only the reply to a question spoken in Point and Ask, for a bot that stays quiet", () => {
-  const props = { active: quiet, voice: { ready: true } };
+  const props = { active: quiet, voice: { speaks: true } };
   const first = message("m1", "first reply");
   const other = message("m2", "someone else's reply", "run-other");
   const reply = message("m3", "spoken reply", "run-1");
@@ -287,7 +287,7 @@ it("reads only the reply to a question spoken in Point and Ask, for a bot that s
 });
 
 it("stays quiet after a spoken question when no voice is ready", () => {
-  const props = { active: quiet, voice: { ready: false } };
+  const props = { active: quiet, voice: { speaks: false } };
   const first = message("m1", "first reply");
   renderRead({ ...props, snapshot: snapshot([first]) });
   spokenAsk.start("nonce");

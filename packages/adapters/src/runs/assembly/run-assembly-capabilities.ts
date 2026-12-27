@@ -789,6 +789,7 @@ export async function selectRunTools(
   const trustLoaders = createRunTrustLoaders(deps, {
     run,
     runId,
+    conversationRunId: conversationRun.id,
     botId: bot.id,
     taskPrompt: task.prompt,
     ownerStartedRun,

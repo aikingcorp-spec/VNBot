@@ -2509,7 +2509,7 @@ describe("account voice on the existing call session", () => {
     const controller = new AbortController();
     expect(await hooks.connect("fixture-offer", controller.signal)).toBe("fixture-answer");
     expect(rpc.voice.realtime.connect).toHaveBeenCalledWith(
-      { botId: "call-bot", offer: "fixture-offer" },
+      { botId: "call-bot", offer: "fixture-offer", credentialId: "connection-1" },
       { signal: controller.signal },
     );
     expect(listen).not.toHaveBeenCalled();

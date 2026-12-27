@@ -53,15 +53,17 @@ export function useCallVoice(
   useEffect(() => {
     if (engine) setVoices(engine.getVoices());
   }, [engine]);
-  const deviceVoice = language ? localVoice(voices, language) : undefined;
   // A null account read is still unresolved. Never pick a paid provider in its place.
   const credentialId = account?.enabled ? account.credentialId : null;
+  const deviceVoice = language && !credentialId ? localVoice(voices, language) : undefined;
   return {
-    deviceVoice: credentialId ? undefined : deviceVoice,
+    deviceVoice,
     ready: Boolean(
       credentialId ||
         (account !== null && !account?.enabled && canListen && (status?.ready || deviceVoice)),
     ),
+    /** Whether replies can be read aloud; a voice that only holds calls cannot. */
+    speaks: Boolean(deviceVoice || (status?.ready && status.speech !== false)),
     transcribe: status ? Boolean(status.transcribe) : undefined,
     realtime: credentialId ? { credentialId } : Boolean(status?.realtime && !deviceVoice),
     realtimeOnly: status?.realtimeOnly,

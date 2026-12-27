@@ -454,3 +454,49 @@ it("grows for the audio sharing question and stops reading when the window close
     vi.unstubAllGlobals();
   }
 });
+
+it("starts Live from the menu only once the voice choice has been read again", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const request = vi.fn(() => new Promise<Response>(() => {}));
+  vi.stubGlobal("fetch", request);
+  const root = createRoot(document.createElement("div"));
+  const show = (liveConfirming: boolean) =>
+    act(async () => {
+      const pointAsk = {
+        bridge: { layout: vi.fn(async () => {}), shareWindow: vi.fn() },
+        state: {
+          session: 6,
+          phase: "composing",
+          startLive: true,
+          botId: null,
+          sources: [],
+          liveDeviceId: "device",
+        },
+        bots: [],
+        owner: "owner",
+        navigate: vi.fn(),
+        liveConfirming,
+      } as unknown as PointAsk;
+      root.render(<PointAskLayout pointAsk={pointAsk} transcript={null} composer={null} />);
+      await vi.dynamicImportSettled();
+    });
+  try {
+    await show(true);
+    expect(request).not.toHaveBeenCalled();
+    await show(false);
+    await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
+    await show(true);
+    await show(false);
+    expect(request).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

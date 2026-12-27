@@ -92,7 +92,7 @@ export async function configureRealtimeVoice(
 export async function connectRealtimeVoice(
   deps: Pick<RouterDeps, "prisma" | "secrets" | "memory">,
   actor: Actor,
-  input: { botId?: string; offer: string; pointCredentialId?: string },
+  input: { botId?: string; offer: string; pointCredentialId?: string; credentialId?: string },
   signal: AbortSignal,
 ) {
   // Resolve the bot in the shared Space and prefer the caller's own voice connection before Space Owner fallback.
@@ -126,6 +126,10 @@ export async function connectRealtimeVoice(
     throw new ORPCError("NOT_FOUND");
   const { preference, credential, ownerActor } = resolvedConnection.value;
   if (!credential) throw new ORPCError("NOT_FOUND");
+  if (input.credentialId && (resolvedConnection.borrowed || credential.id !== input.credentialId))
+    throw new ORPCError("FORBIDDEN", {
+      message: "Your voice settings changed. Start a new call to use them.",
+    });
   if (
     input.pointCredentialId &&
     (resolvedConnection.borrowed ||

@@ -19,7 +19,7 @@ import {
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { admitSpeech, runAsTenant, settleSpeech } from "@rakazo/db";
+import { admitSpeech, runAsTenant, runWithSystemBypass, settleSpeech } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
@@ -100,14 +100,22 @@ export async function openInAppRealtime(
     }
     // Without that connection the call is refused: any other one is billed elsewhere.
     const modelProvider = voiceCallModelProvider(providerId, loaded.cred.realtimeModel);
+    // A borrowed voice brings its owner's connection, never the caller's own sign-in.
+    const borrowedFrom = "borrowedFrom" in loaded ? loaded.borrowedFrom : undefined;
+    const readModelConnection = (provider: string) =>
+      resolveModelConnectionKey(
+        { prisma: deps.prisma, secretStore: deps.secrets },
+        { userId: borrowedFrom ?? actor.userId, spaceId: actor.spaceId },
+        provider,
+        { signal: request.signal },
+      );
     const modelConnection = modelProvider
       ? await withVoiceConnection(modelProvider, true, () =>
-          resolveModelConnectionKey(
-            { prisma: deps.prisma, secretStore: deps.secrets },
-            { userId: actor.userId, spaceId: actor.spaceId },
-            modelProvider,
-            { signal: request.signal },
-          ),
+          borrowedFrom
+            ? runWithSystemBypass(deps.prisma, "borrow Space Owner call model connection", () =>
+                readModelConnection(modelProvider),
+              )
+            : readModelConnection(modelProvider),
         )
       : undefined;
     const fallbacks = modelProvider || screen ? [] : (deploymentPolicy?.liveFallbacks ?? []);

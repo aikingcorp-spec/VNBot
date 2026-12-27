@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import type { SettingsScope } from "@rakazo/contracts";
 import { useQuery } from "@tanstack/react-query";
 import type { LiveVoiceBlock } from "../../lib/calls/live-voice-readiness";
 import { useLiveVoiceReadiness } from "../../lib/calls/live-voice-readiness";
@@ -31,18 +32,20 @@ export function LiveVoiceNeeds({ block }: { block: LiveVoiceBlock }) {
 }
 
 /** Voice settings say what live control still needs, where the desktop app offers it. */
-export function LiveControlVoiceNotice() {
+export function LiveControlVoiceNotice({ scope }: { scope: SettingsScope }) {
   const desktop = desktopBridge();
   const offered =
     Boolean(desktop?.pointAskSettings) &&
     (desktop?.platform === "win32" || desktop?.platform === "darwin");
-  return offered ? <LiveControlNotice /> : null;
+  return offered ? <LiveControlNotice scope={scope} /> : null;
 }
 
-function LiveControlNotice() {
-  const { block } = useLiveVoiceReadiness(useSpaceQueries().voice, {
+function LiveControlNotice({ scope }: { scope: SettingsScope }) {
+  const { block, space } = useLiveVoiceReadiness(useSpaceQueries().voice, {
     callsEnabled: true,
   });
+  // The Space's own voice applies here, and the account's settings cannot fix it.
+  if (space && scope === "account") return null;
   if (!block || !fixedInVoiceSettings(block)) return null;
   return (
     <p className="text-body-sm text-muted-foreground" data-testid="live-control-voice">

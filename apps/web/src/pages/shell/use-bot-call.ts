@@ -73,5 +73,5 @@ export function useBotCall({
         open: active ? () => setCallMinimized(false) : callBot,
       }
     : undefined;
-  return { call, onCallBack, voiceCall, voice, voiceReady };
+  return { call, onCallBack, voiceCall, voice };
 }

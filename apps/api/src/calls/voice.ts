@@ -131,6 +131,7 @@ export function toVoiceStatus(
     ready: Boolean(active?.voiceId),
     transcribe: Boolean(entry?.transcribe) && cred?.transcriptionEnabled !== false,
     realtime: Boolean(entry?.realtime),
+    ...(entry?.realtimeOnly ? { speech: false as const } : {}),
     ...(entry?.realtimeOnly || (cred && voiceCallModelProvider(cred.provider, cred.realtimeModel))
       ? { realtimeOnly: true }
       : {}),
@@ -381,18 +382,20 @@ export async function loadVoiceCredential(
       },
     };
   };
-  const resolved =
-    scope !== undefined
-      ? await readFor(actor)
-      : (
-          await resolveWithSpaceOwnerFallback(
-            deps.prisma,
-            { userId: actor.userId, spaceId: actor.spaceId },
-            "borrow Space Owner voice credential",
-            (effectiveActor) => readFor(effectiveActor),
-          )
-        ).value;
-  if (resolved?.kind === "loaded") return resolved.value;
+  const {
+    value: resolved,
+    borrowed,
+    effectiveUserId,
+  } = scope !== undefined
+    ? { value: await readFor(actor), borrowed: false, effectiveUserId: actor.userId }
+    : await resolveWithSpaceOwnerFallback(
+        deps.prisma,
+        { userId: actor.userId, spaceId: actor.spaceId },
+        "borrow Space Owner voice credential",
+        (effectiveActor) => readFor(effectiveActor),
+      );
+  if (resolved?.kind === "loaded")
+    return { ...resolved.value, ...(borrowed && { borrowedFrom: effectiveUserId }) };
   if (resolved?.kind === "broken") return null;
   // Named connections never fall back to operator funding.
   if (provider) return null;

@@ -281,6 +281,7 @@ export function PointAskLayout({
                   ])}
                   pointCredentialId={pointAsk.pointCredentialId}
                   autoStart={state.startLive}
+                  confirming={pointAsk.liveConfirming}
                   localSpeech={state.localSpeech}
                   alternateApp={state.liveAlternate}
                   shareWindow={(enabled, consent) =>

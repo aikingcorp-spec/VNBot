@@ -492,7 +492,12 @@ async function main() {
   });
   stopOnShutdownSignals(() => stopForShutdown("shutdown"));
   process.on(STOP_WITH_COMPUTERS_SIGNAL, () => void stopForShutdown("shutdown-with-computers"));
-  if (process.send) process.on("message", (message) => void stopForShutdown(message, true));
+  // Unlike a signal, a message from the desktop app arrives outside the scope this process runs in.
+  if (process.send)
+    process.on(
+      "message",
+      (message) => void runAsSystem("worker shutdown", () => stopForShutdown(message, true)),
+    );
   // graphile-worker fires completeJob()/failJobs() without awaiting them. When the
   // database is unavailable (53300, a saturated pool's checkout timeout, read-only
   // during a failover) that rejection is unhandled. Exiting on 53300 is a crash loop:

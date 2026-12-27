@@ -91,7 +91,10 @@ export function VoiceSettingsOverlay({
   const spaceId = useBoundSpaceId() ?? null;
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
-  const accountVoice = useQuery(queries.voice.realtime.status.queryOptions()).data?.enabled;
+  const account = useQuery(queries.voice.realtime.status.queryOptions());
+  const accountVoice = account.data?.enabled;
+  // Not known while it loads, so nothing that depends on it being off shows for a moment.
+  const accountVoiceOff = account.data ? !accountVoice : account.isError;
   const scoped = { input: { scope } };
   // A revisit opens with what this scope showed last time and refreshes it in the background.
   const [cached] = useState(() => {
@@ -521,7 +524,13 @@ export function VoiceSettingsOverlay({
       rpc.voice.setRealtimeModel({ scope, provider: selected.id, realtimeModel }),
       t`Could not save that call model`,
     );
-    if (saved) await showSavedModelVoices(selected.id);
+    if (!saved) return;
+    // Whether calls can also control the screen follows from the model.
+    void queryClient
+      .fetchQuery({ ...queries.voice.status.queryOptions(scoped), staleTime: 0 })
+      .then(setStatus, () => undefined);
+    void queryClient.invalidateQueries({ queryKey: queries.voice.status.queryKey() });
+    await showSavedModelVoices(selected.id);
   }
 
   async function saveModel(
@@ -590,13 +599,12 @@ export function VoiceSettingsOverlay({
 
   const content = (
     <div className="space-y-4">
-      {!accountVoice &&
-      (selected?.realtimeOnly || (provider === status?.provider && status.realtimeOnly)) ? (
+      {accountVoiceOff && provider === status?.provider && status.realtimeOnly ? (
         <p className="text-body-sm text-muted-foreground" data-testid="live-control-voice">
           <LiveVoiceBlockText block="callModel" />
         </p>
       ) : (
-        <LiveControlVoiceNotice />
+        <LiveControlVoiceNotice scope={scope} />
       )}
       {scope === "account" ? <NativeVoiceSettings disabled={busy} /> : null}
       {accountVoice ? (
@@ -853,7 +861,7 @@ export function VoiceSettingsOverlay({
               onBlur={() => void saveSpeechModel()}
             />
           ) : null}
-          {selected?.realtime && credential && !accountVoice ? (
+          {selected?.realtime && credential && accountVoiceOff ? (
             <VoiceCallModelRow
               key={selected.id}
               models={selected.realtimeModels ?? []}
@@ -862,7 +870,7 @@ export function VoiceSettingsOverlay({
               onChange={(next) => void saveCallModel(next)}
             />
           ) : null}
-          {selected && credential && !(accountVoice && selected.realtimeOnly) ? (
+          {selected && credential && (accountVoiceOff || !selected.realtimeOnly) ? (
             <SettingsRow
               label={t`Voice`}
               labelFor={voiceSelectId}

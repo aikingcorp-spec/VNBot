@@ -113,6 +113,8 @@ export const VoiceStatusSchema = z.object({
    * going on turn by turn at the expense of this provider's key.
    */
   realtimeOnly: z.boolean().optional(),
+  /** False when the provider only holds calls and cannot read a reply aloud. */
+  speech: z.literal(false).optional(),
   /** Why the server's included voice cannot go live: never set up for it, or too little allowance. */
   realtimeBlock: z.enum(["setup", "allowance"]).optional(),
   /** Set when the Space's own voice settings apply instead of the account's. */
