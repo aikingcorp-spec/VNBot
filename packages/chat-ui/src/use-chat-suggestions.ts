@@ -28,7 +28,10 @@ export function useChatSuggestions({
   onDisabled: () => void;
 }) {
   const target = enabled ? suggestionTarget(snapshot, meId) : undefined;
-  const { threadId, messageId, botId, groupId } = target ?? {};
+  const threadId = target?.threadId;
+  const messageId = target?.messageId;
+  const botId = target?.botId;
+  const groupId = target?.groupId;
   const allowed = !paused && foreground && Boolean(threadId && messageId);
   const [result, setResult] = useState<{ messageId: string; suggestions: string[] }>();
   const attempted = useRef<string | undefined>(undefined);

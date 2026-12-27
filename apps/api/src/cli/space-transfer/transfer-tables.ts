@@ -180,6 +180,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   threads: bySpace,
   thread_reads: bySpace,
   messages: { space: `"threadId" IN (${SPACE_THREADS})` },
+  chat_suggestions: { skip: "which replies already had suggestions; only matters for minutes" },
   pruned_message_nonces: { space: `"threadId" IN (${SPACE_THREADS})` },
   events: bySpace,
   tasks: bySpace,

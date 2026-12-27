@@ -80,7 +80,10 @@ export function replySlotReserved(snapshot: LiveThreadSnapshot | null): boolean 
   );
 }
 
-export function suggestionTarget(snapshot: LiveThreadSnapshot | null, meId: string | undefined) {
+export function suggestionTarget(
+  snapshot: LiveThreadSnapshot | null,
+  meId: string | undefined,
+): { threadId: string; messageId: string; botId?: string; groupId?: string } | undefined {
   if (!snapshot || !meId) return;
   const { botId, groupId, messages, run, activeRuns, threadId } = snapshot;
   const last = messages.at(-1);
