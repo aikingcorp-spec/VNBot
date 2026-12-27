@@ -19,6 +19,12 @@ const otherConversation = new Set<MessageBlock["kind"]>([
   "voice_call",
 ]);
 
+function asksAtTheEnd(text: string) {
+  const reply = text.trimEnd();
+  const lastLine = reply.slice(reply.lastIndexOf("\n") + 1);
+  return lastLine.includes("?") || lastLine.includes("？");
+}
+
 export function botReservesReplySlot(blocks: readonly MessageBlock[]): boolean {
   return blocks.some((block) => {
     if (requiresResponse.has(block.kind)) return true;
@@ -31,7 +37,7 @@ export function botReservesReplySlot(blocks: readonly MessageBlock[]): boolean {
       case "computer":
         return true;
       case "text":
-        return /[?？][^\n]*$/u.test(block.text.trim());
+        return asksAtTheEnd(block.text);
       default:
         return false;
     }
