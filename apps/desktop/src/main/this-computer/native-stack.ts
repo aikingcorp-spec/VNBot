@@ -100,18 +100,12 @@ export function nativeHostComputerEnv(hostComputer: { url: string; token: string
   SANDBOX_HOST_URL: string;
   SANDBOX_HOST_TOKEN: string;
 } {
-  const managed = loopbackHostComputer(hostComputer);
+  const managed = managedLoopbackHost(hostComputer);
   return {
     SANDBOX_PROVIDER: "none",
     SANDBOX_HOST_URL: managed?.url ?? "",
     SANDBOX_HOST_TOKEN: managed?.token ?? "",
   };
-}
-
-function loopbackHostComputer(
-  hostComputer: { url: string; token: string } | undefined,
-): { url: string; token: string } | undefined {
-  return managedLoopbackHost(hostComputer);
 }
 
 async function exists(file: string) {
