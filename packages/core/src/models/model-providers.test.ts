@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { listSearch } from "../primitives/list-search.js";
 import {
-  botsWithOwnModel,
   canUseCompatibleModelAsDefault,
+  compatibleModelRows,
+  savedCompatibleModelIds,
+  toggleEnabledModelId,
+} from "./compatible-model-ids.js";
+import {
+  botsWithOwnModel,
   chatModelChoices,
   clampCatalogThinkingLevel,
   collapseOlderModels,
-  compatibleModelRows,
   compatibleModelSearchText,
   connectedModelChoices,
   connectionForModelChoice,
@@ -17,10 +21,8 @@ import {
   pickCatalogModelId,
   popularModelProvidersFirst,
   resolveSelectableModelId,
-  savedCompatibleModelIds,
   spaceModelChoices,
   spacePolicySettings,
-  toggleEnabledModelId,
 } from "./model-providers.js";
 
 it("counts only bots that pick both a provider and a model", () => {

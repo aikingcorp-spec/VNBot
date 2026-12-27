@@ -11,12 +11,12 @@ import {
   compatibleModelLabel,
   distinctConnectionNames,
   modelConnectionNames,
-  normalizeOpenAiCompatibleBaseUrl,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   selectCompatibleModelCredential,
   visibleModelLabel,
   withConnectionName,
 } from "@rakazo/contracts";
+import { listSearch } from "../primitives/list-search.js";
 
 /** Bots that pick their own model ignore the space default and its changes. */
 export function botsWithOwnModel<T extends Pick<Bot, "modelProvider" | "modelId">>(
@@ -928,55 +928,30 @@ export function chatModelChoices(
   return choices.concat(connected);
 }
 
-type SavedCompatibleModels = { baseUrl?: string; enabledModelIds?: readonly string[] };
-
-/** The server's endpoint form; half-typed text that is not a URL yet compares as trimmed text. */
-function comparableBaseUrl(baseUrl: string): string {
-  try {
-    return normalizeOpenAiCompatibleBaseUrl(baseUrl);
-  } catch {
-    return baseUrl.trim();
-  }
-}
-
-/** The saved enabled ids, but only while the form still points at the saved endpoint. */
-export function savedCompatibleModelIds(
-  credential: SavedCompatibleModels | undefined,
-  baseUrl: string,
-): string[] {
-  if (
-    !credential?.enabledModelIds ||
-    comparableBaseUrl(credential.baseUrl ?? "") !== comparableBaseUrl(baseUrl)
-  ) {
-    return [];
-  }
-  return [...credential.enabledModelIds];
-}
-
-/** One row per model the endpoint may run: saved ids, then local ticks, then probed ids. */
-export function compatibleModelRows(
-  savedIds: readonly string[],
-  enabledIds: readonly string[],
-  probedIds: readonly string[],
-): string[] {
-  return [...new Set([...savedIds, ...enabledIds, ...probedIds])];
-}
-
-export function toggleEnabledModelId(
-  enabledIds: readonly string[],
-  id: string,
-  enabled: boolean,
-): string[] {
-  return enabled ? [...new Set([...enabledIds, id])] : enabledIds.filter((entry) => entry !== id);
-}
-
 /**
- * Whether "Use this model" may switch the default to `modelId`. The server
- * refuses ids outside a saved list; an unread list (undefined) is not checked.
+ * Match a choice by label, model id, provider id, or (for a model that names its provider) the
+ * provider's display name; a blank query keeps every choice. A choice without a provider only
+ * uses providerLabel as a section heading, so that heading is not searched.
  */
-export function canUseCompatibleModelAsDefault(
-  savedIds: readonly string[] | undefined,
-  modelId: string,
-): boolean {
-  return savedIds === undefined || savedIds.includes(modelId);
+export function filterModelChoices<C extends ChatModelChoice>(
+  choices: readonly C[],
+  query: string,
+): readonly C[] {
+  return listSearch(choices, query, { text: modelChoiceSearchText }).visible;
 }
+
+// Keep pasted server text searchable alongside the whitespace shown by the picker.
+export const modelCatalogSearchText = (entry: ModelCatalogEntry) => [
+  entry.label,
+  visibleModelLabel(entry.label),
+  entry.id,
+  entry.providerName ?? entry.provider,
+];
+
+export const modelChoiceSearchText = (choice: ChatModelChoice) => [
+  choice.label,
+  visibleModelLabel(choice.label),
+  choice.modelId,
+  choice.provider,
+  choice.provider ? choice.providerLabel : undefined,
+];
