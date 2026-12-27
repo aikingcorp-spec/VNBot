@@ -24,6 +24,8 @@ import { useMemberLimits } from "../../../lib/spaces/space-policy";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { chatComposerKeys } from "./chat-composer-key";
+import type { ChatHistoryFailure } from "./chat-history-notice";
+import { ChatHistoryNotice } from "./chat-history-notice";
 import { Composer } from "./composer";
 import { useComposerCreditsNotice } from "./composer-error";
 import { DiagnoseReply } from "./diagnose-reply";
@@ -43,7 +45,7 @@ const POINT_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat", "diag
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
 export function ChatComposerArea({
   above,
-  historyNotice,
+  historyFailure,
   composer,
   focusComposer,
   inGroup,
@@ -76,7 +78,7 @@ export function ChatComposerArea({
 }: {
   /** The one offer shown over the composer; it renders nothing while there is none. */
   above?: ReactNode;
-  historyNotice?: ReactNode;
+  historyFailure?: ChatHistoryFailure;
   focusComposer: () => void;
   composer: ReturnType<typeof useComposerActions>;
   inGroup: boolean;
@@ -309,7 +311,7 @@ export function ChatComposerArea({
       }
     >
       <div data-reply-slot="" className="pointer-events-auto bg-background pt-2 empty:hidden">
-        {historyNotice}
+        <ChatHistoryNotice failure={historyFailure} />
         {!diagnosing &&
         !shownCreditsNotice &&
         !modelSignIn?.expiring &&

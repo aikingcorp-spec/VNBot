@@ -254,12 +254,11 @@ export function useAppTriggerCatalog(enabled: boolean): AppTriggerCatalog {
   const reviewed = useSave({
     save: async ({ accountId, until }: { accountId: string; until: string }) => {
       const response = await fetch(
-        `/api/v1/triggers/accounts/${encodeURIComponent(accountId)}/reviewed`,
+        `/api/v1/triggers/accounts/${encodeURIComponent(accountId)}/reviewed?${new URLSearchParams({ until })}`,
         {
           method: "POST",
           credentials: "include",
-          headers: withSpaceHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ until }),
+          headers: withSpaceHeaders(),
         },
       );
       if (!response.ok) throw new Error("Could not save the check");

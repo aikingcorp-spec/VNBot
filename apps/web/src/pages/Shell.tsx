@@ -35,7 +35,6 @@ import { useTeaching } from "./shell/bots/use-teaching";
 import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
-import { ChatHistoryNotice } from "./shell/chat/chat-history-notice";
 import { ChatReplySlot } from "./shell/chat/chat-reply-slot";
 import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
 import { Transcript } from "./shell/chat/transcript";
@@ -61,11 +60,10 @@ import { AppOverlays, ComputerOverlay, SettingsOverlays } from "./shell/shell-ov
 import { isApplePlatform } from "./shell/shell-shortcuts";
 import { useSideChats } from "./shell/side-chat/use-side-chats";
 import { ShellSidePanel } from "./shell/side-panel";
-import { ArchivedChats } from "./shell/sidebar/archived-chats";
+import { PutAwayChats } from "./shell/sidebar/put-away-chats";
 import { ShellSidebar } from "./shell/sidebar/shell-sidebar";
 import { BotsSidebarLayout } from "./shell/sidebar/sidebar-layout";
 import { SidebarRoster } from "./shell/sidebar/sidebar-roster";
-import { SnoozedChats } from "./shell/sidebar/snoozed-chats";
 import { useRosterSnooze } from "./shell/sidebar/use-chat-snooze";
 import { useMobileSidebar } from "./shell/sidebar/use-mobile-sidebar";
 import { useSidebarExpansion } from "./shell/sidebar/use-sidebar-expansion";
@@ -467,9 +465,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     Boolean(recordingSkill),
   );
   const composerOptions = {
-    chainReplyId: view.chainReplyId,
-    chainMessages: view.chainMessages,
-    chainTargetPending: view.chainTargetPending,
+    ...view.chainComposer,
     rpc,
     queries,
     spaceId: openSpaceId,
@@ -634,6 +630,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
     focusComposer,
     startSideChat: sideChats.start,
+    chainTargetPending: view.chainComposer.chainTargetPending,
+    historyFailure: view.back ? view.chainFailure : sideChats.failure,
     composer,
     inGroup,
     groupId,
@@ -797,29 +795,13 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           />
         }
         archived={
-          <>
-            {initialBotsLoaded && bots.length <= 1 && !sidebar.mini && (
-              <Button variant="ghost" size="sm" onClick={() => setOverlay({ kind: "templates" })}>
-                <Trans>Thêm nhân viên từ Kho bot</Trans>
-              </Button>
-            )}
-            <SnoozedChats
-              snoozed={sidebar.snoozed}
-              showSpaceSearch={search.showSpaceSearch}
-              now={snoozeNow}
-              snooze={snooze}
-              openSpaceChat={openSpaceChat}
-            />
-            <ArchivedChats
-              archivedBots={roster.archivedBots}
-              archivedGroups={roster.archivedGroups}
-              showSpaceSearch={search.showSpaceSearch}
-              rpc={rpc}
-              refreshBots={refreshBots}
-              setDeleteTarget={dialogs.setDeleteTarget}
-              setDeleteGroupTarget={dialogs.setDeleteGroupTarget}
-            />
-          </>
+          <PutAwayChats
+            offerTemplates={initialBotsLoaded && bots.length <= 1 && !sidebar.mini}
+            openTemplates={() => setOverlay({ kind: "templates" })}
+            snoozed={{ snoozed: sidebar.snoozed, now: snoozeNow, snooze, openSpaceChat }}
+            archived={{ ...roster, ...dialogs, rpc, refreshBots }}
+            showSpaceSearch={search.showSpaceSearch}
+          />
         }
         footerLogos={footerLogos}
         user={session.data?.user}
@@ -863,10 +845,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         composer={
           <ChatComposerArea
             {...composerProps}
-            chainTargetPending={view.chainTargetPending}
-            historyNotice={
-              <ChatHistoryNotice failure={view.back ? view.chainFailure : sideChats.failure} />
-            }
             above={<ChatReplySlot {...composerProps} guide={guide.offer} paused={offersPaused} />}
           />
         }
@@ -883,9 +861,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall
         {...voice}
-        voiceLoading={realtimeVoice === null || voiceStatus === undefined}
-        retryVoice={retryAccountVoice}
-        onVoiceSettings={openAppliedVoiceSettings}
         bots={!pointAsk && bootstrapMe?.phoneCallsEnabled ? bots : []}
         onAnswered={(botId) => navigate(`/app/${botId}`)}
       />

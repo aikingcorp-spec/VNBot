@@ -263,7 +263,7 @@ export function mountAppTriggerWebhookRoutes(app: Hono, deps: AppTriggerWebhookD
     const actor = await authenticate(c.req.raw);
     if (!actor) return c.json({ error: "Unauthorized" }, 401);
     const accountId = c.req.param("accountId");
-    const input = ReviewedSchema.safeParse(await c.req.json().catch(() => null));
+    const input = ReviewedSchema.safeParse({ until: c.req.query("until") });
     if (!input.success) return c.json({ error: "Invalid request" }, 400);
     await runAsTenant(actor, () =>
       deps.appTriggers.markReviewed(actor, { accountId, until: input.data.until }),

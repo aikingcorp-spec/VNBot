@@ -674,7 +674,7 @@ msgid "{credits} more credits"
 msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{day} · Text processed {text} · Cost {cost}"
+msgid "{day}: Text processed {text}, cost {cost}"
 msgstr ""
 
 #: packages/i18n/src/billing.ts
@@ -6790,7 +6790,7 @@ msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "Не вдалося перевірити статус навчання. Оновіть подання, щоб продовжити."
 
 #: apps/mobile/components/bots/bot-email.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/components/BotEmailAddressField.tsx
 msgid "Could not check the bot’s email settings."
 msgstr ""
 
@@ -8620,8 +8620,8 @@ msgstr "Не вдалося завантажити налаштування об
 msgid "Couldn’t load older messages."
 msgstr "Не вдалося завантажити старіші повідомлення."
 
-#: apps/mobile/components/thread/thread-screen.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/mobile/components/thread/thread-error-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load older replies."
 msgstr ""
 
@@ -8637,7 +8637,7 @@ msgstr "Не вдалося завантажити серверні застос
 msgid "Couldn't load shared bots"
 msgstr "Не вдалося завантажити спільні боти"
 
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load side chats."
 msgstr ""
 
@@ -8645,8 +8645,8 @@ msgstr ""
 msgid "Couldn't load submissions"
 msgstr "Не вдалося завантажити подання"
 
-#: apps/mobile/components/thread/thread-screen.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/mobile/components/thread/thread-error-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load the latest replies."
 msgstr ""
 
@@ -19020,6 +19020,7 @@ msgstr "Відновити сповіщення"
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
+#: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerAwake.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -19048,7 +19049,6 @@ msgstr "Відновити сповіщення"
 #: apps/web/src/pages/settings/SpaceBrowserSetting.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -19074,6 +19074,7 @@ msgstr "Повторити зараз"
 msgid "Retry transcription"
 msgstr "Повторити транскрипцію"
 
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Retry with {model} now"
 msgstr ""
@@ -22716,7 +22717,7 @@ msgid "Them"
 msgstr "Співрозмовник"
 
 #: apps/mobile/app/index.tsx
-#: apps/web/src/pages/Shell.tsx
+#: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
 msgstr ""
 
@@ -23770,7 +23771,7 @@ msgstr "Довірені сайти"
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/SharedPage.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -24325,9 +24326,7 @@ msgid "USD (blank for no limit)"
 msgstr "USD (порожньо — без ліміту)"
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
-#. placeholder {0}: backup.label
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
-#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Use {0}"
 msgstr "Використати {0}"

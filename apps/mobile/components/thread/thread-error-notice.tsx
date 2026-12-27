@@ -89,22 +89,34 @@ export function ThreadErrorNotice({
 
 /** A failed fetch, kept above the composer and outside both message lists. */
 export function ThreadFetchErrorNotice({
+  chain,
   error,
   showingSaved,
   retry,
 }: {
+  /** The open reply chain, whose own failed read is shown instead. */
+  chain?: {
+    messages: unknown[];
+    failure?: { older: boolean; busy: boolean; retry: () => Promise<unknown> };
+  } | null;
   error: string | null;
   showingSaved: boolean;
-  retry?: { onPress: () => void; busy: boolean } | null;
+  retry?: { run: () => void; pending: boolean };
 }) {
   const { t } = useLingui();
+  const failure = chain?.failure;
+  if (failure) {
+    error = failure.older ? t`Couldn’t load older replies.` : t`Couldn’t load the latest replies.`;
+    showingSaved = chain.messages.length > 0;
+    retry = { run: () => void failure.retry(), pending: failure.busy };
+  }
   if (!error) return null;
   return (
     <View style={{ paddingBottom: 24 }}>
       <ThreadErrorNotice
         summary={showingSaved ? error : null}
         error={showingSaved ? t`Showing the last loaded messages.` : error}
-        retry={retry}
+        retry={retry && { onPress: () => retry.run(), busy: retry.pending }}
       />
     </View>
   );

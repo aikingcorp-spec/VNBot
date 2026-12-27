@@ -319,7 +319,6 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     { ...(groupId ? { groupId } : { botId, sideThreadId }), messageId: chainId ?? "" },
     snap?.messages,
   );
-  const chainTargetPending = Boolean(chain && !chain.replyId);
   const transcript = useThreadTranscript(
     chain?.messages ?? snap?.messages,
     inGroup,
@@ -487,8 +486,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     visibleMessages,
   );
   const composer = useThreadSend({
-    chainReplyId: chain?.replyId,
-    chainTargetPending,
+    chain,
     startSideChat: sideChats.start,
     sideThreadId,
     botId,
@@ -897,27 +895,12 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             keyboardProgress={keyboard.progress}
             columnPadding={columnPadding}
             notice={
-              chain?.failure ? (
-                <ThreadFetchErrorNotice
-                  error={
-                    chain.failure.older
-                      ? t`Couldn’t load older replies.`
-                      : t`Couldn’t load the latest replies.`
-                  }
-                  showingSaved={chain.messages.length > 0}
-                  retry={{ onPress: () => void chain.failure?.retry(), busy: chain.failure.busy }}
-                />
-              ) : (
-                <ThreadFetchErrorNotice
-                  error={error}
-                  showingSaved={showingSaved && errorFromFetch}
-                  retry={
-                    errorFromFetch && (showingSaved || !snap)
-                      ? { onPress: () => retryRefresh.run(), busy: retryRefresh.pending }
-                      : undefined
-                  }
-                />
-              )
+              <ThreadFetchErrorNotice
+                chain={chain}
+                error={error}
+                showingSaved={showingSaved && errorFromFetch}
+                retry={errorFromFetch && (showingSaved || !snap) ? retryRefresh : undefined}
+              />
             }
             onHeight={setDockHeight}
             replyTarget={replyTarget}
@@ -975,7 +958,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               sending={
                 attachments.shareImporting ||
                 Boolean(botId && !shownThreadId) ||
-                (chainTargetPending && !replyTarget)
+                composer.awaitingReplies
               }
               styles={styles}
               attachActions={attachments.attachActions}

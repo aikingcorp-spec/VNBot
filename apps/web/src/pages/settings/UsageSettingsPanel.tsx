@@ -254,7 +254,7 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
               const day = dayLabel(point.date);
               const text = figure(point, "totalTokens");
               const cost = figure(point, "costUsd");
-              const label = t`${day} · Text processed ${text} · Cost ${cost}`;
+              const label = t`${day}: Text processed ${text}, cost ${cost}`;
               return (
                 <Tooltip key={point.date}>
                   <TooltipTrigger

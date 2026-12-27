@@ -679,7 +679,7 @@ msgid "{credits} more credits"
 msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{day} · Text processed {text} · Cost {cost}"
+msgid "{day}: Text processed {text}, cost {cost}"
 msgstr ""
 
 #: packages/i18n/src/billing.ts
@@ -6795,7 +6795,7 @@ msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "No se pudo comprobar el estado de enseñanza. Actualiza la vista para continuar."
 
 #: apps/mobile/components/bots/bot-email.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/components/BotEmailAddressField.tsx
 msgid "Could not check the bot’s email settings."
 msgstr ""
 
@@ -8625,8 +8625,8 @@ msgstr "No se pudo cargar la configuración de mensajería"
 msgid "Couldn’t load older messages."
 msgstr "No se pudieron cargar los mensajes anteriores."
 
-#: apps/mobile/components/thread/thread-screen.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/mobile/components/thread/thread-error-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load older replies."
 msgstr ""
 
@@ -8642,7 +8642,7 @@ msgstr "No se pudieron cargar las apps de chat del servidor"
 msgid "Couldn't load shared bots"
 msgstr "No se pudieron cargar los bots compartidos"
 
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load side chats."
 msgstr ""
 
@@ -8650,8 +8650,8 @@ msgstr ""
 msgid "Couldn't load submissions"
 msgstr "No se pudieron cargar los envíos"
 
-#: apps/mobile/components/thread/thread-screen.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/mobile/components/thread/thread-error-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load the latest replies."
 msgstr ""
 
@@ -19025,6 +19025,7 @@ msgstr "Reanudar notificaciones"
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
+#: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerAwake.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -19053,7 +19054,6 @@ msgstr "Reanudar notificaciones"
 #: apps/web/src/pages/settings/SpaceBrowserSetting.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -19079,6 +19079,7 @@ msgstr "Reintentar ahora"
 msgid "Retry transcription"
 msgstr "Reintentar transcripción"
 
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Retry with {model} now"
 msgstr ""
@@ -22721,7 +22722,7 @@ msgid "Them"
 msgstr "Interlocutor"
 
 #: apps/mobile/app/index.tsx
-#: apps/web/src/pages/Shell.tsx
+#: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
 msgstr ""
 
@@ -23775,7 +23776,7 @@ msgstr "Sitios de confianza"
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/SharedPage.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -24330,9 +24331,7 @@ msgid "USD (blank for no limit)"
 msgstr "USD (vacío para sin límite)"
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
-#. placeholder {0}: backup.label
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
-#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Use {0}"
 msgstr "Usar {0}"

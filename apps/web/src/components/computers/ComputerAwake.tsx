@@ -50,7 +50,8 @@ export function ComputerAwake({ botId, menu }: { botId: string; menu?: ComputerS
     const retry = () => void refetch();
     return menu ? (
       <DropdownMenuItem disabled={isFetching} closeOnClick={false} onClick={retry}>
-        {label} · {t`Retry`}
+        <span className="flex-1">{label}</span>
+        <span className="text-muted-foreground">{t`Retry`}</span>
       </DropdownMenuItem>
     ) : (
       <SettingsRow

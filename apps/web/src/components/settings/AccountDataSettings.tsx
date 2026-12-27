@@ -7,6 +7,7 @@ import { useSave } from "../../lib/query/query";
 import { recheckSessionOnUnauthorized } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
 import { useIdentityConfirmation } from "../account/ConfirmIdentityDialog";
+import { Notice } from "../Notice";
 import { SettingsRow } from "./SettingsRows";
 
 export function AccountDataSettings({
@@ -25,16 +26,16 @@ export function AccountDataSettings({
     <>
       <p className="text-body-sm text-muted-foreground">{omissions}</p>
       {incompleteBoards.length > 0 && (
-        <div role="alert" className="mt-2 text-body-sm text-destructive wrap-anywhere">
+        <Notice tone="error" className="mt-2">
           <Trans>
             This export is missing some board data. Keep the originals for these boards.
           </Trans>
-          <ul>
-            {incompleteBoards.map((board) => (
-              <li key={board}>{board}</li>
-            ))}
-          </ul>
-        </div>
+          {incompleteBoards.map((board) => (
+            <span key={board} className="block">
+              {board}
+            </span>
+          ))}
+        </Notice>
       )}
     </>
   );

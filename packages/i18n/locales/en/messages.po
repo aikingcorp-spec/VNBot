@@ -679,8 +679,8 @@ msgid "{credits} more credits"
 msgstr "{credits} more credits"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{day} · Text processed {text} · Cost {cost}"
-msgstr "{day} · Text processed {text} · Cost {cost}"
+msgid "{day}: Text processed {text}, cost {cost}"
+msgstr "{day}: Text processed {text}, cost {cost}"
 
 #: packages/i18n/src/billing.ts
 msgid "{days, plural, one {# day} other {# days}}"
@@ -6795,7 +6795,7 @@ msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "Could not check teaching status. Refresh the view to continue."
 
 #: apps/mobile/components/bots/bot-email.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/components/BotEmailAddressField.tsx
 msgid "Could not check the bot’s email settings."
 msgstr "Could not check the bot’s email settings."
 
@@ -8625,8 +8625,8 @@ msgstr "Couldn't load messaging settings"
 msgid "Couldn’t load older messages."
 msgstr "Couldn’t load older messages."
 
-#: apps/mobile/components/thread/thread-screen.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/mobile/components/thread/thread-error-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load older replies."
 msgstr "Couldn’t load older replies."
 
@@ -8642,7 +8642,7 @@ msgstr "Couldn't load server chat apps"
 msgid "Couldn't load shared bots"
 msgstr "Couldn't load shared bots"
 
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load side chats."
 msgstr "Couldn’t load side chats."
 
@@ -8650,8 +8650,8 @@ msgstr "Couldn’t load side chats."
 msgid "Couldn't load submissions"
 msgstr "Couldn't load submissions"
 
-#: apps/mobile/components/thread/thread-screen.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/mobile/components/thread/thread-error-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load the latest replies."
 msgstr "Couldn’t load the latest replies."
 
@@ -19025,6 +19025,7 @@ msgstr "Resume notifications"
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
+#: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerAwake.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -19053,7 +19054,6 @@ msgstr "Resume notifications"
 #: apps/web/src/pages/settings/SpaceBrowserSetting.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -19079,6 +19079,7 @@ msgstr "Retry now"
 msgid "Retry transcription"
 msgstr "Retry transcription"
 
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Retry with {model} now"
 msgstr "Retry with {model} now"
@@ -22721,7 +22722,7 @@ msgid "Them"
 msgstr "Them"
 
 #: apps/mobile/app/index.tsx
-#: apps/web/src/pages/Shell.tsx
+#: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
 msgstr "Add a teammate from the bot catalog"
 
@@ -23775,7 +23776,7 @@ msgstr "Trusted sites"
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/SharedPage.tsx
-#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+#: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -24330,9 +24331,7 @@ msgid "USD (blank for no limit)"
 msgstr "USD (blank for no limit)"
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
-#. placeholder {0}: backup.label
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
-#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Use {0}"
 msgstr "Use {0}"

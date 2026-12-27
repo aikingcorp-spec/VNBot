@@ -9,6 +9,7 @@ import { useCopyText } from "../lib/copy-text";
 import { useSave, useSpaceQueries } from "../lib/query/query";
 import { useSpaceRpc } from "../lib/query/space-rpc";
 import { errorText } from "../lib/query/user-error";
+import { Notice } from "./Notice";
 
 /** A bot's email address with a copy button, or the form that claims it for good. */
 export function BotEmailAddressField(props: {
@@ -122,7 +123,7 @@ function AddressField({
   );
 }
 
-export function BotEmailRecipients({ botId, addresses }: { botId: string; addresses: string[] }) {
+function BotEmailRecipients({ botId, addresses }: { botId: string; addresses: string[] }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const emailKey = queries.bots.emailAddress.queryKey({ input: { botId } });
@@ -182,6 +183,49 @@ export function BotEmailRecipients({ botId, addresses }: { botId: string; addres
           <Trans>Allow</Trans>
         </Button>
       </form>
+    </div>
+  );
+}
+
+/** A bot's address and approved recipients in its panel, with a retry when they could not be read. */
+export function BotEmailSection({
+  bot,
+  read,
+  claiming,
+}: {
+  bot: { id: string; name: string };
+  read: {
+    data?: BotEmailAddress | null;
+    isError: boolean;
+    isFetching: boolean;
+    refetch: () => Promise<unknown>;
+  };
+  claiming: boolean;
+}) {
+  const { data: email, isError } = read;
+  const shown = email && (email.address || claiming) ? email : null;
+  if (!isError && !shown) return null;
+  return (
+    <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">
+      {isError ? (
+        <Notice tone="error" className="mb-2">
+          <Trans>Could not check the bot’s email settings.</Trans>{" "}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={read.isFetching}
+            onClick={() => void read.refetch()}
+          >
+            <Trans>Retry</Trans>
+          </Button>
+        </Notice>
+      ) : null}
+      {shown ? (
+        <BotEmailAddressField bot={bot} domain={shown.domain} address={shown.address} />
+      ) : null}
+      {shown?.address && shown.allowedRecipients ? (
+        <BotEmailRecipients key={bot.id} botId={bot.id} addresses={shown.allowedRecipients} />
+      ) : null}
     </div>
   );
 }

@@ -1,16 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
-import { bestEffort } from "@rakazo/logging/best-effort";
 import { createAudioPlayer } from "expo-audio";
 import { useRouter } from "expo-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppState, Modal, StyleSheet, Text, Vibration, View } from "react-native";
-import { captureApiRequestContext, rpc } from "../../lib/api/api";
 import { errorText } from "../../lib/api/user-error";
 import { useCallSession } from "../../lib/calls/call-session";
 import {
   getIncomingCall,
   IncomingCallVoiceSetupError,
   respondInApp,
+  spaceHasOwnVoice,
   subscribeIncomingCalls,
   usesNativeIncomingCallRingtone,
 } from "../../lib/calls/incoming-calls";
@@ -80,21 +79,10 @@ export function IncomingCall() {
     if (busy) return;
     setBusy(true);
     try {
-      const overrides = spaceId
-        ? await bestEffort(
-            "read call Space settings",
-            captureApiRequestContext(spaceId).then((requestContext) =>
-              rpc("spaceSettings/overrides", undefined, { requestContext }),
-            ),
-          )
-        : undefined;
+      const ownVoice = await spaceHasOwnVoice(spaceId);
       if (getIncomingCall()?.incomingCall.callId !== id) return;
       setSettingsOpenedFor(id);
-      router.push(
-        spaceId && overrides?.includes("voice")
-          ? { pathname: "/voice", params: { spaceId } }
-          : "/voice",
-      );
+      router.push(ownVoice ? { pathname: "/voice", params: { spaceId } } : "/voice");
     } finally {
       setBusy(false);
     }

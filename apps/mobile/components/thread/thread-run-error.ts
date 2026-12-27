@@ -9,7 +9,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
 import type { MobileSnapshot } from "../../lib/api/mobile-types";
 import { errorText } from "../../lib/api/user-error";
 import { usePurchasesAllowed } from "../../lib/billing/store-billing";
@@ -17,6 +16,7 @@ import { computerHoursOutCopy, runErrorActionLabel } from "../../lib/cards/run-e
 import type { ComposerModel } from "../../lib/composer/composer-model";
 import { openModelSettings } from "../../lib/models/model-settings";
 import { useModelSignIn } from "../../lib/models/model-sign-in";
+import { showAlert } from "../../lib/native/system";
 import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
 import { useRunError } from "../cards/run-error-sheet";
 
@@ -118,7 +118,7 @@ export function useThreadRunError(
             await send("bots/update", { botId: input.botId, ...botModelPick(input.backup.key) });
           } catch (error) {
             if (currentFailure.current?.(input))
-              Alert.alert(errorText(error, t`Could not switch model`));
+              showAlert(errorText(error, t`Could not switch model`));
             return false;
           }
         }
@@ -134,7 +134,7 @@ export function useThreadRunError(
       if (retried) setRetriedRunId(input.runId);
     },
     onFailed: (error, input) => {
-      if (currentFailure.current?.(input)) Alert.alert(errorText(error));
+      if (currentFailure.current?.(input)) showAlert(errorText(error));
     },
   });
   const retryingOther = retrySave.pending && retrySave.input?.runId !== run?.id;
@@ -150,6 +150,7 @@ export function useThreadRunError(
           runErrorOffersModelFallback(normalizedRunError)
         ? thread.backup
         : undefined;
+  const model = backup?.label;
   const retry =
     runError &&
     run &&
@@ -159,7 +160,7 @@ export function useThreadRunError(
     canRetryRun(run, thread.userId) &&
     (botId || groupId)
       ? {
-          label: backup ? t`Use ${backup.label}` : undefined,
+          label: backup ? t`Retry with ${model} now` : undefined,
           busy: retrySave.pending && retrySave.input?.runId === run.id,
           onPress: () => retrySave.run({ botId, sideThreadId, groupId, runId: run.id, backup }),
         }

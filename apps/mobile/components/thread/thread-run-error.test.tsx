@@ -3,9 +3,9 @@ import { normalizeRunError } from "@rakazo/core";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { Alert } from "react-native";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MobileSnapshot } from "../../lib/api/mobile-types";
+import { showAlert } from "../../lib/native/system";
 import { queryClient } from "../../lib/query/query";
 import { useThreadRunError } from "./thread-run-error";
 
@@ -27,7 +27,7 @@ vi.mock("../../lib/models/model-sign-in", () => ({ useModelSignIn: () => ({}) })
 vi.mock("../cards/run-error-sheet", () => ({
   useRunError: (details: string | null) => details && normalizeRunError(details),
 }));
-vi.mock("react-native", () => ({ Alert: { alert: vi.fn() } }));
+vi.mock("../../lib/native/system", () => ({ showAlert: vi.fn() }));
 
 const failed = {
   id: "failed",
@@ -64,7 +64,7 @@ async function render(run = failed, thread: Parameters<typeof useThreadRunError>
 }
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.mocked(Alert.alert).mockReset();
+  vi.mocked(showAlert).mockReset();
   rpc.mockReset().mockResolvedValue({});
   queryClient.clear();
   container = document.createElement("div");
@@ -80,7 +80,7 @@ it("saves a named backup, then retries the same reply once", async () => {
   rpc.mockReturnValueOnce(modelSaved.promise);
   await render();
   const button = container.querySelector("button")!;
-  expect(button.textContent).toBe("Use Smart");
+  expect(button.textContent).toBe("Retry with Smart now");
   await act(async () => {
     button.click();
     button.click();
@@ -127,7 +127,7 @@ it("keeps the failure available when the model could not be saved", async () => 
   await render();
   await act(async () => container.querySelector("button")!.click());
   expect(rpc.mock.calls.map(([proc]) => proc)).toEqual(["bots/update"]);
-  expect(Alert.alert).toHaveBeenCalledOnce();
+  expect(showAlert).toHaveBeenCalledOnce();
   expect(container.querySelector("button")?.disabled).toBe(false);
 });
 

@@ -57,8 +57,7 @@ const NO_QUOTES: readonly ArmedQuote[] = [];
 export function useThreadSend({
   botId,
   sideThreadId,
-  chainReplyId,
-  chainTargetPending,
+  chain,
   startSideChat,
   groupId,
   readOnly,
@@ -79,8 +78,8 @@ export function useThreadSend({
 }: {
   botId?: string;
   sideThreadId?: string;
-  chainReplyId?: string;
-  chainTargetPending?: boolean;
+  /** The open reply chain. Without a `replyId` its latest answer is not known yet. */
+  chain?: { replyId?: string } | null;
   startSideChat?: (question: string, onSent?: () => void) => void;
   groupId?: string;
   readOnly: boolean;
@@ -114,6 +113,7 @@ export function useThreadSend({
   const { setError } = feedback;
   const composerRef = useRef<ThreadComposerHandle>(null);
   const [replyTarget, setReplyTarget] = useState<MobileMessage | null>(null);
+  const awaitingReplies = Boolean(chain && !chain.replyId && !replyTarget);
   const [replyQuotes, setReplyQuotes] = useState<readonly ArmedQuote[]>(NO_QUOTES);
   const [quoteTarget, setQuoteTarget] = useState<MobileMessage | null>(null);
   const replyPage = useRef<{ id: string; title: string } | null>(null);
@@ -273,7 +273,7 @@ export function useThreadSend({
   }
 
   async function send() {
-    if (readOnly || importingShare.current || (chainTargetPending && !replyTarget)) return;
+    if (readOnly || importingShare.current || awaitingReplies) return;
     const initialBotTarget = botId;
     const initialGroupTarget = groupId;
     if ((!initialBotTarget && !initialGroupTarget) || preparingSend.current) return;
@@ -364,7 +364,7 @@ export function useThreadSend({
       text: fromPage.text,
       reroutedToGroup,
       pageCardId: pageCard?.id,
-      chainReplyId,
+      chainReplyId: chain?.replyId,
       target: replyTarget,
       quotes: replyQuotes,
     });
@@ -548,6 +548,7 @@ export function useThreadSend({
       return cartComposer(handle, groupId ? (snap.members ?? []) : undefined);
     },
     replyTarget,
+    awaitingReplies,
     replyToMessage,
     replyQuotes: replyTarget ? replyQuotes : NO_QUOTES,
     addQuote,

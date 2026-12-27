@@ -14,6 +14,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  FieldError,
   Label,
   Textarea,
   toast,
@@ -190,12 +191,9 @@ export function OutgoingDraftCard({
                     <p className="wrap-anywhere text-body">{value}</p>
                   )}
                   {issue ? (
-                    <p
-                      id={`${fieldId}-error`}
-                      className="wrap-anywhere text-body-sm text-destructive"
-                    >
+                    <FieldError id={`${fieldId}-error`} className="wrap-anywhere">
                       {issue}
-                    </p>
+                    </FieldError>
                   ) : null}
                 </div>
               );

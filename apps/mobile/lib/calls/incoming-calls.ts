@@ -308,9 +308,21 @@ async function appOnScreen(expiresAt: string): Promise<void> {
   });
 }
 
-/** An answer or decline tapped in the app: a fresh try, even after one from the lock screen failed. */
 export class IncomingCallVoiceSetupError extends Error {}
 
+/** Whether voice settings opened from a call belong to its Space rather than to the account. */
+export async function spaceHasOwnVoice(spaceId: string | undefined): Promise<boolean> {
+  if (!spaceId) return false;
+  const overrides = await bestEffort(
+    "read call Space settings",
+    captureApiRequestContext(spaceId).then((requestContext) =>
+      rpc("spaceSettings/overrides", undefined, { requestContext }),
+    ),
+  );
+  return Boolean(overrides?.includes("voice"));
+}
+
+/** An answer or decline tapped in the app: a fresh try, even after one from the lock screen failed. */
 export function respondInApp(call: IncomingBotCall, action: "answer" | "decline") {
   if (!responding) nativeEnded.delete(call.incomingCall.callId);
   return respondToMobileCall(call, action);

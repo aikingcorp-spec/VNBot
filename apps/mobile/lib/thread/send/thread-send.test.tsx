@@ -89,7 +89,7 @@ async function chat(
   function Harness() {
     sender = useThreadSend({
       sideThreadId,
-      chainReplyId,
+      chain: chainReplyId ? { replyId: chainReplyId } : null,
       botId: "bot-1",
       readOnly: false,
       threadKey: sideThreadId ?? "bot-1",

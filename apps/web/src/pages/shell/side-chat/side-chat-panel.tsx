@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from "react";
 import { endReply } from "../../../lib/platform/reply-timing";
 import { prependThreadMessagePage } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
-import { ChatHistoryNotice } from "../chat/chat-history-notice";
 import { Transcript } from "../chat/transcript";
 import { useThreadState } from "../chat/use-thread-state";
 import { useTranscriptView } from "../chat/use-transcript-view";
@@ -100,9 +99,7 @@ export function SideChatPanel({
   });
   const composer = useComposerActions({
     ...composerOptions,
-    chainReplyId: view.chainReplyId,
-    chainMessages: view.chainMessages,
-    chainTargetPending: view.chainTargetPending,
+    ...view.chainComposer,
     sideThreadId,
     pointAsk: null,
     activeSnapshot: snapshot,
@@ -211,8 +208,8 @@ export function SideChatPanel({
               },
             }}
             activeSnapshot={snapshot}
-            chainTargetPending={view.chainTargetPending}
-            historyNotice={<ChatHistoryNotice failure={view.chainFailure} />}
+            chainTargetPending={view.chainComposer.chainTargetPending}
+            historyFailure={view.chainFailure}
             running={view.composerRunning}
             phoneCallsEnabled={false}
             voiceCall={undefined}

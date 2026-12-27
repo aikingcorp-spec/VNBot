@@ -78,5 +78,16 @@ export function useBotCall({
         open: active ? () => setCallMinimized(false) : callBot,
       }
     : undefined;
-  return { call, onCallBack, voiceCall, voice };
+  return {
+    call,
+    onCallBack,
+    voiceCall,
+    /** What an incoming call says about the voice, and how to put it right. */
+    voice: {
+      ...voice,
+      voiceLoading: realtimeVoice === null || voiceStatus === undefined,
+      retryVoice: retryAccountVoice,
+      onVoiceSettings: openVoiceSettings,
+    },
+  };
 }

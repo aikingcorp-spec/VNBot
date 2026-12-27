@@ -59,6 +59,20 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - Sao lưu máy của bot nhanh hơn và báo rõ cần dọn bao nhiêu khi đầy.
 - Thoát hoặc cập nhật ứng dụng máy tính chỉ xong khi máy chủ, cơ sở dữ liệu và bot chạy trong ứng dụng đã dừng. Bản chạy bằng Docker vẫn chạy tiếp.
 
+### Đã sửa
+
+- Quy trình theo thư Gmail và ứng dụng: thư đến dồn dập không làm quy trình đứng lại, một kết nối lỗi không kéo theo kết nối khác, một lần đẩy mã lên GitHub chỉ chạy quy trình một lần. Khi có thể còn sót thư, quy trình ghi rõ khoảng thời gian cần xem lại và có nút **Đã kiểm tra**.
+- Trong quy trình, bạn kết nối thêm tài khoản, kết nối lại hoặc ngắt tài khoản cũ được ngay tại chỗ.
+- Trên điện thoại, đổi mức phê duyệt chính không còn làm mất mức **Khi bạn vắng mặt** bạn đã chọn trên web, và bạn thêm được quy tắc đầu tiên trong Cài đặt.
+- Tin nhắn, tệp chờ gửi và bản ghi trên điện thoại không mất khi một phần dữ liệu bị hỏng; phần còn lại vẫn mở được.
+- Cuộc gọi, máy tính, phê duyệt và tiện ích đồng bộ trình duyệt báo lỗi bằng tiếng Việt và chỉ bước làm tiếp.
+- Khi không đọc được cookie của một trang, tiện ích đồng bộ trình duyệt giữ nguyên lần đăng nhập đã lưu.
+- Trước khi gửi âm thanh đi, VNBot nói rõ dịch vụ nào nhận và dùng để làm gì.
+- Địa chỉ email sai trong thẻ duyệt được chỉ ra ngay tại ô đó.
+- Thu hồi quyền dùng ứng dụng Mac vẫn có hiệu lực sau khi mở lại VNBot.
+- Trên điện thoại, trang Mức sử dụng, bản ghi trong Bộ sưu tập, chat cạnh máy của bot và tên việc của trợ lý phụ hiện đầy đủ, không bị cắt.
+- Sửa bảng cũ trong lúc nâng cấp không làm mất nội dung ở Bộ sưu tập; chỗ hai bên khác nhau được giữ lại trong bình luận. Bản xuất tài khoản nêu tên bảng nào còn thiếu dữ liệu.
+
 ## [0.7.1] - 2026-12-27
 
 ### Bảo mật

@@ -136,10 +136,13 @@ export function useTranscriptView({
   );
   return {
     activeSnapshot,
-    chainReplyId: chain?.replyId,
-    chainMessages: chain?.messages,
+    /** What a composer needs to answer in the open reply chain. */
+    chainComposer: {
+      chainReplyId: chain?.replyId,
+      chainMessages: chain?.messages,
+      chainTargetPending: Boolean(chain && !chain.replyId),
+    },
     chainFailure: chain?.failure,
-    chainTargetPending: Boolean(chain && !chain.replyId),
     back: chain ? () => setFocus(undefined) : undefined,
     chainPaging: chain
       ? {

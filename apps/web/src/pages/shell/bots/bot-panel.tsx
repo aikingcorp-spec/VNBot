@@ -30,7 +30,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
-import { BotEmailAddressField, BotEmailRecipients } from "../../../components/BotEmailAddressField";
+import { BotEmailSection } from "../../../components/BotEmailAddressField";
 import { ComputerAwake } from "../../../components/computers/ComputerAwake";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
 import { ErrorBoundary, lazyOverlay, SectionLoadFailed } from "../../../components/ErrorBoundary";
@@ -744,39 +744,7 @@ export function BotSettings({
               void enqueueSave({ name: value });
             }}
           />
-          {emailQuery.isError || (email && (email.address || claimingEmail)) ? (
-            <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">
-              {emailQuery.isError ? (
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <p role="alert" className="text-body-sm text-destructive">
-                    <Trans>Could not check the bot’s email settings.</Trans>
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={emailQuery.isFetching}
-                    onClick={() => void emailQuery.refetch()}
-                  >
-                    <Trans>Retry</Trans>
-                  </Button>
-                </div>
-              ) : null}
-              {email && (email.address || claimingEmail) ? (
-                <BotEmailAddressField
-                  bot={{ id: bot.id, name }}
-                  domain={email.domain}
-                  address={email.address}
-                />
-              ) : null}
-              {email?.address && email.allowedRecipients ? (
-                <BotEmailRecipients
-                  key={bot.id}
-                  botId={bot.id}
-                  addresses={email.allowedRecipients}
-                />
-              ) : null}
-            </div>
-          ) : null}
+          <BotEmailSection bot={{ id: bot.id, name }} read={emailQuery} claiming={claimingEmail} />
         </div>
         <div className="space-y-6">
           {computer ? (

@@ -327,8 +327,8 @@ it("lets the owner say they checked the app for missed messages", async () => {
   const checked = await waitForControl("button", "I’ve checked");
   await act(async () => checked!.click());
   expect(request).toHaveBeenCalledWith(
-    `/api/v1/triggers/accounts/${account.id}/reviewed`,
-    expect.objectContaining({ method: "POST", body: JSON.stringify({ until }) }),
+    `/api/v1/triggers/accounts/${account.id}/reviewed?${new URLSearchParams({ until })}`,
+    expect.objectContaining({ method: "POST" }),
   );
 });
 

@@ -389,7 +389,7 @@ it("marks every figure that leaves out calls which did not report it", async () 
       panel.container
         .querySelector('[data-testid="usage-bars"] button')
         ?.getAttribute("aria-label"),
-    ).toBe("Nov 10 · Text processed 400+ · Cost $0.04");
+    ).toBe("Nov 10: Text processed 400+, cost $0.04");
     expect(panel.container.textContent).toContain(caption);
   } finally {
     await panel.unmount();

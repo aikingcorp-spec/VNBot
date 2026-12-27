@@ -1,11 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button } from "@rakazo/ui-web";
 
-export function ChatHistoryNotice({
-  failure,
-}: {
-  failure?: { older?: boolean; busy: boolean; retry: () => Promise<unknown> };
-}) {
+/** `older` is absent when the list of side chats failed. */
+export type ChatHistoryFailure = {
+  older?: boolean;
+  busy: boolean;
+  retry: () => Promise<unknown>;
+};
+
+export function ChatHistoryNotice({ failure }: { failure?: ChatHistoryFailure }) {
   const { t } = useLingui();
   if (!failure) return null;
   const message =
