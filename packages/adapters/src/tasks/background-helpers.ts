@@ -5,8 +5,12 @@ import {
   HELPER_RESULT_TRIGGER,
   isApprovalAskBlock,
   isConversationalRun,
+  isRunWaitingOnUser,
+  PENDING_HELPER_REPORT,
   QUEUE_HOLDING_RUN_STATUSES,
   STOPPED_HELPER_RESULT,
+  stuckWorkStatusMessages,
+  WORKING_RUN_STATUSES,
 } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
@@ -29,6 +33,7 @@ import type { RunContext } from "../runs/assembly/run-context.js";
 import { chatResourceScope } from "../runs/assembly/run-context.js";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
+import { containsPrivateAnswer } from "../runs/lifecycle/run-origin.js";
 import { fleetPrepareDeps } from "../runs/turn/run-model.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { listPiCatalog } from "../runtime/pi/models/pi-models.js";
@@ -38,7 +43,7 @@ import {
   HELPER_MODEL_DECLINED,
   HELPER_MODEL_OVERRIDE_UNAVAILABLE,
   helperPrompt,
-  resultPrompt,
+  helperReportPrompt,
   SUBAGENT_DELEGATION_UNAVAILABLE,
   startedNote,
 } from "./background-helpers.prompt.js";
@@ -50,7 +55,6 @@ const RESULT_LIMIT = 12_000;
  */
 export const HELPER_RUN_LIMITS = { contextBudgetTokens: 128_000, wrapUpAfterToolCalls: 60 };
 
-// Stop only settles a card, so it brings no job queue.
 type HelperDeps = Pick<ExecutorDeps, "prisma"> & {
   events: Pick<ExecutorDeps["events"], "notify">;
   jobs?: ExecutorDeps["jobs"];
@@ -286,121 +290,205 @@ export async function startBackgroundHelper(
   return started(committed.cardId);
 }
 
-/**
- * Settle a finished helper's card and bring its result back to the chat that started it as a
- * new turn. Each helper returns once; a helper the user stopped only settles its card.
- */
-export async function returnHelperOutcome(
-  deps: HelperDeps,
-  run: {
-    id: string;
-    spaceId: string;
-    botId: string;
-    userId: string;
-    sourceMessageId?: string | null;
-  },
-  outcome: { status: "completed" | "failed" | "stopped"; text: string },
+type HelperRun = {
+  id: string;
+  spaceId: string;
+  botId: string;
+  userId: string;
+  sourceMessageId?: string | null;
+};
+
+type Outcome = { status: "completed" | "failed" | "stopped"; text: string };
+
+function terminalHelperStatus(status: Outcome["status"]): Prisma.RunWhereInput {
+  if (status === "failed") {
+    // Expiry cancels the run, but a person pressing Stop never produces a failure report.
+    return {
+      OR: [
+        { status: "failed" },
+        { status: "cancelled", error: { in: [...stuckWorkStatusMessages()] } },
+      ],
+    };
+  }
+  return { status: status === "stopped" ? "cancelled" : "completed" };
+}
+
+async function settleHelperCard(
+  tx: Prisma.TransactionClient,
+  run: HelperRun,
+  card: { id: string; threadId: string; blocks: unknown },
+  helper: HelperBlock,
+  outcome: Outcome,
 ) {
-  // The card's chat, read first so the lock below can come before any other row.
+  if (outcome.status !== "completed") {
+    const requests = await tx.message.findMany({
+      where: { threadId: card.threadId, runId: run.id, role: "bot" },
+      select: { id: true, blocks: true },
+    });
+    for (const request of requests) {
+      const denied = changeMessageBlocks(request, (block) =>
+        block.kind === "ask" && isApprovalAskBlock(block) && block.status !== "answered"
+          ? { ...block, status: "answered" as const, answer: "deny" }
+          : block,
+      );
+      if (!denied) continue;
+      await tx.message.update({
+        where: { id: request.id },
+        data: { blocks: denied.stored },
+      });
+      await appendEventInTransaction(tx, {
+        spaceId: run.spaceId,
+        threadId: card.threadId,
+        botId: run.botId,
+        type: "thread.message.updated",
+        runId: run.id,
+        allowCancelledRun: true,
+        payload: { messageId: request.id, role: "bot", blocks: denied.blocks },
+      });
+    }
+  }
+  const result =
+    outcome.status === "stopped"
+      ? STOPPED_HELPER_RESULT
+      : helperResultText(outcome.text.trim() || "done.", undefined, RESULT_LIMIT);
+  const settled: HelperBlock = {
+    ...helper,
+    status: outcome.status === "completed" ? "completed" : "failed",
+    progress: undefined,
+    result,
+  };
+  const next = changeMessageBlocks(card, (block) => (block === helper ? settled : block));
+  if (!next) throw new Error("Missing helper card");
+  await tx.message.update({ where: { id: card.id }, data: { blocks: next.stored } });
+  const event = await appendEventInTransaction(tx, {
+    spaceId: run.spaceId,
+    threadId: card.threadId,
+    botId: run.botId,
+    type: "thread.message.updated",
+    payload: { messageId: card.id, role: "bot", blocks: next.blocks },
+  });
+
+  return event.seq;
+}
+
+/** A pause or the end of the delegating turn can be the last thing a report was waiting for. */
+export async function releaseHelperReport(deps: HelperDeps, parentRunId: string) {
+  const held = await deps.prisma.run.findFirst({
+    where: {
+      trigger: BACKGROUND_HELPER_TRIGGER,
+      delegatedFromRunId: parentRunId,
+      helperReport: PENDING_HELPER_REPORT,
+    },
+    select: { id: true, spaceId: true, botId: true, userId: true, sourceMessageId: true },
+  });
+  if (held) await returnHelperOutcome(deps, held);
+}
+
+/** A helper can finish before its siblings, or even before the turn starts its next helper.
+ * Claim the card once, including against a previous worker. Its settled result stays on the
+ * card until the same transaction that queues the report links every contributor to it. */
+export async function returnHelperOutcome(deps: HelperDeps, run: HelperRun, outcome?: Outcome) {
   const source = run.sourceMessageId
     ? await deps.prisma.message.findUnique({
         where: { id: run.sourceMessageId },
         select: { threadId: true },
       })
     : null;
+  const scope = { spaceId: run.spaceId, botId: run.botId, userId: run.userId };
   const committed = await deps.prisma.$transaction(async (tx) => {
-    // Same lock order as clearing chat (and the cloud-agent wake): thread first.
     if (source) await tx.$queryRaw`SELECT id FROM threads WHERE id = ${source.threadId} FOR UPDATE`;
-    const claimed = await tx.run.updateMany({
-      where: {
-        id: run.id,
-        trigger: BACKGROUND_HELPER_TRIGGER,
-        status: { in: ["completed", "failed", "cancelled"] },
-        botOutcomeReturnedAt: null,
-      },
-      data: { botOutcomeReturnedAt: new Date() },
-    });
-    if (claimed.count !== 1 || !source || !run.sourceMessageId) return null;
-    const card = await tx.message.findFirst({
-      where: { id: run.sourceMessageId, threadId: source.threadId },
-      select: {
-        id: true,
-        threadId: true,
-        blocks: true,
-        thread: {
-          select: {
-            groupId: true,
-            memberUserId: true,
-            externalConversation: { select: { workspaceId: true, userId: true } },
-            group: {
-              select: {
-                archivedAt: true,
-                members: { where: { botId: run.botId }, select: { botId: true } },
+    const where = {
+      ...scope,
+      id: run.id,
+      trigger: BACKGROUND_HELPER_TRIGGER,
+      ...(source ? { sourceMessageId: run.sourceMessageId } : {}),
+    };
+    const select = { delegatedFromRunId: true } as const;
+    const claimed = outcome
+      ? (
+          await tx.run.updateManyAndReturn({
+            where: {
+              ...where,
+              ...terminalHelperStatus(outcome.status),
+              botOutcomeReturnedAt: null,
+            },
+            data: {
+              botOutcomeReturnedAt: new Date(),
+              helperReport: outcome.status === "stopped" ? null : PENDING_HELPER_REPORT,
+            },
+            select,
+          })
+        )[0]
+      : await tx.run.findFirst({
+          where: { ...where, helperReport: PENDING_HELPER_REPORT },
+          select,
+        });
+    if (!claimed) return null;
+    const card =
+      source && run.sourceMessageId
+        ? await tx.message.findFirst({
+            where: {
+              id: run.sourceMessageId,
+              threadId: source.threadId,
+              botId: run.botId,
+              thread: { spaceId: run.spaceId },
+            },
+            select: {
+              id: true,
+              threadId: true,
+              blocks: true,
+              thread: {
+                select: {
+                  groupId: true,
+                  memberUserId: true,
+                  externalConversation: { select: { workspaceId: true, userId: true } },
+                  group: {
+                    select: {
+                      archivedAt: true,
+                      members: { where: { botId: run.botId }, select: { botId: true } },
+                    },
+                  },
+                },
               },
             },
-          },
-        },
+          })
+        : null;
+    const helper = card && storedMessageBlocks(card).find((block) => block.kind === "subagent");
+    if (!card || !helper) {
+      await tx.run.updateMany({ where, data: { helperReport: null } });
+      return null;
+    }
+    let eventSeq = outcome ? await settleHelperCard(tx, run, card, helper, outcome) : undefined;
+    const parentId = claimed.delegatedFromRunId;
+    const siblings = await tx.run.findMany({
+      where: {
+        ...scope,
+        trigger: BACKGROUND_HELPER_TRIGGER,
+        ...(parentId ? { delegatedFromRunId: parentId } : { id: run.id }),
+        sourceMessage: { threadId: card.threadId, botId: run.botId },
+        OR: [{ botOutcomeReturnedAt: null }, { helperReport: PENDING_HELPER_REPORT }],
+      },
+      orderBy: { sourceMessage: { seq: "asc" } },
+      select: {
+        id: true,
+        status: true,
+        helperReport: true,
+        sourceMessage: { select: { id: true, blocks: true } },
       },
     });
-    const blocks = card ? storedMessageBlocks(card) : [];
-    const helper = blocks.find((block): block is HelperBlock => block.kind === "subagent");
-    // The chat was cleared since: nothing is left to settle or answer.
-    if (!card || !helper) return null;
-    if (outcome.status !== "completed") {
-      const requests = await tx.message.findMany({
-        where: { threadId: card.threadId, runId: run.id, role: "bot" },
-        select: { id: true, blocks: true },
-      });
-      for (const request of requests) {
-        const denied = changeMessageBlocks(request, (block) =>
-          block.kind === "ask" && isApprovalAskBlock(block) && block.status !== "answered"
-            ? { ...block, status: "answered" as const, answer: "deny" }
-            : block,
-        );
-        if (!denied) continue;
-        await tx.message.update({
-          where: { id: request.id },
-          data: { blocks: denied.stored },
-        });
-        await appendEventInTransaction(tx, {
-          spaceId: run.spaceId,
-          threadId: card.threadId,
-          botId: run.botId,
-          type: "thread.message.updated",
-          runId: run.id,
-          allowCancelledRun: true,
-          payload: { messageId: request.id, role: "bot", blocks: denied.blocks },
-        });
-      }
-    }
-    const result =
-      outcome.status === "stopped"
-        ? STOPPED_HELPER_RESULT
-        : helperResultText(outcome.text.trim() || "done.", undefined, RESULT_LIMIT);
-    const settled: HelperBlock = {
-      ...helper,
-      status: outcome.status === "completed" ? "completed" : "failed",
-      progress: undefined,
-      result,
+    const pending = siblings.filter((sibling) => sibling.helperReport === PENDING_HELPER_REPORT);
+    const updated = { threadId: card.threadId, eventSeq, wakeRunId: undefined };
+    if (!pending.length) return updated;
+    const ids = pending.map(({ id }) => id);
+    const discard = async () => {
+      await tx.run.updateMany({ where: { id: { in: ids } }, data: { helperReport: null } });
+      return updated;
     };
-    const next = changeMessageBlocks(card, (block) => (block === helper ? settled : block));
-    if (!next) return null;
-    const nextBlocks = next.blocks;
-    await tx.message.update({ where: { id: card.id }, data: { blocks: next.stored } });
-    const event = await appendEventInTransaction(tx, {
-      spaceId: run.spaceId,
-      threadId: card.threadId,
-      botId: run.botId,
-      type: "thread.message.updated",
-      payload: { messageId: card.id, role: "bot", blocks: nextBlocks },
-    });
     if (
-      outcome.status === "stopped" ||
-      (card.thread?.group && (card.thread.group.archivedAt || !card.thread.group.members.length))
+      card.thread.groupId &&
+      (!card.thread.group || card.thread.group.archivedAt || !card.thread.group.members.length)
     )
-      return { threadId: card.threadId, eventSeq: event.seq };
-    // Like the cloud-agent wake: only for a person still in the space and a bot still active
-    // there. In a shared space that bot may be another member's; the turn runs as this person.
+      return discard();
     const [member, bot] = await Promise.all([
       tx.spaceMember.findUnique({
         where: { spaceId_userId: { spaceId: run.spaceId, userId: run.userId } },
@@ -411,46 +499,82 @@ export async function returnHelperOutcome(
         select: { id: true },
       }),
     ]);
-    if (!member || !bot) return { threadId: card.threadId, eventSeq: event.seq };
+    if (!member || !bot) return discard();
+    // A terminal sibling with no settled card is still owed its own delivery. It may be
+    // between commits on another worker. Waiting for a person never blocks the report.
+    if (
+      siblings.some(
+        (sibling) =>
+          sibling.helperReport !== PENDING_HELPER_REPORT && !isRunWaitingOnUser(sibling.status),
+      )
+    )
+      return updated;
+    if (
+      parentId &&
+      (await tx.run.findFirst({
+        where: {
+          id: parentId,
+          ...scope,
+          threadId: card.threadId,
+          status: { in: [...WORKING_RUN_STATUSES] },
+        },
+        select: { id: true },
+      }))
+    )
+      return updated;
+
+    const results = pending.map(({ id, sourceMessage }) => {
+      const block =
+        sourceMessage &&
+        storedMessageBlocks(sourceMessage).find((entry) => entry.kind === "subagent");
+      if (!sourceMessage || !block || block.status === "running" || !block.result)
+        throw new Error("Missing settled helper card");
+      return {
+        id,
+        cardId: sourceMessage.id,
+        name: block.name,
+        status: block.status,
+        result: block.result,
+      };
+    });
+    const replies = await tx.message.findMany({
+      where: { runId: { in: ids }, role: "bot" },
+      orderBy: [{ threadId: "asc" }, { seq: "asc" }],
+      select: { id: true, runId: true, threadId: true, blocks: true },
+    });
+    // compat-shim(after v0.7.2): older workers check only the linked helper for a private
+    // answer before forwarding to a channel. Link that one if the report contains any.
+    const anchorId = replies.find(containsPrivateAnswer)?.runId ?? results[0]!.id;
     const task = await tx.task.create({
       data: {
-        spaceId: run.spaceId,
-        botId: run.botId,
+        ...scope,
         threadId: card.threadId,
-        userId: run.userId,
-        prompt: resultPrompt(helper.name, outcome.status, result),
+        prompt: helperReportPrompt(results, siblings.length > pending.length),
         status: "queued",
       },
     });
     const wake = await tx.run.create({
       data: {
-        spaceId: run.spaceId,
-        botId: run.botId,
+        ...scope,
         threadId: card.threadId,
         taskId: task.id,
-        userId: run.userId,
         status: "queued",
         trigger: HELPER_RESULT_TRIGGER,
-        delegatedFromRunId: run.id,
-        clientNonce: `helper-result:${run.id}`,
+        delegatedFromRunId: anchorId,
+        clientNonce: `helper-result:${anchorId}`,
       },
       select: { id: true },
     });
-    // The last model turn may already have started when the user replied.
-    // Let this helper's result turn take any reply the helper missed.
+    await tx.run.updateMany({ where: { id: { in: ids } }, data: { helperReport: wake.id } });
     await tx.steeringMessage.updateMany({
       where: {
-        runId: run.id,
-        message: { threadId: card.threadId, replyToMessageId: card.id },
-        ...(outcome.status === "completed" ? { claimedAt: null } : {}),
+        OR: results.map((result) => ({
+          runId: result.id,
+          message: { threadId: card.threadId, replyToMessageId: result.cardId },
+          ...(result.status === "completed" ? { claimedAt: null } : {}),
+        })),
       },
       data: { runId: wake.id, claimedAt: null },
-    });
-    // Only the helper's own thread: whatever it already posted to this chat (an ask) is there.
-    const replies = await tx.message.findMany({
-      where: { runId: run.id, role: "bot", threadId: { not: card.threadId } },
-      orderBy: { seq: "asc" },
-      select: { id: true, blocks: true },
     });
     const attachments = await shownInParentChat(
       tx,
@@ -463,9 +587,11 @@ export async function returnHelperOutcome(
           businessChatMember(card.thread?.externalConversation) ??
           null,
       },
-      replies.flatMap((reply) => storedMessageBlocks(reply)),
+      replies.flatMap((reply) =>
+        reply.threadId === card.threadId ? [] : storedMessageBlocks(reply),
+      ),
     );
-    let eventSeq = event.seq;
+
     if (attachments.length) {
       const attached = await createThreadMessageInTransaction(tx, {
         threadId: card.threadId,
@@ -488,8 +614,9 @@ export async function returnHelperOutcome(
     return { threadId: card.threadId, eventSeq, wakeRunId: wake.id };
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
   if (!committed) return;
-  await deps.events.notify(committed.threadId, committed.eventSeq);
   if (committed.wakeRunId && deps.jobs) await wakeRun(deps.jobs, committed.wakeRunId);
+  if (committed.eventSeq !== undefined)
+    await deps.events.notify(committed.threadId, committed.eventSeq);
 }
 
 type ShownBlock = Extract<

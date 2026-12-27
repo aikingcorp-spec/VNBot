@@ -4,6 +4,7 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   CALL_CLIENT_NONCE_PREFIX,
   HELPER_RESULT_TRIGGER,
+  PENDING_HELPER_REPORT,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsTenant, storedMessageBlocks } from "@rakazo/db";
@@ -50,6 +51,7 @@ const RUN_SELECT = {
   trigger: true,
   delegatedFromRunId: true,
   botOutcomeReturnedAt: true,
+  helperReport: true,
 } as const;
 type RunRow = Prisma.RunGetPayload<{ select: typeof RUN_SELECT }>;
 
@@ -241,8 +243,9 @@ export class LiveVoiceRuns {
       this.changed = true;
     }
     if (helper) {
-      // Its card is settled once its result turn exists; one that was stopped gets none.
-      if (ended && row.botOutcomeReturnedAt) this.runs.delete(row.id);
+      // Keep following a settled card until its shared result turn can be discovered.
+      if (ended && row.botOutcomeReturnedAt && row.helperReport !== PENDING_HELPER_REPORT)
+        this.runs.delete(row.id);
       return;
     }
     if (!ended) {

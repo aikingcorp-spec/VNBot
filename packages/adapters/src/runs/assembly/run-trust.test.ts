@@ -275,8 +275,9 @@ describe("receivedAwaySteering", () => {
       { prisma: { steeringMessage: { findFirst } } } as unknown as ExecutorDeps,
       {
         run: { userId: "owner", spaceId: "space", trigger: "messaging", threadId: "chat" },
-        runId: "helper-1",
+        runId: "report",
         conversationRunId: "run-1",
+        reportedHelperIds: ["helper-1", "helper-2"],
         botId: "bot-1",
         taskPrompt: "",
         ownerStartedRun: true,
@@ -288,7 +289,7 @@ describe("receivedAwaySteering", () => {
     expect(await trust.receivedAwaySteering()).toBe(false);
     expect(findFirst).toHaveBeenCalledWith({
       where: {
-        runId: { in: ["helper-1", "run-1"] },
+        runId: { in: ["report", "run-1", "helper-1", "helper-2"] },
         claimedAt: { not: null },
         OR: [
           { originTrigger: { not: null }, NOT: { originTrigger: "messaging" } },

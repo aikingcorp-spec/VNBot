@@ -1679,32 +1679,46 @@ describe("independent subagent delivery", () => {
     );
   });
 
-  it("keeps private answers in delegated work out of an external group", async () => {
-    const t = delegated([
-      {
-        kind: "channel_message",
-        channelId: "ch-1",
-        provider: "sendblue",
-        fromAddress: "sender",
-        fromLabel: "Sender",
-        text: "Research",
-        hop: 0,
-      },
-    ]);
-    t.world.messages.push({
-      id: "private-answer",
-      runId: "parent",
-      threadId: "thread-1",
-      role: "bot",
-      seq: 4,
-      clientNonce: null,
-      replyToMessageId: null,
-      blocks: [{ kind: "ask", text: "Private", status: "answered", answer: "Private answer" }],
-    });
-    await t.delivery.deliverRun("run-1");
-    expect(t.sendToThread).not.toHaveBeenCalled();
-    expect(t.world.outbound).toEqual([]);
-  });
+  it.each(["parent", "second-helper"])(
+    "keeps private answers from %s out of an external group",
+    async (answerRunId) => {
+      const t = delegated([
+        {
+          kind: "channel_message",
+          channelId: "ch-1",
+          provider: "sendblue",
+          fromAddress: "sender",
+          fromLabel: "Sender",
+          text: "Research",
+          hop: 0,
+        },
+      ]);
+      if (answerRunId === "second-helper") {
+        const parent = t.prisma.run.findFirst;
+        Object.assign(t.world.runs[0]!, { delegatedFromRunId: "first-helper" });
+        Object.assign(t.prisma.run, {
+          findFirst: async ({ where }: { where: { id: string } }) =>
+            where.id === "first-helper"
+              ? { trigger: "helper", delegatedFromRunId: "parent", helperReport: "run-1" }
+              : parent({ where }),
+          findMany: async () => [{ id: "first-helper" }, { id: "second-helper" }],
+        });
+      }
+      t.world.messages.push({
+        id: "private-answer",
+        runId: answerRunId,
+        threadId: "thread-1",
+        role: "bot",
+        seq: 4,
+        clientNonce: null,
+        replyToMessageId: null,
+        blocks: [{ kind: "ask", text: "Private", status: "answered", answer: "Private answer" }],
+      });
+      await t.delivery.deliverRun("run-1");
+      expect(t.sendToThread).not.toHaveBeenCalled();
+      expect(t.world.outbound).toEqual([]);
+    },
+  );
 
   it.each([false, true])(
     "keeps a result influenced by private app steering out of external delivery (team: %s)",

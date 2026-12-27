@@ -2403,6 +2403,9 @@ model Run {
   lateSince            DateTime?
   completedAt          DateTime?
   botOutcomeReturnedAt DateTime?
+  // A settled helper awaiting its siblings ("pending"), or the id of the turn reporting it.
+  // Null for old workers, stopped helpers and discarded outcomes.
+  helperReport         String?
   messagingMirroredAt  DateTime?
   routineReplyMessageId String?
   routineReplyIdentityId String?
@@ -2429,6 +2432,7 @@ model Run {
   // Expression index runs_thread_terminal_idx (latest terminal by end time) is created in SQL.
   // Partial index runs_recent_activity_idx (recent foreground activity) is created in SQL.
   // Partial index runs_bot_outcome_pending_idx (unreturned bot-message outcomes) is created in SQL.
+  // Partial indexes runs_helper_report_pending_idx and runs_helper_parent_idx are created in SQL.
   // Partial index runs_helper_outcome_pending_idx (unreturned background-helper outcomes) is created in SQL.
   @@index([routineId, createdAt])
   @@map("runs")

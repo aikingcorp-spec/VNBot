@@ -179,6 +179,8 @@ export function canRetryRun(
  */
 export const BACKGROUND_HELPER_TRIGGER = "helper";
 export const HELPER_RESULT_TRIGGER = "helper_result";
+/** A settled card whose result has not yet been assigned to a report turn. */
+export const PENDING_HELPER_REPORT = "pending";
 /** The result a stopped background helper's card settles with, beside status "failed". */
 export const STOPPED_HELPER_RESULT = "stopped";
 

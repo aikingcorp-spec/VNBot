@@ -29,6 +29,7 @@ import {
 import { runComputerTarget } from "../../computers/member-computers.js";
 import { sandboxAllowanceUsedUp } from "../../computers/sandbox/sandbox-allowance.js";
 import { lateRoutineRunDueAt } from "../../routines/routine-lateness.js";
+import { backgroundHelpersAllowed, releaseHelperReport } from "../../tasks/background-helpers.js";
 import type {
   RunComputerUseState,
   RunLeaseState,
@@ -538,6 +539,15 @@ export async function releaseRunHold(hold: RunHold, endRunConnectorState: (runId
   });
   hold.detachShutdown?.();
   clearInterval(heartbeat);
+  // This also covers every kind of pause, including secrets and screen takeover.
+  const parent =
+    run.trigger === BACKGROUND_HELPER_TRIGGER
+      ? run.delegatedFromRunId
+      : backgroundHelpersAllowed(run)
+        ? run.id
+        : null;
+  if (parent)
+    await bestEffort("release finished background helpers", releaseHelperReport(deps, parent));
   await finishRunAttempt(
     deps,
     run,

@@ -790,6 +790,7 @@ export async function selectRunTools(
     run,
     runId,
     conversationRunId: conversationRun.id,
+    reportedHelperIds: parts.records.origin?.reportedHelperIds,
     botId: bot.id,
     taskPrompt: task.prompt,
     ownerStartedRun,

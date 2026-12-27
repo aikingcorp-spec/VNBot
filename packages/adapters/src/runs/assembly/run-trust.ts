@@ -44,6 +44,7 @@ export function createRunTrustLoaders(
     runId: string;
     /** The chat run a helper works for; messages others sent into it count for the helper too. */
     conversationRunId?: string;
+    reportedHelperIds?: readonly string[];
     botId: string;
     taskPrompt: string;
     ownerStartedRun: boolean;
@@ -246,7 +247,9 @@ export function createRunTrustLoaders(
     })();
     return earlierOwnerMessagesPromise;
   };
-  const steeredRunIds = [...new Set([runId, conversationRunId])];
+  const steeredRunIds = [
+    ...new Set([runId, conversationRunId, ...(input.reportedHelperIds ?? [])]),
+  ];
   // Channel and webhook text this run took in mid-turn is not the owner's. Rows queued
   // before origins were recorded are recognized by their channel message.
   const receivedOutsideMessage = async () =>

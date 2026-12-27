@@ -337,7 +337,10 @@ postgres("live voice bridge (PostgreSQL)", () => {
                 status: "completed",
                 text,
               });
-              return prisma.run.findFirstOrThrow({ where: { delegatedFromRunId: helper.id } });
+              const settled = await prisma.run.findUniqueOrThrow({ where: { id: helper.id } });
+              return settled.helperReport === "pending"
+                ? null
+                : prisma.run.findUniqueOrThrow({ where: { id: settled.helperReport! } });
             }),
         };
       },
@@ -653,7 +656,30 @@ postgres("live voice bridge (PostgreSQL)", () => {
     );
   });
 
-  it("speaks the results of two subagents as each arrives, under what started them", async () => {
+  it("speaks one answer for two helpers started by the same request", async () => {
+    const { session, newestRun, finish, startHelper } = await connect({ delegates: true });
+    const request = "Compare both routes.";
+    session.hear(request);
+    session.emit({ type: "delegation", callId: "d1" });
+    const run = await newestRun(1);
+    const train = await startHelper(run.id, "Train");
+    const bus = await startHelper(run.id, "Bus");
+    await finish(run.id, "Checking both routes.");
+    await vi.waitFor(() => expect(spoken(session)).toEqual([["d1", "Checking both routes."]]));
+    expect(await train.finish("direct")).toBeNull();
+    const turn = await bus.finish("change required");
+    await finish(turn!.id, "Only the train is direct.");
+    await vi.waitFor(
+      () =>
+        expect(spoken(session)).toEqual([
+          ["d1", "Checking both routes."],
+          ["d1", resultFor(request, "Only the train is direct.")],
+        ]),
+      LULL,
+    );
+  });
+
+  it("speaks separate answers for helpers started by different requests", async () => {
     const { session, newestRun, finish, startHelper } = await connect({ delegates: true });
     session.hear("Sprawdź loty do Rzymu.");
     session.emit({ type: "delegation", callId: "d1" });
@@ -668,9 +694,9 @@ postgres("live voice bridge (PostgreSQL)", () => {
     const bread = await startHelper(second.id, "Przepis na chleb");
     await finish(second.id, "Szukam przepisu.");
     const breadTurn = await bread.finish("recipe");
-    await finish(breadTurn.id, "Mam przepis na chleb.\n\n- mąka\n- woda");
+    await finish(breadTurn!.id, "Mam przepis na chleb.\n\n- mąka\n- woda");
     const flightsTurn = await flights.finish("flights");
-    await finish(flightsTurn.id, "Loty do Rzymu są od 300 zł.");
+    await finish(flightsTurn!.id, "Loty do Rzymu są od 300 zł.");
     await vi.waitFor(
       () =>
         expect(spoken(session).slice(1)).toEqual([
@@ -747,7 +773,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     const { needsApproval } = LIVE_VOICE_TOOL_REPLIES;
     await vi.waitFor(() => expect(spoken(session).at(-1)).toEqual(["d1", needsApproval]), LULL);
     const turn = await helper.finish("sent");
-    await finish(turn.id, "Mail do Ani wysłany.");
+    await finish(turn!.id, "Mail do Ani wysłany.");
     await vi.waitFor(
       () =>
         expect(spoken(session).map(([, text]) => text)).toEqual([
@@ -983,7 +1009,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
       "bot: Nothing today.",
     ]);
     const turn = await helper.finish("two");
-    await finish(turn.id, "You have two invitations.");
+    await finish(turn!.id, "You have two invitations.");
     await vi.waitFor(
       () =>
         expect(session.instructions).toEqual([

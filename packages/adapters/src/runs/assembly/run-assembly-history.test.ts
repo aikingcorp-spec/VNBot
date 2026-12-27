@@ -181,7 +181,9 @@ async function conversationHistory(
     {
       records: {
         bot: { id: "bot" },
-        conversationRun: options.helperWake ? request : run,
+        conversationRun: options.helperWake
+          ? { ...request, reportedHelperIds: ["run-helper", "other-helper"] }
+          : run,
         historyReach: "all",
         replaysToolHistory: options.replaysToolHistory ?? false,
         messages: [...messages].reverse(),
@@ -322,7 +324,7 @@ describe("team-chat conversation history", () => {
 
   it("lets a helper's result wake read its request's turn and leave later requests out", async () => {
     // 1 earlier message, 2 the request, 3 its run's reply, 4 a later request's prompt, 5 the
-    // helper's question, 6 the wake's own reply.
+    // first helper's question, 6 the second helper's question, 7 the wake's own reply.
     const { history } = await conversationHistory(
       [
         chatMessage(1, "user"),
@@ -330,11 +332,12 @@ describe("team-chat conversation history", () => {
         chatMessage(3, "bot", "run-1"),
         chatMessage(4, "user", "run-2"),
         chatMessage(5, "bot", "run-helper"),
-        chatMessage(6, "bot", "run-wake"),
+        chatMessage(6, "bot", "other-helper"),
+        chatMessage(7, "bot", "run-wake"),
       ],
       { helperWake: true },
     );
-    expect(history.map((message) => message.seq)).toEqual([1, 2, 3, 5, 6]);
+    expect(history.map((message) => message.seq)).toEqual([1, 2, 3, 5, 6, 7]);
   });
 
   it("finds a request that fell out of the loaded window", async () => {

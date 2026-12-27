@@ -288,21 +288,23 @@ export type ThreadHistory = Awaited<ReturnType<typeof readThreadHistory>>;
 
 /**
  * Where a request in a team-chat conversation's thread was asked, and the runs that answer it:
- * this run, the run it continues for that request, and a helper whose result woke it. The
+ * this run, the run it continues for that request, and the helpers whose results woke it. The
  * position is the transcript copy of the chat message the request's run answers, which is written
  * before routing and the run's own prompt, else that run's source message.
  */
 async function teamChatRequest(
   prisma: RunHold["deps"]["prisma"],
   run: { id: string; delegatedFromRunId: string | null },
-  conversationRun: { id: string; sourceMessageId: string | null },
+  conversationRun: { id: string; sourceMessageId: string | null; reportedHelperIds?: string[] },
   thread: { id: string; externalConversationId: string | null },
   messages: ReadonlyArray<{ id: string; seq: number }>,
 ): Promise<{ seq: number; runIds: string[] } | null> {
   if (!thread.externalConversationId || !conversationRun.sourceMessageId) return null;
-  const runIds = [run.id, conversationRun.id, run.delegatedFromRunId].filter(
-    (id): id is string => id !== null,
-  );
+  const runIds = [
+    run.id,
+    conversationRun.id,
+    ...(conversationRun.reportedHelperIds ?? [run.delegatedFromRunId]),
+  ].filter((id): id is string => id !== null);
   const answered = await prisma.externalMessage.findUnique({
     where: { runId: conversationRun.id },
     select: { threadMessage: { select: { seq: true, threadId: true } } },

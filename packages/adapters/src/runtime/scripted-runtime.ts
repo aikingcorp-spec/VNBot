@@ -50,7 +50,7 @@ export class ScriptedAgentRuntime implements AgentRuntime {
     try {
       if (yield* scriptedChatSuggestions(request)) return;
       const referenceOnly =
-        containsMeetingTranscript(request.prompt) || helperOutcome(request.prompt) !== undefined;
+        containsMeetingTranscript(request.prompt) || helperOutcomes(request.prompt).length > 0;
       const firstDay = scriptedFirstDayEvents(
         request.runId,
         request.prompt,
@@ -145,14 +145,17 @@ export function inferScript(
       { assistant: `helper result: ${summarize(task)}`, complete: true },
     ];
   }
-  const outcome = helperOutcome(prompt);
-  if (outcome) {
+  const outcomes = helperOutcomes(prompt);
+  if (outcomes.length) {
     return [
       {
-        assistant:
-          outcome.status === "failed"
-            ? `your helper could not finish: ${outcome.text}`
-            : `your helper finished: ${outcome.text}`,
+        assistant: outcomes
+          .map((outcome) =>
+            outcome.status === "failed"
+              ? `your helper could not finish: ${outcome.text}`
+              : `your helper finished: ${outcome.text}`,
+          )
+          .join("\n"),
         complete: true,
       },
     ];
@@ -789,16 +792,15 @@ code-b
   ];
 }
 
-/** The outcome a helper-result turn relays, from the block its prompt wraps it in. */
-function helperOutcome(
-  prompt: string,
-): { status: "completed" | "failed"; text: string } | undefined {
-  if (prompt.startsWith(BACKGROUND_HELPER_TASK_CUE)) return undefined;
-  const match =
-    /<helper_result from="[^"]*" status="(completed|failed)">\n([\s\S]*?)\n<\/helper_result>/.exec(
-      prompt,
-    );
-  return match ? { status: match[1] as "completed" | "failed", text: match[2]! } : undefined;
+/** A result turn relays all of its outcomes in one reply. */
+function helperOutcomes(prompt: string) {
+  if (prompt.startsWith(BACKGROUND_HELPER_TASK_CUE)) return [];
+  return Array.from(
+    prompt.matchAll(
+      /<helper_result from="[^"]*" status="(completed|failed)">\n([\s\S]*?)\n<\/helper_result>/g,
+    ),
+    (match) => ({ status: match[1], text: match[2] }),
+  );
 }
 
 /** How long a scripted run keeps working before it finishes; undefined runs its script. */

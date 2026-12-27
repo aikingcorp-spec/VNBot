@@ -540,7 +540,7 @@ describe("returning a helper's outcome", () => {
   it("waits for the chat's lock with the thread-lock budget", async () => {
     const tx = {
       $queryRaw: vi.fn(async () => []),
-      run: { updateMany: vi.fn(async () => ({ count: 0 })) },
+      run: { updateManyAndReturn: vi.fn(async () => []) },
     };
     const prisma = {
       message: { findUnique: vi.fn(async () => ({ threadId: "chat" })) },
@@ -565,13 +565,35 @@ describe("passing a helper's result back in a shared space", () => {
     const createRun = vi.fn(async (_args: unknown) => ({ id: "wake" }));
     const tx = {
       $queryRaw: vi.fn(async () => []),
-      run: { updateMany: vi.fn(async () => ({ count: 1 })), create: createRun },
+      run: {
+        updateManyAndReturn: vi.fn(async () => [{ delegatedFromRunId: null }]),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+        findMany: vi.fn(async () => [
+          {
+            id: "helper-run",
+            helperReport: "pending",
+            sourceMessage: {
+              id: "card",
+              blocks: [
+                {
+                  kind: "subagent",
+                  name: "scout",
+                  status: "completed",
+                  result: "found three venues",
+                },
+              ],
+            },
+          },
+        ]),
+        create: createRun,
+      },
       message: {
         findMany: vi.fn(async () =>
           overrides.attachments ? [{ id: "helper-file", blocks: overrides.attachments }] : [],
         ),
         findFirst: vi.fn(async () => ({
           id: "card",
+          thread: { groupId: null },
           threadId: "chat",
           blocks: [
             { kind: "subagent", agentId: "call-1", name: "scout", task: "t", status: "running" },

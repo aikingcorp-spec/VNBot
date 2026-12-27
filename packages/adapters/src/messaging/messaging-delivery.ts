@@ -33,7 +33,7 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { z } from "zod";
-import { loadRunOrigin } from "../runs/lifecycle/run-origin.js";
+import { containsPrivateAnswer, loadRunOrigin } from "../runs/lifecycle/run-origin.js";
 import { isUserProgressClientNonce } from "../runs/lifecycle/user-progress.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 import {
@@ -131,17 +131,15 @@ export class MessagingDelivery extends MessagingOutboundQueue {
             if (source?.intact !== false) {
               const privateMessages = channel
                 ? await this.deps.prisma.message.findMany({
-                    where: { runId: { in: [origin.id, run.delegatedFromRunId!] } },
+                    where: {
+                      runId: {
+                        in: [origin.id, ...(origin.reportedHelperIds ?? [run.delegatedFromRunId!])],
+                      },
+                    },
                     select: { id: true, blocks: true },
                   })
                 : [];
-              const privateAnswer = privateMessages.some((message) => {
-                const { blocks, intact } = readMessageBlocks(message);
-                return (
-                  !intact ||
-                  blocks.some((block) => block.kind === "ask" && block.status === "answered")
-                );
-              });
+              const privateAnswer = privateMessages.some(containsPrivateAnswer);
               if (!privateAnswer) {
                 const lane = channel
                   ? await this.recordChannelRun(run, channel)
