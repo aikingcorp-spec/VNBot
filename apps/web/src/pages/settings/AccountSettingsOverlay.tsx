@@ -491,6 +491,16 @@ export function GeneralSettingsPanels({
           disabled={chatSaveDisabled}
           onCheckedChange={(checked) => changeChatPreference("streamReplies", checked)}
         />
+        {me?.chatPreferences?.chatSuggestions !== undefined ? (
+          <SettingsSwitchRow
+            label={<Trans>Suggested next messages</Trans>}
+            description={<Trans>Uses a little of your own AI.</Trans>}
+            data-testid="chat-suggestions-toggle"
+            checked={me.chatPreferences.chatSuggestions}
+            disabled={chatSaveDisabled}
+            onCheckedChange={(chatSuggestions) => chatSave.run({ chatSuggestions })}
+          />
+        ) : null}
         <SettingsSwitchRow
           label={<Trans>Show tool activity and thinking</Trans>}
           data-testid="tool-activity-toggle"

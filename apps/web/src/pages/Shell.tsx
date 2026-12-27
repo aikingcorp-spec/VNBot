@@ -35,6 +35,7 @@ import { useTeaching } from "./shell/bots/use-teaching";
 import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
+import { ChatReplySlot } from "./shell/chat/chat-reply-slot";
 import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
 import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
@@ -531,7 +532,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     activeGroupId,
     setSendError: composer.setSendError,
   });
-
   const openBot = useCallback((id: string) => navigate(`/app/${id}`), [navigate]);
   const { replyToMessage, quoteMessage, markMessageUnread } = useMessageActions({
     activeId: active?.id,
@@ -588,7 +588,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       startFocusPrompt: composer.startFocusPrompt,
       closeDialog: () => dialogs.setCreateBotOpen(false),
     });
-
   const chatMenu = useChatMenu({
     bots,
     groups,
@@ -604,6 +603,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openChatSettings,
     openSpaceChat,
   });
+  const guidePanel = { setPanel, setModelFocusRequest };
   const guide = useOnboardingGuide({
     botId,
     target: (!inGroup && active ? active : bots[0])?.id,
@@ -612,23 +612,14 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userId,
     snapshot: activeSnapshot,
     ready: shellReady && !inGroup && botId === active?.id,
-    routing: {
-      navigate,
-      overlay,
-      setOverlay,
-      openSettings,
-      rightPanel: { panel: topPanel, setPanel, setModelFocusRequest },
-      dialogs,
-    },
-    sidebar: { ...sidebar, isMobile: isMobileSidebar, setMobileSidebarOpen },
-    menus: { mobileOpen: mobileSidebarOpen, createMenuOpen, setCreateMenuOpen },
+    routing: { navigate, overlay, setOverlay, rightPanel: guidePanel, dialogs },
+    shell: { isMobileSidebar, mobileSidebarOpen, messagingSurfaceEnabled, active, bots },
     computerOpen,
     running: composerRunning,
   });
   if (!initialBotsLoaded && !roster.initialLoadFailed) return <PageLoading />;
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
     focusComposer,
-    onSendSettled: guide.onSendSettled,
     startSideChat: sideChats.start,
     composer,
     inGroup,
@@ -658,6 +649,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     onDismissPanel: () => rightPanel.dismissPanel(computerOpen, Boolean(helper.panel)),
     setModelFocusRequest,
   };
+  const chatCovered = computerChat.covered || (rightPanel.panelCoversChat && !computerChat.beside);
+  const offersPaused = Boolean(chatCovered || searchParams.get("m") || call);
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
     sideChats: sideChats.receipts,
     meId: userId,
@@ -827,7 +820,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         cartThreadId={view.shownThreadId}
         onJumpToMessage={jumpToReplyMessage}
         drawerOpen={mobileSidebarOpen}
-        covered={computerChat.covered || (rightPanel.panelCoversChat && !computerChat.beside)}
+        covered={chatCovered}
         besideComputer={computerChat.beside}
         findOpen={findOpen}
         findInputRef={findInputRef}
@@ -846,7 +839,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             onTogglePanel={toggleChatPanel}
           />
         }
-        composer={<ChatComposerArea {...composerProps} above={guide.offer} />}
+        composer={
+          <ChatComposerArea
+            {...composerProps}
+            above={<ChatReplySlot {...composerProps} guide={guide.offer} paused={offersPaused} />}
+          />
+        }
       >
         {showNewBotPrompt ? (
           <NewBotPrompt onCreate={() => dialogs.setCreateBotOpen(true)} />
@@ -860,7 +858,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           </HelperDetailsContext>
         )}
       </ChatColumn>
-      {guide.layer}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall
@@ -993,7 +990,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   return (
     <SpaceRpcProvider spaceId={openSpaceId}>
       <InboundOriginProvider value={bootstrapMe?.inboundOrigin}>
-        <PagesProvider value={pages}>{shell}</PagesProvider>
+        <PagesProvider value={pages}>{guide.wrap(shell)}</PagesProvider>
       </InboundOriginProvider>
     </SpaceRpcProvider>
   );

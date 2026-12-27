@@ -623,8 +623,7 @@ describe("runReplyGuidance", () => {
   it("keeps progress guidance for user-triggered runs", () => {
     expect(runPromotesMidTurnNarration("user")).toBe(true);
     expect(runPromotesMidTurnNarration("messaging")).toBe(true);
-    expect(runReplyGuidance("user")).toContain("already calls a tool");
-    expect(runReplyGuidance("user")).toContain("message_user");
+    expect(runReplyGuidance("user")).toContain("same response as the first tool call");
     expect(runReplyGuidance("messaging")).toBe(longWorkProgressGuidance());
   });
 });
@@ -645,7 +644,7 @@ describe("runReplyMode", () => {
   });
 
   it("gives each mode its own guidance", () => {
-    expect(runReplyGuidance("user", "chat")).toContain("already calls a tool");
+    expect(runReplyGuidance("user", "chat")).toContain("same response as the first tool call");
     expect(runReplyGuidance("user", "messages")).toBe(messagesModeReplyGuidance());
     expect(messagesModeReplyGuidance()).toContain("message_user");
   });

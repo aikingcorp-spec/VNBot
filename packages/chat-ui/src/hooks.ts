@@ -186,3 +186,4 @@ export function useExpiringModelSignIn<
     },
   };
 }
+export { useChatSuggestions } from "./use-chat-suggestions.js";

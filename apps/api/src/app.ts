@@ -71,7 +71,6 @@ import { mountWebhookHttpRoutes } from "./webhooks/webhook.js";
 
 // A stop that hands runs back is allowed 30 seconds before the process is killed.
 const REQUEST_DRAIN_MS = 20_000;
-
 export interface AppHandles extends AppLifecycle {
   app: Hono;
   prisma: PrismaClient;
@@ -489,7 +488,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           teamChat,
         })
       : undefined;
-
   const seatWorker = await startSeatWorker(seatPool, billing, REQUEST_DRAIN_MS, seatUrl);
   app.route(
     "/",
@@ -513,7 +511,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, botUserDevices);
   app.use("*", logRouteMiss);
-
   let stopped: Promise<void> | undefined;
   return {
     app,

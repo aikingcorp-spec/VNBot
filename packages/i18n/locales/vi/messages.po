@@ -1522,6 +1522,10 @@ msgstr "Chấp nhận"
 msgid "Access added"
 msgstr "Đã cấp quyền"
 
+#: apps/web/src/pages/integrations/McpServerForm.tsx
+msgid "Access key (optional)"
+msgstr "Khóa truy cập (nếu có)"
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Access key ID"
 msgstr "ID khóa truy cập"
@@ -1761,13 +1765,10 @@ msgstr "Thêm {name}"
 msgid "Add {title} to cart"
 msgstr "Thêm {title} vào giỏ hàng"
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Add a bot"
 msgstr "Thêm bot"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Add a bot when you want someone to handle a different kind of work."
-msgstr "Thêm bot để giao riêng một mảng việc khác."
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a command to run"
@@ -2130,11 +2131,8 @@ msgstr "Quản trị viên"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/shell/chat/message-cards.tsx
+#: apps/web/src/pages/shell/feature-list.tsx
 msgid "Advanced"
-msgstr "Nâng cao"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Advanced button guide"
 msgstr "Nâng cao"
 
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
@@ -2988,13 +2986,14 @@ msgstr "Hãy nhắn bot này trong cuộc trò chuyện để thiết lập quy 
 msgid "Ask you"
 msgstr "Hỏi bạn"
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+#: apps/web/src/pages/shell/show-me.tsx
+msgid "Ask your administrator for help with this setting."
+msgstr "Bạn hãy nhờ quản trị viên hỗ trợ mục này."
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Ask your bot about anything on your screen."
 msgstr "Hỏi trợ lý của bạn về bất cứ thứ gì trên màn hình."
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Ask your bot for three things worth doing now."
-msgstr "Nhờ bot gợi ý ba việc nên làm ngay."
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Ask your bot to find files to move. Save a copy elsewhere first."
@@ -3439,8 +3438,8 @@ msgstr "Xác thực cơ bản"
 msgid "Basic auth ({username})"
 msgstr "Xác thực cơ bản ({username})"
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Basic button guide"
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Basics"
 msgstr "Cơ bản"
 
 #: packages/i18n/src/app-icon.ts
@@ -3628,6 +3627,7 @@ msgstr "Kho bot"
 msgid "Bot collections for your workflows"
 msgstr "Bộ bot theo quy trình riêng"
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Bot computer"
 msgstr "Máy bot"
@@ -3812,6 +3812,10 @@ msgstr "Nhãn bộ não"
 msgid "branch"
 msgstr "nhánh"
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Bring several bots into one conversation."
+msgstr "Mời nhiều bot cùng trò chuyện trong một nhóm."
+
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Bring your own Linq account"
 msgstr "Dùng tài khoản Linq của bạn"
@@ -3895,11 +3899,6 @@ msgstr "Business"
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Button “{button}” · read from the page, not checked"
 msgstr "Nút “{button}” · đọc từ trang, chưa kiểm chứng"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-msgid "Button guide"
-msgstr "Hướng dẫn các nút"
 
 #: apps/mobile/components/thread/products-block.tsx
 #: apps/web/src/pages/shell/chat/products-block.tsx
@@ -4481,6 +4480,7 @@ msgstr "Biểu đồ"
 msgid "Chart failed to render: {error}"
 msgstr "Không thể hiển thị biểu đồ: {error}"
 
+#: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Chat"
@@ -4873,6 +4873,7 @@ msgstr "Chọn bộ sưu tập"
 #: apps/web/src/components/models/FoundModelPicker.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/chat/chat-model-picker.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Choose a model"
@@ -4995,6 +4996,10 @@ msgstr "Bấm biểu tượng VNBot ở khay hệ thống rồi chọn Chỉ và
 msgid "Choose Same network to pair a phone on trusted Wi-Fi over plain HTTP."
 msgstr "Chọn Cùng mạng để ghép nối điện thoại qua Wi-Fi tin cậy bằng HTTP thường."
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Choose the AI model this bot uses to reply."
+msgstr "Chọn AI đứng sau câu trả lời của bot."
+
 #: packages/i18n/src/user-error.ts
 msgid "Choose the region shown in your account."
 msgstr "Hãy chọn đúng khu vực hiển thị trong tài khoản của bạn."
@@ -5002,10 +5007,6 @@ msgstr "Hãy chọn đúng khu vực hiển thị trong tài khoản của bạn
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "Chọn nơi bạn đã cài VNBot."
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Choose which actions your bots check with you about first."
-msgstr "Chọn những việc bot cần hỏi bạn trước khi làm."
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Choose which sites to sync from the Chrome extension."
@@ -5459,6 +5460,7 @@ msgid "Collection"
 msgstr "Bộ sưu tập"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
+#: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/space/Collections.tsx
 msgid "Collections"
 msgstr "Bộ sưu tập"
@@ -5679,6 +5681,7 @@ msgstr "Quan sát máy bot"
 msgid "Computer restarted, but the screen could not refresh. Reconnect to try again."
 msgstr "Máy của bot đã khởi động lại nhưng màn hình chưa cập nhật. Hãy kết nối lại."
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Computer settings"
@@ -5900,13 +5903,14 @@ msgstr "Kết nối tài khoản và chọn sự kiện ứng dụng trước kh
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Connect an app"
 msgstr "Kết nối một ứng dụng"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Connect an app so your bot can work with the tools you already use."
-msgstr "Kết nối ứng dụng để bot làm việc với những công cụ bạn đang dùng."
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Connect an app so your bot can work with it."
+msgstr "Để bot làm việc trong Gmail, Google Lịch…"
 
 #: apps/web/src/pages/auth/McpConsent.tsx
 msgid "Connect an MCP client"
@@ -5972,6 +5976,10 @@ msgstr "Kết nối OAuth"
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Connect this model's provider first."
 msgstr "Hãy kết nối nhà cung cấp của mô hình này trước."
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Connect tools outside the app list through MCP."
+msgstr "Nối công cụ ngoài danh sách ứng dụng."
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Connect WhatsApp"
@@ -6174,7 +6182,6 @@ msgstr "Giới hạn ngữ cảnh"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/guided-onboarding.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Continue"
 msgstr "Tiếp tục"
@@ -6496,10 +6503,6 @@ msgstr "Không thể phê duyệt máy chủ này"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "Không thể lưu trữ bot"
-
-#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
-msgid "Could not ask your bot for ideas"
-msgstr "Chưa nhờ bot gợi ý được"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -8809,6 +8812,7 @@ msgid "CRM"
 msgstr "Bộ sưu tập"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
 msgid "CRM in sidebar"
 msgstr "Hiện Bộ sưu tập trên thanh bên"
 
@@ -9488,6 +9492,10 @@ msgstr "Từ chối"
 msgid "Deployment support from AIKING"
 msgstr "AIKING hỗ trợ triển khai"
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Describe the result you want and use + to attach files."
+msgstr "Nhắn điều bạn cần, bấm + để gửi kèm tệp."
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Description"
 msgstr "Mô tả"
@@ -9757,7 +9765,6 @@ msgstr "Khám phá"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/pages/shell/chat/choice-card.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Dismiss"
 msgstr "Bỏ qua"
@@ -9935,9 +9942,14 @@ msgid "Download the free app"
 msgstr "Tải bản miễn phí"
 
 #: apps/web/src/components/DesktopOnly.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Download VNBot"
 msgstr "Tải VNBot"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Download VNBot to use it on this computer."
+msgstr "Tải VNBot về để dùng trên máy tính này."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Downloading the bot computer…"
@@ -10733,10 +10745,6 @@ msgstr "Ví dụ: chuẩn bị cho Chủ nhật"
 msgid "Excluded"
 msgstr "Đã loại trừ"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Exit guide"
-msgstr "Thoát hướng dẫn"
-
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Expand"
@@ -10824,10 +10832,6 @@ msgstr "Trải nghiệm"
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Explore Standard and Pro plans"
 msgstr "Khám phá gói Standard và gói Pro"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Explore the advanced guide"
-msgstr "Xem hướng dẫn nâng cao"
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -11045,10 +11049,6 @@ msgstr "Tìm trang"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Find in chat"
 msgstr "Tìm trong cuộc trò chuyện"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Find the board or calendar to keep track of work and dates."
-msgstr "Mở bảng việc hoặc lịch để theo dõi công việc và ngày hẹn."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Finding a service: {detail}"
@@ -11507,6 +11507,14 @@ msgstr "Cấp địa chỉ email cho bot"
 #: apps/web/src/components/spaces/InviteDialog.tsx
 msgid "Give a friend {weeks} weeks free"
 msgstr "Tặng bạn bè {weeks} tuần miễn phí"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Give a new bot its own job."
+msgstr "Mỗi bot lo một việc riêng."
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Give a task and attach files"
+msgstr "Giao việc và đính kèm tệp"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Give your bot workflows and app connections. Choose a plugin to see how it works and what access it needs."
@@ -11977,6 +11985,10 @@ msgstr "Hướng dẫn cài Docker"
 msgid "Hủy"
 msgstr "Hủy"
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "I couldn't find that in VNBot."
+msgstr "Mình chưa tìm thấy mục này trong VNBot."
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I don’t have an AI plan yet"
 msgstr "Mình chưa có gói AI nào"
@@ -12317,6 +12329,7 @@ msgstr "Lịch sử chỉ dẫn"
 #: apps/web/src/components/bot-shares/snapshot-content.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/messages/AskCard.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 msgid "Instructions"
@@ -13776,7 +13789,6 @@ msgstr "Máy này đang tắt hoặc mất mạng."
 msgid "Máy nhỏ"
 msgstr "Máy nhỏ"
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "Để sau"
@@ -13808,6 +13820,7 @@ msgstr "Máy chủ MCP"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: packages/i18n/src/integration-summary.ts
@@ -14645,6 +14658,7 @@ msgstr "Nhóm mới"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/lib/inbox/create-chooser.ts
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/bot-picker.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/shell/use-palette-actions.ts
@@ -15770,6 +15784,7 @@ msgstr "Chỉ bạn có thể dùng kết nối này. Để chia sẻ với các
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
+#: apps/web/src/pages/shell/place-buttons.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Open"
 msgstr "Mở"
@@ -15971,10 +15986,6 @@ msgstr "Mở cài đặt Giọng nói"
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Open work"
 msgstr "Công việc đang mở"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open your bot’s computer to see what it’s doing."
-msgstr "Mở máy bot để xem bot đang làm gì."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -16745,10 +16756,6 @@ msgstr "Chọn {min}–{max}"
 msgid "Pick a chat"
 msgstr "Chọn một cuộc trò chuyện"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Pick a task or write your own so your bot knows what to do first."
-msgstr "Chọn hoặc viết một việc để bot biết nên bắt đầu từ đâu."
-
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick a tool to check"
 msgstr "Chọn công cụ cần kiểm tra"
@@ -16760,10 +16767,6 @@ msgstr "Chọn một sự kiện MCP"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "Chọn một máy chủ MCP"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Pick which AI model this chat uses."
-msgstr "Đổi AI cho cuộc trò chuyện này khi cần nhanh hơn hoặc giỏi hơn."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -17377,10 +17380,6 @@ msgstr "Đọc câu trả lời thành tiếng"
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read skill"
 msgstr "Đọc kỹ năng"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Read the VNBot handbook"
-msgstr "Đọc Sổ tay VNBot"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read usage"
@@ -18678,6 +18677,10 @@ msgstr "Quay lại VNBot"
 msgid "Review {0}"
 msgstr "Xem xét {0}"
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "Review and enter a key"
+msgstr "Xem lại và nhập khóa"
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Review before {action}"
 msgstr "Xem lại trước khi {action}"
@@ -19368,10 +19371,6 @@ msgstr "Lên lịch sự kiện"
 msgid "Schedule work for your bot to do regularly."
 msgstr "Lên lịch cho những việc bot cần làm thường xuyên."
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Schedule work here when you want your bot to do it regularly."
-msgstr "Muốn việc nào làm đều mỗi ngày thì hẹn giờ ở đây."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Scheduled"
@@ -19667,6 +19666,10 @@ msgstr "Mã bảo mật"
 msgid "See eligibility"
 msgstr "Xem điều kiện"
 
+#: apps/web/src/components/account/OnboardingChecklist.tsx
+msgid "See everything VNBot can do"
+msgstr "Xem tất cả chức năng"
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "See other AI services"
 msgstr "Xem các AI khác"
@@ -19675,13 +19678,13 @@ msgstr "Xem các AI khác"
 msgid "See the exact amount on the payment page."
 msgstr "Số tiền cần chuyển sẽ hiển thị trên trang thanh toán."
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "See what your bots remember so you can review or remove it."
-msgstr "Xem bot đang nhớ gì về bạn, sửa hoặc xóa được."
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "See what your bot is doing on its computer."
+msgstr "Xem bot đang làm gì trên máy của nó."
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "See your credits or check the power of your bot’s computer."
-msgstr "Xem còn bao nhiêu credits và chọn sức mạnh máy bot."
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Seen"
+msgstr "Đã xem"
 
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
@@ -20034,9 +20037,14 @@ msgstr "Đã lưu phiên"
 msgid "Set"
 msgstr "Đặt"
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Set a schedule"
 msgstr "Đặt lịch"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Set a time for your bot to repeat a task."
+msgstr "Để bot tự làm đều mỗi ngày, mỗi tuần."
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Set by this Space"
@@ -20777,6 +20785,7 @@ msgstr "Kỹ năng {position}"
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -20796,7 +20805,6 @@ msgstr "Kỹ năng ({0})"
 #: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/pages/shell/computers/computer-release-actions.tsx
-#: apps/web/src/pages/shell/guided-onboarding.tsx
 msgid "Skip"
 msgstr "Bỏ qua"
 
@@ -20970,6 +20978,7 @@ msgstr "Đã ẩn mã nguồn để bảo vệ quyền riêng tư."
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
@@ -21100,10 +21109,6 @@ msgstr "Bắt đầu"
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Start {trialDays}-day free trial"
 msgstr "Dùng thử miễn phí {trialDays} ngày"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Start a group chat so several bots can work together."
-msgstr "Tạo nhóm trò chuyện để nhiều bot cùng làm việc."
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Start cloud agent"
@@ -21244,10 +21249,6 @@ msgstr "Tỉnh hoặc khu vực"
 #: packages/i18n/src/routine-approval.ts
 msgid "Status"
 msgstr "Trạng thái"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Step {position} of {total}"
-msgstr "Bước {position}/{total}"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
@@ -21457,21 +21458,17 @@ msgstr "Thành công"
 msgid "Suggest approval rule"
 msgstr "Đề xuất quy tắc xác nhận"
 
-#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
-msgid "Suggest something for me"
-msgstr "Gợi ý cho tôi"
-
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Suggest team learning"
 msgstr "Đề xuất kinh nghiệm cho nhóm"
 
-#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
-msgid "Suggest three small things you could do for this group, based on what we’ve shared here. Wait for us to choose before you start."
-msgstr "Gợi ý cho nhóm ba việc nhỏ bạn làm được, dựa trên những gì mọi người đã nhắn ở đây nhé. Cả nhóm chọn rồi hãy làm."
-
-#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
-msgid "Suggest three things you could do for me right now, based on what you know about me. Wait for me to choose before you start."
-msgstr "Gợi ý cho mình ba việc bạn làm được ngay, dựa trên những gì bạn biết về mình nhé. Mình chọn rồi hãy làm."
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/components/thread/chat-suggestions.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
+#: apps/web/src/pages/shell/chat/chat-suggestions.tsx
+msgid "Suggested next messages"
+msgstr "Gợi ý nhắn tiếp"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Suggested next step"
@@ -21748,6 +21745,10 @@ msgstr "Mã số thuế"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Teach a task"
 msgstr "Dạy một việc"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Teach your bot a way of working it can reuse."
+msgstr "Dạy bot một cách làm để lần sau dùng lại."
 
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 msgid "Teaching in progress. Stop teaching before sending a new message."
@@ -23926,6 +23927,11 @@ msgstr "Tên đăng nhập"
 msgid "Username field label"
 msgstr "Nhãn trường tên đăng nhập"
 
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "Uses a little of your own AI."
+msgstr "Dùng một ít lượt trên kết nối AI của bạn."
+
 #: packages/i18n/src/computer-usage.ts
 msgid "Uses computer hours while idle."
 msgstr "Vẫn tính giờ máy bot khi không hoạt động."
@@ -24376,10 +24382,6 @@ msgstr "Đánh thức bot của bạn"
 msgid "Wallet"
 msgstr "Ví"
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Want me to show you the main buttons?"
-msgstr "Mình chỉ bạn các nút chính nhé?"
-
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want to connect an app so your bot can do more of this work?"
 msgstr "Kết nối ứng dụng thì bot tự làm được nhiều hơn. Kết nối luôn nhé?"
@@ -24556,6 +24558,11 @@ msgstr "Nội dung cần gợi nhớ"
 msgid "What to watch"
 msgstr "Nội dung cần theo dõi"
 
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+msgid "What VNBot can do"
+msgstr "VNBot làm được gì"
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "Bạn nhận lại được gì"
@@ -24651,6 +24658,10 @@ msgstr "Nguồn thanh toán của bot."
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."
 msgstr "Mô hình AI bot sử dụng."
+
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "Which one?"
+msgstr "Bạn muốn mở mục nào?"
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -24778,10 +24789,6 @@ msgstr "Viết bình luận"
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Write a message"
 msgstr "Viết tin nhắn"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Write a message and attach files your bot should read."
-msgstr "Nhắn tin và đính kèm tệp bạn muốn bot đọc."
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Write file"

@@ -83,6 +83,9 @@ model User {
   composerModelPicker          Boolean?
   streamReplies                Boolean?
   shortReplies                 Boolean                      @default(true)
+  chatSuggestions              Boolean                       @default(true)
+  ignoredChatSuggestions       Int                           @default(0)
+  chatSuggestionOffers         ChatSuggestion[]
   unifiedInbox                 Boolean                       @default(true)
   notificationSounds           Boolean                       @default(true)
   /// Chat links leave the app without the external-link prompt.
@@ -2209,6 +2212,7 @@ model ThreadRead {
 
 model Message {
   sideChats        Thread[]  @relation("SideChats")
+  chatSuggestion   ChatSuggestion?
   id               String    @id @default(cuid())
   threadId         String
   thread           Thread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
@@ -2250,6 +2254,19 @@ model Message {
   // Partial indexes messages_tool_work_idx, messages_thread_pins_idx and messages_thread_cart_idx
   // are created in SQL.
   @@map("messages")
+}
+
+/// Generation and feedback for the sender of a reply's source message. No suggested text.
+model ChatSuggestion {
+  messageId String  @id
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spaceId   String
+  status    String
+
+  @@index([userId])
+  @@map("chat_suggestions")
 }
 
 /// The send nonce of a message that history retention deleted, so a replayed signed delivery

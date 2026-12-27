@@ -60,6 +60,7 @@ export function OnboardingChecklist({
   onOpenIntegrations,
   onOpenRoutines,
   onCreateBot,
+  onShowFeatures,
   onVisibleChange,
   shown = true,
 }: {
@@ -67,6 +68,7 @@ export function OnboardingChecklist({
   onOpenIntegrations: () => void;
   onOpenRoutines: () => void;
   onCreateBot: () => void;
+  onShowFeatures?: () => void;
   onVisibleChange?: (visible: boolean) => void;
   shown?: boolean;
 }) {
@@ -225,6 +227,18 @@ export function OnboardingChecklist({
               </button>
             </li>
           ))}
+          {onShowFeatures ? (
+            <li>
+              <button
+                type="button"
+                data-testid="all-features"
+                onClick={onShowFeatures}
+                className="-mx-1.5 w-[calc(100%+0.75rem)] rounded-lg px-1.5 py-1.5 text-start text-body-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <Trans>See everything VNBot can do</Trans>
+              </button>
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </section>

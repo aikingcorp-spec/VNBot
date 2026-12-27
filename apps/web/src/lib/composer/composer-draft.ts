@@ -50,6 +50,8 @@ export function writeDraftCitations(key: string, quotes: PageCitation[]) {
 }
 
 const replacedDrafts = createKeyedListeners<string>();
+const draftChanges = createKeyedListeners<void>();
+export const subscribeComposerDraftText = draftChanges.subscribe;
 
 /** The composer showing a chat follows its saved draft when something else rewrites it. */
 export const subscribeComposerDraftReplaced = replacedDrafts.subscribe;
@@ -96,6 +98,7 @@ export function appendComposerDraftText(threadKey: string, text: string): void {
     if (!inFlight.memory) inFlight.bindingRecord = readBindingRecord(threadKey);
     pendingSubmissions.set(threadKey, inFlight);
   }
+  draftChanges.emit(threadKey);
   replacedDrafts.emit(threadKey, next);
 }
 
@@ -496,6 +499,7 @@ export function writeComposerDraft(
   pendingSubmissions.delete(threadKey);
   if (!storage && !draft) {
     unsavedDrafts.delete(threadKey);
+    draftChanges.emit(threadKey);
     return;
   }
   const previous = unsavedDrafts.get(threadKey);
@@ -509,7 +513,10 @@ export function writeComposerDraft(
     superseded: previous?.superseded,
   };
   unsavedDrafts.set(threadKey, memory);
-  if (!storage) return;
+  if (!storage) {
+    draftChanges.emit(threadKey);
+    return;
+  }
   let textWritten = false;
   try {
     // Plain-text callers preserve bindings only when they are resubmitting the
@@ -549,6 +556,8 @@ export function writeComposerDraft(
     ) {
       memory.superseded = { text: stored, bindingRecord };
     }
+  } finally {
+    draftChanges.emit(threadKey);
   }
 }
 

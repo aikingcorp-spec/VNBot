@@ -207,6 +207,7 @@ export function CreateGroupForm({
         <label htmlFor={nameId} className="block text-body text-muted-foreground">
           <Trans>Name</Trans>
           <Input
+            data-onboarding-target="group-name"
             id={nameId}
             value={name}
             onChange={(e) => setName(e.target.value)}

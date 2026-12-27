@@ -656,6 +656,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["botSections/create", { botId: "missing-bot", name: "Planning" }],
       ["botSections/update", { sectionId: "missing-section", name: "Planning" }],
       ["botSections/remove", { sectionId: "missing-section" }],
+      ["chatSuggestions/get", { botId: "missing-bot", threadId: "missing", messageId: "missing" }],
+      ["chatSuggestions/feedback", { threadId: "missing", messageId: "missing", used: true }],
       ["threads/get", { botId: "missing-bot" }],
       ["threads/sideChats", { botId: "missing-bot" }],
       ["threads/startSideChat", { botId: "missing-bot", messageId: "missing-message" }],

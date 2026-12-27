@@ -31,6 +31,7 @@ import { conversationBusinessChat } from "../assembly/run-context.js";
 import { completionNotificationPreview, notifyRun } from "../lifecycle/run-notifications.js";
 import {
   canPostLongTaskHeadsUp,
+  canPostOpeningLine,
   canPostUnwatchedUpdate,
   canPublishDurableProgress,
   flushProgress,
@@ -362,7 +363,7 @@ export const messagingTools: ToolHandlers = {
     // allowance meant for that answer.
     const answering = reply.steeringReplyPending;
     reply.steeringReplyPending = false;
-    await showNarrationStatus(ctx, await publishMidTurnNarration(ctx));
+    await showNarrationStatus(ctx, await publishMidTurnNarration(ctx, "message_user"));
     // A mid-task message handled meanwhile may have granted a new allowance; keep it.
     reply.steeringReplyPending ||= answering;
     const result = truncated
@@ -380,6 +381,7 @@ export const messagingTools: ToolHandlers = {
       !repeat &&
       ctx.replyMode === "chat" &&
       !canPublishDurableProgress(reply) &&
+      !canPostOpeningLine(ctx) &&
       !canPostLongTaskHeadsUp(ctx) &&
       !canPostUnwatchedUpdate(ctx)
     ) {

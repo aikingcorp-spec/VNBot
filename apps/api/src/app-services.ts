@@ -114,6 +114,7 @@ import type { RouterDeps } from "./router.js";
 import { routerEnv } from "./router.js";
 import { organizationLoginBrowser } from "./spaces/organization-login-browser.js";
 import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
+import { createChatSuggestions } from "./threads/chat-suggestions.js";
 import { createAppTriggerService } from "./webhooks/webhook.js";
 export type CreateAppOverrides = Partial<AppEnv> &
   AppTestOverrides &
@@ -707,6 +708,13 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     browserEgressEnabled,
     mediaGeneration,
     pageRevisions,
+    chatSuggestions: createChatSuggestions({
+      prisma,
+      events,
+      runtime:
+        runtimeOverride ?? (env.agentRuntime === "scripted" ? baseRuntime : new PiAgentRuntime()),
+      resolveModel: executor.resolveChatSuggestionModel,
+    }),
     meetings,
     meetingCalendar,
     appTriggers,

@@ -130,6 +130,7 @@ export * from "./text/prompt-data.js";
 export * from "./text/trim-chars.js";
 export * from "./threads/attachments.js";
 export * from "./threads/chart-limits.js";
+export { nextMessages } from "./threads/chat-suggestions-rpc.js";
 export * from "./threads/code-mode.js";
 export * from "./threads/events.js";
 export * from "./threads/external-conversations.js";

@@ -106,6 +106,7 @@ type ThreadComposerProps = {
   onSlashAction: (action: SlashActionId) => void;
   /** The composer holds no text: the last of it was deleted or sent. */
   onEmptied?: () => void;
+  onDraftPresence?: (present: boolean) => void;
   /** The chat's model, shown in the box when the person turned the model picker on. */
   model?: ComposerModel;
 };
@@ -131,6 +132,7 @@ export function ThreadComposer({
   onSlashAction,
   allowSideChat,
   onEmptied,
+  onDraftPresence,
   model,
 }: ThreadComposerProps) {
   const tokens = useMobileTokens();
@@ -234,8 +236,9 @@ export function ThreadComposer({
   const draftEdit = useMemo(() => ({}), [draftScope, draft, mentionBindings]);
   useTimeout(flushDraftSave, draftScope && draft ? DRAFT_SAVE_DELAY_MS : null, draftEdit);
   useEffect(() => {
+    onDraftPresence?.(Boolean(draft));
     if (!draft) onEmptied?.();
-  }, [draft, onEmptied]);
+  }, [draft, onEmptied, onDraftPresence]);
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") flushDraftSave();

@@ -1522,6 +1522,10 @@ msgstr "Accept"
 msgid "Access added"
 msgstr "Access added"
 
+#: apps/web/src/pages/integrations/McpServerForm.tsx
+msgid "Access key (optional)"
+msgstr "Access key (optional)"
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Access key ID"
 msgstr "Access key ID"
@@ -1761,13 +1765,10 @@ msgstr "Add {name}"
 msgid "Add {title} to cart"
 msgstr "Add {title} to cart"
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Add a bot"
 msgstr "Add a bot"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Add a bot when you want someone to handle a different kind of work."
-msgstr "Add a bot when you want someone to handle a different kind of work."
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a command to run"
@@ -2130,12 +2131,9 @@ msgstr "Admin"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/shell/chat/message-cards.tsx
+#: apps/web/src/pages/shell/feature-list.tsx
 msgid "Advanced"
 msgstr "Advanced"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Advanced button guide"
-msgstr "Advanced button guide"
 
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Advanced..."
@@ -2988,13 +2986,14 @@ msgstr "Ask this Bot in chat to set up a routine."
 msgid "Ask you"
 msgstr "Ask you"
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+#: apps/web/src/pages/shell/show-me.tsx
+msgid "Ask your administrator for help with this setting."
+msgstr "Ask your administrator for help with this setting."
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Ask your bot about anything on your screen."
 msgstr "Ask your bot about anything on your screen."
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Ask your bot for three things worth doing now."
-msgstr "Ask your bot for three things worth doing now."
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Ask your bot to find files to move. Save a copy elsewhere first."
@@ -3439,9 +3438,9 @@ msgstr "Basic auth"
 msgid "Basic auth ({username})"
 msgstr "Basic auth ({username})"
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Basic button guide"
-msgstr "Basic button guide"
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Basics"
+msgstr "Basics"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Beanie"
@@ -3628,6 +3627,7 @@ msgstr "Bot catalog"
 msgid "Bot collections for your workflows"
 msgstr "Bot collections for your workflows"
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Bot computer"
 msgstr "Bot computer"
@@ -3812,6 +3812,10 @@ msgstr "Brain label"
 msgid "branch"
 msgstr "branch"
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Bring several bots into one conversation."
+msgstr "Bring several bots into one conversation."
+
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Bring your own Linq account"
 msgstr "Bring your own Linq account"
@@ -3895,11 +3899,6 @@ msgstr "Business"
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Button “{button}” · read from the page, not checked"
 msgstr "Button “{button}” · read from the page, not checked"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-msgid "Button guide"
-msgstr "Button guide"
 
 #: apps/mobile/components/thread/products-block.tsx
 #: apps/web/src/pages/shell/chat/products-block.tsx
@@ -4481,6 +4480,7 @@ msgstr "Chart"
 msgid "Chart failed to render: {error}"
 msgstr "Chart failed to render: {error}"
 
+#: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Chat"
@@ -4873,6 +4873,7 @@ msgstr "Choose a collection"
 #: apps/web/src/components/models/FoundModelPicker.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/chat/chat-model-picker.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Choose a model"
@@ -4995,6 +4996,10 @@ msgstr "Choose Point and Ask from the VNBot tray icon."
 msgid "Choose Same network to pair a phone on trusted Wi-Fi over plain HTTP."
 msgstr "Choose Same network to pair a phone on trusted Wi-Fi over plain HTTP."
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Choose the AI model this bot uses to reply."
+msgstr "Choose the AI model this bot uses to reply."
+
 #: packages/i18n/src/user-error.ts
 msgid "Choose the region shown in your account."
 msgstr "Choose the region shown in your account."
@@ -5002,10 +5007,6 @@ msgstr "Choose the region shown in your account."
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "Choose where you installed VNBot."
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Choose which actions your bots check with you about first."
-msgstr "Choose which actions your bots check with you about first."
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Choose which sites to sync from the Chrome extension."
@@ -5459,6 +5460,7 @@ msgid "Collection"
 msgstr "Collection"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
+#: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/space/Collections.tsx
 msgid "Collections"
 msgstr "Collections"
@@ -5679,6 +5681,7 @@ msgstr "Computer observe"
 msgid "Computer restarted, but the screen could not refresh. Reconnect to try again."
 msgstr "Computer restarted, but the screen could not refresh. Reconnect to try again."
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Computer settings"
@@ -5900,13 +5903,14 @@ msgstr "Connect an account and choose an app event before saving."
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Connect an app"
 msgstr "Connect an app"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Connect an app so your bot can work with the tools you already use."
-msgstr "Connect an app so your bot can work with the tools you already use."
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Connect an app so your bot can work with it."
+msgstr "Connect an app so your bot can work with it."
 
 #: apps/web/src/pages/auth/McpConsent.tsx
 msgid "Connect an MCP client"
@@ -5972,6 +5976,10 @@ msgstr "Connect OAuth"
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Connect this model's provider first."
 msgstr "Connect this model's provider first."
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Connect tools outside the app list through MCP."
+msgstr "Connect tools outside the app list through MCP."
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Connect WhatsApp"
@@ -6174,7 +6182,6 @@ msgstr "Context limit"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/guided-onboarding.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Continue"
 msgstr "Continue"
@@ -6496,10 +6503,6 @@ msgstr "Could not approve this server"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "Could not archive bot"
-
-#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
-msgid "Could not ask your bot for ideas"
-msgstr "Could not ask your bot for ideas"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -8809,6 +8812,7 @@ msgid "CRM"
 msgstr "CRM"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
 msgid "CRM in sidebar"
 msgstr "CRM in sidebar"
 
@@ -9488,6 +9492,10 @@ msgstr "Deny"
 msgid "Deployment support from AIKING"
 msgstr "Deployment support from AIKING"
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Describe the result you want and use + to attach files."
+msgstr "Describe the result you want and use + to attach files."
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Description"
 msgstr "Description"
@@ -9757,7 +9765,6 @@ msgstr "Discover"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/pages/shell/chat/choice-card.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
@@ -9935,9 +9942,14 @@ msgid "Download the free app"
 msgstr "Download the free app"
 
 #: apps/web/src/components/DesktopOnly.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Download VNBot"
 msgstr "Download VNBot"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Download VNBot to use it on this computer."
+msgstr "Download VNBot to use it on this computer."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Downloading the bot computer…"
@@ -10733,10 +10745,6 @@ msgstr "Example: getting ready for Sunday"
 msgid "Excluded"
 msgstr "Excluded"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Exit guide"
-msgstr "Exit guide"
-
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Expand"
@@ -10824,10 +10832,6 @@ msgstr "Explore"
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Explore Standard and Pro plans"
 msgstr "Explore Standard and Pro plans"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Explore the advanced guide"
-msgstr "Explore the advanced guide"
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -11045,10 +11049,6 @@ msgstr "Find a page"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Find in chat"
 msgstr "Find in chat"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Find the board or calendar to keep track of work and dates."
-msgstr "Find the board or calendar to keep track of work and dates."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Finding a service: {detail}"
@@ -11507,6 +11507,14 @@ msgstr "Give a bot an email address"
 #: apps/web/src/components/spaces/InviteDialog.tsx
 msgid "Give a friend {weeks} weeks free"
 msgstr "Give a friend {weeks} weeks free"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Give a new bot its own job."
+msgstr "Give a new bot its own job."
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Give a task and attach files"
+msgstr "Give a task and attach files"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Give your bot workflows and app connections. Choose a plugin to see how it works and what access it needs."
@@ -11977,6 +11985,10 @@ msgstr "Hướng dẫn cài Docker"
 msgid "Hủy"
 msgstr "Hủy"
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "I couldn't find that in VNBot."
+msgstr "I couldn't find that in VNBot."
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I don’t have an AI plan yet"
 msgstr "I don’t have an AI plan yet"
@@ -12317,6 +12329,7 @@ msgstr "Instruction history"
 #: apps/web/src/components/bot-shares/snapshot-content.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/messages/AskCard.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 msgid "Instructions"
@@ -13776,7 +13789,6 @@ msgstr "Máy này đang tắt hoặc mất mạng."
 msgid "Máy nhỏ"
 msgstr "Máy nhỏ"
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "Maybe later"
@@ -13808,6 +13820,7 @@ msgstr "MCP server"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: packages/i18n/src/integration-summary.ts
@@ -14645,6 +14658,7 @@ msgstr "New group"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/lib/inbox/create-chooser.ts
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/bot-picker.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/shell/use-palette-actions.ts
@@ -15770,6 +15784,7 @@ msgstr "Only you can use this connection. To share it with Space members, discon
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
+#: apps/web/src/pages/shell/place-buttons.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Open"
 msgstr "Open"
@@ -15971,10 +15986,6 @@ msgstr "Open Voice settings"
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Open work"
 msgstr "Open work"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open your bot’s computer to see what it’s doing."
-msgstr "Open your bot’s computer to see what it’s doing."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -16745,10 +16756,6 @@ msgstr "Pick {min}–{max}"
 msgid "Pick a chat"
 msgstr "Pick a chat"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Pick a task or write your own so your bot knows what to do first."
-msgstr "Pick a task or write your own so your bot knows what to do first."
-
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick a tool to check"
 msgstr "Pick a tool to check"
@@ -16760,10 +16767,6 @@ msgstr "Pick an MCP event"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "Pick an MCP server"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Pick which AI model this chat uses."
-msgstr "Pick which AI model this chat uses."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -17377,10 +17380,6 @@ msgstr "Read replies aloud"
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read skill"
 msgstr "Read skill"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Read the VNBot handbook"
-msgstr "Read the VNBot handbook"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read usage"
@@ -18678,6 +18677,10 @@ msgstr "Return to VNBot"
 msgid "Review {0}"
 msgstr "Review {0}"
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "Review and enter a key"
+msgstr "Review and enter a key"
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Review before {action}"
 msgstr "Review before {action}"
@@ -19368,10 +19371,6 @@ msgstr "Schedule events"
 msgid "Schedule work for your bot to do regularly."
 msgstr "Schedule work for your bot to do regularly."
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Schedule work here when you want your bot to do it regularly."
-msgstr "Schedule work here when you want your bot to do it regularly."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Scheduled"
@@ -19667,6 +19666,10 @@ msgstr "Security code"
 msgid "See eligibility"
 msgstr "See eligibility"
 
+#: apps/web/src/components/account/OnboardingChecklist.tsx
+msgid "See everything VNBot can do"
+msgstr "See everything VNBot can do"
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "See other AI services"
 msgstr "See other AI services"
@@ -19675,13 +19678,13 @@ msgstr "See other AI services"
 msgid "See the exact amount on the payment page."
 msgstr "See the exact amount on the payment page."
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "See what your bots remember so you can review or remove it."
-msgstr "See what your bots remember so you can review or remove it."
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "See what your bot is doing on its computer."
+msgstr "See what your bot is doing on its computer."
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "See your credits or check the power of your bot’s computer."
-msgstr "See your credits or check the power of your bot’s computer."
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Seen"
+msgstr "Seen"
 
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
@@ -20034,9 +20037,14 @@ msgstr "Session saved"
 msgid "Set"
 msgstr "Set"
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Set a schedule"
 msgstr "Set a schedule"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Set a time for your bot to repeat a task."
+msgstr "Set a time for your bot to repeat a task."
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Set by this Space"
@@ -20777,6 +20785,7 @@ msgstr "Skill {position}"
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -20796,7 +20805,6 @@ msgstr "Skills ({0})"
 #: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/pages/shell/computers/computer-release-actions.tsx
-#: apps/web/src/pages/shell/guided-onboarding.tsx
 msgid "Skip"
 msgstr "Skip"
 
@@ -20970,6 +20978,7 @@ msgstr "Source withheld for privacy."
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
@@ -21100,10 +21109,6 @@ msgstr "Start"
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Start {trialDays}-day free trial"
 msgstr "Start {trialDays}-day free trial"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Start a group chat so several bots can work together."
-msgstr "Start a group chat so several bots can work together."
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Start cloud agent"
@@ -21244,10 +21249,6 @@ msgstr "State or region"
 #: packages/i18n/src/routine-approval.ts
 msgid "Status"
 msgstr "Status"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Step {position} of {total}"
-msgstr "Step {position} of {total}"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
@@ -21457,21 +21458,17 @@ msgstr "Success"
 msgid "Suggest approval rule"
 msgstr "Suggest approval rule"
 
-#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
-msgid "Suggest something for me"
-msgstr "Suggest something for me"
-
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Suggest team learning"
 msgstr "Suggest team learning"
 
-#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
-msgid "Suggest three small things you could do for this group, based on what we’ve shared here. Wait for us to choose before you start."
-msgstr "Suggest three small things you could do for this group, based on what we’ve shared here. Wait for us to choose before you start."
-
-#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
-msgid "Suggest three things you could do for me right now, based on what you know about me. Wait for me to choose before you start."
-msgstr "Suggest three things you could do for me right now, based on what you know about me. Wait for me to choose before you start."
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/components/thread/chat-suggestions.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
+#: apps/web/src/pages/shell/chat/chat-suggestions.tsx
+msgid "Suggested next messages"
+msgstr "Suggested next messages"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Suggested next step"
@@ -21748,6 +21745,10 @@ msgstr "Tax ID"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Teach a task"
 msgstr "Teach a task"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Teach your bot a way of working it can reuse."
+msgstr "Teach your bot a way of working it can reuse."
 
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 msgid "Teaching in progress. Stop teaching before sending a new message."
@@ -23926,6 +23927,11 @@ msgstr "Username"
 msgid "Username field label"
 msgstr "Username field label"
 
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "Uses a little of your own AI."
+msgstr "Uses a little of your own AI."
+
 #: packages/i18n/src/computer-usage.ts
 msgid "Uses computer hours while idle."
 msgstr "Uses computer hours while idle."
@@ -24376,10 +24382,6 @@ msgstr "Wake your bot"
 msgid "Wallet"
 msgstr "Wallet"
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Want me to show you the main buttons?"
-msgstr "Want me to show you the main buttons?"
-
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want to connect an app so your bot can do more of this work?"
 msgstr "Want to connect an app so your bot can do more of this work?"
@@ -24556,6 +24558,11 @@ msgstr "What to recall"
 msgid "What to watch"
 msgstr "What to watch"
 
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+msgid "What VNBot can do"
+msgstr "What VNBot can do"
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "What you get back"
@@ -24651,6 +24658,10 @@ msgstr "Where your bots pay from."
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."
 msgstr "Which LLMs your bots use."
+
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "Which one?"
+msgstr "Which one?"
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -24778,10 +24789,6 @@ msgstr "Write a comment"
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Write a message"
 msgstr "Write a message"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Write a message and attach files your bot should read."
-msgstr "Write a message and attach files your bot should read."
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Write file"

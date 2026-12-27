@@ -74,6 +74,7 @@ test("a reply stopped by an expired sign-in leads to signing in again", async ({
   await expect(error).toContainText("Your Claude subscription sign-in expired.", {
     timeout: 30_000,
   });
+  await expect(page.locator("[data-reply-slot]")).toBeHidden();
   await captureScreenshot(page, testInfo, "run-error-sign-in-expired");
   await error.getByRole("button", { name: "Sign in again" }).click();
   await expect(
@@ -109,6 +110,7 @@ test("warns before a subscription sign-in expires and opens it to renew", async 
   await expect(notice).toContainText("Your Claude subscription sign-in ends in 3 days.", {
     timeout: 30_000,
   });
+  await expect(page.locator("[data-reply-slot]")).toBeHidden();
   await captureScreenshot(page, testInfo, "sign-in-expiring-soon");
   await notice.getByRole("button", { name: "Sign in again" }).click();
   const providerPage = page.getByTestId("model-provider-page");

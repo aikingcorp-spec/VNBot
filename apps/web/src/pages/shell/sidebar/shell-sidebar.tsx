@@ -420,6 +420,14 @@ export function ShellSidebar({
                     setMobileOpen(false);
                     setCreateBotOpen(true);
                   }}
+                  onShowFeatures={
+                    onRestartGuide
+                      ? () => {
+                          setMobileOpen(false);
+                          onRestartGuide();
+                        }
+                      : undefined
+                  }
                 />
               </Suspense>
             </ErrorBoundary>

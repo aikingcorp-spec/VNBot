@@ -20,6 +20,7 @@ export const AccountChatPreferencesSchema = ChatPreferencesSchema.extend({
   notificationSounds: z.boolean().optional(),
   // Account-only, like the sound switch: a bot never turns off the link prompt for its owner.
   openLinksWithoutPrompt: z.boolean().optional(),
+  chatSuggestions: z.boolean().optional(),
 });
 
 export const AccountChatPreferencesPatchSchema = ChatPreferencesPatchSchema.extend({
@@ -27,6 +28,7 @@ export const AccountChatPreferencesPatchSchema = ChatPreferencesPatchSchema.exte
   unifiedInbox: z.boolean().optional(),
   notificationSounds: z.boolean().optional(),
   openLinksWithoutPrompt: z.boolean().optional(),
+  chatSuggestions: z.boolean().optional(),
 });
 export type AccountChatPreferencesPatch = z.infer<typeof AccountChatPreferencesPatchSchema>;
 

@@ -31,7 +31,7 @@ import {
 import { Disclosure } from "@rakazo/ui-web/components/ui/disclosure";
 import { useQuery } from "@tanstack/react-query";
 import { UserRound, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, use, useEffect, useRef, useState } from "react";
 import { BuiCard, SuccessPop } from "../../../components/ai/primitives";
 import { ErrorNotice } from "../../../components/ErrorNotice";
 import { AppLogo } from "../../../components/integrations/AppLogo";
@@ -49,6 +49,7 @@ import type { ErrorDetails } from "../../../lib/query/user-error";
 import { errorDetails, errorText } from "../../../lib/query/user-error";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { useNearViewport } from "../../../lib/use-near-viewport";
+import { ReviewMcp, ShowMeContext } from "../show-me";
 import { galleryImageKey, ImageLightbox, useOpenImage } from "./image-gallery";
 
 const LazyMcpOAuthClientSetup = lazy(() =>
@@ -647,6 +648,19 @@ export function McpApprovalCard({
   const state =
     savedStatus === "connected" || savedStatus === "dismissed" ? savedStatus : localStatus;
 
+  const showMe = use(ShowMeContext);
+  const queries = useSpaceQueries();
+  const review = useQuery(
+    queries.mcp.servers.list.queryOptions({
+      enabled: Boolean(showMe && state === "pending" && transport !== "stdio"),
+    }),
+    queryClient,
+  );
+  const server =
+    showMe &&
+    review.data?.find(
+      (item) => item.id === serverId && item.endpoint === endpoint && item.transport === transport,
+    );
   const [setup, setSetup] = useState<McpServer | null>(null);
   const card = botId && threadId && messageId ? { botId, threadId, messageId } : undefined;
 
@@ -659,7 +673,7 @@ export function McpApprovalCard({
     setLocalStatus("connecting");
     setError(null);
     try {
-      if (needsOAuth && !signedIn) {
+      if (needsOAuth && !signedIn && !server?.hasSecret) {
         try {
           const result = await connectMcpOauth(serverId, spaceId, card);
           if (result === "cancelled") {
@@ -730,6 +744,14 @@ export function McpApprovalCard({
       ) : null}
       {state !== "connected" && state !== "dismissed" && !setup ? (
         <FormActions className="mt-3">
+          {server &&
+          server.manageable !== false &&
+          !server.accountOfId &&
+          !server.organization &&
+          transport !== "stdio" &&
+          !busy ? (
+            <ReviewMcp serverId={server.id} />
+          ) : null}
           <Button type="button" variant="ghost" disabled={busy} onClick={() => void dismiss()}>
             <Trans>Not now</Trans>
           </Button>

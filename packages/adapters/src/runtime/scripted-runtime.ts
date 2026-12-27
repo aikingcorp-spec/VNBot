@@ -10,10 +10,11 @@ import {
   inferHandoffTargetName,
   STEERING_CONTINUATION_PROMPT,
 } from "@rakazo/core";
-
 import { BACKGROUND_HELPER_TASK_CUE } from "../tasks/background-helpers.prompt.js";
+import { scriptedChatSuggestions } from "./scripted-chat-suggestions.js";
 import { scriptedFailure } from "./scripted-failure.js";
 import { jsonObject, scriptedFirstDayEvents } from "./scripted-first-day.js";
+import { scriptedNavigation } from "./scripted-navigation.js";
 import {
   delegatedReport,
   peerMessage,
@@ -47,6 +48,7 @@ export class ScriptedAgentRuntime implements AgentRuntime {
     running.set(request.runId, controller);
     const signal = context?.signal ?? controller.signal;
     try {
+      if (yield* scriptedChatSuggestions(request)) return;
       const referenceOnly =
         containsMeetingTranscript(request.prompt) || helperOutcome(request.prompt) !== undefined;
       const firstDay = scriptedFirstDayEvents(
@@ -434,24 +436,8 @@ export function inferScript(
       },
     ];
   }
-  if (lower.includes("mcp approval card")) {
-    return [
-      {
-        assistant: "i will register that server for your approval.",
-        toolCalls: [
-          {
-            name: "add_mcp_server",
-            args: {
-              name: "Fixture MCP",
-              transport: "stdio",
-              command: "echo",
-              assignToSelf: true,
-            },
-          },
-        ],
-      },
-    ];
-  }
+  const navigation = scriptedNavigation(lower);
+  if (navigation) return navigation;
   if (lower.includes("quote markdown fixture")) {
     const marker = /quote markdown fixture\s+(\S+)/i.exec(prompt)?.[1] ?? "md-fixture";
     return [

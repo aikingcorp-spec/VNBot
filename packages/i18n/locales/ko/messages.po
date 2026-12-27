@@ -1522,6 +1522,10 @@ msgstr "수락"
 msgid "Access added"
 msgstr ""
 
+#: apps/web/src/pages/integrations/McpServerForm.tsx
+msgid "Access key (optional)"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Access key ID"
 msgstr "액세스 키 ID"
@@ -1761,12 +1765,9 @@ msgstr "{name} 추가"
 msgid "Add {title} to cart"
 msgstr "{title} 장바구니에 담기"
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Add a bot"
-msgstr ""
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Add a bot when you want someone to handle a different kind of work."
 msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
@@ -2130,12 +2131,9 @@ msgstr "관리자"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/shell/chat/message-cards.tsx
+#: apps/web/src/pages/shell/feature-list.tsx
 msgid "Advanced"
 msgstr "고급 설정"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Advanced button guide"
-msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Advanced..."
@@ -2988,13 +2986,14 @@ msgstr "채팅에서 이 봇에게 자동 실행 설정을 요청하세요."
 msgid "Ask you"
 msgstr ""
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+#: apps/web/src/pages/shell/show-me.tsx
+msgid "Ask your administrator for help with this setting."
+msgstr ""
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Ask your bot about anything on your screen."
 msgstr "화면에 보이는 무엇이든 봇에게 물어보세요."
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Ask your bot for three things worth doing now."
-msgstr ""
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Ask your bot to find files to move. Save a copy elsewhere first."
@@ -3439,8 +3438,8 @@ msgstr "기본 인증"
 msgid "Basic auth ({username})"
 msgstr "기본 인증({username})"
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Basic button guide"
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Basics"
 msgstr ""
 
 #: packages/i18n/src/app-icon.ts
@@ -3628,6 +3627,7 @@ msgstr ""
 msgid "Bot collections for your workflows"
 msgstr ""
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Bot computer"
 msgstr ""
@@ -3812,6 +3812,10 @@ msgstr "브레인 레이블"
 msgid "branch"
 msgstr "브랜치"
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Bring several bots into one conversation."
+msgstr ""
+
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Bring your own Linq account"
 msgstr "내 Linq 계정 사용"
@@ -3895,11 +3899,6 @@ msgstr ""
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Button “{button}” · read from the page, not checked"
 msgstr "버튼 “{button}” · 페이지에서 읽음, 확인 안 됨"
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-msgid "Button guide"
-msgstr ""
 
 #: apps/mobile/components/thread/products-block.tsx
 #: apps/web/src/pages/shell/chat/products-block.tsx
@@ -4481,6 +4480,7 @@ msgstr ""
 msgid "Chart failed to render: {error}"
 msgstr "차트를 표시하지 못했습니다: {error}"
 
+#: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Chat"
@@ -4873,6 +4873,7 @@ msgstr "컬렉션 선택"
 #: apps/web/src/components/models/FoundModelPicker.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/chat/chat-model-picker.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Choose a model"
@@ -4995,6 +4996,10 @@ msgstr "VNBot 트레이 아이콘에서 '가리키고 질문하기'를 선택하
 msgid "Choose Same network to pair a phone on trusted Wi-Fi over plain HTTP."
 msgstr "신뢰할 수 있는 Wi-Fi에서 일반 HTTP로 휴대전화를 페어링하려면 '같은 네트워크'를 선택하세요."
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Choose the AI model this bot uses to reply."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Choose the region shown in your account."
 msgstr ""
@@ -5002,10 +5007,6 @@ msgstr ""
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "VNBot를 설치한 곳을 선택하세요."
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Choose which actions your bots check with you about first."
-msgstr ""
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Choose which sites to sync from the Chrome extension."
@@ -5459,6 +5460,7 @@ msgid "Collection"
 msgstr "컬렉션"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
+#: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/space/Collections.tsx
 msgid "Collections"
 msgstr ""
@@ -5679,6 +5681,7 @@ msgstr ""
 msgid "Computer restarted, but the screen could not refresh. Reconnect to try again."
 msgstr "컴퓨터가 다시 시작되었지만 화면을 새로고침하지 못했습니다. 다시 연결하여 재시도하세요."
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Computer settings"
@@ -5900,12 +5903,13 @@ msgstr "저장하기 전에 계정을 연결하고 앱 이벤트를 선택하세
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Connect an app"
 msgstr "앱 연결"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Connect an app so your bot can work with the tools you already use."
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Connect an app so your bot can work with it."
 msgstr ""
 
 #: apps/web/src/pages/auth/McpConsent.tsx
@@ -5972,6 +5976,10 @@ msgstr "OAuth 연결"
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Connect this model's provider first."
 msgstr "먼저 이 모델의 제공자를 연결하세요."
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Connect tools outside the app list through MCP."
+msgstr ""
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Connect WhatsApp"
@@ -6174,7 +6182,6 @@ msgstr "컨텍스트 한도"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/guided-onboarding.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Continue"
 msgstr "계속"
@@ -6496,10 +6503,6 @@ msgstr "서버를 승인하지 못했습니다."
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "봇을 보관하지 못했습니다"
-
-#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
-msgid "Could not ask your bot for ideas"
-msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -8809,6 +8812,7 @@ msgid "CRM"
 msgstr "CRM"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
 msgid "CRM in sidebar"
 msgstr ""
 
@@ -9488,6 +9492,10 @@ msgstr "거부"
 msgid "Deployment support from AIKING"
 msgstr ""
 
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Describe the result you want and use + to attach files."
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Description"
 msgstr "설명"
@@ -9757,7 +9765,6 @@ msgstr ""
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/pages/shell/chat/choice-card.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Dismiss"
 msgstr "닫기"
@@ -9935,8 +9942,13 @@ msgid "Download the free app"
 msgstr ""
 
 #: apps/web/src/components/DesktopOnly.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Download VNBot"
+msgstr ""
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Download VNBot to use it on this computer."
 msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
@@ -10733,10 +10745,6 @@ msgstr ""
 msgid "Excluded"
 msgstr "제외됨"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Exit guide"
-msgstr ""
-
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Expand"
@@ -10823,10 +10831,6 @@ msgstr ""
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Explore Standard and Pro plans"
-msgstr ""
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Explore the advanced guide"
 msgstr ""
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
@@ -11045,10 +11049,6 @@ msgstr "페이지 찾기"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Find in chat"
 msgstr "채팅에서 찾기"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Find the board or calendar to keep track of work and dates."
-msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Finding a service: {detail}"
@@ -11507,6 +11507,14 @@ msgstr "봇에게 이메일 주소 부여"
 #: apps/web/src/components/spaces/InviteDialog.tsx
 msgid "Give a friend {weeks} weeks free"
 msgstr "친구에게 {weeks}주 무료 선물하기"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Give a new bot its own job."
+msgstr ""
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Give a task and attach files"
+msgstr ""
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Give your bot workflows and app connections. Choose a plugin to see how it works and what access it needs."
@@ -11977,6 +11985,10 @@ msgstr ""
 msgid "Hủy"
 msgstr ""
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "I couldn't find that in VNBot."
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I don’t have an AI plan yet"
 msgstr ""
@@ -12317,6 +12329,7 @@ msgstr "지침 기록"
 #: apps/web/src/components/bot-shares/snapshot-content.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/messages/AskCard.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 msgid "Instructions"
@@ -13776,7 +13789,6 @@ msgstr ""
 msgid "Máy nhỏ"
 msgstr ""
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr ""
@@ -13808,6 +13820,7 @@ msgstr "MCP 서버"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: packages/i18n/src/integration-summary.ts
@@ -14645,6 +14658,7 @@ msgstr "새 그룹 만들기"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/lib/inbox/create-chooser.ts
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/bot-picker.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/shell/use-palette-actions.ts
@@ -15770,6 +15784,7 @@ msgstr ""
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
+#: apps/web/src/pages/shell/place-buttons.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Open"
 msgstr "열기"
@@ -15971,10 +15986,6 @@ msgstr "음성 설정 열기"
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Open work"
 msgstr "진행 중인 작업"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open your bot’s computer to see what it’s doing."
-msgstr ""
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -16745,10 +16756,6 @@ msgstr "{min}–{max}개 선택"
 msgid "Pick a chat"
 msgstr "채팅 선택"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Pick a task or write your own so your bot knows what to do first."
-msgstr ""
-
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick a tool to check"
 msgstr "확인할 도구 선택"
@@ -16760,10 +16767,6 @@ msgstr "MCP 이벤트를 선택하세요"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "MCP 서버를 선택하세요"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Pick which AI model this chat uses."
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -17376,10 +17379,6 @@ msgstr "답변을 자동으로 읽기"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read skill"
-msgstr ""
-
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Read the VNBot handbook"
 msgstr ""
 
 #: apps/web/src/lib/builtin-tool-labels.ts
@@ -18678,6 +18677,10 @@ msgstr "VNBot로 돌아가기"
 msgid "Review {0}"
 msgstr "{0} 검토"
 
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "Review and enter a key"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Review before {action}"
 msgstr ""
@@ -19368,10 +19371,6 @@ msgstr ""
 msgid "Schedule work for your bot to do regularly."
 msgstr ""
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Schedule work here when you want your bot to do it regularly."
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Scheduled"
@@ -19667,6 +19666,10 @@ msgstr "보안 코드"
 msgid "See eligibility"
 msgstr ""
 
+#: apps/web/src/components/account/OnboardingChecklist.tsx
+msgid "See everything VNBot can do"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "See other AI services"
 msgstr ""
@@ -19675,12 +19678,12 @@ msgstr ""
 msgid "See the exact amount on the payment page."
 msgstr ""
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "See what your bots remember so you can review or remove it."
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "See what your bot is doing on its computer."
 msgstr ""
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "See your credits or check the power of your bot’s computer."
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Seen"
 msgstr ""
 
 #: apps/mobile/app/new-bot.tsx
@@ -20034,8 +20037,13 @@ msgstr "세션 저장됨"
 msgid "Set"
 msgstr "설정"
 
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Set a schedule"
+msgstr ""
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Set a time for your bot to repeat a task."
 msgstr ""
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
@@ -20777,6 +20785,7 @@ msgstr "스킬 {position}"
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -20796,7 +20805,6 @@ msgstr ""
 #: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/pages/shell/computers/computer-release-actions.tsx
-#: apps/web/src/pages/shell/guided-onboarding.tsx
 msgid "Skip"
 msgstr "건너뛰기"
 
@@ -20970,6 +20978,7 @@ msgstr "개인정보 보호를 위해 소스가 표시되지 않습니다."
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
+#: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
@@ -21100,10 +21109,6 @@ msgstr "시작"
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Start {trialDays}-day free trial"
 msgstr "{trialDays}일 무료 체험 시작"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Start a group chat so several bots can work together."
-msgstr ""
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Start cloud agent"
@@ -21244,10 +21249,6 @@ msgstr "시/도"
 #: packages/i18n/src/routine-approval.ts
 msgid "Status"
 msgstr "상태"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Step {position} of {total}"
-msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
@@ -21457,20 +21458,16 @@ msgstr "성공"
 msgid "Suggest approval rule"
 msgstr ""
 
-#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
-msgid "Suggest something for me"
-msgstr ""
-
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Suggest team learning"
 msgstr ""
 
-#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
-msgid "Suggest three small things you could do for this group, based on what we’ve shared here. Wait for us to choose before you start."
-msgstr ""
-
-#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
-msgid "Suggest three things you could do for me right now, based on what you know about me. Wait for me to choose before you start."
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/components/thread/chat-suggestions.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
+#: apps/web/src/pages/shell/chat/chat-suggestions.tsx
+msgid "Suggested next messages"
 msgstr ""
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -21748,6 +21745,10 @@ msgstr ""
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Teach a task"
 msgstr "작업 가르치기"
+
+#: apps/web/src/pages/settings/places/use-places.ts
+msgid "Teach your bot a way of working it can reuse."
+msgstr ""
 
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 msgid "Teaching in progress. Stop teaching before sending a new message."
@@ -23926,6 +23927,11 @@ msgstr "사용자 이름"
 msgid "Username field label"
 msgstr "사용자 이름 입력란 레이블"
 
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "Uses a little of your own AI."
+msgstr ""
+
 #: packages/i18n/src/computer-usage.ts
 msgid "Uses computer hours while idle."
 msgstr "유휴 상태에서도 컴퓨터 사용 시간이 소모됩니다."
@@ -24376,10 +24382,6 @@ msgstr ""
 msgid "Wallet"
 msgstr "지갑"
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "Want me to show you the main buttons?"
-msgstr ""
-
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want to connect an app so your bot can do more of this work?"
 msgstr ""
@@ -24556,6 +24558,11 @@ msgstr "불러올 내용"
 msgid "What to watch"
 msgstr "감시 대상"
 
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+msgid "What VNBot can do"
+msgstr ""
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "결과물"
@@ -24651,6 +24658,10 @@ msgstr "봇이 결제에 사용하는 곳."
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."
 msgstr "봇이 사용하는 LLM."
+
+#: apps/web/src/pages/shell/place-buttons.tsx
+msgid "Which one?"
+msgstr ""
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -24778,10 +24789,6 @@ msgstr "댓글 작성"
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Write a message"
 msgstr "메시지 작성"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Write a message and attach files your bot should read."
-msgstr ""
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Write file"

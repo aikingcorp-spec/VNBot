@@ -146,6 +146,19 @@ export function canPostLongTaskHeadsUp(ctx: RunContext) {
   );
 }
 
+/**
+ * The first thing the bot says while working answers the person who just wrote, so it is a message
+ * at once instead of a status line. Later text follows the fresh-turn rule.
+ */
+export function canPostOpeningLine(ctx: RunContext) {
+  return (
+    ctx.run.trigger === "user" &&
+    !ctx.groupReplyOptional &&
+    narrationBecomesMessages(ctx) &&
+    ctx.state.reply.midTurnProgressCount === 0
+  );
+}
+
 function progressSinceBudgetStart(reply: ReplyState) {
   return reply.midTurnProgressCount - reply.progressBudgetStart;
 }
@@ -302,7 +315,10 @@ export async function flushProgress(ctx: RunContext) {
  * and it fits; otherwise it is a note on that step, kept out of the reply. Returns the note so
  * the caller can show it as the working line.
  */
-export async function publishMidTurnNarration(ctx: RunContext, beforeConnectCard = false) {
+export async function publishMidTurnNarration(
+  ctx: RunContext,
+  before?: "connect_card" | "message_user",
+) {
   const { run } = ctx;
   const { reply } = ctx.state;
   // A live voice call speaks only the reply's text, never a step's note, so text written
@@ -333,7 +349,10 @@ export async function publishMidTurnNarration(ctx: RunContext, beforeConnectCard
   const promotes = runPromotesMidTurnNarration(run.trigger);
   if (
     text.length <= USER_PROGRESS_MESSAGE_MAX_LENGTH &&
-    (canPublishDurableNarration(ctx) || (beforeConnectCard && narrationBecomesMessages(ctx)))
+    (canPublishDurableNarration(ctx) ||
+      // The message that follows is the opening line then.
+      (before !== "message_user" && canPostOpeningLine(ctx)) ||
+      (before === "connect_card" && narrationBecomesMessages(ctx)))
   ) {
     reply.workingNotes.length = 0;
     reply.narrationStatus = undefined;
