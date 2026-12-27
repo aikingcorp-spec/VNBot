@@ -6,7 +6,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [Unreleased]
 
-## [0.7.2] - 2026-12-27
+## [0.7.2] - 2026-12-28
 
 ### Trước khi nâng cấp bản tự cài đặt
 

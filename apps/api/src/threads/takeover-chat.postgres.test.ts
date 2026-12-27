@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { AgentRunRequest, JobPublisher } from "@rakazo/adapter-kit";
 import { computerControlExpireJobKey, runJobKey } from "@rakazo/adapter-kit";
@@ -37,7 +38,13 @@ import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
-import { appHandler } from "../router-test-support.js";
+import { handleRpcError } from "../rpc-errors.js";
+
+/** Answers errors as the app does, so a domain error keeps its own status. */
+const appHandler = (deps: RouterDeps) =>
+  new RPCHandler(createRouter(deps), {
+    clientInterceptors: [onError((error, { path }) => handleRpcError(error, path))],
+  });
 
 const describePostgres =
   process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL ? describe : describe.skip;
