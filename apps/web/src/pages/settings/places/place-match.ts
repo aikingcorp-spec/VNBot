@@ -17,14 +17,20 @@ export function placeReply(text: string) {
   return match ? { lead: match[1]!.trim(), topic: match[2]!.trim() } : undefined;
 }
 
+// Everyday words that say nothing about the place, dropped from both sides.
+const FILLER =
+  /(?<= )(?:mot|con|cai|nua|vay|nhe|giup|minh|cua|ve|toi|anh|em|the|a|an|my|please)(?= )/gu;
+
 function words(value: string) {
-  return value
+  const plain = value
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replaceAll("đ", "d")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+  const kept = ` ${plain} `.replace(FILLER, "").replace(/ +/g, " ").trim();
+  return kept || plain;
 }
 
 // Match before filtering access. A locked exact hit must not become a different, open setting.

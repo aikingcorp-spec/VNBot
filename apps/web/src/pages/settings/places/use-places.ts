@@ -16,16 +16,20 @@ const sectionTerms: Partial<Record<SettingsSection, string>> = {
   organization: "tổ chức",
   models: "mô hình AI|AI models",
   voice: "giọng nói",
-  memory: "trí nhớ|bộ nhớ",
+  memory:
+    "trí nhớ|bộ nhớ|ghi nhớ|nhớ gì|bot nhớ|quên đi|xóa trí nhớ|what you remember|remembers about me",
   confirmations: "approvals|phê duyệt|hỏi trước|xin phép",
-  messaging: "nhắn tin|ứng dụng nhắn tin",
+  messaging:
+    "nhắn tin|ứng dụng nhắn tin|telegram|zalo|whatsapp|kết nối telegram|kết nối zalo|kết nối whatsapp|connect telegram|connect whatsapp",
   vault: "kho bảo mật|kho khóa",
   computer:
     "computer settings|cài đặt máy tính|computers and phones|computers|máy tính và điện thoại|ghép nối điện thoại|pair phone|phone access",
   connection: "remote access|truy cập từ xa",
-  billing: "thanh toán|gói dịch vụ",
+  billing:
+    "thanh toán|gói dịch vụ|gia hạn|gia hạn gói|nâng cấp gói|đổi gói|hủy gói|mua gói|hóa đơn|upgrade plan",
   benefits: "quyền lợi",
-  usage: "mức sử dụng|chi phí|credits",
+  usage:
+    "mức sử dụng|chi phí|credits|bao nhiêu credits|còn credits|hết credits|số credits|dùng bao nhiêu",
   wallet: "ví",
   updates: "cập nhật",
   labs: "thử nghiệm",
@@ -154,7 +158,7 @@ export function usePlaces({ me, messaging, canEdit, canGroup, botChat }: PlaceSc
   add(
     "app",
     t`Connect an app`,
-    "apps|integrations|connect an app|connect app|ứng dụng|kết nối ứng dụng|tích hợp",
+    "apps|integrations|connect an app|connect app|ứng dụng|kết nối ứng dụng|tích hợp|kết nối gmail|kết nối google|kết nối facebook|kết nối slack|kết nối notion|connect gmail|connect google",
     !policy.appsLocked,
     '[data-slot="dialog-title"][data-onboarding-target="app"]',
     t`Connect an app so your bot can work with it.`,
@@ -178,7 +182,7 @@ export function usePlaces({ me, messaging, canEdit, canGroup, botChat }: PlaceSc
   add(
     "mcp",
     t`MCP servers`,
-    "mcp|mcp server|mcp servers|add mcp|máy chủ mcp|thêm mcp",
+    "mcp|mcp server|mcp servers|add mcp|máy chủ mcp|thêm mcp|kết nối mcp",
     !limits.toolsLimited && access.organization?.policy?.allowPersonalMcp !== false,
     '[data-testid="mcp-servers"] [data-slot="dialog-title"]',
     t`Connect tools outside the app list through MCP.`,

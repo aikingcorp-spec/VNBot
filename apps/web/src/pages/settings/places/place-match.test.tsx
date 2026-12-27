@@ -120,3 +120,44 @@ it("locates the translated setting within its own row even with a different disp
   expect(settingRow(body, "Múi giờ")).toBe(body.querySelector("div"));
   expect(settingRow(body, "Language")).toBeUndefined();
 });
+
+// Topics real models wrote for these questions, in the person's words.
+it.each([
+  ["bật đổi model trên thanh chat", "general.model-picker-in-chat"],
+  ["đổi model trên thanh chat", "general.model-picker-in-chat"],
+  ["Đổi múi giờ", "general.timezone"],
+  ["múi giờ", "general.timezone"],
+  ["Tắt gợi ý câu tiếp theo", "general.suggested-next-messages"],
+  ["gợi ý câu tiếp theo", "general.suggested-next-messages"],
+  ["tắt gợi ý câu hỏi tiếp theo", "general.suggested-next-messages"],
+  ["Bot đang nhớ gì về anh", "memory"],
+  ["bot đang nhớ gì về tôi", "memory"],
+  ["xem bot đang nhớ gì về tôi", "memory"],
+  ["trí nhớ của bot về anh", "memory"],
+  ["tạo thêm bot", "bot"],
+  ["tạo thêm một bot nữa", "bot"],
+  ["tạo thêm một con bot nữa", "bot"],
+  ["tạo thêm bot mới", "bot"],
+  ["đổi ngôn ngữ sang tiếng Việt", "general.language"],
+  ["đổi mật khẩu", "general.security"],
+  ["bật chế độ tối", "general.appearance"],
+  ["kết nối Gmail", "app"],
+  ["kết nối Telegram", "messaging"],
+  ["đặt lịch gửi báo cáo mỗi sáng", "routine"],
+  ["đổi model của bot này", "model"],
+  ["bot phải hỏi trước khi gửi email", "confirmations"],
+  ["xem còn bao nhiêu credits", "usage"],
+  ["gia hạn gói", "billing"],
+  ["mời thêm thành viên", "organization.members"],
+  ["dạy bot kỹ năng mới", "skills"],
+  ["tạo nhóm chat nhiều bot", "group"],
+  ["turn on the model picker in the chat bar", "general.model-picker-in-chat"],
+  ["what you remember about me", "memory"],
+  ["add another bot", "bot"],
+  ["connect my Gmail", "app"],
+  ["kết nối Zalo", "messaging"],
+  ["thêm một MCP", "mcp"],
+  ["tiếng Anh", "general.language"],
+])("understands %s", (topic, id) => {
+  expect(matchPlaces(registry(), topic).map((p) => p.id)).toEqual([id]);
+});

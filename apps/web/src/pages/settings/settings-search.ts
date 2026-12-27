@@ -79,14 +79,14 @@ export function useSettingsResults(
           t`Comfortable`,
         );
         add("bot-style", t`Bot style`, "kiểu bot|avatar|ảnh đại diện", true, t`Avatar`);
-        add("language", t`Language`, "ngôn ngữ");
+        add("language", t`Language`, "ngôn ngữ|tiếng việt|tiếng anh|đổi ngôn ngữ");
         add("timezone", t`Timezone`, "múi giờ|time zone");
         add("chat", t`Chat`, "hội thoại");
         add("send-with-enter", t`Send with Enter`, "gửi bằng enter|nhấn enter để gửi");
         add(
           "model-picker-in-chat",
           t`Model picker in chat`,
-          "model picker|chat model picker|model selector in chat|chọn mô hình trong khung chat|bộ chọn mô hình ở thanh chat|chọn model trong chat|chọn mô hình ở ô nhập",
+          "model picker|chat model picker|model selector in chat|chọn mô hình trong khung chat|bộ chọn mô hình ở thanh chat|chọn model trong chat|chọn mô hình ở ô nhập|model trên thanh chat|mô hình trên thanh chat|model ở thanh chat|mô hình ở thanh chat|model ở khung chat|model in the chat bar",
         );
         add("stream-replies", t`Stream replies`, "hiện dần câu trả lời|trả lời từng chữ");
         add(
@@ -110,7 +110,7 @@ export function useSettingsResults(
         add(
           "security",
           t`Security`,
-          "bảo mật|password|mật khẩu|passkeys|khóa truy cập",
+          "bảo mật|đổi mật khẩu|password|mật khẩu|passkeys|khóa truy cập",
           true,
           t`Password`,
           t`Passkeys`,
