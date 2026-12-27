@@ -758,13 +758,13 @@ export class AppTriggerService {
         const { accountId, from, until } = batch.review;
         await runAsSystem("record app history gap", async () => {
           const where = { provider: providerId, accountId, status: "active" };
-          // A gap nobody has checked yet keeps its start.
+          // Gaps nobody has checked yet join: overlapping notifications arrive in any order.
           await this.prisma.externalTrigger.updateMany({
-            where: { ...where, reviewFrom: null },
+            where: { ...where, OR: [{ reviewFrom: null }, { reviewFrom: { gt: from } }] },
             data: { reviewFrom: from },
           });
           const rows = await this.prisma.externalTrigger.updateManyAndReturn({
-            where,
+            where: { ...where, OR: [{ reviewUntil: null }, { reviewUntil: { lt: until } }] },
             data: { reviewUntil: until },
             select: { spaceId: true },
           });

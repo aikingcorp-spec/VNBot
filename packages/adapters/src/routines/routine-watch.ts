@@ -238,7 +238,7 @@ export async function checkRoutineWatch(
     const rules = await listApprovalRules(deps.prisma, routine);
     const { decision } = resolveActionApprovalDetail({
       toolName: "schedule_create",
-      site: urlSite(watch.url),
+      site: watch.url ? urlSite(watch.url) : undefined,
       rules: rules.filter((rule) => rule.matchKind === "site") as ActionApprovalRule[],
     });
     if (decision === "deny")
