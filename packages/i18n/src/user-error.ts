@@ -219,7 +219,7 @@ export function voiceAccountErrorText(error: unknown): string | undefined {
     case "VOICE_MIC_REQUIRED":
       return t`Allow microphone access and try again.`;
     case "VOICE_OUT_OF_CREDIT":
-      return t`Voice credit has run out. Top up or choose another voice in Settings.`;
+      return t`Your voice provider account is out of credit. Top it up there or choose another voice in Settings.`;
     case "VOICE_KEY_REJECTED":
       return t`Check your voice API key in Settings and try again.`;
   }
