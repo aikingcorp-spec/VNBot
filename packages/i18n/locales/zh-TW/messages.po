@@ -642,6 +642,7 @@ msgid "{count} more"
 msgstr "還有 {count} 項"
 
 #: apps/mobile/components/inbox/unread-jump-overlay.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-header.tsx
 msgid "{count} need attention"
 msgstr "{count} 個需要處理"
 
@@ -1435,6 +1436,10 @@ msgstr "3 小時"
 msgid "30 days"
 msgstr "30 天"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "6 guests"
+msgstr ""
+
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "7 days"
 msgstr "7 天"
@@ -1483,6 +1488,11 @@ msgstr ""
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
 msgstr "使用 VNBot 需要訂閱。"
+
+#. placeholder {0}: formatBillingAmount(order.heldAmount, order.currency, locale)
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "A transfer of {0} for this order needs a check by hand. Please do not transfer again."
+msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "A unified calendar of dated records, routines, and meetings"
@@ -1751,6 +1761,14 @@ msgstr "新增 {name}"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Add {title} to cart"
 msgstr "將 {title} 加入購物車"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Add a bot"
+msgstr ""
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Add a bot when you want someone to handle a different kind of work."
+msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a command to run"
@@ -2115,6 +2133,10 @@ msgstr "管理員"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Advanced"
 msgstr "進階"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Advanced button guide"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Advanced..."
@@ -2625,10 +2647,6 @@ msgctxt "incoming call"
 msgid "Answer"
 msgstr "接聽"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Answer and look after customers"
-msgstr ""
-
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2971,9 +2989,19 @@ msgstr ""
 msgid "Ask your bot about anything on your screen."
 msgstr "向你的機器人詢問螢幕上的任何內容。"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Ask your bot for three things worth doing now."
+msgstr ""
+
 #: packages/i18n/src/computer-preview.ts
 msgid "Ask your bot to find files to move. Save a copy elsewhere first."
 msgstr "請你的機器人找出可移動的檔案。請先在其他位置儲存一份副本。"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+#: apps/web/src/pages/shell/computers/use-computer-controls.tsx
+msgid "Ask your organization owner or an admin."
+msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/PasswordResetUnavailable.tsx
@@ -2990,11 +3018,19 @@ msgid "Ask your server operator to enable these apps."
 msgstr "請洽伺服器營運者啟用這些 App。"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking another bot to help"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asking the bot"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asking you a question"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking you to take over"
 msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
@@ -3225,6 +3261,8 @@ msgstr "不在家"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/NavLinkPage.tsx
+#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/plugins/AdminPluginsPage.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
@@ -3403,6 +3441,10 @@ msgstr "基本驗證"
 msgid "Basic auth ({username})"
 msgstr "基本驗證（{username}）"
 
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Basic button guide"
+msgstr ""
+
 #: packages/i18n/src/app-icon.ts
 msgid "Beanie"
 msgstr "毛帽"
@@ -3557,6 +3599,7 @@ msgstr "機器人"
 #: apps/mobile/lib/thread/thread-voice.ts
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -3854,6 +3897,11 @@ msgstr ""
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Button “{button}” · read from the page, not checked"
 msgstr "按鈕「{button}」· 讀取自頁面，未核實"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+msgid "Button guide"
+msgstr ""
 
 #: apps/mobile/components/thread/products-block.tsx
 #: apps/web/src/pages/shell/chat/products-block.tsx
@@ -4276,6 +4324,10 @@ msgstr "已取消"
 msgid "Cancelled trials have no computer hours."
 msgstr "已取消的試用沒有電腦時數。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Cancelling a schedule"
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Cannot send a code right now. Try again later."
 msgstr ""
@@ -4578,11 +4630,27 @@ msgid "Check your email"
 msgstr "請檢視電子信箱"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking another bot’s progress"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking app usage"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking available computers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking calendar events"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking calendars"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking call details"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4612,6 +4680,14 @@ msgstr "正在檢查本機 CLI…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking memory"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking messages"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking notes"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4647,11 +4723,27 @@ msgid "Checking scratchpad"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking sign-in details"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking tasks and skills"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking the schedule"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking usage"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking usage details"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking what I remember"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4660,6 +4752,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking your bots"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your calendar"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4672,6 +4768,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking your pages"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your task list"
 msgstr ""
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
@@ -4716,10 +4816,6 @@ msgstr ""
 #: apps/mobile/components/cards/SkillSavedCard.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Chỉ giữ cho tôi"
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Chief only views public information, uses your AI account, and takes about 8 minutes."
 msgstr ""
 
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
@@ -4795,6 +4891,7 @@ msgstr "設定新密碼"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Choose a plan"
 msgstr "選擇方案"
 
@@ -4828,6 +4925,10 @@ msgstr "選擇通話語音"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Choose a voice for your provider first."
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Choose an AI plan for your bot"
 msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
@@ -4903,6 +5004,10 @@ msgstr ""
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "請選擇你安裝 VNBot 的來源。"
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Choose which actions your bots check with you about first."
+msgstr ""
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Choose which sites to sync from the Chrome extension."
@@ -5484,6 +5589,7 @@ msgstr ""
 #: apps/mobile/components/computers/computer-mode-picker.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Computer"
 msgstr "電腦"
@@ -5764,6 +5870,10 @@ msgstr "連線模型"
 msgid "Connect a model in Settings before running bots."
 msgstr "執行機器人前，請先在設定中連接模型。"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Connect a model to start a run."
+msgstr ""
+
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Connect a voice provider"
 msgstr "連接語音供應商"
@@ -5792,8 +5902,13 @@ msgstr "儲存前，請先連結帳號並選擇應用程式事件。"
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Connect an app"
 msgstr "連接應用程式"
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Connect an app so your bot can work with the tools you already use."
+msgstr ""
 
 #: apps/web/src/pages/auth/McpConsent.tsx
 msgid "Connect an MCP client"
@@ -5872,6 +5987,10 @@ msgstr ""
 msgid "Connect your AI"
 msgstr "連接你的 AI"
 
+#: apps/web/src/pages/onboarding/model-step.tsx
+msgid "Connect your AI account"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Connect your own free Linq account in the web or desktop app."
 msgstr "請在網頁版或桌面應用程式中連接你自己的免費 Linq 帳號。"
@@ -5939,6 +6058,10 @@ msgstr "連線後，會議服務將取得日曆存取權。由你選擇機器人
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Connecting to {app}…"
 msgstr "正在連線到 {app}…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Connecting to an app"
+msgstr ""
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Connecting to the screen…"
@@ -6050,8 +6173,10 @@ msgstr "上下文長度限制"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: apps/web/src/pages/shell/guided-onboarding.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Continue"
 msgstr "繼續"
@@ -6373,6 +6498,10 @@ msgstr "無法核准此伺服器"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "無法封存機器人"
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
+msgid "Could not ask your bot for ideas"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -7235,6 +7364,10 @@ msgstr "無法載入語音"
 msgid "Could not load wallet"
 msgstr "無法載入錢包"
 
+#: apps/web/src/pages/onboarding/Onboarding.tsx
+msgid "Could not load your account"
+msgstr ""
+
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
 msgstr "無法載入你的技能"
@@ -7723,6 +7856,10 @@ msgstr ""
 msgid "Could not save your Composio key"
 msgstr ""
 
+#: apps/web/src/pages/shell/use-onboarding-guide.tsx
+msgid "Could not save your guide choice"
+msgstr ""
+
 #: apps/mobile/lib/api/user-error.ts
 #: apps/mobile/lib/auth/api-auth.ts
 #: apps/mobile/lib/auth/passkey.ts
@@ -7950,6 +8087,10 @@ msgstr "無法切換伺服器"
 #: apps/mobile/lib/spaces/organizations.ts
 msgid "Could not switch spaces"
 msgstr "無法切換空間"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Could not switch to this space."
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Could not take control"
@@ -8410,10 +8551,6 @@ msgstr "要建立私人頁面嗎？"
 msgid "Create a routine"
 msgstr "建立例行任務"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Create a routine for work you do regularly."
-msgstr ""
-
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Create a second bot"
@@ -8558,7 +8695,19 @@ msgid "Creating a reminder"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a space"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Creating content"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Creating group: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating media"
 msgstr ""
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
@@ -9281,7 +9430,15 @@ msgid "Deleted routine \"{name}\""
 msgstr "已刪除例行任務「{name}」"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting a message"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Deleting email"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting instructions"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -9341,6 +9498,14 @@ msgstr "取消全選"
 #: packages/i18n/src/plugin-category-messages.ts
 msgid "Design"
 msgstr "設計"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Desk"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Desk, computer, memory and brain are all lit up. Ready when you are."
+msgstr ""
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Desktop app"
@@ -9548,6 +9713,10 @@ msgstr "已中斷 {disconnectName}"
 msgid "Disconnected {provider}."
 msgstr "已中斷 {provider}。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Disconnecting an app"
+msgstr ""
+
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Disconnecting calendar…"
@@ -9586,6 +9755,7 @@ msgstr ""
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/pages/shell/chat/choice-card.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Dismiss"
 msgstr "忽略"
@@ -9850,6 +10020,10 @@ msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Được tặng: còn {gifted} credits, đợt gần nhất hết hạn {ends}"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerPowerLevels.tsx
+msgid "Dưới 1 phút"
 msgstr ""
 
 #: apps/mobile/components/bots/bot-profile-menu.tsx
@@ -10151,6 +10325,10 @@ msgid "Ending"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Ending a call"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Ending the call"
 msgstr ""
 
@@ -10211,6 +10389,10 @@ msgstr ""
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
 msgstr "請輸入密碼"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Enter a public link that starts with http:// or https://."
+msgstr ""
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "Enter a server URL"
@@ -10379,6 +10561,10 @@ msgstr ""
 msgid "Error"
 msgstr "錯誤"
 
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "error explanations, test checklists"
+msgstr ""
+
 #: apps/mobile/components/computers/computer-keyboard-bar.tsx
 msgid "Escape"
 msgstr "Esc"
@@ -10532,6 +10718,14 @@ msgstr "例如：獵鷹計畫"
 msgid "exact-model-id"
 msgstr "exact-model-id"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Example"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Example: getting ready for Sunday"
+msgstr ""
+
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Excluded"
@@ -10627,6 +10821,10 @@ msgstr ""
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Explore Standard and Pro plans"
+msgstr ""
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Explore the advanced guide"
 msgstr ""
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
@@ -10846,6 +11044,10 @@ msgstr "尋找頁面"
 msgid "Find in chat"
 msgstr "在聊天中尋找"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Find the board or calendar to keep track of work and dates."
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Finding a service: {detail}"
 msgstr ""
@@ -11043,6 +11245,10 @@ msgstr "免費至"
 msgid "Free until {date}"
 msgstr "{date} 前免費"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Fresh dipping sauce and greens"
+msgstr ""
+
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "週五"
@@ -11074,6 +11280,10 @@ msgstr "自 {0} 起"
 #: apps/web/src/pages/plugins/github-import.tsx
 msgid "From GitHub"
 msgstr "從 GitHub 新增"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Fruit for dessert"
+msgstr ""
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Full"
@@ -11242,6 +11452,10 @@ msgid "Get your project key"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Getting a message link"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting message link"
 msgstr ""
 
@@ -11320,6 +11534,10 @@ msgstr ""
 #: apps/mobile/lib/api/client-update.ts
 msgid "Google Play"
 msgstr "Google Play"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Got a different kind of work? You can give it to a second bot."
+msgstr ""
 
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
 msgid "Grant"
@@ -11418,6 +11636,10 @@ msgstr "交還控制權"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Hand off to bot"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Handling a payment request"
 msgstr ""
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
@@ -11652,6 +11874,10 @@ msgstr "住家"
 msgid "Home Screen widget"
 msgstr "主畫面小工具"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Honey-glazed chicken and herbs"
+msgstr ""
+
 #: packages/i18n/src/cron.ts
 msgid "hour"
 msgstr "小時"
@@ -11749,16 +11975,24 @@ msgstr ""
 msgid "Hủy"
 msgstr ""
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "I don't have a link yet"
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I don’t have an AI plan yet"
 msgstr ""
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "I have a link"
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I have a {name} plan"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I have it, connect"
 msgstr ""
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "I need a VAT invoice"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I use another AI"
 msgstr ""
 
 #: apps/mobile/app/computer.tsx
@@ -12673,7 +12907,6 @@ msgstr "上次同步：{synced}"
 msgid "Last used"
 msgstr "上次使用"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
 msgstr "稍後"
@@ -12746,10 +12979,6 @@ msgstr "允許機器人讀取應用程式使用狀況"
 msgid "Let bots use this computer"
 msgstr "允許機器人使用這部電腦"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Let Chief look around"
-msgstr ""
-
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "讓 VNBot 在你選取區域時附上圖片。即使沒有此權限，你仍可選取文字。"
@@ -12780,6 +13009,10 @@ msgstr "要將存取權限制為擁有者嗎？"
 #: apps/web/src/pages/settings/SpacePolicySettings.tsx
 msgid "Limit tools"
 msgstr "限制工具"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Limited free use to try first. You copy a key from their page and paste it here."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "Line busy"
@@ -13201,6 +13434,22 @@ msgstr ""
 msgid "Looking at your computer"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking for information online"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking through files"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking up details"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Looking up simple dishes for six…"
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
@@ -13366,6 +13615,14 @@ msgstr "管理供應商"
 msgid "Manage skills"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Managing bot connections"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Managing sign-in details"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Mạnh"
 msgstr ""
@@ -13517,6 +13774,11 @@ msgstr ""
 msgid "Máy nhỏ"
 msgstr ""
 
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Maybe later"
+msgstr ""
+
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 msgid "MCP client"
 msgstr "MCP 用戶端"
@@ -13597,6 +13859,10 @@ msgstr "會議連結"
 msgid "Meeting recordings"
 msgstr "會議錄音"
 
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "meeting summaries, draft emails"
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/meetings.tsx
@@ -13645,6 +13911,7 @@ msgstr "成員可建立機器人"
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
@@ -14028,6 +14295,10 @@ msgstr "每月 1 日"
 msgid "Monthly plan"
 msgstr "月繳方案"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Monthly plan. Once you have it, just sign in, nothing to copy."
+msgstr ""
+
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/mail/index.tsx
@@ -14118,6 +14389,10 @@ msgstr "移至收件匣 (e)"
 msgid "Move up"
 msgstr "上移"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Mushrooms and vegetables for the vegetarian dish"
+msgstr ""
+
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/mobile/components/calls/floating-call.ios.tsx
 #: apps/web/src/components/call/CallCard.tsx
@@ -14129,6 +14404,10 @@ msgstr "靜音"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Muted"
 msgstr "已靜音"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "My family is coming over on Sunday. Can you help me get ready?"
+msgstr ""
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Năm"
@@ -14524,6 +14803,10 @@ msgstr "下次執行"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Next thinking level"
 msgstr "下一個思考等級"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Next time, please remember to"
+msgstr ""
 
 #: apps/web/src/components/account/ProductChangelogCard.tsx
 msgid "Next update"
@@ -15308,7 +15591,7 @@ msgid "Off"
 msgstr "關閉"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Office work and bookkeeping"
+msgid "Office work"
 msgstr ""
 
 #: apps/mobile/app/(settings)/computers.tsx
@@ -15506,6 +15789,7 @@ msgstr "開啟 {host}"
 
 #: apps/mobile/components/cards/ImportSetupCard.tsx
 #: apps/mobile/components/messages/message-text-card.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-space.tsx
 msgid "Open {name}"
@@ -15534,10 +15818,6 @@ msgstr "開啟「輔助使用」"
 #: apps/web/src/pages/settings/ServerAdminRow.tsx
 msgid "Open admin"
 msgstr "開啟管理後台"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open Billing to see your credits."
-msgstr ""
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Open bot"
@@ -15652,21 +15932,9 @@ msgstr "請先開啟側邊聊天，再附加檔案或回覆。"
 msgid "Open System Settings"
 msgstr "開啟系統設定"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open the app catalog to connect an app your bot can use."
-msgstr ""
-
 #: packages/i18n/src/products/cart-checkout.ts
 msgid "Open the chat composer before checking out."
 msgstr "結帳前，請先開啟聊天輸入框。"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open the computer to see where your bot works."
-msgstr ""
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open the list to connect an AI account."
-msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
@@ -15702,6 +15970,10 @@ msgstr "開啟語音設定"
 msgid "Open work"
 msgstr "待辦"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Open your bot’s computer to see what it’s doing."
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -15718,6 +15990,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Opening a file"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Opening a file or folder"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -15793,6 +16069,10 @@ msgstr "或連線 API 金鑰"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Or paste an API key"
 msgstr "或貼上 API 金鑰"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Or tell your bot in your own words"
+msgstr ""
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -16279,10 +16559,6 @@ msgid "Pausing"
 msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
-msgid "Pay {price} by bank transfer to extend your plan for one year."
-msgstr ""
-
-#: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Pay by bank transfer to switch to {targetName}. Your new period extends from your current expiry date."
 msgstr ""
 
@@ -16345,10 +16621,6 @@ msgstr ""
 msgid "People you share with see your lists on this page: {lists}"
 msgstr "與你分享的人會在此頁面看到你的清單：{lists}"
 
-#: apps/web/src/lib/tool-activity-label.ts
-msgid "Performing {tool}"
-msgstr ""
-
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -16375,6 +16647,10 @@ msgstr "個人"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Personal access token"
 msgstr "個人存取權杖"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Personal and family"
+msgstr ""
 
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
 msgid "Personal connection unavailable. Bulk changes skip this bot."
@@ -16467,6 +16743,10 @@ msgstr "選擇 {min}–{max} 個"
 msgid "Pick a chat"
 msgstr "選擇聊天"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Pick a task or write your own so your bot knows what to do first."
+msgstr ""
+
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick a tool to check"
 msgstr "選擇要檢查的工具"
@@ -16480,7 +16760,7 @@ msgid "Pick an MCP server"
 msgstr "請選擇 MCP 伺服器"
 
 #: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Pick one of these tasks or write your own message."
+msgid "Pick which AI model this chat uses."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16684,6 +16964,14 @@ msgstr ""
 msgid "Premium bot collections with official updates"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Preparing a question for you"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Preparing a suggestion"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Preparing transcript…"
@@ -16773,6 +17061,10 @@ msgstr "先前：{value}"
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Price protected until"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "price replies, order notes"
 msgstr ""
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
@@ -16905,6 +17197,10 @@ msgstr "包含 plugin.json（Agent Plugins、Claude 或 Cursor）或 SKILL.md �
 msgid "Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files. <0>Plugin format</0>"
 msgstr "包含 plugin.json（Agent Plugins、Claude 或 Cursor）或 SKILL.md 檔案的公開 GitHub 存放庫或子資料夾。<0>外掛格式</0>"
 
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Public link to a site, shop or profile"
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Public MCP directory"
 msgstr "公開 MCP 目錄"
@@ -16957,10 +17253,6 @@ msgstr "開啟 {app} 的 QR 碼"
 #: apps/web/src/components/RemoteMachine.tsx
 #: apps/web/src/pages/Downloads.tsx
 msgid "Quay lại"
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Question {question} of 3"
 msgstr ""
 
 #: apps/mobile/app/(settings)/general.tsx
@@ -17084,6 +17376,10 @@ msgstr "朗讀回覆"
 msgid "Read skill"
 msgstr ""
 
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Read the VNBot handbook"
+msgstr ""
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr ""
@@ -17098,6 +17394,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Reading {file} from {name}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading {site}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -17125,7 +17425,15 @@ msgid "Reading email"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading instructions"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Reading Mail"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading meeting notes"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -17160,6 +17468,7 @@ msgstr ""
 msgid "Reads"
 msgstr "讀取"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/import-status.ts
 msgid "Ready"
 msgstr "就緒"
@@ -17800,6 +18109,10 @@ msgid "Removes everyone you added"
 msgstr "將移除你新增的所有人"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing a memory"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Removing a secret"
 msgstr ""
 
@@ -18184,10 +18497,6 @@ msgstr "重新啟動電腦"
 msgid "Restart server"
 msgstr "重新啟動伺服器"
 
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-msgid "Restart the guide"
-msgstr ""
-
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Restart to update"
 msgstr "重新啟動以更新"
@@ -18371,10 +18680,6 @@ msgstr "審閱 {0}"
 msgid "Review before {action}"
 msgstr ""
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Review or write your message, then press Send."
-msgstr ""
-
 #: apps/mobile/app/page.tsx
 msgid "Review page"
 msgstr "審閱頁面"
@@ -18529,10 +18834,6 @@ msgstr "執行紀錄"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Run in the chat"
 msgstr "在聊天中執行"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Run my shop"
-msgstr ""
 
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/pages/page-routine-action.tsx
@@ -19060,6 +19361,10 @@ msgstr ""
 msgid "Schedule work for your bot to do regularly."
 msgstr ""
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Schedule work here when you want your bot to do it regularly."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Scheduled"
@@ -19355,6 +19660,22 @@ msgstr "安全碼"
 msgid "See eligibility"
 msgstr ""
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "See other AI services"
+msgstr ""
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "See the exact amount on the payment page."
+msgstr ""
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "See what your bots remember so you can review or remove it."
+msgstr ""
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "See your credits or check the power of your bot’s computer."
+msgstr ""
+
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -19419,6 +19740,10 @@ msgstr "自架指南"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Self-hosting setup: install the CLI on the computer running VNBot, run this command to sign in, then select Verify."
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Selling and helping customers"
 msgstr ""
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
@@ -19599,6 +19924,7 @@ msgstr "轉錄完成後傳送…"
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
+#: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 msgid "Sending…"
 msgstr "正在傳送…"
@@ -19701,6 +20027,10 @@ msgstr "工作階段已儲存"
 msgid "Set"
 msgstr "設定"
 
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Set a schedule"
+msgstr ""
+
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Set by this Space"
 msgstr "由此空間設定"
@@ -19758,11 +20088,23 @@ msgid "Setting a bot's model"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up a group"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up an email address"
 msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Setting up the bot computer (first start only)…"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up the schedule"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up your bots"
 msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
@@ -19873,10 +20215,6 @@ msgstr "分享 {name}"
 #: packages/i18n/src/space-sharing.ts
 msgid "Share {spaceName} with {organizationName}?"
 msgstr "要與 {organizationName} 共用 {spaceName} 嗎？"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Share a link to your shop or company."
-msgstr ""
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -20013,6 +20351,10 @@ msgstr ""
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Shell on your computer"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Short example, without using your AI account"
 msgstr ""
 
 #: apps/mobile/app/(settings)/general.tsx
@@ -20392,6 +20734,10 @@ msgstr "網站"
 msgid "Sites you sign in to stay signed in for everyone in this space"
 msgstr "你登入的網站會為此空間的每個人保持登入"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Six, and one person is vegetarian."
+msgstr ""
+
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Size"
 msgstr "規格"
@@ -20459,6 +20805,10 @@ msgstr "暫時略過"
 #: apps/web/src/lib/models/localized-provider-hint.ts
 msgid "Skip or deploy key"
 msgstr "跳過或使用部署金鑰"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Skip the example"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
@@ -20744,6 +21094,10 @@ msgstr "啟動"
 msgid "Start {trialDays}-day free trial"
 msgstr "開始 {trialDays} 天免費試用"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Start a group chat so several bots can work together."
+msgstr ""
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Start cloud agent"
 msgstr ""
@@ -20751,6 +21105,10 @@ msgstr ""
 #: apps/mobile/app/paywall.tsx
 msgid "Start free trial"
 msgstr "開始免費試用"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Start from a link"
+msgstr ""
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live from the VNBot menu or use your shortcut."
@@ -20829,6 +21187,10 @@ msgstr "正在開始"
 #: apps/web/src/pages/settings/MessagingRows.tsx
 msgid "Starting"
 msgstr "正在開始"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Starting a call"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Starting a cloud agent"
@@ -20969,6 +21331,10 @@ msgid "Stopped."
 msgstr "已停止。"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Stopping another bot’s work"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopping helper"
 msgstr ""
 
@@ -20996,6 +21362,14 @@ msgstr "已加密儲存"
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Stream replies"
 msgstr "串流回覆"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Study and research"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "study plans, comparing sources"
+msgstr ""
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: packages/i18n/src/identity-display.ts
@@ -21076,8 +21450,24 @@ msgstr "成功"
 msgid "Suggest approval rule"
 msgstr ""
 
+#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
+msgid "Suggest something for me"
+msgstr ""
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Suggest team learning"
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
+msgid "Suggest three small things you could do for this group, based on what we’ve shared here. Wait for us to choose before you start."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
+msgid "Suggest three things you could do for me right now, based on what you know about me. Wait for me to choose before you start."
+msgstr ""
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Suggested next step"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -21114,6 +21504,10 @@ msgstr "摘要"
 msgid "Sunday"
 msgstr "週日"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Sunday lunch"
+msgstr ""
+
 #: packages/i18n/src/app-icon.ts
 msgid "Sunglasses"
 msgstr "太陽眼鏡"
@@ -21143,6 +21537,10 @@ msgstr ""
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports images"
 msgstr "支援圖片"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Sure. How many people are coming?"
+msgstr ""
 
 #. Switches the account's timezone to this device's
 #: apps/mobile/app/(settings)/billing.tsx
@@ -21308,6 +21706,10 @@ msgstr "請在 10 分鐘內點選「開始」，或將 {code} 傳送至 {address
 msgid "Tap Start within 10 minutes, or send <0>{code}</0> to <1>{address}</1>."
 msgstr "請在 10 分鐘內點選「開始」，或將 <0>{code}</0> 傳送至 <1>{address}</1>。"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Tap the bot to wake it up"
+msgstr ""
+
 #: apps/mobile/components/media/inline-image-attachment.tsx
 msgid "Tap to open"
 msgstr "點按開啟"
@@ -21361,11 +21763,11 @@ msgid "Technical details"
 msgstr "技術詳細資訊"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Tell us briefly what you do"
+msgid "Technical work"
 msgstr ""
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Tell us briefly what your business does so Chief can get started."
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Tell my bot what to change"
 msgstr ""
 
 #: apps/web/src/components/account/SignupSurvey.tsx
@@ -21430,18 +21832,6 @@ msgstr "這不是 Grok Bot 的匯出內容。請選擇 .zip 檔或貼上機器�
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "這不是 Grok Bot 的匯出內容。請貼上該 Bot 的完整回覆。"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "That link doesn't look right. Please check it (for example: https://example.com)."
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "That link is too long. Please paste a shorter link."
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "That link points to a private address. Please enter a public internet link."
-msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "That shortcut is unavailable. Choose another one."
@@ -21550,6 +21940,14 @@ msgstr "你的機器人工作用的電腦。"
 msgid "The connection to the call was lost"
 msgstr "與通話的連線已中斷"
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "The extra amount bought additional credits."
+msgstr ""
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "The extra amount extended your plan."
+msgstr ""
+
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
 msgstr "群組 {names} 也會被刪除，包括其中的訊息、檔案和頁面。"
@@ -21560,10 +21958,6 @@ msgstr "群組 {names} 也會被刪除，包括其中的訊息、檔案和頁面
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "The link must start with http:// or https://."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21604,6 +21998,10 @@ msgstr "模型供應商回傳了錯誤。"
 #: packages/i18n/src/run-error.ts
 msgid "The model returned an unusable response. Try again."
 msgstr "模型回傳了無法使用的回覆，請再試一次。"
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "The new plan starts as soon as VNBot confirms full payment."
+msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
@@ -21718,6 +22116,10 @@ msgstr "文字紀錄將從 VNBot 中移除。"
 msgid "The unused difference is credited to your next invoice."
 msgstr "未使用的差額將抵扣到你的下一張帳單。"
 
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "The value left on your current plan is deducted."
+msgstr ""
+
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "將清除機器人的個別模型設定。你可以隨時為各機器人重新選擇模型。"
@@ -21828,6 +22230,10 @@ msgstr ""
 #: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
 msgstr "此帳號已停用"
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "This account or phone number may have already used a free trial."
+msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
@@ -23169,11 +23575,19 @@ msgid "Updating {name}’s Computer"
 msgstr "正在更新 {name} 的電腦"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating a schedule"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating bot settings"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating group: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating instructions"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -23193,12 +23607,24 @@ msgid "Updating server…"
 msgstr "正在更新伺服器…"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating settings"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating skill: {detail}"
 msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Updating Team Computer"
 msgstr "正在更新團隊電腦"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating your calendar"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating your task list"
+msgstr ""
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -23530,6 +23956,10 @@ msgid "Using a tool"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Using an app"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Using service: {detail}"
 msgstr ""
 
@@ -23607,6 +24037,10 @@ msgstr "保管庫"
 #: packages/i18n/src/vault.ts
 msgid "Vault full"
 msgstr "保管庫已滿"
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "Verification attempts left ({checksLeft})."
+msgstr ""
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code"
@@ -23779,6 +24213,10 @@ msgstr "VNBot 額度"
 msgid "VNBot for teams on your infrastructure"
 msgstr ""
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
+msgstr ""
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -23921,11 +24359,31 @@ msgstr "等待中…"
 msgid "Wake"
 msgstr "喚醒"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Wake your bot"
+msgstr ""
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Wallet"
 msgstr "錢包"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Want me to show you the main buttons?"
+msgstr ""
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Want to connect an app so your bot can do more of this work?"
+msgstr ""
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Want your bot to do something differently next time?"
+msgstr ""
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "We are checking your transfer"
+msgstr ""
 
 #. placeholder {0}: formatBillingAmount(order.receivedAmount, order.currency, locale)
 #. placeholder {1}: formatBillingAmount(order.amount, order.currency, locale)
@@ -23970,10 +24428,6 @@ msgstr "Webhook 網址"
 msgid "Website"
 msgstr "網站"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Website, Facebook, Google Maps, Shopee, or TikTok link"
-msgstr ""
-
 #: packages/i18n/src/cron.ts
 msgid "Wednesday"
 msgstr "週三"
@@ -23998,6 +24452,14 @@ msgstr "週末"
 msgid "Weekly"
 msgstr "每週"
 
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "weekly meal plan, outing schedule"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "weekly posts, photo ideas"
+msgstr ""
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Welcome back"
@@ -24007,10 +24469,6 @@ msgstr "歡迎回來"
 #: apps/mobile/app/sign-in.tsx
 msgid "Welcome to VNBot"
 msgstr "歡迎使用 VNBot"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to VNBot! These questions take under a minute and you can skip any of them."
-msgstr ""
 
 #. placeholder {0}: person.email
 #: apps/mobile/app/page-share.tsx
@@ -24091,10 +24549,6 @@ msgstr "回想內容"
 msgid "What to watch"
 msgstr "監視內容"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What would you like VNBot to help with?"
-msgstr ""
-
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "回傳結果"
@@ -24110,6 +24564,10 @@ msgstr ""
 #: apps/web/src/components/account/ProductChangelogCard.tsx
 msgid "What's new"
 msgstr "新功能"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "What’s taking most of your time these days?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "WhatsApp & iMessage"
@@ -24226,6 +24684,10 @@ msgstr "不含 {names}"
 msgid "Without a connection, your Team Computers are unavailable. VNBot only removes the connection. Your provider may keep the machine running and charge you."
 msgstr ""
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Without one your bot can’t start working. Sign up on the AI company’s page, then come back here to connect it."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Wizard hat"
@@ -24296,6 +24758,10 @@ msgstr ""
 msgid "Workspace files"
 msgstr "工作空間檔案"
 
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Would you like your bot to do this again on a schedule?"
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Write a comment"
@@ -24306,6 +24772,10 @@ msgstr "撰寫留言"
 msgid "Write a message"
 msgstr "傳送一則訊息"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Write a message and attach files your bot should read."
+msgstr ""
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Write file"
 msgstr ""
@@ -24313,10 +24783,6 @@ msgstr ""
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Write manually"
 msgstr "手動撰寫"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Write posts and ads"
-msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
@@ -24327,11 +24793,23 @@ msgid "Writing {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Writing a draft"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a file"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Writing a message"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing the page code"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Writing…"
 msgstr ""
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
@@ -24402,6 +24880,7 @@ msgstr "昨天"
 #: apps/mobile/components/thread/thread-rows.tsx
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -24510,6 +24989,10 @@ msgstr "已儲存你的帳號語音。此手機仍使用自己的語音。"
 msgid "Your account was created."
 msgstr "你的帳號已建立。"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Your AI"
+msgstr ""
+
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Your answer"
@@ -24529,8 +25012,20 @@ msgstr "你的應用程式"
 msgid "Your bot"
 msgstr "你的機器人"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Your bot is awake!"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Your bot needs an AI account to reply. You can connect one now or later."
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Your bot needs an AI plan to work"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Your bot uses your AI account to read the link and asks you to confirm what it finds."
 msgstr ""
 
 #: apps/mobile/app/meeting-calendar.tsx

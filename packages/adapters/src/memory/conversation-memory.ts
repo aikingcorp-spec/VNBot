@@ -226,9 +226,10 @@ export async function retainRunConversation(
       threadId: true,
       userId: true,
       sourceMessageId: true,
+      task: { select: { firstDay: true } },
     },
   });
-  if (!run?.sourceMessageId) return done;
+  if (!run?.sourceMessageId || run.task?.firstDay) return done;
   const thread = await deps.prisma.thread.findUnique({
     where: { id: run.threadId },
     select: { botId: true, groupId: true, spaceId: true, historyCompactionGeneration: true },

@@ -579,7 +579,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openCreatedBot(bot);
     void bestEffort("refresh bots after opening one", refreshBots());
   }
-
   const createBot = (input: CreateBotDialogInput, client: RpcClient) =>
     createBotInSpace(input, client, {
       navigationRevision,
@@ -613,9 +612,18 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userId,
     snapshot: activeSnapshot,
     ready: shellReady && !inGroup && botId === active?.id,
-    routing: { navigate, overlay, setOverlay, openSettings, panel, setPanel },
+    routing: {
+      navigate,
+      overlay,
+      setOverlay,
+      openSettings,
+      rightPanel: { panel: topPanel, setPanel, setModelFocusRequest },
+      dialogs,
+    },
     sidebar: { ...sidebar, isMobile: isMobileSidebar, setMobileSidebarOpen },
+    menus: { mobileOpen: mobileSidebarOpen, createMenuOpen, setCreateMenuOpen },
     computerOpen,
+    running: composerRunning,
   });
   if (!initialBotsLoaded && !roster.initialLoadFailed) return <PageLoading />;
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
@@ -838,7 +846,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             onTogglePanel={toggleChatPanel}
           />
         }
-        composer={<ChatComposerArea {...composerProps} />}
+        composer={<ChatComposerArea {...composerProps} above={guide.offer} />}
       >
         {showNewBotPrompt ? (
           <NewBotPrompt onCreate={() => dialogs.setCreateBotOpen(true)} />
@@ -852,7 +860,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           </HelperDetailsContext>
         )}
       </ChatColumn>
-      {guide.spotlight}
+      {guide.layer}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall

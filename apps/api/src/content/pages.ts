@@ -1,6 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { AdapterContext, ArtifactStore, SecretStore } from "@rakazo/adapter-kit";
-import { forgetPageShareSecrets } from "@rakazo/adapters";
+import type { AdapterContext, ArtifactStore, JobPublisher, SecretStore } from "@rakazo/adapter-kit";
+import {
+  backUpArtifactRemoval,
+  forgetPageShareSecrets,
+  removeStoredArtifacts,
+} from "@rakazo/adapters";
 import type {
   Actor,
   PageAccessLevel,
@@ -690,8 +694,13 @@ export async function setPageVisibility(
   return { visibility: "link", shareUrl: pageShareUrl(deps.webOrigin, row.title, token) };
 }
 
-export async function removePage(deps: PageDeps, actor: Actor, pageId: string) {
+export async function removePage(
+  deps: PageDeps & { jobs: JobPublisher },
+  actor: Actor,
+  pageId: string,
+) {
   const row = await requirePage(deps.prisma, actor, pageId);
+  const context = pageImageContext(actor, "page-image-delete");
   const { removed, reviewers, imageKeys, spaces } = await runAsSystem(
     "remove an owned page and notify its reviewers",
     () =>
@@ -709,6 +718,7 @@ export async function removePage(deps: PageDeps, actor: Actor, pageId: string) {
             select: { shareSecretId: true },
           }),
         );
+        if (imageKeys.length) await backUpArtifactRemoval(tx, deps.jobs, context, imageKeys);
         if (!deleted.shareSecretId) return { removed: null, reviewers, imageKeys, spaces };
         const secret = await tx.secret.findUnique({
           where: { id: deleted.shareSecretId },
@@ -718,7 +728,7 @@ export async function removePage(deps: PageDeps, actor: Actor, pageId: string) {
         return { removed: secret, reviewers, imageKeys, spaces };
       }),
   );
-  await removePageImageFiles(deps.artifacts, actor, imageKeys);
+  await removeStoredArtifacts(deps.artifacts, deps.jobs, imageKeys, context);
   if (deps.events) {
     await signalPageUsers(deps.events, [actor.userId, ...reviewers], spaces);
     await signalPageAccess(deps.events, actor.spaceId);
@@ -810,17 +820,4 @@ export async function readPageImage(
     "page-image-read",
   );
   return pageImageSource(image, await artifacts.get(image.storageKey, context));
-}
-
-/** Removes deleted pages' pictures once the deletion commits; the rows are gone, so failures only log. */
-async function removePageImageFiles(
-  artifacts: ArtifactStore,
-  actor: Pick<Actor, "spaceId" | "userId">,
-  storageKeys: string[],
-) {
-  const context = pageImageContext(actor, "page-image-delete");
-  for (const result of await Promise.allSettled(
-    storageKeys.map((storageKey) => artifacts.remove(storageKey, context)),
-  ))
-    if (result.status === "rejected") getLogger().error("page picture cleanup", result.reason);
 }

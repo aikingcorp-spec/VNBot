@@ -17,6 +17,7 @@ export async function prepareConversationRetention(ctx: RunContext) {
   const { semantic, scope } = ctx.memory;
   const connectionIdentity = semantic?.connectionIdentity;
   if (
+    ctx.task?.firstDay ||
     !connectionIdentity ||
     !scope ||
     !retainsConversationTurn({

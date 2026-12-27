@@ -360,6 +360,13 @@ async function dispatchTimedTool(
   if (ctx.tools.disabled.has(name) || (name === "browser_run" && ctx.tools.disabled.has("shell"))) {
     return refuse(refusal("tool_disabled", "This tool is disabled for this bot."));
   }
+  // Restricted runs cannot reach hidden tools even if the runtime emits their names.
+  if (ctx.task?.firstDay && !ctx.tools.offered.some((tool) => tool.name === name)) {
+    return refuse(refusal("tool_not_offered", `${name} is not available in this run.`));
+  }
+  if (ctx.task?.firstDay && name === "save_page" && args.pageId !== undefined) {
+    return refuse(refusal("first_day_new_page_only", "Save a new private page for this report."));
+  }
   // Only offered tools reach the model, but a runtime can still emit any name, and a connector
   // tool named like a local one still runs the local handler.
   if (

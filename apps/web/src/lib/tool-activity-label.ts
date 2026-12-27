@@ -363,22 +363,248 @@ export function toolStepLabel(label: string): string {
   return name ? builtinToolLabel(name) : label;
 }
 
-/** Normal progress uses local labels; custom tool names stay in explicit details. */
-export function usingKnownTool(toolId: string): string {
-  if (!builtinToolNames().includes(toolId)) return workingLabel();
-  if (toolId === "shell" || toolId === "user_computer_shell") return t`Running a task`;
-  if (toolId === "read_file") return t`Reading a file`;
-  if (toolId === "write_file") return t`Writing a file`;
-  if (toolId === "computer_observe") return t`Looking at the screen`;
-  if (toolId === "computer_act") return t`Operating the computer`;
-  const tool = builtinToolLabel(toolId);
-  return t`Performing ${tool}`;
+/** The site a page belongs to, without its path or query, which can hold private details. */
+function siteName(activity: string | undefined): string | undefined {
+  const url = activity?.match(/^(?:Reading|Opening) page: (https?:\/\/\S+)/u)?.[1];
+  if (!url || !URL.canParse(url)) return undefined;
+  const host = new URL(url).hostname.replace(/^www\./u, "");
+  return host.includes(".") && host.length <= 40 ? host : undefined;
+}
+
+/** Only web tools can include a short site or topic. Ignore arbitrary connector detail. */
+export function usingKnownTool(toolId: string, activity?: string): string {
+  switch (toolId) {
+    case "read_mac_mail":
+      return t`Checking messages`;
+    case "send_email":
+    case "send_mac_message":
+    case "message_user":
+    case "post_to_group":
+    case "broadcast_team_chat_reply":
+    case "message_agent":
+    case "message_group":
+    case "message_bot":
+    case "cloud_agent_reply":
+      return t`Sending a message`;
+    case "delete_email":
+    case "delete_team_chat_message":
+      return t`Deleting a message`;
+    case "claim_email_address":
+      return t`Setting up an email address`;
+    case "get_team_chat_message_link":
+      return t`Getting a message link`;
+    case "ticket_get":
+    case "board_tickets":
+    case "scratchpad_list":
+    case "task_catalog":
+      return t`Checking your task list`;
+    case "schedule_cancel":
+      return t`Cancelling a schedule`;
+    case "schedule_update":
+      return t`Updating a schedule`;
+    case "skill_manage":
+    case "skill_update":
+    case "skill_create":
+    case "set_child_instructions":
+      return t`Updating instructions`;
+    case "skill_delete":
+      return t`Deleting instructions`;
+    case "forget_memory":
+    case "delete_shared_memory":
+      return t`Removing a memory`;
+    case "spawn_bot":
+      return t`Creating a bot`;
+    case "archive_bot":
+      return t`Archiving a bot`;
+    case "create_space":
+      return t`Creating a space`;
+    case "create_group":
+    case "update_group":
+      return t`Setting up a group`;
+    case "update_preferences":
+      return t`Updating settings`;
+    case "feedback":
+      return t`Sending feedback`;
+    case "read_meeting_transcript":
+      return t`Reading meeting notes`;
+    case "place_call":
+    case "call_user":
+      return t`Starting a call`;
+    case "end_call":
+      return t`Ending a call`;
+    case "phone_app_usage":
+      return t`Checking app usage`;
+    case "paid_request":
+    case "request_purchase":
+    case "purchase_status":
+      return t`Handling a payment request`;
+    case "stop_subagent":
+    case "cloud_agent_cancel":
+      return t`Stopping another bot’s work`;
+    case "cloud_agent_status":
+      return t`Checking another bot’s progress`;
+    case "connect_agent":
+    case "respond_agent_connection":
+      return t`Managing bot connections`;
+    case "request_takeover":
+      return t`Asking you to take over`;
+    case "user_computer_list":
+      return t`Checking available computers`;
+    case "remove_mcp_server":
+      return t`Disconnecting an app`;
+    case "service_call":
+      return t`Using an app`;
+    case "suggest_approval_rule":
+    case "suggest_team_learning":
+      return t`Preparing a suggestion`;
+    case "generate_secret":
+    case "forget_secret":
+    case "request_secret":
+    case "secret_request":
+    case "connect_credential_proxy":
+      return t`Managing sign-in details`;
+    case "open_path":
+      return t`Opening a file or folder`;
+    case "search_notes":
+    case "read_note":
+      return t`Checking notes`;
+    case "shell":
+    case "user_computer_shell":
+    case "sandbox":
+      return t`Running a task`;
+    case "read_file":
+      return t`Reading a file`;
+    case "write_file":
+      return t`Writing a file`;
+    case "create_note":
+    case "save_page":
+      if (activity === "Checking your pages") return t`Checking your pages`;
+      if (activity === "Reading the page kit reference") return t`Reading instructions`;
+      return t`Writing a draft`;
+    case "save_collection":
+      return t`Writing a draft`;
+    case "list_files":
+    case "collections":
+      return t`Looking through files`;
+    case "attach_file":
+      return t`Attaching a file`;
+    case "launch_app":
+      return t`Opening an app`;
+    case "browser_navigate":
+    case "browser_snapshot":
+    case "web_fetch": {
+      const site = siteName(activity);
+      return site ? t`Reading ${site}` : t`Reading the page`;
+    }
+    case "web_search": {
+      const detail = activity?.match(/^Searching the web: ([\p{L}\p{M} ]{1,48})$/u)?.[1]?.trim();
+      if (
+        !detail ||
+        detail.split(" ").some((word) => word.length > 16) ||
+        /password|secret|token|bearer|api ?key|mật khẩu|khóa|khoá|otp|pin|cookie/i.test(detail)
+      )
+        return t`Looking for information online`;
+      return t`Searching the web: ${detail}`;
+    }
+    case "browser_run":
+    case "browser_act":
+      return t`Using the page`;
+    case "computer_observe":
+    case "user_computer_observe":
+      return t`Looking at the screen`;
+    case "computer_act":
+    case "user_computer_act":
+      return t`Operating the computer`;
+    case "remember":
+    case "save_memory":
+    case "reflect_memory":
+      return t`Saving a note to memory`;
+    case "recall_memory":
+    case "read_memory_archive":
+    case "search_history":
+    case "read_history":
+      return t`Checking what I remember`;
+    case "list_fleet":
+      return t`Checking your bots`;
+    case "update_bot":
+    case "organize_bot":
+    case "set_child_bot_model":
+      return t`Setting up your bots`;
+    case "render_plot":
+      return t`Rendering a chart`;
+    case "generate_image":
+    case "generate_video":
+      return t`Creating media`;
+    case "show_products":
+      return t`Showing products`;
+    case "create_child_routine":
+    case "create_routine":
+    case "schedule_create":
+      return t`Setting up the schedule`;
+    case "schedule_list":
+    case "schedule_events":
+    case "routine_items":
+      return t`Checking the schedule`;
+    case "run_subagent":
+    case "handoff_to_bot":
+    case "cloud_agent_launch":
+      return t`Asking another bot to help`;
+    case "read_email":
+    case "search_mac_mail":
+    case "read_mac_messages":
+      return t`Checking messages`;
+    case "draft_mac_mail":
+      return t`Writing a message`;
+    case "list_calendars":
+    case "list_calendar_events":
+    case "workspace_calendar":
+    case "list_reminders":
+      return t`Checking your calendar`;
+    case "create_calendar_event":
+    case "create_reminder":
+    case "complete_reminder":
+      return t`Updating your calendar`;
+    case "ticket_create":
+    case "ticket_update":
+    case "ticket_comment":
+    case "scratchpad_add":
+    case "scratchpad_update":
+    case "scratchpad_remove":
+      return t`Updating your task list`;
+    case "skill_read":
+      return t`Reading instructions`;
+    case "list_secrets":
+      return t`Checking sign-in details`;
+    case "connect_app":
+    case "add_mcp_server":
+      return t`Connecting to an app`;
+    case "ask_user":
+      return t`Preparing a question for you`;
+    case "read_phone_call":
+      return t`Checking call details`;
+    case "search_contacts":
+    case "get_current_location":
+      return t`Looking up details`;
+    case "read_usage":
+      return t`Checking usage details`;
+    case "diagnose":
+      return t`Running diagnostics`;
+    case "emit_event":
+      return t`Sending…`;
+    default:
+      return workingLabel();
+  }
 }
 
 function compactStepTool(label: string): string | undefined {
   const id = builtinToolOfStepLabel(label);
   if (!id) return undefined;
   return id === "shell" || id === "user_computer_shell" ? t`Task` : builtinToolLabel(id);
+}
+
+export function usingRecordedStep(label: string, activity?: string): string {
+  const id = builtinToolOfStepLabel(label);
+  return id ? usingKnownTool(id, activity) : workingLabel();
 }
 
 export function finishedRecordedStep(label: string): string {

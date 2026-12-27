@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import type { DemoQuoteInput } from "@rakazo/contracts";
+import { prepaidPlanChange } from "@rakazo/contracts";
 import { commerceDemoEnabled, readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   addBillingPeriod,
   PREPAID_ORDER_TTL_MS,
-  prepaidPlanChange,
   remainingPrepaidPeriodValue,
   runAsSystem,
   runAsSystemInTransaction,

@@ -8,7 +8,7 @@ import type {
   UnreferencedMachine,
   UnreferencedMachineRecords,
 } from "@rakazo/adapter-kit";
-import { machineCleanupJobKey } from "@rakazo/adapter-kit";
+import { computerAllowanceCheckJob, machineCleanupJobKey } from "@rakazo/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   asSystem,
@@ -18,6 +18,7 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { destroyBot } from "../bots/child-bots.js";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
 import {
   createDeadJobPruner,
@@ -25,6 +26,7 @@ import {
   migrateJobQueue,
 } from "../runs/wakeups/wakeup.js";
 import { LocalAgentHomeStore } from "../storage/home.js";
+import { createIdleComputerSweeper, sleepComputerIfIdle } from "./computer-idle.js";
 import { provisionComputer } from "./computer-lifecycle.js";
 import { machineCleanupRecords, retryMachineCleanup } from "./machine-cleanup.js";
 import { recordUnreferencedMachine } from "./sandbox/sandbox-cleanup.js";
@@ -105,6 +107,9 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     db = createDb(url!);
     prisma = asSystem(db.prisma);
     jobs = new GraphileJobPublisher(db.pool, db.prisma);
+  });
+
+  beforeEach(async () => {
     identity = await runAsSystem("machine cleanup fixture", () =>
       provisionMessagingIdentity(db.prisma, { provider: "email", address }),
     );
@@ -113,15 +118,11 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     const { homeKey } = await row();
     machine = { provider: "fake", machineId: `fake-${homeKey}`, homeKey };
     key = machineCleanupJobKey(machine.provider, machine.machineId);
-  });
-
-  beforeEach(async () => {
     dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-machine-cleanup-"));
     sandbox = new RecordingSandbox(machineCleanupRecords(jobs));
-    await prisma.computerExecutionLease.deleteMany({ where: { computerId } });
     await prisma.computer.update({
       where: { id: computerId },
-      data: { kind: "fake", state: "stopped", providerRef: null, restorePending: false },
+      data: { kind: "fake", state: "stopped" },
     });
     await jobs.cancel(key);
   });
@@ -130,17 +131,18 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     vi.useRealTimers();
     sandbox.close();
     await rm(dataDir, { recursive: true, force: true });
-  });
-
-  afterAll(async () => {
-    if (!db) return;
-    await jobs.cancel(key).catch(() => undefined);
-    await jobs.close();
+    await jobs.cancel(key);
+    await jobs.cancel(computerAllowanceCheckJob(computerId).replaceKey!);
     await prisma.messagingIdentity.deleteMany({ where: { address } });
     if (identity) {
       await prisma.organization.deleteMany({ where: { id: identity.spaceId } });
       await prisma.user.deleteMany({ where: { id: identity.userId } });
     }
+  });
+
+  afterAll(async () => {
+    if (!db) return;
+    await jobs.close();
     await db.prisma.$disconnect();
     await db.pool.end();
   });
@@ -216,30 +218,195 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     expect(sandbox.deleteMachine).toHaveBeenCalledWith(machine, expect.any(AbortSignal));
   });
 
-  it("drops the job when a failed start stores the machine it could not delete", async () => {
+  const stopPending = () =>
+    sleepComputerIfIdle(
+      {
+        prisma,
+        sandbox,
+        jobs,
+        home: new LocalAgentHomeStore(dataDir),
+        events: { append: vi.fn() } as unknown as ThreadEvents,
+      },
+      computerId,
+      true,
+    );
+  const stopQueued = async () =>
+    (
+      await db.pool.query("SELECT 1 FROM graphile_worker._private_jobs WHERE key = $1", [
+        computerAllowanceCheckJob(computerId).replaceKey!,
+      ])
+    ).rowCount === 1;
+
+  it("keeps a durable pause for a failed start without saving a partial restore", async () => {
     vi.spyOn(sandbox, "prepare").mockRejectedValueOnce(new Error("setup failed"));
     vi.spyOn(sandbox, "destroy").mockRejectedValueOnce(new Error("provider deletion failed"));
-
     await expect(start()).rejects.toThrow();
-
     expect(await row()).toMatchObject({
       state: "error",
       providerRef: machine.machineId,
       restorePending: true,
     });
-    expect(await queued()).toBe(false);
-    expect(sandbox.boxes.has(machine.machineId)).toBe(true);
+    expect(await stopQueued()).toBe(true);
+    expect(sandbox.boxes.get(machine.machineId)?.running).toBe(true);
+    const stop = vi.spyOn(sandbox, "stop").mockRejectedValueOnce(new Error("offline"));
+    await expect(stopPending()).rejects.toThrow();
+    expect((await row()).pausePending).toBe(true);
+    await stopPending();
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(sandbox.boxes.get(machine.machineId)?.running).toBe(false);
+    expect(await row()).toMatchObject({
+      restorePending: true,
+      pausePending: false,
+      runningSince: null,
+    });
   });
 
-  it("waits for a start it has not heard from, and leaves its computer alone", async () => {
+  it("releases an interrupted start only once its claim and execution lease have expired", async () => {
     await prisma.computer.update({
       where: { id: computerId },
-      data: { state: "booting", updatedAt: new Date(Date.now() - 30 * 60_000) },
+      data: { state: "booting", updatedAt: new Date(0) },
     });
-
+    const lease = await prisma.computerExecutionLease.create({
+      data: {
+        computerId,
+        botId: identity.botId,
+        runId: randomUUID(),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
     await expect(cleanup()).rejects.toThrow("still in progress");
-
-    expect(await row()).toMatchObject({ state: "booting" });
     expect(sandbox.deleteMachine).not.toHaveBeenCalled();
+    await prisma.computerExecutionLease.update({
+      where: { id: lease.id },
+      data: { expiresAt: new Date(0) },
+    });
+    await cleanup();
+    expect(await row()).toMatchObject({ state: "error" });
+    expect(sandbox.deleteMachine).toHaveBeenCalledOnce();
+  });
+
+  it("waits for a live run even after the boot stamp has aged out", async () => {
+    const { spaceId, botId, threadId, userId } = identity;
+    const task = await prisma.task.create({
+      data: { spaceId, botId, threadId, userId, prompt: "fixture", status: "queued" },
+    });
+    await prisma.run.create({
+      data: {
+        spaceId,
+        botId,
+        threadId,
+        userId,
+        taskId: task.id,
+        status: "running",
+        trigger: "user",
+        leaseExpiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    await prisma.computer.update({
+      where: { id: computerId },
+      data: { state: "booting", updatedAt: new Date(0) },
+    });
+    await createIdleComputerSweeper({ prisma, jobs })();
+    await expect(cleanup()).rejects.toThrow("still in progress");
+    expect((await row()).state).toBe("booting");
+    expect(sandbox.deleteMachine).not.toHaveBeenCalled();
+  });
+
+  it("sweeps an interrupted resume and keeps the original disk", async () => {
+    await start();
+    const disk = sandbox.boxes.get(machine.machineId)!;
+    const draft = { content: new TextEncoder().encode("unsaved"), executable: false };
+    disk.files.set("draft.txt", draft);
+    await prisma.computer.update({
+      where: { id: computerId },
+      data: { state: "booting", updatedAt: new Date(0) },
+    });
+    await createIdleComputerSweeper({ prisma, jobs })();
+    expect(await stopQueued()).toBe(true);
+    await stopPending();
+    expect(sandbox.deleteMachine).not.toHaveBeenCalled();
+    expect(sandbox.boxes.get(machine.machineId)?.running).toBe(false);
+    expect((await row()).providerRef).toBe(machine.machineId);
+    expect(sandbox.boxes.get(machine.machineId)?.files.get("draft.txt")).toEqual(draft);
+  });
+
+  it("deletes a bot during an outage and removes its dedicated machine when service returns", async () => {
+    const bot = await prisma.bot.findUniqueOrThrow({ where: { id: identity.botId } });
+    await prisma.computer.update({
+      where: { id: computerId },
+      data: { scope: "dedicated", scopeKey: `bot:${bot.id}` },
+    });
+    await start();
+    vi.spyOn(sandbox, "destroy").mockRejectedValueOnce(new Error("offline"));
+    await destroyBot(
+      { prisma, sandbox, jobs, home: new LocalAgentHomeStore(dataDir), dataDir },
+      bot,
+      {
+        operationId: "delete",
+        traceId: "delete",
+        spaceId: identity.spaceId,
+        userId: identity.userId,
+        botId: bot.id,
+        signal: new AbortController().signal,
+      },
+      { deleteMemories: true },
+    );
+    expect(await prisma.bot.findUnique({ where: { id: bot.id } })).toBeNull();
+    expect(await prisma.computer.findUnique({ where: { id: computerId } })).toBeNull();
+    expect(await queued()).toBe(true);
+    await cleanup();
+    expect(sandbox.boxes.has(machine.machineId)).toBe(false);
+  });
+
+  it("keeps error state on an interrupted reconnect when stopping fails, then suspends on retry", async () => {
+    await start();
+    await prisma.computer.update({
+      where: { id: computerId },
+      data: { state: "booting", updatedAt: new Date(0) },
+    });
+    await createIdleComputerSweeper({ prisma, jobs })();
+    expect(await row()).toMatchObject({ state: "error", pausePending: true });
+
+    const stopSpy = vi
+      .spyOn(sandbox, "stop")
+      .mockRejectedValue(new Error("provider temporarily offline"));
+    await expect(stopPending()).rejects.toThrow();
+    expect(await row()).toMatchObject({ state: "error", pausePending: true });
+
+    stopSpy.mockRestore();
+    await stopPending();
+    expect(await row()).toMatchObject({ state: "suspended", pausePending: false });
+    expect(sandbox.boxes.get(machine.machineId)?.running).toBe(false);
+  });
+
+  it("never removes a team computer when deleting one of its member bots", async () => {
+    await start();
+    const otherBot = await prisma.bot.create({
+      data: {
+        spaceId: identity.spaceId,
+        userId: identity.userId,
+        name: "Other Member",
+        color: "test",
+        computerId,
+        thread: { create: { spaceId: identity.spaceId, userId: identity.userId } },
+      },
+    });
+    await destroyBot(
+      { prisma, sandbox, jobs, home: new LocalAgentHomeStore(dataDir), dataDir },
+      otherBot,
+      {
+        operationId: "delete-member",
+        traceId: "delete-member",
+        spaceId: identity.spaceId,
+        userId: identity.userId,
+        botId: otherBot.id,
+        signal: new AbortController().signal,
+      },
+      { deleteMemories: true },
+    );
+    expect(await row()).toMatchObject({ state: "running", providerRef: machine.machineId });
+    expect(await queued()).toBe(false);
+    expect(sandbox.deleteMachine).not.toHaveBeenCalled();
+    expect(sandbox.boxes.get(machine.machineId)?.running).toBe(true);
   });
 });

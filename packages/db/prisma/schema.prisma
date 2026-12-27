@@ -166,6 +166,8 @@ model User {
   botEmailSends               BotEmailSend[]
   signupSurvey                SignupSurvey?
   guidedOnboarding            Boolean @default(false)
+  /// Null for accounts predating the button guide offer.
+  buttonGuideDismissed        Boolean? @default(false)
   computerRuns                ComputerRun[]
   devices                     UserDevice[]
   phoneLines                  PhoneLine[]
@@ -1110,6 +1112,10 @@ model BillingOrder {
   amountMinor     Int
   /// Value of the plan still running that an upgrade order deducts; the plan price is amountMinor + creditMinor.
   creditMinor     Int              @default(0)
+  /// Replaced value above the price, converted into time alongside any extra cash.
+  surplusCreditMinor Int           @default(0)
+  /// Length before bonus time, even if a refund later moves the period to another month.
+  regularMinutes  Int?
   /// Lowercase ISO 4217 currency code (e.g. "vnd").
   currency        String
   /// "pending", "underpaid", "paid", or "expired".
@@ -3440,6 +3446,7 @@ model Artifact {
   @@unique([spaceId, userId, clientNonce])
   @@index([spaceId, botId])
   @@index([spaceId, botId, memberUserId])
+  @@index([spaceId, storageKey])
   @@index([groupId])
   @@index([rootArtifactId])
   // artifacts_family_version_key is raw SQL: Prisma cannot express COALESCE indexes.
@@ -3645,6 +3652,7 @@ model PageImage {
   createdAt DateTime @default(now())
 
   @@unique([pageId, hash])
+  @@index([spaceId, storageKey])
   @@map("page_images")
 }
 

@@ -89,6 +89,25 @@ beforeEach(() => {
 });
 
 describe("dispatchTool audit outcomes", () => {
+  it("keeps a first-day report from creating bots or changing existing pages", async () => {
+    const base = dispatchContext();
+    const ctx = {
+      ...base,
+      task: { firstDay: true },
+      tools: { ...base.tools, offered: [{ name: "save_page" }] },
+    };
+    vi.mocked(gateToolCall).mockClear();
+    expect(await applyTool(ctx as never, "spawn_bot", {}, "call-1")).toMatchObject({
+      error: expect.stringContaining("not available"),
+    });
+    expect(
+      await applyTool(ctx as never, "save_page", { pageId: "existing" }, "call-2"),
+    ).toMatchObject({
+      error: expect.stringContaining("new private page"),
+    });
+    expect(gateToolCall).not.toHaveBeenCalled();
+  });
+
   it.each(["reflect_memory", "recall_memory", "save_memory", "forget_memory", "read_history"])(
     "refuses an unoffered memory tool before approval or execution: %s",
     async (name) => {

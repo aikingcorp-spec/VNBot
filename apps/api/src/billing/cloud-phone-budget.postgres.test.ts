@@ -3,6 +3,7 @@ import type { Actor } from "@rakazo/contracts";
 import {
   asSystem,
   createDb,
+  PHONE_CODE_MAX_PER_ACCOUNT_24H,
   phoneCodesUsedToday,
   pruneRateLimits,
   withSecurityRequest,
@@ -156,6 +157,29 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       expect(await phoneCodesUsedToday(db.prisma, new Date())).toBe(5);
       vi.setSystemTime(new Date("2089-02-12T17:00:01Z"));
       expect(await phoneCodesUsedToday(db.prisma, new Date())).toBe(0);
+    });
+    it("counts delivery attempts for the account while allowing an immediate retry", async () => {
+      const a = await owner("retry");
+      const network = "192.0.2.56";
+      const cap = PHONE_CODE_MAX_PER_ACCOUNT_24H;
+      const billing = service({ phoneVerificationDailyLimit: cap + 2 });
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2090-02-12T14:00:00Z"));
+      for (let i = 0; i < cap; i++) {
+        send.mockRejectedValueOnce(new Error("delivery failed"));
+        const phone = i < 2 ? "0910000041" : `091000004${i}`;
+        await expect(request(billing, a, phone, network)).rejects.toMatchObject({
+          code: "PHONE_DELIVERY_UNAVAILABLE",
+        });
+      }
+      await expect(request(billing, a, "0910000049", network)).rejects.toMatchObject({
+        kind: "TOO_MANY_REQUESTS",
+        retryAfterSeconds: 86400,
+      });
+      expect(await phoneCodesUsedToday(db.prisma, new Date())).toBe(cap);
+      expect(send).toHaveBeenCalledTimes(cap);
+      vi.setSystemTime(Date.now() + 86400_000);
+      await expect(request(billing, a, "0910000049", network)).resolves.toMatchObject({ ok: true });
     });
   },
 );

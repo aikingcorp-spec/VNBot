@@ -1216,3 +1216,48 @@ it("collects a Postiz API key in chat for postiz-api and preserves OAuth for hos
     host.remove();
   }
 });
+
+it("fills the composer with the option prompt draft when a starter draft card is clicked", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const { subscribeComposerOffer } = await import("../../../lib/composer/composer-draft");
+  const received: string[] = [];
+  const unsubscribe = subscribeComposerOffer("bot:chief-1", (text) => received.push(text));
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ChoiceCard
+            botId="chief-1"
+            draftKey="bot:chief-1"
+            block={{
+              kind: "choice",
+              draft: true,
+              question: "Pick a starter",
+              options: [
+                {
+                  id: "day",
+                  letter: "A",
+                  label: "Soạn câu trả lời cho khách",
+                  prompt: "Cửa hàng mình bán …, khách hay hỏi …",
+                },
+              ],
+            }}
+            onBotChanged={vi.fn(async () => undefined)}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    const button = [...host.querySelectorAll("button")].find((item) =>
+      item.textContent?.includes("Soạn câu trả lời cho khách"),
+    )!;
+    await act(async () => button.click());
+    expect(received).toEqual(["Cửa hàng mình bán …, khách hay hỏi …"]);
+  } finally {
+    unsubscribe();
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

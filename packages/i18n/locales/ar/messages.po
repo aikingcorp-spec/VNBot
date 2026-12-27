@@ -641,6 +641,7 @@ msgid "{count} more"
 msgstr "{count} أخرى"
 
 #: apps/mobile/components/inbox/unread-jump-overlay.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-header.tsx
 msgid "{count} need attention"
 msgstr "{count} بحاجة إلى انتباه"
 
@@ -1434,6 +1435,10 @@ msgstr "3 ساعات"
 msgid "30 days"
 msgstr "30 يومًا"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "6 guests"
+msgstr ""
+
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "7 days"
 msgstr "7 أيام"
@@ -1482,6 +1487,11 @@ msgstr ""
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
 msgstr "يلزم اشتراك لاستخدام VNBot."
+
+#. placeholder {0}: formatBillingAmount(order.heldAmount, order.currency, locale)
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "A transfer of {0} for this order needs a check by hand. Please do not transfer again."
+msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "A unified calendar of dated records, routines, and meetings"
@@ -1750,6 +1760,14 @@ msgstr "إضافة {name}"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Add {title} to cart"
 msgstr "إضافة {title} إلى السلة"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Add a bot"
+msgstr ""
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Add a bot when you want someone to handle a different kind of work."
+msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a command to run"
@@ -2114,6 +2132,10 @@ msgstr "المسؤول"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Advanced"
 msgstr "متقدم"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Advanced button guide"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Advanced..."
@@ -2624,10 +2646,6 @@ msgctxt "incoming call"
 msgid "Answer"
 msgstr "رد"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Answer and look after customers"
-msgstr ""
-
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2970,9 +2988,19 @@ msgstr ""
 msgid "Ask your bot about anything on your screen."
 msgstr "اسأل البوت عن أي شيء على شاشتك."
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Ask your bot for three things worth doing now."
+msgstr ""
+
 #: packages/i18n/src/computer-preview.ts
 msgid "Ask your bot to find files to move. Save a copy elsewhere first."
 msgstr "اطلب من البوت الخاص بك العثور على ملفات لنقلها. احفظ نسخة في مكان آخر أولًا."
+
+#: apps/web/src/components/billing/CreditChoice.tsx
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+#: apps/web/src/pages/shell/computers/use-computer-controls.tsx
+msgid "Ask your organization owner or an admin."
+msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/PasswordResetUnavailable.tsx
@@ -2989,11 +3017,19 @@ msgid "Ask your server operator to enable these apps."
 msgstr "اطلب من مشغّل الخادم تفعيل هذه التطبيقات."
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking another bot to help"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asking the bot"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asking you a question"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asking you to take over"
 msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
@@ -3224,6 +3260,8 @@ msgstr "خارج المنزل"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/NavLinkPage.tsx
+#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/plugins/AdminPluginsPage.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
@@ -3402,6 +3440,10 @@ msgstr "مصادقة أساسية"
 msgid "Basic auth ({username})"
 msgstr "مصادقة أساسية ({username})"
 
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Basic button guide"
+msgstr ""
+
 #: packages/i18n/src/app-icon.ts
 msgid "Beanie"
 msgstr "قبعة صوفية"
@@ -3556,6 +3598,7 @@ msgstr "البوت"
 #: apps/mobile/lib/thread/thread-voice.ts
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -3853,6 +3896,11 @@ msgstr ""
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Button “{button}” · read from the page, not checked"
 msgstr "الزر “{button}” · مقروء من الصفحة، لم يُتحقق منه"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+msgid "Button guide"
+msgstr ""
 
 #: apps/mobile/components/thread/products-block.tsx
 #: apps/web/src/pages/shell/chat/products-block.tsx
@@ -4275,6 +4323,10 @@ msgstr "أُلغي"
 msgid "Cancelled trials have no computer hours."
 msgstr "لا تتضمن الفترات التجريبية الملغاة ساعات حاسوب."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Cancelling a schedule"
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Cannot send a code right now. Try again later."
 msgstr ""
@@ -4577,11 +4629,27 @@ msgid "Check your email"
 msgstr "تحقق من بريدك الإلكتروني"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking another bot’s progress"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking app usage"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking available computers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking calendar events"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking calendars"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking call details"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4611,6 +4679,14 @@ msgstr "جارٍ التحقق من سطر الأوامر المحلي…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking memory"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking messages"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking notes"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4646,11 +4722,27 @@ msgid "Checking scratchpad"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking sign-in details"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking tasks and skills"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking the schedule"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking usage"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking usage details"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking what I remember"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4659,6 +4751,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking your bots"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your calendar"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -4671,6 +4767,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking your pages"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Checking your task list"
 msgstr ""
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
@@ -4715,10 +4815,6 @@ msgstr ""
 #: apps/mobile/components/cards/SkillSavedCard.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Chỉ giữ cho tôi"
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Chief only views public information, uses your AI account, and takes about 8 minutes."
 msgstr ""
 
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
@@ -4794,6 +4890,7 @@ msgstr "اختر كلمة مرور جديدة"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Choose a plan"
 msgstr "اختر خطة"
 
@@ -4827,6 +4924,10 @@ msgstr "اختر صوتًا للمكالمات"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Choose a voice for your provider first."
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Choose an AI plan for your bot"
 msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
@@ -4902,6 +5003,10 @@ msgstr ""
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "اختر المكان الذي ثبّت فيه VNBot."
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Choose which actions your bots check with you about first."
+msgstr ""
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Choose which sites to sync from the Chrome extension."
@@ -5483,6 +5588,7 @@ msgstr ""
 #: apps/mobile/components/computers/computer-mode-picker.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Computer"
 msgstr "الحاسوب"
@@ -5763,6 +5869,10 @@ msgstr "ربط نموذج"
 msgid "Connect a model in Settings before running bots."
 msgstr "اربط نموذجًا من الإعدادات قبل تشغيل البوتات."
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Connect a model to start a run."
+msgstr ""
+
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Connect a voice provider"
 msgstr "ربط مزوّد صوت"
@@ -5791,8 +5901,13 @@ msgstr "اربط حسابًا واختر حدث تطبيق قبل الحفظ."
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Connect an app"
 msgstr "ربط تطبيق"
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Connect an app so your bot can work with the tools you already use."
+msgstr ""
 
 #: apps/web/src/pages/auth/McpConsent.tsx
 msgid "Connect an MCP client"
@@ -5871,6 +5986,10 @@ msgstr ""
 msgid "Connect your AI"
 msgstr "اربط الذكاء الاصطناعي الخاص بك"
 
+#: apps/web/src/pages/onboarding/model-step.tsx
+msgid "Connect your AI account"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Connect your own free Linq account in the web or desktop app."
 msgstr "اربط حساب Linq المجاني الخاص بك من تطبيق الويب أو سطح المكتب."
@@ -5938,6 +6057,10 @@ msgstr "يؤدي الربط إلى مشاركة الوصول إلى التقوي
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Connecting to {app}…"
 msgstr "جارٍ الاتصال بـ {app}…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Connecting to an app"
+msgstr ""
 
 #: packages/i18n/src/computer-preview.ts
 msgid "Connecting to the screen…"
@@ -6049,8 +6172,10 @@ msgstr "حد السياق"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: apps/web/src/pages/shell/guided-onboarding.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Continue"
 msgstr "متابعة"
@@ -6372,6 +6497,10 @@ msgstr "تعذّرت الموافقة على هذا الخادم"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "تعذّرت أرشفة البوت"
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
+msgid "Could not ask your bot for ideas"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -7234,6 +7363,10 @@ msgstr "تعذّر تحميل الأصوات"
 msgid "Could not load wallet"
 msgstr "تعذّر تحميل المحفظة"
 
+#: apps/web/src/pages/onboarding/Onboarding.tsx
+msgid "Could not load your account"
+msgstr ""
+
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
 msgstr "تعذّر تحميل مهاراتك"
@@ -7722,6 +7855,10 @@ msgstr ""
 msgid "Could not save your Composio key"
 msgstr ""
 
+#: apps/web/src/pages/shell/use-onboarding-guide.tsx
+msgid "Could not save your guide choice"
+msgstr ""
+
 #: apps/mobile/lib/api/user-error.ts
 #: apps/mobile/lib/auth/api-auth.ts
 #: apps/mobile/lib/auth/passkey.ts
@@ -7949,6 +8086,10 @@ msgstr "تعذّر تبديل الخوادم"
 #: apps/mobile/lib/spaces/organizations.ts
 msgid "Could not switch spaces"
 msgstr "تعذّر تبديل المساحات"
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "Could not switch to this space."
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Could not take control"
@@ -8409,10 +8550,6 @@ msgstr "هل تريد إنشاء صفحة خاصة؟"
 msgid "Create a routine"
 msgstr "إنشاء روتين"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Create a routine for work you do regularly."
-msgstr ""
-
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Create a second bot"
@@ -8557,7 +8694,19 @@ msgid "Creating a reminder"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating a space"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Creating content"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Creating group: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Creating media"
 msgstr ""
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
@@ -9280,7 +9429,15 @@ msgid "Deleted routine \"{name}\""
 msgstr "تم حذف الروتين \"{name}\""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting a message"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Deleting email"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Deleting instructions"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -9340,6 +9497,14 @@ msgstr "إلغاء تحديد الكل"
 #: packages/i18n/src/plugin-category-messages.ts
 msgid "Design"
 msgstr "التصميم"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Desk"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Desk, computer, memory and brain are all lit up. Ready when you are."
+msgstr ""
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Desktop app"
@@ -9547,6 +9712,10 @@ msgstr "تم قطع الاتصال بـ {disconnectName}"
 msgid "Disconnected {provider}."
 msgstr "تم قطع الاتصال بـ {provider}."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Disconnecting an app"
+msgstr ""
+
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Disconnecting calendar…"
@@ -9585,6 +9754,7 @@ msgstr ""
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/pages/shell/chat/choice-card.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Dismiss"
 msgstr "تجاهل"
@@ -9849,6 +10019,10 @@ msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Được tặng: còn {gifted} credits, đợt gần nhất hết hạn {ends}"
+msgstr ""
+
+#: apps/web/src/components/computers/ComputerPowerLevels.tsx
+msgid "Dưới 1 phút"
 msgstr ""
 
 #: apps/mobile/components/bots/bot-profile-menu.tsx
@@ -10150,6 +10324,10 @@ msgid "Ending"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Ending a call"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Ending the call"
 msgstr ""
 
@@ -10210,6 +10388,10 @@ msgstr ""
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
 msgstr "أدخل كلمة مرور"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Enter a public link that starts with http:// or https://."
+msgstr ""
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "Enter a server URL"
@@ -10378,6 +10560,10 @@ msgstr ""
 msgid "Error"
 msgstr "خطأ"
 
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "error explanations, test checklists"
+msgstr ""
+
 #: apps/mobile/components/computers/computer-keyboard-bar.tsx
 msgid "Escape"
 msgstr "Esc"
@@ -10531,6 +10717,14 @@ msgstr "مثال: مشروع الصقر"
 msgid "exact-model-id"
 msgstr "exact-model-id"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Example"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Example: getting ready for Sunday"
+msgstr ""
+
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Excluded"
@@ -10626,6 +10820,10 @@ msgstr ""
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Explore Standard and Pro plans"
+msgstr ""
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Explore the advanced guide"
 msgstr ""
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
@@ -10845,6 +11043,10 @@ msgstr "البحث عن صفحة"
 msgid "Find in chat"
 msgstr "البحث في المحادثة"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Find the board or calendar to keep track of work and dates."
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Finding a service: {detail}"
 msgstr ""
@@ -11042,6 +11244,10 @@ msgstr "مجاني حتى"
 msgid "Free until {date}"
 msgstr "مجاني حتى {date}"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Fresh dipping sauce and greens"
+msgstr ""
+
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "الجمعة"
@@ -11073,6 +11279,10 @@ msgstr "من {0}"
 #: apps/web/src/pages/plugins/github-import.tsx
 msgid "From GitHub"
 msgstr "من GitHub"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Fruit for dessert"
+msgstr ""
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Full"
@@ -11241,6 +11451,10 @@ msgid "Get your project key"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Getting a message link"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting message link"
 msgstr ""
 
@@ -11319,6 +11533,10 @@ msgstr ""
 #: apps/mobile/lib/api/client-update.ts
 msgid "Google Play"
 msgstr "Google Play"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Got a different kind of work? You can give it to a second bot."
+msgstr ""
 
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
 msgid "Grant"
@@ -11417,6 +11635,10 @@ msgstr "إعادة التحكم"
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Hand off to bot"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Handling a payment request"
 msgstr ""
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
@@ -11651,6 +11873,10 @@ msgstr "الرئيسية"
 msgid "Home Screen widget"
 msgstr "أداة الشاشة الرئيسية"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Honey-glazed chicken and herbs"
+msgstr ""
+
 #: packages/i18n/src/cron.ts
 msgid "hour"
 msgstr "ساعة"
@@ -11748,16 +11974,24 @@ msgstr ""
 msgid "Hủy"
 msgstr ""
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "I don't have a link yet"
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I don’t have an AI plan yet"
 msgstr ""
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "I have a link"
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I have a {name} plan"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I have it, connect"
 msgstr ""
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "I need a VAT invoice"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "I use another AI"
 msgstr ""
 
 #: apps/mobile/app/computer.tsx
@@ -12672,7 +12906,6 @@ msgstr "آخر مزامنة {synced}"
 msgid "Last used"
 msgstr "آخر استخدام"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
 msgstr "لاحقًا"
@@ -12745,10 +12978,6 @@ msgstr "السماح للبوتات بقراءة استخدام التطبيقا
 msgid "Let bots use this computer"
 msgstr "السماح للبوتات باستخدام هذا الحاسوب"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Let Chief look around"
-msgstr ""
-
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "اسمح لـ VNBot بتضمين صورة عند تحديد منطقة. لا يزال بإمكانك تحديد النص دون هذا الإذن."
@@ -12779,6 +13008,10 @@ msgstr "حصر الوصول في المالكين؟"
 #: apps/web/src/pages/settings/SpacePolicySettings.tsx
 msgid "Limit tools"
 msgstr "تقييد الأدوات"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Limited free use to try first. You copy a key from their page and paste it here."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "Line busy"
@@ -13200,6 +13433,22 @@ msgstr ""
 msgid "Looking at your computer"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking for information online"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking through files"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Looking up details"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Looking up simple dishes for six…"
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
@@ -13365,6 +13614,14 @@ msgstr "إدارة المزوّد"
 msgid "Manage skills"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Managing bot connections"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Managing sign-in details"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Mạnh"
 msgstr ""
@@ -13516,6 +13773,11 @@ msgstr ""
 msgid "Máy nhỏ"
 msgstr ""
 
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Maybe later"
+msgstr ""
+
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 msgid "MCP client"
 msgstr "عميل MCP"
@@ -13596,6 +13858,10 @@ msgstr "رابط الاجتماع"
 msgid "Meeting recordings"
 msgstr "تسجيلات الاجتماعات"
 
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "meeting summaries, draft emails"
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/meetings.tsx
@@ -13644,6 +13910,7 @@ msgstr "يمكن للأعضاء إنشاء بوتات"
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
@@ -14027,6 +14294,10 @@ msgstr "شهريًا في اليوم الأول"
 msgid "Monthly plan"
 msgstr "الخطة الشهرية"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Monthly plan. Once you have it, just sign in, nothing to copy."
+msgstr ""
+
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/mail/index.tsx
@@ -14117,6 +14388,10 @@ msgstr "نقل إلى البريد الوارد (e)"
 msgid "Move up"
 msgstr "نقل لأعلى"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Mushrooms and vegetables for the vegetarian dish"
+msgstr ""
+
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/mobile/components/calls/floating-call.ios.tsx
 #: apps/web/src/components/call/CallCard.tsx
@@ -14128,6 +14403,10 @@ msgstr "كتم الصوت"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Muted"
 msgstr "مكتوم"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "My family is coming over on Sunday. Can you help me get ready?"
+msgstr ""
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Năm"
@@ -14523,6 +14802,10 @@ msgstr "التشغيل التالي"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Next thinking level"
 msgstr "مستوى التفكير التالي"
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Next time, please remember to"
+msgstr ""
 
 #: apps/web/src/components/account/ProductChangelogCard.tsx
 msgid "Next update"
@@ -15307,7 +15590,7 @@ msgid "Off"
 msgstr "متوقف"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Office work and bookkeeping"
+msgid "Office work"
 msgstr ""
 
 #: apps/mobile/app/(settings)/computers.tsx
@@ -15505,6 +15788,7 @@ msgstr "فتح {host}"
 
 #: apps/mobile/components/cards/ImportSetupCard.tsx
 #: apps/mobile/components/messages/message-text-card.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-space.tsx
 msgid "Open {name}"
@@ -15533,10 +15817,6 @@ msgstr "فتح تسهيلات الوصول"
 #: apps/web/src/pages/settings/ServerAdminRow.tsx
 msgid "Open admin"
 msgstr "فتح لوحة المسؤول"
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open Billing to see your credits."
-msgstr ""
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Open bot"
@@ -15651,21 +15931,9 @@ msgstr "افتح الدردشة الجانبية أولاً لإرفاق الم�
 msgid "Open System Settings"
 msgstr "فتح إعدادات النظام"
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open the app catalog to connect an app your bot can use."
-msgstr ""
-
 #: packages/i18n/src/products/cart-checkout.ts
 msgid "Open the chat composer before checking out."
 msgstr "افتح محرر المحادثة قبل إتمام الشراء."
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open the computer to see where your bot works."
-msgstr ""
-
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Open the list to connect an AI account."
-msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
@@ -15701,6 +15969,10 @@ msgstr "فتح إعدادات Voice"
 msgid "Open work"
 msgstr "العمل المفتوح"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Open your bot’s computer to see what it’s doing."
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -15717,6 +15989,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Opening a file"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Opening a file or folder"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -15792,6 +16068,10 @@ msgstr "أو اربط مفتاح API"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Or paste an API key"
 msgstr "أو الصق مفتاح API"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Or tell your bot in your own words"
+msgstr ""
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -16278,10 +16558,6 @@ msgid "Pausing"
 msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
-msgid "Pay {price} by bank transfer to extend your plan for one year."
-msgstr ""
-
-#: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Pay by bank transfer to switch to {targetName}. Your new period extends from your current expiry date."
 msgstr ""
 
@@ -16344,10 +16620,6 @@ msgstr ""
 msgid "People you share with see your lists on this page: {lists}"
 msgstr "يرى الأشخاص الذين تشاركهم قوائمك في هذه الصفحة: {lists}"
 
-#: apps/web/src/lib/tool-activity-label.ts
-msgid "Performing {tool}"
-msgstr ""
-
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -16374,6 +16646,10 @@ msgstr "شخصي"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Personal access token"
 msgstr "رمز وصول شخصي"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Personal and family"
+msgstr ""
 
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
 msgid "Personal connection unavailable. Bulk changes skip this bot."
@@ -16466,6 +16742,10 @@ msgstr "اختر {min}–{max}"
 msgid "Pick a chat"
 msgstr "اختر محادثة"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Pick a task or write your own so your bot knows what to do first."
+msgstr ""
+
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick a tool to check"
 msgstr "اختر أداة لفحصها"
@@ -16479,7 +16759,7 @@ msgid "Pick an MCP server"
 msgstr "اختر خادم MCP"
 
 #: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Pick one of these tasks or write your own message."
+msgid "Pick which AI model this chat uses."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16683,6 +16963,14 @@ msgstr ""
 msgid "Premium bot collections with official updates"
 msgstr ""
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Preparing a question for you"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Preparing a suggestion"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Preparing transcript…"
@@ -16772,6 +17060,10 @@ msgstr "سابقًا: {value}"
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Price protected until"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "price replies, order notes"
 msgstr ""
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
@@ -16904,6 +17196,10 @@ msgstr "مستودع GitHub عام أو مجلد فرعي يحتوي على plug
 msgid "Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files. <0>Plugin format</0>"
 msgstr "مستودع GitHub عام أو مجلد فرعي يحتوي على plugin.json (Agent Plugins أو Claude أو Cursor) أو ملفات SKILL.md. <0>تنسيق الإضافة</0>"
 
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Public link to a site, shop or profile"
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Public MCP directory"
 msgstr "دليل MCP العام"
@@ -16956,10 +17252,6 @@ msgstr "رمز QR لفتح {app}"
 #: apps/web/src/components/RemoteMachine.tsx
 #: apps/web/src/pages/Downloads.tsx
 msgid "Quay lại"
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Question {question} of 3"
 msgstr ""
 
 #: apps/mobile/app/(settings)/general.tsx
@@ -17083,6 +17375,10 @@ msgstr "قراءة الردود بصوت عالٍ"
 msgid "Read skill"
 msgstr ""
 
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Read the VNBot handbook"
+msgstr ""
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr ""
@@ -17097,6 +17393,10 @@ msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Reading {file} from {name}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading {site}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -17124,7 +17424,15 @@ msgid "Reading email"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading instructions"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Reading Mail"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Reading meeting notes"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -17159,6 +17467,7 @@ msgstr ""
 msgid "Reads"
 msgstr "القراءة"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/shell/bots/import-status.ts
 msgid "Ready"
 msgstr "جاهز"
@@ -17799,6 +18108,10 @@ msgid "Removes everyone you added"
 msgstr "يزيل كل من أضفتهم"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Removing a memory"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Removing a secret"
 msgstr ""
 
@@ -18183,10 +18496,6 @@ msgstr "إعادة تشغيل الحاسوب"
 msgid "Restart server"
 msgstr "إعادة تشغيل الخادم"
 
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-msgid "Restart the guide"
-msgstr ""
-
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Restart to update"
 msgstr "أعد التشغيل للتحديث"
@@ -18370,10 +18679,6 @@ msgstr "مراجعة {0}"
 msgid "Review before {action}"
 msgstr ""
 
-#: apps/web/src/pages/shell/guided-onboarding.tsx
-msgid "Review or write your message, then press Send."
-msgstr ""
-
 #: apps/mobile/app/page.tsx
 msgid "Review page"
 msgstr "مراجعة الصفحة"
@@ -18528,10 +18833,6 @@ msgstr "سجل التشغيل"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Run in the chat"
 msgstr "التشغيل في المحادثة"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Run my shop"
-msgstr ""
 
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/pages/page-routine-action.tsx
@@ -19059,6 +19360,10 @@ msgstr ""
 msgid "Schedule work for your bot to do regularly."
 msgstr ""
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Schedule work here when you want your bot to do it regularly."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Scheduled"
@@ -19354,6 +19659,22 @@ msgstr "رمز الأمان"
 msgid "See eligibility"
 msgstr ""
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "See other AI services"
+msgstr ""
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "See the exact amount on the payment page."
+msgstr ""
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "See what your bots remember so you can review or remove it."
+msgstr ""
+
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "See your credits or check the power of your bot’s computer."
+msgstr ""
+
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -19418,6 +19739,10 @@ msgstr "دليل الاستضافة الذاتية"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Self-hosting setup: install the CLI on the computer running VNBot, run this command to sign in, then select Verify."
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Selling and helping customers"
 msgstr ""
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
@@ -19598,6 +19923,7 @@ msgstr "سيتم الإرسال عند انتهاء النسخ…"
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
+#: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 msgid "Sending…"
 msgstr "جارٍ الإرسال…"
@@ -19700,6 +20026,10 @@ msgstr "تم حفظ الجلسة"
 msgid "Set"
 msgstr "تعيين"
 
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Set a schedule"
+msgstr ""
+
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Set by this Space"
 msgstr "تحدّده هذه المساحة"
@@ -19757,11 +20087,23 @@ msgid "Setting a bot's model"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up a group"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up an email address"
 msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Setting up the bot computer (first start only)…"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up the schedule"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Setting up your bots"
 msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
@@ -19872,10 +20214,6 @@ msgstr "مشاركة {name}"
 #: packages/i18n/src/space-sharing.ts
 msgid "Share {spaceName} with {organizationName}?"
 msgstr "مشاركة {spaceName} مع {organizationName}؟"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Share a link to your shop or company."
-msgstr ""
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -20012,6 +20350,10 @@ msgstr ""
 
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Shell on your computer"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Short example, without using your AI account"
 msgstr ""
 
 #: apps/mobile/app/(settings)/general.tsx
@@ -20391,6 +20733,10 @@ msgstr "الموقع"
 msgid "Sites you sign in to stay signed in for everyone in this space"
 msgstr "تظل المواقع التي تسجّل الدخول إليها مسجّلة الدخول لكل من في هذه المساحة"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Six, and one person is vegetarian."
+msgstr ""
+
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Size"
 msgstr "الحجم"
@@ -20458,6 +20804,10 @@ msgstr "تخطَّ الآن"
 #: apps/web/src/lib/models/localized-provider-hint.ts
 msgid "Skip or deploy key"
 msgstr "تخطٍّ أو مفتاح النشر"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Skip the example"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
@@ -20743,6 +21093,10 @@ msgstr "بدء"
 msgid "Start {trialDays}-day free trial"
 msgstr "ابدأ تجربة مجانية لمدة {trialDays} يومًا"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Start a group chat so several bots can work together."
+msgstr ""
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Start cloud agent"
 msgstr ""
@@ -20750,6 +21104,10 @@ msgstr ""
 #: apps/mobile/app/paywall.tsx
 msgid "Start free trial"
 msgstr "بدء التجربة المجانية"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Start from a link"
+msgstr ""
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live from the VNBot menu or use your shortcut."
@@ -20828,6 +21186,10 @@ msgstr "جارٍ البدء"
 #: apps/web/src/pages/settings/MessagingRows.tsx
 msgid "Starting"
 msgstr "جارٍ البدء"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Starting a call"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Starting a cloud agent"
@@ -20968,6 +21330,10 @@ msgid "Stopped."
 msgstr "تم الإيقاف."
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Stopping another bot’s work"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopping helper"
 msgstr ""
 
@@ -20995,6 +21361,14 @@ msgstr "مخزَّن مشفّرًا"
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Stream replies"
 msgstr "بث الردود مباشرة"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Study and research"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "study plans, comparing sources"
+msgstr ""
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: packages/i18n/src/identity-display.ts
@@ -21075,8 +21449,24 @@ msgstr "نجاح"
 msgid "Suggest approval rule"
 msgstr ""
 
+#: apps/web/src/pages/shell/composer/ask-for-ideas.tsx
+msgid "Suggest something for me"
+msgstr ""
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Suggest team learning"
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
+msgid "Suggest three small things you could do for this group, based on what we’ve shared here. Wait for us to choose before you start."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/ask-for-ideas.prompt.ts
+msgid "Suggest three things you could do for me right now, based on what you know about me. Wait for me to choose before you start."
+msgstr ""
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Suggested next step"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -21113,6 +21503,10 @@ msgstr "الملخص"
 msgid "Sunday"
 msgstr "الأحد"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Sunday lunch"
+msgstr ""
+
 #: packages/i18n/src/app-icon.ts
 msgid "Sunglasses"
 msgstr "نظارة شمسية"
@@ -21142,6 +21536,10 @@ msgstr ""
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports images"
 msgstr "يدعم الصور"
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Sure. How many people are coming?"
+msgstr ""
 
 #. Switches the account's timezone to this device's
 #: apps/mobile/app/(settings)/billing.tsx
@@ -21307,6 +21705,10 @@ msgstr "اضغط على «ابدأ» خلال 10 دقائق، أو أرسل {cod
 msgid "Tap Start within 10 minutes, or send <0>{code}</0> to <1>{address}</1>."
 msgstr "اضغط على «ابدأ» خلال 10 دقائق، أو أرسل <0>{code}</0> إلى <1>{address}</1>."
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Tap the bot to wake it up"
+msgstr ""
+
 #: apps/mobile/components/media/inline-image-attachment.tsx
 msgid "Tap to open"
 msgstr "اضغط للفتح"
@@ -21360,11 +21762,11 @@ msgid "Technical details"
 msgstr "التفاصيل التقنية"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Tell us briefly what you do"
+msgid "Technical work"
 msgstr ""
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Tell us briefly what your business does so Chief can get started."
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Tell my bot what to change"
 msgstr ""
 
 #: apps/web/src/components/account/SignupSurvey.tsx
@@ -21429,18 +21831,6 @@ msgstr "هذا الملف ليس تصديرًا من Grok Bot. اختر ملف .
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "هذا ليس ملف تصدير Grok Bot. الصق رد البوت بالكامل."
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "That link doesn't look right. Please check it (for example: https://example.com)."
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "That link is too long. Please paste a shorter link."
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "That link points to a private address. Please enter a public internet link."
-msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "That shortcut is unavailable. Choose another one."
@@ -21549,6 +21939,14 @@ msgstr ""
 msgid "The connection to the call was lost"
 msgstr "فُقد الاتصال بالمكالمة"
 
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "The extra amount bought additional credits."
+msgstr ""
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "The extra amount extended your plan."
+msgstr ""
+
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
 msgstr "ستُحذف المجموعة {names} أيضًا، بما في ذلك رسائلها وملفاتها وصفحاتها."
@@ -21559,10 +21957,6 @@ msgstr "ستُحذف المجموعات {names} أيضًا، بما في ذلك 
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
-msgstr ""
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "The link must start with http:// or https://."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21603,6 +21997,10 @@ msgstr "أرجع مزوّد النموذج خطأً."
 #: packages/i18n/src/run-error.ts
 msgid "The model returned an unusable response. Try again."
 msgstr "أرجع النموذج استجابة غير صالحة للاستخدام. حاول مرة أخرى."
+
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "The new plan starts as soon as VNBot confirms full payment."
+msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
@@ -21717,6 +22115,10 @@ msgstr "ستتم إزالة النص المكتوب من VNBot."
 msgid "The unused difference is credited to your next invoice."
 msgstr "يُضاف الفرق غير المستخدم رصيدًا إلى فاتورتك التالية."
 
+#: apps/web/src/components/billing/BillingOverview.tsx
+msgid "The value left on your current plan is deducted."
+msgstr ""
+
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "تمت إزالة نموذجها الخاص. يمكنك اختيار نموذج مرة أخرى في كل بوت."
@@ -21827,6 +22229,10 @@ msgstr ""
 #: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
 msgstr "تم إلغاء تنشيط هذا الحساب"
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "This account or phone number may have already used a free trial."
+msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
@@ -23168,11 +23574,19 @@ msgid "Updating {name}’s Computer"
 msgstr "جارٍ تحديث حاسوب {name}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating a schedule"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating bot settings"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating group: {detail}"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating instructions"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -23192,12 +23606,24 @@ msgid "Updating server…"
 msgstr "جارٍ تحديث الخادم…"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating settings"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating skill: {detail}"
 msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Updating Team Computer"
 msgstr "جارٍ تحديث حاسوب الفريق"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating your calendar"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Updating your task list"
+msgstr ""
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -23529,6 +23955,10 @@ msgid "Using a tool"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Using an app"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Using service: {detail}"
 msgstr ""
 
@@ -23606,6 +24036,10 @@ msgstr "الخزنة"
 #: packages/i18n/src/vault.ts
 msgid "Vault full"
 msgstr "الخزنة ممتلئة"
+
+#: apps/web/src/components/billing/PhoneTrialDialog.tsx
+msgid "Verification attempts left ({checksLeft})."
+msgstr ""
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code"
@@ -23778,6 +24212,10 @@ msgstr "رصيد VNBot"
 msgid "VNBot for teams on your infrastructure"
 msgstr ""
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
+msgstr ""
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -23920,11 +24358,31 @@ msgstr "جارٍ الانتظار…"
 msgid "Wake"
 msgstr "إيقاظ"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Wake your bot"
+msgstr ""
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Wallet"
 msgstr "المحفظة"
+
+#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+msgid "Want me to show you the main buttons?"
+msgstr ""
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Want to connect an app so your bot can do more of this work?"
+msgstr ""
+
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Want your bot to do something differently next time?"
+msgstr ""
+
+#: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
+msgid "We are checking your transfer"
+msgstr ""
 
 #. placeholder {0}: formatBillingAmount(order.receivedAmount, order.currency, locale)
 #. placeholder {1}: formatBillingAmount(order.amount, order.currency, locale)
@@ -23969,10 +24427,6 @@ msgstr "عنوان URL لـ Webhook"
 msgid "Website"
 msgstr "الموقع الإلكتروني"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Website, Facebook, Google Maps, Shopee, or TikTok link"
-msgstr ""
-
 #: packages/i18n/src/cron.ts
 msgid "Wednesday"
 msgstr "الأربعاء"
@@ -23997,6 +24451,14 @@ msgstr "عطلات نهاية الأسبوع"
 msgid "Weekly"
 msgstr "أسبوعيًا"
 
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "weekly meal plan, outing schedule"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "weekly posts, photo ideas"
+msgstr ""
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Welcome back"
@@ -24006,10 +24468,6 @@ msgstr "مرحبًا بعودتك"
 #: apps/mobile/app/sign-in.tsx
 msgid "Welcome to VNBot"
 msgstr "مرحبًا بك في VNBot"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to VNBot! These questions take under a minute and you can skip any of them."
-msgstr ""
 
 #. placeholder {0}: person.email
 #: apps/mobile/app/page-share.tsx
@@ -24090,10 +24548,6 @@ msgstr "ما يجب استرجاعه"
 msgid "What to watch"
 msgstr "ما يجب مراقبته"
 
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What would you like VNBot to help with?"
-msgstr ""
-
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "ما ستحصل عليه"
@@ -24109,6 +24563,10 @@ msgstr ""
 #: apps/web/src/components/account/ProductChangelogCard.tsx
 msgid "What's new"
 msgstr "ما الجديد"
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "What’s taking most of your time these days?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "WhatsApp & iMessage"
@@ -24225,6 +24683,10 @@ msgstr "بدون {names}"
 msgid "Without a connection, your Team Computers are unavailable. VNBot only removes the connection. Your provider may keep the machine running and charge you."
 msgstr ""
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Without one your bot can’t start working. Sign up on the AI company’s page, then come back here to connect it."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Wizard hat"
@@ -24295,6 +24757,10 @@ msgstr ""
 msgid "Workspace files"
 msgstr "ملفات مساحة العمل"
 
+#: apps/web/src/pages/shell/onboarding-next-step.tsx
+msgid "Would you like your bot to do this again on a schedule?"
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Write a comment"
@@ -24305,6 +24771,10 @@ msgstr "اكتب تعليقًا"
 msgid "Write a message"
 msgstr "كتابة رسالة"
 
+#: apps/web/src/pages/shell/guided-onboarding.tsx
+msgid "Write a message and attach files your bot should read."
+msgstr ""
+
 #: apps/web/src/lib/builtin-tool-labels.ts
 msgid "Write file"
 msgstr ""
@@ -24312,10 +24782,6 @@ msgstr ""
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Write manually"
 msgstr "الكتابة يدويًا"
-
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Write posts and ads"
-msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
@@ -24326,11 +24792,23 @@ msgid "Writing {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Writing a draft"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a file"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgid "Writing a message"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing the page code"
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Writing…"
 msgstr ""
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
@@ -24401,6 +24879,7 @@ msgstr "أمس"
 #: apps/mobile/components/thread/thread-rows.tsx
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -24509,6 +24988,10 @@ msgstr "تم حفظ صوت حسابك. لا يزال هذا الهاتف يست�
 msgid "Your account was created."
 msgstr "تم إنشاء حسابك."
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Your AI"
+msgstr ""
+
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Your answer"
@@ -24528,8 +25011,20 @@ msgstr "تطبيقاتك"
 msgid "Your bot"
 msgstr "بوتك"
 
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Your bot is awake!"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Your bot needs an AI account to reply. You can connect one now or later."
+msgstr ""
+
+#: apps/web/src/pages/onboarding/wake-your-bot.tsx
+msgid "Your bot needs an AI plan to work"
+msgstr ""
+
+#: apps/web/src/components/account/SignupSurvey.tsx
+msgid "Your bot uses your AI account to read the link and asks you to confirm what it finds."
 msgstr ""
 
 #: apps/mobile/app/meeting-calendar.tsx

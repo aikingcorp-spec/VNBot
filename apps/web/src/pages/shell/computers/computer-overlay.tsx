@@ -100,7 +100,7 @@ export function ComputerOverlay({
       >
         <div
           data-testid="computer-chrome"
-          className="app-no-drag flex items-center justify-between gap-2 border-b border-sidebar-border px-3 py-3.5 sm:gap-4 sm:px-[18px]"
+          className="app-no-drag flex flex-wrap items-center justify-between gap-2 border-b border-sidebar-border px-3 py-3.5 sm:gap-4 sm:px-[18px]"
           style={
             !chatShown && windowChromeKind(desktopBridge()) === "darwin"
               ? { paddingLeft: DARWIN_WINDOW_CONTROLS_WIDTH_PX + 18 }
@@ -151,7 +151,7 @@ export function ComputerOverlay({
               </span>
             ) : null}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="order-last flex w-full flex-wrap items-center gap-2 empty:hidden sm:order-none sm:w-auto sm:gap-3">
             {composerRunning ? (
               <Button
                 type="button"
@@ -203,17 +203,17 @@ export function ComputerOverlay({
                 variant="menu"
               />
             ) : null}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground"
-              data-computer-close=""
-              aria-label={t`Close computer`}
-              onClick={() => onClose()}
-            >
-              <X size={16} strokeWidth={1.8} />
-            </Button>
           </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            data-computer-close=""
+            aria-label={t`Close computer`}
+            onClick={() => onClose()}
+          >
+            <X size={16} strokeWidth={1.8} />
+          </Button>
         </div>
         {sendError ? (
           <div

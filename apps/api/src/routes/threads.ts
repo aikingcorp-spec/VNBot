@@ -2,10 +2,12 @@ import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext, runJobKey } from "@rakazo/adapter-kit";
 import {
+  backUpArtifactRemoval,
   claimNativeCalendar,
   finishNativeCalendar,
   nativeCalendarDeviceDigest,
   pendingNativeCalendar,
+  removeStoredArtifacts,
   settleCallRequest,
   stopThreadRuns,
   wakeRun,
@@ -567,8 +569,14 @@ export function threadsRoutes(ctx: RouterContext) {
         if (target.kind === "bot" && !memberUserId) {
           await assertEditableBotInSpace(deps.prisma, context.actor, target.botId);
         }
+        const removal = createAdapterContext(
+          context.actor,
+          contextBotId,
+          `thread-clear:${target.threadId}`,
+        );
         const { cancelledRunIds, historyCompactionGeneration, removedStorageKeys } =
           await deps.events.clearThread({
+            backUpRemoval: (tx, keys) => backUpArtifactRemoval(tx, deps.jobs, removal, keys),
             spaceId: context.actor.spaceId,
             threadId: target.threadId,
             botId: contextBotId,
@@ -578,16 +586,7 @@ export function threadsRoutes(ctx: RouterContext) {
         await Promise.all(
           cancelledRunIds.map((runId) => deps.jobs.cancel(runJobKey(runId)).catch(() => undefined)),
         );
-        const removal = createAdapterContext(
-          context.actor,
-          contextBotId,
-          `thread-clear:${target.threadId}`,
-        );
-        await Promise.all(
-          removedStorageKeys.map((storageKey) =>
-            deps.artifacts.remove(storageKey, removal).catch(() => undefined),
-          ),
-        );
+        await removeStoredArtifacts(deps.artifacts, deps.jobs, removedStorageKeys, removal);
         // Semantic history is kept per bot, not per chat, and a private chat never adds to it.
         if (!memberUserId)
           await purgeClearedThreadMemory(deps, context.actor, target, historyCompactionGeneration);

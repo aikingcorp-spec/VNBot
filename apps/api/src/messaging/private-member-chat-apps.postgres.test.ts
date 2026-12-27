@@ -339,6 +339,22 @@ describe.skipIf(!enabled)("chat apps on a private bot (API, PostgreSQL)", () => 
     await system.agentConnection.delete({ where: { id: connection.id } });
   });
 
+  it("ends a member's link when the bot is restricted to other people", async () => {
+    const links = await system.messagingIdentity.findMany({
+      where: { botId, userId: { not: alice } },
+    });
+    const text = "bob after losing access";
+    await as(alice).bots.setAccess({ botId, access: "selected", members: [] });
+    try {
+      await inbound(directMessage(address(bob), text));
+      expect(await chatsReachedBy(text)).toEqual([]);
+      expect(await system.messagingIdentity.count({ where: { userId: alice, botId } })).toBe(1);
+    } finally {
+      await as(alice).bots.setAccess({ botId, access: "space" });
+      await system.messagingIdentity.createMany({ data: links, skipDuplicates: true });
+    }
+  });
+
   it("ends a member's links when they leave the Space, one made as they go too", async () => {
     // Carol links again while her removal runs: the link commits first, then the removal ends it.
     const linked = await system.messagingIdentity.findFirstOrThrow({

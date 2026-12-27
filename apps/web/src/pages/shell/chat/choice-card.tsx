@@ -124,7 +124,7 @@ export function ChoiceCard({
                     text: option.prompt ?? option.label,
                   });
                 } else if (block.draft && draftKey) {
-                  offerComposerText(draftKey, option.label);
+                  offerComposerText(draftKey, option.prompt ?? option.label);
                 } else {
                   answer.run({ optionId: option.id });
                 }

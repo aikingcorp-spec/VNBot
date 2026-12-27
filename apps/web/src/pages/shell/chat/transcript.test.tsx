@@ -498,6 +498,32 @@ it("shows the live tool instead of the command or path", () => {
   expect(next).not.toContain(COMMAND);
 });
 
+it("matches the live status overlay to the tool underneath it", () => {
+  render(
+    baseProps([
+      progressMessage([
+        { kind: "steps", steps: [{ label: "Web fetch", count: 1 }] },
+        {
+          kind: "progress",
+          activity: true,
+          text: "Reading page: https://example.com/gia-dinh?token=fake",
+        },
+      ]),
+    ]),
+  );
+  expect(statusText()).toContain("Reading example.com");
+  expect(statusText()).not.toContain("gia-dinh");
+  render(
+    baseProps([
+      progressMessage([
+        { kind: "progress", text: "Checking", pendingToolNames: ["web_search"] },
+        { kind: "progress", activity: true, text: "Searching the web: món chay dễ làm" },
+      ]),
+    ]),
+  );
+  expect(statusText()).toContain("món chay dễ làm");
+});
+
 it("keeps a command hidden when the live line has no tool id", () => {
   render(
     baseProps([

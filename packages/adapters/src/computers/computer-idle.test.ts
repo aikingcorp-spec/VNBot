@@ -1025,7 +1025,8 @@ describe("sandbox idle", () => {
     const findMany = vi
       .fn()
       .mockResolvedValueOnce([{ id: "running" }, { id: "abandoned" }])
-      .mockResolvedValueOnce([staleBoot]);
+      .mockResolvedValueOnce([staleBoot])
+      .mockResolvedValueOnce([]);
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const botFindMany = vi.fn().mockResolvedValue([{ id: "bot-1", thread: { id: "thread-1" } }]);
     const append = vi.fn().mockResolvedValue(undefined);
@@ -1033,6 +1034,7 @@ describe("sandbox idle", () => {
     const sweep = createIdleComputerSweeper({
       prisma: {
         computer: { findMany, updateMany },
+        run: { findFirst: vi.fn().mockResolvedValue(null) },
         bot: { findMany: botFindMany },
       } as unknown as PrismaClient,
       jobs: { enqueue } as unknown as JobPublisher,
@@ -1087,13 +1089,20 @@ describe("sandbox idle", () => {
     vi.spyOn(Date, "now").mockReturnValue(now + 60 * 60 * 1000);
     findMany
       .mockResolvedValueOnce([{ id: "held", awakeUntil: new Date(now + 5 * 3600_000) }])
-      .mockResolvedValueOnce([]);
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "pending" }]);
     await sweep();
-    expect(findMany.mock.calls[2]![0].where).toMatchObject({
+    expect(findMany.mock.calls[3]![0].where).toMatchObject({
       state: "running",
       awakeUntil: { gt: new Date(Date.now()) },
     });
-    expect(enqueue).toHaveBeenCalledTimes(3);
+    expect(enqueue).toHaveBeenCalledTimes(4);
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: { computerId: "pending", allowanceDeadline: true },
+        keepExisting: true,
+      }),
+    );
     expect(enqueue).toHaveBeenLastCalledWith(
       expect.objectContaining({
         payload: { computerId: "held", renewHold: true },

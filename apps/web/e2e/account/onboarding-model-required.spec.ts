@@ -27,14 +27,15 @@ test("onboarding cannot continue with an empty or failed model catalog", async (
   await signup(page, `catalog-${stamp}@rakazo.test`, "password12", "Model setup");
   await exploreAfterInterview(page);
 
-  await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect your AI account" })).toBeVisible();
   await expect(page.getByTestId("onboarding-model-skip")).toHaveCount(0);
   for (const next of ["empty", "failed"] as const) {
     if (next === "failed") {
       unavailable = next;
       await page.reload();
+      await page.getByRole("button", { name: "I use another AI" }).click();
     }
-    await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Connect your AI account" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
     await expect(page.getByRole("heading", { name: "Create your first bot" })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Message Chief" })).toHaveCount(0);
@@ -66,7 +67,7 @@ test("hosted compatible providers appear in onboarding and require a key", async
   const stamp = Date.now();
   await signup(page, `hosted-models-${stamp}@rakazo.test`, "password12", "Model setup");
   await exploreAfterInterview(page);
-  await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect your AI account" })).toBeVisible();
   await page.getByRole("button", { name: "More providers", exact: true }).click();
   const providerPicker = page.getByRole("combobox", { name: "Provider" });
   const continueButton = page.getByRole("button", { name: "Continue", exact: true });
@@ -120,7 +121,8 @@ test("Included AI is chosen like a provider, with nothing else to fill in", asyn
       const response = await route.fetch();
       const body = (await response.json()) as { json?: Record<string, unknown> };
       const me = path === "me" ? body.json : body.json?.me;
-      if (me) Object.assign(me, { needsModel: true, billingEnabled: true });
+      if (me)
+        Object.assign(me, { needsModel: true, billingEnabled: true, needsGuidedOnboarding: false });
       await route.fulfill({ response, json: body });
     });
   }

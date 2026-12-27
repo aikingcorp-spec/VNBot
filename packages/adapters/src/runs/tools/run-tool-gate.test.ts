@@ -40,6 +40,7 @@ const loginUse = {
 };
 
 function gate(options: {
+  firstDay?: boolean;
   trigger?: string;
   neverAsk?: boolean;
   rule?: "always_allow" | "deny";
@@ -67,6 +68,7 @@ function gate(options: {
   };
   const ctx = {
     deps: { prisma: {} },
+    task: { firstDay: options.firstDay },
     run: { id: "run-1", userId: "user-1", spaceId: "space-1", trigger: options.trigger ?? "user" },
     runId: "run-1",
     bot: { id: "bot-1", name: "Helper" },
@@ -104,6 +106,13 @@ it("refuses a one-time coordinate before the approval effect can be recorded", a
 describe("gateToolCall: a login that asks first", () => {
   beforeEach(() => {
     plans.length = 0;
+  });
+
+  it("skips an action that would interrupt the first-day report for approval", async () => {
+    expect(await gate({ firstDay: true })).toEqual({
+      result: { error: expect.stringContaining("needs approval") },
+    });
+    expect(plans).toEqual(["ask"]);
   });
 
   it("asks the user every time in Ask and Auto, even over an Always allow rule", async () => {

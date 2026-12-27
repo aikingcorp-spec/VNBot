@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { resolveAuthSecret } from "@rakazo/core/node/secrets-guard";
 import type { Prisma, PrismaClient } from "../database/client.js";
-import { runAsSystemInTransaction } from "../database/row-security.js";
+import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
 import { byokFreeUntil, organizationOwnerHadTrial } from "./billing.js";
 
 /** The key trial history is hashed with. It must outlive every other secret, so nothing stands in. */
@@ -19,6 +19,38 @@ export function trialKey(
 
 const identityKey = (scope: "phone" | "email", value: string) => `h:${trialKey(scope, value)}`;
 
+function trialGrant(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  email: string,
+  phone?: string,
+) {
+  return tx.phoneTrialGrant.findFirst({
+    where: {
+      OR: [
+        { normalizedEmail: { in: [email, identityKey("email", email)] } },
+        { organizationId },
+        ...(phone ? [{ phoneNumber: { in: [phone, identityKey("phone", phone)] } }] : []),
+      ],
+    },
+    select: { grantedAt: true },
+  });
+}
+
+function trialEmail(tx: Prisma.TransactionClient, userId: string) {
+  return tx.$queryRaw<
+    { email: string }[]
+  >`SELECT trial_email_key(email) AS email FROM "user" WHERE id=${userId}`;
+}
+
+/** Before a phone number is entered, only the owner and organization can be checked. */
+export function canOfferPhoneTrial(prisma: PrismaClient, userId: string, organizationId: string) {
+  return runAsSystem("check the requesting owner's trial history", async () => {
+    const [identity] = await trialEmail(prisma, userId);
+    return !!identity && !(await trialGrant(prisma, organizationId, identity.email));
+  });
+}
+
 export async function eligibleTrialIdentity(
   tx: Prisma.TransactionClient,
   input: { userId: string; organizationId: string },
@@ -31,9 +63,7 @@ export async function eligibleTrialIdentity(
     ? await tx.$queryRaw<
         { email: string }[]
       >`SELECT trial_email_key(email) AS email FROM "user" WHERE id=${userId} FOR UPDATE`
-    : await tx.$queryRaw<
-        { email: string }[]
-      >`SELECT trial_email_key(email) AS email FROM "user" WHERE id=${userId}`;
+    : await trialEmail(tx, userId);
   if (!identity) return null;
   const { email } = identity;
   const hashedEmail = identityKey("email", email);
@@ -49,16 +79,7 @@ export async function eligibleTrialIdentity(
       select: { byokFreeUntil: true },
     }),
     organizationOwnerHadTrial(tx, organizationId, "byok"),
-    tx.phoneTrialGrant.findFirst({
-      where: {
-        OR: [
-          { normalizedEmail: { in: [email, hashedEmail] } },
-          { phoneNumber: { in: [phone, hashedPhone] } },
-          { organizationId },
-        ],
-      },
-      select: { grantedAt: true },
-    }),
+    trialGrant(tx, organizationId, email, phone),
   ]);
   if (ownerHadTrial || account?.subscribedAt || (credits && byokFreeUntil(credits, now)) || grant)
     return null;

@@ -56,6 +56,7 @@ export const AccountExportManifestSchema = z.object({
     name: z.string(),
     email: z.string(),
     timezone: z.string().nullable(),
+    buttonGuideDismissed: z.boolean().nullable().optional(),
     signupSurvey: z
       .object({
         reason: z.string().nullable(),

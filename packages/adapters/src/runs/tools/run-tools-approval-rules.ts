@@ -20,6 +20,8 @@ import {
   ApprovalRulesChangedError,
   accountPreferencesChangesScope,
   findAutoReviewPreference,
+  GuestForbiddenError,
+  isSpaceGuest,
   listApprovalRules,
   lockAccountApprovals,
   lockApprovalRule,
@@ -227,6 +229,8 @@ export async function prepareApprovalRuleSuggestion(
       error: `${tool} asks every time, so a rule cannot allow it. Leave it as it is.`,
     };
   const scope = { userId: run.userId, spaceId: run.spaceId };
+  if (await isSpaceGuest(deps.prisma, scope))
+    return { code: "approval_rule_space_guest", error: new GuestForbiddenError().message };
   if (
     effect === "always_allow" &&
     !(await organizationPolicyForSpace(deps.prisma, run.spaceId)).allowPermanentApprovals
@@ -321,7 +325,8 @@ async function suggestApprovalRule(ctx: RunContext, call: ToolCall) {
         for (const rule of current) await removeApprovalRule(tx, scope, rule.id, undefined, target);
     });
   } catch (error) {
-    if (error instanceof OrganizationApprovalError) return call.finish({ error: error.message });
+    if (error instanceof OrganizationApprovalError || error instanceof GuestForbiddenError)
+      return call.finish({ error: error.message });
     if (error instanceof ClientError && error.code === APPROVAL_RULES_CHANGED)
       return call.finish({
         error: "The user's approval settings changed after the card was shown. Nothing was saved.",

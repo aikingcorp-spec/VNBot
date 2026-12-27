@@ -105,6 +105,7 @@ export function BotCreatePicker({
             <CommandItem
               value="create-group"
               data-testid="create-new-group"
+              tabIndex={-1}
               onSelect={() => onCreateGroup()}
               className="gap-2"
             >

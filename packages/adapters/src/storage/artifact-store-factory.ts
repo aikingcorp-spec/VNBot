@@ -99,7 +99,8 @@ export class ObjectArtifactStore implements ArtifactStore {
   }
 
   async remove(id: string, context: AdapterContext) {
-    await this.storage.delete([artifactObjectKey(id, context.spaceId)]);
+    context.signal.throwIfAborted();
+    await this.storage.delete([artifactObjectKey(id, context.spaceId)], context.signal);
   }
 }
 

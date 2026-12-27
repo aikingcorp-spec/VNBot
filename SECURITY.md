@@ -29,9 +29,10 @@ Out of scope:
 
 ## Prompt injection and outbound data
 
-Pages, search results, files, connector data and inbound messages can carry text written to steer a bot into sending your data somewhere. The backend limits where data can go without a person seeing it:
+Pages, search results, files, connector data and inbound messages can carry text written to steer a bot into sending your data somewhere. The [approval mode](docs/approvals.md) controls when a bot needs permission. In **Never ask**, the bot can fetch a new site and create routines without waiting for you. Block rules still apply in all modes.
 
 - **Opening URLs.** `web_fetch` and `browser_navigate` can send private data in a URL. Each call follows the [approval rules](docs/approvals.md), even for a URL in your message or a search result. Unless a saved rule decides the call, Ask shows an approval card, Auto sends the request to the reviewer and asks you if it cannot pass, and Never ask proceeds automatically. Site rules match the registrable domain, so `docs.example.com` and `example.com` share a rule while different tenants of `github.io` do not.
+- **Direct reads.** When the server fetches a page directly for `web_fetch` or downloads a picture for a page, it follows redirects only within the requested site. A different site needs a separate request.
 - **Web search.** Queries go only to the search provider the deployment configured, not to a site the text chose, so they are not gated.
 - **Connector reads.** A read can send private data in its arguments. Reads with arguments, including searches, ID lookups and batches, follow the same approval rules as writes. Argument-free reads and tool discovery can run automatically.
 - **Routines.** Creating a routine or changing its instructions or events follows the approval rules. Auto Review checks the proposed change against the owner's request. Later runs use the saved instructions as the owner's request and check their own actions separately.
@@ -40,7 +41,7 @@ Pages, search results, files, connector data and inbound messages can carry text
 Known gaps:
 
 - **Shell and browser.** Commands and pages on a bot computer can reach any public host. `SANDBOX_COMPUTER_EGRESS=restricted` (see [self-hosting](docs/self-host-docker-computers.md#restricted-computer-egress)) blocks private networks and cloud metadata, not public hosts. A bot that runs `curl` or opens a page can send data anywhere the computer can reach, and page scripts can too.
-- **Redirects.** Approval covers the requested URL. A site can redirect the request to another host without a separate approval.
+- **Redirects.** Approval covers the requested URL. A page opened in the bot's browser, or read through a separate service, can still redirect to another host without a separate approval.
 - **Saved state.** Memory, skills, routine instructions and earlier conversation can carry outside text into later runs. A URL in saved instructions still follows the rules above.
 - **Auto Review.** A reviewer can miss private data in an innocent-looking URL. To review each direct URL visit yourself, use Ask and remove matching Always allow rules.
 

@@ -59,6 +59,7 @@ import {
   stoppedRecordedStep,
   toolActivityLine,
   usingKnownTool,
+  usingRecordedStep,
 } from "../../../lib/tool-activity-label";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { PointPanelContext } from "../point-ask/point-panel-context";
@@ -313,16 +314,18 @@ export const Transcript = memo(function Transcript({
     (work.kind === "detail"
       ? toolActivityLine(work.line)
       : work.kind === "tool"
-        ? usingKnownTool(work.toolId)
-        : work.kind === "finished"
-          ? finishedRecordedStep(work.label)
-          : work.kind === "failed"
-            ? failedRecordedStep(work.label)
-            : work.kind === "stopped"
-              ? stoppedRecordedStep(work.label)
-              : activityText && !workingRoutine
-                ? genericWorkingLabel()
-                : workingFallback(messages, workingRoutine));
+        ? usingKnownTool(work.toolId, activityText)
+        : work.kind === "step"
+          ? usingRecordedStep(work.label, activityText)
+          : work.kind === "finished"
+            ? finishedRecordedStep(work.label)
+            : work.kind === "failed"
+              ? failedRecordedStep(work.label)
+              : work.kind === "stopped"
+                ? stoppedRecordedStep(work.label)
+                : activityText && !workingRoutine
+                  ? genericWorkingLabel()
+                  : workingFallback(messages, workingRoutine));
   const activityLine =
     retryLabel ??
     (work.kind === "detail" ? work.line : work.kind === "tool" ? workingLabel : undefined);

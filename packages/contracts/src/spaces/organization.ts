@@ -22,6 +22,8 @@ export const OrganizationMemberSchema = PersonSchema.extend({
       settledUsd: z.number(),
       reservedUsd: z.number(),
       budgetCents: MonthlyCreditBudgetSchema,
+      /** The deployment sells no model credits, so there is nothing to budget. */
+      withoutCredits: z.boolean().optional(),
     })
     .optional(),
   /** Only managers see guests, who belong to individual Spaces. */

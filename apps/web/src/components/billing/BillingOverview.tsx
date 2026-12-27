@@ -1,13 +1,14 @@
 import { i18n as linguiI18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { BillingStatus, ByokTier } from "@rakazo/contracts";
+import type { BillingStatus, ByokTier, PrepaidPlan } from "@rakazo/contracts";
 import {
   byokTierChangeOffered,
   byokYearlySwitchSavings,
   COMPUTER_SIZE_SPECS,
   PLAN_CURRENCY,
   prepaidContinuationAvailable,
+  prepaidPlanChange,
   spendableCredits,
 } from "@rakazo/contracts";
 import { ownKeySubscriptionCents, subscribedTier, tierPriceCents } from "@rakazo/core";
@@ -319,6 +320,10 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
   });
   const targetName = target?.name;
   const targetCents = target ? tierPriceCents(target, interval) : null;
+  const runningPlan: PrepaidPlan | null =
+    tier && status.state === "active" && days !== null && days > 0
+      ? { tier: tier.tier, interval }
+      : null;
 
   return (
     <section aria-labelledby="billing-plan-heading" className="rounded-xl border border-border p-5">
@@ -461,10 +466,13 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
             </AlertDialogTitle>
             <AlertDialogDescription>
               {status.prepaid ? (
-                <Trans>
-                  Pay by bank transfer to switch to {targetName}. Your new period extends from your
-                  current expiry date.
-                </Trans>
+                target && (
+                  <PrepaidChangeDescription
+                    current={runningPlan}
+                    next={{ tier: target.tier, interval }}
+                    targetName={target.name}
+                  />
+                )
               ) : (targetCents ?? 0) > (ownKeyCents ?? 0) ? (
                 <Trans>The new plan starts now; you pay the difference for this period.</Trans>
               ) : (
@@ -509,8 +517,12 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
             </AlertDialogTitle>
             {annualCents ? (
               <AlertDialogDescription>
-                {status.prepaid ? (
-                  <PrepaidYearlyPrice price={formatBillingAmount(annualCents, currency, locale)} />
+                {status.prepaid && tier ? (
+                  <PrepaidChangeDescription
+                    current={runningPlan}
+                    next={{ tier: tier.tier, interval: "year" }}
+                    targetName={tier.name}
+                  />
                 ) : (
                   <YearlyPrice price={formatBillingAmount(annualCents, currency, locale)} />
                 )}
@@ -552,8 +564,32 @@ function YearlyPrice({ price }: { price: string }) {
   return <Trans>Your plan becomes {price} / year.</Trans>;
 }
 
-function PrepaidYearlyPrice({ price }: { price: string }) {
-  return <Trans>Pay {price} by bank transfer to extend your plan for one year.</Trans>;
+function PrepaidChangeDescription({
+  current,
+  next,
+  targetName,
+}: {
+  current: PrepaidPlan | null;
+  next: PrepaidPlan;
+  targetName: string;
+}) {
+  const { t } = useLingui();
+  const change = prepaidPlanChange(current, next);
+  if (change !== "start" && change !== "upgrade") {
+    return (
+      <Trans>
+        Pay by bank transfer to switch to {targetName}. Your new period extends from your current
+        expiry date.
+      </Trans>
+    );
+  }
+  return (
+    <>
+      {t`The new plan starts as soon as VNBot confirms full payment.`}{" "}
+      {change === "upgrade" && <>{t`The value left on your current plan is deducted.`} </>}
+      {t`See the exact amount on the payment page.`}
+    </>
+  );
 }
 
 /** Share of `part` in `whole`, as a whole percent within 0–100. */

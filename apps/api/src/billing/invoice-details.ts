@@ -19,11 +19,11 @@ export async function saveInvoiceDetails(
           AND (status IN ('paid', 'underpaid') OR (status = 'pending' AND "expiresAt" > CURRENT_TIMESTAMP))
         FOR UPDATE`;
       if (!order) throw unavailable();
-      const issued = await tx.billingAccountingRecord.findUnique({
-        where: { orderId },
-        select: { issuedAt: true },
-      });
-      if (issued?.issuedAt) throw unavailable();
+      const [closed] = await tx.$queryRaw<{ orderId: string }[]>`
+        SELECT "orderId" FROM billing_accounting_records a
+        WHERE "orderId" = ${orderId} AND ("issuedAt" IS NOT NULL OR
+          ${orderFullyRefunded(Prisma.sql`a."orderId"`, Prisma.sql`a."orderCode"`)})`;
+      if (closed) throw unavailable();
 
       const buyerName = "buyerName" in details ? details.buyerName : undefined;
       const phone = "phone" in details ? details.phone : undefined;
@@ -127,7 +127,8 @@ export async function readOrderInvoice(
         ORDER BY (r."orderId" = o.id) DESC, r."updatedAt" DESC, r."orderId" DESC
         LIMIT 1
       ) i ON true
-      WHERE o.id = ${orderId} AND o."organizationId" = ${organizationId}`;
+      WHERE o.id = ${orderId} AND o."organizationId" = ${organizationId}
+        AND (a."issuedAt" IS NOT NULL OR o.status <> 'paid' OR NOT ${orderFullyRefunded(Prisma.sql`o.id`, Prisma.sql`o."orderCode"`)})`;
     if (!invoice) return {};
     const { issuedAt, requested, buyerName, companyName, taxId, address, phone, email } = invoice;
     return {

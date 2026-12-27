@@ -204,7 +204,7 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
             }}
             spacing={1}
             variant="segmented"
-            className="grid grid-cols-4"
+            className="grid grid-cols-2 sm:grid-cols-4"
           >
             {ranges.map((r) => (
               <ToggleGroupItem key={r.id} value={r.id}>

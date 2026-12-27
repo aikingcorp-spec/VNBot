@@ -38,11 +38,6 @@ it("requires the caller's private bot with computer access and no deny rule", as
       }),
     },
     spaceMember: { findUnique: async () => ({ role }) },
-    actionApprovalRule: {
-      findMany: async () => [
-        { effect: "deny", matchKind: "tool", matchValue: "user_computer_act" },
-      ],
-    },
     spaceSettingOverride: { findUnique: async () => null },
     userActionApprovalRule: { findMany: async () => rules },
   } as unknown as PrismaClient;
@@ -61,8 +56,10 @@ it("requires the caller's private bot with computer access and no deny rule", as
   owner = "other";
   expect(await check()).toBeUndefined();
   owner = "owner";
+  rules.push({ effect: "deny", matchKind: "tool", matchValue: "user_computer_observe" });
   role = "guest";
   expect(await check()).toBeUndefined();
+  rules.pop();
   role = "member";
   expect(await check()).toBe("grant");
 
@@ -71,6 +68,9 @@ it("requires the caller's private bot with computer access and no deny rule", as
   rules.push({ effect: "deny", matchKind: "tool", matchValue: "user_computer_act" });
   expect(await check()).toBeUndefined();
   expect(await liveScreenApprovalId(prisma, devices, actor, undefined, target)).toBeUndefined();
+  // Their own block follows a guest into another organization's Space.
+  role = "guest";
+  expect(await check()).toBeUndefined();
 });
 
 function fixture(

@@ -1,12 +1,14 @@
 import { vatBreakdown } from "@rakazo/contracts";
-import { runAsSystem } from "@rakazo/db";
+import type { BillingAccountingRecord } from "@rakazo/db";
+import { orderFullyRefunded, Prisma, runAsSystem } from "@rakazo/db";
 import { notifyCloudOperationsChange } from "../../auth/cloud-operations-signals.js";
 import { markInvoiceIssued } from "../../billing/invoice-details.js";
 import type { AdminCommand } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
 import { publishAdminBillingChange } from "./billing-provider.js";
 
-const orderFields = { orderCode: true, amountMinor: true, currency: true, paidAt: true } as const;
+const pendingInvoice = Prisma.sql`FROM billing_accounting_records a WHERE "issuedAt" IS NULL
+  AND NOT ${orderFullyRefunded(Prisma.sql`a."orderId"`, Prisma.sql`a."orderCode"`)}`;
 
 export const companyInvoiceList: AdminCommand = {
   path: ["billing", "company-invoices"],
@@ -18,24 +20,16 @@ export const companyInvoiceList: AdminCommand = {
       : async ({ prisma }) =>
           runAsSystem("read paid orders awaiting a VAT invoice", async () => {
             if (code) {
-              const row = await prisma.billingAccountingRecord.findFirst({
-                where: { orderCode: code.trim().toUpperCase(), issuedAt: null },
-                select: {
-                  ...orderFields,
-                  tier: true,
-                  interval: true,
-                  periodStartsAt: true,
-                  periodEndsAt: true,
-                  receivedMinor: true,
-                  vatRatePercent: true,
-                  buyerName: true,
-                  companyName: true,
-                  taxId: true,
-                  address: true,
-                  phone: true,
-                  email: true,
-                },
-              });
+              const [row] = await prisma.$queryRaw<
+                Omit<
+                  BillingAccountingRecord,
+                  "orderId" | "revision" | "notifiedRevision" | "issuedAt" | "erasedAt"
+                >[]
+              >`
+                SELECT "orderCode", "amountMinor", currency, "paidAt", tier, interval,
+                  "periodStartsAt", "periodEndsAt", "receivedMinor", "vatRatePercent",
+                  "buyerName", "companyName", "taxId", address, phone, email
+                ${pendingInvoice} AND "orderCode" = ${code.trim().toUpperCase()}`;
               if (!row)
                 throw new AdminCommandError(
                   "Không tìm thấy đơn đã thanh toán đang chờ xuất hóa đơn.",
@@ -46,11 +40,11 @@ export const companyInvoiceList: AdminCommand = {
                   : { ...row, ...vatBreakdown(row.amountMinor, row.vatRatePercent) };
               return { text: JSON.stringify(invoice), json: { invoice } };
             }
-            const orders = await prisma.billingAccountingRecord.findMany({
-              where: { issuedAt: null },
-              orderBy: [{ paidAt: "asc" }, { orderId: "asc" }],
-              select: orderFields,
-            });
+            const orders = await prisma.$queryRaw<
+              Pick<BillingAccountingRecord, "orderCode" | "amountMinor" | "currency" | "paidAt">[]
+            >`
+              SELECT "orderCode", "amountMinor", currency, "paidAt" ${pendingInvoice}
+              ORDER BY "paidAt", "orderId"`;
             return {
               text:
                 orders

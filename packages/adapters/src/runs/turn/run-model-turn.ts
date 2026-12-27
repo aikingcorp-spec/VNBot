@@ -337,7 +337,9 @@ function modelTurnRequest(
       replyGuidance: runReplyGuidance(run.trigger, replyMode),
       // These runs get a narrow tool set, so guidance names only the tools they have.
       disabledBuiltinTools:
-        isStrategicInitiativeRun(run) || run.trigger === BACKGROUND_HELPER_TRIGGER
+        turn.records.task.firstDay ||
+        isStrategicInitiativeRun(run) ||
+        run.trigger === BACKGROUND_HELPER_TRIGGER
           ? new Set(
               builtinAgentTools
                 .map((tool) => tool.name)
@@ -357,9 +359,11 @@ function modelTurnRequest(
           turn.records.nonOwnerChatRun,
         ),
       ),
-      backgroundHelpersAllowed: backgroundHelpersAllowed({
-        trigger: run.trigger,
-      }),
+      backgroundHelpersAllowed:
+        !turn.records.task.firstDay &&
+        backgroundHelpersAllowed({
+          trigger: run.trigger,
+        }),
       memoryRecallOffered: tools.some((tool) => tool.name === "recall_memory"),
       userComputer,
     }),

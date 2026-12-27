@@ -90,6 +90,7 @@ import type { PhoneCallService } from "../../phone-calls/phone-call-service.js";
 import { compactHistory } from "../../runtime/context/history-compaction.js";
 import { expireRunSecrets } from "../../secrets/run-secrets-expiry.js";
 import { retrySecretCleanup } from "../../secrets/secret-cleanup.js";
+import { retryArtifactRemoval } from "../../storage/artifact-cleanup.js";
 import { deliverTaskCallback } from "../../tasks/task-callbacks.js";
 import {
   replySaveTimeout,
@@ -258,12 +259,22 @@ export function createBackgroundJobHandlers(deps: {
     "artifact.remove": async (payload) =>
       runAsTenant(payload, async () => {
         // The in-memory queue can retain a backup from a rolled-back transaction.
-        const exists = await deps.prisma.artifact.findFirst({
-          where: { spaceId: payload.spaceId, storageKey: payload.key },
-          select: { id: true },
-        });
+        const exists = await runAsSystem(
+          "check file references across all Space members",
+          async () => {
+            const lookup = {
+              where: { spaceId: payload.spaceId, storageKey: payload.key },
+              select: { id: true },
+            };
+            return (
+              (await deps.prisma.artifact.findFirst(lookup)) ??
+              deps.prisma.pageImage.findFirst(lookup)
+            );
+          },
+        );
         if (!exists)
-          await deps.artifacts.remove(
+          await retryArtifactRemoval(
+            deps.artifacts,
             payload.key,
             createAdapterContext(
               payload,

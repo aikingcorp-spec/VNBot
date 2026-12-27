@@ -545,7 +545,9 @@ export async function resolveRunCapabilities(
   if (parts.records.privateMemberUserId) {
     for (const name of PRIVATE_CHAT_HIDDEN_TOOLS) disabledBuiltinTools.add(name);
   }
-  const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
+  const replyMode = parts.records.task.firstDay
+    ? "chat"
+    : runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const botEmail = emailName ? `${emailName.name}@${deps.inboundEmailDomain}` : null;
   // The inbox is the owner's mail: read only in their own runs, never in a group or channel, and
   // never for another bot, which may be answering someone else.
@@ -726,11 +728,7 @@ export async function selectRunTools(
       paymentWalletEnabled,
       messagingChannelRun: nonOwnerChatRun,
       voiceCall,
-      // First-day runs may propose bots and routines, never create them before a click.
-      disabledBuiltinTools: [
-        ...(bot.disabledBuiltinTools ?? []),
-        ...(task.firstDay ? ["spawn_bot", "schedule_create", "create_child_routine"] : []),
-      ],
+      disabledBuiltinTools: bot.disabledBuiltinTools ?? [],
       fleetManagement: bot.fleetManagement,
       createBotsAllowed,
       hasTeammates: teammates.length > 0,
@@ -750,7 +748,8 @@ export async function selectRunTools(
     // Cross-owner agent connections only exist for chat-linked bots. The chat link is its
     // creator's, and a connected agent's messages run as them, so only their runs may
     // open, approve or use one.
-    ...(run.userId === bot.userId &&
+    ...(!task.firstDay &&
+    run.userId === bot.userId &&
     !privateMemberUserId &&
     !nonOwnerMessagingRun &&
     offersAgentConnectionTools({
@@ -765,10 +764,12 @@ export async function selectRunTools(
     trigger: run.trigger,
     clientNonce: run.clientNonce,
   });
-  const exposedConnectorTools = discovered.flatMap((tool) => {
-    const name = dispatchToolName(tool);
-    return name ? [{ ...tool, name }] : [];
-  });
+  const exposedConnectorTools = task.firstDay
+    ? []
+    : discovered.flatMap((tool) => {
+        const name = dispatchToolName(tool);
+        return name ? [{ ...tool, name }] : [];
+      });
   const strategicConnectorTools = filterStrategicInitiativeTools(exposedConnectorTools, {
     trigger: run.trigger,
     clientNonce: run.clientNonce,

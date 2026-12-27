@@ -17,7 +17,6 @@ import {
   visibleModelLabel,
   withConnectionName,
 } from "@rakazo/contracts";
-import { listSearch } from "../primitives/list-search.js";
 
 /** Bots that pick their own model ignore the space default and its changes. */
 export function botsWithOwnModel<T extends Pick<Bot, "modelProvider" | "modelId">>(
@@ -106,6 +105,18 @@ export const MAIN_MODEL_PROVIDER_OPTIONS: ReadonlyArray<{
   { provider: "openrouter" },
   { provider: "google" },
 ];
+
+/** AI plans a person signs in to, with where to buy one. Their price lives on that page only. */
+export const MODEL_PLAN_OPTIONS = [
+  { value: "openai-codex", name: "ChatGPT", signupUrl: "https://chatgpt.com/pricing" },
+  { value: "anthropic:sign-in", name: "Claude", signupUrl: "https://claude.com/pricing" },
+] as const;
+
+/** Services that give a key to paste, in recommendation order when they are available. */
+export const MODEL_SIGNUP_OPTIONS = [
+  { value: "google", name: "Google AI Studio", signupUrl: "https://aistudio.google.com/apikey" },
+  { value: "openrouter", name: "OpenRouter", signupUrl: "https://openrouter.ai/keys" },
+] as const;
 
 const DEFAULT_PROVIDER_COUNT = POPULAR_MODEL_PROVIDER_IDS.length;
 const POPULAR_MODEL_PROVIDER_IDS_LIST: readonly string[] = POPULAR_MODEL_PROVIDER_IDS;
@@ -917,18 +928,6 @@ export function chatModelChoices(
   return choices.concat(connected);
 }
 
-/**
- * Match a choice by label, model id, provider id, or (for a model that names its provider) the
- * provider's display name; a blank query keeps every choice. A choice without a provider only
- * uses providerLabel as a section heading, so that heading is not searched.
- */
-export function filterModelChoices<C extends ChatModelChoice>(
-  choices: readonly C[],
-  query: string,
-): readonly C[] {
-  return listSearch(choices, query, { text: modelChoiceSearchText }).visible;
-}
-
 type SavedCompatibleModels = { baseUrl?: string; enabledModelIds?: readonly string[] };
 
 /** The server's endpoint form; half-typed text that is not a URL yet compares as trimmed text. */
@@ -981,19 +980,3 @@ export function canUseCompatibleModelAsDefault(
 ): boolean {
   return savedIds === undefined || savedIds.includes(modelId);
 }
-
-// Keep pasted server text searchable alongside the whitespace shown by the picker.
-export const modelCatalogSearchText = (entry: ModelCatalogEntry) => [
-  entry.label,
-  visibleModelLabel(entry.label),
-  entry.id,
-  entry.providerName ?? entry.provider,
-];
-
-export const modelChoiceSearchText = (choice: ChatModelChoice) => [
-  choice.label,
-  visibleModelLabel(choice.label),
-  choice.modelId,
-  choice.provider,
-  choice.provider ? choice.providerLabel : undefined,
-];

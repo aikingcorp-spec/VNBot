@@ -15,7 +15,7 @@
   "apps/api/src/routes/connections.ts": 1,
   "apps/api/src/routes/shared.ts": 2,
   "apps/api/src/routes/spaces.ts": 1,
-  "apps/api/src/routes/threads.ts": 2,
+  "apps/api/src/routes/threads.ts": 1,
   "apps/api/src/telemetry/monitoring.ts": 1,
   "apps/api/src/threads/thread-image-admission.ts": 1,
   "apps/desktop/src/main/devices/user-device.ts": 5,
@@ -156,7 +156,7 @@
   "infra/sandboxes/supervisor/src/supervisor-logic.ts": 2,
   "infra/updater/src/index.ts": 2,
   "packages/adapters/src/approvals/http-decisions.ts": 1,
-  "packages/adapters/src/bots/child-bots.ts": 3,
+  "packages/adapters/src/bots/child-bots.ts": 2,
   "packages/adapters/src/browser/browser-tools.ts": 1,
   "packages/adapters/src/calls/call-request.ts": 3,
   "packages/adapters/src/cloud-agents/cloud-agent-service.ts": 1,
@@ -244,6 +244,5 @@
   "packages/db/src/database/database-access.ts": 1,
   "packages/db/src/database/row-security.ts": 1,
   "packages/db/src/encryption/content-keys.ts": 1,
-  "packages/db/src/threads/event-stream.ts": 1,
-  "packages/db/src/threads/events.ts": 1
+  "packages/db/src/threads/event-stream.ts": 1
 }

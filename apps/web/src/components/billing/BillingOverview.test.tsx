@@ -566,3 +566,47 @@ it("offers no link once every invite is used and no code field after paying", as
   expect(dialog.querySelectorAll("input")).toHaveLength(0);
   await unmount();
 });
+
+it.each([
+  ["standard", "active", "tier", "The value left on your current plan is deducted."],
+  ["standard", "active", "yearly", "The value left on your current plan is deducted."],
+  ["pro", "active", "tier", "Your new period extends from your current expiry date."],
+] as const)("explains a prepaid change from %s (%s, %s)", async (tier, state, action, expected) => {
+  const { container, unmount } = await render(null, {
+    ...status,
+    prepaid: true,
+    state,
+    byokTier: tier,
+    byokAnnualPriceCents: 6600,
+    byokTiers: status.byokTiers.map((offer) => ({ ...offer, annualPriceCents: 6600 })),
+  });
+  try {
+    if (action === "yearly") {
+      const button = [...container.querySelectorAll("button")].find((node) =>
+        node.textContent?.startsWith("Switch to yearly"),
+      );
+      await act(async () => button!.click());
+    } else {
+      await act(async () => container.querySelector<HTMLElement>('[aria-label="Plan"]')!.click());
+      const label = tier === "standard" ? "Pro" : "Standard";
+      const option = await vi.waitFor(() => {
+        const item = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+          (node) => node.textContent?.startsWith(label),
+        );
+        expect(item).toBeDefined();
+        return item!;
+      });
+      await act(async () => option.click());
+    }
+    const dialog = await vi.waitFor(() => {
+      const node = document.body.querySelector('[role="alertdialog"]');
+      expect(node).not.toBeNull();
+      return node!;
+    });
+    expect(dialog.textContent?.replace(/\s+/g, " ")).toContain(expected);
+    if (action === "yearly")
+      expect(dialog.textContent).toContain("See the exact amount on the payment page.");
+  } finally {
+    await unmount();
+  }
+});

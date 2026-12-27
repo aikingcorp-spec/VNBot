@@ -6,7 +6,6 @@ import type { PrismaClient } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { ObjectAgentHomeStore, unwrapObjectAgentHomeStore } from "../storage/home-object-store.js";
 import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
-import { BOOT_CLAIM_STALE_MS, withBootClaimRenewal } from "./computer-execution-lease.js";
 import type { ComputerLifecycleDeps } from "./computer-replacement.js";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 
@@ -125,49 +124,6 @@ export async function computerOwnerLocale(
     getLogger().warn("computer.owner_locale_unavailable", { error });
     return {};
   }
-}
-
-export function createBootClaimWriter(
-  prisma: PrismaClient,
-  bootClaim: { id: string; state: "booting"; updatedAt: Date },
-  context: AdapterContext,
-  busy: (reason: string) => Error,
-) {
-  let bootClaimWrite = Promise.resolve();
-  // Claim renewals and restore-pending marks both fence on bootClaim.updatedAt; serialize them so
-  // a provider callback cannot race a renewal advancing the stamp.
-  const serializeBootClaim = <T>(write: () => Promise<T>): Promise<T> => {
-    const next = bootClaimWrite.then(write, write);
-    bootClaimWrite = next.then(
-      () => undefined,
-      () => undefined,
-    );
-    return next;
-  };
-  const renewBootClaim = () =>
-    serializeBootClaim(async () => {
-      const updatedAt = new Date(Math.max(Date.now(), bootClaim.updatedAt.getTime() + 1));
-      const renewed = await prisma.computer.updateMany({
-        where: { ...bootClaim },
-        data: { updatedAt },
-      });
-      if (!renewed.count || Date.now() - updatedAt.getTime() >= BOOT_CLAIM_STALE_MS / 2)
-        return false;
-      bootClaim.updatedAt = updatedAt;
-      return true;
-    });
-  const whileHoldingBootClaim = <T>(
-    lostReason: string,
-    work: (signal: AbortSignal) => Promise<T>,
-  ) =>
-    withBootClaimRenewal(
-      renewBootClaim,
-      () => bootClaim.updatedAt,
-      context.signal,
-      () => busy(lostReason),
-      work,
-    );
-  return { serializeBootClaim, renewBootClaim, whileHoldingBootClaim };
 }
 
 export async function hydrateComputerHome(

@@ -182,3 +182,67 @@ it("keeps arbitrary tool ids and recorded labels off the default status", () => 
   expect(failedRecordedStep(raw)).toBe("Couldn't finish");
   expect(stoppedRecordedStep(raw)).toBe("Stopped");
 });
+
+it("gives every built-in tool a plain status line without raw names, commands or paths", () => {
+  for (const name of builtinToolNames()) {
+    const label = usingKnownTool(name);
+    expect(label.length, name).toBeGreaterThan(0);
+    expect(label, name).not.toContain("_");
+    expect(label, name).not.toContain("/home/example");
+    expect(label, name).not.toContain("rm -rf");
+    expect(label, name).not.toBe("Working…");
+  }
+});
+
+it("names the site being read, never the rest of its address", () => {
+  expect(
+    usingKnownTool("web_fetch", "Reading page: https://www.example.com/gia-dinh?token=x"),
+  ).toBe("Reading example.com");
+  expect(usingKnownTool("browser_navigate", "Opening page: https://shop.example.com/a")).toBe(
+    "Reading shop.example.com",
+  );
+  for (const odd of ["Reading page: not a url", "Reading page: http://localhost:3000/x", undefined])
+    expect(usingKnownTool("web_fetch", odd)).toBe("Reading the page");
+});
+
+it("does not describe reading as doing, or doing as reading", () => {
+  expect(usingKnownTool("schedule_list")).not.toBe(usingKnownTool("schedule_create"));
+  expect(usingKnownTool("read_email")).not.toBe(usingKnownTool("send_email"));
+  expect(usingKnownTool("list_fleet")).not.toBe(usingKnownTool("spawn_bot"));
+  expect(usingKnownTool("list_reminders")).not.toBe(usingKnownTool("create_reminder"));
+});
+
+it("shows only a short plain topic from a web search", () => {
+  expect(usingKnownTool("web_search", "Searching the web: món chay dễ làm")).toBe(
+    "Searching the web: món chay dễ làm",
+  );
+  for (const query of [
+    "https://example.test/x?token=fake",
+    "/home/private",
+    "<tag>text</tag>",
+    "password example",
+    "Bearer fake",
+    "api key sample",
+    "otp 123456",
+    "a".repeat(64),
+  ]) {
+    expect(usingKnownTool("web_search", "Searching the web: " + query)).toBe(
+      "Looking for information online",
+    );
+  }
+  expect(usingKnownTool("read_email", "Running: unrelated")).toBe("Checking messages");
+});
+
+it.each([
+  ["read_mac_mail", "Checking messages"],
+  ["send_email", "Sending a message"],
+  ["delete_email", "Deleting a message"],
+  ["draft_mac_mail", "Writing a message"],
+  ["ticket_get", "Checking your task list"],
+  ["schedule_cancel", "Cancelling a schedule"],
+  ["skill_update", "Updating instructions"],
+  ["forget_memory", "Removing a memory"],
+  ["spawn_bot", "Creating a bot"],
+])("names the action for %s", (tool, label) => {
+  expect(usingKnownTool(tool)).toBe(label);
+});

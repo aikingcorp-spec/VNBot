@@ -22,11 +22,13 @@ import {
   PREPAID_COMPUTER_EXHAUSTED,
   TRIAL_SANDBOX_ALLOWANCE_CENTS,
 } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
   createDb,
   createThreadEvents,
+  grantComputerCredits,
   planComputerSize,
   reconcileComputerRuns,
 } from "@rakazo/db";
@@ -280,7 +282,12 @@ dbTests("computer credits and power levels on prepaid plans", () => {
         createRouterClient(createRouter({ ...deps, env: {} } as unknown as RouterDeps), {
           context: { actor },
         }).computer,
-      start: () => provisionComputer(deps, id, createAdapterContext(actor, id, "credits-test")),
+      start: (computerId = id) =>
+        provisionComputer(
+          deps,
+          computerId,
+          createAdapterContext(actor, computerId, "credits-test"),
+        ),
       sleep: () => sleepComputerIfIdle(deps, id, false),
       allowanceDeadline: () => sleepComputerIfIdle(deps, id, true),
       ran: (size: ComputerSize, hours: number) =>
@@ -344,6 +351,74 @@ dbTests("computer credits and power levels on prepaid plans", () => {
     advance(DAY);
     // 1999 less 10.01 credits.
     expect((await t.credits())?.left).toBe(1988);
+  });
+
+  it("rechecks shared credit at activation for both starts still preparing", async () => {
+    const t = await tenant("trial");
+    const ids = [`${t.id}-a`, `${t.id}-b`];
+    await prisma.computer.createMany({
+      data: ids.map((id) => ({
+        id,
+        spaceId: t.id,
+        userId: t.id,
+        scopeKey: id,
+        homeKey: id,
+        kind: "instabox",
+      })),
+    });
+    await prisma.bot.createMany({
+      data: ids.map((id) => ({
+        id,
+        spaceId: t.id,
+        userId: t.id,
+        name: id,
+        color: "test",
+        computerId: id,
+      })),
+    });
+    await t.start();
+    advance(49 * HOUR);
+    const release = deferred();
+    const preparing = vi
+      .spyOn(t.sandbox, "prepare")
+      .mockImplementation(async () => release.promise);
+    const starts = ids.map((id) => t.start(id));
+    const results = Promise.allSettled(starts);
+    try {
+      await vi.waitFor(() => expect(preparing).toHaveBeenCalledTimes(2));
+      advance(2 * HOUR);
+    } finally {
+      release.resolve();
+    }
+    for (const result of await results)
+      expect(result).toMatchObject({
+        status: "rejected",
+        reason: { message: PREPAID_COMPUTER_EXHAUSTED },
+      });
+    expect(await prisma.computerRun.count({ where: { computerId: { in: ids } } })).toBe(0);
+    expect([...t.sandbox.boxes.values()].filter((box) => box.running)).toHaveLength(1);
+  });
+
+  it("rechecks running computers when a gift expires before the projected stop", async () => {
+    const t = await tenant("trial");
+    await t.ran("small", 50);
+    advance(3 * DAY);
+    const expiresAt = new Date(Date.now() + 60_000);
+    await prisma.$transaction((tx) =>
+      grantComputerCredits(tx, {
+        organizationId: t.id,
+        kind: "gift",
+        source: t.id,
+        amountMicros: 100_000,
+        now: new Date(),
+        expiresAt,
+      }),
+    );
+    await t.start();
+    expect(jobs.enqueue).toHaveBeenCalledWith(computerAllowanceCheckJob(t.id, expiresAt));
+    advance(60_000);
+    await t.allowanceDeadline();
+    expect((await t.row()).state).toBe("suspended");
   });
 
   it.each([50, 49.95])("refuses a start without a full credit after %s hours", async (hours) => {
@@ -637,7 +712,7 @@ dbTests("computer credits and power levels on prepaid plans", () => {
   );
 
   it.each([true, false])(
-    "retries a failed pause and keeps metering until it succeeds (size known=%s)",
+    "retries a failed pause without charging for a refused start (size known=%s)",
     async (known) => {
       const t = await tenant("standard");
       const id = `fake-${t.id}`;
@@ -656,15 +731,15 @@ dbTests("computer credits and power levels on prepaid plans", () => {
         expect.anything(),
         computerAllowanceCheckJob(t.id),
       );
-      expect(await t.runs(true)).toEqual([{ size, endedAt: null }]);
+      expect(await t.runs(true)).toEqual([]);
       advance(HOUR);
       await reconcileComputerRuns(prisma);
-      expect(await t.runs(true)).toEqual([{ size, endedAt: null }]);
+      expect(await t.runs(true)).toEqual([]);
       await expect(t.start()).rejects.toMatchObject({ code });
       await t.allowanceDeadline();
       expect(stop).toHaveBeenCalledTimes(2);
       expect(t.sandbox.boxes.get(id)?.running).toBe(false);
-      expect(await t.runs(true)).toEqual([{ size, endedAt: new Date() }]);
+      expect(await t.runs(true)).toEqual([]);
     },
   );
 

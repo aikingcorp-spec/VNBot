@@ -1,11 +1,11 @@
 import type { BackgroundJob, JobPublisher } from "@rakazo/adapter-kit";
-import { computerSleepJob } from "@rakazo/adapter-kit";
+import { computerAllowanceCheckJob, computerSleepJob } from "@rakazo/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { BOOT_CLAIM_STALE_MS } from "./computer-execution-lease.js";
 import { sandboxIdleMs } from "./computer-idle-policy.js";
 import { recoverAbandonedBoot } from "./computer-recovery.js";
-import { sandboxKindsWhere } from "./sandbox/sandbox-kind-capabilities.js";
+import { sandboxKindCapabilities, sandboxKindsWhere } from "./sandbox/sandbox-kind-capabilities.js";
 
 /**
  * A suspend claim this old belongs to a sleep job that died mid-checkpoint, usually with its
@@ -80,7 +80,7 @@ export function createIdleComputerSweeper(
     const nowDate = new Date(now);
     const abandonedBefore = new Date(now - ABANDONED_SUSPEND_CLAIM_MS);
     const bootAbandonedBefore = new Date(now - BOOT_CLAIM_STALE_MS);
-    const [computers, staleBooting] = await Promise.all([
+    const [computers, staleBooting, pendingPauses] = await Promise.all([
       deps.prisma.computer.findMany({
         where: {
           providerRef: { not: null },
@@ -123,9 +123,21 @@ export function createIdleComputerSweeper(
           restorePending: true,
         },
       }),
+      deps.prisma.computer.findMany({
+        where: {
+          kind: { notIn: sandboxKindsWhere((capabilities) => capabilities.runsOnUserMachine) },
+          pausePending: true,
+          providerRef: { not: null },
+          state: { in: ["error", "running", "suspending"] },
+        },
+        select: { id: true },
+      }),
     ]);
     const recovery = { keepExisting: true, replaceLockedBefore: abandonedBefore };
+    const pause = (id: string) =>
+      deps.jobs.enqueue({ ...computerAllowanceCheckJob(id), ...recovery });
     await Promise.all([
+      ...pendingPauses.map(({ id }) => pause(id)),
       ...computers.flatMap(({ id, awakeUntil }) => {
         const pending = [];
         if (automatic) pending.push(computerSleepJob(id, new Date(now + sandboxIdleMs())));
@@ -133,7 +145,14 @@ export function createIdleComputerSweeper(
         if (renewal) pending.push(renewal);
         return pending.map((job) => deps.jobs.enqueue({ ...job, ...recovery }));
       }),
-      ...staleBooting.map((computer) => recoverAbandonedBoot(deps, computer, nowDate)),
+      ...staleBooting.map(async (computer) => {
+        if (
+          (await recoverAbandonedBoot(deps, computer, nowDate)) &&
+          computer.providerRef &&
+          !sandboxKindCapabilities(computer.kind).runsOnUserMachine
+        )
+          await pause(computer.id);
+      }),
     ]);
   };
 }

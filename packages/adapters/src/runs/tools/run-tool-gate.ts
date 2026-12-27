@@ -17,7 +17,7 @@ import {
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
 import type { Prisma } from "@rakazo/db";
-import { organizationPolicyForSpace, readJsonColumn, runSecretKind } from "@rakazo/db";
+import { canAllowPermanently, readJsonColumn, runSecretKind } from "@rakazo/db";
 import { z } from "zod";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
 import {
@@ -326,6 +326,18 @@ export async function gateToolCall(
     };
   }
   const needsApprovalEarly = plan === "ask" || plan === "judge";
+  // A read can still need approval for a new destination. Keep the policy decision
+  // and let this report continue with another source.
+  if (ctx.task?.firstDay && plan !== "allow") {
+    return {
+      result: refusal(
+        "first_day_approval_required",
+        "This action needs approval. Continue without it.",
+      ),
+    };
+  }
+  // Refused before its card and before any effect, which a later call would count as approval.
+  // A resumed approval skips this; the call checks again when it runs.
   if (
     needsApprovalEarly &&
     USER_COMPUTER_TOOLS.has(name) &&
@@ -784,9 +796,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         ctx.secrets,
         {
           ...card,
-          onceOnly:
-            card.onceOnly ||
-            !(await organizationPolicyForSpace(deps.prisma, run.spaceId)).allowPermanentApprovals,
+          onceOnly: card.onceOnly || !(await canAllowPermanently(deps.prisma, run)),
         },
       ),
     ],

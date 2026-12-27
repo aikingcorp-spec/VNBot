@@ -78,15 +78,16 @@ export type AutoReviewPreference = { enabled: boolean; skipApprovals: boolean };
 
 /**
  * Approval rules and auto review are confirmations: the account's copy, or the Space's
- * override. Every call reads or writes the copy that applies unless it names one.
+ * override. Every call reads or writes the copy that applies unless it names one. A guest's
+ * account copy comes along, without what it allows ahead of time (`guest`).
  */
 async function confirmationsTarget(
   prisma: ConfirmationsClient,
   scope: Scope,
   requested?: SettingsScope,
-) {
-  if (await isSpaceGuest(prisma, scope)) return "space";
-  return settingsTarget(prisma, scope, "confirmations", requested);
+): Promise<{ target: SettingsScope; guest: boolean }> {
+  if (await isSpaceGuest(prisma, scope)) return { target: "account", guest: true };
+  return { target: await settingsTarget(prisma, scope, "confirmations", requested), guest: false };
 }
 
 export class OrganizationApprovalError extends ClientError {
@@ -99,6 +100,17 @@ export class ApprovalRulesChangedError extends ClientError {
   constructor() {
     super("CONFLICT", "Approval rules changed. Try again.", APPROVAL_RULES_CHANGED);
   }
+}
+
+/** Whether this person may answer an approval once for good in this Space. */
+export async function canAllowPermanently(
+  prisma: Pick<PrismaClient, "space" | "spaceMember">,
+  scope: Scope,
+): Promise<boolean> {
+  return (
+    (await organizationPolicyForSpace(prisma, scope.spaceId)).allowPermanentApprovals &&
+    !(await isSpaceGuest(prisma, scope))
+  );
 }
 
 async function approvalWriteTarget(
@@ -128,7 +140,7 @@ async function approvalWriteTarget(
 export function readEffectiveApprovalRules(prisma: PrismaClient, actor: Scope) {
   return prisma.$transaction(
     async (tx) => {
-      const scope = await confirmationsTarget(tx, actor);
+      const { target: scope } = await confirmationsTarget(tx, actor);
       const [rules, preference] = await Promise.all([
         listApprovalRules(tx, actor, scope),
         findAutoReviewPreference(tx, actor, scope),
@@ -145,7 +157,7 @@ export async function listApprovalRules(
   requested?: SettingsScope,
 ) {
   const orderBy = { createdAt: "asc" } as const;
-  const target = await confirmationsTarget(prisma, scope, requested);
+  const { target, guest } = await confirmationsTarget(prisma, scope, requested);
   const rows =
     target === "account"
       ? await prisma.userActionApprovalRule.findMany({ where: { userId: scope.userId }, orderBy })
@@ -155,7 +167,7 @@ export async function listApprovalRules(
         });
   // Account rules can also apply outside this organization. Keep the stored copy intact.
   if (!rows.some((rule) => rule.effect === "always_allow")) return rows;
-  return (await organizationPolicyForSpace(prisma, scope.spaceId)).allowPermanentApprovals
+  return !guest && (await organizationPolicyForSpace(prisma, scope.spaceId)).allowPermanentApprovals
     ? rows
     : rows.filter((rule) => rule.effect !== "always_allow");
 }
@@ -311,7 +323,7 @@ export async function findAutoReviewPreference(
   requested?: SettingsScope,
 ): Promise<AutoReviewPreference | null> {
   const select = { enabled: true, skipApprovals: true } as const;
-  const target = await confirmationsTarget(prisma, scope, requested);
+  const { target, guest } = await confirmationsTarget(prisma, scope, requested);
   const stored =
     target === "account"
       ? await prisma.userActionAutoReviewPreference.findUnique({
@@ -324,7 +336,7 @@ export async function findAutoReviewPreference(
         });
   if (
     stored?.skipApprovals &&
-    !(await organizationPolicyForSpace(prisma, scope.spaceId)).allowNeverAsk
+    (guest || !(await organizationPolicyForSpace(prisma, scope.spaceId)).allowNeverAsk)
   )
     return { enabled: false, skipApprovals: false };
   return stored;

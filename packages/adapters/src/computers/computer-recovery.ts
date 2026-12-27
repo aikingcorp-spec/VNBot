@@ -261,7 +261,7 @@ export async function recoverAbandonedBoot(
   ) {
     return false;
   }
-  if (computer.scope !== "team" && (await hasLiveForeignRunLease(deps.prisma, computer))) {
+  if (await hasLiveForeignRunLease(deps.prisma, computer)) {
     return false;
   }
   const needsRestore =
@@ -276,6 +276,8 @@ export async function recoverAbandonedBoot(
     },
     data: {
       state: "error",
+      pausePending:
+        !!computer.providerRef && !sandboxKindCapabilities(computer.kind).runsOnUserMachine,
       ...(needsRestore ? { restorePending: true } : {}),
       updatedAt: new Date(Math.max(now.getTime(), computer.updatedAt.getTime() + 1)),
     },

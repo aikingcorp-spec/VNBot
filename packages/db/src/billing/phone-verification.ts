@@ -293,14 +293,22 @@ export function phoneCodesUsedToday(prisma: PrismaClient, now: Date): Promise<nu
   });
 }
 
-/** Deletes a newly created challenge if the outbound SMS/channel provider failed to send it. */
+/** Keep only the attempt for the rolling account limit. A blank recipient cannot match a
+ * normalized phone for verification or resend cooldown. The normal expiry sweep removes it. */
 export async function discardPhoneVerificationChallenge(
   prisma: PrismaClient,
   challengeId: string,
 ): Promise<void> {
   await runAsSystem("discard failed phone verification challenge", () =>
-    prisma.phoneVerificationChallenge.deleteMany({
+    prisma.phoneVerificationChallenge.updateMany({
       where: { id: challengeId, verifiedAt: null },
+      data: {
+        phoneNumber: "",
+        codeHash: "",
+        codeSalt: "",
+        recognizedKey: null,
+        organizationId: null,
+      },
     }),
   );
 }

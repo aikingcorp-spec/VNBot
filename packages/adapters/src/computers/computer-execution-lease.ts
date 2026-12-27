@@ -571,30 +571,7 @@ export async function waitForSuspendToSettle(
   );
 }
 
-export async function withBootClaimRenewal<T>(
-  renew: () => Promise<boolean>,
-  claimUpdatedAt: () => Date,
-  signal: AbortSignal,
-  onLost: () => Error,
-  work: (signal: AbortSignal) => Promise<T>,
-): Promise<T> {
-  if (Date.now() - claimUpdatedAt().getTime() > BOOT_CLAIM_STALE_MS / 2 && !(await renew()))
-    throw onLost();
-  const finished = new AbortController();
-  const lost = new AbortController();
-  const renewing = keepBootClaim(renew, finished.signal, lost);
-  let result: T;
-  try {
-    result = await work(anySignal([signal, lost.signal]));
-  } finally {
-    finished.abort();
-    await renewing;
-  }
-  lost.signal.throwIfAborted();
-  return result;
-}
-
-export async function keepBootClaim(
+async function renewExportClaim(
   renew: () => Promise<boolean>,
   finished: AbortSignal,
   lost: AbortController,
@@ -679,7 +656,7 @@ export function keepExportClaim(
     anySignal([finished.signal, yielding.signal, storing.signal]),
     yielding,
   );
-  const renewing = keepBootClaim(
+  const renewing = renewExportClaim(
     async () => {
       const updatedAt = new Date();
       if (isAbandonedLifecycleClaim(claim.updatedAt.gte)) return false;
