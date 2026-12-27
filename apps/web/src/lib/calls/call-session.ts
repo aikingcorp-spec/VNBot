@@ -202,13 +202,10 @@ export function startCall(call: StartCallOptions): void {
     const client = callRpc;
     const isCurrent = () => Boolean(state && callId === activeCallId);
     const voice = new NativeVoice({
-      connect: async (offer, signal) =>
-        (
-          await client.voice.realtime.connect(
-            { botId: call.botId, offer, credentialId },
-            { signal },
-          )
-        ).answer,
+      connect: (offer, signal) =>
+        client.voice.realtime
+          .connect({ botId: call.botId, offer, credentialId }, { signal })
+          .then(({ answer }) => answer),
       ready: () => {
         if (isCurrent()) {
           settleAnswered(true);
