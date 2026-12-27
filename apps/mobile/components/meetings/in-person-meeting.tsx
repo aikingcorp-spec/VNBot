@@ -29,6 +29,7 @@ import { FormModalSheet } from "../native/form-modal-sheet";
 import { NativeActionButton } from "../native/native-action-button";
 import { SheetBarClose } from "../native/sheet-bar";
 import { SettingsGroup, SettingsRow } from "../settings/settings-group";
+import { LoadFailure } from "../ui/load-failure";
 import { LiveWaveform } from "./live-waveform";
 import { RecordControl } from "./record-control";
 
@@ -116,11 +117,23 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
   const busy = send.pending || m.fileBusy;
   const status = recordingStatus(m);
   const hasError = Boolean(m.problem || m.storageFailed);
+  const libraryWarning = m.unreadableRecordings ? (
+    <LoadFailure
+      message={t`Some recordings could not load. Their audio is still on this device.`}
+      onRetry={m.retryLibrary}
+    />
+  ) : null;
 
   if (m.phase === "loading") {
     return (
       <View style={[styles.centeredScreen, sideInsets, { paddingTop: topBarInset }]}>
-        {hasError ? (
+        {m.libraryLoadFailed ? (
+          <LoadFailure
+            message={t`Could not load your recordings.`}
+            onRetry={m.retryLibrary}
+            centered
+          />
+        ) : hasError ? (
           <Text accessibilityRole="alert" style={styles.errorText}>
             {status}
           </Text>
@@ -182,6 +195,7 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
                 ) : null}
               </View>
             )}
+            {!active ? libraryWarning : null}
             {m.needsRetry ? (
               <View style={styles.retryBlock}>
                 <Text style={styles.statusText}>{transcriptionPaused(m)}</Text>
@@ -275,6 +289,7 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
     >
       {!bot && m.phase === "ready" ? (
         <>
+          {libraryWarning}
           {hasError ? (
             <Text accessibilityRole="alert" style={styles.errorLeft}>
               {status}
@@ -292,9 +307,9 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
                 />
               ))}
             </SettingsGroup>
-          ) : (
+          ) : !m.unreadableRecordings ? (
             <Text style={styles.empty}>{t`No recordings on this device.`}</Text>
-          )}
+          ) : null}
         </>
       ) : null}
       {m.phase === "stopped" ? (

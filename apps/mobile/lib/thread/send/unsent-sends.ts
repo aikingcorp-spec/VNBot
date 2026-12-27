@@ -171,10 +171,34 @@ configureUnsentSends({
 });
 export function startUnsentSends(): () => void {
   let stopped = false;
-  const retry = (force = false) =>
+  let warnedGeneration: number | undefined;
+  const retry = (force = false, drain = true) =>
     void prepareUnsentSends()
       .then(() => {
-        if (!stopped) return sendWaitingMessages(force);
+        if (stopped) return;
+        if (unsentSendsReadable()) {
+          warnedGeneration = undefined;
+          if (drain) return sendWaitingMessages(force);
+          return;
+        }
+        const generation = currentSessionGeneration();
+        if (warnedGeneration === generation) return;
+        warnedGeneration = generation;
+        Alert.alert(
+          t`Could not restore unsent messages`,
+          t`Your unsent files are still on this device. Try loading them again.`,
+          [
+            { text: t`Close`, style: "cancel" },
+            {
+              text: t`Retry`,
+              onPress: () => {
+                if (stopped || currentSessionGeneration() !== generation) return;
+                warnedGeneration = undefined;
+                retry(true);
+              },
+            },
+          ],
+        );
       })
       .catch(() => undefined);
   retry();
@@ -187,9 +211,8 @@ export function startUnsentSends(): () => void {
   // Other session changes empty the queue; a password change keeps it for the new session.
   const session = subscribeSessionGeneration(() => {
     if (currentReadySessionGeneration() !== currentSessionGeneration()) return;
-    if (hasUnsentSends()) retry();
     // A ready session restores again, so a failure from a signed-out launch does not linger.
-    else void prepareUnsentSends().catch(() => undefined);
+    retry(false, hasUnsentSends());
   });
   return () => {
     stopped = true;

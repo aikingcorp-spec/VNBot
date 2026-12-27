@@ -512,7 +512,7 @@ export default function Account() {
             disabled={signingOut}
             leading={icon({ ios: "checkmark.shield", android: "shield-checkmark-outline" })}
           />
-          {approvals.ruleCount ? (
+          {approvals.ruleCount !== null ? (
             <ApprovalRulesRow
               key="approval-rules"
               count={approvals.ruleCount}

@@ -181,7 +181,6 @@ it("sets the mode, says what it does, and lists Auto only when an approval model
     expect(rpcMock.autoReview.set).toHaveBeenLastCalledWith({
       scope: "account",
       mode: "never",
-      awayMode: "ask",
     });
     await vi.waitFor(() =>
       expect(
@@ -421,7 +420,6 @@ it("reads and writes a Space's own approvals apart from the account's", async ()
     expect(rpcMock.autoReview.set).toHaveBeenLastCalledWith({
       scope: "space",
       mode: "auto",
-      awayMode: "auto",
     });
     await act(async () => button(container, "Remove Send email")?.click());
     expect(rpcMock.approvalRules.remove).toHaveBeenLastCalledWith({
@@ -567,9 +565,7 @@ it("saves a change once for two clicks in one tick, in the Space the page is bou
       button(container, "Never ask")?.click();
       button(container, "Never ask")?.click();
     });
-    expect(rpcMock.autoReview.set.mock.calls).toEqual([
-      [{ scope: "space", mode: "never", awayMode: "ask" }],
-    ]);
+    expect(rpcMock.autoReview.set.mock.calls).toEqual([[{ scope: "space", mode: "never" }]]);
     expect(wrote).toEqual(["space-b"]);
     expect(button(container, "Add rule")!.disabled).toBe(true);
     await act(async () => saved?.resolve({ ...settings, mode: "never", skipApprovals: true }));

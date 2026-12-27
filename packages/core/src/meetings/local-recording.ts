@@ -39,7 +39,7 @@ export type Recording = {
 export type RecordingStore = {
   close?(): void;
   claim?(id: string): Promise<() => void>;
-  list(): Promise<Recording[]>;
+  list(onUnreadable?: () => void): Promise<Recording[]>;
   create(record: Recording): Promise<void>;
   sizes(id: string): Promise<number[]>;
   append(id: string, index: number, pcm: Uint8Array, signal: AbortSignal): Promise<void>;

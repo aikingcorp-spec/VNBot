@@ -106,6 +106,21 @@ describe("notDelivered", () => {
 });
 
 describe("startUnsentSends", () => {
+  it("warns when the saved queue is unreadable and retries when asked", async () => {
+    vi.mocked(unsentSendsReadable).mockReturnValueOnce(false);
+    const stop = startUnsentSends();
+    try {
+      await vi.waitFor(() => expect(Alert.alert).toHaveBeenCalledOnce());
+      expect(sendWaitingMessages).not.toHaveBeenCalled();
+      const [title, , buttons] = vi.mocked(Alert.alert).mock.calls[0]!;
+      expect(title).toBe("Could not restore unsent messages");
+      buttons?.find((button) => button.text === "Retry")?.onPress?.();
+      await vi.waitFor(() => expect(sendWaitingMessages).toHaveBeenCalledWith(true));
+    } finally {
+      stop();
+    }
+  });
+
   it("sends the queue a password change kept once the new session is ready", async () => {
     const stop = startUnsentSends();
     await vi.waitFor(() => expect(sendWaitingMessages).toHaveBeenCalledOnce());

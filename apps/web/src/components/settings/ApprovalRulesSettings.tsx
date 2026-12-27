@@ -16,11 +16,11 @@ import {
   approvalRulePath,
   awayModeChoices,
   effectiveAwayMode,
-  nextAwayModeForModeChange,
   withSavedApprovalRule,
 } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
 import { approvalRuleTitle } from "@rakazo/i18n/approval-action";
+import { builtinToolLabel } from "@rakazo/i18n/builtin-tool-labels";
 import {
   Button,
   Command,
@@ -39,7 +39,6 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { builtinToolLabel } from "../../lib/builtin-tool-labels";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -48,7 +47,7 @@ import { Notice } from "../Notice";
 import { SettingsGroup, SettingsRow } from "./SettingsRows";
 
 type Change =
-  | { kind: "mode"; mode: ApprovalMode; awayMode?: ApprovalMode }
+  | { kind: "mode"; mode: ApprovalMode }
   | { kind: "awayMode"; awayMode: ApprovalMode }
   | { kind: "rule"; rule: Pick<ActionApprovalRule, "effect" | "matchKind" | "matchValue"> }
   | { kind: "remove"; rule: ActionApprovalRule };
@@ -75,9 +74,7 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
     onFailed: (error, next: Change) => toast.error(errorText(error, failures[next.kind])),
     save: async (next: Change, rpc) => {
       if (next.kind === "mode") {
-        return setAutoReview(
-          await rpc.autoReview.set({ scope, mode: next.mode, awayMode: next.awayMode }),
-        );
+        return setAutoReview(await rpc.autoReview.set({ scope, mode: next.mode }));
       }
       if (next.kind === "awayMode") {
         return setAutoReview(await rpc.autoReview.set({ scope, awayMode: next.awayMode }));
@@ -165,17 +162,7 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
               value={autoReview ? [autoReview.mode] : []}
               onValueChange={([next]) => {
                 if (next && autoReview && next !== autoReview.mode) {
-                  const nextMode = next as ApprovalMode;
-                  change.run({
-                    kind: "mode",
-                    mode: nextMode,
-                    awayMode: nextAwayModeForModeChange(
-                      autoReview.mode,
-                      autoReview.awayMode,
-                      nextMode,
-                      autoReview.checkerAvailable,
-                    ),
-                  });
+                  change.run({ kind: "mode", mode: next as ApprovalMode });
                 }
               }}
               disabled={loading || saving || !autoReview}

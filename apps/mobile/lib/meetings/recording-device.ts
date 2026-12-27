@@ -1,9 +1,8 @@
 import { t } from "@lingui/core/macro";
 import type { MeetingBot, MeetingDevice } from "@rakazo/chat-ui/in-person-meeting";
 import { VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
-import type { RecordingStore } from "@rakazo/core";
 import { bytesToBase64, ClientError } from "@rakazo/core";
-import { Directory, File, FileMode, Paths } from "expo-file-system";
+import { Directory, FileMode, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { captureApiRequestContext, currentApiBase } from "../api/api";
@@ -18,6 +17,7 @@ import { startCallBackground, stopCallBackground } from "../calls/call-backgroun
 import { getSnapshot } from "../calls/call-session";
 import { currentForeground } from "../platform/app-foreground";
 import { microphonePermission, transcribeClip } from "../voice/voice-clip";
+import { recordingStore } from "./recording-store";
 
 type MeetingAudio = {
   prepareMeetingStorage(): Promise<void>;
@@ -47,66 +47,6 @@ export function useRecordingAccount() {
   return useSyncExternalStore(subscribeSessionGeneration, recordingAccount, recordingAccount);
 }
 
-const claimed = new Set<string>();
-
-function files(root: Directory): RecordingStore {
-  const folder = (id: string) => new Directory(root, id);
-  const audio = (id: string, index: number) => new File(folder(id), `${index}.pcm`);
-  const caption = (id: string, index: number) => new File(folder(id), `${index}.txt`);
-  async function commit(file: File, data: string | Uint8Array) {
-    const temporary = new File(`${file.uri}.partial`);
-    await temporary.write(data);
-    await temporary.move(file);
-  }
-  return {
-    async claim(id) {
-      if (claimed.has(id)) throw new ClientError("CONFLICT", "Recording in use");
-      claimed.add(id);
-      return () => {
-        claimed.delete(id);
-      };
-    },
-    async list() {
-      if (!root.exists) return [];
-      const result = [];
-      for (const entry of root.list()) {
-        if (!(entry instanceof Directory)) continue;
-        const meta = new File(entry, "meeting.json");
-        if (!meta.exists) continue;
-        const record = JSON.parse(await meta.text());
-        result.push({ ...record, id: entry.name });
-      }
-      return result;
-    },
-    async create(record) {
-      const dir = folder(record.id);
-      dir.create({ intermediates: true });
-      await commit(new File(dir, "meeting.json"), JSON.stringify(record));
-    },
-    async sizes(id) {
-      const blocks = folder(id)
-        .list()
-        .filter((item): item is File => item instanceof File && item.name.endsWith(".pcm"));
-      return blocks
-        .sort((a, b) => parseInt(a.name, 10) - parseInt(b.name, 10))
-        .map((file, index) => {
-          if (file.name !== `${index}.pcm` || !file.size) throw new Error("Missing audio block");
-          return file.size;
-        });
-    },
-    append: (id, index, pcm) => commit(audio(id, index), pcm),
-    read: (id, index) => audio(id, index).bytes(),
-    async text(id, index) {
-      const file = caption(id, index);
-      return file.exists ? file.text() : undefined;
-    },
-    saveText: (id, index, text) => commit(caption(id, index), text),
-    async remove(id) {
-      folder(id).delete();
-    },
-  };
-}
-
 export function mobileMeetingDevice(
   spaceId?: MeetingBot["spaceId"],
   onLevel?: (level: number) => void,
@@ -127,7 +67,7 @@ export function mobileMeetingDevice(
         const { requireNativeModule } = await import("expo-modules-core");
         await requireNativeModule<MeetingAudio>("RakazoLiveAudio").prepareMeetingStorage();
       }
-      return files(root);
+      return recordingStore(root);
     },
     async capture(signal, recording, interrupted) {
       const { requireOptionalNativeModule } = await import("expo-modules-core");

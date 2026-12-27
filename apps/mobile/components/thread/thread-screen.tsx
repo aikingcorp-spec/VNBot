@@ -5,12 +5,12 @@ import {
   activeThreadRuns,
   buildComposerMentionOptions,
   canMentionTeammates,
+  canRetryRun,
   chatUserBubbleColors,
   composerMentionGroup,
   isComposingProgress,
   isRunWaitingOnUser,
   isRunWorking,
-  liveActivityLine,
   messageAuthorName,
   newClientId,
   newestPageCards,
@@ -22,7 +22,7 @@ import {
 import { cronLabels } from "@rakazo/i18n/cron";
 import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
 import { replyPageDescription } from "@rakazo/i18n/page-review";
-import { modelRetryLabel } from "@rakazo/i18n/run-error";
+import { localizedLiveActivity } from "@rakazo/i18n/tool-activity";
 import { workingFallback } from "@rakazo/i18n/working-label";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
@@ -364,7 +364,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       mentionRoutines,
     ],
   );
-  const composerModel = useComposerModel(inGroup ? undefined : botId, uploadConfig);
+  const allowBackup = focused && !readOnly && !inGroup && canRetryRun(snap?.run, userId);
+  const composerModel = useComposerModel(inGroup ? undefined : botId, uploadConfig, allowBackup);
   const titleBot = currentBot ?? inboxBot;
   // Without a name yet (a notification can leave it out), the title shows a placeholder.
   const titleName = currentBot?.name ?? name ?? inboxBot?.name;
@@ -379,9 +380,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       : (titleBot?.threadStatus ?? snap?.run?.status);
   // Only reply text being written replaces the footer; earlier sentences above a tool call don't.
   const hasLiveProgress = visibleMessages.some(isComposingProgress);
-  const activity = liveActivityLine(snap?.messages ?? []);
-  const retryLabel = modelRetryLabel(activity);
-  const activityLine = retryLabel ?? (activity?.text.trim() || undefined);
+  const { retryLabel, label: activityLine } = localizedLiveActivity(snap?.messages ?? []);
   useEffect(() => {
     if (focused && retryLabel) announceToScreenReader(retryLabel);
   }, [focused, retryLabel]);
@@ -559,7 +558,15 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     retry,
     detailsOpen,
     setDetailsOpen,
-  } = useThreadRunError(snap?.run, { botId, sideThreadId, groupId, userId, isCurrentTarget });
+  } = useThreadRunError(snap?.run, {
+    botId,
+    sideThreadId,
+    groupId,
+    userId,
+    isCurrentTarget,
+    allowBackup,
+    backup: composerModel?.backup,
+  });
 
   // Event actions read the latest committed screen state without invalidating settled rows.
   const jump = useCallback(

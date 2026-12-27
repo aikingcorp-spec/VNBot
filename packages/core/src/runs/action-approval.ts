@@ -732,20 +732,14 @@ export function awayModeChoices(
 
 /**
  * Next "When you're away" mode when the user changes their main `Mode` in settings.
- * Switching from Ask or Auto to Never ask keeps the user's stricter away mode so background
- * routines and external triggers don't silently turn off approvals.
+ * A main-mode change can tighten away approvals, while loosening them requires an away-mode edit.
  */
 export function nextAwayModeForModeChange(
   previousMode: ApprovalMode,
   previousAwayMode: ApprovalMode | null | undefined,
   nextMode: ApprovalMode,
-  checkerAvailable: boolean,
 ): ApprovalMode {
-  if (nextMode === "ask") return "ask";
-  if (nextMode === "auto") return effectiveAwayMode("auto", previousAwayMode);
-  const current = effectiveAwayMode(previousMode, previousAwayMode);
-  if (previousMode !== "never" && current !== "never") return current;
-  return checkerAvailable ? "auto" : "ask";
+  return effectiveAwayMode(nextMode, effectiveAwayMode(previousMode, previousAwayMode));
 }
 
 /** The mode a stored preference means. Skipping approvals is Never ask, an enabled review is Auto. */

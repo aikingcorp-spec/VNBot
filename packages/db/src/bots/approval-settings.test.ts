@@ -287,6 +287,42 @@ describe("space guests", () => {
 });
 
 describe("auto review", () => {
+  it.each([false, true])(
+    "uses the latest away preference for main edits, including legacy pairs (override: %s)",
+    async (overridden) => {
+      const client = confirmationsClient({ overridden });
+      const table = overridden
+        ? client.actionAutoReviewPreference
+        : client.userActionAutoReviewPreference;
+      const defaults = { enabled: true, skipApprovals: false, awayMode: null };
+      table.findUnique.mockResolvedValue({ ...defaults, awayMode: "ask" });
+
+      for (const patch of [
+        { enabled: false, skipApprovals: true, awayMode: "auto" },
+        { skipApprovals: true, awayMode: "never" },
+        { enabled: false, skipApprovals: true },
+      ] as const) {
+        await saveAutoReviewPreference(client.prisma, scope, patch, defaults);
+        expect(table.upsert).toHaveBeenLastCalledWith(
+          expect.objectContaining({ update: { ...patch, awayMode: "ask" } }),
+        );
+      }
+
+      const locks = vi.mocked(client.prisma.$queryRaw).mock;
+      const lockName = overridden ? "space_members" : "approval-account";
+      const lockIndex = locks.calls.findIndex((call) => JSON.stringify(call[0]).includes(lockName));
+      expect(lockIndex).toBeGreaterThanOrEqual(0);
+      expect(locks.invocationCallOrder[lockIndex]).toBeLessThan(
+        table.findUnique.mock.invocationCallOrder[0]!,
+      );
+
+      await saveAutoReviewPreference(client.prisma, scope, { awayMode: "never" }, defaults);
+      expect(table.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({ update: { awayMode: "never" } }),
+      );
+    },
+  );
+
   it("refuses a mode change when the Space no longer uses its own approvals", async () => {
     const client = confirmationsClient();
     await expect(
@@ -324,8 +360,8 @@ describe("auto review", () => {
 
     expect(client.userActionAutoReviewPreference.upsert).toHaveBeenCalledWith({
       where: { userId: "user" },
-      create: { userId: "user", enabled: false, skipApprovals: true, awayMode: "ask" },
-      update: { skipApprovals: true, awayMode: "ask" },
+      create: { userId: "user", enabled: false, skipApprovals: true, awayMode: "auto" },
+      update: { skipApprovals: true, awayMode: "auto" },
     });
     expect(client.actionAutoReviewPreference.findUnique).not.toHaveBeenCalled();
     expect(client.actionAutoReviewPreference.upsert).not.toHaveBeenCalled();
@@ -364,8 +400,14 @@ describe("auto review", () => {
 
     expect(client.actionAutoReviewPreference.upsert).toHaveBeenCalledWith({
       where: { spaceId_userId: { spaceId: "space", userId: "user" } },
-      create: { spaceId: "space", userId: "user", enabled: true, skipApprovals: false },
-      update: { enabled: true },
+      create: {
+        spaceId: "space",
+        userId: "user",
+        enabled: true,
+        skipApprovals: false,
+        awayMode: "ask",
+      },
+      update: { enabled: true, awayMode: "ask" },
     });
     expect(client.userActionAutoReviewPreference.upsert).not.toHaveBeenCalled();
   });

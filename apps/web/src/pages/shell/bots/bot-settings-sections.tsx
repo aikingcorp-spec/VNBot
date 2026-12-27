@@ -6,6 +6,7 @@ import {
   BUILTIN_TOOL_NAMES,
 } from "@rakazo/contracts";
 import type { ChatModelChoice, ConnectableCliProvider } from "@rakazo/core";
+import { builtinToolLabel } from "@rakazo/i18n/builtin-tool-labels";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import {
   Button,
@@ -21,7 +22,6 @@ import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
-import { builtinToolLabel } from "../../../lib/builtin-tool-labels";
 import { BotCapabilityMap } from "../bot-capability-map";
 import { ChatModelPicker } from "../chat/chat-model-picker";
 

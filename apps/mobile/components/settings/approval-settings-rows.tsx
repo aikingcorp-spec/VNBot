@@ -55,7 +55,7 @@ export function ApprovalModeRow({
             : settings?.mode === "ask"
               ? t`Asks before sending, spending or changing anything in your apps.`
               : undefined;
-  const awayDetail = t`Routines, webhooks, and messages from others.`;
+  const awayDetail = t`Routines, events from apps, and messages from others.`;
   const held = disabled || pending || !settings;
   // A failed read, first or on return, may leave the mode out of date, so offer to read it again.
   if (loadError) {
@@ -79,7 +79,7 @@ export function ApprovalModeRow({
         label={t`Approvals`}
         onChange={(key) => {
           const choice = choices.find((entry) => entry.key === key);
-          if (choice) void approvals.setMode(choice.key);
+          if (choice) approvals.setMode(choice.key);
         }}
         value={settings?.mode ?? ""}
       >
@@ -115,7 +115,7 @@ export function ApprovalModeRow({
           label={t`When you’re away`}
           onChange={(key) => {
             const choice = awayChoices.find((entry) => entry.key === key);
-            if (choice) void approvals.setAwayMode(choice.key);
+            if (choice) approvals.setAwayMode(choice.key);
           }}
           value={resolvedAway ?? ""}
         >
@@ -147,7 +147,7 @@ export function ApprovalModeRow({
   );
 }
 
-/** Opens the saved rules; shown only when there are some, since rules come from approval cards. */
+/** Opens the rules list, including when the user has yet to add a rule. */
 export function ApprovalRulesRow({
   count,
   disabled = false,

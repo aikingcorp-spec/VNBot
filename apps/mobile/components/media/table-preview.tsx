@@ -1,6 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
 import { tableDocument } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
 import * as Clipboard from "expo-clipboard";
 import { useMemo } from "react";
 import { Alert, I18nManager } from "react-native";
@@ -15,6 +14,17 @@ export function TablePreview({ table }: { table: Extract<PreviewContent, { kind:
     () => tableDocument({ ...table, colors, rtl: I18nManager.isRTL }),
     [table, colors],
   );
+  async function copy(value: string) {
+    try {
+      if (await Clipboard.setStringAsync(value)) return;
+    } catch {
+      // The OS may refuse clipboard access.
+    }
+    Alert.alert(t`Copy failed`, undefined, [
+      { text: t`Close`, style: "cancel" },
+      { text: t`Retry`, onPress: () => void copy(value) },
+    ]);
+  }
   return (
     <SandboxedHtmlPreview
       html={html}
@@ -25,7 +35,7 @@ export function TablePreview({ table }: { table: Extract<PreviewContent, { kind:
           { text: t`Close`, style: "cancel" },
           {
             text: t`Copy cell`,
-            onPress: () => void bestEffort("Copy cell", Clipboard.setStringAsync(value)),
+            onPress: () => void copy(value),
           },
         ]);
       }}

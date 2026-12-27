@@ -6,9 +6,11 @@ import {
   ScopedBatchAction,
 } from "@rakazo/contracts";
 import {
+  approvalModeFromPreference,
   approvalRuleTargetKey,
   ClientError,
   commandAllowsStandingApproval,
+  nextAwayModeForModeChange,
   normalizeCommandRuleValue,
   parseStoredApprovalMode,
   toolAllowsStandingApproval,
@@ -347,13 +349,12 @@ export async function removeApprovalRule(
   if (expected && count === 0) throw new ApprovalRulesChangedError();
 }
 
-export async function findAutoReviewPreference(
+async function storedAutoReviewPreference(
   prisma: ConfirmationsClient,
   scope: Scope,
-  requested?: SettingsScope,
+  target: SettingsScope,
 ): Promise<AutoReviewPreference | null> {
   const select = { enabled: true, skipApprovals: true, awayMode: true } as const;
-  const { target, guest } = await confirmationsTarget(prisma, scope, requested);
   const stored =
     target === "account"
       ? await prisma.userActionAutoReviewPreference.findUnique({
@@ -365,7 +366,18 @@ export async function findAutoReviewPreference(
           select,
         });
   if (!stored) return null;
-  const awayMode = parseStoredApprovalMode(stored.awayMode);
+  return { ...stored, awayMode: parseStoredApprovalMode(stored.awayMode) };
+}
+
+export async function findAutoReviewPreference(
+  prisma: ConfirmationsClient,
+  scope: Scope,
+  requested?: SettingsScope,
+): Promise<AutoReviewPreference | null> {
+  const { target, guest } = await confirmationsTarget(prisma, scope, requested);
+  const stored = await storedAutoReviewPreference(prisma, scope, target);
+  if (!stored) return null;
+  const { awayMode } = stored;
   if (
     (stored.skipApprovals || awayMode === "never") &&
     (guest || !(await organizationPolicyForSpace(prisma, scope.spaceId)).allowNeverAsk)
@@ -376,20 +388,37 @@ export async function findAutoReviewPreference(
       awayMode: awayMode === "never" ? "ask" : awayMode,
     };
   }
-  return { enabled: stored.enabled, skipApprovals: stored.skipApprovals, awayMode };
+  return stored;
 }
 
-/** Updates the given fields; a first save fills the rest from `defaults`. */
+/** An away-only write can change away approvals. Old clients also send an away value with main edits. */
 export async function saveAutoReviewPreference(
   prisma: ConfirmationsTx,
   scope: Scope,
-  update: Partial<AutoReviewPreference>,
+  patch: Partial<AutoReviewPreference>,
   defaults: AutoReviewPreference,
   requested?: SettingsScope,
   expected?: EffectiveApprovalTarget,
 ) {
+  const target = await approvalWriteTarget(prisma, scope, requested, expected);
+  if (target === "account") await lockAccountApprovals(prisma, scope);
+
+  const changesMain = patch.enabled !== undefined || patch.skipApprovals !== undefined;
+  const update = { ...patch };
+  if (changesMain) {
+    const current = (await storedAutoReviewPreference(prisma, scope, target)) ?? defaults;
+    const nextMode = approvalModeFromPreference({
+      enabled: patch.enabled ?? current.enabled,
+      skipApprovals: patch.skipApprovals ?? current.skipApprovals,
+    });
+    update.awayMode = nextAwayModeForModeChange(
+      approvalModeFromPreference(current),
+      current.awayMode,
+      nextMode,
+    );
+  }
   if (
-    (update.skipApprovals || update.awayMode === "never") &&
+    (patch.skipApprovals || (!changesMain && patch.awayMode === "never")) &&
     !(await organizationPolicyForSpace(prisma, scope.spaceId)).allowNeverAsk
   )
     throw new OrganizationApprovalError("Never ask");
@@ -402,8 +431,7 @@ export async function saveAutoReviewPreference(
         ? { awayMode: defaults.awayMode }
         : {}),
   };
-  if ((await approvalWriteTarget(prisma, scope, requested, expected)) === "account") {
-    await lockAccountApprovals(prisma, scope);
+  if (target === "account") {
     await prisma.userActionAutoReviewPreference.upsert({
       where: { userId: scope.userId },
       create: { userId: scope.userId, ...create },

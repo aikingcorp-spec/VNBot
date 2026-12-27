@@ -209,6 +209,8 @@ export const RunSchema = z.object({
   error: z.string().nullable(),
   /** The worker confirmed that this failure can start a fresh reply. */
   retryable: z.boolean().optional(),
+  /** A retry keeps the original model even if the bot's model is changed. */
+  modelPinned: z.boolean().optional(),
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
   createdAt: z.string(),
