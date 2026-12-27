@@ -191,9 +191,13 @@ export function isToolActivityLine(line: string): boolean {
   return render(line) !== undefined;
 }
 
-/** The live tool status line in the reader's language; unknown text is shown as written. */
-export function toolActivityLine(line: string): string {
-  return render(line) ?? line;
+/** A connector can supply its own label without the usual “Using” prefix. */
+export function toolActivityLine(line: string, toolId?: string): string {
+  const translated = render(line);
+  if (translated !== undefined) return translated;
+  if (!toolId || builtinToolNames().includes(toolId)) return line;
+  const name = line;
+  return t`Using ${name}`;
 }
 
 // The approval card text the server writes (approval-ask.ts and fleet/vault/purchase summaries).

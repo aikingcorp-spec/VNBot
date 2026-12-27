@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Organization } from "../../lib/spaces/organizations";
-import { AppRailLayout, isWideAppRail } from "./app-rail";
+import { AppRailLayout, isWideAppRail, useSidebarApps } from "./app-rail";
 import { SidebarHeader } from "./sidebar/sidebar-header";
 
 const organizations = vi.hoisted(() => ({
@@ -39,6 +39,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   delete window.rakazoDesktop;
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -62,6 +63,18 @@ const collapsedSidebarHeader = (
   />
 );
 
+function DrawerApps() {
+  return (
+    <>
+      {useSidebarApps().map((app) => (
+        <a key={app.id} href={app.webPath}>
+          {app.id}
+        </a>
+      ))}
+    </>
+  );
+}
+
 async function render(path: string, apps: readonly WorkspaceAppDescriptor[]) {
   await act(async () =>
     root.render(
@@ -71,6 +84,7 @@ async function render(path: string, apps: readonly WorkspaceAppDescriptor[]) {
             <Routes>
               <Route element={<AppRailLayout apps={apps} />}>
                 <Route path="/app" element={<p>chats</p>} />
+                <Route path="/app/drawer" element={<DrawerApps />} />
                 <Route path="/app/collapsed" element={collapsedSidebarHeader} />
                 <Route path="/app/mail" element={<p>mail</p>} />
                 <Route path="/app/calendar" element={<p>calendar</p>} />
@@ -90,6 +104,19 @@ function current() {
     .querySelector('[data-testid="app-rail"] [aria-current="page"]')
     ?.getAttribute("aria-label");
 }
+
+it("keeps the rail’s Collections choice in the phone drawer", async () => {
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("matchMedia", () => ({ addEventListener: noop, removeEventListener: noop }));
+  await render("/app/drawer", WORKSPACE_APPS);
+  expect(host.querySelector('[data-testid="app-rail"]')).toBeNull();
+  expect(host.querySelector('a[href="/app/collections"]')).not.toBeNull();
+  await render(
+    "/app/drawer",
+    WORKSPACE_APPS.filter((app) => app.id !== "collections"),
+  );
+  expect(host.querySelector('a[href="/app/collections"]')).toBeNull();
+});
 
 it("marks the section on screen", async () => {
   await render("/app", WORKSPACE_APPS);

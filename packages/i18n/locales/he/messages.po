@@ -2397,6 +2397,10 @@ msgstr "לאפשר תוספים אישיים"
 msgid "Allow phones to connect"
 msgstr "אפשר חיבור מטלפונים"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Allow pop-ups to connect an account without losing your edits."
+msgstr ""
+
 #: apps/mobile/components/bots/bot-email.tsx
 msgid "Allow recipient"
 msgstr "אפשר נמען"
@@ -7993,6 +7997,10 @@ msgstr "לא ניתן להקריא"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "לא ניתן להקריא את זה."
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not start account connection."
+msgstr ""
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Could not start Chrome session sync"

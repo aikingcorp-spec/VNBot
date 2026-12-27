@@ -2397,6 +2397,10 @@ msgstr "Allow personal plugins"
 msgid "Allow phones to connect"
 msgstr "Allow phones to connect"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Allow pop-ups to connect an account without losing your edits."
+msgstr "Allow pop-ups to connect an account without losing your edits."
+
 #: apps/mobile/components/bots/bot-email.tsx
 msgid "Allow recipient"
 msgstr "Allow recipient"
@@ -7993,6 +7997,10 @@ msgstr "Could not speak"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "Could not speak that."
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not start account connection."
+msgstr "Could not start account connection."
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Could not start Chrome session sync"

@@ -2398,6 +2398,10 @@ msgstr "允許個人外掛"
 msgid "Allow phones to connect"
 msgstr "允許手機連線"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Allow pop-ups to connect an account without losing your edits."
+msgstr ""
+
 #: apps/mobile/components/bots/bot-email.tsx
 msgid "Allow recipient"
 msgstr "允許收件者"
@@ -7994,6 +7998,10 @@ msgstr "無法朗讀"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "無法朗讀。"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not start account connection."
+msgstr ""
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Could not start Chrome session sync"

@@ -61,6 +61,14 @@ describe("tool status lines", () => {
     expect(vi("Using the page", {})).toBe("Đang thao tác trên trang");
   });
 
+  it("wraps a connector label once and leaves built-in detail alone", () => {
+    expect(toolActivityLine("Search emails", "MAIL_SEARCH")).toBe("Using Search emails");
+    expect(toolActivityLine("Using github: create issue", "mcp__github__create_issue")).toBe(
+      "Using github: create issue",
+    );
+    expect(toolActivityLine("Chào bạn", "shell")).toBe("Chào bạn");
+  });
+
   it("shows text it does not know as written", () => {
     expect(isToolActivityLine("Chào bạn")).toBe(false);
     expect(toolActivityLine("Chào bạn")).toBe("Chào bạn");

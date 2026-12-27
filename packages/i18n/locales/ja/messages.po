@@ -2397,6 +2397,10 @@ msgstr "個人のプラグインを許可"
 msgid "Allow phones to connect"
 msgstr "スマートフォンからの接続を許可"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Allow pop-ups to connect an account without losing your edits."
+msgstr ""
+
 #: apps/mobile/components/bots/bot-email.tsx
 msgid "Allow recipient"
 msgstr "受信者を許可"
@@ -7993,6 +7997,10 @@ msgstr "読み上げできませんでした"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "読み上げできませんでした。"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not start account connection."
+msgstr ""
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Could not start Chrome session sync"

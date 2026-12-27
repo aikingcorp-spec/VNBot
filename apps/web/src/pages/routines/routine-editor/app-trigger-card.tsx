@@ -112,6 +112,7 @@ function parseConfigSchema(schema: Record<string, unknown> | undefined): ConfigS
 }
 
 export function useAppTriggerCatalog(enabled: boolean): AppTriggerCatalog {
+  const { t } = useLingui();
   const [providers, setProviders] = useState<AppTriggerProviderInfo[]>([]);
   const [accounts, setAccounts] = useState<AppTriggerAccountInfo[]>([]);
   const [dynamicTriggers, setDynamicTriggers] = useState<Record<string, AppTriggerTypeInfo[]>>({});
@@ -210,39 +211,42 @@ export function useAppTriggerCatalog(enabled: boolean): AppTriggerCatalog {
     })();
   }, []);
 
-  const connect = useCallback(async (providerId: string) => {
-    setConnecting(providerId);
-    setError(null);
-    try {
-      const response = await fetch(
-        `/api/v1/triggers/oauth/${encodeURIComponent(providerId)}/begin`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: withSpaceHeaders(),
-        },
-      );
-      if (!response.ok) {
-        setError("Could not start account connection.");
-        return;
-      }
-      const data = (await response.json()) as { authorizationUrl?: string };
-      if (data.authorizationUrl) {
-        const popup = window.open(
-          data.authorizationUrl,
-          "rakazo-app-trigger-oauth",
-          "popup,width=560,height=700",
+  const connect = useCallback(
+    async (providerId: string) => {
+      setConnecting(providerId);
+      setError(null);
+      try {
+        const response = await fetch(
+          `/api/v1/triggers/oauth/${encodeURIComponent(providerId)}/begin`,
+          {
+            method: "POST",
+            credentials: "include",
+            headers: withSpaceHeaders(),
+          },
         );
-        if (!popup) {
-          setError("Allow pop-ups to connect an account without losing your edits.");
+        if (!response.ok) {
+          setError(t`Could not start account connection.`);
+          return;
         }
+        const data = (await response.json()) as { authorizationUrl?: string };
+        if (data.authorizationUrl) {
+          const popup = window.open(
+            data.authorizationUrl,
+            "rakazo-app-trigger-oauth",
+            "popup,width=560,height=700",
+          );
+          if (!popup) {
+            setError(t`Allow pop-ups to connect an account without losing your edits.`);
+          }
+        }
+      } catch {
+        setError(t`Could not start account connection.`);
+      } finally {
+        setConnecting(null);
       }
-    } catch {
-      setError("Could not start account connection.");
-    } finally {
-      setConnecting(null);
-    }
-  }, []);
+    },
+    [t],
+  );
 
   return {
     providers,

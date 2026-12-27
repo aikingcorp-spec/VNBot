@@ -2397,6 +2397,10 @@ msgstr "개인 플러그인 허용"
 msgid "Allow phones to connect"
 msgstr "휴대전화 연결 허용"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Allow pop-ups to connect an account without losing your edits."
+msgstr ""
+
 #: apps/mobile/components/bots/bot-email.tsx
 msgid "Allow recipient"
 msgstr "수신자 허용"
@@ -7993,6 +7997,10 @@ msgstr "읽어 주지 못했습니다"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "해당 내용을 읽어 주지 못했습니다."
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not start account connection."
+msgstr ""
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Could not start Chrome session sync"

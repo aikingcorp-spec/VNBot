@@ -2397,6 +2397,10 @@ msgstr "व्यक्तिगत प्लगइन की अनुमति
 msgid "Allow phones to connect"
 msgstr "फ़ोन को कनेक्ट करने दें"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Allow pop-ups to connect an account without losing your edits."
+msgstr ""
+
 #: apps/mobile/components/bots/bot-email.tsx
 msgid "Allow recipient"
 msgstr "प्राप्तकर्ता को अनुमति दें"
@@ -7993,6 +7997,10 @@ msgstr "बोला नहीं जा सका"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "वह बोला नहीं जा सका।"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not start account connection."
+msgstr ""
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Could not start Chrome session sync"

@@ -48,9 +48,8 @@ import { useQueryUserId } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../../lib/remote-frame";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
-import { useWorkspaceApps } from "../../../lib/use-lab";
 import { SpaceSearchResults } from "../../space/SpaceSearch";
-import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail } from "../app-rail";
+import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail, useSidebarApps } from "../app-rail";
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import { CreateOrganizationDialog, InviteDialog } from "../organization-dialogs";
 import type { Panel } from "../right-panel-state";
@@ -182,7 +181,7 @@ export function ShellSidebar({
   const rail = useAppRail();
   const wideRail = isWideAppRail();
   const [onboardingVisible, setOnboardingVisible] = useState(true);
-  const workspaceApps = useWorkspaceApps();
+  const workspaceApps = useSidebarApps();
   const dragEdgeScroll = useDragEdgeScroll();
   const {
     query,

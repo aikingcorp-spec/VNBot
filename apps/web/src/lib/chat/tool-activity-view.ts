@@ -31,7 +31,7 @@ export type CurrentWork =
   | { kind: "finished"; label: string }
   | { kind: "failed"; label: string }
   | { kind: "stopped"; label: string }
-  | { kind: "detail"; line: string }
+  | { kind: "detail"; line: string; toolId?: string }
   | { kind: "generic" };
 
 export function currentWork(
@@ -49,7 +49,7 @@ export function currentWork(
   )?.findLast((name) => name.trim().length > 0);
   const activityText =
     progress?.activity === true && progress.text.trim() ? progress.text.trim() : undefined;
-  if (showDetail && activityText) return { kind: "detail", line: activityText };
+  if (showDetail && activityText) return { kind: "detail", line: activityText, toolId: pending };
   if (pending) return { kind: "tool", toolId: pending };
 
   const steps = live.blocks.findLast((block) => block.kind === "steps");

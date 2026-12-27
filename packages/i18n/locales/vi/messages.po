@@ -1463,7 +1463,7 @@ msgstr "Liên kết từ bot có thể dẫn đến một địa chỉ khác v�
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
-msgstr "Mô hình tự duyệt thao tác thường lệ, còn lại sẽ hỏi bạn."
+msgstr "AI tự duyệt các việc thường ngày. Bot sẽ hỏi bạn trước khi làm những việc còn lại."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "A product restock"
@@ -1788,7 +1788,7 @@ msgstr "Thêm tệp hoặc thư mục cần theo dõi"
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Add a model in Settings to use this."
-msgstr "Bạn hãy thêm mô hình trong Cài đặt để dùng tính năng này."
+msgstr "Vào mục Mô hình và chọn “Mô hình phê duyệt” để dùng chế độ Tự động."
 
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -2343,7 +2343,7 @@ msgstr "Cho phép mọi trang"
 #: apps/mobile/lib/cards/ask-action-label.ts
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Allow in this space"
-msgstr "Cho phép trong Space này"
+msgstr "Cho phép trong không gian này"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow Live to see your screen. Restart the app after granting access."
@@ -2396,6 +2396,10 @@ msgstr "Cho phép tiện ích mở rộng cá nhân"
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Allow phones to connect"
 msgstr "Cho phép điện thoại kết nối"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Allow pop-ups to connect an account without losing your edits."
+msgstr "Hãy cho phép mở cửa sổ bật lên để kết nối tài khoản mà không mất nội dung đang sửa."
 
 #: apps/mobile/components/bots/bot-email.tsx
 msgid "Allow recipient"
@@ -2459,7 +2463,7 @@ msgstr "Tên miền được phép"
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Allowed in this space"
-msgstr "Đã cho phép trong Space này"
+msgstr "Đã cho phép trong không gian này"
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Allowed markets"
@@ -2527,11 +2531,11 @@ msgstr "Luôn cho phép với các mục này"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Always allow for these owners"
-msgstr "Luôn cho phép với các chủ sở hữu này"
+msgstr "Luôn cho phép với các tài khoản này"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Always allow for these recipients"
-msgstr "Luôn cho phép với các người nhận này"
+msgstr "Luôn cho phép với những người nhận này"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Always allow routine updates"
@@ -2539,11 +2543,11 @@ msgstr "Luôn cho phép cập nhật quy trình"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Always allow these tools"
-msgstr "Luôn cho phép các công cụ này"
+msgstr "Luôn cho phép các thao tác này"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Always allow this tool"
-msgstr "Luôn cho phép công cụ này"
+msgstr "Luôn cho phép thao tác này"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -3035,12 +3039,12 @@ msgstr "Đang nhờ bạn thao tác tiếp"
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks before sending, spending or changing anything in your apps."
-msgstr "Hỏi trước khi gửi, chi tiền hoặc thay đổi trong ứng dụng của bạn."
+msgstr "Bot sẽ hỏi bạn trước khi gửi, chi tiền hoặc thay đổi nội dung trong ứng dụng."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks only before purchases and the first use of your computer. Only Block rules apply."
-msgstr "Chỉ hỏi trước khi mua hàng và lần đầu dùng máy của bạn. Chỉ áp dụng quy tắc Chặn."
+msgstr "Bot tự làm mà không hỏi bạn, kể cả khi mua hàng. Chỉ các quy tắc trong nhóm Đã chặn có hiệu lực."
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4663,7 +4667,7 @@ msgstr "Đang xem bộ sưu tập"
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
 msgid "Checking computer setup…"
-msgstr "Đang kiểm tra thiết lập máy bot…"
+msgstr "Đang kiểm tra thiết lập máy của bot…"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Checking connection…"
@@ -5608,7 +5612,7 @@ msgstr "Thao tác trên máy bot"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Computer actions"
-msgstr "Thao tác với máy bot"
+msgstr "Thao tác với máy của bot"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Computer allowance for everyday work"
@@ -5649,7 +5653,7 @@ msgstr "Giờ máy bot còn lại"
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
 msgid "Computer is {percent}% full"
-msgstr "Máy bot đã dùng {percent}% dung lượng"
+msgstr "Máy của bot đã dùng {percent}% dung lượng"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Computer is asleep"
@@ -5678,7 +5682,7 @@ msgstr "Quan sát máy bot"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Computer restarted, but the screen could not refresh. Reconnect to try again."
-msgstr "Máy bot đã khởi động lại, nhưng màn hình chưa cập nhật được. Hãy kết nối lại để thử lại."
+msgstr "Máy của bot đã khởi động lại nhưng màn hình chưa cập nhật. Hãy kết nối lại."
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -7634,7 +7638,7 @@ msgstr "Không đặt lại được mật khẩu"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Could not restart computer"
-msgstr "Không khởi động lại được máy bot"
+msgstr "Không thể khởi động lại máy của bot"
 
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/components/thread/thread-header.tsx
@@ -7994,6 +7998,10 @@ msgstr "Không thể phát giọng nói"
 msgid "Could not speak that."
 msgstr "Không thể đọc nội dung đó."
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not start account connection."
+msgstr "Không thể bắt đầu kết nối tài khoản. Hãy thử lại."
+
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Could not start Chrome session sync"
 msgstr "Không bắt đầu đồng bộ được phiên Chrome"
@@ -8156,7 +8164,7 @@ msgstr "Không cập nhật được đồng bộ phiên Chrome"
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "Could not update computer"
-msgstr "Không thể cập nhật máy bot"
+msgstr "Không thể cập nhật máy của bot"
 
 #: apps/mobile/app/mail/index.tsx
 msgid "Could not update conversation"
@@ -10541,7 +10549,7 @@ msgstr "Biến môi trường: {names}"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Erase"
-msgstr "Xóa sạch"
+msgstr "Xóa sạch máy của bot"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Erase computer"
@@ -10549,7 +10557,7 @@ msgstr "Xóa sạch máy của bot"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Erase computer?"
-msgstr "Xóa sạch máy của bot?"
+msgstr "Xóa vĩnh viễn toàn bộ dữ liệu trên máy của bot?"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Erasing…"
@@ -11163,11 +11171,11 @@ msgstr "Buộc khởi động lại"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart computer"
-msgstr "Buộc khởi động lại máy bot"
+msgstr "Buộc khởi động lại máy của bot"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart computer?"
-msgstr "Buộc khởi động lại máy bot?"
+msgstr "Buộc khởi động lại máy của bot?"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget"
@@ -12824,7 +12832,7 @@ msgstr "Ngôn ngữ: {label}"
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Laptop"
-msgstr "Đang tải plugin"
+msgstr "Máy tính xách tay"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 #: packages/i18n/src/computer-usage.ts
@@ -13248,7 +13256,7 @@ msgstr "Đang tải trang…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
-msgstr "Máy tính xách tay"
+msgstr "Đang tải tiện ích mở rộng"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Loading plugins…"
@@ -15673,7 +15681,7 @@ msgstr "Chỉ {name} mới có thể thay đổi quy trình này."
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Only Block rules apply in Never ask."
-msgstr "Ở chế độ Không bao giờ hỏi, chỉ các quy tắc Chặn có hiệu lực."
+msgstr "Ở chế độ Không bao giờ hỏi, chỉ các quy tắc trong nhóm Đã chặn có hiệu lực."
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -21923,7 +21931,7 @@ msgstr "Máy bot sẽ dùng các tệp này ở lần khởi động tiếp theo
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "The computer goes back to its last saved workspace. Unsaved work is lost."
-msgstr "Máy bot sẽ trở về không gian làm việc đã lưu gần nhất. Phần chưa lưu sẽ bị mất."
+msgstr "Máy của bot sẽ trở về trạng thái đã lưu gần nhất. Phần chưa lưu sẽ bị mất."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -22546,7 +22554,7 @@ msgstr "Mật khẩu này đã xuất hiện trong một vụ rò rỉ dữ li�
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay."
-msgstr "Mọi thứ trên máy này sẽ bị xóa vĩnh viễn, kể cả các trang web đã đăng nhập, với tất cả bot đang dùng máy. Các cuộc trò chuyện vẫn còn."
+msgstr "Tất cả tệp và phiên đăng nhập trang web của mọi bot dùng chung máy này sẽ bị xóa vĩnh viễn. Bạn không thể hoàn tác. Các cuộc trò chuyện vẫn được giữ lại."
 
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx

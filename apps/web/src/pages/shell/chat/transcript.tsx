@@ -312,7 +312,7 @@ export const Transcript = memo(function Transcript({
   const workingLabel =
     retryLabel ??
     (work.kind === "detail"
-      ? toolActivityLine(work.line)
+      ? toolActivityLine(work.line, work.toolId)
       : work.kind === "tool"
         ? usingKnownTool(work.toolId, activityText)
         : work.kind === "step"
