@@ -134,6 +134,23 @@ it("confirms identity before minting the export token, then downloads it by link
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+it("names incomplete boards alongside the download and clears the warning after recovery", async () => {
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  accountToken
+    .mockResolvedValueOnce({
+      token: "partial",
+      incompleteBoards: ["Shop — Orders", "Shop — Returns"],
+    })
+    .mockResolvedValueOnce({ token: "complete" });
+  await render();
+  await act(async () => button("Export").click());
+  expect(click).toHaveBeenCalledTimes(1);
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain("Shop — Orders");
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain("Shop — Returns");
+  await act(async () => button("Export").click());
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+});
+
 it("uploads the chosen archive and refreshes spaces", async () => {
   fetchMock.mockResolvedValue(
     new Response(JSON.stringify({ spaces: [{ id: "space_1", name: "Imported" }] }), {

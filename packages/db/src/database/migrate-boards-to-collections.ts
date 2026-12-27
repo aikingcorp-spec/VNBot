@@ -1,9 +1,10 @@
+import { retry } from "@rakazo/core";
 import { z } from "zod";
 import { contentEncryptionOf, loadSpaceContentKeys } from "../encryption/content-encryption.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { readJsonColumn } from "./json-column.js";
-import { migratedBoardShape } from "./migrated-board-shape.js";
+import { migratedBoardShape, VI } from "./migrated-board-shape.js";
 
 export const MIGRATED_BOARD_COLLECTION_KIND = "migrated_board";
 
@@ -21,6 +22,8 @@ type LegacyBoardRow = {
   copiedCollectionId: string | null;
   copiedVersion: Date | null;
   visibility: string | null;
+  copiedName: string | null;
+  copiedArchivedAt: Date | null;
 };
 
 type LegacyTicketRow = {
@@ -29,6 +32,13 @@ type LegacyTicketRow = {
   copiedRecordId: string | null;
   copiedVersion: Date | null;
   spaceId: string;
+  copiedTicketId: string | null;
+  copiedTitle: string | null;
+  copiedDescription: string | null;
+  copiedStatus: string | null;
+  copiedPriority: string | null;
+  copiedAssignee: string | null;
+  copiedArchivedAt: Date | null;
   number: number;
   title: string;
   description: string | null;
@@ -82,18 +92,30 @@ async function legacyBoardsPresent(prisma: PrismaClient) {
 }
 
 /** Match the archive's own private boards and the shared boards of Spaces the user owns. */
-export async function hasPendingBoardExport(prisma: PrismaClient, userId: string) {
-  if (!(await legacyBoardsPresent(prisma))) return false;
-  const [result] = await prisma.$queryRaw<Array<{ pending: boolean }>>`
-    SELECT EXISTS (
-      SELECT FROM boards b
+export async function prepareBoardExport(prisma: PrismaClient, userId: string) {
+  const incompleteBoards: string[] = [];
+  if (!(await legacyBoardsPresent(prisma))) return { busy: false, incompleteBoards };
+  const pending = await prisma.$queryRaw<
+    Array<{ id: string; spaceId: string; name: string; spaceName: string }>
+  >`
+      SELECT b.id, b."spaceId", b.name, s.name AS "spaceName" FROM boards b
       JOIN space_members m ON m."spaceId" = b."spaceId" AND m."userId" = ${userId}
       JOIN spaces s ON s.id = b."spaceId" AND s."deletingAt" IS NULL
-      WHERE (${legacyMember} = m."userId" OR (m.role = 'owner' AND ${legacyMember} IS NULL))
+      WHERE (${legacyMember} = m."userId" OR (m.role = 'owner' AND ${legacyMember} IS NULL
+        AND COALESCE(to_jsonb(b)->>'visibility', 'shared') IN ('shared','space')))
         AND (${pendingBoard})
-    ) AS pending
+      ORDER BY s.name, b.name, b.id
   `;
-  return result!.pending;
+  // The worker runs at startup. Retry late writes and failed copies here too.
+  for (const board of pending) {
+    try {
+      const result = await retry(() => copyBoard(prisma, board, true), { attempts: 2 });
+      if (result === null) return { busy: true, incompleteBoards };
+    } catch {
+      incompleteBoards.push(`${board.spaceName} — ${board.name.trim() || VI.board}`);
+    }
+  }
+  return { busy: false, incompleteBoards };
 }
 
 /**
@@ -123,19 +145,73 @@ export async function migrateBoardsToCollections(prisma: PrismaClient) {
   return counts;
 }
 
-async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: string }) {
+// The baseline is the last source value, even when Collections won a previous conflict.
+// Older copies have only a row timestamp. If both changed, keep the visible value.
+function reconcile(
+  source: { updatedAt: Date; copiedVersion: Date | null },
+  destination: { updatedAt: Date },
+) {
+  const notes: string[] = [];
+  function field<T>(label: string, baseline: T | undefined, incoming: T, visible: T): T {
+    if (incoming === visible || incoming === baseline) return visible;
+    if (
+      baseline !== undefined
+        ? visible === baseline
+        : destination.updatedAt.getTime() === source.copiedVersion?.getTime()
+    )
+      return incoming;
+    const newer = baseline !== undefined && source.updatedAt > destination.updatedAt;
+    const lost = newer ? visible : incoming;
+    const value =
+      typeof lost === "string" &&
+      (label === VI.status || label === VI.priority) &&
+      Object.hasOwn(VI, lost)
+        ? VI[lost as keyof typeof VI]
+        : lost;
+    notes.push(
+      `${newer ? "Trước khi gộp bảng cũ" : "Từ bảng cũ"} · ${label}: ${value || "(trống)"}`,
+    );
+    return newer ? incoming : visible;
+  }
+  function archive(baseline: Date | null | undefined, incoming: Date | null, visible: Date | null) {
+    const date = field(
+      "Ngày lưu trữ",
+      baseline === undefined ? undefined : (baseline?.toISOString() ?? null),
+      incoming?.toISOString() ?? null,
+      visible?.toISOString() ?? null,
+    );
+    return date ? new Date(date) : null;
+  }
+  return {
+    field,
+    archive,
+    notes,
+    updatedAt: source.updatedAt > destination.updatedAt ? source.updatedAt : destination.updatedAt,
+  };
+}
+
+async function copyBoard(
+  prisma: PrismaClient,
+  source: { id: string; spaceId: string },
+  forExport = false,
+) {
   await loadSpaceContentKeys(prisma, source.spaceId);
   return prisma.$transaction(
     async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${source.id}, 0))`;
+      if (forExport) {
+        const [lock] = await tx.$queryRaw<
+          Array<{ locked: boolean }>
+        >`SELECT pg_try_advisory_xact_lock(hashtextextended(${source.id}, 0)) AS locked`;
+        if (!lock?.locked) return null;
+      } else await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${source.id}, 0))`;
       const [board] = await tx.$queryRaw<LegacyBoardRow[]>`
         SELECT b.id, b."spaceId", b.name, b."ticketPrefix", b."createdAt", b."updatedAt", b."copiedCollectionId", b."copiedVersion",
-          ${legacyMember} AS "memberUserId",
+          b."copiedName", b."copiedArchivedAt", ${legacyMember} AS "memberUserId",
           to_jsonb(b)->>'visibility' AS visibility,
           COALESCE(to_jsonb(b)->>'createdByUserId', to_jsonb(b)->>'ownerUserId') AS "createdByUserId",
           to_jsonb(b)->>'createdByBotId' AS "createdByBotId",
           (to_jsonb(b)->>'archivedAt')::timestamp AS "archivedAt"
-        FROM boards b WHERE id = ${source.id} FOR UPDATE
+        FROM boards b WHERE id = ${source.id} AND b."spaceId" = ${source.spaceId} FOR UPDATE
       `;
       if (!board) return;
       if (
@@ -216,22 +292,29 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
           select: { name: true, archivedAt: true, updatedAt: true },
         });
         const changed = board.copiedVersion?.getTime() !== board.updatedAt.getTime();
-        const edited = previous.updatedAt.getTime() !== board.copiedVersion?.getTime();
-        if (
-          changed &&
-          edited &&
-          (previous.name !== name || previous.archivedAt?.getTime() !== board.archivedAt?.getTime())
-        )
-          throw new Error("Both the legacy board and its Collection changed");
-        if (changed && !edited)
+        if (changed) {
+          // A name has one holder: the newer one, or the one people already see.
+          const merge = reconcile(board, previous);
+          const mergedName = merge.field(
+            "Tên bảng",
+            board.copiedName ?? undefined,
+            name,
+            previous.name,
+          );
+          const archivedAt = merge.archive(
+            board.copiedName === null ? undefined : board.copiedArchivedAt,
+            board.archivedAt,
+            previous.archivedAt,
+          );
           await tx.collection.update({
             where: { id: collectionId, spaceId, memberUserId },
             data: {
-              name,
-              archivedAt: board.archivedAt,
-              updatedAt: board.updatedAt,
+              name: mergedName,
+              archivedAt,
+              updatedAt: merge.updatedAt,
             },
           });
+        }
       }
       for (const ticket of pending) {
         const additions = pendingComments.get(ticket.id) ?? [];
@@ -244,41 +327,56 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
             })
           : null;
         const changed = ticket.copiedVersion?.getTime() !== ticket.updatedAt.getTime();
-        if (prior && changed && prior.updatedAt.getTime() !== ticket.copiedVersion?.getTime())
-          throw new Error("Both the legacy ticket and its Collection record changed");
-        const values: Prisma.InputJsonObject = {
-          ...(prior
-            ? readJsonColumn(
-                z.record(z.string(), z.json()),
-                prior.values,
-                { table: "collection_records", column: "values", id: prior.id },
-                "reject",
-              )
-            : {}),
-          ...(!prior || changed
-            ? {
-                ticket_id: `${board.ticketPrefix}-${ticket.number}`,
-                title: ticket.title,
-                status: ticket.status,
-                priority: ticket.priority,
-                description: ticket.description,
-                assignee: ticket.assigneeName,
-              }
-            : {}),
+        const fields = {
+          ticket_id: `${board.ticketPrefix}-${ticket.number}`,
+          title: ticket.title,
+          status: ticket.status,
+          priority: ticket.priority,
+          description: ticket.description,
+          assignee: ticket.assigneeName,
         };
-        const data = {
-          values: additions.length
-            ? {
-                ...values,
-                comments: [values.comments, formatTicketComments(additions)]
-                  .filter(Boolean)
-                  .join("\n\n"),
-              }
-            : values,
-          archivedAt: prior && !changed ? prior.archivedAt : ticket.archivedAt,
-          updatedAt:
-            prior && prior.updatedAt > ticket.updatedAt ? prior.updatedAt : ticket.updatedAt,
-        };
+        const values: Record<string, Prisma.InputJsonValue | null> = prior
+          ? readJsonColumn(
+              z.record(z.string(), z.json()),
+              prior.values,
+              { table: "collection_records", column: "values", id: prior.id },
+              "reject",
+            )
+          : { ...fields };
+        const comments = [values.comments, formatTicketComments(additions)];
+        let archivedAt = prior ? prior.archivedAt : ticket.archivedAt;
+        let updatedAt = prior ? prior.updatedAt : ticket.updatedAt;
+        if (prior && changed) {
+          const baseline =
+            ticket.copiedTitle === null
+              ? undefined
+              : {
+                  id: ticket.id,
+                  boardId: ticket.boardId,
+                  spaceId,
+                  ticket_id: ticket.copiedTicketId,
+                  title: ticket.copiedTitle,
+                  status: ticket.copiedStatus,
+                  priority: ticket.copiedPriority,
+                  description: ticket.copiedDescription,
+                  assignee: ticket.copiedAssignee,
+                };
+          if (baseline) await encryption.openRows("Ticket", [baseline]);
+          const merge = reconcile(ticket, prior);
+          for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
+            values[key] = merge.field(VI[key], baseline?.[key], fields[key], values[key] ?? null);
+          }
+          archivedAt = merge.archive(
+            baseline && ticket.copiedArchivedAt,
+            ticket.archivedAt,
+            prior.archivedAt,
+          );
+          updatedAt = merge.updatedAt;
+          comments.push(...merge.notes);
+        }
+        if (comments.slice(1).some(Boolean))
+          values.comments = comments.filter(Boolean).join("\n\n");
+        const data = { values, archivedAt, updatedAt };
         const record = prior
           ? await tx.collectionRecord.update({
               where: { id: prior.id, spaceId, collectionId },
@@ -304,11 +402,16 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
               value: `board_ticket:${ticket.id}`,
             },
           });
-        await tx.$executeRaw`UPDATE tickets SET "copiedRecordId" = ${record.id}, "copiedVersion" = "updatedAt" WHERE id = ${ticket.id}`;
+        // Copy the original ciphertext in SQL. Decrypted titles and descriptions stay in memory.
+        await tx.$executeRaw`UPDATE tickets SET "copiedRecordId" = ${record.id}, "copiedVersion" = "updatedAt",
+          "copiedTicketId" = ${fields.ticket_id}, "copiedTitle" = title, "copiedDescription" = description,
+          "copiedStatus" = status, "copiedPriority" = priority, "copiedAssignee" = ${ticket.assigneeName},
+          "copiedArchivedAt" = "archivedAt" WHERE id = ${ticket.id}`;
         if (additions.length)
           await tx.$executeRaw`UPDATE ticket_comments SET "copiedVersion" = "updatedAt" WHERE "ticketId" = ${ticket.id}`;
       }
-      await tx.$executeRaw`UPDATE boards SET "copiedCollectionId" = ${collectionId}, "copiedVersion" = "updatedAt" WHERE id = ${board.id} AND "copiedVersion" IS DISTINCT FROM "updatedAt"`;
+      await tx.$executeRaw`UPDATE boards SET "copiedCollectionId" = ${collectionId}, "copiedVersion" = "updatedAt",
+        "copiedName" = ${name}, "copiedArchivedAt" = ${board.archivedAt} WHERE id = ${board.id} AND "copiedVersion" IS DISTINCT FROM "updatedAt"`;
       return {
         boards: board.copiedCollectionId ? 0 : 1,
         tickets: pending.filter((t) => !t.copiedRecordId).length,

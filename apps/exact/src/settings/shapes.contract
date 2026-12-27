@@ -118,6 +118,7 @@ shape KeyCreation
 
 shape AccountExport
   url: string
+  incompleteBoards: string
   confirm: AccountConfirmation
   error: string
 
