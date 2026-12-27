@@ -20,6 +20,7 @@ import { routinesRpc } from "../routines/routines-rpc.js";
 import { runsRpc } from "../runs/runs-rpc.js";
 import { skillsRpc } from "../skills/skills-rpc.js";
 import { spacesRpc } from "../spaces/spaces-rpc.js";
+import { chatSuggestionsRpc } from "../threads/chat-suggestions-rpc.js";
 import { threadsRpc } from "../threads/threads-rpc.js";
 
 // Named parts keep this type short; the compiler cannot write out the whole contract at once.
@@ -33,6 +34,7 @@ export type AppContract = typeof accountRpc &
   typeof modelsRpc &
   typeof botsRpc &
   typeof threadsRpc &
+  typeof chatSuggestionsRpc &
   typeof meetingsRpc &
   typeof meetingCalendarRpc &
   typeof phoneCallsRpc &
@@ -53,6 +55,7 @@ export const appContract: AppContract = {
   ...modelsRpc,
   ...botsRpc,
   ...threadsRpc,
+  ...chatSuggestionsRpc,
   ...meetingsRpc,
   ...meetingCalendarRpc,
   ...phoneCallsRpc,

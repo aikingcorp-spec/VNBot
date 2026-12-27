@@ -223,11 +223,11 @@ import { afterSpaceDeparture } from "./spaces/space-departure.js";
 import { cspReportRoutes } from "./telemetry/csp-report.js";
 import { desktopSsoRoutes } from "./telemetry/desktop-sso.js";
 import { monitoringRoutes } from "./telemetry/monitoring.js";
+import { createChatSuggestions } from "./threads/chat-suggestions.js";
 import { mountWebhookHttpRoutes } from "./webhooks/webhook.js";
 
 // A stop that hands runs back is allowed 30 seconds before the process is killed.
 const REQUEST_DRAIN_MS = 20_000;
-
 export interface AppHandles extends AppLifecycle {
   app: Hono;
   prisma: PrismaClient;
@@ -279,7 +279,6 @@ type CreateAppOverrides = Partial<AppEnv> & {
   /** Test-only page browser. */
   browser?: BrowserProvider;
 };
-
 async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const {
     prisma: prismaOverride,
@@ -646,7 +645,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           : undefined,
     }),
   });
-
   const oauthTokenUpgrade = auth
     .encryptStoredOAuthTokens()
     .catch((error) => getLogger().error("oauth token encryption upgrade failed", error));
@@ -727,7 +725,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       shutdownSignal: runDrain.signal,
       now,
     });
-
   if (inMemoryJobs) {
     await inMemoryJobs.start(jobHandlers);
   }
@@ -799,7 +796,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           }
         : undefined,
   });
-
   const stopHomeCleanup = startHomeCleanup(
     home,
     { pool: created.pool, sandbox },
@@ -812,7 +808,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         }
       : undefined,
   );
-
   const stopOrganizationDeletions = startPeriodicSweep(
     finishStalledOrganizationDeletions({
       ...spaceDeletionDeps,
@@ -952,6 +947,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     browserEgressEnabled,
     mediaGeneration,
     pageRevisions,
+    chatSuggestions: createChatSuggestions({
+      prisma,
+      events,
+      runtime:
+        runtimeOverride ?? (env.agentRuntime === "scripted" ? baseRuntime : new PiAgentRuntime()),
+      resolveModel: executor.resolveChatSuggestionModel,
+    }),
     meetings,
     meetingCalendar,
     meetingAnswers: createMeetingAnswers({
@@ -1357,7 +1359,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           teamChat,
         })
       : undefined;
-
   const seatWorker = await startSeatWorker(seatPool, billing, REQUEST_DRAIN_MS, seatUrl);
   app.route(
     "/",
@@ -1383,7 +1384,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   const phoneHandlers = phoneCalls.serve(app, deviceUpgrade, watch.callActor, botUserDevices);
   app.use("*", logRouteMiss);
-
   let stopped: Promise<void> | undefined;
   return {
     app,

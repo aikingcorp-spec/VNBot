@@ -216,7 +216,8 @@ export function useOnboardingGuide({
           else navigate(`/app/${target}`, { state: { startOnboardingGuide: { botId: target } } });
         }
       : undefined,
-    offer:
+    /** What the slot above the composer shows, or `otherwise` when the guide has nothing. */
+    offer: (otherwise: (paused: boolean) => React.ReactNode) =>
       visible && auto && !manual && snapshot && userId && botId && status && checklist.data ? (
         <OnboardingNextStep
           key={`${userId}:${botId}`}
@@ -230,7 +231,7 @@ export function useOnboardingGuide({
           canAddBot={!policy.limits.botsLocked}
           canSchedule={canEdit}
           onStop={stop}
-          fallback={guide}
+          fallback={guide ?? otherwise(false)}
           onTeach={(step) => {
             if (step === "app") routing.setOverlay({ kind: "integrations" });
             if (step === "routine") setPanel("routines");
@@ -238,7 +239,14 @@ export function useOnboardingGuide({
           }}
         />
       ) : (
-        guide
+        (guide ??
+        otherwise(
+          Boolean(overlay) ||
+            computerOpen ||
+            mobileOpen ||
+            (ready && status === undefined) ||
+            (auto && (!checklist.data || policy.isPending)),
+        ))
       ),
   };
 }

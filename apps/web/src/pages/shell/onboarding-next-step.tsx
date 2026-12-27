@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { OnboardingChecklistStepId, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
+import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { offerComposerText } from "../../lib/composer/composer-draft";
 import { placeReply } from "../settings/places/place-match";
@@ -148,7 +149,7 @@ export function OnboardingNextStep({
   completedRunId: string | undefined;
   canConnectApp: boolean;
   onStop: () => void;
-  fallback?: React.ReactNode;
+  fallback?: ReactNode;
   onTeach: (step: Exclude<NextStep, "correct">) => void;
 }) {
   const { t } = useLingui();

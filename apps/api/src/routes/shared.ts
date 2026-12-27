@@ -74,6 +74,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
           ...chatPreferencesSelect,
           notificationSounds: true,
           openLinksWithoutPrompt: true,
+          chatSuggestions: true,
           unifiedInbox: true,
           labs: true,
           guidedOnboarding: true,

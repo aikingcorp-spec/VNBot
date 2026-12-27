@@ -90,6 +90,11 @@ export function useSettingsResults(
         );
         add("stream-replies", t`Stream replies`, "hiện dần câu trả lời|trả lời từng chữ");
         add(
+          "suggested-next-messages",
+          t`Suggested next messages`,
+          "suggested questions|follow-up suggestions|gợi ý câu tiếp theo|gợi ý câu hỏi|tắt gợi ý",
+        );
+        add(
           "show-tool-activity-and-thinking",
           t`Show tool activity and thinking`,
           "tool activity|hiện hoạt động công cụ và suy luận",

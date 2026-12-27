@@ -416,7 +416,7 @@ export default function General() {
           />
         </SettingsGroup>
       ) : null}
-      <SettingsGroup>
+      <SettingsGroup label={t`Chat`}>
         <SettingsSwitch
           label={t`Stream replies`}
           value={me?.chatPreferences?.streamReplies ?? deviceStreamReplies}
@@ -426,6 +426,15 @@ export default function General() {
             else void setResponseStreamingPreference(checked ? "on" : "off");
           }}
         />
+        {me?.chatPreferences?.chatSuggestions !== undefined ? (
+          <SettingsSwitch
+            label={t`Suggested next messages`}
+            detail={t`Uses a little of your own AI.`}
+            value={me.chatPreferences.chatSuggestions}
+            disabled={chatSaveDisabled}
+            onChange={(chatSuggestions) => chatSave.run({ chatSuggestions })}
+          />
+        ) : null}
         <SettingsSwitch
           label={t`Model picker in chat`}
           value={me?.chatPreferences?.composerModelPicker ?? deviceModelPicker}
