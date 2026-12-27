@@ -155,7 +155,7 @@ Builds verify update signatures once `apps/mobile/certs/certificate.pem` is
 committed; without it, updates stay unsigned. To turn signing on, from
 `apps/mobile`:
 
-1. Run `npx expo-updates codesigning:generate --key-output-directory ~/rakazo-update-keys --certificate-output-directory certs --certificate-validity-duration-years 10 --certificate-common-name "Rakazo updates"`.
+1. Run `npx expo-updates codesigning:generate --key-output-directory ~/vnbot-update-keys --certificate-output-directory certs --certificate-validity-duration-years 10 --certificate-common-name "VNBot updates"`.
    Keep the key directory outside the repository.
 2. Store `private-key.pem` as the `EXPO_UPDATES_SIGNING_KEY` Actions secret and
    in a password manager or other safe offline place. Losing it means shipping

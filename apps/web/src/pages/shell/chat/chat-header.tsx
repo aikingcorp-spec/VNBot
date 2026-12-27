@@ -3,6 +3,7 @@ import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { MEETING_CALENDAR_RETURN_PARAM } from "@rakazo/contracts";
 import { meetingDestination, shownBotThreadId } from "@rakazo/core";
 import { BotAvatar, Button, GroupAvatar } from "@rakazo/ui-web";
+import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Gift, Menu, PackagePlus, Video } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
@@ -169,16 +170,15 @@ function TemplateUpdate({ botId, onOpen }: { botId: string; onOpen: (id: string)
   });
   const newer = catalog.data?.find((item) => item.botId === botId && item.previous);
   const label = t`Có bản mới`;
+  const phone = useIsMobile();
   return newer ? (
     <Button
       variant="floating"
-      size="sm"
-      className="max-md:size-10 max-md:p-0"
+      size={phone ? "icon-lg" : "sm"}
       aria-label={label}
       onClick={() => onOpen(newer.id)}
     >
-      <PackagePlus aria-hidden className="md:hidden" />
-      <span className="hidden md:inline">{label}</span>
+      {phone ? <PackagePlus aria-hidden /> : label}
     </Button>
   ) : null;
 }

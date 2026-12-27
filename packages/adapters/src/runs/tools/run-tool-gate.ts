@@ -78,7 +78,7 @@ import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js";
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { blockingRuleSuffix } from "./blocking-rule-label.js";
 import { connectorReads } from "./connector-reads.js";
-import { writeReachesCommandControlFile } from "./run-file-links.js";
+import { writeReachesCommandControlFile } from "./files/run-file-links.js";
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolRequest } from "./run-tool-request.js";
 import { prepareScheduleUpdateApproval } from "./run-tool-request.js";
