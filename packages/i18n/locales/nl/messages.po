@@ -3041,11 +3041,6 @@ msgstr ""
 msgid "Asks before sending, spending or changing anything in your apps."
 msgstr "Vraagt het voordat er iets wordt verstuurd, uitgegeven of gewijzigd in je apps."
 
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Asks only before purchases and the first use of your computer. Only Block rules apply."
-msgstr "Vraagt het alleen vóór aankopen en het eerste gebruik van je computer. Alleen Blokkeren-regels gelden."
-
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
@@ -18949,6 +18944,11 @@ msgstr "Uitvoeringen"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Runs at"
+msgstr ""
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it."
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts

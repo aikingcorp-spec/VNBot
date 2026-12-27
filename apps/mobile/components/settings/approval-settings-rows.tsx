@@ -35,7 +35,7 @@ export function ApprovalModeRow({
       : settings?.mode === "auto"
         ? t`A model approves routine actions and asks you about the rest.`
         : settings?.mode === "never"
-          ? t`Asks only before purchases and the first use of your computer. Only Block rules apply.`
+          ? t`Runs everything without asking, purchases included. Only Block rules and your spending limit stop it.`
           : settings?.mode === "ask"
             ? t`Asks before sending, spending or changing anything in your apps.`
             : undefined;

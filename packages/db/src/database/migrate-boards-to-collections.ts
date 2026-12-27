@@ -2,45 +2,9 @@ import { z } from "zod";
 import { contentEncryptionOf, loadSpaceContentKeys } from "../encryption/content-encryption.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { readJsonColumn } from "./json-column.js";
+import { migratedBoardShape } from "./migrated-board-shape.js";
 
 export const MIGRATED_BOARD_COLLECTION_KIND = "migrated_board";
-
-export const MIGRATED_BOARD_FIELDS: Prisma.InputJsonValue = [
-  { id: "ticket_id", name: "ID", type: "text" },
-  { id: "title", name: "Title", type: "text", primary: true, required: true },
-  {
-    id: "status",
-    name: "Status",
-    type: "select",
-    options: [
-      { id: "todo", label: "To do" },
-      { id: "doing", label: "In progress" },
-      { id: "review", label: "In review" },
-      { id: "blocked", label: "Blocked" },
-      { id: "done", label: "Done" },
-      { id: "closed", label: "Closed" },
-    ],
-  },
-  {
-    id: "priority",
-    name: "Priority",
-    type: "select",
-    options: [
-      { id: "low", label: "Low" },
-      { id: "normal", label: "Normal" },
-      { id: "high", label: "High" },
-      { id: "urgent", label: "Urgent" },
-    ],
-  },
-  { id: "assignee", name: "Assignee", type: "text" },
-  { id: "description", name: "Description", type: "text" },
-  { id: "comments", name: "Comments", type: "text" },
-];
-
-export const MIGRATED_BOARD_VIEWS: Prisma.InputJsonValue = [
-  { id: "board", name: "Board", type: "board", groupByFieldId: "status" },
-  { id: "table", name: "Table", type: "table" },
-];
 
 type LegacyBoardRow = {
   id: string;
@@ -194,6 +158,13 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
       await encryption.openRows("TicketComment", [...pendingComments.values()].flat());
 
       const { spaceId, memberUserId } = board;
+      const [first] = await tx.$queryRaw<Array<{ locale: string | null }>>`
+        SELECT u.locale FROM space_members m JOIN "user" u ON u.id = m."userId"
+        WHERE m."spaceId" = ${spaceId}
+        ORDER BY (m."userId" = ${memberUserId ?? board.createdByUserId}) DESC NULLS LAST, m."createdAt", m.id
+        LIMIT 1
+      `;
+      const shape = migratedBoardShape(first?.locale);
       const collectionId =
         board.copiedCollectionId ??
         (
@@ -201,11 +172,11 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
             data: {
               spaceId,
               memberUserId,
-              name: board.name.trim() || "Board",
+              name: board.name.trim() || shape.name,
               icon: "square-kanban",
               kind: MIGRATED_BOARD_COLLECTION_KIND,
-              fields: MIGRATED_BOARD_FIELDS,
-              views: MIGRATED_BOARD_VIEWS,
+              fields: shape.fields,
+              views: shape.views,
               createdByBotId: board.createdByBotId,
               createdByUserId: board.createdByUserId,
               createdAt: board.createdAt,
@@ -227,7 +198,7 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
           await tx.collection.update({
             where: { id: collectionId, spaceId, memberUserId },
             data: {
-              name: board.name.trim() || "Board",
+              name: board.name.trim() || shape.name,
               archivedAt: board.archivedAt,
               updatedAt: board.updatedAt,
             },

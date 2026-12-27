@@ -90,6 +90,8 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           where: { spaceId, memberUserId: userId },
         });
         expect(board.createdByUserId).toBe(userId);
+        // Column names are stored text; an account without a language gets Vietnamese.
+        expect(JSON.stringify(board.fields)).toContain("Trạng thái");
         const actor = { spaceId, userId: randomUUID() };
         const other = await runAsTenant(actor, () => listCollections(prisma, actor));
         // Another member of the Space cannot open the private board's records either.

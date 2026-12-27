@@ -63,7 +63,7 @@ function modeDetail(mode: ApprovalMode, autoAvailable: boolean): string {
       ? "A model approves routine actions and asks you about the rest."
       : "Add a model in Settings to use this.";
   if (mode === "never")
-    return "Asks only before purchases and the first use of your computer. Only Block rules apply.";
+    return "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it.";
   return "Asks before sending, spending or changing anything in your apps.";
 }
 

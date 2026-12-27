@@ -1,11 +1,6 @@
 import type { AccountExportRecord } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import {
-  MIGRATED_BOARD_COLLECTION_KIND,
-  MIGRATED_BOARD_FIELDS,
-  MIGRATED_BOARD_VIEWS,
-  readJsonColumn,
-} from "@rakazo/db";
+import { MIGRATED_BOARD_COLLECTION_KIND, migratedBoardShape, readJsonColumn } from "@rakazo/db";
 import { z } from "zod";
 import { unreadable } from "./account-import-archive.js";
 
@@ -32,6 +27,11 @@ export async function importBoardRecord(
     case "board": {
       const id = newId();
       const board = record.type === "board_collection" ? record : null;
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { locale: true },
+      });
+      const shape = migratedBoardShape(user?.locale);
       await prisma.collection.create({
         data: {
           id,
@@ -40,8 +40,8 @@ export async function importBoardRecord(
           icon: "square-kanban",
           kind: MIGRATED_BOARD_COLLECTION_KIND,
           memberUserId: board?.memberOnly ? userId : null,
-          fields: board?.fields ?? MIGRATED_BOARD_FIELDS,
-          views: board?.views ?? MIGRATED_BOARD_VIEWS,
+          fields: board?.fields ?? shape.fields,
+          views: board?.views ?? shape.views,
           createdByUserId: board?.createdByExporter ? userId : null,
           createdByBotId: space.optional(board?.createdByBotId ?? null),
           createdAt: board ? new Date(board.createdAt) : undefined,

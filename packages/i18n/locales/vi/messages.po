@@ -3041,11 +3041,6 @@ msgstr "Đang nhờ bạn thao tác tiếp"
 msgid "Asks before sending, spending or changing anything in your apps."
 msgstr "Bot sẽ hỏi bạn trước khi gửi, chi tiền hoặc thay đổi nội dung trong ứng dụng."
 
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Asks only before purchases and the first use of your computer. Only Block rules apply."
-msgstr "Bot tự làm mà không hỏi bạn, kể cả khi mua hàng. Chỉ các quy tắc trong nhóm Đã chặn có hiệu lực."
-
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
@@ -18950,6 +18945,11 @@ msgstr "Lần chạy"
 msgctxt "approval card field"
 msgid "Runs at"
 msgstr "Chạy lúc"
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it."
+msgstr "Bot tự làm mà không hỏi bạn, kể cả khi mua hàng. Chỉ quy tắc Chặn và hạn mức chi tiêu của bạn cản được."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"

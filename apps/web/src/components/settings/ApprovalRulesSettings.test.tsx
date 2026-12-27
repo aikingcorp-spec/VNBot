@@ -168,7 +168,7 @@ it("sets the mode, says what it does, and lists Auto only when an approval model
       expect(button(container, "Never ask")?.getAttribute("aria-pressed")).toBe("true"),
     );
     expect(container.textContent).toContain(
-      "Asks only before purchases and the first use of your computer. Only Block rules apply.",
+      "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it.",
     );
     // No rules yet, so no rule groups.
     expect(container.querySelector('[data-testid^="approval-rules-"]')).toBeNull();

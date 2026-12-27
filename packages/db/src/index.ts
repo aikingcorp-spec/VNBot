@@ -60,6 +60,7 @@ export * from "./database/deferred-migrations.js";
 export * from "./database/json-column.js";
 export * from "./database/leases.js";
 export * from "./database/migrate-boards-to-collections.js";
+export * from "./database/migrated-board-shape.js";
 export * from "./database/prisma-errors.js";
 export {
   finishQueryTiming,
