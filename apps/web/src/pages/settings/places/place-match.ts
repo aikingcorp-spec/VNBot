@@ -1,0 +1,73 @@
+import type { SettingsSection } from "../../shell/shell-overlay-url";
+
+export type Place = {
+  id: string;
+  label: string;
+  aliases: string[];
+  allowed: boolean;
+  section?: SettingsSection;
+  row?: string;
+  selector?: string;
+  tip?: string;
+};
+
+/** The last line names the place, as plain text that also reads well in clients without buttons. */
+export function placeReply(text: string) {
+  const match = /^([\s\S]*?)(?:^|\n)VNBot\s*→\s*([^\r\n]{1,120})$/iu.exec(text.trim());
+  return match ? { lead: match[1]!.trim(), topic: match[2]!.trim() } : undefined;
+}
+
+function words(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("đ", "d")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+// Match before filtering access. A locked exact hit must not become a different, open setting.
+export function matchPlaces(places: Place[], topic: string) {
+  if (/[:/\\@?#=]/.test(topic.replace(/\?$/, ""))) return [];
+  const query = words(topic);
+  if (!query) return [];
+  const tokens = new Set(query.split(" "));
+  const ranked = places
+    .map((place) => {
+      let score = 0;
+      for (const term of [place.label, ...place.aliases]) {
+        const phrase = words(term);
+        if (!phrase) continue;
+        const parts = phrase.split(" ");
+        if (query === phrase) score = 100;
+        else if (parts.length > 1 && ` ${query} `.includes(` ${phrase} `)) {
+          score = Math.max(score, Math.min(90, 60 + 4 * parts.length));
+        } else {
+          const hits = parts.filter((part) => tokens.has(part)).length;
+          if (hits >= 2 && hits >= parts.length * 0.6 && hits >= tokens.size * 0.35)
+            score = Math.max(score, (50 * hits) / Math.max(tokens.size, parts.length));
+          else if (tokens.size === 1 && hits && query.length > 2) score = Math.max(score, 10);
+        }
+      }
+      return { place, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score);
+  const top = ranked[0]?.score ?? 0;
+  const matches = ranked.filter(({ score }) => score >= top * 0.95).slice(0, 3);
+  if (top === 10 && matches.length === 1) return [];
+  return matches.map(({ place }) => place);
+}
+
+export function knownPlace(places: Place[], id: string) {
+  return places.find((place) => place.allowed && place.id === id);
+}
+
+export function settingRow(body: HTMLElement, text: string) {
+  return Array.from(body.querySelectorAll<HTMLElement>("[data-setting-label]"))
+    .find(
+      (element) => element.dataset.settingLabel === text || element.textContent?.trim() === text,
+    )
+    ?.closest<HTMLElement>('[data-slot="settings-row"],section');
+}

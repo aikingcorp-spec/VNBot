@@ -1,0 +1,226 @@
+import { useLingui } from "@lingui/react/macro";
+import { useTimeout } from "@rakazo/chat-ui/hooks";
+import { toast } from "@rakazo/ui-web";
+import { createContext, Suspense, use, useEffect, useRef, useState } from "react";
+import { lazyComponent } from "../../lib/platform/preload-recovery";
+import { useEventListener } from "../../lib/use-event-listener";
+import { VNBOT_DOWNLOAD_URL } from "../../lib/vnbot-links";
+import type { Place } from "../settings/places/place-match";
+import { placeReply, settingRow } from "../settings/places/place-match";
+import type { PlaceScope } from "../settings/places/use-places";
+import type { Panel } from "./right-panel-state";
+import type { ShellOverlay } from "./shell-overlay-url";
+
+type Routing = {
+  setOverlay: (overlay: ShellOverlay) => void;
+  rightPanel: {
+    setPanel: (next: Panel) => void;
+    setModelFocusRequest: (fn: (value: number) => number) => void;
+  };
+  dialogs: { setCreateBotOpen: (open: boolean) => void };
+};
+type Request = { place: Place; seen?: () => void; serverId?: string };
+type Navigation = { scope: PlaceScope; open: (request: Request) => void; current?: Request };
+export const ShowMeContext = createContext<Navigation | null>(null);
+
+function targetFor({ place, serverId }: Request) {
+  if (serverId) {
+    const form = document.querySelector<HTMLElement>('[data-testid="mcp-servers"] [data-mcp-edit]');
+    if (form?.dataset.mcpEdit !== serverId) return;
+    return form.querySelector("#mcp-endpoint")?.closest<HTMLElement>('[data-slot="field"]');
+  }
+  if (place.selector) return document.querySelector<HTMLElement>(place.selector);
+  const dialog = document.querySelector<HTMLElement>('[data-testid="user-settings"]');
+  if (!dialog || dialog.dataset.settingsSection !== place.section) return;
+  return place.row
+    ? settingRow(dialog, place.row)
+    : dialog.querySelector<HTMLElement>(
+        '[data-testid="settings-header"] [data-slot="dialog-title"]',
+      );
+}
+
+export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigation | null {
+  const { t } = useLingui();
+  const [current, setCurrent] = useState<Request>();
+  const found = useRef<Request | undefined>(undefined);
+  // Replacing the list with its form can briefly restore focus to the dialog.
+  const restore = useRef<{ dialog: Element; focus: HTMLElement } | null>(null);
+  const release = () => {
+    restore.current = null;
+  };
+  const target = current ? document : null;
+  useEventListener(target, "pointerdown", release, true);
+  useEventListener(target, "keydown", release, true);
+  useEventListener(target, "focusin", (event) => {
+    const pending = restore.current;
+    if (!pending || event.target !== pending.dialog) return;
+    release();
+    pending.focus.focus({ preventScroll: true });
+  });
+  useTimeout(
+    () => {
+      if (found.current !== current) toast(t`Ask your administrator for help with this setting.`);
+      setCurrent(undefined);
+    },
+    current ? 6000 : null,
+    current,
+  );
+  useEffect(() => {
+    if (!current) return;
+    let frame = 0;
+    let cleanup: (() => void) | undefined;
+    const observer = new MutationObserver(schedule);
+    function schedule() {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!current) return;
+        const el = targetFor(current);
+        if (!el?.getClientRects().length || el.closest('[inert],[aria-hidden="true"],[hidden]'))
+          return;
+        // Let the dialog finish opening and place its initial focus before moving to the row.
+        const dialog = el.closest('[data-slot="dialog-content"]');
+        if (
+          dialog?.hasAttribute("data-starting-style") ||
+          dialog?.getAnimations?.().some((animation) => animation.playState === "running")
+        ) {
+          schedule();
+          return;
+        }
+        observer.disconnect();
+        found.current = current;
+        const focus =
+          el.querySelector<HTMLElement>("textarea:not(:disabled)") ??
+          el.querySelector<HTMLElement>(
+            "button:not(:disabled),input:not(:disabled):not([type=file]),a[href]",
+          ) ??
+          el;
+        const needsTabIndex = focus.tabIndex < 0 && !focus.hasAttribute("tabindex");
+        if (needsTabIndex) focus.tabIndex = -1;
+        el.dataset.showMe = current.place.id;
+        const ring = [
+          "outline-solid!",
+          "outline-2",
+          "outline-offset-2",
+          "outline-primary",
+          "rounded-md",
+        ];
+        const added = ring.filter((name) => !el.classList.contains(name));
+        el.classList.add(...added);
+        el.scrollIntoView?.({ block: "center", inline: "nearest" });
+        if (dialog) restore.current = { dialog, focus };
+        focus.focus({ preventScroll: true });
+        if (current.place.tip && current.seen)
+          toast(current.place.tip, { id: "button-guide", position: "top-center" });
+        current.seen?.();
+        cleanup = () => {
+          restore.current = null;
+          delete el.dataset.showMe;
+          el.classList.remove(...added);
+          if (needsTabIndex) focus.removeAttribute("tabindex");
+        };
+      });
+    }
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden", "inert", "aria-hidden", "class", "data-mcp-edit"],
+    });
+    schedule();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      cleanup?.();
+    };
+  }, [current]);
+
+  if (!scope) return null;
+  return {
+    scope,
+    current,
+    open(request) {
+      const { place, serverId } = request;
+      if (!place.allowed) return;
+      const { setPanel, setModelFocusRequest } = routing.rightPanel;
+      toast.dismiss("button-guide");
+      if (place.section)
+        routing.setOverlay({ kind: "settings", section: place.section, spaceId: null });
+      else
+        switch (place.id) {
+          case "space":
+            routing.setOverlay({ kind: "settings", section: "space", spaceId: scope.me.spaceId });
+            break;
+          case "message":
+            setPanel(null);
+            break;
+          case "bot":
+            routing.dialogs.setCreateBotOpen(true);
+            break;
+          case "app":
+            routing.setOverlay({ kind: "integrations" });
+            break;
+          case "mcp":
+            routing.setOverlay({ kind: "mcp", serverId });
+            break;
+          case "skills":
+            routing.setOverlay({ kind: "skills" });
+            break;
+          case "group":
+            setPanel("create-group");
+            break;
+          case "routine":
+            setPanel("routines");
+            break;
+          case "bot-computer":
+            setPanel("settings");
+            break;
+          case "model":
+          case "instructions":
+            setPanel("settings");
+            setModelFocusRequest((value) => value + 1);
+            break;
+          case "install":
+            if (place.tip) toast(place.tip);
+            window.open(VNBOT_DOWNLOAD_URL, "_blank", "noopener,noreferrer");
+            request.seen?.();
+            return;
+          default:
+            return;
+        }
+      setCurrent(request);
+    },
+  };
+}
+
+const PlaceButtons = lazyComponent(() =>
+  import("./place-buttons").then((module) => module.PlaceButtons),
+);
+export function PlaceReply({
+  text,
+  children,
+}: {
+  text: string;
+  children: (text: string) => React.ReactNode;
+}) {
+  const reply = placeReply(text);
+  if (!reply) return children(text);
+  const line = `VNBot → ${reply.topic}`;
+  return (
+    <>
+      {reply.lead ? <div className="mb-2">{children(reply.lead)}</div> : null}
+      <Suspense fallback={line}>
+        <PlaceButtons topic={reply.topic} fallback={line} />
+      </Suspense>
+    </>
+  );
+}
+export function ReviewMcp({ serverId }: { serverId: string }) {
+  const nav = use(ShowMeContext);
+  if (!nav) return null;
+  return (
+    <Suspense fallback={null}>
+      <PlaceButtons serverId={serverId} />
+    </Suspense>
+  );
+}

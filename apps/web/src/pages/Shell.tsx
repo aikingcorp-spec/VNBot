@@ -626,16 +626,14 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userId,
     snapshot: activeSnapshot,
     ready: shellReady && !inGroup && botId === active?.id,
-    routing: { navigate, overlay, setOverlay, openSettings, rightPanel, dialogs },
-    sidebar: { ...sidebar, isMobile: isMobileSidebar, setMobileSidebarOpen },
-    menus: { mobileOpen: mobileSidebarOpen, createMenuOpen, setCreateMenuOpen },
+    routing: { navigate, overlay, setOverlay, rightPanel, dialogs },
+    shell: { isMobileSidebar, mobileSidebarOpen, messagingSurfaceEnabled, active, bots },
     computerOpen,
     running: composerRunning,
   });
   if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
     focusComposer,
-    onSendSettled: guide.onSendSettled,
     startSideChat: sideChats.start,
     composer,
     inGroup,
@@ -858,7 +856,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
         )}
       </ChatColumn>
-      {guide.layer}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall
@@ -993,7 +990,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   return (
     <SpaceRpcProvider spaceId={openSpaceId}>
       <InboundOriginProvider value={bootstrapMe?.inboundOrigin}>
-        <PagesProvider value={pages}>{shell}</PagesProvider>
+        <PagesProvider value={pages}>{guide.wrap(shell)}</PagesProvider>
       </InboundOriginProvider>
     </SpaceRpcProvider>
   );
