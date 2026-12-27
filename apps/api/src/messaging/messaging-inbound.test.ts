@@ -151,7 +151,7 @@ function createDeps(
         ...(data as object),
       })),
     },
-    run: { findUnique: vi.fn(async () => null) },
+    run: { findUnique: vi.fn(async () => null), updateMany: vi.fn() },
   };
   const members = overrides.members ?? [];
   const linkCodes: Array<Record<string, unknown>> = overrides.linkCode ? [overrides.linkCode] : [];

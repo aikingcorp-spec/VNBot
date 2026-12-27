@@ -31,7 +31,7 @@ export function containsPrivateAnswer(message: { id: string; blocks: unknown }) 
   return !intact || blocks.some((block) => block.kind === "ask" && block.status === "answered");
 }
 
-function isTypedAnswerBlock(block: MessageBlock): boolean {
+export function isTypedAnswerBlock(block: MessageBlock): boolean {
   return block.kind === "ask" && block.status === "answered" && Boolean(block.answerMessageId);
 }
 

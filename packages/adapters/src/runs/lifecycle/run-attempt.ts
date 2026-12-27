@@ -539,15 +539,6 @@ export async function releaseRunHold(hold: RunHold, endRunConnectorState: (runId
   });
   hold.detachShutdown?.();
   clearInterval(heartbeat);
-  // This also covers every kind of pause, including secrets and screen takeover.
-  const parent =
-    run.trigger === BACKGROUND_HELPER_TRIGGER
-      ? run.delegatedFromRunId
-      : backgroundHelpersAllowed(run)
-        ? run.id
-        : null;
-  if (parent)
-    await bestEffort("release finished background helpers", releaseHelperReport(deps, parent));
   await finishRunAttempt(
     deps,
     run,
@@ -555,6 +546,16 @@ export async function releaseRunHold(hold: RunHold, endRunConnectorState: (runId
     { lease, computerUse, computerLease, heldForTakeover: hold.takeover.heldForTakeover },
     { endRunConnectorState, settleHelpers },
   );
+  // Shutdown can put a helper back into takeover during cleanup. A resumed turn
+  // may have delegated on an earlier attempt, even if this one started nothing.
+  const parent =
+    run.trigger === BACKGROUND_HELPER_TRIGGER
+      ? run.delegatedFromRunId
+      : deps.runLease?.startedHelper || (fence > 1 && backgroundHelpersAllowed(run))
+        ? run.id
+        : null;
+  if (parent)
+    await bestEffort("release finished background helpers", releaseHelperReport(deps, parent));
 }
 
 /**

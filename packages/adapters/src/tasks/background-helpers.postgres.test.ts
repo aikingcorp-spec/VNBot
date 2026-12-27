@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { SandboxProvider } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { MCP_APP_MIME_TYPE } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, stuckWorkStatusMessages } from "@rakazo/core";
@@ -10,13 +11,17 @@ import {
   createDb,
   createThreadEvents,
   createThreadMessage,
+  expireStuckRun,
   provisionMessagingIdentity,
   runAsSystem,
   storedMessageBlocks,
 } from "@rakazo/db";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { fakeJobs } from "../phone-calls/phone-call.test-support.js";
+import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
+import { claimRunAttempt, holdRun, releaseRunHold } from "../runs/lifecycle/run-attempt.js";
 import { loadRunOrigin } from "../runs/lifecycle/run-origin.js";
+import { cancelThreadRuns, finishThreadStop } from "../runs/lifecycle/thread-stop.js";
 import { createJobReconciler } from "../runs/wakeups/job-reconciler.js";
 import { createArtifactStore } from "../storage/artifact-store-factory.js";
 import { storeMcpAppHtml } from "../storage/thread-artifacts.js";
@@ -110,7 +115,7 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
         data: { status: status === "stopped" ? "cancelled" : "completed" },
       });
       await returnHelperOutcome(
-        { prisma: db.prisma, events: { notify: vi.fn(async () => undefined) } } as never,
+        { prisma: db.prisma, events: { notify: vi.fn(async () => undefined) }, jobs: fakeJobs() },
         { ...h.run, sourceMessageId: h.run.sourceMessageId },
         { status, text: "done" },
       );
@@ -209,7 +214,13 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
         });
         await returnHelperOutcome(deps, run, { status, text: `finding-${index}` });
       });
-    return { me, helpers, deps, parent, reports, deliver };
+    const stop = (cardId?: string) =>
+      runAsSystem("stop chat or helper", async () => {
+        const target = { kind: "bot" as const, botId, threadId };
+        const stopped = await system.$transaction(cancelThreadRuns(me, target, undefined, cardId));
+        await finishThreadStop({ ...deps, sandbox: {} as SandboxProvider }, me, target, stopped);
+      });
+    return { me, helpers, deps, parent, reports, deliver, stop };
   }
 
   it.each([[0], [0, 1], [1, 0], [1, 2, 0], [2, 0, 1]].map((order) => ({ order })))(
@@ -283,53 +294,221 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
   );
 
   it("releases the report on a screen takeover and attributes it to the helper that answered privately", async () => {
-    const { me, helpers, reports, deliver, parent, deps } = await batch([
-      "first",
-      "second",
-      "screen",
-    ]);
+    const { me, helpers, reports, deliver, deps } = await batch(["first", "second", "screen"]);
     await post(me, helpers[1]!, [
       { kind: "ask", text: "Where?", status: "answered", answer: "Here" },
     ]);
     await deliver(0);
     await deliver(1);
     expect(await reports()).toHaveLength(0);
-    await system.run.update({
-      where: { id: helpers[2]!.run.id },
-      data: { status: "waiting_takeover" },
+    await runAsSystem("shut down during screen takeover", async () => {
+      const run = await system.run.update({
+        where: { id: helpers[2]!.run.id },
+        data: { status: "queued" },
+      });
+      const shutdown = new AbortController();
+      const executor = {
+        ...deps,
+        secrets: [],
+        shutdownSignal: shutdown.signal,
+      } as unknown as ExecutorDeps;
+      const claim = await claimRunAttempt(
+        executor,
+        { ...run, sourceMessage: null, routine: null },
+        "worker",
+      );
+      const hold = holdRun(executor, claim!);
+      hold.takeover.heldForTakeover = true;
+      shutdown.abort();
+      await releaseRunHold(hold, vi.fn());
+      expect((await system.run.findUniqueOrThrow({ where: { id: run.id } })).status).toBe(
+        "waiting_takeover",
+      );
     });
-    await runAsSystem("release on screen takeover", () => releaseHelperReport(deps, parent.id));
     const rows = await reports();
     expect(rows).toHaveLength(1);
     expect(rows[0]!.delegatedFromRunId).toBe(helpers[1]!.run.id);
     expect(rows[0]!.task.prompt.match(/finding-\d/g)).toEqual(["finding-0", "finding-1"]);
   });
 
-  it("reports expiry as failure without losing the authorization of its original request", async () => {
-    const { parent, helpers, deps, deliver, reports } = await batch(["expired", "ready"]);
-    const { run } = helpers[0]!;
-    const error = stuckWorkStatusMessages()[0]!;
-    await system.run.update({ where: { id: run.id }, data: { status: "cancelled", error } });
-    await runAsSystem("return expired helper", () =>
-      returnHelperOutcome(deps, run, { status: "failed", text: error }),
-    );
-    await deliver(1);
-    const rows = await reports();
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.task.prompt).toContain('from="expired" status="failed"');
-    expect((await loadRunOrigin(system, rows[0]!))?.id).toBe(parent.id);
-  });
+  it.each([false, true])(
+    "prefers a live origin over an expired helper unless it answered privately (%s)",
+    async (answeredPrivately) => {
+      const { me, parent, helpers, deps, deliver, reports } = await batch(["expired", "ready"]);
+      if (answeredPrivately)
+        await post(me, helpers[0]!, [
+          { kind: "ask", text: "Where?", status: "answered", answer: "Here" },
+        ]);
+      const { run } = helpers[0]!;
+      const error = stuckWorkStatusMessages()[0]!;
+      await system.run.update({ where: { id: run.id }, data: { status: "cancelled", error } });
+      await runAsSystem("return expired helper", () =>
+        returnHelperOutcome(deps, run, { status: "failed", text: error }),
+      );
+      await deliver(1);
+      const rows = await reports();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.task.prompt).toContain('from="expired" status="failed"');
+      expect(rows[0]!.delegatedFromRunId).toBe(helpers[answeredPrivately ? 0 : 1]!.run.id);
+      expect((await loadRunOrigin(system, rows[0]!))?.id).toBe(parent.id);
+    },
+  );
 
   it("a stop releases the ready report and never contributes its own work", async () => {
-    const { reports, deliver } = await batch(["ready", "stopped"]);
+    const { reports, deliver, stop, helpers, deps } = await batch(["ready", "stopped"]);
     await deliver(0);
     expect(await reports()).toHaveLength(0);
-    await deliver(1, "stopped");
+    await stop(helpers[1]!.run.sourceMessageId!);
+    expect(deps.jobs.enqueue).toHaveBeenCalledOnce();
     const rows = await reports();
     expect(rows).toHaveLength(1);
     expect(rows[0]!.task.prompt).toContain("finding-0");
     expect(rows[0]!.task.prompt).not.toContain("finding-1");
   });
+
+  it.each(["chat", "parent", "expiry"])(
+    "drops held results and attachments on %s cancellation",
+    async (kind) => {
+      const { me, helpers, deps, parent, deliver, stop, reports } = await batch([
+        "ready",
+        "working",
+      ]);
+      const { threadId } = me;
+      await post(me, helpers[0]!, [chart]);
+      if (kind !== "chat")
+        await system.run.update({ where: { id: parent.id }, data: { status: "running" } });
+      await deliver(0);
+      const held = () =>
+        system.run.count({ where: { delegatedFromRunId: parent.id, helperReport: "pending" } });
+      expect(await held()).toBe(1);
+      if (kind === "chat") await stop();
+      else {
+        if (kind === "expiry") {
+          const queued = await system.run.update({
+            where: { id: parent.id },
+            data: { status: "queued" },
+          });
+          expect(
+            await system.$transaction((tx) =>
+              expireStuckRun(tx, {
+                threadId,
+                runId: parent.id,
+                status: "queued",
+                updatedAt: queued.updatedAt,
+                now: new Date(),
+              }),
+            ),
+          ).toBeTruthy();
+        } else await system.run.update({ where: { id: parent.id }, data: { status: "cancelled" } });
+        await runAsSystem("release on cancellation", () => releaseHelperReport(deps, parent.id));
+        expect(await held()).toBe(0);
+        await deliver(1);
+      }
+      await runAsSystem("recover after stop", () => releaseHelperReport(deps, parent.id));
+      expect(await held()).toBe(0);
+      expect(await reports()).toHaveLength(0);
+      expect(deps.jobs.enqueue).not.toHaveBeenCalled();
+      const chat = await system.message.findMany({ where: { threadId } });
+      expect(chat.flatMap(storedMessageBlocks)).not.toContainEqual(chart);
+    },
+  );
+
+  it("settles without posting when Stop lands between completion and the worker returning its card", async () => {
+    const { me, helpers, reports, stop, deliver, deps } = await batch(["ready", "finishing"]);
+    await deliver(0);
+    const last = helpers[1]!;
+    await post(me, last, [chart]);
+    await system.run.update({ where: { id: last.run.id }, data: { status: "completed" } });
+    await stop();
+    await runAsSystem("late delivery after stop", () =>
+      returnHelperOutcome(deps, last.run, { status: "completed", text: "finished" }),
+    );
+    expect(await reports()).toHaveLength(0);
+    expect(deps.jobs.enqueue).not.toHaveBeenCalled();
+    const card = await system.message.findUniqueOrThrow({
+      where: { id: last.run.sourceMessageId! },
+    });
+    expect(storedMessageBlocks(card)).toMatchObject([{ status: "completed", result: "finished" }]);
+    expect(
+      (await system.run.findUniqueOrThrow({ where: { id: last.run.id } })).helperReport,
+    ).toBeNull();
+  });
+
+  it("keeps a delegation when a typed answer retires the waiting parent", async () => {
+    const { me, parent, reports, deliver } = await batch(["ready"]);
+    await createThreadMessage(system, {
+      threadId: me.threadId,
+      botId: me.botId,
+      runId: parent.id,
+      role: "bot",
+      blocks: [
+        {
+          kind: "ask",
+          text: "Which?",
+          status: "answered",
+          answer: "Both",
+          answerMessageId: randomUUID(),
+        },
+      ],
+    });
+    await system.run.update({ where: { id: parent.id }, data: { status: "cancelled" } });
+    await deliver(0);
+    const [report] = await reports();
+    expect((await loadRunOrigin(system, report!))?.id).toBe(parent.id);
+  });
+
+  it.each(["deleted", "unreadable", "running", "invalid"])(
+    "discards only the %s settled card, including its attachments, on replay",
+    async (kind) => {
+      const { me, helpers, parent, deps, reports, deliver } = await batch([
+        "broken",
+        "ready",
+        "last",
+      ]);
+      const broken = helpers[0]!;
+      const id = broken.run.sourceMessageId!;
+      await post(me, broken, [chart]);
+      await post(me, helpers[1]!, [products]);
+      await deliver(0);
+      await deliver(1);
+      if (kind === "deleted") await system.message.delete({ where: { id } });
+      else
+        await system.message.update({
+          where: { id },
+          data: {
+            blocks:
+              kind === "unreadable"
+                ? [false]
+                : [
+                    {
+                      kind: "subagent",
+                      name: "broken",
+                      agentId: "broken",
+                      task: "t",
+                      status: kind === "running" ? "running" : "completed",
+                      result: kind === "invalid" ? 42 : "stale",
+                    },
+                  ],
+          },
+        });
+      await deliver(2);
+      await runAsSystem("replay after broken card", () => releaseHelperReport(deps, parent.id));
+      const rows = await reports();
+      expect(rows).toHaveLength(1);
+      const report = rows[0]!;
+      expect(report.task.prompt.match(/finding-\d/g)).toEqual(["finding-1", "finding-2"]);
+      expect(report.delegatedFromRunId).toBe(helpers[1]!.run.id);
+      expect(
+        (await system.run.findUniqueOrThrow({ where: { id: broken.run.id } })).helperReport,
+      ).toBeNull();
+      expect(
+        (await system.message.findMany({ where: { runId: report.id } })).flatMap(
+          storedMessageBlocks,
+        ),
+      ).toEqual([products]);
+      expect(deps.jobs.enqueue).toHaveBeenCalledOnce();
+    },
+  );
 
   it("brings a failure, every helper's late reply and shown cards into the joint turn", async () => {
     const { helpers, me, reports, deliver } = await batch(["failed", "ready"]);

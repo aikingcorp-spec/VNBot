@@ -2404,7 +2404,7 @@ model Run {
   completedAt          DateTime?
   botOutcomeReturnedAt DateTime?
   // A settled helper awaiting its siblings ("pending"), or the id of the turn reporting it.
-  // Null for old workers, stopped helpers and discarded outcomes.
+  // "suppressed" if Stop won before the card settled. Null after discard or on old workers.
   helperReport         String?
   messagingMirroredAt  DateTime?
   routineReplyMessageId String?

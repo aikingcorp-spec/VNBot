@@ -51,6 +51,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Thay đổi
 
+- Khi bot giao việc cho nhiều trợ lý phụ, bot chờ đủ kết quả rồi trả lời một tin, thay vì báo lại sau mỗi trợ lý. Trợ lý đang chờ bạn duyệt không giữ chân các kết quả khác.
 - Trong chat riêng có nút chọn model, bot không còn tự chuyển sang model dự phòng khi trả lời tin của bạn bị lỗi; bạn bấm nút để chuyển.
 - Tin nhắn SMS và RCS, kể cả từ số của bạn, theo mức phê duyệt **Khi bạn vắng mặt**, và không dùng để trả lời lời mời hay rời nhóm. Hãy làm việc đó trong ứng dụng hoặc kênh đã xác minh.
 - Thanh ứng dụng bên trái chỉ hiện khi không gian đã có Bộ sưu tập.

@@ -577,6 +577,8 @@ describe("passing a helper's result back in a shared space", () => {
               blocks: [
                 {
                   kind: "subagent",
+                  agentId: "call-1",
+                  task: "t",
                   name: "scout",
                   status: "completed",
                   result: "found three venues",

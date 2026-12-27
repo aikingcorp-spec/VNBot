@@ -4783,6 +4783,7 @@ describe("stopThreadRuns", () => {
       message: { findMany: vi.fn(async () => []) },
       run: {
         findMany: vi.fn().mockResolvedValue([]),
+        updateMany: vi.fn(),
         updateManyAndReturn: vi.fn().mockResolvedValue([
           { id: "run-a", botId: "bot-a", threadId: "thread-1" },
           { id: "run-b", botId: "bot-b", threadId: "thread-1" },
@@ -4842,6 +4843,7 @@ describe("stopThreadRuns", () => {
     await stopThreadRuns(
       {
         prisma,
+        jobs: { enqueue: vi.fn() },
         sandbox: { releaseScreen, execute } as unknown as SandboxProvider,
         events: { notify: vi.fn().mockResolvedValue(undefined) } as never,
       },
@@ -4919,6 +4921,7 @@ describe("stopThreadRuns", () => {
           { id: "run-a", userId: "user-1", spaceId: "workspace-1" },
           { id: "run-b", userId: "user-1", spaceId: "workspace-1" },
         ]),
+        updateMany: vi.fn(),
         updateManyAndReturn: vi.fn().mockResolvedValue([
           {
             id: "run-a",
@@ -4984,6 +4987,7 @@ describe("stopThreadRuns", () => {
     await stopThreadRuns(
       {
         prisma,
+        jobs: { enqueue: vi.fn() },
         sandbox: {} as SandboxProvider,
         events: { notify } as never,
       },
@@ -5060,6 +5064,7 @@ describe("stopThreadRuns", () => {
       $queryRaw: vi.fn(),
       thread: { update: vi.fn() },
       run: {
+        updateMany: vi.fn(),
         updateManyAndReturn: vi.fn().mockResolvedValue([]),
         findUnique: vi.fn(),
       },
@@ -5091,6 +5096,7 @@ describe("stopThreadRuns", () => {
     await stopThreadRuns(
       {
         prisma,
+        jobs: { enqueue: vi.fn() },
         sandbox: {} as SandboxProvider,
         events: { notify } as never,
       },
@@ -5109,7 +5115,7 @@ describe("stopThreadRuns", () => {
     const transaction = {
       $executeRaw: vi.fn(async () => 0),
       $queryRaw: vi.fn(),
-      run: { updateManyAndReturn: vi.fn().mockResolvedValue([]) },
+      run: { updateMany: vi.fn(), updateManyAndReturn: vi.fn().mockResolvedValue([]) },
       steeringMessage: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
     };
     const $transaction = vi.fn(async (callback: (client: typeof transaction) => unknown) =>
@@ -5124,6 +5130,7 @@ describe("stopThreadRuns", () => {
     await stopThreadRuns(
       {
         prisma,
+        jobs: { enqueue: vi.fn() },
         sandbox: {} as SandboxProvider,
         events: { notify: vi.fn().mockResolvedValue(undefined) } as never,
       },
