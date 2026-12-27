@@ -598,6 +598,7 @@ export const integrationsRpc = {
       .input(
         approvalWriteInput.extend({
           mode: ApprovalModeSchema.optional(),
+          // Only applied on an away-only edit. Older clients send this alongside the main mode.
           awayMode: ApprovalModeSchema.optional(),
           enabled: z.boolean().optional(),
           skipApprovals: z.boolean().optional(),

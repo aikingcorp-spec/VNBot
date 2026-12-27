@@ -54,7 +54,7 @@ it("waits for the Space model setting before offering a model change", () => {
     return useComposerModel("bot", profile)?.label ?? null;
   }
   function renderWithPolicy(policy: unknown) {
-    for (const data of [{}, catalog, credentials, policy]) {
+    for (const data of [{}, catalog, credentials, policy, undefined]) {
       vi.mocked(useScreenQuery).mockReturnValueOnce({ data } as ReturnType<typeof useScreenQuery>);
     }
     return renderToStaticMarkup(createElement(Chip));
@@ -63,4 +63,29 @@ it("waits for the Space model setting before offering a model change", () => {
   expect(renderWithPolicy(undefined)).toBe("");
   expect(renderWithPolicy({ model: { provider: "acme", modelId: "smart" } })).toBe("");
   expect(renderWithPolicy({ model: null })).toBe("Fast");
+});
+
+it("offers a connected backup for an editable bot when the picker is enabled", () => {
+  const profile = { ...me, chatPreferences: { composerModelPicker: true } } as MobileMe;
+  function Backup() {
+    return useComposerModel("bot", profile, true)?.backup?.label ?? null;
+  }
+  function renderBackup(canEdit: boolean) {
+    for (const data of [
+      { canEdit },
+      catalog,
+      credentials,
+      { model: null },
+      [
+        { provider: "acme", modelId: "fast" },
+        { provider: "acme", modelId: "smart" },
+      ],
+    ]) {
+      vi.mocked(useScreenQuery).mockReturnValueOnce({ data } as ReturnType<typeof useScreenQuery>);
+    }
+    return renderToStaticMarkup(createElement(Backup));
+  }
+
+  expect(renderBackup(false)).toBe("");
+  expect(renderBackup(true)).toBe("Smart");
 });

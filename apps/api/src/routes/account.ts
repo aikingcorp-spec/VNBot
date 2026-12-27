@@ -607,11 +607,7 @@ export function accountRoutes(ctx: RouterContext) {
                   ? { skipApprovals: input.skipApprovals }
                   : {}),
               }),
-          ...(input.awayMode !== undefined
-            ? { awayMode: input.awayMode }
-            : input.mode === "ask"
-              ? { awayMode: null }
-              : {}),
+          ...(input.awayMode !== undefined ? { awayMode: input.awayMode } : {}),
         };
         await deps.prisma.$transaction((tx) =>
           saveAutoReviewPreference(

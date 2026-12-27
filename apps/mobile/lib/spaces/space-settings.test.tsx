@@ -64,7 +64,10 @@ vi.mock("../api/api", () => ({
   }),
 }));
 vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
+vi.mock("../api/roster-signals", () => ({ useLiveStream: vi.fn() }));
+vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
+  useIsFocused: () => true,
   useFocusEffect: (effect: () => undefined | (() => void)) =>
     useEffect(effect, [effect, state.focusCount]),
   useLocalSearchParams: () => ({ spaceId: "space-other", name: "Work" }),
@@ -349,16 +352,24 @@ it("shows the Space's approval mode and rules right here once approvals are cust
   expect(rows()).toEqual(["Models", "Voice", "Approvals", "Vault"]);
   expect(state.rpc).not.toHaveBeenCalledWith("autoReview/get", expect.anything(), spaceContext);
 
-  state.rules = [{ id: "rule-1" }];
   await press(control("Customize Approvals")!);
+  await act(flush);
   expect(state.rpc).toHaveBeenCalledWith(
     "spaceSettings/setOverride",
     { setting: "confirmations", enabled: true },
     spaceContext,
   );
   expect(state.push).not.toHaveBeenCalled();
-  expect(state.rpc).toHaveBeenCalledWith("autoReview/get", { scope: "space" }, spaceContext);
-  expect(state.rpc).toHaveBeenCalledWith("approvalRules/list", { scope: "space" }, spaceContext);
+  expect(state.rpc).toHaveBeenCalledWith(
+    "autoReview/get",
+    { scope: "space" },
+    expect.objectContaining(spaceContext),
+  );
+  expect(state.rpc).toHaveBeenCalledWith(
+    "approvalRules/list",
+    { scope: "space" },
+    expect.objectContaining(spaceContext),
+  );
   expect(rows()).toEqual([
     "Models",
     "Voice",
@@ -366,7 +377,7 @@ it("shows the Space's approval mode and rules right here once approvals are cust
     "Vault",
     "Approvals: Never ask",
     "When you’re away: Never ask",
-    "Rules: 1",
+    "Rules: 0",
   ]);
 
   await act(async () => container.querySelector<HTMLElement>("button:not([data-menu])")!.click());
@@ -381,6 +392,7 @@ it("shows the Space's approval mode and rules right here once approvals are cust
 
 it("holds the Approvals switch while the Space's mode is saving", async () => {
   await press(control("Customize Approvals")!);
+  await act(flush);
   const base = state.rpc.getMockImplementation()!;
   let finish: () => void = () => undefined;
   state.rpc.mockImplementation((proc: string, input?: Record<string, unknown>) =>
@@ -396,7 +408,7 @@ it("holds the Approvals switch while the Space's mode is saving", async () => {
   await act(async () => ask.click());
   expect(state.rpc).toHaveBeenCalledWith(
     "autoReview/set",
-    { scope: "space", mode: "ask", awayMode: "ask" },
+    { scope: "space", mode: "ask" },
     spaceContext,
   );
   expect(control("Customize Approvals")?.disabled).toBe(true);

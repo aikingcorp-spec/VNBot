@@ -56,7 +56,9 @@ vi.mock("../api/api", () => ({
 }));
 vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
+vi.mock("../api/roster-signals", () => ({ useLiveStream: vi.fn() }));
 vi.mock("expo-router", () => ({
+  useIsFocused: () => true,
   useFocusEffect: (effect: () => undefined | (() => void)) => useEffect(effect, [effect]),
   useLocalSearchParams: () => ({ spaceId: state.spaceId }),
   useNavigation: () => ({
@@ -483,19 +485,31 @@ it.each([
   },
 );
 
-it("drops Never ask dimming when a later mode read fails", async () => {
+it("warns that conditional rules are unconfirmed and retries both reads", async () => {
   state.settings = { ...state.settings, mode: "never" };
-  state.rules = [rule({ id: "allow", matchValue: "send_email" })];
-  await render();
-  expect(container.querySelector("span[data-dimmed]")).not.toBeNull();
+  state.rules = [
+    rule({ id: "ask", effect: "require_approval", matchValue: "send_email" }),
+    rule({ id: "deny", effect: "deny", matchKind: "site", matchValue: "example.com" }),
+  ];
   const fallback = state.rpc.getMockImplementation()!;
+  let offline = true;
   state.rpc.mockImplementation(async (proc: string, ...rest: unknown[]) => {
-    if (proc === "autoReview/get") throw new Error("offline");
+    if (offline && proc === "autoReview/get") throw new Error("offline");
     return fallback(proc, ...(rest as [Record<string, unknown>]));
   });
-  await act(async () => root.render(createElement("div")));
   await render();
-  expect(container.querySelector("span[data-dimmed]")).toBeNull();
+  expect(container.textContent).toContain("Could not confirm which rules apply.");
+  expect(menu("Send email").querySelector("span[data-dimmed]")).not.toBeNull();
+  expect(menu("example.com").querySelector("span[data-dimmed]")).toBeNull();
+
+  offline = false;
+  await press(
+    [...container.querySelectorAll("button")].find((node) => node.textContent === "Retry"),
+  );
+  await act(flush);
+  expect(container.textContent).not.toContain("Could not confirm which rules apply.");
+  expect(menu("Send email").querySelector("span[data-dimmed]")).not.toBeNull();
+  expect(state.rpc.mock.calls.filter(([proc]) => proc === "approvalRules/list")).toHaveLength(2);
 });
 
 it("keeps a saved move when a read that started before it lands later", async () => {

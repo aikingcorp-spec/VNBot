@@ -1147,6 +1147,7 @@ it.each([false, true])(
         "General",
         "Models",
         "Approvals",
+        "Rules",
         "Vault",
         "Computers",
         "Spaces",
@@ -1230,7 +1231,7 @@ it("lists trusted link sites only when there is one, each with a remove action",
   trusted.sites = [];
 });
 
-it("shows the approval mode as the Approvals row's value, with Rules only once there are some", async () => {
+it("shows the approval mode as the Approvals row's value, and lets you open Rules before saving any", async () => {
   let view = await renderAccount();
   const approvals = view.button("Approvals")!;
   expect(approvals.dataset.value).toBe("Ask");
@@ -1238,10 +1239,13 @@ it("shows the approval mode as the Approvals row's value, with Rules only once t
   // The mode opens a menu in place; there is no screen for it.
   await act(async () => approvals.click());
   expect(account.push).not.toHaveBeenCalled();
-  expect(view.button("Rules")).toBeUndefined();
+  expect(view.button("Rules")!.dataset.value).toBe("0");
+  await view.press("Rules");
+  expect(account.push).toHaveBeenCalledWith("/approvals");
 
   act(() => root?.unmount());
   container?.remove();
+  queryClient.clear();
   account.rules = [{ id: "rule-1" }, { id: "rule-2" }];
   view = await renderAccount();
   const titles = Array.from(view.screen.querySelectorAll("[data-row]"), (row) => row.textContent);

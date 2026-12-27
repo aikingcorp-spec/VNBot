@@ -203,9 +203,23 @@ it("reports a saved queue whoever owns it, and none once cleared", () => {
   outboxDisk.clear();
   expect(hasSavedUnsentSends()).toBe(false);
 });
-it("treats corrupt storage as an empty outbox", () => {
-  files.set("document/outbox/sends-v4.json", "{");
-  expect(outboxDisk.load(2, scope)).toEqual([]);
+it("keeps attachments private and recoverable when the committed index is damaged", async () => {
+  saved("nonce-a");
+  const path = "document/outbox/sends-v4.json";
+  const index = files.get(path)!;
+  files.set(path, "{");
+
+  expect(() => outboxDisk.load(2, { ...scope, userId: "user-b" })).toThrow();
+  expect(() => outboxDisk.load(2, scope)).toThrow();
+  expect(() => outboxDisk.save([attempt("nonce-b")])).toThrow();
+  expect(files.get(path)).toBe("{");
+  expect(files.has("document/outbox/nonce-a/0")).toBe(true);
+
+  files.set(path, index);
+  const [restored] = outboxDisk.load(2, scope);
+  restored!.artifactIds.clear();
+  await outboxDisk.hydrate(restored!);
+  expect(restored?.payload.attachments[0]?.contentBase64).toBe("aGVsbG8=");
 });
 
 it("rejects a full attachment budget without rewriting existing bytes", () => {

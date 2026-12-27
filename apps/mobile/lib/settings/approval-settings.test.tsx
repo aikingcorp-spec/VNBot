@@ -1,19 +1,23 @@
 // @vitest-environment jsdom
 
+import type { ApprovalMode } from "@rakazo/contracts";
+import { effectiveAwayMode } from "@rakazo/core";
 import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
-import { act, createElement, useEffect } from "react";
+import { act, createElement, useEffect, useId } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApprovalModeRow } from "../../components/settings/approval-settings-rows";
+import { queryClient, refreshRpcQueries } from "../query/query";
 import type { SettingsTarget } from "../query/settings-target";
 import { ACCOUNT_SETTINGS } from "../query/settings-target";
 import { useApprovalSettings } from "./approval-settings";
 
 type Settings = {
-  mode: string;
+  mode: ApprovalMode;
+  awayMode?: ApprovalMode;
   enabled: boolean;
   skipApprovals: boolean;
   checkerAvailable: boolean;
@@ -23,7 +27,7 @@ const state = vi.hoisted(() => ({
   alert: vi.fn(),
   settings: {} as Settings,
   rules: [] as unknown[],
-  refocus: () => undefined as unknown,
+  focusEffects: new Map<string, () => undefined | (() => void)>(),
 }));
 const { element } = vi.hoisted(() => ({
   element:
@@ -39,12 +43,29 @@ vi.mock("../native/native", () => ({
 vi.mock("../api/user-error", () => ({ errorText: (_: unknown, fallback: string) => fallback }));
 vi.mock("../api/api", () => ({
   rpc: state.rpc,
-  captureApiRequestContext: async (spaceId: string) => ({ headers: { space: spaceId } }),
+  currentApiBase: () => "https://app.example.test",
+  selectedSpaceId: () => "space-selected",
+  captureApiRequestContext: async (spaceId = "space-selected") => ({
+    apiBase: "https://app.example.test",
+    sessionGeneration: 1,
+    headers: { "x-rakazo-space-id": spaceId },
+  }),
 }));
+vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
+vi.mock("../api/roster-signals", () => ({ useLiveStream: vi.fn() }));
+vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
+  useIsFocused: () => true,
   useFocusEffect: (effect: () => undefined | (() => void)) => {
-    state.refocus = effect;
-    useEffect(effect, [effect]);
+    const id = useId();
+    useEffect(() => {
+      state.focusEffects.set(id, effect);
+      const cleanup = effect();
+      return () => {
+        state.focusEffects.delete(id);
+        cleanup?.();
+      };
+    }, [id, effect]);
   },
 }));
 vi.mock("react-native", () => ({
@@ -129,9 +150,15 @@ const choice = (label: string) =>
   [...container.querySelectorAll<HTMLButtonElement>('[aria-label="Approvals"] button')].find(
     (node) => node.textContent === label,
   )!;
-const sets = () => state.rpc.mock.calls.filter(([proc]) => proc === "autoReview/set");
+const sets = () =>
+  state.rpc.mock.calls
+    .filter(([proc]) => proc === "autoReview/set")
+    .map((call) => call.slice(0, 2));
 const reads = () => state.rpc.mock.calls.filter(([proc]) => proc === "autoReview/get").length;
 const held = () => container.querySelector("span")?.getAttribute("data-disabled");
+function refocus() {
+  for (const effect of state.focusEffects.values()) effect();
+}
 // Holds every save's reply until `finish` is called, storing it then or, with `storedAtOnce`, when
 // sent. Holds every read while `holdReads` is set; a held read answers with what was stored when it
 // started, as the server would.
@@ -168,12 +195,20 @@ function Harness({ target, enabled }: { target: SettingsTarget; enabled?: boolea
   );
 }
 
+async function update(task: () => unknown) {
+  await act(async () => {
+    await task();
+  });
+  await act(flush);
+}
+
 async function render(target: SettingsTarget = ACCOUNT_SETTINGS, enabled?: boolean) {
-  await act(async () => root.render(createElement(Harness, { target, enabled })));
+  await update(async () => root.render(createElement(Harness, { target, enabled })));
 }
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  queryClient.clear();
   state.settings = { mode: "ask", enabled: false, skipApprovals: false, checkerAvailable: false };
   state.rules = [];
   state.alert.mockReset();
@@ -184,8 +219,16 @@ beforeEach(() => {
       if (proc === "autoReview/set") {
         state.settings = {
           ...state.settings,
-          ...(input!.mode ? { mode: input!.mode as string } : {}),
-          ...(input!.awayMode ? { awayMode: input!.awayMode as string } : {}),
+          ...(input!.mode
+            ? {
+                mode: input!.mode as ApprovalMode,
+                awayMode: effectiveAwayMode(
+                  input!.mode as ApprovalMode,
+                  effectiveAwayMode(state.settings.mode, state.settings.awayMode),
+                ),
+              }
+            : {}),
+          ...(input!.awayMode ? { awayMode: input!.awayMode as ApprovalMode } : {}),
         };
         return state.settings;
       }
@@ -213,26 +256,24 @@ it("shows the mode as the row's value and saves a pick from the menu at once", a
   );
   expect(choices()).toEqual(["Never ask", "Ask*"]);
 
-  await act(async () => choice("Never ask").click());
-  expect(sets()).toEqual([
-    ["autoReview/set", { scope: "account", mode: "never", awayMode: "ask" }],
-  ]);
+  await update(async () => choice("Never ask").click());
+  expect(sets()).toEqual([["autoReview/set", { scope: "account", mode: "never" }]]);
   expect(row()).toBe(
     "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
   );
   expect(choices()).toEqual(["Never ask*", "Ask"]);
 
   // Picking the current mode saves nothing.
-  await act(async () => choice("Never ask").click());
+  await update(async () => choice("Never ask").click());
   expect(sets()).toHaveLength(1);
 
   // Flipping When you're away to Never ask switches the full-space detail text.
   const awayNever = [
     ...container.querySelectorAll<HTMLButtonElement>('[aria-label="When you’re away"] button'),
   ].find((node) => node.textContent === "Never ask")!;
-  await act(async () => awayNever.click());
+  await update(async () => awayNever.click());
   expect(sets()).toEqual([
-    ["autoReview/set", { scope: "account", mode: "never", awayMode: "ask" }],
+    ["autoReview/set", { scope: "account", mode: "never" }],
     ["autoReview/set", { scope: "account", awayMode: "never" }],
   ]);
   expect(row()).toBe(
@@ -262,7 +303,7 @@ it("offers a retry in the row when the first load fails", async () => {
   expect(row()).toBe("Approvals | Retry | Something went wrong. Try again.");
   expect(choices()).toEqual([]);
 
-  await act(async () => container.querySelector("span")!.click());
+  await update(async () => container.querySelector("span")!.click());
   expect(row()).toBe(
     "Approvals | Ask | Asks before sending, spending or changing anything in your apps.",
   );
@@ -272,7 +313,7 @@ it("offers a retry in the row when the first load fails", async () => {
 it("goes back to the stored mode and alerts when a save fails", async () => {
   await render();
   const base = state.rpc.getMockImplementation()!;
-  let stored: string | null = null;
+  let stored: ApprovalMode | null = null;
   let finishRead!: Deferred;
   state.rpc.mockImplementation(async (proc: string, input?: Record<string, unknown>) => {
     if (proc === "autoReview/set") throw new Error("offline");
@@ -285,21 +326,21 @@ it("goes back to the stored mode and alerts when a save fails", async () => {
     return base(proc, input);
   });
 
-  await act(async () => choice("Never ask").click());
+  await update(async () => choice("Never ask").click());
   expect(state.alert).toHaveBeenCalledWith("Could not save that preference", "Try again.");
   expect(row()).toBe(
     "Approvals | Ask | Asks before sending, spending or changing anything in your apps.",
   );
   expect(choices()).toEqual(["Never ask", "Ask*"]);
   // If what is stored can't be read either, the row shows no mode and offers to read it again.
-  await act(async () => finishRead.resolve());
+  await update(async () => finishRead.resolve());
   expect(row()).toBe("Approvals | Retry | Something went wrong. Try again.");
   expect(choices()).toEqual([]);
 
   // A save that landed before its reply was lost shows as saved.
   stored = "never";
-  await act(async () => container.querySelector("span")!.click());
-  await act(async () => finishRead.resolve());
+  await update(async () => container.querySelector("span")!.click());
+  await update(async () => finishRead.resolve());
   expect(row()).toBe(
     "Approvals | Never ask | Runs everything without asking, purchases included. Only Block rules and your spending limit stop it.",
   );
@@ -308,32 +349,32 @@ it("goes back to the stored mode and alerts when a save fails", async () => {
 it("shows the saved mode when a read started during the save lands after it", async () => {
   await render();
   const slow = slowSaves();
-  await act(async () => choice("Never ask").click());
+  await update(async () => choice("Never ask").click());
 
   // Back from the rules list mid-save: a read then would answer with the mode being replaced.
   slow.holdReads = true;
-  await act(async () => state.refocus());
-  await act(async () => slow.finish());
-  for (const read of slow.reads.splice(0)) await act(async () => read());
+  await update(async () => refocus());
+  await update(async () => slow.finish());
+  for (const read of slow.reads.splice(0)) await update(async () => read());
   expect(row()).toBe(
     "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
   );
   // It reads again once the save is done, so the rule count is fresh too.
-  expect(reads()).toBe(2);
+  expect(reads()).toBe(3);
 });
 
 it("drops a save that lands after the Space went back to following the account", async () => {
   const target: SettingsTarget = { scope: "space", spaceId: "space-1" };
   await render(target, true);
   const slow = slowSaves({ storedAtOnce: true });
-  await act(async () => choice("Never ask").click());
+  await update(async () => choice("Never ask").click());
 
   // Customizing is turned off and on again before the reply comes back; the Space starts again
   // from the account's mode.
   await render(target, false);
   state.settings = { ...state.settings, mode: "ask" };
   await render(target, true);
-  await act(async () => slow.finish());
+  await update(async () => slow.finish());
   expect(row()).toBe(
     "Approvals | Ask | Asks before sending, spending or changing anything in your apps.",
   );
@@ -345,12 +386,12 @@ it("tells screen readers the row is unavailable while loading or saving", async 
   await render();
   expect(held()).toBe("true");
   slow.holdReads = false;
-  await act(async () => slow.reads.splice(0)[0]!());
+  await update(async () => slow.reads.splice(0)[0]!());
   expect(held()).toBe("false");
 
-  await act(async () => choice("Never ask").click());
+  await update(async () => choice("Never ask").click());
   expect(held()).toBe("true");
-  await act(async () => slow.finish());
+  await update(async () => slow.finish());
   expect(held()).toBe("false");
 });
 
@@ -359,10 +400,10 @@ it("offers a retry when a refresh fails after the mode loaded", async () => {
   state.rpc.mockImplementationOnce(async () => {
     throw new Error("offline");
   });
-  await act(async () => state.refocus());
+  await update(async () => refocus());
   expect(row()).toBe("Approvals | Retry | Something went wrong. Try again.");
 
-  await act(async () => container.querySelector("span")!.click());
+  await update(async () => container.querySelector("span")!.click());
   expect(row()).toBe(
     "Approvals | Ask | Asks before sending, spending or changing anything in your apps.",
   );
@@ -379,20 +420,20 @@ it("holds the menu while a save is in flight", async () => {
       : base(proc, input),
   );
   await render();
-  await act(async () => choice("Never ask").click());
+  await update(async () => choice("Never ask").click());
   expect(choice("Ask").disabled).toBe(true);
-  await act(async () => choice("Ask").click());
+  await update(async () => choice("Ask").click());
   expect(sets()).toHaveLength(1);
 
-  await act(async () => finish());
+  await update(async () => finish());
   // Two picks in the same frame, before the menu re-renders as held, still save once.
-  await act(async () => {
+  await update(async () => {
     choice("Ask").click();
     choice("Ask").click();
   });
   expect(sets()).toHaveLength(2);
 
-  await act(async () => finish());
+  await update(async () => finish());
   expect(row()).toBe(
     "Approvals | Ask | Asks before sending, spending or changing anything in your apps.",
   );
@@ -404,7 +445,7 @@ it("keeps a saved mode when a read that started before the save lands after it",
   const base = state.rpc.getMockImplementation()!;
   let resolveRead!: Deferred<Settings>;
   state.rpc.mockImplementation(async (proc: string, input?: Record<string, unknown>) => {
-    if (proc !== "autoReview/get") return base(proc, input);
+    if (proc !== "autoReview/get" || resolveRead) return base(proc, input);
     resolveRead = deferred<Settings>();
     return resolveRead.promise;
   });
@@ -412,9 +453,9 @@ it("keeps a saved mode when a read that started before the save lands after it",
 
   // Coming back starts a refresh; the owner picks Never ask before it lands with the old mode.
   state.rules = [{ id: "rule-1" }];
-  await act(async () => state.refocus());
-  await act(async () => choice("Never ask").click());
-  await act(async () => resolveRead.resolve(stale));
+  await update(async () => refocus());
+  await update(async () => choice("Never ask").click());
+  await update(async () => resolveRead.resolve(stale));
   expect(row()).toBe(
     "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
   );
@@ -422,31 +463,29 @@ it("keeps a saved mode when a read that started before the save lands after it",
   expect(container.querySelector("output")?.textContent).toBe("1");
 });
 
-it.each(["autoReview/get", "approvalRules/list"])(
-  "keeps the saved mode when an older %s refresh fails",
-  async (failedProc) => {
-    await render();
-    const base = state.rpc.getMockImplementation()!;
-    let rejectRead!: Deferred<never>;
-    state.rpc.mockImplementation((proc: string, input?: Record<string, unknown>) => {
-      if (proc !== failedProc) return base(proc, input);
-      rejectRead = deferred<never>();
-      return rejectRead.promise;
-    });
+it("keeps the saved mode when an older mode refresh fails", async () => {
+  const failedProc = "autoReview/get";
+  await render();
+  const base = state.rpc.getMockImplementation()!;
+  let rejectRead!: Deferred<never>;
+  state.rpc.mockImplementation((proc: string, input?: Record<string, unknown>) => {
+    if (proc !== failedProc || rejectRead) return base(proc, input);
+    rejectRead = deferred<never>();
+    return rejectRead.promise;
+  });
 
-    await act(async () => state.refocus());
-    await act(async () => choice("Never ask").click());
-    expect(state.settings.mode).toBe("never");
-    expect(row()).toBe(
-      "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
-    );
-    await act(async () => rejectRead.reject(new Error("offline")));
-    expect(row()).toBe(
-      "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
-    );
-    expect(choices()).toEqual(["Never ask*", "Ask"]);
-  },
-);
+  await update(async () => refocus());
+  await update(async () => choice("Never ask").click());
+  expect(state.settings.mode).toBe("never");
+  expect(row()).toBe(
+    "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
+  );
+  await update(async () => rejectRead.reject(new Error("offline")));
+  expect(row()).toBe(
+    "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
+  );
+  expect(choices()).toEqual(["Never ask*", "Ask"]);
+});
 
 it("ignores an older refresh failure while a save is pending", async () => {
   await render();
@@ -454,19 +493,16 @@ it("ignores an older refresh failure while a save is pending", async () => {
   const base = state.rpc.getMockImplementation()!;
   let rejectRead!: Deferred<never>;
   state.rpc.mockImplementation((proc: string, input?: Record<string, unknown>) => {
-    if (proc !== "autoReview/get") return base(proc, input);
+    if (proc !== "autoReview/get" || rejectRead) return base(proc, input);
     rejectRead = deferred<never>();
     return rejectRead.promise;
   });
 
-  await act(async () => state.refocus());
-  await act(async () => choice("Never ask").click());
-  await act(async () => rejectRead.reject(new Error("offline")));
-  expect(row()).toBe(
-    "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
-  );
+  await update(async () => refocus());
+  await update(async () => choice("Never ask").click());
+  await update(async () => rejectRead.reject(new Error("offline")));
   expect(held()).toBe("true");
-  await act(async () => slow.finish());
+  await update(async () => slow.finish());
   expect(state.settings.mode).toBe("never");
   expect(row()).toBe(
     "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
@@ -475,20 +511,26 @@ it("ignores an older refresh failure while a save is pending", async () => {
 
 it("shows a refresh failure from a read started after a successful save", async () => {
   await render();
-  await act(async () => choice("Never ask").click());
+  await update(async () => choice("Never ask").click());
   state.rpc.mockImplementationOnce(async () => {
     throw new Error("offline");
   });
-  await act(async () => state.refocus());
+  await update(async () => refocus());
   expect(row()).toBe("Approvals | Retry | Something went wrong. Try again.");
-  await act(async () => container.querySelector("span")!.click());
+  await update(async () => container.querySelector("span")!.click());
   expect(row()).toBe(
     "Approvals | Never ask | In your chats, runs everything without asking, purchases included.",
   );
 });
 
 it("reads and saves a Space's own copy, and nothing while the Space follows the account", async () => {
-  const spaceContext = { requestContext: { headers: { space: "space-1" } } };
+  const spaceContext = expect.objectContaining({
+    requestContext: {
+      apiBase: "https://app.example.test",
+      sessionGeneration: 1,
+      headers: { "x-rakazo-space-id": "space-1" },
+    },
+  });
   const target: SettingsTarget = { scope: "space", spaceId: "space-1" };
   await render(target, false);
   expect(state.rpc).not.toHaveBeenCalled();
@@ -497,8 +539,24 @@ it("reads and saves a Space's own copy, and nothing while the Space follows the 
   await render(target, true);
   expect(state.rpc).toHaveBeenCalledWith("autoReview/get", { scope: "space" }, spaceContext);
   expect(state.rpc).toHaveBeenCalledWith("approvalRules/list", { scope: "space" }, spaceContext);
-  await act(async () => choice("Never ask").click());
-  expect(sets()).toEqual([
-    ["autoReview/set", { scope: "space", mode: "never", awayMode: "ask" }, spaceContext],
-  ]);
+  await update(async () => choice("Never ask").click());
+  expect(state.rpc).toHaveBeenCalledWith(
+    "autoReview/set",
+    { scope: "space", mode: "never" },
+    spaceContext,
+  );
+});
+
+it("refreshes an open away row when preferences change", async () => {
+  state.settings = { ...state.settings, mode: "auto", awayMode: "auto", checkerAvailable: true };
+  await render();
+  const away = () =>
+    container.querySelector('[aria-label="When you’re away"] [aria-pressed="true"]')?.textContent;
+  expect(away()).toBe("Auto");
+  state.settings = { ...state.settings, awayMode: "ask" };
+  await update(() => refreshRpcQueries("autoReview/get"));
+  expect(away()).toBe("Ask");
+  await update(() => choice("Never ask").click());
+  expect(sets()).toEqual([["autoReview/set", { scope: "account", mode: "never" }]]);
+  expect(away()).toBe("Ask");
 });

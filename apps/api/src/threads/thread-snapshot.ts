@@ -227,7 +227,7 @@ export async function threadSnapshot(
         // lack a completion timestamp, so rank them by creation time in the same query.
         tx.$queryRaw<Array<Parameters<typeof mapRunWithRetryEligibility>[1]>>`
           SELECT id, "userId", "botId", "threadId", "taskId", status, trigger, "routineId",
-                 "modelProvider", "modelId", error, "startedAt", "completedAt", "createdAt", "sourceMessageId"
+                 "modelProvider", "modelId", "modelPinned", error, "startedAt", "completedAt", "createdAt", "sourceMessageId"
           FROM runs
           WHERE "threadId" = ${target.threadId}
             AND trigger NOT IN (${hiddenTriggerSql})
@@ -355,12 +355,12 @@ function messagesWithLiveEvents(
 
 async function mapRunWithRetryEligibility(
   tx: Prisma.TransactionClient,
-  run: Parameters<typeof mapRun>[0] & { sourceMessageId: string | null },
+  run: Parameters<typeof mapRun>[0] & { sourceMessageId: string | null; modelPinned: boolean },
   viewerId: string | undefined,
 ) {
   const mapped = mapRun(run);
   if (await findRetryableReplySource(tx, run, viewerId)) {
-    return { ...mapped, retryable: true };
+    return { ...mapped, retryable: true, ...(run.modelPinned ? { modelPinned: true } : {}) };
   }
   return mapped;
 }
