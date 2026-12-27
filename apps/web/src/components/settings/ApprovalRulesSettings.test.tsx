@@ -242,7 +242,7 @@ it("grays out allow and ask rules in Never ask, where only blocks apply", async 
       true,
       false,
     ]);
-    expect(container.textContent).toContain("Only Block rules apply.");
+    expect(container.textContent).toContain("Only Block rules and your spending limit stop it.");
     await act(async () => root.unmount());
   } finally {
     container.remove();
