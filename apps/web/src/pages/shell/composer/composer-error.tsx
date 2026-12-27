@@ -62,7 +62,7 @@ export type ComposerErrorProps = {
 export function useComposerCreditsNotice() {
   const { status, spaceId } = useBilling();
   const prepaidOut = status?.computerCredits
-    ? (status.computerCredits.spendable ?? spendableCredits(status.computerCredits)) === 0
+    ? spendableCredits(status.computerCredits) === 0
     : (status?.computerUsagePercent ?? 0) >= 100;
   const kind = status?.prepaid
     ? status.access && prepaidOut

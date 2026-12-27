@@ -29,11 +29,11 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 ### Mới
 
 - **Khi bạn vắng mặt:** chọn mức phê duyệt riêng, bằng hoặc chặt hơn, cho quy trình tự chạy và tin nhắn từ người khác.
-- **Gọi bằng ChatGPT:** chọn GPT Live 1.2 hoặc 1.1 ngay trong danh sách nhà cung cấp giọng nói, và tự thử lại một lần khi cuộc gọi vừa bắt đầu đã rớt kết nối. **Giọng nói tài khoản** vẫn là cách dùng gói ChatGPT để điều khiển màn hình.
+- **Gọi bằng ChatGPT:** chọn GPT Live 1.2 hoặc 1.1 ngay trong danh sách nhà cung cấp giọng nói, và tự thử lại một lần nếu lần kết nối đầu tiên bị lỗi. **Giọng nói tài khoản** vẫn là cách dùng gói ChatGPT để điều khiển màn hình.
 - Thêm Gemini 4 Live và Gemini 3.8 Live cho cuộc gọi.
 - Sửa email ngay trên thẻ duyệt trước khi bot gửi, có Cc, Bcc và nhiều người nhận.
 - Mở một câu trả lời để đọc và nhắn tiếp trong luồng riêng của nó.
-- Khi một lượt trả lời lỗi vì hết hạn mức, có nút chạy lại bằng model dự phòng ngay trên ô nhập tin nếu bot đã có model dự phòng dùng được. Các trường hợp khác có nút để bạn tự chọn model.
+- Trong chat riêng có nút chọn model, khi một lượt trả lời lỗi vì model (hết hạn mức, quá tải...), bạn chạy lại bằng model dự phòng bằng một nút ngay trên ô nhập tin.
 - Mục Sử dụng tách phần dùng của mỗi model theo nguồn trả tiền: gói đăng ký, credits hay khóa API.
 - **Phê duyệt gọn hơn:** ba chế độ Hỏi, Tự động, Không hỏi, cùng quy tắc Chặn, Hỏi, Luôn cho phép. Thanh toán vẫn luôn hỏi ở Hỏi và Tự động. **Ở Không hỏi, bot mua hàng và dùng máy tính đã ghép đôi mà không hỏi lại**; chỉ quy tắc Chặn và hạn mức chi tiêu giữ bot lại.
 - **Bảng công việc chuyển sang Bộ sưu tập:** thẻ việc, bình luận và trạng thái đã lưu trữ được chép sang tự động; bảng riêng vẫn riêng.

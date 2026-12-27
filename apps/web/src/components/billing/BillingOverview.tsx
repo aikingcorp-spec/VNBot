@@ -168,7 +168,7 @@ function ComputerCredits({
         value={whole ? Math.min(100, (100 * spendable) / whole) : 0}
       >
         <ProgressLabel className="text-body font-medium tabular-nums">
-          {credits.total && !extra ? (
+          {credits.total && !extra && spendable === credits.left ? (
             <Trans>
               Còn {planLeft}/{planTotal} credits
             </Trans>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BillingStatus } from "./billing.js";
-import { creditsExhausted, modelCreditsUsd } from "./billing.js";
+import { creditBalances, creditsExhausted, modelCreditsUsd, spendableCredits } from "./billing.js";
 import { PlanLimitsSchema, planUsagePercent, planWindowRemainingPercent } from "./usage.js";
 
 describe("modelCreditsUsd", () => {
@@ -143,4 +143,22 @@ describe("remaining allowance helpers and schema", () => {
       }).success,
     ).toBe(false);
   });
+});
+
+it("counts parts of a credit in several balances together", () => {
+  const credit = 10_000;
+  const wallet = { planMicros: credit, giftMicros: 0, giftExpiresAt: null };
+  const balances = (planLeftMicros: number, boughtMicros: number) =>
+    creditBalances(
+      {
+        limitMicros: 5_000 + planLeftMicros + boughtMicros,
+        usedMicros: 5_000,
+        wallet: { ...wallet, planLeftMicros, boughtMicros },
+      },
+      1,
+    );
+  expect(balances(6_000, 5_000)).toEqual({ left: 0, total: 1, spendable: 1 });
+  expect(spendableCredits(balances(6_000, 5_000))).toBe(1);
+  expect(spendableCredits(balances(4_000, 5_000))).toBe(0);
+  expect(balances(credit, credit)).toEqual({ left: 1, total: 1, bought: { left: 1 } });
 });

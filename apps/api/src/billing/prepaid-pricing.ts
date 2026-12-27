@@ -88,7 +88,6 @@ export async function prepaidComputerUsage(
     ...usage,
     computerCredits: {
       ...creditBalances(allowance, creditCents),
-      spendable: wholeCredits(limitMicros - usedMicros, creditCents),
       ...(arrivesAt && { arrivesAt: arrivesAt.toISOString() }),
     },
   };

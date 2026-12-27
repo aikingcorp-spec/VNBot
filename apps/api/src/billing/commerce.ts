@@ -39,7 +39,9 @@ export async function commerceBenefits(status: BillingStatus | null): Promise<Co
       computerCredits: {
         left: spendableCredits(status.computerCredits),
         total:
-          status.computerCredits.total + spendableCredits({ ...status.computerCredits, left: 0 }),
+          status.computerCredits.total +
+          spendableCredits(status.computerCredits) -
+          status.computerCredits.left,
       },
     }),
     resetAt: status?.computerHoursResetAt ?? null,
