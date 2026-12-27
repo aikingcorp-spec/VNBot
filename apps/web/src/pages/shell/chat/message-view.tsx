@@ -347,6 +347,11 @@ export const MessageView = memo(function MessageView({
       />
     </>
   );
+  const markdown = (text: string) => (
+    <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
+      {text}
+    </ChatMarkdown>
+  );
   if (isNarration) {
     if (visibleNarrationBlocks.length === 0) return null;
     if (isToolOnlyNarration(message.blocks, showToolActivity)) {
@@ -403,13 +408,7 @@ export const MessageView = memo(function MessageView({
                       data-quote-message-id={block.kind === "text" ? quoteMessageId : undefined}
                     >
                       {block.kind === "text" && !isLive ? (
-                        <PlaceReply text={block.text}>
-                          {(text) => (
-                            <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
-                              {text}
-                            </ChatMarkdown>
-                          )}
-                        </PlaceReply>
+                        <PlaceReply text={block.text}>{markdown}</PlaceReply>
                       ) : (
                         <ChatMarkdown
                           streaming={block.kind === "progress"}
@@ -844,17 +843,9 @@ export const MessageView = memo(function MessageView({
                 >
                   <div data-quote-message-id={quoteMessageId}>
                     {message.role === "bot" ? (
-                      <PlaceReply text={block.text}>
-                        {(text) => (
-                          <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
-                            {text}
-                          </ChatMarkdown>
-                        )}
-                      </PlaceReply>
+                      <PlaceReply text={block.text}>{markdown}</PlaceReply>
                     ) : (
-                      <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
-                        {block.text}
-                      </ChatMarkdown>
+                      markdown(block.text)
                     )}
                   </div>
                 </div>
