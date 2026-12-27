@@ -30,6 +30,7 @@ export function AskActions({
   actions,
   site,
   approval,
+  command,
   instructions,
   routineUpdate,
   emailEnvelope,
@@ -46,6 +47,7 @@ export function AskActions({
   actions: AskAction[];
   site?: string;
   approval: boolean;
+  command?: boolean;
   instructions?: string;
   routineUpdate?: boolean;
   emailEnvelope?: boolean;
@@ -161,7 +163,7 @@ export function AskActions({
             );
           const label =
             (routineUpdate && routineApprovalActionLabel(action.id)) ||
-            askActionLabel(action, { approval, site });
+            askActionLabel(action, { approval, site, command });
           if (approval)
             return (
               <NativeActionButton

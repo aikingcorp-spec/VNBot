@@ -24,14 +24,14 @@ export function CallLayout() {
   const voiceStatus = useQuery({
     ...queries.voice.status.queryOptions(),
     enabled: callsEnabled,
-  }).data;
+  });
   const account = useQuery({
     ...queries.voice.realtime.status.queryOptions(),
     enabled: callsEnabled,
   });
   // As in the shell: a failed read again leaves the account voice unknown, and calls wait.
   const voice = useCallVoice(
-    callsEnabled ? voiceStatus : null,
+    callsEnabled ? voiceStatus.data : null,
     account.isError ? null : (account.data ?? null),
   );
   return (
@@ -43,6 +43,13 @@ export function CallLayout() {
       <CallCard onSettings={() => navigate("/app?settings=voice")} />
       <LazyIncomingCall
         {...voice}
+        voiceLoading={account.isPending || voiceStatus.isPending}
+        retryVoice={
+          account.isError
+            ? { run: () => void account.refetch(), busy: account.isFetching }
+            : undefined
+        }
+        onVoiceSettings={() => navigate("/app?settings=voice")}
         bots={calls}
         onAnswered={(botId, answeredSpaceId) => {
           // Stay on this page if another tab switched Spaces, so opening the shell does not reload and drop the call.

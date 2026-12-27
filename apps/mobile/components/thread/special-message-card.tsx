@@ -150,7 +150,6 @@ function HelperMessageCard({
                 <ActivityIndicator size="small" color={tokens.mutedForeground} />
               ) : null}
               <Text
-                numberOfLines={subagentOpen ? undefined : 1}
                 style={{
                   flexShrink: 1,
                   color: running ? tokens.foreground : tokens.mutedForeground,

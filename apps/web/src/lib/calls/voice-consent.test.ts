@@ -143,6 +143,22 @@ it("reuses successful consent briefly per Space and copy, and clears it on inval
   expect(api.status).toHaveBeenCalledTimes(5);
 });
 
+it.each(["synthesize", "transcribe"] as const)(
+  "checks only the service used for %s",
+  async (purpose) => {
+    setup();
+    const checking = ensureVoiceConsent("space-a", undefined, undefined, undefined, purpose);
+    await flush();
+    expect(api.status).toHaveBeenCalledWith(
+      { uses: ["voice"], voiceOperation: purpose },
+      { signal: undefined },
+    );
+    expect(pendingVoiceConsent()?.purpose).toBe(purpose);
+    pendingVoiceConsent()!.finish(true);
+    await checking;
+  },
+);
+
 it("lets a live call continue when the caller declines a backup", async () => {
   setup();
   api.status.mockResolvedValueOnce({
@@ -150,7 +166,7 @@ it("lets a live call continue when the caller declines a backup", async () => {
     version: AI_DISCLOSURE_VERSION,
     recipients: [{ ...recipient, optional: true }],
   });
-  const call = ensureVoiceConsent("space-a", undefined, undefined, undefined, true);
+  const call = ensureVoiceConsent("space-a", undefined, undefined, undefined, "live");
   await flush();
   pendingVoiceConsent()!.finish(false);
   await call;

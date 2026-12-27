@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { endReply } from "../../../lib/platform/reply-timing";
 import { prependThreadMessagePage } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
+import { ChatHistoryNotice } from "../chat/chat-history-notice";
 import { Transcript } from "../chat/transcript";
 import { useThreadState } from "../chat/use-thread-state";
 import { useTranscriptView } from "../chat/use-transcript-view";
@@ -44,6 +45,7 @@ export function SideChatPanel({
   const thread = useThreadState(true);
   const { snapshot, snapshotRef, commitSnapshot } = thread;
   const target = { botId: bot.id, sideThreadId };
+  const [unavailable, setUnavailable] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [jump, setJump] = useState<{ messageId: string; nonce: number } | null>(null);
   const refresh = async () => {
@@ -58,6 +60,7 @@ export function SideChatPanel({
     void runThreadSubscription({
       signal: abort.signal,
       loadInitial: refresh,
+      onRefused: () => setUnavailable(true),
       loadHead: () => rpc.threads.head(target, { signal: abort.signal }),
       refresh,
       currentSnapshot: () => snapshotRef.current,
@@ -78,8 +81,8 @@ export function SideChatPanel({
             toast.error(errorText(error, t`Couldn’t load the side chat.`)),
           );
       },
-    }).catch((error) => {
-      if (!abort.signal.aborted) toast.error(errorText(error, t`Couldn’t load the side chat.`));
+    }).catch(() => {
+      if (!abort.signal.aborted) setUnavailable(true);
     });
     return () => abort.abort();
   }, [sideThreadId, rpc]);
@@ -99,6 +102,7 @@ export function SideChatPanel({
     ...composerOptions,
     chainReplyId: view.chainReplyId,
     chainMessages: view.chainMessages,
+    chainTargetPending: view.chainTargetPending,
     sideThreadId,
     pointAsk: null,
     activeSnapshot: snapshot,
@@ -144,7 +148,22 @@ export function SideChatPanel({
           )}
         </Button>
       </PanelHeader>
-      {snapshot ? (
+      {unavailable ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
+          <p role="alert">{t`Couldn’t open this side chat.`}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" size="sm" onClick={onClose}>{t`Close`}</Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                onSaved();
+                onClose();
+              }}
+            >{t`Refresh side chats`}</Button>
+          </div>
+        </div>
+      ) : snapshot ? (
         <>
           <Transcript
             {...transcriptProps}
@@ -192,6 +211,8 @@ export function SideChatPanel({
               },
             }}
             activeSnapshot={snapshot}
+            chainTargetPending={view.chainTargetPending}
+            historyNotice={<ChatHistoryNotice failure={view.chainFailure} />}
             running={view.composerRunning}
             phoneCallsEnabled={false}
             voiceCall={undefined}

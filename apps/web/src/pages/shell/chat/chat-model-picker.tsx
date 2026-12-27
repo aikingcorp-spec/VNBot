@@ -145,10 +145,10 @@ export function ChatModelPicker({
       aria-label={detail ? t`Model: ${model}, ${detail}` : t`Model: ${model}`}
       aria-describedby={textOnly ? imagesHintId : undefined}
       aria-keyshortcuts={keyShortcuts}
-      className="flex h-8 min-w-0 max-w-64 items-center gap-1.5 rounded-full px-2.5 text-body-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+      className="flex min-h-8 min-w-0 max-w-64 items-center gap-1.5 rounded-full px-2.5 text-body-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
     >
       <ModelMarkIcon mark={mark} className="size-3.5 shrink-0 text-foreground" />
-      <span className="min-w-0 truncate text-foreground">{model}</span>
+      <span className="min-w-0 wrap-anywhere text-start text-foreground">{model}</span>
       {detail ? <span className="shrink-0 whitespace-nowrap">{detail}</span> : null}
       {textOnly ? <TextOnlyMark /> : null}
       <ChevronDownIcon className="size-3.5 shrink-0 @max-xs/composer:hidden" aria-hidden="true" />

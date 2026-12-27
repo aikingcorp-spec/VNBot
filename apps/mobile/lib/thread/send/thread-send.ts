@@ -58,6 +58,7 @@ export function useThreadSend({
   botId,
   sideThreadId,
   chainReplyId,
+  chainTargetPending,
   startSideChat,
   groupId,
   readOnly,
@@ -79,6 +80,7 @@ export function useThreadSend({
   botId?: string;
   sideThreadId?: string;
   chainReplyId?: string;
+  chainTargetPending?: boolean;
   startSideChat?: (question: string, onSent?: () => void) => void;
   groupId?: string;
   readOnly: boolean;
@@ -271,7 +273,7 @@ export function useThreadSend({
   }
 
   async function send() {
-    if (readOnly || importingShare.current) return;
+    if (readOnly || importingShare.current || (chainTargetPending && !replyTarget)) return;
     const initialBotTarget = botId;
     const initialGroupTarget = groupId;
     if ((!initialBotTarget && !initialGroupTarget) || preparingSend.current) return;

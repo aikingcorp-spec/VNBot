@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { MessageBlock } from "@rakazo/contracts";
 import { ALLOW_ANY_SITE_ANSWER } from "@rakazo/contracts";
 import { approvalMenuAnswers, isApprovalAskBlock } from "@rakazo/core";
-import { allowEverySiteLabel } from "@rakazo/i18n/approval-action";
+import { allowEverySiteLabel, commandApprovalTitle } from "@rakazo/i18n/approval-action";
 import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { typeScale } from "@rakazo/ui-tokens";
@@ -69,7 +69,8 @@ export function AskTitle({
           ? t`Send email?`
           : block.instructionUpdate
             ? t`Update instructions?`
-            : plainAskTitle(block.text ?? "")}
+            : (block.approvalEffectId && commandApprovalTitle(block.text)) ||
+              plainAskTitle(block.text ?? "")}
       </Text>
       {menu ? <ApprovalMenu block={block} onAnswer={onAnswer} /> : null}
     </View>

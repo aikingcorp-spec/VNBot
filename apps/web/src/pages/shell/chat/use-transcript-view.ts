@@ -138,6 +138,8 @@ export function useTranscriptView({
     activeSnapshot,
     chainReplyId: chain?.replyId,
     chainMessages: chain?.messages,
+    chainFailure: chain?.failure,
+    chainTargetPending: Boolean(chain && !chain.replyId),
     back: chain ? () => setFocus(undefined) : undefined,
     chainPaging: chain
       ? {

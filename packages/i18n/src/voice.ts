@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { VoiceCatalogEntry, VoiceStatus } from "@rakazo/contracts";
+import type { AiConsentQuery, VoiceCatalogEntry, VoiceStatus } from "@rakazo/contracts";
 import { INCLUDED_VOICE } from "@rakazo/contracts";
 import { modelBillingFailure } from "@rakazo/core";
 
@@ -35,6 +35,35 @@ export function speechServerOptions(
   if (selected && !options.some((option) => option.value === selected))
     options.push({ value: selected, label: t`Unavailable connection` });
   return [{ value: "", label: t`Enter a URL` }, ...options];
+}
+
+export type VoiceSharingPurpose = "live" | "call" | "synthesize" | "transcribe";
+
+export function voiceSharingQuery(
+  purpose: VoiceSharingPurpose,
+): Pick<AiConsentQuery, "liveVoice" | "voiceOperation"> {
+  if (purpose === "live") return { liveVoice: true };
+  if (purpose === "call") return {};
+  return { voiceOperation: purpose };
+}
+
+function voicePurposeDescription(name: string, purpose: VoiceSharingPurpose) {
+  switch (purpose) {
+    case "synthesize":
+      return t`${name} receives the content you ask to hear and reads it aloud.`;
+    case "transcribe":
+      return t`${name} receives your recording and turns it into text.`;
+    case "live":
+      return t`${name} receives your microphone audio and the context needed to respond during the call.`;
+    case "call":
+      return t`During the call, ${name} may receive your recording to turn it into text or the assistant’s reply to read aloud.`;
+  }
+}
+
+/** What this use sends now, and that one answer is stored for every voice use of the service. */
+export function voiceSharingDescription(name: string, purpose: VoiceSharingPurpose) {
+  const covers = t`Allowing once also covers recordings, reading aloud and calls with ${name}.`;
+  return `${voicePurposeDescription(name, purpose)} ${covers}`;
 }
 
 export function liveBackupDisclosure() {

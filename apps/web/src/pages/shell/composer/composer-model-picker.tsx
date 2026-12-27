@@ -239,10 +239,10 @@ export function ModelFallbackButton({
 }: ModelFallbackTarget & { fallback?: ReactNode }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
-  const backups = useQuery(queries.models.backups.queryOptions()).data;
-  const credentials = useQuery(queries.models.credentials.queryOptions()).data;
-  const catalog = useQuery(queries.models.list.queryOptions()).data;
-  const me = useQuery(queries.me.queryOptions()).data;
+  const backupsRead = useQuery(queries.models.backups.queryOptions());
+  const credentialsRead = useQuery(queries.models.credentials.queryOptions());
+  const catalogRead = useQuery(queries.models.list.queryOptions());
+  const accountRead = useQuery(queries.me.queryOptions());
   const switchAndRetry = useSave({
     save: (key: string, client) => client.bots.update({ botId: bot.id, ...botModelPick(key) }),
     stale: [queries.bots.list.key()],
@@ -253,6 +253,33 @@ export function ModelFallbackButton({
     onFailed: (error: Error) => toast.error(errorText(error, t`Could not switch model`)),
   });
 
+  const failed = [backupsRead, credentialsRead, catalogRead, accountRead].filter(
+    (read) => read.isError,
+  );
+  if (failed.length > 0) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span role="status" className="text-body-sm text-muted-foreground">
+          {t`Couldn’t check the backup model.`}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={failed.some((read) => read.isFetching)}
+          onClick={() => failed.forEach((read) => void read.refetch())}
+        >
+          {t`Check again`}
+        </Button>
+        {fallback}
+      </div>
+    );
+  }
+
+  const { data: backups } = backupsRead;
+  const { data: credentials } = credentialsRead;
+  const { data: catalog } = catalogRead;
+  const { data: me } = accountRead;
   const offer =
     backups && credentials && catalog && me
       ? fallbackModelOffer({
@@ -265,6 +292,7 @@ export function ModelFallbackButton({
       : null;
 
   if (!offer) return fallback;
+  const { label: model } = offer;
   return (
     <Button
       type="button"
@@ -275,7 +303,7 @@ export function ModelFallbackButton({
       onClick={() => switchAndRetry.run(offer.key)}
       className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere text-start"
     >
-      {t`Use ${offer.label}`}
+      {t`Retry with ${model} now`}
     </Button>
   );
 }

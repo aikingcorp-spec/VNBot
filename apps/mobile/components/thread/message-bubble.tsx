@@ -13,6 +13,11 @@ import {
   productOffset,
   userMentionTargets,
 } from "@rakazo/core";
+import {
+  commandApprovalDetail,
+  commandApprovalSummary,
+  commandApprovalTitle,
+} from "@rakazo/i18n/approval-action";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import { Link } from "expo-router";
 import type { ComponentProps, ReactNode } from "react";
@@ -541,6 +546,13 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                     }
                   />
                 ) : null}
+                {askBlock.approvalEffectId &&
+                commandApprovalTitle(askBlock.text) &&
+                askBlock.detail ? (
+                  <Text style={{ ...typeScale.body, color: tokens.foreground, marginTop: 8 }}>
+                    {commandApprovalSummary(askBlock.detail)}
+                  </Text>
+                ) : null}
                 {askBlock.emailEnvelope ? (
                   <EmailApprovalDetail block={askBlock} />
                 ) : askBlock.routineUpdate ? (
@@ -570,7 +582,9 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                         : typeScale.body),
                     }}
                   >
-                    {askBlock.detail}
+                    {askBlock.approvalEffectId && commandApprovalTitle(askBlock.text)
+                      ? commandApprovalDetail(askBlock.detail)
+                      : askBlock.detail}
                   </Text>
                 ) : null}
                 {question && (answered || canAnswer) ? (
@@ -617,6 +631,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                   <AskActions
                     actions={askBlock.actions}
                     site={askBlock.site}
+                    command={Boolean(commandApprovalTitle(askBlock.text))}
                     approval={isApprovalAskBlock(askBlock)}
                     instructions={askBlock.instructionUpdate?.after}
                     routineUpdate={Boolean(askBlock.routineUpdate)}

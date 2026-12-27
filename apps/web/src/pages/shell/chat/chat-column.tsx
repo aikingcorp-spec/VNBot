@@ -16,6 +16,7 @@ export function ChatColumn({
   drawerOpen,
   covered,
   besideComputer,
+  computerChatActive,
   findOpen,
   findInputRef,
   onCloseFind,
@@ -33,6 +34,7 @@ export function ChatColumn({
   covered: boolean;
   /** Raised over the fullscreen computer, in the room its overlay leaves. */
   besideComputer: boolean;
+  computerChatActive?: boolean;
   findOpen: boolean;
   findInputRef: RefObject<HTMLInputElement | null>;
   onCloseFind: () => void;
@@ -63,7 +65,7 @@ export function ChatColumn({
     <main
       ref={setDropZone}
       data-space-switch="main"
-      data-beside-computer={besideComputer || undefined}
+      data-beside-computer={besideComputer || computerChatActive || undefined}
       aria-hidden={drawerOpen || undefined}
       inert={drawerOpen || covered}
       className={`isolate flex min-w-0 flex-col bg-background ${

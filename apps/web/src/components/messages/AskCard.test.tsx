@@ -66,6 +66,33 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+it("explains a folder command and keeps the standing approval specific to that command", async () => {
+  const answer = vi.fn(async () => undefined);
+  await render(
+    {
+      kind: "ask",
+      text: "Allow Shell?",
+      approvalEffectId: "effect",
+      detail: "Command: mkdir -p reports",
+      status: "pending",
+      actions: [
+        { id: "allow", label: "Allow once" },
+        { id: "always", label: "Always allow mkdir" },
+        { id: "deny", label: "Deny" },
+      ],
+    },
+    undefined,
+    answer,
+  );
+  expect(container.textContent).toContain("The assistant will create the folder reports.");
+  const always = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Always allow the mkdir command",
+  );
+  expect(always).toBeDefined();
+  await act(async () => always?.click());
+  expect(answer).toHaveBeenCalledExactlyOnceWith("always");
+});
+
 const secretCard: AskBlock = {
   kind: "ask",
   text: "API key",

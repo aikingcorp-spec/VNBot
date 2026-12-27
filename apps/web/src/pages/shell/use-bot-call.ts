@@ -9,6 +9,7 @@ export function useBotCall({
   realtimeVoice,
   phoneCallsEnabled,
   voiceStatus,
+  retryAccountVoice,
   openVoiceSettings,
   spaceId,
 }: {
@@ -17,12 +18,14 @@ export function useBotCall({
   realtimeVoice?: { enabled: boolean; credentialId: string | null } | null;
   /** Undefined while it loads, null when it could not. */
   voiceStatus: VoiceStatus | null | undefined;
+  retryAccountVoice?: { run: () => void; busy: boolean };
   openVoiceSettings: () => void;
   /** The shell's Space, where its calls run. */
   spaceId: string | null;
 }) {
   const call = useCallSession();
   const voice = useCallVoice(phoneCallsEnabled ? voiceStatus : null, realtimeVoice);
+  const retry = !call && retryAccountVoice;
   const credentialId = realtimeVoice?.enabled ? realtimeVoice.credentialId : null;
   const outgoingCallsEnabled = Boolean(phoneCallsEnabled || credentialId);
   const voiceReady = voice.ready;
@@ -62,13 +65,15 @@ export function useBotCall({
   ]);
   const active = call?.botId === bot?.id;
   // Until the status loads, calling cannot tell a voice that is set up from one that is not.
-  const loading = realtimeVoice === null || (!credentialId && voiceStatus === undefined);
+  const loading =
+    (!retry && realtimeVoice === null) || (!retry && !credentialId && voiceStatus === undefined);
   const canCall = Boolean(outgoingCallsEnabled && bot);
-  const onCallBack = canCall && !loading ? callBot : undefined;
+  const onCallBack = canCall && !loading && !retry ? callBot : undefined;
   const voiceCall = canCall
     ? {
         ready: voiceReady,
         loading: loading && !active,
+        retry: retry || undefined,
         active,
         open: active ? () => setCallMinimized(false) : callBot,
       }

@@ -174,6 +174,7 @@ describe("mobile speech", () => {
         await captureApiRequestContext(),
         undefined,
         new AbortController().signal,
+        "transcribe",
         false,
       ),
     ).rejects.toBeDefined();

@@ -26,7 +26,13 @@ import {
   settledApprovalTitle,
   toggleAskChoice,
 } from "@rakazo/core";
-import { allowEverySiteLabel, alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
+import {
+  allowEverySiteLabel,
+  alwaysAllowActionLabel,
+  commandApprovalDetail,
+  commandApprovalSummary,
+  commandApprovalTitle,
+} from "@rakazo/i18n/approval-action";
 import { routineApprovalActionLabel } from "@rakazo/i18n/routine-approval";
 import {
   Button,
@@ -154,6 +160,7 @@ function approvalActionLabel(
   fallback: string,
   outcome?: "created" | "cancelled",
   site?: string,
+  command?: boolean,
 ): string {
   if (outcome === "created") return t`Create space`;
   if (outcome === "cancelled") return t`Cancel`;
@@ -161,7 +168,7 @@ function approvalActionLabel(
   // The server's label when approving makes the change itself, as replacing another bot's instructions.
   if (id === "allow" && fallback === "Apply now") return t`Apply now`;
   if (id === "allow") return t`Allow once`;
-  if (id === "always") return alwaysAllowActionLabel(fallback, site);
+  if (id === "always") return alwaysAllowActionLabel(fallback, site, command);
   if (id === ALLOW_ANY_SITE_ANSWER) return allowEverySiteLabel();
   if (id === "deny") return t`Deny`;
   return fallback;
@@ -355,6 +362,7 @@ function PromptAskCard({
       </BuiCard>
     );
 
+  const commandTitle = approvalActions ? commandApprovalTitle(block.text) : undefined;
   const detailDirection =
     block.detailFormat === "code" ? "ltr" : majorityDirection(block.detail ?? "");
   if (isSettledApprovalBlock(block, answered)) {
@@ -367,7 +375,9 @@ function PromptAskCard({
           approvalActions?.find((action) => action.id === displayedAnswer)?.outcome,
           askActions,
         );
-    const title = settledApprovalTitle(askCardText(block.text));
+    const title = commandTitle
+      ? t`Command approval`
+      : settledApprovalTitle(askCardText(block.text));
     const icon = accepted ? (
       <Check aria-hidden className="size-3.5 shrink-0" />
     ) : (
@@ -415,10 +425,12 @@ function PromptAskCard({
             className={
               block.detailFormat === "text"
                 ? "ms-5 mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words border-s border-border py-1 ps-3 font-sans text-body-sm leading-[1.5] text-muted-foreground"
-                : "ms-5 mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all border-s border-border py-1 ps-3 font-mono text-body-sm leading-[1.5] text-muted-foreground"
+                : "ms-5 mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words border-s border-border py-1 ps-3 font-mono text-body-sm leading-[1.5] text-muted-foreground"
             }
           >
-            {askCardDetail(block.detail, { fields: block.detailFormat !== "code" })}
+            {commandTitle
+              ? commandApprovalDetail(block.detail)
+              : askCardDetail(block.detail, { fields: block.detailFormat !== "code" })}
           </pre>
         </CollapsibleContent>
       </Collapsible>
@@ -470,7 +482,7 @@ function PromptAskCard({
           ) : block.instructionUpdate ? (
             <Trans>Update instructions?</Trans>
           ) : (
-            <ChatMarkdown>{askCardText(block.text)}</ChatMarkdown>
+            <ChatMarkdown>{commandTitle ?? askCardText(block.text)}</ChatMarkdown>
           )}
         </div>
         {showMenu ? (
@@ -496,7 +508,13 @@ function PromptAskCard({
               {standing.map((action) => (
                 <DropdownMenuItem key={action.id} onClick={() => void submitAnswer(action.id)}>
                   {(routineUpdate && routineApprovalActionLabel(action.id)) ||
-                    approvalActionLabel(action.id, action.label, undefined, block.site)}
+                    approvalActionLabel(
+                      action.id,
+                      action.label,
+                      undefined,
+                      block.site,
+                      Boolean(commandTitle),
+                    )}
                 </DropdownMenuItem>
               ))}
               {openApprovalSettings ? (
@@ -508,6 +526,9 @@ function PromptAskCard({
           </DropdownMenu>
         ) : null}
       </div>
+      {commandTitle && block.detail ? (
+        <p className="mt-2 wrap-anywhere text-body">{commandApprovalSummary(block.detail)}</p>
+      ) : null}
       {block.emailEnvelope ? (
         <div className="mt-2 space-y-2 text-body-lg">
           <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
@@ -599,11 +620,13 @@ function PromptAskCard({
               block.detailFormat === "text"
                 ? "mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words font-sans text-body-lg leading-[1.5] text-foreground"
                 : compactDetail
-                  ? "mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-body-sm leading-[1.5] text-muted-foreground"
+                  ? "mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-body-sm leading-[1.5] text-muted-foreground"
                   : "mt-2.5 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-background/50 px-3 py-2 font-mono text-body-sm leading-[1.55] text-foreground/90"
             }
           >
-            {askCardDetail(block.detail, { fields: block.detailFormat !== "code" })}
+            {commandTitle
+              ? commandApprovalDetail(block.detail)
+              : askCardDetail(block.detail, { fields: block.detailFormat !== "code" })}
           </pre>
         )
       ) : null}
@@ -852,7 +875,13 @@ function PromptAskCard({
                 )
               ) : (
                 (routineUpdate && routineApprovalActionLabel(action.id)) ||
-                approvalActionLabel(action.id, action.label, action.outcome, block.site)
+                approvalActionLabel(
+                  action.id,
+                  action.label,
+                  action.outcome,
+                  block.site,
+                  Boolean(commandTitle),
+                )
               )}
             </Button>
           ))}

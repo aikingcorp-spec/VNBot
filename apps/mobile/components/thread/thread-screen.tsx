@@ -319,6 +319,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     { ...(groupId ? { groupId } : { botId, sideThreadId }), messageId: chainId ?? "" },
     snap?.messages,
   );
+  const chainTargetPending = Boolean(chain && !chain.replyId);
   const transcript = useThreadTranscript(
     chain?.messages ?? snap?.messages,
     inGroup,
@@ -488,6 +489,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   );
   const composer = useThreadSend({
     chainReplyId: chain?.replyId,
+    chainTargetPending,
     startSideChat: sideChats.start,
     sideThreadId,
     botId,
@@ -888,15 +890,27 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             keyboardProgress={keyboard.progress}
             columnPadding={columnPadding}
             notice={
-              <ThreadFetchErrorNotice
-                error={error}
-                showingSaved={showingSaved && errorFromFetch}
-                retry={
-                  errorFromFetch && (showingSaved || !snap)
-                    ? { onPress: () => retryRefresh.run(), busy: retryRefresh.pending }
-                    : undefined
-                }
-              />
+              chain?.failure ? (
+                <ThreadFetchErrorNotice
+                  error={
+                    chain.failure.older
+                      ? t`Couldn’t load older replies.`
+                      : t`Couldn’t load the latest replies.`
+                  }
+                  showingSaved={chain.messages.length > 0}
+                  retry={{ onPress: () => void chain.failure?.retry(), busy: chain.failure.busy }}
+                />
+              ) : (
+                <ThreadFetchErrorNotice
+                  error={error}
+                  showingSaved={showingSaved && errorFromFetch}
+                  retry={
+                    errorFromFetch && (showingSaved || !snap)
+                      ? { onPress: () => retryRefresh.run(), busy: retryRefresh.pending }
+                      : undefined
+                  }
+                />
+              )
             }
             onHeight={setDockHeight}
             replyTarget={replyTarget}
@@ -951,7 +965,11 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               botId={sideThreadId ? undefined : botId}
               onCall={call !== null}
               // Until the bot's chat is known, a send could land in a chat a mode switch replaced.
-              sending={attachments.shareImporting || Boolean(botId && !shownThreadId)}
+              sending={
+                attachments.shareImporting ||
+                Boolean(botId && !shownThreadId) ||
+                (chainTargetPending && !replyTarget)
+              }
               styles={styles}
               attachActions={attachments.attachActions}
               attachFrom={attachments.attachFrom}

@@ -72,7 +72,7 @@ import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
 
 import type { ComposerActions } from "./composer-actions-types";
-import { NO_QUOTES, useComposerReply } from "./use-composer-reply";
+import { useComposerReply } from "./use-composer-reply";
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
@@ -90,6 +90,7 @@ type RetryTarget = ({ botId: string; groupId?: never } | { groupId: string; botI
 export function useComposerActions({
   chainReplyId,
   chainMessages,
+  chainTargetPending,
   sideThreadId,
   rpc,
   queries,
@@ -117,6 +118,7 @@ export function useComposerActions({
 }: {
   chainReplyId?: string;
   chainMessages?: ThreadMessage[];
+  chainTargetPending?: boolean;
   sideThreadId?: string;
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
@@ -353,7 +355,7 @@ export function useComposerActions({
 
   useEffect(() => () => cancelFocusPrompt(), []);
 
-  const inChain = Boolean(chainReplyId);
+  const inChain = Boolean(chainMessages || chainReplyId);
   // Switching chats keeps other chats' pending attachments with their previews;
   // only the open chat's files are shown and sent (activePendingAttachments). A bot moving
   // this person between its shared and private chats switches chats too.
@@ -515,6 +517,7 @@ export function useComposerActions({
       // a re-pick of the same message still carries the armed one; a reply picked
       // after this point is for the next message.
       const { target: replyAtSend, quotes: quotesAtSend } = armedReply.current;
+      if (chainTargetPending && !replyAtSend) return false;
       const pointSend = pointAsk ? pointAsk.send() : null;
       if (pointSend === false) return false;
       const pointPicks = pointSend?.picks ? pointSend : null;
@@ -825,6 +828,7 @@ export function useComposerActions({
     },
     [
       chainReplyId,
+      chainTargetPending,
       activeSnapshot?.messages,
       activeSnapshot?.botId,
       activeSnapshot?.threadId,

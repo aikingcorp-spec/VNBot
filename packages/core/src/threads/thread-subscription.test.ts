@@ -579,6 +579,17 @@ describe("thread subscription recovery", () => {
     expect(callbacks.subscribe).not.toHaveBeenCalled();
   });
 
+  it("reports a deleted thread to its caller without trying to open a stream", async () => {
+    const { callbacks } = setup(null);
+    const error = Object.assign(new Error("Missing thread"), { status: 404 });
+    callbacks.loadInitial.mockRejectedValueOnce(error);
+    const onRefused = vi.fn();
+    await runThreadSubscription({ ...callbacks, onRefused });
+    expect(onRefused).toHaveBeenCalledExactlyOnceWith(error);
+    expect(callbacks.loadHead).not.toHaveBeenCalled();
+    expect(callbacks.subscribe).not.toHaveBeenCalled();
+  });
+
   it("stops before the head lookup when the initial load rejects the session", async () => {
     vi.useFakeTimers();
     const { callbacks } = setup();

@@ -27,7 +27,7 @@ export function replyChainView<M extends LiveThreadMessage>(
   const target = projectMessageReactions(messages).visibleMessages.findLast(
     (m) => !isLiveMessage(m),
   );
-  return { messages, replyId: target?.id ?? messageId };
+  return { messages, replyId: pages?.length ? target?.id : undefined };
 }
 
 export function useReplyChain<M extends LiveThreadMessage>(
@@ -38,6 +38,9 @@ export function useReplyChain<M extends LiveThreadMessage>(
     refetch: () => Promise<unknown>;
     fetchNextPage: () => Promise<unknown>;
     isFetchingNextPage: boolean;
+    isFetching: boolean;
+    isError: boolean;
+    isFetchNextPageError: boolean;
   },
 ) {
   const previous = useRef(messages);
@@ -56,8 +59,19 @@ export function useReplyChain<M extends LiveThreadMessage>(
     [messageId, messages, data],
   );
   if (!view) return null;
+  const olderFailed = query.isFetchNextPageError;
+  const latestFailed = !olderFailed && (query.isError || Boolean(data && !view.replyId));
   return {
     ...view,
+    replyId: latestFailed ? undefined : view.replyId,
+    failure:
+      latestFailed || olderFailed
+        ? {
+            older: olderFailed,
+            busy: query.isFetching,
+            retry: olderFailed ? query.fetchNextPage : refetch,
+          }
+        : undefined,
     olderCursor: data?.pages.at(-1)?.nextCursor ?? null,
     loadingOlder: query.isFetchingNextPage,
     onLoadOlder: async () => {

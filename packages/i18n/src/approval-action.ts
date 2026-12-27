@@ -1,5 +1,9 @@
 import { t } from "@lingui/core/macro";
-import type { ActionApprovalRule, ToolApprovalValue } from "@rakazo/contracts";
+import type {
+  ActionApprovalRule,
+  emailAddressListIssue,
+  ToolApprovalValue,
+} from "@rakazo/contracts";
 import {
   ALWAYS_ALLOW_BATCH_LABEL,
   ALWAYS_ALLOW_COMMANDS_LABEL,
@@ -14,13 +18,51 @@ import {
   groupAppPermissionTools,
 } from "@rakazo/core";
 
-export function alwaysAllowActionLabel(label: string, site?: string): string {
+export function commandApprovalTitle(text: string): string | undefined {
+  if (text === "Allow Shell?") return t`Allow the assistant to run this command?`;
+}
+
+export function commandApprovalSummary(detail: string): string {
+  const folder = /^Command: mkdir (?:-p )?([a-zA-Z0-9_][a-zA-Z0-9_./-]*)$/u.exec(
+    detail.trim(),
+  )?.[1];
+  return folder
+    ? t`The assistant will create the folder ${folder}.`
+    : t`The assistant will run the command below.`;
+}
+
+export function commandApprovalDetail(detail: string): string {
+  return detail.replace(/^Command: /mu, () => `${t`Command`}: `);
+}
+
+export function emailAddressIssueLabel(issue: ReturnType<typeof emailAddressListIssue>) {
+  switch (issue?.kind) {
+    case "required":
+      return t`Enter an email address.`;
+    case "separator":
+      return t`Separate email addresses with commas and delete any extra commas.`;
+    case "limit":
+      return t`Remove some email addresses and try again.`;
+    case "address": {
+      const { address } = issue;
+      return t`Check the email address “${address}”.`;
+    }
+    default:
+      return undefined;
+  }
+}
+
+export function alwaysAllowActionLabel(label: string, site?: string, command = false): string {
   // The card's title names the site, and the short label keeps the buttons on one line.
   if (label === "Allow recipients for this bot") return t`Allow recipients for this bot`;
   if (site) return t`Always allow`;
   if (label === ALWAYS_ALLOW_BATCH_LABEL) return t`Always allow these tools`;
   if (label === ALWAYS_ALLOW_COMMANDS_LABEL) return t`Always allow these commands`;
-  if (label.startsWith("Always allow ") && label !== "Always allow this tool") return label;
+  if (label.startsWith("Always allow ") && label !== "Always allow this tool") {
+    if (!command) return label;
+    const name = label.slice("Always allow ".length);
+    return t`Always allow the ${name} command`;
+  }
   return t`Always allow this tool`;
 }
 
