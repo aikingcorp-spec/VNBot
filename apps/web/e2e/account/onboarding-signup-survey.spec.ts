@@ -121,7 +121,6 @@ for (const width of [390, 1280]) {
       await page.waitForURL(/\/app\//);
       const starters = page.locator('[data-onboarding-target="starter"]');
       await expect(starters).toHaveCount(3);
-      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
       await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
       await shotBoth("09-starters");
       const next = page.getByRole("region", { name: "Gợi ý bước tiếp theo" });
@@ -130,7 +129,6 @@ for (const width of [390, 1280]) {
         "lên thực đơn",
       );
       await expect(next).toHaveCount(1);
-      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
       await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
       await expect(
         page.getByText(
@@ -138,6 +136,7 @@ for (const width of [390, 1280]) {
           { exact: true },
         ),
       ).toBeVisible();
+      await expect(page.getByTestId("button-guide-offer")).toHaveCount(0);
       await shotBoth("10-next-step");
       const composer = page.getByTestId("composer-bar").locator("textarea");
       if (width === 1280) {
@@ -153,6 +152,8 @@ for (const width of [390, 1280]) {
         await expect(next).toHaveCount(1);
       }
       await next.getByRole("button", { name: "Để sau" }).click();
+      await expect(next).toHaveCount(0);
+      await expect(page.getByTestId("button-guide-offer")).toBeVisible();
       for (const text of ["Giúp mình lên lịch đọc sách.", "Giúp mình sắp xếp ghi chú."]) {
         await composer.fill(text);
         await composer.press("Enter");
@@ -172,22 +173,13 @@ for (const width of [390, 1280]) {
       await page.reload();
       await expect(page.getByTestId("transcript")).toBeVisible();
       await expect(next).toHaveCount(0);
-      await expect(page.locator('[data-onboarding-target="suggest"]')).toHaveCount(1);
-      let asked = false;
-      await page.route("**/rpc/threads/send", async (route) => {
-        asked = String(route.request().postDataJSON().json.text).includes("Gợi ý cho mình ba việc");
-        await route.continue();
-      });
-      expect(asked).toBe(false);
-      await page.locator('[data-onboarding-target="suggest"]').click();
-      await expect.poll(() => asked).toBe(true);
       if (width === 390) {
         await page.getByRole("button", { name: "Mở thanh điều hướng" }).click();
       }
       await page.getByTestId("user-menu-trigger").click();
       await page.getByTestId("button-guide-menu").click();
-      const guide = page.getByRole("dialog", { name: "Hướng dẫn các nút" });
-      await expect(guide.getByRole("button", { name: "Cơ bản" })).toBeVisible();
+      const guide = page.getByTestId("button-guide-offer");
+      await expect(guide.locator('[data-topic="message"]')).toBeVisible();
       await expect(guide.getByRole("button", { name: "Nâng cao" })).toBeVisible();
       await shot("11-help-guide");
     } finally {
