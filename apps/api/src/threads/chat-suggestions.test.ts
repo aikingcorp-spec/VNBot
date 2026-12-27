@@ -66,6 +66,13 @@ describe("chat suggestion output", () => {
     ]);
   });
 
+  it("accepts the punctuation of the conversation language", () => {
+    expect(parseChatSuggestions('["用表格整理一下。","哪一种更便宜？"]')).toEqual([
+      "用表格整理一下。",
+      "哪一种更便宜？",
+    ]);
+  });
+
   it.each([
     'Here is your JSON: ["Hello","World"]',
     '["unfinished"',

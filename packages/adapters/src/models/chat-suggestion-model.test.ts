@@ -69,7 +69,7 @@ describe("the personal model used for chat suggestions", () => {
       id: "small",
       connectionId: "connection",
       billing: "custom_endpoint",
-      thinkingLevel: "off",
+      thinkingLevel: "minimal",
       maxTokens: 160,
     });
     expect(hasConsent).toHaveBeenCalledWith(

@@ -4,7 +4,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { recordUsage } from "@rakazo/db";
 import { CHAT_SUGGESTION_INSTRUCTIONS, chatSuggestionPrompt } from "./chat-suggestions.prompt.js";
 
-const PLAIN_MESSAGE = /^[\p{L}\p{M}\p{N} ,'’“”"!?？…:()\-–—]+$/u;
+const PLAIN_MESSAGE = /^[\p{L}\p{M}\p{N} ,'’‘“”"«»!?？！？؟…:()、，；؛،\-–—]+[.。।]?$/u;
 const SCHEME = /\b(?:https?|mailto|javascript|data|file|tel|ftp|www)\s*:/iu;
 
 export function parseChatSuggestions(text: string): string[] {
