@@ -92,6 +92,8 @@ import { expireRunSecrets } from "../../secrets/run-secrets-expiry.js";
 import { retrySecretCleanup } from "../../secrets/secret-cleanup.js";
 import { retryArtifactRemoval } from "../../storage/artifact-cleanup.js";
 import { deliverTaskCallback } from "../../tasks/task-callbacks.js";
+import type { AppTriggerService } from "../../triggers/app-triggers.js";
+import { deliverAppTrigger } from "../../triggers/deliver-app-trigger.js";
 import {
   replySaveTimeout,
   runningComputerForSave,
@@ -135,6 +137,7 @@ const RETAIN_TURN_MAX_CHECK_MS = 10 * 60_000;
 const MAX_RETAIN_TURN_CHECKS = 150;
 
 export function createBackgroundJobHandlers(deps: {
+  appTriggers?: Partial<Pick<AppTriggerService, "retryWebhook">>;
   executor: ReturnType<typeof createRunExecutor>;
   prisma: PrismaClient;
   sandbox: SandboxProvider;
@@ -478,6 +481,14 @@ export function createBackgroundJobHandlers(deps: {
         await deps.events.publishSpaceChange?.(spaceId, "runs");
       }
     }),
+    "routine.app-delivery": spaceWork(
+      ({ accountId }: { accountId: string }) =>
+        deps.prisma.externalTriggerAccount.findUnique({ where: { id: accountId }, select: OWNER }),
+      async (payload: BackgroundJobPayloads["routine.app-delivery"]) => {
+        if (!deps.appTriggers?.retryWebhook) throw new Error("App triggers unavailable");
+        await deps.appTriggers.retryWebhook(payload, (event) => deliverAppTrigger(deps, event));
+      },
+    ),
     "routine.retry": spaceWork(run, async (payload, _execution, { spaceId }) => {
       try {
         await deps.executor.retryRoutineRun(payload.runId);

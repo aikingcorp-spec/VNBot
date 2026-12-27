@@ -12,7 +12,7 @@ import type {
 } from "@rakazo/contracts";
 import {
   AppTriggerRoutineSubscriptionSchema,
-  appTriggerConfigHash,
+  appTriggerKey,
   filtersForActiveTriggers,
   ROUTINE_EVENT_CONTAINS_MAX,
   ROUTINE_EVENT_FIELD_VALUES_MAX,
@@ -638,7 +638,7 @@ export function toolEventsFromArg(
           error: parsedApp.error.issues[0]?.message ?? "Invalid app trigger subscription.",
         };
       }
-      const dedupeKey = `${parsedApp.data.provider}:${parsedApp.data.app}:${parsedApp.data.event}:${parsedApp.data.accountId}:${appTriggerConfigHash(parsedApp.data.config)}`;
+      const dedupeKey = appTriggerKey(parsedApp.data);
       if (seenApps.has(dedupeKey)) continue;
       seenApps.add(dedupeKey);
       appEvents.push(parsedApp.data);

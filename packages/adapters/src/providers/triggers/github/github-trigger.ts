@@ -13,7 +13,7 @@ import type {
   StoredTriggerAccount,
   VerifyWebhookInput,
 } from "../../../triggers/trigger-helpers.js";
-import { buildDeliveryEvents, deliveryIdOrHash } from "../../../triggers/trigger-helpers.js";
+import { deliveryIdOrHash } from "../../../triggers/trigger-helpers.js";
 import {
   githubPayloadEvent,
   githubWorkflowValues,
@@ -278,6 +278,9 @@ class HttpGitHubOAuthClient implements GitHubOAuthClient {
     });
     if (!response.ok) {
       await response.body?.cancel();
+      if (response.status >= 500 || response.status === 429 || response.status === 408) {
+        throw new Error(`GitHub authorization temporarily unavailable (${response.status})`);
+      }
       return { ok: false, reason: "http" };
     }
     const body = (await response.json()) as { access_token?: string; refresh_token?: string };
@@ -457,25 +460,27 @@ export class GitHubAppTriggerProvider implements AppTriggerProvider {
   private async hasLiveRepoAccess(
     account: StoredTriggerAccount,
     repoFullName: string,
-    saveCredentials?: VerifyWebhookInput["saveCredentials"],
+    input: VerifyWebhookInput,
   ): Promise<boolean> {
+    const reconnect = async () => {
+      await input.reconnect?.(account.accountId);
+      return false;
+    };
     const accessToken = text(account.credentials.accessToken);
-    if (!accessToken) return false;
+    if (!accessToken) return reconnect();
     let check = await this.oauthClient.canReadRepository(accessToken, repoFullName);
-    if (check !== "unauthorized" || !this.oauthClient.refreshAccessToken) {
-      return check === "ok";
-    }
+    if (check !== "unauthorized") return check === "ok";
     const refreshToken = text(account.credentials.refreshToken);
-    if (!refreshToken) return false;
+    if (!refreshToken || !this.oauthClient.refreshAccessToken) return reconnect();
     const refreshed = await this.oauthClient.refreshAccessToken(refreshToken);
-    if (!refreshed?.accessToken) return false;
-    await saveCredentials?.(account.accountId, {
+    if (!refreshed?.accessToken) return reconnect();
+    await input.saveCredentials?.(account.accountId, {
       ...account.credentials,
       accessToken: refreshed.accessToken,
       ...(refreshed.refreshToken ? { refreshToken: refreshed.refreshToken } : {}),
     });
     check = await this.oauthClient.canReadRepository(refreshed.accessToken, repoFullName);
-    return check === "ok";
+    return check === "unauthorized" ? reconnect() : check === "ok";
   }
 
   async verifyAndParseWebhook(input: VerifyWebhookInput): Promise<AppTriggerWebhookOutcome> {
@@ -511,23 +516,33 @@ export class GitHubAppTriggerProvider implements AppTriggerProvider {
     const repoFullName = text(asObject(payload.repository)?.full_name)?.toLowerCase();
     if (!repoFullName) return { kind: "ignored" };
 
-    const repoMatchedAccounts = accounts.filter((account) => {
+    const byAccount = new Map<string, { account: StoredTriggerAccount; hashes: Set<string> }>();
+    for (const account of accounts) {
       const wantedRepo = normalizedRepo(account.config);
-      return !wantedRepo || wantedRepo === repoFullName;
-    });
-    const accessCache = new Map<string, Promise<boolean>>();
-    const accessResults = await Promise.all(
-      repoMatchedAccounts.map((account) => {
-        let check = accessCache.get(account.accountId);
-        if (!check) {
-          check = this.hasLiveRepoAccess(account, repoFullName, input.saveCredentials);
-          accessCache.set(account.accountId, check);
+      if (wantedRepo && wantedRepo !== repoFullName) continue;
+      const group = byAccount.get(account.accountId) ?? { account, hashes: new Set<string>() };
+      group.hashes.add(account.configHash ?? "");
+      byAccount.set(account.accountId, group);
+    }
+    const groups = [...byAccount.values()];
+    const access = await Promise.all(
+      groups.map(async ({ account }) => {
+        try {
+          return await this.hasLiveRepoAccess(account, repoFullName, input);
+        } catch (error) {
+          if (!input.defer) throw error;
+          // Only the signed delivery is retained. The retry rechecks current repository access.
+          await input.defer(account, {
+            "x-hub-signature-256": signature ?? "",
+            "x-github-event": headerEvent,
+            "x-github-delivery": input.headers.get("x-github-delivery") ?? "",
+          });
+          return false;
         }
-        return check;
       }),
     );
-    const matchedAccounts = repoMatchedAccounts.filter((_, index) => accessResults[index]);
-    if (matchedAccounts.length === 0) return { kind: "ignored" };
+    const matched = groups.filter((_, index) => access[index]);
+    if (!matched.length) return { kind: "ignored" };
 
     const fields = extractGitHubFields(eventName, payload);
     const deliveryId = deliveryIdOrHash(
@@ -537,16 +552,19 @@ export class GitHubAppTriggerProvider implements AppTriggerProvider {
 
     return {
       kind: "events",
-      events: buildDeliveryEvents({
+      events: matched.map(({ account, hashes }) => ({
         provider: "github",
         app: "github",
         event: eventName,
-        deliveryId,
-        accounts: matchedAccounts,
+        accountId: account.accountId,
+        userId: account.userId,
+        spaceId: account.spaceId,
+        configHashes: [...hashes],
+        idempotencyKey: `github:${deliveryId}:${account.accountId}`,
         fields,
         payload,
         summaryText: buildSummaryText(eventName, fields),
-      }),
+      })),
     };
   }
 }

@@ -1,5 +1,6 @@
 import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
+import { appTriggerKey } from "@rakazo/contracts";
 import { Prisma } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -160,7 +161,11 @@ describe("routines.list", () => {
     nextRunAt: null,
     createdAt: new Date("2026-09-01T00:00:00.000Z"),
   });
-  const list = async (rows: ReturnType<typeof row>[], names: Record<string, string>) => {
+  const list = async (
+    rows: ReturnType<typeof row>[],
+    names: Record<string, string>,
+    watches: unknown[] = [],
+  ) => {
     const findOwners = vi.fn(async ({ where }: { where: { userId: { in: string[] } } }) =>
       where.userId.in
         .filter((userId) => userId in names)
@@ -175,6 +180,7 @@ describe("routines.list", () => {
           bot: { findFirst: vi.fn(async () => ({ id: "bot-1", thread: null, computer: null })) },
           routine: { findMany: vi.fn(async () => rows) },
           spaceMember: { findMany: findOwners },
+          externalTrigger: { findMany: async () => watches },
         },
         env: { sandboxProvider: "fake" },
       } as unknown as RouterDeps),
@@ -182,6 +188,21 @@ describe("routines.list", () => {
     );
     return { routines: await client.routines.list({ botId: "bot-1" }), findOwners };
   };
+
+  it("identifies only the owner’s active app sources missing a matching watch", async () => {
+    const source = { kind: "app", provider: "test", app: "mail", event: "new", accountId: "acc" };
+    const filtered = { ...source, config: { folder: "inbox" } };
+    const subscriptions = [source, filtered];
+    const mine = { ...row("mine", actor.userId), subscriptions };
+    const paused = { ...mine, id: "paused", active: false };
+    const other = { ...row("other", "user-2"), subscriptions };
+    const { routines } = await list([mine, paused, other], {}, [{ ...source, configHash: "" }]);
+    expect(routines.map((routine) => routine.unavailableAppTriggers)).toEqual([
+      [appTriggerKey(filtered)],
+      undefined,
+      undefined,
+    ]);
+  });
 
   it("lets only a routine's owner change it", async () => {
     const { routines } = await list([row("mine", "user-1"), row("theirs", "user-2")], {

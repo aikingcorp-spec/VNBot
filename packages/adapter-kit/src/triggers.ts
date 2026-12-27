@@ -58,6 +58,7 @@ interface AppTriggerStoredAccount {
   externalAccountId: string;
   credentials: Record<string, unknown>;
   cursor: string | null;
+  cursorAt?: Date;
   externalTriggerId?: string;
   configHash?: string;
   config?: Record<string, unknown> | null;
@@ -71,22 +72,25 @@ export interface NormalizedAppTriggerEvent {
   spaceId: string;
   userId: string;
   idempotencyKey: string;
-  /** When set, restricts delivery to routines whose `on.app.config` hashes to this value. */
-  configHash?: string;
+  /** Only configurations matched by the provider may receive this delivery. */
+  configHashes?: readonly string[];
   fields: Record<string, string | number | boolean | readonly string[]>;
   payload: Record<string, unknown>;
   summaryText: string;
 }
 
+export interface AppTriggerWebhookBatch {
+  events: NormalizedAppTriggerEvent[];
+  /** Persist only after every event in this batch has been delivered. */
+  cursorUpdates?: Array<{ accountId: string; cursor: string; cursorAt?: Date }>;
+  review?: { accountId: string; from: Date; until: Date };
+}
+
 export type AppTriggerWebhookOutcome =
   | { kind: "unauthorized" }
   | { kind: "ignored" }
-  | {
-      kind: "events";
-      events: NormalizedAppTriggerEvent[];
-      /** Cursor value to persist after delivery succeeds (only advances monotonically). */
-      cursorUpdates?: Array<{ accountId: string; cursor: string }>;
-    };
+  | ({ kind: "events" } & AppTriggerWebhookBatch)
+  | { kind: "batches"; batches: AsyncIterable<AppTriggerWebhookBatch> };
 
 export interface AppTriggerOAuthExchangeResult {
   externalAccountId: string;
@@ -115,6 +119,8 @@ export interface AppTriggerProvider {
     rawBody: string;
     headers: Headers;
     loadAccounts(externalAccountId: string): Promise<AppTriggerStoredAccount[]>;
+    reconnect?(accountId: string): Promise<void>;
+    defer?(account: AppTriggerStoredAccount, headers: Record<string, string>): Promise<void>;
     saveCredentials?(accountId: string, credentials: Record<string, unknown>): Promise<void>;
   }): Promise<AppTriggerWebhookOutcome>;
   buildOAuthUrl?(input: { state: string; redirectUri: string }): string;

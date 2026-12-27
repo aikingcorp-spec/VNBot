@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Routine, RoutineEventTrigger } from "@rakazo/contracts";
-import { ROUTINE_NAME_MAX_LENGTH } from "@rakazo/contracts";
+import { appTriggerKey, ROUTINE_NAME_MAX_LENGTH } from "@rakazo/contracts";
 import { cronFromPreset, isOneShotRoutineCrons, routineCanEnd, wallClock } from "@rakazo/core";
 import { eventContainsText } from "@rakazo/core/routine-presets";
 import {
@@ -129,6 +129,7 @@ export function RoutineEditor({
   // Null when this server receives no email or the bot is another member's, which hides the trigger.
   const email = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } })).data;
   const appTriggerCatalog = useAppTriggerCatalog(editing?.editable !== false);
+  const sourceStatus = scheduleStatus.data ?? editing;
   const scheduleDelayed =
     !scheduleStatus.isError &&
     (scheduleStatus.data === undefined
@@ -405,6 +406,10 @@ export function RoutineEditor({
                 key={`app-${index}`}
                 idPrefix={`${fieldId}-app-${index}`}
                 value={appSub}
+                unavailable={sourceStatus?.unavailableAppTriggers?.includes(appTriggerKey(appSub))}
+                review={sourceStatus?.appTriggerReviews?.find(
+                  ({ key }) => key === appTriggerKey(appSub),
+                )}
                 catalog={appTriggerCatalog}
                 onConnectApps={onConnectApps}
                 onChange={(next) =>
@@ -476,7 +481,11 @@ export function RoutineEditor({
               fieldId={fieldId}
               messageProviders={messageProviders}
               emailAvailable={Boolean(email)}
-              appTriggersAvailable={appTriggerCatalog.providers.length > 0}
+              appTriggersAvailable={
+                appTriggerCatalog.providers.length > 0 ||
+                appTriggerCatalog.loadFailed ||
+                appTriggerCatalog.loading
+              }
               onAddAppTrigger={() =>
                 onChange({
                   ...draft,

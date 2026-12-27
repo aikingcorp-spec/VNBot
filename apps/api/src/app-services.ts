@@ -372,7 +372,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     meetings,
     calendar: meetingCalendar,
   } = await createMeetingServices({ prisma, jobs, events, env });
-  const appTriggers = createAppTriggerService(prisma, env);
+  const appTriggers = createAppTriggerService(prisma, env, events);
   const spaceDeletionDeps: SpaceDeletionDeps = {
     prisma,
     sandbox,

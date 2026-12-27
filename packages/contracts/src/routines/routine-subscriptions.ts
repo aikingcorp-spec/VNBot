@@ -262,6 +262,14 @@ const RoutineSubscriptionSchema = z.discriminatedUnion("kind", [
 export type RoutineSubscription = z.infer<typeof RoutineSubscriptionSchema>;
 export type AppTriggerRoutineSubscription = Extract<RoutineSubscription, { kind: "app" }>;
 
+export function appTriggerKey(
+  source: Pick<AppTriggerRoutineSubscription, "provider" | "app" | "event" | "accountId"> &
+    ({ config?: Record<string, unknown> } | { configHash: string }),
+): string {
+  const hash = "configHash" in source ? source.configHash : appTriggerConfigHash(source.config);
+  return `${source.provider}:${source.app}:${source.event}:${source.accountId}:${hash}`;
+}
+
 export const RoutineSubscriptionsSchema = z
   .array(RoutineSubscriptionSchema)
   .max(ROUTINE_SUBSCRIPTIONS_MAX)
@@ -283,7 +291,7 @@ export const RoutineSubscriptionsSchema = z
         continue;
       }
       if (sub.kind === "app") {
-        const key = `${sub.provider}:${sub.app}:${sub.event}:${sub.accountId}:${appTriggerConfigHash(sub.config)}`;
+        const key = appTriggerKey(sub);
         if (seenAppTriggers.has(key)) {
           ctx.addIssue({
             code: "custom",

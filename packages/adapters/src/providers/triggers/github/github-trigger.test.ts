@@ -1,7 +1,13 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { appTriggerConfigHash } from "@rakazo/contracts";
+import { routinesMatchingAppTrigger } from "@rakazo/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GitHubOAuthClient } from "./github-trigger.js";
 import { GitHubAppTriggerProvider, githubAppTriggerConfigFromEnv } from "./github-trigger.js";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const CONFIG = {
   appSlug: "rakazo-app",
@@ -176,8 +182,8 @@ describe("GitHubAppTriggerProvider", () => {
       provider: "github",
       app: "github",
       event: "workflow_run",
-      configHash: "hash_web",
-      idempotencyKey: "github:deliv-1:acc-1:hash_web",
+      configHashes: ["hash_web"],
+      idempotencyKey: "github:deliv-1:acc-1",
       fields: {
         action: "completed",
         repository: "acme/web",
@@ -188,6 +194,94 @@ describe("GitHubAppTriggerProvider", () => {
         event: "workflow_run",
       },
     });
+  });
+
+  it("delivers a push once per account to the union of matching routines", async () => {
+    const provider = new GitHubAppTriggerProvider(CONFIG, fakeOAuth());
+    const rawBody = JSON.stringify({
+      installation: { id: 1 },
+      repository: { full_name: "acme/web" },
+      ref: "refs/heads/main",
+    });
+    const all = {
+      kind: "app" as const,
+      provider: "github",
+      app: "github",
+      event: "push",
+      accountId: "acc",
+    };
+    const web = { ...all, config: { repository: "acme/web" } };
+    const api = { ...all, config: { repository: "acme/api" } };
+    const result = await provider.verifyAndParseWebhook({
+      rawBody,
+      headers: new Headers({
+        "x-hub-signature-256": sign(rawBody),
+        "x-github-event": "push",
+        "x-github-delivery": "delivery",
+      }),
+      loadAccounts: async (externalAccountId) =>
+        [undefined, web.config, api.config].map((config) => ({
+          accountId: all.accountId,
+          externalAccountId,
+          userId: "owner",
+          spaceId: "space",
+          credentials: { accessToken: "ghu_access_token" },
+          cursor: null,
+          config,
+          configHash: appTriggerConfigHash(config),
+        })),
+    });
+    expect(result.kind).toBe("events");
+    if (result.kind !== "events") return;
+    expect(result.events.map((event) => event.idempotencyKey)).toEqual(["github:delivery:acc"]);
+    const routines = [[all, web], [all], [web], [api]].map((subscriptions, id) => ({
+      id,
+      subscriptions,
+    }));
+    const runs = result.events.flatMap((event) =>
+      routinesMatchingAppTrigger(routines, event, { text: "", field: () => undefined }),
+    );
+    expect(runs.map(({ id }) => id)).toEqual([0, 1, 2]);
+  });
+
+  it("defers an unavailable refresh and requests reconnection only for a rejected grant", async () => {
+    const provider = new GitHubAppTriggerProvider(CONFIG);
+    const rawBody = JSON.stringify({
+      installation: { id: 1 },
+      repository: { full_name: "acme/web" },
+    });
+    const headers = new Headers({ "x-hub-signature-256": sign(rawBody), "x-github-event": "push" });
+    const defer = vi.fn(async () => {});
+    const reconnect = vi.fn(async () => {});
+    const request = {
+      rawBody,
+      headers,
+      defer,
+      reconnect,
+      loadAccounts: async () => [
+        {
+          accountId: "acc",
+          externalAccountId: "1",
+          userId: "u",
+          spaceId: "s",
+          cursor: null,
+          credentials: { accessToken: "old", refreshToken: "refresh" },
+        },
+      ],
+    };
+    let status = 503;
+    vi.stubGlobal(
+      "fetch",
+      async (url: string) =>
+        new Response(null, { status: url.includes("/access_token") ? status : 401 }),
+    );
+    expect((await provider.verifyAndParseWebhook(request)).kind).toBe("ignored");
+    expect(defer).toHaveBeenCalledOnce();
+    expect(reconnect).not.toHaveBeenCalled();
+    status = 400;
+    expect((await provider.verifyAndParseWebhook(request)).kind).toBe("ignored");
+    expect(defer).toHaveBeenCalledOnce();
+    expect(reconnect).toHaveBeenCalledWith("acc");
   });
 
   it("persists rotated OAuth tokens on 401 refresh and rethrows transient upstream errors", async () => {

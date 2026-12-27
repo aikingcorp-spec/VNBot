@@ -486,6 +486,7 @@ export function createRunRuntime(
     resolveModel: executor.resolveModel,
   });
   const jobHandlers = createBackgroundJobHandlers({
+    appTriggers: deps.appTriggers,
     storageWarning: deps.storageWarning,
     pageRevisionWork: pageRevisions.work,
     executor,

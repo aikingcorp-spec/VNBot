@@ -3,16 +3,19 @@ import type {
   AdapterContext,
   AppTriggerDescriptor,
   AppTriggerProvider,
+  BackgroundJobPayloads,
+  JobPublisher,
   NormalizedAppTriggerEvent,
 } from "@rakazo/adapter-kit";
 import type { AppTriggerRoutineSubscription } from "@rakazo/contracts";
 import {
   AppTriggerConfigSchema,
   appTriggerConfigHash,
+  appTriggerKey,
   RoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   assertLeaseHeld,
   assertSpaceNotPaused,
@@ -23,6 +26,7 @@ import {
   withLease,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { z } from "zod";
 import type { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 
@@ -66,6 +70,7 @@ export class AppTriggerService {
     private readonly options: {
       encryptionKey: string;
       apiOrigin: string;
+      events?: Pick<ThreadEvents, "publishSpaceChange">;
       now?: () => number;
     },
   ) {
@@ -73,6 +78,13 @@ export class AppTriggerService {
     this.oauthStateKey = createHmac("sha256", options.encryptionKey)
       .update("rakazo:app-trigger-oauth-state:v1")
       .digest();
+  }
+
+  private async changed(spaceId: string) {
+    await bestEffort(
+      "notify routine owners",
+      this.options.events?.publishSpaceChange?.(spaceId, "routines"),
+    );
   }
 
   private now(): number {
@@ -137,10 +149,7 @@ export class AppTriggerService {
           continue;
         }
         if (provider.getTriggerType) {
-          const dynamicMatch = await bestEffort(
-            `get trigger type (${providerId}:${eventFilter})`,
-            provider.getTriggerType(eventFilter),
-          );
+          const dynamicMatch = await provider.getTriggerType(eventFilter);
           if (dynamicMatch && (!appFilter || dynamicMatch.app.toLowerCase() === appFilter)) {
             results.push({ ...dynamicMatch, provider: providerId });
           }
@@ -155,10 +164,10 @@ export class AppTriggerService {
         results.push({ ...t, provider: providerId });
       }
       if (provider.listTriggerTypes) {
-        const dynamicList = await bestEffort(
-          `list trigger types (${providerId}:${appFilter ?? "all"})`,
-          provider.listTriggerTypes({ app: appFilter, userId: actor.userId }),
-        );
+        const dynamicList = await provider.listTriggerTypes({
+          app: appFilter,
+          userId: actor.userId,
+        });
         for (const t of dynamicList ?? []) {
           if (appFilter && t.app.toLowerCase() !== appFilter) continue;
           if (seen.has(t.event)) continue;
@@ -170,7 +179,7 @@ export class AppTriggerService {
     return results;
   }
 
-  async listAccounts(actor: { spaceId: string; userId: string }) {
+  async listAccounts(actor: { spaceId: string; userId: string }, onIncomplete?: () => void) {
     for (const provider of this.registry.list()) {
       if (!provider.listConnectedAccounts) continue;
       const providerId = provider.describe().id;
@@ -178,7 +187,10 @@ export class AppTriggerService {
         `sync connected trigger accounts (${providerId})`,
         provider.listConnectedAccounts({ spaceId: actor.spaceId, userId: actor.userId }),
       );
-      if (!discovered) continue;
+      if (!discovered) {
+        onIncomplete?.();
+        continue;
+      }
       for (const account of discovered) {
         await this.storeAccount(actor, { ...account, provider: providerId }, provider);
       }
@@ -298,7 +310,21 @@ export class AppTriggerService {
       ...(input.installationId ? { installationId: input.installationId } : {}),
     });
     const app = provider.describe().capabilities.apps[0] ?? input.provider;
-    return this.storeAccount(actor, { ...exchanged, provider: input.provider, app }, provider);
+    const account = await this.storeAccount(
+      actor,
+      { ...exchanged, provider: input.provider, app },
+      provider,
+    );
+    await this.prisma.externalTrigger.updateMany({
+      where: { accountId: account.id, lastError: "reconnect" },
+      data: { lastError: null },
+    });
+    await bestEffort(
+      "restore app triggers after connection",
+      this.reconcileForOwner(actor.spaceId, actor.userId),
+    );
+    await this.changed(actor.spaceId);
+    return account;
   }
 
   private async storeAccount(
@@ -394,6 +420,7 @@ export class AppTriggerService {
       );
     }
     const deleted = await this.prisma.externalTriggerAccount.delete({ where: { id: account.id } });
+    await this.changed(actor.spaceId);
     await this.revokeUnusedGrants([deleted]);
   }
 
@@ -424,84 +451,97 @@ export class AppTriggerService {
       for (const sub of parsed.data) {
         if (sub.kind !== "app") continue;
         const configHash = appTriggerConfigHash(sub.config);
-        const key = `${sub.provider}:${sub.app}:${sub.event}:${sub.accountId}:${configHash}`;
+        const key = appTriggerKey(sub);
         if (!wanted.has(key)) wanted.set(key, { sub, configHash });
       }
     }
 
-    const existingByKey = new Map(
-      existingTriggers.map((t) => [
-        `${t.provider}:${t.app}:${t.event}:${t.accountId}:${t.configHash}`,
-        t,
-      ]),
-    );
-
+    const existingByKey = new Map(existingTriggers.map((t) => [appTriggerKey(t), t]));
+    let changed = false;
     // Subscribe newly needed triggers
     for (const [key, { sub, configHash }] of wanted) {
-      if (existingByKey.has(key)) continue;
+      const existing = existingByKey.get(key);
+      if (existing?.status === "active" && existing.lastError !== "renewal") continue;
       const provider = this.registry.get(sub.provider);
       const account = accountById.get(sub.accountId);
-      if (!provider || !account) continue;
-      const credentials = await this.unsealCredentials(
+      if (!provider || !account || account.provider !== sub.provider || account.app !== sub.app)
+        continue;
+      const identity = {
         spaceId,
         userId,
-        account.credentialsCiphertext,
-      );
-      const created = await provider.subscribe({
-        accountId: account.id,
-        externalAccountId: account.externalAccountId,
+        provider: sub.provider,
         app: sub.app,
         event: sub.event,
-        ...(sub.config ? { config: sub.config } : {}),
-        credentials,
-        webhookUrl: this.webhookUrl(sub.provider),
-      });
-      await this.prisma.externalTrigger.upsert({
-        where: {
-          spaceId_userId_provider_app_event_accountId_configHash: {
-            spaceId,
-            userId,
-            provider: sub.provider,
-            app: sub.app,
-            event: sub.event,
-            accountId: account.id,
-            configHash,
-          },
-        },
-        create: {
+        accountId: account.id,
+        configHash,
+      };
+      const where = { spaceId_userId_provider_app_event_accountId_configHash: identity };
+      const config = sub.config ? { config: sub.config as Prisma.InputJsonValue } : {};
+      try {
+        const credentials = await this.unsealCredentials(
           spaceId,
           userId,
-          provider: sub.provider,
+          account.credentialsCiphertext,
+        );
+        const created = await provider.subscribe({
+          accountId: account.id,
+          externalAccountId: account.externalAccountId,
           app: sub.app,
           event: sub.event,
-          accountId: account.id,
-          configHash,
-          ...(sub.config ? { config: sub.config as Prisma.InputJsonValue } : {}),
+          config: sub.config,
+          credentials,
+          webhookUrl: this.webhookUrl(sub.provider),
+        });
+        const active = {
+          ...config,
           externalId: created.externalId,
-          cursor: created.cursor ?? null,
           expiresAt: created.expiresAt ?? null,
           status: "active",
           lastError: null,
-        },
-        update: {
-          ...(sub.config ? { config: sub.config as Prisma.InputJsonValue } : {}),
-          externalId: created.externalId,
-          ...(created.cursor ? { cursor: created.cursor } : {}),
-          expiresAt: created.expiresAt ?? null,
-          status: "active",
-          lastError: null,
-        },
-      });
+        };
+        await this.prisma.externalTrigger.upsert({
+          where,
+          create: { ...identity, ...active, cursor: created.cursor ?? null },
+          // A renewed watch must not skip mail still waiting for delivery.
+          update: {
+            ...active,
+            ...(!existing?.cursor && created.cursor ? { cursor: created.cursor } : {}),
+          },
+        });
+        changed = true;
+      } catch {
+        getLogger().warn("app trigger subscription failed", { provider: sub.provider });
+        if (!existing) {
+          await bestEffort(
+            "record unavailable app trigger",
+            this.prisma.externalTrigger.upsert({
+              where,
+              create: {
+                ...identity,
+                ...config,
+                externalId: "",
+                status: "failed",
+                lastError: "subscription",
+              },
+              update: {},
+            }),
+          );
+          changed = true;
+        }
+      }
     }
+    if (changed) await this.changed(spaceId);
 
     // Unsubscribe triggers no longer referenced by any active routine
     for (const [key, trigger] of existingByKey) {
       if (wanted.has(key)) continue;
-      await this.unsubscribeIfLastGlobal(trigger, trigger.account.credentialsCiphertext);
-      await bestEffort(
-        "delete unreferenced external trigger",
-        this.prisma.externalTrigger.delete({ where: { id: trigger.id } }),
-      );
+      try {
+        await this.unsubscribeIfLastGlobal(trigger, trigger.account.credentialsCiphertext);
+        await this.prisma.externalTrigger.delete({ where: { id: trigger.id } });
+      } catch {
+        // Keep the row for the next cleanup pass if the upstream watch could not be stopped.
+        getLogger().warn("app trigger cleanup failed", { provider: trigger.provider });
+      }
     }
   }
 
@@ -511,52 +551,89 @@ export class AppTriggerService {
    */
   async renewExpiringTriggers(): Promise<number> {
     const cutoff = new Date(this.now() + RENEW_BEFORE_MS);
-    const expiring = await runAsSystem("app trigger renewal", () =>
-      this.prisma.externalTrigger.findMany({
-        where: { status: "active", expiresAt: { not: null, lte: cutoff } },
-        include: { account: true },
-        take: 100,
-      }),
-    );
     let renewed = 0;
-    for (const trigger of expiring) {
-      const provider = this.registry.get(trigger.provider);
-      if (!provider?.renew) continue;
-      try {
-        const credentials = await this.unsealCredentials(
-          trigger.spaceId,
-          trigger.userId,
-          trigger.account.credentialsCiphertext,
-        );
-        const result = await provider.renew({
-          externalId: trigger.externalId,
-          externalAccountId: trigger.account.externalAccountId,
-          app: trigger.app,
-          event: trigger.event,
-          credentials,
-          webhookUrl: this.webhookUrl(trigger.provider),
-        });
-        // Never overwrite `cursor` during renewal — a delayed push for a message that arrived
-        // before renewal still needs to read history from the last delivered cursor.
-        await runAsSystem("app trigger renewal update", () =>
-          this.prisma.externalTrigger.update({
-            where: { id: trigger.id },
-            data: {
-              expiresAt: result.expiresAt ?? trigger.expiresAt,
-              lastError: null,
-            },
-          }),
-        );
-        renewed += 1;
-      } catch (error) {
-        getLogger().warn("app trigger renewal failed", {
-          triggerId: trigger.id,
-          provider: trigger.provider,
-          error: error instanceof Error ? error.message : String(error),
-        });
+    let after = "";
+    for (;;) {
+      const expiring = await runAsSystem("app trigger renewal", () =>
+        this.prisma.externalTrigger.findMany({
+          where: { status: "active", id: { gt: after }, expiresAt: { not: null, lte: cutoff } },
+          orderBy: { id: "asc" },
+          include: { account: true },
+          take: 100,
+        }),
+      );
+      for (const trigger of expiring) {
+        after = trigger.id;
+        const provider = this.registry.get(trigger.provider);
+        if (!provider?.renew) continue;
+        try {
+          const credentials = await this.unsealCredentials(
+            trigger.spaceId,
+            trigger.userId,
+            trigger.account.credentialsCiphertext,
+          );
+          const result = await provider.renew({
+            externalId: trigger.externalId,
+            externalAccountId: trigger.account.externalAccountId,
+            app: trigger.app,
+            event: trigger.event,
+            credentials,
+            webhookUrl: this.webhookUrl(trigger.provider),
+          });
+          // Never overwrite `cursor` during renewal — a delayed push for a message that arrived
+          // before renewal still needs to read history from the last delivered cursor.
+          await runAsSystem("app trigger renewal update", () =>
+            this.prisma.externalTrigger.update({
+              where: { id: trigger.id },
+              data: {
+                expiresAt: result.expiresAt ?? trigger.expiresAt,
+                lastError: null,
+              },
+            }),
+          );
+          if (trigger.lastError) await this.changed(trigger.spaceId);
+          renewed += 1;
+        } catch {
+          getLogger().warn("app trigger renewal failed", { provider: trigger.provider });
+          await bestEffort(
+            "record app trigger renewal failure",
+            runAsSystem("app trigger renewal failed", async () => {
+              const result = await this.prisma.externalTrigger.updateMany({
+                where: { id: trigger.id, expiresAt: trigger.expiresAt, lastError: null },
+                data: { lastError: "renewal" },
+              });
+              if (result.count) await this.changed(trigger.spaceId);
+            }),
+          );
+        }
       }
+      if (expiring.length < 100) break;
     }
     return renewed;
+  }
+
+  async retryWebhook(
+    { accountId, sealed }: BackgroundJobPayloads["routine.app-delivery"],
+    deliver: (event: NormalizedAppTriggerEvent) => Promise<void>,
+  ) {
+    const account = await this.prisma.externalTriggerAccount.findUnique({
+      where: { id: accountId },
+      select: { provider: true },
+    });
+    if (!account) return;
+    const raw = await this.encryption.load(sealed, { recordId: `app-delivery:${accountId}` });
+    const request = z
+      .object({ rawBody: z.string(), headers: z.record(z.string(), z.string()) })
+      .parse(JSON.parse(raw));
+    const result = await this.handleWebhook(
+      account.provider,
+      request.rawBody,
+      new Headers(request.headers),
+      deliver,
+      { accountId },
+    );
+    if (result === "not_found" || result === "unauthorized")
+      throw new Error("Could not verify app delivery");
   }
 
   /**
@@ -568,6 +645,7 @@ export class AppTriggerService {
     rawBody: string,
     headers: Headers,
     deliver: (event: NormalizedAppTriggerEvent) => Promise<void>,
+    options: { jobs?: Pick<JobPublisher, "enqueue">; accountId?: string } = {},
   ): Promise<"not_found" | "unauthorized" | "ignored" | "ok"> {
     const provider = this.registry.get(providerId);
     if (!provider) return "not_found";
@@ -582,6 +660,7 @@ export class AppTriggerService {
               provider: providerId,
               status: "active",
               account: { externalAccountId },
+              ...(options.accountId ? { accountId: options.accountId } : {}),
             },
             include: { account: true },
           });
@@ -597,6 +676,7 @@ export class AppTriggerService {
                 t.account.credentialsCiphertext,
               ),
               cursor: t.cursor,
+              cursorAt: t.cursorAt ?? t.createdAt,
               externalTriggerId: t.externalId,
               configHash: t.configHash,
               config: readJsonColumn(
@@ -608,6 +688,30 @@ export class AppTriggerService {
             })),
           );
         },
+        reconnect: async (accountId) => {
+          const rows = await this.prisma.externalTrigger.updateManyAndReturn({
+            where: { accountId, provider: providerId, status: "active" },
+            data: { lastError: "reconnect" },
+            select: { spaceId: true },
+          });
+          if (rows[0]) await this.changed(rows[0].spaceId);
+        },
+        defer: options.jobs
+          ? async (account, deliveryHeaders) => {
+              const { accountId, spaceId, userId } = account;
+              const recordId = `app-delivery:${accountId}`;
+              const request = JSON.stringify({ rawBody, headers: deliveryHeaders });
+              const sealed = await this.encryption.put(request, secretContext(spaceId, userId), {
+                recordId,
+              });
+              await options.jobs?.enqueue({
+                name: "routine.app-delivery",
+                payload: { accountId, sealed: sealed.ciphertext },
+                replaceKey: `${recordId}:${createHash("sha256").update(request).digest("hex")}`,
+                keepExisting: true,
+              });
+            }
+          : undefined,
         saveCredentials: async (accountId, credentials) => {
           const existing = await this.prisma.externalTriggerAccount.findUnique({
             where: { id: accountId },
@@ -630,28 +734,47 @@ export class AppTriggerService {
     if (outcome.kind === "unauthorized") return "unauthorized";
     if (outcome.kind === "ignored") return "ignored";
 
-    for (const event of outcome.events) {
-      await deliver(event);
-    }
-
-    if (outcome.cursorUpdates?.length) {
+    const batches = outcome.kind === "batches" ? outcome.batches : [outcome];
+    for await (const batch of batches) {
+      for (const event of batch.events) await deliver(event);
+      if (batch.review) {
+        const { accountId, from, until } = batch.review;
+        await runAsSystem("record app history gap", async () => {
+          const rows = await this.prisma.externalTrigger.updateManyAndReturn({
+            where: { provider: providerId, accountId, status: "active" },
+            data: { reviewFrom: from, reviewUntil: until },
+            select: { spaceId: true },
+          });
+          for (const row of rows) await this.changed(row.spaceId);
+        });
+      }
+      if (!batch.cursorUpdates?.length) continue;
       await runAsSystem("app trigger cursor update", async () => {
-        for (const update of outcome.cursorUpdates ?? []) {
+        for (const update of batch.cursorUpdates ?? []) {
+          const where = { provider: providerId, accountId: update.accountId, status: "active" };
           const rows = await this.prisma.externalTrigger.findMany({
-            where: { provider: providerId, accountId: update.accountId, status: "active" },
+            where,
             select: { id: true, cursor: true },
           });
           for (const row of rows) {
-            if (!isGreaterCursor(update.cursor, row.cursor)) continue;
-            await this.prisma.externalTrigger.update({
-              where: { id: row.id },
-              data: { cursor: update.cursor },
-            });
+            let previous = row.cursor;
+            while (isGreaterCursor(update.cursor, previous)) {
+              const saved = await this.prisma.externalTrigger.updateMany({
+                where: { ...where, id: row.id, cursor: previous },
+                data: { cursor: update.cursor, cursorAt: update.cursorAt },
+              });
+              if (saved.count) break;
+              const current = await this.prisma.externalTrigger.findFirst({
+                where: { ...where, id: row.id },
+                select: { cursor: true },
+              });
+              if (!current) break;
+              previous = current.cursor;
+            }
           }
         }
       });
     }
-
     return "ok";
   }
 
@@ -660,35 +783,32 @@ export class AppTriggerService {
    * and stop watches whose last routine went with its bot.
    */
   async reconcileMissingTriggers(): Promise<void> {
-    const owners = await runAsSystem("app trigger missing scan", async () => {
-      const subscribed = await this.prisma.routine.findMany({
-        where: {
-          active: true,
-          bot: { archivedAt: null },
-          subscriptions: { array_contains: [{ kind: "app" }] },
-        },
-        select: { spaceId: true, userId: true },
-        distinct: ["spaceId", "userId"],
-        take: 100,
-      });
-      const abandoned = await this.prisma.$queryRaw<{ spaceId: string; userId: string }[]>`
-        SELECT DISTINCT t."spaceId", t."userId" FROM external_triggers t
-        WHERE NOT EXISTS (
-          SELECT 1 FROM routines r JOIN bots b ON b.id = r."botId"
-          WHERE r."spaceId" = t."spaceId" AND r."userId" = t."userId"
-            AND r.active AND b."archivedAt" IS NULL
-            AND r.subscriptions @> '[{"kind":"app"}]'::jsonb
-        )
-        LIMIT 100`;
-      return [...subscribed, ...abandoned];
-    });
-    for (const owner of owners) {
-      await bestEffort(
-        "reconcile app triggers for owner",
-        runAsSystem("app trigger reconcile", () =>
-          this.reconcileForOwner(owner.spaceId, owner.userId),
-        ),
+    let space = "";
+    let user = "";
+    for (;;) {
+      const owners = await runAsSystem(
+        "app trigger missing scan",
+        () =>
+          this.prisma.$queryRaw<{ spaceId: string; userId: string }[]>`
+          SELECT r."spaceId", r."userId" FROM routines r JOIN bots b ON b.id = r."botId"
+          WHERE r.active AND b."archivedAt" IS NULL AND r.subscriptions @> '[{"kind":"app"}]'::jsonb
+            AND (r."spaceId", r."userId") > (${space}, ${user})
+          UNION
+          SELECT "spaceId", "userId" FROM external_triggers
+          WHERE ("spaceId", "userId") > (${space}, ${user})
+          ORDER BY 1, 2 LIMIT 100`,
       );
+      for (const owner of owners) {
+        await bestEffort(
+          "reconcile app triggers for owner",
+          runAsSystem("app trigger reconcile", () =>
+            this.reconcileForOwner(owner.spaceId, owner.userId),
+          ),
+        );
+        space = owner.spaceId;
+        user = owner.userId;
+      }
+      if (owners.length < 100) break;
     }
   }
 
@@ -784,6 +904,7 @@ export class AppTriggerService {
     credentialsCiphertext: string,
     excludeIds: readonly string[] = [trigger.id],
   ): Promise<void> {
+    if (!trigger.externalId) return;
     const provider = this.registry.get(trigger.provider);
     if (!provider) return;
     // Only stop the upstream watch (e.g. Gmail's mailbox-global watch) when no other Space/user

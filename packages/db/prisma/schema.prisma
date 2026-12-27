@@ -5100,6 +5100,9 @@ model ExternalTrigger {
   config     Json?
   externalId String
   cursor     String?
+  cursorAt   DateTime?
+  reviewFrom DateTime?
+  reviewUntil DateTime?
   expiresAt  DateTime?
   status     String                 @default("active")
   lastError  String?

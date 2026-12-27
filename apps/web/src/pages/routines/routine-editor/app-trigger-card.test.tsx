@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
+import { flush } from "@rakazo/core/test-async";
 import { act } from "react";
-import type { Root } from "react-dom/client";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { AppTriggerCard } from "./app-trigger-card";
+import { createQueryRoot as createRoot } from "../../../lib/query/query-root.test-support";
+import { AppTriggerCard, useAppTriggerCatalog } from "./app-trigger-card";
 
 let container: HTMLDivElement;
-let root: Root;
+let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -18,6 +18,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -71,6 +72,7 @@ it("shows human labels in closed selects and surfaces unconnected apps in the Ap
           },
           loadingTriggers: {},
           connecting: null,
+          disconnect: vi.fn(),
           error: null,
           connect,
           loadTriggers,
@@ -166,6 +168,7 @@ it("renders configSchema fields for the selected dynamic trigger and updates con
           },
           loadingTriggers: {},
           connecting: null,
+          disconnect: vi.fn(),
           error: null,
           connect: vi.fn(async () => undefined),
           loadTriggers: vi.fn(),
@@ -180,4 +183,145 @@ it("renders configSchema fields for the selected dynamic trigger and updates con
   const repoInput = container.querySelector<HTMLInputElement>("#test-cfg-repo");
   expect(ownerInput?.value).toBe("acme");
   expect(repoInput?.placeholder).toBe("Repository name");
+});
+
+const account = {
+  id: "acc-1",
+  provider: "mail",
+  app: "mail",
+  label: "shop@example.test",
+  externalAccountId: "shop",
+};
+const provider = {
+  id: "mail",
+  name: "Mail",
+  capabilities: { oauth: true, renewable: true, apps: ["mail"] },
+  triggers: [{ app: "mail", event: "new", label: "New mail" }],
+};
+
+function Editor({ onChange }: { onChange: () => void }) {
+  return (
+    <AppTriggerCard
+      idPrefix="test"
+      unavailable
+      value={{ provider: "mail", app: "mail", event: "new", accountId: account.id }}
+      onRemove={vi.fn()}
+      onChange={onChange}
+      catalog={useAppTriggerCatalog(true)}
+    />
+  );
+}
+
+async function waitForControl(selector: string, label: string) {
+  return vi.waitUntil(async () => {
+    await act(flush);
+    return [...document.body.querySelectorAll<HTMLElement>(selector)].find(
+      (node) => (node.querySelector("span > span") ?? node).textContent?.trim() === label,
+    );
+  });
+}
+
+it("keeps the saved account during a partial outage and retries only the failed catalog read", async () => {
+  root.queryClient.setDefaultOptions({ queries: { retry: false } });
+  let unavailable = true;
+  const request = vi.fn(async (url: string) => {
+    if (url.endsWith("/accounts")) return Response.json({ accounts: [account] });
+    if (url.endsWith("/providers"))
+      return unavailable
+        ? new Response(null, { status: 503 })
+        : Response.json({ providers: [provider] });
+    return Response.json({ triggers: provider.triggers });
+  });
+  vi.stubGlobal("fetch", request);
+  const onChange = vi.fn();
+  await act(async () => root.render(<Editor onChange={onChange} />));
+  const retry = await waitForControl("button", "Retry");
+  expect(container.querySelector("#test-account")?.textContent).toContain(account.label);
+  unavailable = false;
+  act(() => retry!.click());
+  await waitForControl("button", "Reconnect");
+  expect(request.mock.calls.filter(([url]) => url.endsWith("/accounts"))).toHaveLength(1);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("offers another account, explains a declined reconnect, and confirms before disconnecting", async () => {
+  let connected = true;
+  const request = vi.fn(async (url: string, init: RequestInit) => {
+    if (init.method === "DELETE") {
+      connected = false;
+      return Response.json({ ok: true });
+    }
+    if (url.endsWith("/accounts")) return Response.json({ accounts: connected ? [account] : [] });
+    if (url.endsWith("/providers")) return Response.json({ providers: [provider] });
+    if (url.endsWith("/begin"))
+      return Response.json({ authorizationUrl: "https://example.test/connect" });
+    return Response.json({ triggers: provider.triggers });
+  });
+  vi.stubGlobal("fetch", request);
+  const popup = vi.spyOn(window, "open").mockReturnValue(window);
+  const onChange = vi.fn();
+  await act(async () => root.render(<Editor onChange={onChange} />));
+  const reconnect = await waitForControl("button", "Reconnect");
+  expect(container.querySelector('[role="status"]')?.textContent).toContain(account.label);
+  await act(async () => reconnect!.click());
+  expect(popup).toHaveBeenCalledOnce();
+  const decline = (origin: string) =>
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        origin,
+        data: { type: "rakazo:app-trigger-denied" },
+      }),
+    );
+  act(() => {
+    decline("https://other.example.test");
+  });
+  expect(container.textContent).not.toContain("Connection declined");
+  act(() => {
+    decline(window.location.origin);
+  });
+  const connect = await waitForControl("button", "Connect");
+  await act(async () => connect!.click());
+  expect(popup).toHaveBeenCalledTimes(2);
+  act(() => container.querySelector<HTMLElement>("#test-account")!.click());
+  const another = await waitForControl('[role="option"]', "Connect another Mail account");
+  await act(async () => another!.click());
+  expect(popup).toHaveBeenCalledTimes(3);
+  act(() => container.querySelector<HTMLElement>('[aria-label="Manage account"]')!.click());
+  const remove = await waitForControl('[role="menuitem"]', "Disconnect");
+  act(() => remove!.click());
+  expect(connected).toBe(true);
+  const confirm = await waitForControl('[role="alertdialog"] button', "Disconnect");
+  await act(async () => confirm!.click());
+  await vi.waitFor(async () => {
+    await act(flush);
+    expect(container.textContent).toContain("is disconnected");
+  });
+  expect(request).toHaveBeenCalledWith(
+    "/api/v1/triggers/accounts/acc-1",
+    expect.objectContaining({ method: "DELETE" }),
+  );
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("keeps a saved event through a failed event lookup without offering a manual event name", async () => {
+  let failed = true;
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.endsWith("/accounts")) return Response.json({ accounts: [account] });
+    if (url.endsWith("/providers"))
+      return Response.json({ providers: [{ ...provider, triggers: [] }] });
+    return failed
+      ? new Response(null, { status: 503 })
+      : Response.json({ triggers: provider.triggers });
+  });
+  const onChange = vi.fn();
+  await act(async () => root.render(<Editor onChange={onChange} />));
+  const retry = await waitForControl("button", "Retry");
+  expect(container.querySelector("input#test-event")).toBeNull();
+  failed = false;
+  await act(async () => retry!.click());
+  await vi.waitFor(async () => {
+    await act(flush);
+    expect(container.querySelector("#test-event")?.textContent).toContain("New mail");
+  });
+  expect(onChange).not.toHaveBeenCalled();
 });

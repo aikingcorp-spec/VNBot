@@ -2,6 +2,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { POPULAR_TRIGGER_APPS, TRIGGER_APP_SITES } from "@rakazo/core";
 import {
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Field,
   FieldLabel,
   Input,
@@ -15,10 +19,13 @@ import {
   SelectValue,
   Switch,
 } from "@rakazo/ui-web";
-import { Plug, Plus, X } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Ellipsis, Plug, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { AppLogo } from "../../../components/integrations/AppLogo";
 import { Notice } from "../../../components/Notice";
+import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { withSpaceHeaders } from "../../../lib/query/rpc";
 import type { AppTriggerDraft } from "../../../lib/routines/routine-draft";
 import { useEventListener } from "../../../lib/use-event-listener";
@@ -55,7 +62,14 @@ type AppTriggerCatalog = {
   loadingTriggers: Record<string, boolean>;
   connecting: string | null;
   error: string | null;
-  connect: (providerId: string) => Promise<void>;
+  connect: (providerId: string) => void;
+  disconnect: (accountId: string) => void;
+  disconnecting?: boolean;
+  loading?: boolean;
+  loadFailed?: boolean;
+  retry?: () => void;
+  failedTriggers?: Record<string, boolean>;
+  declined?: string;
   loadTriggers: (providerId: string, app: string) => void;
 };
 
@@ -111,67 +125,50 @@ function parseConfigSchema(schema: Record<string, unknown> | undefined): ConfigS
   return fields.sort((a, b) => Number(b.required) - Number(a.required));
 }
 
+async function readCatalog<T>(path: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(`/api/v1/triggers/${path}`, {
+    credentials: "include",
+    headers: withSpaceHeaders(),
+    signal,
+  });
+  if (!response.ok) throw new Error("Could not load app events");
+  return response.json();
+}
+
 export function useAppTriggerCatalog(enabled: boolean): AppTriggerCatalog {
   const { t } = useLingui();
-  const [providers, setProviders] = useState<AppTriggerProviderInfo[]>([]);
-  const [accounts, setAccounts] = useState<AppTriggerAccountInfo[]>([]);
+  const queries = useSpaceQueries();
+  const client = useQueryClient();
+  const accountsKey = [...queries.routines.list.key(), "app-accounts"];
+  const providers = useQuery({
+    queryKey: [...queries.routines.key(), "app-providers"],
+    queryFn: ({ signal }) =>
+      readCatalog<{ providers: AppTriggerProviderInfo[] }>("providers", signal),
+    enabled,
+    refetchOnWindowFocus: true,
+  });
+  const accounts = useQuery({
+    queryKey: accountsKey,
+    queryFn: ({ signal }) =>
+      readCatalog<{ accounts: AppTriggerAccountInfo[]; incomplete?: boolean }>("accounts", signal),
+    enabled,
+    refetchOnWindowFocus: "always",
+  });
   const [dynamicTriggers, setDynamicTriggers] = useState<Record<string, AppTriggerTypeInfo[]>>({});
   const [loadingTriggers, setLoadingTriggers] = useState<Record<string, boolean>>({});
-  const [connecting, setConnecting] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failedTriggers, setFailedTriggers] = useState<Record<string, boolean>>({});
+  const [declined, setDeclined] = useState(false);
   const fetchedKeys = useRef(new Set<string>());
-
-  const refreshAccounts = useCallback(async () => {
-    try {
-      const res = await fetch("/api/v1/triggers/accounts", {
-        credentials: "include",
-        headers: withSpaceHeaders(),
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as { accounts?: AppTriggerAccountInfo[] };
-      setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
-    } catch {
-      // Keep current accounts if refresh fails.
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    void (async () => {
-      try {
-        const headers = withSpaceHeaders();
-        const [provRes, accRes] = await Promise.all([
-          fetch("/api/v1/triggers/providers", { credentials: "include", headers }),
-          fetch("/api/v1/triggers/accounts", { credentials: "include", headers }),
-        ]);
-        if (!active) return;
-        if (provRes.ok) {
-          const data = (await provRes.json()) as { providers?: AppTriggerProviderInfo[] };
-          setProviders(Array.isArray(data.providers) ? data.providers : []);
-        }
-        if (accRes.ok) {
-          const data = (await accRes.json()) as { accounts?: AppTriggerAccountInfo[] };
-          setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
-        }
-      } catch {
-        // Leave catalog empty when trigger routes are unavailable.
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [enabled]);
 
   useEventListener(enabled ? window : null, "message", (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return;
-    if ((event.data as { type?: string } | null)?.type === "rakazo:app-trigger-connected") {
-      void refreshAccounts();
+    const type = (event.data as { type?: string } | null)?.type;
+    if (type === "rakazo:app-trigger-connected") {
+      setDeclined(false);
+      void client.invalidateQueries({ queryKey: queries.routines.key() });
+    } else if (type === "rakazo:app-trigger-denied") {
+      setDeclined(true);
     }
-  });
-
-  useEventListener(enabled ? window : null, "focus", () => {
-    void refreshAccounts();
   });
 
   const loadTriggers = useCallback((providerId: string, app: string) => {
@@ -181,6 +178,7 @@ export function useAppTriggerCatalog(enabled: boolean): AppTriggerCatalog {
     const key = schemaKey(cleanProvider, cleanApp);
     if (fetchedKeys.current.has(key)) return;
     fetchedKeys.current.add(key);
+    setFailedTriggers((prev) => ({ ...prev, [key]: false }));
     setLoadingTriggers((prev) => ({ ...prev, [key]: true }));
     void (async () => {
       try {
@@ -189,73 +187,100 @@ export function useAppTriggerCatalog(enabled: boolean): AppTriggerCatalog {
           credentials: "include",
           headers: withSpaceHeaders(),
         });
-        if (!res.ok) {
-          fetchedKeys.current.delete(key);
-          return;
-        }
+        if (!res.ok) throw new Error("Could not load app events");
         const data = (await res.json()) as { triggers?: AppTriggerTypeInfo[] };
         const triggers = Array.isArray(data.triggers) ? data.triggers : [];
-        if (triggers.length === 0) {
-          fetchedKeys.current.delete(key);
-          return;
-        }
         setDynamicTriggers((prev) => ({
           ...prev,
           [key]: triggers,
         }));
       } catch {
         fetchedKeys.current.delete(key);
+        setFailedTriggers((prev) => ({ ...prev, [key]: true }));
       } finally {
         setLoadingTriggers((prev) => ({ ...prev, [key]: false }));
       }
     })();
   }, []);
 
-  const connect = useCallback(
-    async (providerId: string) => {
-      setConnecting(providerId);
-      setError(null);
-      try {
-        const response = await fetch(
-          `/api/v1/triggers/oauth/${encodeURIComponent(providerId)}/begin`,
-          {
-            method: "POST",
-            credentials: "include",
-            headers: withSpaceHeaders(),
-          },
-        );
-        if (!response.ok) {
-          setError(t`Could not start account connection.`);
-          return;
-        }
-        const data = (await response.json()) as { authorizationUrl?: string };
-        if (data.authorizationUrl) {
-          const popup = window.open(
-            data.authorizationUrl,
-            "rakazo-app-trigger-oauth",
-            "popup,width=560,height=700",
-          );
-          if (!popup) {
-            setError(t`Allow pop-ups to connect an account without losing your edits.`);
-          }
-        }
-      } catch {
-        setError(t`Could not start account connection.`);
-      } finally {
-        setConnecting(null);
+  const [popupBlocked, setPopupBlocked] = useState(false);
+  const connection = useSave({
+    save: async (providerId: string) => {
+      const response = await fetch(
+        `/api/v1/triggers/oauth/${encodeURIComponent(providerId)}/begin`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: withSpaceHeaders(),
+        },
+      );
+      if (!response.ok) throw new Error(t`Could not start account connection.`);
+      const data = (await response.json()) as { authorizationUrl?: string };
+      if (!data.authorizationUrl) throw new Error(t`Could not start account connection.`);
+      return data.authorizationUrl;
+    },
+    onSaved: (url) => {
+      if (!window.open(url, "rakazo-app-trigger-oauth", "popup,width=560,height=700")) {
+        setPopupBlocked(true);
       }
     },
-    [t],
-  );
+  });
 
+  const disconnect = useSave({
+    save: async (accountId: string) => {
+      const response = await fetch(`/api/v1/triggers/accounts/${encodeURIComponent(accountId)}`, {
+        method: "DELETE",
+        credentials: "include",
+        headers: withSpaceHeaders(),
+      });
+      if (!response.ok) throw new Error("Disconnect failed");
+    },
+    write: (_, id, set) => {
+      set<typeof accounts.data>(
+        accountsKey,
+        (data) =>
+          data && {
+            ...data,
+            accounts: data.accounts.filter((account) => account.id !== id),
+          },
+      );
+    },
+    stale: [queries.routines.key()],
+  });
+  const accountsFailed = accounts.isError || accounts.data?.incomplete;
   return {
-    providers,
-    accounts,
+    providers: providers.data?.providers ?? [],
+    accounts: accounts.data?.accounts ?? [],
+    loading: enabled && (providers.isPending || accounts.isPending),
+    loadFailed: providers.isError || accountsFailed,
+    retry: () => {
+      if (providers.isError) void providers.refetch();
+      if (accountsFailed) void accounts.refetch();
+    },
     dynamicTriggers,
     loadingTriggers,
-    connecting,
-    error,
-    connect,
+    failedTriggers,
+    connecting: connection.pending ? (connection.input ?? null) : null,
+    disconnecting: disconnect.pending,
+    declined: declined ? connection.input : undefined,
+    error: popupBlocked
+      ? t`Allow pop-ups to connect an account without losing your edits.`
+      : disconnect.error
+        ? t`Could not disconnect this account. Try again.`
+        : connection.error
+          ? t`Could not start account connection.`
+          : null,
+    connect: (id) => {
+      setPopupBlocked(false);
+      setDeclined(false);
+      disconnect.reset();
+      connection.run(id);
+    },
+    disconnect: (id) => {
+      setDeclined(false);
+      connection.reset();
+      disconnect.run(id);
+    },
     loadTriggers,
   };
 }
@@ -291,8 +316,12 @@ export function AppTriggerCard({
   onChange,
   onRemove,
   onConnectApps,
+  unavailable,
+  review,
 }: {
   value: AppTriggerDraft;
+  unavailable?: boolean;
+  review?: { from: string; until: string };
   catalog: AppTriggerCatalog;
   idPrefix: string;
   onChange: (next: AppTriggerDraft) => void;
@@ -300,7 +329,8 @@ export function AppTriggerCard({
   /** Opens the shared Connect Apps flow for multi-app trigger providers. */
   onConnectApps?: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const [confirm, setConfirm] = useState(false);
   const selectedAccount = catalog.accounts.find((a) => a.id === value.accountId);
   const providerId = selectedAccount?.provider ?? value.provider;
   const appSlug = selectedAccount?.app ?? value.app;
@@ -339,11 +369,12 @@ export function AppTriggerCard({
 
   for (const provider of oauthProviders) {
     const providerApps = provider.capabilities.apps.map((a) => a.toLowerCase());
-    if (providerApps.length > 0 && providerApps.every((a) => connectedApps.has(a))) continue;
+    const connected = catalog.accounts.some((account) => account.provider === provider.id);
+    const name = provider.name;
     const primaryApp = providerApps[0] ?? provider.id.toLowerCase();
     connectableApps.push({
       value: `connect:${provider.id}`,
-      label: provider.name,
+      label: connected ? t`Connect another ${name} account` : name,
       logo: triggerAppLogo(primaryApp),
       site: TRIGGER_APP_SITES[primaryApp],
       disabled: catalog.connecting === provider.id,
@@ -392,6 +423,13 @@ export function AppTriggerCard({
     });
   }
 
+  const eventsFailed = catalog.failedTriggers?.[dynamicKey] && !triggers.length;
+  const disconnected = Boolean(
+    value.accountId && !selectedAccount && !catalog.loading && !catalog.loadFailed,
+  );
+  const name = selectedAccount?.label ?? selectedProvider?.name ?? appSlug;
+  const from = review && new Date(review.from).toLocaleString(i18n.locale);
+  const until = review && new Date(review.until).toLocaleString(i18n.locale);
   const hasAnyAppChoice = catalog.accounts.length > 0 || connectableApps.length > 0;
 
   return (
@@ -401,6 +439,26 @@ export function AppTriggerCard({
         <span className="flex-1 text-body-lg text-foreground">
           <Trans>App event</Trans>
         </span>
+        {selectedAccount && selectedProvider?.capabilities.oauth ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" size="icon-xs" aria-label={t`Manage account`} />}
+            >
+              <Ellipsis />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                disabled={Boolean(catalog.connecting)}
+                onClick={() => catalog.connect(providerId)}
+              >
+                <Trans>Reconnect</Trans>
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={catalog.disconnecting} onClick={() => setConfirm(true)}>
+                <Trans>Disconnect</Trans>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
         <Button
           variant="ghost"
           size="icon-xs"
@@ -411,6 +469,71 @@ export function AppTriggerCard({
           <X />
         </Button>
       </div>
+
+      {confirm && selectedAccount ? (
+        <ConfirmDialog
+          title={t`Disconnect ${name}?`}
+          description={t`All routines using this account will stop receiving its events. Other triggers will keep working.`}
+          confirmLabel={t`Disconnect`}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() => {
+            setConfirm(false);
+            catalog.disconnect(selectedAccount.id);
+          }}
+        />
+      ) : null}
+      {catalog.loadFailed ? (
+        <Notice tone="warning" className="mt-2">
+          <Trans>Could not load all apps and accounts.</Trans>{" "}
+          <Button size="sm" variant="outline" onClick={catalog.retry}>
+            <Trans>Retry</Trans>
+          </Button>
+        </Notice>
+      ) : null}
+      {disconnected ? (
+        <Notice tone="warning" className="mt-2">
+          <Trans>{name} is disconnected. Choose an account and save the routine.</Trans>
+        </Notice>
+      ) : unavailable && selectedAccount ? (
+        <Notice tone="warning" className="mt-2">
+          <Trans>No events are arriving from {name}.</Trans>{" "}
+          {selectedProvider?.capabilities.oauth ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={Boolean(catalog.connecting)}
+              onClick={() => catalog.connect(providerId)}
+            >
+              <Trans>Reconnect</Trans>
+            </Button>
+          ) : onConnectApps ? (
+            <Button size="sm" variant="outline" onClick={onConnectApps}>
+              <Trans>Connect</Trans>
+            </Button>
+          ) : (
+            <Trans>Choose another account and save.</Trans>
+          )}
+        </Notice>
+      ) : null}
+      {review ? (
+        <Notice tone="warning" className="mt-2">
+          <Trans>
+            Some messages may be missing. Check {name} from {from} to {until}.
+          </Trans>
+        </Notice>
+      ) : null}
+      {catalog.declined ? (
+        <Notice tone="warning" className="mt-2">
+          <Trans>Connection declined. Choose Connect to try again.</Trans>{" "}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => catalog.declined && catalog.connect(catalog.declined)}
+          >
+            <Trans>Connect</Trans>
+          </Button>
+        </Notice>
+      ) : null}
 
       {hasAnyAppChoice ? (
         <div className="mt-2.5 space-y-2.5">
@@ -431,6 +554,14 @@ export function AppTriggerCard({
                 const account = catalog.accounts.find((a) => a.id === selected);
                 if (!account) return;
                 const provider = catalog.providers.find((p) => p.id === account.provider);
+                if (
+                  account.provider === value.provider &&
+                  account.app === value.app &&
+                  value.event
+                ) {
+                  onChange({ ...value, accountId: account.id });
+                  return;
+                }
                 const cached = catalog.dynamicTriggers[schemaKey(account.provider, account.app)];
                 const firstTrigger =
                   provider?.triggers.find((tr) => tr.app === account.app) ?? cached?.[0];
@@ -520,7 +651,18 @@ export function AppTriggerCard({
                 <FieldLabel htmlFor={`${idPrefix}-event`} className="font-normal">
                   <Trans>Event</Trans>
                 </FieldLabel>
-                {triggers.length > 0 ? (
+                {eventsFailed ? (
+                  <Notice tone="warning">
+                    <Trans>Could not load events.</Trans>{" "}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => catalog.loadTriggers(providerId, appSlug)}
+                    >
+                      <Trans>Retry</Trans>
+                    </Button>
+                  </Notice>
+                ) : triggers.length > 0 ? (
                   <Select
                     value={value.event || null}
                     items={triggerSelectItems}
@@ -550,6 +692,7 @@ export function AppTriggerCard({
                   <Input
                     id={`${idPrefix}-event`}
                     value={value.event}
+                    disabled={loadingEvents}
                     placeholder={loadingEvents ? t`Loading events…` : t`Event name`}
                     onChange={(e) => onChange({ ...value, event: e.target.value })}
                   />
@@ -598,10 +741,10 @@ export function AppTriggerCard({
             </>
           ) : null}
         </div>
-      ) : (
+      ) : catalog.loadFailed ? null : (
         <div className="mt-2.5 space-y-2">
           <p className="px-0.5 text-body-sm text-muted-foreground">
-            <Trans>No app accounts connected yet.</Trans>
+            {catalog.loading ? t`Loading…` : t`No app accounts connected yet.`}
           </p>
         </div>
       )}
